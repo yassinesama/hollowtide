@@ -43,7 +43,7 @@ LOG_AT = (0.0, 1.3, 0.0)      # the log's joint, the middle of the log, at the m
 LOG_BACK, LOG_FRONT, LOG_R = -1.5, 1.75, 0.16   # longer now that two carry it
 # The two brutes: which side of the log (s = -1 left, +1 right), where their hips stand, and the turn of their shoulders
 # toward the log (the log side shoulder back, the far shoulder forward, as someone carrying a pole at their side).
-BODIES = {"a": dict(s=-1.0, x=-0.47, z=0.4), "b": dict(s=1.0, x=0.47, z=-0.5)}
+BODIES = {"a": dict(s=-1.0, x=-0.7, z=0.4), "b": dict(s=1.0, x=0.7, z=-0.5)}   # 18 Nov (Yassine): a clear gap each side of the log
 TWIST = 30.0
 
 
@@ -68,10 +68,13 @@ def shoulder(k, sign):
 
 
 def grips(k):
-    """(hand, point on the log in the log's frame): the log side hand near the body, the far hand reaching across, further on."""
+    """(hand, point in the log's frame): both hands close on wooden handles that stick out of the log toward the brute."""
     b = BODIES[k]
     near, far = ("r", "l") if b["s"] < 0 else ("l", "r")
-    return [(near, Vector((0.0, 0.21, b["z"] + 0.05))), (far, Vector((b["s"] * 0.1, 0.19, b["z"] + 0.5)))]
+    return [(near, Vector((b["s"] * HANDLE, 0.07, b["z"] + 0.2))), (far, Vector((b["s"] * HANDLE, 0.07, b["z"] + 0.45)))]
+
+
+HANDLE = 0.36   # how far out of the log's middle the hands hold the handles
 
 
 def horns(head):
@@ -140,9 +143,12 @@ def build_log():
         ram.lump((LOG_R * math.cos(a), LOG_R * math.sin(a), z), 0.045, (1.0, 1.0, 1.3), "peg", random.Random(30 + k))
     for z in (-1.35, -0.25, 0.65, 1.35):   # iron bands
         ram.lathe((0.0, 0.0, z), (0.0, 0.0, z + 0.07), [(0, LOG_R + 0.018), (1, LOG_R + 0.018)], "iron_dark", sides=9, smooth=False)
-    for k in BODIES:   # rope wound round the four grips
+    for k in BODIES:   # four wooden handles through the log, a rope collar where each goes in, a knob at the end
+        sx = BODIES[k]["s"]
         for _, g in grips(k):
-            ram.lathe((0.0, 0.0, g.z - 0.09), (0.0, 0.0, g.z + 0.09), [(0, LOG_R + 0.012), (0.5, LOG_R + 0.02), (1, LOG_R + 0.012)], "rope", sides=9, smooth=False)
+            ram.cyl((sx * 0.05, 0.0, g.z), (sx * (HANDLE + 0.08), 0.0, g.z), 0.04, "peg", sides=6, chamfer=0.0)
+            ram.lump((sx * (HANDLE + 0.09), 0.0, g.z), 0.055, (1.0, 1.0, 1.0), "peg", random.Random(int(g.z * 100) + 5))
+            ram.lathe((0.0, 0.0, g.z - 0.07), (0.0, 0.0, g.z + 0.07), [(0, LOG_R + 0.012), (0.5, LOG_R + 0.02), (1, LOG_R + 0.012)], "rope", sides=9, smooth=False)
     ram.lathe((0.0, 0.0, LOG_FRONT - 0.15), (0.0, 0.0, LOG_FRONT + 0.32),
               [(0, LOG_R + 0.025), (0.45, 0.24), (0.85, 0.235), (1, 0.17)], "iron_dark", sides=9, smooth=False)   # the iron head
     ram.lathe((0.0, 0.0, LOG_FRONT + 0.32), (0.0, 0.0, LOG_FRONT + 0.36), [(0, 0.17), (1, 0.12)], "iron", sides=9, smooth=False)   # its striking face
@@ -198,7 +204,7 @@ def hold(pose):
                 raise SystemExit("%s %s hand cannot reach its grip at %s" % (k, side, tuple(round(c, 2) for c in target)))
             d, a, bb, e = best
             if d > 0.06:
-                print("WARNING", k, side, "hand misses its grip by", round(d, 3))
+                print("WARNING", LABEL_NOW, k, side, "hand misses its grip by", round(d, 3))
             pose[f"{q}_arm_{side}"] = [("ry", float(a)), ("rx", float(bb))]
             pose[f"{q}_forearm_{side}"] = [("rx", float(e))]
     return pose
@@ -219,6 +225,7 @@ def both(hips=((0.0, 0.0, 0.0), 0.0), torso=0.0, head=0.0, thigh_l=0.0, shin_l=0
 
 
 WALK_T = 1.5
+LABEL_NOW = "walk"
 
 
 def walk(t):
@@ -239,12 +246,14 @@ def blow():
     """Rest, a short step back, the ram swung back, the run in together, the head on the wall, the recoil."""
     frames = []
     def add(label, body, ram_move, ram_rx):
+        global LABEL_NOW
+        LABEL_NOW = label
         pose = dict(body)
         pose[P + "_ram"] = [("move", ram_move), ("rx", ram_rx)]
         frames.append((label, hold(pose)))
     add("rest", both(), (0.0, 0.0, 0.0), 0.0)
-    add("step back", both(((0.0, -0.02, -0.28), 0.0), -4.0, 4.0, -8.0, 6.0, 22.0, 18.0), (0.0, 0.0, -0.28), 0.0)
-    add("ram back", both(((0.0, -0.06, -0.4), 0.0), -14.0, 10.0, -16.0, 14.0, 26.0, 24.0, lag=(-10.0, 6.0)), (0.0, 0.08, -0.72), -5.0)
+    add("step back", both(((0.0, -0.04, -0.6), 0.0), -6.0, 4.0, -10.0, 8.0, 30.0, 24.0), (0.0, 0.0, -0.6), 0.0)   # 18 Nov (Yassine): a bigger step back
+    add("ram back", both(((0.0, -0.08, -0.85), 0.0), -14.0, 10.0, -18.0, 16.0, 30.0, 28.0, lag=(-10.0, 6.0)), (0.0, 0.08, -1.17), -5.0)
     add("run in", both(((0.0, -0.04, 0.35), 0.0), 22.0, -10.0, -42.0, 22.0, 32.0, 50.0), (0.0, -0.02, 0.42), 0.0)
     add("head lands", both(((0.0, -0.1, 0.65), 0.0), 32.0, -22.0, -52.0, 42.0, 40.0, 6.0, lag=(28.0, -16.0)), (0.0, -0.05, 0.82), 4.0)
     add("recoil", both(((0.0, -0.06, 0.48), 0.0), 12.0, 12.0, -36.0, 30.0, 26.0, 10.0), (0.0, 0.0, 0.6), -4.0)
@@ -331,12 +340,35 @@ def blow_row(obs, frames, opts, path):
     return path
 
 
+def start_line(holder):
+    """A pale line on the ground across the pair's start spot, so a step back or a run in shows against it."""
+    s = Shape("start_line")
+    s.box((0.0, 0.0, 0.0), (2.8, 0.02, 0.14), "rope", chamfer=0.0)
+    ob = s.object(MAT)
+    bpy.context.view_layer.update()
+    ob.location = (holder.location.x, holder.location.y, 0.012)   # on the ground, whatever height the frame was planted at
+    ob.rotation_euler = holder.rotation_euler
+    return ob
+
+
 if __name__ == "__main__":   # build_giant_skeleton.py borrows the stage above without running this
     import subprocess
+    PLACE = ns["place"]
+
+    def place_with_line(obs, pose, x, *a, **k):
+        h, copies = PLACE(obs, pose, x, *a, **k)
+        if x >= 100.0:   # the blow rows only
+            start_line(h)
+        return h, copies
+    ns["place"] = place_with_line
     obs = ns["make_model"](*build_ram_carrier(), MAT)
+    if os.environ.get("ENEMY_EXPORT"):   # ENEMY_EXPORT=1: write Art/Feel/enemies/ram_carrier.glb and stop
+        exec(open(HERE + "export_enemy.py").read(), globals())
+        export_enemy(obs, "ram_carrier")
+        raise SystemExit(0)
     frames = [("%.2f s" % t, walk(t)) for t in (0.0, 0.375, 0.75, 1.125)]
     hits = blow()
-    opts = dict(size=1.0, lift=0.0, plant=True, hit="_ram", gap=2.2, high=0.95, far=9.5, step=4.6, side_yaw=65.0, side_far=24.0,
+    opts = dict(size=1.0, lift=0.0, plant=True, hit="_ram", gap=2.2, high=0.95, far=9.5, step=5.0, side_yaw=65.0, side_far=24.0,
                 side_pitch=12.0, attack_high=1.1, side_high=1.0, attack_far=21.0, attack_pitch=14.0)
     ns["target_post"] = lambda *a, **k: bpy.data.objects.new("no_wall", None)   # the first three blow frames hit nothing yet
     enemy = ("ram_carrier", obs, ("shield_husk", None, 1.0, None), walk(0.375), frames, "walk", [(l, p, 0.0) for l, p in hits[:3]], opts)

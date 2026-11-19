@@ -300,6 +300,7 @@ def relabel(src, out, y, items):
 
 LABEL = ns["label"]
 NAMES = ("shield husk (it replaces)", "ram carrier")
+ns["stand_in_fbx"] = ns["stand_in"]   # kept for scripts that borrow this stage and want the old stand-in
 ns["stand_in"] = shield_husk_beside
 ns["target_post"] = wall_at
 ns["label"] = relabel

@@ -155,6 +155,11 @@ play-abbey:
 	bash tools/one-game.sh
 	PLAY_ARGS="-map maps/abbey" bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono
 
+# The Range (19 Nov): his tower balancing map. One lane per monster kind, three lanes each, endless building and ammo.
+play-range:
+	bash tools/one-game.sh
+	PLAY_ARGS="-map maps/range" bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono
+
 # Any map by name, for the map designer page (18 Nov): make play-map MAP=my-map
 play-map:
 	bash tools/one-game.sh

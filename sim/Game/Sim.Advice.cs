@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Hollowtide.Core;
 
 namespace Hollowtide.Game
@@ -27,15 +28,59 @@ namespace Hollowtide.Game
         /// <summary>Which advice has fired this game, one bit per AdviceIds index.</summary>
         [SaveAdded(15)] int adviceFired;
 
+        /// <summary>19 Nov, rules 57: content's advice rows fired this game (first_seen, full_moon), by their id.</summary>
+        [SaveAdded(23)] HashSet<string> rowAdviceFired;
+
+        [NotSaved] List<string> adviceIdList;
+
+        /// <summary>
+        /// 19 Nov, rules 57: every advice id by the index AdviceFired carries in its Id: AdviceIds first (0 to 4), then content's full_moon row,
+        /// then its first_seen rows in file order. The screen reads the id here.
+        /// </summary>
+        public IReadOnlyList<string> AdviceIdList
+        {
+            get
+            {
+                if (adviceIdList == null)
+                {
+                    adviceIdList = new List<string>(AdviceIds);
+                    if (Content.AdviceFullMoon != null) adviceIdList.Add(Content.AdviceFullMoon);
+                    foreach (var (id, _) in Content.AdviceFirstSeen) adviceIdList.Add(id);
+                }
+                return adviceIdList;
+            }
+        }
+
+        /// <summary>A content row's advice, once a game.</summary>
+        void AdviseRow(string id, Vec2 at, int side)
+        {
+            if (World.Rules < World.RulesAdviceRows || id == null) return;
+            if (!(rowAdviceFired ??= new HashSet<string>()).Add(id)) return;
+            int which = -1;
+            var list = AdviceIdList;
+            for (int i = AdviceIds.Length; i < list.Count; i++) if (list[i] == id) { which = i; break; }
+            if (which < 0) return;
+            events.Add((int)EventType.AdviceFired, which, side, 0, 0, at);
+        }
+
         /// <summary>Lumber camps under this many at the first dusk: early_camps fires.</summary>
         const int FewCamps = 3;
 
         /// <summary>Once a second: the first dragon, ox or flyer on the map, the first attack by day, too few camps at the first dusk.</summary>
         void AdviceStep()
         {
-            if (TickCount % SimTime.TicksPerSecond != 0 || adviceFired == (1 << AdviceIds.Length) - 1) return;
+            if (TickCount % SimTime.TicksPerSecond != 0) return;
             var e = World.Enemies;
             var t = Content.Tables;
+            // 19 Nov, rules 57: content's first_seen rows, the first time an enemy of that kind is on the map.
+            if (World.Rules >= World.RulesAdviceRows && Content.AdviceFirstSeen.Count > 0 && (rowAdviceFired == null || rowAdviceFired.Count < Content.AdviceFirstSeen.Count + 1))
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.IsAlive(s)) continue;
+                    foreach (var (id, enemy) in Content.AdviceFirstSeen)
+                        if (enemy == e.kind[s] && (rowAdviceFired == null || !rowAdviceFired.Contains(id))) AdviseRow(id, new Vec2(e.x[s], e.y[s]), EnemySide(s));
+                }
+            if (adviceFired == (1 << AdviceIds.Length) - 1) return;
             for (int s = 0; s < e.High; s++)
             {
                 if (!e.IsAlive(s)) continue;

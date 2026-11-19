@@ -614,7 +614,11 @@ namespace Hollowtide.Game
             {
                 int night = ComingNight() > 0 ? ComingNight() : day;
                 byte moon = Map.MoonOf(night);
-                if (moon == Forms.FullMoon || moon == Forms.BloodMoon) events.Add((int)EventType.FullMoonRose, 0, moon, night, 0, Map.Hearthfire);
+                if (moon == Forms.FullMoon || moon == Forms.BloodMoon)
+                {
+                    events.Add((int)EventType.FullMoonRose, 0, moon, night, 0, Map.Hearthfire);
+                    AdviseRow(Content.AdviceFullMoon, Map.Hearthfire, -1);   // rules 57: content's full_moon advice
+                }
             }
         }
 

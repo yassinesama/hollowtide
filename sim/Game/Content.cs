@@ -13,7 +13,7 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed class ContentSet
     {
-        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings", "nodes", "tutorial", "tech" };
+        public static readonly string[] FileNames = { "items", "buildings", "enemies", "units", "waves", "seasons", "hero", "limits", "rings", "nodes", "tutorial", "tech", "advice" };
 
         public JObject Items, Buildings, Enemies, Units, Waves, Seasons, Hero, Limits;
         /// <summary>nodes.json: per node kind, its item, regrowPerSecond and maxAmount. Empty when the file is missing.</summary>
@@ -24,6 +24,8 @@ namespace Hollowtide.Game
         public JObject Tutorial = new JObject();
         /// <summary>tech.json, the ember tree (8 Nov evening). Empty when the file is missing: no technologies.</summary>
         public JObject Tech = new JObject();
+        /// <summary>19 Nov: advice.json, the advice lines and when each fires (the sim reads "id", "when" and "enemy"). Empty when missing.</summary>
+        public JObject Advice = new JObject();
 
         /// <summary>
         /// The content one ring build sees: the normal files with rings.json[ring] laid on top. Two objects merge key by key
@@ -38,7 +40,7 @@ namespace Hollowtide.Game
             return new ContentSet
             {
                 Items = P(Items, "items"), Buildings = P(Buildings, "buildings"), Enemies = P(Enemies, "enemies"), Units = P(Units, "units"),
-                Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings, Tutorial = Tutorial, Tech = Tech,
+                Waves = P(Waves, "waves"), Seasons = P(Seasons, "seasons"), Hero = P(Hero, "hero"), Limits = P(Limits, "limits"), Rings = Rings, Tutorial = Tutorial, Tech = Tech, Advice = Advice,
                 Nodes = P(Nodes, "nodes"),
             };
         }
@@ -80,7 +82,7 @@ namespace Hollowtide.Game
             {
                 Items = Get("items", true), Buildings = Get("buildings", true), Enemies = Get("enemies", true),
                 Units = Get("units", false), Waves = Get("waves", true), Seasons = Get("seasons", true),
-                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false), Nodes = Get("nodes", false), Tutorial = Get("tutorial", false), Tech = Get("tech", false),
+                Hero = Get("hero", true), Limits = Get("limits", false), Rings = Get("rings", false), Nodes = Get("nodes", false), Tutorial = Get("tutorial", false), Tech = Get("tech", false), Advice = Get("advice", false),
             };
         }
     }
@@ -558,6 +560,12 @@ namespace Hollowtide.Game
     public sealed class GameContent
     {
         public Tables Tables;
+        /// <summary>
+        /// 19 Nov, rules 57 (content's advice rows): advice.json's rows with "when": "first_seen" (its id, and the enemy kind whose first showing
+        /// fires it) and the row with "when": "full_moon". Read from content at every start, never saved.
+        /// </summary>
+        [NotSaved] public List<(string id, int enemy)> AdviceFirstSeen = new List<(string, int)>();
+        [NotSaved] public string AdviceFullMoon;
         /// <summary>The ember tree, in file order, and the core level the first ember comes at (one per level from there).</summary>
         public readonly List<TechKind> Techs = new List<TechKind>();
         public int EmbersFromLevel = 2;
@@ -1166,6 +1174,15 @@ namespace Hollowtide.Game
                 }
                 ek.WallKindScale = scale;
             }
+            // 19 Nov, rules 57: advice rows the sim fires from content.
+            if (c.Advice?["advice"] is JArray adv)
+                foreach (var row in adv)
+                {
+                    if (!(row is JObject ao) || !(J.S(ao, "id") is string aid)) continue;
+                    string when = J.S(ao, "when");
+                    if (when == "first_seen" && J.S(ao, "enemy") is string en && t.FindEnemy(en) >= 0) g.AdviceFirstSeen.Add((aid, t.FindEnemy(en)));
+                    if (when == "full_moon") g.AdviceFullMoon = aid;
+                }
             // 19 Nov, rules 52: "prefers", building names a shooter takes first.
             foreach (var ek in t.Enemies)
             {

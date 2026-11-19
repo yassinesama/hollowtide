@@ -61,7 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("bat", sim.Map.Hearthfire + new Vec2(30, 0), 2, 1f)).Ok);
             var ev = G.Run(sim, 40);
-            var bats = ev.Where(e => e.Type == (int)EventType.AdviceFired && Hollowtide.Game.Sim.AdviceIds[e.Id] == "first_bats").ToList();
+            var bats = ev.Where(e => e.Type == (int)EventType.AdviceFired && sim.AdviceIdList[e.Id] == "first_bats").ToList();   // 19 Nov, rules 57: content rows fire too, read the whole list
             Assert.Single(bats);
             Assert.Equal(1, bats[0].Kind);                                                      // east
         }

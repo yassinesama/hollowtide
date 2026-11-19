@@ -1,0 +1,56 @@
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>
+    /// 19 Nov, rules 57 (content: the sim hardcoded five advice ids): advice.json rows with "when": "first_seen" fire the first time their
+    /// "enemy" is on the map, once a game, and the "full_moon" row fires at the dusk before a full moon. A new kind needs only a row.
+    /// </summary>
+    public class AdviceRowsTests
+    {
+        readonly ITestOutputHelper output;
+        public AdviceRowsTests(ITestOutputHelper o) { output = o; }
+
+        static ContentSet WithRows()
+        {
+            var c = G.Content();
+            c.Advice = JObject.Parse("{\"advice\": [{\"id\": \"first_bone_hound\", \"when\": \"first_seen\", \"enemy\": \"bone_hound\", \"line\": \"x\"}, {\"id\": \"full_moon\", \"when\": \"full_moon\", \"line\": \"y\"}]}");
+            return c;
+        }
+
+        List<string> Fired(int rules, bool fullMoon)
+        {
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
+            var map = G.Map();
+            if (fullMoon) map.FullMoons = new[] { 1 };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(WithRows(), o.MaxRing, o.Profile), 1, o);
+            var fired = new List<string>();
+            var h = sim.State.Hearthfire.Pos;
+            int hound = sim.Content.Tables.FindEnemy("bone_hound");
+            for (int t = 0; t < 20 * 1200 && !(sim.State.Clock.Day == 1 && sim.State.Clock.Phase == Phase.Night); t++)
+            {
+                if (t == 20 * 5 || t == 20 * 30) sim.World.SpawnEnemy(hound, h + new Vec2(0, 30), -1);   // twice: the advice comes once
+                foreach (var ev in sim.Tick().ToArray())
+                    if (ev.Type == (int)EventType.AdviceFired) fired.Add(sim.AdviceIdList[ev.Id]);
+            }
+            output.WriteLine($"rules {rules}{(fullMoon ? ", a full moon night 1" : "")}: " + string.Join(", ", fired));
+            return fired;
+        }
+
+        [Fact]
+        public void First_seen_and_full_moon_rows_fire_once_each()
+        {
+            Assert.DoesNotContain("first_bone_hound", Fired(World.RulesAdviceRows - 1, true));
+            var now = Fired(World.RulesNow, true);
+            Assert.Equal(1, now.Count(x => x == "first_bone_hound"));
+            Assert.Equal(1, now.Count(x => x == "full_moon"));
+            Assert.DoesNotContain("full_moon", Fired(World.RulesNow, false));
+        }
+    }
+}

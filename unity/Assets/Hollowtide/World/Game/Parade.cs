@@ -128,6 +128,7 @@ namespace Hollowtide.World
                 "ram" => RamScene(),
                 "exploder" => ExploderScene(),
                 "giant" => GiantScene(),
+                "catapultthrow" => CatapultThrowScene(),
                 "catapult" => CatapultScene(),
                 "fullmoon" => FullMoonScene(),
                 "resumecover" => ResumeCoverScene(),
@@ -5747,6 +5748,43 @@ namespace Hollowtide.World
             Check("the bone catapult stops out of arrow range and throws its skull rock", tower != null && WorldGame.CatapultThrows > throws && landed > landedAt,
                   (!spawned ? "SETUP FAILED: the catapult could not be spawned at any spot; " : tower == null ? "SETUP FAILED: no tower placed; " : "")
                   + $"tower {(tower != null ? "placed" : "refused")}; {WorldGame.CatapultThrows - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");
+        }
+
+        // 19 Nov night (sim rules 68, Yassine: the catapult throws whole runners over the wall): a stone wall, a bone catapult and 6
+        // runners south of it; runners are loaded, fly the high arc tumbling and land inside, then fight. Counted from the game's events.
+        IEnumerator CatapultThrowScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/catapultthrow" : "../../../../Logs/catapultthrow");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugSetCoreLevel { level = 2 }, "level 2");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY), wy = hy - 8f;
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, wy), to = new Vector2(hx + 20f, wy) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            int thrown0 = WorldGame.RunnersThrown, landed0 = WorldGame.RunnersLanded;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, wy - 8f), 26f); }
+            Spawn("skeleton_catapult", hx, hy - 34f, 1, 1f);
+            Spawn("runner", hx + 2f, hy - 36f, 6, 1f);
+            yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 50f);
+            yield return new WaitForSeconds(0.5f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-in-the-air.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.RunnersLanded > landed0, 6f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-runner-lands-inside.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(10f);
+            int inside = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > wy + 0.5f) inside++;
+            Check("the catapult throws runners over the wall and they land inside", wallWhy == "ok" && WorldGame.RunnersThrown > thrown0 && WorldGame.RunnersLanded > landed0,
+                  (wallWhy != "ok" ? "SETUP FAILED: the wall was refused; " : "") + $"{WorldGame.RunnersThrown - thrown0} thrown, {WorldGame.RunnersLanded - landed0} landed, {inside} alive inside the wall (content's \"throws\" row needed)");
         }
 
         // 19 Nov night (feel 903dc2a3, Yassine's bone giant): the shield husk with runners under its dome at a stone wall, by day and at

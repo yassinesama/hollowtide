@@ -90,10 +90,51 @@ namespace Hollowtide.World
             }
         }
 
+        // 19 Nov night (sim rules 68, Yassine: the skeleton catapult throws whole runners): Loaded (80: Other the runner, Amount the
+        // flight seconds) starts a runner's flight; the sim moves it in a straight line, drawn here on a high arc (the shared lob, about
+        // a third of the distance high) tumbling head over heels; ThrownLanded (81) ends it with dust, a small shake and a short tumble.
+        sealed class Throw { public float At, Secs, High; public float LandedAt = -1f; }
+        readonly Dictionary<int, Throw> thrown = new Dictionary<int, Throw>();
+        public static int RunnersThrown, RunnersLanded;   // checks
+        void ThrowEvent(RenderSnapshot cur, WorldEvent e)
+        {
+            if (e.Type == 80 && SimIds.IsEnemy(e.Other))
+            {
+                int s = SimIds.Slot(e.Other);
+                float dist = 10f;
+                if (s >= 0 && s < cur.Enemies.High) dist = Vector2.Distance(new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]), new Vector2(e.X, e.Y));
+                thrown[s] = new Throw { At = Time.time, Secs = Mathf.Max(0.3f, e.Amount), High = Mathf.Clamp(dist * 0.33f, 2f, 9f) };
+                RunnersThrown++;
+                CrowdRenderer.PileShape = PileShapeAt;
+            }
+            else if (e.Type == 81 && SimIds.IsEnemy(e.Id))
+            {
+                int s = SimIds.Slot(e.Id);
+                if (thrown.TryGetValue(s, out var t)) t.LandedAt = Time.time; else thrown[s] = new Throw { At = Time.time - 1f, Secs = 1f, LandedAt = Time.time };
+                RunnersLanded++;
+                var at = WorldKit.ToWorld(e.X, e.Y, 0.1f);
+                if (FogRenderer.Revealed(cur, e.X, e.Y)) { marks.Spawn(GroundMarks.Kind.DustRing, at, 0.6f, 2.2f, 0.7f, 0.5f, 0.4f); dusts?.Spawn(at); }
+                ShakeAt(at, 0.1f, 0.25f);
+            }
+        }
+
         // Where a body on the pile is drawn instead of its sim spot, and how it is tipped. False: drawn as the crowd draws it.
         bool PileShapeAt(int slot, float x, float y, out Vector3 offset, out Quaternion tilt)
         {
             offset = Vector3.zero; tilt = Quaternion.identity;
+            if (thrown.TryGetValue(slot, out var th))
+            {
+                if (th.LandedAt < 0f)
+                {
+                    float u = Mathf.Clamp01((Time.time - th.At) / th.Secs);
+                    offset = new Vector3(0f, th.High * 4f * u * (1f - u), 0f);
+                    tilt = Quaternion.Euler(u * 720f, 0f, 25f * Mathf.Sin(u * 20f));   // tumbling head over heels, limbs flailing
+                    return true;
+                }
+                float v = Time.time - th.LandedAt;
+                if (v < 0.6f) { tilt = Quaternion.Euler(80f * (1f - v / 0.6f), 0f, 0f); return true; }   // lands on its back, gets up
+                thrown.Remove(slot);
+            }
             if (climbs.TryGetValue(slot, out var c))
             {
                 float scramble = Mathf.Sin(Time.time * 14f + slot * 1.3f);

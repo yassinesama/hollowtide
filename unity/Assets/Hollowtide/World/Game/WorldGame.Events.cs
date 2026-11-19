@@ -119,6 +119,7 @@ namespace Hollowtide.World
                 if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck && SimIds.IsEnemy(e.Id)) Struck(cur, e, e.Id);
                 if (e.Type == 68 || e.Type == 69 || e.Type == EventTypes.Bounced || e.Type == EventTypes.Hit) DomeEvent(cur, e);
                 if (e.Type >= 75 && e.Type <= 79) PileEvent(cur, e);   // rules 61: the climb stages
+                if (e.Type == 80 || e.Type == 81) ThrowEvent(cur, e);   // rules 68: a runner thrown by a catapult
                 if (e.Type == EventTypes.AttackWindup || e.Type == Hollowtide.Core.CoreEvents.EnemyStruck) RamEvent(cur, e);   // the ram carrier's blow
                 if (e.Type == 73 || e.Type == 74) ExploderEvent(cur, e);   // rules 54: FuseLit, Exploded
                 if (e.Type == EventTypes.AttackWindup || e.Type == EventTypes.ShotFired) CatapultEvent(cur, e);   // the bone catapult's throw

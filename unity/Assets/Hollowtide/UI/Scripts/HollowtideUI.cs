@@ -1170,6 +1170,12 @@ namespace Hollowtide.UI
             banners.Refresh(s);
             OrdersFrame(s, input);
             FocusFrame(s, input, ended);
+            if (book.Open) statsCard.Hide();   // the Book covers the game: no card over it (19 Nov shot)
+            else if (statsCard.ThingOpen)
+            {
+                float sf = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+                statsCard.Card.Fit(safeRoot.rect.height - TopCoverPx / sf - 12f);
+            }
             KnownItemsFrame(s);
             SpotlightFrame(s);
             AlertsFrame(s, input);

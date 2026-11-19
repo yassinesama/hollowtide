@@ -52,6 +52,14 @@ namespace Hollowtide.UI
         public System.Action<int, Vector2> OnPick;
         public int ShownId => shownId;
         public RectTransform Root => root;
+        // Never over the top strip (19 Nov shots: the ballista with Against and Passive reached past it at 1600x900): a card taller
+        // than the room shrinks as a whole, its foot staying docked. room: the height between its foot and the strip, canvas units.
+        public void Fit(float room)
+        {
+            float h = root.sizeDelta.y + 8f;
+            float k = room > 0f && h > room ? room / h : 1f;
+            if (Mathf.Abs(root.localScale.x - k) > 0.001f) root.localScale = new Vector3(k, k, 1f);
+        }
         // Make gate on a wall piece, Back to wall on a gate (19 Nov): asked of the game, sent through the UI's Send.
         public System.Func<UiCommand, UiResult?> Check;
         public System.Action<UiCommand, Vector2> Send;

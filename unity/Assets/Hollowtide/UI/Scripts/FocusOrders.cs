@@ -80,7 +80,7 @@ namespace Hollowtide.UI
             float top = under != null && under.gameObject.activeInHierarchy ? under.anchoredPosition.y + under.sizeDelta.y : bar.Root.sizeDelta.y + 14f;
             // A lone tower or unit carries its row on the one card (design, 11 Nov; units 19 Nov): no second row here.
             bool loneTower = !group.Active && selection.SelectedId != 0;
-            focusRow.Refresh(focusIds.Count > 0 && !loneTower && !tech.Open && !pause.Open, lit, mixed, top + 6f);
+            focusRow.Refresh(focusIds.Count > 0 && !loneTower && !tech.Open && !pause.Open && !book.Open, lit, mixed, top + 6f);
 
             // The card: Escape, a new selection or the enemy gone closes it.
             if (enemyCard.Shown)

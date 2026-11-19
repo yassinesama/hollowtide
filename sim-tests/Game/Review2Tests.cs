@@ -483,14 +483,14 @@ namespace Hollowtide.Sim.Tests.Game
             var store = sim.Apply(new PlaceBuilding("storehouse", new Vec2(-5, -5), 0));
             Assert.True(store.Ok, store.ToString());
             var ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == 160 && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileSpent && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == G.Price(sim, "storehouse", "wood") && Vec2.DistSq(e.Pos, new Vec2(-5, -5)) < 0.01f);   // content's price
             sim.Apply(new HeroLoad(store.Id, "arrow"));
             ev = G.Run(sim, 20 * 6);
             int hero = sim.State.Hero.Id;
             Assert.Equal(10, ev.Count(e => e.Type == (int)EventType.PileSpent && e.Id == hero && e.Kind == sim.State.ItemIndex("arrow")));
             var removed = sim.Apply(new Remove(store.Id));
             ev = G.Run(sim, 1);
-            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Other == 160);
+            Assert.Contains(ev, e => e.Type == (int)EventType.PileAdded && e.Id == store.Id && e.Kind == sim.State.ItemIndex("wood") && e.Other == G.Price(sim, "storehouse", "wood"));   // its price back
             // Wood that arrives by belt into the fire (a storehouse too) comes from the fire.
             Assert.True(sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0)).Ok);
             Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-8, 10), new Vec2(-8, 4), new Vec2(-1, 4), new Vec2(-1, 2) })).Ok);
@@ -649,9 +649,9 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_freeze_aura_radius_comes_from_content()
         {
-            var t = GameContent.Build(G.Content(), 3).Tables;
-            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(Fixtures.ContentDir, "enemies.json")));
-            float want = (float)j["ice_elemental"]["freezeAuraRadius"];
+            var c = G.WithElementals(G.Content());
+            var t = GameContent.Build(c, 3).Tables;
+            float want = (float)c.Enemies["ice_elemental"]["freezeAuraRadius"];
             Assert.Equal(want * GameContent.TileSize, t.Enemies[t.FindEnemy("ice_elemental")].FreezeAuraRadius); // content counts tiles
         }
 

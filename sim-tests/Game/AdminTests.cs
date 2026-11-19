@@ -90,7 +90,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Even_the_boss_and_fire_proof_enemies_burn()
         {
-            var sim = G.New();
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), G.WithElementals(G.Content()), 1, new SimOptions { StartLevel = 5 });
             sim.World.Rules = World.RulesLineBegins;
             int boss = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("rift_mother"), new Vec2(-60, 0));
             int fireProof = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("fire_elemental"), new Vec2(-60, 10));
@@ -115,8 +115,9 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 7);
             Assert.Equal(6, Enumerable.Range(0, sim.State.Enemies.High).Count(s => sim.State.Enemies.IsAlive(s) && sim.State.Enemies.Kind[s] == runner)); // admin spawns survive daylight
 
+            int ironHad = sim.State.Pile["iron"];   // 19 Nov night: the test map starts with some (content's material ladder)
             Assert.True(sim.Apply(new DebugGive("iron", 25)).Ok);
-            Assert.Equal(25, sim.State.Pile["iron"]);
+            Assert.Equal(ironHad + 25, sim.State.Pile["iron"]);
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(6, -6), 0));
             Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
             sim.State.Buildings.TryResolve(tower.Id, out int ts);

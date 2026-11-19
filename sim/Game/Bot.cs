@@ -101,6 +101,16 @@ namespace Hollowtide.Game
             G("wood",                                                                      // a storehouse costs 80 now: the first wood goes straight into the core
                 new PlaceBuilding(ExtractorFor("woods"), V(-7, 9), 0),                       // tiles -8..-7 by 8..9, the north west trees above it
                 new PlaceBelt(L(V(-7.5f, 7.5f), V(-7.5f, 3.5f), V(-2.5f, 3.5f), V(-2.5f, 2.5f))));   // into the core's north side, its door 0 (18 Nov: doors only)
+            // Planks before the arrows (19 Nov night: content's material ladder prices the junction in a plank), and so the core can grow and the forge and the block towers come.
+            if (Sawmills)
+                G("planks",                                                                // a camp on the light wood north of the core, its sawmill touching it
+                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),                   // tiles 0..1 by 14..15
+                    new PlaceBuilding("sawmill", V(0.5f, 12.5f), 0),                       // 3 by 3 on tiles -1..1 by 11..13, under the camp
+                    new PlaceBelt(L(V(0.5f, 10.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));                     // into the core's north side, over the arrow belt
+            else
+                G("planks",                                                                // one wood (15 Nov): the same camp straight into the core
+                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),
+                    new PlaceBelt(L(V(0.5f, 13.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));
             G("arrows",
                 new PlaceBuilding(ExtractorFor("woods"), V(9, 11), 0),                      // tiles 8..9 by 10..11
                 new PlaceBelt(L(V(8.5f, 9.5f), V(8.5f, 6.5f))),
@@ -112,16 +122,6 @@ namespace Hollowtide.Game
             G("stone",                                                                     // a mine on the rocks by the west lane, into the core's west side
                 new PlaceBuilding(ExtractorFor("quarry"), V(-13, 3), 270),
                 new PlaceBelt(L(V(-12.5f, 2.5f), V(-3.5f, 2.5f), V(-3.5f, 1.5f), V(-2.5f, 1.5f))));   // the west side's door 4
-            // Planks and blocks, so the core can grow and the forge and the block towers come (the chain the sweep should measure).
-            if (Sawmills)
-                G("planks",                                                                // a camp on the light wood north of the core, its sawmill touching it
-                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),                   // tiles 0..1 by 14..15
-                    new PlaceBuilding("sawmill", V(0.5f, 12.5f), 0),                       // 3 by 3 on tiles -1..1 by 11..13, under the camp
-                    new PlaceBelt(L(V(0.5f, 10.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));                     // into the core's north side, over the arrow belt
-            else
-                G("planks",                                                                // one wood (15 Nov): the same camp straight into the core
-                    new PlaceBuilding(ExtractorFor("woods"), V(1, 15), 0),
-                    new PlaceBelt(L(V(0.5f, 13.5f), V(0.5f, 3.5f), V(1.5f, 3.5f), V(1.5f, 2.5f))));
             G("blocks",                                                                    // a mine on the east rocks, its mason touching it
                 new PlaceBuilding(ExtractorFor("quarry"), V(13, -3), 0),                    // tiles 12..13 by -4..-3
                 new PlaceBuilding("mason", V(10.5f, -3.5f), 90),                           // 3 by 3 on tiles 9..11 by -5..-3, turned: in east from the mine, out west

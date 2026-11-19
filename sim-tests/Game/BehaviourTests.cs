@@ -185,7 +185,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { MaxRing = 0 });
             var bot = new Bot(sim, bossLane: true, feedByHand: true);
-            for (int i = 0; i < 20 * 120; i++) { bot.Step(); sim.Tick(); }
+            for (int i = 0; i < 20 * 180; i++) { bot.Step(); sim.Tick(); }   // 19 Nov night: a sawmill first now (the junction costs a plank)
             Assert.True(bot.Log.Any(l => l.Contains("arrow_tower")), string.Join(" | ", bot.Log));
             Assert.True(sim.State.Buildings.Count >= 5, $"{sim.State.Buildings.Count} buildings: " + string.Join(" | ", bot.Log.TakeLast(12)));
         }

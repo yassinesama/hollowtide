@@ -14,6 +14,17 @@ namespace Hollowtide.Sim.Tests.Game
         public static ContentSet RealContent() => ContentSet.FromDirectory(Fixtures.ContentDir);
 
         /// <summary>The content with no build circle and no build times: a test about a tower or a belt places what it needs and it stands at once, anywhere.</summary>
+        /// <summary>
+        /// 19 Nov night: content took the ice and fire elementals out (b499a514); the freeze and the touch fire stay rules of any row that has them.
+        /// These are the rows as they last stood, for the tests of those rules.
+        /// </summary>
+        public static ContentSet WithElementals(ContentSet c)
+        {
+            c.Enemies["ice_elemental"] = Newtonsoft.Json.Linq.JObject.Parse("{\"behaviour\": \"walker\", \"class\": \"swarm\", \"ring\": 1, \"hp\": 160, \"speed\": 2.5, \"size\": 1, \"range\": 0.25, \"damage\": 8, \"attacksPerSecond\": 1.0, \"windupSeconds\": 0.6, \"targets\": \"hearthfire\", \"freezesTowerSeconds\": 5, \"freezeAuraRadius\": 3, \"freezeOncePerTower\": true}");
+            c.Enemies["fire_elemental"] = Newtonsoft.Json.Linq.JObject.Parse("{\"behaviour\": \"walker\", \"class\": \"swarm\", \"ring\": 1, \"hp\": 120, \"speed\": 2.5, \"size\": 1, \"range\": 0.25, \"damage\": 8, \"attacksPerSecond\": 1.0, \"windupSeconds\": 0.6, \"targets\": \"hearthfire\", \"ignitesOnTouch\": true, \"burnPerSecondOnBuildings\": 10}");
+            return c;
+        }
+
         public static ContentSet Content()
         {
             var c = RealContent();
@@ -52,6 +63,7 @@ namespace Hollowtide.Sim.Tests.Game
             var m = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
             m.DeadSoil.Clear();
             m.StartPile["wood"] = StartWood;   // 17 Nov: content's prices (c6fec11e) put a tower at 100 wood; the old 40 paid for one, the tests still place one or two
+            foreach (var item in new[] { "plank", "iron", "block", "copper" }) m.StartPile[item] = StartWood;   // 19 Nov night: content's material ladder (2695da41) prices most buildings in planks and iron too
             return m;
         }
 
@@ -231,6 +243,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("unknown_kind", sim.Apply(new PlaceBuilding("castle", new Vec2(-6, -3), 0)).Reason);
             Assert.Equal("no_node", sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(4, 0), 0)).Reason); // no node within its 6 m work circle
             sim.Apply(new DebugGive("block", 3));
+            sim.World.AddToPile(sim.State.ItemIndex("iron"), -sim.State.Pile["iron"]);   // 19 Nov night: the test map now starts with iron; take it away for this refusal
             Assert.Equal("not_enough_iron", sim.Apply(new PlaceBuilding("tesla_tower", new Vec2(-6, -4), 0)).Reason); // it costs block 3 and iron 5 (17 Nov: the flame tower is gone), there is no iron
             Assert.Equal("bad_shape", sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(0, 5), new Vec2(3, 8) })).Reason);
         }

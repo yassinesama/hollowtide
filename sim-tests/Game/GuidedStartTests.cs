@@ -188,7 +188,9 @@ namespace Hollowtide.Sim.Tests.Game
             c.Tutorial = JObject.Parse(File.ReadAllText(Path.Combine(Frozen, "tutorial.json")));
             var game = TutorialPlan.ReadAll(c.Tutorial).Find(x => x.Id == id);
             var map = MapData.FromFile(Path.Combine(Frozen, "maps", game.Map + ".json"));
-            return Hollowtide.Game.Sim.Create(map, c, 5, new SimOptions { Tutorial = true, GuidedId = id, CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 5, new SimOptions { Tutorial = true, GuidedId = id, CrowdSpacingScale = 1f });
+            foreach (var item in new[] { "plank", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 500)).Ok);   // 19 Nov night: content's material ladder prices junctions, gates and towers in planks; the frozen chapters had none
+            return sim;
         }
 
         static List<Vec2> L(params float[] xy) { var r = new List<Vec2>(); for (int i = 0; i < xy.Length; i += 2) r.Add(new Vec2(xy[i], xy[i + 1])); return r; }

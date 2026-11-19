@@ -535,6 +535,7 @@ namespace Hollowtide.Game
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case UpgradeTower c: return DoUpgradeTower(c, apply);
                 case ResetTowerCounters c: return DoResetTowerCounters(c, apply);
+                case SetTowerAmmo c: return DoSetTowerAmmo(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
                 case MoveGroup c: return DoMoveGroup(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);

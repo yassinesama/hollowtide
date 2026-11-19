@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
             j["rifts"] = new JArray();
             j["lanes"] = new JArray(new JObject { ["enemy"] = enemy, ["count"] = count, ["everySeconds"] = every, ["from"] = new JArray(-26, 20), ["to"] = new JArray(26, 20) });
-            if (flags) { j["dayOnly"] = true; j["endlessPile"] = true; j["fireCannotGoOut"] = true; j["revealAll"] = true; j["towerCounters"] = true; j["bare"] = true; }
+            if (flags) { j["endlessAmmo"] = true; j["dayOnly"] = true; j["endlessPile"] = true; j["fireCannotGoOut"] = true; j["revealAll"] = true; j["towerCounters"] = true; j["bare"] = true; }
             return MapData.FromJson(j.ToString(), "maps/test-range");
         }
 
@@ -68,6 +68,60 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void With_endless_ammo_a_tower_never_runs_dry_and_fires_the_ammo_chosen_for_it()
+        {
+            var sim = New(Range());
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", G.T(0, 16), 0));
+            Assert.True(r.Ok, r.ToString());
+            var t = sim.Content.Tables;
+            var k = t.Buildings[t.FindBuilding("arrow_tower")];
+            int def = sim.TowerAmmoOf(r.Id);
+            Assert.True(def >= 0 && k.FeedByItem[def] != null);
+            Assert.Equal(k.FeedPriority.Length > 0 ? k.FeedPriority[0] : def, def);   // the best it takes
+            int wood = t.Items.Find("wood");
+            Assert.True(sim.Apply(new SetTowerAmmo(r.Id, "wood")).Ok);
+            Assert.Equal("not_its_ammo", sim.Apply(new SetTowerAmmo(r.Id, "stone")).Reason);
+            int shots = 0, other = 0;
+            for (int i = 0; i < 20 * 60; i++)
+                foreach (var e in sim.Tick())
+                    if (e.Type == CoreEvents.ShotFired && e.Id == r.Id) { shots++; if (sim.World.Buildings.TryResolve(r.Id, out int s0) && sim.World.Buildings.items[s0].Ammo != wood) other++; }
+            sim.World.Buildings.TryResolve(r.Id, out int s);
+            var b = sim.World.Buildings.items[s];
+            output.WriteLine($"{shots} shots, stock {b.Stock[wood]} of {k.HopperMax}");
+            Assert.True(shots > 20);
+            Assert.Equal(0, other);
+            Assert.Equal(k.HopperMax, b.Stock[wood]);   // full after a minute of shooting
+        }
+
+        [Fact]
+        public void Choosing_ammo_is_refused_off_the_range()
+        {
+            var sim = G.New();
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", sim.Map.Hearthfire + new Vec2(6, 0), 0));
+            Assert.Equal("not_endless_ammo", sim.Apply(new SetTowerAmmo(r.Id, "wood")).Reason);
+        }
+
+        [Fact]
+        public void Contents_range_map_loads_and_its_lanes_come_and_go()
+        {
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions());
+            Assert.True(sim.World.Lanes.Count > 0);
+            int spawned = 0, left = 0, died = 0;
+            for (int t = 0; t < 20 * 45; t++)
+                foreach (var e in sim.Tick())
+                {
+                    if (e.Type == CoreEvents.EnemySpawned && e.Amount == 3f) spawned++;
+                    if (e.Type == CoreEvents.EnemyLeft) left++;
+                    if (e.Type == CoreEvents.Died && e.Other == 1) died++;
+                }
+            output.WriteLine($"{sim.World.Lanes.Count} lanes: spawned {spawned}, left {left}, died {died}, phase {sim.State.Clock.Phase}, outcome {sim.Outcome}");
+            Assert.True(spawned > 0 && left > 0);
+            Assert.Equal(Phase.Day, sim.State.Clock.Phase);
+            Assert.Equal(Outcome.Running, sim.Outcome);
+        }
+
+        [Fact]
         public void Without_lanes_nothing_comes()
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
@@ -97,9 +151,9 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_tower_counts_its_damage_kills_and_shots_by_kind_and_a_reset_zeroes_them()
         {
             var sim = New(Range(count: 1, every: 5f));   // one at a time past a row of towers, so their arrows finish some
-            var r = sim.Apply(new PlaceBuilding("arrow_tower", G.T(0, 16), 0));
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", G.T(-16, 16), 0));   // the first they pass
             Assert.True(r.Ok, r.ToString());
-            foreach (int x in new[] { -16, -8, 8 }) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", G.T(x, 16), 0)).Ok);
+            foreach (int x in new[] { -8, 0, 8 }) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", G.T(x, 16), 0)).Ok);
             Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
             G.Run(sim, 20 * 30);
             int runner = sim.Content.Tables.FindEnemy("runner");

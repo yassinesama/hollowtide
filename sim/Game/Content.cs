@@ -165,6 +165,8 @@ namespace Hollowtide.Game
         /// </summary>
         [SaveAdded(26)] public List<RangeLane> Lanes;
         [SaveAdded(26)] public bool EndlessPile, FireCannotGoOut, RevealAll, TowerCounters, BuildAnywhere;
+        /// <summary>19 Nov night (his words: "unlimited building with unlimited arrows"): every tower stays full of the ammo chosen for it (SetTowerAmmo), no belt needed.</summary>
+        [SaveAdded(26)] public bool EndlessAmmo;
         /// <summary>19 Nov night (world): "bare": a functional map, drawn as ground only (no dressing, mountains, forest, props or rifts). The sim reads nothing from it.</summary>
         [SaveAdded(26)] public bool Bare;
         public readonly List<MapNode> Nodes = new List<MapNode>();
@@ -424,13 +426,13 @@ namespace Hollowtide.Game
                 m.Prebuilt = p;
             }
             m.DayOnly = J.B(j, "dayOnly", false);
-            m.EndlessPile = J.B(j, "endlessPile", false); m.FireCannotGoOut = J.B(j, "fireCannotGoOut", false); m.RevealAll = J.B(j, "revealAll", false); m.TowerCounters = J.B(j, "towerCounters", false); m.Bare = J.B(j, "bare", false);
+            m.EndlessPile = J.B(j, "endlessPile", false); m.FireCannotGoOut = J.B(j, "fireCannotGoOut", false); m.RevealAll = J.B(j, "revealAll", false); m.TowerCounters = J.B(j, "towerCounters", false); m.Bare = J.B(j, "bare", false); m.EndlessAmmo = J.B(j, "endlessAmmo", false);
             // 19 Nov night (content's shape): a "range" block holds the same, with noNight, noLose, allUnlocked and buildAnywhere; it turns on the counters and lifts the fog.
             var range = j["range"] as JObject;
             if (range != null)
             {
                 m.DayOnly |= J.B(range, "noNight", false); m.FireCannotGoOut |= J.B(range, "noLose", false); m.EndlessPile |= J.B(range, "endlessPile", false);
-                m.BuildAnywhere = J.B(range, "buildAnywhere", false); m.Bare |= J.B(range, "bare", false);
+                m.BuildAnywhere = J.B(range, "buildAnywhere", false); m.Bare |= J.B(range, "bare", false); m.EndlessAmmo |= J.B(range, "endlessAmmo", false);
                 if (J.B(range, "allUnlocked", false)) m.StartLevel = 99;   // clamped to the top level
                 m.RevealAll = true; m.TowerCounters = true;
             }

@@ -66,7 +66,7 @@ namespace Hollowtide.View
             }
             foreach (var r in st.Rifts) map.Rifts.Add((r.Name, r.Pos.x, r.Pos.y));
             foreach (var r in st.Ruins) map.Ruins.Add((r.Name, r.Pos.x, r.Pos.y));
-            map.Bare = mapData.Bare; map.DayOnly = mapData.DayOnly; map.NoFireLoss = mapData.FireCannotGoOut; map.TowerCounters = mapData.TowerCounters;
+            map.Bare = mapData.Bare; map.DayOnly = mapData.DayOnly; map.NoFireLoss = mapData.FireCannotGoOut; map.TowerCounters = mapData.TowerCounters; map.EndlessAmmo = mapData.EndlessAmmo;
             for (int i = 0; i < sim.World.Lanes.Count; i++) { var ln = sim.World.Lanes[i]; map.Lanes.Add((mapData.Lanes != null && i < mapData.Lanes.Count ? mapData.Lanes[i].Id : "lane_" + i, ln.Kind, ln.From.x, ln.From.y, ln.To.x, ln.To.y, ln.Width)); }
             ReadDetail(map, rawMap, fordScale);
         }

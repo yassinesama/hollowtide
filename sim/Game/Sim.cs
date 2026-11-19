@@ -280,6 +280,7 @@ namespace Hollowtide.Game
             HeroBeforeStep();
             World.SpawnStrength = NightStrength(day);
             int tallyFrom = events.Count;
+            if (Map.EndlessAmmo) KeepTowersFull();   // the Range
             World.Step(events);
             HeroAfterStep();
             GuardStep();        // 19 Nov night: DebugHeroGuard and DebugKeepHoppers

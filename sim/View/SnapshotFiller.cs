@@ -558,6 +558,7 @@ namespace Hollowtide.View
                     int tierN = sim.World.TierCount(b.Id);
                     var now = sim.World.TierOf(b, tk);
                     var next = tk.Tiers != null && tierN < tk.Tiers.Length ? tk.Tiers[tierN] : null;
+                    s.BuildingChosenAmmo[bc] = sim.Map.EndlessAmmo ? sim.TowerAmmoOf(b.Id) : -1;
                     s.BuildingTier[bc] = tierN; s.BuildingTierMax[bc] = tk.Tiers?.Length ?? 0; s.BuildingTierModel[bc] = now?.Model ?? "";
                     s.BuildingNextRateScale[bc] = next?.RateScale ?? 1f; s.BuildingNextDamageScale[bc] = next?.DamageScale ?? 1f; s.BuildingNextHp[bc] = next?.Hp ?? 0f;
                 }

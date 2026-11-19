@@ -137,6 +137,8 @@ namespace Hollowtide.Game
     public record UpgradeTower(int Id) : Command;
     /// <summary>19 Nov night (the Range): zero a tower's counters (Id 0: every tower's).</summary>
     public record ResetTowerCounters(int Id) : Command;
+    /// <summary>19 Nov night (the Range, a map with "endlessAmmo"): the ammo this tower fires from now on, kept full. Item an item it takes.</summary>
+    public record SetTowerAmmo(int Id, string Item) : Command;
     public record SetTargetRule(int Id, TargetRule Rule) : Command;
     /// <summary>11 Nov: stop or restart a producing building (camp, mine, maker, barracks, unloader). Paused it takes no input and starts no batch; one under way finishes. Building.Paused, stall "paused".</summary>
     public record SetPaused(int BuildingId, bool Paused) : Command;
@@ -426,6 +428,7 @@ namespace Hollowtide.Game
         public const string TopLevel = "top_level";
         /// <summary>19 Nov night (UpgradeTower): no tier left above this tower's; it is no tower with tiers.</summary>
         public const string TopTier = "top_tier", NotATower = "not_a_tower";
+        public const string NotEndlessAmmo = "not_endless_ammo", NotItsAmmo = "not_its_ammo";
         public const string CannotPause = "cannot_pause";
         public const string AlreadyRecalling = "already_recalling";   // SetPaused on a building that does not produce (a tower, a wall, the core)
         /// <summary>The core's level is too low for this building, wall, item or upgrade.</summary>

@@ -163,6 +163,59 @@ namespace Hollowtide.Game
             return laneCountView;
         }
 
+        // ----- endless ammo -----
+
+        /// <summary>The ammo chosen for each tower by id (an item), on a map with "endlessAmmo".</summary>
+        [SaveAdded(26)] Dictionary<int, int> towerAmmo;
+
+        /// <summary>The ammo this tower fires on an endless-ammo map: its chosen one, else the first it prefers. -1 not a tower.</summary>
+        public int TowerAmmoOf(int id)
+        {
+            if (!World.Buildings.TryResolve(id, out int s)) return -1;
+            var k = Content.Tables.Buildings[World.Buildings.items[s].Kind];
+            if (k.Role != BuildingRole.Tower || k.FeedByItem == null) return -1;
+            if (towerAmmo != null && towerAmmo.TryGetValue(id, out int chosen)) return chosen;
+            return DefaultAmmo(k);
+        }
+
+        /// <summary>The best it takes: the first of its preference list (the tables put the strongest first), else the last item it takes.</summary>
+        static int DefaultAmmo(BuildingKind k)
+        {
+            if (k.FeedPriority.Length > 0) return k.FeedPriority[0];
+            for (int i = k.FeedByItem.Length - 1; i >= 0; i--) if (k.FeedByItem[i] != null) return i;
+            return -1;
+        }
+
+        void KeepTowersFull()
+        {
+            var b = World.Buildings; var t = Content.Tables;
+            for (int s = 0; s < b.High; s++)
+            {
+                if (!b.IsAlive(s)) continue;
+                ref Building bd = ref b.items[s];
+                var k = t.Buildings[bd.Kind];
+                if (k.Role != BuildingRole.Tower || k.FeedByItem == null || bd.Wrecked || bd.Stock == null) continue;
+                int item = towerAmmo != null && towerAmmo.TryGetValue(bd.Id, out int c) ? c : DefaultAmmo(k);
+                if (item < 0) continue;
+                for (int i = 0; i < bd.Stock.Length; i++)
+                    if (i != item) { bd.Stock[i] = 0; if (bd.Shots != null && i < bd.Shots.Length) bd.Shots[i] = 0; }
+                int full = Math.Max(1, k.HopperMax);
+                bd.Stock[item] = full; bd.StockTotal = full;
+            }
+        }
+
+        Result DoSetTowerAmmo(SetTowerAmmo c, bool apply)
+        {
+            if (!Map.EndlessAmmo) return Result.Fail(Reasons.NotEndlessAmmo);
+            if (!World.Buildings.TryResolve(c.Id, out int s)) return Result.Fail(Reasons.NotATower);
+            var k = Content.Tables.Buildings[World.Buildings.items[s].Kind];
+            if (k.Role != BuildingRole.Tower || k.FeedByItem == null) return Result.Fail(Reasons.NotATower);
+            int item = Content.Tables.Items.Find(c.Item ?? "");
+            if (item < 0 || item >= k.FeedByItem.Length || k.FeedByItem[item] == null) return Result.Fail(Reasons.NotItsAmmo);
+            if (apply) (towerAmmo ??= new Dictionary<int, int>())[c.Id] = item;
+            return Result.Success;
+        }
+
         Result DoResetTowerCounters(ResetTowerCounters c, bool apply)
         {
             if (apply)

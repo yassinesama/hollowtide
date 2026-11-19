@@ -205,6 +205,7 @@ def check_terrain(m, mname, errors, buildings=None):
     k = TERRAIN.scale(m)  # tiles per old two metre tile: the distances below were tuned in old tiles
     check_on_tiles(m, mname, errors, buildings or {})
     check_prebuilt_belts(m, mname, errors, buildings)
+    check_flat_start(m, mname, m.get("prebuilt", {}), {}, buildings, errors)
     check_groves(m, mname, errors)
     check_props(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
@@ -457,6 +458,74 @@ def check_groves(m, mname, errors):
             errors.append(f"{mname}: grove {gid} is in pieces, {len(seen)} of its {len(tiles)} trees join up")
 
 
+def slope_tiles(m):
+    """Every tile the sim draws as a slope, as its Grid.MarkRamp marks them: within 1.5 m of a ramp, and on the low side the
+    whole run out along the ramp (the plateau's "slope" foot to top, else 9 m)."""
+    out = set()
+    hw, hh = m["width"] / 2, m["height"] / 2
+    for p in m.get("plateaus", []):
+        sl = p.get("slope")
+        run = math.dist(sl["foot"], sl["top"]) if sl and "foot" in sl and "top" in sl else 9.0
+        poly = p["polygon"]
+        for a, b in p.get("ramps", []):
+            ab = (b[0] - a[0], b[1] - a[1])
+            ln = math.hypot(*ab)
+            if ln < 1e-3:
+                continue
+            n = (-ab[1] / ln, ab[0] / ln)
+            mid = ((a[0] + b[0]) / 2 + n[0] * 0.5, (a[1] + b[1]) / 2 + n[1] * 0.5)
+            if mid not in TERRAIN.cells_in(poly, hw, hh) and (math.floor(mid[0]) + 0.5, math.floor(mid[1]) + 0.5) not in TERRAIN.cells_in(poly, hw, hh):
+                n = (-n[0], -n[1])
+            for x in range(int(min(a[0], b[0]) - run - 2), int(max(a[0], b[0]) + run + 2)):
+                for y in range(int(min(a[1], b[1]) - run - 2), int(max(a[1], b[1]) + run + 2)):
+                    c = (x + 0.5, y + 0.5)
+                    raw = ((c[0] - a[0]) * ab[0] + (c[1] - a[1]) * ab[1]) / (ln * ln)
+                    t = max(0.0, min(1.0, raw))
+                    near = math.dist(c, (a[0] + ab[0] * t, a[1] + ab[1] * t)) <= 1.5
+                    into = (c[0] - a[0]) * n[0] + (c[1] - a[1]) * n[1]
+                    if near or (0 <= raw <= 1 and into < 0 and -into <= run):
+                        out.add(c)
+    return out
+
+
+def check_flat_start(m, mname, pre, places, buildings, errors):
+    """A start set stands on flat ground at the fire's level (19 Nov, Yassine: "A belt can't teleport resources. It can't handle
+    more than a certain height ... just don't go that way"): every prebuilt building, fork and belt tile, the fire and every guided
+    spot is off any slope and on the fire's own level, so no belt or door of the start crosses a height step."""
+    T = TERRAIN.Terrain(m)
+    slope = slope_tiles(m)
+    sides = {k: b.get("tiles", 1) for k, b in (buildings or {}).items() if isinstance(b, dict)}
+
+    def tile(p):
+        return (math.floor(p[0]) + 0.5, math.floor(p[1]) + 0.5)
+
+    fire = m["hearthfire"]["pos"]
+    fire_tiles = {(fire[0] + dx + 0.5, fire[1] + dy + 0.5) for dx in range(-3, 3) for dy in range(-3, 3)}
+    level = T.plateau_of.get(tile(fire), -1)
+
+    def flat(tiles, what):
+        bad = sorted(c for c in tiles if c in slope or T.plateau_of.get(c, -1) != level)
+        if bad:
+            errors.append(f"{mname}: {what} is not on flat ground at the fire's level (a slope or a height step at {list(bad[0])}): move it, or keep the ground flat there")
+
+    flat(fire_tiles, "the fire")
+    for b in pre.get("buildings", []):
+        s = sides.get(b["kind"], 1)
+        h = (s - 1) / 2
+        flat({tile((b["pos"][0] - h + i, b["pos"][1] - h + j)) for i in range(s) for j in range(s)}, f"prebuilt {b['kind']} at {b['pos']}")
+    for s in pre.get("splitters", []):
+        flat({tile(s["pos"])}, f"prebuilt fork at {s['pos']}")
+    for line in pre.get("belts", []):
+        cells = set()
+        for a, b in zip(line, line[1:]):
+            steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
+            cells |= {tile((a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)) for k in range(steps + 1)}
+        flat(cells, f"prebuilt belt from {line[0]} to {line[-1]}")
+    for name, p in (places or {}).items():
+        if "pos" in p and not name.startswith("spawn"):
+            flat({tile(p["pos"])}, f"guided place {name}")
+
+
 def check_prebuilt_belts(m, mname, errors, buildings=None):
     """No tree on a tile of a map's prebuilt belts: the sim refuses to load such a map (6 Nov 20:05). The one exception is a
     belt's first tile when a building stands there: that is the building's socket, and a camp clears the tree under it."""
@@ -605,6 +674,8 @@ def check_tutorial(folder, items, buildings, enemies, errors):
     if "games" in t and t.get("start") not in ids:
         errors.append(f"tutorial: start {t.get('start')} is not a game id")
     for k, g in enumerate(games):
+        gm = load(folder, os.path.join("maps", g["map"] + ".json"))
+        check_flat_start(gm, f"tutorial {ids[k]}", g.get("prebuilt", {}), g.get("places", {}), buildings, errors)
         if "allow" in g["steps"][0]:
             next_guided = k + 1 < len(games) and "allow" in games[k + 1]["steps"][0]
             check_guided(folder, g, ids[k], next_guided, items, buildings, enemies, errors)

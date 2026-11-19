@@ -1009,6 +1009,8 @@ def abbey_terrain_from_design(m):
         if ring and ring <= {"^", "/"}:
             for c, r in group:
                 rows[r][c] = "^"
+    # one rock tile so the west face is a straight 4 m edge (x -13, y -16 to -12) for its ramp (below)
+    rows[int(H / 2 + 15.5 - 0.5)][int(W / 2 - 13.5 - 0.5)] = "#"
     d = dict(d, rows=["".join(r) for r in rows])
     _, dm, _ = mfd.build(d)
     pad = m["plateaus"][0]
@@ -1020,6 +1022,12 @@ def abbey_terrain_from_design(m):
         if min(xs) <= 11 <= max(xs) and min(ys) <= -30 <= max(ys):
             p["slope"] = pad.get("slope")
             p["id"] = pad["id"]
+    # the west ground's ramp faces west, with a short slope (5 m), away from the start set: on its north edge the slope ran over
+    # the camp, the overflow junction and their belts (19 Nov, Yassine: "A belt can't teleport resources ... just don't go that way")
+    for p in m["plateaus"]:
+        if max(q[0] for q in p["polygon"]) < 0:
+            p["ramps"] = [[[-13.0, -16.0], [-13.0, -12.0]]]
+            p["slope"] = {"foot": [-18, -14], "top": [-13, -14], "width": 4}
     # the game wants a ramp side of 4 tiles or more: the staircase of his drawn ramps keeps its long sides only
     for p in m["plateaus"]:
         p["ramps"] = [rp for rp in p["ramps"] if math.dist(rp[0], rp[1]) >= 4] or p["ramps"]

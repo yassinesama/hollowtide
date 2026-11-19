@@ -1,0 +1,52 @@
+World baseline, 19 Nov 19:11 run (sim f4a8fa7c, content 524d0f47, world bb02ff98). The refactor must reproduce these numbers.
+How each scene is run (only while his game is closed and with a grant from shift-game-design):
+  caffeinate -i nice -n 10 bash unity/tools/with-lock.sh bash unity/tools/pass_side.sh <sim commit> <scenes...>
+  The quick smoke always runs first (unity/tools/mac_smoke.py --quick). A scene alone on a built app: PARADE_APP=<app> bash unity/tools/parade.sh <scene>
+  Maps: rockcells, enemykinds, groundmatch, beltramp, lookaround and range on maps/abbey (range then opens maps/range from the menu entry); pausequiet on maps/test-flat-arena.
+  Logs: unity/Logs/parade/<scene>.log; pictures: unity/Logs/<scene>/.
+
+Results:
+19:13:03 mac smoke: pool: quick passed
+19:13:03 mac smoke:   quick: parade quick: 8 checks, 0 failed
+19:13:03 mac smoke: quick passed in 10 s
+parade range starts: abbey from launch and the Range from its pick under 5 s each, no frame over 500 ms, the loading state shown: FAIL abbey launch to playable 2.51 s (world build 1564 ms); Range pick to playable 3.69 s 
+parade range every posed body drawn is its own live monster (no giant over an archer): ok 0 posed bodies on a slot of another kind or gone; 195 posed bodies drawn, 195 posed kind monsters alive
+parade range the Range loads bare: lanes known to ui, no mountain or rock drawn: ok 57 lanes, ui 57, bare True, rock renderers 0
+parade range every lane spawns and its monsters leave at the east end: ok 702 spawned for 57 lanes, 260 left
+parade range a tower on the first strip shoots and is counted, and the lane totals move: ok tower (-100.50, 547.50), damage 114096, kills 315, lanes' damage 114096
+parade range the ammo picker changes what the tower fires: ok before iron_arrow, set stone_arrow: ok, after stone_arrow
+parade range endless ammo on the Range: ok endlessAmmo True
+parade range every lane walking: frames hold (average under 40 ms at the test's 30 a second cap): ok average 33.5 ms, worst 66.6 ms, 459 walking; 1-first-strip-and-lane.png
+parade range no exceptions: ok 0 exceptions or draw steps that threw
+parade rockcells every sim rock cell has drawn rock over it, and no drawn rock stands on walkable cells: ok 0 sim rock cells look open, 0 walkable cells look like rock (both 6308); areas listed in the log
+parade rockcells no exceptions: ok 0 exceptions or draw steps that threw
+parade enemykinds every enemy kind: clickable, bar over its head, circle at its feet, over the rock in flight, a body where it fell: FAIL 18 kinds; skull_colossus: feet -0.6 m off the ground (circle)
+parade enemykinds every left body is gone at dawn: ok 0 still lying 2.5 s after dawn
+parade enemykinds no exceptions: ok 0 exceptions or draw steps that threw
+parade groundmatch every sloping cell belongs to a ramp he would recognise: ok 0 ramp cells further than a ramp's run from content's ramp edges: 
+parade groundmatch the road's dirt band runs down the corridor's middle (1.5 m): FAIL 44 points between walls, 17 more than 1.5 m off the middle, worst 5.3 m
+parade groundmatch the drawn ground matches the sim's ground on every cell (0.3 m), ramps drawn as slopes: ok 4492 cells, 0 off (0 of 144 ramp cells); worst +0.0 m at (8.5, -23.5); first ones: 
+parade groundmatch no exceptions: ok 0 exceptions or draw steps that threw
+parade beltramp a belt up a ramp lies on its slope: each piece's ends on the drawn ground and on its neighbour's (3 cm): FAIL 41 pieces near the ramp, 17 on its slope; worst end -11 cm off the drawn ground at (-4.5, -13.
+parade beltramp no exceptions: ok 0 exceptions or draw steps that threw
+parade lookaround every terrain surface wears the ground's picture or its own colour (no stray palette slabs): ok none
+parade lookaround no small rock and no decorative fir is drawn: ok 0 rocks under 4 m across, 0 decor pines drawn (0 listed by the map, left out)
+parade lookaround the look around pictures are taken: ok road, mountain foot, west ground (judged by eye)
+parade lookaround no exceptions: ok 0 exceptions or draw steps that threw
+parade pausequiet paused and untouched: no new picture, the world clock stands, the CPU near idle: FAIL 101 pictures in 10 s, world clock moved 0.00 s, picture held True, time scale 0, CPU 19%; playing: CPU 51% of a core
+parade pausequiet unpaused, the world clock runs again: ok time scale 1
+parade pausequiet no exceptions: ok 0 exceptions or draw steps that threw
+
+Start timings:
+sim start: maps/abbey, content load 2 ms, world made 137 ms, snapshots 14 ms, 153 ms in all
+playtest: sound loop start: music.day (Day, summer)
+playtest: sound loop start: belt.hum (Day, summer)
+world build: The abbey, 108 x 100 cells, 1564 ms in all: skirt 182 ms, terrain cells 50 ms, mountains and forest 37 ms, raised ground and ramps 30 ms, props, rifts, fog 44 ms, belts and road 21 ms, building looks 30 ms, walls 33 ms, crowd, units, shots 968 ms, sounds 35 ms, effects 37 ms, bosses and creatures 29 ms, lights, night, hero 39 ms, the rest 29 ms, 
+start: launch to the first playable frame 2.50 s (world build 1564 ms, frame 25)
+sim start: maps/range, content load 9 ms, world made 1860 ms, snapshots 3 ms, 1872 ms in all
+playtest: sound loop start: music.day (Day, summer)
+world build: The Range, 348 x 1204 cells, 1533 ms in all: skirt 2 ms, terrain cells 109 ms, mountains and forest 21 ms, raised ground and ramps 129 ms, props, rifts, fog 5 ms, belts and road 34 ms, building looks 32 ms, walls 34 ms, crowd, units, shots 1007 ms, sounds 28 ms, effects 32 ms, bosses and creatures 34 ms, lights, night, hero 34 ms, the rest 32 ms, 
+start: picked map:range to the first playable frame 3.56 s (world build 1533 ms, frame 75)
+parade range starts: abbey from launch and the Range from its pick under 5 s each, no frame over 500 ms, the loading state shown: FAIL abbey launch to playable 2.51 s (world build 1564 ms); Range pick to playable 3.69 s (world build 1533 ms); worst frame while loading 1959 ms; loading shown True; stages in the log (world build:, sim start:)
+
+Known reds at this baseline (not refactor regressions): range start check (one 1.9 s frame in the sim's own Sim.Create on the Range), enemykinds skull_colossus feet 0.6 m off, groundmatch road band up to 5.3 m off the corridor middle, beltramp 18 cm join at the ramp foot, pausequiet 19% of a core paused and untouched and its picture count reads the frame loop.

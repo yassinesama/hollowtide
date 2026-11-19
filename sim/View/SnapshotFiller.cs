@@ -549,7 +549,7 @@ namespace Hollowtide.View
             {
                 if (!bs.IsAlive(i)) continue;
                 ref readonly var b = ref bs.Get(i);
-                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977 + (b.Rising ? 3 : 0);   // a move changes it too, a frame finishing too; its progress never does
+                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977 + (b.Rising ? 3 : 0) + sim.World.TierCount(b.Id) * 7919;   // 19 Nov night (world): a tier up changes it too   // a move changes it too, a frame finishing too; its progress never does
                 s.BuildingRising[bc] = b.Rising;
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material >= 1;

@@ -122,6 +122,37 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void On_contents_range_every_building_is_affordable_from_tick_0_and_stays_so()
+        {
+            // 19 Nov night (his game: every PlaceBuilding refused not_enough_wood; range.json's start pile was empty)
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
+            map.StartPile.Clear();   // whatever content lists
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions());
+            var t = sim.Content.Tables;
+            void AllAffordable(string when)
+            {
+                foreach (var k in t.Buildings)
+                    if (k.Cost != null) Assert.True(sim.World.MissingReason(k.Cost) == null, $"{when}: {k.Name} {sim.World.MissingReason(k.Cost)}");
+            }
+            AllAffordable("tick 0");
+            var h = sim.State.Hearthfire.Pos;
+            int placed = 0;
+            var why = new System.Collections.Generic.HashSet<string>();
+            var lane = sim.World.Lanes[0];
+            var mid = (lane.From + lane.To) * 0.5f;
+            for (int i = 0; i < 40; i++)
+            {
+                var r = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(mid + new Vec2(-30 + 3 * (i % 20), 8 + 3 * (i / 20)), 2), 0));
+                if (r.Ok) placed++; else why.Add(r.Reason);
+            }
+            output.WriteLine("refused: " + string.Join(", ", why));
+            G.Run(sim, 20 * 30);
+            output.WriteLine($"{placed} towers placed");
+            Assert.True(placed >= 20, $"only {placed} placed");
+            AllAffordable("after building");
+        }
+
+        [Fact]
         public void Without_lanes_nothing_comes()
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));

@@ -26,7 +26,17 @@ namespace Hollowtide.Game
     {
         void MapSettings()
         {
-            if (Map.EndlessPile) World.EndlessPile = true;
+            if (Map.EndlessPile)
+            {
+                // 19 Nov night (his Range refused every building: content's start pile was empty, and endless only stops spending): an endless
+                // map starts with plenty of every item, so whatever it lists as its start pile, everything is affordable from the first tick.
+                World.EndlessPile = true;
+                for (int i = 0; i < Content.Tables.Items.Count; i++)
+                {
+                    int have = World.PileOf(i);
+                    if (have < EndlessPileStock) World.AddToPile(i, EndlessPileStock - have);
+                }
+            }
             if (Map.BuildAnywhere) buildRadius = 0f;   // as DebugBuildRadius(0): no circle round the hero
             if (Map.RevealAll) World.Fog.RevealAll();
             if (Map.Lanes != null)
@@ -37,6 +47,9 @@ namespace Hollowtide.Game
                     World.AddLane(k, l.Count, l.Every, l.From, l.To, l.Width);
                 }
         }
+
+        /// <summary>What an endless map holds of each item from its first tick (never spent).</summary>
+        public const int EndlessPileStock = 99999;
 
         // ----- tower counters -----
 

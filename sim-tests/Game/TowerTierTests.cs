@@ -47,6 +47,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var poor = New(0);
             int t0 = Tower(poor);
+            poor.World.AddToPile(poor.State.ItemIndex("plank"), -poor.State.Pile["plank"]);   // the test map starts with planks now; none for this refusal
             Assert.Equal("not_enough_plank", poor.Check(new UpgradeTower(t0)).Reason);
             Assert.Equal(Reasons.NoTarget, poor.Check(new UpgradeTower(999999)).Reason);
             var mill = poor.Apply(new PlaceBuilding("sawmill", poor.SnapBuilding(poor.State.Hearthfire.Pos + new Vec2(-10, -6), 3), 0));
@@ -128,6 +129,32 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(back.World.Buildings.TryResolve(t, out int s));
             Assert.Equal(1, back.World.TierCount(t));
             Assert.Equal(Reasons.TopTier, back.Check(new UpgradeTower(t)).Reason);
+        }
+
+        [Fact]
+        public void On_the_abbey_with_contents_own_tier_the_arrow_tower_goes_up_at_once()
+        {
+            // 19 Nov night (world: "the check answers ok ... BuildingTier is still 0 after 20 s"): the real rows, the real map.
+            var o = new SimOptions { FireCannotGoOut = true, IgnoreFog = true, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(System.IO.Path.Combine(Fixtures.ContentDir, "maps", "abbey.json")), G.RealContent(), 1, o);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in new[] { "wood", "plank", "block", "iron" }) sim.Apply(new DebugGive(item, 500));
+            var h = sim.State.Hearthfire.Pos;
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(6, 6), 2), 0) { ByPlayer = true });
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 20 * 20);
+            var s = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            var filler = new Hollowtide.View.SnapshotFiller(sim);
+            filler.Fill(s);   // the same snapshot kept from frame to frame, as the game does
+            var up = sim.Apply(new UpgradeTower(r.Id));
+            Assert.True(up.Ok, up.ToString());
+            Assert.Equal(1, sim.World.TierCount(r.Id));
+            G.Run(sim, 2);
+            filler.Fill(s);
+            int i = System.Array.IndexOf(s.BuildingId, r.Id, 0, s.BuildingCount);
+            Assert.Equal(1, s.BuildingTier[i]);
+            Assert.Equal("arrow_tower_plank", s.BuildingTierModel[i]);
         }
     }
 }

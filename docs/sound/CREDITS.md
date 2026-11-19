@@ -180,7 +180,7 @@ Candidates on /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide
 
 ## New monster sounds (19 Nov 2026)
 
-On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/new-monsters.html (made by build_new_monsters.py). All CC0, no credit needed. In the game as tnt_laugh_1 to 3 (19 Nov, Yassine kept all three laughs, one at random each time) and tnt_blast_1 and 2; the ram, catapult, dome and pile clips are made from clips already in the game and from numbers.
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/new-monsters.html (made by build_new_monsters.py). All CC0, no credit needed. In the game as tnt_laugh_1 to 3 (19 Nov, Yassine kept all three laughs, one at random each time) and tnt_blast_1 and 2; the ram, catapult, dome and pile clips are made from clips already in the game and from numbers. The head step boing (head_boing_1 to 3, 19 Nov) is made from numbers.
 
 - fvcalderan, Tiny creatures sounds (laugh), CC0: https://opengameart.org/content/tiny-creatures-sounds
 - AntumDeluge, Witch cackle, CC0: https://opengameart.org/content/witch-cackle

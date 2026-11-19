@@ -16,6 +16,9 @@ Events (sim, 19 Nov), each with the enemy kind and a place:
 - shield dome: DomeUp, DomeDown, and Bounced when an arrow stops on it. A ballista bolt going through is a plain hit
   today; DomePierced is a row waiting for an event (asked).
 - runner pile: PileFormed when runners start climbing over each other at a wall.
+- head step (19 Nov, Yassine: "a sound for when a skeleton steps on the head of his ally", then "like a boing, boing"): a
+  short cartoon spring boing, pitch bending up, one per climb stage (a climber stepping onto the row in front), three
+  takes at slightly different pitches. Event name asked of sim.
 """
 import pathlib
 import sys
@@ -33,7 +36,7 @@ CC0 = bc.CC0
 MADE = ("Made here", "made here")
 BANG = P / "25-cc0-bang-firework-sfx/25-CC0-bang-sfx"
 LEVELS = {"laugh": -17, "blast": -11, "ram_windup": -18, "ram_hit": -12, "skullcat_shot": -17, "skullcat_land": -14,
-          "dome_up": -20, "dome_ping": -21, "dome_break": -15, "pile_scrabble": -22}
+          "dome_up": -20, "dome_ping": -21, "dome_break": -15, "pile_scrabble": -22, "head_boing": -20}
 
 
 def cut(x, a, b, fade=0.08):
@@ -148,6 +151,38 @@ def pile(rng):
     return (x * np.minimum(t / 0.2, 1) * np.clip((1.6 - t) / 0.4, 0, 1)).astype(np.float32)
 
 
+def boing(rng, base, seconds=0.34):
+    """A cartoon spring boing from numbers: a soft thump as the foot lands, then a buzzy twang whose pitch springs up
+    from base to about 1.7 times it and wobbles (a fast vibrato that dies away), fading out within the clip."""
+    t = np.arange(int(seconds * RATE)) / RATE
+    bend = 1 + 0.7 * (1 - np.exp(-t / 0.07))
+    wob = 1 + 0.06 * np.sin(2 * np.pi * 16 * t) * np.exp(-t / 0.12)
+    ph = 2 * np.pi * np.cumsum(base * bend * wob) / RATE
+    twang = sum(np.sin(k * ph) / k ** 1.3 for k in range(1, 7)) * np.exp(-t / 0.11) * np.minimum(t / 0.004, 1)
+    thump = np.sin(2 * np.pi * 95 * t) * np.exp(-t / 0.025) * 0.8
+    x = (twang * 0.7 + thump).astype(np.float32)
+    x[-int(0.04 * RATE):] *= np.linspace(1, 0, int(0.04 * RATE))
+    return x
+
+
+def boings(rng):
+    return [boing(rng, b) for b in (210, 245, 285)]
+
+
+def climb(made, rng):
+    """One climber over two rows (boing, boing), then a crowd climbing, kept to the game's caps: a new boing at most
+    every 0.25 s (about 4 a second), never more than 3 sounding."""
+    bed = even(made["pile_scrabble"], -28)
+    b = [even(x, LEVELS["head_boing"]) for x in made["head_boing"]]
+    out = np.zeros(int(3.2 * RATE), np.float32)
+    out[int(0.2 * RATE):int(0.2 * RATE) + len(bed)] += bed[:len(out) - int(0.2 * RATE)]
+    for at in (0.45, 0.85, 1.5, 1.75, 2.0, 2.25, 2.5):
+        x = speed(b[rng.integers(3)], rng.uniform(0.92, 1.08))
+        s = int(at * RATE)
+        out[s:s + len(x)] += x[:len(out) - s]
+    return out
+
+
 def page(made):
     L, blast, m = made["laughs"], made["blasts"], made["moments"]
     groups = [
@@ -164,6 +199,10 @@ def page(made):
                               dict(name="Arrow pings off", line="A short bright ping, like an arrow on glass. Two takes.", made=made["dome_ping"], source="Made from numbers", licence=MADE),
                               dict(name="Dome breaks", line="A crack, glass bits and the hum falling away.", made=[made["dome_break"]], source="Made here from the crack in the game and numbers", licence=MADE)]),
         ("P", "Runner pile", [dict(name="Scrabble", line="Many small feet and bones scrambling over each other.", made=[made["pile_scrabble"]], source="Made here from the earth steps and bones in the game", licence=MADE)]),
+        ("H", "Head step: boing", [dict(name="Boing %d" % (i + 1), line=w, made=[x], source="Made from numbers", licence=MADE)
+                                   for i, (x, w) in enumerate(zip(made["head_boing"], ("The lowest spring.", "A little higher.", "The highest, the silliest.")))]
+                                  + [dict(name="The climb", line="One skeleton over two rows: boing, boing. Then a crowd climbing, kept to 4 a second.", made=[made["climb"]],
+                                          source="Made here: the three boings over the pile scrabble", licence=MADE, raw=True)]),
     ]
     sub = ("Sounds for the new monsters. The TNT guy's laugh is yours to pick: L0, L1 or L2 (M plays the same three in the game moment). "
            "The rest are first proposals, already in the game: say if one is wrong. Nobody has listened yet: made and levelled by measuring, not by ear. "
@@ -171,6 +210,7 @@ def page(made):
     then = [
         ("When the laugh plays", "When the fuse is lit, 1 s before the blast, so the laugh ends as it blows."),
         ("Many at once", "At most 2 laughs and 3 blasts at the same time; the rest stay quiet, so a crowd of TNT guys does not become noise."),
+        ("Boing on a head", "One per row climbed, one of the three at random with a small pitch shift. At most 3 at once and about 4 a second, so a big climb does not rattle."),
         ("Arrows on the dome", "At most 3 pings at once, a little quieter than an arrow hit, so a volley on a dome rattles without roaring."),
         ("Free to use", "Laughs and bangs are CC0 from OpenGameArt, listed in CREDITS.md; everything else is made here."),
     ]
@@ -185,6 +225,8 @@ def main():
     made["skullcat_shot"], made["skullcat_land"] = catapult(rng)
     made["dome_up"], made["dome_ping"], made["dome_break"] = dome(rng)
     made["pile_scrabble"] = pile(rng)
+    made["head_boing"] = boings(rng)
+    made["climb"] = climb(made, rng)
     bc.build(page(made), "new-monsters.html")
     if len(sys.argv) > 2 and sys.argv[2] == "write":
         out = [("tnt_laugh_%d.ogg" % (k + 1), v[2], "laugh") for k, v in made["laughs"].items()]
@@ -195,6 +237,7 @@ def main():
         out += [("dome_up.ogg", made["dome_up"], "dome_up"), ("dome_break.ogg", made["dome_break"], "dome_break")]
         out += [("dome_ping_%d.ogg" % (i + 1), x, "dome_ping") for i, x in enumerate(made["dome_ping"])]
         out += [("pile_scrabble.ogg", made["pile_scrabble"], "pile_scrabble")]
+        out += [("head_boing_%d.ogg" % (i + 1), x, "head_boing") for i, x in enumerate(made["head_boing"])]
         for name, x, lv in out:
             report(name, write_clip(x, AUDIO / name, LEVELS[lv]))
 

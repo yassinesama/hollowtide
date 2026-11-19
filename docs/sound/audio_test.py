@@ -75,7 +75,7 @@ server = http.server.HTTPServer(("127.0.0.1", PORT), Listen)
 server.timeout = 20
 server.done = False
 chrome = subprocess.Popen(
-    [CHROME, "--headless=new", "--disable-gpu", "--autoplay-policy=no-user-gesture-required", "--allow-file-access-from-files",
+    [CHROME, "--headless=new", "--disable-gpu", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--allow-file-access-from-files",
      f"--user-data-dir={out}/chrome", "--remote-debugging-port=0", "file://" + test],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
 )

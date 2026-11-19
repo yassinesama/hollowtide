@@ -68,7 +68,7 @@ namespace Hollowtide.UI
         public GroupPanel(Transform canvas, UiCatalog catalog, float bottom)
         {
             this.catalog = catalog;
-            var panel = UiKit.Framed("Group", canvas, UiKit.Panel);
+            var panel = UiLook.Card("Group", canvas);   // the card look (19 Nov)
             panel.raycastTarget = true;
             root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, bottom), new Vector2(330, 200));
             var t = panel.transform;
@@ -117,6 +117,7 @@ namespace Hollowtide.UI
                 CardKeys.Bind(b, KeyOf(act));
             }
             costLines = new ItemLines(t, catalog);
+            UiLook.Fonts(panel.transform);
             root.gameObject.SetActive(false);
         }
 

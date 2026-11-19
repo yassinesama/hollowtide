@@ -38,7 +38,6 @@ namespace Hollowtide.UI
         Canvas canvas;
         BuildBar bar;
         StampPanel stamps;
-        TutorialCard tutorial;
         StartMenu menu;
         bool menuFirstShown;
         PauseMenu pause;
@@ -386,7 +385,7 @@ namespace Hollowtide.UI
             wave = new WavePanel(safeRoot, Catalog);
             faultBanner = new FaultBanner(safeRoot);
             faultBanner.OnRestore = () => Send(new RestoreLastDusk());
-            adviceLine = new AdviceLine(safeRoot);
+            adviceLine = new AdviceLine(safeRoot, Catalog);
             adviceLine.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
             wave.OnFind = p => OnMinimapGo?.Invoke(p);
             sizeCard = new SizeCard(safeRoot, Catalog);
@@ -428,7 +427,6 @@ namespace Hollowtide.UI
             stamps = new StampPanel(safeRoot, Placement);
             top.OnMusic = () => Game.SetMusicOn(!Game.IsMusicOn);
             top.OnSounds = () => Game.SetSoundsOn(!Game.IsSoundsOn);
-            tutorial = new TutorialCard(safeRoot, stripHeight + 22f, IsTouch);
             menu = new StartMenu(safeRoot, IsTouch, mode =>
             {
                 banners.SetRestarting(true);
@@ -469,19 +467,15 @@ namespace Hollowtide.UI
             book = new BookPage(safeRoot, Catalog);
             top.OnBook = book.Toggle;
             top.OnRedBadge = NextRed;
-            tutorial.OnSkip = () => Send(new SkipTutorial());
-            tutorial.OnRealGame = () => Send(new StartRealGame());
-            tutorial.BarButton = kind => bar.ButtonOnScreen(kind);
-            tutorial.OnStepButton = label => Send(new TutorialButton { label = label });
-            // The next guided game, asked from the finish card (the bridge starts it: GuidedId and NextMap).
-            tutorial.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
             spotlight = new Spotlight(canvas.transform, safeRoot);
+            // Every tutorial step is on the step card (19 Nov: the old First Night card went).
             questLog = new QuestLog(safeRoot, Catalog);
             questLog.WhyWords = r => Catalog.ReasonText(r);
-            questLog.OnStepButton = tutorial.OnStepButton;
-            questLog.OnNextGame = tutorial.OnNextGame;
-            questLog.OnRealGame = tutorial.OnRealGame;
-            tutorial.WorldToScreen = p => { var q = Cam.WorldToScreenPoint(Ghost.Ground(p)); return new Vector2(q.x, q.y); };
+            questLog.OnSkip = () => Send(new SkipTutorial());
+            questLog.OnRealGame = () => Send(new StartRealGame());
+            questLog.OnStepButton = label => Send(new TutorialButton { label = label });
+            // The next guided game, asked from the finish card (the bridge starts it: GuidedId and NextMap).
+            questLog.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
             worldPointer = new WorldPointer(safeRoot);
             // The drawn key over the button a step brings in (16 Nov); keys mean nothing on a phone.
             if (!IsTouch)
@@ -1087,7 +1081,6 @@ namespace Hollowtide.UI
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
-            tutorial?.Refresh(s.tutorial);
             StartMenu.NoteGuided(s.tutorial);
             touch?.Refresh(s, Placement, bar);
             if (touch == null)
@@ -1173,7 +1166,6 @@ namespace Hollowtide.UI
             // Panels hung from the top start under what the strip covers now, in the safe area's units.
             float coverUnits = CoverUnits();
             banners.Under(Mathf.Max(coverUnits, wave.Bottom - 8f));   // under the wave panel
-            tutorial?.Under(coverUnits);
             nightPanel.CanReplay = s.canRetryNight;
             nightPanel.Refresh(s.nightResult, s.clock.phase);
             banners.HideEnd = nightPanel.CoversDefeat;
@@ -1578,10 +1570,12 @@ namespace Hollowtide.UI
             if (toast == null)
             {
                 // A dark plate under the line (14 Nov, shots 20q: "Hero lost" over a building's tag was unreadable).
-                toastBack = UiKit.Image("toast back", safeRoot, new Color(0.08f, 0.06f, 0.05f, 0.85f));
-                toastBack.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(200, 30));
+                toastBack = UiLook.Card("toast back", safeRoot, true);   // the card look (19 Nov)
+                toastBack.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(200, 34));
                 toastBack.raycastTarget = false;
-                toast = UiKit.Label("toast", safeRoot, "Saved", 18, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                toastFade = toastBack.gameObject.AddComponent<CanvasGroup>();
+                toastFade.blocksRaycasts = false;
+                toast = UiLook.Label("toast", safeRoot, "Saved", 19, UiKit.Gold, TextAnchor.MiddleCenter, true);
                 toast.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(200, 30));
                 toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
             }
@@ -1600,8 +1594,8 @@ namespace Hollowtide.UI
             {
                 toastBack.transform.SetAsLastSibling(); toast.transform.SetAsLastSibling();   // over any other line of this canvas
                 toastBack.rectTransform.anchoredPosition = toast.rectTransform.anchoredPosition;
-                toastBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(toast.preferredWidth, toast.rectTransform.rect.width) + 24f, toast.rectTransform.rect.height);
-                var bc = toastBack.color; bc.a = 0.85f * toast.color.a; toastBack.color = bc;
+                toastBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(toast.preferredWidth, toast.rectTransform.rect.width) + 40f, toast.rectTransform.rect.height + 6f);
+                toastFade.alpha = toast.color.a;
                 // Its box on the screen, for world's building tags to hide under it (14 Nov: "Hero lost" crossed by a tag).
                 var corners = new Vector3[4]; toastBack.rectTransform.GetWorldCorners(corners);
                 MessageScreenRect = new Rect(corners[0].x, corners[0].y, corners[2].x - corners[0].x, corners[2].y - corners[0].y);
@@ -1612,6 +1606,7 @@ namespace Hollowtide.UI
         // The floating message's box in screen pixels while it shows, null otherwise. World hides its tags that overlap it.
         public Rect? MessageScreenRect { get; private set; }
         Image toastBack;
+        CanvasGroup toastFade;
         const float ToastTop = 112f;
 
         // ----- the red badge: how many buildings have stopped, a press goes to the next -----

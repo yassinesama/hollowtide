@@ -18,24 +18,26 @@ namespace Hollowtide.UI
         public System.Action<string> OnStepButton, OnNextGame;
         public System.Func<string, string> WhyWords;   // a reason code in plain words (the catalog's)
         public string Words => card.Shown ? card.Words : "";   // shots
-        public System.Action OnRealGame;
+        public System.Action OnRealGame, OnSkip;
         string stepButton = "", nextGameId;
-        bool realGame;
+        bool realGame, skip;
         public const float Width = StepCard.W;
 
         // The first day's steps (sim runs content's "first_day" tutorial in the plain game): one card, no big words.
         public static bool FirstDay(UiTutorial t) => t != null && t.active && t.gameId == "first_day";
+        // A step with no mission of its own (the first day, an old First Night tutorial): the card alone, one step at a time.
+        public static bool OneStep(UiTutorial t) => t != null && t.active && (FirstDay(t) || (!t.Guided && t.games == 0));
 
         public QuestLog(Transform parent, UiCatalog catalog)
         {
-            var plate = UiKit.Image("Mission", parent, new Color(0.10f, 0.06f, 0.04f, 0.88f));
+            // The mission's big words on the card look (19 Nov): the card's ink, line and diamonds, the display face.
+            var plate = UiLook.Card("Mission", parent);
             plate.raycastTarget = false;
             bigRoot = plate.rectTransform;
             bigRoot.anchorMin = bigRoot.anchorMax = bigRoot.pivot = new Vector2(0.5f, 0.5f);
-            big = UiKit.Label("words", bigRoot, "", 30, UiKit.Gold, TextAnchor.MiddleCenter, true);
+            big = UiLook.Label("words", bigRoot, "", 30, UiKit.Gold, TextAnchor.MiddleCenter, true);
             big.horizontalOverflow = HorizontalWrapMode.Wrap;
             big.rectTransform.Fill();
-            big.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
             bigRoot.gameObject.SetActive(false);
             card = new StepCard(parent, catalog, Pressed);
         }
@@ -45,6 +47,7 @@ namespace Hollowtide.UI
             if (stepButton.Length > 0) OnStepButton?.Invoke(stepButton);
             else if (nextGameId != null) OnNextGame?.Invoke(nextGameId);
             else if (realGame) OnRealGame?.Invoke();
+            else if (skip) OnSkip?.Invoke();
         }
 
         public void Hide() { bigRoot.gameObject.SetActive(false); card.Hide(); }
@@ -58,11 +61,13 @@ namespace Hollowtide.UI
         public void Refresh(UiTutorial t, float cover, bool otherPopup, float left = 8f)
         {
             Vector2 dock = new Vector2(left, -(cover + 8f));
-            if (FirstDay(t))
+            if (OneStep(t))
             {
                 bigRoot.gameObject.SetActive(false);
                 Buttons(t);
-                card.Show(dock, ContentData.ChecklistLine("title") ?? "First day", StepLinePlan.StepWords(t.step, t.steps), t.text, Why(t.why), t.done,
+                // An old tutorial's tip shows once the player stalls (the old card's "Tip:" line).
+                string why = Why(t.why) ?? (t.stalled && !t.done && !string.IsNullOrEmpty(t.helperText) ? t.helperText : null);
+                card.Show(dock, FirstDay(t) ? ContentData.ChecklistLine("title") ?? "First day" : "Tutorial", StepLinePlan.StepWords(t.step, t.steps), t.text, why, t.done,
                     t.missionTotal > 0 ? t.missionCount / (float)t.missionTotal : -1f, ButtonLabel());
                 return;
             }
@@ -105,10 +110,12 @@ namespace Hollowtide.UI
         {
             stepButton = t.button ?? "";
             nextGameId = t.finished && t.nextGame >= 0 && !string.IsNullOrEmpty(t.nextGameId) ? t.nextGameId : null;
-            realGame = t.finished && nextGameId == null && !FirstDay(t);
+            bool last = t.finished || (t.steps > 0 && t.step >= t.steps - 1);
+            realGame = nextGameId == null && !FirstDay(t) && (t.finished || OneStep(t) && last);
+            skip = OneStep(t) && !FirstDay(t) && !realGame;   // an old tutorial can be skipped, as on its old card
         }
 
-        string ButtonLabel() => stepButton.Length > 0 ? stepButton : nextGameId != null ? "Next game" : realGame ? "Start the real game" : "";
+        string ButtonLabel() => stepButton.Length > 0 ? stepButton : nextGameId != null ? "Next game" : realGame ? "Start the real game" : skip ? "Skip tutorial" : "";
 
         // The plain game's first day checklist until sim runs the steps itself: its first open row, alone, on the same card.
         public void RefreshDay(IReadOnlyList<UiCheck> list, float cover, float left, System.Func<string, int> pile, UiCatalog catalog)
@@ -119,7 +126,7 @@ namespace Hollowtide.UI
             var (at, step, steps) = StepLinePlan.Current(rows);
             if (at < 0) { card.Hide(); return; }
             var row = list[at];
-            stepButton = ""; nextGameId = null; realGame = false;
+            stepButton = ""; nextGameId = null; realGame = false; skip = false;
             string why = Why(row.why) ?? DayListPlan.Needs(row.need, pile, catalog.ItemName);
             card.Show(new Vector2(left, -(cover + 8f)), ContentData.ChecklistLine("title") ?? "First day", StepLinePlan.StepWords(step, steps),
                 DayListPlan.Line(row.id, ContentData.ChecklistLine(row.id)), why, false, -1f, "");

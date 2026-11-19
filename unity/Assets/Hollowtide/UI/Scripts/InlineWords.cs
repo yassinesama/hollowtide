@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hollowtide.UI
+{
+    // A line of words and icons that wraps at its width (19 Nov, Yassine: item and building names as their icons): "{wood}" in a
+    // line is the wood picture on the card's icon tile, which names itself under the pointer. Every panel's line uses it.
+    public sealed class InlineWords
+    {
+        readonly int Size;
+        readonly float IconS, LineH;
+        public readonly RectTransform Root;
+        readonly UiCatalog catalog;
+        readonly List<Text> words = new List<Text>();
+        readonly List<UiLook.Tile> icons = new List<UiLook.Tile>();
+        readonly List<string> iconNames = new List<string>();
+        string laidFor; float laidWidth, height; bool laidDone;
+        public string Plain { get; private set; } = "";
+
+        public Color Colour = UiKit.Text;
+        public TextAnchor Align = TextAnchor.UpperLeft;   // MiddleCenter: each line centred in the width
+
+        public InlineWords(RectTransform parent, UiCatalog catalog, int size)
+        {
+            this.catalog = catalog;
+            Size = size; IconS = Mathf.Round(size * 1.65f); LineH = Mathf.Round(size * 1.9f);
+            Root = UiKit.Rect("line", parent);
+        }
+
+        // Forget the last layout (a colour or alignment change).
+        public void Dirty() => laidFor = null;
+
+        bool IsItem(string id) => MiniJson.Obj(ContentData.Items, id) != null;
+        string Name(string id)
+        {
+            if (IsItem(id)) return catalog.ItemName(id);
+            var e = ContentData.Enemy(id);
+            if (e != null && !string.IsNullOrEmpty(MiniJson.Str(e, "displayName"))) return MiniJson.Str(e, "displayName");
+            var r = catalog.Row(id);
+            if (r != null && !string.IsNullOrEmpty(r.label)) return r.label;
+            var c = ContentData.Row(id);
+            string n = c != null ? MiniJson.Str(c, "displayName") : null;
+            return !string.IsNullOrEmpty(n) ? n : id.Replace('_', ' ');
+        }
+
+        public float Layout(string text, float width, bool done)
+        {
+            if (text == laidFor && Mathf.Approximately(width, laidWidth) && done == laidDone) return height;
+            laidFor = text; laidWidth = width; laidDone = done;
+            Plain = StepLinePlan.Plain(text, Name);
+            foreach (var w in words) w.gameObject.SetActive(false);
+            foreach (var t in icons) t.rect.gameObject.SetActive(false);
+            int usedW = 0, usedI = 0;
+            float x = 0f, y = 0f, space = Size * 0.3f;
+            var colour = done ? UiLook.Muted : Colour;
+            var row = new List<(RectTransform rt, float x)>();
+            void EndRow(float rowW) { if (Align == TextAnchor.MiddleCenter) foreach (var (r, x0) in row) r.anchoredPosition += new Vector2((width - rowW) / 2f, 0f); row.Clear(); }
+            foreach (var p in StepLinePlan.Pieces(text))
+            {
+                RectTransform rt; float w;
+                if (p.icon)
+                {
+                    if (usedI == icons.Count)
+                    {
+                        var tile = UiLook.MakeTile(Root, IconS);
+                        tile.fill.raycastTarget = true;   // the tip needs the pointer
+                        int k = icons.Count;
+                        iconNames.Add("");
+                        UiKit.AddTip(tile.rect.gameObject, () => iconNames[k]);
+                        icons.Add(tile);
+                    }
+                    var t = icons[usedI];
+                    iconNames[usedI] = Name(p.text);
+                    usedI++;
+                    UiIcons.Apply(t.pic, IsItem(p.text) ? UiIcons.Group.Items : ContentData.Enemy(p.text) != null ? UiIcons.Group.Enemies : UiIcons.Group.Buildings, p.text, UiKit.Gold);
+                    t.rect.gameObject.SetActive(true);
+                    rt = t.rect; w = IconS;
+                }
+                else
+                {
+                    if (usedW == words.Count) words.Add(UiLook.Label("word", Root, "", Size, Colour, TextAnchor.MiddleLeft));
+                    var t = words[usedW++];
+                    t.text = p.text; t.color = colour;
+                    t.gameObject.SetActive(true);
+                    w = t.preferredWidth;
+                    rt = t.rectTransform;
+                }
+                float gap = x > 0f && !p.glued ? space : 0f;
+                if (x > 0f && !p.glued && x + gap + w > width) { EndRow(x); x = 0f; y -= LineH; gap = 0f; }
+                rt.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(x + gap, y - LineH / 2f), new Vector2(w, p.icon ? IconS : LineH));
+                x += gap + w;
+            }
+            height = -y + LineH;
+            Root.sizeDelta = new Vector2(width, height);
+            return height;
+        }
+    }
+}

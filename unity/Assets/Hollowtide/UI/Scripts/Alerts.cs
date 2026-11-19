@@ -156,13 +156,16 @@ namespace Hollowtide.UI
                 var b = UiKit.Button("alert " + index, parent, "", 14, () => { if (index < places.Count) OnClick?.Invoke(places[index]); });
                 var text = b.GetComponentInChildren<Text>();
                 text.color = Color.white;
+                text.font = UiLook.Body;
+                text.fontStyle = FontStyle.Normal;
+                UiLook.Trim(b.GetComponent<RectTransform>(), true);   // the card look (19 Nov)
                 var rt = b.GetComponent<RectTransform>();
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1, 0);
                 b.gameObject.SetActive(false);
                 chips.Add((rt, text, b.GetComponent<Image>()));
                 var pic = UiKit.Rect("pic", rt).gameObject.AddComponent<Image>();
                 pic.raycastTarget = false; pic.preserveAspect = true;
-                pic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(30, 30));
+                pic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(10, 0), new Vector2(30, 30));
                 pic.gameObject.SetActive(false);
                 pics.Add(pic);
             }
@@ -184,7 +187,8 @@ namespace Hollowtide.UI
                 if (!rt.gameObject.activeSelf) { rt.gameObject.SetActive(true); rt.SetAsLastSibling(); }   // pops once, when it turns on
                 // A boss: deep purple with a gold word and its picture, taller, so it reads stronger than the rest.
                 bool boss = AlertPlan.IsBoss(a.kind);
-                back.color = boss ? new Color(0.30f, 0.08f, 0.38f, 0.97f) : AlertPlan.IsRed(a.kind) ? new Color(0.55f, 0.08f, 0.06f, 0.95f) : new Color(0.5f, 0.32f, 0.05f, 0.95f);
+                back.color = boss ? new Color(0.22f, 0.07f, 0.28f, 0.98f) : AlertPlan.IsRed(a.kind) ? UiLook.WarnInk : new Color(0.28f, 0.19f, 0.05f, 0.98f);   // the card's ink, tinted by kind
+                text.font = boss ? UiLook.Display : UiLook.Body;
                 string pk = Picture != null ? Picture(a.kind) : null;
                 var pic = pics[i];
                 pic.gameObject.SetActive(pk != null);
@@ -195,11 +199,11 @@ namespace Hollowtide.UI
                 var gold = UiKit.Gold;
                 text.color = boss ? new Color(gold.r, gold.g, gold.b, alpha) : new Color(1f, 1f, 1f, alpha);
                 text.fontSize = boss ? 16 : 14;
-                float left = pk != null ? 40f : 10f;
+                float left = pk != null ? 44f : 14f;
                 text.rectTransform.offsetMin = new Vector2(left, text.rectTransform.offsetMin.y);
-                text.rectTransform.offsetMax = new Vector2(-10f, text.rectTransform.offsetMax.y);
-                float h = boss ? 36f : 26f;
-                rt.sizeDelta = new Vector2(text.preferredWidth + left + 10f, h);
+                text.rectTransform.offsetMax = new Vector2(-14f, text.rectTransform.offsetMax.y);
+                float h = boss ? 38f : 28f;
+                rt.sizeDelta = new Vector2(text.preferredWidth + left + 14f, h);
                 rt.anchoredPosition = new Vector2(minimap.anchoredPosition.x, y);
                 y += h + 4f;
             }

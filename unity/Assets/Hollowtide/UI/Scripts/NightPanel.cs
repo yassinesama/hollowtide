@@ -38,7 +38,7 @@ namespace Hollowtide.UI
             var dim = UiKit.Image("NightPanel", canvas, new Color(0, 0, 0, 0.55f));
             dim.raycastTarget = true;
             root = dim.rectTransform.Fill();
-            var panel = UiKit.Framed("panel", dim.transform, UiKit.Panel);
+            var panel = UiLook.Card("panel", dim.transform);   // the card look (19 Nov)
             var p = panel.rectTransform;
             // Low enough that the dawn banner and its lines above never sit on its top edge (16 Nov, world's replay picture).
             p.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(620, 560));
@@ -99,6 +99,7 @@ namespace Hollowtide.UI
             var second = UiKit.Button("go on", p, "Go on to the day", 18, Second);
             second.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(128, 22), new Vector2(240, 48));
             secondText = second.GetComponentInChildren<Text>();
+            UiLook.Fonts(panel.transform);
             root.gameObject.SetActive(false);
         }
 

@@ -907,7 +907,7 @@ namespace Hollowtide.UI
             var dim = UiKit.Image("EndScreen", canvas, new Color(0, 0, 0, 0.72f));
             dim.raycastTarget = true;
             endRoot = dim.rectTransform.Fill();
-            var panel = UiKit.Framed("panel", dim.transform, UiKit.Panel);
+            var panel = UiLook.Card("panel", dim.transform);   // the card look (19 Nov)
             panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520, 414));
             endTitle = UiKit.Label("title", panel.transform, "", 40, UiKit.Gold, TextAnchor.UpperCenter, true);
             endTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -22), new Vector2(0, 46));
@@ -923,6 +923,7 @@ namespace Hollowtide.UI
             var quit = UiKit.Button("quit", panel.transform, "Quit", 18, () => { if (!restarting) OnQuit?.Invoke(); });
             quitText = quit.GetComponentInChildren<Text>();
             quit.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(100, 22), new Vector2(180, 40));
+            UiLook.Fonts(panel.transform);
             endRoot.gameObject.SetActive(false);
         }
 

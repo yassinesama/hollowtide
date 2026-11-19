@@ -9,27 +9,27 @@ namespace Hollowtide.UI
     {
         readonly RectTransform root;
         readonly Image plate;
-        readonly Image icon;
-        readonly Text words;
+        readonly UiLook.Tile icon;
+        readonly InlineWords words;
         readonly Button find;
         string closedId; int closedTick = -1;
         UiAdvice shown;
         float since;
         public System.Action<Vector2> OnFind;
 
-        public AdviceLine(Transform canvas)
+        // The card look (19 Nov, Yassine: "use the new card kind of design"): a slim card, its picture on an icon tile, the words
+        // with item and building icons in line.
+        public AdviceLine(Transform canvas, UiCatalog catalog)
         {
-            plate = UiKit.Framed("AdviceLine", canvas, UiKit.Panel);
-            plate.raycastTarget = true;
+            plate = UiLook.Card("AdviceLine", canvas, true);
             root = plate.rectTransform;
-            root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -152), new Vector2(640, 40));
-            icon = UiKit.Image("icon", root, Color.white);
-            icon.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(30, 30));
-            icon.raycastTarget = false;
-            words = UiKit.Label("words", root, "", 14, UiKit.Text, TextAnchor.MiddleLeft, true);
-            words.horizontalOverflow = HorizontalWrapMode.Wrap;
-            words.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(46, 0), new Vector2(-150, 0));
+            root.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -152), new Vector2(640, 44));
+            icon = UiLook.MakeTile(root, 32f);
+            icon.rect.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(32, 32));
+            words = new InlineWords(root, catalog, 15);
+            words.Root.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(54, 0), new Vector2(640 - 54 - 110, 28));
             find = UiKit.Button("find advice", root, "Find", 13, () => { if (shown != null && shown.hasAt) OnFind?.Invoke(shown.at); });
+            UiLook.Fonts(find.transform);
             find.GetComponent<RectTransform>().Place(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-44, 0), new Vector2(56, 28));
             UiKit.AddTip(find.gameObject, () => "Find: the camera goes where this is about");
             var close = UiKit.Button("close advice", root, "x", 14, Close);
@@ -52,13 +52,16 @@ namespace Hollowtide.UI
             if (shown == null || shown.id != a.id || shown.tick != a.tick) { shown = a; since = Time.unscaledTime; }
             if (Time.unscaledTime - since > AdvicePlan.ShowSeconds) { Close(); return; }
             root.gameObject.SetActive(true);
-            words.text = AdvicePlan.Words(a.line, a.side);
-            // A warning (18 Nov: the west rift woke) stands out: an ember plate and bright words.
-            plate.color = a.warning ? new Color(0.42f, 0.13f, 0.07f, 0.97f) : UiKit.Panel;
-            words.color = a.warning ? Color.white : UiKit.Text;
+            // A warning (18 Nov: the west rift woke) stands out: the ember ink and bright words.
+            plate.color = a.warning ? UiLook.WarnInk : new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 1f);
+            var colour = a.warning ? Color.white : UiKit.Text;
+            if (words.Colour != colour) { words.Colour = colour; words.Dirty(); }
+            float h = words.Layout(AdvicePlan.Words(a.line, a.side), 640f - 54f - 110f, false);
+            words.Root.anchoredPosition = new Vector2(54f, 0f);
+            root.sizeDelta = new Vector2(640f, Mathf.Max(44f, h + 12f));
             var (group, name) = AdvicePlan.Icon(a.icon);
-            icon.enabled = name != null;
-            if (name != null) UiIcons.Apply(icon, group == "Enemies" ? UiIcons.Group.Enemies : group == "Items" ? UiIcons.Group.Items : UiIcons.Group.Buildings, name, Color.white);
+            icon.rect.gameObject.SetActive(name != null);
+            if (name != null) UiIcons.Apply(icon.pic, group == "Enemies" ? UiIcons.Group.Enemies : group == "Items" ? UiIcons.Group.Items : UiIcons.Group.Buildings, name, Color.white);
             find.gameObject.SetActive(a.hasAt);
         }
     }

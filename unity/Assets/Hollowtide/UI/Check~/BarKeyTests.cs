@@ -308,7 +308,8 @@ namespace Hollowtide.UI.Check
         public void A_tutorial_step_names_real_rows_and_shows_what_it_points_at(string id, List<string> stepBar, string pointedAt)
         {
             foreach (var kind in stepBar) Assert.Contains(Rows(), r => r.kind == kind);
-            if (pointedAt != null) Assert.Contains(pointedAt, stepBar);
+            // A step that names no bar leaves the whole bar on (the plain game's first day, 19 Nov): what it points at is there.
+            if (pointedAt != null && stepBar.Count > 0) Assert.Contains(pointedAt, stepBar);
         }
 
         [Fact]

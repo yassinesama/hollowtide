@@ -28,7 +28,8 @@ namespace Hollowtide.UI
             title.fontSize = 18;
             stepWords = UiLook.Label("step", root, "", 13, UiLook.Muted, TextAnchor.MiddleCenter);
             stepWords.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(-44, 18));
-            line = new InlineWords(root, catalog);
+            line = new InlineWords(root, catalog, 17);
+            line.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -74), new Vector2(W - 44f, 32f));
             why = UiLook.Label("why", root, "", 13, UiKit.Flame, TextAnchor.UpperLeft);
             why.horizontalOverflow = HorizontalWrapMode.Wrap;
             why.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(22, -100), new Vector2(-44, 18));
@@ -83,88 +84,6 @@ namespace Hollowtide.UI
             if (hasButton) { buttonText.text = buttonLabel; y -= 38f; }
             root.sizeDelta = new Vector2(W, -y + 14f);
             Words = h + (string.IsNullOrEmpty(step) ? "" : " (" + step + ")") + ": " + line.Plain + (hasWhy ? " / " + whyWords : "");
-        }
-
-        // A line of words and icons that wraps at its width; icons are the card's tiles, each with its name as a tip.
-        sealed class InlineWords
-        {
-            const int Size = 17;
-            const float IconS = 28f, LineH = 32f;
-            public readonly RectTransform Root;
-            readonly UiCatalog catalog;
-            readonly List<Text> words = new List<Text>();
-            readonly List<UiLook.Tile> icons = new List<UiLook.Tile>();
-            readonly List<string> iconNames = new List<string>();
-            string laidFor; float laidWidth, height; bool laidDone;
-            public string Plain { get; private set; } = "";
-
-            public InlineWords(RectTransform parent, UiCatalog catalog)
-            {
-                this.catalog = catalog;
-                Root = UiKit.Rect("line", parent);
-                Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -74), new Vector2(W - 44f, LineH));
-            }
-
-            bool IsItem(string id) => MiniJson.Obj(ContentData.Items, id) != null;
-            string Name(string id)
-            {
-                if (IsItem(id)) return catalog.ItemName(id);
-                var r = catalog.Row(id);
-                if (r != null && !string.IsNullOrEmpty(r.label)) return r.label;
-                var c = ContentData.Row(id);
-                string n = c != null ? MiniJson.Str(c, "displayName") : null;
-                return !string.IsNullOrEmpty(n) ? n : id.Replace('_', ' ');
-            }
-
-            public float Layout(string text, float width, bool done)
-            {
-                if (text == laidFor && Mathf.Approximately(width, laidWidth) && done == laidDone) return height;
-                laidFor = text; laidWidth = width; laidDone = done;
-                Plain = StepLinePlan.Plain(text, Name);
-                foreach (var w in words) w.gameObject.SetActive(false);
-                foreach (var t in icons) t.rect.gameObject.SetActive(false);
-                int usedW = 0, usedI = 0;
-                float x = 0f, y = 0f, space = Size * 0.3f;
-                var colour = done ? UiLook.Muted : UiKit.Text;
-                foreach (var p in StepLinePlan.Pieces(text))
-                {
-                    RectTransform rt; float w;
-                    if (p.icon)
-                    {
-                        if (usedI == icons.Count)
-                        {
-                            var tile = UiLook.MakeTile(Root, IconS);
-                            tile.fill.raycastTarget = true;   // the tip needs the pointer
-                            int k = icons.Count;
-                            iconNames.Add("");
-                            UiKit.AddTip(tile.rect.gameObject, () => iconNames[k]);
-                            icons.Add(tile);
-                        }
-                        var t = icons[usedI];
-                        iconNames[usedI] = Name(p.text);
-                        usedI++;
-                        UiIcons.Apply(t.pic, IsItem(p.text) ? UiIcons.Group.Items : UiIcons.Group.Buildings, p.text, UiKit.Gold);
-                        t.rect.gameObject.SetActive(true);
-                        rt = t.rect; w = IconS;
-                    }
-                    else
-                    {
-                        if (usedW == words.Count) words.Add(UiLook.Label("word", Root, "", Size, UiKit.Text, TextAnchor.MiddleLeft));
-                        var t = words[usedW++];
-                        t.text = p.text; t.color = colour;
-                        t.gameObject.SetActive(true);
-                        w = t.preferredWidth;
-                        rt = t.rectTransform;
-                    }
-                    float gap = x > 0f && !p.glued ? space : 0f;
-                    if (x > 0f && !p.glued && x + gap + w > width) { x = 0f; y -= LineH; gap = 0f; }
-                    rt.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(x + gap, y - LineH / 2f), new Vector2(w, p.icon ? IconS : LineH));
-                    x += gap + w;
-                }
-                height = -y + LineH;
-                Root.sizeDelta = new Vector2(width, height);
-                return height;
-            }
         }
     }
 }

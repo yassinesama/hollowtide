@@ -89,15 +89,51 @@ namespace Hollowtide.UI
             d.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
         }
 
+        // A warning on the card look: the same ink, warmed to ember (an advice that a rift woke, a red alert).
+        public static readonly Color WarnInk = new Color(0.30f, 0.08f, 0.05f, 0.98f);
+
+        // The card's trimmings on any rect: the thin parchment line and the ember diamonds, small for a slim bar.
+        public static void Trim(RectTransform rt, bool slim)
+        {
+            float inset = slim ? 3f : 6f;
+            Lines(rt, Line, inset, slim ? 1f : 1.5f);
+            if (slim)
+            {
+                Diamond(rt, new Vector2(0, 0.5f), new Vector2(inset, 0), 6f, Ember);
+                Diamond(rt, new Vector2(1, 0.5f), new Vector2(-inset, 0), 6f, Ember);
+                return;
+            }
+            foreach (var (a, p) in new[] { (new Vector2(0, 1), new Vector2(inset, -inset)), (new Vector2(1, 1), new Vector2(-inset, -inset)), (new Vector2(0, 0), new Vector2(inset, inset)), (new Vector2(1, 0), new Vector2(-inset, inset)) })
+                Diamond(rt, a, p, 7f, Ember);
+        }
+
+        // The card look as an Image, for panels that colour or click their plate: a full card, or a slim bar (advice, toast, chip).
+        public static Image Card(string name, Transform parent, bool slim = false)
+        {
+            var bg = UiKit.Image(name, parent, new Color(Ink.r, Ink.g, Ink.b, 1f));
+            bg.raycastTarget = true;
+            Trim(bg.rectTransform, slim);
+            return bg;
+        }
+
+        // The card's fonts on a whole panel: big gold or bold titles in the display face, every other line in the body face.
+        public static void Fonts(Transform root)
+        {
+            foreach (var t in root.GetComponentsInChildren<Text>(true))
+            {
+                bool head = t.fontSize >= 22 || (t.fontStyle == FontStyle.Bold && t.color == UiKit.Gold);
+                t.font = head ? Display : Body;
+                t.fontStyle = FontStyle.Normal;
+            }
+        }
+
         // The panel every card and page sits on.
         public static RectTransform Frame(string name, Transform parent)
         {
             var bg = UiKit.Image(name, parent, Ink);
             bg.raycastTarget = true;
             var rt = bg.rectTransform;
-            Lines(rt, Line, 6f);
-            foreach (var (a, p) in new[] { (new Vector2(0, 1), new Vector2(6, -6)), (new Vector2(1, 1), new Vector2(-6, -6)), (new Vector2(0, 0), new Vector2(6, 6)), (new Vector2(1, 0), new Vector2(-6, 6)) })
-                Diamond(rt, a, p, 7f, Ember);
+            Trim(rt, false);
             return rt;
         }
 

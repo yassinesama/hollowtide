@@ -26,7 +26,7 @@ namespace Hollowtide.UI
             var shade = UiKit.Image("PauseMenu", parent, new Color(0.02f, 0.02f, 0.05f, 0.6f));
             shade.raycastTarget = true;
             root = shade.rectTransform.Fill();
-            var panel = UiKit.Framed("panel", root, UiKit.Panel);
+            var panel = UiLook.Card("panel", root);   // the card look (19 Nov)
             panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(440, 496));
             var t = panel.transform;
             var title = UiKit.Label("title", t, "Paused", 36, UiKit.Gold, TextAnchor.MiddleCenter, true);
@@ -40,7 +40,7 @@ namespace Hollowtide.UI
             Big(t, "exit", MenuPlan.Pause[3], -422, AskExit, true);
 
             // The one question before quitting, on a solid card over the menu.
-            var card = UiKit.Framed("exit ask", t, UiKit.Panel);
+            var card = UiLook.Card("exit ask", t);
             ask = card.rectTransform;
             ask.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             card.raycastTarget = true;
@@ -51,6 +51,7 @@ namespace Hollowtide.UI
             var no = UiKit.Button("exit no", ask, "Stay", 22, () => ask.gameObject.SetActive(false));
             no.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -40), new Vector2(160, 52));
             ask.gameObject.SetActive(false);
+            UiLook.Fonts(panel.transform);
             root.gameObject.SetActive(false);
         }
 

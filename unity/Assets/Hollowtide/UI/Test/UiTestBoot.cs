@@ -268,6 +268,25 @@ namespace Hollowtide.UI.Test
             Debug.Log("ui shot: focus lit " + ui.FocusLit + ", unit focus " + s.units[0].focus);
             yield return Shot(dir, "ui-20o-focus-first.png");
 
+            // 20o1. The base's card opened first (19 Nov bug: it read 0 / 300 while the top right bar read 300 / 300): its level up
+            // have and need per item equal the top bar's rule over the same pile.
+            {
+                var hf = game.State.hearthfire;
+                ui.ClearPicks();
+                yield return Frames(2);
+                ui.Select(hf.id);
+                yield return Frames(4);
+                string cardWords = ui.CardPriceWords;
+                var want = new System.Text.StringBuilder();
+                foreach (var l in hf.bill) want.Append(want.Length > 0 ? ", " : "").Append(l.item + " " + LevelGoalPlan.Words(game.State.Pile(l.item), l.count));
+                Debug.Log("ui shot: base card level up '" + cardWords + "', top bar rule '" + want + "'");
+                yield return Shot(dir, "ui-20o1-base-level-up.png");
+                if (hf.bill.Count > 0 && cardWords != want.ToString())
+                    System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-20o1 base card: level up reads '" + cardWords + "', the top bar's '" + want + "'\n");
+                ui.ClearPicks();
+                yield return Frames(2);
+            }
+
             // 20o2. ONE focus row (19 Nov, Yassine, "again"): one arrow tower's card, a box of 3 towers, a mixed box and the hero
             // all show the same slots in the same order with the same pictures.
             {

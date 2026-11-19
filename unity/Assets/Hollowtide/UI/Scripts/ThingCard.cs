@@ -33,6 +33,8 @@ namespace Hollowtide.UI
         int shownId;
         bool shownPaused;
         System.Func<string, int> pile;
+        readonly System.Text.StringBuilder priceWords = new System.Text.StringBuilder();
+        public string PriceWords => priceWords.ToString();   // shots: the last price row, "wood 300 / 300, planks 100 / 150"
         UiState shownState;
 
         public System.Action<int, bool> OnPause;
@@ -265,9 +267,12 @@ namespace Hollowtide.UI
 
         // The base (18 Nov, Yassine's list): its health, its level, room and light, the next level and its doors, the bill as pictures
         // with have and need, Level up (U).
-        public void ShowBase(UiHearthfire hf, string words)
+        // pile: what the bill's "have" reads (19 Nov bug, "level up numbers of the main seem bugged": the base set no pile of its own, so
+        // opened first it read 0 / 300 while the top right bar read 300 / 300).
+        public void ShowBase(UiHearthfire hf, string words, System.Func<string, int> pile)
         {
             Plain(hf.id, "base");
+            this.pile = pile;
             title.text = "HEARTHFIRE";
             healthBack.SetActive(true);
             SetHealth(hf.hp, hf.maxHp);
@@ -713,6 +718,7 @@ namespace Hollowtide.UI
                 box.anchoredPosition = new Vector2(0, -y);
                 head.text = label;
                 var rows = PricePlan.Rows(price, card.pile);
+                card.priceWords.Clear();
                 while (tiles.Count < rows.Count) tiles.Add((UiLook.MakeTile(box, PriceTileS), UiLook.Label("have need", box, "", 13, UiKit.Text, TextAnchor.UpperCenter)));
                 float step = 84f, x0 = -(rows.Count - 1) * step / 2f;
                 for (int i = 0; i < tiles.Count; i++)
@@ -724,7 +730,8 @@ namespace Hollowtide.UI
                     tiles[i].tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -30), new Vector2(PriceTileS, PriceTileS));
                     UiIcons.Apply(tiles[i].tile.pic, UiIcons.Group.Items, r.item, card.catalog.ItemColor(r.item));
                     tiles[i].words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -72), new Vector2(80, 18));
-                    tiles[i].words.text = r.have + " / " + r.need;
+                    tiles[i].words.text = LevelGoalPlan.Words(r.have, r.need);   // the top right bar's rule: what counts, up to the need
+                    card.priceWords.Append(card.priceWords.Length > 0 ? ", " : "").Append(r.item + " " + tiles[i].words.text);
                     tiles[i].words.color = r.enough ? UiKit.Good : UiKit.Bad;
                 }
             }

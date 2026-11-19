@@ -565,6 +565,7 @@ namespace Hollowtide.UI
         public void HoverGate(bool on) => statsCard.Card.HoverGate(on);   // shots
         public string HeroHealthWords => statsCard.Card.HeroHealthWords;   // shots
         public string CardFocusPictures => statsCard.Card.FocusPictures;   // shots
+        public string CardPriceWords => statsCard.Card.PriceWords;   // shots
         public bool GatePreviewShown => statsCard.Card.GatePreview != null;   // shots
         public void ShowBookPage(string kind) { if (kind == null) book.Hide(); else book.ShowPage(kind); }   // shots
         // Shots: nothing selected and the hero not picked, as after Escape, without opening the pause menu.
@@ -1112,7 +1113,7 @@ namespace Hollowtide.UI
             if (cardFor == null && selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open)
             {
                 var sw = s.walls.Find(x => x.id == selection.SelectedId);
-                if (selection.SelectedId == s.hearthfire.id) statsCard.Card.ShowBase(s.hearthfire, selection.BaseNote);
+                if (selection.SelectedId == s.hearthfire.id) statsCard.Card.ShowBase(s.hearthfire, selection.BaseNote, s.Pile);
                 else if (sw != null) statsCard.Card.ShowWall(sw, Catalog.Row(sw.kind));
                 else
                 {

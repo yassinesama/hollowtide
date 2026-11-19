@@ -1610,8 +1610,9 @@ namespace Hollowtide.Bridge
                     continue;
                 }
                 if (ev.Type != (int)Hollowtide.Game.EventType.AdviceFired) continue;
-                var ids = Hollowtide.Game.Sim.AdviceIds;
-                string aid = ev.Id >= 0 && ev.Id < ids.Length ? ids[ev.Id] : null;
+                // sim 779b2307, rules 57: the Id indexes the running sim's own list (advice.json's ids), not the fixed one.
+                var ids = runner.Sim is RealSim rsim && rsim.Sim != null ? rsim.Sim.AdviceIdList : null;
+                string aid = ids != null && ev.Id >= 0 && ev.Id < ids.Count ? ids[ev.Id] : null;
                 string side = ev.Kind == 0 ? "north" : ev.Kind == 1 ? "east" : ev.Kind == 2 ? "south" : ev.Kind == 3 ? "west" : null;
                 var hearthAt = runner.Cur != null ? new Vector2(runner.Cur.HearthX, runner.Cur.HearthY) : new Vector2(float.NaN, float.NaN);
                 var place = new Vector2(ev.X, ev.Y);

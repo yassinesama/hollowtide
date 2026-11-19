@@ -5621,7 +5621,15 @@ namespace Hollowtide.World
             void OnSeen(int type, int id, float amount) { if (type == EventTypes.ProjectileLanded) landed++; }
             WorldGame.EventSeen += OnSeen;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 22f), 22f); }
-            Spawn("skeleton_catapult", hx, hy - 40f, 1, 1f);
+            // 01:07 run: "blocked" at 40 m; the first spot the sim takes, outward.
+            foreach (var dy in new[] { 32f, 28f, 36f, 24f })
+            {
+                string why = null;
+                runner.Ask(() => runner.Sim is RealSim real ? real.DebugSpawnAt("skeleton_catapult", hx, hy - dy, 1, 1f) : "no sim", r => why = r as string ?? "?");
+                yield return WaitFor(() => why != null, 3f);
+                Debug.Log($"parade {scene}: catapult spawn at {dy} m: {why}");
+                if (why == "ok") break;
+            }
             yield return WaitFor(() => WorldGame.Current.CatapultsDrawn > 0, 5f);
             yield return new WaitForSeconds(2f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-pushed.png"));
@@ -5661,13 +5669,13 @@ namespace Hollowtide.World
             ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 6f, hy - 8f), to = new Vector2(hx + 6f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
             yield return new WaitForSeconds(4f);
             int fuses = WorldGame.ExploderFuses, blasts = WorldGame.ExploderBlasts;
-            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 11f), 12f); }
-            Spawn("exploder", hx - 1f, hy - 20f, 3, 1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 16f); }
+            Spawn("exploder", hx - 1f, hy - 16f, 3, 1f);   // 01:07 run: none reached the wall in 30 s from 12 m further
             yield return WaitFor(() => WorldGame.Current.ExplodersDrawn > 0, 5f);
             yield return new WaitForSeconds(1.5f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-running-with-its-tnt.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            yield return WaitFor(() => WorldGame.ExploderFuses > fuses, 30f);
+            yield return WaitFor(() => WorldGame.ExploderFuses > fuses, 60f);
             yield return new WaitForSeconds(0.3f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-laugh.png"));
             yield return new WaitForEndOfFrame(); yield return null;
@@ -5694,7 +5702,9 @@ namespace Hollowtide.World
             void OnSeen(int type, int id, float amount) { if (type == 146) rose++; }
             WorldGame.EventSeen += OnSeen;
             // The abbey's full moons are nights 4 and 8: skip to day 4's dusk.
-            for (int i = 0; i < 3 && Cur.Day < 4; i++) { Send(new DebugSkipNight(), "skip"); yield return new WaitForSeconds(1.5f); }
+            // 01:07 run: three skips reached day 3 only; skip until day 4, each one waited for.
+            for (int i = 0; i < 8 && Cur.Day < 4; i++) { int d0 = Cur.Day; Send(new DebugSkipNight(), "skip"); yield return WaitFor(() => Cur.Day > d0, 6f); yield return new WaitForSeconds(0.5f); }
+            Debug.Log($"parade {scene}: day {Cur.Day}, moon {Cur.Moon}");
             Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
             yield return WaitFor(() => rose > 0 || Cur.Moon == 2, 10f);
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 40f); }

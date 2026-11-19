@@ -1,0 +1,947 @@
+{
+ "joints": {
+  "bone_drakeling_body": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "bone_drakeling_neck": [
+   0.0,
+   0.05,
+   0.3
+  ],
+  "bone_drakeling_head": [
+   0.0,
+   0.14,
+   0.53
+  ],
+  "bone_drakeling_jaw": [
+   0.0,
+   0.1,
+   0.55
+  ],
+  "bone_drakeling_tail": [
+   0.0,
+   0.03,
+   -0.3
+  ],
+  "bone_drakeling_tail_tip": [
+   0.0,
+   0.03,
+   -0.62
+  ],
+  "bone_drakeling_legs": [
+   0.0,
+   -0.05,
+   -0.18
+  ],
+  "bone_drakeling_wing_l": [
+   -0.1,
+   0.06,
+   0.16
+  ],
+  "bone_drakeling_hand_l": [
+   -0.62,
+   0.09,
+   0.24
+  ],
+  "bone_drakeling_wing_r": [
+   0.1,
+   0.06,
+   0.16
+  ],
+  "bone_drakeling_hand_r": [
+   0.62,
+   0.09,
+   0.24
+  ],
+  "bone_drakeling_body_glow": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "bone_drakeling_head_glow": [
+   0.0,
+   0.14,
+   0.53
+  ],
+  "bone_drakeling_jaw_glow": [
+   0.0,
+   0.1,
+   0.55
+  ]
+ },
+ "poses": {
+  "fly_0.000": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     -48.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     48.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     -19.89
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     19.89
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     -0.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     0.0
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     -12.91
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "fly_0.075": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     -33.94
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     33.94
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     -31.79
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     31.79
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     -3.54
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.035,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -6.46
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     8.46
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     3.83
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     -7.13
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "fly_0.150": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     -0.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     -25.07
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     25.07
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     -5.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.05,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -5.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     7.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     7.07
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     -0.26
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "fly_0.225": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     33.94
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     -33.94
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     -3.66
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     3.66
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     -3.54
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.035,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -6.46
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     8.46
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     9.24
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     6.64
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "fly_0.300": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     48.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     -48.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     19.89
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     -19.89
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     -0.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -10.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     12.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     10.0
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     12.54
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "fly_0.375": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     33.94
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     -33.94
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     31.79
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     -31.79
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     3.54
+    ],
+    [
+     "move",
+     [
+      0.0,
+      -0.035,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -13.54
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     15.54
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     9.24
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     16.53
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "fly_0.450": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     -0.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     25.07
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     -25.07
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     5.0
+    ],
+    [
+     "move",
+     [
+      0.0,
+      -0.05,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     17.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     7.07
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     18.0
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "fly_0.525": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     -33.94
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     33.94
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     3.66
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     -3.66
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     3.54
+    ],
+    [
+     "move",
+     [
+      0.0,
+      -0.035,
+      0.0
+     ]
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -13.54
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     15.54
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     8.0
+    ],
+    [
+     "ry",
+     3.83
+    ]
+   ],
+   "bone_drakeling_tail_tip": [
+    [
+     "ry",
+     16.73
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -20.0
+    ]
+   ]
+  },
+  "attack_hovers": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     -70.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     70.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     25.0
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     -25.0
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     -25.0
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     -15.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     25.0
+    ]
+   ]
+  },
+  "attack_dives": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     55.0
+    ],
+    [
+     "rz",
+     -15.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -55.0
+    ],
+    [
+     "rz",
+     15.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     -15.0
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     15.0
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     -5.0
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     -40.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     -15.0
+    ]
+   ]
+  },
+  "attack_bites": {
+   "bone_drakeling_wing_l": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     20.0
+    ]
+   ],
+   "bone_drakeling_wing_r": [
+    [
+     "ry",
+     -0.0
+    ],
+    [
+     "rz",
+     -20.0
+    ]
+   ],
+   "bone_drakeling_hand_l": [
+    [
+     "rz",
+     -25.0
+    ]
+   ],
+   "bone_drakeling_hand_r": [
+    [
+     "rz",
+     25.0
+    ]
+   ],
+   "bone_drakeling_body": [
+    [
+     "rx",
+     25.0
+    ]
+   ],
+   "bone_drakeling_neck": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "bone_drakeling_head": [
+    [
+     "rx",
+     5.0
+    ]
+   ],
+   "bone_drakeling_jaw": [
+    [
+     "rx",
+     40.0
+    ]
+   ],
+   "bone_drakeling_legs": [
+    [
+     "rx",
+     50.0
+    ]
+   ],
+   "bone_drakeling_tail": [
+    [
+     "rx",
+     10.0
+    ]
+   ]
+  }
+ },
+ "notes": {
+  "root": "joints, poses and points share one frame: x right, y up, z forward, origin at the middle of the body (world lifts it into the air like the bat)",
+  "fly_period_s": 0.6,
+  "fly": "8 poses over one wing beat",
+  "attack_order": [
+   "hovers",
+   "dives",
+   "bites"
+  ],
+  "attack_timing_s": {
+   "hovers": 0.3,
+   "dives": 0.35,
+   "bites": 0.12,
+   "back_to_fly": 0.3
+  },
+  "glow": "bone_drakeling_body_glow the core, bone_drakeling_head_glow the eyes, bone_drakeling_jaw_glow the throat fire"
+ }
+}

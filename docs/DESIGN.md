@@ -1473,3 +1473,17 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 - 2026-11-19 (night) Shield giant approved. Give it a weapon: it needs only one hand to raise the shield; in the other it holds a big club made of bones and smashes walls with it. The dome is drawn bigger so it covers the giant (about 4.5 m), my pick, he did not object.
 - 2026-11-19 (night) How to test waves on any map without his saves: take the map, place towers more or less the way he had them, some walls like his, fill the towers with stone arrow ammo, and keep the hero around for his aura and his hits. Focus as he sets it: ballista on the strongest (a lot of life), volley on the weakest (low life), arrow towers on boss or archers (archers), hero on archers first then the boss. If the base is lost, say by how much: if one or two oxen killed it he would probably have handled them by hand with the hero; if a lot of monsters ended up there, maybe not.
 - 2026-11-19 (night) Giant: the hand must go around the club; as drawn it is nonsense.
+- 2026-11-19 (early morning) An alert when bats approach sneakily (they go for what the towers do not cover).
+- 2026-11-19 (early morning) The flyer alert reads "Aerial attack spotted", no place named. Refiners: either the main base way (hatches on any side, complex per building) or impose where a belt can connect; undecided.
+- 2026-11-19 (morning) He accepts all my picks: the giant hand; the ember drake own model, but the dragon must be BIG so we see it; the Codex monsters Beltback, Bone Clogger, Doorstop and Hush Bell; the ox charges buildings too; the blood moon is dropped; archers keep shooting up at the plateau; refiners get a fixed input side and a fixed output side shown by an arrow and turned with R (the closed workshop look is parked). New: when a boss is coming, an alert names which boss and tells the player to be ready.
+- 2026-11-19 (morning) Air alert sound: A1 ("Flyers incoming!"), A2 ("Eyes on the sky!") and C0 (the found bat screech).
+- 2026-11-19 (morning) The blood moon stays: it comes on the last night of winter. Correction to my "dropped".
+- 2026-11-19 (morning) Of the Codex monsters, only the Bone Clogger is approved: it throws skulls onto the belts as junk that blocks the cargo; a filter turns them aside. Beltback, Doorstop and Hush Bell stay on hold.
+- 2026-11-19 (morning) The ember drake is dropped: all the enemies are white skeletons, so the dragon is the BONE dragon. Add wings to it, make it look like a scary dragon, make it bigger, and use that one everywhere a dragon comes.
+- 2026-11-19 (morning) New flyer: small flying versions of the white winged dragon, that come and attack with the bats at some point.
+- 2026-11-19 (morning, playing) Bug: the placing ghost on a slope shows inside the floor.
+- 2026-11-19 (morning, playing) Archers have too much life: nerf it. Night 2 sends too many for a new player: reduce a bit (fine for him, a newcomer would be overwhelmed); maybe just lower their lives.
+- 2026-11-19 (morning, playing) Archers: maybe nerf their range a bit too, so more of his towers can hit them.
+- 2026-11-19 (morning) The winged bone dragon at 8 m is approved ("Ok for the dragon").
+- 2026-11-19 (morning) Bone dragon: the wings bigger.
+- 2026-11-19 (morning, playing) Night 4 is a fun attack, but not 4 shield giants: fewer. The plateau must be wider, or another way found to place more towers: there is not enough room.

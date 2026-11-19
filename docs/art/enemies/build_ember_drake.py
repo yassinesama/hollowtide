@@ -3,7 +3,8 @@ Built with the boss kit (unity/Assets/Hollowtide/Art/Models/bosses/build_bosses.
 to one bone of a Quaternius rig, so every animation of the pack plays. The rig is the Stegosaurus (the same bone names as
 the dragon's Apatosaurus), whose low stance makes a drake, not a long necked dragon: charred dark bones, an ember core
 glowing in the ribs, a sail of spikes tipped with embers, folded bony wings, a long lizard skull with fire in its jaws.
-2.4 long nose to tail, as content's size. Pictures first; not exported until Yassine has seen it.
+19 Nov, his verdict on the 2.4 m drake: "the dragon should be big because we have to see it". LENGTH (nose to tail, metres,
+DRAKE_LEN to change it) is content's size: world draws a boss model at the size it was built. Pictures first.
 
 Run headless:
     /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/enemies/build_ember_drake.py
@@ -20,6 +21,8 @@ KIT = REPO + "/unity/Assets/Hollowtide/Art/Models/bosses/build_bosses.py"
 VENDOR = "/Users/yassineboujida/workspace/game-jams/game-off-2026/vendor/polypizza"
 PICS = REPO + "/docs/playtest/2026-11-19-ember-drake/"
 OUT = os.environ.get("DRAKE_OUT", "/tmp/ember_drake_out")
+LENGTH = float(os.environ.get("DRAKE_LEN", "4.5"))
+K = LENGTH / 2.4   # the pictures were framed for the 2.4 m drake
 os.makedirs(PICS, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
 
@@ -114,10 +117,11 @@ def build_drake(length):
         # A folded wing on the shoulders: an arm bone up and back, three long finger bones lying back along the flank,
         # charred skin between them (thin blades), an ember claw at the wrist.
         root = Vector((sx * u * 0.9, sh.y + u * 0.2, top("Shoulders").z - u * 0.2))
-        wrist = root + Vector((sx * u * 1.3, u * 0.3, u * 2.0))   # half open, so the red skin shows from above
+        # 19 Nov (big drake): spread wider and flatter, so the red skin makes a broad shape seen from the play camera.
+        wrist = root + Vector((sx * u * 1.9, u * 0.3, u * 1.7))
         s.rod(root, wrist, u * 0.2, u * 0.15, "bone", "Shoulders", sides=8, knobs=1.3)
         s.ball(wrist + Vector((0, -u * 0.15, u * 0.15)), u * 0.12, "glow", "Shoulders")
-        tips = [root + Vector((sx * u * (2.9 - 0.45 * k), u * (1.6 + 1.1 * k), u * (1.5 - 0.55 * k))) for k in range(3)]
+        tips = [root + Vector((sx * u * (4.0 - 0.6 * k), u * (1.4 + 1.2 * k), u * (1.0 - 0.5 * k))) for k in range(3)]
         for k, tip in enumerate(tips):
             s.rod(wrist, tip, u * 0.12, u * 0.03, "bone", "Shoulders", sides=6)
         for a, b in ((root, tips[2]), (tips[0], tips[1]), (tips[1], tips[2])):   # the skin: a sheet from the wrist to each pair of fingers
@@ -319,7 +323,7 @@ def wall_fire(walls, seed=5):
     return static(s, "wall_fire")
 
 
-rig, skin = build_drake(2.4)
+rig, skin = build_drake(LENGTH)
 bone_mat, glow_mat = ns["palette_material"](), ns["glow_material"]()
 ob = ns["export"]("ember_drake", rig, skin, bone_mat, glow_mat)
 print("ember_drake:", len(skin.f), "faces;", sorted(a.name for a in bpy.data.actions))
@@ -330,13 +334,49 @@ shots = []
 before = set(bpy.data.objects)
 bpy.ops.import_scene.gltf(filepath=BONE_DRAGON)
 dragon = [o for o in bpy.data.objects if o not in before]
+# Both side on (walking to the left of the picture), the dragon 7 m to the east of the drake, so the camera sees their length.
+def turn(obs, deg):
+    """Turns these top level objects about the ground under each one (glTF roots use quaternions, so through the matrix)."""
+    for o in obs:
+        if o.parent is None:
+            c = o.matrix_world.translation.copy()
+            o.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Translation(-c) @ o.matrix_world
+
+
+def top_of(o):
+    while o.parent is not None:
+        o = o.parent
+    return o
+
+
+drake_top = list({top_of(o) for o in bpy.data.objects if o is rig.arm or o.name.startswith("ember_drake")})
+print("drake top objects:", [o.name for o in drake_top])
 for o in dragon:
     if o.parent is None:
-        o.location.x += 5.0
+        o.location.x += 7.0
+bpy.context.view_layer.update()
+turn(dragon, 90)
+turn(drake_top, 90)
 pose("Walk", 0.3)
+# 1a. The real play camera (CameraRig at its starting distance 46 m: 40 degree lens, pitch 47), a 16:9 frame: what he sees.
+sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
+aim(cam, (3.5, 0.0, 0.0), 46.0, 47.0)
+shots.append(shoot(sc, PICS + "drake_1_play.png", [("drake", (0.0, 0.0, 0.0)), ("dragon", (7.0, 0.0, 0.0))]))
+# 1b. Closer (16 m), the same pitch.
 sc.render.resolution_x, sc.render.resolution_y = 2700, 900
-aim(cam, (2.5, -0.8, 1.2), 14.0, 50.0)
-shots.append(shoot(sc, PICS + "drake_1_game.png", [("ember drake (new, 2.4 long)", (0.0, 0.0, 0.0)), ("bone dragon (size 4)", (5.0, 0.0, 0.0))]))
+aim(cam, (3.5, 0.0, 1.2), 16.0, 47.0)
+shots.append(shoot(sc, PICS + "drake_1_game.png", [("ember drake (new, %.1f long)" % LENGTH, (0.0, 0.0, 0.0)), ("bone dragon (size 4)", (7.0, 0.0, 0.0))]))
+dims = {}
+for name, obs in (("drake", [o for o in bpy.data.objects if o.name.startswith("ember_drake") and o.type == "MESH"]), ("dragon", [o for o in dragon if o.type == "MESH"])):
+    pts = []
+    for o in obs:
+        ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        me = ev.to_mesh()
+        pts += [o.matrix_world @ v.co for v in me.vertices]
+        ev.to_mesh_clear()
+    dims[name] = tuple(round(max(p[i] for p in pts) - min(p[i] for p in pts), 2) for i in range(3))
+print("SIZES (wide, long, tall) at walk:", dims)
+turn(drake_top, -90)
 for o in dragon:
     o.hide_render = True
     for c in o.children_recursive:
@@ -346,7 +386,7 @@ for o in dragon:
 sc.render.resolution_x, sc.render.resolution_y = 900, 700
 for k, (lab, act, share) in enumerate((("rest", None, 0.0), ("walk", "Walk", 0.3), ("walk, other foot", "Walk", 0.7))):
     pose(act, share)
-    aim(cam, (0.0, -0.2, 0.7), 5.2, 30.0, 145.0)   # from its front left: it faces -y
+    aim(cam, (0.0, -0.2 * K, 0.7 * K), 5.2 * K, 30.0, 145.0)   # from its front left: it faces -y
     shots.append(shoot(sc, PICS + "drake_2_%d.png" % k, [(lab, (0.0, 0.0, 0.0))]))
 
 # 3. The breath at full effect: on a plank wall it reaches and sets it burning; on a stone wall it stops dead.
@@ -355,18 +395,18 @@ m = mouth()
 d = (FWD + V((0.0, 0.0, -0.12))).normalized()
 for lab, kind, piece, stop in (("breath: the plank wall catches fire", "wall_plank", "charred", False),
                                ("breath: stopped dead by a stone wall", "wall_stone", "fresh", True)):
-    reach = 3.6
+    reach = 6.0   # content's breathTiles
     at = V((m.x, m.y, 0.0)) + V((d.x, d.y, 0.0)).normalized() * reach
     walls = wall_row(kind, piece, at + V((0.0, -0.25, 0.0)), V((1.0, 0.0, 0.0)))
     fire = fire_cone(m, d, reach, 30.0, stop_on_wall=stop)
     extra = [] if stop else [wall_fire(walls)]
     sc.render.resolution_x, sc.render.resolution_y = 1350, 700
-    aim(cam, (m.x - 0.5, m.y - 1.6, 0.6), 8.2, 28.0, -62.0)
-    shots.append(shoot(sc, PICS + "drake_3_%s.png" % kind, [(lab, (m.x, m.y - 1.6, 0.0))]))
+    aim(cam, (m.x - 0.8, m.y - 2.6, 0.9), 12.5, 28.0, -62.0)
+    shots.append(shoot(sc, PICS + "drake_3_%s.png" % kind, [(lab, (m.x, m.y - 2.6, 0.0))]))
     for o in walls + [fire] + extra:
         o.hide_render = True
 
-subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "row_walk.png"] + shots[1:4], check=True)
-subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "row_breath.png"] + shots[4:6], check=True)
-subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", "-v", PICS + "ember_drake.png", shots[0], PICS + "row_walk.png", PICS + "row_breath.png"], check=True)
+subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "row_walk.png"] + shots[2:5], check=True)
+subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", PICS + "row_breath.png"] + shots[5:7], check=True)
+subprocess.run(["python3", REPO + "/docs/art/ballista/strip.py", "-v", PICS + "ember_drake.png", shots[1], PICS + "row_walk.png", PICS + "row_breath.png"], check=True)
 print("PICTURE", PICS + "ember_drake.png")

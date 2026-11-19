@@ -116,6 +116,7 @@ namespace Hollowtide.World
                 "oxcharge" => OxChargeScene(),
                 "oxopen" => OxOpenScene(),
                 "dome" => DomeScene(),
+                "pile" => PileScene(),
                 "resumecover" => ResumeCoverScene(),
                 "hisgate" => HisGateScene(),
                 "gatelevels" => GateLevelsScene(),
@@ -5572,6 +5573,41 @@ namespace Hollowtide.World
                   $"{(revealed ? "revealed" : "never revealed")} after {Time.realtimeSinceStartup - t0:F1} s; {UiGameBridge.ResumeFramesHidden} frames drawn under the screen, {leaks} drawn uncovered before the reveal");
         }
 
+        // 19 Nov (sim rules 51): runners heaped against a palisade, climbing each other and dropping over the top. A wall across the
+        // flat arena, 25 runners at it; the pile pictured once PileFormed comes, its leaps counted.
+        IEnumerator PileScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/pile" : "../../../../Logs/pile");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 12f, hy - 8f), to = new Vector2(hx + 12f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            int formed = 0, leaps = 0;
+            void OnSeen(int type, int id, float amount) { if (type == 72) formed++; if (type == EventTypes.EnemyLeapt) leaps++; }
+            WorldGame.EventSeen += OnSeen;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 10f), 16f); }
+            Spawn("runner", hx, hy - 24f, 25, 1f);
+            yield return WaitFor(() => formed > 0, 40f);
+            yield return new WaitForSeconds(0.8f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-pile.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-climbing-over.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            WorldGame.EventSeen -= OnSeen;
+            Check("runners pile against the wall and climb over", wallWhy == "ok" && formed > 0 && WorldGame.PileBodiesLifted > 0,
+                  $"wall {wallWhy ?? "no answer"}; {formed} piles formed (content's pileToClimb and pileClimbs?), {leaps} leaps over, {WorldGame.PileBodiesLifted} bodies drawn lifted");
+        }
+
         // 19 Nov (sim rules 49, Yassine: a transparent light blue dome with a small rise): a shield husk and runners walk at an arrow
         // tower; the dome rises (pictured), arrows stop on it (pictured, counted from Bounced on a sheltering monster).
         IEnumerator DomeScene()
@@ -5587,10 +5623,11 @@ namespace Hollowtide.World
             Send(new DebugGive { item = "wood", count = 900 }, "wood");
             Send(new DebugGive { item = "arrow_bundle", count = 200 }, "arrows");
             Send(new DebugFireImmortal { on = true }, "fire immortal");
+            int piercesBefore = WorldGame.DomePierces;
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
             Vector2? tower = null, mast = null;
             Send(new DebugSetCoreLevel { level = 3 }, "level 3");
-            foreach (var it in new[] { "plank", "block", "iron", "iron_bolt", "stone_arrow" }) Send(new DebugGive { item = it, count = 300 }, it);
+            foreach (var it in new[] { "plank", "block", "iron", "stone_arrow" }) Send(new DebugGive { item = it, count = 300 }, it);
             yield return PlaceFirst("arrow_tower", Around(new Vector2(hx - 3f, hy - 8f)), v => tower = v);
             // design: a ballista bolt going through the dome too (the mast pierces domes).
             yield return PlaceFirst("ballista_mast", Around(new Vector2(hx + 4f, hy - 8f)), v => mast = v);
@@ -5615,6 +5652,13 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(2f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-towers-on-the-dome.png"));
             yield return new WaitForEndOfFrame(); yield return null;
+            for (float t2 = Time.time; WorldGame.DomePierces <= piercesBefore && Time.time - t2 < 15f; ) { Send(new DebugFillHoppers(), "towers loaded"); yield return new WaitForSeconds(0.5f); }
+            if (WorldGame.DomePierces > piercesBefore)
+            {
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "5-ballista-bolt-through-the-dome.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
+            Check("a ballista bolt goes through the dome", mast != null && WorldGame.DomePierces > piercesBefore, $"{WorldGame.DomePierces - piercesBefore} mast hits on monsters sheltering in the dome");
             Check("the shield husk's dome rises and arrows stop on it", tower != null && up && WorldGame.DomeFlashes > flashesBefore,
                   $"tower {(tower != null ? "placed" : "refused")}, mast {(mast != null ? "placed" : "refused")}; dome {(up ? "up" : "never up (no DomeUp: content's domeRadiusTiles?)")}; {WorldGame.DomeFlashes - flashesBefore} arrows stopped on it");
         }

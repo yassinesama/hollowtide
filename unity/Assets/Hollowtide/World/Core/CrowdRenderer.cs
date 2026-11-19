@@ -161,6 +161,7 @@ namespace Hollowtide.World
             x = calmX[slot]; y = calmY[slot];
         }
         public static float MostRockLift; public static int FramesInRock;
+        public static System.Func<int, float, float, float> PileLift;   // slot, sim x, y: metres up on a runner pile (WorldGame.Piles)
         // A wind-up (the sim's AttackWindup): the body holds its frame, weapon raised, until the blow.
         public void Hold(int slot, float seconds) { if (slot >= 0 && slot < holdUntil.Length) { holdUntil[slot] = Time.time + seconds; heldFrame[slot] = -1; } }
         readonly int[] heldFrame = new int[8192];
@@ -557,6 +558,8 @@ namespace Hollowtide.World
                     if (rockLift[slot] > MostRockLift) MostRockLift = rockLift[slot];
                     if (top > 0f && pos.y < top) FramesInRock++;
                 }
+                // 19 Nov (sim rules 51, the runner pile): heaped against a wall where a pile formed, climbing over each other.
+                if (!UseUnits && PileLift != null && st != 2) pos.y += PileLift(slot, x, y);
                 var size = Vector3.one * look.Scale;
                 if (since < FlinchSeconds && st != 2)
                 {

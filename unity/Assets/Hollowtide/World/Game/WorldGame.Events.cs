@@ -117,7 +117,8 @@ namespace Hollowtide.World
                 }
                 // sim 40ce053f: every blow at a building or wall (a building's Hit comes once a second only).
                 if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck && SimIds.IsEnemy(e.Id)) Struck(cur, e, e.Id);
-                if (e.Type == 68 || e.Type == 69 || e.Type == EventTypes.Bounced) DomeEvent(cur, e);   // rules 49: the shield husk's dome
+                if (e.Type == 68 || e.Type == 69 || e.Type == EventTypes.Bounced || e.Type == EventTypes.Hit) DomeEvent(cur, e);
+                if (e.Type == 72) PileEvent(e);   // rules 51: the runner pile   // rules 49: the shield husk's dome
                 // 18 Nov (sim asks): the oxcharge scene logs every enemy blow and charge with what it struck (Other) and whether that
                 // is a wall or gate piece.
                 if (LogEnemyBlows && SimIds.IsEnemy(e.Id) && (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck || e.Type == EventTypes.ChargeStarted))

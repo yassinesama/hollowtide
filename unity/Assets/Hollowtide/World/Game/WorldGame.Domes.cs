@@ -15,6 +15,8 @@ namespace Hollowtide.World
         static Mesh domeMesh;
         public int DomesShown => domes.Count;
         public static int DomeFlashes;   // arrows seen stopping on a dome (checks)
+        public static int DomePierces;   // tower hits through a dome on a sheltering monster (the ballista mast; checks)
+        public static System.Action<Vector2> DomePierced;   // sound plays its DomePierced row here (sim ground coordinates)
         const float DomeRise = 0.45f, DomeFall = 0.3f;
 
         void DomeEvent(RenderSnapshot cur, WorldEvent e)
@@ -37,6 +39,18 @@ namespace Hollowtide.World
             else if (e.Type == 69)   // DomeDown
             {
                 if (domes.TryGetValue(e.Id, out var d) && d.Died < 0f) d.Died = Time.time;
+            }
+            else if (e.Type == EventTypes.Hit && SimIds.IsEnemy(e.Id) && SimIds.IsBuilding(e.Other))
+            {
+                // A tower's hit on a monster sheltering in a dome: only a tower that pierces domes gets one (the ballista mast); the
+                // dome flashes and sound plays its DomePierced row (sim has no event of its own for it).
+                int s = SimIds.Slot(e.Id);
+                if (s < 0 || s >= cur.Enemies.High || cur.Enemies.ShelterOf == null) return;
+                int holder = cur.Enemies.ShelterOf[s];
+                if (holder == 0 || !domes.TryGetValue(holder, out var d) || d.Died >= 0f) return;
+                d.Mat.SetFloat("_Flash", 1.4f);
+                DomePierces++;
+                DomePierced?.Invoke(new Vector2(e.X, e.Y));
             }
             else if (e.Type == EventTypes.Bounced && SimIds.IsEnemy(e.Id))
             {

@@ -124,8 +124,10 @@ namespace Hollowtide.World
 
         static readonly string[] Phases = { "Day", "Dusk", "Night" };
 
+        bool piercedHooked;
         void Update()
         {
+            if (!piercedHooked) { piercedHooked = true; WorldGame.DomePierced += at => { if (FogRenderer.Revealed(runner.Cur, at.x, at.y)) Play("DomePierced", Near(at.x, at.y), at); }; }
             if (runner == null || runner.Sim == null) return;
             var s = runner.Cur;
             var sim = runner.Sim;

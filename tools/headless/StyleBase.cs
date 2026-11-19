@@ -151,6 +151,16 @@ namespace Hollowtide.Headless
             }
             int left = 0; float leftHp = 0;
             for (int s = 0; s < w.Enemies.High; s++) if (w.Enemies.IsAlive(s)) { left++; leftHp += w.Enemies.Hp[s]; }
+            if (Environment.GetEnvironmentVariable("STYLE_SURVIVORS") != null)   // 19 Nov night (sim): every enemy left, where and doing what
+                for (int s = 0; s < w.Enemies.High; s++)
+                {
+                    if (!w.Enemies.IsAlive(s)) continue;
+                    var p = new Vec2(w.Enemies.X[s], w.Enemies.Y[s]);
+                    float nb = 1e9f; string nbk = ""; for (int b = 0; b < w.Buildings.High; b++) if (w.Buildings.IsAlive(b)) { float d = Vec2.Dist(p, w.Buildings.Items[b].Pos); if (d < nb) { nb = d; nbk = t.Buildings[w.Buildings.Items[b].Kind].Name; } }
+                    float nw = 1e9f; for (int q = 0; q < w.Walls.High; q++) if (w.Walls.IsAlive(q)) nw = Math.Min(nw, Vec2.Dist(p, World.ClosestOnSegment(p, w.Walls.Items[q].From, w.Walls.Items[q].To)));
+                    int c = w.Grid.CellOf(p);
+                    Console.WriteLine($"  left: {t.Enemies[w.Enemies.Kind[s]].Name} at ({p.x:0.0},{p.y:0.0}) state {w.Enemies.State[s]}, nearest building {nbk} {nb:0.0} m, nearest wall {nw:0.0} m, road {w.FieldFor(w.Enemies.Kind[s]).dist[c]}, soil {w.OnDeadSoil(p)}");
+                }
             string res = lost ? "FIRE OUT" : end > 0 ? "dawn" : "cut at 600 s";
             Console.WriteLine($"result: {res}; fire lowest {fireMin:0} of {sim.State.Hearthfire.MaxHp:0}; walls lost {wallsLost} of {walls0}; towers {towers0} then {Towers(sim)}; " +
                               $"enemies left {left} ({leftHp:0} life)" + (lost ? $"; near the fire when it fell: {near}" : ""));

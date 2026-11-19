@@ -73,6 +73,9 @@ namespace Hollowtide.Core
 
         /// <summary>Rules 71: an escort's thrower, by the escort's id.</summary>
         [SaveAdded(25)] Dictionary<int, int> escortOf;
+        /// <summary>Rules 74: seconds each escort has waited by a thrower that is not attacking.</summary>
+        [SaveAdded(25)] Dictionary<int, float> escortWait;
+        const float EscortWaitSeconds = 20f;
 
         /// <summary>
         /// 19 Nov night, rules 71 (design: in world's scene none was loaded, the small ones outran the thrower): one whose wave row follows a kind that throws its
@@ -101,6 +104,19 @@ namespace Hollowtide.Core
             var tk = Tables.Enemies[fk];
             var at = new Vec2(e.x[ts], e.y[ts]);
             float keep = Math.Max(0.5f, tk.LoadReachTiles * Grid.CellSize * 0.6f) + tk.Radius;
+            if (Rules >= RulesStuckLob)
+            {
+                // 19 Nov night, rules 74 (content's night 6: 25 escorts boxed their thrower in on the dead soil): they keep behind it, and one
+                // whose thrower has not attacked for EscortWaitSeconds goes on as a normal one.
+                escortWait ??= new Dictionary<int, float>();
+                escortWait.TryGetValue(id, out float waited);
+                waited = e.state[ts] == (byte)EnemyState.Attacking ? 0f : waited + SimTime.Dt;
+                if (waited >= EscortWaitSeconds) { followOf.Remove(id); escortOf?.Remove(id); escortWait.Remove(id); return false; }
+                escortWait[id] = waited;
+                var face = Facing(ts);
+                if (face.LengthSq > 1e-6f) at -= face.Normalized * keep;   // its place: behind the thrower
+                keep = 1f;
+            }
             float d0 = Vec2.Dist(pos, at);
             e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; e.windup[s] = 0;
             if (d0 <= keep) return true;

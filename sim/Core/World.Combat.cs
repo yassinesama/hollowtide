@@ -1156,7 +1156,10 @@ namespace Hollowtide.Core
                 // 1. A unit within reach: fight it.
                 // 17 Nov, rules 31 (his abbey day attack): one on foot on its own dead soil attacks nothing; it walks off it first.
                 bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.SiegeWalls);   // rules 65 (his night 6): a siege engine shoots from wherever it stands
-                int victim = k.AttacksNothing || onSoil ? -1 : NearestUnit(pos, reach + 0.5f, k);
+                // 19 Nov night, rules 74 (world's scene: a siege engine lobbed at the player's unit by the fire all night and never threw its escorts): it takes
+                // towers, then buildings, then walls in reach first (ShooterPick below); a unit only when none of those is.
+                bool siegeFirst = Rules >= RulesStuckLob && k.SiegeWalls && SiegeHasMark(s, k, pos, reach);
+                int victim = k.AttacksNothing || onSoil || siegeFirst ? -1 : NearestUnit(pos, reach + 0.5f, k);
                 if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
                 if (victim >= 0 && !k.Boss && !k.Flies && k.AttackRange <= MeleeRange)
@@ -2447,8 +2450,22 @@ namespace Hollowtide.Core
         /// then a tower in range, then any other building in range, then a wooden wall or gate in range. Stone is shot only when it is the
         /// only thing in its way: with something better within twice its range it walks for a line on that instead. True: it acted.
         /// </summary>
+        const float StuckLobSeconds = 2f, StuckLobMetres = 3f;
+
+        /// <summary>Rules 74: a building or wall a siege engine may hit is within its reach (its stuck stretch included).</summary>
+        bool SiegeHasMark(int s, EnemyKind k, Vec2 pos, float reach)
+        {
+            if (Enemies.stillFor[s] >= StuckLobSeconds || Enemies.state[s] == (byte)EnemyState.Attacking) reach += StuckLobMetres;
+            for (int b = 0; b < Buildings.High; b++) if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) return true;
+            for (int w = 0; w < Walls.High; w++) if (Walls.IsAlive(w) && Vec2.Dist(pos, ClosestOnSegment(pos, Walls.items[w].From, Walls.items[w].To)) <= reach && CanHurt(s, k, Walls.items[w].Id)) return true;
+            return false;
+        }
+
         bool ShooterPick(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
         {
+            // 19 Nov night, rules 74 (content's night 6: siege engines stood all night 0.7 m short of their reach, the ones behind blocked by the one in
+            // front): a siege engine held still StuckLobSeconds, or already lobbing, reaches StuckLobMetres further.
+            if (Rules >= RulesStuckLob && k.SiegeWalls && (Enemies.stillFor[s] >= StuckLobSeconds || Enemies.state[s] == (byte)EnemyState.Attacking)) reach += StuckLobMetres;
             int best = -1, bestRank = int.MaxValue; float bestGap = float.MaxValue;
             int near = -1; float nearD = float.MaxValue;
             bool prefers = Rules >= RulesWaveRows && k.Prefers != null && k.Prefers.Length > 0;

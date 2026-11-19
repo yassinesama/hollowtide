@@ -2051,6 +2051,17 @@ namespace Hollowtide.UI.Test
                 yield return new WaitForSecondsRealtime(1.8f);   // Done 1.5 s, then the next step slides in
                 yield return Shot(dir, "ui-10a7b-first-day-spots.png");
                 if (!ui.QuestLogWords.Contains("Step 3 of 6")) listWrong.Append("ui-10a7b first day: the next step did not come in, reads '" + ui.QuestLogWords + "'\n");
+                // 10a7d-f. The gold belt demonstration (19 Nov): the mark presses, pieces one by one, the mark lets go at the base.
+                ft.spots.Clear(); ft.demoKind = "belt"; ft.demoLine.Clear();
+                for (int i = 0; i < 8; i++) ft.demoLine.Add(hp + new Vector2(16 - 2 * i, 4));
+                yield return new WaitForSecondsRealtime(0.45f);
+                yield return Shot(dir, "ui-10a7d-demo-press.png");
+                if (!ui.DemoShowing) listWrong.Append("ui-10a7d demo: not playing\n");
+                yield return new WaitForSecondsRealtime(0.75f);
+                yield return Shot(dir, "ui-10a7e-demo-laying.png");
+                yield return new WaitForSecondsRealtime(0.9f);
+                yield return Shot(dir, "ui-10a7f-demo-let-go.png");
+                ft.demoKind = null; ft.demoLine.Clear();
                 ft.active = false; ft.gameId = null; ft.spots.Clear(); ft.text = null; ft.barKind = null; ft.steps = 0;
                 game.DayChecks = new System.Collections.Generic.List<UiCheck> { new UiCheck { id = "level_up", need = new System.Collections.Generic.Dictionary<string, int> { ["wood"] = 99999 } } };
                 yield return Frames(4);

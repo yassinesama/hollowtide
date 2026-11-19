@@ -38,6 +38,7 @@
     <Compile Include="../Scripts/DayListPlan.cs" />
     <Compile Include="../Scripts/StepLinePlan.cs" />
     <Compile Include="../Scripts/StepPacePlan.cs" />
+    <Compile Include="../Scripts/DemoPlan.cs" />
     <Compile Include="../Scripts/TrapPlan.cs" />
     <Compile Include="../Scripts/WavePlan.cs" />
     <Compile Include="../Scripts/CardPlan.cs" />

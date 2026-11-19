@@ -1209,6 +1209,33 @@ namespace Hollowtide.UI
             cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill ? Placement.CursorBill : null, s.Pile);
         }
 
+        // A step's demonstration in gold (19 Nov, Yassine: "show the animation of gold ghost of building the right belt from the
+        // lumberjack to the base, one at a time"): the mark presses at the start, pieces appear one by one with the mark leading,
+        // it lets go at the end, a pause, again (DemoPlan). Nothing is placed; it stops while he drags and starts over after.
+        string demoFor; float demoFrom;
+        public bool DemoShowing { get; private set; }   // shots
+        void DemoFrame(UiTutorial tl)
+        {
+            bool on = tl.active && !tl.done && tl.demoKind == "belt" && tl.demoLine.Count > 1 && !Placement.Dragging;
+            DemoShowing = on;
+            if (!on) { demoFor = null; return; }
+            string key = tl.gameId + ":" + tl.game + ":" + tl.step;
+            if (key != demoFor) { demoFor = key; demoFrom = Time.unscaledTime; }
+            var line = tl.demoLine;
+            int n = line.Count;
+            var (shown, markAt, pressed) = DemoPlan.At(Time.unscaledTime - demoFrom, n);
+            var gold = new Color(1f, 0.82f, 0.3f, 0.8f);
+            float w = PlacementTool.Tile * 0.55f;
+            if (shown > 0) marks.Box(Ghost.Ground(line[0], 0.08f), new Vector3(w, 0.16f, w), 0f, gold);
+            for (int i = 1; i < shown; i++) marks.Bar(line[i - 1], line[i], w, 0.16f, gold);
+            if (markAt < 0f) return;
+            int k = Mathf.Clamp(Mathf.FloorToInt(markAt), 0, n - 1);
+            var at = k + 1 < n ? Vector2.Lerp(line[k], line[k + 1], markAt - k) : line[k];
+            var bright = new Color(1f, 0.92f, 0.55f, 1f);
+            marks.Ring(at, pressed ? 0.55f : 0.85f, bright);
+            marks.Box(Ghost.Ground(at, pressed ? 0.35f : 0.8f), new Vector3(0.22f, 0.5f, 0.22f), 45f, bright);
+        }
+
         // Every ghost's pieces, once a frame after all of them are done (14 Nov: no GameObject per piece any more).
         void LateUpdate() => Ghost.RenderAll();
 
@@ -1994,6 +2021,7 @@ namespace Hollowtide.UI
             if (tl.active && tl.stalled && !tl.done && tl.isLine && !TopStrip.GuidedGame(s)) marks.Bar(tl.from, tl.to, 0.5f, 0.1f, new Color(1f, 0.85f, 0.3f, 0.8f));
             // The step's suggested places (19 Nov, the first day: "3 spots highlighted in gold on the ground where a lumber camp could
             // go"): a gold square on the ground each, the size of the building the step places, softly pulsing.
+            DemoFrame(tl);
             if (tl.active && !tl.done && tl.spots.Count > 0)
             {
                 float side = Catalog.Row(tl.spotsKind ?? tl.barKind)?.size ?? 2f;

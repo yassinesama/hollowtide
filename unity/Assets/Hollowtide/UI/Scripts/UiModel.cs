@@ -246,6 +246,10 @@ namespace Hollowtide.UI
         public List<Vector2> spots = new List<Vector2>();
         public string spotsKind;      // sim TutorialView.SpotsKind: the building the spots are sized for ("lumber_camp"), null: barKind
         public bool opening;          // sim TutorialView.Opening: the plain game's first day steps (nothing gated)
+        // The step's demonstration (19 Nov, content's step option "demo"): its kind ("belt"; later "place", "wall") and the line the
+        // tool itself would lay (sim TutorialView.DemoLine, tile centres from start to end); ui plays it in gold, never placing.
+        public string demoKind;
+        public List<Vector2> demoLine = new List<Vector2>();
         // True when the step lists what it allows: the spotlight hides the rest. Old First Night steps list nothing.
         public bool Guided => active && allow.Count > 0;
         public bool Allows(string token) => !Guided || allow.Contains(token);

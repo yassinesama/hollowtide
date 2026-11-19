@@ -1130,13 +1130,13 @@ namespace Hollowtide.UI
                     var tile = UiLook.MakeTile(rect, ItemS);
                     tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, y), new Vector2(ItemS, ItemS));
                     UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, card.catalog.ItemColor(item));
-                    UiKit.AddTip(tile.rect.gameObject, () => RangeOn ? "Fire " + card.catalog.ItemName(item) : card.catalog.ItemName(item));
+                    UiKit.AddTip(tile.rect.gameObject, () => EndlessAmmo ? "Fire " + card.catalog.ItemName(item) + " (it never runs dry here)" : card.catalog.ItemName(item));
                     tile.fill.raycastTarget = true;
                     // The Range (19 Nov): a click on an ammo picks what the tower fires; it never runs dry there.
                     var pick = tile.rect.gameObject.AddComponent<Button>();
                     pick.targetGraphic = tile.fill;
                     int towerId = b.id; Vector2 towerAt = b.pos;
-                    pick.onClick.AddListener(() => { if (RangeOn) card.Send?.Invoke(new SetTowerAmmo { id = towerId, item = item }, towerAt); });
+                    pick.onClick.AddListener(() => { if (EndlessAmmo) card.Send?.Invoke(new SetTowerAmmo { id = towerId, item = item }, towerAt); });
                     var name = UiLook.Label("name", rect, card.catalog.ItemName(item), 14, UiKit.Text, TextAnchor.UpperLeft);
                     name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 2), new Vector2(-ItemS - 60, 18));
                     var held = UiLook.Label("held", rect, "", 13, UiKit.Text, TextAnchor.UpperLeft);
@@ -1156,6 +1156,7 @@ namespace Hollowtide.UI
             {
                 string now = null;
                 foreach (var a in b.ammo) if (a.shots > 0) { now = a.item; break; }
+                if (EndlessAmmo && b.chosenAmmo != null) now = b.chosenAmmo;   // the picked one, marked as firing
                 if (now != firing) { if (firing != null || now != null) changedAt = Time.unscaledTime; firing = now; }
                 float pulse = Mathf.Clamp01(1f - (Time.unscaledTime - changedAt) / 2f);
                 foreach (var l in lines)
@@ -1308,7 +1309,7 @@ namespace Hollowtide.UI
 
         // ----- The Range's readout (19 Nov): this tower's damage and kills by enemy kind, the last 20 s and since built or reset,
         // each kind as its picture; Reset sets this tower's counts back to 0 -----
-        public static bool RangeOn;
+        public static bool RangeOn, EndlessAmmo;
         public static List<UiTowerCount> Counts;
         public string RangeShown { get; private set; } = "";   // shots
         sealed class RangeSection : Section

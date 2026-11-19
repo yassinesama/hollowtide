@@ -71,6 +71,7 @@ namespace Hollowtide.UI
         // no Upgrade shows), and what the next tier multiplies: shots, damage a shot, and the next full health (0 unchanged).
         public int tier, tierMax;
         public float nextRateScale = 1f, nextDamageScale = 1f, nextHp;
+        public string chosenAmmo;   // on an endless ammo map: the item it is kept full of (sim BuildingChosenAmmo), null elsewhere
         // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
         public bool stone;
         public bool endBeside;   // an open belt end beside it holds what it takes but runs along it, feeding nothing (sim 07c32a9d)
@@ -389,6 +390,7 @@ namespace Hollowtide.UI
         // The Range (19 Nov, sim 80d85382): the map's flags (TowerCounters: the readout shows; DayOnly: no day clock), its lanes
         // (one monster kind each, "from" the west end), and the counters: per tower and enemy kind, per lane.
         public bool rangeMap, dayOnly;
+        public bool endlessAmmo;   // sim MapView.EndlessAmmo (33b4812a): towers kept full of the ammo picked on their card
         public List<UiLane> lanes = new List<UiLane>();
         public List<UiTowerCount> towerCounts = new List<UiTowerCount>();
         public List<UiLaneCount> laneCounts = new List<UiLaneCount>();

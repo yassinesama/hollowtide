@@ -1066,7 +1066,7 @@ namespace Hollowtide.UI
             top.Moon = Game.MoonTonight;
             top.Refresh(s, phaseLength);
             if (s.rangeMap && s.dayOnly) { if (levelGoal.Showing) levelGoal.Hide(); } else levelGoal.Refresh(s);   // the Range opens every level: no level bar
-            ThingCard.RangeOn = s.rangeMap; ThingCard.Counts = s.towerCounts;
+            ThingCard.RangeOn = s.rangeMap; ThingCard.Counts = s.towerCounts; ThingCard.EndlessAmmo = s.endlessAmmo;
             range?.Refresh(s, Cam, CoverUnits());
             sizeCard.Refresh(s);
             // One stack at the top centre (18 Nov evening): the wave panel under the strip, the dusk or dawn banner under it, the advice under that.

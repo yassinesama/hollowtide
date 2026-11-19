@@ -1060,7 +1060,7 @@ namespace Hollowtide.UI
             selection.Refresh(s);
             group.Refresh(s);
             // The building card beside the selected building.
-            var cardFor = selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open ? s.buildings.Find(x => x.id == selection.SelectedId) : null;
+            var cardFor = selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open && selection.SelectedId != s.hearthfire.id ? s.buildings.Find(x => x.id == selection.SelectedId) : null;   // the base has its own card
             if (cardFor != null)
             {
                 var cam = Cam;
@@ -1073,7 +1073,8 @@ namespace Hollowtide.UI
             if (cardFor == null && selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open)
             {
                 var sw = s.walls.Find(x => x.id == selection.SelectedId);
-                if (sw != null) statsCard.Card.ShowWall(sw, Catalog.Row(sw.kind));
+                if (selection.SelectedId == s.hearthfire.id) statsCard.Card.ShowBase(s.hearthfire, selection.BaseNote);
+                else if (sw != null) statsCard.Card.ShowWall(sw, Catalog.Row(sw.kind));
                 else { var sr = s.wallRuins.Find(x => x.id == selection.SelectedId); if (sr != null) statsCard.Card.ShowRuin(sr, Catalog.Row(sr.kind)); }
             }
             if (statsCard.ThingOpen) selection.HideFrame();   // one card: it carries the selection card's buttons

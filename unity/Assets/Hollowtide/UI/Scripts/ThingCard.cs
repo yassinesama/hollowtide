@@ -24,6 +24,7 @@ namespace Hollowtide.UI
         readonly Text upgradeText, pauseText;
         readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[5];
         readonly Text note;
+        string wideAction = "upgrade";   // the wide button above the bottom row: Reinforce, or the base's Level up
         readonly GameObject healthBack;
         Body shown;
         string shownKey;
@@ -83,7 +84,7 @@ namespace Hollowtide.UI
             // The next level's price: every item with have and need, always visible.
             priceBox = UiKit.Rect("price", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 90));
             priceHead = UiLook.Section(priceBox, "", 0, W - 40, 15);
-            upgrade = UiKit.Button("card upgrade", root, "", 13, () => Press?.Invoke("upgrade"));
+            upgrade = UiKit.Button("card upgrade", root, "", 13, () => Press?.Invoke(wideAction));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
             pause = UiKit.Button("card pause", root, "Pause", 13, () => OnPause?.Invoke(shownId, !shownPaused));
@@ -149,6 +150,7 @@ namespace Hollowtide.UI
         public void ShowWall(UiWall w, BarRow row)
         {
             Plain(w.id, "wall " + w.id);
+            note.rectTransform.sizeDelta = new Vector2(-44, 44);
             title.text = (row != null ? row.label : w.kind).ToUpperInvariant();
             healthBack.SetActive(true);
             SetHealth(w.hp, w.maxHp);
@@ -161,12 +163,27 @@ namespace Hollowtide.UI
         public void ShowRuin(UiWallRuin r, BarRow row)
         {
             Plain(r.id, "ruin " + r.id);
+            note.rectTransform.sizeDelta = new Vector2(-44, 44);
             title.text = ("Ruined " + (row != null ? row.label : r.kind).ToLowerInvariant()).ToUpperInvariant();
             healthBack.SetActive(false);
             healthText.text = "";
             levelText.text = "";
             note.text = "Blocks nothing now. Restore it or take it away.";
             Layout(false, false, 50f, true);
+        }
+
+        // The base (18 Nov, Yassine's list): its health, its level, room and light, the next level and its doors, the bill as pictures
+        // with have and need, Level up (U).
+        public void ShowBase(UiHearthfire hf, string words)
+        {
+            Plain(hf.id, "base");
+            title.text = "HEARTHFIRE";
+            healthBack.SetActive(true);
+            SetHealth(hf.hp, hf.maxHp);
+            levelText.text = "Level " + hf.level;
+            note.text = words ?? "";
+            note.rectTransform.sizeDelta = new Vector2(-44, 74);
+            Layout(false, false, 80f, false, "grow");
         }
 
         void Plain(int id, string key)
@@ -210,10 +227,11 @@ namespace Hollowtide.UI
 
         // Body, then the price and the upgrade, then the bottom row; the card grows upward from its docked foot.
         // The next level's price above Reinforce; for a ruin Restore's price, Restore itself staying in the bottom row with its R.
-        void Layout(bool producer, bool paused, float bodyH, bool ruin)
+        void Layout(bool producer, bool paused, float bodyH, bool ruin, string main = "upgrade")
         {
             float y = HeadH + bodyH + 6f;
-            var up = ruin ? ActionState?.Invoke("rebuild") ?? (null, false, false) : ActionState?.Invoke("upgrade") ?? (null, false, false);
+            wideAction = main;
+            var up = ruin ? ActionState?.Invoke("rebuild") ?? (null, false, false) : ActionState?.Invoke(main) ?? (null, false, false);
             var info = ruin ? (Restore != null ? Restore() : (null, null, null, false)) : (Upgrade != null ? Upgrade() : (null, null, null, false));
             bool showUp = up.active && !string.IsNullOrEmpty(up.text);
             bool priced = showUp && info.price != null && info.price.Count > 0;

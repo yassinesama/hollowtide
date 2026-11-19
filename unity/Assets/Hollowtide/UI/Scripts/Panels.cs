@@ -142,6 +142,7 @@ namespace Hollowtide.UI
                 case "dismantle": return (dismantleText.text, dismantle.activeSelf, dismantle.GetComponent<Button>().interactable);
                 case "keep": return ("Keep it", keep != null && keep.activeSelf, true);
                 case "rebuild": return (rebuildText.text, rebuild.gameObject.activeSelf, rebuild.interactable);
+                case "grow": return (growText.text, grow.gameObject.activeSelf, grow.interactable);
                 case "lever": return (leverText.text, leverButton.gameObject.activeSelf, leverButton.interactable);
             }
             return (null, false, false);
@@ -154,10 +155,11 @@ namespace Hollowtide.UI
         public (Dictionary<string, int> price, string reason, string label, bool ok) RestoreInfo() => (shownRestorePrice, shownRestoreReason, "Restore", shownRestoreOk);
         public void Press(string which)
         {
-            var g = which == "upgrade" ? upgrade.gameObject : which == "rebuild" ? rebuild.gameObject : which == "lever" ? leverButton.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
+            var g = which == "upgrade" ? upgrade.gameObject : which == "grow" ? grow.gameObject : which == "rebuild" ? rebuild.gameObject : which == "lever" ? leverButton.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
             g?.GetComponent<Button>()?.onClick.Invoke();
         }
         // Its words about the selected thing (the info line, then the hint), for the one card's info section.
+        public string BaseNote { get; private set; }
         public string InfoText() => string.IsNullOrEmpty(hint.text) ? info.text : info.text + "\n" + hint.text;
         public void HideFrame() => root.gameObject.SetActive(false);   // a stuck router's full words (HollowtideUI.StuckWords)
 
@@ -331,6 +333,7 @@ namespace Hollowtide.UI
             if (isFire)
             {
                 var hf = s.hearthfire;
+                shownUpPrice = null; shownUpReason = null; shownUpLabel = null; shownUpOk = false;
                 title.text = "Hearthfire, level " + hf.level;
                 // A light wider than the map (the valley has no fog, 11 Nov) says so instead of "250 tiles".
                 bool allLit = hf.lightRadius >= Mathf.Max(s.map.bounds.width, s.map.bounds.height);
@@ -368,7 +371,11 @@ namespace Hollowtide.UI
                     lines = Mathf.CeilToInt((bh + 4f) / 18f) + 1;
                     growText.text = "Level up";
                     grow.interactable = ready;
+                    shownUpPrice = bill; shownUpReason = null; shownUpLabel = "Level up"; shownUpOk = ready;
                 }
+                // The one card's words about the base: room and light, why its lantern says so, the next level, its doors.
+                int doorCount = s.doors != null ? s.doors.FindAll(d => d.building == hf.id).Count : 0;
+                BaseNote = info.text + "\n" + growLine.text + (doorCount > 0 ? "\nBelts reach it through its " + doorCount + " doors." : "");
                 growLine.rectTransform.sizeDelta = new Vector2(-24, 36f);
                 root.sizeDelta = new Vector2(330, 116f + lines * 18f);
                 root.gameObject.SetActive(true);

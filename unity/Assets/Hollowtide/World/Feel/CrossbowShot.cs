@@ -221,6 +221,8 @@ namespace Hollowtide.World
         // Each frame; lets the upper body go when the cycle is over.
         public void Tick(float now)
         {
+            // 18:46 and 18:49 range runs: after a new run its model is destroyed while the bow users still tick it.
+            if (anim == null || bolt == null || flame == null) return;
             // A steady shooter (the hero, our archers: only the shot is told): once the shot has played, reload and aim
             // for the next one at once, and hold the aim two cycles before lowering.
             if (AutoReload && shotAt >= cycleStart && now >= shotAt + ShotSeconds) Begin(now, cycleSeconds, cycleSeconds * 2f);

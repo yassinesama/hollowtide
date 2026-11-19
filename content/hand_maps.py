@@ -929,7 +929,110 @@ def abbey():
     m["nodes"] = [n for n in m["nodes"] if n["kind"] != "woods" or n["id"] == "woods_south_1" or not (terrain.tree_cells(n) & taken)]
     # 19 Nov (Yassine: "we will get rid of the mage"): no unit in the start set; the hero, the fed arrow tower and the camp.
     m["prebuilt"] = {"buildings": buildings, "splitters": [], "belts": belts, "walls": walls}
+    abbey_terrain_from_design(m)
     return "abbey", m, say
+
+
+# 19 Nov afternoon (Yassine drew it in the map designer, content/maps/designs/abbey-copy.map.json: "on the left of the first wall
+# we have south, it's all blocked. It shouldn't, so we can build on that side too. And there should be a small forest"; then "give
+# an idea from the drawing, no need to be exactly that ... more places to place turrets"). The abbey's rock and raised ground come
+# from his drawing (the designer's own builder, map_from_design.py), the straight edges of the raised ground he added roughened
+# (seeded, so every build is the same) so they look natural; everything else stays the abbey's (start set, roads, groves,
+# quarries, waves, decor). Trees and stone he painted where the abbey had none are added. His raised ground is fenced from the
+# monsters' road by rock and ramps down only into the clearing, so it opens no way round the walls.
+ABBEY_TERRAIN_DESIGN = os.path.join(HERE, "maps", "designs", "abbey-copy.map.json")
+
+
+def abbey_terrain_from_design(m):
+    mfd = load_module("map_from_design")
+    d = json.load(open(ABBEY_TERRAIN_DESIGN))
+    rows = [list(r) for r in d["rows"]]
+    W, H = d["width"], d["height"]
+    rng = random.Random("abbey-terrain")
+    old_open = terrain.Terrain(m)
+    # flat ground the abbey already had stays flat (his drawing put ramps over the west quarry's mines and the east masons of his
+    # played bases): only rock becomes raised ground
+    for r in range(H):
+        for c in range(W):
+            x, y = -W / 2 + c + 0.5, H / 2 - r - 0.5
+            if rows[r][c] in "^/" and (x, y) not in old_open.rock and (x, y) not in old_open.plateau_of:
+                rows[r][c] = "."
+    # roughen: a raised tile on the edge of new raised ground, next to rock and to no ramp, goes back to rock now and then
+    for r in range(1, H - 1):
+        for c in range(1, W - 1):
+            if rows[r][c] not in "^T":
+                continue
+            x, y = -W / 2 + c + 0.5, H / 2 - r - 0.5
+            if (x, y) not in old_open.rock:
+                continue   # ground the abbey already had stays as it is
+            near = [rows[r + dr][c + dc] for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+            if "#" in near and "/" not in near and "." not in near and rng.random() < 0.45:
+                rows[r][c] = "#"
+    # a tree drawn on raised ground: the game grows trees on flat ground only, so it is raised ground (the forest he drew on
+    # flat ground stays)
+    for _ in range(2):
+        for r in range(1, H - 1):
+            for c in range(1, W - 1):
+                if rows[r][c] == "T" and sum(rows[r + dr][c + dc] in "^/" for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2:
+                    rows[r][c] = "^"
+    # a piece of raised ground the roughening cut off with no ramp goes back to rock
+    raised = {(c, r) for r in range(H) for c in range(W) if rows[r][c] in "^/"}
+    while raised:
+        start = raised.pop()
+        group, todo = {start}, [start]
+        while todo:
+            c, r = todo.pop()
+            for n in ((c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)):
+                if n in raised:
+                    raised.discard(n)
+                    group.add(n)
+                    todo.append(n)
+        if not any(rows[r][c] == "/" for c, r in group):
+            for c, r in group:
+                rows[r][c] = "#"
+    # ground wholly ringed by raised ground (a rim between the pad's path and his raised ground) is a hole: it becomes raised ground
+    rock = {(c, r) for r in range(H) for c in range(W) if rows[r][c] not in "^/"}   # rock, flat or trees
+    while rock:
+        start = rock.pop()
+        group, todo, ring = {start}, [start], set()
+        while todo:
+            c, r = todo.pop()
+            for n in ((c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)):
+                if not (0 <= n[0] < W and 0 <= n[1] < H):
+                    ring.add("edge")
+                elif n in rock:
+                    rock.discard(n)
+                    group.add(n)
+                    todo.append(n)
+                elif n not in group:
+                    ring.add(rows[n[1]][n[0]])
+        if ring and ring <= {"^", "/"}:
+            for c, r in group:
+                rows[r][c] = "^"
+    d = dict(d, rows=["".join(r) for r in rows])
+    _, dm, _ = mfd.build(d)
+    pad = m["plateaus"][0]
+    m["mountains"] = dm["mountains"]
+    m["plateaus"] = dm["plateaus"]
+    for p in m["plateaus"]:   # the tower pad keeps the slope world draws up its path
+        xs = [q[0] for q in p["polygon"]]
+        ys = [q[1] for q in p["polygon"]]
+        if min(xs) <= 11 <= max(xs) and min(ys) <= -30 <= max(ys):
+            p["slope"] = pad.get("slope")
+            p["id"] = pad["id"]
+    # the game wants a ramp side of 4 tiles or more: the staircase of his drawn ramps keeps its long sides only
+    for p in m["plateaus"]:
+        p["ramps"] = [rp for rp in p["ramps"] if math.dist(rp[0], rp[1]) >= 4] or p["ramps"]
+    have = [n["pos"] for n in m["nodes"]]
+    for n in dm["nodes"]:
+        if n["kind"] != "woods" and all(math.dist(n["pos"], h) > 2.5 for h in have):
+            m["nodes"].append(dict(n, id="painted_" + n["id"]))
+    # his small forest west of the clearing, and a few trees on the new west ground so the wood stays in sight there
+    m["nodes"] = [n for n in m["nodes"] if n["id"] != "woods_loose_5_1"]   # the filler tree where his forest stands
+    for gid, spots in (("woods_painted", [(-24, -14), (-24, -12), (-24, -10)]), ("woods_westhigh", [(-15, -27), (-13, -27), (-15, -29)]),
+                       ("woods_easthigh", [(31, -5), (33, -5), (33, -7)])):
+        for i, (x, y) in enumerate(spots, 1):
+            m["nodes"].append({"id": f"{gid}_{i}", "kind": "woods", "pos": [x, y], "radius": 1.0, "amount": groves.TREE_WOOD, "purity": 1.0, "tree": "pine"})
 
 
 # 14 Nov (Yassine: "the portal should be even wider", organized huge groups walking out): a rank as wide as the floor at

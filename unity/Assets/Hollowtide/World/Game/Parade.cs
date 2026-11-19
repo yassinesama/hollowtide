@@ -76,6 +76,16 @@ namespace Hollowtide.World
             float until = Time.realtimeSinceStartup + 30f;
             while ((WorldGame.Current == null || runner.Cur == null || runner.Sim == null) && Time.realtimeSinceStartup < until) yield return null;
             if (WorldGame.Current == null) { Check("start", false, "the world never came up"); Finish(); yield break; }
+            // 19 Nov (13:50 run: content's abbey failed to load, every abbey scene ran on maps/first and went green): the map asked for
+            // must be the map running, or the whole scene fails at once.
+            {
+                var cl = System.Environment.GetCommandLineArgs(); int mi = System.Array.IndexOf(cl, "-map");
+                if (mi >= 0 && mi + 1 < cl.Length)
+                {
+                    string want = cl[mi + 1].Replace("\\", "/"); if (want.EndsWith(".json")) want = want.Substring(0, want.Length - 5); if (!want.StartsWith("maps/")) want = "maps/" + want;
+                    if (GameMaps.Id(runner.MapName) != GameMaps.Id(want)) { Check("the map asked for is the map running", false, $"SETUP FAILED: asked {want}, running {runner.MapName} (the map did not load; see the log's content error)"); Finish(); yield break; }
+                }
+            }
             yield return new WaitForSeconds(1f);
             var throws = 0;
             Application.logMessageReceived += (text, stack, type) => { if (type == LogType.Exception || text.Contains(" threw, the other steps still draw")) throws++; };

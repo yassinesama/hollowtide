@@ -652,11 +652,11 @@ namespace Hollowtide.World
             }
             if (Oak.Has("belt_merge")) buildings.Makers["belt_merge"] = root => FitAcross(OakHub(root, "belt_merge"), RenderSnapshot.TileSize);   // its arms: ShowSplitters
             // The junction: content's oak model, its arms shown side by side by ShowJunctions.
-            if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => FitAcross(Oak.Make(root, "belt_junction", belts.TreadMaterial), RenderSnapshot.TileSize);
+            if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => SideArrows(FitAcross(Oak.Make(root, "belt_junction", belts.TreadMaterial), RenderSnapshot.TileSize));
             else buildings.Makers["belt_junction"] = root => MergeLook(root, hexTex, 1f, false);
             // The overflow junction (content's belt_overflow.glb): the junction's parts under belt_overflow_ names plus
             // its gold arrow plate on the front, turned to the sim's rotation like any building; arms by ShowJunctions.
-            if (Oak.Has("belt_overflow")) buildings.Makers["belt_overflow"] = root => FitAcross(Oak.Make(root, "belt_overflow", belts.TreadMaterial), RenderSnapshot.TileSize);
+            if (Oak.Has("belt_overflow")) buildings.Makers["belt_overflow"] = root => SideArrows(FitAcross(Oak.Make(root, "belt_overflow", belts.TreadMaterial), RenderSnapshot.TileSize));   // its front plate stays gold
             // Stone (Yassine's stone picks, 8 Nov): a building placed or reinforced in stone takes content's
             // <kind>_stone model (or <oak file>_stone) when it exists, same node names as the oak one; else
             // the wooden look above (the tinted hex model or the oak one). Looked up at make time, so the
@@ -990,8 +990,8 @@ namespace Hollowtide.World
             var t = go.transform;
             var frame = WorldKit.Toon(new Color(0.3f, 0.26f, 0.22f));
             var plate = WorldKit.Toon(new Color(0.45f, 0.4f, 0.33f));
-            var inArrow = WorldKit.Flat(new Color(0.9f, 0.25f, 0.2f, 0.95f));
-            var outArrow = WorldKit.Flat(new Color(0.3f, 0.6f, 1f, 0.95f));
+            var inArrow = WorldKit.Flat(SideIn);
+            var outArrow = WorldKit.Flat(SideOut);
             float top = BeltRenderer.Top;
             void Box(Vector3 local, Quaternion rot, Vector3 size, Material m)
             {
@@ -1240,11 +1240,12 @@ namespace Hollowtide.World
             if (notchIn == null)
             {
                 var cube = WorldKit.Primitive(PrimitiveType.Cube);
-                notchIn = new InstancedBatch(cube, WorldKit.Flat(new Color(0.35f, 0.85f, 0.35f, 0.95f)), false);
-                notchOut = new InstancedBatch(cube, WorldKit.Flat(new Color(1f, 0.6f, 0.15f, 0.95f)), false);
+                // 19 Nov (Yassine: "Red is In, blue is Out and yellow is priority"): were green in and orange out.
+                notchIn = new InstancedBatch(cube, WorldKit.Flat(SideIn), false);
+                notchOut = new InstancedBatch(cube, WorldKit.Flat(SideOut), false);
                 notchUsed = new InstancedBatch(cube, WorldKit.Flat(new Color(0.5f, 0.5f, 0.5f, 0.7f)), false);
-                arrowIn = new InstancedBatch(cube, WorldKit.Flat(new Color(0.75f, 1f, 0.75f, 1f)), false);
-                arrowOut = new InstancedBatch(cube, WorldKit.Flat(new Color(1f, 0.85f, 0.6f, 1f)), false);
+                arrowIn = new InstancedBatch(cube, WorldKit.Flat(new Color(1f, 0.6f, 0.55f, 1f)), false);
+                arrowOut = new InstancedBatch(cube, WorldKit.Flat(new Color(0.6f, 0.8f, 1f, 1f)), false);
             }
             notchIn.Clear(); notchOut.Clear(); notchUsed.Clear(); arrowIn.Clear(); arrowOut.Clear();
             socketGone.Clear();
@@ -1826,6 +1827,26 @@ namespace Hollowtide.World
                 for (int i = 0; i < mats.Length; i++) if (mats[i] != null) mats[i] = new Material(mats[i]);
                 r.sharedMaterials = mats;
             }
+        }
+
+        // 19 Nov (Yassine: "Red is In, blue is Out and yellow is priority"): every in and out marker the world draws, one rule whatever the
+        // model's palette. The filter's arrow and the overflow's front plate are the yellow ones (served first).
+        public static readonly Color SideIn = new Color(0.9f, 0.2f, 0.15f, 0.95f), SideOut = new Color(0.2f, 0.5f, 1f, 0.95f);
+        static Material sideInMat, sideOutMat;
+        static GameObject SideArrows(GameObject go)
+        {
+            if (go == null) return go;
+            sideInMat ??= WorldKit.Toon(new Color(SideIn.r, SideIn.g, SideIn.b), null, 0f, new Color(0.45f, 0.08f, 0.05f));
+            sideOutMat ??= WorldKit.Toon(new Color(SideOut.r, SideOut.g, SideOut.b), null, 0f, new Color(0.08f, 0.2f, 0.5f));
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                string n = r.name;
+                if (!n.Contains("_arrow_")) continue;
+                var m = n.EndsWith("_in") ? sideInMat : n.EndsWith("_out") ? sideOutMat : null;
+                if (m == null) continue;
+                var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = m; r.sharedMaterials = mats;
+            }
+            return go;
         }
 
         CrowdRenderer.KindLook EnemyLook(string name, Texture skel)

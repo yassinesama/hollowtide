@@ -32,7 +32,7 @@ MARGIN = 6
 COLUMNS = "ABC"
 # rows of several kinds walking together (19 Nov night, design: "a Shield giant walking with 9 runners under its dome", so the
 # dome's cover of others can be judged): the first kind names the row
-MIXED = {"dome": [("shield_husk", 1), ("runner", 9)]}
+MIXED = {"dome": [("shield_husk", 1), ("runner", 9, 3)]}   # (kind, count[, lane width]): the runners close in, under the dome (sim 19ea5df9)
 LEAVE_OUT = {"fire_elemental", "ice_elemental", "mire_eel", "drowned"}   # gone from the game, or swimmers needing water
 
 
@@ -85,9 +85,9 @@ def design():
                     rows[r][c] = "."
             y = H / 2 - (top + POCKET + STRIP + LANE / 2)
             group = MIXED.get(kind) or [(kind, 1 if kind in bosses else 10)]
-            for k, (enemy, count) in enumerate(group):   # a mixed row: one lane per kind, same place, same tick
+            for k, (enemy, count, *wide) in enumerate(group):   # a mixed row: one lane per kind, same place, same tick
                 lanes.append({"id": f"{kind}_{col}" + (f"_{enemy}" if k else ""), "enemy": enemy, "count": count, "everySeconds": 20,
-                              "from": [-W / 2 + left + 1, y], "to": [-W / 2 + left + cell_w - 1, y], "width": LANE,
+                              "from": [-W / 2 + left + 1, y], "to": [-W / 2 + left + cell_w - 1, y], "width": wide[0] if wide else LANE,
                               "label": {"kind": group[0][0], "column": col, "pos": [-W / 2 + left - 2, y]}})
             pairs.append({"lane": f"{kind}_{col}", "strip": [[-W / 2 + s0, H / 2 - top - POCKET], [-W / 2 + s1, H / 2 - top - POCKET - STRIP]]})
     # home: the fire and a sealed rift, south west, a gap away from the last row

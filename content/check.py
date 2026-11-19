@@ -205,6 +205,7 @@ def check_terrain(m, mname, errors, buildings=None):
     check_flat_start(m, mname, m.get("prebuilt", {}), {}, buildings, errors)
     check_road_flat(m, mname, errors)
     check_no_decor_rock(m, mname, errors)
+    check_ramps_cut_in(m, mname, errors)
     check_groves(m, mname, errors)
     check_props(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
@@ -471,37 +472,55 @@ def check_groves(m, mname, errors):
             errors.append(f"{mname}: grove {gid} is in pieces, {len(seen)} of its {len(tiles)} trees join up")
 
 
+FLAT_ROAD_MAPS = {"The abbey"}   # the valley sends its monsters up its ramps on purpose
+
+
 def slope_tiles(m):
-    """Every tile the sim draws as a slope, as its Grid.MarkRamp marks them: within 1.5 m of a ramp, and on the low side the
-    whole run out along the ramp (the plateau's "slope" foot to top, else 9 m)."""
+    """Every tile the sim draws as a slope (rules 84, sim 7ce3d814): a plateau's "slope" from its foot to its top, across the length
+    of its ramp segment, and nothing past it; a plateau with no slope keeps the old short ramp band (within 1.5 m of the segment)."""
     out = set()
-    hw, hh = m["width"] / 2, m["height"] / 2
     for p in m.get("plateaus", []):
         sl = p.get("slope")
-        run = math.dist(sl["foot"], sl["top"]) if sl and "foot" in sl and "top" in sl else 9.0
-        poly = p["polygon"]
         for a, b in p.get("ramps", []):
             ab = (b[0] - a[0], b[1] - a[1])
             ln = math.hypot(*ab)
             if ln < 1e-3:
                 continue
-            n = (-ab[1] / ln, ab[0] / ln)
-            mid = ((a[0] + b[0]) / 2 + n[0] * 0.5, (a[1] + b[1]) / 2 + n[1] * 0.5)
-            if mid not in TERRAIN.cells_in(poly, hw, hh) and (math.floor(mid[0]) + 0.5, math.floor(mid[1]) + 0.5) not in TERRAIN.cells_in(poly, hw, hh):
-                n = (-n[0], -n[1])
-            for x in range(int(min(a[0], b[0]) - run - 2), int(max(a[0], b[0]) + run + 2)):
-                for y in range(int(min(a[1], b[1]) - run - 2), int(max(a[1], b[1]) + run + 2)):
+            if sl and "foot" in sl and "top" in sl:
+                run = math.dist(sl["foot"], sl["top"])
+                n = ((sl["foot"][0] - sl["top"][0]) / run, (sl["foot"][1] - sl["top"][1]) / run)   # from the top down to the foot
+                reach = run
+            else:
+                n, reach = None, 1.5
+            for x in range(int(min(a[0], b[0]) - reach - 2), int(max(a[0], b[0]) + reach + 2)):
+                for y in range(int(min(a[1], b[1]) - reach - 2), int(max(a[1], b[1]) + reach + 2)):
                     c = (x + 0.5, y + 0.5)
                     raw = ((c[0] - a[0]) * ab[0] + (c[1] - a[1]) * ab[1]) / (ln * ln)
-                    t = max(0.0, min(1.0, raw))
-                    near = math.dist(c, (a[0] + ab[0] * t, a[1] + ab[1] * t)) <= 1.5
-                    into = (c[0] - a[0]) * n[0] + (c[1] - a[1]) * n[1]
-                    if near or (0 <= raw <= 1 and into < 0 and -into <= run):
-                        out.add(c)
+                    if n is not None:
+                        down = (c[0] - a[0]) * n[0] + (c[1] - a[1]) * n[1]
+                        if 0 <= raw <= 1 and 0 <= down <= reach:
+                            out.add(c)
+                    else:
+                        t = max(0.0, min(1.0, raw))
+                        if math.dist(c, (a[0] + ab[0] * t, a[1] + ab[1] * t)) <= 1.5:
+                            out.add(c)
     return out
 
 
-FLAT_ROAD_MAPS = {"The abbey"}   # the valley sends its monsters up its ramps on purpose
+def check_ramps_cut_in(m, mname, errors):
+    """19 Nov night (Yassine: the slopes longer and gentle, sim: a ramp cut into its plateau): every slope cell lies inside its
+    plateau's outline (its notch), none past the old edge on the open ground or the road."""
+    if m.get("name") not in FLAT_ROAD_MAPS:
+        return
+    for p in m.get("plateaus", []):
+        if not p.get("slope"):
+            continue
+        xs = [q[0] for q in p["polygon"]]
+        ys = [q[1] for q in p["polygon"]]
+        one = dict(m, plateaus=[p])
+        out = [c for c in slope_tiles(one) if not (min(xs) <= c[0] <= max(xs) and min(ys) <= c[1] <= max(ys))]
+        if out:
+            errors.append(f"{mname}: plateau {p['id']}'s slope reaches past its edge at {list(out[0])}: cut it into the plateau")
 
 
 DECOR_GONE = {"pebbles", "boulder_small", "scree", "sand_boulders", "sand_slab", "sand_stack", "sand_stack_tall", "sand_arch"}

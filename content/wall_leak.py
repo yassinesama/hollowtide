@@ -3,6 +3,7 @@ Usage: python3 -I content/wall_leak.py <map.json> <base.json> [old map.json]
 Walls are edges between tiles (a wall from (x, y) to (x, y+1) parts the tiles either side of the line x)."""
 import importlib.util
 import json
+from collections import deque
 import math
 import os
 import sys
@@ -18,9 +19,9 @@ def flood(m, walls, start):
     blocked = T.blocked("summer")
     hw, hh = m["width"] / 2, m["height"] / 2
     seen = {start: None}
-    todo = [start]
+    todo = deque([start])   # breadth first, so the route back is the shortest one (a depth first trail wanders, 19 Nov night)
     while todo:
-        c = todo.pop()
+        c = todo.popleft()
         for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n = (c[0] + d[0], c[1] + d[1])
             if n in seen or n in blocked or abs(n[0]) > hw or abs(n[1]) > hh:

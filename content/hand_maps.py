@@ -957,50 +957,50 @@ def point_in(pt, poly):
     return inside
 
 
-# 19 Nov (Yassine: "why isn't it plane anymore? Seems like the path of the monsters is curved"): slopes only on short, plain ramps
-ABBEY_RAMP_RUN = 3
+# 19 Nov night (Yassine: "why the fuck the slope is so strong, take more space to leave the slope longer"; sim: under rules 84 a
+# slope runs outward from its ramp segment, so a ramp cut into a plateau is a notch): each ramp is a notch 6 m wide and 11 m deep cut
+# into its plateau from the edge, its segment across the notch's inner end, its foot on the old edge line; the slope fills the notch
+# alone, the ground outside stays flat. (plateau, x0, x1, mouth y, inner end y); both notches run south, into the plateau.
+ABBEY_NOTCHES = [("hook_plateau", 8, 14, -22, -33), ("west", -10, -4, -12, -23)]
+
+
+# the west ground's top edge squared to one straight line at y -12 from x -12 to -2 (it stepped down to -14 east of x -6), so its
+# notch has a wall on each side
+ABBEY_SQUARE = [(-6, -2, -14, -12), (-4, -2, -25, -12), (-12, -10, -18, -16)]   # (x0, x1, y0, y1): raised; the second, the notch's east wall down past its end
+
+
+def abbey_carve_notches(rows, W, H):
+    # the notches are the only ways up: a ramp tile left from the drawing elsewhere is plain raised ground
+    for r in range(H):
+        for c in range(W):
+            if rows[r][c] == "/":
+                rows[r][c] = "^"
+    for x0, x1, y0, y1 in ABBEY_SQUARE:
+        for x in range(x0, x1):
+            for y in range(y0, y1):
+                rows[int(H / 2 - y - 0.5)][int(x + W / 2)] = "^"
+    for _, x0, x1, mouth, end in ABBEY_NOTCHES:
+        for x in range(x0, x1):
+            for y in range(end, mouth):
+                rows[int(H / 2 - y - 0.5)][int(x + W / 2)] = "."      # the notch: low ground
+            rows[int(H / 2 - (end - 1) - 0.5)][int(x + W / 2)] = "/"  # the plateau row its segment stands on
 
 
 def abbey_apply_rows(m, mfd, d, pad):
-    """The abbey's rock and raised ground from design rows: the designer's builder, the tower pad's slope, the west ground's ramp."""
+    """The abbey's rock and raised ground from design rows: the designer's builder, then each plateau's notch ramp."""
     _, dm, _ = mfd.build(d)
     m["mountains"] = dm["mountains"]
     m["plateaus"] = dm["plateaus"]
-    for p in m["plateaus"]:   # the tower pad keeps the slope world draws up its path
-        xs = [q[0] for q in p["polygon"]]
-        ys = [q[1] for q in p["polygon"]]
-        if min(xs) <= 11 <= max(xs) and min(ys) <= -30 <= max(ys):
-            p["id"] = pad["id"]
-            # its ramp on its top edge where the old slope comes up from the clearing (x 11), the slope's top moved onto it
-            poly = p["polygon"]
-            tops = [(a, b) for a, b in zip(poly, poly[1:] + poly[:1]) if a[1] == b[1] and min(a[0], b[0]) <= 11 <= max(a[0], b[0])
-                    and point_in((11, a[1] - 0.5), poly) and not point_in((11, a[1] + 0.5), poly)]
-            if tops:
-                (a, b) = max(tops, key=lambda e: e[0][1])
-                y = a[1]
-                # 19 Nov (Yassine: "why isn't it plane anymore"): a short ramp, 4 m wide, its slope 3 m out on the low side only
-                x0, x1 = max(min(a[0], b[0]), 9.0), min(max(a[0], b[0]), 13.0)
-                p["ramps"] = [[[x0, y], [x1, y]]]
-                p["slope"] = {"foot": [11, y + ABBEY_RAMP_RUN], "top": [11, y], "width": x1 - x0}
-    # the west ground's ramp faces west, with a short slope (ABBEY_RAMP_RUN), away from the start set: on its north edge the slope ran over
-    # the camp, the overflow junction and their belts (19 Nov, Yassine: "A belt can't teleport resources ... just don't go that way").
-    # Its northmost west face of 4 m or more below y -10, 4 m of it, its slope 3 m out.
-    for p in m["plateaus"]:
-        poly = p["polygon"]
-        if max(q[0] for q in poly) >= 0:
-            continue
-        faces = []
-        for a, b in zip(poly, poly[1:] + poly[:1]):
-            if a[0] == b[0] and abs(a[1] - b[1]) >= 4 and max(a[1], b[1]) <= -10:
-                mid = (a[0] + 0.5, (a[1] + b[1]) / 2)
-                if point_in(mid, poly) and not point_in((a[0] - 0.5, mid[1]), poly):
-                    faces.append((max(a[1], b[1]), a, b))
-        if faces:
-            _, a, b = max(faces)   # the northmost, nearest the base and its open ground
-            y0, y1 = sorted((a[1], b[1]))
-            y1 = min(y1, y0 + 4)
-            p["ramps"] = [[[a[0], y0], [a[0], y1]]]
-            p["slope"] = {"foot": [a[0] - ABBEY_RAMP_RUN, (y0 + y1) / 2], "top": [a[0], (y0 + y1) / 2], "width": y1 - y0}
+    for name, x0, x1, mouth, end in ABBEY_NOTCHES:
+        xm = (x0 + x1) / 2
+        for p in m["plateaus"]:
+            xs = [q[0] for q in p["polygon"]]
+            ys = [q[1] for q in p["polygon"]]
+            if min(xs) <= xm <= max(xs) and min(ys) <= end - 1 <= max(ys) and point_in((xm, end - 0.5), p["polygon"]):
+                if name == "hook_plateau":
+                    p["id"] = pad["id"]
+                p["ramps"] = [[[float(x0), float(end)], [float(x1), float(end)]]]
+                p["slope"] = {"foot": [xm, float(mouth)], "top": [xm, float(end)]}
     # the game wants a ramp side of 4 tiles or more: the staircase of his drawn ramps keeps its long sides only
     for p in m["plateaus"]:
         p["ramps"] = [rp for rp in p["ramps"] if math.dist(rp[0], rp[1]) >= 4] or p["ramps"]
@@ -1102,6 +1102,7 @@ def abbey_terrain_from_design(m):
     pad = m["plateaus"][0]
     leak = load_module("wall_leak")
     bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
+    abbey_carve_notches(rows, W, H)
     for _ in range(20):
         dm = abbey_apply_rows(m, mfd, dict(d, rows=["".join(r) for r in rows]), pad)
         # no way round his walls (19 Nov): a block a rift's route to the fire crosses, past any of his played bases' walls, where
@@ -1113,8 +1114,11 @@ def abbey_terrain_from_design(m):
                     refill |= {(int(H / 2 - y - 0.5) // 2 * 2, int(x + W / 2 - 0.5) // 2 * 2) for x, y in through}
         if not refill:
             break
+        notch = {(int(H / 2 - y - 0.5), int(x + W / 2)) for _, x0, x1, mouth, end in ABBEY_NOTCHES for x in range(x0, x1) for y in range(end - 1, mouth)}
         for r0, c0 in refill:
             cells = [(r0 + i, c0 + j) for i in (0, 1) for j in (0, 1)]
+            if any(rc in notch for rc in cells):
+                continue   # a ramp's notch is never filled back: the gap lies elsewhere on the route
             for r, c in cells:
                 rows[r][c] = "#"
     else:

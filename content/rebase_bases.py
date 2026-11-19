@@ -5,12 +5,29 @@ old 90 wood, so 3 arrow towers), a ballista before night 3 (3 arrow towers). Lat
 Usage: python3 -I content/rebase_bases.py"""
 import json
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, DST = os.path.join(HERE, "his-bases"), os.path.join(HERE, "his-bases-priced")
 SWAP = {"volley_tower": 2, "ballista_mast": 2}   # up to this night the kind becomes arrow towers (planks flow by night 3)
 ARROWS_FOR = {"volley_tower": 3, "ballista_mast": 3}
 OFFSETS = [(0, 0), (2, 0), (0, 2), (-2, 0), (0, -2), (2, 2), (-2, 2), (2, -2), (-2, -2), (4, 0), (0, 4), (-4, 0)]
+
+sys.path.insert(0, HERE)
+import check as _check  # noqa: E402
+import terrain as _terrain  # noqa: E402
+
+_m = json.load(open(os.path.join(HERE, "maps", "abbey.json")))
+_T = _terrain.Terrain(_m)
+_slope = _check.slope_tiles(_m)
+
+
+def fits(x, y):
+    """A 2 by 2 tower spot on one level, off any slope and off rock and trees."""
+    tiles = [(x - 0.5, y - 0.5), (x + 0.5, y - 0.5), (x - 0.5, y + 0.5), (x + 0.5, y + 0.5)]
+    levels = {_T.plateau_of.get(c, -1) for c in tiles}
+    return len(levels) == 1 and not any(c in _slope or c in _T.rock or c in _T.trees for c in tiles)
+
 
 os.makedirs(DST, exist_ok=True)
 for f in sorted(os.listdir(SRC)):
@@ -26,7 +43,7 @@ for f in sorted(os.listdir(SRC)):
             placed = 0
             for dx, dy in OFFSETS:
                 spot = (t["x"] + dx, t["y"] + dy)
-                if spot in taken:
+                if spot in taken or not fits(*spot):
                     continue
                 out.append(dict(t, kind="arrow_tower", x=spot[0], y=spot[1]))
                 taken.add(spot)

@@ -164,6 +164,7 @@ namespace Hollowtide.UI
     public class UiWall
     {
         public int id; public Vector2 from, to; public string kind; public float hp, maxHp;
+        public int level, maxLevel;   // its step on its chain (wooden, plank, stone, ironbound: 1 to 4, sim rules 41), 0 unknown
         public bool rising; public float buildProgress = 1f, takeDownProgress;
         // Walls only mend by hand: the hero unloads this item into the piece (HeroUnload with the wall id).
         public string repairItem = "wood";

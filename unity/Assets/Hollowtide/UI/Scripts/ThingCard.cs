@@ -22,7 +22,9 @@ namespace Hollowtide.UI
         readonly List<(UiLook.Tile tile, Text words)> priceTiles = new List<(UiLook.Tile, Text)>();
         readonly Button upgrade, pause;
         readonly Text upgradeText, pauseText;
-        readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[3];
+        readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[4];
+        readonly Text note;
+        readonly GameObject healthBack;
         Body shown;
         string shownKey;
         int shownId;
@@ -37,6 +39,8 @@ namespace Hollowtide.UI
         public System.Func<string, (string text, bool active, bool interactable)> ActionState;
         public System.Action<string> Press;
         public System.Func<(Dictionary<string, int> price, string reason, string label, bool ok)> Upgrade;
+        // A wall ruin's Restore: its price, the game's reason and whether it can (sim rules 40).
+        public System.Func<(Dictionary<string, int> price, string reason, string label, bool ok)> Restore;
         public bool Open => root.gameObject.activeSelf;
         public int ShownId => shownId;
 
@@ -59,6 +63,7 @@ namespace Hollowtide.UI
             // Health on the left, the level on the right.
             var back = UiLook.Round("health", root, UiLook.InkDeep);
             back.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(22, -88), new Vector2(150, 10));
+            healthBack = back.gameObject;
             healthFill = UiLook.Round("fill", back.transform, UiLook.Bar);
             healthFill.rectTransform.anchorMin = Vector2.zero; healthFill.rectTransform.anchorMax = Vector2.one;
             healthFill.rectTransform.offsetMin = healthFill.rectTransform.offsetMax = Vector2.zero;
@@ -66,6 +71,10 @@ namespace Hollowtide.UI
             healthText.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(180, -88), new Vector2(80, 20));
             levelText = UiLook.Label("level", root, "", 13, UiLook.Muted, TextAnchor.MiddleRight);
             levelText.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(-22, -88), new Vector2(150, 20));
+            // A wall or a ruin: one line of words where a building's sections go.
+            note = UiLook.Label("note", root, "", 14, UiKit.Text, TextAnchor.UpperLeft);
+            note.horizontalOverflow = HorizontalWrapMode.Wrap;
+            note.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -HeadH), new Vector2(-44, 44));
             bodies = UiKit.Rect("bodies", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -HeadH), new Vector2(0, 10));
             // The next level's price: every item with have and need, always visible.
             priceBox = UiKit.Rect("price", root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 90));
@@ -76,9 +85,10 @@ namespace Hollowtide.UI
             pause = UiKit.Button("card pause", root, "Pause", 13, () => OnPause?.Invoke(shownId, !shownPaused));
             pauseText = pause.GetComponentInChildren<Text>();
             CardKeys.Bind(pause, CardKeyPlan.Pause);
-            Action(0, "edit", CardKeyPlan.Edit);
-            Action(1, "dismantle", CardKeyPlan.TakeDown);
-            Action(2, "keep", CardKeyPlan.Keep);
+            Action(0, "rebuild", CardKeyPlan.Restore);
+            Action(1, "edit", CardKeyPlan.Edit);
+            Action(2, "dismantle", CardKeyPlan.TakeDown);
+            Action(3, "keep", CardKeyPlan.Keep);
             root.gameObject.SetActive(false);
         }
 
@@ -105,6 +115,8 @@ namespace Hollowtide.UI
             bool tower = Tower(b, row);
             string ammoKey = tower && row.eats.Count == 0 ? string.Join(",", b.ammo.ConvertAll(a => a.item)) : "";
             string key = b.kind + "|" + tower + "|" + ammoKey;
+            note.gameObject.SetActive(false);
+            healthBack.SetActive(true);
             if (key != shownKey || b.id != shownId)
             {
                 if (shown != null) shown.rect.gameObject.SetActive(false);
@@ -115,16 +127,56 @@ namespace Hollowtide.UI
                 foreach (var s in shown.sections) if (s is MakerSection m) m.Rebuild(row);
             }
             // Health and level.
-            float f = b.maxHp > 0 ? Mathf.Clamp01(b.hp / b.maxHp) : 0f;
-            healthFill.rectTransform.anchorMax = new Vector2(f, 1);
-            int band = CardPlan.HealthBand(b.hp, b.maxHp);
-            healthFill.color = band == 0 ? UiLook.Bar : band == 1 ? UiKit.Flame : UiKit.Bad;
-            healthText.text = Mathf.CeilToInt(b.hp) + " / " + Mathf.CeilToInt(b.maxHp);
+            SetHealth(b.hp, b.maxHp);
             levelText.text = tower ? TowerLevelPlan.Line(b.level, b.stone).Trim().TrimEnd('.') : "";
             foreach (var s in shown.sections) s.Refresh(this, b, row, known);
-            Layout(b, row, tower);
+            bool producer = (row.recipes.Count > 0 || row.workRadius > 0f) && !tower;
+            Layout(producer, b.paused || b.stall == "paused", shown.height, false);
             root.SetAsLastSibling();
             root.gameObject.SetActive(true);
+        }
+
+        // A wall or gate piece (18 Nov evening, sim rules 40 and 41): its health, its level of four, how to mend it, the next level's
+        // step price as pictures with have and need, Reinforce, Repair (R) and Take down.
+        public void ShowWall(UiWall w, BarRow row)
+        {
+            Plain(w.id, "wall " + w.id);
+            title.text = (row != null ? row.label : w.kind).ToUpperInvariant();
+            healthBack.SetActive(true);
+            SetHealth(w.hp, w.maxHp);
+            levelText.text = w.maxLevel > 0 ? "Level " + w.level + " of " + w.maxLevel : "";
+            note.text = SelectionPanel.WallRepairLine(w, catalog);
+            Layout(false, false, 50f, false);
+        }
+
+        // A wall ruin: what it was, that it blocks nothing, Restore (R) with its price, Take away (X).
+        public void ShowRuin(UiWallRuin r, BarRow row)
+        {
+            Plain(r.id, "ruin " + r.id);
+            title.text = ("Ruined " + (row != null ? row.label : r.kind).ToLowerInvariant()).ToUpperInvariant();
+            healthBack.SetActive(false);
+            healthText.text = "";
+            levelText.text = "";
+            note.text = "Blocks nothing now. Restore it or take it away.";
+            Layout(false, false, 50f, true);
+        }
+
+        void Plain(int id, string key)
+        {
+            if (shown != null) shown.rect.gameObject.SetActive(false);
+            shown = null; shownKey = key; shownId = id;
+            note.gameObject.SetActive(true);
+            root.SetAsLastSibling();
+            root.gameObject.SetActive(true);
+        }
+
+        void SetHealth(float hp, float maxHp)
+        {
+            float f = maxHp > 0 ? Mathf.Clamp01(hp / maxHp) : 0f;
+            healthFill.rectTransform.anchorMax = new Vector2(f, 1);
+            int band = CardPlan.HealthBand(hp, maxHp);
+            healthFill.color = band == 0 ? UiLook.Bar : band == 1 ? UiKit.Flame : UiKit.Bad;
+            healthText.text = Mathf.CeilToInt(hp) + " / " + Mathf.CeilToInt(maxHp);
         }
 
         Body Build(UiBuilding b, BarRow row, bool tower)
@@ -146,23 +198,24 @@ namespace Hollowtide.UI
         }
 
         // Body, then the price and the upgrade, then the bottom row; the card grows upward from its docked foot.
-        void Layout(UiBuilding b, BarRow row, bool tower)
+        // The next level's price above Reinforce; for a ruin Restore's price, Restore itself staying in the bottom row with its R.
+        void Layout(bool producer, bool paused, float bodyH, bool ruin)
         {
-            float y = HeadH + shown.height + 6f;
-            var up = ActionState != null ? ActionState("upgrade") : (null, false, false);
-            var info = Upgrade != null ? Upgrade() : (null, null, null, false);
+            float y = HeadH + bodyH + 6f;
+            var up = ruin ? ActionState?.Invoke("rebuild") ?? (null, false, false) : ActionState?.Invoke("upgrade") ?? (null, false, false);
+            var info = ruin ? (Restore != null ? Restore() : (null, null, null, false)) : (Upgrade != null ? Upgrade() : (null, null, null, false));
             bool showUp = up.active && !string.IsNullOrEmpty(up.text);
             bool priced = showUp && info.price != null && info.price.Count > 0;
             priceBox.gameObject.SetActive(priced);
             if (priced)
             {
                 priceBox.anchoredPosition = new Vector2(0, -y);
-                priceHead.text = info.label ?? "Next level";
+                priceHead.text = info.label ?? (ruin ? "Restore" : "Next level");
                 RefreshPrice(info.price);
                 y += 92f;
             }
-            upgrade.gameObject.SetActive(showUp);
-            if (showUp)
+            upgrade.gameObject.SetActive(showUp && !ruin);
+            if (showUp && !ruin)
             {
                 // The button greyed with what is missing spelled once, or the base level it waits for.
                 bool ok = up.interactable && (info.price == null || info.ok);
@@ -175,11 +228,10 @@ namespace Hollowtide.UI
             }
             // The bottom row: Pause for anything that works (recipes or a work circle), then Edit, Take down or Keep it.
             var row1 = new List<RectTransform>();
-            bool producer = (row.recipes.Count > 0 || row.workRadius > 0f) && !tower;
             pause.gameObject.SetActive(producer);
             if (producer)
             {
-                shownPaused = b.paused || b.stall == "paused";
+                shownPaused = paused;
                 pauseText.text = shownPaused ? "Resume" : "Pause";
                 row1.Add(pause.GetComponent<RectTransform>());
             }

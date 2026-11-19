@@ -141,6 +141,7 @@ namespace Hollowtide.UI
                 case "edit": return ("Edit", edit.activeSelf, edit.GetComponent<Button>().interactable);
                 case "dismantle": return (dismantleText.text, dismantle.activeSelf, dismantle.GetComponent<Button>().interactable);
                 case "keep": return ("Keep it", keep != null && keep.activeSelf, true);
+                case "rebuild": return (rebuildText.text, rebuild.gameObject.activeSelf, rebuild.interactable);
             }
             return (null, false, false);
         }
@@ -148,9 +149,11 @@ namespace Hollowtide.UI
         // card shows every item with have and need).
         Dictionary<string, int> shownUpPrice; string shownUpReason, shownUpLabel; bool shownUpOk;
         public (Dictionary<string, int> price, string reason, string label, bool ok) UpgradeInfo() => (shownUpPrice, shownUpReason, shownUpLabel, shownUpOk);
+        Dictionary<string, int> shownRestorePrice; string shownRestoreReason; bool shownRestoreOk;
+        public (Dictionary<string, int> price, string reason, string label, bool ok) RestoreInfo() => (shownRestorePrice, shownRestoreReason, "Restore", shownRestoreOk);
         public void Press(string which)
         {
-            var g = which == "upgrade" ? upgrade.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
+            var g = which == "upgrade" ? upgrade.gameObject : which == "rebuild" ? rebuild.gameObject : which == "edit" ? edit : which == "dismantle" ? dismantle : keep;
             g?.GetComponent<Button>()?.onClick.Invoke();
         }
         public void HideFrame() => root.gameObject.SetActive(false);   // a stuck router's full words (HollowtideUI.StuckWords)
@@ -401,6 +404,7 @@ namespace Hollowtide.UI
                 bool can = !sure || back.Value.ok;
                 var price = sure && back.Value.cost != null && back.Value.cost.Count > 0 ? back.Value.cost : null;
                 rebuildWalk = FarWalk(restoreCmd, mid, s, out string backWalk);
+                shownRestorePrice = price; shownRestoreReason = sure ? back.Value.reason : null; shownRestoreOk = can || rebuildWalk != null;
                 rebuildText.text = can || rebuildWalk != null ? "Restore" + (price != null ? " (" + CostText(price, s, out _) + ")" : "") : "Restore: " + catalog.ReasonText(back.Value.reason).ToLower();
                 Greyed(rebuildText, rebuildWalk != null);
                 rebuild.interactable = can || rebuildWalk != null;

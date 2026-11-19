@@ -513,6 +513,7 @@ namespace Hollowtide.UI
             statsCard.Card.ActionState = selection.ActionState;
             statsCard.Card.Press = selection.Press;
             statsCard.Card.Upgrade = selection.UpgradeInfo;
+            statsCard.Card.Restore = selection.RestoreInfo;
             selection.Order = (cmd, at) => Send(cmd, at);
             selection.OnUpgrade = id =>
             {
@@ -1066,6 +1067,13 @@ namespace Hollowtide.UI
                 statsCard.Refresh(cardFor, Game, spot, canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f, safeRoot.rect.size);
             }
             else statsCard.Hide();
+            // A wall, a gate or a wall ruin on the one card (18 Nov evening).
+            if (cardFor == null && selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open)
+            {
+                var sw = s.walls.Find(x => x.id == selection.SelectedId);
+                if (sw != null) statsCard.Card.ShowWall(sw, Catalog.Row(sw.kind));
+                else { var sr = s.wallRuins.Find(x => x.id == selection.SelectedId); if (sr != null) statsCard.Card.ShowRuin(sr, Catalog.Row(sr.kind)); }
+            }
             if (statsCard.ThingOpen) selection.HideFrame();   // one card: it carries the selection card's buttons
             // The resource card (13 Nov): beside the tree clump, rock or deposit clicked last.
             if (nodeCard.Open)

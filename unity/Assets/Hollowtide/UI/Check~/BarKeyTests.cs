@@ -88,14 +88,14 @@ namespace Hollowtide.UI.Check
                 rows.Add((p.Name, (string)o["displayName"]));
             }
             // A retired row and a stone line's own gate are never bar rows: the gate tool becomes it in that wall (8 Nov).
-            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null && (bool?)o["retired"] != true && p.Name != "gate_stone") rows.Add((p.Name, (string)o["displayName"]));
+            foreach (var p in ((JObject)b["walls"]).Properties()) if (p.Value is JObject o && o["displayName"] != null && (bool?)o["retired"] != true && (string)o["group"] != "hidden") rows.Add((p.Name, (string)o["displayName"]));
             rows.Add(("dismantle", "Take down"));
             rows.Add(("repair", "Repair"));
             return rows;
         }
 
         // Reached through their group's number only (Yassine, 7 Nov).
-        static readonly string[] NoLetter = { "arrow_tower", "tesla_tower", "catapult", "ballista_mast", "belt_water", "belt_overflow", "palisade", "stone", "mason", "sawmill", "stick_maker", "point_maker", "belt_gate", "belt_filter", "watcher", "repair" };   // sawmill back 17 Nov: every letter is taken, its group number and second pick reach it
+        static readonly string[] NoLetter = { "arrow_tower", "tesla_tower", "catapult", "ballista_mast", "belt_water", "belt_overflow", "palisade", "plank", "stone", "reinforced", "mason", "sawmill", "stick_maker", "point_maker", "belt_gate", "belt_filter", "watcher", "repair" };   // sawmill back 17 Nov: every letter is taken, its group number and second pick reach it
 
         static readonly string[] Towers = { "arrow_tower", "ballista_mast", "catapult", "tesla_tower" };
         static readonly string[] Walls = { "palisade", "stone", "gate" };

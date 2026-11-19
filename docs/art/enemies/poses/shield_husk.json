@@ -1,0 +1,2139 @@
+{
+ "joints": {
+  "shield_husk_hips": [
+   0.0,
+   1.78,
+   0.0
+  ],
+  "shield_husk_torso": [
+   0.0,
+   1.84,
+   0.0
+  ],
+  "shield_husk_torso_glow": [
+   0.0,
+   1.84,
+   0.0
+  ],
+  "shield_husk_head": [
+   0.0,
+   3.128,
+   0.192
+  ],
+  "shield_husk_head_glow": [
+   0.0,
+   3.128,
+   0.192
+  ],
+  "shield_husk_jaw": [
+   0.0,
+   3.168,
+   0.252
+  ],
+  "shield_husk_arm_l": [
+   -0.8,
+   2.928,
+   0.17
+  ],
+  "shield_husk_forearm_l": [
+   -0.8,
+   2.008,
+   0.17
+  ],
+  "shield_husk_arm_r": [
+   0.8,
+   2.928,
+   0.17
+  ],
+  "shield_husk_forearm_r": [
+   0.8,
+   2.008,
+   0.17
+  ],
+  "shield_husk_shield": [
+   -0.8,
+   0.958,
+   0.17
+  ],
+  "shield_husk_shield_glow": [
+   -0.8,
+   0.958,
+   0.17
+  ],
+  "shield_husk_club": [
+   0.8,
+   0.958,
+   0.17
+  ],
+  "shield_husk_thigh_l": [
+   -0.3,
+   1.74,
+   0.0
+  ],
+  "shield_husk_shin_l": [
+   -0.3,
+   0.88,
+   0.0
+  ],
+  "shield_husk_thigh_r": [
+   0.3,
+   1.74,
+   0.0
+  ],
+  "shield_husk_shin_r": [
+   0.3,
+   0.88,
+   0.0
+  ]
+ },
+ "poses": {
+  "walk_0.000": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     -0.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     -0.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     5.0
+    ]
+   ]
+  },
+  "walk_0.275": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     21.21
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     3.54
+    ],
+    [
+     "rz",
+     1.77
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     -1.77
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     -2.12
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "walk_0.550": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -17.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     17.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     5.0
+    ],
+    [
+     "rz",
+     2.5
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     -2.5
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     -3.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     5.0
+    ]
+   ]
+  },
+  "walk_0.825": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     21.21
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     3.54
+    ],
+    [
+     "rz",
+     1.77
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     -1.77
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     -2.12
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     2.0
+    ]
+   ]
+  },
+  "walk_1.100": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -0.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     30.0
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rz",
+     0.0
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     -0.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     -0.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     5.0
+    ]
+   ]
+  },
+  "walk_1.375": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     21.21
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     -3.54
+    ],
+    [
+     "rz",
+     -1.77
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     1.77
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     2.12
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "walk_1.650": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     17.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     -17.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     -5.0
+    ],
+    [
+     "rz",
+     -2.5
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     2.5
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     3.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     5.0
+    ]
+   ]
+  },
+  "walk_1.925": {
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     12.02
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     -12.02
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     21.21
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     0.0
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "ry",
+     -3.54
+    ],
+    [
+     "rz",
+     -1.77
+    ]
+   ],
+   "shield_husk_hips": [
+    [
+     "rz",
+     1.77
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     2.12
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     2.0
+    ]
+   ]
+  },
+  "raise_plants_lifts": {
+   "shield_husk_thigh_l": [
+    [
+     "rz",
+     -11.0
+    ],
+    [
+     "rx",
+     -8.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     12.8
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rz",
+     11.0
+    ],
+    [
+     "rx",
+     -8.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     12.8
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     21.0
+    ],
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -135.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     -16.61
+    ],
+    [
+     "ry",
+     13.03
+    ],
+    [
+     "rx",
+     117.09
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     27.0
+    ],
+    [
+     "rx",
+     36.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -102.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -4.78
+    ],
+    [
+     "ry",
+     6.88
+    ],
+    [
+     "rx",
+     -149.52
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "rx",
+     4.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     14.0
+    ]
+   ]
+  },
+  "raise_held_high": {
+   "shield_husk_thigh_l": [
+    [
+     "rz",
+     -11.0
+    ],
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     19.2
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rz",
+     11.0
+    ],
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     19.2
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -114.0
+    ],
+    [
+     "rx",
+     -156.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -72.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     64.43
+    ],
+    [
+     "ry",
+     -146.45
+    ],
+    [
+     "rx",
+     44.99
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     27.0
+    ],
+    [
+     "rx",
+     36.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -102.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -4.78
+    ],
+    [
+     "ry",
+     6.88
+    ],
+    [
+     "rx",
+     -149.52
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "rx",
+     -6.0
+    ],
+    [
+     "rz",
+     4.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -30.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     32.0
+    ]
+   ]
+  },
+  "raise_lowers": {
+   "shield_husk_thigh_l": [
+    [
+     "rz",
+     -11.0
+    ],
+    [
+     "rx",
+     -9.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     14.4
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rz",
+     11.0
+    ],
+    [
+     "rx",
+     -9.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     14.4
+    ]
+   ],
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     9.0
+    ],
+    [
+     "rx",
+     -9.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -138.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     -14.57
+    ],
+    [
+     "ry",
+     10.62
+    ],
+    [
+     "rx",
+     107.15
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     27.0
+    ],
+    [
+     "rx",
+     36.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -102.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -4.78
+    ],
+    [
+     "ry",
+     6.88
+    ],
+    [
+     "rx",
+     -149.52
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "rx",
+     2.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -14.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "smash_wind_up": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     -129.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -144.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     3.54
+    ],
+    [
+     "ry",
+     -2.93
+    ],
+    [
+     "rx",
+     166.3
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "rx",
+     -10.0
+    ],
+    [
+     "ry",
+     22.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     20.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     14.0
+    ]
+   ],
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "smash_over_the_head": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     150.0
+    ],
+    [
+     "rx",
+     -138.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     151.23
+    ],
+    [
+     "ry",
+     8.89
+    ],
+    [
+     "rx",
+     -57.58
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "rx",
+     -6.0
+    ],
+    [
+     "ry",
+     10.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -16.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     28.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     14.0
+    ]
+   ]
+  },
+  "smash_lands_on_the_wall": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     -15.0
+    ],
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -90.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     11.02
+    ],
+    [
+     "ry",
+     -6.54
+    ],
+    [
+     "rx",
+     -169.16
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "rx",
+     22.0
+    ],
+    [
+     "ry",
+     -6.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -20.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     36.0
+    ]
+   ],
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -38.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     28.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     22.0
+    ]
+   ],
+   "shield_husk_shin_r": [
+    [
+     "rx",
+     8.0
+    ]
+   ]
+  },
+  "smash_recovers": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ],
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -90.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     11.32
+    ],
+    [
+     "ry",
+     11.83
+    ],
+    [
+     "rx",
+     -158.0
+    ]
+   ],
+   "shield_husk_torso": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "shield_husk_head": [
+    [
+     "rx",
+     -12.0
+    ]
+   ],
+   "shield_husk_jaw": [
+    [
+     "rx",
+     10.0
+    ]
+   ],
+   "shield_husk_thigh_l": [
+    [
+     "rx",
+     -22.0
+    ]
+   ],
+   "shield_husk_shin_l": [
+    [
+     "rx",
+     16.0
+    ]
+   ],
+   "shield_husk_thigh_r": [
+    [
+     "rx",
+     10.0
+    ]
+   ]
+  },
+  "shield_carry": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -63.0
+    ],
+    [
+     "rx",
+     45.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     21.62
+    ],
+    [
+     "ry",
+     8.05
+    ],
+    [
+     "rx",
+     70.54
+    ]
+   ]
+  },
+  "shield_chest": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     21.0
+    ],
+    [
+     "rx",
+     6.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -135.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     -16.61
+    ],
+    [
+     "ry",
+     13.03
+    ],
+    [
+     "rx",
+     117.09
+    ]
+   ]
+  },
+  "shield_high": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     -114.0
+    ],
+    [
+     "rx",
+     -156.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -72.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     64.43
+    ],
+    [
+     "ry",
+     -146.45
+    ],
+    [
+     "rx",
+     44.99
+    ]
+   ]
+  },
+  "shield_lower": {
+   "shield_husk_arm_l": [
+    [
+     "ry",
+     9.0
+    ],
+    [
+     "rx",
+     -9.0
+    ]
+   ],
+   "shield_husk_forearm_l": [
+    [
+     "rx",
+     -138.0
+    ]
+   ],
+   "shield_husk_shield": [
+    [
+     "rz",
+     -14.57
+    ],
+    [
+     "ry",
+     10.62
+    ],
+    [
+     "rx",
+     107.15
+    ]
+   ]
+  },
+  "club_shoulder": {
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     30.0
+    ],
+    [
+     "rx",
+     42.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -150.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -27.28
+    ],
+    [
+     "ry",
+     3.26
+    ],
+    [
+     "rx",
+     44.81
+    ]
+   ]
+  },
+  "club_ground": {
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     27.0
+    ],
+    [
+     "rx",
+     36.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -102.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     -4.78
+    ],
+    [
+     "ry",
+     6.88
+    ],
+    [
+     "rx",
+     -149.52
+    ]
+   ]
+  },
+  "club_wind": {
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     0.0
+    ],
+    [
+     "rx",
+     -129.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -144.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     3.54
+    ],
+    [
+     "ry",
+     -2.93
+    ],
+    [
+     "rx",
+     166.3
+    ]
+   ]
+  },
+  "club_up": {
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     150.0
+    ],
+    [
+     "rx",
+     -138.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -114.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     151.23
+    ],
+    [
+     "ry",
+     8.89
+    ],
+    [
+     "rx",
+     -57.58
+    ]
+   ]
+  },
+  "club_lands": {
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     -15.0
+    ],
+    [
+     "rx",
+     -18.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -90.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     11.02
+    ],
+    [
+     "ry",
+     -6.54
+    ],
+    [
+     "rx",
+     -169.16
+    ]
+   ]
+  },
+  "club_recover": {
+   "shield_husk_arm_r": [
+    [
+     "ry",
+     3.0
+    ],
+    [
+     "rx",
+     15.0
+    ]
+   ],
+   "shield_husk_forearm_r": [
+    [
+     "rx",
+     -90.0
+    ]
+   ],
+   "shield_husk_club": [
+    [
+     "rz",
+     11.32
+    ],
+    [
+     "ry",
+     11.83
+    ],
+    [
+     "rx",
+     -158.0
+    ]
+   ]
+  }
+ },
+ "notes": {
+  "walk_period_s": 2.2,
+  "walk": "8 poses over one period, the club on the right shoulder, the shield at the left side",
+  "raise_order": [
+   "walk_0.000",
+   "raise_plants_lifts",
+   "raise_held_high",
+   "raise_lowers"
+  ],
+  "raise_timing_s": {
+   "plants_lifts": 0.35,
+   "held_high": 0.35,
+   "hold while the dome stands": "-",
+   "lowers": 0.4,
+   "back_to_walk": 0.4
+  },
+  "smash_order": [
+   "smash_wind_up",
+   "smash_over_the_head",
+   "smash_lands_on_the_wall",
+   "smash_recovers"
+  ],
+  "smash_timing_s": {
+   "wind_up": 0.55,
+   "over_the_head": 0.2,
+   "lands_on_the_wall": 0.12,
+   "recovers": 0.5,
+   "back_to_walk": 0.4
+  },
+  "arms": "each arm is solved so its hand stays on its grip; take the left arm and shield from one pose and the right arm and club from another freely (smash with the shield up: the raise_held_high left side with the smash right side), but never mix an arm with another pose's forearm or held part",
+  "strike_point": "the club's skull face: club part local (0, 1.90, 0.45); at smash_lands_on_the_wall about 1.28 m up and 3.74 m ahead of the model root",
+  "glow": "shield_husk_shield_glow is the shield's face: brighten it while the dome stands; shield_husk_torso_glow the heart, shield_husk_head_glow the eyes",
+  "shield_burnt": "hide shield_husk_shield (its glow is its child) when the shield burns"
+ }
+}

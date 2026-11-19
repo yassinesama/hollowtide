@@ -5820,10 +5820,10 @@ namespace Hollowtide.World
             yield return WaitFor(() => WorldGame.Current.GiantsDrawn > 0, 5f);
             int huskKind = -1; { var names = runner.Sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == "shield_husk") huskKind = i; }
             // design: compare pose by pose with feel's sheet; the camera on the giant, from its side, near enough to see its hands.
-            IEnumerator Frame()
+            IEnumerator Frame(float near = 11f, float high = 1.8f)
             {
                 var en = Cur.Enemies;
-                for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == huskKind) { if (rig != null) { rig.Yaw = 70f; rig.Jump(WorldKit.ToWorld(en.X[i], en.Y[i], 1.8f), 11f); } break; }
+                for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == huskKind) { if (rig != null) { rig.Yaw = 70f; rig.Jump(WorldKit.ToWorld(en.X[i], en.Y[i], high), near); } break; }
                 for (int f = 0; f < 3; f++) yield return null;
             }
             yield return new WaitForSeconds(2f);
@@ -5834,6 +5834,10 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1.2f);
             yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            // design: the grip he asked for, seen in the app: both fists close, from the giant's side (shield fist high, club fist).
+            yield return Frame(5f, 2.6f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-fists-close.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.GiantSmashes > smashes0, 30f);
             yield return new WaitForSeconds(0.04f);

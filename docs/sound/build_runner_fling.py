@@ -3,8 +3,8 @@
 lands (half damage) and attacks where it falls. Game design's ask: "a rising then falling waaaah yell or whistle for the
 arc, and a bony crash with a little oof on landing", in the family of the TNT laugh and the head boing. Builds
 docs/sound/runner-fling.html: the yell and the landing, made and found side by side, alone and in the moment (catapult
-creak and release, the yell over the wall, the crash), and with "write" writes the stand-ins runner_fling_yell.ogg and
-runner_fling_land.ogg (made Y0 and L0 until he picks).
+creak and release, the yell over the wall, the crash), and with "write" writes his picks (19 Nov): runner_fling_yell_1
+and 2 (made A0, A1) and runner_fling_land_1 to 3 (made C0 to C2).
 
 Usage: build_runner_fling.py <voice download folder> <effects download folder> [write]
 The voice folder (fetch_oga.py) holds these CC0 OpenGameArt packs, credited in CREDITS.md: male-gruntyelling-sounds
@@ -219,7 +219,7 @@ def page(yells, lands, rng):
                                                       made=[moment(y_default, x, rng)], source=src, licence=lic, raw=True))
     sub = ("The skeleton catapult throws a runner over the wall: it yells in the air and crashes down. Two picks: the yell (made A0 to A2, "
            "found B0 to B3) and the landing (made C0 to C2, found D0 to D2). Each plays alone and in the throw (M, N for the yells, P, Q for the landings). "
-           "Stand-ins in the game for now: A0 and C0. Nobody has listened yet: picked and levelled by measuring. Hover or tap a name for the source.")
+           "Picked 19 Nov: yells A0 and A1, landings C0, C1 and C2, one at random each time, in the game. Levelled by measuring. Hover or tap a name for the source.")
     then = [
         ("When it plays", "The yell when the catapult lets go of a runner, the crash when it lands (sim's events, names to come)."),
         ("Flight", "Every yell is cut to 1.2 s, a guess at the flight; it gets cut to sim's real flight time."),
@@ -241,8 +241,13 @@ def main():
     for k, n, l, x, s in yells + lands:
         print("%-32s %4.2f s" % ("%s: %s" % (k, n), len(x) / RATE), flush=True)
     if len(sys.argv) > 3 and sys.argv[3] == "write":
-        report("runner_fling_yell.ogg", write_clip(yells[0][3], AUDIO / "runner_fling_yell.ogg", LEVELS["yell"]))
-        report("runner_fling_land.ogg", write_clip(lands[0][3], AUDIO / "runner_fling_land.ogg", LEVELS["land"]))
+        # his picks (19 Nov): yells A0 and A1, landings C0 to C2, one at random each time
+        for i in (0, 1):
+            name = "runner_fling_yell_%d.ogg" % (i + 1)
+            report(name, write_clip(yells[i][3], AUDIO / name, LEVELS["yell"]))
+        for i in (0, 1, 2):
+            name = "runner_fling_land_%d.ogg" % (i + 1)
+            report(name, write_clip(lands[i][3], AUDIO / name, LEVELS["land"]))
     bc.build(page(yells, lands, rng), "runner-fling.html")
 
 

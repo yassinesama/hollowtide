@@ -208,7 +208,7 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 
 ## Runner fling candidates (19 Nov 2026)
 
-On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/runner-fling.html (made by build_runner_fling.py), for a runner the skeleton catapult throws over the wall: a yell in the air and a crash on landing. Nothing picked yet. The found ones, all CC0, no credit needed (the male yells are offered under CC0 or OGA-BY, we take CC0):
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/runner-fling.html (made by build_runner_fling.py), for a runner the skeleton catapult throws over the wall: a yell in the air and a crash on landing. Yassine picked (19 Nov) the made yells A0 and A1 (runner_fling_yell_1 and 2) and all three made landings C0 to C2 (runner_fling_land_1 to 3), one at random each time; C1 uses the game's die_bones_1 (AntumDeluge, Bones 2, CC0). The found ones, all CC0, no credit needed (the male yells are offered under CC0 or OGA-BY, we take CC0):
 
 - HaelDB, Male grunt and yelling sounds (2yell3, 1yell15, 3grunt4; 1yell9 is bent in made A2), CC0: https://opengameart.org/content/male-gruntyelling-sounds
 - Goblins sound pack (goblin-3, goblin-8, goblin-11), CC0: https://opengameart.org/content/goblins-sound-pack

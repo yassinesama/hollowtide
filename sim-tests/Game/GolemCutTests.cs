@@ -51,6 +51,7 @@ namespace Hollowtide.Sim.Tests.Game
             int golem = -1;
             var sim = G.Rich(tweak: gc => { golem = gc.Tables.FindEnemy("golem"); gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Physical] = 0.25f; gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Pierce] = 0f; });
             var w = sim.World;
+            w.Rules = World.RulesVs - 1;   // 19 Nov: from rules 58 the class multiplier (content "vs") replaces resistances; Resisted and Bounced still follow it
             int id = w.SpawnEnemy(golem, sim.State.Hero.Pos + new Vec2(30, 30));
             Assert.True(w.Enemies.TryResolve(id, out int s));
             var ev = new EventBuffer(64);

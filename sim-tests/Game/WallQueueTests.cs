@@ -63,7 +63,7 @@ namespace Hollowtide.Sim.Tests.Game
             // 14 Nov: measured with the night's wave as part of the crowd; 15 Nov, content's runners x3 made that wave the test: now the same crowd,
             // waves off, before the wall stand-off (level 10) and today: the stand-off must not make the queue worse.
             var before = Crowd(kindName, count, World.RulesWallStandOff - 1);
-            var now = Crowd(kindName, count, World.RulesNow);
+            var now = Crowd(kindName, count, World.RulesPile - 1);   // 19 Nov: from rules 51 runners pile and climb a full piece instead of spreading (RunnerPileTests)
             output.WriteLine($"{kindName} x{count}: pieces hit {before.pieces} then {now.pieces}, enemy-seconds stood still not attacking {before.stuck} then {now.stuck}");
             // Measured 15 Nov, waves off, stood still level 10 then 11: runners x60 43 then 73, golems x16 33 then 51, husks x32 23 then 26; pieces hit 14 then 16, 4 and 4, 8 and 9. Held off the line the crowd spreads along the wall and more strike (30 runners: 7 then 14 strikers); shift-game-design kept the spread (15 Nov), so only the spread is asserted.
             Assert.True(now.pieces >= before.pieces, $"only {now.pieces} pieces hit ({before.pieces} under level 10)");

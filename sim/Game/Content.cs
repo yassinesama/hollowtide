@@ -809,6 +809,7 @@ namespace Hollowtide.Game
                 k.PileClimbs = J.B(e, "pileClimbs", false); k.ClimbSeconds = J.F(e, "climbSeconds", 1f);
                 k.BlastRadius = Len(e, "blastRadiusTiles", 0); k.BlastDamage = J.F(e, "blastDamage", 0); k.BlastWallDamage = J.F(e, "blastWallDamage", 0); k.FuseSeconds = J.F(e, "fuseSeconds", 1f);
                 k.SiegeWalls = J.B(e, "siegeWalls", false);
+                if (J.S(e, "class") is string cls) { int ci = t.EnemyClasses.IndexOf(cls); if (ci < 0) { ci = t.EnemyClasses.Count; t.EnemyClasses.Add(cls); } k.Class = ci; }
                 // A ranged enemy's own arrow (feel, 8 Nov): "projectile", or boneArrow for one that shoots over walls.
                 string own = J.S(e, "projectile") ?? (J.B(e, "shootsOverWalls", false) ? "boneArrow" : null);
                 if (own != null)
@@ -897,6 +898,7 @@ namespace Hollowtide.Game
                     EffectSeconds = J.F(u, "effectSeconds", 2), ConeDegrees = J.F(u, "coneDegrees", 0),
                 };
                 shot.ArmorPierce = pierce;
+                shot.Vs = Vs(t, u["vs"], null);   // rules 58
                 if (shot.Projectile >= 0) shot.ProjectileSpeed = Speed(t.Projectiles[shot.Projectile], u);
                 ReadEffectNumbers(shot, u);
                 var uk = new UnitKind
@@ -930,6 +932,7 @@ namespace Hollowtide.Game
             int arrow = t.Projectiles.Add("arrow");
             g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
             g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind, ConeDegrees = g.Hero.SwordArcDegrees, Swing = g.Hero.SwordArcDegrees > 0 };
+            g.BowShot.Vs = g.SwordShot.Vs = Vs(t, h["vs"], null);   // rules 58
             g.HeroUnitKind = t.Units.Count;
             t.Units.Add(new UnitKind { Name = "hero", Hp = g.Hero.Hp, Speed = g.Hero.Speed, Range = g.Hero.BowRange, HitsAir = true, Shot = g.BowShot });
 
@@ -992,7 +995,7 @@ namespace Hollowtide.Game
                         PushDamage = J.F(b, "pushDamage", 30), BigRadius = J.F(b, "bigRadius", 0.8f),
                     };
                     if (J.S(b, "damageKind") is string dk && Enum.TryParse(dk, true, out DamageKind parsed)) tk.DamageKind = parsed;
-                    tk.Shot = new ShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind };
+                    tk.Shot = new ShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind, Vs = Vs(t, b["vs"], null) };
                     t.AddTrapKind(tk);
                     continue;
                 }
@@ -1035,6 +1038,7 @@ namespace Hollowtide.Game
                                 if (item < 0) throw new ContentException($"{p.Name} feeds on unknown item {f.Name}");
                                 if (!itemAllowed[item]) continue;
                                 bk.FeedByItem[item] = Feed(t, (JObject)f.Value, p.Name);
+                                bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], Vs(t, b["vs"], null));   // rules 58: the feed's own, else the tower's
                             }
                         // feedPriority from content, best first; without it, the feeds in the order they are written (the last is the best,
                         // since content lists plain arrows, then iron, then fire).
@@ -1353,6 +1357,16 @@ namespace Hollowtide.Game
             if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"] * LengthScale;
             if (feed && source["speed"] != null) return (float)source["speed"]; // a feed's flight speed (a hero or unit row's "speed" is its walk) in metres a second (the catapult's pots and rock, content 0e9f67b)
             return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f; // this table is in world units, as tuned
+        }
+
+        /// <summary>19 Nov, rules 58: a "vs" block as a multiplier per monster class (1 where not listed); fallback when there is no block.</summary>
+        static float[] Vs(Tables t, JToken v, float[] fallback)
+        {
+            if (!(v is JObject o)) return fallback;
+            var a = new float[t.EnemyClasses.Count];
+            for (int i = 0; i < a.Length; i++) a[i] = 1f;
+            foreach (var p in o.Properties()) { int ci = t.EnemyClasses.IndexOf(p.Name); if (ci >= 0) a[ci] = (float)p.Value; }
+            return a;
         }
 
         static ShotKind Feed(Tables t, JObject f, string where)

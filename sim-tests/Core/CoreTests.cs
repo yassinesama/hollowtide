@@ -341,6 +341,7 @@ namespace Hollowtide.Sim.Tests.Core
         public void Immune_kinds_take_nothing_and_weakness_multiplies()
         {
             var w = TinyGame.MakeWorld();
+            w.Rules = World.RulesVs - 1;   // 19 Nov: from rules 58 the shot's class multiplier (content "vs") replaces immunity and weakness (DamageByClassTests)
             int f = w.SpawnEnemy(TinyGame.Flier, new Vec2(5, 5));
             w.Enemies.TryResolve(f, out int s);
             var rock = new ShotKind { Damage = 10, DamageKind = DamageKind.Rock };

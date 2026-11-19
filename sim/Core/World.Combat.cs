@@ -693,7 +693,8 @@ namespace Hollowtide.Core
         public float DamageEnemy(int s, float damage, ShotKind shot, EventBuffer events)
         {
             var k = Tables.Enemies[Enemies.kind[s]];
-            float mult = k.DamageMultiplier[(int)shot.DamageKind];
+            // 19 Nov, rules 58 (his counter matrix): the shot's own multiplier for the target's class replaces resist and weakTo.
+            float mult = Rules >= RulesVs ? (shot.Vs != null && k.Class >= 0 && k.Class < shot.Vs.Length ? shot.Vs[k.Class] : 1f) : k.DamageMultiplier[(int)shot.DamageKind];
             // A rock (Yassine, 8 Nov evening): full damage up to FullUpToHp of max health, above that scaled by FullUpToHp over it, never under 4.
             if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, RockFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
             float amount = damage * mult;

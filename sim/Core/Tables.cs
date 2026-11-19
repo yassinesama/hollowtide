@@ -196,6 +196,8 @@ namespace Hollowtide.Core
         [SaveAdded(23)] public float BlastRadius, BlastDamage, BlastWallDamage, FuseSeconds = 1f;
         /// <summary>19 Nov, rules 55 (the skeleton siege engine): a shooter that lobs at any wall or gate in reach, stone too, at full damage ("siegeWalls").</summary>
         [SaveAdded(23)] public bool SiegeWalls;
+        /// <summary>19 Nov, rules 58: its class (content "class": swarm, flyer, archer, siege, armoured, shielded, giant), an index into Tables.EnemyClasses; -1 none.</summary>
+        [SaveAdded(23)] public int Class = -1;
         /// <summary>
         /// The dive (the carrion kite, 8 Nov): every DiveEverySeconds, a belt (DiveBelts) or maker (DiveRefiners) within DiveReach loses up to DiveTakes
         /// items (ItemLost each). 0 seconds: no dive. A diver with no target of its own flies to the nearest maker.
@@ -273,6 +275,12 @@ namespace Hollowtide.Core
         public float ChainRange = 3f;
         /// <summary>A bolt that goes on through (the ballista's iron bolt, 8 Nov): it hits this many in a line, the target and the nearest ones just behind it. 1: only the target.</summary>
         public int PierceCount = 1;
+        /// <summary>
+        /// 19 Nov, rules 58 (his counter matrix, content the one source): this shot's damage times this, by the target's class (Tables.EnemyClasses
+        /// index; "vs": {class: multiplier} on the tower, its feed, the trap or the unit; a class not listed 1). Null: 1 for all.
+        /// From rules 58 it replaces the enemy's resist and weakTo.
+        /// </summary>
+        [NotSaved] public float[] Vs;   // rebuilt from content at every start (a state keeps no copy: old saves load)
         /// <summary>A skimming barrel (the harpoon pier, 8 Nov): its splash takes only what is in the water.</summary>
         public bool Skims;
         /// <summary>A rock ("fullUpToHp", 8 Nov evening): full damage to a target of up to this max health, above it damage times this over its max health, never under 4. 0: flat.</summary>
@@ -589,6 +597,8 @@ namespace Hollowtide.Core
         /// <summary>14 Nov (Yassine): a deposit never runs out, the quarry too (limits.json depositsUnlimited, true for the game; a bare World keeps them finite); trees unchanged.</summary>
         [SaveAdded] public bool DepositsUnlimited;
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
+        /// <summary>19 Nov, rules 58: the monster classes content names (enemies.json "class"), in order of first use.</summary>
+        [NotSaved] public readonly List<string> EnemyClasses = new List<string>();   // from content at every start
         public readonly List<UnitKind> Units = new List<UnitKind>();
         public readonly List<BuildingKind> Buildings = new List<BuildingKind>();
         public readonly List<WallKind> Walls = new List<WallKind>();

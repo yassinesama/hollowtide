@@ -606,6 +606,13 @@
      "groups": 2
     },
     {
+     "enemy": "exploder",
+     "count": 29,
+     "groups": 2,
+     "delaySeconds": 20,
+     "follows": "shield_husk"
+    },
+    {
      "enemy": "bone_hound",
      "count": 4,
      "hpScale": 0.4
@@ -636,6 +643,11 @@
      },
      {
       "enemy": "carrion_kite",
+      "count": 2,
+      "groups": 2
+     },
+     {
+      "enemy": "exploder",
       "count": 2,
       "groups": 2
      }

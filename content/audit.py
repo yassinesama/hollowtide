@@ -26,6 +26,7 @@ Checks:
     guided step can be paid for, and every refusal code has words on screen. See content/words_audit.py.
 """
 import glob
+import hashlib
 import importlib.util
 import json
 import os
@@ -472,6 +473,14 @@ for fname in sorted(glob.glob(os.path.join(HERE, "*.json"))):
     for where, icon in icon_fields(data, os.path.basename(fname)):
         if not os.path.exists(os.path.join(ICONS, icon + ".png")):
             fail("files", f"{where} names icon {icon}, but UI/Resources/Icons/{icon}.png is missing")
+# 19 Nov (feel: the ram pair came out in wrong colours): feel's enemy exports read the creature palette; reexport_all.sh stamps the
+# palette's sha1 it exported against. A palette that changed since fails until feel exports again.
+_pal = os.path.join(REPO, "unity", "Assets", "Hollowtide", "Art", "Models", "creatures", "creature_palette.png")
+_stamp = os.path.join(REPO, "unity", "Assets", "Hollowtide", "Art", "Feel", "enemies", "palette.sha1")
+if os.path.exists(_pal) and os.path.exists(_stamp):
+    _now = hashlib.sha1(open(_pal, "rb").read()).hexdigest()
+    if open(_stamp).read().strip() != _now:
+        fail("files", f"creature_palette.png changed since feel's enemies were exported against it (stamp {open(_stamp).read().strip()[:8]}, now {_now[:8]}): run docs/art/enemies/reexport_all.sh")
 # Icons world's icon pass owes (12 Nov): a note, not a failure, while missing. Once the file exists the entry must go,
 # so the build fails until this list is cleaned and the rule is strict again for that icon.
 OWED_ICONS = set()   # world delivered the plank and ironbound wall and gate icons (eeb0953e, 18 Nov)

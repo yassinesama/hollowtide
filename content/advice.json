@@ -23,6 +23,7 @@
     {"id": "first_bone_dragon", "when": "first_seen", "enemy": "bone_dragon", "line": "A bone dragon comes from the {side}. Wood burns under its breath; stone walls hold.", "icon": "Enemies/bone_dragon"},
     {"id": "full_moon", "when": "full_moon", "line": "A wolf howls: full moon tonight, they come enraged. Mend your walls before dark.", "icon": "Enemies/bone_hound"},
     {"id": "first_ram", "when": "first_seen", "enemy": "ram_carrier", "line": "Ram carriers break stone walls fast. Kill them before they reach the wall: ballistas and catapults.", "icon": "Enemies/ram_carrier"},
-    {"id": "first_skeleton_catapult", "when": "first_seen", "enemy": "skeleton_catapult", "line": "Skeleton catapults outrange your arrow towers. A ballista, a catapult tower or the hero can reach them.", "icon": "Enemies/skeleton_catapult"}
+    {"id": "first_skeleton_catapult", "when": "first_seen", "enemy": "skeleton_catapult", "line": "Skeleton catapults outrange your arrow towers. A ballista, a catapult tower or the hero can reach them.", "icon": "Enemies/skeleton_catapult"},
+    {"id": "first_exploder", "when": "first_seen", "enemy": "exploder", "line": "Exploders run at your wall and blow it up. Kill them on the way: volley towers and stakes.", "icon": "Enemies/exploder"}
   ]
 }

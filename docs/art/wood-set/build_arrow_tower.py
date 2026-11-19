@@ -25,7 +25,7 @@ LIMB = 0.04                     # the limbs' half thickness (the old bow's)
 def plank_upgrade(t, caps):
     """The plank tier (Yassine, 19 Nov: "It will look like the wood one but slightly different"): sawn plank sleeves on
     the legs, a plank rail round the legs, a plank skirt round the deck, a lean-to plank roof over the back of the stand,
-    a second quiver hung on the east shield and the pennant in the plank colour on the roof's corner post."""
+    a second quiver hung on the east shield and the red pennant on the roof's corner post."""
     def on_leg(cx, cz, y):
         f = y / D
         return (cx * (0.84 + (0.68 - 0.84) * f), y, cz * (0.84 + (0.68 - 0.84) * f))
@@ -62,10 +62,11 @@ def plank_upgrade(t, caps):
     for dz in (-0.05, 0.0, 0.05):
         t.cyl((0.88, D + 0.25, dz), (0.88, D + 0.5, dz), 0.008, "frame", sides=4, chamfer=0.0)
         t.box((0.88, D + 0.46, dz), (0.012, 0.07, 0.035), "pot_red", chamfer=0.0)
-    # the pennant on top of the roof's north-east post, in the plank colour
+    # the wood tower's red pennant, the same flag, on top of the roof's north-east post (design, 19 Nov: red, so the
+    # upgrade is not less visible than the plain tower); a short pole keeps the height within 10 percent
     x, y, z = caps[2]
-    t.cyl((x, hi, z), (x, hi + 0.3, z), 0.02, "frame", sides=5, chamfer=0.0)
-    t.prism([(x, hi + 0.3), (x, hi + 0.12), (x - 0.36, hi + 0.22)], z - 0.012, z + 0.012, "plank")
+    t.cyl((x, hi, z), (x, hi + 0.3, z), 0.022, "frame", sides=5, chamfer=0.0)
+    t.prism([(x, hi + 0.28), (x, hi + 0.1), (x - 0.34, hi + 0.2)], z - 0.01, z + 0.01, "pot_red")
 
 
 def slab(t, p0, p1, width, thick, colour):

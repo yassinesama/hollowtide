@@ -21,6 +21,8 @@ namespace Hollowtide.World
         Vector3[] restPos; Quaternion[] restRot;   // model space
         public readonly JObject Notes;
         public float Scale = 1f;
+        bool mirrored;
+        public bool Mirrored => mirrored;
 
         public sealed class Body
         {
@@ -47,6 +49,14 @@ namespace Hollowtide.World
             }
             Walk(src.transform, -1);
             partNames = names.ToArray(); parentOf = parents.ToArray(); restPos = pos.ToArray(); restRot = rot.ToArray();
+            // 19 Nov night (the giant's club came apart from its hand): the table's joints are in Blender's axes; Unity's glTF import
+            // mirrors x. Measured on the parts themselves: when the table's x and the part's own x disagree in sign, moves and turns are
+            // mirrored (x of a move flipped, turns about y and z flipped), and each part turns about its own pivot (its joint, as feel
+            // exports it) rather than the table's number.
+            float agree = 0f;
+            for (int i = 0; i < partNames.Length; i++) if (joints.TryGetValue(partNames[i], out var j)) agree += j.x * restPos[i].x;
+            mirrored = agree < 0f;
+            for (int i = 0; i < partNames.Length; i++) joints[partNames[i]] = restPos[i];
             foreach (var p in ((JObject)table["poses"]).Properties()) solved[p.Name] = Solve((JObject)p.Value);
         }
 
@@ -55,7 +65,9 @@ namespace Hollowtide.World
             var src = ArtTable.Model(kind);
             var text = Resources.Load<TextAsset>("World/Poses/" + kind);
             if (src == null || text == null) { Debug.LogWarning($"PosedLook: {kind} has {(src == null ? "no model" : "a model")} and {(text == null ? "no pose table" : "a pose table")}"); return null; }
-            return new PosedLook(kind, src, JObject.Parse(text.text));
+            var look = new PosedLook(kind, src, JObject.Parse(text.text));
+            Debug.Log($"PosedLook: {kind}, {look.partNames.Length} parts, table mirrored against the model: {look.mirrored}");
+            return look;
         }
 
         public bool Has(string pose) => solved.ContainsKey(pose);
@@ -78,10 +90,10 @@ namespace Hollowtide.World
                     {
                         var op = (string)m[0];
                         Matrix4x4 step;
-                        if (op == "move") { var v = (JArray)m[1]; step = Matrix4x4.Translate(new Vector3((float)v[0], (float)v[1], (float)v[2])); joint = step.MultiplyPoint3x4(joint); }
+                        if (op == "move") { var v = (JArray)m[1]; step = Matrix4x4.Translate(new Vector3((mirrored ? -1f : 1f) * (float)v[0], (float)v[1], (float)v[2])); joint = step.MultiplyPoint3x4(joint); }
                         else
                         {
-                            float deg = (float)m[1];
+                            float deg = (float)m[1] * (mirrored && op != "rx" ? -1f : 1f);
                             var axis = op == "rx" ? Vector3.right : op == "ry" ? Vector3.up : Vector3.forward;
                             step = Matrix4x4.Translate(joint) * Matrix4x4.Rotate(Quaternion.AngleAxis(deg, axis)) * Matrix4x4.Translate(-joint);
                         }

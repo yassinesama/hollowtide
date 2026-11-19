@@ -1919,20 +1919,20 @@ namespace Hollowtide.UI.Test
             yield return Shot(dir, "ui-10a-alerts.png");
             game.State.attackPings.Clear(); game.State.spottedPings.Clear();
 
-            // 10a2. Bats heading for a building (19 Nov, Yassine "have an alert when bats approach sneaky"): the chip names it,
+            // 10a2. Flyers coming, bats or kites (19 Nov, Yassine: "Aerial attack spotted", no need to say where): the chip,
             // an amber ring on the minimap, a click on the chip jumps the camera there.
             {
-                var target = game.State.buildings.Find(b => b.kind == "ballista_mast") ?? game.State.buildings.Find(b => !b.wrecked);
-                game.BatsAt = target.pos;
+                var at = new Vector2(16, 18);
+                game.AirAt = at;
                 yield return Frames(4);
-                string batsWords = ui.AlertWords;
+                string airWords = ui.AlertWords;
                 Press("alert 0");
                 yield return Frames(3);
-                Debug.Log("ui shot: bats alert '" + batsWords + "' on " + target.kind + " at " + target.pos);
-                yield return Shot(dir, "ui-10a2-bats-alert.png");
-                if (!batsWords.Contains("Bats heading for your "))
-                    System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-10a2 bats alert: chip reads '" + batsWords + "'\n");
-                game.BatsAt = null;
+                Debug.Log("ui shot: air alert '" + airWords + "' at " + at);
+                yield return Shot(dir, "ui-10a2-air-alert.png");
+                if (!airWords.Contains("Aerial attack spotted"))
+                    System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-10a2 air alert: chip reads '" + airWords + "'\n");
+                game.AirAt = null;
                 yield return Frames(2);
             }
 

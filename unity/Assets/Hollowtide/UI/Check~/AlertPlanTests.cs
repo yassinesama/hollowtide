@@ -8,13 +8,12 @@ namespace Hollowtide.UI.Check
     public class AlertPlanTests
     {
         [Fact]
-        public void Bats_name_the_building_they_fly_at()
+        public void Flyers_coming_say_aerial_attack_spotted()
         {
-            Assert.Equal("Bats heading for your arrow tower", AlertPlan.Bats("Arrow tower", "Bats heading for your {building}"));
-            Assert.Equal("Bats heading for your lumber camp", AlertPlan.Bats("lumber camp", null));
-            Assert.Equal("Bats heading for a building", AlertPlan.Bats(null, "Bats heading for your {building}"));
-            Assert.Equal("Bats heading for a building", AlertPlan.Words("bats", null));
-            Assert.False(AlertPlan.IsRed("bats"));
+            Assert.Equal("Aerial attack spotted", AlertPlan.Air(null));
+            Assert.Equal("Flyers incoming", AlertPlan.Air("Flyers incoming"));
+            Assert.Equal("Aerial attack spotted", AlertPlan.Words("air", null));
+            Assert.False(AlertPlan.IsRed("air"));
         }
 
         [Fact]

@@ -16,7 +16,6 @@ namespace Hollowtide.UI
         readonly List<(string kind, Vector2 at)> alertsNow = new List<(string kind, Vector2 at)>();
         // Words held per alert kind while it is on, so a chip does not change under the eye.
         readonly Dictionary<string, string> alertWords = new Dictionary<string, string>();
-        readonly Dictionary<string, Vector2> alertWordsAt = new Dictionary<string, Vector2>();
 
         // The newest ping of a list, however old, or null.
         UiPing? Newest(List<UiPing> pings)
@@ -59,24 +58,9 @@ namespace Hollowtide.UI
             return null;
         }
 
-        // The name of our building nearest an alert's place (the bats' target), or null.
-        string BuildingNameAt(UiState s, Vector2 at)
+        string AlertText(UiState s, string kind)
         {
-            UiBuilding best = null; float bd = 9f;   // within 3 m
-            foreach (var b in s.buildings)
-            {
-                if (b.wrecked) continue;
-                float d = (b.pos - at).sqrMagnitude;
-                if (d < bd) { bd = d; best = b; }
-            }
-            if (best == null) return null;
-            var row = Catalog.Row(best.kind);
-            return row != null && !string.IsNullOrEmpty(row.label) ? row.label : best.kind.Replace('_', ' ');
-        }
-
-        string AlertText(UiState s, string kind, Vector2 at)
-        {
-            if (kind == "bats") return AlertPlan.Bats(BuildingNameAt(s, at), ContentData.AlertLine("bats"));
+            if (kind == "air") return AlertPlan.Air(ContentData.AlertLine("air"));
             return AlertPlan.Words(kind, AlertDetail(s, kind));
         }
 
@@ -93,13 +77,9 @@ namespace Hollowtide.UI
             // Words held while on, dropped when the alert turns off.
             var gone = new List<string>();
             foreach (var k in alertWords.Keys) if (!alertsNow.Exists(a => a.kind == k)) gone.Add(k);
-            foreach (var k in gone) { alertWords.Remove(k); alertWordsAt.Remove(k); }
+            foreach (var k in gone) alertWords.Remove(k);
             foreach (var a in alertsNow)
-                if (!alertWords.ContainsKey(a.kind) || (alertWordsAt.TryGetValue(a.kind, out var was) && (was - a.at).sqrMagnitude > 1f))
-                {
-                    alertWords[a.kind] = AlertText(s, a.kind, a.at);
-                    alertWordsAt[a.kind] = a.at;
-                }
+                if (!alertWords.ContainsKey(a.kind)) alertWords[a.kind] = AlertText(s, a.kind);
             minimap.Marks = alertsNow;
             bool shown = minimap.Root.gameObject.activeSelf && s.result == UiRunResult.Playing;
             alerts.Refresh(shown ? alertsNow : null, alertWords, minimap.Root);

@@ -490,7 +490,9 @@ namespace Hollowtide.UI
             if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
             if (check.ok && sure && MovingId == 0 && Row.kind == "mine") CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines
             float simRange = Row.range > 0f ? game.GhostRange(Row.kind) : -1f;   // the sim's range with research (d264560)
-            if (Row.range > 0f) { Ring(p, simRange >= 0f ? simRange : Row.range + (Row.isTower ? TechPlan.Added(catalog.techs, game.State.researched, "towerRangeAdd") : 0f), new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
+            float reach = Row.range > 0f ? (simRange >= 0f ? simRange : Row.range + (Row.isTower ? TechPlan.Added(catalog.techs, game.State.researched, "towerRangeAdd") : 0f)) : 0f;
+            if (Row.range > 0f) { Ring(p, reach, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
+            if (CoverRoad && Row.range > 0f) RoadCover(game, p, reach); else RoadCovered = -1;
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
             // Over a belt line (11:00 rule, 9 Nov): a building splices in, belt in at its back and out at
             // its front; the game warns, still allowing it, when the belt carries what it does not take.
@@ -1463,6 +1465,30 @@ namespace Hollowtide.UI
         }
 
         // A thin ring on the ground.
+        // The guided tower step (19 Nov, "coverRoad"): set by the screen while that step is on.
+        public bool CoverRoad;
+        // Road cells the tower in hand reaches, -1 when not shown (shots).
+        public int RoadCovered { get; private set; } = -1;
+
+        // Each road cell near the tower in hand: green inside its reach, faint red outside, and the count in the cursor words.
+        void RoadCover(IUiGame game, Vector2 p, float r)
+        {
+            var cells = game.RoadCells;
+            RoadCovered = -1;
+            if (cells == null || cells.Count == 0) return;
+            int n = 0; float r2 = r * r, near = (r + 8f) * (r + 8f);
+            foreach (var c in cells)
+            {
+                float d = (c - p).sqrMagnitude;
+                if (d > near) continue;
+                bool inside = d <= r2;
+                if (inside) n++;
+                ghost.Box(Ghost.Ground(c, 0.04f), new Vector3(Tile * 0.8f, 0.08f, Tile * 0.8f), 0, inside ? new Color(0.35f, 1f, 0.4f, 0.75f) : new Color(1f, 0.35f, 0.25f, 0.35f));
+            }
+            RoadCovered = n;
+            CursorText += n > 0 ? ". It reaches " + n + " tiles of the monsters' road" : ". It does not reach the monsters' road: move it closer";
+        }
+
         void Ring(Vector2 p, float r, Color col)
         {
             int n = Mathf.Clamp(Mathf.RoundToInt(r * 4f), 32, 128);

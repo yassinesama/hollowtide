@@ -1430,6 +1430,8 @@ namespace Hollowtide.UI
         {
             if (spotlight == null) return;
             var t = s.tutorial;
+            // "coverRoad" (19 Nov): while this step places a tower, the road cells its reach covers are lit.
+            Placement.CoverRoad = t != null && t.active && !t.done && t.helperKind == "coverRoad";
             // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
             bool toastUp = toast != null && toast.gameObject.activeSelf;
             questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f);
@@ -1472,16 +1474,24 @@ namespace Hollowtide.UI
                     if (row.HasValue) at = row;
                     else { var q = cam.WorldToScreenPoint(Ghost.Ground(t.spot, 2.5f)); if (q.z > 0) at = new Vector2(q.x, q.y); }
                 }
+                // "arrowToPlace" (19 Nov, the guided opening: an arrow on the ground per step): over the step's place, the whole step.
+                if (t.active && !t.done && cam != null && t.helperKind == "arrowToPlace" && t.hasSpot)
+                {
+                    var q = cam.WorldToScreenPoint(Ghost.Ground(t.spot, 2.5f));
+                    if (q.z > 0) at = new Vector2(q.x, q.y);
+                }
                 worldPointer?.Refresh(at);
                 // The place the step sends the unit to (sim Place, the gate side): a pulsing ring on the ground, the whole step.
                 Vector2[] ring = null;
-                if (t.Guided && !t.done && cam != null && t.hasPlace)
+                bool placeMark = t.helperKind == "arrowToPlace" && t.hasSpot;
+                var markAt = t.hasPlace ? t.place : t.spot;
+                if ((t.Guided || placeMark) && t.active && !t.done && cam != null && (t.hasPlace || placeMark))
                 {
                     ring = placeRing;
                     for (int i = 0; i < WorldPointer.MarkDots && ring != null; i++)
                     {
                         float a = i * Mathf.PI * 2f / WorldPointer.MarkDots;
-                        var q = cam.WorldToScreenPoint(Ghost.Ground(t.place + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * PlaceRingMetres, 0.05f));
+                        var q = cam.WorldToScreenPoint(Ghost.Ground(markAt + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * PlaceRingMetres, 0.05f));
                         if (q.z <= 0) ring = null; else ring[i] = new Vector2(q.x, q.y);
                     }
                 }

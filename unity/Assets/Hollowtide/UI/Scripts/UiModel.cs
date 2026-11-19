@@ -727,6 +727,9 @@ namespace Hollowtide.UI
         // before its night until it is dead or the night ends, else null. ActiveAlerts lists "boss_coming" from dusk, then
         // "boss_here" at the boss once it appears (world, from sim).
         string BossComing => null;
+        // The monsters' road (19 Nov, the guided opening's tower step): the centre of every cell enemies walk to the fire, for the
+        // "coverRoad" helper that lights the cells a tower being placed would reach. Null: not known, nothing lit.
+        IReadOnlyList<Vector2> RoadCells => null;
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
         // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
         // hold), or "map:" plus a test map's id.

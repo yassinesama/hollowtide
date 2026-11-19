@@ -2237,6 +2237,29 @@ namespace Hollowtide.UI.Test
                 var camp = game.State.buildings.Find(x => x.kind == "lumber_camp") ?? game.State.buildings[0];
 
                 ui.Select(0);
+                // 22z. The guided opening (19 Nov): "arrowToPlace" points at the step's place all step long with a ring on the ground;
+                // "coverRoad" lights the road cells the tower in hand reaches.
+                {
+                    var tutWrong = new System.Text.StringBuilder();
+                    Guided("Build a lumber camp on the marked trees.", null, "bar:lumber_camp", "place:lumber_camp");
+                    tut.helperKind = "arrowToPlace"; tut.hasSpot = true; tut.spot = camp.pos + new Vector2(6, 2); tut.stalled = false;
+                    yield return Frames(4);
+                    yield return Shot(dir, "ui-22z1-arrow-to-place.png");
+                    Guided("Build a ballista that covers the monsters' road.", null, "bar:ballista_mast", "place:ballista_mast");
+                    tut.helperKind = "coverRoad"; tut.hasSpot = false;
+                    game.RoadCellList = new System.Collections.Generic.List<Vector2>();
+                    for (int i = -12; i <= 12; i++) game.RoadCellList.Add(new Vector2(i * PlacementTool.Tile, 28f));
+                    ui.PickTool("ballista_mast");
+                    Mouse(new Vector2(2, 20));
+                    yield return Frames(4);
+                    Debug.Log("ui shot: cover road, " + ui.Placement.RoadCovered + " cells, cursor '" + ui.Placement.CursorText + "'");
+                    yield return Shot(dir, "ui-22z2-cover-road.png");
+                    if (ui.Placement.RoadCovered <= 0) tutWrong.Append("ui-22z2 cover road: the tower in hand lit " + ui.Placement.RoadCovered + " road cells\n");
+                    ui.Placement.Cancel();
+                    tut.helperKind = null; game.RoadCellList = null;
+                    yield return Frames(2);
+                    if (tutWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), tutWrong.ToString());
+                }
                 Guided("Build a lumber camp on the marked trees. More trees around is better: they have time to grow back.", null, "bar:lumber_camp", "place:lumber_camp", "hero:move");
                 tut.hasSpot = true; tut.spot = camp.pos + new Vector2(4, 0); tut.tiles = 2;
                 yield return Frames(4);

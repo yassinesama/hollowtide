@@ -92,6 +92,9 @@ namespace Hollowtide.UI.Test
         public Vector2? AirAt;
         // Shots: a boss coming (its kind), where, and whether it has appeared (19 Nov).
         public string BossComing { get; set; }
+        // Shots: the monsters' road for the coverRoad helper (19 Nov).
+        public List<Vector2> RoadCellList;
+        public IReadOnlyList<Vector2> RoadCells => RoadCellList;
         public Vector2 BossAt;
         public bool BossHere;
         readonly List<(string kind, Vector2 at)> alertList = new List<(string, Vector2)>();

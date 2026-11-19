@@ -153,7 +153,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_file_without_games_is_still_one_tutorial()
         {
             var c = G.Content();
-            c.Tutorial = (JObject)((JArray)c.Tutorial["games"]).First(g => (string)g["id"] == "first-night");   // the file as it was before 12 Nov
+            c.Tutorial = Fixtures.FirstNightGame();   // the file as it was before 12 Nov (one game, no "games"), frozen in sim-tests/fixtures
             Assert.Single(GameContent.Build(c).Guided);
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "first.json"));
             var sim = Hollowtide.Game.Sim.Create(map, c, 1, new SimOptions { Tutorial = true });

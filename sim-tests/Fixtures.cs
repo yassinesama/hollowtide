@@ -38,6 +38,9 @@ namespace Hollowtide.Sim.Tests
         /// </summary>
         public static string PlankContentDir => Path.Combine(RepoRoot, "sim-tests", "fixtures", "content-planks");
 
+        /// <summary>19 Nov night (content drops it from tutorial.json): the "first-night" guided game as it stood, frozen for the tests written on it.</summary>
+        public static Newtonsoft.Json.Linq.JObject FirstNightGame() => Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(RepoRoot, "sim-tests", "fixtures", "tutorial-first-night.json")));
+
         static readonly System.Threading.AsyncLocal<bool> planks = new System.Threading.AsyncLocal<bool>();
 
         /// <summary>From here on in this test, ContentDir (and so G.Content, G.RealContent, G.Map...) is the frozen plank content. Call it from the test class's constructor.</summary>

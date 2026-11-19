@@ -27,6 +27,17 @@ namespace Hollowtide.Sim.Tests.Game
 
         static void Instant(Newtonsoft.Json.Linq.JObject row) => row?.Remove("buildSeconds");
 
+        /// <summary>19 Nov night: the test content with the "first-night" guided game (dropped from content, frozen in sim-tests/fixtures) among its games.</summary>
+        public static ContentSet ContentWithFirstNight()
+        {
+            var c = Content();
+            var games = c.Tutorial?["games"] as Newtonsoft.Json.Linq.JArray;
+            if (games == null) { games = new Newtonsoft.Json.Linq.JArray(); c.Tutorial = new Newtonsoft.Json.Linq.JObject { ["games"] = games }; }
+            foreach (var g in games.ToList()) if ((string)g["id"] == "first-night") games.Remove(g);
+            games.Add(Fixtures.FirstNightGame());
+            return c;
+        }
+
         /// <summary>The centre of tile (x, y): a tile is GameContent.TileSize (one metre) and tile (0, 0) starts at the world's (0, 0).</summary>
         public static Vec2 T(int x, int y) => new Vec2((x + 0.5f) * GameContent.TileSize, (y + 0.5f) * GameContent.TileSize);
 

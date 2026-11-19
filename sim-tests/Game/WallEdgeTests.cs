@@ -208,7 +208,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         // ----- the tutorial's road and tower -----
 
-        static Hollowtide.Game.Sim Tutorial() => Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
+        static Hollowtide.Game.Sim Tutorial() => Hollowtide.Game.Sim.Create(G.Map(), G.ContentWithFirstNight(), 1, new SimOptions { Tutorial = true, GuidedId = "first-night" });
 
         [Fact]
         public void The_tutorial_shows_one_road_from_its_spawn_place_to_the_core()

@@ -26,6 +26,7 @@ namespace Hollowtide.World
         float turnSign = 1f;   // fact 2 below; the strike check picks the other sign if the sheet says so
         Vector3 tableOffset;   // the table's frame minus the model's own (the table measures from the feet, the model may not)
         public bool Mirrored => mirrored;
+        public Vector3 TableOffset => tableOffset;
 
         public sealed class Body
         {
@@ -148,7 +149,9 @@ namespace Hollowtide.World
                         {
                             // Turn direction: see AXIS FACTS 2 (not negated; turnSign is 1 unless the strike check proves otherwise).
                             float deg = turnSign * (float)m[1] * (mirrored && op != "rx" ? -1f : 1f);
-                            var axis = op == "rx" ? Vector3.right : op == "ry" ? Vector3.up : Vector3.forward;
+                            // AXIS FACTS 4: a turn is about the part's own axes as they stand after the turns before it and its parent's
+                            // (feel's points, 19 Nov: only this matches the giant and the ram within 1 cm; the model's fixed axes miss).
+                            var axis = (own * parentDelta).rotation * (op == "rx" ? Vector3.right : op == "ry" ? Vector3.up : Vector3.forward);
                             step = Matrix4x4.Translate(joint) * Matrix4x4.Rotate(Quaternion.AngleAxis(deg, axis)) * Matrix4x4.Translate(-joint);
                         }
                         own = step * own;   // applied in order: each move after the ones before it

@@ -5773,8 +5773,9 @@ namespace Hollowtide.World
             int thrown0 = WorldGame.RunnersThrown, landed0 = WorldGame.RunnersLanded;
             SoundPlayer.RowsAsked.Clear();
             if (rig != null) { rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, wy - 8f), 26f); }
-            Spawn("skeleton_catapult", hx, hy - 34f, 1, 1f);
-            Spawn("runner", hx + 2f, hy - 36f, 6, 1f);
+            // Inside the arena (batch 24: 34 m south was "blocked", off the map): 27 m south, 19 m from the wall.
+            Spawn("skeleton_catapult", hx, hy - 27f, 1, 1f);
+            Spawn("runner", hx + 2f, hy - 28f, 6, 1f);
             yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 50f);
             yield return new WaitForSeconds(0.5f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-in-the-air.png"));
@@ -5789,7 +5790,7 @@ namespace Hollowtide.World
             var rows = new System.Text.StringBuilder(); foreach (var kv in SoundPlayer.RowsAsked) if (kv.Key.Contains("Shot") || kv.Key.Contains("Loaded") || kv.Key.Contains("Thrown")) rows.Append(kv.Key).Append(' ').Append(kv.Value).Append("; ");
             Check("a thrown runner sounds as a throw, never an arrow twang", Asked("ShotFired.runner") > 0 && arrows == 0, $"rows asked: {rows}arrow rows {arrows}");
             Check("the catapult throws runners over the wall and they land inside", wallWhy == "ok" && WorldGame.RunnersThrown > thrown0 && WorldGame.RunnersLanded > landed0,
-                  (wallWhy != "ok" ? "SETUP FAILED: the wall was refused; " : "") + $"{WorldGame.RunnersThrown - thrown0} thrown, {WorldGame.RunnersLanded - landed0} landed, {inside} alive inside the wall (content's \"throws\" row needed)");
+                  (wallWhy != "ok" ? "SETUP FAILED: the wall was refused; " : "") + $"{WorldGame.RunnersThrown - thrown0} thrown, {WorldGame.RunnersLanded - landed0} landed, {inside} alive inside the wall");
         }
 
         // 19 Nov night (feel 903dc2a3, Yassine's bone giant): the shield husk with runners under its dome at a stone wall, by day and at

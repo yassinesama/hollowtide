@@ -32,6 +32,7 @@ def solve(table, pose, signs, local_axes):
         own = np.eye(4)
         joint = (pd @ np.append(joints[name], 1))[:3]
         for op, val in pose.get(name, []):
+            if op not in ('move', 'rx', 'ry', 'rz'): continue   # e.g. ["hide", 1]: shown or hidden, not a motion
             if op == 'move':
                 step = tr(np.array(val, float) * np.array([signs[3], 1, 1])); joint = (step @ np.append(joint, 1))[:3]
             else:

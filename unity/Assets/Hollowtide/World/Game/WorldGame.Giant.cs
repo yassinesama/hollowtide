@@ -16,7 +16,8 @@ namespace Hollowtide.World
         // 19 Nov night (design, batch 24): the giant's posing is not proven yet (unity/tools/pose_check.py must match feel's points
         // first). Until then it is drawn in feel's rest pose, the shield and club where the model holds them, walking with a bob and
         // leaning into its blow; the dome, the shield glow and the burnt shield still work. Set true once pose_check passes.
-        const bool GiantPosed = false;
+        // 19 Nov night: pose_check matches feel's points within 1 cm on part axes (cc50836d, the real grip), so posed again.
+        const bool GiantPosed = true;
         PosedLook giantLook; int giantKind = -2; Material giantBody;
         sealed class Giant
         {
@@ -143,7 +144,7 @@ namespace Hollowtide.World
                 g.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
                 if (GiantPosed)
                 {
-                    g.Body.Root.transform.position += Vector3.up * g.Lift;
+                    g.Body.Root.transform.position += giantLook.TableOffset;   // the table's frame stands on the ground; the model's root sits at the hips
                     if (la != null) giantLook.PoseMix(g.Body, a, b, k, LeftSide, la, lb, lk);
                     else giantLook.Pose(g.Body, a, b, k);
                 }

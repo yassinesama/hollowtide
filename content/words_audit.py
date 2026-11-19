@@ -184,6 +184,12 @@ def check_claims(said, buildings, tech, hero, words, fail):
                 item = by_name.get(before) if before else None
                 per = (feeds.get(item) or {}).get("shotsPerItem")
                 ok(m, per == int(m.group(2)), f"{m.group(0)} for {before}, the {owner[1]} row says {per}")
+            # 19 Nov night (sim rules 73): "impales up to 5 in its line (iron 7)": the stone arrow's and the named item's pierceAir.
+            for m in re.finditer(r"impales up to (\d+)", low):
+                ok(m, (feeds.get("stone_arrow") or {}).get("pierceAir") == int(m.group(1)), f"{m.group(0)}, the stone arrow's pierceAir is {(feeds.get('stone_arrow') or {}).get('pierceAir')}")
+            for m in re.finditer(r"\((" + items_re + r") (\d+)\)", low):
+                item = by_name.get(m.group(1))
+                ok(m, (feeds.get(item) or {}).get("pierceAir") == int(m.group(2)), f"{m.group(0)}, its pierceAir is {(feeds.get(item) or {}).get('pierceAir')}")
             for m in re.finditer(r"hit (\d+|twice) times? as hard|hit twice as hard", low):
                 n = num(m.group(1) or "twice")
                 named = re.findall(items_re, low[:m.start()])

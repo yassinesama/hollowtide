@@ -79,15 +79,15 @@ MATRIX = {
     },
     "mire_eel": {
         "dies": [("arrow_tower", "iron_arrow"), ("tesla_tower", "copper")],
-        "shrugs": [("ballista_mast", "wood")],
+        "shrugs": [],  # the ballista hits ground too since 18 Nov late (Yassine)
     },
     "drowned": {
         "dies": [("arrow_tower", "iron_arrow")],
-        "shrugs": [("ballista_mast", "wood")],
+        "shrugs": [],  # the ballista hits ground too since 18 Nov late (Yassine)
     },
     "bone_archer": {
         "dies": [("catapult", "stone"), ("arrow_tower", "wood")],
-        "shrugs": [("ballista_mast", "wood")],
+        "shrugs": [],  # the ballista hits ground too since 18 Nov late (Yassine)
     },
     "shield_husk": {
         "dies": [("tesla_tower", "copper")],

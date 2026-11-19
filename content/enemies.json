@@ -6,9 +6,9 @@
     "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "fire": 1.5, "frost": 1.5}
   },
   "bat": {
-    "displayName": "Bat", "what": "Flies over your walls and goes for your mines and lumber camps.", "special": "Only towers that shoot the sky can hit it: arrow towers, ballistas and tesla towers.", "plural": "bats",
+    "displayName": "Bat", "what": "Flies over your walls and goes for the workshop or camp your towers cover least.", "special": "Only towers that shoot the sky can hit it: arrow towers, ballistas and tesla towers. Leave nothing bare: one sky tower near each group of buildings.", "plural": "bats",
     "behaviour": "walker", "ring": 1, "hp": 40, "speed": 5, "size": 0.6, "range": 0.25, "damage": 10, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
-    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "extractor",
+    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "least_guarded",
     "resist": {"rock": 0.75, "frost": 0.75}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
   },
   "fire_elemental": {
@@ -120,5 +120,19 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
     "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
     "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "lightning": 1.5, "rock": 1.5}
+  },
+  "exploder": {
+    "displayName": "Exploder", "what": "A skeleton with TNT strapped on that runs at your nearest wall or building and blows it up.", "special": "Kill it on its way: once its fuse is lit it blows even if you kill it. Volley towers and stakes catch it in the open; a shield dome keeps your towers off it.", "plural": "exploders",
+    "behaviour": "breaker", "ring": 1, "hp": 80, "speed": 3.5, "size": 0.6, "range": 0.4, "damage": 0, "attacksPerSecond": 1.0, "windupSeconds": 0.9,
+    "blastRadiusTiles": 1.5, "blastDamage": 150, "blastWallDamage": 400, "fuseSeconds": 0.9,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "resist": {}, "immune": [], "weakTo": {"physical": 1.5, "pierce": 1.5, "fire": 1.5}
+  },
+  "skeleton_catapult": {
+    "displayName": "Skeleton catapult", "what": "A slow bone catapult that lobs skulls at your towers from beyond their reach.", "special": "Arrow towers cannot reach it; a ballista or a catapult tower can, or send the hero out. With no tower in reach it pounds your walls, stone too.", "plural": "skeleton catapults",
+    "behaviour": "walker", "ring": 2, "hp": 600, "speed": 1.0, "size": 1.8, "range": 22, "damage": 60, "attacksPerSecond": 0.2, "windupSeconds": 1.5, "noStagger": true,
+    "projectile": "skullRock", "siegeWalls": true,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner",
+    "resist": {}, "immune": [], "weakTo": {"rock": 1.5, "pierce": 1.5}
   }
 }

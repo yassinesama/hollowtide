@@ -109,11 +109,12 @@ namespace Hollowtide.World
                     // Depth in old 2 m tiles, so the ridges climb as they did.
                     int deep = Mathf.Min(depth[y * w + x] == int.MaxValue ? 8 : Mathf.RoundToInt(depth[y * w + x] * c / OldTile), 8);
                     var turn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
-                    int look = rng.NextDouble() < 0.5 ? 0 : 1;   // 19 Nov: the edge blocks are mountain too, no ring of small boulders
                     float px = map.GridOriginX + x * c + bc / 2f, py = map.GridOriginY + y * c + bc / 2f;
-                    // 19 Nov (his 15:55 shot: a skirt of small grey columns, one 2 m mountain per block): no block of its own any more,
-                    // the rock mass below covers every rock cell; only the big peaks stand on it.
-                    var at = WorldKit.ToWorld(px, py) + Vector3.up * MassHeight;
+                    // 19 Nov (design, from his own shots of the morning: the big faceted masses are what he accepts; only the skirt of
+                    // small columns and the firs go): the mountain's body is this morning's, a mountain block on every inner block and the
+                    // peaks; an edge block draws nothing of its own, the low apron under it covers its cells (no ring, no columns).
+                    if (inner) Lay(rng.NextDouble() < 0.5 ? 0 : 1, bc, px, py, turn);
+                    var at = WorldKit.ToWorld(px, py);
                     // From just behind the valley's edge, one peak on a staggered grid of three blocks,
                     // climbing toward the spine. Its footprint stays inside the ridge: 1.5 blocks each way.
                     int gx = x / step, gy = y / step;
@@ -157,7 +158,7 @@ namespace Hollowtide.World
         static float[] rockTop; static int rockTopW, rockTopH; static float rockTopX, rockTopZ;
         // 19 Nov (Yassine: no small rocks around the mountains; design: a mountain is a few big masses with a clean foot): every rock cell
         // under one solid mass MassHeight tall, its face straight up from the grass on the cells' own edge, the big peaks on top.
-        public const float MassHeight = 3.5f;
+        public const float MassHeight = 0.5f;   // a low flat apron, not a wall (19 Nov: 3.5 m read as a block)
         public static int SmallRocksDrawn;   // checks: rock meshes under 4 m across (none since the rock mass)
         MapView massMap;
         void BuildRockMass(MapView map, Material mat)
@@ -177,7 +178,9 @@ namespace Hollowtide.World
                     if (!Rock(x, y - 1)) Quad(v, t, new Vector3(x0, H, y0), new Vector3(x1, H, y0), new Vector3(x1, 0f, y0), new Vector3(x0, 0f, y0), Vector3.back);
                     if (!Rock(x, y + 1)) Quad(v, t, new Vector3(x0, H, y1), new Vector3(x1, H, y1), new Vector3(x1, 0f, y1), new Vector3(x0, 0f, y1), Vector3.forward);
                 }
-            if (v.Count > 0) AddMesh("rock mass", v, t, mat);
+            // Its own plain grey (16:47 run: drawn with the painted map's uv over the rock's palette it came out in blue, red, orange
+            // and green slabs).
+            if (v.Count > 0) AddMesh("rock mass", v, t, WorldKit.Toon(new Color(0.46f, 0.46f, 0.5f), null, 0f));
         }
 
         void BuildRockTops(MapView map)
@@ -588,11 +591,15 @@ namespace Hollowtide.World
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
+        public static readonly List<string> WrongPaint = new List<string>();
         void AddMesh(string name, List<Vector3> verts, List<int> tris, Material mat)
         {
             var mesh = new Mesh { indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(verts);
             if (groundPainted) { var uv = new List<Vector2>(verts.Count); foreach (var v in verts) uv.Add(GroundPaint.UvOf(v.x, v.z)); mesh.SetUVs(0, uv); }
+            // Checks (16:47 run: the rock apron took the map's paint uv over the rock palette and came out in random colours): a surface
+            // given the map's uv must wear the map's own picture, or no picture at all.
+            if (groundPainted && mat != null && mat.HasProperty("_BaseMap") && mat.GetTexture("_BaseMap") != null && mat.GetTexture("_BaseMap") != ground.GetTexture("_BaseMap")) WrongPaint.Add(name);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();

@@ -1087,6 +1087,7 @@ namespace Hollowtide.World
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
             }
+            Check("every terrain surface wears the ground's picture or its own colour (no stray palette slabs)", WorldGame.WrongPaint.Count == 0, WorldGame.WrongPaint.Count == 0 ? "none" : string.Join(", ", WorldGame.WrongPaint));
             // 19 Nov (Yassine, twice: no small rocks, no firs): what is drawn, not what the map lists.
             Check("no small rock and no decorative fir is drawn", WorldGame.SmallRocksDrawn == 0 && PropLayer.DecorPinesDrawn == 0, $"{WorldGame.SmallRocksDrawn} rocks under 4 m across, {PropLayer.DecorPinesDrawn} decor pines drawn ({PropLayer.DecorPinesSkipped} listed by the map, left out)");
             Check("the look around pictures are taken", true, "road, mountain foot, west ground (judged by eye)");
@@ -1193,14 +1194,26 @@ namespace Hollowtide.World
             foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
             var map = runner.Map; int gw = map.GridWidth, gh = map.GridHeight; float gc = map.GridCell;
             // The ramp cell nearest the hero, its up direction: the belt runs from 2 tiles below its foot to 2 above its top.
-            var hero = new Vector2(Cur.HeroX, Cur.HeroY); int best = -1; float bd = 1e9f;
-            for (int i = 0; i < gw * gh; i++) if (map.GridRamp.Length == gw * gh && map.GridRamp[i] && map.GridLevel[i] == 0) { var c0 = new Vector2(map.GridOriginX + (i % gw + 0.5f) * gc, map.GridOriginY + (i / gw + 0.5f) * gc); float d = (c0 - hero).sqrMagnitude; if (d < bd) { bd = d; best = i; } }
-            if (best < 0) { Check("a belt up a ramp lies on its slope", false, "SETUP FAILED: no ramp on the map"); yield break; }
-            var up = new Vector2(map.GridRampUpX[best], map.GridRampUpY[best]); up = Mathf.Abs(up.x) > Mathf.Abs(up.y) ? new Vector2(Mathf.Sign(up.x), 0f) : new Vector2(0f, Mathf.Sign(up.y));
-            var mid = new Vector2(map.GridOriginX + (best % gw + 0.5f) * gc, map.GridOriginY + (best / gw + 0.5f) * gc);
-            var a = mid - up * (map.GridRampRun + 3f); var b = mid + up * (map.GridRampRun + 3f);
+            // 16:47 run: the nearest ramp's line crossed forest and the belt was refused. Every ramp cell is tried, nearest first, until
+            // a belt from 3 m below its foot to 3 m above its top is accepted.
+            var hero = new Vector2(Cur.HeroX, Cur.HeroY);
+            var cands = new List<int>();
+            for (int i = 0; i < gw * gh; i++) if (map.GridRamp.Length == gw * gh && map.GridRamp[i] && map.GridLevel[i] == 0) cands.Add(i);
+            cands.Sort((p, q) => (new Vector2(map.GridOriginX + (p % gw + 0.5f) * gc, map.GridOriginY + (p / gw + 0.5f) * gc) - hero).sqrMagnitude.CompareTo((new Vector2(map.GridOriginX + (q % gw + 0.5f) * gc, map.GridOriginY + (q / gw + 0.5f) * gc) - hero).sqrMagnitude));
+            Vector2 up = default, mid = default; PlaceBelt ask = null; string tried = "";
+            foreach (var best in cands)
+            {
+                var u = new Vector2(map.GridRampUpX[best], map.GridRampUpY[best]); u = Mathf.Abs(u.x) > Mathf.Abs(u.y) ? new Vector2(Mathf.Sign(u.x), 0f) : new Vector2(0f, Mathf.Sign(u.y));
+                var m = new Vector2(map.GridOriginX + (best % gw + 0.5f) * gc, map.GridOriginY + (best / gw + 0.5f) * gc);
+                var tryAsk = new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(m - u * (map.GridRampRun + 3f)), RealSim.SnapTile(m + u * (map.GridRampRun + 3f)) } };
+                string ans = null;
+                for (int f = 0; f < 30 && ans == null; f++) { if (ui.TryCheck(tryAsk, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) ans = r.ok ? "ok" : r.reason; yield return null; }
+                if (ans == "ok") { up = u; mid = m; ask = tryAsk; break; }
+                if (tried.Length < 200) tried += ans + " ";
+            }
+            if (ask == null) { Check("a belt up a ramp lies on its slope", false, $"SETUP FAILED: no ramp takes a belt ({cands.Count} ramp cells; {tried})"); yield break; }
             string why = null;
-            ui.Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(a), RealSim.SnapTile(b) } }, r => why = r.ok ? "ok" : r.reason);
+            ui.Send(ask, r => why = r.ok ? "ok" : r.reason);
             yield return WaitFor(() => why != null, 5f);
             yield return new WaitForSeconds(4f);
             var belts = Object.FindFirstObjectByType<BeltRenderer>();

@@ -22,6 +22,8 @@ Day music: Master of the Feast Kevin MacLeod (incompetech.com) Licensed under Cr
 
 Day music: The Britons Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2600004
 
+Menu music: Willow and the Light Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/ . The track page: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100591
+
 ## Hero footsteps
 
 Today, card 0: the clip in the game, Kenney, RPG Audio. CC0. https://opengameart.org/content/50-rpg-sound-effects
@@ -230,7 +232,7 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - StumpyStrust, Their coming generic horn sound, CC0: https://opengameart.org/content/their-coming-generic-horn-sound
 - Spring Spring, A kinda cool sound effect (sound 21), CC0: https://opengameart.org/content/a-kinda-cool-sound-effect
 
-Menu music, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/menu-music.html (made by build_menu_music.py, 19 Nov 2026), not picked yet; the stand-in in the game is The Britons (credit line at the top). Candidates, all Kevin MacLeod (incompetech.com), CC-BY 4.0, credit line needed only for the one picked:
+Menu music, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/menu-music.html (made by build_menu_music.py, 19 Nov 2026). Yassine picked F2, Willow and the Light (19 Nov): in the game as music_menu.ogg, its credit line at the top. Candidates, all Kevin MacLeod (incompetech.com), CC-BY 4.0, credit line needed only for the one picked:
 
 - Teller of the Tales: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400020
 - Angevin: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200110

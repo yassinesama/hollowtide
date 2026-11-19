@@ -163,8 +163,8 @@ def main():
         ("Credit lines", "Kevin MacLeod, CC-BY 4.0: the picked title gets its credit line in the game and on the itch page."),
     ]
     then = '<h3>Good to know</h3>\n<div class="then">\n' + "\n".join(f'<div class="t"><span class="tip" tabindex="0">{a}<span class="pop">{html.escape(b)}</span></span></div>' for a, b in notes) + "\n</div>"
-    sub = ("The start menu's music: calm and a little ominous, it loops while the menu is open. Found F0 to F3 (F3 The Britons is in the game now as the "
-           "stand-in), made M0. Each card plays the first %d s and the loop join. Pick one. Tap a name for the author and the licence." % FIRST)
+    sub = ("The start menu's music: calm and a little ominous, it loops while the menu is open. Picked 19 Nov: F2, Willow and the Light, in the game now. "
+           "Found F0 to F3 (F3 The Britons was the stand-in), made M0. Each card plays the first %d s and the loop join. Tap a name for the author and the licence." % FIRST)
     head = PAGE.split("<script>")[0].replace("TITLE", "Menu music").replace("SUB", sub).replace("THEN", then).replace("</head>", BM.STYLE + STYLE + "</head>").replace("BODY", body)
     out = HERE / "menu-music.html"
     out.write_text(head + BM.SCRIPT + "\n</main></body></html>\n")

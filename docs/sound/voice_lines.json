@@ -167,6 +167,11 @@
         "We are under attack!",
         "We're under attack!",
         "To arms!"
+      ],
+      "air_spotted": [
+        "Aerial attack spotted!",
+        "Flyers incoming!",
+        "Eyes on the sky!"
       ]
     }
   },

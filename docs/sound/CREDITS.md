@@ -216,3 +216,10 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - EZduzziteh, Hurt sound effects (hurt_03), CC0: https://opengameart.org/content/hurt-sound-effects
 - rubberduck, 100 CC0 SFX (slam_02, dishes_01, hit_01), CC0: https://opengameart.org/content/100-cc0-sfx
 - Already in the game: congusbongus, Bones rattle (die_runner) and AntumDeluge, Bones 2 (die_bones), both CC0
+
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/air-alert.html (made by build_air_alert.py, 19 Nov 2026), the warning when bats and kites head for one of our buildings (row Alert.AirSpotted). Not picked yet. Hero lines A0 to A2 are Kokoro-82M (Apache 2.0, speaker am_adam, lines in voice_lines.json alerts air_spotted), the same credit line as his other alerts. Made B0 and B2 are numbers; B1 uses the game's alert_edge_1 bell. The found ones, all CC0, no credit needed:
+
+- AntumDeluge, Bat screeches (bat_01, bat_02), CC0: https://opengameart.org/content/bat-screeches
+- liujiajun, 95 SFX pack, Beats Warrior Nian (snd_bat), CC0: https://opengameart.org/content/95-sfx-pack-beats-warrior-nian
+- VishwaJai, Dragon flap, CC0: https://opengameart.org/content/dragon-flap-0
+- Already in the game: the kite screech (kite_screech_1)

@@ -175,52 +175,80 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 81,
+     "count": 73,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 117,
+     "count": 106,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
+     "enemy": "bat",
+     "count": 3,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 30
+    },
+    {
+     "enemy": "exploder",
+     "count": 13,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 30
+    },
+    {
      "enemy": "runner",
-     "count": 150,
+     "count": 68,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 38
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 2,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 28
+    },
+    {
+     "enemy": "runner",
+     "count": 68,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 183,
+     "count": 83,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
     },
     {
-     "enemy": "bat",
-     "count": 3,
+     "enemy": "exploder",
+     "count": 13,
      "groups": 1,
-     "delaySeconds": 30,
-     "secondsApart": 0
+     "secondsApart": 0,
+     "delaySeconds": 80
+    },
+    {
+     "enemy": "runner",
+     "count": 82,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 88
     },
     {
      "enemy": "bone_archer",
-     "count": 4,
+     "count": 2,
      "groups": 1,
-     "delaySeconds": 55,
-     "secondsApart": 0
-    },
-    {
-     "enemy": "exploder",
-     "count": 26,
-     "groups": 2,
-     "delaySeconds": 80,
-     "secondsApart": 30
+     "secondsApart": 0,
+     "delaySeconds": 78
     }
    ],
    "day": {
@@ -357,7 +385,7 @@
     },
     {
      "enemy": "runner",
-     "count": 122,
+     "count": 54,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
@@ -394,6 +422,20 @@
      "enemy": "rift_ox",
      "count": 2,
      "hpScale": 1.5
+    },
+    {
+     "enemy": "runner",
+     "count": 34,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 88
+    },
+    {
+     "enemy": "runner",
+     "count": 34,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 94
     }
    ],
    "day": {

@@ -1201,6 +1201,50 @@ def check_fire_doors(folder, buildings, errors):
                     errors.append(f"{where}: a prebuilt belt ends on the base's {side} side at tile {i}, a wall; the doors are tiles {sorted(doors)}")
 
 
+BREAKERS = {"exploder", "ram_carrier", "skeleton_catapult"}
+BREACH_SECONDS = 8
+
+
+def check_breach(m, mname, enemies, errors):
+    """19 Nov (Yassine: "Last wave of night 3 is useless, they'll explode a wall and then do nothing. We should have some runners
+    tanking first, explosion, runners + archers, explosion, runners etc."): every breaker group (an exploder, a ram, a catapult)
+    reaches the wall with, or at most BREACH_SECONDS before, a group that uses the breach; a night's last arrival is never breakers
+    alone. Arrival at the wall = the group's start + the road to the base (to 19 m from the fire) / its speed; an escort ("follows")
+    walks with its leader."""
+    T = TERRAIN.Terrain(m)
+    seen = T.flood(m["hearthfire"]["pos"], "summer")
+    fire = m["hearthfire"]["pos"]
+    speed = {k: e.get("speed", 1) for k, e in (enemies.items() if isinstance(enemies, dict) else []) if isinstance(e, dict)}
+    road = {}
+    for r in m["rifts"]:
+        cells = T.path(seen, r["pos"]) or []
+        if cells and math.dist(cells[0], fire) < math.dist(cells[-1], fire):
+            cells = cells[::-1]
+        road[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= 19), len(cells))
+    for n in m.get("waves", {}).get("nights", []):
+        for rid, rows in n.get("byRift", {}).items():
+            leader_at = {}
+            groups = []   # (arrival, kind)
+            for r in rows:
+                if r.get("follows"):
+                    continue
+                for g in range(max(1, r.get("groups", 1))):
+                    t = r.get("delaySeconds", 0) + g * r.get("secondsApart", 0) + road.get(rid, 0) / max(0.1, speed.get(r["enemy"], 1))
+                    groups.append((t, r["enemy"]))
+                    leader_at.setdefault(r["enemy"], []).append(t)
+            for r in rows:
+                for t in leader_at.get(r.get("follows"), []) if r.get("follows") else []:
+                    groups.append((t, r["enemy"]))
+            if not groups:
+                continue
+            for t, k in groups:
+                if k in BREAKERS and not any(k2 not in BREAKERS and t - 2 <= t2 <= t + BREACH_SECONDS for t2, k2 in groups):
+                    errors.append(f"{mname}: night {n['night']} {rid}: {k} reach the wall at {t:.0f} s with nothing to use the breach within {BREACH_SECONDS} s")
+            last = max(t for t, _ in groups)
+            if all(k in BREAKERS for t, k in groups if t >= last - 2):
+                errors.append(f"{mname}: night {n['night']} {rid}: the last to arrive ({last:.0f} s) are breakers alone")
+
+
 def check_view(folder, label, walk_maps):
     """Every check on one folder; walk_maps None walks every map, else only the listed ones. Returns the problems,
     each starting with label."""
@@ -1215,6 +1259,8 @@ def check_view(folder, label, walk_maps):
     load(folder, "limits.json")
     first = load(folder, os.path.join("maps", "first.json"))
     errors = []
+    if os.path.exists(os.path.join(folder, "maps", "abbey.json")):
+        check_breach(load(folder, os.path.join("maps", "abbey.json")), "abbey.json", enemies, errors)
 
     def need_item(name, where):
         if name not in items:

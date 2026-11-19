@@ -50,3 +50,12 @@ start: picked map:range to the first playable frame 3.56 s (world build 1533 ms,
 parade range starts: abbey from launch and the Range from its pick under 5 s each, no frame over 500 ms, the loading state shown: FAIL abbey launch to playable 2.51 s (world build 1564 ms); Range pick to playable 3.69 s (world build 1533 ms); worst frame while loading 1959 ms; loading shown True; stages in the log (world build:, sim start:)
 
 Known reds at this baseline (not refactor regressions): range start check (one 1.9 s frame in the sim's own Sim.Create on the Range), enemykinds skull_colossus feet 0.6 m off, groundmatch road band up to 5.3 m off the corridor middle, beltramp 18 cm join at the ramp foot, pausequiet 19% of a core paused and untouched and its picture count reads the frame loop.
+
+19:18 run (sim f4a8fa7c, content 23c0f19a, world 2106c7f2), swapped into mac-mono at 19:20: quick passed; rockcells 0 off; range all green but the start check (abbey 2.49 s, Range 3.80 s, one 1.9 s frame in sim's Sim.Create); lookaround: no stray colours, 0 rock models under 4 m, 0 decor pines. Mountains are a flat 0.5 m rock floor under every rock cell with only the big peaks on it.
+
+Known reds for after the freeze (not refactor regressions):
+- belts up the long ramps read as a staircase: ends within 11 cm of the ground but joins up to 18 cm (beltramp);
+- skull_colossus feet 0.6 m off the ground (enemykinds);
+- the road's dirt band up to 5.3 m off the corridor middle (groundmatch);
+- pausequiet: 19% of a core paused and untouched (target 15), and its picture count reads the frame loop, not drawn pictures;
+- the Range's start: one 1.9 s frame in the sim's own world making.

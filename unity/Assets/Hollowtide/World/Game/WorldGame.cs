@@ -489,6 +489,7 @@ namespace Hollowtide.World
             cam.fieldOfView = 40f; cam.farClipPlane = 600f; cam.clearFlags = CameraClearFlags.SolidColor;
             LookGrade.Make(cam);   // 18 Nov: the finishing pass (grading, bloom on fire), -switch look=0 off
             if (camGo.GetComponent<AudioListener>() == null) camGo.AddComponent<AudioListener>();
+            if (camGo.GetComponent<MasterLimiter>() == null) camGo.AddComponent<MasterLimiter>();   // 19 Nov (sound): booms never crackle
             rig = camGo.GetComponent<CameraRig>() ?? camGo.AddComponent<CameraRig>();
             // The replay viewer's "follow the hero" (13 Nov): the rig's own lock, read back every frame (a pan lets go of it).
             UiGameBridge.CameraFollows = () => rig != null && rig.Locked;

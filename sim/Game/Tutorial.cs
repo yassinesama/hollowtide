@@ -912,6 +912,15 @@ namespace Hollowtide.Game
             return r;
         }
 
+        /// <summary>19 Nov night: this move keeps the building on its own spot (a turn), and it is of this kind (null: any).</summary>
+        bool TurnsInPlace(MoveBuilding m, string kind)
+        {
+            if (!World.Buildings.TryResolve(m.Id, out int s)) return false;
+            ref readonly Building b = ref World.Buildings.items[s];
+            if (kind != null && Content.Tables.Buildings[b.Kind].Name != kind) return false;
+            return Vec2.Dist(b.Pos, m.Pos) < 0.01f;
+        }
+
         /// <summary>The first standing building of this kind, by id, or 0.</summary>
         int LookAtId(string kind)
         {
@@ -939,7 +948,10 @@ namespace Hollowtide.Game
                     string head = colon < 0 ? token : token.Substring(0, colon), arg = colon < 0 ? null : token.Substring(colon + 1);
                     switch (head)
                     {
-                        case "place": if (c is PlaceBuilding pb && pb.Kind == arg) return null; break;
+                        case "place":
+                            if (c is PlaceBuilding pb && pb.Kind == arg) return null;
+                            if (c is MoveBuilding tm && TurnsInPlace(tm, arg)) return null;   // 19 Nov night (rules 78): what may be placed may be turned where it stands
+                            break;
                         case "belt": if (c is PlaceBelt || c is PlaceBeltPiece) return null; break;
                         case "core": if (arg == "grow" && c is GrowHearthfire) return null; break;
                         case "hero":
@@ -949,6 +961,7 @@ namespace Hollowtide.Game
                         case "card":
                             if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return null;
                             if (arg == "makegate" && c is MakeGate) return null;   // 19 Nov night: the card's Make gate button (ui's token)
+                            if (arg == "turn" && c is MoveBuilding mt && TurnsInPlace(mt, null)) return null;   // 19 Nov night: the card's turn (rules 78)
                             break;
                         // 16 Nov, the hero tutorial (T0, T1): walls by kind, the hero's weapon and recall, calling and releasing units, focus.
                         case "wall": if ((c is PlaceWall pw && pw.Kind == arg) || (arg == "repair" && c is RepairWall) || (arg != null && arg.StartsWith("gate") && c is MakeGate)) return null; break;   // 17 Nov: "wall:repair", the Y tool; 19 Nov night: "wall:gate" now makes a gate from a wall (rules 62)

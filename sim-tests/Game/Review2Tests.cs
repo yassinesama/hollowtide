@@ -355,12 +355,12 @@ namespace Hollowtide.Sim.Tests.Game
             var fl = sim.Apply(new PlaceBuilding("sawmill", new Vec2(9, 7), 0));
             Assert.True(fl.Ok, fl.ToString());
             var s = sim.Sockets(fl.Id).ToList();
-            Assert.Equal(new[] { "north" }, s.Where(x => x.In).Select(x => Sides.Names[x.Side]));   // DESIGN.md, 8 Nov: the maker axis
+            Assert.Equal(new[] { "north", "east", "west" }, s.Where(x => x.In).Select(x => Sides.Names[x.Side]));   // DESIGN.md, 8 Nov: the maker axis; rules 78: every side but its front takes
             Assert.Equal(new[] { "south" }, s.Where(x => !x.In).Select(x => Sides.Names[x.Side]));
             Assert.Equal(new Vec2(9.5f, 9), s.First(x => x.In).Pos);                              // 3 by 3 on tile (9, 7): its north edge
             var turned = sim.Apply(new PlaceBuilding("sawmill", new Vec2(-8, 4), 90));
             Assert.True(turned.Ok, turned.ToString());
-            Assert.Equal(new[] { "east" }, sim.Sockets(turned.Id).Where(x => x.In).Select(x => Sides.Names[x.Side]));
+            Assert.Equal(new[] { "north", "east", "south" }, sim.Sockets(turned.Id).Where(x => x.In).Select(x => Sides.Names[x.Side]));
             Assert.Equal(new[] { "west" }, sim.Sockets(turned.Id).Where(x => !x.In).Select(x => Sides.Names[x.Side]));
             var drill = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-8, 11), 0));
             Assert.Equal(every, sim.Sockets(drill.Id).Select(x => (x.In ? "in " : "") + Sides.Names[x.Side]));

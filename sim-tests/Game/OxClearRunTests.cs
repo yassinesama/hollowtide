@@ -20,8 +20,10 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // World's oxcharge scene as it ran (sim f5c41406): the abbey, seed 1, no waves, by day, a 6 m palisade 12 m north of the fire.
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
-            var map = MapData.FromFile(System.IO.Path.Combine(Fixtures.RepoRoot, "content", "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(ContentSet.FromDirectory(System.IO.Path.Combine(Fixtures.RepoRoot, "content")), o.MaxRing, o.Profile), 1, o);
+            // 19 Nov night: frozen on the content and map of his night 6 (content moved the abbey's trees since; the scene no longer forms there)
+            string frozen = System.IO.Path.Combine(NightReport.Replays, "2026-11-19-020635-abbey-night6-content");
+            var map = MapData.FromFile(System.IO.Path.Combine(frozen, "maps", "abbey.json"));
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(ContentSet.FromDirectory(frozen), o.MaxRing, o.Profile), 1, o);
             var h = sim.State.Hearthfire.Pos;
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugSetPhase("day")).Ok);

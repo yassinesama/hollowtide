@@ -504,6 +504,8 @@ namespace Hollowtide.Sim.Tests.Game
             return null;
         }
 
+        static Vec2 FirstOfPos(Hollowtide.Game.Sim sim, string kind) => B(sim, FirstOf(sim, kind)).Pos;
+
         static object WaitFor(Hollowtide.Game.Sim sim, System.Func<bool> until, int seconds)
         {
             for (int t = 0; t < seconds * 20 && !until(); t++) sim.Tick();
@@ -548,60 +550,74 @@ namespace Hollowtide.Sim.Tests.Game
             Pass(sim, "camp2", 10);
             int split = JunctionOn(sim, woodLine, B(sim, camp2).Pos, 1, TilesOf(woodLine).Count / 2);           // on the wood line's first half
             BeltFrom(sim, camp2, split, false, lay.YFirst, "second camp to the junction");
+            // Content eb48de77 (19 Nov night, the new opening): four camps in all, counted standing.
+            var moreCamps = new List<int>();
+            foreach (var (stepId, place) in new[] { ("camp3", "camp3"), ("camp4", "camp4") })
+            {
+                At(sim, stepId);
+                moreCamps.Add(PlaceNear(sim, "lumber_camp", sim.tutorial.Places.TryGetValue(place, out var cp) ? cp.Pos : lay.Grove2, c => c.Warning == null && c.InReach >= c.Needed));
+                Pass(sim, stepId, 10);
+            }
             // Content 77b3db4 (17 Nov): planks back, a sawmill fed off the wood line, its planks to the fire.
             At(sim, "sawmill");
-            // It takes wood on its back only: the player turns it until the game's own route from a junction on the wood line reaches it.
+            // It takes wood on three sides since rules 78: the player turns it until the game's own route from a junction on the wood line reaches it.
             int mill = 0, millJ = 0;
             Hollowtide.Game.Sim.BeltRoute toMill = null;
-            for (int rot = 0; rot < 4 && (toMill == null || !toMill.Ok); rot++)
+            var millAt = sim.tutorial.Places.TryGetValue("sawmillSpot", out var msp) ? msp.Pos : lay.Sawmill;
+            int face = 0;   // as placed (front south), then a quarter turn at a time
+            bool touching = false;
+            for (int k = 0; k < 4 && (toMill == null || !toMill.Ok) && !touching; k++)
             {
-                if (mill != 0) { Assert.True(sim.Apply(new Remove(mill)).Ok); G.Run(sim, 20 * 6); }
-                mill = PlaceNear(sim, "sawmill", lay.Sawmill, null, rot * 90);
-                if (millJ == 0) millJ = JunctionOn(sim, woodLine, B(sim, mill).Pos, TilesOf(woodLine).Count / 2 + 2);
-                toMill = sim.RouteBelt(millJ, mill);
+                int rot = (face / 90 + k) % 4;
+                if (mill != 0)
+                {
+                    // rules 78: turned in place, as the card's turn does (MoveBuilding to its own spot)
+                    var turn = sim.Apply(new MoveBuilding(mill, B(sim, mill).Pos, rot * 90));   // rot counts quarter turns
+                    Assert.True(turn.Ok, "turning the sawmill: " + turn);
+                    G.Run(sim, 20 * 2);
+                }
+                else mill = PlaceNear(sim, "sawmill", millAt, null, rot * 90);
+                if (millJ == 0) millJ = JunctionOn(sim, woodLine, B(sim, mill).Pos + new Vec2(0, -4), TilesOf(woodLine).Count / 2 + 2);   // clear of its sides: a belt of its own
+                G.Run(sim, 20);   // a second for the links to settle
+                touching = sim.BuildingLinks(mill).Any(l => !l.Out);   // the junction already touches a side that takes: fed with no belt
+                toMill = touching ? null : sim.RouteBelt(millJ, mill);
             }
-            Assert.True(toMill.Ok, "wood to the sawmill: " + toMill.Reason);
+            Assert.True(touching || toMill.Ok, "wood to the sawmill: " + toMill?.Reason);
             Pass(sim, "sawmill", 10);
             At(sim, "planks");
-            var laid = sim.Apply(new PlaceBelt(toMill.Points.ToList()) { PressedOn = millJ, ReleasedOn = mill });
-            Assert.True(laid.Ok, "wood to the sawmill: " + laid.Reason);
+            if (!touching)
+            {
+                var laid = sim.Apply(new PlaceBelt(toMill.Points.ToList()) { PressedOn = millJ, ReleasedOn = mill });
+                Assert.True(laid.Ok, "wood to the sawmill: " + laid.Reason);
+            }
             Pass(sim, "planks", 120);
             At(sim, "plankFire");
             var toFire = sim.RouteBelt(mill, FirstOf(sim, "hearthfire"));
             Assert.True(toFire.Ok, "planks to the fire: " + toFire.Reason);
             Assert.True(sim.Apply(new PlaceBelt(toFire.Points.ToList()) { PressedOn = mill, ReleasedOn = FirstOf(sim, "hearthfire") }).Ok);
             Pass(sim, "plankFire", 120);
-            At(sim, "tower");
-            int tower = PlaceNear(sim, "arrow_tower", lay.Tower);
-            Pass(sim, "tower", 10);
-            At(sim, "feed");
-            int feedJ = JunctionOn(sim, woodLine, B(sim, tower).Pos, TilesOf(woodLine).Count / 2 + 2);           // after the second camp joins
-            BeltFrom(sim, feedJ, tower, false, lay.YFirst, "wood to the tower");
-            Pass(sim, "feed", 180);
             // Content cce6d25 (16 Nov): a wall of 6 edges and a gate before the night, which comes from the right.
             At(sim, "wall");
             var wall = WallSomewhere(sim, "palisade", 6);
             Pass(sim, "wall", 10);
             At(sim, "gate");
             var made = sim.Apply(new MakeGate(wall.Id)); Assert.True(made.Ok, "a gate made of the wall: " + made);   // 19 Nov night: gates are made from a wall (rules 62)
-            // Content 6fe6a5e (16 Nov): the fire mage to the gate before the first wave. 19 Nov night (design: the mage is gone from every start):
-            // only while content still has the step.
-            for (int t = 0; t < 20 * 10 && v.Id == "gate"; t++) sim.Tick();
-            var step = sim.tutorial.Steps.FirstOrDefault(x => x.Id == v.Id);
-            if (step != null && (step.Trigger == "towerFed" || step.Trigger == "towerHolding" || step.Trigger == "buildingPlaced") && step.Kind == "volley_tower")
+            Pass(sim, "gate", 10);
+            // Content eb48de77: wood saved, then a volley tower and a ballista that cover the road, each fed wood by a belt; the night after.
+            At(sim, "save");
+            Pass(sim, "save", 240);
+            int which = 0;
+            foreach (var (kind, spot, place, feed) in new[] { ("volley_tower", "volleySpot", "volley", "feedVolley"), ("ballista_mast", "ballistaSpot", "ballista", "feedBallista") })
             {
-                // 19 Nov night (design: "the volley must be there, they have to build it"): a volley tower built and fed before the night
-                PlaceNear(sim, "volley_tower", lay.Tower + new Vec2(3, 3), r => r.Warning == null);
-                Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
-            }
-            else if (v.Id == "mage")
-            {
-                var mages = new System.Collections.Generic.List<int>();
-                for (int u = 0; u < sim.World.Units.High; u++)
-                    if (sim.World.Units.IsAlive(u) && sim.Content.Tables.Units[sim.World.Units.Kind[u]].Name == "pyromancer") mages.Add(sim.World.Units.IdOf(u));
-                Assert.NotEmpty(mages);
-                var moved = sim.Apply(new MoveUnits(mages, sim.tutorial.Places["gateSide"].Pos));
-                Assert.True(moved.Ok, moved.ToString());
+                int own = moreCamps[which++];   // camps 3 and 4 each feed a tower: the wood line already feeds the fire and the sawmill
+                At(sim, place);
+                int tw = PlaceNear(sim, kind, sim.tutorial.Places[spot].Pos, r => r.Warning == null);
+                Pass(sim, place, 10);
+                At(sim, feed);
+                var route = sim.RouteBelt(own, tw);                                                 // the game's own route first, as the player's drag
+                if (route.Ok) Assert.True(sim.Apply(new PlaceBelt(route.Points.ToList()) { PressedOn = own, ReleasedOn = tw }).Ok, "wood to the " + kind);
+                else BeltFrom(sim, own, tw, false, lay.YFirst, "wood to the " + kind);
+                Pass(sim, feed, 180);   // the ballista's feed starts the night
             }
             Assert.Equal(Phase.Night, (Phase)WaitFor(sim, () => sim.State.Clock.Phase == Phase.Night, 60));
             Pass(sim, "hold", 180);

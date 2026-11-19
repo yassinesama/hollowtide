@@ -1266,6 +1266,8 @@ namespace Hollowtide.Bridge
         // damage, at most once per 20 m square every 15 s. Each adds a ping for the screen (UiState.attackPings 8 s,
         // spottedPings 5 s) and raises Alerted ("spotted" or "attack") for the sound player.
         public static event Action<string> Alerted;
+        // 19 Nov (ui 0421cdb0): a Range map has no alerts, so none of their sounds either.
+        void Alert(string key) { if (!State.rangeMap) Alerted?.Invoke(key); }
         const float SpottedEvery = 20f, AttackEvery = 15f, AttackCell = 20f, AttackPingSeconds = 8f, SpottedPingSeconds = 5f;
         readonly HashSet<int> seenEnemies = new HashSet<int>();
         readonly HashSet<int> seenNow = new HashSet<int>();
@@ -1322,7 +1324,7 @@ namespace Hollowtide.Bridge
             int waveCount = 0;
             foreach (var ev in runner.Events) if (ev.Type == EventTypes.WaveStarted) waveCount = Mathf.Max(waveCount, (int)ev.Other);
             bool marching = releasedAt.Count >= VoiceGroup || (waveCount >= VoiceGroup && gatheringNow.Count == 0);
-            if (marching && !marchSaid) { marchSaid = true; releasedAt.Clear(); marchAtLast = MarchCentre(e); Alerted?.Invoke("spotted"); }
+            if (marching && !marchSaid) { marchSaid = true; releasedAt.Clear(); marchAtLast = MarchCentre(e); Alert("spotted"); }
             if (marchSaid)
             {
                 bool anyMarching = false;
@@ -1372,7 +1374,7 @@ namespace Hollowtide.Bridge
             foreach (var kv in attackersAt) if (now - kv.Value > AttackersSeconds) attackersGone.Add(kv.Key);
             foreach (var id in attackersGone) attackersAt.Remove(id);
             if (attackSaid && now - lastHitOnUsAt >= CalmSeconds) attackSaid = false;
-            if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alerted?.Invoke("attack"); }
+            if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alert("attack"); }
             // Aerial attack (19 Nov, Yassine via design: "Aerial attack spotted", bats and kites alike): a flyer has picked a building
             // of ours (sim's Enemies.Chase, 0ea600bc). On while any does, at the middle of those flyers; the voice at most every 6 s,
             // and only when a flyer newly picks one.
@@ -1392,15 +1394,15 @@ namespace Hollowtide.Bridge
             airBefore.Clear();
             foreach (var id in airNow) airBefore.Add(id);
             if (airNow.Count > 0) airAtLast = airSum / airNow.Count;
-            if (airFresh && now - airSaidAt >= AirEvery) { airSaidAt = now; Alerted?.Invoke("air"); }
+            if (airFresh && now - airSaidAt >= AirEvery) { airSaidAt = now; Alert("air"); }
             // Boss (19 Nov, Yassine via design: "<Boss name> is coming. Get ready"; sim 8de1285d rules 75): "boss_coming" from the dusk
             // before its night (BossComing 149, at the hearthfire: the sim gives no entry point) until it appears, then "boss_here" at
             // the boss while it lives (BossArrived 150). Each spoken once when it starts.
             bossComing = s.BossComing >= 0 && sim.EnemyNames != null && s.BossComing < sim.EnemyNames.Count ? sim.EnemyNames[s.BossComing] : null;   // its kind id (ui looks up the picture and words)
             foreach (var ev in runner.Events)
             {
-                if (ev.Type == (int)Hollowtide.Game.EventType.BossComing) { bossComingAt = new Vector2(ev.X, ev.Y); bossComingOn = true; Alerted?.Invoke("boss_coming"); }
-                else if (ev.Type == (int)Hollowtide.Game.EventType.BossArrived) { bossHereId = ev.Id; bossComingOn = false; Alerted?.Invoke("boss_here"); }
+                if (ev.Type == (int)Hollowtide.Game.EventType.BossComing) { bossComingAt = new Vector2(ev.X, ev.Y); bossComingOn = true; Alert("boss_coming"); }
+                else if (ev.Type == (int)Hollowtide.Game.EventType.BossArrived) { bossHereId = ev.Id; bossComingOn = false; Alert("boss_here"); }
                 // Blood moon (sim b140b71a rules 77, ui 0fa94b62): FullMoonRose with Kind 3 at dusk, on until the day comes.
                 else if (ev.Type == 146 && ev.Kind == 3) { bloodMoonOn = true; bloodMoonAt = new Vector2(s.HearthX, s.HearthY); moonTonight = 3; }
                 else if (ev.Type == EventTypes.PhaseChanged && ev.Kind == 0) { bloodMoonOn = false; moonTonight = 0; }

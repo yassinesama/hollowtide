@@ -227,7 +227,7 @@ namespace Hollowtide.World
         Transform rockShapes;
         public bool RockCoveredExact(float x, float z, float above)
         {
-            if (massMap != null && MassHeight > above)
+            if (massMap != null && Ground.SimHeight(massMap, x, z) + MassHeight > above)   // 17:02: the apron stands on its own ground, not on 0
             {
                 int cx = Mathf.FloorToInt((x - massMap.GridOriginX) / massMap.GridCell), cy = Mathf.FloorToInt((z - massMap.GridOriginY) / massMap.GridCell);
                 if (cx >= 0 && cy >= 0 && cx < massMap.GridWidth && cy < massMap.GridHeight && massMap.GridTerrain[cy * massMap.GridWidth + cx] == 3) return true;

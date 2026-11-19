@@ -5174,9 +5174,12 @@ namespace Hollowtide.World
                         int max = T()?.tierMax ?? -1, start = T()?.tier ?? -1; var steps = new List<int>();
                         for (int k = 0; k < max && T() != null && T().tier < max; k++)
                         {
-                            string upWhy = null; ui.Send(new UpgradeTower { id = tower }, r => upWhy = r.ok ? "ok" : r.reason);
-                            for (int f = 0; f < 60 && upWhy == null; f++) yield return null;
-                            if (upWhy != "ok") c3 = "refused " + upWhy;
+                            // 17:02 run: a Send with a callback never answered here; the game's own check says why, then the
+                            // scene's usual Send (as the old Reinforce steps did).
+                            string upWhy = null; var upAsk = new UpgradeTower { id = tower };
+                            for (int f = 0; f < 60 && upWhy == null; f++) { if (ui.TryCheck(upAsk, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) upWhy = r.ok ? "ok" : r.reason; yield return null; }
+                            if (upWhy != "ok") c3 = "refused " + (upWhy ?? "no answer from the check");
+                            Send(upAsk, "tier up");
                             for (float tw = Time.time; T() != null && T().tier == start + k && Time.time - tw < 20f; ) yield return null;
                             steps.Add(T() != null && T().tier == start + k + 1 ? T().tier : -1);   // -1: this step did not take
                         }

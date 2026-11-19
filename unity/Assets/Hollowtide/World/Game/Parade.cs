@@ -114,6 +114,9 @@ namespace Hollowtide.World
                 "seasons" => SeasonsScene(),
                 "riftwake" => RiftWakeScene(),
                 "oxcharge" => OxChargeScene(),
+                "oxopen" => OxOpenScene(),
+                "dome" => DomeScene(),
+                "resumecover" => ResumeCoverScene(),
                 "hisgate" => HisGateScene(),
                 "gatelevels" => GateLevelsScene(),
                 "southgate" => SouthGateScene(),
@@ -5525,8 +5528,126 @@ namespace Hollowtide.World
             int simFlips = CrowdRenderer.SimFlips, drawnFlips = CrowdRenderer.DrawnFlips;
             Check("a packed crowd at a wall jostles less on screen than in the sim", simFlips > 0 && drawnFlips * 4 <= simFlips,
                   $"in 9 s: the sim's steps reversed {simFlips} times (drawn as is before), the drawn steps now {drawnFlips}");
-            Check("an ox charges the short palisade, open end or not", wallWhy == "ok" && charges > 0,
+            // Sim rules 50 (6fa0a793): here the run to the wall goes through the woods, so the ox must NOT charge; it walks round.
+            Check("case B: with woods between it and the wall, the ox does not charge", wallWhy == "ok" && charges == 0,
                   $"wall {wallWhy ?? "no answer"}; {charges} charges started, {chargeHits} charge hits, {blows} plain blows by the ox");
+        }
+
+        // 19 Nov (Yassine: a loading screen when resuming until it catches up): resumecover -savefile <a check copy>: Continue's own
+        // path (ContinueSave) on the copy; every frame the world draws before the reveal must be under the loading screen. Pictures
+        // while covered and right after the reveal.
+        IEnumerator ResumeCoverScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/resumecover" : "../../../../Logs/resumecover");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            var args = System.Environment.GetCommandLineArgs();
+            int at = System.Array.IndexOf(args, "-savefile");
+            string src = at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
+            if (src == null || !System.IO.File.Exists(src)) { Check("a save to resume", false, "-savefile missing"); yield break; }
+            string dst = System.IO.Path.Combine(Application.temporaryCachePath, "resumecover-save.txt");
+            System.IO.File.Copy(src, dst, true);
+            System.IO.File.Copy(src.Substring(0, src.Length - 4) + ".state", dst + ".state", true);
+            SaveSlot.InitForCheck(dst);
+            UiGameBridge.Saved = SaveSlot.Load(ContentSource.LoadAll());
+            if (UiGameBridge.Saved == null) { Check("the save is offered", false, "not offered"); yield break; }
+            bool revealed = false;
+            int leaks = 0, framesBefore = UiGameBridge.WorldFrames, shots = 0, runBefore = runner.RunNumber;
+            ui.ContinueSave(() => revealed = true);
+            float t0 = Time.realtimeSinceStartup;
+            while (!revealed && Time.realtimeSinceStartup - t0 < 200f)
+            {
+                // Only the resumed run's frames count (the run before keeps drawing behind the menu until the restart).
+                if (runner.RunNumber != runBefore && UiGameBridge.WorldFrames != framesBefore && !UiGameBridge.ResumeCovered) leaks++;
+                framesBefore = UiGameBridge.WorldFrames;
+                if (UiGameBridge.ResumeCovered && shots == 0 && UiGameBridge.ResumeFramesHidden > 0)
+                { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-loading-screen-while-catching-up.png")); shots++; }
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.6f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after-the-reveal.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            SaveSlot.Held = true;
+            Check("resuming: no world frame shows before the state is caught up", revealed && leaks == 0 && UiGameBridge.ResumeFramesHidden >= 4,
+                  $"{(revealed ? "revealed" : "never revealed")} after {Time.realtimeSinceStartup - t0:F1} s; {UiGameBridge.ResumeFramesHidden} frames drawn under the screen, {leaks} drawn uncovered before the reveal");
+        }
+
+        // 19 Nov (sim rules 49, Yassine: a transparent light blue dome with a small rise): a shield husk and runners walk at an arrow
+        // tower; the dome rises (pictured), arrows stop on it (pictured, counted from Bounced on a sheltering monster).
+        IEnumerator DomeScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/dome" : "../../../../Logs/dome");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            Send(new DebugGive { item = "arrow_bundle", count = 200 }, "arrows");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            Vector2? tower = null;
+            yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 6f)), v => tower = v);
+            yield return new WaitForSeconds(4f);
+            int flashesBefore = WorldGame.DomeFlashes;
+            Spawn("shield_husk", hx, hy - 24f, 1, 1f);
+            Spawn("runner", hx + 1.5f, hy - 25f, 5, 1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 18f), 20f); }
+            yield return WaitFor(() => WorldGame.Current.DomesShown > 0, 20f);
+            bool up = WorldGame.Current.DomesShown > 0;
+            yield return new WaitForSeconds(0.2f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-dome-rising.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(1f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-dome-up.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return WaitFor(() => WorldGame.DomeFlashes > flashesBefore, 25f);
+            yield return new WaitForSeconds(0.05f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-arrow-stops-on-the-dome.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            Check("the shield husk's dome rises and arrows stop on it", tower != null && up && WorldGame.DomeFlashes > flashesBefore,
+                  $"tower {(tower != null ? "placed" : "refused")}; dome {(up ? "up" : "never up (no DomeUp: content's domeRadiusTiles?)")}; {WorldGame.DomeFlashes - flashesBefore} arrows stopped on it");
+        }
+
+        // 19 Nov (design, sim rules 50): case A, a palisade across open flat ground and an ox straight in front of it with a clear run:
+        // the first thing it does is charge, and the charge lands on the wall. Charges and charge hits counted from the game's events,
+        // pictured at the contact.
+        IEnumerator OxOpenScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/oxopen" : "../../../../Logs/oxopen");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            Send(new DebugGive { item = "wood", count = 600 }, "wood");
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = new Vector2(hx - 6f, hy - 10f), to = new Vector2(hx + 6f, hy - 10f) }, r => wallWhy = r.ok ? "ok" : r.reason);
+            yield return new WaitForSeconds(4f);
+            int charges = 0, chargeHits = 0, wallHits = 0; bool shot = false;
+            void OnCharge(int id, Vector3 from, Vector3 to, float secs) { charges++; }
+            void OnChargeHit(int id, Vector3 at, bool wall)
+            {
+                chargeHits++; if (wall) wallHits++;
+                if (!shot) { shot = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-charge-lands-on-the-wall.png")); }
+            }
+            FeelHooks.ChargeStarted += OnCharge; FeelHooks.ChargeHit += OnChargeHit;
+            WorldGame.StrikesByKind.Remove("rift_ox");
+            if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 16f), 22f); }
+            Spawn("rift_ox", hx, hy - 26f, 1, 1f);
+            yield return WaitFor(() => chargeHits > 0, 30f);
+            yield return new WaitForSeconds(1f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after-the-charge.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            FeelHooks.ChargeStarted -= OnCharge; FeelHooks.ChargeHit -= OnChargeHit;
+            int blows = WorldGame.StrikesByKind.TryGetValue("rift_ox", out var n) ? n[0] : 0;
+            Check("case A: on open ground the ox charges first and the charge lands on the wall", wallWhy == "ok" && charges > 0 && wallHits > 0,
+                  $"wall {wallWhy ?? "no answer"}; {charges} charges started, {chargeHits} charge hits ({wallHits} on a wall), {blows} blows counted before the end");
         }
 
         // 18 Nov (sim 1bffd715): a rift asleep until its opensNight (the abbey's rift_b, night 2) wakes at that dawn. Pictured asleep,

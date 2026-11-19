@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Hollowtide.Bridge;
+
+namespace Hollowtide.World
+{
+    // 19 Nov (sim rules 49, Yassine: "a nice animation of a transparent dome maybe in light blue"): the shield husk's dome. DomeUp
+    // (Id the holder, Amount its radius in metres) raises a see through light blue dome round it, growing from the ground with a small
+    // overshoot; it follows the holder; DomeDown shrinks it away. An arrow stopped on it (Bounced at a monster sheltering in a dome)
+    // flashes the dome and leaves a short spark where it hit. The shader is World/WorldDome.
+    public sealed partial class WorldGame
+    {
+        sealed class Dome { public int Holder; public float Radius; public Transform Root; public Material Mat; public float Born, Died = -1f; public Vector3 At; }
+        readonly Dictionary<int, Dome> domes = new Dictionary<int, Dome>();
+        static Mesh domeMesh;
+        public int DomesShown => domes.Count;
+        public static int DomeFlashes;   // arrows seen stopping on a dome (checks)
+        const float DomeRise = 0.45f, DomeFall = 0.3f;
+
+        void DomeEvent(RenderSnapshot cur, WorldEvent e)
+        {
+            if (e.Type == 68)   // DomeUp
+            {
+                if (domes.TryGetValue(e.Id, out var old) && old.Died < 0f) { old.Radius = Mathf.Max(0.5f, e.Amount); return; }
+                if (old != null) KillDome(old);
+                var d = new Dome { Holder = e.Id, Radius = Mathf.Max(0.5f, e.Amount), Born = Time.time, At = WorldKit.ToWorld(e.X, e.Y) };
+                var go = new GameObject("dome " + e.Id);
+                go.transform.SetParent(transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = domeMesh ??= MakeDomeMesh();
+                var r = go.AddComponent<MeshRenderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                d.Mat = new Material(Resources.Load<Shader>("World/WorldDome"));
+                r.sharedMaterial = d.Mat;
+                d.Root = go.transform;
+                domes[e.Id] = d;
+            }
+            else if (e.Type == 69)   // DomeDown
+            {
+                if (domes.TryGetValue(e.Id, out var d) && d.Died < 0f) d.Died = Time.time;
+            }
+            else if (e.Type == EventTypes.Bounced && SimIds.IsEnemy(e.Id))
+            {
+                int s = SimIds.Slot(e.Id);
+                if (s < 0 || s >= cur.Enemies.High || cur.Enemies.ShelterOf == null) return;
+                int holder = cur.Enemies.ShelterOf[s];
+                if (holder == 0 && domes.ContainsKey(e.Id)) holder = e.Id;   // the holder itself
+                if (holder == 0 || !domes.TryGetValue(holder, out var d) || d.Died >= 0f) return;
+                d.Mat.SetFloat("_Flash", 1f);
+                DomeFlashes++;
+                // The spark where the arrow met the dome: on the dome's skin, on the shooter's side of the hit.
+                var hit = WorldKit.ToWorld(e.X, e.Y, 0.9f);
+                var toHit = hit - d.At; toHit.y = 0f;
+                var onSkin = d.At + (toHit.sqrMagnitude > 1e-4f ? toHit.normalized : Vector3.forward) * d.Radius * 0.95f + Vector3.up * 0.9f;
+                if (FogRenderer.Revealed(cur, e.X, e.Y)) marks.Spawn(GroundMarks.Kind.Spark, onSkin, 0.6f, 0.55f, 0.85f, 1f, 0.2f);
+            }
+        }
+
+        void ShowDomes(RenderSnapshot prev, RenderSnapshot cur, float alpha)
+        {
+            if (domes.Count == 0) return;
+            List<int> gone = null;
+            foreach (var d in domes.Values)
+            {
+                int s = SimIds.Slot(d.Holder);
+                if (s >= 0 && s < cur.Enemies.High && cur.Enemies.Alive[s])
+                {
+                    float x = cur.Enemies.X[s], y = cur.Enemies.Y[s];
+                    if (prev != null && s < prev.Enemies.High && prev.Enemies.Alive[s]) { x = Mathf.Lerp(prev.Enemies.X[s], x, alpha); y = Mathf.Lerp(prev.Enemies.Y[s], y, alpha); }
+                    d.At = WorldKit.ToWorld(x, y);
+                }
+                else if (d.Died < 0f) d.Died = Time.time;   // its holder is gone without a DomeDown
+                float k;
+                if (d.Died >= 0f)
+                {
+                    k = 1f - Mathf.Clamp01((Time.time - d.Died) / DomeFall);
+                    if (k <= 0f) { (gone ??= new List<int>()).Add(d.Holder); continue; }
+                }
+                else
+                {
+                    // Up from the ground with a small overshoot (ease out back), then a slow breath.
+                    float t = Mathf.Clamp01((Time.time - d.Born) / DomeRise);
+                    float c = 1.7f; k = 1f + (c + 1f) * Mathf.Pow(t - 1f, 3f) + c * Mathf.Pow(t - 1f, 2f);
+                    if (t >= 1f) k = 1f + 0.015f * Mathf.Sin((Time.time - d.Born) * 2.2f);
+                }
+                d.Root.position = d.At;
+                d.Root.localScale = new Vector3(d.Radius, d.Radius * Mathf.Max(0.05f, k), d.Radius) * Mathf.Max(0.05f, Mathf.Min(1.05f, 0.6f + 0.4f * k));
+                float f = d.Mat.GetFloat("_Flash");
+                if (f > 0f) d.Mat.SetFloat("_Flash", Mathf.Max(0f, f - Time.deltaTime * 5f));
+            }
+            if (gone != null) foreach (var id in gone) { KillDome(domes[id]); domes.Remove(id); }
+        }
+
+        void KillDome(Dome d)
+        {
+            if (d.Root != null) Destroy(d.Root.gameObject);
+            if (d.Mat != null) Destroy(d.Mat);
+        }
+
+        void ClearDomes() { foreach (var d in domes.Values) KillDome(d); domes.Clear(); }
+
+        // A half sphere of radius 1 standing on y = 0 (the top half only, with its normals), 32 around and 12 up.
+        static Mesh MakeDomeMesh()
+        {
+            const int around = 32, up = 12;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>();
+            for (int j = 0; j <= up; j++)
+            {
+                float lat = Mathf.PI * 0.5f * j / up;
+                for (int i = 0; i <= around; i++)
+                {
+                    float lon = 2f * Mathf.PI * i / around;
+                    var p = new Vector3(Mathf.Cos(lat) * Mathf.Cos(lon), Mathf.Sin(lat), Mathf.Cos(lat) * Mathf.Sin(lon));
+                    v.Add(p); n.Add(p);
+                }
+            }
+            for (int j = 0; j < up; j++)
+                for (int i = 0; i < around; i++)
+                {
+                    int a = j * (around + 1) + i, b = a + around + 1;
+                    tri.Add(a); tri.Add(b); tri.Add(a + 1);
+                    tri.Add(a + 1); tri.Add(b); tri.Add(b + 1);
+                }
+            var m = new Mesh { name = "dome" };
+            m.SetVertices(v); m.SetNormals(n); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            return m;
+        }
+    }
+}

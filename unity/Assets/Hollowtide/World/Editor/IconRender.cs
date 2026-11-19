@@ -86,8 +86,14 @@ namespace Hollowtide.World.Editor
                     // 19 Nov (Yassine: the new buildings show no picture; the "?" files ui left were not byte for byte ours): every content
                     // building with its own model file is shot, unless this run already drew it another way above.
                     if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(k) || ShotThisRun.Contains(Path.Combine(buildings, k + ".png"))) continue;
-                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => Oak.Make(r, k));
+                    // 19 Nov (design: the belt gate and filter icons showed the palette as rainbow squares): a belt block's tread takes the
+                    // belts' tread as in the game, and only its shut or lit state shows (its _open and _off parts hidden).
+                    bool belt = k.StartsWith("belt_");
+                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(belt ? Oak.Make(r, k, Oak.Tread()) : Oak.Make(r, k)));
                 }
+                // 19 Nov (design: the stick and point makers looked the same at button size): their product in the corner.
+                foreach (var (maker, product) in new[] { ("stick_maker", "stick"), ("point_maker", "stone_point") })
+                    Badge(Path.Combine(buildings, maker + ".png"), Path.Combine(items, product + ".png"));
             // 18 Nov (feel d7aaf6fe, ca479056; design): feel's walls by the sim's wall kinds, each file showing only its whole look (a
             // segment's _fresh part; a gate's frame, closed doors and bar, no _hurt or _ruin). Last, so they win over the older shots above.
             foreach (var (kind, file, gate) in new[] { ("palisade", "palisade", false), ("plank", "wall_plank", false), ("stone", "wall_stone", false), ("reinforced", "wall_reinforced", false),
@@ -189,7 +195,7 @@ namespace Hollowtide.World.Editor
             var was = cam.transform.rotation;
             cam.transform.rotation = Quaternion.Euler(5f, FaceYaw, 0f);   // about eye height
             faceShot = true;
-            try { return Shoot(cam, stage, path, make, true); }
+            try { return Shoot(cam, stage, path, r => Idle(make(r)), false); }
             finally { faceShot = false; cam.transform.rotation = was; }
         }
         static bool faceShot;
@@ -222,6 +228,7 @@ namespace Hollowtide.World.Editor
                 halfW = Mathf.Max(halfW, Mathf.Abs(local.x)); halfH = Mathf.Max(halfH, Mathf.Abs(local.y));
             }
             cam.orthographicSize = Mathf.Max(halfW, halfH) / 0.9f;
+            if (Tighter.TryGetValue(Path.GetFileNameWithoutExtension(path), out var tight)) cam.orthographicSize *= tight;
             cam.transform.position = b.center - cam.transform.forward * (radius * 4f + 5f);
 
             int px = Size * Supersample;
@@ -436,6 +443,54 @@ namespace Hollowtide.World.Editor
             "runner" => ("Characters/Skeleton_Minion", Color.white),
             _ => (null, Color.white),   // no look: Unknown draws a "?"
         };
+
+        // 19 Nov (design: the watcher small on its base): kinds framed tighter than the whole bounding box.
+        static readonly Dictionary<string, float> Tighter = new Dictionary<string, float> { ["watcher"] = 0.72f };
+
+        // Only the shut or lit state of a part switched in the game: every part ending _open or _off hidden.
+        static GameObject ShutState(GameObject go)
+        {
+            if (go == null) return null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                if (t.name.EndsWith("_open") || t.name.EndsWith("_off")) t.gameObject.SetActive(false);
+            return go;
+        }
+
+        // A character in its idle pose (the first clip with idle in its name, a little way in), not the bind pose with its arms out.
+        static GameObject Idle(GameObject go)
+        {
+            if (go == null) return null;
+            var anim = go.GetComponentInChildren<Animation>(true);
+            if (anim != null)
+            {
+                AnimationClip pick = null;
+                foreach (AnimationState st in anim) if (st.clip != null && st.name.ToLower().Contains("idle") && (pick == null || st.name.Length < pick.name.Length)) pick = st.clip;
+                if (pick != null) pick.SampleAnimation(anim.gameObject, Mathf.Min(0.4f, pick.length * 0.3f));
+                else Debug.LogWarning("icons: no idle clip on " + go.name + ", drawn in its rest pose");
+            }
+            else Debug.LogWarning("icons: no Animation on " + go.name + ", drawn in its rest pose");
+            return go;
+        }
+
+        // The product's icon in the bottom right corner of a building's icon, about half its size.
+        static void Badge(string iconPath, string productPath)
+        {
+            if (!File.Exists(iconPath) || !File.Exists(productPath)) { Debug.LogWarning("icons: no badge for " + iconPath); return; }
+            var icon = new Texture2D(2, 2, TextureFormat.RGBA32, false); icon.LoadImage(File.ReadAllBytes(iconPath));
+            var badge = new Texture2D(2, 2, TextureFormat.RGBA32, false); badge.LoadImage(File.ReadAllBytes(productPath));
+            int size = icon.width * 11 / 20, ox = icon.width - size, oy = 0;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    var c = badge.GetPixelBilinear((x + 0.5f) / size, (y + 0.5f) / size);
+                    if (c.a <= 0.01f) continue;
+                    var under = icon.GetPixel(ox + x, oy + y);
+                    icon.SetPixel(ox + x, oy + y, Color.Lerp(under, new Color(c.r, c.g, c.b, 1f), c.a));
+                }
+            icon.Apply();
+            File.WriteAllBytes(iconPath, icon.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(icon); UnityEngine.Object.DestroyImmediate(badge);
+        }
 
         // Is this picture the "?" tile (the same bytes Unknown writes)?
         static bool IsQuestion(string path)

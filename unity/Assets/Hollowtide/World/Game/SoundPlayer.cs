@@ -13,7 +13,7 @@ namespace Hollowtide.World
     // A distant howl now and then at night. The UI plays its own clicks.
     public sealed class SoundPlayer : MonoBehaviour
     {
-        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay, VolumeJitter, Cooldown, LastAt = -999f; public int Max; }   // Cooldown: at most once every that many seconds (row "cooldownSeconds", 14 Nov)   // VolumeJitter: each play quieter by up to this share (row "volumeJitter", 13 Nov)
+        sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay, VolumeJitter, Cooldown, LastAt = -999f, Duck = 1f; public int Max; }   // Cooldown: at most once every that many seconds (row "cooldownSeconds", 14 Nov)   // VolumeJitter: each play quieter by up to this share (row "volumeJitter", 13 Nov)
         // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
         readonly List<(float at, string key, float volume, Vector2? where)> later = new List<(float, string, float, Vector2?)>();
         sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; public AudioClip[] Clips; public List<int> Bag = new List<int>(); public int Last = -1, Played; }
@@ -91,7 +91,7 @@ namespace Hollowtide.World
                 {
                     var clips = Clips(p.Value["clip"]);
                     if (clips.Length == 0) continue;
-                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delay"] ?? 0f, VolumeJitter = Mathf.Clamp01((float?)p.Value["volumeJitter"] ?? 0f), Cooldown = Mathf.Max(0f, (float?)p.Value["cooldownSeconds"] ?? 0f) };
+                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delaySeconds"] ?? (float?)p.Value["delay"] ?? 0f, Duck = Mathf.Clamp01((float?)p.Value["duckMusic"] ?? 1f), VolumeJitter = Mathf.Clamp01((float?)p.Value["volumeJitter"] ?? 0f), Cooldown = Mathf.Max(0f, (float?)p.Value["cooldownSeconds"] ?? 0f) };
                 }
             if (t["loops"] is JObject lo)
                 foreach (var p in lo.Properties())
@@ -132,6 +132,7 @@ namespace Hollowtide.World
             float now = Time.time;
             for (int i = 0; i < Voices; i++)
                 if (voiceKey[i] != null && now >= voiceEnds[i]) { playingPerKey[voiceKey[i]]--; voiceKey[i] = null; }
+            DelaysAndDuck();
 
             // The hero's death comes as HeroDied and as a unit's Died: play it once.
             int heroDied = 0;
@@ -223,6 +224,7 @@ namespace Hollowtide.World
                 bool isMusic = l.Name.StartsWith("music.");
                 if (!(isMusic ? musicOn : soundsOn)) want = 0f;
                 want *= isMusic ? UiGameBridge.MusicLevel : UiGameBridge.EffectsLevel;   // the pause menu's sliders
+                if (isMusic || l == bed) want *= duckNow;   // a ducking row playing (the full moon howl)
                 if (want > 0f && !l.Src.isPlaying)
                 {
                     // Several clips: the next track, whether the last one ran out or the row starts again (a new day).
@@ -362,7 +364,28 @@ namespace Hollowtide.World
             if (n >= sh.Max) return;   // a crowd: this sound is already playing enough times
             FeelHooks.Sounded(key, at.HasValue ? WorldKit.ToWorld(at.Value.x, at.Value.y) : (Vector3?)null);
             if (!UiGameBridge.SoundsOn) return;
-            PlayClip(key, sh.Clips[Random.Range(0, sh.Clips.Length)], sh.Volume * distanceVolume * (1f - Random.Range(0f, sh.VolumeJitter)), sh.Pitch, sh.Jitter, 0f);
+            var clip = sh.Clips[Random.Range(0, sh.Clips.Length)];
+            float vol = sh.Volume * distanceVolume * (1f - Random.Range(0f, sh.VolumeJitter));
+            // 19 Nov (sound, the full moon howl): a row's "delaySeconds" starts it that long after its event, and "duckMusic" lowers
+            // the music and the ambience beds to that share while it plays, back over about 1 s after.
+            if (sh.Delay > 0f) { delayed.Add((Time.time + sh.Delay, key, clip, vol, sh)); return; }
+            StartRow(key, clip, vol, sh);
+        }
+
+        readonly List<(float at, string key, AudioClip clip, float vol, Shot sh)> delayed = new List<(float, string, AudioClip, float, Shot)>();
+        float duckTo = 1f, duckUntil, duckNow = 1f;
+        void StartRow(string key, AudioClip clip, float vol, Shot sh)
+        {
+            PlayClip(key, clip, vol, sh.Pitch, sh.Jitter, 0f);
+            if (sh.Duck < 1f) { duckTo = Mathf.Min(duckTo, sh.Duck); duckUntil = Mathf.Max(duckUntil, Time.time + clip.length / Mathf.Max(0.1f, sh.Pitch)); }
+        }
+        // Each frame: the delayed rows whose time came, and the duck easing (down in 0.3 s, back up over 1 s once the row ended).
+        void DelaysAndDuck()
+        {
+            for (int i = delayed.Count - 1; i >= 0; i--)
+                if (Time.time >= delayed[i].at) { var d = delayed[i]; delayed.RemoveAt(i); if (UiGameBridge.SoundsOn) StartRow(d.key, d.clip, d.vol, d.sh); }
+            if (Time.time > duckUntil) duckTo = 1f;
+            duckNow = Mathf.MoveTowards(duckNow, duckTo, Time.deltaTime * (duckTo < duckNow ? 3f : 1f));
         }
 
         void PlayClip(string key, AudioClip clip, float volume, float pitch, float jitter, float _)

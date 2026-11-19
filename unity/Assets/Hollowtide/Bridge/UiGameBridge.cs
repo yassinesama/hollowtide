@@ -620,7 +620,51 @@ namespace Hollowtide.Bridge
             runner.MapName = Saved.MapName;
             runner.MaxRing = Saved.Ring;
             if (Catalog != null) Catalog.maxRing = Saved.Ring;
-            Restart(() => { MenuUp = false; runner.SetSpeed(1); done(); });
+            // 19 Nov (Yassine: "have a loading screen when resuming, until it catches up to the right state"): ui's loading screen
+            // covers the game, held still and silent, from here until the world has drawn the restored state for a few frames
+            // (every building, belt item, wall and enemy placed); then the game runs, the sound comes back and the screen fades.
+            Loading(true, -1f);
+            Restart(() => { MenuUp = false; runner.SetSpeed(0); resumeReveal = done; resumeFramesAt = WorldFrames; resumeAsked = UnityEngine.Time.realtimeSinceStartup; });
+        }
+
+        // Frames the world has drawn since the game started (WorldGame counts them after its last draw step).
+        public static int WorldFrames;
+        // True while the resume's loading screen covers the game (checks read it: no world frame shows before the state is caught up).
+        public static bool ResumeCovered { get; private set; }
+        public static int ResumeFramesHidden { get; private set; }
+        Action resumeReveal; int resumeFramesAt; float resumeAsked, volumeBefore = 1f;
+        const int ResumeFramesToSettle = 4;
+
+        void Loading(bool on, float progress)
+        {
+            var hud = UnityEngine.Object.FindFirstObjectByType<HollowtideUI>();
+            if (on)
+            {
+                if (!ResumeCovered) { volumeBefore = AudioListener.volume; AudioListener.volume = 0f; ResumeFramesHidden = 0; }
+                ResumeCovered = true;
+                hud?.SendMessage("ShowLoading", progress, SendMessageOptions.DontRequireReceiver);
+            }
+            else
+            {
+                ResumeCovered = false;
+                AudioListener.volume = volumeBefore;
+                hud?.SendMessage("HideLoading", SendMessageOptions.DontRequireReceiver);
+            }
+        }
+
+        // Each frame while a resume is being revealed: wait for the restored run's snapshot to be drawn a few frames, then let it go.
+        void PollReveal()
+        {
+            if (resumeReveal == null) return;
+            if (ResumeCovered) ResumeFramesHidden = WorldFrames - resumeFramesAt;
+            Loading(true, -1f);
+            bool drawn = runner.Cur != null && WorldFrames - resumeFramesAt >= ResumeFramesToSettle;
+            if (!drawn && UnityEngine.Time.realtimeSinceStartup - resumeAsked < 20f) return;   // never stuck behind the screen
+            var done = resumeReveal; resumeReveal = null;
+            Debug.Log($"save: resumed and drawn {WorldFrames - resumeFramesAt} frames under the loading screen in {UnityEngine.Time.realtimeSinceStartup - resumeAsked:F1} s, revealed");
+            runner.SetSpeed(1);
+            Loading(false, 0f);
+            done();
         }
 
         // ---------- The replay viewer (13 Nov, Yassine through design; ui's contract a27218b) ----------
@@ -1480,6 +1524,7 @@ namespace Hollowtide.Bridge
         {
             if (leaveDue != null && Time.realtimeSinceStartup >= leaveBy) leaveDue();
             PollContinue();
+            PollReveal();
             FillFault();
             CountPlay();
             if (Catalog != null && runner.Cur != null) Catalog.heroBoostRadius = runner.Cur.HeroAuraRadius;

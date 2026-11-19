@@ -20,8 +20,10 @@ namespace Hollowtide.World
         int[] parentOf;   // index into partNames, -1 for a root
         Vector3[] restPos; Quaternion[] restRot;   // model space
         public readonly JObject Notes;
+        readonly JObject tableRef;
         public float Scale = 1f;
         bool mirrored;
+        float turnSign = -1f;   // fact 2 below; the strike check picks the other sign if the sheet says so
         public bool Mirrored => mirrored;
 
         public sealed class Body
@@ -33,7 +35,7 @@ namespace Hollowtide.World
         PosedLook(string kind, GameObject src, JObject table)
         {
             Kind = kind; source = src;
-            Notes = table["notes"] as JObject;
+            Notes = table["notes"] as JObject; tableRef = table;
             foreach (var p in ((JObject)table["joints"]).Properties()) { var a = (JArray)p.Value; joints[p.Name] = new Vector3((float)a[0], (float)a[1], (float)a[2]); }
             // The parts, parents before children, with their rest place in model space.
             var names = new List<string>(); var parents = new List<int>(); var pos = new List<Vector3>(); var rot = new List<Quaternion>();
@@ -80,11 +82,27 @@ namespace Hollowtide.World
             if (!a.Success || !b.Success) { StrikeResult = "strike note not readable: " + note; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); return; }
             float F(System.Text.RegularExpressions.Group g) => float.Parse(g.Value, System.Globalization.CultureInfo.InvariantCulture);
             int i = System.Array.IndexOf(partNames, Kind + "_" + a.Groups[1].Value);
-            if (i < 0 || !solved.TryGetValue(b.Groups[1].Value, out var pose)) { StrikeResult = "strike part or pose missing"; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); return; }
-            var at = pose.pos[i] + pose.rot[i] * new Vector3(F(a.Groups[2]), F(a.Groups[3]), F(a.Groups[4]));
+            string poseName = b.Groups[1].Value;
+            if (!solved.ContainsKey(poseName)) foreach (var k in solved.Keys) if (k.EndsWith("_" + poseName)) { poseName = k; break; }
+            var poseJson = (tableRef["poses"] as JObject)?[poseName] as JObject;
+            if (i < 0 || poseJson == null) { StrikeResult = $"strike part {a.Groups[1].Value} or pose {b.Groups[1].Value} missing"; StrikeErrors++; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); return; }
             float up = F(b.Groups[2]), ahead = F(b.Groups[3]);
-            bool ok = Mathf.Abs(at.y - up) < 0.5f && Mathf.Abs(at.z - ahead) < 0.5f;
-            StrikeResult = $"strike at {b.Groups[1].Value}: {at.y:0.00} m up, {at.z:0.00} m ahead, {at.x:0.00} m aside (sheet {up} up, {ahead} ahead): {(ok ? "matches" : "WRONG AXES")}";
+            var local = new Vector3(F(a.Groups[2]), F(a.Groups[3]), F(a.Groups[4]));
+            // Both turn directions, the sheet decides; the other one is logged so a wrong guess shows its numbers.
+            string tried = "";
+            Vector3 at = Vector3.zero; bool ok = false; float keep = turnSign;
+            foreach (var sign in new[] { turnSign, -turnSign })
+            {
+                turnSign = sign;
+                var pose = Solve(poseJson);
+                var p = pose.pos[i] + pose.rot[i] * local;
+                bool good = Mathf.Abs(p.y - up) < 0.5f && Mathf.Abs(p.z - ahead) < 0.5f;
+                tried += $" [turns x{sign}: {p.y:0.00} up, {p.z:0.00} ahead, {p.x:0.00} aside]";
+                if (good && !ok) { ok = true; at = p; keep = sign; }
+            }
+            turnSign = keep;
+            if (ok && keep != -1f) foreach (var q in ((JObject)tableRef["poses"]).Properties()) solved[q.Name] = Solve((JObject)q.Value);
+            StrikeResult = $"strike at {poseName} (sheet {up} up, {ahead} ahead):{tried}: {(ok ? "matches with turns x" + keep : "WRONG AXES")}";
             if (ok) Debug.Log("PosedLook " + Kind + ": " + StrikeResult); else { StrikeErrors++; Debug.LogWarning("PosedLook " + Kind + ": " + StrikeResult); }
         }
 
@@ -123,7 +141,7 @@ namespace Hollowtide.World
                         {
                             // Blender turns counterclockwise (right-handed), Unity's AngleAxis clockwise (left-handed): the same number turns
                             // the other way here, so every turn is negated (03:19 run: the giant's raised shield lay flat across its chest).
-                            float deg = -(float)m[1] * (mirrored && op != "rx" ? -1f : 1f);
+                            float deg = turnSign * (float)m[1] * (mirrored && op != "rx" ? -1f : 1f);
                             var axis = op == "rx" ? Vector3.right : op == "ry" ? Vector3.up : Vector3.forward;
                             step = Matrix4x4.Translate(joint) * Matrix4x4.Rotate(Quaternion.AngleAxis(deg, axis)) * Matrix4x4.Translate(-joint);
                         }

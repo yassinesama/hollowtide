@@ -5771,6 +5771,7 @@ namespace Hollowtide.World
             ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 20f, wy), to = new Vector2(hx + 20f, wy) }, r => wallWhy = r.ok ? "ok" : r.reason);
             yield return new WaitForSeconds(4f);
             int thrown0 = WorldGame.RunnersThrown, landed0 = WorldGame.RunnersLanded;
+            SoundPlayer.RowsAsked.Clear();
             if (rig != null) { rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, wy - 8f), 26f); }
             Spawn("skeleton_catapult", hx, hy - 34f, 1, 1f);
             Spawn("runner", hx + 2f, hy - 36f, 6, 1f);
@@ -5783,6 +5784,10 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(10f);
             int inside = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > wy + 0.5f) inside++;
+            int Asked(string k) => SoundPlayer.RowsAsked.TryGetValue(k, out var n) ? n : 0;
+            int arrows = 0; foreach (var kv in SoundPlayer.RowsAsked) if (kv.Key.StartsWith("ShotFired.") && kv.Key.Contains("rrow")) arrows += kv.Value;
+            var rows = new System.Text.StringBuilder(); foreach (var kv in SoundPlayer.RowsAsked) if (kv.Key.Contains("Shot") || kv.Key.Contains("Loaded") || kv.Key.Contains("Thrown")) rows.Append(kv.Key).Append(' ').Append(kv.Value).Append("; ");
+            Check("a thrown runner sounds as a throw, never an arrow twang", Asked("ShotFired.runner") > 0 && arrows == 0, $"rows asked: {rows}arrow rows {arrows}");
             Check("the catapult throws runners over the wall and they land inside", wallWhy == "ok" && WorldGame.RunnersThrown > thrown0 && WorldGame.RunnersLanded > landed0,
                   (wallWhy != "ok" ? "SETUP FAILED: the wall was refused; " : "") + $"{WorldGame.RunnersThrown - thrown0} thrown, {WorldGame.RunnersLanded - landed0} landed, {inside} alive inside the wall (content's \"throws\" row needed)");
         }

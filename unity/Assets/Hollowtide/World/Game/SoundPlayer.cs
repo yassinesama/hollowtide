@@ -177,6 +177,7 @@ namespace Hollowtide.World
                     : -1;
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
+                if (key != null) RowsAsked[key] = RowsAsked.TryGetValue(key, out var nAsked) ? nAsked + 1 : 1;   // checks: which rows events asked for
                 bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted || e.Type == 146;   // 146 FullMoonRose (rules 56): the howl
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
                 float vol = everywhere ? 1f : Near(e.X, e.Y);
@@ -497,6 +498,7 @@ namespace Hollowtide.World
         }
         // The quick scene's check: the row a shot of this projectile plays, null when it would be silent.
         public string FiredRow(string projectile) { string k = ShotKey("ShotFired", projectile); return shots.ContainsKey(k) ? k : null; }
+        public static readonly Dictionary<string, int> RowsAsked = new Dictionary<string, int>();
         string KeyFor(ISimSource sim, int type, int detail)
         {
             string name = sim.EventName(type);
@@ -506,6 +508,9 @@ namespace Hollowtide.World
                 // 18 Nov (Yassine: "arrows land but are not fired"): the per ammo missiles (stoneArrow, stoneBolt, stoneVolley, flame...)
                 // had no row and fell to a plain row that does not exist either: silent. Each tries its own row, then its base kind
                 // without the material (stoneArrow to arrow, ironBolt to bolt), then the arrow's, so a shot is never silent.
+                // 19 Nov night (sim rules 68, sound): a runner thrown by a catapult is ShotFired with Kind -2 (CoreEvents.ThrownBody),
+                // no projectile name; it plays ShotFired.runner (the catapult's creak and release), never the arrow's twang.
+                if (detail == -2) return name + ".runner";
                 return ShotKey(name, Name(sim.ProjectileNames, detail));
             }
             else if (type == Hollowtide.Core.CoreEvents.TrapGone)

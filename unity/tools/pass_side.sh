@@ -14,6 +14,14 @@ if pgrep -f "Hollowtide.app/Contents/MacOS/Hollowtide" > /dev/null; then
   echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; pgrep -fl "Hollowtide.app/Contents/MacOS/Hollowtide"; exit 75
 fi
 make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
+# 19 Nov (design: content's half-saved abbey.json went into a build and every abbey scene ran on maps/first): the build takes the
+# last COMMITTED content, exported, never the working tree, unless HOLLOWTIDE_CONTENT_DIR names one.
+if [ -z "${HOLLOWTIDE_CONTENT_DIR:-}" ]; then
+  CH=$(git -C "$ROOT" log -1 --format=%h -- content)
+  export HOLLOWTIDE_CONTENT_DIR="$ROOT/unity/Temp/content-$CH"
+  if [ ! -d "$HOLLOWTIDE_CONTENT_DIR" ]; then mkdir -p "$HOLLOWTIDE_CONTENT_DIR"; git -C "$ROOT" archive "$CH" content | tar -x -C "$HOLLOWTIDE_CONTENT_DIR" --strip-components=1; fi
+  echo "content: committed $CH, exported to $HOLLOWTIDE_CONTENT_DIR"
+fi
 "$HOME/.dotnet/dotnet" build "$ROOT/unity/tools/compile-check/Game/Game.csproj" -v q -nologo 2>&1 | grep -E " error |Error\(s\)" | sort -u
 [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "compile check failed: no build"; exit 1; }
 echo "compile check: ok"

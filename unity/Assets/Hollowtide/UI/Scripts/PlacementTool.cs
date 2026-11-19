@@ -2167,7 +2167,7 @@ namespace Hollowtide.UI
         }
 
         // A red arrow points in on every side that takes, a blue arrow points out on every side that gives.
-        public static readonly Color InColor = new Color(0.92f, 0.18f, 0.15f, 0.95f), OutColor = new Color(0.2f, 0.45f, 1f, 0.95f);
+        public static readonly Color InColor = new Color(0.9f, 0.2f, 0.15f, 0.95f), OutColor = new Color(0.2f, 0.5f, 1f, 0.95f);   // the world's SideIn and SideOut (c09193de)
 
 
         // One socket at the middle of a side: a notch on the edge and an arrow (in or out).

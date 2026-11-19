@@ -111,9 +111,13 @@ namespace Hollowtide.UI
         public static int MaterialCount => materials.Count;    // never more than one per shader and draw order
 
         // Draws every ghost's last finished list. Once a frame, after every Begin/End of the frame.
+        // A clean picture of the world (19 Nov, world's menu backdrop): true draws no ghost, ring or mark of the UI at all, from the
+        // same frame on.
+        public static bool Hidden;
+
         public static void RenderAll()
         {
-            if (cube == null) return;
+            if (cube == null || Hidden) return;
             block ??= new MaterialPropertyBlock();
             foreach (var g in live) g.Render();
         }

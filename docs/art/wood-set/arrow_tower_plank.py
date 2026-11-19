@@ -85,9 +85,10 @@ def mood(night):
                 n.inputs["Emission Strength"].default_value = 3.0 if night else 0.6
 
 
-def camera(dist, h):
-    """The play camera: pitch 68 - 34 * (110 - dist) / 102 degrees, from the south, 40 degrees tall view."""
-    p = math.radians(68.0 - 34.0 * (110.0 - dist) / 102.0)
+def camera(dist, h, pitch_at=None):
+    """The play camera: pitch 68 - 34 * (110 - dist) / 102 degrees, from the south, 40 degrees tall view.
+    pitch_at keeps the pitch of that play distance while standing closer, so the towers fill the frame."""
+    p = math.radians(68.0 - 34.0 * (110.0 - (pitch_at or dist)) / 102.0)
     d = Vector((0.0, math.cos(p), math.sin(p)))
     cam.data.sensor_fit = "VERTICAL"
     cam.data.angle_y = math.radians(40.0)
@@ -96,10 +97,13 @@ def camera(dist, h):
     bpy.context.view_layer.update()
 
 
-def label(path, items, y, stagger):
-    for k, (text, at) in enumerate(items):
-        x = int(world_to_camera_view(sc, cam, Vector(at)).x * sc.render.resolution_x)
-        subprocess.run(["python3", W + "wood-set/label_picture.py", path, path, str(y + k * stagger), "%s@%d" % (text, x)], check=True)
+def label(path, items):
+    """Each name goes just under the foot of its own tower (at is a point on the ground in front of it)."""
+    rx, ry = sc.render.resolution_x, sc.render.resolution_y
+    for text, at in items:
+        v = world_to_camera_view(sc, cam, Vector(at))
+        y = min(int((1.0 - v.y) * ry) + 8, ry - max(14, rx // 45) - 12)
+        subprocess.run(["python3", W + "wood-set/label_picture.py", path, path, str(y), "%s@%d" % (text, int(v.x * rx))], check=True)
 
 
 bpy.data.objects["ground"].scale = (8.0, 8.0, 1.0)     # the stage's 60 m ground shows its edge from 46 m away
@@ -107,14 +111,15 @@ bpy.data.objects["ground"].scale = (8.0, 8.0, 1.0)     # the stage's 60 m ground
 
 os.makedirs(PLANK_PICS, exist_ok=True)
 shots = []
-for name, dist, res in (("play", 46.0, (1920, 1080)), ("beside", 9.0, (1600, 900))):
+# play: the 46 m play camera's angle, stood close so the two towers fill the frame; beside: the 9 m angle, lower
+for name, dist, pitch_at, res in (("play", 8.0, 46.0, (1920, 1080)), ("beside", 9.0, None, (1600, 900))):
     for night in (False, True):
         mood(night)
         sc.render.resolution_x, sc.render.resolution_y = res
-        camera(dist, 1.3)
+        camera(dist, 1.2, pitch_at)
         p = PLANK_PICS + "%s_%s.png" % (name, "night" if night else "day")
         shoot(p)
-        label(p, [("wood (now)", (-1.7, 0.0, 3.2)), ("plank tier", (1.7, 0.0, 3.2))], 16, 60 if name == "play" else 0)
+        label(p, [("wood (now)", (-1.7, 1.0, 0.0)), ("plank tier", (1.7, 1.0, 0.0))])
         shots.append(p)
 out = PLANK_PICS + "arrow_tower_plank.png"
 subprocess.run(["python3", W + "ballista/strip.py", out] + shots[2:], check=True)

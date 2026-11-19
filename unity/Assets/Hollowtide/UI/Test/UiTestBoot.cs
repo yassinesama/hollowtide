@@ -337,6 +337,18 @@ namespace Hollowtide.UI.Test
             yield return new WaitForSeconds(0.5f);
             Debug.Log("ui shot: enemy card for " + ui.EnemyCardId + ", selected " + ui.SelectionWords);
             yield return Shot(dir, "ui-20p-enemy-card.png");
+            // 20p0. Monsters as a group (19 Nov, Yassine): every one on screen, a tile each with its life, lowest first.
+            {
+                var all = new System.Collections.Generic.List<int>();
+                for (int i = 0; i < game.State.enemyCount; i++) all.Add(game.State.enemies[i].id);
+                ui.SelectEnemies(all);
+                yield return Frames(3);
+                Debug.Log("ui shot: monster group '" + ui.EnemyGroupWords + "'");
+                yield return Shot(dir, "ui-20p0-monster-group.png");
+                if (all.Count > 0 && ui.EnemyGroupWords.Length == 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), "ui-20p0: the monster group did not show\n");
+                ui.SelectEnemies(new System.Collections.Generic.List<int>());
+                yield return Frames(2);
+            }
             ui.ScriptedInput = new UiInput { mouse = ToScreen(dragonAt), cancel = true };
             yield return Frames(1);
             // One Escape only: a second frame of it opened the pause menu, which then sat over 19b (12 Nov).

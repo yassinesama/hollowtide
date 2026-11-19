@@ -5772,7 +5772,7 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(4f);
             int thrown0 = WorldGame.RunnersThrown, landed0 = WorldGame.RunnersLanded;
             SoundPlayer.RowsAsked.Clear();
-            if (rig != null) { rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, wy - 8f), 26f); }
+            if (rig != null) { rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, wy - 9f), 20f); }   // from the side: catapult, flight and wall in one view
             // Inside the arena (batch 24: 34 m south was "blocked", off the map): 27 m south, 19 m from the wall.
             // A tower inside the wall for it to shoot at (it targets towers, not walls).
             Vector2? tower = null;
@@ -5792,11 +5792,18 @@ namespace Hollowtide.World
                 yield return new WaitForSeconds(3f);
             }
             yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 20f);
-            yield return new WaitForSeconds(0.5f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-in-the-air.png"));
+            // design: one runner's throw in frames: leaving the cup, mid tumble, landing in dust, getting up.
+            float flight = 1.5f;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-leaves-the-cup.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(flight * 0.45f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-runner-mid-tumble.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.RunnersLanded > landed0, 6f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-runner-lands-inside.png"));
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-runner-lands-in-dust.png"));
+            yield return new WaitForEndOfFrame(); yield return null;
+            yield return new WaitForSeconds(0.3f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-runner-gets-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(10f);
             int inside = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > wy + 0.5f) inside++;

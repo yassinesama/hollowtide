@@ -127,7 +127,8 @@ namespace Hollowtide.World
                 if (th.LandedAt < 0f)
                 {
                     float u = Mathf.Clamp01((Time.time - th.At) / th.Secs);
-                    offset = new Vector3(0f, th.High * 4f * u * (1f - u), 0f);
+                    // Leaves from the cup (2.5 m up at the throw, feel's catapult points) and comes down to the ground on the arc.
+                    offset = new Vector3(0f, 2.5f * (1f - u) + th.High * 4f * u * (1f - u), 0f);
                     tilt = Quaternion.Euler(u * 720f, 0f, 25f * Mathf.Sin(u * 20f));   // tumbling head over heels, limbs flailing
                     return true;
                 }

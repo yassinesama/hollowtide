@@ -217,7 +217,7 @@ On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound
 - rubberduck, 100 CC0 SFX (slam_02, dishes_01, hit_01), CC0: https://opengameart.org/content/100-cc0-sfx
 - Already in the game: congusbongus, Bones rattle (die_runner) and AntumDeluge, Bones 2 (die_bones), both CC0
 
-On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/air-alert.html (made by build_air_alert.py, 19 Nov 2026), the warning when bats and kites head for one of our buildings (row Alert.AirSpotted). Not picked yet. Hero lines A0 to A2 are Kokoro-82M (Apache 2.0, speaker am_adam, lines in voice_lines.json alerts air_spotted), the same credit line as his other alerts. Made B0 and B2 are numbers; B1 uses the game's alert_edge_1 bell. The found ones, all CC0, no credit needed:
+On /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/air-alert.html (made by build_air_alert.py, 19 Nov 2026), the warning when bats and kites head for one of our buildings (row Alert.AirSpotted). Yassine picked (19 Nov) A1, A2 and C0: alert_air_spotted_1 and 2 are each the bat screech C0 (AntumDeluge, bat_01) followed by the hero's line A1 (Flyers incoming) or A2 (Eyes on the sky), one at random. Hero lines A0 to A2 are Kokoro-82M (Apache 2.0, speaker am_adam, lines in voice_lines.json alerts air_spotted), the same credit line as his other alerts. Made B0 and B2 are numbers; B1 uses the game's alert_edge_1 bell. The found ones, all CC0, no credit needed:
 
 - AntumDeluge, Bat screeches (bat_01, bat_02), CC0: https://opengameart.org/content/bat-screeches
 - liujiajun, 95 SFX pack, Beats Warrior Nian (snd_bat), CC0: https://opengameart.org/content/95-sfx-pack-beats-warrior-nian

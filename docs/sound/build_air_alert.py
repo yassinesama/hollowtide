@@ -2,9 +2,10 @@
 """The flyer warning (19 Nov 2026, Yassine via shift-ui: "have an alert when bats approach sneaky"; it then grew to bats
 and kites, "Aerial attack spotted"). World plays row Alert.AirSpotted when flyers head for one of our buildings, with a
 6 s cooldown (shift-world, 19 Nov). Builds docs/sound/air-alert.html: the warning made and found side by side, alone and
-in a quiet night, and with "write <card>..." writes his picks as alert_air_spotted_<n>.ogg.
+in a quiet night, and with "write" writes his picks (19 Nov: the bat screech C0, then hero line A1 or A2) as
+alert_air_spotted_1 and 2.ogg.
 
-Usage: build_air_alert.py <spoken folder> <download folder> [write A0 B1 ...]
+Usage: build_air_alert.py <spoken folder> <download folder> [write]
 The spoken folder is speak.py --only alerts (lines alert_air_spotted_1 to 3 in voice_lines.json, the hero's voice).
 The download folder is fetch_oga.py with these CC0 OpenGameArt packs, credited in CREDITS.md: bat-screeches
 (AntumDeluge), 95-sfx-pack-beats-warrior-nian (liujiajun), dragon-flap-0 (VishwaJai). Nobody has listened yet: the
@@ -131,24 +132,52 @@ def moment(x, rng):
     return out
 
 
+PICKS = ("A1", "A2")   # Yassine, 19 Nov: A1 "Flyers incoming!", A2 "Eyes on the sky!" and C0 the bat screech
+VOICE_AT = 0.7          # seconds into the screech when the hero speaks: its loud part is over by then (measured on its waveform)
+
+
+def keyed(cards):
+    """The cards by their page name: A0, B1, C3 ..."""
+    out, seen = {}, {}
+    for k, n, l, x, s, lic in cards:
+        key = "A" if "Kokoro" in s else ("B" if k == "made" else "C")
+        out["%s%d" % (key, seen.get(key, 0))] = x
+        seen[key] = seen.get(key, 0) + 1
+    return out
+
+
+def picked(cards):
+    """His pick: the bat screech, then one of his two hero lines. The game's row plays one clip at a time, so each clip
+    holds both: the screech, and the hero's line coming in as it fades."""
+    k = keyed(cards)
+    return [even(mix([(k["C0"], 0, 0.8), (k[p], VOICE_AT, 1.0)], VOICE_AT + len(k[p]) / RATE), LEVEL) for p in PICKS]
+
+
 def page(cards, rng):
-    g = {k: [] for k in "ABCMNP"}
+    g = {k: [] for k in "KABCMNP"}
+    src = "Two clips put together: AntumDeluge, Bat screeches (bat_01), CC0; the hero's line, Kokoro speech model, speaker am_adam, Apache 2.0"
+    for x, line, n in zip(picked(cards), ("Flyers incoming!", "Eyes on the sky!"), (1, 2)):
+        g["K"].append(dict(name='picked %d: bat screech, "%s"' % (n, line), line="In the game now as alert_air_spotted_%d: the screech, then the hero." % n,
+                           made=[x], source=src, licence=APACHE, raw=True))
+        g["K"].append(dict(name='picked %d in a quiet night' % n, line="A quiet night, then this warning, and again 6 s later.",
+                           made=[moment(x, rng)], source=src, licence=APACHE, raw=True))
     for i, (kind, name, line, x, src, lic) in enumerate(cards):
         key = "A" if "Kokoro" in src else ("B" if kind == "made" else "C")
         g[key].append(dict(name="%s: %s" % (kind, name), line=line, made=[x], source=src, licence=lic, raw=True))
         g[{"A": "M", "B": "N", "C": "P"}[key]].append(dict(name="%s: %s" % (kind, name), line="A quiet night, then this warning, and again 6 s later.",
                            made=[moment(x, rng)], source=src, licence=lic, raw=True))
-    sub = ("Bats and kites head for one of your buildings: one short warning so you look up. Hero voice lines A0 to A2, made "
-           "warnings B0 to B2, found sounds C0 to C3, and every one of them in a quiet night (M, N, P). Pick one or more: several play "
-           "one at random each time. Levelled by measuring to -14 dB like the hero's other alerts. Hover or tap a name for the source.")
+    sub = ("Bats and kites head for one of your buildings: one short warning so you look up. Picked 19 Nov: A1, A2 and C0. Each warning "
+           "is the bat screech C0, then the hero says A1 or A2, one at random (row K, in the game). Below, every choice as it was offered: hero lines "
+           "A0 to A2, made B0 to B2, found C0 to C3, each in a quiet night (M, N, P). Levelled by measuring to -14 dB like the hero's other alerts. "
+           "Hover or tap a name for the source.")
     then = [
         ("When it plays", "World plays it when flyers head for one of our buildings, at most once every 6 s (row Alert.AirSpotted)."),
-        ("Until you pick", "The game plays the hero's Enemy spotted call instead."),
+        ("Picked", "Bat screech then \"Flyers incoming!\" or \"Eyes on the sky!\", one at random, both in one clip each."),
         ("Loudness", "-14 dB, the same as Enemy spotted and Under attack."),
         ("Free to use", "Found ones are CC0 from OpenGameArt, listed in CREDITS.md; the voice is Kokoro (Apache 2.0), as his other lines."),
     ]
     return dict(title="Flyer warning", sub=sub, seconds=1, fade=0.1, then=then,
-                groups=[("A", "The hero calls it", g["A"]), ("B", "Made here, no voice", g["B"]), ("C", "Found", g["C"]),
+                groups=[("K", "Picked: the bat screech, then the hero", g["K"]), ("A", "The hero calls it", g["A"]), ("B", "Made here, no voice", g["B"]), ("C", "Found", g["C"]),
                         ("M", "The hero lines in a quiet night", g["M"]), ("N", "The made ones in a quiet night", g["N"]),
                         ("P", "The found ones in a quiet night", g["P"])])
 
@@ -159,13 +188,9 @@ def main():
     for k, n, l, x, s, lic in cards:
         print("%-40s %4.2f s" % ("%s: %s" % (k, n), len(x) / RATE), flush=True)
     if len(sys.argv) > 3 and sys.argv[3] == "write":
-        index = {}
-        for i, (k, n, l, x, s, lic) in enumerate(cards):
-            key = "A" if "Kokoro" in s else ("B" if k == "made" else "C")
-            index["%s%d" % (key, sum(1 for c in cards[:i] if ("A" if "Kokoro" in c[4] else ("B" if c[0] == "made" else "C")) == key))] = x
-        for n, pick in enumerate(sys.argv[4:], 1):
+        for n, x in enumerate(picked(cards), 1):
             name = "alert_air_spotted_%d.ogg" % n
-            report(name, write_clip(index[pick], AUDIO / name, LEVEL))
+            report(name, write_clip(x, AUDIO / name, LEVEL))
     bc.build(page(cards, rng), "air-alert.html")
 
 

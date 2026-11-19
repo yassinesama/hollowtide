@@ -720,7 +720,7 @@ ABBEY_OPEN = [(-27, 0), (-21, 0), (-20, 2.5), (-10, 2.5),                     # 
               (8, -12),                                                       # the first run west (y -16 to -12), from the corridor
               (8, -20), (3, -20),                                             # the second drop (x 8 to 12), the last run west (y -24 to -20)
               (3, -6.5),                                                      # the straight stretch north (x -1 to 3), 35 m
-              (4.5, -6.3), (4.5, -13), (4, -13), (4, -19), (7, -19), (7, -13), (6.5, -13), (6.5, -6),   # the plateau inside the hook, then its path up
+              (4.5, -6.3), (4.5, -10.5), (3.5, -10.5), (3.5, -19.5), (7.5, -19.5), (7.5, -10.5), (6.5, -10.5), (6.5, -6),   # the plateau inside the hook, then its path up
               (7, -5.5), (10.5, -2), (13.5, -0.5), (14.5, 4), (11, 6.5), (9.5, 7.5),   # the clearing's south east and its east stone bay
               (13, 9), (19, 11.5), (19.5, 17), (15, 19.5), (10, 18.5), (6, 14), (3.5, 10.5),   # the north east lobe (stone, iron, coal)
               (-2, 10.5), (-7, 8.5), (-10, 6.5), (-20, 6.5), (-21, 9), (-27, 9)]
@@ -728,21 +728,25 @@ ABBEY_OPEN = [(-27, 0), (-21, 0), (-20, 2.5), (-10, 2.5),                     # 
 # second drop; one ramp at the top of its path joins it to the clearing, a dead end the road never needs.
 # 16 Nov late (Yassine: "we can get up the hill by going from the side"): only the pad is high ground; the path to it is floor
 # between rock rims, and the one ramp is where the path meets the pad, so nothing steps on or off anywhere else.
-ABBEY_PLATEAU = [(4, -13), (4, -19), (7, -19), (7, -13)]
-ABBEY_PLATEAU_RAMP = [(4.5, -13), (6.5, -13)]   # on the pad's north edge, the path's end
+# 19 Nov (Yassine: "the plateau should be wider ... that's not enough" towers): about double, 8 m by 18 m (was 6 by 12), with room for
+# a tower either side of a belt up its middle. The road is not moved (his saved walls stay valid): the rims are 1 m (were 2) and the
+# pad starts 5 m further north, so the path up is 8 m (was 10).
+ABBEY_PLATEAU = [(3.5, -10.5), (3.5, -19.5), (7.5, -19.5), (7.5, -10.5)]
+ABBEY_PLATEAU_RAMP = [(4.5, -10.5), (6.5, -10.5)]   # on the pad's north edge, the path's end
 # The slope world draws (metres, after the grow): from the path's floor at the foot up to the pad's height at the top.
 # 17 Nov (Yassine: "the plateau can be less high and also the slope can start way before to be less steep"): 10 m long
 # instead of 5, its foot 4 m inside the path from the clearing, and the pad 3 m high instead of 6 (the plateau's "height").
-ABBEY_PLATEAU_SLOPE = {"foot": [11, -16], "top": [11, -26], "width": 4}
+ABBEY_PLATEAU_SLOPE = {"foot": [11, -13], "top": [11, -21], "width": 4}
 ABBEY_PLATEAU_HEIGHT = 3
-ABBEY_PATH_CLEAR = (3.5, 7.5, -19.5, -4)        # old tiles x0, x1, y0, y1: the path, the pad and a 2 tile approach, no trees or rocks
+ABBEY_PATH_CLEAR = (3.5, 6.6, -19.5, -4)        # old tiles x0, x1, y0, y1: the path, the pad and a 2 tile approach, no trees or rocks (19 Nov: the pad's east edge keeps its small grove)
 ABBEY_RIFT_A = (-24, 4.5)
 ABBEY_RIFT_B = (23.5, -22)   # 19 Nov night (Yassine): the bottom right corner, away from his base (was 18.5, -5.5 beside the clearing)
 ABBEY_PORTAL_W = 12             # one metre tiles: both pockets are about 18 m across
 ABBEY_WOOD_EAST = (6, 2.5, 9)    # touching the clearing's east side, 16 m from the fire
 ABBEY_WOOD_WEST = (-5, 6, 6)
 # 16 Nov: the wood chapter runs three days and wood stays useful all game, so more groves in and round the clearing.
-ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7))]   # woods_south holds the prebuilt lumber camp (18 Nov)
+ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7)),
+                   ("woods_pad", (7, -13.5, 3))]   # 19 Nov: three trees on the wider plateau's east edge, so the road beside it has wood in sight   # woods_south holds the prebuilt lumber camp (18 Nov)
 ABBEY_QUARRIES = [("quarry_ne", (10.5, 14.5), 1.5), ("quarry_west", (-10, -5.5), 2.0), ("quarry_east", (11.5, 2), 2.0)]   # id, old tiles, purity
 ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13),
               ("copper_ne", "copper", 14.5, 10.5)]   # 17 Nov: the lightning tower opens at level 3 with iron, so its copper sits by the iron
@@ -858,8 +862,9 @@ def abbey():
          "rifts": [{"id": "rift_a", "pos": list(ABBEY_RIFT_A), "side": "west", "widthTiles": ABBEY_PORTAL_W, "opensNight": 10},
                    {"id": "rift_b", "pos": list(ABBEY_RIFT_B), "side": "south", "widthTiles": ABBEY_PORTAL_W, "opensNight": 0}],
          "ruins": [],
-         # 16 Nov: moon nights (limits.json enemyForms has what a moon does). full and blood list hand made nights; past the last
+         # 16 Nov: moon nights (limits.json enemyForms has what a moon does). full lists hand made nights; past the last
          # listed one a full moon every fullEvery nights and a blood moon every bloodEvery (a blood moon wins a tie).
+         # 19 Nov (Yassine): the blood moon comes once, on the last night of winter (night 9 with 3 nights a season), the year's finale.
          "moons": abbey_moons(),
          "waves": {"nightlyStrength": 1.0, "nights": nights, "afterLastNight": abbey_growth()}}
     # Filler woods only off the roads, the necks and the middle of the clearing, so the factory has room.

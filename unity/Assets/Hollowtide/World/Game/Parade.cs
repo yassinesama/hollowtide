@@ -5779,8 +5779,10 @@ namespace Hollowtide.World
             yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 4f)), v => tower = v);
             Send(new DebugFillHoppers(), "tower loaded");
             int skulls0 = WorldGame.CatapultThrows;
-            Spawn("skeleton_catapult", hx, hy - 27f, 1, 1f);
-            Spawn("runner", hx + 1f, hy - 28f, 6, 1f);
+            // 03:57 run: spawned 23 m from the tower behind a closed 40 m wall it never moved (no way round to its 22 m spot) and never
+            // shot. Spawned 21 m from the tower it stands in reach from the start.
+            Spawn("skeleton_catapult", hx, hy - 25f, 1, 1f);
+            Spawn("runner", hx + 1f, hy - 26f, 6, 1f);
             // Sim rules 71: runners told to follow the catapult walk beside it and are thrown at its next shots.
             int told = -1;
             runner.Ask(() => runner.Sim is RealSim real ? real.DebugFollow("runner", "skeleton_catapult") : -1, r => told = r is int v ? v : -1);

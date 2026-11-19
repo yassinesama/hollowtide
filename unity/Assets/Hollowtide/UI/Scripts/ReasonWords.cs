@@ -98,6 +98,8 @@ namespace Hollowtide.UI
             ["no_room"] = "No room for a belt: they touch",   // sim 9bf7d39
             ["already_linked"] = "Already connected here: nothing to lay",   // sim a08df40; the join pulses green (13 Nov)
             ["too_far_from_road"] = "That tower reaches neither the monsters' road nor a wall: build it closer to where they walk",   // 19 Nov, sim 2f27839e
+            ["not_endless_ammo"] = "Ammo is picked like this only on the Range",   // 19 Nov, sim 33b4812a (SetTowerAmmo)
+            ["not_its_ammo"] = "This tower does not fire that",
             ["not_a_tower"] = "Only a tower can be upgraded",   // 19 Nov, sim (UpgradeTower)
             ["top_tier"] = "This tower is at its best already",
             ["too_steep"] = "Too steep for a belt: go round by a ramp",   // 19 Nov, sim 8d6e0367 (rules 83)

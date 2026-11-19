@@ -1,3 +1,43 @@
+## 2026-11-19
+
+**Shipped**
+- Build stamped 00:00 on sim ed9a7f8a: archers shoot only walls they can burn and go round or past stone and Ironbound (rules 46), a gate is laid whole in both drag directions and its price is for the whole gate (rules 47), a short gate is drawn at full size, building repair seen in the app.
+- Abbey south ladder with one new monster a night up to night 12 (bone hounds, fire and ice elementals, necromancer, skull colossus), plain husks halved, gate prices dividing by 3, ballista hits ground. Loads on a restart.
+- Ram carrier rules (rules 48, wallKindScale), models exported: ram pair, bone catapult (third pass), exploder TNT prop.
+- Full moon dusk wolf howl row (FullMoonRose) with a stand-in clip; three howls to pick on the sound page.
+- Wave designer, cast and map pages read every value from content and rebuild on every open.
+- Machine recorder on every granted run (memory pressure, swap, GPU, top programs, step, every 5 s, survives a restart); picture scenes at 960x540 and 30 fps.
+
+**Next**
+- Sim: shield husk dome with the ballista piercing it, runner pile, saboteur bats, exploder, skeleton catapult, full moon nights, damage by class from content, headless behaviour tests for every unit and building.
+- UI: build bar without price text (hover shows it), a picture for every building, face portraits for the hero and units, counters on cards and in the Book from content.
+- Ox charge still lands 0 charge hits in world's scene.
+
+**Notes**
+- His Mac went black and restarted at 23:29 on 18 Nov: WindowServer stopped answering, the watchdog killed it, kernel panic two minutes later. The game ran at 60 fps to the end with no error. Same panic on 13 Nov 17:04. Builds measured since: 1.5 to 2 GB peak, memory normal, GPU under 20 percent, so a build alone is not the cause. The recorder is there to catch the next one.
+- The "thin iron gate" was a price bug: each of the 3 gate pieces was charged the whole gate price, he could pay one piece. A drawing that squashes bad data hides the bug; it now draws full size and warns.
+- The pages' typed copy of tower stats was already wrong (ballista 25 damage against 70 in content). Rule from him: content JSON is the only source of a value or a counter line; game and pages load it.
+- His base of 10 towers holds every night of every ladder with the fire untouched; more monsters of the same kind do not make it tense, different jobs do.
+
+## 2026-11-18
+
+**Shipped**
+- Walls in four levels with step prices and ruins that stay and are restored (rules 40, 41), R restores on a card or a box, traps with uses and facing (37, 42), towers fed from a stopped belt (43), belt gate, filter and watcher replacing switch and lever (32), belts link to the base at door tiles only (36).
+- Enemies: no attack from dead soil (31), archers walk round by a hole and burn wooden walls (33), stone stops the drake's flame (35), ox charge passes 34, 38, 44, 45, monster life doubled, rifts with opensNight and a wake event, Difficulty removed, west rift parked.
+- Main base round 4 with sliding doors and a see through fade, plank belts, season trees, calmer look with lantern glow, fixed sun with sunrise and sunset colours, stone and iron tower looks with per ammo missiles.
+- Ember tree of 38 boosts, the Book, advice lines, play time clock, one card for towers, makers, base and walls, the wave panel that folds, building repair command.
+- Prices cut 40 percent from the 17 Nov raise, stick and point makers at level 2, volley tower and ballista take stone arrows and bundles, three base levels for the jam.
+- Catch all: a throwing command is refused with internal_error and the game keeps running. Two test tiers: make quick by default, make full on request. Builds go to a side folder and swap in only when his game has been closed 10 s, checked twice.
+- Map designer page, new south wave ladder, resumed games play the map's current waves, live count, life and damage scales in limits.json.
+
+**Next**
+- Ox charge, building repair and gate looks to be seen in the app; abbey map options A and B wait for his pick.
+
+**Notes**
+- Three ox fixes were reported done and were not in play; a fix is not called done until he sees it or a scene shows it.
+- A new thing must go into the game for him to judge it; holding the main base back for an answer cost a day.
+- Proof scenes failed on their own setup many times (wrong spot, missing planks); they now say seen or not seen per item and fail loudly on setup.
+
 ## 2026-11-17
 
 **Shipped**

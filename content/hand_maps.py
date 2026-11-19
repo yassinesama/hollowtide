@@ -854,10 +854,10 @@ def abbey():
          # 19 Nov (Yassine: "maybe have more wood so they can build the 2 first lumber jacks directly + belts"): 2 camps 90, their belts
          # about 30 tiles at 0.25, a junction or two.
          "startLevel": 1, "startPile": {"wood": 110},
-         # 19 Nov (Yassine: "the night shouldn't start until they have things in place"): no night 0; the game opens by day with the
-         # first day's steps (tutorial.json "first_day", sim 2eda74b2), day 1 holds until they are done. 16 Nov: no end and no win;
-         # the score is the nights survived ("noWin"), so no "lastNight".
-         "opening": "first_day", "noWin": True,
+         # 19 Nov (Yassine: "make abbey normal game that starts during the day, day 1"; the tutorial is separate from the game):
+         # no night 0, no opening steps, day 1 with the normal clock. 16 Nov: no end and no win; the score is the nights survived
+         # ("noWin"), so no "lastNight".
+         "opensAtNight": False, "noWin": True,
          "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "forest": [],
          "mountains": [{"id": "cliffs", "passable": False, "polygon": [list(p) for p in abbey_cliffs()]}],
          "plateaus": [{"id": "hook_plateau", "polygon": [list(p) for p in ABBEY_PLATEAU], "ramps": [[list(p) for p in ABBEY_PLATEAU_RAMP]]}],

@@ -111,6 +111,15 @@ namespace Hollowtide.Game
     public record RepairBuilding(int Id) : Command;
     /// <summary>18 Nov, rules 40: builds a wall ruin (its id, the fallen piece's) up again where it lies, for its kind's ruin price. Remove(Id) takes a ruin away.</summary>
     public record RestoreWall(int Id) : Command;
+    /// <summary>
+    /// 19 Nov night: turns this wall piece and its neighbours along the same straight wall, a gate's width in all (further along first, then
+    /// back), into that wall's own gate, each keeping its health share, for the gate's price. Check: Plan the pieces, Cost, Reason. Refused:
+    /// no_target, already_a_gate, no_gate_for_this_wall, locked_*, too_short (fewer straight pieces of that kind, a ruin or a corner in the
+    /// way), busy, too_far, not_enough_*.
+    /// </summary>
+    public record MakeGate(int WallId) : Command;
+    /// <summary>19 Nov night: turns a gate (this piece and its gate neighbours, a gate's width) back into its wall, free. Refused: no_target, not_a_gate, busy.</summary>
+    public record GateToWall(int GateId) : Command;
     /// <summary>Puts a ruin (a building the Hollow destroyed) back up on the spot for half its cost. Reasons no_target, not_a_ruin, not_enough_x.</summary>
     public record Rebuild(int Id) : Command;
     /// <summary>Moves a building to a new place and rotation, for free; its hoppers, stock and level stay. Check(MoveBuilding) for the ghost.</summary>
@@ -544,6 +553,8 @@ namespace Hollowtide.Game
         NightEnded = 126,          // 16 Nov (night trials): Id the night, Kind its attempt (1 the first), Other 1 when lost; State.NightResult holds the rest
         RiftWoke = 144,            // 18 Nov: Id the rift, Kind the side it lies on (0 north, 1 east, 2 south, 3 west), Other its first night, Pos the rift: a sleeping rift wakes at that night's dawn
         FullMoonRose = 146,        // 19 Nov, rules 56: Kind the moon of the coming night (2 full moon, 3 blood moon), Other the night, Pos the hearthfire: at dusk, before a moon night (the howl); every monster is in its moon form that night
+        GateMade = 147,            // 19 Nov night: Id the first gate piece, Kind the gate kind, Other how many pieces, Pos the gate's middle: MakeGate turned wall into gate
+        GateUnmade = 148,          // Id the first wall piece, Kind the wall kind, Other how many pieces, Pos the middle: GateToWall turned the gate back into wall
         BuildingRepaired = 145,    // 18 Nov: Id the building, Kind its kind, Amount the hit points mended, Pos it
         AdviceFired = 143,         // 18 Nov: Id the index into Sim.AdviceIds, Kind the side it comes from (0 north, 1 east, 2 south, 3 west; -1 none), Pos the place (the hearthfire when none); once a game each
         GateFlipped = 141,         // 17 Nov: Id the gate, Kind 1 now open, 0 now closed, Pos the gate

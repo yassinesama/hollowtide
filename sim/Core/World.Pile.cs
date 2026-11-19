@@ -203,7 +203,7 @@ namespace Hollowtide.Core
             {
                 // It stands on the head of the one in that row (the clonk).
                 int under = pileGrid != null && pileGrid.TryGetValue(PileKey(p.Wall, p.Slot, over), out int u) ? u : 0;
-                events.Add(CoreEvents.ClimbedOn, id, e.kind[s], under, over, at);
+                if (under != 0) events.Add(CoreEvents.ClimbedOn, id, e.kind[s], under, over, at);   // only on a head (sound's clonk)
             }
             else if (p.Stage == p.TopStage)
             {

@@ -5783,12 +5783,12 @@ namespace Hollowtide.World
             // Sim (rules 68, until runners follow their catapult): a runner is loaded only if it is within 3 tiles when the catapult
             // shoots, and runners outrun it. So, as ThrownRunnerTests does: once it stands and shoots, a runner beside it every 3 s.
             yield return WaitFor(() => WorldGame.CatapultThrows > skulls0, 60f);
-            int cs = -1; { var en = Cur.Enemies; int ck = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == ck) cs = i; }
+            int cs = -1; { var ce = Cur.Enemies; int ck = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); for (int i = 0; i < ce.High; i++) if (ce.Alive[i] && ce.Kind[i] == ck) cs = i; }
             for (int n = 0; n < 6 && cs >= 0 && WorldGame.RunnersThrown - thrown0 < 2; n++)
             {
-                var en = Cur.Enemies;
-                if (!en.Alive[cs]) break;
-                Spawn("runner", en.X[cs] + 1f, en.Y[cs] - 0.5f, 1, 1f);
+                var ce = Cur.Enemies;
+                if (!ce.Alive[cs]) break;
+                Spawn("runner", ce.X[cs] + 1f, ce.Y[cs] - 0.5f, 1, 1f);
                 yield return new WaitForSeconds(3f);
             }
             yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 20f);

@@ -850,10 +850,13 @@ def abbey():
     m = {"lengthsIn": "tiles", "name": "The abbey", "width": ABBEY_HALF * 2, "height": ABBEY_HALF_H * 2, "origin": "centre", "maxRing": 2,
          "hearthfire": {"pos": fire}, "startRevealRadius": ABBEY_SIGHT, "fireClearTiles": 5, "blightMetres": 10.0,
          # 16 Nov (Yassine, resource chapters): level 1, wood only; stone opens at level 2 (day 3), iron and coal at level 3 (day 6).
-         "startLevel": 1, "startPile": {"wood": 80},
-         # The game opens at night 0 and rift B on night 2 (sim 2a6e1c4). 16 Nov (Yassine): no end and no win; the score is the
-         # nights survived ("noWin", routed to sim), so no "lastNight".
-         "opensAtNight": True, "noWin": True,
+         # 19 Nov (Yassine: "maybe have more wood so they can build the 2 first lumber jacks directly + belts"): 2 camps 90, their belts
+         # about 30 tiles at 0.25, a junction or two.
+         "startLevel": 1, "startPile": {"wood": 110},
+         # 19 Nov (Yassine: "the night shouldn't start until they have things in place"): no night 0; the game opens by day with the
+         # first day's steps (tutorial.json "first_day", sim 2eda74b2), day 1 holds until they are done. 16 Nov: no end and no win;
+         # the score is the nights survived ("noWin"), so no "lastNight".
+         "opening": "first_day", "noWin": True,
          "riftsAlwaysVisible": True, "nodes": nodes, "water": [], "forest": [],
          "mountains": [{"id": "cliffs", "passable": False, "polygon": [list(p) for p in abbey_cliffs()]}],
          "plateaus": [{"id": "hook_plateau", "polygon": [list(p) for p in ABBEY_PLATEAU], "ramps": [[list(p) for p in ABBEY_PLATEAU_RAMP]]}],

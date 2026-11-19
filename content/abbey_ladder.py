@@ -58,6 +58,9 @@ def play(content, nights, base=None, ammo=None):
     if not tool:
         sys.exit("set HEADLESS to the built Hollowtide.Headless")
     abbey = json.load(open(os.path.join(content, "maps", "abbey.json")))
+    if abbey.pop("opening", None):   # the first day's steps hold day 1; a night jumped to is past them (writes the copy only)
+        abbey["opensAtNight"] = True   # the style tool counts nights from a game that opens at night (measured 19 Nov: night 4 fell without it)
+        json.dump(abbey, open(os.path.join(content, "maps", "abbey.json"), "w"))
     rows = {w["night"]: w for w in abbey["waves"]["nights"]}
     env = dict(os.environ, DOTNET_ROOT=os.path.expanduser("~/.dotnet"))
     if ammo:

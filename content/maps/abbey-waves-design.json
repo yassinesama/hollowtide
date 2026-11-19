@@ -4,7 +4,6 @@
    "name": "wood",
    "level": 1,
    "nights": [
-    0,
     1,
     2
    ]
@@ -57,34 +56,6 @@
   ]
  },
  "waves": [
-  {
-   "night": 0,
-   "fire": 1,
-   "rift_a": [],
-   "rift_b": [
-    {
-     "enemy": "runner",
-     "count": 4,
-     "groups": 1,
-     "secondsApart": 0,
-     "delaySeconds": 0
-    },
-    {
-     "enemy": "runner",
-     "count": 6,
-     "groups": 1,
-     "secondsApart": 0,
-     "delaySeconds": 25
-    },
-    {
-     "enemy": "runner",
-     "count": 10,
-     "groups": 1,
-     "secondsApart": 0,
-     "delaySeconds": 50
-    }
-   ]
-  },
   {
    "night": 1,
    "fire": 1,

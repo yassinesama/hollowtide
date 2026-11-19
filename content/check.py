@@ -404,7 +404,9 @@ TUTORIAL_TRIGGERS = {"heroNear": ["place"], "heroCarrying": ["item", "count"], "
                      # the mage step (17 Nov, sim 1e69c97): a unit of that kind stands in the place
                      "unitNear": ["kind", "place"],
                      # the guided opening (19 Nov midday, sim 2f27839e): the pile holds enough, a tower covers the road, a belt feeds a tower
-                     "nothingHurt": [], "pileReached": ["items"], "towerCovers": ["kind", "count"], "towerLinked": ["kind", "count"]}
+                     "nothingHurt": [], "pileReached": ["items"], "towerCovers": ["kind", "count"], "towerLinked": ["kind", "count"],
+                     # the plain abbey's first day (19 Nov, asked of shift-sim): camps of a kind with a belt reaching the base
+                     "buildingsLinked": ["kind", "count"], "beltBridge": ["count"]}
 TUTORIAL_THEN = {"next": [], "night": ["enemy", "count", "groups", "secondsApart", "from", "text"], "dawn": ["text"], "openRealGame": [],
                  "wave": ["enemy", "count", "from", "text"], "nextGame": []}
 # A guided game's step sentence: one short sentence, what to do and why (Yassine's guided start, 12 Nov). First Night's
@@ -416,7 +418,7 @@ MISSION_MAX = 40
 LIGHTS = {"green", "amber", "red"}
 GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate|repair)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
 TUTORIAL_HELPERS = {"arrowToHurt", "coverRoad", "arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
-                    "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit"}   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
+                    "arrowToBuilding", "keycap", "arrowToUi", "sizes", "arrowToUnit", "goldSpots"}   # 19 Nov: goldSpots {places} lights several spots in gold (asked of ui)   # 17 Nov (ui a453475): sizes {unit} shows an enemy by day beside its night size; arrowToUnit {unit, place} for the mage step   # 16 Nov: keycap {key} shows a key to press; arrowToUi {ui} points at a panel (focus)   # 16 Nov: points at a placed building of helper.building on the map (the step's look), not its bar button
 
 
 def check_swarm(row, where, errors):
@@ -522,7 +524,7 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
             cells |= {tile((a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)) for k in range(steps + 1)}
         flat(cells, f"prebuilt belt from {line[0]} to {line[-1]}")
     for name, p in (places or {}).items():
-        if "pos" in p and not name.startswith("spawn"):
+        if "pos" in p and not name.startswith("spawn") and not any(w in name.lower() for w in ("volley", "ballista", "tower")):   # a tower spot may stand high
             flat({tile(p["pos"])}, f"guided place {name}")
 
 
@@ -671,16 +673,65 @@ def check_tutorial(folder, items, buildings, enemies, errors):
     ids = [g.get("id", "tutorial") for g in games]
     if len(set(ids)) != len(ids):
         errors.append("tutorial: two games share an id")
+    for f in glob.glob(os.path.join(folder, "maps", "*.json")):
+        op = json.load(open(f)).get("opening") if not f.endswith("-waves-design.json") else None
+        if op and op not in ids:
+            errors.append(f"{os.path.basename(f)}: its opening {op} is not a tutorial game")
     if "games" in t and t.get("start") not in ids:
         errors.append(f"tutorial: start {t.get('start')} is not a game id")
+    openings = {json.load(open(f)).get("opening") for f in glob.glob(os.path.join(folder, "maps", "*.json")) if not f.endswith("-waves-design.json")}
     for k, g in enumerate(games):
         gm = load(folder, os.path.join("maps", g["map"] + ".json"))
         check_flat_start(gm, f"tutorial {ids[k]}", g.get("prebuilt", {}), g.get("places", {}), buildings, errors)
-        if "allow" in g["steps"][0]:
+        if ids[k] in openings:
+            check_opening(folder, g, ids[k], items, buildings, errors)
+        elif "allow" in g["steps"][0]:
             next_guided = k + 1 < len(games) and "allow" in games[k + 1]["steps"][0]
             check_guided(folder, g, ids[k], next_guided, items, buildings, enemies, errors)
         else:
             check_first_night(folder, g, items, buildings, enemies, errors)
+
+
+def check_opening(folder, g, gid, items, buildings, errors):
+    """A plain map's first day, one step at a time (19 Nov, Yassine: "go one by one"): it runs on the real map, so it locks nothing
+    ("allow" is wrong here); each step has one line of at most 90 letters whose {id} tokens are items or buildings (ui draws the
+    icon), a trigger the sim knows with its fields, a helper ui knows on places the game names, and a map names it as its "opening" (sim 2eda74b2: day 1 holds until its last
+    step passes, then night 1 comes at the day end)."""
+    m = load(folder, os.path.join("maps", g["map"] + ".json"))
+    T = TERRAIN.Terrain(m)
+    places = g.get("places", {})
+    for name, p in places.items():
+        c = (math.floor(p["pos"][0]) + 0.5, math.floor(p["pos"][1]) + 0.5)
+        if c in T.rock or c in T.trees:
+            errors.append(f"tutorial {gid}: place {name} at {p['pos']} is on rock or a tree")
+    ids = [s["id"] for s in g["steps"]]
+    if len(set(ids)) != len(ids):
+        errors.append(f"tutorial {gid}: two steps share an id")
+    for s in g["steps"]:
+        where = f"tutorial {gid} step {s['id']}"
+        if "allow" in s:
+            errors.append(f"{where}: an opening locks nothing, drop \"allow\"")
+        if not 0 < len(re.sub(r"\{(\w+)\}", "x", s["text"])) <= 90:
+            errors.append(f"{where}: one short line, 90 letters at most")
+        for tok in re.findall(r"\{(\w+)\}", s["text"] + s.get("helper", {}).get("text", "")):
+            if tok not in items and tok not in buildings and tok not in buildings.get("walls", {}):
+                errors.append(f"{where}: {{{tok}}} is not an item or a building")
+        tr = s["pass"]["trigger"]
+        if tr not in TUTORIAL_TRIGGERS:
+            errors.append(f"{where}: trigger {tr} is not one the sim knows")
+        else:
+            for f in TUTORIAL_TRIGGERS[tr]:
+                if f not in s["pass"]:
+                    errors.append(f"{where}: trigger {tr} needs \"{f}\"")
+        h = s.get("helper", {})
+        if h.get("kind") not in TUTORIAL_HELPERS:
+            errors.append(f"{where}: helper {h.get('kind')} is not one ui knows")
+        for pl in ([h["place"]] if "place" in h else []) + h.get("places", []) + ([h["to"]] if "to" in h else []):
+            if pl not in places:
+                errors.append(f"{where}: helper names place {pl}, which the game has not")
+    for s in g["steps"]:
+        if "spots" in s and s["spots"] not in buildings:
+            errors.append(f"tutorial {gid} step {s['id']}: spots {s['spots']} is not a building")
 
 
 def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors):

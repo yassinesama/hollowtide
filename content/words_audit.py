@@ -293,6 +293,8 @@ def check_names(said, buildings, item_names, fail):
     keys_spelled = {k.replace("_", " "): b["displayName"] for k, b in buildings.items()
                     if isinstance(b, dict) and b.get("displayName") and k.replace("_", " ") != b["displayName"].lower()}
     for where, owner, text in said:
+        # 19 Nov (ui): {id} is an item, building or enemy drawn as its icon, hover for its name; read it as that name
+        text = re.sub(r"\{(\w+)\}", lambda mt: str((buildings.get(mt.group(1)) or {}).get("displayName") if isinstance(buildings.get(mt.group(1)), dict) else item_names.get(mt.group(1), mt.group(1).replace("_", " "))), text)
         low = text.lower()
         for old, now in RETIRED.items():
             if re.search(rf"\b{old}s?\b", low):

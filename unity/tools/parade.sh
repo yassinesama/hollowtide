@@ -17,7 +17,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero|dusk) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units|guided|gatestep|towerstep|play|replay|nightframe|film|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided|gatestep|towerstep|menuquiet|play|replay|nightframe|film|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
     shots|cliffmelee) echo maps/test-cliff-ramp ;;
     cliffwall|watchbuilds|perfreplay|perfresume|closeshots|perfswitches|perfquick|lookshots|saveplay|savenight6|groupshake|duskglow) echo maps/valley ;;
     fire) echo maps/test-walled-ring ;;
@@ -30,6 +30,7 @@ map_of() {
     abbeydecor) echo maps/abbey ;;
     forms) echo maps/abbey ;;
     rampcheck) echo maps/abbey ;;
+    menubackdrop) echo maps/abbey ;;
     daywave) echo maps/abbey ;;
     magestep) echo maps/guided-wood ;;
     selectmarks) echo maps/test-flat-arena ;;
@@ -141,7 +142,7 @@ for scene in $scenes; do
   [ "$scene" = magestep ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-replay "${MAGE_RUN:-$ROOT/unity/build/newcomer/guided-run-guided-wood-seed7.jsonl}"); }
   [ "$scene" = selectmarks ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   [ "$scene" = barshots ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
-  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = oxopen ] || [ "$scene" = dome ] || [ "$scene" = enemyselect ] || [ "$scene" = rockcells ] || [ "$scene" = gap ] || [ "$scene" = drakewood ] || [ "$scene" = holeopen ] || [ "$scene" = abbeyse ] || [ "$scene" = pile ] || [ "$scene" = pileiron ] || [ "$scene" = ram ] || [ "$scene" = exploder ] || [ "$scene" = giant ] || [ "$scene" = catapultthrow ] || [ "$scene" = catapultstall ] || [ "$scene" = pilespread ] || [ "$scene" = airalert ] || [ "$scene" = ghostslope ] || [ "$scene" = bossalert ] || [ "$scene" = siegepush ] || [ "$scene" = dragon ] || [ "$scene" = refinersides ] || [ "$scene" = refinersides ] || [ "$scene" = dragon ] || [ "$scene" = bloodmoon ] || [ "$scene" = catapult ] || [ "$scene" = fullmoon ] || [ "$scene" = gatelevels ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})   # 18 Nov: at the default 640 x 480 their pictures came out black
+  { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = oxopen ] || [ "$scene" = dome ] || [ "$scene" = enemyselect ] || [ "$scene" = rockcells ] || [ "$scene" = gap ] || [ "$scene" = drakewood ] || [ "$scene" = holeopen ] || [ "$scene" = abbeyse ] || [ "$scene" = pile ] || [ "$scene" = pileiron ] || [ "$scene" = ram ] || [ "$scene" = exploder ] || [ "$scene" = giant ] || [ "$scene" = catapultthrow ] || [ "$scene" = catapultstall ] || [ "$scene" = pilespread ] || [ "$scene" = airalert ] || [ "$scene" = ghostslope ] || [ "$scene" = bossalert ] || [ "$scene" = menubackdrop ] || [ "$scene" = menuquiet ] || [ "$scene" = siegepush ] || [ "$scene" = dragon ] || [ "$scene" = refinersides ] || [ "$scene" = refinersides ] || [ "$scene" = dragon ] || [ "$scene" = bloodmoon ] || [ "$scene" = catapult ] || [ "$scene" = fullmoon ] || [ "$scene" = gatelevels ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})   # 18 Nov: at the default 640 x 480 their pictures came out black
   [ "$scene" = walkbuild ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   [ "$scene" = daywave ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-repomaps); }   # 16 Nov: the map's "day" rows as his start reads them   # his maps from the repo, as his own start reads them
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).

@@ -146,6 +146,7 @@ namespace Hollowtide.World
                 : $"save: {runner.MapName} launch, no save of it: a new game");
             UiGameBridge.MenuUp = menuFirst;
             SaveSlot.Held = menuFirst;
+            if (menuFirst && map == null) runner.MapName = GameMaps.MenuStandIn;   // 19 Nov: no mountain hold (2885 rocks) behind the menu
             MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
             // -ring 2: a test run (muted, never the player's game) may open later rings, for units in a look check.
             int ringAt = Array.IndexOf(cmd, "-ring");

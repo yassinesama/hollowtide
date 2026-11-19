@@ -95,6 +95,8 @@ namespace Hollowtide.World
                 "guided" => Guided(),
                 "gatestep" => GateStepScene(),
                 "towerstep" => TowerStepScene(),
+                "menuquiet" => MenuQuietScene(),
+                "menubackdrop" => MenuBackdropScene(),
                 "play" => PlayFromMenu(),
                 "replay" => ReplayScene(),
                 "nightframe" => NightFrame(),
@@ -838,6 +840,53 @@ namespace Hollowtide.World
                 Check("a volley tower out of reach of the road shows too_far_from_road and the step stays open", false, $"the step moved on at the first tower ({farD:0.0} m from the road): content's volley step passes on placing (buildingPlaced), not towerCovers; why '{why}'");
             else
                 Check("a volley tower out of reach of the road shows too_far_from_road and the step stays open", why == "too_far_from_road", $"why '{why}', {farD:0.0} m from the road; 1-volley-out-of-reach.png");
+        }
+
+        // menuquiet (19 Nov, Yassine: "The menu shouldn't load shit, it should just be an image"; the 12:04 freeze): a running game left by
+        // Back to menu. While the menu is up the world must skip every draw step, its camera off, and the frames cost almost nothing.
+        IEnumerator MenuQuietScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Spawn("runner", Cur.HearthX, Cur.HearthY - 20f, 30, 1f);
+            yield return new WaitForSeconds(3f);
+            float playMs = 0f; for (int f = 0; f < 60; f++) { yield return null; playMs = Mathf.Max(playMs, Time.unscaledDeltaTime * 1000f); }
+            bool left = false;
+            ui.SaveAndLeave(() => left = true);
+            yield return WaitFor(() => left, 5f);
+            yield return null; yield return null;
+            int m0 = WorldGame.MenuFrames; float worst = 0f, sum = 0f; int n = 0;
+            for (int f = 0; f < 120; f++) { yield return null; float ms = Time.unscaledDeltaTime * 1000f; worst = Mathf.Max(worst, ms); sum += ms; n++; }
+            var cam = Camera.main;
+            bool camOff = Object.FindObjectsByType<CameraRig>(FindObjectsSortMode.None).All(r => r.Cam == null || !r.Cam.enabled);
+            Debug.Log($"parade {scene}: playing worst {playMs:0.0} ms; menu {n} frames, average {sum / n:0.0} ms, worst {worst:0.0} ms, world skipped {WorldGame.MenuFrames - m0} of them, world camera off {camOff}");
+            Check("behind the menu the world draws nothing and its camera is off", left && WorldGame.MenuFrames - m0 >= n - 2 && camOff, $"left {left}, skipped {WorldGame.MenuFrames - m0} of {n} frames, camera off {camOff}");
+            Check("the menu frames cost almost nothing", n > 0 && sum / n < 20f, $"average {sum / n:0.0} ms, worst {worst:0.0} ms over {n} frames (playing worst {playMs:0.0} ms)");
+            bool started = false;
+            ui.StartGame("map:test-flat-arena", () => started = true);
+            yield return WaitFor(() => started && WorldGame.Current != null && Cur != null && Cur.Tick > 5, 15f);
+            int m1 = WorldGame.MenuFrames; for (int f = 0; f < 30; f++) yield return null;
+            Check("a game picked from the menu draws its world again", started && WorldGame.MenuFrames == m1, $"started {started}, menu frames since {WorldGame.MenuFrames - m1}");
+        }
+
+        // menubackdrop -map maps/abbey (19 Nov): the start menu's still picture, the abbey's base at dusk from above, no HUD, written to
+        // Logs/menubackdrop/menu_backdrop.png (copied by hand into World/Resources/World/menu_backdrop.png, where ui loads it).
+        IEnumerator MenuBackdropScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/menubackdrop" : "../../../../Logs/menubackdrop");
+            System.IO.Directory.CreateDirectory(dir);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            if (rig == null) { Check("the menu picture", false, "no camera"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            foreach (var cv in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) cv.enabled = false;
+            yield return new WaitForSeconds(3f);
+            rig.Yaw = 20f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY - 6f), 46f);
+            for (int f = 0; f < 40; f++) yield return null;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "menu_backdrop.png"));
+            yield return new WaitForEndOfFrame();
+            Check("the menu picture is written", true, "Logs/menubackdrop/menu_backdrop.png (judged by eye)");
         }
 
         // ---------- the player's path: the start menu's Play to a running game (the sweep of 13 Nov: only guided went through the menu) ----------

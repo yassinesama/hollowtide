@@ -198,6 +198,23 @@ namespace Hollowtide.World
         Material skirt;
         public static Color EdgeNow { get; private set; }
 
+        public static int MenuFrames;   // checks: frames the world skipped behind the menu
+        Camera menuCam;
+        bool MenuQuiet()
+        {
+            bool quiet = UiGameBridge.MenuUp;
+            if (rig != null && rig.Cam != null && rig.Cam.enabled == quiet) rig.Cam.enabled = !quiet;
+            if (quiet && menuCam == null)
+            {
+                var go = new GameObject("menu plate camera");
+                go.transform.SetParent(transform.parent, false);
+                menuCam = go.AddComponent<Camera>();
+                menuCam.clearFlags = CameraClearFlags.SolidColor; menuCam.backgroundColor = new Color(0.04f, 0.04f, 0.06f); menuCam.cullingMask = 0; menuCam.depth = -100;
+            }
+            if (menuCam != null && menuCam.enabled != quiet) menuCam.enabled = quiet;
+            return quiet;
+        }
+
         void Update()
         {
             // The game's own clock for what it draws: 0 while paused (Space, the pause menu), faster at x2 and x3.
@@ -224,6 +241,13 @@ namespace Hollowtide.World
                 Current = this;
                 Hollowtide.UI.UiPortrait.Of = kind => Portrait(kind);   // 18 Nov (ui c6ad414e): the encyclopedia's animated portrait
                 Hollowtide.UI.UiPortrait.End = EndPortrait;
+            }
+            // 19 Nov (Yassine: the menu "should just be an image ... It shouldn't have a big map underneath"): while the start menu is up the
+            // world draws nothing and its camera is off; a camera that only clears to a dark plate stands in under ui's picture.
+            if (MenuQuiet())
+            {
+                MenuFrames++;
+                return;
             }
             var prev = runner.Prev;
             var cur = runner.Cur;

@@ -604,14 +604,41 @@ namespace Hollowtide.Bridge
                 if (!ReferenceEquals(probedSave, save))
                 {
                     probedSave = save; probeAnswer = null; probeDone = false;
-                    var content = ContentSource.LoadAll();
-                    System.Threading.ThreadPool.QueueUserWorkItem(_ => { var why = SaveResume.ProbeWhyNot(save, content); if (ReferenceEquals(probedSave, save)) { probeAnswer = why; probeDone = true; } });
+                    var content = MenuContent;
+                    // 19 Nov (the 12:04 freeze: the probe built a whole second sim beside a shader compile): one answer per save and content,
+                    // kept; a new probe on its own thread at the lowest priority, so it can never take the frame's time.
+                    string key = ProbeKey(save, content);
+                    if (probeCache.TryGetValue(key, out var known)) { probeAnswer = known; probeDone = true; }
+                    else
+                    {
+                        var th = new System.Threading.Thread(() =>
+                        {
+                            var why = SaveResume.ProbeWhyNot(save, content);
+                            lock (probeCache) probeCache[key] = why;
+                            if (ReferenceEquals(probedSave, save)) { probeAnswer = why; probeDone = true; }
+                        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest, Name = "Hollowtide save probe" };
+                        th.Start();
+                    }
                 }
                 if (!probeDone || probeAnswer == null) return null;
                 return $"Saved game{(save.Night > 0 ? ", night " + save.Night : "")}: {probeAnswer}, cannot be continued in this one";
             }
         }
         SaveSlot.Found probedSave; volatile string probeAnswer; volatile bool probeDone;
+        static readonly Dictionary<string, string> probeCache = new Dictionary<string, string>();
+        // A save and the content it is probed against, as one key: the save's text, its saved state's size and the content files' texts.
+        static string ProbeKey(SaveSlot.Found save, IReadOnlyDictionary<string, string> content)
+        {
+            unchecked
+            {
+                int c = 17;
+                foreach (var kv in content) c = c * 31 + (kv.Key.GetHashCode() ^ (kv.Value?.Length ?? 0) ^ (kv.Value?.GetHashCode() ?? 0));
+                return $"{save.MapName}|{save.Text?.Length}|{save.Text?.GetHashCode()}|{content.Count}|{c}";
+            }
+        }
+        // The content read once each time the menu comes up (it was read twice per Back to menu: 40 files from his folder each time).
+        IReadOnlyDictionary<string, string> menuContent;
+        IReadOnlyDictionary<string, string> MenuContent => menuContent ??= ContentSource.LoadAll();
         Action continueDone;
 
         // Continue: the save replays off the main thread (SaveResume) while the menu shows LoadProgress; done comes
@@ -621,7 +648,7 @@ namespace Hollowtide.Bridge
             if (Saved == null || SaveResume.Busy || continueDone != null) { done?.Invoke(); return; }
             resumeRefused = null;
             continueDone = done ?? (() => { });
-            SaveResume.Begin(Saved, ContentSource.LoadAll(), Application.platform == RuntimePlatform.WebGLPlayer);
+            SaveResume.Begin(Saved, MenuContent, Application.platform == RuntimePlatform.WebGLPlayer);
         }
 
         void PollContinue()
@@ -903,7 +930,8 @@ namespace Hollowtide.Bridge
             RunLog.Enabled = true;
             SaveSlot.Held = true;
             MenuUp = true;
-            Saved = SaveSlot.Load(ContentSource.LoadAll());
+            menuContent = null;
+            Saved = SaveSlot.Load(MenuContent);
             done?.Invoke();
         }
 
@@ -920,7 +948,7 @@ namespace Hollowtide.Bridge
             {
                 if (left) return;
                 left = true; leaveDue = null;
-                try { runner.SetSpeed(0); SaveSlot.Held = true; MenuUp = true; Saved = SaveSlot.Load(ContentSource.LoadAll()); }
+                try { runner.SetSpeed(0); SaveSlot.Held = true; MenuUp = true; menuContent = null; Saved = SaveSlot.Load(MenuContent); }
                 catch (Exception e) { Debug.LogWarning("exit: leaving anyway: " + e.Message); }
                 done?.Invoke();
             }

@@ -258,6 +258,10 @@ if clicks:
     sys.exit(play_with_clicks())
 say(f"launching {app} hidden for {seconds:.0f}s")
 extra = os.environ.get("SMOKE_ARGS", "").split()   # for example SMOKE_ARGS="-map maps/equilibrium.json"
+# 19 Nov (the 10 s boot timeouts beside his game, and his "the menu shouldn't load" ): the hidden boot check starts on the small empty
+# arena, not mountain hold's 2885 rocks; the maps themselves are proven by the quick scene and the parade.
+if "-map" not in extra:
+    extra += ["-map", "maps/test-flat-arena"]
 proc = subprocess.Popen([binary, "-batchmode", "-nographics", "-ApplePersistenceIgnoreState", "YES", "-logFile", log] + extra, start_new_session=True)
 try:
     proc.wait(timeout=seconds)

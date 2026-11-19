@@ -85,6 +85,7 @@ namespace Hollowtide.Bridge
         // 19 Nov (design: the menu must know before any press whether the save can load): the same refusal Continue would meet, tried
         // once on a thread at menu time with the save's own state: null when it loads (or when a replay may stand in, a save of this
         // version), else the plain reason. Nothing is written or deleted.
+        public static int ProbeSimsBuilt;
         public static string ProbeWhyNot(SaveSlot.Found save, IReadOnlyDictionary<string, string> content)
         {
             try
@@ -98,6 +99,7 @@ namespace Hollowtide.Bridge
                 var st = SaveSlot.ReadState();
                 if (save.Other == null) return null;   // this version: a replay can always stand in
                 if (st == null || st.Seed != l.Seed) return "made by an older version, and it has no saved state this one can read";
+                System.Threading.Interlocked.Increment(ref ProbeSimsBuilt);   // checks: an old save must be told before this
                 G.Sim.ResumeState(MapData.FromJson(mapText, save.MapName), ContentSet.FromJson(files), st.Bytes, opts);
                 return null;
             }

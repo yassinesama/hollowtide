@@ -27,6 +27,7 @@ namespace Hollowtide.World
         SeasonLooks seasons;
         BowUsers bowUsers;
         SwingArc swings;
+        RuinRebuild rebuilds;
         readonly TowerFlash flashes = new TowerFlash();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -43,6 +44,7 @@ namespace Hollowtide.World
             me.seasons = new SeasonLooks(go.transform);
             me.bowUsers = new BowUsers();
             me.swings = new SwingArc(go.transform);
+            me.rebuilds = new RuinRebuild(go.transform);
             FeelHooks.BakePose -= BakePose;
             FeelHooks.BakePose += BakePose;
             FeelHooks.ChargeStarted -= ChargeStarted;
@@ -55,6 +57,8 @@ namespace Hollowtide.World
             FeelHooks.Destroyed += Destroyed;
             FeelHooks.TreeTrampled -= Trampled;
             FeelHooks.TreeTrampled += Trampled;
+            FeelHooks.RuinRestored -= RuinRestored;
+            FeelHooks.RuinRestored += RuinRestored;
             FeelHooks.EnemyLeapt -= Leapt;
             FeelHooks.EnemyLeapt += Leapt;
             FeelHooks.TowerShot -= TowerShot;
@@ -119,6 +123,7 @@ namespace Hollowtide.World
         static void ChargeHit(int enemy, Vector3 at, bool broke) { if (me != null) me.bosses.ChargeHit(enemy, at, broke); }
         static void Crushed(int enemy, Vector3 at, float reach, Vector3[] units) { if (me != null) me.bosses.Crushed(enemy, at, reach, units); }
         static void Trampled(int node, Vector3 at) { if (me != null) me.bosses.Trampled(node, at); }
+        static void RuinRestored(int id, string kind, Vector3 at) { if (me != null) me.rebuilds.Restored(id, kind, at); }
         static void Destroyed(int id, string kind, Vector3 at, bool burnt) { if (me != null) me.bosses.Destroyed(id, kind, at, burnt); }
         static void TowerShot(string kind, Vector3 muzzle, Vector3 direction) { if (me != null) me.flashes.Shot(kind, muzzle, direction); }
         static void Leapt(int enemy,string kind, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.Leapt(enemy, kind, from, to, seconds); }

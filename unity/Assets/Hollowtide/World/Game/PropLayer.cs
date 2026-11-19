@@ -22,7 +22,7 @@ namespace Hollowtide.World
         readonly List<Kind> kinds = new List<Kind>();
         public int Drawn { get; private set; }
         public static int SkippedAtEdges;
-        public static int DecorPinesSkipped;   // checks: decorative pines the map lists and the game leaves out (drawn: always 0)   // checks: props left out for standing at a cliff's edge
+        public static int DecorPinesSkipped, DecorPinesDrawn;   // checks: decorative pines the map lists and the game leaves out (drawn: always 0)   // checks: props left out for standing at a cliff's edge
 
         // The 1 m grid of covered cells, over the map.
         float originX, originY; int gw, gh;

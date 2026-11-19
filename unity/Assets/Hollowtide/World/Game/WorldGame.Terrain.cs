@@ -111,8 +111,9 @@ namespace Hollowtide.World
                     var turn = Quaternion.Euler(0, rng.Next(4) * 90f, 0);
                     int look = rng.NextDouble() < 0.5 ? 0 : 1;   // 19 Nov: the edge blocks are mountain too, no ring of small boulders
                     float px = map.GridOriginX + x * c + bc / 2f, py = map.GridOriginY + y * c + bc / 2f;
-                    Lay(look, bc, px, py, turn);
-                    var at = WorldKit.ToWorld(px, py);
+                    // 19 Nov (his 15:55 shot: a skirt of small grey columns, one 2 m mountain per block): no block of its own any more,
+                    // the rock mass below covers every rock cell; only the big peaks stand on it.
+                    var at = WorldKit.ToWorld(px, py) + Vector3.up * MassHeight;
                     // From just behind the valley's edge, one peak on a staggered grid of three blocks,
                     // climbing toward the spine. Its footprint stays inside the ridge: 1.5 blocks each way.
                     int gx = x / step, gy = y / step;
@@ -143,6 +144,9 @@ namespace Hollowtide.World
                     Lay(2, c, map.GridOriginX + (x + 0.5f) * c, map.GridOriginY + (y + 0.5f) * c, Quaternion.Euler(0, rng.Next(4) * 90f, 0));
                     edgeRocks++;
                 }
+            BuildRockMass(map, mat);
+            SmallRocksDrawn = 0;
+            foreach (var r in rocks) { var b = rockBatches[r.Look].Mesh != null ? rockBatches[r.Look].Mesh.bounds.size : Vector3.zero; var s = r.Place.lossyScale; if (Mathf.Max(b.x * s.x, b.z * s.z) < 4f) SmallRocksDrawn++; }
             Debug.Log($"rocks: {rocks.Count} laid, {edgeRocks} small edge rocks, {PartialRockCells} rock cells in partial blocks left undrawn (for content to open)");
             BuildRockTops(map);
         }
@@ -151,12 +155,43 @@ namespace Hollowtide.World
         // 17 Nov (design: flyers never inside rock): the top of the drawn rocks on a 1 m grid, from each rock's placed bounds, so a
         // flyer can be lifted over a ridge it crosses. Conservative: a rock's highest point counts over its whole footprint.
         static float[] rockTop; static int rockTopW, rockTopH; static float rockTopX, rockTopZ;
+        // 19 Nov (Yassine: no small rocks around the mountains; design: a mountain is a few big masses with a clean foot): every rock cell
+        // under one solid mass MassHeight tall, its face straight up from the grass on the cells' own edge, the big peaks on top.
+        public const float MassHeight = 3.5f;
+        public static int SmallRocksDrawn;   // checks: rock meshes under 4 m across (none since the rock mass)
+        MapView massMap;
+        void BuildRockMass(MapView map, Material mat)
+        {
+            massMap = map;
+            var v = new List<Vector3>(); var t = new List<int>();
+            int w = map.GridWidth, h = map.GridHeight; float c = map.GridCell;
+            bool Rock(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && map.GridTerrain[y * w + x] == 3;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (!Rock(x, y)) continue;
+                    float x0 = map.GridOriginX + x * c, y0 = map.GridOriginY + y * c, x1 = x0 + c, y1 = y0 + c, H = MassHeight;
+                    Quad(v, t, new Vector3(x0, H, y0), new Vector3(x0, H, y1), new Vector3(x1, H, y1), new Vector3(x1, H, y0), Vector3.up);
+                    if (!Rock(x - 1, y)) Quad(v, t, new Vector3(x0, H, y0), new Vector3(x0, H, y1), new Vector3(x0, 0f, y1), new Vector3(x0, 0f, y0), Vector3.left);
+                    if (!Rock(x + 1, y)) Quad(v, t, new Vector3(x1, H, y0), new Vector3(x1, H, y1), new Vector3(x1, 0f, y1), new Vector3(x1, 0f, y0), Vector3.right);
+                    if (!Rock(x, y - 1)) Quad(v, t, new Vector3(x0, H, y0), new Vector3(x1, H, y0), new Vector3(x1, 0f, y0), new Vector3(x0, 0f, y0), Vector3.back);
+                    if (!Rock(x, y + 1)) Quad(v, t, new Vector3(x0, H, y1), new Vector3(x1, H, y1), new Vector3(x1, 0f, y1), new Vector3(x0, 0f, y1), Vector3.forward);
+                }
+            if (v.Count > 0) AddMesh("rock mass", v, t, mat);
+        }
+
         void BuildRockTops(MapView map)
         {
             rockTopX = map.GridOriginX; rockTopZ = map.GridOriginY;
             rockTopW = Mathf.CeilToInt(map.GridWidth * map.GridCell) + 1; rockTopH = Mathf.CeilToInt(map.GridHeight * map.GridCell) + 1;
             rockTop = new float[rockTopW * rockTopH];
             CrowdRenderer.RockTop = RockTopAt; EnemyPresence.RockTop = RockTopAt;
+            // The rock mass: every 1 m point over a rock cell is at least its height.
+            for (int z = 0; z < rockTopH; z++) for (int x = 0; x < rockTopW; x++)
+            {
+                int cx = Mathf.FloorToInt(x / map.GridCell), cy = Mathf.FloorToInt(z / map.GridCell);
+                if (cx < map.GridWidth && cy < map.GridHeight && map.GridTerrain[cy * map.GridWidth + cx] == 3) rockTop[z * rockTopW + x] = MassHeight;
+            }
             foreach (var r in rocks)
             {
                 var mesh = rockBatches[r.Look].Mesh;
@@ -186,6 +221,11 @@ namespace Hollowtide.World
         Transform rockShapes;
         public bool RockCoveredExact(float x, float z, float above)
         {
+            if (massMap != null && MassHeight > above)
+            {
+                int cx = Mathf.FloorToInt((x - massMap.GridOriginX) / massMap.GridCell), cy = Mathf.FloorToInt((z - massMap.GridOriginY) / massMap.GridCell);
+                if (cx >= 0 && cy >= 0 && cx < massMap.GridWidth && cy < massMap.GridHeight && massMap.GridTerrain[cy * massMap.GridWidth + cx] == 3) return true;
+            }
             if (rockShapes == null)
             {
                 rockShapes = new GameObject("rock shapes (check)").transform; rockShapes.SetParent(transform, false);
@@ -335,7 +375,7 @@ namespace Hollowtide.World
             // 16 Nov, design after the rampcheck pictures: the ramp's sides were grass, a green wall down to the floor; they wear
             // the cliff rocks' grey now, so the ramp reads as a stone causeway up to the pad.
             var rampSide = WorldKit.Terrain(WorldKit.Toon(new Color(0.42f, 0.42f, 0.46f), null, 0f));
-            if (simRamps) BuildRamps(map, ramp, rampSide);
+            if (simRamps) BuildRamps(map, ramp, wallMat);   // 19 Nov (his 15:54 shots: a dark grey wedge): the ramp's sides are the cliff's dirt
             for (int pi = 0; pi < map.Plateaus.Count; pi++)
             {
                 var (poly, ramps) = map.Plateaus[pi];
@@ -474,6 +514,8 @@ namespace Hollowtide.World
             float ha = Ground.SimHeight(map, ax + inward.x, ay + inward.z), hb = Ground.SimHeight(map, bx + inward.x, by + inward.z);
             if (ha < 0.03f && hb < 0.03f) return;
             Quad(v, t, new Vector3(ax, ha + 0.02f, ay), new Vector3(bx, hb + 0.02f, by), new Vector3(bx, 0f, by), new Vector3(ax, 0f, ay), facing);
+            // And its back (his 15:54 shot: a black gap where a side faced away from the camera): seen from either side.
+            Quad(v, t, new Vector3(ax, ha + 0.02f, ay), new Vector3(bx, hb + 0.02f, by), new Vector3(bx, 0f, by), new Vector3(ax, 0f, ay), -facing);
         }
 
         // How far the wall stands out (+) or in (-) from the rim at this height: buttresses and gullies along the rim,
@@ -487,7 +529,9 @@ namespace Hollowtide.World
             float foot = 1f - y / h;
             // Never out past the rim (11 Nov night): the rim's own bumps are already the CliffShape.Bump allowed onto the floor
             // cells bodies walk on, so buttresses and the foot only go in.
-            return Mathf.Clamp(fromTop * (1.1f * buttress + 0.35f * rough) + 1.2f * foot * foot * foot, -1.5f, 0f);
+            // 19 Nov (his 15:54 shot: a sawtooth of teeth along a straight rim; design: straight rim, straight cliff face): no buttress,
+            // gully or foot flare any more, the face stands on the rim.
+            return 0f * Mathf.Clamp(fromTop * (1.1f * buttress + 0.35f * rough) + 1.2f * foot * foot * foot, -1.5f, 0f);
         }
 
         // A quad whose face looks toward facing (its winding picked so), added to the lists.

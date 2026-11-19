@@ -1040,6 +1040,8 @@ namespace Hollowtide.World
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
             }
+            // 19 Nov (Yassine, twice: no small rocks, no firs): what is drawn, not what the map lists.
+            Check("no small rock and no decorative fir is drawn", WorldGame.SmallRocksDrawn == 0 && PropLayer.DecorPinesDrawn == 0, $"{WorldGame.SmallRocksDrawn} rocks under 4 m across, {PropLayer.DecorPinesDrawn} decor pines drawn ({PropLayer.DecorPinesSkipped} listed by the map, left out)");
             Check("the look around pictures are taken", true, "road, mountain foot, west ground (judged by eye)");
         }
 

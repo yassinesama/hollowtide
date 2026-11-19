@@ -22,6 +22,9 @@ namespace Hollowtide.World
         public static void Stir() => menuStirredAt = Time.unscaledTime;   // a scripted hand on the menu (tests)
         public static int MenuFpsNow => Time.unscaledTime - menuStirredAt < 1f ? MenuActiveFps : MenuFps;
         public const int Idle = 15, Behind = 30;
+        public const int HeldInterval = 600;   // paused and untouched: one picture a minute at 10 loops a second (a resize still redraws)
+        public static bool HeldPicture;        // checks: the picture is being held
+        public static bool PlayerPacing;       // a scene measuring the player's pacing (pausequiet) asks for it in a scripted run
 
         bool focused;
         int applied = -1, appliedSync = -1;
@@ -226,14 +229,35 @@ namespace Hollowtide.World
                 var mp = Input.mousePosition;
                 if ((mp - menuMouse).sqrMagnitude > 0.5f || Input.anyKey || Input.mouseScrollDelta.sqrMagnitude > 0f) menuStirredAt = Time.unscaledTime;
                 menuMouse = mp;
+                if (UnityEngine.Rendering.OnDemandRendering.renderFrameInterval != 1) UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1;   // the menu draws as before
                 int menuWant = MenuFpsNow;
                 if (applied == menuWant && appliedSync == 0) return;
                 applied = menuWant; appliedSync = 0;
                 QualitySettings.vSyncCount = 0; Application.targetFrameRate = menuWant;
                 return;
             }
-            bool idle = !Scripted && (paused || !focused);
-            int want = Scripted ? (Uncapped ? -1 : 60) : paused ? Idle : !focused ? Behind : Mathf.Clamp(Cap, 15, 120);
+            // 19 Nov (Yassine: "When I pause the game, why is it still pumping GPU and all?"): paused, the menu's rule: 10 a second
+            // while the mouse and keys are still, full rate while he moves, hovers, places or drags, 10 again one second after; and
+            // time stands still for the world's own motion (grass, water, particles, bobbing) so a still frame is cheap. Behind other
+            // windows (he talks to design): 10, sound as it is. A scripted run keeps its own pace and its clock.
+            bool live = !Scripted || PlayerPacing;
+            if (live)
+            {
+                var mp = Input.mousePosition;
+                if (focused && ((mp - menuMouse).sqrMagnitude > 0.5f || Input.anyKey || Input.mouseScrollDelta.sqrMagnitude > 0f)) menuStirredAt = Time.unscaledTime;
+                menuMouse = mp;
+                float scale = paused ? 0f : 1f;
+                if (Time.timeScale != scale && (Time.timeScale == 0f || Time.timeScale == 1f)) Time.timeScale = scale;
+            }
+            bool idle = live && (paused || !focused);
+            bool stirred = Time.unscaledTime - menuStirredAt < 1f;
+            // design, sharper: "just stop moving where we were, like a debug mode": paused and untouched, NO new picture at all; the
+            // last one stays on screen (Unity's on demand rendering: the frame loop runs 10 a second to read the mouse and keys, the
+            // picture is drawn again only when he does something, and for one second after).
+            int interval = live && paused && !stirred ? HeldInterval : 1;
+            if (UnityEngine.Rendering.OnDemandRendering.renderFrameInterval != interval) UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = interval;
+            HeldPicture = interval > 1;
+            int want = !live ? (Uncapped ? -1 : 60) : !focused ? MenuFps : paused ? (stirred ? Mathf.Clamp(Cap, 15, 120) : MenuFps) : Mathf.Clamp(Cap, 15, 120);
             // Vsync only while he plays in front at 60 or more (no tearing in his fullscreen play). Behind, paused, at the
             // 30 battery cap or in a scripted run the frame rate target paces it instead (PERFORMANCE.md section 10).
             int sync = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : (!Scripted && focused && !idle && want >= 60 ? 1 : 0);

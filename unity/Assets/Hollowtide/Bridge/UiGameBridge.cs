@@ -1831,7 +1831,9 @@ namespace Hollowtide.Bridge
             if (s.TutAllow != null) tut.allow.AddRange(s.TutAllow);
             tut.lookAt = s.TutLookAt; tut.tiles = s.TutTiles; tut.button = s.TutButton ?? ""; tut.why = s.TutWhy ?? "";   // sim 6dcccc89: "too_far_from_road" on a towerCovers step (ui dc9f0709)
             tut.spots.Clear(); foreach (var sp in s.TutSpots) tut.spots.Add(new Vector2(sp.x, sp.y));
-            tut.spotsKind = string.IsNullOrEmpty(s.TutSpotsKind) ? null : s.TutSpotsKind; tut.opening = s.TutOpening;   // sim 2eda74b2: up to 3 places the step suggests (ui cf9f6373)
+            tut.spotsKind = string.IsNullOrEmpty(s.TutSpotsKind) ? null : s.TutSpotsKind; tut.opening = s.TutOpening;
+            tut.demoKind = string.IsNullOrEmpty(s.TutDemoKind) ? null : s.TutDemoKind;   // sim a1f329fe: the step's demonstration (ui 92eed6ef)
+            tut.demoLine.Clear(); foreach (var dp in s.TutDemoLine) tut.demoLine.Add(new Vector2(dp.x, dp.y));   // sim 2eda74b2: up to 3 places the step suggests (ui cf9f6373)
             tut.game = s.TutGame; tut.games = s.TutGames; tut.nextGame = s.TutNextGame;
             tut.gameId = s.TutGameId; tut.nextGameId = s.TutNextGameId; tut.nextMap = s.TutNextMap;
             tut.beltLine.Clear(); foreach (var p in s.TutBeltLine) tut.beltLine.Add(new Vector2(p.x, p.y));

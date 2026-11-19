@@ -2,7 +2,8 @@
 that white dragon with wings that goes and attacks with the bats"). A small flying bone dragon, the winged bone dragon's look
 in small: a blocky horned skull with big upper teeth and a heavy lower jaw, blue eyes, a blue glow in the throat and in the
 ribs, a spiked spine, a long tail ending in a bone spade, hind legs tucked back, two bone wings with torn grey skin.
-About 1.7 m nose to tail and 2.6 m across the wings (the big dragon's long wings in small): clearly bigger than a bat (1.5 m).
+Built at 1.7 m nose to tail and 2.6 m across, then grown by SCALE (19 Nov, design: "a speck from the play camera, barely
+bigger than the bat ... double it"): about 3.3 m nose to tail and 5 m across the wings, with a slower, heavier beat.
 
 Built with the creature kit like the bat (build_enemies.py build_bat), so world plays its poses as data like the bat's.
 Parts (game axes: x right, y up, z forward; the root at the middle of the body, world lifts it into the air):
@@ -40,6 +41,7 @@ os.makedirs(PICS, exist_ok=True)
 kit = ns["kit"]
 Shape, ribs, sheet, wing_curve = kit["Shape"], kit["ribs"], ns["sheet"], ns["wing_curve"]
 P = "bone_drakeling"
+SCALE = float(os.environ.get("DRAKELING_SCALE", "1.95"))   # every size and joint of the model, one number
 DRAGON = os.environ.get("DRAGON_GLB", "/tmp/bone_dragon_out/bone_dragon.glb")   # the winged bone dragon, for size
 
 
@@ -129,10 +131,13 @@ def build():
         piv[f"{P}_hand_{side}"] = (sh[0] + W[0], sh[1] + W[1], sh[2] + W[2])
         kids[f"{P}_wing_{side}"] = P + "_body"
         kids[f"{P}_hand_{side}"] = f"{P}_wing_{side}"
+    for sh in shapes:
+        sh.v = [tuple(c * SCALE for c in v) for v in sh.v]
+    piv = {k: tuple(c * SCALE for c in v) for k, v in piv.items()}
     return shapes, piv, kids
 
 
-FLY_T = 0.6   # one wing beat, seconds: slower than the bat's 0.42, a heavier flyer
+FLY_T = 0.9   # one wing beat, seconds: slower than the bat's 0.42, a big heavy flyer
 
 
 def wings(up, hand, fold=0.0):
@@ -143,7 +148,7 @@ def wings(up, hand, fold=0.0):
 def fly(t):
     ph = 2 * math.pi * t / FLY_T
     pose = wings(48.0 * math.cos(ph), 32.0 * math.cos(ph - 0.9))
-    pose[P + "_body"] = [("rx", -5.0 * math.sin(ph)), ("move", (0.0, 0.05 * math.sin(ph), 0.0))]   # it rises a little on each down beat
+    pose[P + "_body"] = [("rx", -5.0 * math.sin(ph)), ("move", (0.0, 0.05 * SCALE * math.sin(ph), 0.0))]   # it rises a little on each down beat
     pose[P + "_neck"] = [("rx", -10.0 + 5.0 * math.sin(ph))]
     pose[P + "_head"] = [("rx", 12.0 - 5.0 * math.sin(ph))]
     pose[P + "_tail"] = [("rx", 8.0), ("ry", 10.0 * math.sin(ph * 0.5))]
@@ -199,10 +204,10 @@ def place(obs, pose, gx, lift, yaw, size=1.0):
     return h, list(copies.values())
 
 
-def label(path, items, y=16):
+def label(path, items, y=16, stagger=True):
     for k, (n, at) in enumerate(items):
         x = ns["pixel_x"](sc, cam, Vector(at))
-        subprocess.run(["python3", ns["TOOLS"] + "wood-set/label_picture.py", path, path, str(y + 50 * k * (len(items) > 2))] + ["%s@%d" % (n, x)], check=True)
+        subprocess.run(["python3", ns["TOOLS"] + "wood-set/label_picture.py", path, path, str(y + 50 * k * stagger)] + ["%s@%d" % (n, x)], check=True)
 
 
 # ---------------------------------------------------------------- build, poses, key points, export
@@ -223,13 +228,13 @@ table = {k: plain(v) for k, v in poses.items()}
 os.makedirs(HERE + "poses", exist_ok=True)
 json.dump({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "poses": table,
            "notes": {"root": "joints, poses and points share one frame: x right, y up, z forward, origin at the middle of the body (world lifts it into the air like the bat)",
-                     "fly_period_s": FLY_T, "fly": "8 poses over one wing beat", "attack_order": ["hovers", "dives", "bites"],
+                     "fly_period_s": FLY_T, "fly": "8 poses over one wing beat", "scale": "built at 1.0 and grown by %.2f: every joint and point here is already at the grown size" % SCALE, "attack_order": ["hovers", "dives", "bites"],
                      "attack_timing_s": {"hovers": 0.3, "dives": 0.35, "bites": 0.12, "back_to_fly": 0.3},
                      "glow": "bone_drakeling_body_glow the core, bone_drakeling_head_glow the eyes, bone_drakeling_jaw_glow the throat fire"}},
           open(HERE + "poses/bone_drakeling.json", "w"), indent=1)
 kp["write"](HERE + "poses/bone_drakeling.points.json", piv, kids, table,
-            {"bite": (P + "_jaw", (0.0, 0.0, 0.2)), "snout": (P + "_head", (0.0, 0.0, 0.25)),
-             "wing_tip_l": (P + "_hand_l", (-0.68, 0.0, 0.1)), "wing_tip_r": (P + "_hand_r", (0.68, 0.0, 0.1))})
+            {"bite": (P + "_jaw", (0.0, 0.0, 0.2 * SCALE)), "snout": (P + "_head", (0.0, 0.0, 0.25 * SCALE)),
+             "wing_tip_l": (P + "_hand_l", (-0.68 * SCALE, 0.0, 0.1 * SCALE)), "wing_tip_r": (P + "_hand_r", (0.68 * SCALE, 0.0, 0.1 * SCALE))})
 if os.environ.get("ENEMY_EXPORT"):
     exec(open(HERE + "export_enemy.py").read(), globals())
     export_enemy(obs, P)
@@ -254,13 +259,13 @@ sc.frame_set(int(f0 + (f1 - f0) * 0.5))
 for o in dragon:
     if o.parent is None:
         o.matrix_world = Matrix.Rotation(math.radians(90), 4, "Z") @ o.matrix_world
-        o.location.x += 6.0
+        o.location.x -= 9.0   # Blender x: the game's x is mirrored (game_to_blender), so the flyers at game x -1 and -3.5 sit to its other side
 bpy.context.view_layer.update()
 
 made = []
-h, c = place(obs, fly(0.0), -1.0, 3.0, 90.0)
+h, c = place(obs, fly(0.0), -1.0, 3.5, 90.0)
 made += [h] + c
-h, c = place(bat_obs, ns["bat_flap"](0.0), -3.5, ns["BAT_LIFT"], 90.0)
+h, c = place(bat_obs, ns["bat_flap"](0.0), -5.0, ns["BAT_LIFT"], 90.0)
 made += [h] + c
 G = ns["game_to_blender"]
 rows = []
@@ -272,7 +277,7 @@ for night in (False, True):
     bpy.context.view_layer.update()
     p = PICS + "play_%s.png" % ("night" if night else "day")
     ns["shoot"](sc, p)
-    label(p, [("bone dragon (8 m)", (-6.0, 0, 0)), ("drakeling", G((-1.0, 3.0, 0.0))), ("bat", G((-3.5, 2.2, 0.0)))])
+    label(p, [("bone dragon (8 m)", (-9.0, 0, 0)), ("drakeling", G((-1.0, 3.5, 0.0))), ("bat", G((-5.0, 2.2, 0.0)))])
     rows.append(p)
 mood(False)
 sc.render.resolution_x, sc.render.resolution_y = 2000, 900
@@ -280,7 +285,7 @@ ns["aim"](cam, G((-1.0, 2.2, 0.0)), 15.0, 22.0, 0.0, game=True)
 bpy.context.view_layer.update()
 p = PICS + "beside.png"
 ns["shoot"](sc, p)
-label(p, [("bone dragon (8 m)", (-6.0, 0, 0)), ("drakeling 2.6 m across", G((-1.0, 3.0, 0.0))), ("bat 1.5 m", G((-3.5, 2.2, 0.0)))])
+label(p, [("bone dragon (8 m)", (-9.0, 0, 0)), ("drakeling 5 m across", G((-1.0, 3.5, 0.0))), ("bat 1.5 m", G((-5.0, 2.2, 0.0)))])
 rows.append(p)
 ns["hide"](made)
 for o in dragon:
@@ -289,22 +294,22 @@ for o in dragon:
         ch.hide_render = True
 
 # The beat, from the front and a little above (the wings read best there), then the attack from the side.
-for night, name, frames, yaw, pitch in ((False, "row_fly", [("%.2f s" % t, fly(t)) for t in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5)], 180.0, 20.0),
-                                        (True, "row_attack", attack(), 65.0, 12.0)):
+for night, name, frames, yaw, pitch in ((False, "row_fly", [("%.2f s" % t, fly(t)) for t in [k * FLY_T / 6 for k in range(6)]], 180.0, 20.0),
+                                        (False, "row_attack", attack(), 65.0, 12.0)):
     mood(night)
     made, items = [], []
-    step = 2.6
+    step = 2.6 * SCALE
     for i, (lab, pose) in enumerate(frames):
-        h, c = place(obs, pose, 50.0 + i * step, 1.6, yaw)
+        h, c = place(obs, pose, 50.0 + i * step, 1.6 * SCALE, yaw)
         made += [h] + c
         items.append((lab, G((50.0 + i * step, 0.0, 0.0))))
     mid = 50.0 + step * (len(frames) - 1) / 2
     sc.render.resolution_x, sc.render.resolution_y = 2000, 560
-    ns["aim"](cam, G((mid, 1.6, 0.0)), (len(frames) * step + 1.0) * 1.35, pitch, 0.0)
+    ns["aim"](cam, G((mid, 1.6 * SCALE, 0.0)), (len(frames) * step + 1.0) * 1.35, pitch, 0.0)
     bpy.context.view_layer.update()
     p = PICS + name + ".png"
     ns["shoot"](sc, p)
-    label(p, items)
+    label(p, items, stagger=False)
     rows.append(p)
     ns["hide"](made)
 mood(False)

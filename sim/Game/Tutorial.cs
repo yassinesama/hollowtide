@@ -53,6 +53,8 @@ namespace Hollowtide.Game
         public string Light;
         /// <summary>16 Nov, the hero tutorial: pass.weapon for heroWeapon (bow or sword) and pass.focus for focusSet (Sim.FocusWords: nearest, boss, flyers, ranged, lowest_hp); null any.</summary>
         [SaveAdded(6)] public string Weapon, Focus;
+        /// <summary>19 Nov night (the guided opening): a "pileReached" step's items, {"items": {"wood": 160, "plank": 20}}, each at least that many in the pile.</summary>
+        [SaveAdded(25)] public List<(string item, int count)> Need;
         /// <summary>12 Nov, the quest log: the mission's title (steps next to each other with the same title are one mission); null: a mission of its own.</summary>
         public string Mission;
         /// <summary>This step counts toward its mission's count ("Build 3 towers": towerA, towerB, towerC).</summary>
@@ -195,6 +197,7 @@ namespace Hollowtide.Game
             step.Trigger = J.S(pass, "trigger"); step.Item = J.S(pass, "item"); step.Kind = J.S(pass, "kind");
             step.Place = J.S(pass, "place"); step.Button = J.S(pass, "button"); step.Count = J.I(pass, "count", 1); step.Stall = J.S(pass, "stall");
             step.Light = J.S(pass, "light"); step.Built = J.S(pass, "built");
+            if (pass["items"] is JObject need) { step.Need = new List<(string, int)>(); foreach (var p in need.Properties()) step.Need.Add((p.Name, (int)p.Value)); }
         }
 
         /// <summary>The missions block and each step's mission number.</summary>
@@ -309,6 +312,8 @@ namespace Hollowtide.Game
         public Vec2[] BeltLine = new Vec2[0];
         /// <summary>A buttonPressed step: the button's label ("Got it"); "" none. The button sends TutorialButton(label).</summary>
         public string Button = "";
+        /// <summary>19 Nov night (the guided opening): why the step's check is not met yet, for the hint: "too_far_from_road" (a tower of the kind stands but its reach covers no road cell and no wall piece); "" none.</summary>
+        [SaveAdded(25)] public string Why = "";
     }
 
     // The tutorial: steps from content, each passed by something the player really does, each followed by an action. There are no waves
@@ -320,6 +325,23 @@ namespace Hollowtide.Game
         string tutSay;
         bool tutHurtWall;
         bool tutFinished, tutWantsGame, tutButton;
+        [NotSaved] string tutWhy;
+
+        /// <summary>
+        /// 19 Nov night (design's guided opening, "a tower of this kind covers the defence"): its reach takes in a wall piece, or a point of the
+        /// monsters' road from where they come to the fire (the road the state draws).
+        /// </summary>
+        bool CoversDefence(in Building t)
+        {
+            float reach = World.TowerReach(t);
+            var w = World.Walls;
+            for (int i = 0; i < w.High; i++)
+                if (w.IsAlive(i) && Vec2.Dist(t.Pos, World.ClosestOnSegment(t.Pos, w.items[i].From, w.items[i].To)) <= reach) return true;
+            foreach (var road in State.EnemyRoad)
+                foreach (var p in road.Points)
+                    if (Vec2.Dist(t.Pos, p) <= reach) return true;
+            return false;
+        }
         /// <summary>12 Nov, the guided start: this game's number, the next one asked for (-1 none), items counted for this step, a night seen since it began.</summary>
         internal int tutGame;
         int tutNext = -1, tutCounted, tutClearTicks;
@@ -513,6 +535,15 @@ namespace Hollowtide.Game
                         return held >= s.Count;
                     }
                 case "coreLevel": return hearthfireLevel >= s.Count;
+                // 19 Nov night (design's guided opening): the pile holds these items; a tower of the kind covers the defence; one is fed by a belt.
+                case "pileReached":
+                    {
+                        if (s.Need == null) return false;
+                        foreach (var (item, count) in s.Need) { int i = Content.Tables.Items.Find(item); if (i < 0 || World.PileOf(i) < count) return false; }
+                        return true;
+                    }
+                case "towerCovers": { tutWhy = null; int n = CountNow(s); if (n > 0) tutWhy = null; return n >= Math.Max(1, s.Count); }
+                case "towerLinked": return CountNow(s) >= Math.Max(1, s.Count);
                 case "selected": return tutSelected;
                 case "buildingLight":
                     {
@@ -722,7 +753,7 @@ namespace Hollowtide.Game
                 case "itemsArrived": case "itemsMade": case "itemsOut": return tutCounted;
                 case "handedToCore": return tutHanded;
                 case "heroCarrying": { int item = Content.Tables.Items.Find(s.Item), slot = SlotHolding(item); return slot >= 0 ? slotCount[slot] : 0; }
-                case "coreLevel": case "wallEdges": case "buildingPlaced": case "towerFed": case "towerHolding": return CountNow(s);
+                case "coreLevel": case "wallEdges": case "buildingPlaced": case "towerFed": case "towerHolding": case "towerCovers": case "towerLinked": return CountNow(s);
                 default: return -1;
             }
         }
@@ -753,6 +784,8 @@ namespace Hollowtide.Game
                     case "buildingPlaced": n++; break;
                     case "towerFed": if (t.Ammo >= 0) n++; break;
                     case "towerHolding": if (World.Working(i) && (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0))) n++; break;
+                    case "towerCovers": if (World.Working(i)) { if (CoversDefence(t)) n++; else tutWhy = "too_far_from_road"; } break;
+                    case "towerLinked": if (World.Working(i) && t.InFromCount > 0) n++; break;
                 }
             }
             return n;
@@ -812,7 +845,8 @@ namespace Hollowtide.Game
             v.Game = tutGame; v.Games = Math.Max(1, Content.Guided.Count);
             v.NextGame = tutNext; v.NextMap = tutNext >= 0 ? Content.Guided[tutNext].Map : null;
             v.GameId = tutorial.Id; v.NextGameId = tutNext >= 0 ? Content.Guided[tutNext].Id : null;
-            v.Button = s?.Trigger == "buttonPressed" || s?.Button != null ? s.Button ?? "" : "";   // 19 Nov night: a skip button on any step that names one
+            v.Button = s?.Trigger == "buttonPressed" || s?.Button != null ? s.Button ?? "" : "";
+            v.Why = s?.Trigger == "towerCovers" ? tutWhy ?? "" : "";   // 19 Nov night: a skip button on any step that names one
             FillMission(v, s);
             v.MetAtStart = tutMetAtStart;
             v.BeltLine = s?.Helper?.Path != null ? s.Helper.Path.ToArray() : new Vec2[0];

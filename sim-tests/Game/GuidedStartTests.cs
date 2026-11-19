@@ -588,7 +588,7 @@ namespace Hollowtide.Sim.Tests.Game
             // only while content still has the step.
             for (int t = 0; t < 20 * 10 && v.Id == "gate"; t++) sim.Tick();
             var step = sim.tutorial.Steps.FirstOrDefault(x => x.Id == v.Id);
-            if (step != null && (step.Trigger == "towerFed" || step.Trigger == "towerHolding") && step.Kind == "volley_tower")
+            if (step != null && (step.Trigger == "towerFed" || step.Trigger == "towerHolding" || step.Trigger == "buildingPlaced") && step.Kind == "volley_tower")
             {
                 // 19 Nov night (design: "the volley must be there, they have to build it"): a volley tower built and fed before the night
                 PlaceNear(sim, "volley_tower", lay.Tower + new Vec2(3, 3), r => r.Warning == null);
@@ -742,6 +742,48 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("Skip", sim.State.Tutorial.Button);                                      // the suggested step shows its skip
             Assert.True(sim.Apply(new TutorialButton("Skip")).Ok);
             Until(sim, "end", 10);
+        }
+
+        /// <summary>
+        /// 19 Nov night (design's guided opening): "pileReached" passes once the pile holds the items; "towerCovers" once a tower of the kind reaches
+        /// a wall piece or the monsters' road (and says "too_far_from_road" while one stands that does not); "towerLinked" once a belt feeds one.
+        /// </summary>
+        [Fact]
+        public void The_opening_checks_pile_cover_and_belt()
+        {
+            const string json = @"{""games"": [{
+  ""name"": ""Opening"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 100}, ""rules"": {""coreCanDie"": false},
+  ""places"": {""east"": {""pos"": [89, 7], ""radius"": 3}},
+  ""steps"": [
+    {""id"": ""pile"", ""allow"": [""place:lumber_camp""], ""pass"": {""trigger"": ""pileReached"", ""items"": {""wood"": 160}}, ""then"": {""do"": ""next""}},
+    {""id"": ""cover"", ""allow"": [""place:arrow_tower"", ""move""], ""pass"": {""trigger"": ""towerCovers"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
+    {""id"": ""fed"", ""allow"": [""belt""], ""pass"": {""trigger"": ""towerLinked"", ""kind"": ""arrow_tower""}, ""then"": {""do"": ""next""}},
+    {""id"": ""go"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Go""}, ""then"": {""do"": ""night"", ""enemy"": ""runner"", ""from"": ""east"", ""count"": 1}},
+    {""id"": ""end"", ""allow"": [""none""], ""pass"": {""trigger"": ""buttonPressed"", ""button"": ""Play""}, ""then"": {""do"": ""openRealGame""}}
+  ]}]}";
+            var c = G.Content();
+            c.Tutorial = JObject.Parse(json);
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
+            for (int t = 0; t < 20 * 3; t++) sim.Tick();
+            Assert.Equal("pile", sim.State.Tutorial.Id);
+            Assert.True(sim.Apply(new DebugGive("wood", 400)).Ok);
+            Until(sim, "cover", 10);
+            var h = sim.State.Hearthfire.Pos;
+            var far = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(0, -34), 2), 0));
+            Assert.True(far.Ok, far.ToString());
+            for (int t = 0; t < 20 * 3; t++) sim.Tick();
+            Assert.Equal("cover", sim.State.Tutorial.Id);
+            Assert.Equal("too_far_from_road", sim.State.Tutorial.Why);
+            var near = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(12, 6), 2), 0));
+            Assert.True(near.Ok, near.ToString());
+            Until(sim, "fed", 10);
+            output.WriteLine($"fire {h.x},{h.y}; roads {sim.State.EnemyRoad.Count}, points {sim.State.EnemyRoad.Sum(r => r.Points.Count)}, first {(sim.State.EnemyRoad.Count > 0 && sim.State.EnemyRoad[0].Points.Count > 0 ? sim.State.EnemyRoad[0].Points[0].ToString() : "-")}; why {sim.State.Tutorial.Why}");
+            Assert.Equal("fed", sim.State.Tutorial.Id);
+            Assert.True(sim.World.Buildings.TryResolve(near.Id, out int ns));
+            var tp = sim.World.Buildings.items[ns].Pos;
+            var belt = sim.Apply(new PlaceBelt(L(tp.x - 6.5f, tp.y + 0.5f, tp.x - 1f, tp.y + 0.5f)));
+            Assert.True(belt.Ok, belt.ToString() + " on step " + sim.State.Tutorial.Id);
+            Until(sim, "go", 10);
         }
 
         [Fact]

@@ -786,7 +786,7 @@ namespace Hollowtide.UI
         // The Range: the camera over lane i (world, 19 Nov).
         void FocusLane(int i) { }
         bool TryPickInRect(Rect screen, List<int> buildingIds, List<int> wallIds, List<int> unitIds) { buildingIds.Clear(); wallIds.Clear(); unitIds.Clear(); return false; }
-        // A new game from the start menu: mode is StartMenu.Campaign (the valley), Endless, Play (mountain
+        // A new game from the start menu: mode is Endless, Play (mountain
         // hold), or "map:" plus a test map's id.
         void StartGame(string mode, System.Action done) { UnityEngine.Debug.LogWarning("StartGame is not wired in this IUiGame yet"); done?.Invoke(); }
         // The start menu shown first (11 Nov). MenuFirst is true from boot until a pick has loaded;

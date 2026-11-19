@@ -546,11 +546,11 @@ namespace Hollowtide.Bridge
             bool test = mode != null && mode.StartsWith("map:");
             TestMapRun = test;
             SaveSlot.Held = false;
-            bool fresh = mode == "play" || mode == "campaign";
+            bool fresh = mode == "play";
             if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; SaveSlot.ResumedOther = false; Saved = null; }   // a new game takes the slot
             string map = test ? mode.Substring(4)
                 : guided ? GuidedMap(GuidedRunId)
-                : GameMaps.Id(mode == "campaign" ? GameMaps.Campaign : mode == "sandbox" || mode == "endless" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
+                : GameMaps.Id(mode == "sandbox" || mode == "endless" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
             mapFailedNow = false; MapCannotLoad = null;
             try { RestartOnMap(map, null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }

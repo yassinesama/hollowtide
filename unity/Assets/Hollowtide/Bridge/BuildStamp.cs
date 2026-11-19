@@ -42,7 +42,7 @@ namespace Hollowtide.Bridge
                 IntPtr app = objc_msgSend(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
                 IntPtr win = objc_msgSend(app, sel_registerName("mainWindow"));
                 if (win == IntPtr.Zero) return;
-                string title = windowed ? $"Hollowtide   {Short(BuiltAt)} {Kind}, sim {Sim}" : "Hollowtide";
+                string name = Hollowtide.UI.ContentData.GameTitle; string title = windowed ? $"{name}   {Short(BuiltAt)} {Kind}, sim {Sim}" : name;
                 IntPtr str = objc_msgSend_str(objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), title);
                 objc_msgSend_ptr(win, sel_registerName("setTitle:"), str);
             }

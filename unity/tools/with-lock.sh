@@ -17,6 +17,10 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 LOCK="$HERE/.build-lock"
 GRANT="$HERE/.build-grant"
+# 19 Nov (Yassine: "allow audit to run build or any tests while I play"): a STANDING grant, unity/.build-grant-standing, written by
+# shift-game-design like a grant (first line the session name, second the purpose). It is not used up by a run: while the file is
+# there, the session named in it runs without asking each time. The lock still holds, so runs never overlap. Remove the file to end it.
+STANDING="$HERE/.build-grant-standing"
 
 say() { echo "$(date +%H:%M:%S) build lock: $*"; }
 
@@ -28,7 +32,7 @@ refuse() {
 
 need_grant=1
 if [ "${1:-}" = "--no-grant" ]; then need_grant=0; shift; fi
-if [ "$need_grant" -eq 1 ] && [ ! -f "$GRANT" ]; then refuse "$*"; fi
+if [ "$need_grant" -eq 1 ] && [ ! -f "$GRANT" ] && [ ! -f "$STANDING" ]; then refuse "$*"; fi
 
 waited=0
 until mkdir "$LOCK" 2>/dev/null; do
@@ -52,7 +56,7 @@ trap 'find "$LOCK" -delete 2>/dev/null' EXIT
 trap 'exit 143' TERM INT HUP
 if [ "$need_grant" -eq 1 ]; then
   # The grant may have gone while this run waited for the lock; mv lets only one run have it.
-  mv "$GRANT" "$LOCK/grant" 2>/dev/null || refuse "$*"
+  mv "$GRANT" "$LOCK/grant" 2>/dev/null || cp "$STANDING" "$LOCK/grant" 2>/dev/null || refuse "$*"
   say "grant: $(tr '\n' ' ' < "$LOCK/grant")"
 fi
 say "taken for: $*"

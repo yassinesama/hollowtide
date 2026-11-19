@@ -55,7 +55,7 @@ namespace Hollowtide.UI
             glow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 620));
             var card = UiLook.Frame("card", root);
             card.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(W, H));
-            UiLook.TitlePlate(card, "Hollowtide", -20, 60);
+            UiLook.TitlePlate(card, ContentData.GameTitle, -20, 60);
             words = UiLook.Label("words", card, "Loading your game", 18, UiKit.Text, TextAnchor.MiddleCenter, true);
             words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(W - 40, 26));
             // The bar, rounded like a health bar.

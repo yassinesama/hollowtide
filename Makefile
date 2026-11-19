@@ -102,6 +102,7 @@ ui-shots-touch-steps:
 # anything under UI/Test, or a Bridge change needs a Unity compile instead (make unity-bridge-check).
 compile-check: quiet
 	$(LOCKED) $(HOME)/.dotnet/dotnet build $(UPROJ)/tools/compile-check/Game/Game.csproj
+	$(HOME)/.dotnet/dotnet build-server shutdown   # the compiler server stays alive and holds a piped run open (19 Nov: ten minutes waiting on nothing)
 
 unity-bridge-check: quiet
 	$(LOCKED) $(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log

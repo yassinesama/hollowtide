@@ -24,6 +24,11 @@ namespace Hollowtide.UI
         public static Dictionary<string, object> Words => words ??= Load("words");
         // An alert's line from words.json "alerts" (19 Nov: "air": "Aerial attack spotted"), null when content has none.
         // A checklist row's words from words.json "checklist" (19 Nov), null when content has none.
+        // The game's name as the player reads it (19 Nov, Yassine: "Feed the Towers"): words.json "game": {"title", "tagline"}, the ONE place
+        // that holds it. The menu, the loading screen, the first question and the window title read it here; nothing else types the name.
+        // "Hollowtide" is the code name only (folders, namespaces), never shown.
+        public static string GameTitle => MiniJson.Str(MiniJson.Obj(Words, "game"), "title") ?? "Feed the Towers";
+        public static string GameTagline => MiniJson.Str(MiniJson.Obj(Words, "game"), "tagline") ?? "";
         public static string ChecklistLine(string id) => id != null ? MiniJson.Str(MiniJson.Obj(Words, "checklist"), id) : null;
         public static string AlertLine(string kind) => kind != null ? MiniJson.Str(MiniJson.Obj(Words, "alerts"), kind) : null;
 

@@ -389,6 +389,8 @@ namespace Hollowtide.UI
             }
 
             foreach (var w in s.walls) HealthBar(Ghost.Ground((w.from + w.to) / 2f, 1.8f), w.hp, w.maxHp, 36f);
+            // A trap row's uses left as its health (18 Nov evening, Yassine: a trap that runs out needs a bar he can see): hidden full.
+            foreach (var t in s.traps) HealthBar(Ghost.Ground((t.from + t.to) / 2f, 0.9f), t.charges, t.maxCharges, 36f);
             for (int i = 0; i < s.unitCount; i++) HealthBar(Ghost.Ground(s.units[i].pos, 2.1f), s.units[i].hp, s.units[i].maxHp, 26f);
             if (EnemyBars) for (int i = 0; i < s.enemyCount; i++) HealthBar(Ghost.Ground(s.enemies[i].pos, 2.1f), s.enemies[i].hp, s.enemies[i].maxHp, 26f);
             // Above the flame, which grows about a metre a level (4.5 m tall at level 5).

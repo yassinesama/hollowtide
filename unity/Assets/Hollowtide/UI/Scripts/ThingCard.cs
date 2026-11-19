@@ -194,9 +194,10 @@ namespace Hollowtide.UI
         {
             Plain(t.id, "trap " + t.id);
             title.text = (row != null ? row.label : t.kind).ToUpperInvariant();
-            healthBack.SetActive(false);
-            healthText.text = "";
-            levelText.text = t.maxCharges > 0 ? t.charges + " of " + t.maxCharges + " uses left" : "";
+            // Its uses left as the health bar, green to red as it wears.
+            healthBack.SetActive(t.maxCharges > 0);
+            if (t.maxCharges > 0) { SetHealth(t.charges, t.maxCharges); healthText.text = t.charges + " / " + t.maxCharges + " uses"; } else healthText.text = "";
+            levelText.text = "";
             string way = t.facing >= 0 ? "The stakes point " + CompassPlan.SideWord(t.facing) + "." : "";
             note.text = ((row != null ? row.hint ?? "" : "") + (way.Length > 0 ? "\n" + way : "")).Trim();
             note.rectTransform.sizeDelta = new Vector2(-44, 60);

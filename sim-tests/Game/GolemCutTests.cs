@@ -68,6 +68,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             int golemKind = -1;
             var sim = G.Rich(tweak: gc => { golemKind = gc.Tables.FindEnemy("golem"); gc.Tables.Enemies[golemKind].DamageMultiplier[(int)DamageKind.Pierce] = 0f; gc.Tables.Enemies[golemKind].DamageMultiplier[(int)DamageKind.Physical] = 0f; gc.Tables.Enemies[gc.Tables.FindEnemy("runner")].Hp = 5000; });   // immune to bow and blade, as it was; a runner his arrows cannot finish in one tick
+            sim.World.Rules = World.RulesVsAll - 1;   // 19 Nov: immunity and weakness readings are rules 59 and before; from rules 60 content's class numbers decide (DamageByClassTests)
             var w = sim.World;
             int hero = -1;
             for (int u = 0; u < w.Units.High; u++) if (w.Units.IsAlive(u) && w.Units.Special[u]) hero = u;

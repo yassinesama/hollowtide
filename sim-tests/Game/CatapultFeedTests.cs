@@ -94,6 +94,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void With_stone_and_only_a_rock_immune_enemy_or_an_enemy_under_5_m_it_holds_fire_but_never_says_empty()
         {
             var sim = Real();
+            sim.World.Rules = World.RulesVsAll - 1;   // 19 Nov: immunity and weakness readings are rules 59 and before; from rules 60 content's class numbers decide (DamageByClassTests)
             int cat = BuiltCatapult(sim, out int cs);
             int stone = sim.State.ItemIndex("stone");
             var ev0 = new EventBuffer(64);
@@ -119,6 +120,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Holding_fire_says_why_only_immune_then_nothing_once_it_shoots()
         {
             var sim = Real();
+            sim.World.Rules = World.RulesVsAll - 1;   // 19 Nov: immunity and weakness readings are rules 59 and before; from rules 60 content's class numbers decide (DamageByClassTests)
             int cat = BuiltCatapult(sim, out int cs);
             int stone = sim.State.ItemIndex("stone");
             var ev0 = new EventBuffer(64);

@@ -126,7 +126,7 @@ namespace Hollowtide.Core
                 // 11 Nov evening: a tower shoots first whatever is attacking it (the archer counter), unless the player set it a focus.
                 else if (towerSlot >= 0 && !focusSet && Enemies.targetId[s] == Buildings.items[towerSlot].Id && (Enemies.state[s] == (byte)EnemyState.Attacking || Enemies.drawLeft[s] > 0)) score -= 1e29f;
                 int id = Enemies.IdOf(s);
-                if (!tower && (k.OnlyTowersHurt || (aimKind >= 0 && Rules >= RulesAimHurtable && k.DamageMultiplier[aimKind] <= 0f)))
+                if (!tower && (k.OnlyTowersHurt || (aimKind >= 0 && Rules >= RulesAimHurtable && Rules < RulesVsAll && k.DamageMultiplier[aimKind] <= 0f)))   // rules 60: no class is immune
                 {
                     // Its shots would do nothing: kept only for when nothing else is in range.
                     if (spare < 0 || score < spareScore || (score == spareScore && id < spareId)) { spare = s; spareScore = score; spareId = id; }
@@ -342,7 +342,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < b.Stock.Length; i++)
             {
                 if (!Holds(b, i) || k.FeedByItem[i] == null) continue;
-                float d = ExpectedDamage(k.FeedByItem[i], e);
+                float d = ExpectedDamage(k.FeedByItem[i], e, Rules);
                 int rank = System.Array.IndexOf(k.FeedPriority, i);
                 if (rank < 0) rank = 1000 + i;
                 if (d > bestDamage + 1e-4f || (Math.Abs(d - bestDamage) <= 1e-4f && rank < bestRank)) { best = i; bestDamage = d; bestRank = rank; }
@@ -356,7 +356,7 @@ namespace Hollowtide.Core
             var k = Tables.Buildings[b.Kind];
             var e = Tables.Enemies[enemyKind];
             for (int i = 0; i < b.Stock.Length; i++)
-                if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e) > 0) return true;
+                if (Holds(b, i) && k.FeedByItem[i] != null && ExpectedDamage(k.FeedByItem[i], e, Rules) > 0) return true;
             return false;
         }
 
@@ -365,19 +365,29 @@ namespace Hollowtide.Core
         {
             var k = Tables.Buildings[b.Kind];
             for (int i = 0; i < b.Stock.Length; i++)
-                if (Holds(b, i) && k.FeedByItem[i] != null && e.DamageMultiplier[(int)k.FeedByItem[i].DamageKind] >= 2f) return true;
+                if (Holds(b, i) && k.FeedByItem[i] != null && Mult(e, k.FeedByItem[i], Rules) >= 2f) return true;
             return false;
         }
 
         /// <summary>What one shot of this kind does to an enemy of this kind, burn included.</summary>
-        static float ExpectedDamage(ShotKind s, EnemyKind e)
+        static float ExpectedDamage(ShotKind s, EnemyKind e, int rules)
         {
-            float mult = e.DamageMultiplier[(int)s.DamageKind];
+            float mult = Mult(e, s, rules);
             float d = s.Damage * mult;
             if (s.DamageKind == DamageKind.Physical && !s.ArmorPierce) d = Math.Max(0f, d - e.Armor);
             if (s.Effect == OnHit.Burn && mult > 0)
-                d += (s.EffectAmount > 0 ? s.EffectAmount : s.Damage * 0.5f) * s.EffectSeconds * e.DamageMultiplier[(int)DamageKind.Fire];
+                d += (s.EffectAmount > 0 ? s.EffectAmount : s.Damage * 0.5f) * s.EffectSeconds * (rules >= RulesVsAll ? mult : e.DamageMultiplier[(int)DamageKind.Fire]);
             return d;
+        }
+
+        /// <summary>
+        /// 19 Nov: what a shot of this kind does to this enemy kind, as a share: from rules 58 the shot's "vs" for the enemy's class (the
+        /// hit itself; from rules 60 every other reading too: aiming, ammo choice, the burn), before that resist, weakTo and immune.
+        /// </summary>
+        internal static float Mult(EnemyKind e, ShotKind s, int rules)
+        {
+            if (rules < RulesVsAll) return e.DamageMultiplier[(int)s.DamageKind];
+            return s.Vs != null && e.Class >= 0 && e.Class < s.Vs.Length ? s.Vs[e.Class] : 1f;
         }
 
         /// <summary>The ammo a tower fires now: the first item of its feed priority it holds, or -1.</summary>
@@ -508,7 +518,7 @@ namespace Hollowtide.Core
         float ExpectedDamage(int s, float damage, ShotKind shot)
         {
             var k = Tables.Enemies[Enemies.kind[s]];
-            float amount = damage * k.DamageMultiplier[(int)shot.DamageKind];
+            float amount = damage * (Rules >= RulesVsAll ? Mult(k, shot, Rules) : k.DamageMultiplier[(int)shot.DamageKind]);
             if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
             return amount;
         }
@@ -721,7 +731,7 @@ namespace Hollowtide.Core
             {
                 case OnHit.Burn:
                     Enemies.burnLeft[s] = Math.Max(Enemies.burnLeft[s], sec);
-                    Enemies.burnDps[s] = Math.Max(Enemies.burnDps[s], shot.EffectAmount > 0 ? shot.EffectAmount : damage * 0.5f);
+                    Enemies.burnDps[s] = Math.Max(Enemies.burnDps[s], (shot.EffectAmount > 0 ? shot.EffectAmount : damage * 0.5f) * (Rules >= RulesVsAll ? mult : 1f));
                     break;
                 case OnHit.Slow:
                     {
@@ -1052,7 +1062,7 @@ namespace Hollowtide.Core
                 if (e.burnLeft[s] > 0)
                 {
                     e.burnLeft[s] -= dt;
-                    if (!EnemiesImmortal) e.hp[s] -= e.burnDps[s] * k.DamageMultiplier[(int)DamageKind.Fire] * dt;
+                    if (!EnemiesImmortal) e.hp[s] -= e.burnDps[s] * (Rules >= RulesVsAll ? 1f : k.DamageMultiplier[(int)DamageKind.Fire]) * dt;   // rules 60: the burn took its class share when it was lit
                     fx |= (byte)Effects.Burning;
                     if (e.burnLeft[s] <= 0) e.burnDps[s] = 0;
                 }

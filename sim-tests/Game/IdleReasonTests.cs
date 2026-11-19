@@ -24,6 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_catapult_says_no_ammo_then_no_target_wrong_ammo_too_close_and_nothing_while_it_throws()
         {
             var sim = Real();
+            sim.World.Rules = World.RulesVsAll - 1;   // 19 Nov: immunity and weakness readings are rules 59 and before; from rules 60 content's class numbers decide (DamageByClassTests)
             var cat = sim.Apply(new PlaceBuilding("catapult", sim.SnapBuilding(new Vec2(10, -4), 3), 0));
             Assert.True(cat.Ok, cat.ToString());
             G.Run(sim, 20 * 10);

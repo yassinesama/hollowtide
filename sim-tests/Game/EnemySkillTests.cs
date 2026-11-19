@@ -357,6 +357,7 @@ namespace Hollowtide.Sim.Tests.Game
                 c.Enemies["necromancer"]["summonEverySeconds"] = 0; c.Enemies["necromancer"]["holdsNight"] = holdsNight;
                 c.Buildings["arrow_tower"]["feeds"]["wood"]["damageKind"] = "holy";   // 17 Nov: no holy tower left; the rule is a tower whose shot hits him doubly
             });
+            sim.World.Rules = World.RulesVsAll - 1;   // 19 Nov: immunity and weakness readings are rules 59 and before; from rules 60 content's class numbers decide (DamageByClassTests)
             foreach (var item in new[] { "silver", "iron", "copper" }) sim.Apply(new DebugGive(item, 900));
             var t = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(10, 2), 2), 0));   // 17 Nov: the holy tower is gone; any tower's rule
             Assert.True(t.Ok, t.ToString());

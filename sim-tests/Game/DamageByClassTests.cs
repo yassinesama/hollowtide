@@ -47,5 +47,32 @@ namespace Hollowtide.Sim.Tests.Game
             int runner = t.FindEnemy("runner"), husk = t.FindEnemy("husk");
             Assert.True(shot.Vs[t.Enemies[runner].Class] > shot.Vs[t.Enemies[husk].Class], "content: arrows strong on swarms, weak on armour");
         }
+    
+        /// <summary>19 Nov, rules 60 (content: resist and weakTo were still read for aiming, ammo choice and burns): every reading uses the class numbers.</summary>
+        [Fact]
+        public void A_tower_picks_its_ammo_by_the_class_numbers()
+        {
+            var sim = G.New(o: new SimOptions { StartLevel = 5 }, tweak: gc =>
+            {
+                var hk = gc.Tables.Enemies[gc.Tables.FindEnemy("husk")];
+                hk.DamageMultiplier[(int)DamageKind.Pierce] = 0.1f; hk.DamageMultiplier[(int)DamageKind.Physical] = 1f; hk.Armor = 0;   // the old way: a resist that makes iron the worse choice
+            });
+            var t = sim.Content.Tables;
+            foreach (var item in new[] { "wood", "stone" }) sim.Apply(new DebugGive(item, 900));
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(sim.State.Hearthfire.Pos + new Vec2(8, 6), 2), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            G.Run(sim, 20 * 10);
+            Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
+            sim.World.Buildings.TryResolve(tower.Id, out int b);
+            var bk = t.Buildings[sim.World.Buildings.items[b].Kind];
+            int iron = t.Items.Find("iron_arrow"), husk = t.FindEnemy("husk");
+            Assert.True(iron >= 0 && bk.FeedByItem[iron] != null);
+            sim.World.Buildings.items[b].Stock[iron] = 5; sim.World.Buildings.items[b].Stock[t.Items.Find("wood")] = 5;   // it holds iron arrows and wood
+            string Pick(int rules) { sim.World.Rules = rules; int a = sim.World.AmmoFor(sim.World.Buildings.items[b], bk, husk); return a >= 0 ? t.Items[a] : "none"; }
+            string before = Pick(World.RulesVsAll - 1), now = Pick(World.RulesNow);
+            output.WriteLine($"arrow tower at a husk: rules {World.RulesVsAll - 1} picks {before}, rules {World.RulesNow} picks {now}");
+            Assert.Equal("iron_arrow", now);
+            Assert.NotEqual("iron_arrow", before);
+        }
     }
 }

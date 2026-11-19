@@ -40,6 +40,7 @@ namespace Hollowtide.Sim.Tests.Game
             int Shoot(string enemyName)
             {
                 var sim = G.Rich();
+                sim.World.Rules = World.RulesVsAll - 1;   // 19 Nov: immunity and weakness readings are rules 59 and before; from rules 60 content's class numbers decide (DamageByClassTests)
                 sim.Apply(new HeroMove(new Vec2(-60, 60)));
                 int t = TowerAt(sim, new Vec2(-20, -6));
                 sim.World.Buildings.TryResolve(t, out int ts);
@@ -526,6 +527,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_hit_that_does_nothing_bounces_and_a_flying_arrow_knows_where_it_started_and_its_age()
         {
             var w = TinyGame.MakeWorld();
+            w.Rules = World.RulesVs - 1;   // 19 Nov: immunity is rules 57 and before; from 58 content's class numbers decide, and no class is immune
             int flier = w.SpawnEnemy(TinyGame.Flier, new Vec2(10, 10));          // rock does nothing to it
             var ev = new EventBuffer(64);
             w.Enemies.TryResolve(flier, out int fs);

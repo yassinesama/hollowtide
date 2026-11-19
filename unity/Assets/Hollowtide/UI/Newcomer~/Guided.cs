@@ -423,6 +423,23 @@ namespace Hollowtide.UI.Newcomer
                         // Its output must go somewhere or it stops: to the fire.
                         return Belt(maker, sim.State.Hearthfire.Id, "out of the " + kind + " to the fire", allow, refusals);
                     }
+                // 19 Nov, the guided opening's "save" step: wait while the camps keep filling the pile.
+                case "pileReached":
+                    return false;
+                // The tower steps: a tower of the kind within reach of the night's road (the step's place first, else a road
+                // point a little way out from the fire). Sim says "too_far_from_road" when the one he stood is not: another, closer.
+                case "towerCovers":
+                    {
+                        var towers = Of(kind);
+                        bool tooFar = tv.Why == "too_far_from_road";
+                        if (towers.Count >= count && !tooFar) return false;
+                        if (!Allowed(allow, "place:" + kind)) return false;
+                        var hint = tv.HasSpot && !tooFar ? tv.Spot : RoadPoint();
+                        if (!Once("cover " + kind + " " + towers.Count)) return false;
+                        if (FreeSpot(kind, hint, out var at, out int rot, out string why, nearest: true)) { Do(new PlaceBuilding(kind, at, rot), "by the monsters' road: " + why, refusals); return true; }
+                        Do(new PlaceBuilding(kind, hint, 0), "nothing fits by the road", refusals);
+                        return true;
+                    }
                 case "towerFed":
                 case "towerHolding":
                     {
@@ -738,7 +755,21 @@ namespace Hollowtide.UI.Newcomer
 
         // A valid spot within 6 tiles of the hint, picked by the seed (so three seeds build in three places).
         // A camp or mine takes the spot whose reach is enough (InReach >= Needed) when there is one.
-        bool FreeSpot(string kind, Vec2 hint, out Vec2 at, out int rot, out string why)
+        // A point of the night's road 8 m or more from the fire, the nearest such on any road; the fire when no road is known.
+        Vec2 RoadPoint()
+        {
+            var core = sim.State.Hearthfire.Pos;
+            Vec2 best = core; float bd = float.MaxValue;
+            foreach (var road in sim.State.EnemyRoad)
+                foreach (var p in road.Points)
+                {
+                    float d = (p.x - core.x) * (p.x - core.x) + (p.y - core.y) * (p.y - core.y);
+                    if (d >= 64f && d < bd) { bd = d; best = p; }
+                }
+            return best;
+        }
+
+        bool FreeSpot(string kind, Vec2 hint, out Vec2 at, out int rot, out string why, bool nearest = false)
         {
             var ok = new List<(Vec2 p, int rot, int inReach, int needed)>();
             for (int dx = -6; dx <= 6; dx++)
@@ -753,7 +784,8 @@ namespace Hollowtide.UI.Newcomer
             if (ok.Count == 0) return false;
             var enough = ok.Where(o => o.needed <= 0 || o.inReach >= o.needed).ToList();
             var pool = enough.Count > 0 ? enough : ok;
-            var pick = pool[(int)((seed * 2654435761UL) % (ulong)pool.Count)];
+            var pick = nearest ? pool.OrderBy(o => (o.p.x - hint.x) * (o.p.x - hint.x) + (o.p.y - hint.y) * (o.p.y - hint.y)).First()
+                : pool[(int)((seed * 2654435761UL) % (ulong)pool.Count)];
             at = pick.p; rot = pick.rot;
             why = "his own spot, " + ok.Count + " valid near the hint" + (pick.needed > 0 ? ", trees in reach " + pick.inReach + " / " + pick.needed + " needed" : "");
             return true;

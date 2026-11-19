@@ -80,15 +80,33 @@ namespace Hollowtide.Headless
             {
                 string kind = (string)p["kind"];
                 string baseKind = kind.StartsWith("gate") ? (kind == "gate" ? "palisade" : kind.Substring(5)) : kind;
-                Do(new PlaceWall(V(p["from"]), V(p["to"]), baseKind), "wall " + kind);
+                // A wall goes up one step at a time (palisade, plank, stone, reinforced): over a lower wall each step in turn.
+                var stepUp = new[] { "palisade", "plank", "stone", "reinforced" };
+                int top = Array.IndexOf(stepUp, baseKind);
+                var wr0 = sim.Apply(new PlaceWall(V(p["from"]), V(p["to"]), baseKind));
+                if (!wr0.Ok && top > 0 && wr0.ToString().Contains("one_step"))
+                    for (int k = 1; k <= top; k++) sim.Apply(new PlaceWall(V(p["from"]), V(p["to"]), stepUp[k]));
+                else if (!wr0.Ok) notes.Add($"wall {kind}: {wr0}");
                 if (kind.StartsWith("gate")) gateAt.Add(((V(p["from"]) + V(p["to"])) * 0.5f, kind));
             }
             foreach (var p in L["traps"]) Do(new PlaceTrap((string)p["kind"], V(p["from"]), V(p["to"])), "trap");
             var towerIds = new List<(int id, string kind, int level)>();
             foreach (var p in L["towers"])
             {
-                var r = sim.Apply(new PlaceBuilding((string)p["kind"], new Vec2((float)p["x"], (float)p["y"]), (int)p["rot"]));
-                if (!r.Ok) { notes.Add($"tower {p["kind"]} at {p["x"]},{p["y"]}: {r}"); continue; }
+                Result r;
+                if (p["near"] != null)
+                {
+                    // 19 Nov night (design): an extended base's added tower has no spot of his; the first free spot spiralling out from "near".
+                    var at = V(p["near"]); r = null;
+                    for (int ring = 0; ring <= 12 && (r == null || !r.Ok); ring += 2)
+                        for (int k = 0; k < Math.Max(1, ring * 4) && (r == null || !r.Ok); k++)
+                        {
+                            double a = 2 * Math.PI * k / Math.Max(1, ring * 4);
+                            r = sim.Apply(new PlaceBuilding((string)p["kind"], new Vec2(at.x + ring * (float)Math.Cos(a), at.y + ring * (float)Math.Sin(a)), 0));
+                        }
+                }
+                else r = sim.Apply(new PlaceBuilding((string)p["kind"], new Vec2((float)p["x"], (float)p["y"]), (int)p["rot"]));
+                if (!r.Ok) { notes.Add($"tower {p["kind"]} at {p["x"] ?? p["near"]}: {r}"); continue; }
                 towerIds.Add((r.Id, (string)p["kind"], (int)p["level"]));
             }
             int othersBuilt = 0;

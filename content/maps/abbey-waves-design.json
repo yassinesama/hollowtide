@@ -161,7 +161,7 @@
     },
     {
      "enemy": "husk",
-     "count": 5,
+     "count": 3,
      "groups": 2
     }
    ],
@@ -213,7 +213,7 @@
     },
     {
      "enemy": "husk",
-     "count": 4,
+     "count": 2,
      "groups": 2
     },
     {
@@ -275,7 +275,7 @@
     },
     {
      "enemy": "husk",
-     "count": 9,
+     "count": 5,
      "groups": 2
     },
     {
@@ -337,7 +337,7 @@
     },
     {
      "enemy": "husk",
-     "count": 11,
+     "count": 6,
      "groups": 2
     },
     {
@@ -399,7 +399,7 @@
     },
     {
      "enemy": "husk",
-     "count": 8,
+     "count": 4,
      "groups": 2
     },
     {
@@ -466,7 +466,7 @@
     },
     {
      "enemy": "husk",
-     "count": 16,
+     "count": 8,
      "groups": 2
     },
     {
@@ -538,7 +538,7 @@
     },
     {
      "enemy": "husk",
-     "count": 12,
+     "count": 6,
      "groups": 2
     },
     {

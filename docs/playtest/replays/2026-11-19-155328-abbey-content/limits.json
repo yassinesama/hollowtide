@@ -1,0 +1,16 @@
+{
+  "lengthsIn": "tiles",
+  "_burnSecondsWood": "19 Nov night (Yassine: the dragon must burn every wooden wall in about 10 s): a wooden thing caught by fire burns down in this many seconds (sim rules 64)",
+  "burnSecondsWood": 10,
+  "desktop": {"maxEnemies": 2000, "maxProjectiles": 3000, "maxBeltItems": 5000, "maxUnits": 200, "ticksPerFrameCap": 4},
+  "web":     {"maxEnemies": 1200, "maxProjectiles": 2000, "maxBeltItems": 3000, "maxUnits": 120, "ticksPerFrameCap": 2},
+  "atCap":   {"spawns": "delay_and_count", "projectiles": "instant_hit", "extractors": "stall"},
+  "stoneHpScale": 2.0,
+  "ironHpScale": 1.5,
+  "crowdSpacing": 1.25,
+  "portalWidthTiles": 10,
+  "minesPerDeposit": 4,
+  "depositsUnlimited": true,
+  "enemyForms": {"day": {"speed": 0.85, "damage": 0.85, "size": 1.0}, "night": {"speed": 1.0, "damage": 1.0, "size": 1.1},
+                 "fullMoon": {"speed": 1.2, "damage": 1.3, "hp": 1.2, "size": 1.15}, "bloodMoon": {"speed": 1.25, "damage": 1.5, "hp": 1.4, "size": 1.3}}
+}

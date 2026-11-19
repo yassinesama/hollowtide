@@ -86,8 +86,8 @@
   },
   "bone_archer": {
     "displayName": "Bone archer", "what": "Stays back and shoots your towers and workshops over your walls, the ballista first.", "special": "Now and then it fires a burning arrow; catapult rocks hit it twice as hard, and stone walls barely feel its arrows.", "plural": "bone archers",
-    "behaviour": "walker", "class": "archer", "colour": "#d8d0bc", "specialName": "Fire arrows", "counter": "Catapults and arrow towers", "beats": "Wooden walls, then towers, the ballista first", "ring": 1, "hp": 80, "speed": 3, "size": 0.8, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast"], "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25
+    "behaviour": "walker", "class": "archer", "colour": "#d8d0bc", "specialName": "Fire arrows", "counter": "Catapults and arrow towers", "beats": "Wooden walls, then towers, the ballista first", "ring": 1, "hp": 100, "speed": 3, "size": 0.8, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast", "arrow_tower", "volley_tower", "catapult", "tesla_tower"], "range": 12, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25
   },
   "shield_husk": {
     "displayName": "Shield giant", "what": "A bone giant that lifts a glowing blue shield to shelter the pack under a dome, and smashes walls with a bone club.", "special": "Its dome keeps tower shots off up to 10 monsters inside; only ballista bolts go through, so kill it first. Its club breaks a wooden wall piece in three blows; stone takes much longer.", "plural": "shield giants", "passives": [{"icon": "Enemies/shield_husk", "line": "Its dome stops tower arrows"}],

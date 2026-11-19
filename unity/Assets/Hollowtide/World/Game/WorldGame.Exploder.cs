@@ -59,7 +59,10 @@ namespace Hollowtide.World
                     var fly = Quaternion.Euler(0f, ang, 0f) * Vector3.forward * Random.Range(2.5f, 4.5f) + Vector3.up * Random.Range(2f, 4f);
                     marks.Spawn(i % 3 == 0 ? GroundMarks.Kind.Bone : GroundMarks.Kind.Chip, at + Vector3.up * 0.4f, 0.32f, 0.2f, 0.9f, 0f, 0.3f, fly);
                 }
-                rig?.Shake(0.35f, 0.5f);
+                // design: the loudest thing on screen. A white-yellow core, a flash on the ground and the walls round it, a harder shake.
+                marks.Spawn(GroundMarks.Kind.WarmGlow, at + Vector3.up * 0.6f, r * 0.6f, r * 0.2f, 0.18f, 0f, 0.5f);
+                marks.Spawn(GroundMarks.Kind.WarmGlow, WorldKit.ToWorld(e.X, e.Y, 0.08f), r * 2.2f, r * 2.6f, 0.35f, 0f, 0.5f);
+                rig?.Shake(0.6f, 0.6f);
             }
         }
 
@@ -87,7 +90,8 @@ namespace Hollowtide.World
                             if (glow) b.Glow = r.transform;
                         }
                         // The prop is in the rig's own unscaled measures (hood top 2.31); the body is drawn at 0.6 of the crowd's size.
-                        b.Tnt.transform.localScale = Vector3.one * CrowdScale * 0.6f;
+                        // design: the red belt must read from the game camera; drawn half again as big as the body's own.
+                        b.Tnt.transform.localScale = Vector3.one * CrowdScale * 0.6f * 1.5f;
                     }
                     bombs[s] = b;
                 }
@@ -111,7 +115,7 @@ namespace Hollowtide.World
                 if (b.Glow != null)
                 {
                     float speed = b.FuseAt >= 0f ? 30f : 12f;
-                    b.Glow.localScale = Vector3.one * (0.8f + 0.4f * Mathf.Abs(Mathf.Sin(t * speed + s)));
+                    b.Glow.localScale = Vector3.one * (1.6f + 0.8f * Mathf.Abs(Mathf.Sin(t * speed + s)));   // a bigger spark (design)
                 }
             }
             List<int> gone = null;

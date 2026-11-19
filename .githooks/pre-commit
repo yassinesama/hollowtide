@@ -1,23 +1,40 @@
 #!/bin/bash
-# One owner per commit (CONTRACT.md section 1). The staged files must all sit in one owner's area:
+# Two gates on every commit.
+#
+# 1. One owner per commit (CONTRACT.md section 1). The staged files must all sit in one owner's area:
 # sim (sim/, sim-tests/, tools/), ui (unity/Assets/Hollowtide/UI/), world (the rest of unity/),
 # content (content/), design (docs/, CHANGELOG.md, Makefile, root files). A commit that mixes areas is refused.
 # Override for a deliberate joint commit: HOLLOWTIDE_OWNER_OVERRIDE=1 git commit ...
-[ -n "$HOLLOWTIDE_OWNER_OVERRIDE" ] && exit 0
-areas=$(git diff --cached --name-only | awk '
-{
-  f=$0; a="design";
-  if (f ~ /^sim\// || f ~ /^sim-tests\// || f ~ /^tools\//) a="sim";
-  else if (f ~ /^unity\/Assets\/Hollowtide\/UI\//) a="ui";
-  else if (f ~ /^unity\//) a="world";
-  else if (f ~ /^content\//) a="content";
-  else if (f ~ /^docs\/playtest\//) a="playtest";
-  print a
-}' | sort -u)
-count=$(echo "$areas" | grep -c .)
-if [ "$count" -gt 1 ]; then
-  echo "Refused: this commit touches more than one owner's area: $(echo $areas)." >&2
-  echo "Commit each owner's files separately (git commit -- <paths>). CONTRACT.md section 1." >&2
-  exit 1
+#
+# 2. Code health (19 Nov, shift-audit): the structure counts only go down. A commit made while a count is above its
+# ceiling is refused: a kind name typed in drawing code, a hand parse of a content file, a row with an old upgrade
+# ladder, a new giant file. Two seconds, one line per problem. Details: make health-why.
+# Override, only when the owner said so for this commit: HOLLOWTIDE_HEALTH_OVERRIDE=1 git commit ...
+if [ -z "$HOLLOWTIDE_OWNER_OVERRIDE" ]; then
+  areas=$(git diff --cached --name-only | awk '
+  {
+    f=$0; a="design";
+    if (f ~ /^sim\// || f ~ /^sim-tests\// || f ~ /^tools\//) a="sim";
+    else if (f ~ /^unity\/Assets\/Hollowtide\/UI\//) a="ui";
+    else if (f ~ /^unity\//) a="world";
+    else if (f ~ /^content\//) a="content";
+    else if (f ~ /^docs\/playtest\//) a="playtest";
+    print a
+  }' | sort -u)
+  count=$(echo "$areas" | grep -c .)
+  if [ "$count" -gt 1 ]; then
+    echo "Refused: this commit touches more than one owner's area: $(echo $areas)." >&2
+    echo "Commit each owner's files separately (git commit -- <paths>). CONTRACT.md section 1." >&2
+    exit 1
+  fi
+fi
+if [ -z "$HOLLOWTIDE_HEALTH_OVERRIDE" ]; then
+  root=$(git rev-parse --show-toplevel)
+  if ! out=$(python3 -I "$root/docs/tools/architecture/health.py" --quick 2>&1); then
+    echo "Refused by the health gate:" >&2
+    echo "$out" >&2
+    echo "A count went up. Put the new case into the shared mechanism, or see: make health-why" >&2
+    exit 1
+  fi
 fi
 exit 0

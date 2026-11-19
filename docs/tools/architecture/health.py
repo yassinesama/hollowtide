@@ -1,5 +1,6 @@
 """`make health`: the code health check any worker runs before a commit. Short on purpose: it prints only what is wrong.
 
+    python3 -I docs/tools/architecture/health.py --quick  the commit gate (.githooks/pre-commit): two seconds, only the counts that must not rise
     python3 -I docs/tools/architecture/health.py          fast part: structure targets, special cases record, copied code, hard functions
     python3 -I docs/tools/architecture/health.py --full   the fast part, then the safety net tests with coverage (`make health-full`, heavy: dotnet)
 
@@ -29,9 +30,9 @@ COVER = os.path.join(ROOT, "docs", "architecture-coverage.json")
 MAX_LINES = 12
 
 
-def structure():
+def structure(tools=True):
     problems, red, total, unmeasured = [], 0, 0, []
-    for tid, name, count, goal, when, top, examples in target_suite.measure(tools=True):
+    for tid, name, count, goal, when, top, examples in target_suite.measure(tools=tools):
         total += 1
         if count < 0:
             unmeasured.append(tid)
@@ -97,7 +98,11 @@ def tests():
 
 def main():
     problems, notes = [], []
-    for step in [structure, facts] + ([tests] if "--full" in sys.argv else []):
+    if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
+        steps = [lambda: structure(tools=False)]
+    else:
+        steps = [structure, facts] + ([tests] if "--full" in sys.argv else [])
+    for step in steps:
         p, n = step()
         problems += p
         notes.append(n)

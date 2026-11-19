@@ -1,0 +1,19 @@
+#!/bin/bash
+# Before a push (19 Nov, shift-audit): the whole health check. Structure counts, the record of special cases, copied
+# code, hard functions, then the safety net tests with coverage. About half a minute; prints one line when all is
+# well, one line per problem otherwise, and refuses the push.
+# Never while a Unity build runs (dotnet beside a build froze the Mac twice): the quiet gate decides.
+# Override, only when the owner said so for this push: HOLLOWTIDE_HEALTH_OVERRIDE=1 git push ...
+[ -n "$HOLLOWTIDE_HEALTH_OVERRIDE" ] && exit 0
+root=$(git rev-parse --show-toplevel)
+if [ -x "$root/tools/quiet.sh" ] && ! bash "$root/tools/quiet.sh" >/dev/null 2>&1; then
+  echo "Push held: something heavy is running (make quiet says what). Push again when it is over." >&2
+  exit 1
+fi
+if ! out=$(caffeinate -i python3 -I "$root/docs/tools/architecture/health.py" --full 2>&1); then
+  echo "Refused by the health check:" >&2
+  echo "$out" >&2
+  exit 1
+fi
+echo "$out"
+exit 0

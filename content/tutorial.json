@@ -467,10 +467,12 @@
       "ring": 2,
       "sightTiles": 28,
       "startPile": {
-        "wood": 455
+        "wood": 515,
+        "plank": 200
       },
       "pileFloor": {
-        "wood": 100
+        "wood": 160,
+        "plank": 100
       },
       "alwaysAllow": [
         "hero:move"
@@ -1036,9 +1038,9 @@
       "ring": 1,
       "sightTiles": 28,
       "startPile": {
-        "wood": 650,
+        "wood": 710,
         "block": 10,
-        "plank": 150
+        "plank": 260
       },
       "pileFloor": {
         "wood": 300,
@@ -1244,7 +1246,7 @@
         {
           "id": "ammo",
           "icon": "Items/stone_arrow",
-          "text": "Better ammo hits harder: {wood} 4, {stone_arrow} 16, {iron_arrow} 20 a shot. Belt {stone_arrow} to your {arrow_tower}.",
+          "text": "Better ammo hits harder: {wood} 5, {stone_arrow} 18, {iron_arrow} 22 a shot. Belt {stone_arrow} to your {arrow_tower}.",
           "pass": {
             "trigger": "ammoChanged",
             "kind": "arrow_tower"

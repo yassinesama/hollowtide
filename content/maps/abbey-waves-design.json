@@ -328,7 +328,7 @@
     {
      "enemy": "bone_dragon",
      "count": 1,
-     "hpScale": 0.25
+     "hpScale": 0.6
     }
    ],
    "day": {

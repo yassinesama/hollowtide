@@ -75,7 +75,7 @@ def play(content, nights, base=None, ammo=None):
         b = base or os.path.join(HERE, "his-bases", f"n{1 if n <= 2 else n}.json")
         out = subprocess.run([tool, "style-night", os.path.join(content, "maps", "abbey.json"), b, wf, "--content", content],
                              capture_output=True, text=True, env=env).stdout
-        keep = [l.strip() for l in out.splitlines() if l.strip().startswith(("result", "walls:", "archers", "wave refused", "FAILED"))]
+        keep = [l.strip() for l in out.splitlines() if l.strip().startswith(("result", "walls:", "archers", "wave refused", "FAILED", "damage"))]
         print(f"night {n} (base {os.path.basename(b)}): " + (" | ".join(keep) if keep else out[-300:]), flush=True)
 
 

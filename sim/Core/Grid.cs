@@ -164,8 +164,9 @@ namespace Hollowtide.Core
         public void MarkWater(Vec2[] polygon, bool freezes, bool isRiver = false)
         {
             byte t = freezes ? FreezingWater : Water;
-            for (int cy = 0; cy < Height; cy++)
-                for (int cx = 0; cx < Width; cx++)
+            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
+            for (int cy = by0; cy <= by1; cy++)
+                for (int cx = bx0; cx <= bx1; cx++)
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
                     if (PointInPolygon(c, polygon)) { terrain[cy * Width + cx] = t; river[cy * Width + cx] |= isRiver; }
@@ -183,8 +184,9 @@ namespace Hollowtide.Core
         /// <summary>Marks every cell whose centre is inside the polygon as thick forest.</summary>
         public void MarkForest(Vec2[] polygon)
         {
-            for (int cy = 0; cy < Height; cy++)
-                for (int cx = 0; cx < Width; cx++)
+            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
+            for (int cy = by0; cy <= by1; cy++)
+                for (int cx = bx0; cx <= bx1; cx++)
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
                     if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = Forest;
@@ -194,8 +196,9 @@ namespace Hollowtide.Core
         /// <summary>Raises every cell whose centre is inside the polygon to this plateau (1 to 255).</summary>
         public void MarkPlateau(Vec2[] polygon, byte id)
         {
-            for (int cy = 0; cy < Height; cy++)
-                for (int cx = 0; cx < Width; cx++)
+            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
+            for (int cy = by0; cy <= by1; cy++)
+                for (int cx = bx0; cx <= bx1; cx++)
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
                     if (PointInPolygon(c, polygon)) level[cy * Width + cx] = id;
@@ -250,8 +253,9 @@ namespace Hollowtide.Core
         /// <summary>Marks every cell whose centre is inside the polygon as dead soil.</summary>
         public void MarkDeadSoil(Vec2[] polygon)
         {
-            for (int cy = 0; cy < Height; cy++)
-                for (int cx = 0; cx < Width; cx++)
+            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
+            for (int cy = by0; cy <= by1; cy++)
+                for (int cx = bx0; cx <= bx1; cx++)
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
                     if (PointInPolygon(c, polygon)) deadSoil[cy * Width + cx] = true;
@@ -261,8 +265,9 @@ namespace Hollowtide.Core
         /// <summary>Marks every cell whose centre is inside the polygon as belt only (the map's "beltOnly" zones).</summary>
         public void MarkBeltOnly(Vec2[] polygon)
         {
-            for (int cy = 0; cy < Height; cy++)
-                for (int cx = 0; cx < Width; cx++)
+            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
+            for (int cy = by0; cy <= by1; cy++)
+                for (int cx = bx0; cx <= bx1; cx++)
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
                     if (PointInPolygon(c, polygon)) beltOnly[cy * Width + cx] = true;
@@ -272,12 +277,22 @@ namespace Hollowtide.Core
         /// <summary>Marks every cell whose centre is inside the polygon as mountain.</summary>
         public void MarkMountain(Vec2[] polygon)
         {
-            for (int cy = 0; cy < Height; cy++)
-                for (int cx = 0; cx < Width; cx++)
+            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
+            for (int cy = by0; cy <= by1; cy++)
+                for (int cx = bx0; cx <= bx1; cx++)
                 {
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
                     if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = Mountain;
                 }
+        }
+
+        /// <summary>The cells a polygon's bounding box covers, clipped to the grid (an empty range when it lies off it).</summary>
+        void Box(Vec2[] poly, out int x0, out int x1, out int y0, out int y1)
+        {
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            foreach (var v in poly) { minX = Math.Min(minX, v.x); maxX = Math.Max(maxX, v.x); minY = Math.Min(minY, v.y); maxY = Math.Max(maxY, v.y); }
+            x0 = Math.Max(0, (int)Math.Floor((minX - Origin.x) / CellSize) - 1); x1 = Math.Min(Width - 1, (int)Math.Ceiling((maxX - Origin.x) / CellSize) + 1);
+            y0 = Math.Max(0, (int)Math.Floor((minY - Origin.y) / CellSize) - 1); y1 = Math.Min(Height - 1, (int)Math.Ceiling((maxY - Origin.y) / CellSize) + 1);
         }
 
         public static bool PointInPolygon(Vec2 p, Vec2[] poly)

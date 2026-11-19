@@ -45,6 +45,10 @@
    {
     "enemy": "rift_ox",
     "rift": "rift_b"
+   },
+   {
+    "enemy": "ember_drake",
+    "rift": "rift_b"
    }
   ]
  },
@@ -56,19 +60,10 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 20
+     "count": 20,
+     "groups": 3
     }
-   ],
-   "day": {
-    "rift_a": [],
-    "rift_b": [
-     {
-      "enemy": "runner",
-      "count": 10,
-      "groups": 2
-     }
-    ]
-   }
+   ]
   },
   {
    "night": 1,
@@ -77,7 +72,13 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 80
+     "count": 50,
+     "groups": 3
+    },
+    {
+     "enemy": "bat",
+     "count": 8,
+     "groups": 2
     }
    ],
    "day": {
@@ -85,12 +86,13 @@
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 30,
+      "count": 10,
       "groups": 3
      },
      {
       "enemy": "bat",
-      "count": 10
+      "count": 3,
+      "groups": 2
      }
     ]
    }
@@ -102,7 +104,18 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 50
+     "count": 180,
+     "groups": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 24,
+     "groups": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 12,
+     "groups": 2
     }
    ],
    "day": {
@@ -110,7 +123,18 @@
     "rift_b": [
      {
       "enemy": "runner",
-      "count": 20
+      "count": 12,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 4,
+      "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 2,
+      "groups": 2
      }
     ]
    }
@@ -122,125 +146,23 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 80,
+     "count": 208,
+     "groups": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 26,
      "groups": 2
     },
     {
-     "enemy": "rift_ox",
-     "count": 1,
-     "hpScale": 0.5
-    }
-   ],
-   "day": {
-    "rift_a": [],
-    "rift_b": [
-     {
-      "enemy": "runner",
-      "count": 8,
-      "groups": 2
-     }
-    ]
-   }
-  },
-  {
-   "night": 4,
-   "fire": 2,
-   "rift_a": [],
-   "rift_b": [
-    {
-     "enemy": "runner",
-     "count": 150,
+     "enemy": "bone_archer",
+     "count": 16,
      "groups": 2
     },
     {
      "enemy": "husk",
-     "count": 2
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 20
-    }
-   ],
-   "day": {
-    "rift_a": [],
-    "rift_b": [
-     {
-      "enemy": "runner",
-      "count": 10,
-      "groups": 2
-     },
-     {
-      "enemy": "bone_archer",
-      "count": 8
-     }
-    ]
-   }
-  },
-  {
-   "night": 5,
-   "fire": 2,
-   "rift_a": [],
-   "rift_b": [
-    {
-     "enemy": "runner",
-     "count": 175,
+     "count": 5,
      "groups": 2
-    },
-    {
-     "enemy": "husk",
-     "count": 2
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 30
-    },
-    {
-     "enemy": "rift_ox",
-     "count": 1,
-     "hpScale": 1
-    }
-   ],
-   "day": {
-    "rift_a": [],
-    "rift_b": [
-     {
-      "enemy": "runner",
-      "count": 60,
-      "groups": 6
-     },
-     {
-      "enemy": "bat",
-      "count": 60
-     },
-     {
-      "enemy": "husk",
-      "count": 2
-     }
-    ]
-   }
-  },
-  {
-   "night": 6,
-   "fire": 3,
-   "rift_a": [],
-   "rift_b": [
-    {
-     "enemy": "runner",
-     "count": 175,
-     "groups": 2
-    },
-    {
-     "enemy": "husk",
-     "count": 2
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 30
-    },
-    {
-     "enemy": "rift_ox",
-     "count": 1,
-     "hpScale": 1
     }
    ],
    "day": {
@@ -253,37 +175,51 @@
      },
      {
       "enemy": "bat",
-      "count": 2,
-      "groups": 1
+      "count": 4,
+      "groups": 2
      },
      {
-      "enemy": "shield_husk",
-      "count": 2
+      "enemy": "bone_archer",
+      "count": 3,
+      "groups": 2
+     },
+     {
+      "enemy": "husk",
+      "count": 1,
+      "groups": 1
      }
     ]
    }
   },
   {
-   "night": 7,
-   "fire": 3,
+   "night": 4,
+   "fire": 2,
    "rift_a": [],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 90
+     "count": 190,
+     "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 5
+     "count": 22,
+     "groups": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 15,
+     "groups": 2
+    },
+    {
+     "enemy": "husk",
+     "count": 4,
+     "groups": 2
     },
     {
      "enemy": "shield_husk",
-     "count": 2
-    },
-    {
-     "enemy": "rift_ox",
-     "count": 1,
-     "hpScale": 1
+     "count": 3,
+     "groups": 2
     }
    ],
    "day": {
@@ -296,62 +232,56 @@
      },
      {
       "enemy": "bat",
-      "count": 2,
-      "groups": 1
-     }
-    ]
-   }
-  },
-  {
-   "night": 8,
-   "fire": 3,
-   "rift_a": [],
-   "rift_b": [
-    {
-     "enemy": "runner",
-     "count": 110
-    },
-    {
-     "enemy": "bat",
-     "count": 6
-    },
-    {
-     "enemy": "shield_husk",
-     "count": 3
-    }
-   ],
-   "day": {
-    "rift_a": [],
-    "rift_b": [
-     {
-      "enemy": "runner",
-      "count": 18,
-      "groups": 3
+      "count": 6,
+      "groups": 2
      },
      {
-      "enemy": "bat",
+      "enemy": "bone_archer",
       "count": 3,
+      "groups": 2
+     },
+     {
+      "enemy": "husk",
+      "count": 1,
+      "groups": 1
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 1,
       "groups": 1
      }
     ]
    }
   },
   {
-   "night": 9,
-   "fire": 3,
+   "night": 5,
+   "fire": 2,
    "rift_a": [],
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 135
+     "count": 330,
+     "groups": 4
     },
     {
      "enemy": "bat",
-     "count": 8
+     "count": 44,
+     "groups": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 31,
+     "groups": 2
+    },
+    {
+     "enemy": "husk",
+     "count": 9,
+     "groups": 2
     },
     {
      "enemy": "shield_husk",
-     "count": 4
+     "count": 9,
+     "groups": 2
     },
     {
      "enemy": "rift_ox",
@@ -369,13 +299,296 @@
      },
      {
       "enemy": "bat",
-      "count": 3,
-      "groups": 1
+      "count": 6,
+      "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 4,
+      "groups": 2
      },
      {
       "enemy": "shield_husk",
-      "count": 1,
-      "groups": 1
+      "count": 2,
+      "groups": 2
+     }
+    ]
+   }
+  },
+  {
+   "night": 6,
+   "fire": 3,
+   "rift_a": [],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 418,
+     "groups": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 53,
+     "groups": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 35,
+     "groups": 2
+    },
+    {
+     "enemy": "husk",
+     "count": 11,
+     "groups": 2
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 11,
+     "groups": 2
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 1.5
+    }
+   ],
+   "day": {
+    "rift_a": [],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 20,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 6,
+      "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 4,
+      "groups": 2
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 2,
+      "groups": 2
+     }
+    ]
+   }
+  },
+  {
+   "night": 7,
+   "fire": 3,
+   "rift_a": [],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 262,
+     "groups": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 32,
+     "groups": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 22,
+     "groups": 2
+    },
+    {
+     "enemy": "husk",
+     "count": 8,
+     "groups": 2
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 8,
+     "groups": 2
+    },
+    {
+     "enemy": "rift_ox",
+     "count": 1,
+     "hpScale": 1.75
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 1.0
+    }
+   ],
+   "day": {
+    "rift_a": [],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 22,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 8,
+      "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 5,
+      "groups": 2
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 2,
+      "groups": 2
+     }
+    ]
+   }
+  },
+  {
+   "night": 8,
+   "fire": 3,
+   "rift_a": [],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 520,
+     "groups": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 64,
+     "groups": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 44,
+     "groups": 2
+    },
+    {
+     "enemy": "husk",
+     "count": 16,
+     "groups": 2
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 16,
+     "groups": 2
+    },
+    {
+     "enemy": "carrion_kite",
+     "count": 12,
+     "groups": 2
+    },
+    {
+     "enemy": "rift_mother",
+     "count": 1,
+     "hpScale": 1.0
+    }
+   ],
+   "day": {
+    "rift_a": [],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 24,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 8,
+      "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 5,
+      "groups": 2
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 2,
+      "groups": 2
+     },
+     {
+      "enemy": "carrion_kite",
+      "count": 2,
+      "groups": 2
+     }
+    ]
+   }
+  },
+  {
+   "night": 9,
+   "fire": 3,
+   "rift_a": [],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 360,
+     "groups": 4
+    },
+    {
+     "enemy": "bat",
+     "count": 43,
+     "groups": 2
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 31,
+     "groups": 2
+    },
+    {
+     "enemy": "husk",
+     "count": 12,
+     "groups": 2
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 12,
+     "groups": 2
+    },
+    {
+     "enemy": "carrion_kite",
+     "count": 12,
+     "groups": 2
+    },
+    {
+     "enemy": "rift_ox",
+     "count": 1,
+     "hpScale": 2.0
+    },
+    {
+     "enemy": "ember_drake",
+     "count": 1,
+     "hpScale": 1.25
+    }
+   ],
+   "day": {
+    "rift_a": [],
+    "rift_b": [
+     {
+      "enemy": "runner",
+      "count": 26,
+      "groups": 3
+     },
+     {
+      "enemy": "bat",
+      "count": 8,
+      "groups": 2
+     },
+     {
+      "enemy": "bone_archer",
+      "count": 5,
+      "groups": 2
+     },
+     {
+      "enemy": "shield_husk",
+      "count": 3,
+      "groups": 2
+     },
+     {
+      "enemy": "carrion_kite",
+      "count": 3,
+      "groups": 2
      }
     ]
    }

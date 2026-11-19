@@ -381,7 +381,7 @@ def sim_codes():
             if f.endswith(".cs"):
                 text = read(os.path.join(root, f))
                 src += text + "\n"
-                if f.startswith(("World", "Sim.Commands", "Commands")):
+                if f.startswith(("World", "Sim.Commands", "Commands", "Sim.Gates")):   # 19 Nov: MakeGate's codes live in Sim.Gates.cs
                     said += text + "\n"
     body = re.search(r"public static class Reasons\s*\{(.*?)\n    \}", src, re.S)
     body = body.group(1) if body else ""
@@ -389,7 +389,7 @@ def sim_codes():
     for name, code in re.findall(r'public const string (\w+) = "([a-z_]+)"', src):
         if re.search(rf"(?:\bwhy|\breason|\bReason|\bWarning) = [^;]*\b{name}\b|Fail\([^;]*\b{name}\b", src):
             codes.add(code)
-    codes |= set(re.findall(r'(?:return|Fail\(|Reason = |Warning = )\s*"([a-z][a-z_]+)"', said))
+    codes |= set(re.findall(r'(?:return|Fail\(|Reason = |Warning = |new Result\(false, )\s*"([a-z][a-z_]+)"', said))
     for call in re.findall(r'(?:Fail\(|reason = |(?:return|=>) [^;]*?\? )([^;]*)', said):   # every code inside a choice too: Fail(x == "a" ? "no_stone" : lack)
         codes |= set(re.findall(r'"([a-z][a-z_]+[a-z])"(?! *\+)', call))
     prefixes = set(re.findall(r'Fail\("([a-z_]+_)" *\+', src)) | {"locked_"}

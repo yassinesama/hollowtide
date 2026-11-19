@@ -592,6 +592,8 @@ namespace Hollowtide.UI
             return fits;
         }
 
+        public bool ClockShown => timeLeft.text.Length > 0 && phaseBarBack.gameObject.activeSelf;   // shots
+
         public void Refresh(UiState s, float phaseLength)
         {
             FitPile();
@@ -616,6 +618,10 @@ namespace Hollowtide.UI
             // A guided game has no timer and no twelve nights (12 Nov, Yassine's shot "Night 1 of 12, Day 3:00"):
             // the phase word stays (Day, Dusk, Night), the clock, its bar and the night count go.
             if (GuidedGame(s)) { day.text = ""; timeLeft.text = ""; phaseBar.rectTransform.sizeDelta = new Vector2(0, 0); }
+            // No day timer on the very first day (19 Nov, Yassine via design): sim holds the day while its steps run.
+            bool held = QuestLog.FirstDay(s.tutorial) && c.day <= 1 && c.phase == UiPhase.Day;
+            if (held) timeLeft.text = "";
+            if (phaseBarBack.gameObject.activeSelf == held) phaseBarBack.gameObject.SetActive(!held);
             mapText.text = string.IsNullOrEmpty(s.mapName) ? "" : s.mapName;
             bool tipOn = (mapTipWanted || MapTipForced) && mapText.text.Length > 0;
             if (tipOn) mapTip.rectTransform.sizeDelta = new Vector2(Mathf.Max(80f, mapText.preferredWidth + 16f), 24f);

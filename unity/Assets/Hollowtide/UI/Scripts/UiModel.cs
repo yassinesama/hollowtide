@@ -240,6 +240,9 @@ namespace Hollowtide.UI
         public float missionMinShow;
         // A guided belt step's one line (sim BeltLine, tile centres giver to taker); empty on other steps.
         public List<Vector2> beltLine = new List<Vector2>();   // unused since free steps (12 Nov); kept for the bridge
+        // Places the step suggests (19 Nov, the first day: "3 spots where a lumber camp could go"), drawn as gold squares on the
+        // ground sized to barKind's building; empty none.
+        public List<Vector2> spots = new List<Vector2>();
         // True when the step lists what it allows: the spotlight hides the rest. Old First Night steps list nothing.
         public bool Guided => active && allow.Count > 0;
         public bool Allows(string token) => !Guided || allow.Contains(token);

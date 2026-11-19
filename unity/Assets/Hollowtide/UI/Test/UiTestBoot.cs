@@ -2016,8 +2016,9 @@ namespace Hollowtide.UI.Test
                 yield return Frames(2);
             }
 
-            // 10a6. The first day's checklist in the plain game (19 Nov, design): rows tick themselves, the towers row says why it is
-            // not done, "-" folds it; after night 1 the one level up row with what it still needs.
+            // 10a6. The first day one step at a time on the step card (19 Nov, Yassine: "go one by one"): from the checklist, only its
+            // first open row with "Step 2 of 3" and why it is not done; then sim's first day steps with an icon in the line, three gold
+            // spots on the ground and no day clock; then the level up row with what it still needs.
             {
                 var listWrong = new System.Text.StringBuilder();
                 game.DayChecks = new System.Collections.Generic.List<UiCheck>
@@ -2028,19 +2029,30 @@ namespace Hollowtide.UI.Test
                     new UiCheck { id = "tonight", ticks = false },
                 };
                 yield return Frames(4);
-                Debug.Log("ui shot: day list " + ui.DayListShown + " rows: '" + ui.DayListWords + "'");
-                yield return Shot(dir, "ui-10a6-day-list.png");
-                if (ui.DayListShown != 4) listWrong.Append("ui-10a6 day list: " + ui.DayListShown + " rows on show, wanted 4\n");
-                Press("daylist fold");
-                yield return Frames(3);
-                yield return Shot(dir, "ui-10a7-day-list-folded.png");
-                if (ui.DayListShown != 0) listWrong.Append("ui-10a7 day list: folded still shows " + ui.DayListShown + " rows\n");
-                Press("daylist fold");
+                Debug.Log("ui shot: first day card '" + ui.QuestLogWords + "'");
+                yield return Shot(dir, "ui-10a6-first-day-step.png");
+                if (!ui.QuestLogWords.Contains("Step 2 of 3")) listWrong.Append("ui-10a6 first day: the card reads '" + ui.QuestLogWords + "', wanted Step 2 of 3\n");
+                game.DayChecks = null;
+                var ft = game.State.tutorial;
+                ft.active = true; ft.done = false; ft.finished = false; ft.gameId = "first_day"; ft.games = 0; ft.mission = -1;
+                ft.step = 0; ft.steps = 6; ft.text = "The turret needs {wood} to shoot."; ft.why = ""; ft.button = ""; ft.allow.Clear();
+                game.State.clock.phase = UiPhase.Day;
+                yield return Frames(4);
+                Debug.Log("ui shot: first day steps '" + ui.QuestLogWords + "', clock " + (ui.StripClockShown ? "shown" : "hidden"));
+                yield return Shot(dir, "ui-10a7-first-day-icon.png");
+                if (!ui.QuestLogWords.Contains("Step 1 of 6") || ui.QuestLogWords.Contains("{")) listWrong.Append("ui-10a7 first day: the card reads '" + ui.QuestLogWords + "'\n");
+                if (game.State.clock.day <= 1 && ui.StripClockShown) listWrong.Append("ui-10a7 first day: the day clock still shows\n");
+                ft.step = 2; ft.text = "We need more {wood} to grow the base."; ft.barKind = "lumber_camp";
+                var hp = game.State.hearthfire.pos;
+                ft.spots.Clear(); ft.spots.Add(hp + new Vector2(8, 4)); ft.spots.Add(hp + new Vector2(-8, 5)); ft.spots.Add(hp + new Vector2(2, 9));
+                yield return Frames(4);
+                yield return Shot(dir, "ui-10a7b-first-day-spots.png");
+                ft.active = false; ft.gameId = null; ft.spots.Clear(); ft.text = null; ft.barKind = null; ft.steps = 0;
                 game.DayChecks = new System.Collections.Generic.List<UiCheck> { new UiCheck { id = "level_up", need = new System.Collections.Generic.Dictionary<string, int> { ["wood"] = 99999 } } };
                 yield return Frames(4);
-                Debug.Log("ui shot: level up row '" + ui.DayListWords + "'");
+                Debug.Log("ui shot: level up row '" + ui.QuestLogWords + "'");
                 yield return Shot(dir, "ui-10a8-level-up-row.png");
-                if (!ui.DayListWords.Contains("Needs")) listWrong.Append("ui-10a8 level up row: no price line, reads '" + ui.DayListWords + "'\n");
+                if (!ui.QuestLogWords.Contains("Needs")) listWrong.Append("ui-10a8 level up row: no price line, reads '" + ui.QuestLogWords + "'\n");
                 game.DayChecks = null;
                 yield return Frames(2);
                 if (listWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), listWrong.ToString());

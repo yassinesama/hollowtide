@@ -476,8 +476,7 @@ namespace Hollowtide.UI
             // The next guided game, asked from the finish card (the bridge starts it: GuidedId and NextMap).
             tutorial.OnNextGame = id => { banners.SetRestarting(true); Game.StartGame("guided:" + id, () => { menu?.Close(); NewRunReady(); }); };
             spotlight = new Spotlight(canvas.transform, safeRoot);
-            questLog = new QuestLog(safeRoot);
-            dayList = new DayList(safeRoot);
+            questLog = new QuestLog(safeRoot, Catalog);
             questLog.WhyWords = r => Catalog.ReasonText(r);
             questLog.OnStepButton = tutorial.OnStepButton;
             questLog.OnNextGame = tutorial.OnNextGame;
@@ -1333,9 +1332,7 @@ namespace Hollowtide.UI
         readonly List<int> tonightRifts = new List<int>();
         FaultBanner faultBanner;
         AdviceLine adviceLine;
-        DayList dayList;
-        public int DayListShown => dayList != null ? dayList.Shown : 0;   // shots
-        public string DayListWords => dayList != null ? dayList.Words : "";   // shots
+        public bool StripClockShown => top != null && top.ClockShown;   // shots
         public FaultBanner Fault => faultBanner;   // shots
         SizeCard sizeCard;
         public WavePanel Wave => wave;   // shots
@@ -1444,8 +1441,11 @@ namespace Hollowtide.UI
             Placement.CoverRoad = t != null && t.active && !t.done && t.helperKind == "coverRoad";
             // The mission: big, then into the log under the strip; one popup at a time (12 Nov, Yassine).
             bool toastUp = toast != null && toast.gameObject.activeSelf;
-            questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f);
-            dayList?.Refresh(Game != null ? Game.DayChecklist : null, t.active || s.result != UiRunResult.Playing, CoverUnits(), portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f, s.Pile, Catalog);
+            float logLeft = portrait != null && portrait.ScreenRect != null ? HeroPortrait.RightEdge : 8f;
+            // The plain game's first day checklist, one row at a time on the step card, until sim runs the first day as steps (19 Nov).
+            var checks = Game != null ? Game.DayChecklist : null;
+            if (!t.active && s.result == UiRunResult.Playing && checks != null && checks.Count > 0) questLog.RefreshDay(checks, CoverUnits(), logLeft, s.Pile, Catalog);
+            else questLog.Refresh(t, CoverUnits(), MissionPlan.PopupHolds(toastUp, banners.Showing, banners.ShownFor), logLeft);
             KeyHintFrame(s);
             // A guided step that asks to click a building: an arrow on the map over its look building until its card is open.
             {
@@ -1993,6 +1993,18 @@ namespace Hollowtide.UI
             // Old First Night only: a guided step is free (12 Nov), and a straight gold line from giver to taker
             // read as "lay it here" beside the real route ghost.
             if (tl.active && tl.stalled && !tl.done && tl.isLine && !TopStrip.GuidedGame(s)) marks.Bar(tl.from, tl.to, 0.5f, 0.1f, new Color(1f, 0.85f, 0.3f, 0.8f));
+            // The step's suggested places (19 Nov, the first day: "3 spots highlighted in gold on the ground where a lumber camp could
+            // go"): a gold square on the ground each, the size of the building the step places, softly pulsing.
+            if (tl.active && !tl.done && tl.spots.Count > 0)
+            {
+                float side = Catalog.Row(tl.barKind)?.size ?? 2f;
+                float glow = 0.25f + 0.15f * Mathf.Sin(Time.unscaledTime * 3f);
+                foreach (var sp in tl.spots)
+                {
+                    marks.Box(Ghost.Foot(sp, side / 2f, 0.03f), new Vector3(side, 0.06f, side), 0, new Color(1f, 0.82f, 0.3f, glow));
+                    marks.Square(sp, side, new Color(1f, 0.85f, 0.3f, 0.95f));
+                }
+            }
 
             // A belt that ends in the open: a small yellow post at its end, items will stop there. One that ends at a building
             // that does not take what comes (17 Nov, a belt into the main base, jammed): the same post, red.

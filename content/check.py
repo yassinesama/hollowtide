@@ -522,6 +522,14 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
             errors.append(f"{mname}: {what} is not on flat ground at the fire's level (a slope or a height step at {list(bad[0])}): move it, or keep the ground flat there")
 
     flat(fire_tiles, "the fire")
+    # 19 Nov (Yassine: the start camp "is hidden by a tree"): no tree within 2 tiles in front of a start building, on the camera's
+    # side (the camera looks north, so south of it)
+    for b in pre.get("buildings", []):
+        h = sides.get(b["kind"], 1) / 2
+        x, y = b["pos"]
+        hid = [n["id"] for n in m["nodes"] if n["kind"] == "woods" and x - h - 1 <= n["pos"][0] <= x + h + 1 and y - h - 2 <= n["pos"][1] < y - h]
+        if hid:
+            errors.append(f"{mname}: prebuilt {b['kind']} at {b['pos']} is hidden from the camera by tree {hid[0]} in front of it (south): move it behind")
     for b in pre.get("buildings", []):
         s = sides.get(b["kind"], 1)
         h = (s - 1) / 2

@@ -2117,13 +2117,13 @@
           }
         },
         {
-          "id": "camp2",
+          "id": "camps",
           "icon": "Buildings/lumber_camp",
-          "text": "We need more {wood} to grow the base. Build a {lumber_camp} on a gold spot.",
+          "text": "We need more {wood} to grow the base. Build two {lumber_camp} on the gold spots.",
           "pass": {
             "trigger": "buildingPlaced",
             "kind": "lumber_camp",
-            "count": 2
+            "count": 3
           },
           "spots": "lumber_camp",
           "helper": {
@@ -2138,55 +2138,18 @@
         {
           "id": "belt",
           "icon": "Buildings/belt",
-          "text": "Click the camp, drag to the {hearthfire} and drop: you draw the belt's path. Belts can cross.",
+          "text": "Belt both camps to the {hearthfire}: click a camp, drag to the fire and drop. Belts can cross.",
           "pass": {
-            "trigger": "itemsArrived",
-            "kind": "hearthfire",
-            "item": "wood",
-            "count": 3
+            "trigger": "pileReached",
+            "items": {
+              "wood": 60
+            }
           },
+          "demo": "belt",
           "helper": {
             "kind": "greenRoad",
             "to": "core",
             "text": "Press on the camp, let go on the fire."
-          },
-          "then": {
-            "do": "next"
-          }
-        },
-        {
-          "id": "camp3",
-          "icon": "Buildings/lumber_camp",
-          "text": "One more {lumber_camp} on a gold spot, belted to the {hearthfire}.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "lumber_camp",
-            "count": 3
-          },
-          "spots": "lumber_camp",
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "lumber_camp",
-            "text": "Each gold spot is beside trees."
-          },
-          "then": {
-            "do": "next"
-          }
-        },
-        {
-          "id": "camp4",
-          "icon": "Buildings/lumber_camp",
-          "text": "A fourth {lumber_camp}: walls and towers need lots of {wood}.",
-          "pass": {
-            "trigger": "buildingPlaced",
-            "kind": "lumber_camp",
-            "count": 4
-          },
-          "spots": "lumber_camp",
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "lumber_camp",
-            "text": "Any spot beside trees works."
           },
           "then": {
             "do": "next"
@@ -2232,37 +2195,18 @@
         },
         {
           "id": "wall",
-          "icon": "Buildings/palisade",
-          "text": "Close the road with a {palisade}: drag a line across it.",
-          "pass": {
-            "trigger": "wallEdges",
-            "kind": "palisade",
-            "count": 6
-          },
-          "skippedText": "Your wall is already there.",
-          "helper": {
-            "kind": "arrowToBar",
-            "building": "palisade",
-            "text": "Pick the wooden wall, then drag across the road."
-          },
-          "then": {
-            "do": "next"
-          }
-        },
-        {
-          "id": "gate",
           "icon": "Buildings/gate",
-          "text": "Make a {gate} in it: your hero passes, monsters do not.",
+          "text": "Close the road with a {palisade}, then make a {gate} in it: your hero passes, monsters do not.",
           "pass": {
             "trigger": "wallEdges",
             "kind": "gate",
             "count": 1
           },
-          "skippedText": "Your gate is already there.",
+          "skippedText": "Your wall and gate are already there.",
           "helper": {
-            "kind": "arrowToBuilding",
+            "kind": "arrowToBar",
             "building": "palisade",
-            "text": "Click a piece of wall, then Make gate on its card."
+            "text": "Drag a wall across the road, click a piece, then Make gate."
           },
           "then": {
             "do": "next"
@@ -2271,25 +2215,7 @@
         {
           "id": "volley",
           "icon": "Buildings/volley_tower",
-          "text": "Build a {volley_tower} that reaches the road: it rains arrows on crowds.",
-          "pass": {
-            "trigger": "towerCovers",
-            "kind": "volley_tower",
-            "count": 1
-          },
-          "helper": {
-            "kind": "coverRoad",
-            "place": "volleySpot",
-            "text": "Green on the ground is the road it reaches. High ground reaches further."
-          },
-          "then": {
-            "do": "next"
-          }
-        },
-        {
-          "id": "feedVolley",
-          "icon": "Items/wood",
-          "text": "Belt {wood} to the {volley_tower}: no {wood}, no shots.",
+          "text": "Build a {volley_tower} that reaches the road, and belt {wood} to it: no {wood}, no shots.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "volley_tower",
@@ -2297,9 +2223,9 @@
             "count": 5
           },
           "helper": {
-            "kind": "arrowToBuilding",
-            "building": "volley_tower",
-            "text": "Draw a belt from a camp or the fire's out side to the tower."
+            "kind": "coverRoad",
+            "place": "volleySpot",
+            "text": "Green on the ground is the road it reaches. High ground reaches further."
           },
           "then": {
             "do": "next"
@@ -2324,9 +2250,9 @@
           }
         },
         {
-          "id": "feedBallista",
-          "icon": "Items/wood",
-          "text": "Belt {wood} to the {ballista_mast}. Then the night can come.",
+          "id": "junction",
+          "icon": "Buildings/belt_junction",
+          "text": "One belt, two places: put a {belt_junction} on the volley's belt, then belt it to the {ballista_mast}.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "ballista_mast",
@@ -2334,9 +2260,26 @@
             "count": 5
           },
           "helper": {
+            "kind": "arrowToBar",
+            "building": "belt_junction",
+            "text": "Click the junction, then a tile of the belt; then drag from it to the ballista."
+          },
+          "then": {
+            "do": "next"
+          }
+        },
+        {
+          "id": "overflow",
+          "icon": "Buildings/belt_overflow",
+          "text": "Click the {belt_overflow}: it feeds the {arrow_tower} first (yellow), the rest goes to the {hearthfire}.",
+          "pass": {
+            "trigger": "selected",
+            "kind": "belt_overflow"
+          },
+          "helper": {
             "kind": "arrowToBuilding",
-            "building": "ballista_mast",
-            "text": "Draw a belt to the ballista."
+            "building": "belt_overflow",
+            "text": "On every piece: red goes in, blue comes out, yellow is the lane served first."
           },
           "then": {
             "do": "next"

@@ -1124,6 +1124,30 @@ def abbey_terrain_from_design(m):
     abbey_plateau_woods(m)
 
 
+def front_trees(m, b, side):
+    """Trees within 2 tiles in front of a building, on the camera's side (the camera looks north, so in front is south)."""
+    h = side / 2
+    x, y = b["pos"]
+    return [n for n in m["nodes"] if n["kind"] == "woods" and x - h - 1 <= n["pos"][0] <= x + h + 1 and y - h - 2 <= n["pos"][1] < y - h]
+
+
+def clear_start_view(m):
+    """19 Nov (Yassine: "you ask to click on the lumberjack but it is hidden by a tree. Move the tree up from him"): a tree in
+    front of a start set building moves to the far side of it, 1 m behind its back edge (so its grove stays joined), where free."""
+    sides = {k: v.get("tiles", 1) for k, v in json.load(open(os.path.join(HERE, "buildings.json"))).items() if isinstance(v, dict)}
+    taken = {tuple(n["pos"]) for n in m["nodes"]}
+    for b in m.get("prebuilt", {}).get("buildings", []):
+        side = sides.get(b["kind"], 1)
+        for k, n in enumerate(front_trees(m, b, side)):
+            for dx in (0, -2, 2, -4, 4):
+                spot = (n["pos"][0] + dx, b["pos"][1] + side / 2 + 1)
+                if spot not in taken:
+                    taken.discard(tuple(n["pos"]))
+                    n["pos"] = [spot[0], spot[1]]
+                    taken.add(spot)
+                    break
+
+
 # 19 Nov (Yassine: "I expected more woods on the right plateau and some on the middle one. And actually more on the left one too"):
 # groves inland on each raised ground, its rim (2 tiles) left free for towers that overlook the road and the walls. Groves of 4 to 6
 # trees 2 m apart, 7 m between groves; how many per plateau below.
@@ -1205,6 +1229,7 @@ def write(stem, m, say):
         keep = [it for it in decor["items"] if (math.floor(it[1]) + 0.5, math.floor(it[2]) + 0.5) not in T.plateau_of]
         m["props"]["items"] += [[it[0] + base] + it[1:] for it in keep]
         say += f", {len(keep)} hand decor items" + (f" ({len(decor['items']) - len(keep)} on raised ground left out)" if len(keep) < len(decor["items"]) else "")
+    clear_start_view(m)   # every hand map: no tree hides a start building from the camera
     # HAND_MAPS_OUT (19 Nov): a scratch folder to build into; content/safe_map.py checks it there before it reaches the game
     path = os.path.join(os.environ.get("HAND_MAPS_OUT") or os.path.join(HERE, "maps"), f"{stem}.json")
     # Written beside it, then swapped in (16 Nov: the wave page reruns this after each Save while the game may read the map),

@@ -15,7 +15,7 @@
   "nodes": [
     {"id": "woods_camp_1", "kind": "woods", "pos": [-13.0, -3.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_camp_2", "kind": "woods", "pos": [-15.0, -3.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
-    {"id": "woods_camp_3", "kind": "woods", "pos": [-15.0, -5.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
+    {"id": "woods_camp_3", "kind": "woods", "pos": [-13.0, -1.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_camp_4", "kind": "woods", "pos": [-17.0, -5.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_camp_5", "kind": "woods", "pos": [-17.0, -3.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},
     {"id": "woods_camp_6", "kind": "woods", "pos": [-19.0, -3.0], "radius": 1.0, "amount": 40, "purity": 1.0, "tree": "leafy"},

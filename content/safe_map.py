@@ -1,7 +1,7 @@
 """Build a hand map without ever leaving a broken one in the game's folder (19 Nov: an abbey that the sim refused to load sat in
 content/maps while he played, and the game fell back to another map). The map is built into a copy of content, the copy must pass
 check.py and the sim's own load of every map (tools/headless check-maps), and only then is the one file swapped into content/maps.
-Usage: HEADLESS=<built Hollowtide.Headless> python3 -I content/safe_map.py <stem>"""
+Usage: HEADLESS=<built Hollowtide.Headless> python3 -I content/safe_map.py <stem>..."""
 import os
 import shutil
 import subprocess
@@ -11,7 +11,8 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def main(stem):
+def main(stems):
+    stem = " ".join(stems)
     tool = os.environ.get("HEADLESS")
     if not tool:
         sys.exit("set HEADLESS to the built Hollowtide.Headless (dotnet build tools/headless)")
@@ -20,7 +21,7 @@ def main(stem):
     shutil.copytree(HERE, copy, ignore=shutil.ignore_patterns("__pycache__"))
     env = dict(os.environ, HAND_MAPS_OUT=os.path.join(copy, "maps"))
     print(f"building {stem} into {copy}", flush=True)
-    if subprocess.run([sys.executable, "-I", os.path.join(HERE, "hand_maps.py"), stem], env=env).returncode:
+    if subprocess.run([sys.executable, "-I", os.path.join(HERE, "hand_maps.py")] + stems, env=env).returncode:
         sys.exit(f"{stem}: the build failed; content/maps untouched")
     # the counters are made from the numbers the map carries: remade in the copy, swapped in with the map
     subprocess.run([sys.executable, "-I", os.path.join(copy, "counters.py")], capture_output=True, text=True)
@@ -34,7 +35,7 @@ def main(stem):
     if out.returncode or "ERROR" in out.stdout:
         print("\n".join(l for l in out.stdout.splitlines() if l.startswith(("ERROR", "  "))))
         sys.exit(f"{stem}: the sim does not load a map of the copy; content/maps untouched")
-    for rel in (os.path.join("maps", f"{stem}.json"), "counters.json", "counters-page.json"):
+    for rel in [os.path.join("maps", f"{s}.json") for s in stems] + ["counters.json", "counters-page.json"]:
         src, dst = os.path.join(copy, rel), os.path.join(HERE, rel)
         if os.path.exists(src) and (not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read()):
             shutil.copyfile(src, dst + ".tmp")
@@ -45,4 +46,4 @@ def main(stem):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1:])

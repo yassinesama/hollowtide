@@ -179,7 +179,8 @@
     "fire.burning":     {"clip": "fire_burning_loop.ogg", "volume": 0.25, "near": "burning", "note": "3D, only while something near the camera burns (State.Burning), louder the closer it is; -32 dB right over it (10 Nov: loops quiet and local)"},
     "work.sawmill":     {"clip": "work_sawmill.ogg", "volume": 1.0, "near": "working:sawmill", "note": "G1 water-driven blade (10 Nov), a seamless 3.4 s loop; played at 0.6 of this right over a working sawmill, so about -32 dB, under the night wind"},
     "work.forge":       {"clip": "work_forge.ogg", "volume": 1.0, "near": "working:forge", "note": "O0 hammer on anvil (11 Nov), a 2.45 s loop, four strikes then the ring; played at 0.6 right over a working forge, about -32 dB on the strikes"},
-    "tesla.idle":       {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
+    "clogger.chatter":  {"clip": "clogger_chatter.ogg", "volume": 0.6, "near": "junk_thrower", "note": "19 Nov, the Bone Clogger's teeth chatter while it lives (sim: no event, a loop near it). near junk_thrower: the nearest live enemy whose kind throws junk (sim JunkItem >= 0), asked of world's SoundPlayer; silent until world adds it. Bursts of fast dry clicks with gaps, a 6 s loop made from numbers, stand-in; -24 dB in the file; docs/sound/build_clogger.py"},
+    "tesla.idle":      {"clip": "tesla_crackle_loop.wav", "volume": 0.2, "near": "tesla_tower", "note": "3D, only while fed"}
   },
 
   "random": {

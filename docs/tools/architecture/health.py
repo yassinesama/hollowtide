@@ -1,0 +1,116 @@
+"""`make health`: the code health check any worker runs before a commit. Short on purpose: it prints only what is wrong.
+
+    python3 -I docs/tools/architecture/health.py          fast part: structure targets, special cases record, copied code, hard functions
+    python3 -I docs/tools/architecture/health.py --full   the fast part, then the safety net tests with coverage (`make health-full`, heavy: dotnet)
+
+Output: one line when all is well, else one line per problem, 12 lines at most. Exit 1 when something is wrong.
+Details are never printed here; each line names the command that shows them.
+
+What counts as wrong:
+  ROSE     a structure count went up (a new kind name typed in code, a new copy of a block, a harder function). Counts only go down.
+  FACTS    the record of special cases, models, icons, poses and sounds changed without being written again on purpose.
+  TESTS    a safety net test failed (--full).
+  COVER    the share of rules code lines the tests run went down (--full).
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import target_suite  # noqa: E402
+import world_facts  # noqa: E402
+
+ROOT = target_suite.ROOT
+DOTNET = os.environ.get("DOTNET", os.path.expanduser("~/.dotnet/dotnet"))
+COVER = os.path.join(ROOT, "docs", "architecture-coverage.json")
+MAX_LINES = 12
+
+
+def structure():
+    problems, red, total, unmeasured = [], 0, 0, []
+    for tid, name, count, goal, when, top, examples in target_suite.measure(tools=True):
+        total += 1
+        if count < 0:
+            unmeasured.append(tid)
+            continue
+        if goal is not None and count > goal:
+            red += 1
+        if top is not None and count > top:
+            where = examples[0] if examples else ""
+            problems.append(f"ROSE   {tid} {name}: {top} -> {count}  ({where})")
+    if unmeasured:
+        problems.append(f"TOOLS  not measured: {', '.join(unmeasured)} (needs npx and lizard)")
+    return problems, f"targets {total - red}/{total} green"
+
+
+def facts():
+    now = world_facts.facts()
+    if not os.path.exists(world_facts.GOLDEN):
+        return ["FACTS  no golden file: python3 -I docs/tools/architecture/world_facts.py --write"], "facts none"
+    was = open(world_facts.GOLDEN).read()
+    if was == now:
+        return [], "facts same"
+    a, b = set(was.splitlines()), set(now.splitlines())
+    return [f"FACTS  {len(a - b)} lines gone, {len(b - a)} new: python3 -I docs/tools/architecture/world_facts.py"], "facts changed"
+
+
+def tests():
+    """The safety net tests with coverage of the rules code. Heavy: never while a Unity build runs."""
+    results = os.path.join(ROOT, "sim-tests", "TestResults", "health")
+    cmd = [DOTNET, "test", os.path.join(ROOT, "sim-tests"), "-c", "Release", "--nologo", "-v", "q", "--filter", "Suite=Regression",
+           "--collect", "XPlat Code Coverage", "--results-directory", results]
+    run = subprocess.run(cmd, capture_output=True, text=True)
+    out = run.stdout + run.stderr
+    subprocess.run([DOTNET, "build-server", "shutdown"], capture_output=True)
+    m = re.search(r"Failed:\s*(\d+), Passed:\s*(\d+)", out)
+    problems = []
+    if not m:
+        return ["TESTS  did not run: " + (out.strip().splitlines() or ["no output"])[-1][:140]], "tests ?"
+    failed, passed = int(m.group(1)), int(m.group(2))
+    if failed:
+        names = re.findall(r"^\s*Failed\s+(\S+)", out, re.M)[:3]
+        problems.append(f"TESTS  {failed} failed: {', '.join(n.split('.')[-1] for n in names)}  (make health-why)")
+    note = f"tests {passed}/{passed + failed}"
+    newest, when = None, 0
+    for d, _, fs in os.walk(results):
+        for f in fs:
+            if f == "coverage.cobertura.xml" and os.path.getmtime(os.path.join(d, f)) > when:
+                newest, when = os.path.join(d, f), os.path.getmtime(os.path.join(d, f))
+    if newest:
+        head = open(newest, errors="ignore").read(2000)
+        rate = re.search(r'line-rate="([0-9.]+)"', head)
+        if rate:
+            pct = round(float(rate.group(1)) * 100, 1)
+            floor = json.load(open(COVER)).get("regression_suite_line_pct") if os.path.exists(COVER) else None
+            note += f", coverage {pct}%"
+            if floor is not None and pct < floor - 0.5:
+                problems.append(f"COVER  rules lines run by the safety net: {floor}% -> {pct}%")
+            if "--record" in sys.argv or floor is None:
+                json.dump({"regression_suite_line_pct": pct}, open(COVER, "w"), indent=1)
+    else:
+        note += ", coverage not measured"
+    return problems, note
+
+
+def main():
+    problems, notes = [], []
+    for step in [structure, facts] + ([tests] if "--full" in sys.argv else []):
+        p, n = step()
+        problems += p
+        notes.append(n)
+    if not problems:
+        print("health ok: " + ", ".join(notes))
+        return 0
+    print(f"health: {len(problems)} wrong ({', '.join(notes)})")
+    for line in problems[:MAX_LINES - 1]:
+        print(line[:200])
+    if len(problems) > MAX_LINES - 1:
+        print(f"... and {len(problems) - MAX_LINES + 1} more: python3 -I docs/tools/architecture/target_suite.py --tools")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

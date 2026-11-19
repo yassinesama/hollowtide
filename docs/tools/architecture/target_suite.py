@@ -14,10 +14,14 @@ do not repeat yourself, keep similar things together, refactor instead of patchi
 Each target is one function returning (count, examples). Green is count == goal (0 unless said otherwise).
 """
 import collections
+import csv
+import io
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 CONTENT = os.path.join(ROOT, "content")
@@ -245,25 +249,62 @@ def t_pose_copies_differ():
     return len(bad), bad[:6]
 
 
+CODE_DIRS = ["sim", "unity/Assets/Hollowtide/World", "unity/Assets/Hollowtide/Bridge", "unity/Assets/Hollowtide/UI/Scripts"]
+
+
 def t_copied_code():
-    """Runs of 8 identical code lines that appear in two places in the drawing, bridge or screen code (the same thing written twice)."""
-    win = 8
-    seen = {}
-    dup = collections.Counter()
-    for rel in WORLD + UI + BRIDGE:
-        for p in cs_files(rel):
-            lines = [re.sub(r"\s+", " ", l.strip()) for _, l in code_lines(p)]
-            lines = [l for l in lines if len(l) > 12]
-            last = -win
-            for i in range(len(lines) - win + 1):
-                key = hash("\n".join(lines[i:i + win]))
-                if key in seen and seen[key] != (p, i):
-                    if i - last >= win:
-                        dup[short(p)] += 1
-                        last = i
-                else:
-                    seen[key] = (p, i)
-    return sum(dup.values()), [f"{f}: {n}" for f, n in dup.most_common(5)]
+    """Blocks of code written twice (5 lines or more), found by jscpd. Proof scenes and the sim copy left out."""
+    out = tempfile.mkdtemp(prefix="ht-jscpd-")
+    cmd = ["npx", "--yes", "jscpd@4", "--min-lines", "5", "--min-tokens", "50", "--format", "csharp", "--reporters", "json", "--silent",
+           "--output", out, "--ignore", "**/Bridge/Sim/**,**/Parade*.cs,**/bin/**,**/obj/**,**/*~/**"] + [os.path.join(ROOT, d) for d in CODE_DIRS]
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    report = os.path.join(out, "jscpd-report.json")
+    if not os.path.exists(report):
+        return -1, ["jscpd did not run (needs node and npx)"]
+    dups = json.load(open(report)).get("duplicates", [])
+    per = collections.Counter(short(d["firstFile"]["name"]) if os.path.isabs(d["firstFile"]["name"]) else d["firstFile"]["name"] for d in dups)
+    return len(dups), [f"{f}: {n}" for f, n in per.most_common(5)]
+
+
+_lizard = None
+
+
+def lizard_rows():
+    """(score, lines, file, function) for every function, by lizard. The score counts the branches: each if, loop and case adds one."""
+    global _lizard
+    if _lizard is None:
+        cmd = ["lizard", "-l", "csharp", "--csv", "-x", "*/Bridge/Sim/*", "-x", "*/Parade*", "-x", "*/bin/*", "-x", "*/obj/*"] + [os.path.join(ROOT, d) for d in CODE_DIRS]
+        try:
+            text = subprocess.run(cmd, capture_output=True, text=True, check=False).stdout
+        except FileNotFoundError:
+            text = ""
+        _lizard = [(int(r[1]), int(r[0]), short(r[6]), r[7]) for r in csv.reader(io.StringIO(text)) if len(r) > 7]
+    return _lizard
+
+
+def hard(over):
+    f = sorted((x for x in lizard_rows() if x[0] > over), reverse=True)
+    if not lizard_rows():
+        return -1, ["lizard did not run (pipx install lizard)"]
+    return len(f), [f"{name} in {file}: score {score}" for score, _, file, name in f[:5]]
+
+
+def t_very_hard_functions():
+    """Functions with more than 60 branches: nobody can hold them in their head."""
+    return hard(60)
+
+
+def t_hard_functions():
+    """Functions with more than 30 branches. No goal of zero: the count must not rise."""
+    return hard(30)
+
+
+def t_long_functions():
+    """Functions over 150 lines."""
+    f = sorted((x for x in lizard_rows() if x[1] > 150), key=lambda x: -x[1])
+    if not lizard_rows():
+        return -1, ["lizard did not run"]
+    return len(f), [f"{name} in {file}: {lines} lines" for _, lines, file, name in f[:5]]
 
 
 def t_giant_files():
@@ -305,35 +346,55 @@ TARGETS = [
     ("B9", "This game's words inside the rules core", t_core_game_words, 0, "jam"),
     ("B10", "Rules tests reading the live content folder", t_tests_on_live_content, 0, "jam"),
     ("B11", "Events compared with a bare number", t_raw_event_numbers, 0, "jam"),
-    ("B12", "Same 8 lines written in two places", t_copied_code, 0, "jam"),
     ("B13", "Code files over 1500 lines", t_giant_files, 0, "jam"),
 ]
+
+# Measured by outside tools (jscpd through npx, lizard): a few seconds more, so only with --tools. `make health` runs them.
+TOOL_TARGETS = [
+    ("T1", "Blocks of code written twice", t_copied_code, 0, "jam"),
+    ("T2", "Functions with over 60 branches", t_very_hard_functions, 0, "jam"),
+    ("T3", "Functions over 150 lines", t_long_functions, 0, "jam"),
+    ("T4", "Functions with over 30 branches (must not rise)", t_hard_functions, None, "hold"),
+]
+
+
+def measure(tools):
+    """Every target as (id, name, count, goal, when, ceiling, examples). goal None: no goal, only the ceiling."""
+    ceiling = json.load(open(COUNTS)) if os.path.exists(COUNTS) else {}
+    out = []
+    for tid, name, fn, goal, when in TARGETS + (TOOL_TARGETS if tools else []):
+        count, examples = fn()
+        out.append((tid, name, count, goal, when, ceiling.get(tid), examples))
+    return out
 
 
 def main():
     strict = "--strict" in sys.argv
     record = "--record" in sys.argv
     verbose = "--why" in sys.argv
-    ceiling = json.load(open(COUNTS)) if os.path.exists(COUNTS) else {}
-    now, rose, red = {}, [], 0
-    for tid, name, fn, goal, when in TARGETS:
-        count, examples = fn()
-        now[tid] = count
-        top = ceiling.get(tid)
-        green = count <= goal
+    tools = "--tools" in sys.argv
+    now = json.load(open(COUNTS)) if os.path.exists(COUNTS) else {}
+    rose, red, total = [], 0, 0
+    for tid, name, count, goal, when, top, examples in measure(tools):
+        total += 1
+        if count >= 0:
+            now[tid] = count
+        green = count >= 0 and (count <= goal if goal is not None else (top is None or count <= top))
         red += 0 if green else 1
         state = "green" if green else "red  "
         note = ""
-        if top is not None and count > top:
+        if count < 0:
+            note = "   NOT MEASURED: " + "; ".join(examples)
+        elif top is not None and count > top:
             rose.append(f"{tid} {name}: {top} -> {count}")
             note = f"   ROSE from {top}"
         elif top is not None and count < top:
             note = f"   down from {top}"
-        print(f"{state} {tid:4} {count:5} (goal {goal}, {when:5})  {name}{note}")
+        print(f"{state} {tid:4} {count:5} (goal {'-' if goal is None else goal}, {when:5})  {name}{note}")
         if verbose or note.startswith("   ROSE"):
             for ex in examples:
                 print(f"             {ex}")
-    print(f"\n{len(TARGETS) - red} green, {red} red of {len(TARGETS)} targets")
+    print(f"\n{total - red} green, {red} red of {total} targets")
     if record:
         json.dump(now, open(COUNTS, "w"), indent=1)
         open(COUNTS, "a").write("\n")

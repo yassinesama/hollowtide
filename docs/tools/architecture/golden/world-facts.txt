@@ -9,8 +9,8 @@ FlyerSpecs: bat, bone_drakeling
 UnitLook arms: archer, pyromancer
 hand made posed drawers: WorldGame.Catapult.cs, WorldGame.Clogger.cs, WorldGame.Drakeling.cs, WorldGame.Exploder.cs, WorldGame.Giant.cs, WorldGame.Ram.cs
   WorldGame.Catapult.cs: kinds skeleton_catapult; numbers typed 23
-  WorldGame.Clogger.cs: kinds none typed; numbers typed 30
-  WorldGame.Drakeling.cs: kinds bat; numbers typed 23
+  WorldGame.Clogger.cs: kinds bone_clogger; numbers typed 30
+  WorldGame.Drakeling.cs: kinds bat, bone_drakeling; numbers typed 23
   WorldGame.Exploder.cs: kinds exploder; numbers typed 64
   WorldGame.Giant.cs: kinds shield_husk; numbers typed 47
   WorldGame.Ram.cs: kinds ram_carrier; numbers typed 39
@@ -62,6 +62,8 @@ necromancer: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Pierce.cs x1
 necromancer: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x11
 necromancer: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x5
 necromancer: unity/Assets/Hollowtide/World/Game/FeelHooks.cs x1
+bone_drakeling: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+bone_drakeling: unity/Assets/Hollowtide/World/Game/WorldGame.Drakeling.cs x3
 carrion_kite: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x9
 carrion_kite: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x1
 carrion_kite: unity/Assets/Hollowtide/World/Game/Parade.cs x1
@@ -85,6 +87,8 @@ shield_husk: unity/Assets/Hollowtide/World/Game/WorldGame.Giant.cs x1
 ram_carrier: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 ram_carrier: unity/Assets/Hollowtide/World/Game/Parade.cs x1
 ram_carrier: unity/Assets/Hollowtide/World/Game/WorldGame.Ram.cs x1
+bone_clogger: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+bone_clogger: unity/Assets/Hollowtide/World/Game/WorldGame.Clogger.cs x1
 exploder: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 exploder: unity/Assets/Hollowtide/World/Game/Parade.cs x3
 exploder: unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs x1

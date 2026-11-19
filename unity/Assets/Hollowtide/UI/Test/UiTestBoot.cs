@@ -1353,7 +1353,7 @@ namespace Hollowtide.UI.Test
                     Debug.Log("ui shot: belt drag " + name + ": tiles per step " + steps + "| sent " + pts);
                     var corner = at + new Vector2(4 * t, 0);
                     bool bends = sent != null && sent.points.Count >= 3 && sent.points.Exists(q => (q - corner).sqrMagnitude < 0.01f);
-                    if (!bends) bendWrong.Append("ui-08n: a belt drag " + name + " east 4 then north 3 sent " + pts + ", wanted a corner at " + corner + "\n");
+                    if (!bends) bendWrong.Append("ui-08o restore key: a belt drag " + name + " east 4 then north 3 sent " + pts + ", wanted a corner at " + corner + "\n");
                     ui.Placement.Cancel(); ui.ScriptedInput = null; yield return Frames(1);
                 }
                 if (bendWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), bendWrong.ToString());
@@ -2298,6 +2298,33 @@ namespace Hollowtide.UI.Test
                 ui.Placement.Cancel(); ui.ScriptedInput = null;
                 game.State.doors.Clear();
                 if (doorWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), doorWrong.ToString());
+            }
+
+            // 8o. R restores (18 Nov evening, Yassine: the button worked, the key did nothing): a hurt wall selected alone, then a
+            // box of walls, R pressed the way a real key is read, a RepairWall must go out.
+            {
+                var restoreWrong = new System.Text.StringBuilder();
+                var hurtWall = game.State.walls.Find(w => w.hp < w.maxHp);
+                if (hurtWall == null) restoreWrong.Append("ui-08o restore key: no hurt wall in the fake game\n");
+                else
+                {
+                    ui.ScriptedInput = new UiInput { mouse = ToScreen((hurtWall.from + hurtWall.to) / 2f) };
+                    foreach (bool asGroup in new[] { false, true })
+                    {
+                        if (asGroup) { ui.Select(0); ui.GroupOfWalls(new System.Collections.Generic.List<int> { hurtWall.id }); } else ui.Select(hurtWall.id);
+                        yield return Frames(3);
+                        int sentAt = game.Sent.Count;
+                        UiKeys.Press(KeyCode.R);
+                        yield return Frames(3);
+                        bool sentIt = false;
+                        for (int i = sentAt; i < game.Sent.Count; i++) if (game.Sent[i] is RepairWall rw && rw.id == hurtWall.id) sentIt = true;
+                        string how = asGroup ? "a box of walls" : "one hurt wall";
+                        Debug.Log("ui check: R with " + how + " selected " + (sentIt ? "sent a repair" : "sent nothing"));
+                        if (!sentIt) restoreWrong.Append("ui-08o restore key: R with " + how + " selected sent no RepairWall\n");
+                    }
+                    ui.ClearGroup(); ui.Select(0); ui.ScriptedInput = null;
+                }
+                if (restoreWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), restoreWrong.ToString());
             }
 
             yield return new WaitForSeconds(0.5f);

@@ -562,6 +562,7 @@ namespace Hollowtide.UI
         public void SelectUnits(List<int> unitIds) { selection.Clear(); group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), new List<int>(), unitIds, null)); }
         public string GroupTileWords => group.TileWords;
         // Shots: the group panel as a box over these buildings would fill it.
+        public void GroupOfWalls(List<int> wallIds) => group.Set(GroupPanel.From(Game.State, Catalog, new List<int>(), wallIds, new List<int>(), null));   // the shot run's R check
         public void GroupOf(List<int> buildingIds) => group.Set(GroupPanel.From(Game.State, Catalog, buildingIds, new List<int>(), new List<int>(), null));
         public void OpenTech() => tech.Show();
         public bool CardOpen => statsCard.Open;
@@ -959,8 +960,10 @@ namespace Hollowtide.UI
             // A selected thing's card keys (17 Nov, Yassine): with a building, unit or enemy clicked on purpose and no tool in hand,
             // the letter on a shown card button clicks it and wins over the bar letter and the global key (E edit, R turn, X the Take
             // down tool). Never with only the hero (his card is always there), never a number: the numbers stay the bar's.
-            bool cardKeyUsed = !ended && ScriptedInput == null && !Placement.Active && !UiInput.CommandHeld && !input.groupRecall && !input.shift
-                && CardKeyPlan.Wins("A", selection.SelectedId != 0 || GroupHasBuildings) && CardKeys.Fire();
+            // 18 Nov evening (Yassine: R did nothing on walls): a box of walls counts too, and a scripted run reaches it through
+            // UiKeys.Press like a real key (the R restore check).
+            bool cardKeyUsed = !ended && !Placement.Active && !UiInput.CommandHeld && !input.groupRecall && !input.shift
+                && CardKeyPlan.Wins("A", selection.SelectedId != 0 || GroupHasBuildings || GroupHasWalls) && CardKeys.Fire();
             if (cardKeyUsed) { input.edit = false; input.rotate = false; input.attackKey = false; }
 
             // Space pauses and comes back to the speed before; F1, F2, F3 pick a speed.
@@ -1609,6 +1612,16 @@ namespace Hollowtide.UI
             {
                 if (group == null || !group.Active) return false;
                 foreach (var m in group.Members) if (m.thing == GroupThing.Building) return true;
+                return false;
+            }
+        }
+
+        bool GroupHasWalls
+        {
+            get
+            {
+                if (group == null || !group.Active) return false;
+                foreach (var m in group.Members) if (m.thing == GroupThing.Wall) return true;
                 return false;
             }
         }

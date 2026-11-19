@@ -104,7 +104,11 @@ namespace Hollowtide.UI.Newcomer
                 // 16 Nov, sim bacb9c1: a step that passes on its first look, before he did anything, teaches nothing: a fail line.
                 if (sim.State.Tutorial.MetAtStart && metSaid.Add(sim.State.Tutorial.GameId + " " + sim.State.Tutorial.Step))
                 {
-                    string f = "- FAIL step " + (sim.State.Tutorial.Step + 1) + " passed on its first look, before he did anything: \"" + sim.State.Tutorial.Text + "\"";
+                    // 19 Nov (content's repair step): a step with a "skippedText" may pass at once on purpose (nothing was hurt).
+                    string skipped = (string)StepNode(sim.State.Tutorial)?["skippedText"];
+                    string f = skipped != null
+                        ? "- step " + (sim.State.Tutorial.Step + 1) + " skipped on its first look, as content allows: \"" + skipped + "\""
+                        : "- FAIL step " + (sim.State.Tutorial.Step + 1) + " passed on its first look, before he did anything: \"" + sim.State.Tutorial.Text + "\"";
                     report.AppendLine(f); Say(f);
                 }
                 var ph = sim.State.Clock.Phase;
@@ -228,14 +232,17 @@ namespace Hollowtide.UI.Newcomer
             return null;
         }
 
-        Newtonsoft.Json.Linq.JToken StepRule(TutorialView tv)
+        Newtonsoft.Json.Linq.JToken StepRule(TutorialView tv) => StepNode(tv)?["pass"];
+
+        // The step's whole row in content's tutorial.json, or null.
+        Newtonsoft.Json.Linq.JToken StepNode(TutorialView tv)
         {
             tutorialJson ??= Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(content, "tutorial.json")));
             if (tv == null) return null;
             if (tutorialJson["games"] is Newtonsoft.Json.Linq.JArray games)
                 foreach (var g in games)
                     if ((string)g["id"] == tv.GameId && g["steps"] is Newtonsoft.Json.Linq.JArray steps)
-                        foreach (var st in steps) if ((string)st["id"] == tv.Id) return st["pass"];
+                        foreach (var st in steps) if ((string)st["id"] == tv.Id) return st;
             return null;
         }
 
@@ -423,6 +430,10 @@ namespace Hollowtide.UI.Newcomer
                         // Its output must go somewhere or it stops: to the fire.
                         return Belt(maker, sim.State.Hearthfire.Id, "out of the " + kind + " to the fire", allow, refusals);
                     }
+                // 19 Nov, the repair lesson: what the arrow points at (a ruin first, else the most hurt building or wall piece), select
+                // it and press R, one at a time.
+                case "nothingHurt":
+                    return RepairWorst(refusals);
                 // 19 Nov, the guided opening's "save" step: wait while the camps keep filling the pile.
                 case "pileReached":
                     return false;
@@ -755,6 +766,43 @@ namespace Hollowtide.UI.Newcomer
 
         // A valid spot within 6 tiles of the hint, picked by the seed (so three seeds build in three places).
         // A camp or mine takes the spot whose reach is enough (InReach >= Needed) when there is one.
+        bool RepairWorst(Dictionary<string, int> refusals)
+        {
+            var st = sim.State;
+            int bestB = -1, bestW = -1; float low = 1f; bool ruin = false;
+            for (int i = 0; i < st.Buildings.High; i++)
+            {
+                if (!st.Buildings.IsAlive(i)) continue;
+                var b = st.Buildings.Get(i);
+                if (b.Id == st.Hearthfire.Id) continue;
+                if (b.Wrecked) { if (!ruin) { ruin = true; bestB = i; } continue; }
+                if (!ruin && b.MaxHp > 0f && b.Hp < b.MaxHp - 0.5f && b.Hp / b.MaxHp < low) { low = b.Hp / b.MaxHp; bestB = i; }
+            }
+            if (!ruin)
+                for (int i = 0; i < st.Walls.High; i++)
+                {
+                    if (!st.Walls.IsAlive(i)) continue;
+                    var w = st.Walls.Get(i);
+                    if (w.MaxHp > 0f && w.Hp < w.MaxHp && w.Hp / w.MaxHp < low) { low = w.Hp / w.MaxHp; bestW = i; bestB = -1; }
+                }
+            if (bestB >= 0)
+            {
+                var b = st.Buildings.Get(bestB);
+                if (!Once("mend " + b.Id + " " + (int)(b.Hp / 10f))) return false;
+                Do(new SelectBuilding(b.Id), "click what the arrow shows", refusals);
+                if (ruin) Do(new Rebuild(b.Id), "R: Restore", refusals); else Do(new RepairBuilding(b.Id), "R: Repair", refusals);
+                return true;
+            }
+            if (bestW >= 0)
+            {
+                var w = st.Walls.Get(bestW);
+                if (!Once("mend wall " + w.Id + " " + (int)(w.Hp / 10f))) return false;
+                Do(new RepairWall(w.Id), "click the hurt wall piece, R: Repair", refusals);
+                return true;
+            }
+            return false;
+        }
+
         // A point of the night's road 8 m or more from the fire, the nearest such on any road; the fire when no road is known.
         Vec2 RoadPoint()
         {

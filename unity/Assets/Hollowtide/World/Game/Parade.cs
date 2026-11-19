@@ -458,6 +458,10 @@ namespace Hollowtide.World
             // spawned near the hero, paused, clicked at its drawn middle; the click must pick that body. The bat is pictured.
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/picks" : "../../../../Logs/picks");
             System.IO.Directory.CreateDirectory(dir);
+            // 12:44 run: a bat went for the fire and ended the run ("run_over"), so every later kind was refused: the fire and the hero hold.
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             var home = ui.State.hero.pos;
             var names = runner.Sim.EnemyNames;
             var missed = new List<string>(); int tried = 0;
@@ -472,7 +476,7 @@ namespace Hollowtide.World
                 Send(new SetSpeed { speed = 0 }, "pause");   // it stands still while it is clicked
                 yield return new WaitForSeconds(0.2f);
                 int slot = FirstOf(kind);
-                if (slot < 0) { Debug.Log($"parade {scene}: pick {kind}: did not stand here (a swimmer on land?), not counted"); continue; }
+                if (slot < 0) { Debug.Log($"parade {scene}: pick {kind}: did not stand here (a swimmer on land?), not counted"); if (kind != "mire_eel" && kind != "drowned") missed.Add(kind + " (not alive to click)"); continue; }
                 tried++;
                 var e = Cur.Enemies;
                 WorldGame.LookAt = new Vector2(e.X[slot], e.Y[slot]); WorldGame.LookDistance = 16f;

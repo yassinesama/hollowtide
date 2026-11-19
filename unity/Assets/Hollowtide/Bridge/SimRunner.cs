@@ -397,10 +397,13 @@ namespace Hollowtide.Bridge
                 loopPhase = 1;
                 AnswerChecks();
                 loopPhase = 2;
-                Thread.Sleep(1);
+                Thread.Sleep(Speed <= 0 ? 15 : 1);   // 19 Nov: paused (behind the menu, Space) it wakes 66 times a second, not 1000
+                SleepsPaused += Speed <= 0 ? 1 : 0;
                 loopPhase = 0;
             }
         }
+
+        public static volatile int SleepsPaused;   // checks: the sim thread's long sleeps while paused
 
         // The stall watchdog (8 Nov, a 43 s stall in Yassine's game with the clock showing 1x): the sim
         // thread notes when it last looped and last stepped; the main thread logs one line when no step

@@ -289,7 +289,7 @@ def check_terrain(m, mname, errors, buildings=None):
                     errors.append(f"{mname}: ruin {r['id']} cannot be reached on foot")
     # Wood in sight everywhere (Yassine, 2026-11-04): every open point outside the fire's and the rifts' clearings has a
     # tree in sight (clusters.py NEAR, the same rule the generator fills to).
-    far = [] if mname.startswith(TEST_MAP_PREFIX) else CLUSTERS.far_from_trees(m, t)
+    far = [] if mname.startswith(TEST_MAP_PREFIX) or "range" in m else CLUSTERS.far_from_trees(m, t)   # the Range: an endless pile, no wood to cut
     if far:
         errors.append(f"{mname}: {len(far)} open tiles have no tree within {CLUSTERS.NEAR * k:g} tiles, for example {far[0]}")
 
@@ -1207,6 +1207,27 @@ def check_fire_doors(folder, buildings, errors):
                     errors.append(f"{where}: a prebuilt belt ends on the base's {side} side at tile {i}, a wall; the doors are tiles {sorted(doors)}")
 
 
+def check_range(m, buildings, enemies, errors):
+    """The Range (19 Nov night, Yassine: "one strip for me and it won't attack another lane's monsters. Only that lane"): every
+    strip of his is further from every other pair's lane than the longest reach in content (a tower's range at its best level,
+    or an enemy's), so a tower there can only ever touch its own lane, and a lane's shooters only its own strip."""
+    reach = max([v["range"] * max(v.get("levelRange", [1])) for v in buildings.values() if isinstance(v, dict) and v.get("range")] +
+                [v.get("range", 0) for v in enemies.values() if isinstance(v, dict)])
+    lanes = {}
+    for ln in m["range"]["lanes"]:
+        (x0, y0), (x1, y1), w = ln["from"], ln["to"], ln.get("width", 6)
+        lanes[ln["id"]] = (min(x0, x1) - 1, min(y0, y1) - w / 2, max(x0, x1) + 1, max(y0, y1) + w / 2)
+    for pr in m["range"]["pairs"]:
+        (ax, ay), (bx, by) = pr["strip"]
+        sx0, sy0, sx1, sy1 = min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)
+        for lid, (lx0, ly0, lx1, ly1) in lanes.items():
+            if lid == pr["lane"]:
+                continue
+            d = math.hypot(max(0, lx0 - sx1, sx0 - lx1), max(0, ly0 - sy1, sy0 - ly1))
+            if d <= reach:
+                errors.append(f"range.json: the strip of {pr['lane']} is {d:.1f} m from lane {lid}, within the longest reach {reach:g} m: space the pairs out")
+
+
 BREAKERS = {"exploder", "ram_carrier", "skeleton_catapult"}
 BREACH_SECONDS = 8
 
@@ -1265,6 +1286,8 @@ def check_view(folder, label, walk_maps):
     load(folder, "limits.json")
     first = load(folder, os.path.join("maps", "first.json"))
     errors = []
+    if os.path.exists(os.path.join(folder, "maps", "range.json")):
+        check_range(load(folder, os.path.join("maps", "range.json")), buildings, enemies, errors)
     if os.path.exists(os.path.join(folder, "maps", "abbey.json")):
         check_breach(load(folder, os.path.join("maps", "abbey.json")), "abbey.json", enemies, errors)
 
@@ -1578,7 +1601,7 @@ def check_view(folder, label, walk_maps):
             m = load(folder, os.path.join("maps", mname))
             c, r = m["hearthfire"]["pos"], m.get("startRevealRadius", 0)
             near = [n for n in m["nodes"] if n["kind"] == "quarry" and math.dist(n["pos"], c) <= r]
-            if len(near) < 2:
+            if len(near) < 2 and "range" not in m:
                 errors.append(f"{mname}: {len(near)} quarry rocks inside the start ring, at least 2 wanted")
 
     # The counter matrix.

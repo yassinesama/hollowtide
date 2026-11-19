@@ -1145,6 +1145,7 @@ namespace Hollowtide.UI
             }
             selection.Refresh(s);
             group.Refresh(s);
+            EnemyGroupFrame(s);
             // The building card beside the selected building.
             var cardFor = selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open && selection.SelectedId != s.hearthfire.id ? s.buildings.Find(x => x.id == selection.SelectedId) : null;   // the base has its own card
             if (cardFor != null)
@@ -1974,6 +1975,8 @@ namespace Hollowtide.UI
                 var q = cam.WorldToScreenPoint(Ghost.Ground(s.hero.pos, 1f));
                 if (q.z > 0 && r.Contains(new Vector2(q.x, q.y))) list.Insert(0, OrderPlan.Hero);
             }
+            // Nothing of ours in the box but monsters (19 Nov): the monsters as a group.
+            if (list.Count == 0 && !add) { var en = EnemiesIn(r, s); if (en.Count > 0) { SelectEnemies(en); return; } }
             // Shift: the box adds to what was selected.
             if (add) list = OrderPlan.Merge(Selected(s, true), list);
             SetSelected(list, s, true);
@@ -2038,6 +2041,7 @@ namespace Hollowtide.UI
         void DrawMarks(UiState s)
         {
             marks.Begin();
+            EnemyGroupMarks(s);
             FarMessageFrame(s);   // a too far click: the line from the hero to the thing, and the words
             // The enemy the last attack order went at: a red ring until it dies or another order goes out (13 Nov).
             if (attackRingId != 0)

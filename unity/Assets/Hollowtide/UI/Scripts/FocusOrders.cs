@@ -33,7 +33,7 @@ namespace Hollowtide.UI
                 cmd.ids.AddRange(focusIds);
                 if (cmd.ids.Count > 0) Send(cmd);
             });
-            enemyCard = new EnemyCardPanel(safeRoot, Catalog);
+            enemyCard = new EnemyCardPanel(statsCard.Card, Catalog);
             enemyCard.OnAttack = enemyId =>
             {
                 if (cardHeroId == 0) return;
@@ -78,8 +78,8 @@ namespace Hollowtide.UI
             var lit = FocusPlan.Common(focusSeen, out bool mixed);
             RectTransform under = group.Active ? group.Root : selection.SelectedId != 0 ? selection.Root : hero.Panel;
             float top = under != null && under.gameObject.activeInHierarchy ? under.anchoredPosition.y + under.sizeDelta.y : bar.Root.sizeDelta.y + 14f;
-            // A lone tower carries its merged row on its card (design, 11 Nov): no second row here.
-            bool loneTower = !group.Active && selection.SelectedId != 0 && !selection.SelectedIsUnit;
+            // A lone tower or unit carries its row on the one card (design, 11 Nov; units 19 Nov): no second row here.
+            bool loneTower = !group.Active && selection.SelectedId != 0;
             focusRow.Refresh(focusIds.Count > 0 && !loneTower && !tech.Open && !pause.Open, lit, mixed, top + 6f);
 
             // The card: Escape, a new selection or the enemy gone closes it.
@@ -92,8 +92,7 @@ namespace Hollowtide.UI
                 {
                     UiActor a = default;
                     for (int i = 0; i < s.enemyCount; i++) if (s.enemies[i].id == enemyCard.EnemyId) { a = s.enemies[i]; break; }
-                    float cardBottom = focusRow.Shown ? focusRow.Top + 6f : top + 6f;
-                    enemyCard.Refresh(Game, a, cardBottom);
+                    enemyCard.Refresh(Game, a, cardHeroId != 0);
                 }
             }
         }
@@ -172,149 +171,53 @@ namespace Hollowtide.UI
         }
     }
 
-    // The enemy card: what this enemy is and how to beat it.
+    // The enemy card: what this enemy is and how to beat it, shown on the one card (19 Nov: one card for everything clicked).
+    // This keeps which enemy is open and asks the game for its card; ThingCard.ShowEnemy draws it.
     public class EnemyCardPanel
     {
         readonly UiCatalog catalog;
-        readonly RectTransform root;
-        readonly Text title, tags, lines;
-        readonly Image picture, hpFill;
+        readonly ThingCard thing;
         readonly UiEnemyCard card = new UiEnemyCard();
         float askedAt = -9f;
         bool known;
         public int EnemyId { get; private set; }
         public bool Shown => EnemyId != 0;
         public System.Action<int> OnAttack;
+        public string ChipWords { get; private set; } = "";   // shots
 
-        public EnemyCardPanel(Transform parent, UiCatalog catalog)
+        public EnemyCardPanel(ThingCard thing, UiCatalog catalog)
         {
             this.catalog = catalog;
-            var panel = UiKit.Framed("EnemyCard", parent, UiKit.Panel);
-            panel.raycastTarget = true;
-            root = panel.rectTransform.Place(Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(8, 0), new Vector2(330, 176));
-            var t = panel.transform;
-            title = UiKit.Label("title", t, "", 18, UiKit.Bad, TextAnchor.UpperLeft, true);
-            title.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -8), new Vector2(-70, 22));
-            picture = UiKit.Image("picture", t, Color.white);
-            picture.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -6), new Vector2(44, 44));
-            picture.preserveAspect = true;
-            tags = UiKit.Label("tags", t, "", 13, UiKit.Gold, TextAnchor.UpperLeft, true);
-            tags.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -30), new Vector2(-70, 18));
-            var hpBack = UiKit.Image("hp", t, new Color(0.25f, 0.08f, 0.06f, 1f));
-            hpBack.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -50), new Vector2(-70, 8));
-            hpFill = UiKit.Image("fill", hpBack.transform, UiKit.Bad);
-            hpFill.rectTransform.Place(Vector2.zero, new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
-            lines = UiKit.Label("lines", t, "", 13, UiKit.Text, TextAnchor.UpperLeft);
-            lines.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 1), new Vector2(12, -64), new Vector2(-24, -64 - ButtonsH));
-            lines.horizontalOverflow = HorizontalWrapMode.Wrap;
-            lines.verticalOverflow = VerticalWrapMode.Overflow;
-            var close = UiKit.Button("close", t, "Close", 12, Close);
-            close.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-8, 8), new Vector2(56, 22));
-            // The hero goes for this one enemy (Yassine, 11 Nov: "I can't select an enemy to attack with the hero").
-            var attack = UiKit.Button("attack this", t, "Hero attacks it", 12, () => { if (EnemyId != 0) OnAttack?.Invoke(EnemyId); });
-            attack.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-70, 8), new Vector2(110, 22));
-            CardKeys.Bind(attack, CardKeyPlan.Attack);
-            root.gameObject.SetActive(false);
+            this.thing = thing;
+            thing.OnAttack = id => { if (id == EnemyId && EnemyId != 0) OnAttack?.Invoke(EnemyId); };
+            thing.OnClose = () => { if (Shown) Close(); };
         }
 
         public void Open(int enemyId) { EnemyId = enemyId; known = false; askedAt = -9f; }
-        public void Close() { EnemyId = 0; root.gameObject.SetActive(false); }
+        public void Close() { if (EnemyId != 0 && thing.ShownId == EnemyId) thing.Hide(); EnemyId = 0; }
 
-        // a: the enemy as the state shows it, for the name and health until the game's card answers.
-        public void Refresh(IUiGame game, UiActor a, float bottom)
+        // a: the enemy as the state shows it, for the name and health until the game's card answers. canAttack: the hero can go.
+        public void Refresh(IUiGame game, UiActor a, bool canAttack)
         {
-            if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
-            root.anchoredPosition = new Vector2(8, bottom);
             if (Time.unscaledTime - askedAt > 0.25f) { askedAt = Time.unscaledTime; known = game != null && game.TryEnemyCard(EnemyId, card); }
             string kind = known && card.kind != null ? card.kind : a.kind;
-            title.text = known && !string.IsNullOrEmpty(card.name) ? card.name : catalog.EnemyName(kind);
-            UiIcons.Apply(picture, UiIcons.Group.Enemies, kind, catalog.EnemyColor(kind));
+            string name = known && !string.IsNullOrEmpty(card.name) ? card.name : catalog.EnemyName(kind);
             float hp = a.maxHp > 0 ? a.hp : card.hp, max = a.maxHp > 0 ? a.maxHp : card.maxHp;
-            hpFill.rectTransform.anchorMax = new Vector2(max > 0 ? Mathf.Clamp01(hp / max) : 0f, 1f);
+            if (!known) { ChipWords = ""; thing.ShowEnemy(EnemyId, name, hp, max, "", "", null, null, canAttack); return; }
             var sb = new System.Text.StringBuilder();
-            sb.Append("Health ").Append(Mathf.CeilToInt(hp)).Append('/').Append(Mathf.CeilToInt(max));
-            if (!known) { tags.text = ""; lines.text = sb.ToString(); chipsH = 0f; ChipWords = ""; foreach (var c in chips) c.SetActive(false); FitHeight(); return; }
-            tags.text = EnemyCardPlan.Tags(card.boss, card.flies, card.onlyTowersHurt);
-            sb.Append('\n').Append("Damage ").Append(EnemyCardPlan.Damage(card.damage, card.attacksPerSecond));
-            sb.Append('\n').Append("Speed ").Append(card.speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
+            sb.Append("Damage ").Append(EnemyCardPlan.Damage(card.damage, card.attacksPerSecond));
+            sb.Append("   Speed ").Append(card.speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
             if (card.armor > 0f) sb.Append("   Armour ").Append(Mathf.RoundToInt(card.armor));
             if (card.attackRange > 2f) sb.Append("   Range ").Append(Mathf.RoundToInt(card.attackRange));
             var sp = EnemyCardPlan.SpecialLine(card.special, card.specialEverySeconds, card.specialIn);
             if (sp != null) sb.Append('\n').Append(sp);
-            lines.text = sb.ToString();
+            var resists = EnemyCardPlan.Chips(card.resists, false);
+            var weak = EnemyCardPlan.Chips(card.weakTo, true);
             ChipWords = "";
-            float y = -64f - Mathf.Ceil(lines.preferredHeight) - 6f;
-            int used = 0;
-            y = ChipRow("Resists", EnemyCardPlan.Chips(card.resists, false), UiKit.Bad, y, ref used);
-            y = ChipRow("Hurt most by", EnemyCardPlan.Chips(card.weakTo, true), UiKit.Good, y, ref used);
-            for (int i = used; i < chips.Count; i++) chips[i].SetActive(false);
-            chipsH = -64f - Mathf.Ceil(lines.preferredHeight) - 6f - y;
-            FitHeight();
+            if (resists.Count > 0) ChipWords += "Resists: " + string.Join(", ", resists.ConvertAll(c => c.words));
+            if (weak.Count > 0) ChipWords += (ChipWords.Length > 0 ? " | " : "") + "Hurt most by: " + string.Join(", ", weak.ConvertAll(c => c.words));
+            thing.ShowEnemy(EnemyId, name, hp, max, EnemyCardPlan.Tags(card.boss, card.flies, card.onlyTowersHurt), sb.ToString(), resists, weak, canAttack);
         }
-
-        // What it resists and what hurts it, as chips (14 Nov, Yassine, golem first): the damage kind's picture and "x0.25",
-        // "immune" or "x2". A row starts with its caption and wraps inside the card. ChipWords: shots.
-        readonly List<GameObject> chips = new List<GameObject>();
-        float chipsH;
-        public string ChipWords { get; private set; } = "";
-        const float ChipH = 20f, CardInner = 306f;
-
-        float ChipRow(string caption, List<(string kind, string words)> row, Color tint, float y, ref int used)
-        {
-            if (row.Count == 0) return y;
-            ChipWords += (ChipWords.Length > 0 ? " | " : "") + caption + ": " + string.Join(", ", row.ConvertAll(c => c.words));
-            float x = 0f;
-            var head = Chip(used++);
-            Fill(head, null, caption, UiKit.TextDim);
-            float w = Width(head);
-            Put(head, x, y, w); x += w + 6f;
-            foreach (var (kind, words) in row)
-            {
-                var c = Chip(used++);
-                Fill(c, kind, words, tint);
-                w = Width(c);
-                if (x + w > CardInner && x > 0f) { x = 12f; y -= ChipH + 2f; }
-                Put(c, x, y, w); x += w + 8f;
-            }
-            return y - ChipH - 4f;
-        }
-
-        GameObject Chip(int i)
-        {
-            while (chips.Count <= i)
-            {
-                var go = new GameObject("chip", typeof(RectTransform));
-                go.transform.SetParent(root, false);
-                var pic = UiKit.Image("kind", go.transform, Color.white);
-                pic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(16, 16));
-                var words = UiKit.Label("words", go.transform, "", 12, UiKit.Text, TextAnchor.MiddleLeft);
-                words.rectTransform.Place(Vector2.zero, new Vector2(1, 1), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(-20, 0));
-                words.horizontalOverflow = HorizontalWrapMode.Overflow;
-                chips.Add(go);
-            }
-            chips[i].SetActive(true);
-            return chips[i];
-        }
-
-        static void Fill(GameObject chip, string kind, string words, Color tint)
-        {
-            var pic = chip.transform.GetChild(0).GetComponent<Image>();
-            var text = chip.transform.GetChild(1).GetComponent<Text>();
-            pic.gameObject.SetActive(kind != null);
-            if (kind != null) UiIcons.Apply(pic, UiIcons.Group.Damage, kind, DamageColor(kind));
-            text.rectTransform.offsetMin = new Vector2(kind != null ? 20f : 0f, text.rectTransform.offsetMin.y);
-            text.text = words;
-            text.color = tint;
-        }
-
-        static float Width(GameObject chip)
-        {
-            var text = chip.transform.GetChild(1).GetComponent<Text>();
-            return Mathf.Ceil(text.preferredWidth) + (chip.transform.GetChild(0).gameObject.activeSelf ? 20f : 0f);
-        }
-
-        void Put(GameObject chip, float x, float y, float w)
-            => chip.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(12 + x, y), new Vector2(w, ChipH));
 
         // Until the damage pictures are drawn: a colour per kind.
         public static Color DamageColor(string kind)
@@ -329,14 +232,6 @@ namespace Hollowtide.UI
                 case "rock": return new Color(0.55f, 0.42f, 0.3f);
                 default: return new Color(0.7f, 0.7f, 0.72f);   // physical
             }
-        }
-
-        // The card grows with its text, so the buttons never sit on a line (12 Nov rule: every card).
-        const float ButtonsH = 38f;
-        void FitHeight()
-        {
-            float h = Mathf.Ceil(64f + lines.preferredHeight + 4f + chipsH + ButtonsH);
-            if (Mathf.Abs(root.sizeDelta.y - h) > 0.5f) root.sizeDelta = new Vector2(root.sizeDelta.x, h);
         }
     }
 }

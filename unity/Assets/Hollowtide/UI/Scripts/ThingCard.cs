@@ -51,6 +51,15 @@ namespace Hollowtide.UI
         // The unloader's and the filter's item picker (G).
         public System.Action<int, Vector2> OnPick;
         public int ShownId => shownId;
+        // An enemy on the card (19 Nov): the hero goes for it, or the card closes.
+        public System.Action<int> OnAttack;
+        public System.Action OnClose;
+        readonly Button attack, close;
+        FocusSection actorFocus;   // a unit's Focus first, the same row as a tower's
+        readonly RectTransform[] chipRows = new RectTransform[2];
+        readonly Text[] chipHeads = new Text[2];
+        readonly List<(UiLook.Tile tile, Text words)>[] chipTiles = { new List<(UiLook.Tile, Text)>(), new List<(UiLook.Tile, Text)>() };
+        const int MaxChips = 6;
 
         // A section: built once into its body, refreshed every frame.
         abstract class Section
@@ -99,6 +108,17 @@ namespace Hollowtide.UI
             Action(2, "dismantle", CardKeyPlan.TakeDown);
             Action(3, "keep", CardKeyPlan.Keep);
             Action(4, "lever", CardKeyPlan.Gate);   // a belt gate's Open or Close
+            attack = UiKit.Button("card attack", root, "Hero attacks it", 13, () => { if (shownId != 0) OnAttack?.Invoke(shownId); });
+            CardKeys.Bind(attack, CardKeyPlan.Attack);
+            attack.gameObject.SetActive(false);
+            close = UiKit.Button("card close", root, "Close", 13, () => OnClose?.Invoke());
+            close.gameObject.SetActive(false);
+            for (int r = 0; r < 2; r++)
+            {
+                chipRows[r] = UiKit.Rect("chips " + r, root).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, ChipRowH));
+                chipHeads[r] = UiLook.Section(chipRows[r], "", 0, W - 40, 15);
+                chipRows[r].gameObject.SetActive(false);
+            }
             root.gameObject.SetActive(false);
         }
 
@@ -128,6 +148,7 @@ namespace Hollowtide.UI
             shownState = state;
             pile = state != null ? state.Pile : (System.Func<string, int>)null;
             bool tower = Tower(b, row);
+            ClearExtras();
             string ammoKey = tower && row.eats.Count == 0 ? string.Join(",", b.ammo.ConvertAll(a => a.item)) : "";
             string key = b.kind + "|" + tower + "|" + ammoKey;
             note.gameObject.SetActive(false);
@@ -207,8 +228,92 @@ namespace Hollowtide.UI
             Layout(false, false, 66f, false);
         }
 
+        // A unit (19 Nov, the one card for everything): its health, its reach, why it waits and how to move it, Focus first
+        // like a tower, and Dismiss (X) through the selection's button.
+        public void ShowUnit(UiActor u, string name, string words)
+        {
+            Plain(u.id, "unit " + u.id);
+            title.text = (name ?? u.kind ?? "").ToUpperInvariant();
+            healthBack.SetActive(true);
+            SetHealth(u.hp, u.maxHp);
+            levelText.text = u.range > 0 ? "Reach " + Mathf.RoundToInt(u.range) + " m" : "";
+            note.text = words ?? "";
+            note.rectTransform.sizeDelta = new Vector2(-44, 44);
+            if (actorFocus == null) actorFocus = new FocusSection(this, root);
+            actorFocus.rect.gameObject.SetActive(true);
+            actorFocus.rect.anchoredPosition = new Vector2(0, -(HeadH + 50f));
+            actorFocus.Set(u.targetRule, u.focus);
+            Layout(false, false, 50f + actorFocus.height, false);
+        }
+
+        // An enemy (19 Nov): its health, boss or flyer on the level line, its numbers and special in words, what it resists and
+        // what hurts it most as damage pictures with their multiplier, then Hero attacks it (A) and Close.
+        public void ShowEnemy(int id, string name, float hp, float maxHp, string tags, string lines,
+            List<(string kind, string words)> resists, List<(string kind, string words)> weakTo, bool canAttack)
+        {
+            Plain(id, "enemy " + id);
+            title.text = (name ?? "").ToUpperInvariant();
+            healthBack.SetActive(true);
+            SetHealth(hp, maxHp);
+            levelText.text = tags ?? "";
+            note.text = lines ?? "";
+            float noteH = Mathf.Max(20f, Mathf.Ceil(note.preferredHeight) + 4f);
+            note.rectTransform.sizeDelta = new Vector2(-44, noteH);
+            float y = HeadH + noteH + 6f;
+            y = ChipRow(0, "Resists", resists, UiKit.Bad, y);
+            y = ChipRow(1, "Hurt most by", weakTo, UiKit.Good, y);
+            // Its own bottom row: nothing of the selection's buttons, which belong to a selected thing.
+            upgrade.gameObject.SetActive(false); pause.gameObject.SetActive(false); priceBox.gameObject.SetActive(false);
+            repairRow.Show(false, 0, null, null);
+            foreach (var a in actions) a.button.gameObject.SetActive(false);
+            attack.gameObject.SetActive(canAttack);
+            close.gameObject.SetActive(true);
+            float bw = (W - 36f - 8f) / 2f;
+            if (canAttack) attack.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -y), new Vector2(bw, 30));
+            close.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(canAttack ? 18 + bw + 8f : 18, -y), new Vector2(canAttack ? bw : W - 36f, 30));
+            root.sizeDelta = new Vector2(W, y + 38f + 12f);
+        }
+
+        const float ChipRowH = 92f, ChipS = 36f;
+
+        float ChipRow(int r, string head, List<(string kind, string words)> list, Color tint, float y)
+        {
+            bool on = list != null && list.Count > 0;
+            chipRows[r].gameObject.SetActive(on);
+            if (!on) return y;
+            chipRows[r].anchoredPosition = new Vector2(0, -y);
+            chipHeads[r].text = head;
+            var tiles = chipTiles[r];
+            int n = Mathf.Min(MaxChips, list.Count);
+            while (tiles.Count < n) tiles.Add((UiLook.MakeTile(chipRows[r], ChipS), UiLook.Label("words", chipRows[r], "", 13, UiKit.Text, TextAnchor.UpperCenter)));
+            float step = 56f, x0 = -(n - 1) * step / 2f;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                bool v = i < n;
+                tiles[i].tile.rect.gameObject.SetActive(v); tiles[i].words.gameObject.SetActive(v);
+                if (!v) continue;
+                var (kind, words) = list[i];
+                tiles[i].tile.rect.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -30), new Vector2(ChipS, ChipS));
+                UiIcons.Apply(tiles[i].tile.pic, UiIcons.Group.Damage, kind, EnemyCardPanel.DamageColor(kind));
+                tiles[i].words.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * step, -70), new Vector2(step, 18));
+                tiles[i].words.text = words;
+                tiles[i].words.color = tint;
+            }
+            return y + ChipRowH;
+        }
+
+        // What only a unit or an enemy shows, put away for anything else.
+        void ClearExtras()
+        {
+            if (actorFocus != null) actorFocus.rect.gameObject.SetActive(false);
+            for (int r = 0; r < 2; r++) chipRows[r].gameObject.SetActive(false);
+            attack.gameObject.SetActive(false);
+            close.gameObject.SetActive(false);
+        }
+
         void Plain(int id, string key)
         {
+            ClearExtras();
             if (shown != null) shown.rect.gameObject.SetActive(false);
             shown = null; shownKey = key; shownId = id;
             note.gameObject.SetActive(true);
@@ -861,10 +966,13 @@ namespace Hollowtide.UI
                 }
             }
 
-            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
+            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known) => Set(b.targetRule, b.focus);
+
+            // A tower's or a unit's rule and focus word: the one lit.
+            public void Set(UiTargetRule rule, string focus)
             {
-                shownFocus = b.focus;
-                int lit = FocusPlan.TowerLit((int)b.targetRule, b.focus);
+                shownFocus = focus;
+                int lit = FocusPlan.TowerLit((int)rule, focus);
                 for (int i = 0; i < tiles.Length; i++) tiles[i].ring.enabled = i == lit;
             }
         }

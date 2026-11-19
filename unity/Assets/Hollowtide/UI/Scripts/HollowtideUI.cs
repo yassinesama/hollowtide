@@ -1093,6 +1093,19 @@ namespace Hollowtide.UI
                     else { var st = s.traps.Find(x => x.id == selection.SelectedId); if (st != null) statsCard.Card.ShowTrap(st, Catalog.Row(st.kind)); }
                 }
             }
+            // A unit on the one card (19 Nov): health, reach, why it waits, how to move it, Focus first, Dismiss.
+            if (selection.SelectedId != 0 && selection.SelectedIsUnit && !tech.Open && !pause.Open)
+            {
+                for (int i = 0; i < s.unitCount; i++)
+                {
+                    if (s.units[i].id != selection.SelectedId) continue;
+                    var u = s.units[i];
+                    string why = LightWords.Idle(u.idle);
+                    string unitName = string.IsNullOrEmpty(u.kind) ? "Unit" : char.ToUpper(u.kind[0]) + u.kind.Substring(1).Replace('_', ' ');
+                    statsCard.Card.ShowUnit(u, unitName, (why != null ? why + ".\n" : "") + "Right click the ground to move it. " + BarKeyMap.AttackMoveKey + " then a click: attack-move.");
+                    break;
+                }
+            }
             if (statsCard.ThingOpen) selection.HideFrame();   // one card: it carries the selection card's buttons
             // The resource card (13 Nov): beside the tree clump, rock or deposit clicked last.
             if (nodeCard.Open)

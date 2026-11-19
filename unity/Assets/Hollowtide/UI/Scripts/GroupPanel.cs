@@ -471,7 +471,9 @@ namespace Hollowtide.UI
                     {
                         if (bill.pending == 0 && bill.Doable == 0 && bill.firstReason != null) words = Acts[i].verb + ": " + catalog.ReasonText(bill.firstReason).ToLowerInvariant();
                         // Not enough: the red counts above say it.
-                        can = bill.pending == 0 && bill.Doable > 0 && pays;
+                        // Answers still coming for some members (a box of 16 walls asks 16 checks): the press goes, the game
+                        // refuses one by one what it must (18 Nov evening, R on a box sent nothing while answers were pending).
+                        can = (bill.Doable > 0 && pays) || bill.pending > 0;
                     }
                 }
                 b.gameObject.SetActive(show);

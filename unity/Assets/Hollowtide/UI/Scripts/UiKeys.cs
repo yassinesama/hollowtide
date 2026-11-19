@@ -7,11 +7,21 @@ namespace Hollowtide.UI
     // for one frame with Press, so a muted run goes through the same path as a real key without taking the window's focus.
     public static class UiKeys
     {
-        static readonly Dictionary<KeyCode, int> pressed = new Dictionary<KeyCode, int>();
+        // A press holds until the first frame that reads it, then counts for that whole frame only (18 Nov evening: a test's
+        // coroutine runs after the UI's Update, so a press kept to its own frame was never seen and R on a box sent nothing).
+        static readonly Dictionary<KeyCode, (int at, int readAt)> pressed = new Dictionary<KeyCode, (int, int)>();
 
-        // The key counts as pressed this frame only (Time.frameCount), so nothing needs clearing.
-        public static void Press(KeyCode c) => pressed[c] = Time.frameCount;
+        public static void Press(KeyCode c) => pressed[c] = (Time.frameCount, -1);
 
-        public static bool Down(KeyCode c) => Input.GetKeyDown(c) || (pressed.TryGetValue(c, out int f) && f == Time.frameCount);
+        public static bool Down(KeyCode c)
+        {
+            if (Input.GetKeyDown(c)) return true;
+            if (!pressed.TryGetValue(c, out var p)) return false;
+            int now = Time.frameCount;
+            if (p.readAt < 0 && now <= p.at + 2) { pressed[c] = (p.at, now); return true; }   // the first frame that asks
+            if (p.readAt == now) return true;                                               // every reader of that frame
+            if (now > p.at + 2) pressed.Remove(c);
+            return false;
+        }
     }
 }

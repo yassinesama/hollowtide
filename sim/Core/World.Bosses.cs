@@ -502,7 +502,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// 18 Nov, rules 45 (world's ox scene on rules 44: three plain blows on a palisade): an enemy that charges, its charge ready, about to
+        /// 18 Nov, rules 45 (world's ox scene on rules 44: three plain blows on a wooden wall): an enemy that charges, its charge ready, about to
         /// strike a wall or gate piece charges it instead. Rules 44 chooses what it goes for; whatever wall it does come to strike is charged.
         /// </summary>
         internal bool ChargeInsteadOfBlow(int s, EnemyKind k, int wallSlot, EventBuffer events)

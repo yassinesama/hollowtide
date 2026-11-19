@@ -31,6 +31,8 @@ namespace Hollowtide.Game
         /// <summary>A copy to change, so a new option is never lost on the way.</summary>
         /// <summary>16 Nov: the rules level the game starts on (0: today's). For tests of an older level: set before anything is laid or scheduled.</summary>
         [SaveAdded(8)] public int Rules = 0;
+        /// <summary>18 Nov: ResumeState keeps the wave schedule saved in the state instead of the map's (old replays whose fixture map is not what he played).</summary>
+        [SaveAdded(22)] public bool KeepSavedWaves;
         public SimOptions Clone() => (SimOptions)MemberwiseClone();
     }
 
@@ -906,6 +908,7 @@ namespace Hollowtide.Game
         {
             var pool = into == waveScratch ? waveRows : into == comingScratch ? comingRows : into == comingExtra ? comingExtraRows : null;
             var row = pool != null && into.Count < WaveRows ? pool[into.Count] : new WaveEntry();
+            if (count > 0 && Content.EnemyCountScale > 0 && Content.EnemyCountScale != 1f) count = Math.Max(1, (int)Math.Ceiling(count * Content.EnemyCountScale));   // 18 Nov: limits.json enemyCountScale
             row.Enemy = from.Enemy; row.Count = count; row.Groups = from.Groups; row.SecondsApart = from.SecondsApart;
             into.Add(row);
         }

@@ -129,7 +129,7 @@ namespace Hollowtide.Game
             if (sim.TickCount != h.Tick || sim.Hash() != h.Hash) throw new SnapshotRefused("the state did not come back the same");
             // 18 Nov (content tuning nights against his saved base): the nights to come are the map's as it is now, not the schedule saved in
             // the state. A night already begun keeps what it has queued; the wave page's overrides are kept.
-            sim.Waves = freshWaves;
+            if (!o.KeepSavedWaves) sim.Waves = freshWaves;
             // 14 Nov: a game begun under older rules (its log header says a lower level, or none) and saved before World.Rules existed:
             // the rules from here, written into its log as a resumed text save does, so the log plays back the same.
             if (sim.savedLines.Length > 0)

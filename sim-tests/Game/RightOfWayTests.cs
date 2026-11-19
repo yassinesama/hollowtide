@@ -22,7 +22,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var content = Path.Combine(Replays, "2026-11-17-175412-abbey-content");   // the content he played it on (content's folder that afternoon): his state loads only with it
             var map = MapData.FromFile(Path.Combine(content, "maps", "abbey.json"));
-            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-17-175412-abbey.18977.state")), new SimOptions { CrowdSpacingScale = 1f });
+            var sim = Hollowtide.Game.Sim.ResumeState(map, ContentSet.FromDirectory(content), File.ReadAllBytes(Path.Combine(Replays, "2026-11-17-175412-abbey.18977.state")), new SimOptions { CrowdSpacingScale = 1f, KeepSavedWaves = true });   // the night he played, not the fixture map's
             return sim;
         }
 

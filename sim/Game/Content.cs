@@ -636,6 +636,12 @@ namespace Hollowtide.Game
         [SaveAdded(2)] public int ShelterPerRift = 100;
         /// <summary>16 Nov, rules 19: the longest a night lasts (limits.json "nightCapSeconds"); it ends sooner when cleared. Reaching it is a finding.</summary>
         [SaveAdded(8)] public float NightCapSeconds = 300f;
+        /// <summary>
+        /// 18 Nov (design: tune his next nights without restarting his game): limits.json "enemyCountScale" multiplies every wave row's count
+        /// from the next dusk (rounded up; bosses not), "enemyHpScale" and "enemyDamageScale" every enemy's health and hits on top of the rows.
+        /// Read fresh at every start and resume (content, not the save). 1 by default.
+        /// </summary>
+        [SaveAdded(22)] public float EnemyCountScale = 1f, EnemyHpScale = 1f, EnemyDamageScale = 1f;
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
         /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
@@ -725,7 +731,8 @@ namespace Hollowtide.Game
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
             g.IronHpScale = J.F(c.Limits, "ironHpScale", 1.5f);
             t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
-            g.NightCapSeconds = J.F(c.Limits, "nightCapSeconds", 300f);   // 16 Nov, rules 19: a night ends on clear, at most this long
+            g.NightCapSeconds = J.F(c.Limits, "nightCapSeconds", 300f);
+            g.EnemyCountScale = J.F(c.Limits, "enemyCountScale", 1f); g.EnemyHpScale = J.F(c.Limits, "enemyHpScale", 1f); g.EnemyDamageScale = J.F(c.Limits, "enemyDamageScale", 1f);   // 18 Nov: tuning knobs   // 16 Nov, rules 19: a night ends on clear, at most this long
             if (c.Limits["enemyForms"] is JObject forms)   // 16 Nov, day and night forms and moon nights
             {
                 float F(string form, string key) => forms[form] is JObject o ? J.F(o, key, 1f) : 1f;

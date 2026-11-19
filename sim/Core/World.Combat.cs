@@ -2244,9 +2244,13 @@ namespace Hollowtide.Core
         /// size does: times tonight's strength, then, on a unit, times what that unit takes of the damage kind. Every blow, arrow, charge, crush and
         /// breath an enemy deals reads its number here; which floor it may reach is MeleeReaches, the one floor rule.
         /// </summary>
+        /// <summary>18 Nov: content's tuning knobs (limits.json enemyHpScale, enemyDamageScale), set by the game at start and resume, never saved; 0 means 1.</summary>
+        [NotSaved] public float EnemyHpScale, EnemyDamageScale;
+
         internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical)
         {
             float d = amount * Enemies.strength[s] * FormMul(s, 1);   // 17: the day form hits a bit softer, a moon harder
+            if (EnemyDamageScale > 0) d *= EnemyDamageScale;   // 18 Nov: a tuning knob from content (0, unset: 1)
             if (unitSlot >= 0) d *= Tables.Units[Units.kind[unitSlot]].DamageMultiplier[(int)kind];
             return d;
         }

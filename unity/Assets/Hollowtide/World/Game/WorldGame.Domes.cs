@@ -91,10 +91,12 @@ namespace Hollowtide.World
             var en = cur.Enemies;
             if (EnemySpot(prev, cur, alpha, EnemySelected != null ? EnemySelected() : 0, out int s, out var at))
             {
-                float body = CrowdScale * 1.6f * (en.Size != null && s < en.Size.Length && en.Size[s] > 0f ? en.Size[s] : 1f);
+                // 03:06 picture: a thin ring the body's width hid under its own feet. Wider than the body, a red glow inside, two rings.
+                float body = CrowdScale * 2.8f * (en.Size != null && s < en.Size.Length && en.Size[s] > 0f ? en.Size[s] : 1f);
                 float pulse = 1f + 0.08f * Mathf.Sin(Time.time * 6f);
+                marks.Now(GroundMarks.Kind.BloodGlow, at, body * 1.1f, 0.9f);
                 marks.Now(GroundMarks.Kind.WarnRing, at, body * pulse, 1f);
-                marks.Now(GroundMarks.Kind.WarnRing, at, body * 0.8f * pulse, 0.6f);
+                marks.Now(GroundMarks.Kind.WarnRing, at, body * 1.15f * pulse, 0.7f);
                 EnemyFeetDrawn++;
             }
             if (EnemySpot(prev, cur, alpha, EnemyHovered != null ? EnemyHovered() : 0, out s, out at))

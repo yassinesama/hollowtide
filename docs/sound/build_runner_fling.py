@@ -28,7 +28,7 @@ YELLS = VOICE / "male-gruntyelling-sounds/yelling_sounds/yelling sounds"
 GOBLIN = VOICE / "goblins-sound-pack/goblins_0/goblins"
 HURT = VOICE / "hurt-sound-effects"
 AUDIO = pathlib.Path(__file__).resolve().parents[2] / "unity/Assets/Hollowtide/Art/Audio"
-FLIGHT = 1.2       # seconds in the air, an estimate until sim names the flight time
+FLIGHT = 1.5       # seconds in the air: sim's ThrowFlightSeconds default (sim 8790aaa7, Tables.cs), no content file sets flightSeconds
 LEVELS = {"yell": -17, "land": -15}   # the yell as loud as the TNT laugh, the landing a touch over it
 CC0 = bc.CC0
 MADE = ("Made here", "made here")
@@ -222,7 +222,7 @@ def page(yells, lands, rng):
            "Picked 19 Nov: yells A0 and A1, landings C0, C1 and C2, one at random each time, in the game. Levelled by measuring. Hover or tap a name for the source.")
     then = [
         ("When it plays", "The yell when the catapult lets go of a runner, the crash when it lands (sim's events, names to come)."),
-        ("Flight", "Every yell is cut to 1.2 s, a guess at the flight; it gets cut to sim's real flight time."),
+        ("Flight", "Every yell is cut to %.1f s, sim's real flight time (measured in sim: a thrown runner is in the air 1.5 s)." % FLIGHT),
         ("Many at once", "At most 2 yells and 3 landings at the same time, a small pitch shift each time, so a volley of runners is not a choir."),
         ("Loudness", "Yell -17 dB like the TNT laugh, landing -15 dB."),
         ("Free to use", "Found ones are CC0 from OpenGameArt, listed in CREDITS.md; made ones are numbers and sounds already in the game."),

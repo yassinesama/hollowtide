@@ -51,7 +51,7 @@
     }
   },
   "stake_trap": {"group": "walls", "key": "P", "shape": "trap",
-    "displayName": "Stake trap", "what": "A short row of sharp stakes. Each enemy that steps on it is hurt and held a moment. Fire arrows burn it.",
+    "displayName": "Stake trap", "what": "A row of sharp stakes. Each enemy that steps on it is hurt and held a moment. Every tile adds stakes, so a longer row lasts longer. Fire arrows burn it.",
     "kind": "trap", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 8}, "maxTiles": 0,
     "charges": 8, "bigCharges": 1, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },

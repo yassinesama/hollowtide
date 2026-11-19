@@ -991,6 +991,14 @@ namespace Hollowtide.Core
             jobTimer[j] = 0f;
         }
 
+        /// <summary>19 Nov night (content's trickle): count enemies one by one, evenly over overSeconds, the first startDelay from now; one spawn job.</summary>
+        public void AddTrickle(Vec2 pos, int enemyKind, int count, float overSeconds, float startDelay, int tag, Vec2 facing)
+        {
+            int before = jobCount;
+            AddSpawnJob(pos, enemyKind, count, overSeconds, tag, facing);
+            if (jobCount > before) jobTimer[jobCount - 1] = startDelay;
+        }
+
         /// <summary>
         /// A swarm: count enemies in this many groups, secondsApart between them, the first now. A group comes out whole in one tick, on one
         /// spot, so it walks as one, or with a facing out of a portal over overSeconds. What does not divide evenly goes with the first groups.

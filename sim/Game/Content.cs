@@ -433,6 +433,8 @@ namespace Hollowtide.Game
         [SaveAdded(23)] public float DelaySeconds;
         /// <summary>19 Nov, rules 52: the dome holder kind this row keeps under ("follows": "shield_husk"), -1 none.</summary>
         [SaveAdded(23)] public int Follows = -1;
+        /// <summary>19 Nov night, rules 82 (content: "one runner every N seconds for the whole day"): a day row's trickle, a group of Count every this many seconds from its delay to the day's end; 0 none.</summary>
+        [SaveAdded(25)] public float EverySeconds;
     }
 
     /// <summary>
@@ -1295,7 +1297,7 @@ namespace Hollowtide.Game
                                 {
                                     int ek = t.FindEnemy(J.S(e, "enemy"));
                                     if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                                    nw.Day.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1 }));
+                                    nw.Day.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1, EverySeconds = J.F(e, "everySeconds", 0) }));
                                 }
                     }
                     if (n["bosses"] is JArray bosses)

@@ -101,9 +101,19 @@ namespace Hollowtide.Game
                     if (name != rifts[i].Name) continue;
                     int count = (int)Math.Round(e.Count * grown * waveMultiplier);
                     if (count <= 0) continue;
+                    // 19 Nov night, rules 82 (content): a row's "delaySeconds" starts its groups that far into the day, spread over the rest of it;
+                    // "everySeconds" makes it a trickle, a group of its count every that many seconds from there to the day's end.
+                    float from = World.Rules >= World.RulesDayRows && e.DelaySeconds > 0 ? Math.Min(end, e.DelaySeconds) : first;
+                    if (World.Rules >= World.RulesDayRows && e.EverySeconds > 0)
+                    {
+                        float start = e.DelaySeconds > 0 ? Math.Min(end, e.DelaySeconds) : e.EverySeconds;
+                        int beats = Math.Max(1, (int)Math.Floor((end - start) / e.EverySeconds) + 1);
+                        World.AddTrickle(rifts[i].Pos, e.Enemy, count * beats, beats * e.EverySeconds, start, i + 1, RiftFacing(i));   // one job, not one a beat (64 jobs at most)
+                        continue;
+                    }
                     int groups = Math.Max(1, Math.Min(e.Groups, count));
-                    float apart = groups > 1 ? (end - first) / (groups - 1) : 0f;
-                    World.AddSpawnGroups(rifts[i].Pos, e.Enemy, count, groups, apart, i + 1, facing: RiftFacing(i), overSeconds: Content.PortalSpawnSeconds, startDelay: first);
+                    float apart = groups > 1 ? (end - from) / (groups - 1) : 0f;
+                    World.AddSpawnGroups(rifts[i].Pos, e.Enemy, count, groups, apart, i + 1, facing: RiftFacing(i), overSeconds: Content.PortalSpawnSeconds, startDelay: from);
                 }
             }
         }

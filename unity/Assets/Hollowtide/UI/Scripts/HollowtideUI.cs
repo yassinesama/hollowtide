@@ -1410,6 +1410,7 @@ namespace Hollowtide.UI
         public static bool RiftIsNew(UiState s, UiRift r) => r.opensNight > 1 && r.opensNight == s.clock.day && s.clock.phase != UiPhase.Night;
 
         WorldPointer worldPointer;   // the arrow on the map over a guided step's building (16 Nov)
+        public bool WorldPointerShown => worldPointer != null && worldPointer.Shown;   // shots
         public KeyHint Keys => keyHint;   // shots
         string hintStep;
         readonly List<string> allowBefore = new List<string>(), allowNow = new List<string>();

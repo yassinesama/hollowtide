@@ -56,6 +56,8 @@ namespace Hollowtide.UI
         }
 
         // Every frame: the building's top in screen pixels, or null to hide.
+        public bool Shown => arrow != null && arrow.gameObject.activeSelf;   // shots
+
         public void Refresh(Vector2? screen)
         {
             arrow.gameObject.SetActive(screen != null);

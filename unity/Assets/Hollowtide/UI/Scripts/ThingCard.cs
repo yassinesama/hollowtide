@@ -740,6 +740,8 @@ namespace Hollowtide.UI
         void RefreshPrice(Dictionary<string, int> price)
         {
             var rows = PricePlan.Rows(price, pile);
+            priceWords.Clear();
+            foreach (var r in rows) priceWords.Append(priceWords.Length > 0 ? ", " : "").Append(r.item + " " + LevelGoalPlan.Words(r.have, r.need));
             while (priceTiles.Count < rows.Count)
             {
                 var tile = UiLook.MakeTile(priceBox, PriceTileS);

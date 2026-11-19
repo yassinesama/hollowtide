@@ -2295,9 +2295,11 @@ namespace Hollowtide.UI.Test
                 {
                     var tutWrong = new System.Text.StringBuilder();
                     Guided("Build a lumber camp on the marked trees.", null, "bar:lumber_camp", "place:lumber_camp");
-                    tut.helperKind = "arrowToPlace"; tut.hasSpot = true; tut.spot = camp.pos + new Vector2(6, 2); tut.stalled = false;
+                    tut.helperKind = "arrowToPlace"; tut.hasSpot = true; tut.spot = game.State.hearthfire.pos + new Vector2(6, 4); tut.stalled = false;   // on screen
                     yield return new WaitForSecondsRealtime(3.5f);   // the mission's big words dock into the quest log first
+                    Debug.Log("ui shot: arrowToPlace pointer " + (ui.WorldPointerShown ? "shown" : "not shown"));
                     yield return Shot(dir, "ui-22z1-arrow-to-place.png");
+                    if (!ui.WorldPointerShown) tutWrong.Append("ui-22z1 arrowToPlace: no arrow over the step's place\n");
                     var reachRow = ui.Catalog.rows.Find(r => r.isTower && r.range > 0f) ?? ui.Catalog.Row("ballista_mast");
                     float rangeWas = reachRow.range;
                     if (reachRow.range <= 0f) reachRow.range = 10f;   // the stand-in catalog has no ranges (the bridge fills them from sim)
@@ -2310,10 +2312,12 @@ namespace Hollowtide.UI.Test
                     yield return new WaitForSecondsRealtime(3.5f);
                     Debug.Log("ui shot: cover road, " + ui.Placement.RoadCovered + " cells, cursor '" + ui.Placement.CursorText + "'");
                     yield return Shot(dir, "ui-22z2-cover-road.png");
+                    ui.Placement.Cancel();
                     tut.why = "too_far_from_road";
-                    yield return Frames(3);
+                    yield return new WaitForSecondsRealtime(3.5f);
                     Debug.Log("ui shot: too far words in the quest log: " + ui.QuestLogWords);
                     yield return Shot(dir, "ui-22z3-too-far-from-road.png");
+                    if (!ui.QuestLogWords.Contains("reaches neither")) tutWrong.Append("ui-22z3 too far: the quest log reads '" + ui.QuestLogWords + "'\n");
                     tut.why = "";
                     if (ui.Placement.RoadCovered <= 0) tutWrong.Append("ui-22z2 cover road: the tower in hand lit " + ui.Placement.RoadCovered + " road cells\n");
                     ui.Placement.Cancel();

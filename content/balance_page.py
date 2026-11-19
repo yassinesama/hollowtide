@@ -18,7 +18,7 @@ ICONS = os.path.join(REPO, "unity", "Assets", "Hollowtide", "UI", "Resources", "
 OUT = os.path.join(REPO, "docs", "balance.html")
 TREES_IN_REACH = 8  # DESIGN.md: a camp needs about 8 trees to run forever
 ROCKS_IN_REACH = 3  # DESIGN.md: a mine needs about 3 rocks to run forever
-MONSTERS = ["runner", "bat", "husk", "fire_elemental", "ice_elemental", "ghost", "golem", "rift_mother"]
+MONSTERS = ["runner", "bat", "husk", "ghost", "golem", "rift_mother"]
 ICON_NAMES = ["Buildings/lumber_camp", "Buildings/mine", "Buildings/combiner", "Buildings/forge",
               "Buildings/arrow_tower", "Buildings/belt", "Items/wood", "Items/stone_arrow", "Items/iron_arrow", "Items/fire_arrow",
               "Buildings/sawmill", "Items/plank"]

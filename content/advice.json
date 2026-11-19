@@ -7,8 +7,6 @@
     {"id": "first_ox", "when": "first_ox", "line": "Something big is coming from the {side}. Send the hero that way and build several walls.", "icon": "Enemies/rift_ox", "enemy": "rift_ox"},
     {"id": "dragon_coming", "when": "dragon_coming", "line": "A bone dragon comes from the {side}. Its fire burns everything of wood in seconds: build in stone before it comes, and ballistas to bring it down.", "icon": "Enemies/bone_dragon", "enemy": "bone_dragon"},
     {"id": "first_bone_hound", "when": "first_seen", "enemy": "bone_hound", "line": "Bone hounds hunt your hero and soldiers and leap wooden walls. A stone wall stops them.", "icon": "Enemies/bone_hound"},
-    {"id": "first_fire_elemental", "when": "first_seen", "enemy": "fire_elemental", "line": "Fire elementals set wood alight. Kill them with arrows before they touch your buildings.", "icon": "Enemies/fire_elemental"},
-    {"id": "first_ice_elemental", "when": "first_seen", "enemy": "ice_elemental", "line": "Ice elementals freeze the towers they pass. Kill them from range before they reach your line.", "icon": "Enemies/ice_elemental"},
     {"id": "first_carrion_kite", "when": "first_seen", "enemy": "carrion_kite", "line": "Carrion kites dive on belts and workshops. Ballistas and arrow towers bring them down.", "icon": "Enemies/carrion_kite"},
     {"id": "first_rift_mother", "when": "first_seen", "enemy": "rift_mother", "line": "A rift mother is coming from the {side}. Catapult rocks hit it hard.", "icon": "Enemies/rift_mother"},
     {"id": "first_necromancer", "when": "first_seen", "enemy": "necromancer", "line": "A necromancer raises the dead and the night lasts while it lives. Kill it fast.", "icon": "Enemies/necromancer"},

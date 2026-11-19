@@ -56,19 +56,10 @@ MATRIX = {
         "dies": [("arrow_tower", "wood"), ("tesla_tower", "copper")],
         "shrugs": [("catapult", "stone")],
     },
-    # 17 Nov: the frost and fire towers, the pots and fire arrows are gone, so the elementals have no tower weakness left.
-    "fire_elemental": {
-        "dies": [],
-        "shrugs": [],
-    },
     "husk": {
         "dies": [("catapult", "stone"), ("arrow_tower", "iron_arrow")],
         "shrugs": [],
         "blunted": [("arrow_tower", "wood"), ("tesla_tower", "copper")],   # 17 Nov (Yassine): very tanky, never immune; 19 Nov: lightning is poor on armour (vs)
-    },
-    "ice_elemental": {
-        "dies": [],
-        "shrugs": [],
     },
     "golem": {
         "dies": [("catapult", "stone")],

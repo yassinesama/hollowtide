@@ -30,7 +30,6 @@ SHAPES = {
     "dome over archers": [("shield_husk", 4, 0), ("bone_archer", 24, 5, DOME)],
     "runners first then dome and archers": [("runner", 60, 0), ("shield_husk", 3, 15), ("bone_archer", 18, 20, DOME)],
     "ox behind runners": [("runner", 100, 0), ("bone_archer", 10, 10), ("rift_ox", 1, 20, {"hpScale": 1.5})],
-    "fire elementals in a crowd": [("runner", 60, 0), ("fire_elemental", 10, 10)],
     "dome over husks": [("shield_husk", 3, 0), ("husk", 6, 5, DOME), ("runner", 40, 0)],
     "drake over a crowd": [("runner", 100, 0), ("bone_archer", 10, 10), ("ember_drake", 1, 20, {"hpScale": 1.5})],
     "catapults behind a crowd": [("runner", 80, 0), ("shield_husk", 2, 10), ("skeleton_catapult", 3, 15)],

@@ -9,20 +9,10 @@
     "behaviour": "walker", "class": "flyer", "colour": "#6b4f7a", "specialName": "Saboteur", "counter": "A sky tower near every workshop", "beats": "Workshops and camps no tower covers", "ring": 1, "hp": 40, "speed": 5, "size": 0.6, "range": 0.25, "damage": 10, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
     "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "least_guarded"
   },
-  "fire_elemental": {
-    "displayName": "Fire elemental", "what": "Walks to your fire and sets alight every building it touches.", "special": "Its fire keeps eating a building after it has gone; arrows and rocks beat it, fire barely hurts it.", "plural": "fire elementals",
-    "behaviour": "walker", "class": "swarm", "colour": "#f07a1f", "specialName": "Sets alight", "counter": "Arrows and rocks before it touches your buildings", "beats": "Anything made of wood", "ring": 1, "hp": 120, "speed": 2.5, "size": 1, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.6,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "ignitesOnTouch": true, "burnPerSecondOnBuildings": 10
-  },
   "husk": {
     "displayName": "Armoured husk", "what": "A slow armoured brute that smashes through walls.", "special": "Wood arrows barely scratch it; iron arrows, catapult rocks and lightning bring it down.", "plural": "armoured husks",
     "behaviour": "breaker", "class": "armoured", "colour": "#8a7a62", "specialName": "Wall breaker", "counter": "Iron arrows, catapult rocks, lightning", "beats": "Wooden walls", "ring": 2, "wallDamageScale": 1.5, "hp": 300, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
-  },
-  "ice_elemental": {
-    "displayName": "Ice elemental", "what": "Walks to your fire and freezes the towers it passes.", "special": "A tower it comes close to stops firing for a while; kill it from range before it reaches your line.", "plural": "ice elementals",
-    "behaviour": "walker", "class": "swarm", "colour": "#8fd3f0", "specialName": "Freezes towers", "counter": "Kill it from range before it reaches your line", "beats": "Towers it walks past", "ring": 1, "hp": 160, "speed": 2.5, "size": 1, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.6,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "freezesTowerSeconds": 5, "freezeAuraRadius": 3, "freezeOncePerTower": true
   },
   "golem": {
     "displayName": "Golem", "what": "A huge stone brute that breaks walls and buildings in a few blows.", "special": "Arrows barely hurt it; catapult rocks hit it twice as hard, and lightning helps.", "plural": "golems",

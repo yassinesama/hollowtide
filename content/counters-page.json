@@ -37,19 +37,6 @@
   "needsSim": [],
   "measuredFights": {}
  },
- "fire_elemental": {
-  "best": [
-   "arrow_tower+iron_arrow",
-   "unit:pyromancer",
-   "hero:sword"
-  ],
-  "worst": [],
-  "measured": false,
-  "computed": true,
-  "how": "Arrow tower with iron arrow: 22 a hit against 120 hp, 6 hits, 3.6 s each, 2 ammo a kill | Pyromancer: 9 a hit against 120 hp, 14 hits, 8.9 s each | Hero's sword: 38 a hit against 120 hp, 4 hits, 2.6 s each",
-  "needsSim": [],
-  "measuredFights": {}
- },
  "husk": {
   "best": [
    "ballista_mast+iron_arrow",
@@ -60,19 +47,6 @@
   "measured": false,
   "computed": true,
   "how": "Ballista mast with iron arrow: 495 a hit against 300 hp, 1 hit, 1.8 s each, 0.17 ammo a kill | Knight: 22.5 a hit against 300 hp, 14 hits, 16.7 s each | Hero's sword: 38 a hit against 300 hp, 8 hits, 6.6 s each",
-  "needsSim": [],
-  "measuredFights": {}
- },
- "ice_elemental": {
-  "best": [
-   "arrow_tower+iron_arrow",
-   "unit:pyromancer",
-   "hero:sword"
-  ],
-  "worst": [],
-  "measured": false,
-  "computed": true,
-  "how": "Arrow tower with iron arrow: 22 a hit against 160 hp, 8 hits, 4.8 s each, 2.67 ammo a kill | Pyromancer: 9 a hit against 160 hp, 18 hits, 11.9 s each | Hero's sword: 38 a hit against 160 hp, 5 hits, 3.5 s each",
   "needsSim": [],
   "measuredFights": {}
  },

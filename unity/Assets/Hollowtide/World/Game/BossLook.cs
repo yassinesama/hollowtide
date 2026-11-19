@@ -277,13 +277,34 @@ namespace Hollowtide.World
             return false;
         }
 
+        // 19 Nov (the winged dragon came in with Mecanim clips and stood frozen): each skinned boss file's clip count as imported, so a
+        // re-export that loses them is caught. The colossus is moved part by part and has none by design.
+        public static string ClipReport(out bool allOk)
+        {
+            allOk = true; var sb = new System.Text.StringBuilder();
+            foreach (var n in new[] { "bone_hound", "rift_ox", "bone_dragon" })
+            {
+                var m = ArtTable.Model(n);
+                var an = m != null ? m.GetComponentInChildren<Animation>(true) : null;
+                int c = an != null ? an.GetClipCount() : 0;
+                if (c == 0) allOk = false;
+                sb.Append($"{n} {(m == null ? "no model" : c + " clips")}; ");
+            }
+            return sb.ToString();
+        }
+
+        public static int BreathFrames, BreathNoMarks;   // checks: frames a breath was drawn, frames it could not be (no marks)
+        public static Vector3 LastMouth;
+        public static float LastBreathUntil = -9f, LastBreathDrawnAt = -9f;   // checks: when the last breath ends, the last frame it was drawn
         void Breath(Boss b, float t)
         {
-            if (Marks == null) return;
+            if (Marks == null) { BreathNoMarks++; return; }
+            BreathFrames++;
             // 19 Nov (feel d99ab24a, the winged dragon, 8 m): the mouth is 2.3 m ahead of the Head joint and 0.65 m below it; 5.1 m ahead
             // and 3.8 m up from the root when no head is found.
             var mouth = b.Head != null ? b.Head.position + b.Go.transform.forward * (2.3f * b.Scale) - Vector3.up * (0.65f * b.Scale) : b.Go.transform.position + Vector3.up * (3.8f * b.Scale) + b.Go.transform.forward * (5.1f * b.Scale);
             float ground = b.Go.transform.position.y;
+            LastMouth = mouth; LastBreathUntil = b.BreathUntil; LastBreathDrawnAt = t;
             float left = b.BreathUntil - t, fade = Mathf.Clamp01(left / 0.25f) * Mathf.Clamp01((BreathSeconds - left) / 0.15f);
             // Out to full length over the first 0.3 s, so the stream visibly leaves the jaws.
             float reach = b.BreathLength * Mathf.Clamp01((BreathSeconds - left) / 0.3f);

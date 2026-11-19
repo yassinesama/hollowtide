@@ -136,6 +136,7 @@ namespace Hollowtide.World
                 "bossalert" => BossAlertScene(),
                 "bloodmoon" => BloodMoonScene(),
                 "dragon" => DragonScene(),
+                "siegepush" => SiegePushScene(),
                 "refinersides" => RefinerSidesScene(),
                 "catapult" => CatapultScene(),
                 "fullmoon" => FullMoonScene(),
@@ -5884,7 +5885,7 @@ namespace Hollowtide.World
             {
                 string when = pass == 0 ? "day" : "night";
                 if (pass == 1) { Send(new DebugKillAllEnemies(), "clear"); yield return new WaitForSeconds(1f); Send(new DebugSetPhase { phase = "Night" }, "night"); yield return new WaitForSeconds(1f); }
-                int b0 = breaths;
+                int b0 = breaths, flames0 = BossLook.BreathFrames;
                 Spawn("bone_dragon", hx + 4f, hy - 26f, 1, 1f);   // 11:20 run: 34 m south was off the arena, "blocked"
                 yield return new WaitForSeconds(3f);
                 var d = Dragon();
@@ -5892,25 +5893,79 @@ namespace Hollowtide.World
                 for (int f = 0; f < 15; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pass * 3 + 1}-{when}-walking-side.png"));
                 yield return new WaitForEndOfFrame();
-                yield return WaitFor(() => breaths > b0, 40f);
+                // 11:28 run: its first breath came during the walking picture and the breath pictures were taken after it ended: wait
+                // for a breath that starts from here (it breathes every few seconds while the storehouse stands).
+                int bNow = breaths;
+                yield return WaitFor(() => breaths > bNow, 40f);
+                if (breaths == bNow) Debug.Log($"parade {scene}: {when}: no breath after the walking picture within 40 s");
                 d = Dragon();
                 if (!float.IsNaN(d.x)) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(d.x, d.y), 40f); }
-                yield return new WaitForSeconds(0.4f);
+                for (int f = 0; f < 6; f++) yield return null;   // the camera there, well inside the 1.5 s breath
+                Debug.Log($"parade {scene}: {when} play camera picture at {Time.time:0.00}, breath until {BossLook.LastBreathUntil:0.00}, last drawn {BossLook.LastBreathDrawnAt:0.00}");
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pass * 3 + 2}-{when}-breath-play-camera.png"));
                 yield return new WaitForEndOfFrame();
                 if (!float.IsNaN(d.x)) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(d.x, d.y, 3f), 22f); }
-                for (int f = 0; f < 10; f++) yield return null;
+                for (int f = 0; f < 4; f++) yield return null;
+                Debug.Log($"parade {scene}: {when} side picture at {Time.time:0.00}, breath until {BossLook.LastBreathUntil:0.00}, last drawn {BossLook.LastBreathDrawnAt:0.00}");
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pass * 3 + 3}-{when}-breath-side.png"));
                 yield return new WaitForEndOfFrame();
+                Debug.Log($"parade {scene}: {when} breath drawn on {BossLook.BreathFrames} frames, {BossLook.BreathNoMarks} without marks, mouth {BossLook.LastMouth}");
+                Check($"the winged bone dragon's flame is drawn by {when}", BossLook.BreathFrames > flames0 + 5, $"{BossLook.BreathFrames - flames0} frames with flames, mouth at {BossLook.LastMouth}");
                 Check($"the winged bone dragon breathes fire by {when}", breaths > b0, $"{breaths - b0} breaths; storehouse {(store.HasValue ? "placed" : "not placed")}; first breath from ({firstAt.x:0.0}, {firstAt.y:0.0}, {firstAt.z:0.0}); pictures {pass * 3 + 1} to {pass * 3 + 3}");
             }
             FeelHooks.FireBreath -= OnBreath;
+            Check("every skinned boss model has its clips loaded", BossLook.ClipReport(out bool clipsOk) is string clipText && clipsOk, BossLook.ClipReport(out _));
             int roar = 0; foreach (var kv in SoundPlayer.RowsAsked) if (kv.Key.StartsWith("BossArrived")) roar += kv.Value;
             Check("a boss walking on by day asks for its own roar", roar > 0, $"BossArrived rows asked {roar} (one by day; by night the wave's roar covers it if it came with its wave)");
         }
 
         // refinersides (19 Nov, sim rules 78, 0bcad941): a maker takes on three sides and gives out at the front only. A belt led into
         // each side of a refiner: three taken, the front refused; the placing ghost pictured for its in and out arrows.
+        // siegepush (19 Nov, sim 7ec37942 rules 79): a catapult lobbing from out of reach holds, then rolls forward in steps and ends inside
+        // a loaded arrow tower's reach, where it dies. Its distance to the tower sampled each second.
+        IEnumerator SiegePushScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/siegepush" : "../../../../Logs/siegepush");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugSetCoreLevel { level = 2 }, "level 2");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            Vector2? tower = null;
+            yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 4f)), v => tower = v);
+            if (tower == null) { Check("a catapult rolls forward after its hold and dies inside the tower's reach", false, "SETUP FAILED: no tower"); yield break; }
+            yield return new WaitForSeconds(4f);
+            Send(new DebugFillHoppers(), "tower loaded");
+            const float reach = 18f;   // content: arrow_tower range 18
+            Spawn("skeleton_catapult", tower.Value.x, tower.Value.y - 27f, 1, 1f);
+            if (rig != null) { rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(tower.Value.x, tower.Value.y - 14f), 34f); }
+            int ck = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult");
+            float Dist() { var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == ck) return Vector2.Distance(new Vector2(en.X[i], en.Y[i]), tower.Value); return -1f; }
+            yield return WaitFor(() => Dist() >= 0f, 5f);   // 11:28 run: sampled before the spawn landed, an empty series
+            var series = new List<float>(); float last = -1f; bool shot1 = false;
+            for (int s = 0; s < 90; s++)
+            {
+                float d = Dist();
+                if (d < 0f) break;
+                last = d; series.Add(d);
+                if (!shot1 && series.Count > 2 && d < series[0] - 1.5f) { shot1 = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-catapult-rolling-forward.png")); yield return new WaitForEndOfFrame(); }
+                yield return new WaitForSeconds(1f);
+            }
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after.png"));
+            yield return new WaitForEndOfFrame();
+            bool died = Dist() < 0f;
+            string seq = string.Join(" ", series.Select(v => v.ToString("0")));
+            Check("a catapult rolls forward after its hold and dies inside the tower's reach", series.Count > 2 && last < series[0] - 2f && last <= reach + 1f && died,
+                  $"distance to the tower each second: {seq}; tower reach {reach:0.#}; died {died}; 1-catapult-rolling-forward.png");
+        }
+
         const string RefinerKind = "sawmill";
         IEnumerator RefinerSidesScene()
         {
@@ -5939,7 +5994,8 @@ namespace Hollowtide.World
             var c = at.Value; var answers = new List<string>(); int taken = 0, refused = 0;
             foreach (var (name, dir2) in new[] { ("north", Vector2.up), ("east", Vector2.right), ("south", Vector2.down), ("west", Vector2.left) })
             {
-                var from = c + dir2 * (half + 4f); var to = c + dir2 * (half + 0.5f);
+                // 11:24 run: ending 0.5 m off the edge is a belt beside it (sim): the last point on the footprint's edge row is "into" it.
+                var from = c + dir2 * (half + 4f); var to = c + dir2 * Mathf.Max(0.5f, half - 0.5f);
                 string why = null;
                 ui.Send(new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(from), RealSim.SnapTile(to) } }, r => why = r.ok ? "ok" : r.reason);
                 yield return WaitFor(() => why != null, 3f);
@@ -5951,7 +6007,9 @@ namespace Hollowtide.World
             for (int f = 0; f < 15; f++) yield return null;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-belts-at-each-side.png"));
             yield return new WaitForEndOfFrame();
-            Check("a belt into the refiner's front is refused, its three other sides take", taken == 3 && refused == 1, $"rotation {rot:0}; " + string.Join(", ", answers) + "; 1-belts-at-each-side.png");
+            // At rotation 0 the sawmill's out side is south (content's "out": ["south"]): that one must answer into_out_side.
+            bool southRefused = answers.Contains("south into_out_side");
+            Check("a belt into the refiner's front is refused, its three other sides take", taken == 3 && refused == 1 && (rot != 0f || southRefused), $"rotation {rot:0}; " + string.Join(", ", answers) + "; 1-belts-at-each-side.png");
             // The placing ghost with its arrows (ui's in and out arrows from BuildingInSides/OutSides).
             hud.PickTool(RefinerKind);
             var cam = Camera.main; var spot = c + new Vector2(0f, -10f);
@@ -6210,19 +6268,29 @@ namespace Hollowtide.World
             // focused between the catapult and the wall; the next runner pictured a third of the way through its flight.
             if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, wy - 9f), 40f); }
             WorldGame.ShowThrowPath = false; WorldGame.RingThrown = true;   // his camera: no path dots; a red ring round the body in the test pictures only
-            int before = WorldGame.RunnersThrown;
-            yield return WaitFor(() => WorldGame.RunnersThrown > before, 25f);
-            if (WorldGame.RunnersThrown > before)
+            // A sequence from his camera at a quarter, half and three quarters of a flight, timed from its Loaded moment; a frame counts
+            // only when a flying body was drawn in it (11:24 run: none was), else the next throw is tried, up to three.
+            int seenFrames = 0;
+            for (int tryN = 0; tryN < 3 && seenFrames < 3; tryN++)
             {
-                // A sequence from his camera: a quarter, half and three quarters of the flight.
+                int before = WorldGame.RunnersThrown;
+                yield return WaitFor(() => WorldGame.RunnersThrown > before, 25f);
+                if (WorldGame.RunnersThrown <= before) { Debug.Log("parade catapultthrow: no further runner thrown within 25 s"); break; }
+                float t0 = Time.time, secs = WorldGame.LastThrowSecs;
+                seenFrames = 0;
                 for (int q = 1; q <= 3; q++)
                 {
-                    yield return new WaitForSeconds(WorldGame.LastThrowSecs * 0.25f - 0.03f);   // 11:20 run: the fixed 1.5 s guess missed the body
+                    yield return WaitFor(() => Time.time >= t0 + secs * q / 4f, secs);
+                    int drawn0 = WorldGame.ThrownDrawn;
+                    yield return null;   // one frame drawn at that moment
+                    bool body = WorldGame.ThrownDrawn > drawn0;
+                    if (body) seenFrames++;
                     ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"5-play-camera-flight-{q}of4.png"));
-                    yield return new WaitForEndOfFrame(); yield return null;
+                    yield return new WaitForEndOfFrame();
+                    Debug.Log($"parade catapultthrow: play camera try {tryN + 1}, {q}/4 of a {secs:0.00} s flight, body drawn {body}");
                 }
             }
-            else Debug.Log("parade catapultthrow: no second runner within 25 s for the play camera picture");
+            Check("the flying runner is drawn in his camera's frames at 1/4, 1/2 and 3/4 of its flight", seenFrames == 3, $"{seenFrames} of 3 frames with the body drawn (red test ring round it); 5-play-camera-flight-*.png");
             WorldGame.RingThrown = false;
             yield return new WaitForSeconds(10f);
             int inside = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > wy + 0.5f) inside++;

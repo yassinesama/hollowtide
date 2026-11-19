@@ -11,25 +11,25 @@
       "iron_arrow": {"projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 22, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 100}
     }
   },
-  "tesla_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
+  "tesla_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
     "kind": "tower", "vs": {"flyer": 1.5, "swarm": 1.5, "sapper": 1.5, "shielded": 1.5, "armoured": 0.5, "giant": 0.5}, "counter": "Lightning for flyers and tight groups; poor on armour and lone giants.", "family": "lightning", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "stoneUpgradeCost": {"block": 70, "plank": 40}, "ironUpgradeCost": {"iron": 80, "copper": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
-    "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "feedPriority": ["silver", "copper"],
+    "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "piercesDome": true, "feedPriority": ["silver", "copper"],
     "feeds": {
       "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
       "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
-  "catapult": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers",
+  "catapult": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",
     "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, 1 = 2 rocks.", 
     "kind": "tower", "vs": {"siege": 2, "archer": 2, "armoured": 2, "swarm": 1, "sapper": 1}, "counter": "Rocks that outrange everything: skeleton catapults, rams, piles. Cannot hit flyers.", "family": "siege", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 60, "block": 12}, "stoneUpgradeCost": {"block": 130, "plank": 60}, "ironUpgradeCost": {"iron": 100, "block": 60}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false,
     "feeds": {
-      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20}
+      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "cracksDome": true, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20}
     }
   },
 
-  "ballista_mast": { "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes"}],"group": "towers",
+  "ballista_mast": { "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes; goes for shield giants first"}],"group": "towers",
     "displayName": "Ballista mast", "what": "Hits air and ground, slowly. On the ground a bolt hits one monster, through a shield dome: the only tower that pierces one. At flyers it impales up to 5 in its line (iron arrow 7). 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest.", 
     "kind": "tower", "vs": {"swarm": 0.7, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 90, "plank": 40}, "stoneUpgradeCost": {"block": 80, "plank": 50}, "ironUpgradeCost": {"iron": 80, "plank": 40}, "levelDamage": [1, 1.25, 1.6], "levelRange": [1, 1.1, 1.2], "levelRate": [1, 1.1, 1.25], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 10, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],

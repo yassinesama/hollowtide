@@ -50,6 +50,7 @@ namespace Hollowtide.Core
             // Off its pile and out of its dome: it is in the sling now.
             if (piles != null && piles.TryGetValue(id, out var p)) { pileGrid?.Remove(PileKey(p.Wall, p.Slot, p.Row)); piles.Remove(id); }
             if (shelterOf != null && shelterOf.Remove(id)) events.Add(CoreEvents.Unsheltered, id, e.kind[best], 0, 0, from);
+            followOf?.Remove(id); escortOf?.Remove(id);   // rules 71: thrown, it is an escort no more
             float scatter = k.ThrowScatterTiles * Grid.CellSize;
             float ang = Rng.Range(0f, 6.2831853f), r = scatter * (float)Math.Sqrt(Rng.Range(0f, 1f));
             var to = LandingSpot(e.kind[best], new Vec2(aim.x + DetMath.Cos(ang) * r, aim.y + DetMath.Sin(ang) * r));
@@ -67,6 +68,44 @@ namespace Hollowtide.Core
             e.state[s] = (byte)EnemyState.Attacking;
             FaceEnemy(s, aim - pos);
             e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+            return true;
+        }
+
+        /// <summary>Rules 71: an escort's thrower, by the escort's id.</summary>
+        [SaveAdded(25)] Dictionary<int, int> escortOf;
+
+        /// <summary>
+        /// 19 Nov night, rules 71 (design: in world's scene none was loaded, the small ones outran the thrower): one whose wave row follows a kind that throws its
+        /// kind is that thrower's ammo. It keeps beside the nearest such thrower, within its load reach, at its pace, and does nothing else until it is
+        /// thrown; with no such thrower alive it goes on as a normal one. True: it stepped as an escort.
+        /// </summary>
+        bool EscortStep(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        {
+            var e = Enemies;
+            int id = e.IdOf(s);
+            if (!followOf.TryGetValue(id, out int fk) || fk < 0 || fk >= Tables.Enemies.Count || Tables.Enemies[fk].ThrowsKind != e.kind[s]) return false;
+            int ts = -1;
+            if (escortOf != null && escortOf.TryGetValue(id, out int tid) && e.TryResolve(tid, out int t0) && e.hp[t0] > 0) ts = t0;
+            if (ts < 0)
+            {
+                float best = float.MaxValue;
+                for (int o = 0; o < e.High; o++)
+                {
+                    if (!e.IsAlive(o) || e.hp[o] <= 0 || e.kind[o] != fk) continue;
+                    float d = Vec2.DistSq(pos, new Vec2(e.x[o], e.y[o]));
+                    if (d < best) { best = d; ts = o; }
+                }
+                if (ts < 0) { followOf.Remove(id); escortOf?.Remove(id); return false; }   // no thrower left: a normal one from here
+                (escortOf ??= new Dictionary<int, int>())[id] = e.IdOf(ts);
+            }
+            var tk = Tables.Enemies[fk];
+            var at = new Vec2(e.x[ts], e.y[ts]);
+            float keep = Math.Max(0.5f, tk.LoadReachTiles * Grid.CellSize * 0.6f) + tk.Radius;
+            float d0 = Vec2.Dist(pos, at);
+            e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; e.windup[s] = 0;
+            if (d0 <= keep) return true;
+            float step = Math.Min(k.Speed * SimTime.Dt, d0 - keep * 0.8f);
+            if (step > 0) MoveEnemy(s, k, pos, (at - pos).Normalized, step, events);
             return true;
         }
 

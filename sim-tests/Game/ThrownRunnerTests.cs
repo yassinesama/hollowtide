@@ -90,6 +90,48 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(now.StruckInside > 0, "it fought where it fell");
         }
 
+        /// <summary>
+        /// 19 Nov night, rules 71 (design: in world's scene the runners outran the catapult and none was loaded): five runners sent with a catapult
+        /// (their row follows it) walk beside it and get thrown. Content's real rows, a stone square round an arrow tower.
+        /// </summary>
+        (int thrown, int escortsHit) Escorted(int rules)
+        {
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
+            var h = sim.State.Hearthfire.Pos;
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(0, 10), 2), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            float x0 = h.x - 6, x1 = h.x + 6, y0 = h.y + 4, y1 = h.y + 16;
+            var ps = new[] { new Vec2(x0, y1), new Vec2(x1, y1), new Vec2(x1, y0), new Vec2(x0, y0), new Vec2(x0, y1) };
+            for (int i = 0; i + 1 < ps.Length; i++) Assert.True(sim.Apply(new PlaceWall(ps[i], ps[i + 1], "stone")).Ok);
+            G.Run(sim, 20 * 40);
+            var w = sim.World; var t = sim.Content.Tables;
+            w.Buildings.TryResolve(tower.Id, out int tb); w.Buildings.items[tb].Protected = true;
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            int catKind = t.FindEnemy("skeleton_catapult");
+            Assert.True(t.Enemies[catKind].ThrowsKind == t.FindEnemy("runner"), "content's catapult throws runners");
+            int cat = w.SpawnEnemy(catKind, h + new Vec2(0, 50), -1);
+            w.Enemies.TryResolve(cat, out int cs); w.Enemies.hp[cs] = w.Enemies.maxHp[cs] = 1e6f;
+            var mine = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < 5; i++) { int r = w.SpawnEnemy(t.FindEnemy("runner"), h + new Vec2(-2 + i, 52), -1); w.Follows(r, catKind); mine.Add(r); }
+            int thrown = 0;
+            for (int tick = 0; tick < 20 * 120; tick++)
+                foreach (var ev in sim.Tick().ToArray())
+                    if (ev.Type == CoreEvents.Loaded && ev.Id == cat && mine.Contains(ev.Other)) thrown++;
+            output.WriteLine($"rules {rules}, a catapult (content's row) with 5 runners following it: thrown {thrown} of 5");
+            return (thrown, 0);
+        }
+
+        [Fact]
+        public void Runners_sent_with_a_catapult_stay_with_it_and_get_thrown()
+        {
+            Assert.True(Escorted(World.RulesEscort - 1).thrown <= 1);
+            Assert.True(Escorted(World.RulesNow).thrown >= 4);
+        }
+
         [Fact]
         public void A_runner_under_half_its_life_dies_on_landing()
         {

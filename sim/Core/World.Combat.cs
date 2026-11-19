@@ -1147,6 +1147,8 @@ namespace Hollowtide.Core
                 // An icy walker freezes every tower it brushes past, without stopping.
                 if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, k.FreezeAuraRadius, k.FreezesTowerSeconds, e.IdOf(s), events);
 
+                if (Rules >= RulesEscort && followOf != null && followOf.Count > 0 && EscortStep(s, k, pos, events)) continue;   // rules 71: ammo walking with its thrower
+
                 // 1. A unit within reach: fight it.
                 // 17 Nov, rules 31 (his abbey day attack): one on foot on its own dead soil attacks nothing; it walks off it first.
                 bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.SiegeWalls);   // rules 65 (his night 6): a siege engine shoots from wherever it stands

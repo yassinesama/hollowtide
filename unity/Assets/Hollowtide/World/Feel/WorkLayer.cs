@@ -214,9 +214,9 @@ namespace Hollowtide.World
         // Extractors have a worker, refiners do not. The old "drill" is a camp on trees, a mine elsewhere.
         // He comes once the frame has risen; a camp coming down works on, so he stays.
         static bool HasWorker(in FeelHooks.Worksite s) =>
-            !s.Wrecked && !s.Rising && (s.Kind == "lumber_camp" || s.Kind == "mine" || (s.Kind == "drill" && s.Node != 0));
+            !s.Wrecked && !s.Rising && (FeelKinds.Has(s.Kind, "gather") || (s.Kind == "drill" && s.Node != 0));
 
-        static bool Mines(in FeelHooks.Worksite s) => s.Kind == "mine" || (s.Kind == "drill" && FeelHooks.NodeKind(s.Node) != "woods");
+        static bool Mines(in FeelHooks.Worksite s) => FeelKinds.Is(s.Kind, "gather", "ore") || (s.Kind == "drill" && FeelHooks.NodeKind(s.Node) != "woods");
 
         void LateUpdate()
         {
@@ -228,7 +228,7 @@ namespace Hollowtide.World
                 var site = sites[i];
                 if (!HasWorker(site))
                 {
-                    if (!site.Wrecked && site.Kind != "lumber_camp" && site.Kind != "mine" && site.Kind != "drill") Shop(site);
+                    if (!site.Wrecked && !FeelKinds.Has(site.Kind, "gather") && site.Kind != "drill") Shop(site);
                     continue;
                 }
                 seen.Add(site.BuildingId);

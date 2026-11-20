@@ -59,7 +59,7 @@ namespace Hollowtide.World
             for (int i = 0; i < stores.Count; i++)
             {
                 var st = stores[i];
-                if (st.Wrecked || st.Kind != "volley_tower") continue;
+                if (st.Wrecked || !FeelKinds.Is(st.Kind, "crew", "volley")) continue;
                 var root = FeelHooks.Building(st.BuildingId);
                 if (root == null) continue;
                 if (!volleys.TryGetValue(st.BuildingId, out var v) || v.Root != root) volleys[st.BuildingId] = v = BindVolley(st.BuildingId, root);

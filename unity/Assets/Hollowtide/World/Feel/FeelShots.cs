@@ -25,7 +25,7 @@ namespace Hollowtide.World
     {
         const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f, WaitAfterRise = 6f;
 
-        string folder, kind = "lumber_camp";
+        string folder, kind;   // with no -feelkind: the kind that gathers wood (the look table), set in StartIfAsked
         int camp, tree, step;
         float dryAt = -1f, quitAt = -1f, started, stallSince = -1f;
         bool refiner, sawIn, sawPounding, sawOut;
@@ -86,6 +86,7 @@ namespace Hollowtide.World
                     if (args[k] == "-feelrise") shots.riseKind = args[k + 1];
                     if (args[k] == "-feelboss") shots.boss = true;
                 }
+                shots.kind ??= LookTable.BuildingWith("gather", "wood");
                 // The breath twice: puffs half way down the cone, then the flames licking on what caught.
                 FeelHooks.FireBreath += (id, mouth, facing, half, reach) => { shots.Blow("breath", 0.25f); shots.Blow("burning", 1.5f); };
                 FeelHooks.Destroyed += (id, what, at, burnt) => { if (burnt) shots.Blow("burnt"); };
@@ -134,7 +135,7 @@ namespace Hollowtide.World
             if (quitAt >= 0f) { if (now > quitAt) Application.Quit(); return; }
             if (boss) { WatchBoss(now); return; }
             if (riseKind != null) { WatchRise(now); return; }
-            if (kind == "arrow_tower" || kind == "storehouse") { WatchStore(now); return; }
+            if (FeelKinds.Has(kind, "store")) { WatchStore(now); return; }
             if (kind == "portal") { WatchPortal(now); return; }
             if (step == 0 && !refiner) FindTree();
             if (camp == 0) FindRefiner();
@@ -216,7 +217,7 @@ namespace Hollowtide.World
                     WorldGame.LookAt = new Vector2(building.position.x, building.position.z);
                     WorldGame.LookDistance = CameraDistance;
                 }
-                string shows = kind == "storehouse" ? "crates" + StoreLooks.CratesShown(FeelHooks.PileTotal) : "";
+                string shows = FeelKinds.Is(kind, "store", "crates") ? "crates" + StoreLooks.CratesShown(FeelHooks.PileTotal) : "";
                 foreach (var ammo in line.Ammo) shows += ammo.Item + StoreLooks.ArrowsShown(ammo.Shots, ammo.MaxShots);
                 if (shows == storeShows) return;
                 storeShows = shows;
@@ -233,7 +234,7 @@ namespace Hollowtide.World
             for (int i = 0; i < sites.Count; i++)
             {
                 var s = sites[i];
-                if (s.Kind != kind || s.Kind == "lumber_camp" || s.Kind == "mine") continue;
+                if (s.Kind != kind || FeelKinds.Has(s.Kind, "gather")) continue;
                 var building = FeelHooks.Building(s.BuildingId);
                 if (building == null) continue;
                 refiner = true;

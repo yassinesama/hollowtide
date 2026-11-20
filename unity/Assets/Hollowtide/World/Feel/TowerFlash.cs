@@ -32,12 +32,12 @@ namespace Hollowtide.World
             for (int i = 0; i < Directions; i++)
                 spread[i] = new Vector3((float)r.NextDouble() * 2 - 1, (float)r.NextDouble() * 2 - 1, (float)r.NextDouble() * 2 - 1);
             arrow = new Look { Color = new Color(0.82f, 0.74f, 0.6f, 0.85f), Size = 0.12f, Reach = 0.6f, Life = 0.25f, Cone = 0.35f, Rise = 0.1f };
-            looks["arrow_tower"] = arrow;
-            looks["catapult"] = new Look { Color = new Color(0.5f, 0.4f, 0.3f, 0.9f), Size = 0.2f, Reach = 0.9f, Life = 0.45f, Cone = 0.6f, Rise = 0.3f };
-            looks["flame_tower"] = new Look { Color = new Color(1f, 0.55f, 0.15f, 0.95f), Size = 0.1f, Reach = 0.8f, Life = 0.25f, Cone = 0.45f, Rise = 0.25f };
-            looks["frost_tower"] = new Look { Color = new Color(0.82f, 0.92f, 1f, 0.85f), Size = 0.16f, Reach = 0.6f, Life = 0.35f, Cone = 0.5f, Rise = 0.05f };
-            looks["tesla_tower"] = new Look { Color = new Color(0.7f, 0.85f, 1f, 0.95f), Size = 0.07f, Reach = 0.5f, Life = 0.2f, Cone = 0.9f, Jitter = true };
-            looks["holy_tower"] = new Look { Color = new Color(1f, 0.88f, 0.5f, 0.8f), Size = 0.3f, Reach = 0.12f, Life = 0.35f, Cone = 1f, Swell = true };
+            looks["arrow"] = arrow;   // keyed by the flash word of the tower's look row, never by its kind
+            looks["rock"] = new Look { Color = new Color(0.5f, 0.4f, 0.3f, 0.9f), Size = 0.2f, Reach = 0.9f, Life = 0.45f, Cone = 0.6f, Rise = 0.3f };
+            looks["flame"] = new Look { Color = new Color(1f, 0.55f, 0.15f, 0.95f), Size = 0.1f, Reach = 0.8f, Life = 0.25f, Cone = 0.45f, Rise = 0.25f };
+            looks["frost"] = new Look { Color = new Color(0.82f, 0.92f, 1f, 0.85f), Size = 0.16f, Reach = 0.6f, Life = 0.35f, Cone = 0.5f, Rise = 0.05f };
+            looks["spark"] = new Look { Color = new Color(0.7f, 0.85f, 1f, 0.95f), Size = 0.07f, Reach = 0.5f, Life = 0.2f, Cone = 0.9f, Jitter = true };
+            looks["holy"] = new Look { Color = new Color(1f, 0.88f, 0.5f, 0.8f), Size = 0.3f, Reach = 0.12f, Life = 0.35f, Cone = 1f, Swell = true };
         }
 
         public void Clear() { for (int i = 0; i < Pool; i++) bursts[i].Look = null; }
@@ -45,7 +45,8 @@ namespace Hollowtide.World
         public void Shot(string kind, Vector3 muzzle, Vector3 direction)
         {
             if (!FeelHooks.InSight(muzzle.x, muzzle.z)) return;
-            if (kind == null || !looks.TryGetValue(kind, out var look)) look = arrow;
+            string flash = FeelKinds.Word(kind, "flash");
+            if (flash == null || !looks.TryGetValue(flash, out var look)) look = arrow;
             var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
             bursts[next] = new Burst { Look = look, At = muzzle, Dir = dir, Born = Time.time, Seed = Random.Range(0, Directions) };
             next = (next + 1) % Pool;

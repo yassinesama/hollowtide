@@ -41,12 +41,13 @@ namespace Hollowtide.World
             public Transform Root, Spinner;
             public bool InView;
             public string Kind, Stall = "";
+            public string How;   // how it works its item, the maker word of its look row: saw, wheel, smith, kiln, joiner
             public float Half, SpinAngle, NextDust, OutQueue, Progress;   // Progress: the sim's, 0 to 1 toward the next item
             public Vector3 InDir, OutDir, SpinAxis;
             public readonly List<Piece> Pieces = new List<Piece>();
         }
 
-        static readonly HashSet<string> Kinds = new HashSet<string> { "sawmill", "mason", "forge", "kiln", "combiner" };
+        static HashSet<string> Kinds => FeelKinds.With("maker");   // the kinds whose look row has a maker word
 
         // The one pass world runs, null until world makes it: Workshop draws no hops on a kind this draws.
         static MakerPass live;
@@ -131,13 +132,13 @@ namespace Hollowtide.World
                 if (!makers.TryGetValue(site.BuildingId, out var m) || m.Root != root)
                 {
                     if (m != null) foreach (var p in m.Pieces) Drop(p);
-                    m = new Maker { Root = root, Kind = site.Kind, Half = Mathf.Max(0.5f, FeelHooks.BuildingHalf(site.BuildingId)) };
-                    m.Spinner = site.Kind == "sawmill" ? Oak.Find(root, "saw_table_blade") : site.Kind == "mason" ? Oak.Find(root, "mason_wheel") : null;
+                    m = new Maker { Root = root, Kind = site.Kind, How = FeelKinds.Word(site.Kind, "maker"), Half = Mathf.Max(0.5f, FeelHooks.BuildingHalf(site.BuildingId)) };
+                    m.Spinner = m.How == "saw" ? Oak.Find(root, "saw_table_blade") : m.How == "wheel" ? Oak.Find(root, "mason_wheel") : null;
                     // A wheel turns on its axle, its thinnest way: read from its mesh, so the saw blade turns right
                     // whichever way content stands it (across the path, axle z, 8 Nov afternoon; along it, axle x, 8 Nov
                     // evening). The mason's wheel turns about local x. Both rest unturned in their file, and OakMotion
                     // has already turned them this frame, so their rest is not read back from the object.
-                    m.SpinAxis = site.Kind == "sawmill" ? Thinnest(m.Spinner, Vector3.forward) : Vector3.right;
+                    m.SpinAxis = m.How == "saw" ? Thinnest(m.Spinner, Vector3.forward) : Vector3.right;
                     makers[site.BuildingId] = m;
                 }
                 seen.Add(site.BuildingId);
@@ -191,10 +192,10 @@ namespace Hollowtide.World
             for (int n = m.Pieces.Count - 1; n >= 0; n--)
                 if (m.Pieces[n].Made && m.Pieces[n].Along >= exit) { if (m.Pieces[n] == watched) watched = null; Drop(m.Pieces[n]); m.Pieces.RemoveAt(n); }
             m.OutQueue = Mathf.Max(0f, m.OutQueue - dt);
-            if (m.Kind == "sawmill") Cut(m, spot);
+            if (m.How == "saw") Cut(m, spot);
             foreach (var p in m.Pieces) Place(m, p);
             Spin(m, working, dt);
-            if (working && m.Kind == "mason" && Time.time >= m.NextDust)
+            if (working && m.How == "wheel" && Time.time >= m.NextDust)
             {
                 m.NextDust = Time.time + DustEvery / Mathf.Max(1, FeelHooks.GameSpeed);
                 var at = m.Root.position + Vector3.up * 0.3f;
@@ -228,7 +229,7 @@ namespace Hollowtide.World
         void Spin(Maker m, bool working, float dt)
         {
             if (m.Spinner == null) return;
-            float fast = m.Kind == "mason" ? WheelFast : FastSpin;
+            float fast = m.How == "wheel" ? WheelFast : FastSpin;
             m.SpinAngle = Mathf.Repeat(m.SpinAngle + (working ? fast : IdleSpin) * dt, 360f);
             m.Spinner.localRotation = Quaternion.AngleAxis(m.SpinAngle, m.SpinAxis);
         }
@@ -245,13 +246,13 @@ namespace Hollowtide.World
             var across = Vector3.Cross(Vector3.up, way).normalized;
             float side = p.Side;
             // The combiner's two kinds slide together while the vise works.
-            if (m.Kind == "combiner" && !p.Made) side *= 1f - 0.6f * Mathf.Clamp01(p.Work / WorkSeconds);
+            if (m.How == "joiner" && !p.Made) side *= 1f - 0.6f * Mathf.Clamp01(p.Work / WorkSeconds);
             at += across * side;
             float size = 1f;
-            if (m.Kind == "kiln")
+            if (m.How == "kiln")
                 size = p.Made ? Mathf.Clamp01((p.Along - m.Half) / DomeReach) : Mathf.Clamp01((m.Half - p.Along) / DomeReach);
-            if (m.Kind == "forge" && !p.Made && p.Item == "coal") size = 1f - 0.5f * Mathf.Clamp01(p.Work / WorkSeconds);
-            if (m.Kind == "sawmill" && p.Split && !p.Made)
+            if (m.How == "smith" && !p.Made && p.Item == "coal") size = 1f - 0.5f * Mathf.Clamp01(p.Work / WorkSeconds);
+            if (m.How == "saw" && p.Split && !p.Made)
             {
                 // Cut: two half logs, flat faces together at first (one log), sliding apart as the sim's work goes on
                 // until half a log width parts them. Their mesh runs along local z, so they take the path's own turn.
@@ -261,7 +262,7 @@ namespace Hollowtide.World
                 Set(p.A, at - gap, halves, 1f);
                 Set(p.B, at + gap, halves, 1f);
             }
-            else if (m.Kind == "sawmill" && p.B != null)
+            else if (m.How == "saw" && p.B != null)
             {
                 // Made: two plank stacks riding out half a log width apart, popping up a hand's breadth as the half
                 // logs turn into them. One made without being seen cut parts in its first 0.15 m out.
@@ -272,7 +273,7 @@ namespace Hollowtide.World
                 Set(p.B, at + apart + Vector3.up * pop, turn, size);
             }
             else Set(p.A, at, turn, size);
-            if (m.Kind == "forge") Glow(p, m);
+            if (m.How == "smith") Glow(p, m);
         }
 
         static void Set(Transform t, Vector3 at, Quaternion turn, float size)
@@ -304,13 +305,13 @@ namespace Hollowtide.World
         static int LaneOf(Piece p) => p.Side < 0f ? 0 : p.Side > 0f ? 1 : 2;
 
         // Which side of the table an item waits on: the first of a two kind recipe left, the other right.
-        static float SideOf(string kind, string item)
+        static float SideOf(string how, string item)
         {
-            switch (kind)
+            switch (how)
             {
-                case "forge": return item == "iron_ore" ? -Lane : Lane;
+                case "smith": return item == "iron_ore" ? -Lane : Lane;
                 case "kiln": return item == "lapis" ? -Lane : Lane;
-                case "combiner": return item == "plank" || item == "wood" ? -Lane : Lane;   // planks since 8 Nov
+                case "joiner": return item == "plank" || item == "wood" ? -Lane : Lane;   // planks since 8 Nov
                 default: return 0f;
             }
         }
@@ -320,7 +321,7 @@ namespace Hollowtide.World
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
             // A jammed maker (its output has nowhere to go) shows what it already has and takes no more.
             if (m.Stall == "output_full") return;
-            float side = SideOf(m.Kind, item);
+            float side = SideOf(m.How, item);
             // At most three on the table, counting what rides out; a two kind maker keeps room for the other
             // kind (two a lane). The rest wait in the hopper, out of sight.
             int onTable = m.Pieces.Count, inLane = 0;
@@ -335,10 +336,10 @@ namespace Hollowtide.World
         void Produced(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
-            if (m.Kind == "sawmill") { Saw(m); return; }
+            if (m.How == "saw") { Saw(m); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
-            room[0] = 1; room[1] = 1; room[2] = m.Kind == "mason" ? 2 : 1;
+            room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;
             for (int n = 0; n < m.Pieces.Count; n++)
             {
                 var p = m.Pieces[n];
@@ -382,7 +383,7 @@ namespace Hollowtide.World
                 var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
                 BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds + queued);
             }
-            if (m.Kind == "kiln")
+            if (m.How == "kiln")
             {
                 var top = m.Root.position + Vector3.up * 1.2f;
                 if (FeelHooks.InSight(top.x, top.z)) frost.Spawn(top);
@@ -589,11 +590,11 @@ namespace Hollowtide.World
         // The second picture: at the blade, half way through the fire or the vise, half gone under the dome.
         static bool AtWork(Maker m, Piece w, float spot)
         {
-            switch (m.Kind)
+            switch (m.How)
             {
-                case "sawmill": return w.Split;   // just cut: 2b, 0.3 s on, shows the halves further apart
+                case "saw": return w.Split;   // just cut: 2b, 0.3 s on, shows the halves further apart
                 case "kiln": return w.Along >= spot - DomeReach / 2f;
-                case "mason": return w.Work >= 0.4f;
+                case "wheel": return w.Work >= 0.4f;
                 default: return w.Work >= WorkSeconds / 2f;
             }
         }

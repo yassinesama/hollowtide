@@ -11,7 +11,7 @@ namespace Hollowtide.World
     public sealed class ChimneySmoke
     {
         const float Every = 0.5f;
-        static readonly HashSet<string> Kinds = new HashSet<string> { "forge", "kiln", "pot_maker" };
+        static HashSet<string> Kinds => FeelKinds.With("smoke");   // the kinds whose look row says smoke
 
         // The forge's and the kiln's mouth glow, a warm light at the fire that reads at night: it flickers while the
         // building works and fades out over a second when it stalls (10 Nov, design).
@@ -86,7 +86,7 @@ namespace Hollowtide.World
             else foreach (var r in chimney.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
             var st = new Stack { Home = home, Spot = spot, Top = top + 0.05f, Seed = Random.value * 10f };
             var fire = Oak.Find(home, kind + "_fire");
-            if (fire != null && (kind == "forge" || kind == "kiln"))
+            if (fire != null && FeelKinds.Has(kind, "fireGlow"))
             {
                 var go = new GameObject("feel: " + kind + " glow");
                 go.transform.SetParent(fire, false);   // under the building: it goes when the building goes

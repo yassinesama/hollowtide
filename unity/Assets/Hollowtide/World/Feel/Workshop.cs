@@ -30,7 +30,7 @@ namespace Hollowtide.World
         }
 
         // Asked at every hop: the pass may start after this workshop was made.
-        bool Hops => kind != "sawmill" && !MakerPass.Draws(kind);
+        bool Hops => !FeelKinds.Is(kind, "maker", "saw") && !MakerPass.Draws(kind);
 
         // An item in: each kind of item keeps its own side, the sides the building takes from.
         public void TakeIn(ItemHops hops, string item, Vector3 at)

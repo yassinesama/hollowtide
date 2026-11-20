@@ -98,14 +98,15 @@ namespace Hollowtide.World
             {
                 var line = lines[i];
                 if (line.Wrecked) continue;
-                if (line.Kind == "storehouse") stores.Add(line.BuildingId);
-                if (line.Kind != "storehouse" && line.Kind != "arrow_tower") continue;
+                string store = FeelKinds.Word(line.Kind, "store");   // crates over a storehouse, pile on a tower that shows its ammo
+                if (store == "crates") stores.Add(line.BuildingId);
+                if (store == null) continue;
                 var building = FeelHooks.Building(line.BuildingId);
                 if (building == null || !building.gameObject.activeInHierarchy) continue;
                 if (building.localScale.y < 1f) continue;   // on the clock: crates and tubs wait for the full height
                 var at = building.position;
                 if (!view.Contains(new Vector2(at.x, at.z))) continue;
-                if (line.Kind == "storehouse")
+                if (store == "crates")
                 {
                     // The spots are laid out for a 2 m storehouse (half width 1); a bigger one spreads them.
                     float half = FeelHooks.BuildingHalf(line.BuildingId);

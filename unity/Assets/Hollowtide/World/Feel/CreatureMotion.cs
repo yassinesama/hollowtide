@@ -82,6 +82,7 @@ namespace Hollowtide.World
         {
             public int Id;
             public string Kind;
+            public bool Ballista;   // its crew word is ballista (the look table); else the harpoon
             public Transform Root;
             public Part Turn, Tilt, Shot, Line, Reel, Winch, Haul;   // winch and haul: the great ballista only (17 Nov)
             public Bow Bow;
@@ -730,7 +731,7 @@ namespace Hollowtide.World
             for (int i = 0; i < stores.Count; i++)
             {
                 var st = stores[i];
-                if (st.Wrecked || (st.Kind != "ballista_mast" && st.Kind != "harpoon_pier")) continue;
+                if (st.Wrecked || !(FeelKinds.Is(st.Kind, "crew", "ballista") || FeelKinds.Is(st.Kind, "crew", "harpoon"))) continue;
                 var root = FeelHooks.Building(st.BuildingId);
                 if (root == null) continue;
                 if (!launchers.TryGetValue(st.BuildingId, out var l) || l.Root != root)
@@ -756,8 +757,8 @@ namespace Hollowtide.World
         Launcher BindLauncher(int id, string kind, Transform root)
         {
             Part F(string n) { var t = Oak.Find(root, kind + "_" + n); return t == null ? null : new Part { T = t, R0 = t.localRotation, P0 = t.localPosition, S0 = t.localScale }; }
-            bool ballista = kind == "ballista_mast";
-            var l = new Launcher { Id = id, Kind = kind, Root = root,
+            bool ballista = FeelKinds.Is(kind, "crew", "ballista");
+            var l = new Launcher { Id = id, Kind = kind, Ballista = ballista, Root = root,
                 Turn = F(ballista ? "swivel" : "launcher"), Tilt = F(ballista ? "cradle" : "gun"), Shot = F(ballista ? "bolt" : "harpoon"),
                 Line = ballista ? null : F("line"), Reel = ballista ? null : F("reel") };
             l.Bow = MakeBow(F("limb_l"), F("limb_r"), F("cord_l"), F("cord_r"), F("nock"), Vector3.up);
@@ -771,7 +772,7 @@ namespace Hollowtide.World
 
         void Launch(Launcher l, float dt)
         {
-            bool ballista = l.Kind == "ballista_mast";
+            bool ballista = l.Ballista;
             // What the sim's tower aims at now, between shots too, so it turns before the loose.
             int aim = FeelHooks.TowerTarget(l.Id);
             if (aim != 0 && FeelHooks.TowerTargetAt(l.Id, out var aimAt)) { l.TargetId = aim; l.Target = aimAt; l.HasTarget = true; }

@@ -628,8 +628,13 @@ namespace Hollowtide.Game
                 for (int o = 0; o < b.items[i].OutWayCount; o++)
                 {
                     var way = b.items[i].OutWays[o];
-                    if (way.Kind != OutWayKind.BeltStart) continue;
-                    if (LineCarries(way.Slot)) { carrying++; seen |= 1 << Math.Min(o, 30); }
+                    // 20 Nov (the guided play bot, stuck on this step for three minutes): a junction on the belt's last tile gives one way
+                    // straight into the tower beside it, and the other onto a one tile belt whose tower takes each item the tick it comes,
+                    // so that belt never held an item when looked at. A way out carries once the junction's last item left by its side
+                    // (looked at every tick), a belt also while it holds an item.
+                    if (way.Kind != OutWayKind.BeltStart && way.Kind != OutWayKind.Building) continue;
+                    bool carries = (way.Kind == OutWayKind.BeltStart && LineCarries(way.Slot)) || (since && b.items[i].LastOutSide == World.WaySide(b.items[i], o));
+                    if (carries) { carrying++; seen |= 1 << Math.Min(o, 30); }
                 }
                 if (since)
                 {

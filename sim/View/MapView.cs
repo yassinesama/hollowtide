@@ -5,7 +5,7 @@ namespace Hollowtide.Bridge
     // Moved from Bridge/ISimSource.cs on 13 Nov (the film): the map's static parts, filled once per run, read by the terrain and
     // written in a film's header. Plain C#, no Unity.
     // The static parts of the map, for drawing the terrain.
-    public sealed class MapView
+    public sealed partial class MapView
     {
         // Whether a map point lies inside a polygon of map points.
         public static bool Inside(List<(float x, float y)> poly, float px, float py)
@@ -77,7 +77,7 @@ namespace Hollowtide.Bridge
             int p = rampPlateau[c];
             float mx = GridOriginX + (cx + 0.5f) * GridCell, my = GridOriginY + (cy + 0.5f) * GridCell;
             float up = (x - mx) * GridRampUpX[c] + (y - my) * GridRampUpY[c];
-            float run = p >= 0 && p < plateauRun.Length && plateauRun[p] > 0f ? plateauRun[p] : GridRampRun;
+            float run = PlateauRun(p);
             float share = GridRampRise[c] + up / System.Math.Max(0.01f, run);
             return PlateauHeight(p) * (share < 0f ? 0f : share > 1f ? 1f : share);
         }

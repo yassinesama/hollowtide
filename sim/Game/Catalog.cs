@@ -259,62 +259,74 @@ namespace Hollowtide.Game
                 ContentKind = J.S(row, "kind"), BarOrder = J.F(row, "barOrder", float.NaN), Ring = J.I(row, "ring", 0),
             };
             int k;
-            if (wall && (k = t.FindWall(id)) >= 0)
-            {
-                var w = r.Wall = t.Walls[k];
-                r.Level = w.Level; r.Retired = w.Retired; r.Price = c.Price(w.FixedCost); r.GateTiles = (int)w.FixedLength;
-                if (!w.CostPerTile.IsFree) r.PricePerTile = c.Price(w.CostPerTile);
-            }
-            else if (!wall && (k = t.FindBuilding(id)) >= 0)
-            {
-                var b = r.Kind = t.Buildings[k];
-                r.Level = b.Level; r.Retired = b.Retired; r.Price = c.Price(b.Cost); r.Tiles = b.Size / GameContent.TileSize;
-                r.TakesAnything = b.Role == BuildingRole.Storehouse && k != c.Rules.OutpostKind;
-                if (b.UpgradeCost != null) r.StoneUpgradePrice = c.Price(b.UpgradeCost);
-                foreach (var rec in b.Recipes)
-                {
-                    var rr = new RecipeRow { Unit = rec.UnitKind >= 0 ? t.Units[rec.UnitKind].Name : null };
-                    for (int i = 0; i < rec.In.Length; i++) rr.In.Add((t.Items[rec.In[i]], rec.InCount[i]));
-                    for (int i = 0; i < rec.Out.Length; i++) rr.Out.Add((t.Items[rec.Out[i]], rec.OutCount[i]));
-                    r.Recipes.Add(rr);
-                }
-                foreach (int item in b.FeedPriority) r.FeedPriority.Add(t.Items[item]);
-                if (b.FeedByItem != null && row["feeds"] is JObject feeds)
-                    foreach (var f in feeds.Properties())
-                    {
-                        int item = t.Items.Find(f.Name);
-                        var shot = item >= 0 && item < b.FeedByItem.Length ? b.FeedByItem[item] : null;
-                        if (shot == null || !(f.Value is JObject fo)) continue;
-                        // The numbers are the rules'; whether the row writes them decides only if the card shows them.
-                        r.Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = fo["shotsPerItem"] != null ? shot.ShotsPerItem : (int?)null, Damage = fo["damage"] != null ? shot.Damage : (float?)null, Note = J.S(fo, "note") });
-                    }
-                if (b.NodeKinds != null)
-                    foreach (int nk in b.NodeKinds) { var item = c.NodeItem(t.NodeKinds[nk]); if (item != null && !r.Makes.Contains(item)) r.Makes.Add(item); }
-            }
-            else if (!wall && (k = t.FindTrap(id)) >= 0)
-            {
-                var trap = r.Trap = t.Traps[k];
-                r.Level = trap.Level; r.Price = c.Price(trap.Cost);
-            }
-            else
-            {
-                // No typed kind of its own in the rules (the belt rows live in one shared BeltSpec): its level and price as written.
-                r.Level = J.I(row, "level", 1); r.Retired = J.B(row, "retired", false); r.Price = Catalog.PriceWritten(row["cost"]);
-                if (row["costPerTile"] is JObject perTile) r.PricePerTile = Catalog.PriceWritten(perTile);
-            }
-            if (row["barEntries"] is JArray entries)
-            {
-                r.BarEntries = new List<BarEntryRow>();
-                foreach (var e in entries)
-                {
-                    if (!(e is JObject eo)) continue;
-                    var be = new BarEntryRow { DisplayName = J.S(eo, "displayName"), What = J.S(eo, "what"), Makes = new List<string>() };
-                    if (eo["makes"] is JArray makes) foreach (var x in makes) be.Makes.Add((string)x);
-                    else if (eo["nodes"] is JArray nodes) foreach (var x in nodes) { var item = c.NodeItem((string)x); if (item != null && !be.Makes.Contains(item)) be.Makes.Add(item); }
-                    r.BarEntries.Add(be);
-                }
-            }
+            if (wall && (k = t.FindWall(id)) >= 0) r.FromWall(c, t.Walls[k]);
+            else if (!wall && (k = t.FindBuilding(id)) >= 0) r.FromBuilding(c, t.Buildings[k], k, row);
+            else if (!wall && (k = t.FindTrap(id)) >= 0) { r.Trap = t.Traps[k]; r.Level = r.Trap.Level; r.Price = c.Price(r.Trap.Cost); }
+            else r.AsWritten(row);
+            r.BarEntries = EntriesOf(c, row);
             return r;
+        }
+
+        void FromWall(Catalog c, WallKind w)
+        {
+            Wall = w;
+            Level = w.Level; Retired = w.Retired; Price = c.Price(w.FixedCost); GateTiles = (int)w.FixedLength;
+            if (!w.CostPerTile.IsFree) PricePerTile = c.Price(w.CostPerTile);
+        }
+
+        void FromBuilding(Catalog c, BuildingKind b, int index, JObject row)
+        {
+            var t = c.Tables;
+            Kind = b;
+            Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize;
+            TakesAnything = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
+            if (b.UpgradeCost != null) StoneUpgradePrice = c.Price(b.UpgradeCost);
+            foreach (var rec in b.Recipes)
+            {
+                var rr = new RecipeRow { Unit = rec.UnitKind >= 0 ? t.Units[rec.UnitKind].Name : null };
+                for (int i = 0; i < rec.In.Length; i++) rr.In.Add((t.Items[rec.In[i]], rec.InCount[i]));
+                for (int i = 0; i < rec.Out.Length; i++) rr.Out.Add((t.Items[rec.Out[i]], rec.OutCount[i]));
+                Recipes.Add(rr);
+            }
+            foreach (int item in b.FeedPriority) FeedPriority.Add(t.Items[item]);
+            if (b.FeedByItem != null) FeedsOf(t, b, row["feeds"] as JObject);
+            if (b.NodeKinds != null)
+                foreach (int nk in b.NodeKinds) { var item = c.NodeItem(t.NodeKinds[nk]); if (item != null && !Makes.Contains(item)) Makes.Add(item); }
+        }
+
+        /// <summary>A tower's ammo in the order the row writes it. The numbers are the rules'; whether the row writes them decides only if the card shows them.</summary>
+        void FeedsOf(Tables t, BuildingKind b, JObject feeds)
+        {
+            if (feeds == null) return;
+            foreach (var f in feeds.Properties())
+            {
+                int item = t.Items.Find(f.Name);
+                var shot = item >= 0 && item < b.FeedByItem.Length ? b.FeedByItem[item] : null;
+                if (shot == null || !(f.Value is JObject fo)) continue;
+                Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = fo["shotsPerItem"] != null ? shot.ShotsPerItem : (int?)null, Damage = fo["damage"] != null ? shot.Damage : (float?)null, Note = J.S(fo, "note") });
+            }
+        }
+
+        /// <summary>No typed kind of its own in the rules (the belt rows live in one shared BeltSpec): its level and price as written.</summary>
+        void AsWritten(JObject row)
+        {
+            Level = J.I(row, "level", 1); Retired = J.B(row, "retired", false); Price = Catalog.PriceWritten(row["cost"]);
+            if (row["costPerTile"] is JObject perTile) PricePerTile = Catalog.PriceWritten(perTile);
+        }
+
+        static List<BarEntryRow> EntriesOf(Catalog c, JObject row)
+        {
+            if (!(row["barEntries"] is JArray entries)) return null;
+            var list = new List<BarEntryRow>();
+            foreach (var e in entries)
+            {
+                if (!(e is JObject eo)) continue;
+                var be = new BarEntryRow { DisplayName = J.S(eo, "displayName"), What = J.S(eo, "what"), Makes = new List<string>() };
+                if (eo["makes"] is JArray makes) foreach (var x in makes) be.Makes.Add((string)x);
+                else if (eo["nodes"] is JArray nodes) foreach (var x in nodes) { var item = c.NodeItem((string)x); if (item != null && !be.Makes.Contains(item)) be.Makes.Add(item); }
+                list.Add(be);
+            }
+            return list;
         }
     }
 

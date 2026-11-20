@@ -188,6 +188,39 @@ namespace Hollowtide.Bridge
             FillFault();
             CountPlay();
             if (Catalog != null && runner.Cur != null) Catalog.heroBoostRadius = runner.Cur.HeroAuraRadius;
+            FillLaid();
+            FillAdvice();
+            var s = runner.Cur;
+            if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
+            if (s != null && s.NodeSig != 0 && (s.NodeSig != nodeSig || s.HearthLevel != nodeLevel)) FillNodes(s);
+            var sim = runner.Sim;
+            var st = State;
+            FillTakenDown(sim);
+            FillSites(s);
+            if (s != null) FillAlerts(s, sim);
+            FillArrived(sim);
+            FillClock(s, st);
+            FillFireAndTutorial(s, sim, st);
+            FillHero(s, sim, st);
+            FillNextNight(s, sim, st);
+            FillMinimap(s, sim);
+            FillRange(s, sim);
+            st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
+            FillHeroAndFireNow(s, st);
+            FillBuildings(s, sim, st);
+            FillRifts(s, sim, st);
+            FillBelts(s, st);
+            FillEnemies(s, sim, st);
+            FillWalls(s, sim, st);
+            FillUnits(s, sim, st);
+            // The ember tree: embers to spend and what is bought, as the sim last copied them.
+            st.embers = s.Embers;
+            if (st.researched.Count != s.Researched.Count) { st.researched.Clear(); st.researched.AddRange(s.Researched); }
+        }
+
+        // The parts of the once a frame refresh, each one thing the screens read, in the order RefreshNow calls them.
+        void FillLaid()
+        {
             // sim 842ef9e6 (ui's door marks while laying a belt): the base's door tiles, the middle of each door's outer edge.
             if (runner.Cur != null && State.doors != null)
             {
@@ -228,6 +261,10 @@ namespace Hollowtide.Bridge
                     wr.from = new Vector2(rc.RuinFromX[i], rc.RuinFromY[i]); wr.to = new Vector2(rc.RuinToX[i], rc.RuinToY[i]);
                 }
             }
+        }
+
+        void FillAdvice()
+        {
             // 18 Nov (sim 1936d193): advice the sim fired this frame (AdviceFired), the last one shown.
             foreach (var ev in runner.Events)
             {
@@ -249,14 +286,10 @@ namespace Hollowtide.Bridge
                 var place = new Vector2(ev.X, ev.Y);
                 ShowAdvice(aid, side, runner.Cur != null ? runner.Cur.Tick : 0, Vector2.Distance(place, hearthAt) > 0.5f ? place : (Vector2?)null);
             }
-            var s = runner.Cur;
-            if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
-            if (s != null && s.NodeSig != 0 && (s.NodeSig != nodeSig || s.HearthLevel != nodeLevel)) FillNodes(s);
-            var sim = runner.Sim;
-            var st = State;
-            FillTakenDown(sim);
-            FillSites(s);
-            if (s != null) FillAlerts(s, sim);
+        }
+
+        void FillArrived(ISimSource sim)
+        {
             // What came in by belt lately, per building (storehouses show it; items, each once).
             foreach (var ev in runner.Events)
                 if (ev.Type == EventTypes.ItemArrived)
@@ -266,6 +299,10 @@ namespace Hollowtide.Bridge
                     var item = Name(sim.ItemNames, ev.Kind);
                     if (item != null) list.Add((item, Time.time));
                 }
+        }
+
+        void FillClock(RenderSnapshot s, UiState st)
+        {
             st.clock.day = s.Day;
             st.clock.dayHeld = s.DayHeld;   // sim 2eda74b2: day 1 held by the opening, no clock (ui ffc59fbb)
             st.clock.phase = (UiPhase)s.Phase;
@@ -303,7 +340,10 @@ namespace Hollowtide.Bridge
             // keep saying 1x for the whole pause (the 8 Nov "stall"). So Space after a pause sends play.
             st.clock.speed = runner.Speed;
             st.result = (UiRunResult)s.Outcome;
+        }
 
+        void FillFireAndTutorial(RenderSnapshot s, ISimSource sim, UiState st)
+        {
             var names = sim.ItemNames;
             for (int i = 0; i < names.Count && i < s.Pile.Length; i++) if (!RetiredItems.Contains(names[i])) st.pile[names[i]] = s.Pile[i];   // 15 Nov: a retired item (plank) never reaches the pile strip or menu
 
@@ -339,6 +379,11 @@ namespace Hollowtide.Bridge
                     if (level.Level == s.HearthLevel + 1) st.hearthfire.nextUnitCap = level.UnitCap;
             st.hearthfire.pos = new Vector2(s.HearthX, s.HearthY);
             st.hearthfire.hp = s.HearthHp; st.hearthfire.maxHp = s.HearthMaxHp;
+        }
+
+        void FillHero(RenderSnapshot s, ISimSource sim, UiState st)
+        {
+            var names = sim.ItemNames;
             var h = st.hero;
             h.pos = new Vector2(s.HeroX, s.HeroY);
             h.id = s.HeroId;   // his unit id, for MoveUnits, AttackTarget and AttackMove
@@ -358,6 +403,10 @@ namespace Hollowtide.Bridge
             h.stackMax = s.HeroStackMax;
             h.stackItem = s.HeroStackCountA > 0 ? Name(names, s.HeroStackItemA) : null; h.stackCount = s.HeroStackCountA;
             h.stackItem2 = s.HeroStackCountB > 0 ? Name(names, s.HeroStackItemB) : null; h.stackCount2 = s.HeroStackCountB;
+        }
+
+        void FillNextNight(RenderSnapshot s, ISimSource sim, UiState st)
+        {
             st.spawnRates.Clear();
             for (int i = 0; i < sim.EnemyNames.Count && i < s.SpawnRates.Length; i++) st.spawnRates[sim.EnemyNames[i]] = s.SpawnRates[i];
             st.endlessPerMinute = s.EndlessPerMinute;
@@ -371,9 +420,11 @@ namespace Hollowtide.Bridge
                 int swarms = Math.Max(1, s.NightGroups[i]);
                 g.enemy = s.NightKind[i]; g.swarms = swarms; g.count = s.NightTotal[i] / swarms; g.secondsApart = s.NightSecondsApart[i];
             }
-            FillMinimap(s, sim);
-            FillRange(s, sim);
-            st.mapName = mapLabel ??= sim.Map.Name + BuildStamp() + (LastMapError != null ? " (" + LastMapError + ")" : "");
+        }
+
+        void FillHeroAndFireNow(RenderSnapshot s, UiState st)
+        {
+            var h = st.hero;
             h.dead = s.HeroState == RenderSnapshot.HeroDead;
             h.idle = RenderSnapshot.HeroIdleName(s.HeroIdle);   // why he stopped gathering, "" while he works (sim bd47290)
             h.respawnIn = s.HeroRespawnIn;
@@ -381,7 +432,11 @@ namespace Hollowtide.Bridge
             st.hearthfire.level = s.HearthLevel;
             st.hearthfire.lit = s.HearthLit;
             st.hearthfire.light = (UiLight)s.HearthLight; st.hearthfire.lightReason = LightReasonName(s.HearthLightReason);
+        }
 
+        void FillBuildings(RenderSnapshot s, ISimSource sim, UiState st)
+        {
+            var names = sim.ItemNames;
             // Buildings. Forks are gone (7 Nov): the junction is a building like any other.
             int total = s.BuildingCount;
             while (st.buildings.Count < total) st.buildings.Add(new UiBuilding());
@@ -461,7 +516,10 @@ namespace Hollowtide.Bridge
                 b.progress = s.BuildingProgress[i];
                 Site(b.id, out b.rising, out b.buildProgress, out b.takeDownProgress);
             }
+        }
 
+        void FillRifts(RenderSnapshot s, ISimSource sim, UiState st)
+        {
             // Rifts: open, seen and tonight's wave, live; every rift closed is the other way to win.
             int closed = 0;
             for (int r = 0; r < st.rifts.Count && r < s.RiftCount; r++)
@@ -485,7 +543,10 @@ namespace Hollowtide.Bridge
                 if (s.BuildingKind[i] == outpostKind && !s.BuildingWrecked[i])
                     st.outposts.Add(new UiOutpost { id = s.BuildingId[i], pos = new Vector2(s.BuildingX[i], s.BuildingY[i]), radius = s.OutpostSees });
             FillBuildCircles(s);
+        }
 
+        void FillBelts(RenderSnapshot s, UiState st)
+        {
             while (st.belts.Count < s.BeltCount) st.belts.Add(new UiBelt());
             if (st.belts.Count > s.BeltCount) st.belts.RemoveRange(s.BeltCount, st.belts.Count - s.BeltCount);
             for (int i = 0; i < s.BeltCount; i++)
@@ -497,7 +558,10 @@ namespace Hollowtide.Bridge
                 st.belts[i].bridge = s.BeltBridge[i];
                 Site(st.belts[i].id, out st.belts[i].rising, out st.belts[i].buildProgress, out st.belts[i].takeDownProgress);
             }
+        }
 
+        void FillEnemies(RenderSnapshot s, ISimSource sim, UiState st)
+        {
             // Only what the fog shows reaches the UI, so no health bar, alarm or name can appear over a
             // body the world does not draw (the same fog bytes the world renderers test).
             int n = 0;
@@ -531,7 +595,10 @@ namespace Hollowtide.Bridge
                 st.holder = ho;
             }
             else st.holder = null;
+        }
 
+        void FillWalls(RenderSnapshot s, ISimSource sim, UiState st)
+        {
             // Walls: health, how they mend (content walls.<kind>.repairItem and repairPerItem), and
             // whether they can fall at all.
             var wallNames = sim.WallNames;
@@ -549,11 +616,14 @@ namespace Hollowtide.Bridge
                 if (w.kind != null) FillRepair(w);
             }
             st.stats.Clear(); foreach (var kv in s.Stats) st.stats[kv.Key] = kv.Value;
+        }
 
+        void FillUnits(RenderSnapshot s, ISimSource sim, UiState st)
+        {
             while (st.beltGaps.Count < s.GapCount) st.beltGaps.Add(new UiBelt());
             if (st.beltGaps.Count > s.GapCount) st.beltGaps.RemoveRange(s.GapCount, st.beltGaps.Count - s.GapCount);
             for (int i = 0; i < s.GapCount; i++) { st.beltGaps[i].from = new Vector2(s.GapFromX[i], s.GapFromY[i]); st.beltGaps[i].to = new Vector2(s.GapToX[i], s.GapToY[i]); }
-            n = 0;
+            int n = 0;
             var u = s.Units;
             for (int i = 0; i < u.High && n < st.units.Length; i++)
             {
@@ -571,9 +641,6 @@ namespace Hollowtide.Bridge
                 n++;
             }
             st.unitCount = n;
-            // The ember tree: embers to spend and what is bought, as the sim last copied them.
-            st.embers = s.Embers;
-            if (st.researched.Count != s.Researched.Count) { st.researched.Clear(); st.researched.AddRange(s.Researched); }
         }
 
         // "First light, build Nov 4 00:31": the map name with the build's date, read once per run.

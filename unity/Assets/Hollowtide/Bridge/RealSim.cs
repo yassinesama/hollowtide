@@ -265,7 +265,6 @@ namespace Hollowtide.Bridge
         // Each plateau's slope length, foot to top, in the order of Map.Plateaus (16 Nov, sim 1e69c97: the map's plateau "slope";
         // 0 when it has none, the sim's Grid.RampRunMetres then). The world draws each ramp this long, as the sim walks it.
         public readonly List<float> PlateauRuns = new List<float>();
-        public readonly List<float> PlateauHeights = new List<float>();
         // 18 Nov (content a4d4d8c1): the woods nodes whose "tree" is "pine" (feel's conifer), by node id; the rest are leafy. Null when
         // the map writes no "tree" at all (the world then picks from the node id).
         public HashSet<string> PineNodeIds;
@@ -400,12 +399,8 @@ namespace Hollowtide.Bridge
 
             Hollowtide.View.MapFill.Fill(Map, sim, mapData, mapText);   // the map's static parts (sim/View, shared with the film header)
             // Each rift's portal width, in the order of Map.Rifts (15 Nov, sim bbbebb3: ranks walk out as wide as it; the world draws the arch that wide).
-            // 17 Nov (content 2914a4a, Yassine: "lower and gentler"): each plateau's drawn height, the map's plateau "height" in
-            // metres (6 when absent); the sim has no height, only floors, so it is read here off the map's own text.
-            // The catalog's row of this map (sim/Game/Catalog.cs): the two things only the drawing reads, a plateau's height and a node's tree.
+            // The catalog's row of this map (sim/Game/Catalog.cs): a node's tree, which only the drawing reads.
             var mapRow = G.MapRow.Of(mapData);
-            PlateauHeights.Clear();
-            PlateauHeights.AddRange(mapRow.PlateauHeights);
             PineNodeIds = null;
             if (mapRow.NodeTree != null)
             {
@@ -437,11 +432,13 @@ namespace Hollowtide.Bridge
         bool WasUpgraded(int id) => sim.State.Walls.TryResolve(id, out int slot) && sim.State.Walls.Get(slot).UpgradedFrom >= 0;
 
         // UI command to sim command. A sim command passed directly also works (tests, scripted openings).
-        static Command ToSim(object c)
+        static Command ToSim(object c) => c is Command g ? g : ToSimBuild(c) ?? ToSimOrder(c) ?? ToSimGame(c);
+
+        // Placing, changing and taking down what is built.
+        static Command ToSimBuild(object c)
         {
             switch (c)
             {
-                case Command g: return g;
                 case U.PlaceBuilding b: return new G.PlaceBuilding(b.kind, V(b.pos), b.rotation) { ByPlayer = b.byPlayer ? true : (bool?)null };   // the player's own: loose belt ends beside a junction join it (sim ed28461)
                 case U.PlaceBelt b: { var pts = new List<Vec2>(); foreach (var p in b.points) pts.Add(V(p)); return new G.PlaceBelt(pts) { Kind = b.kind, PressedOn = b.pressedOn, ReleasedOn = b.releasedOn }; }   // the drag's ends (sim e26fa93): kept in the run log
                 // A drawn wall, straight or with corners, is one polyline: one plan, all legs or none.
@@ -460,6 +457,27 @@ namespace Hollowtide.Bridge
                 case U.Remove r: return current != null && current.WasUpgraded(r.id) ? new G.UndoWallUpgrade(r.id) : new G.Remove(r.id);
                 // 12 Nov: a second Remove is refused (already_coming_down); Undo of a take down calls it off (sim e1dbc97).
                 case U.CancelTakeDown ct: return new G.CancelTakeDown(ct.id);
+                case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
+                case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
+                case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
+                case U.UpgradeTower ut: return new G.UpgradeTower(ut.id);
+                case U.RepairWall w: return new G.RepairWall(w.id);
+                case U.RestoreWall rw: return new G.RestoreWall(rw.ruinId);
+                case U.MakeGate mg: return new G.MakeGate(mg.wallId);        // 19 Nov night, sim c1a1efcd: a wall stretch made a gate
+                case U.GateToWall gw: return new G.GateToWall(gw.gateId);    // and back to wall
+                case U.RepairBuilding rb: return new G.RepairBuilding(rb.id);   // sim 0edd38ca: a hurt building mended whole (ui 5429675e)   // sim 7783134f: a ruin built up again (ui 4c0df269)
+                case U.Rebuild r: return new G.Rebuild(r.id);
+                case U.RemoveBeltRun rb: return new G.RemoveBeltRun(rb.id);
+                case U.MoveGroup mg: return new G.MoveGroup(new List<int>(mg.buildingIds), new List<int>(mg.beltIds), mg.dx, mg.dy, mg.turns, mg.boxX, mg.boxY, mg.boxW, mg.boxH);
+                default: return null;
+            }
+        }
+
+        // Orders to the hero, the units and the towers, and what a card sets.
+        static Command ToSimOrder(object c)
+        {
+            switch (c)
+            {
                 case U.TutorialButton tb: return new G.TutorialButton(tb.label);   // a guided step's button ("Got it"), sim 425fc3f
                 case U.SelectBuilding sb: return new G.SelectBuilding(sb.id);       // a building's card opened in a guided game, sim d4ac6a2
                 case U.Research rs: return new G.Research(rs.id);
@@ -467,21 +485,10 @@ namespace Hollowtide.Bridge
                 case U.RecallHero _: return new G.RecallHero();
                 case U.DismissUnit du: return new G.DismissUnit(new List<int>(du.ids));
                 case U.SetFocus sf: return new G.SetFocus(new List<int>(sf.ids), sf.rule);   // sim 6baec9d, null rule clears
-                case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
-                case U.DebugBuildRadius br: return new G.DebugBuildRadius(br.tiles);
-                case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
-                case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
-                case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
-                case U.UpgradeTower ut: return new G.UpgradeTower(ut.id);
                 case U.ResetTowerCounters rc: return new G.ResetTowerCounters(rc.id);   // the Range (sim 80d85382)
                 case U.SetTowerAmmo sa: return new G.SetTowerAmmo(sa.id, sa.item);   // sim 33b4812a   // 19 Nov (ui e773f118): a tower one tier up
                 case U.SetTargetRule r: return new G.SetTargetRule(r.id, Rule(r.rule));
                 case U.SetUnloaderItem u: return new G.SetUnloaderItem(u.id, u.item == null ? -1 : UnloaderItemIndex(u.item));
-                case U.RepairWall w: return new G.RepairWall(w.id);
-                case U.RestoreWall rw: return new G.RestoreWall(rw.ruinId);
-                case U.MakeGate mg: return new G.MakeGate(mg.wallId);        // 19 Nov night, sim c1a1efcd: a wall stretch made a gate
-                case U.GateToWall gw: return new G.GateToWall(gw.gateId);    // and back to wall
-                case U.RepairBuilding rb: return new G.RepairBuilding(rb.id);   // sim 0edd38ca: a hurt building mended whole (ui 5429675e)   // sim 7783134f: a ruin built up again (ui 4c0df269)
                 case U.SetRally r: return new G.SetRally(r.barracksId, V(r.pos));
                 case U.SetSpeed s: return new G.SetSpeed(s.speed);
                 case U.HeroMove m: return new G.HeroMove(V(m.pos));
@@ -492,15 +499,24 @@ namespace Hollowtide.Bridge
                 case U.HeroCallUnits h: return new G.HeroCallUnits(h.radius);
                 case U.CallUnits cu: return new G.CallUnits(new List<int>(cu.ids));
                 case U.RebuildAll ra: return new G.RebuildAll(new List<int>(ra.ids));   // sim 839a70d, one answer per ruin (perId)
-                case U.DebugEndlessPile ep: return new G.EndlessPile(ep.on);
                 case U.MoveUnits mu: return new G.MoveUnits(new List<int>(mu.ids), new Vec2(mu.pos.x, mu.pos.y));
                 // 10 Nov unit orders (sim 63c6783): ids may hold units, the hero and (attack only) towers; per id answers.
                 case U.AttackTarget at: return new G.AttackTarget(new List<int>(at.ids), at.enemyId);
                 case U.AttackMove am: return new G.AttackMove(new List<int>(am.ids), new Vec2(am.pos.x, am.pos.y));
                 case U.HeroReleaseUnits _: return new G.HeroReleaseUnits();
                 case U.GrowHearthfire _: return new G.GrowHearthfire();
-                case U.Rebuild r: return new G.Rebuild(r.id);
-                case U.RemoveBeltRun rb: return new G.RemoveBeltRun(rb.id);
+                default: return null;
+            }
+        }
+
+        // The game itself and the admin panel: speed aside, trials, the tutorial, the debug switches.
+        static Command ToSimGame(object c)
+        {
+            switch (c)
+            {
+                case U.DebugWaveMultiplier wm: return new G.DebugWaveMultiplier(wm.multiplier);
+                case U.DebugBuildRadius br: return new G.DebugBuildRadius(br.tiles);
+                case U.DebugEndlessPile ep: return new G.EndlessPile(ep.on);
                 case U.DebugSetCoreLevel l: return new G.DebugSetCoreLevel(l.level);
                 case U.DebugSetSpawnBatch sb: return new G.DebugSetSpawnBatch(sb.seconds);
                 case U.SkipTutorial _: return new G.SkipTutorial();
@@ -513,7 +529,6 @@ namespace Hollowtide.Bridge
                 case U.DebugSetNextNight d: return new G.DebugSetNextNight(d.enemy, d.count);
                 case U.NightTrials d: return new G.NightTrials(d.on);   // 16 Nov, night trials: dusk kept, a result at dawn and on defeat
                 case U.RetryNight d: return new G.RetryNight(d.wave);   // back to this night's dusk; wave null plays the same wave again   // 16 Nov: the admin's Next night chapter, a whole night's count of one kind
-                case U.MoveGroup mg: return new G.MoveGroup(new List<int>(mg.buildingIds), new List<int>(mg.beltIds), mg.dx, mg.dy, mg.turns, mg.boxX, mg.boxY, mg.boxW, mg.boxH);
                 case U.DebugSetSeason d: return new G.DebugSetSeason(d.season);
                 case U.DebugSkipNight _: return new G.DebugSkipNight();
                 case U.DebugFireImmortal d: return new G.DebugFireImmortal(d.on);

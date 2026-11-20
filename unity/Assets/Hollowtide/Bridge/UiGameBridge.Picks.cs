@@ -176,13 +176,26 @@ namespace Hollowtide.Bridge
         void FillAlerts(RenderSnapshot s, ISimSource sim)
         {
             float now = Time.time;
-            // Spotted (11 Nov, Yassine: on the open valley "Incoming" never stopped, the horde gathering on the dead soil
-            // being in sight all day): only enemies coming at us count. Never one still gathering (it counts the moment it
-            // is released to march), a day roamer only within RoamerNear metres of something of ours, and every marching
-            // one once, in sight (on a fogged map that is when it is first seen).
-            seenNow.Clear();
-            Vector2 firstAt = default; string firstKind = null; bool fresh = false;
             var e = s.Enemies;
+            AlertMarch(e, now);
+            AlertSpotted(s, sim, e, now);
+            AlertUnderAttack(e, now);
+            AlertAir(sim, e, now);
+            AlertBossAndMoon(s, sim, e, out bool bossHere, out Vector2 bossAt);
+            activeAlerts.Clear();
+            if (bossComingOn) activeAlerts.Add(("boss_coming", bossComingAt));
+            if (bloodMoonOn) activeAlerts.Add(("blood_moon", bloodMoonAt));
+            if (bossHere) activeAlerts.Add(("boss_here", bossAt));
+            if (airNow.Count > 0) activeAlerts.Add(("air", airAtLast));
+            if (attackSaid) activeAlerts.Add(("attack", attackAtLast));
+            if (marchSaid) activeAlerts.Add(("march", marchAtLast));
+            Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now, attackSaid);   // the last one stays while the attack lasts (ui's Home jump)
+            Ages(spottedPingsAt, State.spottedPings, SpottedPingSeconds, now);
+        }
+
+        // The parts of FillAlerts, one per alert, in the order it calls them.
+        void AlertMarch(Movers e, float now)
+        {
             // The voice: who stopped gathering since last frame (released to march), seen or not.
             gatheringNow.Clear();
             for (int i = 0; i < e.High; i++)
@@ -205,6 +218,16 @@ namespace Hollowtide.Bridge
                 for (int i = 0; i < e.High && !anyMarching; i++) anyMarching = e.Alive[i] && !e.Gathering[i] && e.HomeRadius[i] <= 0f;
                 if (!anyMarching) marchSaid = false;
             }
+        }
+
+        void AlertSpotted(RenderSnapshot s, ISimSource sim, Movers e, float now)
+        {
+            // Spotted (11 Nov, Yassine: on the open valley "Incoming" never stopped, the horde gathering on the dead soil
+            // being in sight all day): only enemies coming at us count. Never one still gathering (it counts the moment it
+            // is released to march), a day roamer only within RoamerNear metres of something of ours, and every marching
+            // one once, in sight (on a fogged map that is when it is first seen).
+            seenNow.Clear();
+            Vector2 firstAt = default; string firstKind = null; bool fresh = false;
             for (int i = 0; i < e.High; i++)
             {
                 if (!e.Alive[i] || !s.Visible(e.X[i], e.Y[i])) continue;
@@ -223,6 +246,10 @@ namespace Hollowtide.Bridge
                 spottedAt = now;
                 spottedPingsAt.Add((firstAt, now, firstKind));
             }
+        }
+
+        void AlertUnderAttack(Movers e, float now)
+        {
             // Under attack.
             foreach (var ev in runner.Events)
             {
@@ -249,6 +276,10 @@ namespace Hollowtide.Bridge
             foreach (var id in attackersGone) attackersAt.Remove(id);
             if (attackSaid && now - lastHitOnUsAt >= CalmSeconds) attackSaid = false;
             if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alert("attack"); }
+        }
+
+        void AlertAir(ISimSource sim, Movers e, float now)
+        {
             // Aerial attack (19 Nov, Yassine via design: "Aerial attack spotted", bats and kites alike): a flyer has picked a building
             // of ours (sim's Enemies.Chase, 0ea600bc). On while any does, at the middle of those flyers; the voice at most every 6 s,
             // and only when a flyer newly picks one.
@@ -269,6 +300,10 @@ namespace Hollowtide.Bridge
             foreach (var id in airNow) airBefore.Add(id);
             if (airNow.Count > 0) airAtLast = airSum / airNow.Count;
             if (airFresh && now - airSaidAt >= AirEvery) { airSaidAt = now; Alert("air"); }
+        }
+
+        void AlertBossAndMoon(RenderSnapshot s, ISimSource sim, Movers e, out bool bossHere, out Vector2 bossAt)
+        {
             // Boss (19 Nov, Yassine via design: "<Boss name> is coming. Get ready"; sim 8de1285d rules 75): "boss_coming" from the dusk
             // before its night (BossComing 149, at the hearthfire: the sim gives no entry point) until it appears, then "boss_here" at
             // the boss while it lives (BossArrived 150). Each spoken once when it starts.
@@ -283,22 +318,13 @@ namespace Hollowtide.Bridge
                 if (ev.Type == (int)Hollowtide.Game.EventType.FullMoonRose && ev.Kind == 2) moonTonight = 2;
             }
             if (bossComing == null) bossComingOn = false;
-            bool bossHere = false; Vector2 bossAt = default;
+            bossHere = false; bossAt = default;
             if (bossHereId != 0)
             {
                 int bs = SimIds.Slot(bossHereId);
                 if (bs >= 0 && bs < e.High && e.Alive[bs] && ((e.Generation[bs] << 20) | (1 << 16) | bs) == bossHereId) { bossHere = true; bossAt = new Vector2(e.X[bs], e.Y[bs]); }
                 else bossHereId = 0;
             }
-            activeAlerts.Clear();
-            if (bossComingOn) activeAlerts.Add(("boss_coming", bossComingAt));
-            if (bloodMoonOn) activeAlerts.Add(("blood_moon", bloodMoonAt));
-            if (bossHere) activeAlerts.Add(("boss_here", bossAt));
-            if (airNow.Count > 0) activeAlerts.Add(("air", airAtLast));
-            if (attackSaid) activeAlerts.Add(("attack", attackAtLast));
-            if (marchSaid) activeAlerts.Add(("march", marchAtLast));
-            Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now, attackSaid);   // the last one stays while the attack lasts (ui's Home jump)
-            Ages(spottedPingsAt, State.spottedPings, SpottedPingSeconds, now);
         }
 
         const float RoamerNear = 25f, AirEvery = 6f;

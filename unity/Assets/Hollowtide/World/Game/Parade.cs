@@ -70,6 +70,16 @@ namespace Hollowtide.World
         // A check that cannot run on this build yet (what it needs is not in): said as WAITING, never counted as passed.
         void Waiting(string name, string detail) { waiting++; Debug.Log($"parade {scene} {name}: WAITING {detail}"); if (watch && caption != null) caption.Wait(detail); }
 
+        // Every proof picture shows its subject clear (20 Nov, his word: a tree stood in front of the hero): what the camera is aimed
+        // at is the subject; trees and props between the camera and it are left out of the frame (WorldKit.BlocksView).
+        void LateUpdate()
+        {
+            var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null;
+            WorldKit.ClearView = rig != null;
+            if (rig != null) WorldKit.ViewTarget = rig.Focus;
+        }
+        void OnDestroy() { WorldKit.ClearView = false; }
+
         IEnumerator Run()
         {
             // The world and the sim up first.
@@ -4386,7 +4396,7 @@ namespace Hollowtide.World
                 if (!sameRamp) rampSpots.Add(cc);
             }
             var B = WorldGame.Current.Buildings;
-            int placedOnRamps = 0, plinths = 0, k = 0; float worstTop = 0f, worstGap = 0f, worstUnder = 0f; string refused = "";
+            int placedOnRamps = 0, plinths = 0, k = 0, unfinished = 0; float worstTop = 0f, worstGap = 0f, worstUnder = 0f; string refused = "";
             foreach (var spot in rampSpots)
             {
                 k++;
@@ -4394,6 +4404,19 @@ namespace Hollowtide.World
                 yield return PlaceFirst("arrow_tower", Around(spot, 1f, 2), v => placedAt = v);
                 if (placedAt == null) { refused += $"({spot.x:0.0}, {spot.y:0.0}) "; continue; }
                 placedOnRamps++;
+                // 20 Nov (his review: the pictures showed the scaffold): pictured once the tower is finished. The game runs fast until it
+                // stops rising (60 s at most), then back to normal speed.
+                ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+                bool Rising()
+                {
+                    var r = Cur;
+                    for (int i = 0; i < r.BuildingCount; i++)
+                        if (Vector2.Distance(new Vector2(r.BuildingX[i], r.BuildingY[i]), placedAt.Value) < 1.5f) return r.BuildingRising[i];
+                    return true;
+                }
+                yield return WaitFor(() => !Rising(), 60f);
+                bool finished = !Rising(); if (!finished) unfinished++;
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
                 yield return new WaitForSeconds(1.5f);
                 var c = Cur; int id = 0; float bx = 0f, by = 0f, bhalf = 0f;
                 for (int i = 0; i < c.BuildingCount; i++)
@@ -4412,8 +4435,8 @@ namespace Hollowtide.World
                 yield return Shot($"{5 + k}-tower-on-ramp-{k}", WorldKit.ToWorld(bx, by), 12f, 300f);
             }
             Check("a building on each ramp stands on a plinth from its floor to the slope: top at the floor, no gap, no floating corner",
-                  rampSpots.Count > 0 && placedOnRamps == rampSpots.Count && plinths == placedOnRamps && worstTop <= 0.01f && worstGap <= 0.001f && worstUnder <= Hollowtide.World.BuildingRenderer.PlinthSink + 0.02f,
-                  $"{rampSpots.Count} ramps, {placedOnRamps} towers placed{(refused.Length > 0 ? ", refused at " + refused : "")}, {plinths} plinths; top off the floor {worstTop * 100f:0.0} cm, bottom over the ground {worstGap * 100f:0.0} cm, under it {worstUnder * 100f:0} cm; pictures 6 on");
+                  rampSpots.Count > 0 && placedOnRamps == rampSpots.Count && plinths == placedOnRamps && unfinished == 0 && worstTop <= 0.01f && worstGap <= 0.001f && worstUnder <= Hollowtide.World.BuildingRenderer.PlinthSink + 0.02f,
+                  $"{rampSpots.Count} ramps, {placedOnRamps} towers placed ({unfinished} still rising after 60 s){(refused.Length > 0 ? ", refused at " + refused : "")}, {plinths} plinths; top off the floor {worstTop * 100f:0.0} cm, bottom over the ground {worstGap * 100f:0.0} cm, under it {worstUnder * 100f:0} cm; pictures 6 on");
         }
 
         // forms -map maps/abbey (16 Nov, monster forms; design: "the form must read from PLAY HEIGHT on the abbey at real night"):

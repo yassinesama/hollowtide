@@ -67,3 +67,4 @@ live/
 # Exported things (make thing-export): travel copies, never a second home for the data.
 packs/
 docs/board/board.db*
+docs/board/pics/

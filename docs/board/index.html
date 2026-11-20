@@ -79,6 +79,14 @@ details.donewrap>summary::-webkit-details-marker{display:none}
 .empty,.note{color:var(--muted);font-size:.9rem;background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:14px}
 @media (max-width:520px){.card>button.head{grid-template-columns:1fr}.meta{grid-row:auto;grid-column:1;flex-direction:row;align-items:center}}
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:.72rem;color:var(--accent);background:var(--chip);border-radius:6px;padding:1px 6px}
+.tagbtn{color:var(--accent)}
+.sep{width:1px;background:var(--line);margin:0 4px}
+.msg.him{background:var(--mine);align-self:flex-end;max-width:85%}
+.msg.them{background:var(--chip);align-self:flex-start;max-width:95%;width:100%}
+.msg .said{white-space:pre-wrap;line-height:1.45}
+.ev-status{font-size:.75rem;color:var(--muted);text-align:center}
 .newver{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .newver button{font:inherit;font-weight:600;background:#fff;color:#1d1b18;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
 </style>
@@ -121,11 +129,20 @@ const STATES = [
 ];
 const BANDS = [
   {k:"needs", name:"Needs you", sub:"answer these when you have a minute"},
+  {k:"claude", name:"Waiting for Claude", sub:"you answered, Claude has not yet"},
   {k:"progress", name:"In progress", sub:"sessions working now"},
   {k:"blocked", name:"Blocked", sub:"waiting on something"},
   {k:"done", name:"Done", sub:""},
 ];
 const stateOf = k => STATES.find(s => s.k === k) || STATES[3];
+// A card leaves "Needs you" as soon as you answered it, and comes back only when Claude or a session writes again.
+const bandOf = t => {
+  const band = stateOf(t.status).band;
+  if (band !== "needs") return band;
+  const talk = feedback.filter(f => f.task === t.id && f.kind !== "status");
+  const last = talk[talk.length - 1];
+  return last && last.author === "yassine" ? "claude" : "needs";
+};
 const color = k => `var(--s-${stateOf(k).k})`;
 
 let tasks = [], feedback = [], db = null, dict = null, filter = null;
@@ -135,12 +152,14 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") || {}; } catch {}
 const open = new Set(saved.open || []);
 const drafts = Object.assign({}, saved.drafts || {});
+const seen = Object.assign({}, saved.seen || {});
+let tagFilter = null;
 let saveTimer = null;
 function keep() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({drafts, open: [...open]})); } catch {} }, 300);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({drafts, open: [...open], seen})); } catch {} }, 300);
 }
-window.addEventListener("beforeunload", () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({drafts, open: [...open]})); } catch {} });
+window.addEventListener("beforeunload", () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({drafts, open: [...open], seen})); } catch {} });
 let listeningFor = null;
 
 const $ = id => document.getElementById(id);
@@ -155,12 +174,19 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const when = iso => { try { return new Date(iso).toLocaleString([], {weekday:"short", hour:"2-digit", minute:"2-digit"}); } catch { return ""; } };
 
+// The card's whole conversation in order, like a ticket: his comments, Claude's replies, session updates, pictures, state changes.
 function thread(taskId) {
-  const mine = feedback.filter(f => f.task === taskId).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
-  return el("div", {class:"thread"}, mine.map(f => el("div", {class:"msg"},
-    el("div", {text: (f.choice ? f.choice + (f.text ? ": " : "") : "") + (f.text || "")}),
-    el("div", {class:"st", text: when(f.at) + (f.handled ? " · Claude read it" : " · waiting for Claude")}),
-    f.reply ? el("div", {class:"reply", text: f.reply}) : null)));
+  const mine = feedback.filter(f => f.task === taskId);
+  return el("div", {class:"thread"}, mine.map(f => {
+    if (f.kind === "status") return el("div", {class:"ev-status", text: when(f.at) + " · " + f.author + " · " + f.text});
+    const isHim = f.author === "yassine";
+    const who = isHim ? "You" : f.author === "claude" ? "Claude" : f.author;
+    const said = (f.choice ? f.choice + (f.text ? ": " : "") : "") + (f.text || "");
+    return el("div", {class:"msg " + (isHim ? "him" : "them")},
+      el("div", {class:"st", text: who + " · " + when(f.at) + (isHim ? (f.handled ? " · Claude read it" : " · waiting for Claude") : "")}),
+      said ? el("div", {class:"said", text: said}) : null,
+      f.image ? viewer("/file?path=" + encodeURIComponent(f.image)) : null);
+  }));
 }
 
 function answerBox(taskId) {
@@ -210,21 +236,26 @@ function viewer(src) {
 
 function card(t) {
   const isOpen = open.has(t.id);
-  const unread = feedback.filter(f => f.task === t.id && f.reply && !f.seen).length;
+  const waiting = feedback.filter(f => f.task === t.id && f.author === "yassine" && !f.handled).length;
+  const unread = !waiting && feedback.some(f => f.task === t.id && f.author !== "yassine" && f.kind === "comment" && f.at > (seen[t.id] || ""));
   const head = el("button", {class:"head", type:"button", "aria-expanded": String(isOpen)},
     el("div", {class:"title", text: t.title || t.id}),
     el("div", {class:"line", text: t.line || ""}),
     el("div", {class:"meta"},
       el("span", {class:"pill", text: stateOf(t.status).name, title: stateOf(t.status).tip || ""}),
       t.who ? el("span", {class:"who", text: t.who}) : null,
-      unread ? el("span", {class:"unread", text:"Claude replied"}) : null));
-  head.addEventListener("click", () => { isOpen ? open.delete(t.id) : open.add(t.id); keep(); render(); });
+      (t.tags || []).length ? el("span", {class:"tags"}, (t.tags || []).map(g => el("span", {class:"tag", text: g}))) : null,
+      waiting ? el("span", {class:"unread", text:"waiting for Claude"}) : null,
+      unread ? el("span", {class:"unread", text:"new reply"}) : null));
+  head.addEventListener("click", () => {
+    if (isOpen) open.delete(t.id); else { open.add(t.id); seen[t.id] = new Date().toISOString(); }
+    keep(); render();
+  });
   const c = el("article", {class:"card", style:`--c:${color(t.status)}`}, head);
   if (isOpen) {
     const body = el("div", {class:"body"});
     if (t.detail) body.append(el("div", {class:"detail", text: t.detail}));
-    const imgs = Array.isArray(t.images) ? t.images : [];
-    if (imgs.length) body.append(el("div", {class:"shots"}, imgs.map(p => viewer("/file?path=" + encodeURIComponent(p)))));
+    body.append(thread(t.id));
     const opts = Array.isArray(t.options) && t.options.length ? t.options
       : t.status === "review" ? ["Looks good", "Needs a change"] : [];
     if (opts.length) body.append(el("div", {class:"opts"}, opts.map(o => {
@@ -232,7 +263,7 @@ function card(t) {
       b.addEventListener("click", () => sendFeedback(t.id, o, ($("t-" + t.id) || {}).value || ""));
       return b;
     })));
-    body.append(...answerBox(t.id), thread(t.id));
+    body.append(...answerBox(t.id));
     c.append(body);
   }
   return c;
@@ -249,18 +280,27 @@ document.addEventListener("focusout", () => { if (pending) { pending = false; se
 function render() {
   const counts = $("counts"); counts.replaceChildren();
   for (const b of BANDS) {
-    const n = tasks.filter(t => stateOf(t.status).band === b.k).length;
-    const st = STATES.find(s => s.band === b.k);
+    const n = tasks.filter(t => bandOf(t) === b.k).length;
+    const st = STATES.find(s => s.band === b.k) || STATES[3];
     const btn = el("button", {class:"count", type:"button", "aria-pressed": String(filter === b.k)},
       el("span", {class:"dot", style:`background:${color(st.k)}`}), b.name, el("b", {text: String(n)}));
     btn.addEventListener("click", () => { filter = filter === b.k ? null : b.k; render(); });
     counts.append(btn);
   }
+  const allTags = [...new Set(tasks.flatMap(t => t.tags || []))].sort();
+  if (allTags.length) {
+    counts.append(el("span", {class:"sep"}));
+    for (const g of allTags) {
+      const b = el("button", {class:"count tagbtn", type:"button", "aria-pressed": String(tagFilter === g)}, "#" + g);
+      b.addEventListener("click", () => { tagFilter = tagFilter === g ? null : g; render(); });
+      counts.append(b);
+    }
+  }
   const bands = $("bands"); bands.replaceChildren();
   const order = (a, b) => (a.order ?? 999) - (b.order ?? 999) || (b.updated || "").localeCompare(a.updated || "");
   for (const b of BANDS) {
     if (filter && filter !== b.k) continue;
-    const list = tasks.filter(t => stateOf(t.status).band === b.k).sort(order);
+    const list = tasks.filter(t => bandOf(t) === b.k && (!tagFilter || (t.tags || []).includes(tagFilter))).sort(order);
     const sec = el("section", {class:"band"}, el("h2", {}, b.name, b.sub ? el("small", {text: "· " + b.sub}) : null));
     if (!list.length) sec.append(el("div", {class:"empty", text: b.k === "needs" ? "Nothing waits on you right now." : "Nothing here."}));
     else if (b.k === "done" && !filter) {
@@ -278,7 +318,7 @@ async function sendFeedback(taskId, choice, text) {
   text = (text || "").trim();
   if (!choice && !text) return;
   try {
-    const r = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({task: taskId, choice: choice || "", text})});
+    const r = await fetch("/api/comment", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({task: taskId, choice: choice || "", text})});
     if (!r.ok) throw {code: "HTTP " + r.status};
     drafts[taskId] = ""; keep();
     const ta = taskId === "general" ? $("g-text") : $("t-" + taskId);
@@ -339,8 +379,8 @@ async function poll() {
     const s = await r.json();
     if (pageVersion === null) pageVersion = s.page;
     else if (s.page !== pageVersion) $("newver").hidden = false;
-    const key = JSON.stringify([s.tasks, s.feedback]);
-    if (key !== lastState) { lastState = key; tasks = s.tasks; feedback = s.feedback; liveRender(); }
+    const key = JSON.stringify([s.tasks, s.events]);
+    if (key !== lastState) { lastState = key; tasks = s.tasks; feedback = s.events; liveRender(); }
     if ($("status").textContent) status("");
   } catch { status("The board server is not answering. It is kept up every minute; your typing is kept."); }
 }

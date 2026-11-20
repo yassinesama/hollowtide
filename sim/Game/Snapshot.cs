@@ -25,8 +25,53 @@ namespace Hollowtide.Game
     /// types), and a type that is gone or changed shape stops the read with SnapshotRefused before anything is touched. Sim.ResumeState also checks
     /// the hash, so a state that does not come back exactly is refused too.
     /// </summary>
-    static class Snapshot
+    public static class Snapshot
     {
+        /// <summary>
+        /// 20 Nov: one plain number written as its bytes, for the save and the film (View/Film), which each had their own copy. A boxed enum
+        /// is written as its underlying number. False for a type that is no plain number: the caller says why in its words.
+        /// </summary>
+        public static bool WriteNumber(BinaryWriter w, object v, Type t)
+        {
+            switch (Type.GetTypeCode(t))
+            {
+                case TypeCode.Boolean: w.Write(Convert.ToBoolean(v)); return true;
+                case TypeCode.Char: w.Write(Convert.ToChar(v)); return true;
+                case TypeCode.SByte: w.Write(Convert.ToSByte(v)); return true;
+                case TypeCode.Byte: w.Write(Convert.ToByte(v)); return true;
+                case TypeCode.Int16: w.Write(Convert.ToInt16(v)); return true;
+                case TypeCode.UInt16: w.Write(Convert.ToUInt16(v)); return true;
+                case TypeCode.Int32: w.Write(Convert.ToInt32(v)); return true;
+                case TypeCode.UInt32: w.Write(Convert.ToUInt32(v)); return true;
+                case TypeCode.Int64: w.Write(Convert.ToInt64(v)); return true;
+                case TypeCode.UInt64: w.Write(Convert.ToUInt64(v)); return true;
+                case TypeCode.Single: w.Write(Convert.ToSingle(v)); return true;
+                case TypeCode.Double: w.Write(Convert.ToDouble(v)); return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>The same number read back; false for a type that is no plain number.</summary>
+        public static bool TryReadNumber(BinaryReader r, Type t, out object v)
+        {
+            switch (Type.GetTypeCode(t))
+            {
+                case TypeCode.Boolean: v = r.ReadBoolean(); return true;
+                case TypeCode.Char: v = r.ReadChar(); return true;
+                case TypeCode.SByte: v = r.ReadSByte(); return true;
+                case TypeCode.Byte: v = r.ReadByte(); return true;
+                case TypeCode.Int16: v = r.ReadInt16(); return true;
+                case TypeCode.UInt16: v = r.ReadUInt16(); return true;
+                case TypeCode.Int32: v = r.ReadInt32(); return true;
+                case TypeCode.UInt32: v = r.ReadUInt32(); return true;
+                case TypeCode.Int64: v = r.ReadInt64(); return true;
+                case TypeCode.UInt64: v = r.ReadUInt64(); return true;
+                case TypeCode.Single: v = r.ReadSingle(); return true;
+                case TypeCode.Double: v = r.ReadDouble(); return true;
+                default: v = 0; return false;
+            }
+        }
+
         const int Magic = 0x31535448;   // "HTS1"
         const int Format = 4;                                                     // 2 (12 Nov): the guided game in the header; 3 (13 Nov): portable type names; 4: collections by contents
 
@@ -102,13 +147,19 @@ namespace Hollowtide.Game
             catch (EndOfStreamException) { throw new SnapshotRefused("the save is cut short"); }
         }
 
+        /// <summary>A reader of the state placed just past its header, once the header is found sound (ReadHeader refuses it otherwise).</summary>
+        static BinaryReader PastHeader(byte[] data)
+        {
+            ReadHeader(data);
+            var r = new BinaryReader(new MemoryStream(data));
+            r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
+            return r;
+        }
+
         /// <summary>The type names in a state's type table, as written (for tests and tools).</summary>
         internal static List<string> TypeNames(byte[] data)
         {
-            var r = new BinaryReader(new MemoryStream(data));
-            ReadHeader(data);
-            r.BaseStream.Position = 0;
-            r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
+            var r = PastHeader(data);
             var names = new List<string> { r.ReadString() };
             r.ReadUInt64(); r.ReadInt32(); r.ReadUInt64();
             int n = r.ReadInt32();
@@ -119,12 +170,9 @@ namespace Hollowtide.Game
         /// <summary>19 Nov night: the content check of ReadInto alone: null when the state's content count and shape match these roots, else the refusal text.</summary>
         public static string ContentRefusal(byte[] data, IEnumerable<object> externalRoots)
         {
-            var r = new BinaryReader(new MemoryStream(data));
             try
             {
-                ReadHeader(data);
-                r.BaseStream.Position = 0;
-                r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
+                var r = PastHeader(data);
                 r.ReadString(); r.ReadUInt64();   // the root's type and shape: read on load
                 var externals = Walk(externalRoots, null);
                 int savedCount = r.ReadInt32(); ulong savedShape = r.ReadUInt64();
@@ -139,12 +187,10 @@ namespace Hollowtide.Game
         /// <summary>Reads a state written by Write into root, a fresh object of the same type built from the same content and map.</summary>
         public static void ReadInto(byte[] data, object root, IEnumerable<object> externalRoots, IEnumerable<object> savedExternalRoots = null)
         {
-            var r = new BinaryReader(new MemoryStream(data));
+            BinaryReader r = null;
             try
             {
-                ReadHeader(data);
-                r.BaseStream.Position = 0;
-                r.ReadInt32(); r.ReadInt32(); r.ReadString(); r.ReadUInt64(); r.ReadInt32(); r.ReadBoolean(); r.ReadInt32(); r.ReadInt32(); r.ReadUInt64();
+                r = PastHeader(data);
                 if (r.ReadString() != PortableName(root.GetType())) throw new SnapshotRefused("the game has changed since this save");
                 ulong rootShape = r.ReadUInt64();
                 var olderTypes = new Dictionary<Type, int>();
@@ -664,22 +710,7 @@ namespace Hollowtide.Game
 
             void WritePrimitive(object v, Type t)
             {
-                switch (Type.GetTypeCode(t))
-                {
-                    case TypeCode.Boolean: w.Write((bool)v); break;
-                    case TypeCode.Char: w.Write((char)v); break;
-                    case TypeCode.SByte: w.Write((sbyte)v); break;
-                    case TypeCode.Byte: w.Write((byte)v); break;
-                    case TypeCode.Int16: w.Write((short)v); break;
-                    case TypeCode.UInt16: w.Write((ushort)v); break;
-                    case TypeCode.Int32: w.Write(Convert.ToInt32(v)); break;
-                    case TypeCode.UInt32: w.Write(Convert.ToUInt32(v)); break;
-                    case TypeCode.Int64: w.Write(Convert.ToInt64(v)); break;
-                    case TypeCode.UInt64: w.Write(Convert.ToUInt64(v)); break;
-                    case TypeCode.Single: w.Write((float)v); break;
-                    case TypeCode.Double: w.Write((double)v); break;
-                    default: throw new InvalidOperationException("a game state holds an odd number type: " + t.FullName);
-                }
+                if (!WriteNumber(w, v, t)) throw new InvalidOperationException("a game state holds an odd number type: " + t.FullName);
             }
         }
 
@@ -848,25 +879,7 @@ namespace Hollowtide.Game
                 return c;
             }
 
-            object ReadPrimitive(Type t)
-            {
-                switch (Type.GetTypeCode(t))
-                {
-                    case TypeCode.Boolean: return r.ReadBoolean();
-                    case TypeCode.Char: return r.ReadChar();
-                    case TypeCode.SByte: return r.ReadSByte();
-                    case TypeCode.Byte: return r.ReadByte();
-                    case TypeCode.Int16: return r.ReadInt16();
-                    case TypeCode.UInt16: return r.ReadUInt16();
-                    case TypeCode.Int32: return r.ReadInt32();
-                    case TypeCode.UInt32: return r.ReadUInt32();
-                    case TypeCode.Int64: return r.ReadInt64();
-                    case TypeCode.UInt64: return r.ReadUInt64();
-                    case TypeCode.Single: return r.ReadSingle();
-                    case TypeCode.Double: return r.ReadDouble();
-                    default: throw new SnapshotRefused("the save is damaged");
-                }
-            }
+            object ReadPrimitive(Type t) => TryReadNumber(r, t, out var v) ? v : throw new SnapshotRefused("the save is damaged");
         }
     }
 }

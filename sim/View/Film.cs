@@ -118,22 +118,7 @@ namespace Hollowtide.View
 
         static void WritePrimitive(BinaryWriter w, object v, Type t)
         {
-            switch (Type.GetTypeCode(t))
-            {
-                case TypeCode.Boolean: w.Write((bool)v); break;
-                case TypeCode.Char: w.Write((char)v); break;
-                case TypeCode.SByte: w.Write((sbyte)v); break;
-                case TypeCode.Byte: w.Write((byte)v); break;
-                case TypeCode.Int16: w.Write((short)v); break;
-                case TypeCode.UInt16: w.Write((ushort)v); break;
-                case TypeCode.Int32: w.Write((int)v); break;
-                case TypeCode.UInt32: w.Write((uint)v); break;
-                case TypeCode.Int64: w.Write((long)v); break;
-                case TypeCode.UInt64: w.Write((ulong)v); break;
-                case TypeCode.Single: w.Write((float)v); break;
-                case TypeCode.Double: w.Write((double)v); break;
-                default: throw new InvalidOperationException("a film holds an odd number type: " + t.FullName);
-            }
+            if (!Hollowtide.Game.Snapshot.WriteNumber(w, v, t)) throw new InvalidOperationException("a film holds an odd number type: " + t.FullName);
         }
 
         // ----- reading -----
@@ -185,25 +170,7 @@ namespace Hollowtide.View
             return o;
         }
 
-        static object ReadPrimitive(BinaryReader r, Type t)
-        {
-            switch (Type.GetTypeCode(t))
-            {
-                case TypeCode.Boolean: return r.ReadBoolean();
-                case TypeCode.Char: return r.ReadChar();
-                case TypeCode.SByte: return r.ReadSByte();
-                case TypeCode.Byte: return r.ReadByte();
-                case TypeCode.Int16: return r.ReadInt16();
-                case TypeCode.UInt16: return r.ReadUInt16();
-                case TypeCode.Int32: return r.ReadInt32();
-                case TypeCode.UInt32: return r.ReadUInt32();
-                case TypeCode.Int64: return r.ReadInt64();
-                case TypeCode.UInt64: return r.ReadUInt64();
-                case TypeCode.Single: return r.ReadSingle();
-                case TypeCode.Double: return r.ReadDouble();
-                default: throw new InvalidOperationException("a film holds an odd number type: " + t.FullName);
-            }
-        }
+        static object ReadPrimitive(BinaryReader r, Type t) => Hollowtide.Game.Snapshot.TryReadNumber(r, t, out var v) ? v : throw new InvalidOperationException("a film holds an odd number type: " + t.FullName);
 
         /// <summary>The image of an object as bytes.</summary>
         public static byte[] Bytes(object o)

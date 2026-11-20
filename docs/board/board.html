@@ -120,8 +120,19 @@ const stateOf = k => STATES.find(s => s.k === k) || STATES[3];
 const color = k => `var(--s-${stateOf(k).k})`;
 
 let tasks = [], feedback = [], db = null, dict = null, filter = null;
-const open = new Set();
-const drafts = {};
+// Drafts and open cards survive a reload or a new version of the page: kept in this browser, restored on load.
+const SAVE_KEY = "board-drafts-v1";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") || {}; } catch {}
+const hotData = (window.claude && window.claude.hot && window.claude.hot.data) || {};
+const open = new Set(hotData.open || saved.open || []);
+const drafts = Object.assign({}, saved.drafts || {}, hotData.drafts || {});
+let saveTimer = null;
+function keep() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({drafts, open: [...open]})); } catch {} }, 300);
+}
+try { window.claude?.hot?.snapshot?.(() => ({drafts, open: [...open]})); } catch {}
 let listeningFor = null;
 
 const $ = id => document.getElementById(id);
@@ -147,7 +158,7 @@ function thread(taskId) {
 function answerBox(taskId) {
   const ta = el("textarea", {id:"t-" + taskId, placeholder:"Your comment, or tap the mic", "aria-label":"Comment"});
   ta.value = drafts[taskId] || "";
-  ta.addEventListener("input", () => { drafts[taskId] = ta.value; });
+  ta.addEventListener("input", () => { drafts[taskId] = ta.value; keep(); });
   const mic = el("button", {class:"mic", type:"button", "aria-label":"Speak", text:"Mic", "data-on": String(listeningFor === taskId)});
   mic.hidden = !dict;
   mic.addEventListener("click", () => toggleMic(taskId));
@@ -199,7 +210,7 @@ function card(t) {
       el("span", {class:"pill", text: stateOf(t.status).name, title: stateOf(t.status).tip || ""}),
       t.who ? el("span", {class:"who", text: t.who}) : null,
       unread ? el("span", {class:"unread", text:"Claude replied"}) : null));
-  head.addEventListener("click", () => { isOpen ? open.delete(t.id) : open.add(t.id); render(); });
+  head.addEventListener("click", () => { isOpen ? open.delete(t.id) : open.add(t.id); keep(); render(); });
   const c = el("article", {class:"card", style:`--c:${color(t.status)}`}, head);
   if (isOpen) {
     const body = el("div", {class:"body"});
@@ -261,7 +272,7 @@ async function sendFeedback(taskId, choice, text) {
   if (!db) { status("Not connected: your answer was not sent. Reload the page."); return; }
   try {
     await db.collection("feedback").add({task: taskId, choice: choice || "", text, at: new Date().toISOString(), handled: false, reply: ""});
-    drafts[taskId] = "";
+    drafts[taskId] = ""; keep();
     const ta = taskId === "general" ? $("g-text") : $("t-" + taskId);
     if (ta) ta.value = "";
     status("");
@@ -289,7 +300,7 @@ function setupDictation() {
     const ta = id === "general" ? $("g-text") : $("t-" + id);
     const cur = ta ? ta.value : (drafts[id] || "");
     const next = cur ? cur + text : text.trimStart();
-    drafts[id] = next; if (ta) ta.value = next;
+    drafts[id] = next; keep(); if (ta) ta.value = next;
   });
   dict.onState(({state}) => {
     if (state === "idle") { const p = $(listeningFor === "general" ? "g-partial" : "p-" + listeningFor); if (p) p.textContent = ""; listeningFor = null; }
@@ -304,7 +315,8 @@ function setupDictation() {
 }
 
 $("g-send").addEventListener("click", () => sendFeedback("general", null, $("g-text").value));
-$("g-text").addEventListener("input", e => { drafts.general = e.target.value; });
+$("g-text").value = drafts.general || "";
+$("g-text").addEventListener("input", e => { drafts.general = e.target.value; keep(); });
 $("g-mic").addEventListener("click", () => toggleMic("general"));
 
 render();

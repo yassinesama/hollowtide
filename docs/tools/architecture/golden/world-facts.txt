@@ -55,6 +55,7 @@ watcher: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 watcher: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 walls: unity/Assets/Hollowtide/Bridge/LiveLink.cs x1
 walls: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x1
+walls: unity/Assets/Hollowtide/World/Core/BuildingRenderer.cs x1
 walls: unity/Assets/Hollowtide/World/Core/WallRenderer.cs x1
 walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 walls: unity/Assets/Hollowtide/World/Game/LookTable.cs x1
@@ -753,7 +754,7 @@ skeleton_catapult.json present = 7: cycle, hide, mesh, outline, strike, wheels, 
 bat: {"bob": 0.1, "cycle": {"poses": "fly_", "seconds": 0.42}, "drop": 1.0, "flies": true, "height": 2.2, "offset": "turned", "phaseSeed": 0.37, "scale": 0.62, "strike": {"from": "@cycle", "keys": [["attack_hovers", 0.25, 0], ["attack_dives", 0.55, 1], ["attack_bites", 0.65, 1], ["@cycle", 0.9, 0]], "on": ["AttackWindup"]}}
 bone_clogger: {"cycle": {"metres": 2.08, "poses": "walk_"}, "offset": "world", "phaseSeed": 0.29, "strike": {"from": "throw_winds", "keys": [["throw_lobs", 0.12], ["throw_follows", 0.42], ["@cycle", 0.72]], "on": ["ShotFired", "JunkThrown"]}, "windup": {"from": "@cycle", "keys": [["throw_reaches", 0.54], ["throw_winds", 1.0]]}}
 bone_drakeling: {"bob": 0.1, "cycle": {"poses": "fly_", "seconds": 0.9}, "drop": 1.2, "flies": true, "height": 2.6, "offset": "turned", "phaseSeed": 0.37, "scale": 0.55, "strike": {"from": "@cycle", "keys": [["attack_hovers", 0.3, 0], ["attack_dives", 0.65, 1], ["attack_bites", 0.77, 1], ["@cycle", 1.07, 0]], "on": ["AttackWindup"]}}
-ram_carrier: {"cycle": {"metres": 1.5, "poses": "walk_"}, "glow": [1.0, 0.5, 0.3, 1.4, 0.5, 0.2], "impact": {"at": [0, 0, 2.11], "part": "ram_carrier_ram", "shake": [0.12, 0.25], "spark": [0.8, 1.0, 0.85, 0.5, 0.25]}, "reach": {"wallHalf": 0.25, "within": 0.9}, "smooth": "attack", "strike": {"from": "blow_run_in", "keys": [["blow_head_lands", 0.08], ["blow_recoil", 0.3], ["blow_rest", 0.7]], "needsWindup": true, "on": ["EnemyStruck"]}, "windup": {"from": "blow_rest", "hold": -1, "keys": [["blow_step_back", 0.35], ["blow_ram_back", 0.7], ["blow_run_in", 1.0]], "min": 0.2}}
+ram_carrier: {"cycle": {"metres": 1.5, "poses": "walk_"}, "glow": [1.0, 0.5, 0.3, 1.4, 0.5, 0.2], "impact": {"at": [0, 0, 2.11], "part": "ram_carrier_ram", "shake": [0.12, 0.25], "spark": [0.8, 1.0, 0.85, 0.5, 0.25]}, "reach": {"within": 0.9}, "smooth": "attack", "strike": {"from": "blow_run_in", "keys": [["blow_head_lands", 0.08], ["blow_recoil", 0.3], ["blow_rest", 0.7]], "needsWindup": true, "on": ["EnemyStruck"]}, "windup": {"from": "blow_rest", "hold": -1, "keys": [["blow_step_back", 0.35], ["blow_ram_back", 0.7], ["blow_run_in", 1.0]], "min": 0.2}}
 shield_husk: {"body": "creature_palette", "cycle": {"metres": 2.64, "poses": "walk_"}, "impact": {"at": [0, 1.9, 0.45], "dust": true, "part": "shield_husk_club", "shake": [0.12, 0.25], "shakeThere": true, "spark": [0.9, 1.2, 0.9, 0.5, 0.25]}, "layer": {"down": {"from": "raise_held_high", "keys": [["raise_lowers", 0.4], ["@cycle", 0.8]]}, "glowPart": "shield_glow", "glowTimes": 2.6, "hidePart": "shield_husk_shield", "hideWhen": "ShieldGone", "off": "DomeDown", "on": "DomeUp", "parts": ["_arm_l", "_forearm_l", "_shield", "_shield_glow"], "up": {"from": "@cycle", "keys": [["raise_plants_lifts", 0.35], ["raise_held_high", 0.7]]}, "wholeBody": [0.35, 0.7]}, "offset": "world", "smooth": "always", "strike": {"from": "smash_over_the_head", "keys": [["smash_lands_on_the_wall", 0.12], ["smash_recovers", 0.5], ["@cycle", 0.9]], "needsWindup": true, "on": ["EnemyStruck"]}, "windup": {"from": "@cycle", "hold": -1, "keys": [["smash_wind_up", 0.75], ["smash_over_the_head", 1.0]]}}
 skeleton_catapult: {"cycle": {"metres": 0.72, "poses": "push_"}, "hide": {"part": "skeleton_catapult_rock", "untilStrike": 1.28}, "mesh": {"from": "skull_rock", "part": "skeleton_catapult_rock"}, "outline": 1, "strike": {"from": "throw_pulled_back", "keys": [["throw_swing", 0.1], ["throw_thrown", 0.18], ["throw_stop", 1.38]], "on": ["ShotFired"]}, "wheels": {"parts": ["skeleton_catapult_wheel_fl", "skeleton_catapult_wheel_fr", "skeleton_catapult_wheel_bl", "skeleton_catapult_wheel_br"], "radius": 0.38}, "windup": {"from": "throw_stop", "keys": [["throw_stop", 0.3], ["throw_pulled_back", 1.0]]}}
 
@@ -812,7 +813,7 @@ walls gate_stone: {"else": "gate", "gate": true, "oak": "gate_stone"}
 walls palisade: {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade"}
 walls plank: {"made": "plank_fence", "oak": "wall_plank"}
 walls reinforced: {"oak": "wall_reinforced"}
-walls stone: {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone"}
+walls stone: {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true}
 effects bat: {"death": "puff"}
 effects husk: {"death": "bones"}
 effects necromancer: {"special": "raise"}

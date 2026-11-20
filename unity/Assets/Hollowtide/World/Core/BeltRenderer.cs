@@ -368,18 +368,24 @@ namespace Hollowtide.World
                 foreach (int i in new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }) tris.Add(n + i);
             }
 
+            // A point of the line with the way it runs there and its right hand side.
+            static Vector3 At(PathAt path, float t, out Vector3 along, out Vector3 side)
+            {
+                var at = path(t, out along);
+                side = Vector3.Cross(Vector3.up, along);
+                return at;
+            }
+
             // A bar across l to r of the line (right of the way of travel is positive), y0 to y1 high:
             // its top, its two walls and its two ends.
             public void Bar(PathAt path, int segments, float l, float r, float y0, float y1)
             {
-                var a = path(0f, out var alongA);
-                var sideA = Vector3.Cross(Vector3.up, alongA);
+                var a = At(path, 0f, out var alongA, out var sideA);
                 Vector3 up0 = Vector3.up * y0, up1 = Vector3.up * y1;
                 Quad(a + sideA * l + up0, a + sideA * r + up0, a + sideA * r + up1, a + sideA * l + up1, -alongA, -alongA);
                 for (int i = 1; i <= segments; i++)
                 {
-                    var b = path((float)i / segments, out var alongB);
-                    var sideB = Vector3.Cross(Vector3.up, alongB);
+                    var b = At(path, (float)i / segments, out var alongB, out var sideB);
                     Quad(a + sideA * l + up1, a + sideA * r + up1, b + sideB * r + up1, b + sideB * l + up1, Vector3.up, Vector3.up);
                     Quad(a + sideA * r + up0, a + sideA * r + up1, b + sideB * r + up1, b + sideB * r + up0, sideA, sideB);
                     Quad(a + sideA * l + up1, a + sideA * l + up0, b + sideB * l + up0, b + sideB * l + up1, -sideA, -sideB);
@@ -392,13 +398,11 @@ namespace Hollowtide.World
             // seams meet from tile to tile.
             public void Strip(PathAt path, int segments, float l, float r, float y, float vEnd)
             {
-                var a = path(0f, out var alongA);
-                var sideA = Vector3.Cross(Vector3.up, alongA);
+                var a = At(path, 0f, out var alongA, out var sideA);
                 var up = Vector3.up * y;
                 for (int i = 1; i <= segments; i++)
                 {
-                    var b = path((float)i / segments, out var alongB);
-                    var sideB = Vector3.Cross(Vector3.up, alongB);
+                    var b = At(path, (float)i / segments, out var alongB, out var sideB);
                     Quad(a + sideA * l + up, a + sideA * r + up, b + sideB * r + up, b + sideB * l + up, Vector3.up, Vector3.up, vEnd * (i - 1) / segments, vEnd * i / segments);
                     a = b; alongA = alongB; sideA = sideB;
                 }

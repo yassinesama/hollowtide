@@ -90,14 +90,7 @@ namespace Hollowtide.World
             live = this;
         }
 
-        static HitEffects Puffs(Transform parent, string name, Color color, float size, float reach, float fall, float life)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var fx = go.AddComponent<HitEffects>();
-            fx.Color = color; fx.Size = size; fx.Reach = reach; fx.Fall = fall; fx.Life = life;
-            return fx;
-        }
+        static HitEffects Puffs(Transform parent, string name, Color color, float size, float reach, float fall, float life) => HitEffects.Make(parent, name, color, size, reach, fall, life);
 
         public void Dispose()
         {

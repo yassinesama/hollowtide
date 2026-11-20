@@ -12,10 +12,7 @@ namespace Hollowtide.World
 
         public RuinRebuild(Transform parent)
         {
-            var go = new GameObject("feel: rebuild dust");
-            go.transform.SetParent(parent, false);
-            dust = go.AddComponent<HitEffects>();
-            dust.Color = new Color(0.72f, 0.66f, 0.56f, 0.8f); dust.Size = 0.28f; dust.Reach = 1.1f; dust.Fall = 0.6f; dust.Life = 0.55f;
+            dust = HitEffects.Make(parent, "feel: rebuild dust", new Color(0.72f, 0.66f, 0.56f, 0.8f), 0.28f, 1.1f, 0.6f, 0.55f);
         }
 
         public void Restored(int id, string kind, Vector3 at)

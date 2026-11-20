@@ -451,13 +451,7 @@ namespace Hollowtide.World
                 int kind = c.Kind[slot];
                 if (kind < 0 || kind >= Looks.Count || (SkipKinds != null && SkipKinds.Contains(kind))) continue;
                 if (SkipSlot != null && SkipSlot(slot)) continue;   // the near skinned set draws this one (CreatureLook)
-                float x = c.X[slot], y = c.Y[slot], face = c.Facing[slot];
-                if (slot < p.High && p.Alive[slot] && p.Generation[slot] == c.Generation[slot])
-                {
-                    x = Mathf.Lerp(p.X[slot], x, alpha);
-                    y = Mathf.Lerp(p.Y[slot], y, alpha);
-                    face = Mathf.LerpAngle(p.Facing[slot], face, alpha);
-                }
+                WorldKit.Between(p, c, slot, alpha, out float x, out float y, out float face);
                 bool calmIdle = false;
                 if (!UseUnits && slot < calmX.Length && c.State[slot] != 2) Calm(slot, c.Generation[slot], c.X[slot], c.Y[slot], ref x, ref y, ref face, ref calmIdle, c.State[slot] == 1);
                 if (!UseUnits) { var shove = FeelHooks.ShoveOffset(slot, c.Generation[slot]); x += shove.x; y += shove.y; }   // feel's pierce shove (17 Nov)

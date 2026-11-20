@@ -194,14 +194,7 @@ namespace Hollowtide.World
         readonly HitEffects fire, smoke, embers, gloom, dust;
         readonly SkinnedMotion skinned = new SkinnedMotion();
 
-        HitEffects Puffs(string name, Color color, float size, float reach, float fall, float life)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var fx = go.AddComponent<HitEffects>();
-            fx.Color = color; fx.Size = size; fx.Reach = reach; fx.Fall = fall; fx.Life = life;
-            return fx;
-        }
+        HitEffects Puffs(string name, Color color, float size, float reach, float fall, float life) => HitEffects.Make(parent, name, color, size, reach, fall, life);
 
         public void Dispose()
         {

@@ -34,9 +34,7 @@ namespace Hollowtide.World
                 int kind = c.Kind[slot];
                 var bar = Kinds != null && kind >= 0 && kind < Kinds.Length ? Kinds[kind] : new KindBar { Top = Height, Width = Width };
                 if (c.Hp01[slot] >= 0.999f && !bar.Always) continue;
-                float x = c.X[slot], y = c.Y[slot];
-                var p = prev.Enemies;
-                if (slot < p.High && p.Alive[slot] && p.Generation[slot] == c.Generation[slot]) { x = Mathf.Lerp(p.X[slot], x, alpha); y = Mathf.Lerp(p.Y[slot], y, alpha); }
+                WorldKit.Between(prev.Enemies, c, slot, alpha, out float x, out float y, out _);
                 if (!view.Contains(new Vector2(x, y)) || !FogRenderer.Revealed(cur, x, y)) continue;
                 var at = BarPoint(slot, x, y, ref bar);
                 back.Add(Matrix4x4.TRS(at, face, new Vector3(bar.Width + 0.08f, 0.2f, 1)));
@@ -92,6 +90,16 @@ namespace Hollowtide.World
         }
 
         public void Spawn(Vector3 p) { at[next] = p; born[next] = Time.time; next = (next + 1) % Pool; }
+
+        // One pool of puffs under a parent, with its colour, ball size, how far the balls fly, how fast they fall and how long they last.
+        public static HitEffects Make(Transform parent, string name, Color color, float size, float reach, float fall, float life)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var fx = go.AddComponent<HitEffects>();
+            fx.Color = color; fx.Size = size; fx.Reach = reach; fx.Fall = fall; fx.Life = life;
+            return fx;
+        }
 
         void LateUpdate()
         {

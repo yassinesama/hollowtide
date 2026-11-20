@@ -186,22 +186,27 @@ namespace Hollowtide.World
         }
 
         // Smooth value noise, 0 to 1.
-        public static float Noise(float x, float y)
+        public static float Noise(float x, float y) => Noise(x, y, false);
+
+        // The same noise for the ground paint too (GroundPaint, fullBits): the one difference between the two is how the
+        // hash is turned into 0 to 1, its low 24 bits here, all 32 there.
+        public static float Noise(float x, float y, bool fullBits)
         {
             int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
             float fx = x - ix, fy = y - iy;
             fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
-            float a = Hash(ix, iy), b = Hash(ix + 1, iy), c = Hash(ix, iy + 1), d = Hash(ix + 1, iy + 1);
+            float a = Hash(ix, iy, fullBits), b = Hash(ix + 1, iy, fullBits), c = Hash(ix, iy + 1, fullBits), d = Hash(ix + 1, iy + 1, fullBits);
             return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
         }
 
-        static float Hash(int x, int y)
+        public static float Hash(int x, int y, bool fullBits)
         {
             unchecked
             {
                 uint h = (uint)(x * 374761393 + y * 668265263);
                 h = (h ^ (h >> 13)) * 1274126177u;
-                return ((h ^ (h >> 16)) & 0xffffff) / 16777215f;
+                h ^= h >> 16;
+                return fullBits ? h / (float)uint.MaxValue : (h & 0xffffff) / 16777215f;
             }
         }
 

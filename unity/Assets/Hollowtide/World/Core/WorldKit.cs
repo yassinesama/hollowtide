@@ -12,6 +12,19 @@ namespace Hollowtide.World
         // frame's real seconds times the game's speed, 0 while paused; GameTime adds them up. Set once a frame by WorldGame.
         public static float GameDt, GameTime;
 
+        // Where a mover is drawn between two ticks: its place and facing eased from the last snapshot to this one while the slot
+        // holds the same body, else as this snapshot says (a new body does not slide in from the last one's place).
+        public static void Between(Hollowtide.Bridge.Movers p, Hollowtide.Bridge.Movers c, int slot, float alpha, out float x, out float y, out float face)
+        {
+            x = c.X[slot]; y = c.Y[slot]; face = c.Facing[slot];
+            if (slot < p.High && p.Alive[slot] && p.Generation[slot] == c.Generation[slot])
+            {
+                x = Mathf.Lerp(p.X[slot], x, alpha);
+                y = Mathf.Lerp(p.Y[slot], y, alpha);
+                face = Mathf.LerpAngle(p.Facing[slot], face, alpha);
+            }
+        }
+
         static Shader toon, flat;
         static readonly Dictionary<PrimitiveType, Mesh> prims = new Dictionary<PrimitiveType, Mesh>();
 

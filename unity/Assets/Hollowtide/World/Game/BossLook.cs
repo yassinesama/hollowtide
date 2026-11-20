@@ -141,12 +141,7 @@ namespace Hollowtide.World
             {
                 if (!c.Alive[s] || !files.TryGetValue(c.Kind[s], out var file)) continue;
                 if (!bySlot.TryGetValue(s, out var b)) { b = Make(s, c.Kind[s], c.Generation[s], file); if (b == null) continue; bySlot[s] = b; }
-                float x = c.X[s], y = c.Y[s], face = c.Facing[s];
-                if (s < p.High && p.Alive[s] && p.Generation[s] == c.Generation[s])
-                {
-                    x = Mathf.Lerp(p.X[s], x, alpha); y = Mathf.Lerp(p.Y[s], y, alpha);
-                    face = Mathf.LerpAngle(p.Facing[s], face, alpha);
-                }
+                WorldKit.Between(p, c, s, alpha, out float x, out float y, out float face);
                 bool seen = FogRenderer.Revealed(cur, x, y);
                 if (b.Go.activeSelf != seen) b.Go.SetActive(seen);
                 if (b.Cart != null && b.Cart.gameObject.activeSelf != seen) b.Cart.gameObject.SetActive(seen);

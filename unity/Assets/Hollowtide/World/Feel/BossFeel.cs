@@ -37,14 +37,7 @@ namespace Hollowtide.World
             needles = Make(parent, "feel: needles", new Color(0.12f, 0.38f, 0.22f, 0.95f), 0.1f, 1.4f, 1.2f, 0.6f);
         }
 
-        static HitEffects Make(Transform parent, string name, Color color, float size, float reach, float fall, float life)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var fx = go.AddComponent<HitEffects>();
-            fx.Color = color; fx.Size = size; fx.Reach = reach; fx.Fall = fall; fx.Life = life;
-            return fx;
-        }
+        static HitEffects Make(Transform parent, string name, Color color, float size, float reach, float fall, float life) => HitEffects.Make(parent, name, color, size, reach, fall, life);
 
         public void Clear() { waiting.Clear(); charges.Clear(); }
 

@@ -200,23 +200,7 @@ namespace Hollowtide.World
             return sum / total;
         }
 
-        static float Value(float x, float y)
-        {
-            int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
-            float fx = x - ix, fy = y - iy;
-            fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
-            float a = Hash(ix, iy), b = Hash(ix + 1, iy), c = Hash(ix, iy + 1), d = Hash(ix + 1, iy + 1);
-            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
-        }
-
-        static float Hash(int x, int y)
-        {
-            unchecked
-            {
-                uint h = (uint)(x * 374761393 + y * 668265263);
-                h = (h ^ (h >> 13)) * 1274126177u;
-                return (h ^ (h >> 16)) / (float)uint.MaxValue;
-            }
-        }
+        // The cliffs' smooth noise, over the hash's full 32 bits (CliffShape.Noise holds the one copy of it).
+        static float Value(float x, float y) => CliffShape.Noise(x, y, true);
     }
 }

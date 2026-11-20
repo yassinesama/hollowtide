@@ -26,11 +26,7 @@ namespace Hollowtide.World
 
         public ChimneySmoke(Transform parent)
         {
-            var go = new GameObject("feel: chimney smoke");
-            go.transform.SetParent(parent, false);
-            smoke = go.AddComponent<HitEffects>();
-            smoke.Color = new Color(0.55f, 0.53f, 0.5f, 0.85f);
-            smoke.Size = 0.18f; smoke.Reach = 0.35f; smoke.Fall = -1.6f; smoke.Life = 1.6f;
+            smoke = HitEffects.Make(parent, "feel: chimney smoke", new Color(0.55f, 0.53f, 0.5f, 0.85f), 0.18f, 0.35f, -1.6f, 1.6f);
         }
 
         public void Show(float now)

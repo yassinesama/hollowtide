@@ -14,9 +14,10 @@ namespace Hollowtide.Game
     ///     once (ContentSet.FromJson, GameContent.Build, every ring) and a row hands out the typed kind's value.
     ///   - A key the rules do not read (words and presentation: displayName, what, special, group, key, shape, barOrder, the bar's groups,
     ///     advice lines, counters labels, a plateau's drawn height, a node's tree) is parsed here, once, into a field of its row class.
-    ///   - Known doubles, because Content.cs reads them only as a filter or a switch and keeps no value: "ring" (kept or dropped), "kind"
-    ///     (turned into a role), and for a row with no typed kind of its own (the belt rows) its price and level. When Content.cs keeps
-    ///     them, read them from there and delete the parse here.
+    ///   - Known doubles, because Content.cs keeps no value under the row's own name: a trap's and a belt row's "ring", "kind", and a belt
+    ///     row's level and price (the belt rows have no typed kind of their own); whether a feed writes "shotsPerSecond"; the order a
+    ///     tower's feeds are written in. Everything else the rules read comes from their tables (ring, the kind word, whether a feed writes
+    ///     shotsPerItem and damage: GameKinds.cs since core 150cede4).
     ///
     /// A row is found by its string id (never the per run number). An unknown id gives null, never a default row. No raw JSON leaves this
     /// file: a reader that needs one more key adds a field to the row class.
@@ -25,7 +26,7 @@ namespace Hollowtide.Game
     {
         /// <summary>The rules' own tables, built for every ring (nothing dropped, no ring patch): the typed home of every rule value.</summary>
         public GameContent Rules;
-        public Tables Tables => Rules.Tables;
+        public GameTables Tables => Rules.Tables;
 
         /// <summary>items.json, enemies.json and units.json, in file order.</summary>
         public readonly List<ItemRow> Items = new List<ItemRow>();
@@ -95,7 +96,7 @@ namespace Hollowtide.Game
             foreach (var p in set.Items.Properties())
                 if (p.Value is JObject row)
                 {
-                    var item = new ItemRow { Id = p.Name, Ring = J.I(row, "ring", 0), Retired = t.RetiredItem >= 0 && t.RetiredItem == t.Items.Find(p.Name), Color = J.S(row, "color") };
+                    var item = new ItemRow { Id = p.Name, Ring = t.ItemRing[t.Items.Find(p.Name)], Retired = t.RetiredItem >= 0 && t.RetiredItem == t.Items.Find(p.Name), Color = J.S(row, "color") };
                     c.Items.Add(item);
                     c.itemById[item.Id] = item;
                 }
@@ -105,7 +106,7 @@ namespace Hollowtide.Game
             {
                 if (!(p.Value is JObject row)) continue;
                 int k = t.FindEnemy(p.Name);
-                var e = new EnemyRow { Id = p.Name, Kind = k >= 0 ? t.Enemies[k] : null, Ring = J.I(row, "ring", 0), DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Special = J.S(row, "special") };
+                var e = new EnemyRow { Id = p.Name, Kind = k >= 0 ? t.Enemies[k] : null, Ring = k >= 0 ? t.Enemy(k).Ring : 0, DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Special = J.S(row, "special") };
                 if (counters?[p.Name] is JObject co)
                     e.Counter = new CounterRow { Flies = (bool?)co["flies"], Boss = (bool?)co["boss"], BestTowerLabel = co["bestTower"] is JObject best ? J.S(best, "label") : null };
                 c.Enemies.Add(e);
@@ -113,7 +114,7 @@ namespace Hollowtide.Game
             }
 
             foreach (var p in set.Units.Properties())
-                if (p.Value is JObject row) c.Units.Add(new UnitRow { Id = p.Name, Ring = J.I(row, "ring", 0) });
+                if (p.Value is JObject) { int u = t.FindUnit(p.Name); c.Units.Add(new UnitRow { Id = p.Name, Ring = u >= 0 ? t.UnitRing[u] : 0 }); }
 
             foreach (var p in set.Buildings.Properties())
             {
@@ -270,12 +271,12 @@ namespace Hollowtide.Game
             {
                 Id = id, IsWall = wall,
                 DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Group = J.S(row, "group"), Shape = J.S(row, "shape"), Key = J.S(row, "key"),
-                ContentKind = J.S(row, "kind"), BarOrder = J.F(row, "barOrder", float.NaN), Ring = J.I(row, "ring", 0),
+                BarOrder = J.F(row, "barOrder", float.NaN),
             };
             int k;
             if (wall && (k = t.FindWall(id)) >= 0) r.FromWall(c, t.Walls[k]);
             else if (!wall && (k = t.FindBuilding(id)) >= 0) r.FromBuilding(c, t.Buildings[k], k, row);
-            else if (!wall && (k = t.FindTrap(id)) >= 0) { r.Trap = t.Traps[k]; r.Level = r.Trap.Level; r.Price = c.Price(r.Trap.Cost); }
+            else if (!wall && (k = t.FindTrap(id)) >= 0) { r.Trap = t.Traps[k]; r.Level = r.Trap.Level; r.Price = c.Price(r.Trap.Cost); r.RingAndKindAsWritten(row); }
             else r.AsWritten(row);
             r.BarEntries = EntriesOf(c, row);
             return r;
@@ -284,6 +285,7 @@ namespace Hollowtide.Game
         void FromWall(Catalog c, WallKind w)
         {
             Wall = w;
+            Ring = ((GameWallKind)w).Ring;
             Level = w.Level; Retired = w.Retired; Price = c.Price(w.FixedCost); GateTiles = (int)w.FixedLength;
             if (!w.CostPerTile.IsFree) PricePerTile = c.Price(w.CostPerTile);
         }
@@ -292,6 +294,7 @@ namespace Hollowtide.Game
         {
             var t = c.Tables;
             Kind = b;
+            Ring = ((GameBuildingKind)b).Ring; ContentKind = ((GameBuildingKind)b).ContentKind;
             Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize;
             TakesAnything = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
             if (b.UpgradeCost != null) StoneUpgradePrice = c.Price(b.UpgradeCost);
@@ -315,18 +318,22 @@ namespace Hollowtide.Game
             foreach (var f in feeds.Properties())
             {
                 int item = t.Items.Find(f.Name);
-                var shot = item >= 0 && item < b.FeedByItem.Length ? b.FeedByItem[item] : null;
+                var shot = item >= 0 && item < b.FeedByItem.Length ? b.FeedByItem[item] as GameShotKind : null;
                 if (shot == null || !(f.Value is JObject fo)) continue;
-                Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = fo["shotsPerItem"] != null ? shot.ShotsPerItem : (int?)null, Damage = fo["damage"] != null ? shot.Damage : (float?)null, ShotsPerSecond = fo["shotsPerSecond"] != null ? shot.ShotsPerSecond : (float?)null, Note = J.S(fo, "note") });
+                Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = shot.WritesShotsPerItem ? shot.ShotsPerItem : (int?)null, Damage = shot.WritesDamage ? shot.Damage : (float?)null, ShotsPerSecond = fo["shotsPerSecond"] != null ? shot.ShotsPerSecond : (float?)null, Note = J.S(fo, "note") });
             }
         }
 
         /// <summary>No typed kind of its own in the rules (the belt rows live in one shared BeltSpec): its level and price as written.</summary>
         void AsWritten(JObject row)
         {
+            RingAndKindAsWritten(row);
             Level = J.I(row, "level", 1); Retired = J.B(row, "retired", false); Price = Catalog.PriceWritten(row["cost"]);
             if (row["costPerTile"] is JObject perTile) PricePerTile = Catalog.PriceWritten(perTile);
         }
+
+        /// <summary>A trap or a belt row: the rules keep no ring and no kind word under its name.</summary>
+        void RingAndKindAsWritten(JObject row) { Ring = J.I(row, "ring", 0); ContentKind = J.S(row, "kind"); }
 
         static List<BarEntryRow> EntriesOf(Catalog c, JObject row)
         {

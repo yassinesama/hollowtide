@@ -12,9 +12,10 @@ namespace Hollowtide.World
     public sealed partial class WorldGame
     {
         // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
-        static readonly bool newRunExploder = PerRun(w => { w.exploderKind = -2; w.bombs.Clear(); });
+        static readonly bool newRunExploder = PerRun(w => { w.tntLooked = false; w.bombs.Clear(); });
 
-        int exploderKind = -2;   // the crowd kind whose look row names a "prop" (the TNT belt), found once a run; no kind is named here
+        int exploderKind => EnemyKindWith("prop");   // the crowd kind whose look row names a "prop" (the TNT belt): WorldGame.RunKinds; no kind is named here
+        bool tntLooked;
         GameObject tntSource;
         sealed class Bomb { public GameObject Tnt; public Transform Glow; public float FuseAt = -1f, FuseLen = 0.9f; public bool Seen; }
         readonly Dictionary<int, Bomb> bombs = new Dictionary<int, Bomb>();
@@ -59,14 +60,13 @@ namespace Hollowtide.World
 
         bool ExploderReady()
         {
-            if (exploderKind == -2)
+            int kind = exploderKind;
+            if (kind >= 0 && !tntLooked)
             {
-                exploderKind = -1;
-                var names = runner.Sim.EnemyNames;
-                string prop = null;
-                for (int i = 0; i < names.Count; i++) if (LookTable.Row(names[i])?["prop"] != null) { exploderKind = i; prop = (string)LookTable.Row(names[i])["prop"]; }
+                tntLooked = true;
+                string prop = (string)LookTable.Row(runner.Sim.EnemyNames[kind])["prop"];
                 tntSource = prop != null ? ArtTable.Model(prop) : null;
-                if (exploderKind >= 0 && tntSource == null) Debug.LogWarning("exploder: no " + prop + " model in the art table, drawn without its prop");
+                if (tntSource == null) Debug.LogWarning("exploder: no " + prop + " model in the art table, drawn without its prop");
             }
             return exploderKind >= 0;
         }

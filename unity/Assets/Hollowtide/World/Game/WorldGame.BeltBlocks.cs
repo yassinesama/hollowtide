@@ -12,7 +12,7 @@ namespace Hollowtide.World
     public sealed partial class WorldGame
     {
         // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
-        static readonly bool newRunBeltBlocks = PerRun(w => { foreach (var bl in w.blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); w.blockLooks.Clear(); w.gateKind = w.filterKind = w.watcherKind = -2; });
+        static readonly bool newRunBeltBlocks = PerRun(w => { foreach (var bl in w.blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); w.blockLooks.Clear(); w.barShut = null; });
 
         sealed class BlockLook { public Transform Root, Bar, Arrow, Picture, Lamp; public Renderer BarMesh;
             // 18 Nov (feel ead27d52): the model's own parts, when it has them; then no stand-in parts are made.
@@ -20,7 +20,7 @@ namespace Hollowtide.World
         readonly Dictionary<int, BlockLook> blockLooks = new Dictionary<int, BlockLook>();
         readonly HashSet<int> blockSeen = new HashSet<int>();
         Material barShut, barOpen, arrowMat, lampOn, lampOff;
-        int gateKind = -2, filterKind = -2, watcherKind = -2;
+        int gateKind => BuildingKindWith("block", "gate"); int filterKind => BuildingKindWith("block", "filter"); int watcherKind => BuildingKindWith("block", "lamp");   // WorldGame.RunKinds
         public int GatesOpenDrawn, GatesShutDrawn, FiltersDrawn, WatchersLitDrawn, WatchersDarkDrawn;
 
 
@@ -60,10 +60,8 @@ namespace Hollowtide.World
         {
             if (cur == null) return;
             if (cur.BeltCount != yawBelts) { yawBelts = cur.BeltCount; blockYaw.Clear(); }
-            if (gateKind == -2)
+            if (barShut == null)
             {
-                var names = runner.Sim.BuildingNames; gateKind = filterKind = watcherKind = -1;
-                for (int k = 0; k < names.Count; k++) { var block = LookTable.BuildingWord(names[k], "block"); if (block == "gate") gateKind = k; if (block == "filter") filterKind = k; if (block == "watcher") watcherKind = k; }
                 barShut = WorldKit.Toon(new Color(0.8f, 0.2f, 0.15f), null, 2f, new Color(0.3f, 0.05f, 0.03f));
                 barOpen = WorldKit.Toon(new Color(0.3f, 0.75f, 0.3f), null, 2f, new Color(0.05f, 0.25f, 0.05f));
                 arrowMat = WorldKit.Toon(new Color(1f, 0.85f, 0.1f), null, 2f, new Color(0.5f, 0.4f, 0.0f));

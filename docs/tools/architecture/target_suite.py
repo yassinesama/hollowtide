@@ -296,7 +296,10 @@ def lizard_rows():
     """(score, lines, file, function) for every function, by lizard. The score counts the branches: each if, loop and case adds one."""
     global _lizard
     if _lizard is None:
-        cmd = ["lizard", "-l", "csharp", "--csv", "-x", "*/Bridge/Sim/*", "-x", "*/Parade*", "-x", "*/bin/*", "-x", "*/obj/*"] + [os.path.join(ROOT, d) for d in CODE_DIRS]
+        # Proof scripts are left out, all of them as Parade was from the start (20 Nov: the others were counted by oversight): a proof
+        # script is one flat list of steps and checks, long on purpose, and no game code calls into it.
+        proof = [x for f in PROOF_FILES for x in ("-x", f"*/{f}*")]
+        cmd = ["lizard", "-l", "csharp", "--csv", "-x", "*/Bridge/Sim/*", "-x", "*/bin/*", "-x", "*/obj/*"] + proof + [os.path.join(ROOT, d) for d in CODE_DIRS]
         try:
             text = subprocess.run(cmd, capture_output=True, text=True, check=False).stdout
         except FileNotFoundError:

@@ -7,7 +7,7 @@ namespace Hollowtide.World
     public sealed partial class WorldGame
     {
         // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
-        static readonly bool newRunVolley = PerRun(w => { w.volleyTowers.Clear(); w.volleyFlying.Clear(); w.volleyPool.Clear(); w.volleyKind = w.volleyProjectile = w.stoneVolleyProjectile = -2; w.volleyBox = null; });
+        static readonly bool newRunVolley = PerRun(w => { w.volleyTowers.Clear(); w.volleyFlying.Clear(); w.volleyPool.Clear(); w.volleyBox = null; });
 
         // 17 Nov, the volley tower (feel's Art/Feel/wood-set/volley_tower.glb, content's "volley_tower" with its own "volley" shot):
         // the sim flies one splash shot, hidden (ShotLook "volley"); the world draws twelve arrows instead. While the tower is
@@ -27,18 +27,15 @@ namespace Hollowtide.World
         readonly List<VolleyArrow> volleyFlying = new List<VolleyArrow>();
         // 18 Nov (feel 46e8e0b2): one arrow model per ammo (Art/Feel/missiles/volley, stoneVolley), pooled per model.
         readonly Dictionary<string, Stack<Transform>> volleyPool = new Dictionary<string, Stack<Transform>>();
-        int stoneVolleyProjectile = -2;
         readonly HashSet<int> volleySeen = new HashSet<int>();
         readonly List<int> volleyGone = new List<int>();
         Transform volleyBox;
-        int volleyKind = -2, volleyProjectile = -2;
+        int volleyKind => BuildingKindWith("crew", "volley"); int volleyProjectile => ProjectileNumber("volley"); int stoneVolleyProjectile => ProjectileNumber("stoneVolley");   // WorldGame.RunKinds
         public int VolleysLoosed { get; private set; }   // for the parade's check
         public int VolleyArrowsFlying => volleyFlying.Count;
 
         void Volleys(RenderSnapshot cur)
         {
-            if (volleyKind == -2) volleyKind = IndexOf(runner.Sim.BuildingNames, LookTable.BuildingWith("crew", "volley"));
-            if (volleyProjectile == -2) { volleyProjectile = IndexOf(runner.Sim.ProjectileNames, "volley"); stoneVolleyProjectile = IndexOf(runner.Sim.ProjectileNames, "stoneVolley"); }
             if (volleyKind < 0) return;
             // The towers: parts found once, the strings and arrows swapped by whether it is loaded.
             volleySeen.Clear();

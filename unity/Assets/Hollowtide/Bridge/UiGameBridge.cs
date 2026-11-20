@@ -1407,9 +1407,9 @@ namespace Hollowtide.Bridge
                 if (ev.Type == (int)Hollowtide.Game.EventType.BossComing) { bossComingAt = new Vector2(ev.X, ev.Y); bossComingOn = true; Alert("boss_coming"); }
                 else if (ev.Type == (int)Hollowtide.Game.EventType.BossArrived) { bossHereId = ev.Id; bossComingOn = false; Alert("boss_here"); }
                 // Blood moon (sim b140b71a rules 77, ui 0fa94b62): FullMoonRose with Kind 3 at dusk, on until the day comes.
-                else if (ev.Type == 146 && ev.Kind == 3) { bloodMoonOn = true; bloodMoonAt = new Vector2(s.HearthX, s.HearthY); moonTonight = 3; }
+                else if (ev.Type == (int)Hollowtide.Game.EventType.FullMoonRose && ev.Kind == 3) { bloodMoonOn = true; bloodMoonAt = new Vector2(s.HearthX, s.HearthY); moonTonight = 3; }
                 else if (ev.Type == EventTypes.PhaseChanged && ev.Kind == 0) { bloodMoonOn = false; moonTonight = 0; }
-                if (ev.Type == 146 && ev.Kind == 2) moonTonight = 2;
+                if (ev.Type == (int)Hollowtide.Game.EventType.FullMoonRose && ev.Kind == 2) moonTonight = 2;
             }
             if (bossComing == null) bossComingOn = false;
             bool bossHere = false; Vector2 bossAt = default;

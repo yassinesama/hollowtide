@@ -1230,6 +1230,25 @@ namespace Hollowtide.UI
         // The one card: the selected building, wall, trap or unit, the resource card, the hero when nothing is selected.
         void CardsFrame(UiState s, bool ended)
         {
+            SelectedThingCard(s);
+            if (statsCard.ThingOpen) selection.HideFrame();   // one card: it carries the selection card's buttons
+            ResourceCardFrame(s);
+            bool heroShows = selection.SelectedId == 0 && !group.Active && !ended;
+            hero.OnCard = !IsTouch;
+            hero.Refresh(s, Cam, heroShows);
+            // The hero on the one card (19 Nov) when nothing is selected; an enemy's card takes the card while it is open.
+            // Not while a tool is in hand (19 Nov, 08p): the card is tall and the ground under it is where he builds.
+            if (hero.OnCard && heroShows && !Placement.Active && !tech.Open && !pause.Open && (enemyCard == null || !enemyCard.Shown))
+            {
+                var hw = hero.CardWords(s);
+                statsCard.Card.OnHero = hero.Press;
+                statsCard.Card.ShowHero(s.hero, hw.status, hw.color, hw.col0, hw.col1, Catalog.heroBoostRadius);
+            }
+        }
+
+        // The one card for what is selected: a building, the base, a wall, a wall ruin, a trap or a unit.
+        void SelectedThingCard(UiState s)
+        {
             // The building card beside the selected building.
             var cardFor = selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open && selection.SelectedId != s.hearthfire.id ? s.buildings.Find(x => x.id == selection.SelectedId) : null;   // the base has its own card
             if (cardFor != null)
@@ -1266,7 +1285,11 @@ namespace Hollowtide.UI
                     break;
                 }
             }
-            if (statsCard.ThingOpen) selection.HideFrame();   // one card: it carries the selection card's buttons
+        }
+
+        // The resource card, beside the tree clump, rock or deposit clicked last.
+        void ResourceCardFrame(UiState s)
+        {
             // The resource card (13 Nov): beside the tree clump, rock or deposit clicked last.
             if (nodeCard.Open)
             {
@@ -1279,17 +1302,6 @@ namespace Hollowtide.UI
                     if (n != null && ncam != null) { var q = ncam.WorldToScreenPoint(Ghost.Ground(n.pos, 1f)); if (q.z > 0) nodeSpot = new Vector2(q.x, q.y) / (canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f); }
                     nodeCard.Frame(s, Catalog, nodeSpot, safeRoot.rect.size);
                 }
-            }
-            bool heroShows = selection.SelectedId == 0 && !group.Active && !ended;
-            hero.OnCard = !IsTouch;
-            hero.Refresh(s, Cam, heroShows);
-            // The hero on the one card (19 Nov) when nothing is selected; an enemy's card takes the card while it is open.
-            // Not while a tool is in hand (19 Nov, 08p): the card is tall and the ground under it is where he builds.
-            if (hero.OnCard && heroShows && !Placement.Active && !tech.Open && !pause.Open && (enemyCard == null || !enemyCard.Shown))
-            {
-                var hw = hero.CardWords(s);
-                statsCard.Card.OnHero = hero.Press;
-                statsCard.Card.ShowHero(s.hero, hw.status, hw.color, hw.col0, hw.col1, Catalog.heroBoostRadius);
             }
         }
 

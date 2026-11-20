@@ -6,7 +6,8 @@ namespace Hollowtide.Core
     {
         /// <summary>
         /// What this building cost in all: its price where it stands (PriceAt, the slope extra included over a ramp) and every step of its
-        /// ladder it took (TierCount of its kind's Tiers, in order). A repair from rules 93 costs the share of life it lacks times this.
+        /// ladder it took (TierCount of its kind's Tiers, in order). A repair from rules 93 costs the share of life it lacks times this; taking
+        /// it down from rules 94 gives this back (half for a ruin).
         /// </summary>
         public Cost Worth(in Building b)
         {

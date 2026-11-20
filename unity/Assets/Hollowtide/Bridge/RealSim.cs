@@ -262,9 +262,6 @@ namespace Hollowtide.Bridge
         public readonly List<float> RiftWidths = new List<float>();
         // Each rift's first night (sim Rift.OpensNight, the map's rifts[].opensNight; 0 from the start), in the order of Map.Rifts.
         public readonly List<int> RiftOpensNight = new List<int>();
-        // Each plateau's slope length, foot to top, in the order of Map.Plateaus (16 Nov, sim 1e69c97: the map's plateau "slope";
-        // 0 when it has none, the sim's Grid.RampRunMetres then). The world draws each ramp this long, as the sim walks it.
-        public readonly List<float> PlateauRuns = new List<float>();
         // 18 Nov (content a4d4d8c1): the woods nodes whose "tree" is "pine" (feel's conifer), by node id; the rest are leafy. Null when
         // the map writes no "tree" at all (the world then picks from the node id).
         public HashSet<string> PineNodeIds;
@@ -407,8 +404,6 @@ namespace Hollowtide.Bridge
                 PineNodeIds = new HashSet<string>();
                 foreach (var kv in mapRow.NodeTree) if (kv.Value == "pine") PineNodeIds.Add(kv.Key);
             }
-            PlateauRuns.Clear();
-            foreach (var pl in mapData.Plateaus) PlateauRuns.Add(pl.SlopeRun > 0 ? pl.SlopeRun : Hollowtide.Core.Grid.RampRunMetres);
             RiftWidths.Clear();
             foreach (var r in st.Rifts) RiftWidths.Add(sim.World.PortalWidthAt(r.Pos));
             RiftOpensNight.Clear();

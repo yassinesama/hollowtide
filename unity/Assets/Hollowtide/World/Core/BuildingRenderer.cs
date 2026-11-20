@@ -187,7 +187,11 @@ namespace Hollowtide.World
                     }
                 }
                 if (most == 0) { Debug.LogError("plinth: no wall in the look table marked \"plinth\" with a model to take its stone from"); mat = null; uv = default; return false; }
-                stoneLook = Oak.Palette();
+                // 20 Nov (rampcheck read it: grey as painted, 116 59 22 as lit): the plinth stands in its building's shadow, so a
+                // chimney's glow nearby (ChimneySmoke, warm, 3.2 m) was all that lit it and turned it brown. Its own copy of the
+                // wall's material, the same palette, with lamps not lighting it.
+                stoneLook = new Material(Oak.Palette()) { name = "plinth stone", enableInstancing = true };
+                stoneLook.SetFloat("_NoLamps", 1f);
                 Debug.Log($"plinth: the stone of {wall}, palette cell ({stoneUv.x:0.000}, {stoneUv.y:0.000}), {most} of its points");
             }
             mat = stoneLook; uv = stoneUv;
@@ -236,6 +240,15 @@ namespace Hollowtide.World
             return paint;
         }
 
+        // A quad's two triangles wound to face along n only. 20 Nov (rampcheck: a base face read 12 10 16, nearly black): both windings
+        // were laid so the shader's back face culling could not hide a face, but the outline pass draws back faces pushed outward, so
+        // the second winding put a dark shell over the face from some sides. One winding, the right one, as every model has.
+        static void OneFace(List<int> tris, int i0, Vector3 a, Vector3 b, Vector3 c, Vector3 n)
+        {
+            bool along = Vector3.Dot(Vector3.Cross(b - a, c - a), n) > 0f;   // Unity: a face is seen from the side its (b - a) x (c - a) points to
+            foreach (int t in along ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 }) tris.Add(i0 + t);
+        }
+
         // One painted side of a plinth: 5 cm squares from the floor down to the ground (sunk) along a to b, outward of the footprint.
         static void PaintSide(Vector2 a, Vector2 b, Vector3 outward, float floor, Transform root, List<Vector3> points, List<Vector3> normals, List<Vector2> uvs, List<int> tris)
         {
@@ -258,9 +271,10 @@ namespace Hollowtide.World
                     la = Mathf.Min(la, top); lb = Mathf.Min(lb, top);
                     var uv = grid[k % cols, r % rows];
                     int i0 = points.Count;
-                    foreach (var v in new[] { new Vector3(fa.x, la, fa.y), new Vector3(fb.x, lb, fb.y), new Vector3(fb.x, top, fb.y), new Vector3(fa.x, top, fa.y) })
+                    Vector3 q0 = new Vector3(fa.x, la, fa.y), q1 = new Vector3(fb.x, lb, fb.y), q2 = new Vector3(fb.x, top, fb.y), q3 = new Vector3(fa.x, top, fa.y);
+                    foreach (var v in new[] { q0, q1, q2, q3 })
                     { points.Add(root.InverseTransformPoint(v + outward * Out)); normals.Add(root.InverseTransformDirection(outward)); uvs.Add(uv); }
-                    foreach (int t in new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }) tris.Add(i0 + t);   // both windings: the toon shader culls back faces
+                    OneFace(tris, i0, q0, q1, q2, outward);
                 }
             }
         }
@@ -276,7 +290,7 @@ namespace Hollowtide.World
             {
                 int i0 = points.Count;
                 foreach (var v in new[] { a, b, c2, d }) { points.Add(root.InverseTransformPoint(v)); normals.Add(root.InverseTransformDirection(n)); uvs.Add(uv); }
-                foreach (int t in new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }) tris.Add(i0 + t);   // both windings: the toon shader culls back faces
+                OneFace(tris, i0, a, b, c2, n);
             }
             for (int c = 0; c < 4; c++)
             {

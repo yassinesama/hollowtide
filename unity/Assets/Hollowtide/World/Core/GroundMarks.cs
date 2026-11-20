@@ -171,30 +171,23 @@ namespace Hollowtide.World
             return Paint((x, y) => { float r = R(x, y); return new Color(1, 1, 1, Mathf.Clamp01((1f - r) / Mathf.Max(0.01f, soft))); });
         }
 
-        // A ring: radius r (0 to 1 of the half size), thickness w, soft both sides.
-        // A tower with nothing to shoot (11 Nov): a red ring with a bar across, the usual "none" sign.
-        static Texture2D NoSign()
+        // A sign inside a ring: the ring at radius r0 (0 to 1 of the half size), w thick, and inside it what the sign draws
+        // from the pixel's distance to the middle and its place (dx, dy from -1 to 1).
+        static Texture2D RingSign(float r0, float w, System.Func<float, float, float, float> inside)
         {
             return Paint((x, y) =>
             {
                 float r = R(x, y), dx = (x + 0.5f) / Size * 2f - 1f, dy = (y + 0.5f) / Size * 2f - 1f;
-                float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.72f) / 0.13f);
-                float bar = r < 0.72f ? Mathf.Clamp01(1f - Mathf.Abs(dx + dy) * 0.7071f / 0.11f) : 0f;
-                return new Color(1, 1, 1, Mathf.Max(ring, bar));
+                float ring = Mathf.Clamp01(1f - Mathf.Abs(r - r0) / w);
+                return new Color(1, 1, 1, Mathf.Max(ring, inside(r, dx, dy)));
             });
         }
 
+        // A tower with nothing to shoot (11 Nov): a red ring with a bar across, the usual "none" sign.
+        static Texture2D NoSign() => RingSign(0.72f, 0.13f, (r, dx, dy) => r < 0.72f ? Mathf.Clamp01(1f - Mathf.Abs(dx + dy) * 0.7071f / 0.11f) : 0f);
+
         // A building the player paused (11 Nov): the usual pause sign, two upright bars in a ring.
-        static Texture2D PauseSign()
-        {
-            return Paint((x, y) =>
-            {
-                float r = R(x, y), dx = (x + 0.5f) / Size * 2f - 1f, dy = (y + 0.5f) / Size * 2f - 1f;
-                float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.78f) / 0.1f);
-                float bars = Mathf.Abs(dy) < 0.4f && (Mathf.Abs(dx - 0.2f) < 0.1f || Mathf.Abs(dx + 0.2f) < 0.1f) ? 1f : 0f;
-                return new Color(1, 1, 1, Mathf.Max(ring, bars));
-            });
-        }
+        static Texture2D PauseSign() => RingSign(0.78f, 0.1f, (r, dx, dy) => Mathf.Abs(dy) < 0.4f && (Mathf.Abs(dx - 0.2f) < 0.1f || Mathf.Abs(dx + 0.2f) < 0.1f) ? 1f : 0f);
 
         // A unit healing near the Hearthfire (11 Nov): a plain plus, the hero panel's sign.
         static Texture2D PlusSign()
@@ -220,6 +213,7 @@ namespace Hollowtide.World
             });
         }
 
+        // A ring: radius r (0 to 1 of the half size), thickness w, soft both sides.
         static Texture2D Ring(float r0, float w)
         {
             return Paint((x, y) => { float r = R(x, y); float a = Mathf.Clamp01(1f - Mathf.Abs(r - r0) / w); return new Color(1, 1, 1, a * a); });

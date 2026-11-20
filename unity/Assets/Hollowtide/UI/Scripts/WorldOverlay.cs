@@ -240,6 +240,14 @@ namespace Hollowtide.UI
             return true;
         }
 
+        // One hopper on a counter: its item's picture and "count/max", amber when two or fewer are left.
+        void HopperCount(Image icon, Text text, UiHopper h)
+        {
+            UiIcons.Apply(icon, UiIcons.Group.Items, h.item, h.item != null ? catalog.ItemColor(h.item) : new Color(0.3f, 0.3f, 0.3f));
+            text.text = h.count + "/" + h.max;
+            text.color = h.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
+        }
+
         static void Dim(Image icon, Text text, bool lit)
         {
             float a = lit ? 1f : 0.35f;
@@ -279,115 +287,124 @@ namespace Hollowtide.UI
             int pileTotal = 0;
             foreach (var kv in s.pile) pileTotal += kv.Value;
 
-            foreach (var b in s.buildings)
+            foreach (var b in s.buildings) BuildingLabels(s, b, night, pileTotal);
+            HealthBars(s);
+            WaveTags(s);
+            FloatingWords();
+            LockedNodes(s);
+            End();
+        }
+
+        // What floats over one building: its health bar, then one of a ruin sign, a coming down tag, a stuck tag, the empty alarm, ammo bars or its hopper counter.
+        void BuildingLabels(UiState s, UiBuilding b, bool night, int pileTotal)
+        {
+            var row = catalog.Row(b.kind);
+            float height = row != null ? row.height : 2f;
+            float size = row != null ? row.size : PlacementTool.Tile;
+            if (b.wrecked)
             {
-                var row = catalog.Row(b.kind);
-                float height = row != null ? row.height : 2f;
-                float size = row != null ? row.size : PlacementTool.Tile;
-                if (b.wrecked)
+                // A ruin: only a small rubble sign, no counter, no alarm, no health bar.
+                if (!ToCanvas(Ghost.Ground(b.pos, 1.2f), out var rp)) return;
+                var rc = counters.Take();
+                rc.rect.anchoredPosition = rp;
+                rc.rect.sizeDelta = new Vector2(58, 20);
+                for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
+                UiIcons.Apply(rc.icon, UiIcons.Group.Buildings, "ruin", new Color(0.45f, 0.42f, 0.4f));
+                rc.text.text = "ruin";
+                rc.text.color = UiKit.TextDim;
+                return;
+            }
+            var top = Ghost.Ground(b.pos, height + 0.4f);
+            HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
+            // Coming down (12 Nov: five Remove clicks on a junction because nothing said so): a tag over it
+            // with how far along it is; its counters step aside.
+            if (ComingDownTag(s, b.id, b.takeDownProgress, top)) return;
+            if (row == null) return;
+            // A router stuck with an item none of its exits takes (sim NoTaker, 14 Nov): a "Stuck" tag over it, like
+            // EMPTY on a tower, with the item; the card says where its exits go.
+            if (b.idle == "NoTaker")
+            {
+                if (ToCanvas(top, out var sp))
                 {
-                    // A ruin: only a small rubble sign, no counter, no alarm, no health bar.
-                    if (!ToCanvas(Ghost.Ground(b.pos, 1.2f), out var rp)) continue;
-                    var rc = counters.Take();
-                    rc.rect.anchoredPosition = rp;
-                    rc.rect.sizeDelta = new Vector2(58, 20);
-                    for (int k = 0; k < 2; k++) { rc.icons2[k].enabled = false; rc.texts2[k].enabled = false; }
-                    UiIcons.Apply(rc.icon, UiIcons.Group.Buildings, "ruin", new Color(0.45f, 0.42f, 0.4f));
-                    rc.text.text = "ruin";
-                    rc.text.color = UiKit.TextDim;
-                    continue;
+                    var w = warnings.Take();
+                    w.text.text = "Stuck" + (b.hasHopper && !string.IsNullOrEmpty(b.hopper.item) ? ": " + catalog.ItemName(b.hopper.item).ToLowerInvariant() : "");
+                    w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
+                    w.rect.anchoredPosition = sp + new Vector2(0, 8);
                 }
-                var top = Ghost.Ground(b.pos, height + 0.4f);
-                HealthBar(Ghost.Ground(b.pos, height + 0.2f), b.hp, b.maxHp, Mathf.Clamp(size * 16f, 30f, 60f));
-                // Coming down (12 Nov: five Remove clicks on a junction because nothing said so): a tag over it
-                // with how far along it is; its counters step aside.
-                if (ComingDownTag(s, b.id, b.takeDownProgress, top)) continue;
-                if (row == null) continue;
-                // A router stuck with an item none of its exits takes (sim NoTaker, 14 Nov): a "Stuck" tag over it, like
-                // EMPTY on a tower, with the item; the card says where its exits go.
-                if (b.idle == "NoTaker")
+                return;
+            }
+            bool empty = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
+            if (row.isTower && night && empty)
+            {
+                if (ToCanvas(top, out var ap))
                 {
-                    if (ToCanvas(top, out var sp))
-                    {
-                        var w = warnings.Take();
-                        w.text.text = "Stuck" + (b.hasHopper && !string.IsNullOrEmpty(b.hopper.item) ? ": " + catalog.ItemName(b.hopper.item).ToLowerInvariant() : "");
-                        w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
-                        w.rect.anchoredPosition = sp + new Vector2(0, 8);
-                    }
-                    continue;
+                    var a = alarms.Take();
+                    float pulse = 1f + 0.18f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f));
+                    a.rect.anchoredPosition = ap + new Vector2(0, 10);
+                    a.rect.localScale = new Vector3(pulse, pulse, 1);
                 }
-                bool empty = b.showsAmmo ? b.ammo.Count == 0 : b.hasHopper && b.hopper.count <= 0;
-                if (row.isTower && night && empty)
+                return;
+            }
+            if (b.showsAmmo)
+            {
+                // Two layers: the best ammo it holds on top, full width when that store is full, and
+                // the next one as a thinner bar under it, each in its item's colour.
+                if (!ToCanvas(top, out var ap2)) return;
+                if (b.ammo.Count > 0) AmmoBar(ap2 + new Vector2(0, 12), b.ammo[0].shots, b.ammo[0].maxShots, catalog.ItemColor(b.ammo[0].item));
+                if (b.ammo.Count > 1) AmmoBar(ap2 + new Vector2(0, 7), b.ammo[1].shots, b.ammo[1].maxShots, catalog.ItemColor(b.ammo[1].item), 4f);
+                return;
+            }
+            if ((row.showsHopper && b.hasHopper) || row.showsPile)
+            {
+                if (!ToCanvas(top, out var cp)) return;
+                CounterOver(s, b, row, cp, pileTotal);
+            }
+        }
+
+        // The counter over a building: the pile's total over a store, else what its hoppers hold, the ammo fired last kept bright.
+        void CounterOver(UiState s, UiBuilding b, BarRow row, Vector2 cp, int pileTotal)
+        {
+            var c = counters.Take();
+            c.rect.anchoredPosition = cp + new Vector2(0, 8);
+            int extra = row.showsPile ? 0 : Mathf.Min(2, b.moreHoppers.Count);
+            c.icon.rectTransform.localScale = Vector3.one;
+            for (int k = 0; k < 2; k++) c.icons2[k].rectTransform.localScale = Vector3.one;
+            c.rect.sizeDelta = new Vector2(58 + extra * 58, 20);
+            for (int k = 0; k < 2; k++)
+            {
+                bool on = k < extra;
+                c.icons2[k].enabled = on; c.texts2[k].enabled = on;
+                if (on) HopperCount(c.icons2[k], c.texts2[k], b.moreHoppers[k]);
+            }
+            if (row.showsPile && b.arriving.Count > 0)
+            {
+                var line = StoreWarning(b, s);
+                if (line != null)
                 {
-                    if (ToCanvas(top, out var ap))
-                    {
-                        var a = alarms.Take();
-                        float pulse = 1f + 0.18f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f));
-                        a.rect.anchoredPosition = ap + new Vector2(0, 10);
-                        a.rect.localScale = new Vector3(pulse, pulse, 1);
-                    }
-                    continue;
-                }
-                if (b.showsAmmo)
-                {
-                    // Two layers: the best ammo it holds on top, full width when that store is full, and
-                    // the next one as a thinner bar under it, each in its item's colour.
-                    if (!ToCanvas(top, out var ap2)) continue;
-                    if (b.ammo.Count > 0) AmmoBar(ap2 + new Vector2(0, 12), b.ammo[0].shots, b.ammo[0].maxShots, catalog.ItemColor(b.ammo[0].item));
-                    if (b.ammo.Count > 1) AmmoBar(ap2 + new Vector2(0, 7), b.ammo[1].shots, b.ammo[1].maxShots, catalog.ItemColor(b.ammo[1].item), 4f);
-                    continue;
-                }
-                if ((row.showsHopper && b.hasHopper) || row.showsPile)
-                {
-                    if (!ToCanvas(top, out var cp)) continue;
-                    var c = counters.Take();
-                    c.rect.anchoredPosition = cp + new Vector2(0, 8);
-                    int extra = row.showsPile ? 0 : Mathf.Min(2, b.moreHoppers.Count);
-                    c.icon.rectTransform.localScale = Vector3.one;
-                    for (int k = 0; k < 2; k++) c.icons2[k].rectTransform.localScale = Vector3.one;
-                    c.rect.sizeDelta = new Vector2(58 + extra * 58, 20);
-                    for (int k = 0; k < 2; k++)
-                    {
-                        bool on = k < extra;
-                        c.icons2[k].enabled = on; c.texts2[k].enabled = on;
-                        if (!on) continue;
-                        var h2 = b.moreHoppers[k];
-                        UiIcons.Apply(c.icons2[k], UiIcons.Group.Items, h2.item, h2.item != null ? catalog.ItemColor(h2.item) : new Color(0.3f, 0.3f, 0.3f));
-                        c.texts2[k].text = h2.count + "/" + h2.max;
-                        c.texts2[k].color = h2.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
-                    }
-                    if (row.showsPile && b.arriving.Count > 0)
-                    {
-                        var line = StoreWarning(b, s);
-                        if (line != null)
-                        {
-                            var w = warnings.Take();
-                            w.text.text = line;
-                            w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
-                            w.rect.anchoredPosition = cp + new Vector2(0, 32);
-                        }
-                    }
-                    if (row.showsPile)
-                    {
-                        UiIcons.Apply(c.icon, UiIcons.Group.Buildings, b.kind, UiKit.Gold);   // the store's own picture
-                        c.text.text = pileTotal.ToString();
-                        c.text.color = UiKit.Text;
-                    }
-                    else
-                    {
-                        UiIcons.Apply(c.icon, UiIcons.Group.Items, b.hopper.item, b.hopper.item != null ? catalog.ItemColor(b.hopper.item) : new Color(0.3f, 0.3f, 0.3f));
-                        c.text.text = b.hopper.count + "/" + b.hopper.max;
-                        c.text.color = b.hopper.count <= 2 ? new Color(1f, 0.75f, 0.3f) : UiKit.Text;
-                    }
-                    // The ammo the tower fired last is bright; the others step back.
-                    if (!row.showsPile && extra > 0 && b.lastAmmo != null)
-                    {
-                        Dim(c.icon, c.text, b.hopper.item == b.lastAmmo);
-                        for (int k = 0; k < extra; k++) Dim(c.icons2[k], c.texts2[k], b.moreHoppers[k].item == b.lastAmmo);
-                    }
+                    var w = warnings.Take();
+                    w.text.text = line;
+                    w.rect.sizeDelta = new Vector2(w.text.preferredWidth + 34, 22);
+                    w.rect.anchoredPosition = cp + new Vector2(0, 32);
                 }
             }
+            if (row.showsPile)
+            {
+                UiIcons.Apply(c.icon, UiIcons.Group.Buildings, b.kind, UiKit.Gold);   // the store's own picture
+                c.text.text = pileTotal.ToString();
+                c.text.color = UiKit.Text;
+            }
+            else HopperCount(c.icon, c.text, b.hopper);
+            // The ammo the tower fired last is bright; the others step back.
+            if (!row.showsPile && extra > 0 && b.lastAmmo != null)
+            {
+                Dim(c.icon, c.text, b.hopper.item == b.lastAmmo);
+                for (int k = 0; k < extra; k++) Dim(c.icons2[k], c.texts2[k], b.moreHoppers[k].item == b.lastAmmo);
+            }
+        }
 
+        // A health bar over every hurt wall, trap row, unit and enemy, and over the base's flame.
+        void HealthBars(UiState s)
+        {
             foreach (var w in s.walls) HealthBar(Ghost.Ground((w.from + w.to) / 2f, 1.8f), w.hp, w.maxHp, 36f);
             // A trap row's uses left as its health (18 Nov evening, Yassine: a trap that runs out needs a bar he can see): hidden full.
             foreach (var t in s.traps) HealthBar(Ghost.Ground((t.from + t.to) / 2f, 0.9f), t.charges, t.maxCharges, 36f);
@@ -395,7 +412,11 @@ namespace Hollowtide.UI
             if (EnemyBars) for (int i = 0; i < s.enemyCount; i++) HealthBar(Ghost.Ground(s.enemies[i].pos, 2.1f), s.enemies[i].hp, s.enemies[i].maxHp, 26f);
             // Above the flame, which grows about a metre a level (4.5 m tall at level 5).
             HealthBar(Ghost.Ground(s.hearthfire.pos, Mathf.Max(3.4f, s.hearthfire.level + 0.5f)), s.hearthfire.hp, s.hearthfire.maxHp, 70f);
+        }
 
+        // At dusk, tonight's wave over each outpost that sees a rift: the boss first, then the rest in the game's order.
+        void WaveTags(UiState s)
+        {
             // Tonight's wave over each outpost that sees a rift, during dusk.
             if (s.clock.phase == UiPhase.Dusk)
                 foreach (var o in s.outposts)
@@ -431,7 +452,11 @@ namespace Hollowtide.UI
                         }
                         row.rect.sizeDelta = new Vector2(x, anyBoss ? 66 : 46);
                     }
+        }
 
+        // The words that float up from a spot and fade (a refund, a refusal): two seconds each.
+        void FloatingWords()
+        {
             for (int i = floaters.Count - 1; i >= 0; i--)
             {
                 var f = floaters[i];
@@ -447,8 +472,6 @@ namespace Hollowtide.UI
                 var shade = FloatBack; shade.a *= col.a;
                 l.back.color = shade;
             }
-            LockedNodes(s);
-            End();
         }
 
         // A rock whose ore the core has not opened yet: "Core level 3" over it (11 Nov, sim locked_<level>).

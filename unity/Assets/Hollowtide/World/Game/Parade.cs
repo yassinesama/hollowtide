@@ -4597,17 +4597,27 @@ namespace Hollowtide.World
                     // green (grass, leaves) and nothing at all are refused.
                     bool Stone(Color c) => c.a > 0.5f && c.r + c.g + c.b > 0.3f && !(c.g > c.r * 1.2f && c.g > c.b * 1.3f);
                     string tried = "";
+                    // 20 Nov (side build of 157ae485: one point on the base and one on the wall each landed on a different stone of the
+                    // same pattern, 187 176 156 against 207 193 132): the average over every point of the face that shows stone.
                     Color FirstStone(string what, IEnumerable<Vector3> candidates, out Color paintedAt)
                     {
-                        int n = 0; paintedAt = new Color(0f, 0f, 0f, 0f);
+                        int n = 0, got = 0; paintedAt = new Color(0f, 0f, 0f, 0f);
+                        Color litSum = Color.black, paintSum = Color.black;
                         foreach (var at in candidates)
                         {
+                            n++;
                             var painted = Read(paintedShot, at);
-                            if (Stone(painted)) { paintedAt = painted; tried += $"{what} read at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; "; return Read(shot, at); }
-                            if (n++ < 3) tried += $"{what} at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; ";
+                            if (!Stone(painted)) continue;
+                            var lit = Read(shot, at);
+                            if (lit.a < 0.5f) continue;
+                            litSum += lit; paintSum += painted; got++;
                         }
                         if (n == 0) tried += $"{what}: no face turned to the camera; ";
-                        return new Color(0f, 0f, 0f, 0f);
+                        if (got == 0) { tried += $"{what}: no stone among {n} points; "; return new Color(0f, 0f, 0f, 0f); }
+                        tried += $"{what}: {got} of {n} points on stone; ";
+                        paintedAt = paintSum / got; paintedAt.a = 1f;
+                        var litAvg = litSum / got; litAvg.a = 1f;
+                        return litAvg;
                     }
                     IEnumerable<Vector3> BaseSpots()
                     {
@@ -4617,10 +4627,10 @@ namespace Hollowtide.World
                             var faceOut = new Vector3(eb.y - ea.y, 0f, -(eb.x - ea.x)).normalized;
                             if (Vector3.Dot(faceOut, new Vector3((ea.x + eb.x) * 0.5f - lastX, 0f, (ea.y + eb.y) * 0.5f - lastY)) < 0f) faceOut = -faceOut;
                             if (Vector3.Dot(faceOut, cam.transform.forward) > -0.2f) continue;
-                            foreach (float along in new[] { 0.5f, 0.3f, 0.7f })
+                            for (float along = 0.1f; along < 0.95f; along += 0.1f)
                             {
                                 var e = Vector2.Lerp(ea, eb, along); float g = Ground.At(e.x, e.y);
-                                foreach (float up in new[] { 0.5f, 0.3f, 0.7f }) yield return new Vector3(e.x, Mathf.Lerp(g, lastBase.Floor, up), e.y) + faceOut * 0.02f;
+                                for (float up = 0.15f; up < 0.9f; up += 0.15f) yield return new Vector3(e.x, Mathf.Lerp(g, lastBase.Floor, up), e.y) + faceOut * 0.02f;
                             }
                         }
                     }
@@ -4630,8 +4640,8 @@ namespace Hollowtide.World
                         {
                             var faceOut = new Vector3(side, 0f, 0f);   // the wall runs north to south at lastX + 3: its faces look east and west
                             if (Vector3.Dot(faceOut, cam.transform.forward) > -0.2f) continue;
-                            foreach (float dy in new[] { 0f, -0.8f, 0.8f })
-                                foreach (float up in new[] { 1.0f, 0.6f, 1.4f })
+                            for (float dy = -1.2f; dy <= 1.21f; dy += 0.3f)
+                                for (float up = 0.4f; up <= 1.61f; up += 0.2f)
                                     yield return new Vector3(lastX + 3f, Ground.At(lastX + 3f, lastY + dy) + up, lastY + dy) + faceOut * (WallRenderer.Thickness * 0.5f + 0.02f);
                         }
                     }
@@ -6012,6 +6022,15 @@ namespace Hollowtide.World
                         hud.Select(tower);
                         yield return new WaitForSecondsRealtime(1.5f);
                         yield return Picture("polish-2-tower-card.png");
+                        // 20 Nov (screens cd559df5, the tower-card review): the Upgrade button's hover, each number now, the gain, the result.
+                        if (hud.CardUpgradeOnScreen is Vector2 upAt)
+                        {
+                            hud.HoverCardUpgrade(true);
+                            for (int f = 0; f < 10; f++) { hud.ScriptedInput = new UiInput { mouse = upAt, overUi = true }; yield return null; }
+                            yield return Picture("polish-2b-tower-upgrade-hover.png");
+                            hud.ScriptedInput = null; hud.HoverCardUpgrade(false);
+                        }
+                        Debug.Log($"parade {scene}: the tower card's upgrade hover: {(hud.CardUpgradeOnScreen.HasValue ? "shown" : "no Upgrade button")}");
                         hud.Select(0);
                     }
                     Check("an arrow tower's card pictured", tower != 0, $"tower {tower} at {(towerAt.HasValue ? towerAt.Value.ToString() : "refused everywhere")}");
@@ -7811,18 +7830,25 @@ namespace Hollowtide.World
             foreach (var it in items) Send(new DebugGive { item = it, count = 5000 }, it);
             yield return new WaitForSeconds(0.5f);
             var map = runner.Map; int gw = map.GridWidth, gh = map.GridHeight; float gc = map.GridCell;
-            Vector2? spot = null;
-            for (int i = 0; i < gw * gh && map.GridRamp.Length == gw * gh && spot == null; i++)
+            // One spot halfway down each ramp (20 Nov, side build: the unloader was refused on rock at the first one; the others are tried).
+            var spots = new List<Vector2>();
+            for (int i = 0; i < gw * gh && map.GridRamp.Length == gw * gh; i++)
                 if (map.GridRamp[i] && map.GridLevel[i] == 0 && map.GridRampRise[i] >= 0.4f && map.GridRampRise[i] <= 0.6f)
-                    spot = new Vector2(map.GridOriginX + (i % gw + 0.5f) * gc, map.GridOriginY + (i / gw + 0.5f) * gc);
-            if (spot == null) { Check("a ramp to build on", false, "SETUP FAILED: no ramp on this map"); yield break; }
+                {
+                    var cc = new Vector2(map.GridOriginX + (i % gw + 0.5f) * gc, map.GridOriginY + (i / gw + 0.5f) * gc);
+                    bool near = false; foreach (var q in spots) if (Vector2.Distance(q, cc) < 8f) near = true;
+                    if (!near) spots.Add(cc);
+                }
+            if (spots.Count == 0) { Check("a ramp to build on", false, "SETUP FAILED: no ramp on this map"); yield break; }
             var B = WorldGame.Current.Buildings;
             int placed = 0, good = 0; string bad = "", refused = "";
             foreach (var kind in kinds)
             {
                 Vector2? at = null; string why = null;
-                foreach (var p in Around(spot.Value, 1f, 3))
+                foreach (var spot in spots)
+                foreach (var p in Around(spot, 1f, 3))
                 {
+                    if (at != null) break;
                     string answer = null;
                     ui.Send(new PlaceBuilding { kind = kind, pos = p, byPlayer = true }, r => answer = r.ok ? "ok" : r.reason ?? "refused");
                     for (float t0 = Time.realtimeSinceStartup; answer == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
@@ -7830,6 +7856,7 @@ namespace Hollowtide.World
                     why = answer;
                 }
                 if (at == null) { refused += $"{kind} ({why}); "; continue; }
+                int kindNo = -1; for (int q = 0; q < runner.Sim.BuildingNames.Count; q++) if (runner.Sim.BuildingNames[q] == kind) kindNo = q;
                 placed++;
                 ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
                 int id = 0; float bx = 0f, by = 0f, bhalf = 0f;
@@ -7837,7 +7864,8 @@ namespace Hollowtide.World
                 {
                     var r = Cur;
                     for (int i = 0; i < r.BuildingCount; i++)
-                        if (Vector2.Distance(new Vector2(r.BuildingX[i], r.BuildingY[i]), at.Value) < 2f) { id = r.BuildingId[i]; bx = r.BuildingX[i]; by = r.BuildingY[i]; bhalf = r.BuildingHalf[i]; return r.BuildingRising[i]; }
+                        // 20 Nov (side build: the mine read "no base"; the lumber camp taken down on the same spot was still there): this kind only
+                        if (r.BuildingKind[i] == kindNo && !r.BuildingWrecked[i] && Vector2.Distance(new Vector2(r.BuildingX[i], r.BuildingY[i]), at.Value) < 2f) { id = r.BuildingId[i]; bx = r.BuildingX[i]; by = r.BuildingY[i]; bhalf = r.BuildingHalf[i]; return r.BuildingRising[i]; }
                     return true;
                 }
                 yield return WaitFor(() => !Rising(), 90f);

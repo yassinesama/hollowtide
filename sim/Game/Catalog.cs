@@ -1,0 +1,388 @@
+using System;
+using System.Collections.Generic;
+using Hollowtide.Core;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Game
+{
+    /// <summary>
+    /// 19 Nov (audit E6, target B5a): the ONE typed catalog of the content, for every reader outside the rules (the bridge, the drawing
+    /// code). Nobody outside this file and Content.cs parses a content file.
+    ///
+    /// The rule: every content key is read in exactly one place.
+    ///   - A key the rules read (hp, cost, recipes, feeds, tiles, level...) is NOT parsed here: Catalog.From builds the rules' own tables
+    ///     once (ContentSet.FromJson, GameContent.Build, every ring) and a row hands out the typed kind's value.
+    ///   - A key the rules do not read (words and presentation: displayName, what, special, group, key, shape, barOrder, the bar's groups,
+    ///     advice lines, counters labels, a plateau's drawn height, a node's tree) is parsed here, once, into a field of its row class.
+    ///   - Known doubles, because Content.cs reads them only as a filter or a switch and keeps no value: "ring" (kept or dropped), "kind"
+    ///     (turned into a role), and for a row with no typed kind of its own (the belt rows) its price and level. When Content.cs keeps
+    ///     them, read them from there and delete the parse here.
+    ///
+    /// A row is found by its string id (never the per run number). An unknown id gives null, never a default row. No raw JSON leaves this
+    /// file: a reader that needs one more key adds a field to the row class.
+    /// </summary>
+    public sealed class Catalog
+    {
+        /// <summary>The rules' own tables, built for every ring (nothing dropped, no ring patch): the typed home of every rule value.</summary>
+        public GameContent Rules;
+        public Tables Tables => Rules.Tables;
+
+        /// <summary>items.json, enemies.json and units.json, in file order.</summary>
+        public readonly List<ItemRow> Items = new List<ItemRow>();
+        public readonly List<EnemyRow> Enemies = new List<EnemyRow>();
+        public readonly List<UnitRow> Units = new List<UnitRow>();
+        /// <summary>buildings.json: every row in file order, then the wall kinds of its "walls" section.</summary>
+        public readonly List<BuildingRow> Buildings = new List<BuildingRow>();
+        /// <summary>bar.json "groups", in file order.</summary>
+        public readonly List<BarGroupRow> BarGroups = new List<BarGroupRow>();
+        /// <summary>advice.json's rows by id.</summary>
+        public readonly Dictionary<string, AdviceRow> Advice = new Dictionary<string, AdviceRow>();
+        /// <summary>tech.json: the rules' own typed rows (GameContent.Techs), in file order.</summary>
+        public List<TechKind> Techs => Rules.Techs;
+        /// <summary>words.json heroAura.what, or null.</summary>
+        public string HeroAuraWhat;
+
+        readonly Dictionary<string, EnemyRow> enemyById = new Dictionary<string, EnemyRow>();
+        readonly Dictionary<string, BuildingRow> buildingById = new Dictionary<string, BuildingRow>();
+        readonly Dictionary<string, MapRow> maps = new Dictionary<string, MapRow>();
+        IReadOnlyDictionary<string, string> files;
+
+        public EnemyRow Enemy(string id) => id != null && enemyById.TryGetValue(id, out var r) ? r : null;
+        /// <summary>A building or wall kind's row; null when buildings.json has none of that name.</summary>
+        public BuildingRow Building(string id) => id != null && buildingById.TryGetValue(id, out var r) ? r : null;
+
+        /// <summary>Every map the content holds, as its id (the file name, "abbey" for maps/abbey), in the order the files came.</summary>
+        public IEnumerable<string> MapIds
+        {
+            get { foreach (var kv in files) if (kv.Key.StartsWith(MapPrefix, StringComparison.Ordinal)) yield return kv.Key.Substring(MapPrefix.Length); }
+        }
+        public static readonly string MapPrefix = "maps/";
+
+        /// <summary>One map, read once through the rules' own MapData; null when the content has no such map. Takes "abbey" or "maps/abbey".</summary>
+        public MapRow Map(string id)
+        {
+            if (id == null) return null;
+            if (id.StartsWith(MapPrefix, StringComparison.Ordinal)) id = id.Substring(MapPrefix.Length);
+            if (maps.TryGetValue(id, out var known)) return known;
+            MapRow row = null;
+            if (files.TryGetValue(MapPrefix + id, out var text))
+            {
+                try { row = MapRow.Of(MapData.FromJson(text, MapPrefix + id)); }
+                catch (Exception) { row = new MapRow(); }   // a map the rules refuse: it is in the content, with no facts
+                row.Id = id;
+            }
+            maps[id] = row;
+            return row;
+        }
+
+        /// <summary>From file name (without .json, maps as maps/&lt;name&gt;) to its text: what the game's content source loads. Throws ContentException when the rules refuse the content.</summary>
+        public static Catalog From(IReadOnlyDictionary<string, string> files)
+        {
+            var own = new Dictionary<string, string>();
+            foreach (var name in ContentSet.FileNames) if (files.TryGetValue(name, out var text)) own[name] = text;
+            var set = ContentSet.FromJson(own);
+            var c = new Catalog { files = files, Rules = GameContent.Build(set, int.MaxValue) };
+            var t = c.Tables;
+
+            foreach (var p in set.Items.Properties())
+                if (p.Value is JObject row) c.Items.Add(new ItemRow { Id = p.Name, Ring = J.I(row, "ring", 0), Retired = t.RetiredItem >= 0 && t.RetiredItem == t.Items.Find(p.Name) });
+
+            var counters = Section(files, "counters", "enemies");
+            foreach (var p in set.Enemies.Properties())
+            {
+                if (!(p.Value is JObject row)) continue;
+                int k = t.FindEnemy(p.Name);
+                var e = new EnemyRow { Id = p.Name, Kind = k >= 0 ? t.Enemies[k] : null, Ring = J.I(row, "ring", 0), DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Special = J.S(row, "special") };
+                if (counters?[p.Name] is JObject co)
+                    e.Counter = new CounterRow { Flies = (bool?)co["flies"], Boss = (bool?)co["boss"], BestTowerLabel = co["bestTower"] is JObject best ? J.S(best, "label") : null };
+                c.Enemies.Add(e);
+                c.enemyById[e.Id] = e;
+            }
+
+            foreach (var p in set.Units.Properties())
+                if (p.Value is JObject row) c.Units.Add(new UnitRow { Id = p.Name, Ring = J.I(row, "ring", 0) });
+
+            foreach (var p in set.Buildings.Properties())
+            {
+                if (!(p.Value is JObject row)) continue;
+                if (p.Name == WallsSection) { foreach (var w in row.Properties()) if (w.Value is JObject wall) c.Add(BuildingRow.Of(c, w.Name, wall, true)); }
+                else c.Add(BuildingRow.Of(c, p.Name, row, false));
+            }
+
+            if (files.TryGetValue("bar", out var barText) && JObject.Parse(barText)["groups"] is JArray groups)
+                foreach (var g in groups)
+                    if (g is JObject go) c.BarGroups.Add(new BarGroupRow { Id = J.S(go, "id"), Label = J.S(go, "label"), Icon = J.S(go, "icon"), BestFirst = J.B(go, "bestFirst", false) });
+
+            if (set.Advice["advice"] is JArray advice)
+                foreach (var a in advice)
+                    if (a is JObject ao && J.S(ao, "id") is string id) c.Advice[id] = new AdviceRow { Id = id, Line = J.S(ao, "line"), Icon = J.S(ao, "icon"), Warning = J.B(ao, "warning", false) };
+
+            c.HeroAuraWhat = Section(files, "words", "heroAura") is JObject aura ? J.S(aura, "what") : null;
+            return c;
+        }
+
+        /// <summary>The section of buildings.json that holds the wall kinds (the rules' loader reads it under the same name).</summary>
+        const string WallsSection = "walls";
+
+        void Add(BuildingRow r) { Buildings.Add(r); buildingById[r.Id] = r; }
+
+        /// <summary>One top level object of a file the rules do not load (words, counters); null when the file is missing or does not parse.</summary>
+        static JObject Section(IReadOnlyDictionary<string, string> files, string file, string key)
+        {
+            if (!files.TryGetValue(file, out var text)) return null;
+            try { return JObject.Parse(text)[key] as JObject; } catch (Exception) { return null; }
+        }
+
+        /// <summary>A price as item name to count, in the order the price lists them. Empty for a free one.</summary>
+        internal Dictionary<string, float> Price(Cost cost)
+        {
+            var d = new Dictionary<string, float>();
+            if (cost != null) for (int i = 0; i < cost.Items.Length; i++) d[Tables.Items[cost.Items[i]]] = cost.Counts[i];
+            return d;
+        }
+
+        /// <summary>The same for a row the rules keep no typed kind for (see the header: the belt rows).</summary>
+        internal static Dictionary<string, float> PriceWritten(JToken token)
+        {
+            var d = new Dictionary<string, float>();
+            if (token is JObject o) foreach (var p in o.Properties()) d[p.Name] = (float)p.Value;
+            return d;
+        }
+
+        /// <summary>The item a node kind gives (woods: wood), from the rules' own table; null for a node kind the rules do not know.</summary>
+        public string NodeItem(string nodeKind) => nodeKind != null && Rules.NodeItem.TryGetValue(nodeKind, out int item) ? Tables.Items[item] : null;
+    }
+
+    public sealed class ItemRow { public string Id; public int Ring; public bool Retired; }
+
+    public sealed class UnitRow { public string Id; public int Ring; }
+
+    /// <summary>counters.json "enemies": what the book says of a monster when it differs from its row.</summary>
+    public sealed class CounterRow { public bool? Flies, Boss; public string BestTowerLabel; }
+
+    public sealed class EnemyRow
+    {
+        public string Id;
+        /// <summary>The rules' typed kind: every rule value of the monster.</summary>
+        public EnemyKind Kind;
+        public float Hp => Kind.Hp;
+        public float Speed => Kind.Speed;
+        public float Damage => Kind.Damage;
+        public float AttacksPerSecond => Kind.AttacksPerSecond;
+        public bool Flies => Kind.Flies;
+        public bool Boss => Kind.Boss;
+        public int Ring;
+        /// <summary>Words: its name, what it is, what is special about it (null when content has not written them).</summary>
+        public string DisplayName, What, Special;
+        public CounterRow Counter;
+    }
+
+    public sealed class BarGroupRow { public string Id, Label, Icon; public bool BestFirst; }
+
+    public sealed class AdviceRow { public string Id, Line, Icon; public bool Warning; }
+
+    public sealed class RecipeRow
+    {
+        /// <summary>The unit a barracks recipe makes, or null.</summary>
+        public string Unit;
+        public readonly List<(string item, int count)> In = new List<(string, int)>(), Out = new List<(string, int)>();
+    }
+
+    /// <summary>One ammo of a tower, in the order the row writes its feeds.</summary>
+    public sealed class FeedRow
+    {
+        public string Item;
+        /// <summary>Shots one item gives and the damage of a shot, from the rules' typed shot; null when the row does not write the number (the card then says nothing).</summary>
+        public int? ShotsPerItem;
+        public float? Damage;
+        /// <summary>Words after the item on the card ("note"), or null.</summary>
+        public string Note;
+    }
+
+    /// <summary>One building, several buttons ("barEntries"): each its own words and what it makes.</summary>
+    public sealed class BarEntryRow { public string DisplayName, What; public List<string> Makes; }
+
+    public sealed class BuildingRow
+    {
+        public string Id;
+        /// <summary>A wall kind (a row of the "walls" section).</summary>
+        public bool IsWall;
+        /// <summary>The rules' typed kind, whichever table holds this row: a building, a wall or gate, a trap. All null for a row the rules keep no kind for (the belt rows).</summary>
+        public BuildingKind Kind;
+        public WallKind Wall;
+        public TrapKind Trap;
+
+        // Words and presentation (the rules do not read them).
+        public string DisplayName, What, Group, Shape, Key;
+        /// <summary>The row's "kind" word (tower, refiner, storehouse...), as written.</summary>
+        public string ContentKind;
+        /// <summary>Its place inside its group ("barOrder"); NaN when not written.</summary>
+        public float BarOrder = float.NaN;
+        public int Ring;
+        public List<BarEntryRow> BarEntries;
+
+        // Rule values, from the typed kind.
+        public int Level = 1;
+        public bool Retired;
+        /// <summary>Its price ("cost"), item to count; empty when it has none.</summary>
+        public Dictionary<string, float> Price = new Dictionary<string, float>();
+        /// <summary>Its price for each tile of a line (a belt, a wall); null for a thing not sold by the tile.</summary>
+        public Dictionary<string, float> PricePerTile;
+        /// <summary>The side of its footprint, in tiles.</summary>
+        public float Tiles = 1;
+        /// <summary>A gate's length in tile edges; 0 for anything else.</summary>
+        public int GateTiles;
+        /// <summary>Every item that arrives joins the pile (the storehouse, the fire).</summary>
+        public bool TakesAnything;
+        public readonly List<RecipeRow> Recipes = new List<RecipeRow>();
+        public readonly List<FeedRow> Feeds = new List<FeedRow>();
+        /// <summary>A tower's ammo, the one it shoots first at the head.</summary>
+        public readonly List<string> FeedPriority = new List<string>();
+        /// <summary>What the stone upgrade costs; empty when it has none.</summary>
+        public Dictionary<string, float> StoneUpgradePrice = new Dictionary<string, float>();
+        /// <summary>An extractor: the items of the node kinds it works, each once.</summary>
+        public readonly List<string> Makes = new List<string>();
+
+        internal static BuildingRow Of(Catalog c, string id, JObject row, bool wall)
+        {
+            var t = c.Tables;
+            var r = new BuildingRow
+            {
+                Id = id, IsWall = wall,
+                DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Group = J.S(row, "group"), Shape = J.S(row, "shape"), Key = J.S(row, "key"),
+                ContentKind = J.S(row, "kind"), BarOrder = J.F(row, "barOrder", float.NaN), Ring = J.I(row, "ring", 0),
+            };
+            int k;
+            if (wall && (k = t.FindWall(id)) >= 0)
+            {
+                var w = r.Wall = t.Walls[k];
+                r.Level = w.Level; r.Retired = w.Retired; r.Price = c.Price(w.FixedCost); r.GateTiles = (int)w.FixedLength;
+                if (!w.CostPerTile.IsFree) r.PricePerTile = c.Price(w.CostPerTile);
+            }
+            else if (!wall && (k = t.FindBuilding(id)) >= 0)
+            {
+                var b = r.Kind = t.Buildings[k];
+                r.Level = b.Level; r.Retired = b.Retired; r.Price = c.Price(b.Cost); r.Tiles = b.Size / GameContent.TileSize;
+                r.TakesAnything = b.Role == BuildingRole.Storehouse && k != c.Rules.OutpostKind;
+                if (b.UpgradeCost != null) r.StoneUpgradePrice = c.Price(b.UpgradeCost);
+                foreach (var rec in b.Recipes)
+                {
+                    var rr = new RecipeRow { Unit = rec.UnitKind >= 0 ? t.Units[rec.UnitKind].Name : null };
+                    for (int i = 0; i < rec.In.Length; i++) rr.In.Add((t.Items[rec.In[i]], rec.InCount[i]));
+                    for (int i = 0; i < rec.Out.Length; i++) rr.Out.Add((t.Items[rec.Out[i]], rec.OutCount[i]));
+                    r.Recipes.Add(rr);
+                }
+                foreach (int item in b.FeedPriority) r.FeedPriority.Add(t.Items[item]);
+                if (b.FeedByItem != null && row["feeds"] is JObject feeds)
+                    foreach (var f in feeds.Properties())
+                    {
+                        int item = t.Items.Find(f.Name);
+                        var shot = item >= 0 && item < b.FeedByItem.Length ? b.FeedByItem[item] : null;
+                        if (shot == null || !(f.Value is JObject fo)) continue;
+                        // The numbers are the rules'; whether the row writes them decides only if the card shows them.
+                        r.Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = fo["shotsPerItem"] != null ? shot.ShotsPerItem : (int?)null, Damage = fo["damage"] != null ? shot.Damage : (float?)null, Note = J.S(fo, "note") });
+                    }
+                if (b.NodeKinds != null)
+                    foreach (int nk in b.NodeKinds) { var item = c.NodeItem(t.NodeKinds[nk]); if (item != null && !r.Makes.Contains(item)) r.Makes.Add(item); }
+            }
+            else if (!wall && (k = t.FindTrap(id)) >= 0)
+            {
+                var trap = r.Trap = t.Traps[k];
+                r.Level = trap.Level; r.Price = c.Price(trap.Cost);
+            }
+            else
+            {
+                // No typed kind of its own in the rules (the belt rows live in one shared BeltSpec): its level and price as written.
+                r.Level = J.I(row, "level", 1); r.Retired = J.B(row, "retired", false); r.Price = Catalog.PriceWritten(row["cost"]);
+                if (row["costPerTile"] is JObject perTile) r.PricePerTile = Catalog.PriceWritten(perTile);
+            }
+            if (row["barEntries"] is JArray entries)
+            {
+                r.BarEntries = new List<BarEntryRow>();
+                foreach (var e in entries)
+                {
+                    if (!(e is JObject eo)) continue;
+                    var be = new BarEntryRow { DisplayName = J.S(eo, "displayName"), What = J.S(eo, "what"), Makes = new List<string>() };
+                    if (eo["makes"] is JArray makes) foreach (var x in makes) be.Makes.Add((string)x);
+                    else if (eo["nodes"] is JArray nodes) foreach (var x in nodes) { var item = c.NodeItem((string)x); if (item != null && !be.Makes.Contains(item)) be.Makes.Add(item); }
+                    r.BarEntries.Add(be);
+                }
+            }
+            return r;
+        }
+    }
+
+    /// <summary>One map: the rules' own MapData, plus the two things only the drawing reads (a plateau's drawn height, a node's tree).</summary>
+    public sealed class MapRow
+    {
+        public string Id;
+        /// <summary>The rules' typed map; null for a map the rules refuse.</summary>
+        public MapData Data;
+        /// <summary>Its own name ("The abbey"), or null when the map writes none.</summary>
+        public string Name;
+        /// <summary>The ring the map loads ("maxRing"), or -1 when the map does not set one.</summary>
+        public int MaxRing = -1;
+        /// <summary>Each plateau's drawn height in metres, in the order of Data.Plateaus ("height", 6 when not written). The rules have floors, not metres.</summary>
+        public readonly List<float> PlateauHeights = new List<float>();
+        /// <summary>Node id to its tree kind ("tree": pine...), for the nodes that say one; null when no node of the map does.</summary>
+        public Dictionary<string, string> NodeTree;
+
+        public static readonly float DefaultPlateauHeight = 6f;
+        static readonly string NoName = new MapData().Name;
+
+        /// <summary>The row of a map the rules already loaded (a running game's own MapData).</summary>
+        public static MapRow Of(MapData m)
+        {
+            var r = new MapRow { Data = m, Id = m.Key.StartsWith(Catalog.MapPrefix, StringComparison.Ordinal) ? m.Key.Substring(Catalog.MapPrefix.Length) : m.Key, Name = m.Name == NoName ? null : m.Name, MaxRing = m.MaxRing };
+            if (m.Raw?["plateaus"] is JArray plateaus)
+                foreach (var p in plateaus) r.PlateauHeights.Add(p is JObject po ? J.F(po, "height", DefaultPlateauHeight) : DefaultPlateauHeight);
+            if (m.Raw?["nodes"] is JArray nodes)
+                foreach (var n in nodes)
+                {
+                    if (!(n is JObject no) || !(J.S(no, "tree") is string tree)) continue;
+                    r.NodeTree ??= new Dictionary<string, string>();
+                    if (J.S(no, "id") is string id) r.NodeTree[id] = tree;
+                }
+            return r;
+        }
+    }
+
+    /// <summary>
+    /// A map file's waves as text, for the commands that take a night's row as JSON (SetNightWave, RetryNight, GotoNight): the wave page
+    /// saves the map file, the game hands the saved rows to the rules, which read them. Each throws when the text does not parse.
+    /// </summary>
+    public static class MapWaves
+    {
+        /// <summary>One night's row (waves.nights, the entry whose "night" is n) as JSON; null when the map has none.</summary>
+        public static string NightRow(string mapText, int n)
+        {
+            if (!(Nights(JObject.Parse(mapText)) is JArray nights)) return null;
+            foreach (var row in nights) if ((int?)row["night"] == n) return row.ToString(Newtonsoft.Json.Formatting.None);
+            return null;
+        }
+
+        /// <summary>The whole waves.nights list as JSON; null when the map has none.</summary>
+        public static string AllNights(string mapText) => Nights(JObject.Parse(mapText))?.ToString(Newtonsoft.Json.Formatting.None);
+
+        /// <summary>The "saved" stamp of a waves design file (maps/&lt;map&gt;-waves-design.json), or null.</summary>
+        public static string DesignSaved(string designText) => (string)JObject.Parse(designText)["saved"];
+
+        static JArray Nights(JObject map) => map["waves"] is JObject waves ? waves["nights"] as JArray : null;
+    }
+
+    /// <summary>The two things the game's content source does to a content file's text before the rules load it.</summary>
+    public static class ContentText
+    {
+        /// <summary>Throws when the text is not whole JSON (a half saved file): the source then keeps the copy it had.</summary>
+        public static void MustParse(string text) => JToken.Parse(text);
+
+        /// <summary>limits.json with the desktop enemy cap set to cap (a stress run's launch flag); null when the file has no desktop block.</summary>
+        public static string WithEnemyCap(string limitsText, int cap)
+        {
+            var j = JObject.Parse(limitsText);
+            if (!(j["desktop"] is JObject desktop)) return null;
+            desktop["maxEnemies"] = cap;
+            return j.ToString(Newtonsoft.Json.Formatting.None);
+        }
+    }
+}

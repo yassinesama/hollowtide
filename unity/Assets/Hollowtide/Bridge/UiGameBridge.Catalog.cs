@@ -37,6 +37,14 @@ namespace Hollowtide.Bridge
             row.takesAnything = spec.TakesAnything;
             row.upgradeCost.Clear();
             foreach (var q in spec.StoneUpgradePrice) row.upgradeCost[q.Key] = Convert.ToInt32(q.Value);
+            // Its upgrade ladder in order, from the catalog (the rules' own tiers): the screens walk it for the next step's name, price and unlock.
+            row.steps.Clear();
+            foreach (var step in spec.Steps)
+            {
+                var us = new UiStep { name = step.Name, material = step.Material > 0 ? Hollowtide.Core.Materials.Names[step.Material] : null, unlockLevel = step.UnlockLevel };
+                foreach (var q in step.Price) us.price[q.Key] = Convert.ToInt32(q.Value);
+                row.steps.Add(us);
+            }
             // What an extractor row makes, from the nodes it stands on (the rules' own node to item table).
             if (row.makes.Count == 0) foreach (var item in spec.Makes) if (!row.makes.Contains(item)) row.makes.Add(item);
         }

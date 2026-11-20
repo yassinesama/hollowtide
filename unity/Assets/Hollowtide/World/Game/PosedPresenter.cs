@@ -9,9 +9,9 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // 19 Nov, shift-audit (docs/code-audit.md, E1): ONE presenter for every posed monster. Before, each posed kind had its own file
-    // (WorldGame.Clogger, Catapult, Drakeling, ...) with its own copy of: find my kind this run, one body per live monster, place it,
-    // hide it under fog, pick two poses and a blend, remove it when gone. Now a kind is a ROW OF DATA, the "present" block of its pose
-    // table (Resources/World/Poses/<kind>.json), and this file does the work for all of them. No kind name is typed here.
+    // (WorldGame.Clogger, Catapult, Drakeling, Ram, Giant) with its own copy of: find my kind this run, one body per live monster,
+    // place it, hide it under fog, pick two poses and a blend, remove it when gone. Now a kind is a ROW OF DATA, the "present" block
+    // of its pose table (Resources/World/Poses/<kind>.json), and this file does the work for all of them. No kind name is typed here.
     //
     // To add a posed monster: give its pose table a "present" block. Nothing else.
     //
@@ -21,32 +21,52 @@ namespace Hollowtide.World
     //     "windup": {"from": "@cycle", "keys": [["throw_reaches", 0.54], ["throw_winds", 1.0]], "min": 0.3, "hold": 2}
     //                                                             on AttackWindup, over the sim's wind up: reach each pose at that share
     //                                                             of it; then hold the last for "hold" seconds more (-1: until the strike)
-    //     "strike": {"on": ["ShotFired"], "from": "throw_winds", "keys": [["throw_lobs", 0.12], ["throw_follows", 0.42], ["@cycle", 0.72]]}
-    //                                                             on one of these events: reach each pose at that many seconds; a third
-    //                                                             number is how far of "drop" the body has sunk at that key (a dive)
+    //     "strike": {"on": ["ShotFired"], "from": "throw_winds", "keys": [["throw_lobs", 0.12], ["throw_follows", 0.42], ["@cycle", 0.72]],
+    //                "needsWindup": true}                         on one of these events: reach each pose at that many seconds; a third
+    //                                                             number is how far of "drop" the body has sunk at that key (a dive);
+    //                                                             needsWindup: a strike with no wind up before it is not played
     //     "height": 2.6, "bob": 0.1, "drop": 1.2, "flies": true   metres over the ground, a small rise with the cycle, the dive's depth
-    //     "scale": 0.55, "outline": 1, "phaseSeed": 0.29, "smooth": true, "body": "creature_palette"
+    //     "scale": 0.55, "outline": 1, "phaseSeed": 0.29, "body": "creature_palette"
+    //     "smooth": "always" | "attack"                           ease each blend in and out: always, or only in a wind up and strike
+    //     "glow":   [0.45, 0.88, 1.0, 0.4, 0.8, 1.3]              the glow parts' colour and light (red, green, blue, twice)
     //     "offset": "world" | "turned"                            add the table's frame offset as it is, or turned with the body
     //     "wheels": {"parts": [...], "radius": 0.38}              parts turned by the distance covered
     //     "hide":   {"part": "..._rock", "untilStrike": 1.28}     a part hidden from the strike's start until that many seconds in
     //     "mesh":   {"part": "..._rock", "from": "skull_rock"}    a part wearing another model's shape
+    //     "reach":  {"ahead": 2.6, "wallHalf": 0.25, "within": 0.9}   a blow at a wall: the body is drawn back so a point "ahead" of it
+    //                                                             meets the wall's face (the wall piece within so far of its target)
+    //     "impact": {"part": "..._ram", "at": [0, 0, 2.11], "spark": [0.8, 1, 0.85, 0.5, 0.25], "shake": [0.12, 0.25], "shakeThere": false, "dust": false}
+    //                                                             on the strike: a spark, dust and a camera shake at that point of a part
+    //     "layer":  {"parts": ["_arm_l", "_shield"], "on": "DomeUp", "off": "DomeDown",
+    //                "up": {"from": "@cycle", "keys": [["raise_plants_lifts", 0.35], ["raise_held_high", 0.7]]},
+    //                "down": {"from": "raise_held_high", "keys": [["raise_lowers", 0.4], ["@cycle", 0.8]]},
+    //                "wholeBody": [0.35, 0.7], "glowPart": "shield_glow", "glowTimes": 2.6, "hidePart": "..._shield", "hideWhen": "ShieldGone"}
+    //                                                             a second pose track for some parts (named by how their name ends),
+    //                                                             held between two events: an arm raised while the body walks or strikes
     //   }
     // "@cycle" is the first pose of the move cycle.
     public sealed class PosedPresenter
     {
         sealed class Key { public string Pose; public float At, Drop; }
+        sealed class Track { public string From; public Key[] Keys = new Key[0]; public float Length => Keys.Length > 0 ? Keys[Keys.Length - 1].At : 0f; }
 
         sealed class Spec
         {
             public string Kind;
             public string[] Cycle; public float Metres, Seconds;
-            public string WindFrom; public Key[] Wind; public float WindMin = 0.3f, WindHold = 2f;
-            public HashSet<int> StrikeOn = new HashSet<int>(); public string StrikeFrom; public Key[] Strike;
+            public Track Wind; public float WindMin = 0.3f, WindHold = 2f;
+            public HashSet<int> StrikeOn = new HashSet<int>(); public Track Strike; public bool StrikeNeedsWindup;
             public float Height, Bob, Drop, Scale = 1f, Outline = -1f, PhaseSeed;
-            public bool Flies, Smooth; public string Offset, BodyPicture;
+            public bool Flies; public string Smooth, Offset, BodyPicture;
+            public Color GlowColour = new Color(0.45f, 0.88f, 1f), GlowLight = new Color(0.4f, 0.8f, 1.3f);
             public string[] Wheels; public float WheelRadius;
             public string HidePart; public float HideUntil;
             public string MeshPart, MeshFrom;
+            public bool Reaches; public float ReachAhead, ReachWallHalf, ReachWithin;
+            public string ImpactPart; public Vector3 ImpactAt; public float[] ImpactSpark, ImpactShake; public bool ImpactShakeThere, ImpactDust;
+            // The layer: a second pose track on some parts, between two events.
+            public string[] LayerParts; public int LayerOn = -1, LayerOff = -1; public Track LayerUp, LayerDown;
+            public float LayerWholeFrom = -1f, LayerWholeTo = -1f; public string LayerGlowPart, LayerHidePart, LayerHideWhen; public float LayerGlowTimes = 1f;
         }
 
         sealed class Drawn
@@ -54,6 +74,8 @@ namespace Hollowtide.World
             public PosedLook.Body Body; public float Phase, Roll, WindAt = -1f, WindLen = 1f, StrikeAt = -1f;
             public Vector2 Last; public bool Seen;
             public Transform[] Wheels; public Transform Hidden;
+            public bool AtWall; public Vector2 WallA, WallB; public float Pull;
+            public bool LayerUp; public float LayerAt = -1f, LayerDownAt = -1f; public Material LayerGlow; public Transform LayerHide;
         }
 
         sealed class KindState
@@ -62,23 +84,31 @@ namespace Hollowtide.World
             public readonly Dictionary<int, Drawn> Bodies = new Dictionary<int, Drawn>();
         }
 
+        /// <summary>What a strike does at its point, for the game to draw: a spark, dust, a camera shake.</summary>
+        public sealed class Impact { public Vector3 Point; public float[] Spark, Shake; public bool ShakeThere, Dust; }
+
         readonly Transform parent;
         readonly Func<IReadOnlyList<string>> enemyNames;
         readonly Action<int> crowdSkips;
+        readonly Action<Impact> onImpact;
         RenderSnapshot lastDrawn;
         List<KindState> kinds;   // null until the first frame of a run: kind numbers belong to one run (a map change renumbers them)
 
-        // Checks read these by kind name (the proof scenes): bodies drawn now, wind ups and strikes seen since the start.
-        static readonly Dictionary<string, int> drawn = new Dictionary<string, int>(), windups = new Dictionary<string, int>(), strikes = new Dictionary<string, int>();
+        // Checks read these by kind name (the proof scenes): bodies drawn now; wind ups, strikes and layer raises seen since the start.
+        static readonly Dictionary<string, int> drawn = new Dictionary<string, int>(), windups = new Dictionary<string, int>(), strikes = new Dictionary<string, int>(), raises = new Dictionary<string, int>();
+        static readonly Dictionary<string, float> faceGap = new Dictionary<string, float>();
         public static int DrawnNow(string kind) => drawn.TryGetValue(kind, out int n) ? n : 0;
         public static int Windups(string kind) => windups.TryGetValue(kind, out int n) ? n : 0;
         public static int Strikes(string kind) => strikes.TryGetValue(kind, out int n) ? n : 0;
+        public static int Raises(string kind) => raises.TryGetValue(kind, out int n) ? n : 0;
+        /// <summary>Metres between a reaching kind's impact point and the wall's face at its last strike (0 is touching); 99 before any.</summary>
+        public static float FaceGap(string kind) => faceGap.TryGetValue(kind, out float g) ? g : 99f;
         public static float MostRockLift;   // the most a posed flyer was lifted over a rock
         static void Count(Dictionary<string, int> d, string kind) => d[kind] = (d.TryGetValue(kind, out int n) ? n : 0) + 1;
 
-        public PosedPresenter(Transform parent, Func<IReadOnlyList<string>> enemyNames, Action<int> crowdSkips)
+        public PosedPresenter(Transform parent, Func<IReadOnlyList<string>> enemyNames, Action<int> crowdSkips, Action<Impact> onImpact)
         {
-            this.parent = parent; this.enemyNames = enemyNames; this.crowdSkips = crowdSkips;
+            this.parent = parent; this.enemyNames = enemyNames; this.crowdSkips = crowdSkips; this.onImpact = onImpact;
         }
 
         /// <summary>A new run: the bodies are gone with the world's objects, the kind numbers are read again.</summary>
@@ -119,6 +149,7 @@ namespace Hollowtide.World
 
         static int EventNumber(string name)
         {
+            if (name == null) return -1;
             if (Enum.TryParse(typeof(Hollowtide.Game.EventType), name, out var v)) return Convert.ToInt32(v);
             var f = typeof(Hollowtide.Core.CoreEvents).GetField(name);
             if (f != null) return Convert.ToInt32(f.GetRawConstantValue());
@@ -126,13 +157,16 @@ namespace Hollowtide.World
             return -1;
         }
 
-        static Key[] Keys(JToken t)
-        {
-            if (!(t is JArray a)) return new Key[0];
-            return a.Select(k => new Key { Pose = (string)k[0], At = (float)k[1], Drop = k.Count() > 2 ? (float)k[2] : 0f }).ToArray();
-        }
-
         static float F(JObject o, string key, float or) => o[key] != null ? (float)o[key] : or;
+        static float[] Floats(JToken t) => (t as JArray)?.Select(x => (float)x).ToArray();
+
+        static Track ReadTrack(JToken t, Func<string, string> named)
+        {
+            if (!(t is JObject o)) return null;
+            var track = new Track { From = named((string)o["from"]) };
+            if (o["keys"] is JArray a) track.Keys = a.Select(k => new Key { Pose = named((string)k[0]), At = (float)k[1], Drop = k.Count() > 2 ? (float)k[2] : 0f }).ToArray();
+            return track;
+        }
 
         static Spec Read(string kind, PosedLook look, JObject p)
         {
@@ -143,29 +177,56 @@ namespace Hollowtide.World
                 : look.Poses.Where(n => n.StartsWith(prefix)).OrderBy(n => float.Parse(n.Substring(prefix.Length), CultureInfo.InvariantCulture)).ToArray();
             if (cyc != null) { s.Metres = F(cyc, "metres", 0f); s.Seconds = F(cyc, "seconds", 0f); }
             string Named(string n) => n == "@cycle" ? (s.Cycle.Length > 0 ? s.Cycle[0] : null) : n;
-            if (p["windup"] is JObject w)
-            {
-                s.WindFrom = Named((string)w["from"]); s.Wind = Keys(w["keys"]); s.WindMin = F(w, "min", 0.3f); s.WindHold = F(w, "hold", 2f);
-                foreach (var k in s.Wind) k.Pose = Named(k.Pose);
-            }
+            if (p["windup"] is JObject w) { s.Wind = ReadTrack(w, Named); s.WindMin = F(w, "min", 0.3f); s.WindHold = F(w, "hold", 2f); }
             if (p["strike"] is JObject st)
             {
-                s.StrikeFrom = Named((string)st["from"]); s.Strike = Keys(st["keys"]);
-                foreach (var k in s.Strike) k.Pose = Named(k.Pose);
+                s.Strike = ReadTrack(st, Named);
+                s.StrikeNeedsWindup = st["needsWindup"] != null && (bool)st["needsWindup"];
                 foreach (var ev in st["on"] as JArray ?? new JArray()) s.StrikeOn.Add(EventNumber((string)ev));
             }
             s.Height = F(p, "height", 0f); s.Bob = F(p, "bob", 0f); s.Drop = F(p, "drop", 0f); s.Scale = F(p, "scale", 1f);
             s.Outline = F(p, "outline", -1f); s.PhaseSeed = F(p, "phaseSeed", 0f);
-            s.Flies = p["flies"] != null && (bool)p["flies"]; s.Smooth = p["smooth"] != null && (bool)p["smooth"];
-            s.Offset = (string)p["offset"]; s.BodyPicture = (string)p["body"];
-            if (p["wheels"] is JObject wh) { s.Wheels = (wh["parts"] as JArray)?.Select(x => (string)x).ToArray(); s.WheelRadius = F(wh, "radius", 0.4f); }
-            if (p["hide"] is JObject h) { s.HidePart = (string)h["part"]; s.HideUntil = F(h, "untilStrike", 0f); }
-            if (p["mesh"] is JObject m) { s.MeshPart = (string)m["part"]; s.MeshFrom = (string)m["from"]; }
+            s.Flies = p["flies"] != null && (bool)p["flies"];
+            s.Smooth = (string)p["smooth"]; s.Offset = (string)p["offset"]; s.BodyPicture = (string)p["body"];
+            if (Floats(p["glow"]) is float[] g && g.Length == 6) { s.GlowColour = new Color(g[0], g[1], g[2]); s.GlowLight = new Color(g[3], g[4], g[5]); }
+            ReadOptions(s, p);
+            ReadLayer(s, p, Named);
             // A pose the table does not hold would blend from nothing: say it once, at load, by name.
-            foreach (var pose in s.Cycle.Concat(new[] { s.WindFrom, s.StrikeFrom }).Concat((s.Wind ?? new Key[0]).Select(k => k.Pose)).Concat((s.Strike ?? new Key[0]).Select(k => k.Pose)))
+            IEnumerable<string> Of(Track t) => t == null ? Enumerable.Empty<string>() : t.Keys.Select(k => k.Pose).Concat(new[] { t.From });
+            foreach (var pose in s.Cycle.Concat(Of(s.Wind)).Concat(Of(s.Strike)).Concat(Of(s.LayerUp)).Concat(Of(s.LayerDown)))
                 if (pose != null && !look.Has(pose)) Debug.LogError($"posed presenter: {kind} names the pose {pose}, which its table does not hold");
             if (s.Cycle.Length == 0) Debug.LogError($"posed presenter: {kind} has no move cycle (no pose starting with {prefix})");
             return s;
+        }
+
+        // The options of a kind: wheels, a hidden part, a borrowed shape, the reach to a wall, the strike's impact.
+        static void ReadOptions(Spec s, JObject p)
+        {
+            if (p["wheels"] is JObject wh) { s.Wheels = (wh["parts"] as JArray)?.Select(x => (string)x).ToArray(); s.WheelRadius = F(wh, "radius", 0.4f); }
+            if (p["hide"] is JObject h) { s.HidePart = (string)h["part"]; s.HideUntil = F(h, "untilStrike", 0f); }
+            if (p["mesh"] is JObject m) { s.MeshPart = (string)m["part"]; s.MeshFrom = (string)m["from"]; }
+            if (p["reach"] is JObject r) { s.Reaches = true; s.ReachAhead = F(r, "ahead", 0f); s.ReachWallHalf = F(r, "wallHalf", 0.25f); s.ReachWithin = F(r, "within", 0.9f); }
+            if (p["impact"] is JObject im)
+            {
+                s.ImpactPart = (string)im["part"];
+                if (Floats(im["at"]) is float[] at && at.Length == 3) s.ImpactAt = new Vector3(at[0], at[1], at[2]);
+                s.ImpactSpark = Floats(im["spark"]); s.ImpactShake = Floats(im["shake"]);
+                s.ImpactShakeThere = im["shakeThere"] != null && (bool)im["shakeThere"]; s.ImpactDust = im["dust"] != null && (bool)im["dust"];
+            }
+        }
+
+        // The layer: a second pose track on some parts, between two events.
+        static void ReadLayer(Spec s, JObject p, Func<string, string> Named)
+        {
+            if (p["layer"] is JObject l)
+            {
+                s.LayerParts = (l["parts"] as JArray)?.Select(x => (string)x).ToArray() ?? new string[0];
+                s.LayerOn = EventNumber((string)l["on"]); s.LayerOff = EventNumber((string)l["off"]);
+                s.LayerUp = ReadTrack(l["up"], Named); s.LayerDown = ReadTrack(l["down"], Named);
+                if (Floats(l["wholeBody"]) is float[] wb && wb.Length == 2) { s.LayerWholeFrom = wb[0]; s.LayerWholeTo = wb[1]; }
+                s.LayerGlowPart = (string)l["glowPart"]; s.LayerGlowTimes = F(l, "glowTimes", 1f);
+                s.LayerHidePart = (string)l["hidePart"]; s.LayerHideWhen = (string)l["hideWhen"];
+            }
         }
 
         List<KindState> Kinds()
@@ -182,13 +243,20 @@ namespace Hollowtide.World
                 if (spec.Cycle.Length == 0) continue;
                 var body = spec.BodyPicture != null ? WorldKit.Toon(Color.white, Oak.Picture(spec.BodyPicture), 2f) : new Material(CreatureLook.FlippedPalette());
                 if (spec.Outline >= 0f && body.HasProperty("_OutlineWidth")) body.SetFloat("_OutlineWidth", spec.Outline);
-                kinds.Add(new KindState { Spec = spec, Kind = i, Look = look, Body = body, Glow = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f)) });
+                kinds.Add(new KindState { Spec = spec, Kind = i, Look = look, Body = body, Glow = WorldKit.Toon(spec.GlowColour, null, 0f, spec.GlowLight) });
                 crowdSkips?.Invoke(i);
             }
             return kinds;
         }
 
-        /// <summary>An event of the game: a wind up or a strike of a body drawn here starts its poses.</summary>
+        static float DistToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a; float l = ab.sqrMagnitude;
+            float t = l < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / l);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        /// <summary>An event of the game: a wind up, a strike or a layer's start or end, for a body drawn here.</summary>
         public void Event(RenderSnapshot cur, WorldEvent e)
         {
             if (!SimIds.IsEnemy(e.Id)) return;
@@ -197,20 +265,50 @@ namespace Hollowtide.World
             {
                 if (!k.Bodies.TryGetValue(slot, out var d)) continue;
                 var s = k.Spec;
-                if (s.StrikeOn.Contains(e.Type)) { d.StrikeAt = Time.time; Count(strikes, s.Kind); }
-                else if (e.Type == EventTypes.AttackWindup && s.Wind != null)
-                {
-                    d.WindAt = Time.time; d.WindLen = Mathf.Max(s.WindMin, e.Other / 20f); d.StrikeAt = -1f; Count(windups, s.Kind);
-                }
+                if (s.StrikeOn.Contains(e.Type)) Struck(k, d, cur, e);
+                else if (e.Type == EventTypes.AttackWindup && s.Wind != null) WoundUp(s, d, cur, e);
+                else if (e.Type == s.LayerOn && s.LayerOn >= 0) { d.LayerUp = true; d.LayerAt = Time.time; Count(raises, s.Kind); }
+                else if (e.Type == s.LayerOff && s.LayerOff >= 0) { d.LayerUp = false; d.LayerDownAt = Time.time; }
                 return;
             }
         }
 
-        // Between two keys: from the pose before to the key's pose, by how far through that stretch the clock is.
-        static void Along(string from, Key[] keys, float at, out string a, out string b, out float k, out float drop)
+        static void WoundUp(Spec s, Drawn d, RenderSnapshot cur, WorldEvent e)
         {
-            string prev = from; float prevAt = 0f, prevDrop = 0f;
-            foreach (var key in keys)
+            d.WindAt = Time.time; d.WindLen = Mathf.Max(s.WindMin, e.Other / 20f); d.StrikeAt = -1f; Count(windups, s.Kind);
+            if (!s.Reaches) return;
+            // At a wall when its target lies on a wall or gate piece; the face is measured to that piece's line.
+            var target = new Vector2(e.X, e.Y);
+            d.AtWall = false; d.WallA = d.WallB = Vector2.zero;
+            for (int i = 0; i < cur.WallCount; i++)
+            {
+                var wa = new Vector2(cur.WallFromX[i], cur.WallFromY[i]); var wb = new Vector2(cur.WallToX[i], cur.WallToY[i]);
+                if (DistToSegment(target, wa, wb) < s.ReachWithin) { d.AtWall = true; d.WallA = wa; d.WallB = wb; break; }
+            }
+        }
+
+        void Struck(KindState k, Drawn d, RenderSnapshot cur, WorldEvent e)
+        {
+            var s = k.Spec;
+            if (s.StrikeNeedsWindup && d.WindAt < 0f) return;
+            d.StrikeAt = Time.time; Count(strikes, s.Kind);
+            var part = s.ImpactPart != null ? k.Look.Part(d.Body, s.ImpactPart) : null;
+            if (part == null) return;
+            var face = part.TransformPoint(s.ImpactAt);
+            if (s.Reaches && d.AtWall)
+            {
+                faceGap[s.Kind] = DistToSegment(new Vector2(face.x, face.z), d.WallA, d.WallB) - s.ReachWallHalf;
+                Debug.Log($"posed presenter: {s.Kind} strikes {faceGap[s.Kind]:F2} m from the wall face (drawn back {d.Pull:F2} m)");
+            }
+            if (FogRenderer.Revealed(cur, e.X, e.Y))
+                onImpact?.Invoke(new Impact { Point = face, Spark = s.ImpactSpark, Shake = s.ImpactShake, ShakeThere = s.ImpactShakeThere, Dust = s.ImpactDust });
+        }
+
+        // Between two keys: from the pose before to the key's pose, by how far through that stretch the clock is.
+        static void Along(Track track, float at, out string a, out string b, out float k, out float drop)
+        {
+            string prev = track.From; float prevAt = 0f, prevDrop = 0f;
+            foreach (var key in track.Keys)
             {
                 if (at < key.At)
                 {
@@ -222,6 +320,8 @@ namespace Hollowtide.World
             }
             a = prev; b = prev; k = 0f; drop = prevDrop;
         }
+
+        static float Ease(float k) => k * k * (3f - 2f * k);
 
         /// <summary>Each frame: every live monster of a posed kind is drawn as its own body, where the game has it.</summary>
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
@@ -245,11 +345,13 @@ namespace Hollowtide.World
                     if (s.WheelRadius > 0f) d.Roll += moved / s.WheelRadius * Mathf.Rad2Deg;
                     if (s.Seconds > 0f) d.Phase = (d.Phase + Time.deltaTime / s.Seconds) % 1f;   // a wing beat goes on through an attack
 
-                    bool striking = Poses(s, d, t, moved, out string a, out string b, out float k, out float drop);
+                    bool layered = Layer(s, d, t, out string la, out string lb, out float lk, out bool whole);
+                    bool striking = Poses(s, d, t, moved, whole, la, lb, lk, out string a, out string b, out float k, out float drop, out bool attacking);
+                    Reach(s, d, now, attacking);
                     Place(kind, d, slot, x, y, en.Facing[slot], drop, cur);
-                    look.Pose(d.Body, a, b, k);
-                    if (d.Wheels != null) foreach (var w in d.Wheels) if (w != null) w.Rotate(Vector3.right, d.Roll, Space.Self);   // on top of the pose: the real roll
-                    if (d.Hidden != null) d.Hidden.gameObject.SetActive(!(striking && t - d.StrikeAt < s.HideUntil));
+                    if (layered) look.PoseMix(d.Body, a, b, k, part => InLayer(s, part), la, lb, lk);
+                    else look.Pose(d.Body, a, b, k);
+                    Extras(s, d, slot, en, striking, t);
                     EnemyPresence.Show(slot, d.Body.Root);   // the click box, the body left where it fell: shared with every other enemy
                 }
                 List<int> gone = null;
@@ -259,15 +361,41 @@ namespace Hollowtide.World
             }
         }
 
-        // Which two poses, and how far between them: the strike, else the wind up, else the move cycle. True while striking.
-        static bool Poses(Spec s, Drawn d, float t, float moved, out string a, out string b, out float k, out float drop)
+        static bool InLayer(Spec s, string part)
+        {
+            foreach (var end in s.LayerParts) if (part.EndsWith(end)) return true;
+            return false;
+        }
+
+        // The layer's own two poses, when it is up or coming down. whole: for that stretch of the raise both hands are busy, the body takes
+        // the layer's poses too.
+        static bool Layer(Spec s, Drawn d, float t, out string la, out string lb, out float lk, out bool whole)
+        {
+            la = lb = null; lk = 0f; whole = false;
+            if (s.LayerUp == null) return false;
+            if (d.LayerUp)
+            {
+                float u = t - d.LayerAt;
+                Along(s.LayerUp, u, out la, out lb, out lk, out _);
+                whole = u >= s.LayerWholeFrom && u < s.LayerWholeTo;
+            }
+            else if (d.LayerDownAt >= 0f && s.LayerDown != null && t - d.LayerDownAt < s.LayerDown.Length) Along(s.LayerDown, t - d.LayerDownAt, out la, out lb, out lk, out _);
+            else return false;
+            if (s.Smooth == "always") lk = Ease(lk);
+            return true;
+        }
+
+        // Which two poses, and how far between them: the strike, else the wind up, else the layer's raise, else the move cycle.
+        // Returns true while striking; attacking is true in a wind up or a strike.
+        static bool Poses(Spec s, Drawn d, float t, float moved, bool whole, string la, string lb, float lk, out string a, out string b, out float k, out float drop, out bool attacking)
         {
             drop = 0f;
-            float strikeLen = s.Strike != null && s.Strike.Length > 0 ? s.Strike[s.Strike.Length - 1].At : 0f;
-            bool striking = d.StrikeAt >= 0f && t - d.StrikeAt < strikeLen;
+            bool striking = d.StrikeAt >= 0f && s.Strike != null && t - d.StrikeAt < s.Strike.Length;
             bool winding = !striking && d.StrikeAt < 0f && d.WindAt >= 0f && s.Wind != null && (s.WindHold < 0f || t - d.WindAt < d.WindLen + s.WindHold);
-            if (striking) Along(s.StrikeFrom, s.Strike, t - d.StrikeAt, out a, out b, out k, out drop);
-            else if (winding) Along(s.WindFrom, s.Wind, Mathf.Clamp01((t - d.WindAt) / d.WindLen), out a, out b, out k, out _);
+            attacking = striking || winding;
+            if (striking) Along(s.Strike, t - d.StrikeAt, out a, out b, out k, out drop);
+            else if (winding) Along(s.Wind, Mathf.Clamp01((t - d.WindAt) / d.WindLen), out a, out b, out k, out _);
+            else if (whole) { a = la; b = lb; k = lk; return false; }   // already eased with the layer
             else
             {
                 d.StrikeAt = -1f; d.WindAt = -1f;
@@ -275,8 +403,18 @@ namespace Hollowtide.World
                 float f = d.Phase * s.Cycle.Length; int i0 = Mathf.FloorToInt(f) % s.Cycle.Length;
                 a = s.Cycle[i0]; b = s.Cycle[(i0 + 1) % s.Cycle.Length]; k = f - Mathf.Floor(f);
             }
-            if (s.Smooth) k = k * k * (3f - 2f * k);
+            if (s.Smooth == "always" || (s.Smooth == "attack" && attacking)) k = Ease(k);
             return striking;
+        }
+
+        // A blow at a wall: drawn back so the point ahead of the body meets the wall's face at contact, eased in; back out when walking.
+        static void Reach(Spec s, Drawn d, Vector2 now, bool attacking)
+        {
+            if (!s.Reaches) return;
+            if (!attacking) { d.Pull = Mathf.MoveTowards(d.Pull, 0f, Time.deltaTime * 2f); return; }
+            float want = 0f;
+            if (d.AtWall) want = Mathf.Max(0f, s.ReachAhead - Mathf.Max(0f, DistToSegment(now, d.WallA, d.WallB) - s.ReachWallHalf));
+            d.Pull = Mathf.MoveTowards(d.Pull, want, Time.deltaTime * (want / Mathf.Max(0.1f, d.WindLen * 0.35f) + 1f));
         }
 
         // Where: on the ground, or at its height with the cycle's small rise, less the dive; a flyer rises over the drawn rock. Hidden under fog.
@@ -292,10 +430,24 @@ namespace Hollowtide.World
                 float lift = EnemyPresence.FlightLift(slot, at, facing);   // the one flight rule, the crowd's flyers use it too
                 at.y += lift; if (lift > MostRockLift) MostRockLift = lift;
             }
+            if (d.Pull != 0f) at -= facing * Vector3.forward * d.Pull;
             root.SetPositionAndRotation(at, facing);
             if (s.Offset == "world") root.position += kind.Look.TableOffset;
             else if (s.Offset == "turned") root.position += root.rotation * kind.Look.TableOffset;
             d.Body.Root.SetActive(FogRenderer.Revealed(cur, x, y));
+        }
+
+        // On top of the pose: wheels turned by the real distance, the part hidden through a strike, the layer's glow and its hidden part.
+        static void Extras(Spec s, Drawn d, int slot, Movers en, bool striking, float t)
+        {
+            if (d.Wheels != null) foreach (var w in d.Wheels) if (w != null) w.Rotate(Vector3.right, d.Roll, Space.Self);
+            if (d.Hidden != null) d.Hidden.gameObject.SetActive(!(striking && t - d.StrikeAt < s.HideUntil));
+            if (d.LayerHide != null && s.LayerHideWhen == "ShieldGone")
+            {
+                bool gone = en.ShieldGone != null && slot < en.ShieldGone.Length && en.ShieldGone[slot];
+                if (d.LayerHide.gameObject.activeSelf == gone) d.LayerHide.gameObject.SetActive(!gone);
+            }
+            if (d.LayerGlow != null) d.LayerGlow.SetColor("_EmissionColor", s.GlowLight * (d.LayerUp ? s.LayerGlowTimes : 1f));
         }
 
         Drawn Make(KindState kind, int slot, float x, float y)
@@ -305,6 +457,10 @@ namespace Hollowtide.World
             if (s.Scale != 1f) d.Body.Root.transform.localScale = Vector3.one * s.Scale;
             if (s.Wheels != null) d.Wheels = s.Wheels.Select(w => kind.Look.Part(d.Body, w)).ToArray();
             if (s.HidePart != null) d.Hidden = kind.Look.Part(d.Body, s.HidePart);
+            if (s.LayerHidePart != null) d.LayerHide = kind.Look.Part(d.Body, s.LayerHidePart);
+            if (s.LayerGlowPart != null)
+                foreach (var r in d.Body.Root.GetComponentsInChildren<Renderer>(true))
+                    if (r.name.EndsWith(s.LayerGlowPart)) { d.LayerGlow = new Material(r.sharedMaterial); r.sharedMaterial = d.LayerGlow; }   // its own light, brighter while the layer is up
             if (s.MeshPart != null)
             {
                 var from = ArtTable.Model(s.MeshFrom);

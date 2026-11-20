@@ -295,8 +295,8 @@ namespace Hollowtide.World
                 // 19 Nov (Yassine in the Range: "for the archer, I see the giant as well and the archer under it"): the posed drawers kept
                 // the kind numbers of the map before; on the next map the same numbers can name other monsters, so archers got the giant.
                 // Every kind cache and every drawn body by slot starts again with the new run.
-                giantKind = exploderKind = ramKind = wardenKind = -2; posed?.NewRun();
-                giants.Clear(); bombs.Clear(); rams.Clear(); junk.Clear();
+                exploderKind = wardenKind = -2; posed?.NewRun();
+                bombs.Clear(); junk.Clear();
                 EnemyPresence.Clear();
                 ready = false;
             }
@@ -423,7 +423,7 @@ namespace Hollowtide.World
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
                     bossLook?.Show(prev, cur, a); break;
-                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); ShowExploders(prev, cur, a); ShowGiants(prev, cur, a); ShowPosed(prev, cur, a); break;
+                case 27: creatures?.Show(prev, cur, a); ShowExploders(prev, cur, a); ShowPosed(prev, cur, a); break;
                 case 28: units.Show(prev, cur, a); break;
                 case 29: shots.Show(cur, a, view2); break;
                 case 30: bars.Show(prev, cur, a, view2, rig.Cam); break;
@@ -947,9 +947,9 @@ namespace Hollowtide.World
         {
             int wrong = 0, drawn = 0, live = 0; var en = s.Enemies;
             void One<T>(Dictionary<int, T> d, int kind) { foreach (var slot in d.Keys) { drawn++; if (slot >= en.High || !en.Alive[slot] || en.Kind[slot] != kind) wrong++; } }
-            One(giants, giantKind); One(bombs, exploderKind); One(rams, ramKind);
+            One(bombs, exploderKind);
             var (posedWrong, posedDrawn) = Posed.Audit(s); wrong += posedWrong; drawn += posedDrawn;
-            var kinds = new HashSet<int> { giantKind, exploderKind, ramKind };
+            var kinds = new HashSet<int> { exploderKind };
             foreach (int k in Posed.KindNumbers) kinds.Add(k);
             for (int i = 0; i < en.High; i++) if (en.Alive[i] && kinds.Contains(en.Kind[i])) live++;
             return (wrong, drawn, live);

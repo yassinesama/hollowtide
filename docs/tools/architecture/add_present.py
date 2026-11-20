@@ -48,6 +48,28 @@ PRESENT = {
         "strike": {"on": ["AttackWindup"], "from": "@cycle",
                    "keys": [["attack_hovers", 0.25, 0], ["attack_dives", 0.55, 1], ["attack_bites", 0.65, 1], ["@cycle", 0.9, 0]]},
     },
+    "ram_carrier": {
+        "cycle": {"poses": "walk_", "metres": 1.5},
+        "smooth": "attack", "glow": [1.0, 0.5, 0.3, 1.4, 0.5, 0.2],
+        "windup": {"from": "blow_rest", "keys": [["blow_step_back", 0.35], ["blow_ram_back", 0.7], ["blow_run_in", 1.0]], "min": 0.2, "hold": -1},
+        "strike": {"on": ["EnemyStruck"], "needsWindup": True, "from": "blow_run_in",
+                   "keys": [["blow_head_lands", 0.08], ["blow_recoil", 0.3], ["blow_rest", 0.7]]},
+        "reach": {"ahead": 2.6, "wallHalf": 0.25, "within": 0.9},
+        "impact": {"part": "ram_carrier_ram", "at": [0, 0, 2.11], "spark": [0.8, 1.0, 0.85, 0.5, 0.25], "shake": [0.12, 0.25]},
+    },
+    "shield_husk": {
+        "cycle": {"poses": "walk_", "metres": 2.64},
+        "smooth": "always", "body": "creature_palette", "offset": "world",
+        "windup": {"from": "@cycle", "keys": [["smash_wind_up", 0.75], ["smash_over_the_head", 1.0]], "hold": -1},
+        "strike": {"on": ["EnemyStruck"], "needsWindup": True, "from": "smash_over_the_head",
+                   "keys": [["smash_lands_on_the_wall", 0.12], ["smash_recovers", 0.5], ["@cycle", 0.9]]},
+        "impact": {"part": "shield_husk_club", "at": [0, 1.9, 0.45], "spark": [0.9, 1.2, 0.9, 0.5, 0.25], "shake": [0.12, 0.25], "shakeThere": True, "dust": True},
+        "layer": {"parts": ["_arm_l", "_forearm_l", "_shield", "_shield_glow"], "on": "DomeUp", "off": "DomeDown",
+                  "up": {"from": "@cycle", "keys": [["raise_plants_lifts", 0.35], ["raise_held_high", 0.7]]},
+                  "down": {"from": "raise_held_high", "keys": [["raise_lowers", 0.4], ["@cycle", 0.8]]},
+                  "wholeBody": [0.35, 0.7], "glowPart": "shield_glow", "glowTimes": 2.6,
+                  "hidePart": "shield_husk_shield", "hideWhen": "ShieldGone"},
+    },
 }
 
 

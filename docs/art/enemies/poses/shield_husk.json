@@ -1,4 +1,5 @@
 {
+  "present": {"cycle": {"poses": "walk_", "metres": 2.64}, "smooth": "always", "body": "creature_palette", "offset": "world", "windup": {"from": "@cycle", "keys": [["smash_wind_up", 0.75], ["smash_over_the_head", 1.0]], "hold": -1}, "strike": {"on": ["EnemyStruck"], "needsWindup": true, "from": "smash_over_the_head", "keys": [["smash_lands_on_the_wall", 0.12], ["smash_recovers", 0.5], ["@cycle", 0.9]]}, "impact": {"part": "shield_husk_club", "at": [0, 1.9, 0.45], "spark": [0.9, 1.2, 0.9, 0.5, 0.25], "shake": [0.12, 0.25], "shakeThere": true, "dust": true}, "layer": {"parts": ["_arm_l", "_forearm_l", "_shield", "_shield_glow"], "on": "DomeUp", "off": "DomeDown", "up": {"from": "@cycle", "keys": [["raise_plants_lifts", 0.35], ["raise_held_high", 0.7]]}, "down": {"from": "raise_held_high", "keys": [["raise_lowers", 0.4], ["@cycle", 0.8]]}, "wholeBody": [0.35, 0.7], "glowPart": "shield_glow", "glowTimes": 2.6, "hidePart": "shield_husk_shield", "hideWhen": "ShieldGone"}},
  "joints": {
   "shield_husk_hips": [
    0.0,

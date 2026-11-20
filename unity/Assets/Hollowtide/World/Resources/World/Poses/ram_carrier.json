@@ -1,4 +1,5 @@
 {
+  "present": {"cycle": {"poses": "walk_", "metres": 1.5}, "smooth": "attack", "glow": [1.0, 0.5, 0.3, 1.4, 0.5, 0.2], "windup": {"from": "blow_rest", "keys": [["blow_step_back", 0.35], ["blow_ram_back", 0.7], ["blow_run_in", 1.0]], "min": 0.2, "hold": -1}, "strike": {"on": ["EnemyStruck"], "needsWindup": true, "from": "blow_run_in", "keys": [["blow_head_lands", 0.08], ["blow_recoil", 0.3], ["blow_rest", 0.7]]}, "reach": {"ahead": 2.6, "wallHalf": 0.25, "within": 0.9}, "impact": {"part": "ram_carrier_ram", "at": [0, 0, 2.11], "spark": [0.8, 1.0, 0.85, 0.5, 0.25], "shake": [0.12, 0.25]}},
  "joints": {
   "ram_carrier_ram": [
    0.0,

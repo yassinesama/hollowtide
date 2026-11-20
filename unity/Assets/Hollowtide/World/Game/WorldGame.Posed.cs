@@ -5,13 +5,26 @@ using UnityEngine;
 namespace Hollowtide.World
 {
     // 19 Nov, shift-audit: the posed monsters. Every posed kind is drawn by ONE presenter (PosedPresenter) from the "present" block of
-    // its pose table; this file only hands it the game's frames and events. It replaced WorldGame.Clogger.cs, WorldGame.Catapult.cs
-    // and WorldGame.Drakeling.cs (three copies of the same loop). What stays here is an effect that is no body: the thrown skulls.
+    // its pose table; this file only hands it the game's frames and events. It replaced WorldGame.Clogger.cs, Catapult.cs,
+    // Drakeling.cs, Ram.cs and Giant.cs (five copies of the same loop). What stays here is an effect that is no body: the thrown skulls.
     public sealed partial class WorldGame
     {
         PosedPresenter posed;
         PosedPresenter Posed => posed ??= new PosedPresenter(transform, () => runner.Sim.EnemyNames,
-            kind => { if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(kind); } });
+            kind => { if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(kind); } }, PosedImpact);
+        /// <summary>The posed monsters, for the proof scenes (bodies drawn, parts, counters by kind).</summary>
+        public PosedPresenter PosedBodies => Posed;
+
+        // A posed monster's strike lands: the spark, the dust and the camera shake its pose table asks for ("impact").
+        void PosedImpact(PosedPresenter.Impact hit)
+        {
+            if (hit.Spark != null && hit.Spark.Length == 5) marks.Spawn(GroundMarks.Kind.Spark, hit.Point, hit.Spark[0], hit.Spark[1], hit.Spark[2], hit.Spark[3], hit.Spark[4]);
+            if (hit.Dust) dusts?.Spawn(hit.Point);
+            if (hit.Shake != null && hit.Shake.Length == 2)
+            {
+                if (hit.ShakeThere) ShakeAt(hit.Point, hit.Shake[0], hit.Shake[1]); else rig?.Shake(hit.Shake[0], hit.Shake[1]);
+            }
+        }
 
         static readonly int JunkThrown = (int)Hollowtide.Game.EventType.JunkThrown, JunkDropped = (int)Hollowtide.Game.EventType.JunkDropped;
 

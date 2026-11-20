@@ -7191,11 +7191,11 @@ namespace Hollowtide.World
             string wallWhy = null;
             ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 8f, hy - 8f), to = new Vector2(hx + 8f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
             yield return new WaitForSeconds(4f);
-            int raises0 = WorldGame.GiantRaises, smashes0 = WorldGame.GiantSmashes;
+            int raises0 = PosedPresenter.Raises("shield_husk"), smashes0 = PosedPresenter.Strikes("shield_husk");
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 14f), 18f); }
             Spawn("shield_husk", hx, hy - 24f, 1, 1f);
             Spawn("runner", hx + 1.5f, hy - 25f, 8, 1f);
-            yield return WaitFor(() => WorldGame.Current.GiantsDrawn > 0, 5f);
+            yield return WaitFor(() => PosedPresenter.DrawnNow("shield_husk") > 0, 5f);
             int huskKind = -1; { var names = runner.Sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == "shield_husk") huskKind = i; }
             // design: compare pose by pose with feel's sheet; the camera on the giant, from its side, near enough to see its hands.
             IEnumerator Frame(float near = 11f, float high = 1.8f)
@@ -7208,7 +7208,7 @@ namespace Hollowtide.World
             yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-giant-walking-by-day.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            yield return WaitFor(() => WorldGame.GiantRaises > raises0, 20f);
+            yield return WaitFor(() => PosedPresenter.Raises("shield_husk") > raises0, 20f);
             yield return new WaitForSeconds(1.2f);
             yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
@@ -7218,7 +7218,7 @@ namespace Hollowtide.World
             // (03:46 run: one shot aimed at the chest cut both off.)
             foreach (var (part, file) in new[] { ("shield", "2b-shield-fist-close.png"), ("club", "2c-club-fist-close.png") })
             {
-                var at = WorldGame.Current.GiantPartAt(part);
+                var at = WorldGame.Current.PosedBodies.PartOf("shield_husk", "shield_husk_" + part)?.position;
                 if (at == null || rig == null) { Debug.Log("parade giant: no " + part + " part to frame"); continue; }
                 float keepMin = rig.MinDistance; rig.MinDistance = 3f;   // the rig stops at 8 m otherwise
                 rig.Yaw = 70f; rig.Jump(at.Value, 4f);
@@ -7228,7 +7228,7 @@ namespace Hollowtide.World
                 rig.MinDistance = keepMin;
                 Debug.Log($"parade giant: {part} fist framed at {at.Value}, camera {rig.Distance:0.0} m away");
             }
-            yield return WaitFor(() => WorldGame.GiantSmashes > smashes0, 30f);
+            yield return WaitFor(() => PosedPresenter.Strikes("shield_husk") > smashes0, 30f);
             yield return new WaitForSeconds(0.04f);
             yield return Frame();
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-club-lands-on-the-wall.png"));
@@ -7239,8 +7239,8 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-at-night.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
-            Check("the bone giant walks, raises its shield under the dome and smashes the wall", wallWhy == "ok" && WorldGame.Current.GiantsDrawn > 0 && WorldGame.GiantRaises > raises0 && WorldGame.GiantSmashes > smashes0,
-                  (wallWhy != "ok" ? "SETUP FAILED: the stone wall was refused (" + wallWhy + "); " : "") + $"drawn {WorldGame.Current.GiantsDrawn}, {WorldGame.GiantRaises - raises0} raises, {WorldGame.GiantSmashes - smashes0} smashes");
+            Check("the bone giant walks, raises its shield under the dome and smashes the wall", wallWhy == "ok" && PosedPresenter.DrawnNow("shield_husk") > 0 && PosedPresenter.Raises("shield_husk") > raises0 && PosedPresenter.Strikes("shield_husk") > smashes0,
+                  (wallWhy != "ok" ? "SETUP FAILED: the stone wall was refused (" + wallWhy + "); " : "") + $"drawn {PosedPresenter.DrawnNow("shield_husk")}, {PosedPresenter.Raises("shield_husk") - raises0} raises, {PosedPresenter.Strikes("shield_husk") - smashes0} smashes");
         }
 
         // 19 Nov (sim rules 54, feel b11895b2): exploders running at a palisade on flat ground; pictured running (TNT on the body), at
@@ -7342,12 +7342,12 @@ namespace Hollowtide.World
             string wallWhy = null;
             ui.Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 6f, hy - 8f), to = new Vector2(hx + 6f, hy - 8f) }, r => wallWhy = r.ok ? "ok" : r.reason);
             yield return new WaitForSeconds(4f);
-            int windups = 0, landedBefore = WorldGame.RamBlowsLanded;
+            int windups = 0, landedBefore = PosedPresenter.Strikes("ram_carrier");
             void OnSeen(int type, int id, float amount) { if (type == EventTypes.AttackWindup) windups++; }
             WorldGame.EventSeen += OnSeen;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 12f), 14f); }
             Spawn("ram_carrier", hx, hy - 22f, 1, 1f);
-            yield return WaitFor(() => WorldGame.Current.RamsDrawn > 0, 5f);
+            yield return WaitFor(() => PosedPresenter.DrawnNow("ram_carrier") > 0, 5f);
             yield return new WaitForSeconds(2f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-walking.png"));
             yield return new WaitForEndOfFrame(); yield return null;
@@ -7355,15 +7355,15 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.25f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-wind-up-step-back.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            yield return WaitFor(() => WorldGame.RamBlowsLanded > landedBefore, 10f);
+            yield return WaitFor(() => PosedPresenter.Strikes("ram_carrier") > landedBefore, 10f);
             yield return new WaitForSeconds(0.03f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-head-lands-on-the-wall.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(6f);
             WorldGame.EventSeen -= OnSeen;
             Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
-            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && WorldGame.Current.RamsDrawn > 0 && windups > 0 && WorldGame.RamBlowsLanded > landedBefore && Mathf.Abs(WorldGame.RamFaceGap) < 0.5f,
-                  $"wall {wallWhy ?? "no answer"}; drawn {WorldGame.Current.RamsDrawn}; {windups} wind ups, {WorldGame.RamBlowsLanded - landedBefore} blows landed, the iron face {WorldGame.RamFaceGap:F2} m from the wall face at contact");
+            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && PosedPresenter.DrawnNow("ram_carrier") > 0 && windups > 0 && PosedPresenter.Strikes("ram_carrier") > landedBefore && Mathf.Abs(PosedPresenter.FaceGap("ram_carrier")) < 0.5f,
+                  $"wall {wallWhy ?? "no answer"}; drawn {PosedPresenter.DrawnNow("ram_carrier")}; {windups} wind ups, {PosedPresenter.Strikes("ram_carrier") - landedBefore} blows landed, the iron face {PosedPresenter.FaceGap("ram_carrier"):F2} m from the wall face at contact");
         }
 
         // 19 Nov night (Yassine's rows, sim rules 61): one long closed wall (with returns at both ends) of one kind, 80 runners at it

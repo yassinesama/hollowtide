@@ -32,12 +32,12 @@ COVER = os.path.join(ROOT, "docs", "architecture-coverage.json")
 MAX_LINES = 12
 
 
-def head_counts(tools):
+def head_counts(tools, tree="HEAD"):
     """The counts of the last COMMIT (the push sends commits): the checks folder run on a copy of HEAD. Ceilings stay the tree's file.
     20 Nov: a ceiling recorded from the working tree had taken in another session's uncommitted merges, and the push then refused
     the commit that did not hold them."""
     import json as _json, shutil
-    tmp = head_copy(["sim", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "docs/architecture-target-counts.json"])
+    tmp = head_copy(["sim", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "docs/architecture-target-counts.json"], tree)
     if not tmp:
         return list(target_suite.measure(tools=tools))
     try:
@@ -54,9 +54,14 @@ def head_counts(tools):
     return [(r[0], r[1], r[2], r[3], r[4], tops.get(r[0], r[5]), r[6]) for r in rows]
 
 
-def structure(tools=True, of_head=False):
+def structure(tools=True, of_head=False, of_index=False):
     problems, red, total, unmeasured = [], 0, 0, []
-    rows = head_counts(tools) if of_head and not os.environ.get("HEALTH_TREE") else target_suite.measure(tools=tools)
+    if os.environ.get("HEALTH_TREE"):
+        rows = target_suite.measure(tools=tools)
+    elif of_index:   # the commit gate: what is staged, not other sessions' unfinished files in the shared tree (20 Nov)
+        rows = head_counts(tools, "index")
+    else:
+        rows = head_counts(tools) if of_head else target_suite.measure(tools=tools)
     for tid, name, count, goal, when, top, examples in rows:
         total += 1
         if count < 0:
@@ -86,11 +91,17 @@ def things():
     return ["THING  " + l for l in lines], ("things complete" if not lines else f"{len(lines)} things incomplete (make things)")
 
 
-def head_copy(paths):
-    """A copy of the last COMMIT's files under these paths, in a temp folder (None if git fails). The caller removes it."""
+def head_copy(paths, tree="HEAD"):
+    """A copy of the last COMMIT's files under these paths (tree="index": what is staged for the commit being made), in a temp
+    folder (None if git fails). The caller removes it."""
     import tempfile
     tmp = tempfile.mkdtemp(prefix="ht-health-")
-    arch = subprocess.run(["git", "-C", ROOT, "archive", "HEAD", "--"] + paths, capture_output=True)
+    if tree == "index":   # the staged state as a tree object, archived like a commit
+        wt = subprocess.run(["git", "-C", ROOT, "write-tree"], capture_output=True, text=True)
+        if wt.returncode != 0:
+            return None
+        tree = wt.stdout.strip()
+    arch = subprocess.run(["git", "-C", ROOT, "archive", tree, "--"] + paths, capture_output=True)
     if arch.returncode == 0 and subprocess.run(["tar", "-x", "-C", tmp], input=arch.stdout).returncode == 0:
         return tmp
     return None
@@ -177,7 +188,7 @@ def tests():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False), things, data_model]
+        steps = [lambda: structure(tools=False, of_index=True), things, data_model]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])

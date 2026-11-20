@@ -475,7 +475,14 @@ def main():
     only = set(sys.argv[sys.argv.index("--record") + 1:]) - {"--tools", "--why", "--strict"} if record else set()
     now = json.load(open(COUNTS)) if os.path.exists(COUNTS) else {}
     rose, red, total = [], 0, 0
-    for tid, name, count, goal, when, top, examples in measure(tools):
+    rows = measure(tools)
+    if record and not os.environ.get("HEALTH_TREE"):
+        # A ceiling is recorded from the last COMMIT, never the shared working tree (20 Nov, twice: a ceiling taken from a tree that
+        # held another session's unfinished files refused the next real commit). Commit your work first, then record.
+        import health
+        rows = health.head_counts(tools)
+        print("measured on the last commit (commit first, then record)")
+    for tid, name, count, goal, when, top, examples in rows:
         total += 1
         # A ceiling is only ever lowered, and with ids after --record (--record B1d T1) only those are written: several sessions share
         # the tree, and one session must not record another's unfinished count.

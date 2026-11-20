@@ -462,6 +462,21 @@ namespace Hollowtide.UI
             if (linksKnown) { heldAt = p; heldLinks.Clear(); heldLinks.AddRange(planLinks); heldKinds.Clear(); heldKinds.AddRange(planKinds); }
             else if (!sure && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
             DrawPointGhost(p, SpotColor(sure, check.ok));
+            SpotWords(p, check, sure, linking, game);
+            if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
+            if (check.ok && sure && MovingId == 0 && Row.Traits.digsDeposits) CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines
+            ReachRings(p, game);
+            SpliceAndWarningWords(check, sure);
+            // No answer yet (the real game answers a frame or two later): never the UI's own guess as a fact
+            // (12 Nov sweep: a local tree count showed as "No trees in reach"). The last answer of this
+            // placement stays a frame or two, else "Checking...".
+            if (sure) { lastSureText = CursorText; lastSureColor = CursorColor; }
+            else { CursorText = lastSureText ?? "Checking..."; CursorColor = lastSureText != null ? lastSureColor : UiKit.TextDim; }
+        }
+
+        // The words beside the ghost: its name and what R does on a yes, the game's reason on a no, what a junction will link.
+        void SpotWords(Vector2 p, UiResult check, bool sure, bool linking, IUiGame game)
+        {
             // R turns the model; the belts decide the sides. R does nothing for a junction.
             bool sided = (Row.mode != PlaceMode.Junction || HasFront) && Row.mode != PlaceMode.Gate;   // a gate follows the wall: R does nothing there
             // A maker's axis is fixed: the words say which arrow is which (8 Nov, Yassine).
@@ -487,13 +502,21 @@ namespace Hollowtide.UI
                     : GhostArrows.Counted(GhostArrows.ForFork(null, BeltDown)) ?? GhostArrows.Words(null, planKinds, LinkName));
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (check.ok && check.reason == "walk_to_build") CursorText += ". Out of reach: the hero walks there and builds it";   // sim 338ab6d
-            if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
-            if (check.ok && sure && MovingId == 0 && Row.Traits.digsDeposits) CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines
+        }
+
+        // The ghost's circles: how far it shoots (and its dead zone inside), the road its reach covers on a tutorial step, what it lets you see.
+        void ReachRings(Vector2 p, IUiGame game)
+        {
             float simRange = Row.range > 0f ? game.GhostRange(Row.kind) : -1f;   // the sim's range with research (d264560)
             float reach = Row.range > 0f ? (simRange >= 0f ? simRange : Row.range + (Row.isTower ? TechPlan.Added(catalog.techs, game.State.researched, "towerRangeAdd") : 0f)) : 0f;
             if (Row.range > 0f) { Ring(p, reach, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
             if (CoverRoad && Row.range > 0f) RoadCover(game, p, reach); else RoadCovered = -1;
             if (Row.sight > 0f) Ring(p, Row.sight, new Color(0.6f, 0.85f, 1f, 0.5f));
+        }
+
+        // A building set over a belt line splices in (what its pieces give back), and the game's warning on a yes, in orange.
+        void SpliceAndWarningWords(UiResult check, bool sure)
+        {
             // Over a belt line (11:00 rule, 9 Nov): a building splices in, belt in at its back and out at
             // its front; the game warns, still allowing it, when the belt carries what it does not take.
             if (check.ok && sure && MovingId == 0 && Row.mode == PlaceMode.Point && (check.spliced || check.replaced > 0))   // the sim says it replaces belt pieces, not the UI's footprint test (12 Nov sweep)
@@ -507,11 +530,6 @@ namespace Hollowtide.UI
                 CursorText += ". " + WarningWords(check.warning); CursorColor = UiKit.Flame;
                 if (check.refusedAt is Vector2 faces) MarkTile(faces);   // output_blocked: what its output faces (sim)
             }
-            // No answer yet (the real game answers a frame or two later): never the UI's own guess as a fact
-            // (12 Nov sweep: a local tree count showed as "No trees in reach"). The last answer of this
-            // placement stays a frame or two, else "Checking...".
-            if (sure) { lastSureText = CursorText; lastSureColor = CursorColor; }
-            else { CursorText = lastSureText ?? "Checking..."; CursorColor = lastSureText != null ? lastSureColor : UiKit.TextDim; }
         }
         string lastSureText; Color lastSureColor;
 
@@ -794,39 +812,8 @@ namespace Hollowtide.UI
         void LineFrame(UiInput input, Vector2 groundRaw, Vector2 p, IUiGame game)
         {
             var state = game.State;
-            // The belts' way while a belt tool is in hand (18 Nov evening, Yassine: white arrows on every belt were "horrible"): only
-            // on the belt line under the pointer, a small thin chevron in the wood's own tone every 4 pieces. The drawn line: one at its end.
-            if (Row.mode == PlaceMode.Belt)
-            {
-                flowPieces.Clear(); flowBelts.Clear();
-                foreach (var bl in state.belts)
-                    if (!bl.bridge && (bl.to - bl.from).sqrMagnitude > 0.0001f) { flowPieces.Add(new BeltFlowPlan.Piece(bl.from.x, bl.from.y, bl.to.x, bl.to.y)); flowBelts.Add(bl); }
-                int under = BeltFlowPlan.Under(flowPieces, groundRaw.x, groundRaw.y, Tile);
-                foreach (int i in BeltFlowPlan.Marked(BeltFlowPlan.Line(flowPieces, under), 4))
-                {
-                    var bl = flowBelts[i];
-                    Chevron(ghost.Over, (bl.from + bl.to) / 2f, (bl.to - bl.from).normalized, FlowChevron);
-                }
-                if ((Dragging || linePending) && pts.Count >= 2 && (pts[pts.Count - 1] - pts[pts.Count - 2]).sqrMagnitude > 0.0001f)
-                    Chevron(ghost.Over, pts[pts.Count - 1], (pts[pts.Count - 1] - pts[pts.Count - 2]).normalized, FlowChevron);
-            }
-            // The base's doors while laying a belt (18 Nov, sim no_door): a small thin gold arrow in at each door on the side of the base
-            // the pointer is near (18 Nov evening, Yassine: they were too big); the door a drag will end on alone when there is one.
-            if (Row.mode == PlaceMode.Belt && state.doors != null && state.doors.Count > 0)
-            {
-                var centre = Vector2.zero;
-                foreach (var d in state.doors) centre += d.pos;
-                centre /= state.doors.Count;
-                int near = SideMath.SideOf(groundRaw.x - centre.x, groundRaw.y - centre.y);
-                foreach (var d in state.doors)
-                {
-                    bool target = snapDoor.HasValue && (snapDoor.Value - d.pos).sqrMagnitude < 0.01f;
-                    if (snapDoor.HasValue ? !target : d.side != near) continue;
-                    int a = SideMath.SimToAngle(d.side);
-                    var dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
-                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, InColor, target ? 0.6f : 0.45f, 0f);   // the base takes in: red
-                }
-            }
+            BeltFlowChevrons(state, groundRaw);
+            DoorArrows(state, groundRaw);
             if (ConfirmMode && confirmRequested)
             {
                 confirmRequested = false;
@@ -836,9 +823,7 @@ namespace Hollowtide.UI
                     Dragging = false;
                     dragTo = EndAt(groundRaw, p, game);
                     if (SameTile) { if (dragFrom.id == 0) SendPiece(game, PieceAt(dragFrom.p, game)); return; }
-                    FillLine(game);
-                    if (Length(pts) >= Tile) ApplyAll(game, p);
-                    else ShortLine(game, p);
+                    LayDrawnLine(game, p);
                     return;
                 }
             }
@@ -864,9 +849,7 @@ namespace Hollowtide.UI
                     Dragging = false;
                     dragTo = EndAt(groundRaw, p, game);
                     if (SameTile) { Tap(groundRaw, game); return; }
-                    FillLine(game);
-                    if (Length(pts) >= Tile) ApplyAll(game, p);
-                    else ShortLine(game, p);
+                    LayDrawnLine(game, p);
                 }
             }
 
@@ -877,38 +860,102 @@ namespace Hollowtide.UI
                 if (startId != 0) LightStart(state, startId);
             }
 
-            if (Dragging)
-            {
-                dragTo = EndAt(groundRaw, p, game);
-                // The tiles the pointer crosses, for a belt that follows the mouse (13 Nov). Not on touch: there the map slides.
-                // Committed corners plus one live leg (13 Nov, "keep the last turn as true"): PathPlan.Sketch.
-                if (gesture != null)
-                {
-                    var snapped = SnapPoint(groundRaw); var c = CellOf(snapped);
-                    // Resting a quarter of a second on a tile makes a 1 tile turn lock there (14 Nov, his canyon zigzag).
-                    if (c != restCell) { restCell = c; restSince = Time.unscaledTime; }
-                    bool rested = Time.unscaledTime - restSince >= BeltGesture.RestSeconds;
-                    gesture.Move((groundRaw.x, groundRaw.y), TileEnd(groundRaw, game).id, rested);   // raw: the 1 tile step needs intent
-                }
-                // The far end too (13 Nov, Yassine: "true for output"): a building under the pointer lights green, the belt goes into it.
-                if (Row.mode == PlaceMode.Belt && dragTo.id != 0 && dragTo.id != dragFrom.id) { EndLit = dragTo.id; LightGreen(state, dragTo.id); }
-                if (SameTile)
-                {
-                    // Still on the first tile: what a click there would do.
-                    if (dragFrom.id == 0) ShowPiece(game, PieceAt(dragFrom.p, game));
-                    else { CursorText = ConfirmMode ? "Slide the map to the tile it should reach" : "Drag to the tile it should reach"; CursorColor = UiKit.Text; }
-                    if (ConfirmMode && dragFrom.id == 0 && CursorColor != UiKit.Bad) CursorText = "Slide the map to the end, or tap Place for one piece";
-                    return;
-                }
-                FillLine(game);
-                foreach (var w in waypoints) ghost.Square(w, 0.7f, new Color(1f, 1f, 1f, 0.7f));
-                ShowLine(game, ConfirmMode ? ". Tap Place to lay it" : "");
-                RoadWords();
-                return;
-            }
+            if (Dragging) { DragFrame(groundRaw, p, game, state); return; }
 
             // The building picked first: outlined, its free output sockets glowing.
             if (routeAskTo != 0) { AskRoute(game); if (routeAskTo != 0) return; }
+            RouteStartLit(state, groundRaw);
+
+            if (linePending) { PendingLineFrame(input, groundRaw, game, state); return; }
+
+            IdleLineWords(state, groundRaw, p, game);
+        }
+
+        // The drawn line's far end is set, off its first tile: laid when it is a tile long or more, else the words for a short line.
+        void LayDrawnLine(IUiGame game, Vector2 p)
+        {
+            FillLine(game);
+            if (Length(pts) >= Tile) ApplyAll(game, p);
+            else ShortLine(game, p);
+        }
+
+        // Which way belts run, while a belt is in hand: thin chevrons on the belt line under the pointer and at the drawn line's end.
+        void BeltFlowChevrons(UiState state, Vector2 groundRaw)
+        {
+            // The belts' way while a belt tool is in hand (18 Nov evening, Yassine: white arrows on every belt were "horrible"): only
+            // on the belt line under the pointer, a small thin chevron in the wood's own tone every 4 pieces. The drawn line: one at its end.
+            if (Row.mode == PlaceMode.Belt)
+            {
+                flowPieces.Clear(); flowBelts.Clear();
+                foreach (var bl in state.belts)
+                    if (!bl.bridge && (bl.to - bl.from).sqrMagnitude > 0.0001f) { flowPieces.Add(new BeltFlowPlan.Piece(bl.from.x, bl.from.y, bl.to.x, bl.to.y)); flowBelts.Add(bl); }
+                int under = BeltFlowPlan.Under(flowPieces, groundRaw.x, groundRaw.y, Tile);
+                foreach (int i in BeltFlowPlan.Marked(BeltFlowPlan.Line(flowPieces, under), 4))
+                {
+                    var bl = flowBelts[i];
+                    Chevron(ghost.Over, (bl.from + bl.to) / 2f, (bl.to - bl.from).normalized, FlowChevron);
+                }
+                if ((Dragging || linePending) && pts.Count >= 2 && (pts[pts.Count - 1] - pts[pts.Count - 2]).sqrMagnitude > 0.0001f)
+                    Chevron(ghost.Over, pts[pts.Count - 1], (pts[pts.Count - 1] - pts[pts.Count - 2]).normalized, FlowChevron);
+            }
+        }
+
+        // The base's doors while a belt is in hand: a small gold arrow in at each door on the side the pointer is near.
+        void DoorArrows(UiState state, Vector2 groundRaw)
+        {
+            // The base's doors while laying a belt (18 Nov, sim no_door): a small thin gold arrow in at each door on the side of the base
+            // the pointer is near (18 Nov evening, Yassine: they were too big); the door a drag will end on alone when there is one.
+            if (Row.mode == PlaceMode.Belt && state.doors != null && state.doors.Count > 0)
+            {
+                var centre = Vector2.zero;
+                foreach (var d in state.doors) centre += d.pos;
+                centre /= state.doors.Count;
+                int near = SideMath.SideOf(groundRaw.x - centre.x, groundRaw.y - centre.y);
+                foreach (var d in state.doors)
+                {
+                    bool target = snapDoor.HasValue && (snapDoor.Value - d.pos).sqrMagnitude < 0.01f;
+                    if (snapDoor.HasValue ? !target : d.side != near) continue;
+                    int a = SideMath.SimToAngle(d.side);
+                    var dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+                    DrawSocketOn(ghost.Over, d.pos - dir * (Tile / 2f), Tile, a, true, InColor, target ? 0.6f : 0.45f, 0f);   // the base takes in: red
+                }
+            }
+        }
+
+        // The button is down and the line is being drawn: the belt follows the pointer, its far end lights, the line and its price show.
+        void DragFrame(Vector2 groundRaw, Vector2 p, IUiGame game, UiState state)
+        {
+            dragTo = EndAt(groundRaw, p, game);
+            // The tiles the pointer crosses, for a belt that follows the mouse (13 Nov). Not on touch: there the map slides.
+            // Committed corners plus one live leg (13 Nov, "keep the last turn as true"): PathPlan.Sketch.
+            if (gesture != null)
+            {
+                var snapped = SnapPoint(groundRaw); var c = CellOf(snapped);
+                // Resting a quarter of a second on a tile makes a 1 tile turn lock there (14 Nov, his canyon zigzag).
+                if (c != restCell) { restCell = c; restSince = Time.unscaledTime; }
+                bool rested = Time.unscaledTime - restSince >= BeltGesture.RestSeconds;
+                gesture.Move((groundRaw.x, groundRaw.y), TileEnd(groundRaw, game).id, rested);   // raw: the 1 tile step needs intent
+            }
+            // The far end too (13 Nov, Yassine: "true for output"): a building under the pointer lights green, the belt goes into it.
+            if (Row.mode == PlaceMode.Belt && dragTo.id != 0 && dragTo.id != dragFrom.id) { EndLit = dragTo.id; LightGreen(state, dragTo.id); }
+            if (SameTile)
+            {
+                // Still on the first tile: what a click there would do.
+                if (dragFrom.id == 0) ShowPiece(game, PieceAt(dragFrom.p, game));
+                else { CursorText = ConfirmMode ? "Slide the map to the tile it should reach" : "Drag to the tile it should reach"; CursorColor = UiKit.Text; }
+                if (ConfirmMode && dragFrom.id == 0 && CursorColor != UiKit.Bad) CursorText = "Slide the map to the end, or tap Place for one piece";
+                return;
+            }
+            FillLine(game);
+            foreach (var w in waypoints) ghost.Square(w, 0.7f, new Color(1f, 1f, 1f, 0.7f));
+            ShowLine(game, ConfirmMode ? ". Tap Place to lay it" : "");
+            RoadWords();
+            return;
+        }
+
+        // Click then click: the building picked first stays green as the start, the one under the pointer green as where it goes.
+        void RouteStartLit(UiState state, Vector2 groundRaw)
+        {
             if (routeFrom != 0)
             {
                 var from = state.buildings.Find(x => x.id == routeFrom);
@@ -925,24 +972,29 @@ namespace Hollowtide.UI
                     CursorColor = UiKit.Text;
                 }
             }
+        }
 
-            if (linePending)
+        // A line waits to be laid (drawn, or the game's route between two clicked buildings): shown, and laid on Enter or a click on it.
+        void PendingLineFrame(UiInput input, Vector2 groundRaw, IUiGame game, UiState state)
+        {
+            // The route proposed between two clicked buildings: both stay green until it is laid or cancelled.
+            if (routed && routedFrom != 0) { LightStart(state, routedFrom); if (routedTo != 0) { EndLit = routedTo; LightGreen(state, routedTo); } }
+            if (!routed && !usingRoad) FillLine(game);
+            ShowLine(game, routed ? ". Click it or press Enter" : "");
+            if (!routed) RoadWords();
+            bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            bool clickOnIt = routed && input.leftUp && !drawn && OnLine(groundRaw);
+            if (enter || clickOnIt)
             {
-                // The route proposed between two clicked buildings: both stay green until it is laid or cancelled.
-                if (routed && routedFrom != 0) { LightStart(state, routedFrom); if (routedTo != 0) { EndLit = routedTo; LightGreen(state, routedTo); } }
-                if (!routed && !usingRoad) FillLine(game);
-                ShowLine(game, routed ? ". Click it or press Enter" : "");
-                if (!routed) RoadWords();
-                bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
-                bool clickOnIt = routed && input.leftUp && !drawn && OnLine(groundRaw);
-                if (enter || clickOnIt)
-                {
-                    linePending = false; routed = false;
-                    ApplyAll(game, pts[pts.Count - 1]);
-                }
-                return;
+                linePending = false; routed = false;
+                ApplyAll(game, pts[pts.Count - 1]);
             }
+            return;
+        }
 
+        // Nothing drawn and nothing proposed yet: the game's refusal of a route, else what a click or a drag here would do.
+        void IdleLineWords(UiState state, Vector2 groundRaw, Vector2 p, IUiGame game)
+        {
             if (routeNote != null) { CursorText = routeNote; CursorColor = UiKit.Bad; if (routeMark is Vector2 rm) MarkTile(rm); }
             if (routeFrom == 0 && routeNote == null && Row.mode == PlaceMode.Belt)
             {
@@ -1763,38 +1815,58 @@ namespace Hollowtide.UI
             var cut = Row.mode == PlaceMode.Belt && known && cmds.Count > 0 ? CutAtBlock(game, Ask(game, cmds[0], out _), (cmds[0] as PlaceBelt)?.points) : null;
             if (Row.mode == PlaceMode.Belt)
             {
-                if (cut != null)
-                {
-                    // Green up to the blocking tile, red on it, the rest dim with a cross on each tile that will not be built.
-                    CurvedPath(ghost, Beyond(pts, cut.Value.points[cut.Value.points.Count - 1]), Row.size, h, CutGhost);
-                    CurvedPath(ghost, cut.Value.points, Row.size, h, col);
-                    for (int i = cut.Value.laid + 1; perTile != null && i < perTile.Count; i++) NotBuilt(perTile[i].pos);
-                }
-                else if (laid != null) { CurvedPath(ghost, Beyond(pts, laid[laid.Count - 1]), Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
-                else CurvedPath(ghost, pts, Row.size, h, col);
-                redTile = null;
-                if (perTile != null)
-                    for (int i = 0; i < perTile.Count; i++)
-                    {
-                        var t = perTile[i];
-                        if (cut != null && i > cut.Value.laid) continue;   // past the stop nothing is laid, nothing replaced
-                        if (t.Blocked) { MarkTile(t.pos); if (redTile == null && (cut == null || i != cut.Value.laid)) redTile = t; }
-                        // 16 Nov, Yassine: a new line takes over every belt tile it is drawn over, in its own direction; lines never
-                        // join by themselves. Each tile taken over gets the gold tint and a small dark corner mark before he lets go.
-                        else if (t.status == "replace")
-                        {
-                            replacing++;
-                            var at = Ghost.Ground(t.pos, 0.3f);
-                            ghost.Over.Box(at, new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost);
-                            ghost.Over.Box(at + new Vector3(Tile * 0.3f, 0.05f, Tile * 0.3f), new Vector3(Tile * 0.22f, 0.25f, Tile * 0.22f), 45f, ArrowEdge);
-                        }
-                    }
+                BeltLineGhost(cut, laid, perTile, h, col, ref replacing);
             }
             else for (int i = 1; i < pts.Count; i++) ghost.Bar(pts[i - 1], pts[i], Row.size, h, col);
             var plan = Row.mode == PlaceMode.Belt && cmds.Count > 0 ? Ask(game, cmds[0], out _) : default;
             if (res.ok) DrawBridges(plan);
             CursorText = res.ok ? DrawnCost(game, cut?.points ?? laid) + BridgeWords(plan) + tail : !known ? "Checking the line..." : catalog.Words.Refused(res.reason);   // a red ghost always says why
             if (cut != null) CursorText += ". " + cut.Value.Words;
+            StoppedBeforeWords(game);
+            // Every red tile says why next to the cursor (14 Nov, Yassine: "it got red for some reason").
+            if (redTile is UiLineTile red) CursorText += ". Red tile: " + RedWhy(game, red);
+            if (res.ok && laid != null) CursorText += ". Stops at your build circle";
+            if (replacing > 0) CursorText += ". Replaces " + replacing + (replacing == 1 ? " tile of your belt" : " tiles of your belt") + ": they run this way now";
+            CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
+            if (!res.ok && res.reason == "belt_crossing") MarkCrossing(game);
+            MarkNoCross(res);
+            FlowHeadAndWords(game, res);
+        }
+
+        // The drawn belt's ghost: solid where it will be laid, dim past a stop, a red mark on each blocking tile, gold on each belt tile it takes over.
+        void BeltLineGhost(LineCut? cut, List<Vector2> laid, List<UiLineTile> perTile, float h, Color col, ref int replacing)
+        {
+            if (cut != null)
+            {
+                // Green up to the blocking tile, red on it, the rest dim with a cross on each tile that will not be built.
+                CurvedPath(ghost, Beyond(pts, cut.Value.points[cut.Value.points.Count - 1]), Row.size, h, CutGhost);
+                CurvedPath(ghost, cut.Value.points, Row.size, h, col);
+                for (int i = cut.Value.laid + 1; perTile != null && i < perTile.Count; i++) NotBuilt(perTile[i].pos);
+            }
+            else if (laid != null) { CurvedPath(ghost, Beyond(pts, laid[laid.Count - 1]), Row.size, h, CutGhost); CurvedPath(ghost, laid, Row.size, h, col); }
+            else CurvedPath(ghost, pts, Row.size, h, col);
+            redTile = null;
+            if (perTile != null)
+                for (int i = 0; i < perTile.Count; i++)
+                {
+                    var t = perTile[i];
+                    if (cut != null && i > cut.Value.laid) continue;   // past the stop nothing is laid, nothing replaced
+                    if (t.Blocked) { MarkTile(t.pos); if (redTile == null && (cut == null || i != cut.Value.laid)) redTile = t; }
+                    // 16 Nov, Yassine: a new line takes over every belt tile it is drawn over, in its own direction; lines never
+                    // join by themselves. Each tile taken over gets the gold tint and a small dark corner mark before he lets go.
+                    else if (t.status == "replace")
+                    {
+                        replacing++;
+                        var at = Ghost.Ground(t.pos, 0.3f);
+                        ghost.Over.Box(at, new Vector3(Tile * 0.9f, 0.2f, Tile * 0.9f), 0f, ReplaceGhost);
+                        ghost.Over.Box(at + new Vector3(Tile * 0.3f, 0.05f, Tile * 0.3f), new Vector3(Tile * 0.22f, 0.25f, Tile * 0.22f), 45f, ArrowEdge);
+                    }
+                }
+        }
+
+        // The drawn belt stopped before a refused tile on his path: that tile red, and why, in the words.
+        void StoppedBeforeWords(IUiGame game)
+        {
             // Stopped before a refused tile on his path (14 Nov, case 21): the tile red, and why, never laid over.
             if (gesture != null && gesture.StoppedBefore.HasValue)
             {
@@ -1805,13 +1877,11 @@ namespace Hollowtide.UI
                 if (why.StartsWith("Something") && roadRefusal != null) why = catalog.ReasonText(roadRefusal);
                 CursorText += ". Stops before " + why.ToLower();
             }
-            // Every red tile says why next to the cursor (14 Nov, Yassine: "it got red for some reason").
-            if (redTile is UiLineTile red) CursorText += ". Red tile: " + RedWhy(game, red);
-            if (res.ok && laid != null) CursorText += ". Stops at your build circle";
-            if (replacing > 0) CursorText += ". Replaces " + replacing + (replacing == 1 ? " tile of your belt" : " tiles of your belt") + ": they run this way now";
-            CursorColor = res.ok ? UiKit.Text : UiKit.Bad;
-            if (!res.ok && res.reason == "belt_crossing") MarkCrossing(game);
-            MarkNoCross(res);
+        }
+
+        // The way items will flow on the drawn belt: an arrow head on its last tile, and the words when it runs back toward its start.
+        void FlowHeadAndWords(IUiGame game, UiResult res)
+        {
             if (Row.mode == PlaceMode.Belt && cmds.Count > 0 && pts.Count >= 2)
             {
                 // The way items will flow: the game's answer once it has one, the road's until then.

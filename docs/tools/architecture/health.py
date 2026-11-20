@@ -55,11 +55,38 @@ def things():
     return ["THING  " + l for l in lines], ("things complete" if not lines else f"{len(lines)} things incomplete (make things)")
 
 
-def facts():
-    now = world_facts.facts()
-    if not os.path.exists(world_facts.GOLDEN):
-        return ["FACTS  no golden file: python3 -I docs/tools/architecture/world_facts.py --write"], "facts none"
-    was = open(world_facts.GOLDEN).read()
+def head_copy(paths):
+    """A copy of the last COMMIT's files under these paths, in a temp folder (None if git fails). The caller removes it."""
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="ht-health-")
+    arch = subprocess.run(["git", "-C", ROOT, "archive", "HEAD", "--"] + paths, capture_output=True)
+    if arch.returncode == 0 and subprocess.run(["tar", "-x", "-C", tmp], input=arch.stdout).returncode == 0:
+        return tmp
+    return None
+
+
+def facts(of_head=False):
+    """of_head (the push): the facts of the last commit, not of the working tree, which holds other sessions' half done edits."""
+    tmp = None
+    if of_head and not os.environ.get("HEALTH_TREE"):
+        # The whole game folder (about 250 MB, a few seconds): the facts also list the model and picture files.
+        tmp = head_copy(["content", "docs/art/enemies/poses", "docs/tools/architecture/golden", "unity/Assets/Hollowtide"])
+    keep = (world_facts.ROOT, world_facts.CONTENT, world_facts.UNITY, world_facts.GOLDEN)
+    if tmp:
+        world_facts.ROOT = tmp
+        world_facts.CONTENT = os.path.join(tmp, "content")
+        world_facts.UNITY = os.path.join(tmp, "unity", "Assets", "Hollowtide")
+        world_facts.GOLDEN = os.path.join(tmp, "docs", "tools", "architecture", "golden", "world-facts.txt")
+    try:
+        now = world_facts.facts()
+        if not os.path.exists(world_facts.GOLDEN):
+            return ["FACTS  no golden file: python3 -I docs/tools/architecture/world_facts.py --write"], "facts none"
+        was = open(world_facts.GOLDEN).read()
+    finally:
+        world_facts.ROOT, world_facts.CONTENT, world_facts.UNITY, world_facts.GOLDEN = keep
+        if tmp:
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
     if was == now:
         return [], "facts same"
     a, b = set(was.splitlines()), set(now.splitlines())
@@ -121,7 +148,8 @@ def main():
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
         steps = [lambda: structure(tools=False), things]
     else:
-        steps = [structure, things, facts] + ([tests] if "--full" in sys.argv else [])
+        full = "--full" in sys.argv
+        steps = [structure, things, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])
     for step in steps:
         p, n = step()
         problems += p

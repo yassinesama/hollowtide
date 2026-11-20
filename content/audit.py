@@ -185,9 +185,7 @@ parts_named = {k for k, v in look_rows.items() if v.get("by") == "creature"}
 skinned = {k for k, v in look_rows.items() if "skinned" in v}
 # A boss whose death is drawn by code instead of a clip: the line just before BossLook plays the Death clip returns early for it.
 coded_death = {k for k, v in look_rows.items() if v.get("motion") == "procedural"}   # moved part by part, no Death clip by design
-unit_look = read(os.path.join(WORLD_GAME, "UnitLook.cs"))
-unit_named = set(re.findall(r'"([a-z_]+)" =>', unit_look))
-unit_default = re.search(r'_ => \("Characters/(\w+)"', unit_look)
+unit_rows = json.load(open(LOOKS)).get("units", {}) if os.path.exists(LOOKS) else {}
 
 # A new enemy whose looks are asked for and on their way: a note, not a failure, until the owner lands them. Empty again once they do.
 LOOKS_OWED = {"ember_drake": "the jam map's small fire breather (15 Nov): model from shift-world"}
@@ -209,8 +207,8 @@ for name, e in enemies.items():
 for name in units:
     if not os.path.exists(os.path.join(ICONS, "Units", name + ".png")):
         fail("looks", f"unit {name} has no icon at UI/Resources/Icons/Units/{name}.png")
-    if name not in unit_named and not (unit_default and unit_default.group(1).lower() == name):
-        fail("looks", f"unit {name} has no look in UnitLook.cs, so it is drawn as the default {unit_default.group(1) if unit_default else '?'}")
+    if name not in unit_rows:
+        fail("looks", f"unit {name} has no row in Looks.json units, so it is not drawn")
 
 # 5. keys -------------------------------------------------------------------------------------------------------
 code_words = set()
@@ -577,12 +575,11 @@ for who, row in look_rows.items():
         for c in (row.get("walk", "WalkA"), row.get("attack", "Chop1H"), row.get("die", "DeathA")):
             plays.append((who, row["model"].split("/", 1)[1], clip_const.get(c, c)))
 unit_common = [clip_const[c] for c in ("WalkA", "Idle", "DeathA")]
-for m in re.finditer(r'"(\w+)" => \("Characters/(\w+)".*Clips\.(\w+)\)', unit_look):
-    for c in unit_common + [clip_const.get(m.group(3), m.group(3))] + ([clip_const[c] for c in ("Shoot2H", "Reload2H", "Aim2H")] if m.group(1) == "archer" else []):
-        plays.append((m.group(1), m.group(2), c))
-if unit_default:
-    for c in unit_common + [clip_const["Chop1H"]]:
-        plays.append(("knight", unit_default.group(1), c))
+for who, row in unit_rows.items():   # the soldiers' bodies and clips, from the look table
+    body = str(row.get("model", "")).split("/")[-1]
+    a = row.get("attack", "Chop1H")
+    for c in unit_common + [clip_const.get(a, a)] + ([clip_const[c] for c in ("Shoot2H", "Reload2H", "Aim2H")] if row.get("bow") else []):
+        plays.append((who, body, c))
 hero_clips = re.search(r"Hero = \{([^}]*)\}", read(os.path.join(HOLLOW, "World", "Core", "Clips.cs")))
 for c in re.findall(r"\w+", hero_clips.group(1)) if hero_clips else []:
     plays.append(("hero", "Barbarian", clip_const.get(c, c)))

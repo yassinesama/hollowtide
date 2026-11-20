@@ -73,9 +73,6 @@ def name_lists():
     game = os.path.join(UNITY, "World", "Game")
     posed = sorted(f for f in os.listdir(game) if re.match(r"WorldGame\.(Giant|Ram|Catapult|Exploder|Clogger|Drakeling)\.cs$", f))
     out.append(", ".join(posed) if posed else "none")
-    ul = os.path.join(game, "UnitLook.cs")
-    if os.path.exists(ul):   # the soldiers' looks are still a switch over names (target B1c)
-        out.append("UnitLook arms: " + ", ".join(sorted(set(re.findall(r'"([a-z_]+)"\s*=>', open(ul, errors="ignore").read())))))
     return out
 
 
@@ -147,7 +144,7 @@ def look_table():
     if not os.path.exists(path):
         return out + ["(no look table)"]
     j = json.load(open(path))
-    for section in ("enemies", "effects", "clips"):
+    for section in ("enemies", "units", "buildings", "walls", "effects", "clips"):
         for k in sorted(j.get(section, {})):
             out.append(f"{section} {k}: " + json.dumps(j[section][k], sort_keys=True))
     out.append("standin: " + json.dumps(j.get("standin"), sort_keys=True))

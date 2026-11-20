@@ -42,7 +42,13 @@ VOCABULARY_FILES = ("ContentWords.cs",)
 def rows(name):
     """The kind ids of one content table: its keys whose value is a row."""
     j = json.load(open(os.path.join(CONTENT, name)))
-    return [k for k, v in j.items() if isinstance(v, dict) and not k.startswith("_")]
+    return [k for k, v in j.items() if isinstance(v, dict) and not k.startswith("_") and k not in SECTIONS]
+
+
+# Keys of a content table that hold a SECTION of rows, not a kind. "walls" of buildings.json: the bridge writes a results key of the
+# same word (live/results.json "walls": damage taken by walls). The wall kinds inside it are not added to the count: three of them
+# (stone, plank, gate) are also item and material words. (19 Nov, accepted by shift-game-design.)
+SECTIONS = ("walls",)
 
 
 def cs_files(rel, proof=False):
@@ -153,12 +159,28 @@ def t_height_side_door():
 POSE_TABLE_READERS = ("PosedLook.cs", "PosedPresenter.cs", "LookTable.cs")   # LookTable: the look table, the drawing side's own data too
 
 
+# Bridge files that read and write ONLY the bridge's own file formats, one writer per format; none parses a content file (they hand
+# content text to the rules: MapWaves, ContentSource, CommandLog). Targets B5a is about CONTENT read by hand, so they are left out,
+# each named with its format. Checked 19 Nov; accepted by shift-game-design. A new file here needs the same look and its line.
+BRIDGE_OWN_FORMATS = {
+    "Replays.cs": "the replay store: index.json, meta.json, marks.json, keys/<tick>.json",
+    "ReplayFile.cs": "reader of the run log (jsonl): the box round the positions, the last line's words",
+    "RunLog.cs": "writer of the run log: adds the build stamp to the rules' own header",
+    "RefusedLog.cs": "writer of the refused commands side file",
+    "ErrorLog.cs": "writer of the error side file",
+    "ErrorInbox.cs": "writer of the errors inbox",
+    "LiveLink.cs": "the wave designer's link: live/status.json, command.json, results.json",
+    "NightTrialsView.cs": "writer of the capped side file, holder of the night's result row",
+    "LayoutDump.cs": "writer of the F10 layout file",
+}
+
+
 def json_reads(folders):
     pat = re.compile(r"\b(JObject|JToken|JArray|JsonConvert|JsonUtility)\b")
     per = collections.Counter()
     for rel in folders:
         for p in cs_files(rel):
-            if os.path.basename(p) in POSE_TABLE_READERS:
+            if os.path.basename(p) in POSE_TABLE_READERS or (os.path.basename(p) in BRIDGE_OWN_FORMATS and "/Bridge/" in p):
                 continue
             for _, line in code_lines(p):
                 if pat.search(line):

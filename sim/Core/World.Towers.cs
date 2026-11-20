@@ -99,7 +99,7 @@ namespace Hollowtide.Core
         /// </summary>
         int Densest(ref Building b, BuildingKind k, float range)
         {
-            int n = enemyBuckets.Query(b.Pos, range, queryBuffer);
+            int n = enemyBuckets.Query(b.Pos, SearchReach(b, range), queryBuffer);
             if (n == 0) return -1;
             var near = densestScratch ??= new List<int>();
             near.Clear();
@@ -107,7 +107,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
-                if (!TowerSees(b, k, s, out float d2) || d2 > r2 || d2 < min2 || !CanHurt(b, Enemies.kind[s])) continue;
+                if (!TowerSees(b, k, s, out float d2) || !InTowerReach(b, range, s, d2) || d2 < min2 || !CanHurt(b, Enemies.kind[s])) continue;
                 near.Add(s);
             }
             int best = -1, bestCount = -1, bestId = 0;
@@ -145,13 +145,13 @@ namespace Hollowtide.Core
         HoldFire WhyHold(int towerSlot, BuildingKind k, float range)
         {
             ref Building b = ref Buildings.items[towerSlot];
-            int n = enemyBuckets.Query(b.Pos, range, queryBuffer);
-            float r2 = range * range, min2 = k.MinRange * k.MinRange;
+            int n = enemyBuckets.Query(b.Pos, SearchReach(b, range), queryBuffer);
+            float min2 = k.MinRange * k.MinRange;
             bool immune = false;
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
-                if (!TowerSees(b, k, s, out float d2) || d2 > r2) continue;
+                if (!TowerSees(b, k, s, out float d2) || !InTowerReach(b, range, s, d2)) continue;
                 if (!CanHurt(b, Enemies.kind[s])) { immune = true; continue; }
                 if (d2 < min2) return HoldFire.TooClose;
             }
@@ -166,7 +166,7 @@ namespace Hollowtide.Core
             var ek = Tables.Enemies[Enemies.kind[es]];
             if (ek.Flies || Aloft(es) ? !k.HitsAir : !k.HitsGround) return -1;
             float d2 = Vec2.DistSq(b.Pos, new Vec2(Enemies.x[es], Enemies.y[es]));
-            if (d2 > range * range || d2 < k.MinRange * k.MinRange || !CanHurt(b, Enemies.kind[es])) return -1;
+            if (!InTowerReach(b, range, es, d2) || d2 < k.MinRange * k.MinRange || !CanHurt(b, Enemies.kind[es])) return -1;
             return es;
         }
 

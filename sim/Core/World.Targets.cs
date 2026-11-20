@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -99,7 +100,8 @@ namespace Hollowtide.Core
         /// <summary>The same for a tower; for the tower in this building slot, only enemies its held ammo can hurt (towerSlot -1: any).</summary>
         int FindTarget(Vec2 pos, float range, float minRange, bool hitsAir, TargetRule rule, int towerSlot, bool tower = true, bool hitsGround = true, bool waterOnly = false)
         {
-            int n = enemyBuckets.Query(pos, range, queryBuffer);
+            bool sight = tower && towerSlot >= 0 && Rules >= RulesTowerSight;   // rules 95: walls in the way, high ground's reach
+            int n = enemyBuckets.Query(pos, sight ? SearchReach(Buildings.items[towerSlot], range) : range, queryBuffer);
             float r2 = range * range, min2 = minRange * minRange;
             int best = -1, spare = -1;
             float bestScore = 0, spareScore = 0;
@@ -116,7 +118,8 @@ namespace Hollowtide.Core
                 if (waterOnly && !InWater(s)) continue; // the harpoon pier: swimmers in the water only
                 float dx = Enemies.x[s] - pos.x, dy = Enemies.y[s] - pos.y;
                 float d2 = dx * dx + dy * dy;
-                if (d2 > r2 || d2 < min2) continue;
+                if (sight ? !InTowerReach(Buildings.items[towerSlot], range, s, d2) : d2 > r2) continue;
+                if (d2 < min2) continue;
                 if (towerSlot >= 0 && !CanHurt(Buildings.items[towerSlot], Enemies.kind[s])) continue;
                 if (towerSlot >= 0 && tower && Hooks.TowerSkips(this, s, towerSlot)) continue;   // rules 90: what its shot would do nothing to, it does not aim at
                 // 11 Nov night: a unit's blow (a reach of UnitMeleeRange or less) never lands across a cliff on one on foot; arrows and towers do.

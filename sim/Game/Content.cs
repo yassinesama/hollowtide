@@ -336,6 +336,7 @@ namespace Hollowtide.Game
             }
             t.DepositsUnlimited = J.B(c.Limits, "depositsUnlimited", true);
             t.TrackStepPct = J.I(c.Limits, "trackStepPct", 100);   // 20 Nov: walkers keep to the map's drawn roads
+            t.HighGroundReachPct = J.F(c.Limits, "highGroundReachPct", 10f);   // 20 Nov, rules 95: a tower on high ground reaches further down
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
             g.ShelterPerRift = J.I(c.Limits, "shelterPerRift", 100);
@@ -687,7 +688,7 @@ namespace Hollowtide.Game
                 Ring = J.I(b, "ring", 1), ContentKind = kind,
                 Name = name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
                 HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
-                HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), PiercesDome = J.B(b, "piercesDome", false), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
+                HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), PiercesDome = J.B(b, "piercesDome", false), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), OverWalls = J.B(b, "overWalls", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
                 SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
             };
             bk.InputCap = bk.HopperMax;

@@ -1,5 +1,5 @@
-end hash 14777825718579540681
-events 880, order hash 16213597987374618344
+end hash 1729338376070725522
+events 883, order hash 3658360363754528626
 buildings 7, enemies 188
 event AdviceFired 5
 event AttackWindup 19
@@ -12,7 +12,7 @@ event HeroGathered 120
 event HeroLoaded 123
 event HeroStackFull 9
 event HeroUnloaded 123
-event Hit 23
+event Hit 24
 event ItemArrived 144
 event ItemOut 35
 event ItemProduced 35
@@ -22,8 +22,8 @@ event NodeRemoved 1
 event PhaseChanged 1
 event PileAdded 111
 event PileSpent 10
-event ProjectileLanded 12
-event Resisted 12
+event ProjectileLanded 13
+event Resisted 13
 event RiftChosen 1
 event ShotAimed 13
 event ShotFired 13

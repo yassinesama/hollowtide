@@ -443,6 +443,8 @@ namespace Hollowtide.Core
         public bool ShorePlacement;
         /// <summary>Aims only at swimmers while they are in the water (the harpoon pier, "hitsWaterOnly").</summary>
         public bool HitsWaterOnly;
+        /// <summary>20 Nov, rules 95 (buildings.json "overWalls"): a tower that sees over walls, whatever ground it stands on (World.InSight).</summary>
+        [SaveAdded(27)] public bool OverWalls;
         /// <summary>Walls within range get this many hit points back per second.</summary>
         public float WallRepairPerSecond;
         /// <summary>Indexed by item: what this tower shoots when fed that item, or null.</summary>
@@ -642,6 +644,8 @@ namespace Hollowtide.Core
         [SaveAdded] public bool DepositsUnlimited;
         /// <summary>20 Nov (limits.json "trackStepPct"): a walker's step onto a map track tile, in percent of a step elsewhere (Grid.TrackStepPct); 100 none.</summary>
         [SaveAdded(27)] public int TrackStepPct = 100;
+        /// <summary>20 Nov, rules 95 (limits.json "highGroundReachPct"): a tower's reach grows this many percent per step of ground it stands above its target (World.ReachTo).</summary>
+        [SaveAdded(27)] public float HighGroundReachPct = 10f;
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
         /// <summary>19 Nov night, rules 64: a wooden thing caught by fire burns down in this many seconds, whatever its size (limits "burnSecondsWood").</summary>
         [SaveAdded(24)] public float BurnSecondsWood = 10f;

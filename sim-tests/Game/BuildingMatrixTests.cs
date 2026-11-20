@@ -341,16 +341,18 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact, Trait("speed", "slow")]
         public void On_the_range_every_tower_deals_damage_within_20_seconds_with_endless_ammo()
         {
+            // 20 Nov (rules 95: from its plateau the tesla reaches 10 percent further and cleared the runner lane before the volley's lob landed):
+            // each tower alone on a fresh Range, so what is judged is that tower's own damage, not who took the kills on a shared lane.
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
-            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions());
-            var t = sim.Content.Tables;
+            var t = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.RealContent()), 1, new SimOptions()).Content.Tables;
             var lines = new List<string>();
             var towers = t.Buildings.Where(k => k.Role == BuildingRole.Tower && !k.Retired).ToList();
-            var placed = new List<(string name, int id)>();
-            var laneOf = new Dictionary<int, int>();
             int n = 0;
             foreach (var k in towers)
             {
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json")), GameContent.Build(G.RealContent()), 1, new SimOptions());
+                var placed = new List<(string name, int id)>();
+                var laneOf = new Dictionary<int, int>();
                 // the lane its first ammo hits hardest, of a kind it can reach (no boss)
                 int ammo = k.FeedPriority.Length > 0 ? k.FeedPriority[0] : Array.FindIndex(k.FeedByItem, f => f != null);
                 var shot0 = ammo >= 0 ? k.FeedByItem[ammo] : null;
@@ -380,15 +382,16 @@ namespace Hollowtide.Sim.Tests.Game
                     }
                 if (id == 0) { lines.Add($"{k.Name}: cannot be placed beside a lane ({why})"); continue; }
                 placed.Add((k.Name, id)); laneOf[id] = li;
-            }
-            G.Run(sim, 20 * 20);
-            foreach (var (name, id) in placed)
-            {
-                float dmg = sim.TowerCounts().Where(c => c.Tower == id).Sum(c => c.Damage);
-                int shots = sim.TowerCounts().Where(c => c.Tower == id).Sum(c => c.Shots);
-                sim.World.Buildings.TryResolve(id, out int ts);
-                output.WriteLine($"{name} on {t.Enemies[sim.World.Lanes[laneOf[id]].Kind].Name}: {dmg:0} damage in 20 s, {shots} shots, idle {sim.World.Buildings.Items[ts].Idle}, stall {sim.World.Buildings.Items[ts].Stall}, ammo {sim.World.Buildings.Items[ts].Ammo}");
-                if (dmg <= 0) lines.Add($"{name}: no damage within 20 s with endless ammo");
+                G.Run(sim, 20 * 20);
+                foreach (var (name, id0) in placed)
+                {
+                    int id1 = id0;
+                    float dmg = sim.TowerCounts().Where(c => c.Tower == id1).Sum(c => c.Damage);
+                    int shots = sim.TowerCounts().Where(c => c.Tower == id1).Sum(c => c.Shots);
+                    sim.World.Buildings.TryResolve(id1, out int ts);
+                    output.WriteLine($"{name} on {t.Enemies[sim.World.Lanes[laneOf[id1]].Kind].Name}: {dmg:0} damage in 20 s, {shots} shots, idle {sim.World.Buildings.Items[ts].Idle}, stall {sim.World.Buildings.Items[ts].Stall}, ammo {sim.World.Buildings.Items[ts].Ammo}");
+                    if (dmg <= 0) lines.Add($"{name}: no damage within 20 s with endless ammo");
+                }
             }
             Assert.True(lines.Count == 0, string.Join("\n", lines));
         }

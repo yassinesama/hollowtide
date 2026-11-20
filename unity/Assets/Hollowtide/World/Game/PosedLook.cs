@@ -129,6 +129,15 @@ namespace Hollowtide.World
             return look;
         }
 
+        // 19 Nov, shift-audit: how the kind is presented (move cycle, wind up, strike, height...), the "present" block of its pose table.
+        // A kind whose table has one is drawn by PosedPresenter with no code of its own.
+        public JObject Present => tableRef["present"] as JObject;
+        public static bool HasPresent(string kind)
+        {
+            var text = Resources.Load<TextAsset>("World/Poses/" + kind);
+            return text != null && text.text.Contains("\"present\"");
+        }
+
         public bool Has(string pose) => solved.ContainsKey(pose);
         public IEnumerable<string> Poses => solved.Keys;
 

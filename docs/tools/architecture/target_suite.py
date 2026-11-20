@@ -143,11 +143,17 @@ def t_height_side_door():
     return len(hits), hits[:5]
 
 
+# The pose tables are the drawing side's OWN data (how a body is posed and shown), not rules content: its one reader may parse them.
+POSE_TABLE_READERS = ("PosedLook.cs", "PosedPresenter.cs")
+
+
 def json_reads(folders):
     pat = re.compile(r"\b(JObject|JToken|JArray|JsonConvert|JsonUtility)\b")
     per = collections.Counter()
     for rel in folders:
         for p in cs_files(rel):
+            if os.path.basename(p) in POSE_TABLE_READERS:
+                continue
             for _, line in code_lines(p):
                 if pat.search(line):
                     per[short(p)] += 1

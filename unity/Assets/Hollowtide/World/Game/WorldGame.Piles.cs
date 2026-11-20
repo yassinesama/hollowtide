@@ -114,10 +114,9 @@ namespace Hollowtide.World
         Vector3? CupNear(float x, float y)
         {
             Vector3? best = null; float bd = 400f;
-            foreach (var c in cats.Values)
+            foreach (var cup in Posed.Cups())   // the part a posed thrower hides while it throws: the catapult's loaded cup
             {
-                if (c.Rock == null) continue;
-                var p = c.Rock.position;
+                var p = cup.position;
                 float d = (new Vector2(p.x, p.z) - new Vector2(x, y)).sqrMagnitude;
                 if (d < bd) { bd = d; best = p; }
             }

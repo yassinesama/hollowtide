@@ -3577,7 +3577,7 @@ namespace Hollowtide.World
                 {
                     Spawn("bat", ridge.x, ridge.z, 3, 1f);
                     rig.Jump(new Vector3(ridge.x, 0f, ridge.z), 20f);
-                    CreatureLook.MostLift = 0f; CrowdRenderer.MostRockLift = 0f; WorldGame.MostPosedRockLift = 0f; int inRock0 = CrowdRenderer.FramesInRock;
+                    CreatureLook.MostLift = 0f; CrowdRenderer.MostRockLift = 0f; PosedPresenter.MostRockLift = 0f; int inRock0 = CrowdRenderer.FramesInRock;
                     int inside = 0, frames = 0; bool shot = false; var wgf = WorldGame.Current;
                     for (float t0 = Time.time; Time.time - t0 < 12f; )
                     {
@@ -3597,7 +3597,7 @@ namespace Hollowtide.World
                         }
                     }
                     inside += CrowdRenderer.FramesInRock - inRock0;
-                    CreatureLook.MostLift = Mathf.Max(CreatureLook.MostLift, Mathf.Max(CrowdRenderer.MostRockLift, WorldGame.MostPosedRockLift));   // the bats are posed since 19 Nov
+                    CreatureLook.MostLift = Mathf.Max(CreatureLook.MostLift, Mathf.Max(CrowdRenderer.MostRockLift, PosedPresenter.MostRockLift));   // the bats are posed since 19 Nov
                     Check("flyers are never drawn inside rock", inside == 0 && CreatureLook.MostLift > 0.5f, $"tallest rock {bestTop:F1} m at ({ridge.x:F0}, {ridge.z:F0}); {inside} flyer frames inside rock over {frames} frames; most lift {CreatureLook.MostLift:F1} m; {(shot ? "7-bats-over-the-ridge.png" : "no bat came over the ridge to picture")}");
                 }
             }
@@ -6590,7 +6590,7 @@ namespace Hollowtide.World
             yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 6f)), v => tower = v);
             yield return new WaitForSeconds(4f);
             Send(new DebugFillHoppers(), "tower loaded");
-            int throws = WorldGame.CatapultThrows, landed = 0, arrowsBefore = WorldGame.Current.EnemyArrowsLoosed;
+            int throws = PosedPresenter.Strikes("skeleton_catapult"), landed = 0, arrowsBefore = WorldGame.Current.EnemyArrowsLoosed;
             void OnSeen(int type, int id, float amount) { if (type == EventTypes.ProjectileLanded) landed++; }
             WorldGame.EventSeen += OnSeen;
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 22f), 22f); }
@@ -6604,11 +6604,11 @@ namespace Hollowtide.World
                 Debug.Log($"parade {scene}: catapult spawn at {dy} m: {why}");
                 if (why == "ok") { spawned = true; break; }
             }
-            yield return WaitFor(() => WorldGame.Current.CatapultsDrawn > 0, 5f);
+            yield return WaitFor(() => PosedPresenter.DrawnNow("skeleton_catapult") > 0, 5f);
             yield return new WaitForSeconds(2f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-pushed.png"));
             yield return new WaitForEndOfFrame(); yield return null;
-            yield return WaitFor(() => WorldGame.CatapultThrows > throws, 40f);
+            yield return WaitFor(() => PosedPresenter.Strikes("skeleton_catapult") > throws, 40f);
             yield return new WaitForSeconds(0.12f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-throw.png"));
             yield return new WaitForEndOfFrame(); yield return null;
@@ -6622,9 +6622,9 @@ namespace Hollowtide.World
             for (int s = 0; s < en.High; s++) if (en.Alive[s] && tower != null) stoodAt = Mathf.Max(stoodAt, Vector2.Distance(new Vector2(en.X[s], en.Y[s]), tower.Value));
             Check("the bone catapult throws a skull rock, never an arrow", WorldGame.Current.EnemyArrowsLoosed == arrowsBefore,
                   $"{WorldGame.Current.EnemyArrowsLoosed - arrowsBefore} arrows drawn from it, {WorldGame.ArrowsSkippedForThrowers} enemy shots of a thrower drawn as its own rock instead");
-            Check("the bone catapult stops out of arrow range and throws its skull rock", tower != null && WorldGame.CatapultThrows > throws && landed > landedAt,
+            Check("the bone catapult stops out of arrow range and throws its skull rock", tower != null && PosedPresenter.Strikes("skeleton_catapult") > throws && landed > landedAt,
                   (!spawned ? "SETUP FAILED: the catapult could not be spawned at any spot; " : tower == null ? "SETUP FAILED: no tower placed; " : "")
-                  + $"tower {(tower != null ? "placed" : "refused")}; {WorldGame.CatapultThrows - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");
+                  + $"tower {(tower != null ? "placed" : "refused")}; {PosedPresenter.Strikes("skeleton_catapult") - throws} throws, rock landed {landed - landedAt}; it stood {stoodAt:F1} m from the tower (arrow tower range 18 m)");
         }
 
         // 19 Nov night (sim rules 72, design batch 30): 80 runners at a 40 m stone wall spread along it in one row (sim: one row 27 m
@@ -7046,7 +7046,7 @@ namespace Hollowtide.World
             Vector2? tower = null;
             yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 4f)), v => tower = v);
             Send(new DebugFillHoppers(), "tower loaded");
-            int skulls0 = WorldGame.CatapultThrows, thrown0 = WorldGame.RunnersThrown;
+            int skulls0 = PosedPresenter.Strikes("skeleton_catapult"), thrown0 = WorldGame.RunnersThrown;
             Spawn("skeleton_catapult", hx, hy - 27f, 1, 1f);
             Spawn("runner", hx + 1f, hy - 28f, 5, 1f);
             int told = -1;
@@ -7056,11 +7056,11 @@ namespace Hollowtide.World
             int ck = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult");
             float CatY() { var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == ck) return en.Y[i]; return float.NaN; }
             yield return new WaitForSeconds(1f); y0 = CatY();
-            yield return WaitFor(() => WorldGame.CatapultThrows > skulls0 || WorldGame.RunnersThrown > thrown0, 60f);
+            yield return WaitFor(() => PosedPresenter.Strikes("skeleton_catapult") > skulls0 || WorldGame.RunnersThrown > thrown0, 60f);
             y1 = CatY();
-            bool threw = WorldGame.CatapultThrows > skulls0 || WorldGame.RunnersThrown > thrown0;
+            bool threw = PosedPresenter.Strikes("skeleton_catapult") > skulls0 || WorldGame.RunnersThrown > thrown0;
             Check("a catapult out of reach behind a closed wall walks into reach and throws over it", wallWhy == "ok" && tower != null && threw,
-                  (wallWhy != "ok" || tower == null ? "SETUP FAILED; " : "") + $"{told} runners following; catapult from {y0 - hy:0.0} to {y1 - hy:0.0} m (tower at {(tower?.y ?? 0) - hy:0.0}); {WorldGame.CatapultThrows - skulls0} skulls, {WorldGame.RunnersThrown - thrown0} runners thrown in 60 s");
+                  (wallWhy != "ok" || tower == null ? "SETUP FAILED; " : "") + $"{told} runners following; catapult from {y0 - hy:0.0} to {y1 - hy:0.0} m (tower at {(tower?.y ?? 0) - hy:0.0}); {PosedPresenter.Strikes("skeleton_catapult") - skulls0} skulls, {WorldGame.RunnersThrown - thrown0} runners thrown in 60 s");
         }
 
         // 19 Nov night (sim rules 68, Yassine: the catapult throws whole runners over the wall): a stone wall, a bone catapult and 6
@@ -7092,7 +7092,7 @@ namespace Hollowtide.World
             Vector2? tower = null;
             yield return PlaceFirst("arrow_tower", Around(new Vector2(hx, hy - 4f)), v => tower = v);
             // No ammo for it (design, 04:16 run: it shot the landed runners before they got up): the catapult still targets it.
-            int skulls0 = WorldGame.CatapultThrows;
+            int skulls0 = PosedPresenter.Strikes("skeleton_catapult");
             // 03:57 run: spawned 23 m from the tower behind a closed 40 m wall it never moved (no way round to its 22 m spot) and never
             // shot. Spawned 21 m from the tower it stands in reach from the start.
             Spawn("skeleton_catapult", hx, hy - 25f, 1, 1f);
@@ -7107,7 +7107,7 @@ namespace Hollowtide.World
             { int ck0 = IndexOfName(runner.Sim.EnemyNames, "skeleton_catapult"); var ce = Cur.Enemies;
               for (int i = 0; i < ce.High; i++) if (ce.Alive[i] && ce.Kind[i] == ck0 && rig != null) { float mx = ce.X[i], my = (ce.Y[i] + wy) * 0.5f; rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mx, my, 3f), 26f); Debug.Log($"parade catapultthrow: side camera to ({mx - hx:0.0}, {my - hy:0.0}), 26 m"); break; } }   // 26 m: the arc's top stays below the camera
             yield return WaitFor(() => WorldGame.RunnersThrown > thrown0, 90f);
-            Debug.Log($"parade catapultthrow: first skull {WorldGame.CatapultThrows > skulls0}, first runner thrown {WorldGame.RunnersThrown > thrown0}");
+            Debug.Log($"parade catapultthrow: first skull {PosedPresenter.Strikes("skeleton_catapult") > skulls0}, first runner thrown {WorldGame.RunnersThrown > thrown0}");
             // design: one runner's throw in frames: leaving the cup, mid tumble, landing in dust, getting up.
             float flight = 1.5f;
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-leaves-the-cup.png"));
@@ -7512,11 +7512,11 @@ namespace Hollowtide.World
             yield return PlaceFirst("arrow_tower", Around(new Vector2(44f, -22f)), v => tower = v);
             yield return new WaitForSeconds(4f);
             Send(new DebugFillHoppers(), "tower loaded");
-            int throws0 = WorldGame.CatapultThrows; bool onDead = false; float stood = -1f;
+            int throws0 = PosedPresenter.Strikes("skeleton_catapult"); bool onDead = false; float stood = -1f;
             Spawn("skeleton_catapult", 47f, -42f, 1, 1f);
             if (rig != null) rig.Jump(WorldKit.ToWorld(45f, -32f), 26f);
             var grid = runner.Sim is RealSim rs && rs.Sim != null ? rs.Sim.World.Grid : null;
-            for (float t0 = Time.time; WorldGame.CatapultThrows == throws0 && Time.time - t0 < 60f; ) yield return null;
+            for (float t0 = Time.time; PosedPresenter.Strikes("skeleton_catapult") == throws0 && Time.time - t0 < 60f; ) yield return null;
             {
                 int catKind = -1; var names = runner.Sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == "skeleton_catapult") catKind = i;
                 var en = Cur.Enemies;
@@ -7530,8 +7530,8 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-catapult-throws-at-the-tower.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // Sim rules 66 (820f7f32): a catapult may shoot from the dead soil; the check is that it reaches its range and throws.
-            Check("a catapult from the moved rift comes within reach and shoots the tower", tower != null && WorldGame.CatapultThrows > throws0,
-                  (tower == null ? "SETUP FAILED: no tower placed; " : "") + $"{WorldGame.CatapultThrows - throws0} throws in 60 s, standing {stood:F1} m from the tower, {(onDead ? "ON the dead soil" : "off the dead soil")}");
+            Check("a catapult from the moved rift comes within reach and shoots the tower", tower != null && PosedPresenter.Strikes("skeleton_catapult") > throws0,
+                  (tower == null ? "SETUP FAILED: no tower placed; " : "") + $"{PosedPresenter.Strikes("skeleton_catapult") - throws0} throws in 60 s, standing {stood:F1} m from the tower, {(onDead ? "ON the dead soil" : "off the dead soil")}");
         }
 
         // 19 Nov night (sim rules 63: runners take a way round up to 30 tiles rather than break a wall): a palisade across flat ground

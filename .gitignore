@@ -58,6 +58,9 @@ unity/.tile-rework/
 docs/playtest/*/*.png
 .wrangler/
 content/__pycache__/
+# Python's cache folders, anywhere (19 Nov: they showed up as untracked in six places and one was committed by mistake)
+__pycache__/
+__pycache__.meta
 
 # The live link between the game and the wave designer (status, results, commands), on this Mac only
 live/

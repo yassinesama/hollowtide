@@ -1,4 +1,5 @@
 {
+  "present": {"cycle": {"poses": "push_", "metres": 0.72}, "outline": 1, "windup": {"from": "throw_stop", "keys": [["throw_stop", 0.3], ["throw_pulled_back", 1.0]]}, "strike": {"on": ["ShotFired"], "from": "throw_pulled_back", "keys": [["throw_swing", 0.1], ["throw_thrown", 0.18], ["throw_stop", 1.38]]}, "wheels": {"parts": ["skeleton_catapult_wheel_fl", "skeleton_catapult_wheel_fr", "skeleton_catapult_wheel_bl", "skeleton_catapult_wheel_br"], "radius": 0.38}, "hide": {"part": "skeleton_catapult_rock", "untilStrike": 1.28}, "mesh": {"part": "skeleton_catapult_rock", "from": "skull_rock"}},
  "joints": {
   "skeleton_catapult_cart": [
    0.0,

@@ -5,12 +5,9 @@ CreatureLook.Skinned: bone_archer, necromancer
 CreatureLook.BakedNames: bone_archer, necromancer
 BossLook names compared: bone_dragon, rift_ox, skull_colossus
 BossLook table keys: bone_dragon, ember_drake
-FlyerSpecs: bat, bone_drakeling
+FlyerSpecs: (gone: the flyers are rows of data now)
 UnitLook arms: archer, pyromancer
-hand made posed drawers: WorldGame.Catapult.cs, WorldGame.Clogger.cs, WorldGame.Drakeling.cs, WorldGame.Exploder.cs, WorldGame.Giant.cs, WorldGame.Ram.cs
-  WorldGame.Catapult.cs: kinds skeleton_catapult; numbers typed 23
-  WorldGame.Clogger.cs: kinds bone_clogger; numbers typed 30
-  WorldGame.Drakeling.cs: kinds bat, bone_drakeling; numbers typed 23
+hand made posed drawers: WorldGame.Exploder.cs, WorldGame.Giant.cs, WorldGame.Ram.cs
   WorldGame.Exploder.cs: kinds exploder; numbers typed 64
   WorldGame.Giant.cs: kinds shield_husk; numbers typed 47
   WorldGame.Ram.cs: kinds ram_carrier; numbers typed 39
@@ -27,7 +24,6 @@ bat: unity/Assets/Hollowtide/UI/Scripts/StatsCard.cs x2
 bat: unity/Assets/Hollowtide/World/Core/CrowdRenderer.cs x2
 bat: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
 bat: unity/Assets/Hollowtide/World/Game/Parade.cs x7
-bat: unity/Assets/Hollowtide/World/Game/WorldGame.Drakeling.cs x2
 bat: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
 husk: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 husk: unity/Assets/Hollowtide/World/Game/Parade.cs x10
@@ -63,7 +59,6 @@ necromancer: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x11
 necromancer: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x5
 necromancer: unity/Assets/Hollowtide/World/Game/FeelHooks.cs x1
 bone_drakeling: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-bone_drakeling: unity/Assets/Hollowtide/World/Game/WorldGame.Drakeling.cs x3
 carrion_kite: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x9
 carrion_kite: unity/Assets/Hollowtide/World/Game/CreatureLook.cs x1
 carrion_kite: unity/Assets/Hollowtide/World/Game/Parade.cs x1
@@ -88,14 +83,12 @@ ram_carrier: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 ram_carrier: unity/Assets/Hollowtide/World/Game/Parade.cs x1
 ram_carrier: unity/Assets/Hollowtide/World/Game/WorldGame.Ram.cs x1
 bone_clogger: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-bone_clogger: unity/Assets/Hollowtide/World/Game/WorldGame.Clogger.cs x1
 exploder: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 exploder: unity/Assets/Hollowtide/World/Game/Parade.cs x3
 exploder: unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs x1
 exploder: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
 skeleton_catapult: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-skeleton_catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x12
-skeleton_catapult: unity/Assets/Hollowtide/World/Game/WorldGame.Catapult.cs x1
+skeleton_catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x27
 skeleton_catapult: unity/Assets/Hollowtide/World/Game/WorldGame.EnemyArrows.cs x1
 
 ## Building kinds typed by name, per code file
@@ -279,7 +272,8 @@ unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadow
 unity/Assets/Hollowtide/World/Game/BossLook.cs: bone_dragon x1, ember_drake x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: golem x1
 unity/Assets/Hollowtide/World/Game/HeroLook.cs: upper_shoot x1
-unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, strike_point x1
+unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, present x1, strike_point x1
+unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: body x1, cycle x1, flies x2, from x3, hide x1, keys x2, mesh x1, offset x1, on x1, part x2, parts x1, poses x1, smooth x2, strike x1, wheels x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
 unity/Assets/Hollowtide/World/Game/SoundPlayer.cs: clip x3, cooldownSeconds x1, defaults x1, delay x1, delaySeconds x1, duckMusic x1, events x1, everySeconds x1, fadeSeconds x1, loops x1, maxAtOnce x2, near x2, pitch x2, pitchJitter x2, playIn x2, random x1, season x2, stepEveryTiles x1, volume x4, volumeJitter x1
 unity/Assets/Hollowtide/World/Game/WorldGame.cs: belt x2, belt_junction x2, belt_merge x2, belt_overflow x1, color x1, feeds x1, gate x1, hearthfire x1, kind x1, lumber_camp x1, mason x1, mine x1, outpost x1, palisade x1, plank x2, reinforced x1, sawmill x1, shotsPerSecond x2, speed x2, stone x1, tiles x2, unloader x1
@@ -927,12 +921,15 @@ unknown.png
 bat.json joints = 10: bat_body, bat_body_glow, bat_feet, bat_hand_l, bat_hand_r, bat_head, bat_head_glow, bat_jaw, bat_wing_l, bat_wing_r
 bat.json notes = 7: attack_order, attack_timing_s, fly, fly_period_s, glow, root, scale
 bat.json poses = 11: attack_bites, attack_dives, attack_hovers, fly_0.000, fly_0.052, fly_0.105, fly_0.158, fly_0.210, fly_0.263, fly_0.315, fly_0.367
+bat.json present = 9: bob, cycle, drop, flies, height, offset, phaseSeed, scale, strike
 bone_clogger.json joints = 15: bone_clogger_arm_l, bone_clogger_arm_r, bone_clogger_basket, bone_clogger_forearm_l, bone_clogger_forearm_r, bone_clogger_head, bone_clogger_head_glow, bone_clogger_hips, bone_clogger_jaw, bone_clogger_shin_l, bone_clogger_shin_r, bone_clogger_skull, bone_clogger_thigh_l, bone_clogger_thigh_r, bone_clogger_torso
 bone_clogger.json notes = 8: hide, root, skull_leaves, speed_m_s, throw_order, throw_timing_s, walk, walk_period_s
 bone_clogger.json poses = 12: throw_follows, throw_lobs, throw_reaches, throw_winds, walk_0.00, walk_0.10, walk_0.20, walk_0.30, walk_0.40, walk_0.50, walk_0.60, walk_0.70
+bone_clogger.json present = 5: cycle, offset, phaseSeed, strike, windup
 bone_drakeling.json joints = 14: bone_drakeling_body, bone_drakeling_body_glow, bone_drakeling_hand_l, bone_drakeling_hand_r, bone_drakeling_head, bone_drakeling_head_glow, bone_drakeling_jaw, bone_drakeling_jaw_glow, bone_drakeling_legs, bone_drakeling_neck, bone_drakeling_tail, bone_drakeling_tail_tip, bone_drakeling_wing_l, bone_drakeling_wing_r
 bone_drakeling.json notes = 8: attack_order, attack_timing_s, fly, fly_period_s, glow, root, scale, spit
 bone_drakeling.json poses = 12: attack_bites, attack_dives, attack_hovers, attack_spits, fly_0.000, fly_0.113, fly_0.225, fly_0.338, fly_0.450, fly_0.562, fly_0.675, fly_0.787
+bone_drakeling.json present = 9: bob, cycle, drop, flies, height, offset, phaseSeed, scale, strike
 ram_carrier.json joints = 23: ram_carrier_a_arm_l, ram_carrier_a_arm_r, ram_carrier_a_forearm_l, ram_carrier_a_forearm_r, ram_carrier_a_head, ram_carrier_a_hips, ram_carrier_a_shin_l, ram_carrier_a_shin_r, ram_carrier_a_thigh_l, ram_carrier_a_thigh_r, ram_carrier_a_torso, ram_carrier_b_arm_l, ram_carrier_b_arm_r, ram_carrier_b_forearm_l, ram_carrier_b_forearm_r, ram_carrier_b_head, ram_carrier_b_hips, ram_carrier_b_shin_l, ram_carrier_b_shin_r, ram_carrier_b_thigh_l, ram_carrier_b_thigh_r, ram_carrier_b_torso, ram_carrier_ram
 ram_carrier.json notes = 7: blow_order, blow_timing_s, hands, root, strike_point, walk, walk_period_s
 ram_carrier.json poses = 14: blow_head_lands, blow_ram_back, blow_recoil, blow_rest, blow_run_in, blow_step_back, walk_0.000, walk_0.188, walk_0.375, walk_0.562, walk_0.750, walk_0.938, walk_1.125, walk_1.312
@@ -942,6 +939,15 @@ shield_husk.json poses = 25: club_ground, club_lands, club_recover, club_shoulde
 skeleton_catapult.json joints = 31: skeleton_catapult_arm, skeleton_catapult_cart, skeleton_catapult_crew_a_arm_l, skeleton_catapult_crew_a_arm_r, skeleton_catapult_crew_a_forearm_l, skeleton_catapult_crew_a_forearm_r, skeleton_catapult_crew_a_head, skeleton_catapult_crew_a_hips, skeleton_catapult_crew_a_jaw, skeleton_catapult_crew_a_shin_l, skeleton_catapult_crew_a_shin_r, skeleton_catapult_crew_a_thigh_l, skeleton_catapult_crew_a_thigh_r, skeleton_catapult_crew_a_torso, skeleton_catapult_crew_b_arm_l, skeleton_catapult_crew_b_arm_r, skeleton_catapult_crew_b_forearm_l, skeleton_catapult_crew_b_forearm_r, skeleton_catapult_crew_b_head, skeleton_catapult_crew_b_hips, skeleton_catapult_crew_b_jaw, skeleton_catapult_crew_b_shin_l, skeleton_catapult_crew_b_shin_r, skeleton_catapult_crew_b_thigh_l, skeleton_catapult_crew_b_thigh_r, skeleton_catapult_crew_b_torso, skeleton_catapult_rock, skeleton_catapult_wheel_bl, skeleton_catapult_wheel_br, skeleton_catapult_wheel_fl, skeleton_catapult_wheel_fr
 skeleton_catapult.json notes = 8: arm, push, push_period_s, rock_leaves, speed_m_s, throw_order, throw_timing_s, wheel_radius_m
 skeleton_catapult.json poses = 12: push_0.00, push_0.15, push_0.30, push_0.45, push_0.60, push_0.75, push_0.90, push_1.05, throw_pulled_back, throw_stop, throw_swing, throw_thrown
+skeleton_catapult.json present = 7: cycle, hide, mesh, outline, strike, wheels, windup
+
+## Posed monsters shown from data (present block of the pose table)
+bat: {"bob": 0.1, "cycle": {"poses": "fly_", "seconds": 0.42}, "drop": 1.0, "flies": true, "height": 2.2, "offset": "turned", "phaseSeed": 0.37, "scale": 0.62, "strike": {"from": "@cycle", "keys": [["attack_hovers", 0.25, 0], ["attack_dives", 0.55, 1], ["attack_bites", 0.65, 1], ["@cycle", 0.9, 0]], "on": ["AttackWindup"]}}
+bone_clogger: {"cycle": {"metres": 2.08, "poses": "walk_"}, "offset": "world", "phaseSeed": 0.29, "strike": {"from": "throw_winds", "keys": [["throw_lobs", 0.12], ["throw_follows", 0.42], ["@cycle", 0.72]], "on": ["ShotFired", "JunkThrown"]}, "windup": {"from": "@cycle", "keys": [["throw_reaches", 0.54], ["throw_winds", 1.0]]}}
+bone_drakeling: {"bob": 0.1, "cycle": {"poses": "fly_", "seconds": 0.9}, "drop": 1.2, "flies": true, "height": 2.6, "offset": "turned", "phaseSeed": 0.37, "scale": 0.55, "strike": {"from": "@cycle", "keys": [["attack_hovers", 0.3, 0], ["attack_dives", 0.65, 1], ["attack_bites", 0.77, 1], ["@cycle", 1.07, 0]], "on": ["AttackWindup"]}}
+ram_carrier: no present block (still drawn by its own code)
+shield_husk: no present block (still drawn by its own code)
+skeleton_catapult: {"cycle": {"metres": 0.72, "poses": "push_"}, "hide": {"part": "skeleton_catapult_rock", "untilStrike": 1.28}, "mesh": {"from": "skull_rock", "part": "skeleton_catapult_rock"}, "outline": 1, "strike": {"from": "throw_pulled_back", "keys": [["throw_swing", 0.1], ["throw_thrown", 0.18], ["throw_stop", 1.38]], "on": ["ShotFired"]}, "wheels": {"parts": ["skeleton_catapult_wheel_fl", "skeleton_catapult_wheel_fr", "skeleton_catapult_wheel_bl", "skeleton_catapult_wheel_br"], "radius": 0.38}, "windup": {"from": "throw_stop", "keys": [["throw_stop", 0.3], ["throw_pulled_back", 1.0]]}}
 
 ## Sound rows
 events Alert.AirSpotted: alert_air_spotted_1.ogg, alert_air_spotted_2.ogg

@@ -295,8 +295,8 @@ namespace Hollowtide.World
                 // 19 Nov (Yassine in the Range: "for the archer, I see the giant as well and the archer under it"): the posed drawers kept
                 // the kind numbers of the map before; on the next map the same numbers can name other monsters, so archers got the giant.
                 // Every kind cache and every drawn body by slot starts again with the new run.
-                giantKind = catKind = clogKind = exploderKind = ramKind = wardenKind = -2; flyerKinds = null;
-                giants.Clear(); cats.Clear(); clogs.Clear(); bombs.Clear(); rams.Clear(); junk.Clear();
+                giantKind = exploderKind = ramKind = wardenKind = -2; posed?.NewRun();
+                giants.Clear(); bombs.Clear(); rams.Clear(); junk.Clear();
                 EnemyPresence.Clear();
                 ready = false;
             }
@@ -423,7 +423,7 @@ namespace Hollowtide.World
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
                     bossLook?.Show(prev, cur, a); break;
-                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); ShowExploders(prev, cur, a); ShowCatapults(prev, cur, a); ShowGiants(prev, cur, a); ShowDrakelings(prev, cur, a); ShowCloggers(prev, cur, a); break;
+                case 27: creatures?.Show(prev, cur, a); ShowRams(prev, cur, a); ShowExploders(prev, cur, a); ShowGiants(prev, cur, a); ShowPosed(prev, cur, a); break;
                 case 28: units.Show(prev, cur, a); break;
                 case 29: shots.Show(cur, a, view2); break;
                 case 30: bars.Show(prev, cur, a, view2, rig.Cam); break;
@@ -947,10 +947,10 @@ namespace Hollowtide.World
         {
             int wrong = 0, drawn = 0, live = 0; var en = s.Enemies;
             void One<T>(Dictionary<int, T> d, int kind) { foreach (var slot in d.Keys) { drawn++; if (slot >= en.High || !en.Alive[slot] || en.Kind[slot] != kind) wrong++; } }
-            One(giants, giantKind); One(cats, catKind); One(clogs, clogKind); One(bombs, exploderKind); One(rams, ramKind);
-            if (flyerKinds != null) foreach (var f in flyerKinds) One(f.Drawn, f.Kind);
-            var kinds = new HashSet<int> { giantKind, catKind, clogKind, exploderKind, ramKind };
-            if (flyerKinds != null) foreach (var f in flyerKinds) kinds.Add(f.Kind);
+            One(giants, giantKind); One(bombs, exploderKind); One(rams, ramKind);
+            var (posedWrong, posedDrawn) = Posed.Audit(s); wrong += posedWrong; drawn += posedDrawn;
+            var kinds = new HashSet<int> { giantKind, exploderKind, ramKind };
+            foreach (int k in Posed.KindNumbers) kinds.Add(k);
             for (int i = 0; i < en.High; i++) if (en.Alive[i] && kinds.Contains(en.Kind[i])) live++;
             return (wrong, drawn, live);
         }
@@ -1519,7 +1519,7 @@ namespace Hollowtide.World
             crowd?.Raised(slot, at.x, at.z);
             creatures?.Raised(slot, at);
         }
-        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; UnhookPortrait(); PosedPicksOff(); }
+        void OnDestroy() { FeelHooks.EnemyRaised -= RaisedFromCorpse; UnhookPortrait(); }
 
         int riftFog = -1;
         // The rift that attacks tonight: the sim's chosen one when it says (RiftChosen), else any rift with a wave

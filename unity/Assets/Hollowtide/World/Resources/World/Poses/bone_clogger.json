@@ -1,4 +1,5 @@
 {
+  "present": {"cycle": {"poses": "walk_", "metres": 2.08}, "phaseSeed": 0.29, "offset": "world", "windup": {"from": "@cycle", "keys": [["throw_reaches", 0.54], ["throw_winds", 1.0]]}, "strike": {"on": ["ShotFired", "JunkThrown"], "from": "throw_winds", "keys": [["throw_lobs", 0.12], ["throw_follows", 0.42], ["@cycle", 0.72]]}},
  "joints": {
   "bone_clogger_hips": [
    0.0,

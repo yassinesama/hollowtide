@@ -17,4 +17,21 @@ if echo "$staged" | grep -qE '^sim/.*\.cs$'; then
     fi
   fi
 fi
+# A why note before any new shared mechanism (guard 6). A new C# file in a shared folder that declares a class which is not a part
+# of an existing one (no "partial") must be named in a note under docs/why/ carrying "Approved: shift-audit". Part files of a split
+# are partial and pass. Override, only with shift-audit's word for this commit: HOLLOWTIDE_WHY_OVERRIDE=1
+if [ -z "$HOLLOWTIDE_WHY_OVERRIDE" ]; then
+  root=$(git rev-parse --show-toplevel)
+  for f in $(git diff --cached --name-only --diff-filter=A | grep -E '^(sim/(Core|Game|View)|unity/Assets/Hollowtide/(Bridge|World/(Core|Game)))/.*\.cs$' | grep -v '/Bridge/Sim/'); do
+    cls=$(git show ":$f" | grep -E '^\s*(public |internal )?(sealed |static |abstract )*class [A-Za-z0-9_]+' | grep -v partial | head -1 | sed -E 's/.*class ([A-Za-z0-9_]+).*/\1/')
+    [ -z "$cls" ] && continue
+    git grep -qE "class $cls\b" HEAD -- sim unity/Assets/Hollowtide 2>/dev/null && continue   # moved from an existing file, not new
+    notes=$(grep -l "$cls" "$root"/docs/why/*.md 2>/dev/null)
+    if [ -z "$notes" ] || ! grep -q "Approved: shift-audit" $notes; then
+      echo "Refused: $f adds a new shared class, $cls, with no approved why note naming it in docs/why/." >&2
+      echo "Write the five line note (docs/why/README.md), get shift-audit's yes on its last line, then commit." >&2
+      exit 1
+    fi
+  done
+fi
 exit 0

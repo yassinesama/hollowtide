@@ -22,7 +22,7 @@ Game Off 2026, deadline 1 Dec. The player sees "Feed the Towers"; "Hollowtide" i
 - The content's own vocabulary (section names, shape words, role words, flag names) is typed once in unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs; the bridge uses those constants.
 - References point one way only: rules core, then this game's rules, then the picture (sim/View), then the bridge, then the drawing (World); the screens (UI) see only their own interface, which the bridge fills. The rules never use Unity. Check B15 refuses a wrong way reference and any loosening of the allowed lists (LAYERS_SIM, LAYERS_UNITY in target_suite.py); changing those lists needs shift-audit's yes.
 - Composition over inheritance for game things: a thing is a row plus opt in behaviour (a word on its row, a hook, a block in its look row), never a class per kind.
-- One mechanism per job. Before writing a second way to do something that exists (a second upgrade ladder, a second reader of a content file, a second place that works out ground height), extend the first.
+- One mechanism per job. Before writing a NEW shared mechanism (something other code plugs into or asks), write its five line why note in docs/why/ (docs/why/README.md says the five lines) and get shift-audit's yes; the commit gate refuses a new non partial class in a shared folder that no approved note names. The notes there say why each existing mechanism exists. Before writing a second way to do something that exists (a second upgrade ladder, a second reader of a content file, a second place that works out ground height), extend the first.
 
 ## What every thing must have: the contract
 

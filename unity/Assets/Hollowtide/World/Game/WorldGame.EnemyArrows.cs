@@ -6,6 +6,9 @@ namespace Hollowtide.World
 {
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunEnemyArrows = PerRun(w => { w.enemyArrows.Clear(); w.enemyLoosed.Clear(); w.enemyArrowBatch = null; });
+
         // 17 Nov, Yassine on the 17:48 build: "the animation of the archer enemy is bugged, I don't see their projectile."
         // The cause: an enemy archer's shot at a unit, a wall piece or a building is a hit at once in the sim (EnemyShot, and
         // FireArrow for the burning one); no sim projectile flies (content gives the bone archer no "shot"), so nothing was ever

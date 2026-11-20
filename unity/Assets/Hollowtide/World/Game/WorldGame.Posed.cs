@@ -9,6 +9,9 @@ namespace Hollowtide.World
     // Drakeling.cs, Ram.cs and Giant.cs (five copies of the same loop). What stays here is an effect that is no body: the thrown skulls.
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunPosed = PerRun(w => { w.posed?.NewRun(); w.junk.Clear(); });
+
         PosedPresenter posed;
         PosedPresenter Posed => posed ??= new PosedPresenter(transform, () => runner.Sim.EnemyNames,
             kind => { if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(kind); } }, PosedImpact);

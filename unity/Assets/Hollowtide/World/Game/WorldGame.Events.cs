@@ -104,7 +104,7 @@ namespace Hollowtide.World
                 // sim 1bffd715 (the west rift sleeps until the first winter ends): it wakes at dawn. Its tear, glow and motes come back by
                 // themselves as RiftDormant clears; here a rumble (the camera shakes) and, when the rift is off screen, the view drifts a
                 // third of the way toward it so he sees which side woke.
-                if (e.Type == 144)
+                if (e.Type == (int)Hollowtide.Game.EventType.RiftWoke)
                 {
                     RiftsWoken++;
                     var at = WorldKit.ToWorld(e.X, e.Y);
@@ -117,10 +117,10 @@ namespace Hollowtide.World
                 }
                 // sim 40ce053f: every blow at a building or wall (a building's Hit comes once a second only).
                 if (e.Type == Hollowtide.Core.CoreEvents.EnemyStruck && SimIds.IsEnemy(e.Id)) Struck(cur, e, e.Id);
-                if (e.Type == 68 || e.Type == 69 || e.Type == 85 || e.Type == 86 || e.Type == EventTypes.Bounced || e.Type == EventTypes.Hit) DomeEvent(cur, e);
-                if (e.Type >= 75 && e.Type <= 79) PileEvent(cur, e);   // rules 61: the climb stages
-                if (e.Type == 80 || e.Type == 81) ThrowEvent(cur, e);   // rules 68: a runner thrown by a catapult
-                if (e.Type == 73 || e.Type == 74) ExploderEvent(cur, e);   // rules 54: FuseLit, Exploded
+                if (e.Type == (int)Hollowtide.Game.EventType.DomeUp || e.Type == (int)Hollowtide.Game.EventType.DomeDown || e.Type == (int)Hollowtide.Game.EventType.DomeCracked || e.Type == (int)Hollowtide.Game.EventType.DomeRestored || e.Type == EventTypes.Bounced || e.Type == EventTypes.Hit) DomeEvent(cur, e);
+                if (e.Type >= (int)Hollowtide.Game.EventType.ClimbStarted && e.Type <= (int)Hollowtide.Game.EventType.ClimbBlocked) PileEvent(cur, e);   // rules 61: the climb stages
+                if (e.Type == (int)Hollowtide.Game.EventType.Loaded || e.Type == (int)Hollowtide.Game.EventType.ThrownLanded) ThrowEvent(cur, e);   // rules 68: a runner thrown by a catapult
+                if (e.Type == (int)Hollowtide.Game.EventType.FuseLit || e.Type == (int)Hollowtide.Game.EventType.Exploded) ExploderEvent(cur, e);   // rules 54: FuseLit, Exploded
                 PosedEvent(cur, e);   // every posed monster (wind up, strike) and the thrown skulls: one presenter, WorldGame.Posed.cs
                 // 18 Nov (sim asks): the oxcharge scene logs every enemy blow and charge with what it struck (Other) and whether that
                 // is a wall or gate piece.
@@ -253,7 +253,7 @@ namespace Hollowtide.World
                 if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);
                 // The Range (sim 80d85382, 79f79c3a): EnemyLeft (82) at the lane's end (Amount 0) or held at an unbreakable wall (1): a pale
                 // puff where it went, no body (it never died, so nothing is left lying).
-                if (e.Type == 82) { var at = WorldKit.ToWorld(e.X, e.Y); marks.Spawn(GroundMarks.Kind.DustRing, at, 0.6f, 2.5f, 0.5f, 0.35f, 0.25f); LeftSeen++; }
+                if (e.Type == (int)Hollowtide.Game.EventType.EnemyLeft) { var at = WorldKit.ToWorld(e.X, e.Y); marks.Spawn(GroundMarks.Kind.DustRing, at, 0.6f, 2.5f, 0.5f, 0.35f, 0.25f); LeftSeen++; }
                 // The holy pulse: a ring that grows from the tower to its 6 m reach, with rising shafts.
                 // One of our units shot: an archer's shoot, reload, aim starts now (UnitLook).
                 if (e.Type == EventTypes.ShotFired && SimIds.IsUnit(e.Id)) units.Shot(SimIds.Slot(e.Id));

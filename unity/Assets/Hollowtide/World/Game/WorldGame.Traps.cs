@@ -7,6 +7,9 @@ namespace Hollowtide.World
 {
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunTraps = PerRun(w => { w.traps.Clear(); w.burntTraps.Clear(); w.trapBox = null; });
+
         // 17 Nov, the stake trap (feel's Art/Feel/wood-set/stake_trap.glb, one 1 m tile, the enemy from +z; sim 0afa27d: RenderSnapshot
         // TrapCount and per trap From/To, Tiles, Charges of ChargesMax, Burn01, PushedBy). A row of 1 to 4 copies side by side from
         // From to To, its +z turned away from the fire (where the enemies come from). Its look by what is left:

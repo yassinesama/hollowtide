@@ -598,21 +598,7 @@ namespace Hollowtide.World
                     string tint = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor").ToString() : "no tint";
                     Debug.Log("boss material: " + file + " " + r.name + " shader " + m.shader.name + ", " + pic + ", tint " + tint);
                 }
-            if (b.Procedural)
-            {
-                // Its parts reach under its root in the file: measured once at rest, the whole body raised by that much.
-                var rest = Hollowtide.Bridge.BodyPicks.Of(b.Go.transform);
-                if (rest.HasValue) b.SeatLift = Mathf.Max(0f, b.Go.transform.position.y - rest.Value.min.y);
-                Debug.Log($"boss look: skull_colossus raised {b.SeatLift:0.00} m so its feet meet the ground");
-                var r = b.Go.transform;
-                b.Crystal = Oak.Find(r, "skull_colossus_crystal");
-                b.LegFl = Oak.Find(r, "skull_colossus_leg_fl"); b.LegFr = Oak.Find(r, "skull_colossus_leg_fr");
-                b.LegBl = Oak.Find(r, "skull_colossus_leg_bl"); b.LegBr = Oak.Find(r, "skull_colossus_leg_br");
-                if (b.LegFl != null) b.LegFl0 = b.LegFl.localRotation;
-                if (b.LegFr != null) b.LegFr0 = b.LegFr.localRotation;
-                if (b.LegBl != null) b.LegBl0 = b.LegBl.localRotation;
-                if (b.LegBr != null) b.LegBr0 = b.LegBr.localRotation;
-            }
+            if (b.Procedural) SeatProcedural(b, file);
             // The dragon's fire comes from its head bone.
             if (b.FireFrom != null)
             {
@@ -630,6 +616,23 @@ namespace Hollowtide.World
                 b.WheelR = Oak.Find(b.Cart, b.CartModel + "_wheel_r");
             }
             return b;
+        }
+
+        // A boss moved part by part (no clips): raised so its feet meet the ground, its legs and crystal found once.
+        static void SeatProcedural(Boss b, string file)
+        {
+            // Its parts reach under its root in the file: measured once at rest, the whole body raised by that much.
+            var rest = Hollowtide.Bridge.BodyPicks.Of(b.Go.transform);
+            if (rest.HasValue) b.SeatLift = Mathf.Max(0f, b.Go.transform.position.y - rest.Value.min.y);
+            Debug.Log($"boss look: skull_colossus raised {b.SeatLift:0.00} m so its feet meet the ground");
+            var r = b.Go.transform;
+            b.Crystal = Oak.Find(r, "skull_colossus_crystal");
+            b.LegFl = Oak.Find(r, "skull_colossus_leg_fl"); b.LegFr = Oak.Find(r, "skull_colossus_leg_fr");
+            b.LegBl = Oak.Find(r, "skull_colossus_leg_bl"); b.LegBr = Oak.Find(r, "skull_colossus_leg_br");
+            if (b.LegFl != null) b.LegFl0 = b.LegFl.localRotation;
+            if (b.LegFr != null) b.LegFr0 = b.LegFr.localRotation;
+            if (b.LegBl != null) b.LegBl0 = b.LegBl.localRotation;
+            if (b.LegBr != null) b.LegBr0 = b.LegBr.localRotation;
         }
 
         /// <summary>16 Nov (IconRender, ui's boss icons): the boss models this look draws, by kind; a borrowed kind (the ember drake)

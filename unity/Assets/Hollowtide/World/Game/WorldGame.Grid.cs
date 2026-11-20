@@ -8,6 +8,9 @@ namespace Hollowtide.World
     // ground, the tile lines 30 m round the camera's focus, lying on the ground's own height, fading in and out over 0.2 s.
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunGrid = PerRun(w => { w.gridMesh = null; w.gridAt = new Vector2Int(int.MinValue, 0); });
+
         const int GridHalf = 30;
         MeshFilter gridMesh; Material gridMat; HollowtideUI gridHud; Vector2Int gridAt = new Vector2Int(int.MinValue, 0); float gridAlpha;
         public bool GridShown => gridAlpha > 0.01f;

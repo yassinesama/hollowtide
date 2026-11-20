@@ -11,6 +11,9 @@ namespace Hollowtide.World
     // splinters thrown out, the camera shaken; the body is gone the same tick.
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunExploder = PerRun(w => { w.exploderKind = -2; w.bombs.Clear(); });
+
         int exploderKind = -2;   // the crowd kind whose look row names a "prop" (the TNT belt), found once a run; no kind is named here
         GameObject tntSource;
         sealed class Bomb { public GameObject Tnt; public Transform Glow; public float FuseAt = -1f, FuseLen = 0.9f; public bool Seen; }
@@ -72,7 +75,7 @@ namespace Hollowtide.World
         {
             if (!ExploderReady() || !SimIds.IsEnemy(e.Id)) return;
             int s = SimIds.Slot(e.Id);
-            if (e.Type == 73)
+            if (e.Type == (int)Hollowtide.Game.EventType.FuseLit)
             {
                 ExploderFuses++;
                 if (bombs.TryGetValue(s, out var b)) { b.FuseAt = Time.time; b.FuseLen = Mathf.Max(0.3f, e.Amount); }

@@ -10,6 +10,9 @@ namespace Hollowtide.World
     // EndPortrait() clears the stage. Null when the kind has nothing to show.
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunPortrait = PerRun(w => { w.stage = null; w.subject = null; w.stageCam = null; w.stageKind = null; });
+
         static readonly Vector3 StageAt = new Vector3(0f, -1000f, 0f);
         Transform stage, subject; Camera stageCam; RenderTexture stageTex; Light stageLight;
         string stageKind; Animation stageAnim; readonly List<string> stageClips = new List<string>(); int stageClip; float clipEnds;

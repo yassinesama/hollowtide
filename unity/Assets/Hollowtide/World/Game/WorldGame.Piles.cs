@@ -30,7 +30,7 @@ namespace Hollowtide.World
 
         void PileEvent(RenderSnapshot cur, WorldEvent e)
         {
-            if (!SimIds.IsEnemy(e.Id) && e.Type != 76) return;
+            if (!SimIds.IsEnemy(e.Id) && e.Type != (int)Hollowtide.Game.EventType.ClimbedOn) return;
             int s = SimIds.Slot(e.Id);
             switch (e.Type)
             {
@@ -125,7 +125,7 @@ namespace Hollowtide.World
 
         void ThrowEvent(RenderSnapshot cur, WorldEvent e)
         {
-            if (e.Type == 80 && SimIds.IsEnemy(e.Other))
+            if (e.Type == (int)Hollowtide.Game.EventType.Loaded && SimIds.IsEnemy(e.Other))
             {
                 int s = SimIds.Slot(e.Other);
                 Vector2 from2 = s >= 0 && s < cur.Enemies.High ? new Vector2(cur.Enemies.X[s], cur.Enemies.Y[s]) : new Vector2(e.X, e.Y);
@@ -137,7 +137,7 @@ namespace Hollowtide.World
                 RunnersThrown++; LastThrownSlot = s; LastThrowSecs = Mathf.Max(0.3f, e.Amount);
                 CrowdRenderer.PileShape = PileShapeAt;
             }
-            else if (e.Type == 81 && SimIds.IsEnemy(e.Id))
+            else if (e.Type == (int)Hollowtide.Game.EventType.ThrownLanded && SimIds.IsEnemy(e.Id))
             {
                 int s = SimIds.Slot(e.Id);
                 if (thrown.TryGetValue(s, out var t)) t.LandedAt = Time.time; else thrown[s] = new Throw { At = Time.time - 1f, Secs = 1f, LandedAt = Time.time, From = WorldKit.ToWorld(e.X, e.Y), To = WorldKit.ToWorld(e.X, e.Y) };

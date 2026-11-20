@@ -164,7 +164,7 @@ namespace Hollowtide.World
                 // from its side of the screen, fog or not. Sound's row "RiftWoke"; silent until it exists.
                 if (e.Type == EventTypes.RiftChosen) { Play("RiftWoke", 1f, new Vector2(e.X, e.Y)); continue; }
                 if (riftWoke && e.Type == EventTypes.PhaseChanged && e.Kind == 1) continue;   // 1: dusk
-                if (e.Type == 150 && e.Other != 0) continue;   // BossArrived (sim efec262c): only a boss walking on by day roars here; with its wave WaveStarted roars, a called one is Summoned
+                if (e.Type == (int)Hollowtide.Game.EventType.BossArrived && e.Other != 0) continue;   // BossArrived (sim efec262c): only a boss walking on by day roars here; with its wave WaveStarted roars, a called one is Summoned
                 if (e.Type == EventTypes.Died && (e.Other == 3 || (e.Other == 2 && heroDied != 0 && e.Id == heroDied))) continue;   // the hero's own death has its sound
                 // The sound key for this event and its detail, worked out once and reused (no strings
                 // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
@@ -172,7 +172,7 @@ namespace Hollowtide.World
                 // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
                 int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
                 int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.ProjectileLanded || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
-                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == 149 || e.Type == 150 || e.Type == 151 ? e.Kind
+                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived || e.Type == (int)Hollowtide.Game.EventType.TowerUpgraded ? e.Kind
                     : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                     : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
                     : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
@@ -185,7 +185,7 @@ namespace Hollowtide.World
                 long ck = ((long)e.Type << 32) | (uint)(detail + 16);
                 if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
                 if (key != null) RowsAsked[key] = RowsAsked.TryGetValue(key, out var nAsked) ? nAsked + 1 : 1;   // checks: which rows events asked for
-                bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted || e.Type == 146 || e.Type == 149 || e.Type == 150;   // 146 FullMoonRose (rules 56): the howl; 149 BossComing (rules 75): the sting
+                bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted || e.Type == (int)Hollowtide.Game.EventType.FullMoonRose || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived;   // 146 FullMoonRose (rules 56): the howl; 149 BossComing (rules 75): the sting
                 if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
                 float vol = everywhere ? 1f : Near(e.X, e.Y);
                 Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);

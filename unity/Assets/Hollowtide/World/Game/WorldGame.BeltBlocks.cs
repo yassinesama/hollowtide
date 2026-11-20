@@ -11,6 +11,9 @@ namespace Hollowtide.World
     // - watcher: a lamp on top, lit warm when ON (the belt in front of it is empty), dark when OFF.
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunBeltBlocks = PerRun(w => { foreach (var bl in w.blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); w.blockLooks.Clear(); w.gateKind = w.filterKind = w.watcherKind = -2; });
+
         sealed class BlockLook { public Transform Root, Bar, Arrow, Picture, Lamp; public Renderer BarMesh;
             // 18 Nov (feel ead27d52): the model's own parts, when it has them; then no stand-in parts are made.
             public Transform Model, Shut, OpenBar, LampShut, LampOpen, ChuteL, ChuteR, LampOn, LampOff; public bool Feel; public int Side = -2; public int Kind; public string Item; public bool? Open, On; }

@@ -48,6 +48,14 @@ namespace Hollowtide.World
 
         // Two flash lights for landings (the shots in the air hold six more: eight in all, the cap).
         Light[] flashes;
+
+        // What a new run resets, one entry per part of the world, declared in that part's file beside its state.
+        // No initializer on the list: the parts' declarations (static fields in other files of this class) may run before this
+        // file's, in any order; PerRun makes the list on first use.
+        static List<System.Action<WorldGame>> runResets;
+        static bool PerRun(System.Action<WorldGame> reset) { (runResets ??= new List<System.Action<WorldGame>>()).Add(reset); return true; }
+        // This file's own: the sun, the landing lights (children, made again on the next landing), the stand-in list, the enemies' shared presence.
+        static readonly bool newRunWorld = PerRun(w => { if (w.sun != null) Destroy(w.sun.gameObject); w.flashes = null; StandIns.Clear(); EnemyPresence.Clear(); });
         float[] flashEnd;
         public void Flash(Vector3 at, Color c, float seconds)
         {
@@ -288,16 +296,10 @@ namespace Hollowtide.World
             {
                 // A new run (Play again): throw the old models away and build again.
                 foreach (Transform child in transform) Destroy(child.gameObject);
-                if (sun != null) Destroy(sun.gameObject);
-                flashes = null;   // its lights were children: made again on the next landing
-                landingCircles.Clear();
-                volleyTowers.Clear(); volleyFlying.Clear(); volleyPool.Clear(); volleyKind = volleyProjectile = stoneVolleyProjectile = -2; StandIns.Clear(); enemyArrows.Clear(); enemyLoosed.Clear(); enemyArrowBatch = null; traps.Clear(); burntTraps.Clear(); trapBox = null; foreach (var bl in blockLooks.Values) if (bl.Root != null) Destroy(bl.Root.gameObject); blockLooks.Clear(); gateKind = filterKind = watcherKind = -2; ammoParts.Clear(); lastShotProj.Clear(); gridMesh = null; gridAt = new Vector2Int(int.MinValue, 0); seasonTrees.Clear(); leaves.Clear(); leafy = null; leafBox = null; leafMat = null; leafStage = -1; leafShown = new Color(-1, 0, 0); volleyBox = null; stage = null; subject = null; stageCam = null; stageKind = null;
-                // 19 Nov (Yassine in the Range: "for the archer, I see the giant as well and the archer under it"): the posed drawers kept
-                // the kind numbers of the map before; on the next map the same numbers can name other monsters, so archers got the giant.
-                // Every kind cache and every drawn body by slot starts again with the new run.
-                exploderKind = -2; posed?.NewRun();
-                bombs.Clear(); junk.Clear();
-                EnemyPresence.Clear();
+                // Every part of the world starts again with the new run: each declared its own reset beside its state (PerRun), so a
+                // new part cannot be forgotten here. 19 Nov (the Range: "for the archer, I see the giant as well"): a hand written list
+                // of every part's caches stood here, and one was missed.
+                if (runResets != null) foreach (var reset in runResets) reset(this);
                 ready = false;
             }
             if (!ready)

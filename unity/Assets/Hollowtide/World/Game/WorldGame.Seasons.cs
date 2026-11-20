@@ -11,6 +11,9 @@ namespace Hollowtide.World
     // A light leaf fall while autumn turns.
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunSeasons = PerRun(w => { w.seasonTrees.Clear(); w.leaves.Clear(); w.leafy = null; w.leafBox = null; w.leafMat = null; w.leafStage = -1; w.leafShown = new Color(-1, 0, 0); });
+
         // 18 Nov (Yassine: not all leaves at once): a leafy tree with clumps (tree_leafy_clump_<n>, feel) turns clump by clump. From a
         // seed off the tree's place: the tree's start in autumn (0.05 to 0.6), each clump's turn (start plus up to 0.35) and fall (turn
         // plus 0.15 to 0.35), and its colour, yellow or orange. The ground patch grows with the fallen share.

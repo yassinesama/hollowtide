@@ -6,6 +6,9 @@ namespace Hollowtide.World
 {
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunVolley = PerRun(w => { w.volleyTowers.Clear(); w.volleyFlying.Clear(); w.volleyPool.Clear(); w.volleyKind = w.volleyProjectile = w.stoneVolleyProjectile = -2; w.volleyBox = null; });
+
         // 17 Nov, the volley tower (feel's Art/Feel/wood-set/volley_tower.glb, content's "volley_tower" with its own "volley" shot):
         // the sim flies one splash shot, hidden (ShotLook "volley"); the world draws twelve arrows instead. While the tower is
         // loaded (snapshot reload 1 and ammo in it) its drawn strings and its twelve arrows show; after the shot the loose

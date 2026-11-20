@@ -10,6 +10,9 @@ namespace Hollowtide.World
     // projectile (ShotLook by name), so both switch together. A level change rebuilds the model: its parts are found again.
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunAmmoParts = PerRun(w => { w.ammoParts.Clear(); w.lastShotProj.Clear(); });
+
         sealed class AmmoParts { public Transform Model; public readonly List<(string proj, Transform part)> Parts = new List<(string, Transform)>(); public string Shown; }
         readonly Dictionary<int, AmmoParts> ammoParts = new Dictionary<int, AmmoParts>();
         readonly Dictionary<int, string> lastShotProj = new Dictionary<int, string>();

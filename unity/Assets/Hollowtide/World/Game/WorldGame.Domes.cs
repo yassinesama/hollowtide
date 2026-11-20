@@ -22,7 +22,7 @@ namespace Hollowtide.World
 
         void DomeEvent(RenderSnapshot cur, WorldEvent e)
         {
-            if (e.Type == 68)   // DomeUp
+            if (e.Type == (int)Hollowtide.Game.EventType.DomeUp)   // DomeUp
             {
                 if (domes.TryGetValue(e.Id, out var old) && old.Died < 0f) { old.Radius = Mathf.Max(0.5f, e.Amount); return; }
                 if (old != null) KillDome(old);
@@ -39,15 +39,15 @@ namespace Hollowtide.World
             }
             // Rules 90 (sim f4d9123a): a catapult's rock cracks the dome (85): it flashes, flickers and drops, and stays down (a second
             // rock keeps it down) until DomeRestored (86), when it rises again.
-            else if (e.Type == 85)
+            else if (e.Type == (int)Hollowtide.Game.EventType.DomeCracked)
             {
                 if (domes.TryGetValue(e.Id, out var d) && d.Died < 0f) { if (d.Cracked < 0f) d.Cracked = Time.time; d.Mat.SetFloat("_Flash", 1f); DomesCracked++; }
             }
-            else if (e.Type == 86)
+            else if (e.Type == (int)Hollowtide.Game.EventType.DomeRestored)
             {
                 if (domes.TryGetValue(e.Id, out var d) && d.Died < 0f && d.Cracked >= 0f) { d.Cracked = -1f; d.Born = Time.time; d.Root.gameObject.SetActive(true); }
             }
-            else if (e.Type == 69)   // DomeDown
+            else if (e.Type == (int)Hollowtide.Game.EventType.DomeDown)   // DomeDown
             {
                 if (domes.TryGetValue(e.Id, out var d) && d.Died < 0f) d.Died = Time.time;
             }

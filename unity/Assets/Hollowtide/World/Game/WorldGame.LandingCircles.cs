@@ -6,6 +6,9 @@ namespace Hollowtide.World
 {
     public sealed partial class WorldGame
     {
+        // A new run starts this part again (WorldGame.PerRun: each part declares its own reset, beside its state).
+        static readonly bool newRunLandingCircles = PerRun(w => { w.landingCircles.Clear(); });
+
         // 17 Nov, Yassine: "When a zone tower shoots, I wanna see the zone where it will land so the player understands ...
         // have it light." From the throw (sim ShotLanding 57: the real landing spot after the lead, the blast radius, the
         // flight in ms) until the shot comes down (ProjectileLanded from the same shooter at that spot), a pale ring of the

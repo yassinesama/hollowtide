@@ -557,7 +557,7 @@ namespace Hollowtide.Bridge
             var (plan, cost) = PlanOf(r);
             Dictionary<string, int> refund = null;
             if (r.Ok && r.Refund != null && r.Refund.Count > 0) { refund = new Dictionary<string, int>(); foreach (var kv in r.Refund) refund[kv.Key] = kv.Value; }
-            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), inReachNeeded = NeededOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r), warning = r.Warning, refusedAt = r.RefusedAt.HasValue ? new UnityEngine.Vector2(r.RefusedAt.Value.x, r.RefusedAt.Value.y) : (UnityEngine.Vector2?)null, lockedItem = r.LockedItem, spliced = r.Spliced, lineTiles = LineTilesOf(r) };
+            return new U.UiResult { ok = r.Ok, reason = r.Reason, refund = refund, plan = plan, cost = cost, tiles = TilesOf(r), inReach = InReachOf(command, r), inReachNeeded = NeededOf(command, r), links = LinksOf(r), points = PointsOf(r), reversed = r.Reversed, endsBesideBelt = r.EndsBesideBelt, cutAtCircle = r.CutAtCircle, bridges = BridgesOf(r), bridgeCost = BridgeCostOf(r), crossAt = CrossAtOf(r), missing = MissingOf(r), rotation = RotationOf(r), turned = r.Turned, replaced = r.Replaced, upgraded = r.Upgraded, pays = PaysOf(r), perId = PerIdOf(r), warning = r.Warning, refusedAt = r.RefusedAt.HasValue ? new UnityEngine.Vector2(r.RefusedAt.Value.x, r.RefusedAt.Value.y) : (UnityEngine.Vector2?)null, lockedItem = r.LockedItem, spliced = r.Spliced, lineTiles = LineTilesOf(r), onSlope = r.OnSlope, slopeExtra = r.OnSlope ? SlopeExtraOf(command) : null };
         }
         // A merge dropped on a belt: the rotation it takes; null off a belt.
         // A drawn belt line's answer tile by tile (sim 1b7e1cd, Result.LineTiles): "new", "replace", "bridge", "join" or the tile's
@@ -580,6 +580,27 @@ namespace Hollowtide.Bridge
             var l = new List<U.UiIdAnswer>(r.PerUnit.Count);
             foreach (var a in r.PerUnit) l.Add(new U.UiIdAnswer { id = a.Id, reason = a.Reason });
             return l;
+        }
+        // A placement or a move onto a ramp (rules c67de2c5): the extra the ramp adds to its price, from the rules' own
+        // World.SlopeExtra, item to count, for the screens' "On a slope" line; null on the flat or for any other command.
+        Dictionary<string, int> SlopeExtraOf(object command)
+        {
+            var w = sim.World;
+            int kind; Hollowtide.Core.Vec2 pos;
+            switch (command)
+            {
+                case U.PlaceBuilding b: kind = w.Tables.FindBuilding(b.kind); pos = V(b.pos); break;
+                case U.MoveBuilding mb:
+                    if (!w.Buildings.TryResolve(mb.id, out int slot)) return null;
+                    kind = w.Buildings.Get(slot).Kind; pos = V(mb.pos); break;
+                default: return null;
+            }
+            if (kind < 0) return null;
+            var extra = w.SlopeExtra(kind, pos);
+            if (extra.IsFree) return null;
+            var d = new Dictionary<string, int>();
+            for (int i = 0; i < extra.Items.Length; i++) d[w.Tables.Items[extra.Items[i]]] = (int)System.Math.Ceiling(extra.Counts[i]);
+            return d;
         }
         static Dictionary<string, int> PaysOf(G.Result r)
         {

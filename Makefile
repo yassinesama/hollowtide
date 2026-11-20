@@ -314,6 +314,10 @@ thing-import:
 recipe:
 	@python3 -I docs/tools/architecture/pack.py recipe
 
+# The data model drawing (docs/data-model.md, Mermaid): drawn again only when the data's shape changed; the commit gate refuses a stale one.
+data-model:
+	@python3 -I docs/tools/architecture/data_model.py
+
 # The moving pieces drawing (docs/flow.d2 -> docs/flow.html). Edit the .d2 in the same pass as any change to a tool, a check, a
 # data file or a part of the game; then run this and open the page.
 flow:

@@ -72,6 +72,14 @@ def structure(tools=True, of_head=False):
     return problems, f"targets {total - red}/{total} green"
 
 
+def data_model():
+    """docs/data-model.md drawn from the data's current shape (guard 1): stale means the schema, a table's fields or the look table's
+    sections changed and the drawing was not made again."""
+    import data_model as dm
+    why = dm.stale()
+    return ([f"MODEL  {why}: make data-model"] if why else []), ("data model current" if not why else "data model stale")
+
+
 def things():
     """Every monster, building, unit and item has what things.schema.json asks (icon, values, look, cast row...)."""
     lines = things_check.problems()
@@ -169,10 +177,10 @@ def tests():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False), things]
+        steps = [lambda: structure(tools=False), things, data_model]
     else:
         full = "--full" in sys.argv
-        steps = [(lambda: structure(of_head=True)) if full else structure, things, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])
+        steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])
     for step in steps:
         p, n = step()
         problems += p

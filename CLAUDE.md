@@ -36,6 +36,8 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 
 ## The health gate
 
+- docs/data-model.md is the data model drawn in Mermaid from the schema and the shape of the tables (not their numbers). When you add a field to a table, a kind of thing, a look section or a need, run `make data-model`; the commit gate refuses a stale drawing.
+
 - Every commit runs `make health` in its quick form (.githooks/pre-commit). It refuses a commit that makes a structure count go UP (a kind name typed in code, a hand parse of a content file, a copied block, a harder function) or leaves a thing incomplete. The counts only go down. Their ceiling is docs/architecture-target-counts.json; the list of counts is docs/tools/architecture/target_suite.py.
 - Every push runs the whole check with the safety net tests (.githooks/pre-push).
 - The push check tests a copy of the last COMMIT, not the working tree: another session's half done edit cannot block your push, and your own uncommitted fix does not count.

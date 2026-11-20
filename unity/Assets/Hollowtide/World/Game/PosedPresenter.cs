@@ -33,7 +33,7 @@ namespace Hollowtide.World
     //     "wheels": {"parts": [...], "radius": 0.38}              parts turned by the distance covered
     //     "hide":   {"part": "..._rock", "untilStrike": 1.28}     a part hidden from the strike's start until that many seconds in
     //     "mesh":   {"part": "..._rock", "from": "skull_rock"}    a part wearing another model's shape
-    //     "reach":  {"wallHalf": 0.25, "within": 0.9}             a blow at a wall: the body is moved back or forward so the impact point
+    //     "reach":  {"within": 0.9}                               a blow at a wall: the body is moved back or forward so the impact point
     //                                                             meets the wall's face (the wall piece within so far of its target) at
     //                                                             the strike's first key (the contact pose); how far ahead that point is
     //                                                             comes from the pose table itself, never typed (needs "impact")
@@ -103,6 +103,11 @@ namespace Hollowtide.World
         public static int Windups(string kind) => windups.TryGetValue(kind, out int n) ? n : 0;
         public static int Strikes(string kind) => strikes.TryGetValue(kind, out int n) ? n : 0;
         public static int Raises(string kind) => raises.TryGetValue(kind, out int n) ? n : 0;
+        /// <summary>Frames drawn in a reaching kind's contact pose at a wall, one a strike (the proof scenes freeze on it).</summary>
+        public static int Contacts(string kind) => contacts.TryGetValue(kind, out int n) ? n : 0;
+        static readonly Dictionary<string, int> contacts = new Dictionary<string, int>();
+        /// <summary>Proof scenes only: while true, no body is moved or posed, each stays exactly as last drawn (a picture of one frame).</summary>
+        public static bool Held;
         /// <summary>Metres between a reaching kind's impact point and the wall's face at its last strike (0 is touching); 99 before any.</summary>
         public static float FaceGap(string kind) => faceGap.TryGetValue(kind, out float g) ? g : 99f;
         public static float MostRockLift;   // the most a posed flyer was lifted over a rock
@@ -208,7 +213,7 @@ namespace Hollowtide.World
             if (p["wheels"] is JObject wh) { s.Wheels = (wh["parts"] as JArray)?.Select(x => (string)x).ToArray(); s.WheelRadius = F(wh, "radius", 0.4f); }
             if (p["hide"] is JObject h) { s.HidePart = (string)h["part"]; s.HideUntil = F(h, "untilStrike", 0f); }
             if (p["mesh"] is JObject m) { s.MeshPart = (string)m["part"]; s.MeshFrom = (string)m["from"]; }
-            if (p["reach"] is JObject r) { s.Reaches = true; s.ReachWallHalf = F(r, "wallHalf", 0.25f); s.ReachWithin = F(r, "within", 0.9f); }
+            if (p["reach"] is JObject r) { s.Reaches = true; s.ReachWallHalf = WallRenderer.Thickness * 0.5f; s.ReachWithin = F(r, "within", 0.9f); }   // the wall's face: half the thickness it is drawn at
             if (p["impact"] is JObject im)
             {
                 s.ImpactPart = (string)im["part"];
@@ -338,6 +343,7 @@ namespace Hollowtide.World
         /// <summary>Each frame: every live monster of a posed kind is drawn as its own body, where the game has it.</summary>
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
+            if (Held) return;
             var en = cur.Enemies;
             lastDrawn = cur;
             float t = Time.time;
@@ -457,9 +463,25 @@ namespace Hollowtide.World
             if (part == null) return;
             k.Look.Pose(d.Body, s.ReachContact, s.ReachContact, 0f);
             var root = d.Body.Root.transform;
+            // 20 Nov (his look at the pictures: "not touching by some bit"): what meets the wall is the FRONTMOST point of the striking
+            // part's drawn meshes, not the impact point typed for the spark.
             var local = root.InverseTransformPoint(part.TransformPoint(s.ImpactAt));
+            if (FrontOf(part, root.forward, out var front)) local = root.InverseTransformPoint(front);
             k.Contact = local;
-            Debug.Log($"posed presenter: {s.Kind} drawn impact point at {s.ReachContact}: {local.z:F2} m ahead, {local.x:F2} m aside (pose table {s.ReachAhead:F2} m ahead)");
+            Debug.Log($"posed presenter: {s.Kind} drawn front of {s.ImpactPart} at {s.ReachContact}: {local.z:F2} m ahead, {local.x:F2} m aside (pose table impact point {s.ReachAhead:F2} m ahead)");
+        }
+
+        /// <summary>The point of a part's drawn meshes (itself and its children) furthest along a way, in world space; false with no mesh.</summary>
+        public static bool FrontOf(Transform part, Vector3 way, out Vector3 front)
+        {
+            front = default; float best = float.NegativeInfinity;
+            foreach (var mf in part.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var m = mf.transform.localToWorldMatrix;
+                foreach (var v in mf.sharedMesh.vertices) { var w = m.MultiplyPoint3x4(v); float a = Vector3.Dot(w, way); if (a > best) { best = a; front = w; } }
+            }
+            return best > float.NegativeInfinity;
         }
 
         // The nearest point of a wall's face line: the piece's line, not cut at its ends. 20 Nov (side build of 93fa682a: the math put the
@@ -478,7 +500,7 @@ namespace Hollowtide.World
             if (!s.Reaches || !d.AtWall || d.Gauged || t - d.StrikeAt < s.ReachContactAt) return;
             var part = s.ImpactPart != null ? k.Look.Part(d.Body, s.ImpactPart) : null;
             if (part == null) return;
-            d.Gauged = true;
+            d.Gauged = true; Count(contacts, s.Kind);
             var face = part.TransformPoint(s.ImpactAt);
             var head = new Vector2(face.x, face.z);
             faceGap[s.Kind] = Vector2.Distance(head, OnFace(head, d.WallA, d.WallB)) - s.ReachWallHalf;

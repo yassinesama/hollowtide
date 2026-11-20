@@ -713,8 +713,9 @@ def check_raw_costs(buildings, errors):
     for name, row in rows.items():
         if not isinstance(row, dict) or name in RAW_KIT:
             continue
-        for key in ("cost", "costPerTile", "stoneUpgradeCost"):
-            raw = RAW & set(row.get(key, {}))
+        prices = [(key, row.get(key, {})) for key in ("cost", "costPerTile")] + [(f"tier {t.get('name')}", t.get("price", {})) for t in row.get("tiers", [])]
+        for key, price in prices:   # 20 Nov: the stone and iron steps are tiers of the one ladder
+            raw = RAW & set(price)
             if raw:
                 errors.append(f"{name}: {key} takes {sorted(raw)}; only the day one kit is bought with stone, pay in blocks")
 
@@ -1220,7 +1221,7 @@ def check_range(m, buildings, enemies, errors):
     """The Range (19 Nov night, Yassine: "one strip for me and it won't attack another lane's monsters. Only that lane"): every
     strip of his is further from every other pair's lane than the longest reach in content (a tower's range at its best level,
     or an enemy's), so a tower there can only ever touch its own lane, and a lane's shooters only its own strip."""
-    reach = max([v["range"] * max(v.get("levelRange", [1])) for v in buildings.values() if isinstance(v, dict) and v.get("range")] +
+    reach = max([v["range"] * max([1] + [t.get("rangeScale", 1) for t in v.get("tiers", [])]) for v in buildings.values() if isinstance(v, dict) and v.get("range")] +
                 [v.get("range", 0) for v in enemies.values() if isinstance(v, dict)])
     lanes = {}
     for ln in m["range"]["lanes"]:
@@ -1445,8 +1446,12 @@ def check_view(folder, label, walk_maps):
     for bname, b in buildings.items():
         for k in b.get("cost", {}):
             need_item(k, f"{bname} cost")
-        for k in b.get("stoneUpgradeCost", {}):
-            need_item(k, f"{bname} stoneUpgradeCost")
+        for tier in b.get("tiers", []):   # 20 Nov: one ladder; the stone and iron steps are tiers
+            for k in tier.get("price", {}):
+                need_item(k, f"{bname} tier {tier.get('name')}")
+        for old in ("stoneUpgradeCost", "ironUpgradeCost", "levelDamage", "levelRange", "levelRate"):
+            if old in b:
+                errors.append(f"{bname}: {old} is the old upgrade ladder; write the step in tiers (content/one_ladder.py)")
         # Stone arrows are made in the combiner (5 Nov 15:00), so raw stone at an arrow tower does nothing.
         if "tips" in b:
             errors.append(f"{bname}: tips are gone, an upgrade is an item made elsewhere")

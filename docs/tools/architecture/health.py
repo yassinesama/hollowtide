@@ -37,9 +37,9 @@ def head_counts(tools, tree="HEAD"):
     20 Nov: a ceiling recorded from the working tree had taken in another session's uncommitted merges, and the push then refused
     the commit that did not hold them."""
     import json as _json, shutil
-    tmp = head_copy(["sim", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "docs/architecture-target-counts.json"], tree)
+    tmp = head_copy(["sim", "sim-tests", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "docs/architecture-target-counts.json"], tree)
     if not tmp:
-        return list(target_suite.measure(tools=tools))
+        raise SystemExit("health: could not copy the last commit to measure it (git archive failed); nothing measured")
     try:
         run = subprocess.run([sys.executable, "-I", "-c",
                               "import sys, json; sys.path.insert(0, 'docs/tools/architecture'); import target_suite as T;"
@@ -49,7 +49,10 @@ def head_counts(tools, tree="HEAD"):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     if rows is None:
-        return list(target_suite.measure(tools=tools))
+        # 20 Nov: this fell back to the shared working tree in silence (the copy lacked sim-tests and the measure crashed), so every
+        # "last commit" count of the day was the tree's. A measure that fails now says so and stops.
+        err = (run.stderr.strip().splitlines() or ["no output"])[-1][:200]
+        raise SystemExit(f"health: measuring the last commit failed: {err}")
     tops = target_suite.json.load(open(target_suite.COUNTS)) if os.path.exists(target_suite.COUNTS) else {}
     return [(r[0], r[1], r[2], r[3], r[4], tops.get(r[0], r[5]), r[6]) for r in rows]
 

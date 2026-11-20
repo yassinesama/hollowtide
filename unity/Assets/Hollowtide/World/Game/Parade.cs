@@ -4239,8 +4239,9 @@ namespace Hollowtide.World
             var (rax, ray, rbx, rby) = ramps[0];
             var rmid = new Vector2((rax + rbx) / 2f, (ray + rby) / 2f);
             var outward = (rmid - new Vector2(cx, cy)).normalized;
-            var runs = (runner.Sim as RealSim)?.PlateauRuns;
-            float run = runs != null && runs.Count > 0 ? runs[0] : map.GridRampRun;
+            // The slope's length, measured on the rules' own ground height: out from the ramp's top edge until the ground is flat again.
+            float run = 0.5f;
+            while (run < 40f && map.HeightAt(rmid.x + outward.x * run, rmid.y + outward.y * run) > 0.01f) run += 0.25f;
             var foot = rmid + outward * run;
             float minX = float.MaxValue; foreach (var (x, y) in poly) minX = Mathf.Min(minX, x);
             var beside = new Vector2(minX - 3f, cy);

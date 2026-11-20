@@ -84,7 +84,8 @@ walls: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x1
 walls: unity/Assets/Hollowtide/World/Core/WallRenderer.cs x1
 walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 walls: unity/Assets/Hollowtide/World/Game/LookTable.cs x1
-walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x5
+walls: unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs x2
+walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
 
 ## Soldier kinds typed by name, per code file
 archer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
@@ -114,7 +115,7 @@ unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, 
 unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, down x1, dust x2, flies x2, from x2, glow x1, glowPart x1, hide x1, hidePart x1, hideWhen x1, impact x1, keys x1, layer x1, mesh x1, needsWindup x2, off x1, offset x1, on x2, part x3, parts x2, poses x1, reach x1, shake x1, shakeThere x2, smooth x1, spark x1, strike x1, up x1, wheels x1, wholeBody x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs: laugh x1, prop x1
-unity/Assets/Hollowtide/World/Game/WorldGame.cs: attack x1, attackPose x1, by x1, crossbow x1, die x1, fenced_tent x1, fire x1, glow x1, hub x1, model x1, oak_hub x1, oak_unloader x1, saw_bench x1, side_arrows x1, stump x1, tint x1, unload_bench x1, walk x1, wheel_bench x1
+unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs: attack x1, attackPose x1, by x1, crossbow x1, die x1, fenced_tent x1, fire x1, glow x1, hub x1, model x1, oak_hub x1, oak_unloader x1, saw_bench x1, side_arrows x1, stump x1, tint x1, unload_bench x1, walk x1, wheel_bench x1
 unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, forearm_l x1, forearm_r x1, mace x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
 unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, holy x1, rock x1, spark x1
 unity/Assets/Hollowtide/World/Editor/IconRender.cs: color x1, cycle x2, portrait x1, poses x2, retired x2, walls x1, watcher x1

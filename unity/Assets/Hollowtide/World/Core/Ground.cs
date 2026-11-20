@@ -13,11 +13,12 @@ namespace Hollowtide.World
         // 11 Nov canyon (design, "The valley as a canyon"): 6 m, not the asked 8, since the half-size valley's floors are
         // about 20 m wide and an 8 m wall hid half the floor from the rim camera; ramps 9 m long (about 34 degrees).
         public const float DefaultHeight = 6f, RampLength = 9f, Cell = 0.5f;
-        // 17 Nov (content 2914a4a, Yassine: "lower and gentler"): each plateau's height from its map ("height", RealSim.PlateauHeights,
-        // set before Build; 6 m when absent). PlateauHeight is the tallest, for what needs one bound (the ground pick's top).
-        public static List<float> PlateauHeights;
-        public static float HeightOf(int plateau) => PlateauHeights != null && plateau >= 0 && plateau < PlateauHeights.Count && PlateauHeights[plateau] > 0f ? PlateauHeights[plateau] : DefaultHeight;
-        public static float PlateauHeight { get { float m = 0f; if (PlateauHeights != null) foreach (var h in PlateauHeights) m = Mathf.Max(m, h > 0f ? h : DefaultHeight); return m > 0f ? m : DefaultHeight; } }
+        // The height of the ground is the RULES' number (MapView.HeightAt, HeightUnder, PlateauHeight, since 20 Nov): the same function
+        // the rules place and move things with. Nothing here works a height out any more; these only pass the question on to the
+        // map the world was built for. PlateauHeight is the tallest, for what needs one bound (the ground pick's top).
+        static MapView built;
+        public static float HeightOf(int plateau) => built != null ? built.PlateauHeight(plateau) : DefaultHeight;
+        public static float PlateauHeight { get { float m = 0f; if (built != null) for (int i = 0; i < built.Plateaus.Count; i++) m = Mathf.Max(m, built.PlateauHeight(i)); return m > 0f ? m : DefaultHeight; } }
         // Each plateau's drawn rim (CliffShape), made here once per map and drawn by WorldGame.BuildPlateaus.
         public static readonly List<CliffShape.Rim> Rims = new List<CliffShape.Rim>();
         static float[] heights;
@@ -26,7 +27,7 @@ namespace Hollowtide.World
 
         public static float At(float x, float y)
         {
-            if (simMap != null) return SimHeight(simMap, x, y);   // exact and smooth on ramps, no 0.5 m steps
+            if (simMap != null) return simMap.HeightAt(x, y);   // exact and smooth on ramps, no 0.5 m steps
             if (heights == null) return 0f;
             int cx = (int)((x - ox) / Cell), cy = (int)((y - oy) / Cell);
             if (cx < 0 || cy < 0 || cx >= w || cy >= h) return 0f;
@@ -37,6 +38,7 @@ namespace Hollowtide.World
         // ramp or a plateau's edge no corner is buried. The placed building and the placing ghost both use it (Ghost.FootAt).
         public static float Footprint(float x, float y, float half)
         {
+            if (simMap != null) return simMap.HeightUnder(x, y, half);
             float m = At(x, y);
             if (half <= 0f) return m;
             float r = half * 0.95f;
@@ -46,17 +48,12 @@ namespace Hollowtide.World
             return m;
         }
 
-        public static void Clear() { heights = null; simMap = null; }
+        public static void Clear() { heights = null; simMap = null; built = null; }
         static MapView simMap;
-        // 16 Nov, sim 1e69c97: each plateau's slope length (RealSim.PlateauRuns, set before Build; null: the map's one GridRampRun),
-        // and per sim cell the run of the ramp it lies on, found once in Build from the nearest ramp edge.
-        public static List<float> PlateauRuns;
-        static float[] cellRun;
-        static int[] cellPlat;   // per ramp cell, its plateau (the one whose ramp edge is nearest)
 
         public static void Build(MapView map)
         {
-            heights = null; simMap = null; cellRun = null; cellPlat = null;
+            heights = null; simMap = null; built = map;
             Rims.Clear();
             if (map.Plateaus.Count == 0) return;
             ox = -map.Width / 2f - 10f; oy = -map.Height / 2f - 10f;
@@ -65,32 +62,11 @@ namespace Hollowtide.World
             // One truth (design, 11 Nov night "height, one rule set"): a spot's floor is the sim's cell floor, the cell its
             // point falls in; the drawn rim sits on those cell borders (CliffShape.FromCells), its bumps only decoration.
             bool simGrid = map.GridCell > 0f && map.GridLevel != null && map.GridLevel.Length == map.GridWidth * map.GridHeight;
-            if (simGrid && PlateauRuns != null && PlateauRuns.Count == map.Plateaus.Count && map.GridRamp.Length == map.GridLevel.Length)
-            {
-                cellRun = new float[map.GridLevel.Length];
-                cellPlat = new int[map.GridLevel.Length];
-                for (int c = 0; c < cellRun.Length; c++)
-                {
-                    if (!map.GridRamp[c] || map.GridLevel[c] > 0) continue;
-                    float x = map.GridOriginX + (c % map.GridWidth + 0.5f) * map.GridCell, y = map.GridOriginY + (c / map.GridWidth + 0.5f) * map.GridCell;
-                    float best = float.MaxValue; int bp = -1;
-                    for (int pi = 0; pi < map.Plateaus.Count; pi++)
-                        foreach (var (ax, ay, bx, by) in map.Plateaus[pi].ramps)
-                        {
-                            var A = new Vector2(ax, ay); var d = new Vector2(bx, by) - A;
-                            float t = Mathf.Clamp01(Vector2.Dot(new Vector2(x, y) - A, d) / Mathf.Max(0.0001f, d.sqrMagnitude));
-                            float dist = Vector2.Distance(A + d * t, new Vector2(x, y));
-                            if (dist < best) { best = dist; bp = pi; }
-                        }
-                    cellRun[c] = bp >= 0 ? PlateauRuns[bp] : map.GridRampRun;
-                    cellPlat[c] = bp;
-                }
-            }
             if (simGrid)
             {
                 for (int cy = 0; cy < h; cy++)
                     for (int cx = 0; cx < w; cx++)
-                        grid[cy * w + cx] = SimHeight(map, ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell);
+                        grid[cy * w + cx] = map.HeightAt(ox + (cx + 0.5f) * Cell, oy + (cy + 0.5f) * Cell);
                 for (int pi = 0; pi < map.Plateaus.Count; pi++)
                     foreach (var rim in CliffShape.FromCells(map.GridLevel, map.GridRamp, map.GridWidth, map.GridHeight, map.GridOriginX, map.GridOriginY, map.GridCell, (byte)(pi + 1)))
                     {
@@ -136,22 +112,8 @@ namespace Hollowtide.World
             if (simGrid) simMap = map;
         }
 
-        // The drawn height the rules give a map point: its cell's floor, and on a low ramp cell the slope (sim 2eea63b): the
-        // cell's rise at its centre plus how far the point is uphill of it, over the ramp's run, so the slope is smooth
-        // across cells, 0 at the foot and the plateau's height at the edge.
-        public static float SimHeight(MapView map, float x, float y)
-        {
-            int cx = (int)System.Math.Floor((x - map.GridOriginX) / map.GridCell), cy = (int)System.Math.Floor((y - map.GridOriginY) / map.GridCell);
-            if (cx < 0 || cy < 0 || cx >= map.GridWidth || cy >= map.GridHeight) return 0f;
-            int c = cy * map.GridWidth + cx;
-            if (map.GridLevel[c] > 0) return HeightOf(map.GridLevel[c] - 1);   // a plateau's cells carry its number plus one
-            if (map.GridRamp.Length != map.GridLevel.Length || !map.GridRamp[c] || map.GridRampRise.Length != map.GridLevel.Length) return 0f;
-            float mx = map.GridOriginX + (cx + 0.5f) * map.GridCell, my = map.GridOriginY + (cy + 0.5f) * map.GridCell;
-            float up = (x - mx) * map.GridRampUpX[c] + (y - my) * map.GridRampUpY[c];
-            float run = cellRun != null && c < cellRun.Length && cellRun[c] > 0f ? cellRun[c] : map.GridRampRun;
-            float top = HeightOf(cellPlat != null && c < cellPlat.Length ? cellPlat[c] : 0);
-            return top * Mathf.Clamp01(map.GridRampRise[c] + up / Mathf.Max(0.01f, run));
-        }
+        // The height the rules give a map point (kept under this name for the terrain builders): MapView.HeightAt.
+        public static float SimHeight(MapView map, float x, float y) => map.HeightAt(x, y);
 
         // The sim's floor number at a map point (0 the low ground), from its cell.
         public static int SimLevel(MapView map, float x, float y)

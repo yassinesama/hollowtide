@@ -98,7 +98,7 @@ namespace Hollowtide.Game
     /// <summary>Solid rock: walked round by everyone on the ground, flown over by flyers, never built on.</summary>
     public sealed class MapMountain { public string Name; public Vec2[] Polygon; }
     /// <summary>A raised plateau: its top is ground, its edge a cliff walkable only on the ramps (segments on the edge).</summary>
-    public sealed class MapPlateau { public string Name; public Vec2[] Polygon; public List<(Vec2 a, Vec2 b)> Ramps = new List<(Vec2, Vec2)>(); /** <summary>16 Nov: the slope's length, foot to top, in metres (the plateau's "slope": {"foot", "top"}); 0: Grid.RampRunMetres.</summary> */ [SaveAdded(8)] public float SlopeRun; }
+    public sealed class MapPlateau { public string Name; public Vec2[] Polygon; public List<(Vec2 a, Vec2 b)> Ramps = new List<(Vec2, Vec2)>(); /** <summary>16 Nov: the slope's length, foot to top, in metres (the plateau's "slope": {"foot", "top"}); 0: Grid.RampRunMetres.</summary> */ [SaveAdded(8)] public float SlopeRun; /** <summary>How high its top stands above the low ground, in metres (the plateau's "height"; 6 when not written). The rules move things by floors; this is what the ground height at a point is made of (MapView.HeightAt).</summary> */ public float Height { get; internal set; } = MapRow.DefaultPlateauHeight; }
     public sealed class MapMarker { public string Name; public Vec2 Pos; public Dictionary<string, int> Reward = new Dictionary<string, int>(); /** <summary>15 Nov: a rift's portal width in tiles (rifts[].widthTiles), 0: the limits' portalWidthTiles.</summary> */ [SaveAdded(2)] public float WidthTiles; /** <summary>16 Nov, the abbey: a rift's first night (rifts[].opensNight); it sends nothing before. 0: from the start.</summary> */ [SaveAdded(4)] public int OpensNight; /** <summary>18 Nov: the side of the base its monsters come in by (rifts[].side: north, east, south, west), null: worked out (Sim.RiftSide).</summary> */ [SaveAdded(19)] public string Side; }
 
     /// <summary>Things standing on the map from tick 0, for free (an equilibrium or showcase map).</summary>
@@ -374,6 +374,7 @@ namespace Hollowtide.Game
                     for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
                     var p = new MapPlateau { Name = (string)pl["id"], Polygon = pts };
                     if (pl["slope"] is JObject sl && sl["foot"] != null && sl["top"] != null) p.SlopeRun = Vec2.Dist(V(sl["foot"]), V(sl["top"]));
+                    p.Height = J.F(pl, "height", MapRow.DefaultPlateauHeight);
                     if (pl["ramps"] is JArray ramps)
                         foreach (JArray r in ramps)
                         {

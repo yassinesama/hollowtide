@@ -64,6 +64,9 @@ namespace Hollowtide.View
                 foreach (var (a, b) in pl.Ramps) ramps.Add((a.x, a.y, b.x, b.y));
                 map.Plateaus.Add((poly, ramps));
             }
+            var heights = new float[mapData.Plateaus.Count]; var runs = new float[mapData.Plateaus.Count];
+            for (int i = 0; i < heights.Length; i++) { heights[i] = mapData.Plateaus[i].Height; runs[i] = mapData.Plateaus[i].SlopeRun > 0 ? mapData.Plateaus[i].SlopeRun : Hollowtide.Core.Grid.RampRunMetres; }
+            map.SetPlateauHeights(heights, runs);
             foreach (var r in st.Rifts) map.Rifts.Add((r.Name, r.Pos.x, r.Pos.y));
             foreach (var r in st.Ruins) map.Ruins.Add((r.Name, r.Pos.x, r.Pos.y));
             map.Bare = mapData.Bare; map.DayOnly = mapData.DayOnly; map.NoFireLoss = mapData.FireCannotGoOut; map.TowerCounters = mapData.TowerCounters; map.EndlessAmmo = mapData.EndlessAmmo;

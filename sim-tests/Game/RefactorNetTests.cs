@@ -279,6 +279,45 @@ namespace Hollowtide.Sim.Tests.Game
             Net.Golden("mapfields-" + name + ".txt", Net.Dump(map), output);
         }
 
+        /// <summary>
+        /// The height of the ground (MapView.HeightAt, the one place that works it out): on the maps he plays, each plateau's height, the
+        /// heights on a grid of points every 2 m (a dot is the low ground), and a hash of the heights every half metre so a slope that
+        /// moved between two printed points shows too.
+        /// </summary>
+        [Theory]
+        [InlineData("abbey")]
+        [InlineData("valley")]
+        [InlineData("range")]
+        [InlineData("mountain-hold")]
+        public void The_ground_height_on_a_played_map_stays_the_same(string name)
+        {
+            string file = Path.Combine(Net.FreezeDir, "maps", name + ".json");
+            var map = MapData.FromFile(file);
+            var sim = Hollowtide.Game.Sim.Create(map, Net.Content(), 1, Net.Keep);
+            var view = new MapView();
+            MapFill.Fill(view, sim, map, File.ReadAllText(file));
+            var sb = new StringBuilder();
+            for (int p = 0; p < view.Plateaus.Count; p++) sb.Append("plateau ").Append(p).Append(" height ").Append(view.PlateauHeight(p).ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
+            float x0 = view.GridOriginX, y0 = view.GridOriginY, w = view.GridWidth * view.GridCell, h = view.GridHeight * view.GridCell;
+            var fine = new StringBuilder();
+            for (float y = 0.25f; y < h; y += 0.5f)
+                for (float x = 0.25f; x < w; x += 0.5f)
+                    fine.Append(view.HeightAt(x0 + x, y0 + y).ToString("0.###", CultureInfo.InvariantCulture)).Append(',');
+            sb.Append("every half metre: hash ").Append(Net.Fnv(fine.ToString())).Append('\n');
+            sb.Append("off the map: ").Append(view.HeightAt(x0 - 5f, y0 - 5f).ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
+            for (float y = h - 1f; y > 0; y -= 2f)
+            {
+                sb.Append("y ").Append((y0 + y).ToString("0.#", CultureInfo.InvariantCulture)).Append(':');
+                for (float x = 1f; x < w; x += 2f)
+                {
+                    float at = view.HeightAt(x0 + x, y0 + y);
+                    sb.Append(' ').Append(at == 0f ? "." : at.ToString("0.##", CultureInfo.InvariantCulture));
+                }
+                sb.Append('\n');
+            }
+            Net.Golden("height-" + name + ".txt", sb.ToString(), output);
+        }
+
         /// <summary>Save and load on every map that starts: the loaded game is the same game and plays on the same.</summary>
         [Theory]
         [MemberData(nameof(Maps))]

@@ -46,6 +46,76 @@ namespace Hollowtide.Bridge
         // the top, and the uphill direction (a unit vector into the plateau; 0, 0 off ramps).
         public float[] GridRampRise = new float[0], GridRampUpX = new float[0], GridRampUpY = new float[0];
         public float GridRampRun = 9f;
+
+        // ----- the height of the ground, the one place that works it out (target B4) -----
+
+        // Not public fields: a film's header and the golden files hold the public ones; these are set by MapFill for a live game.
+        float[] plateauHeight = new float[0], plateauRun = new float[0];
+        int[] rampPlateau;   // per cell, for a ramp cell on the low ground: the plateau its slope climbs to (-1 none); made on first use
+
+        /// <summary>Each plateau's height and the length of its slopes (foot to top), in metres, in the order of Plateaus. Set once by MapFill.</summary>
+        public void SetPlateauHeights(float[] heights, float[] runs) { plateauHeight = heights ?? new float[0]; plateauRun = runs ?? new float[0]; rampPlateau = null; }
+
+        /// <summary>The height of a plateau's top above the low ground, in metres (6 when its map gives none).</summary>
+        public float PlateauHeight(int plateau) => plateau >= 0 && plateau < plateauHeight.Length && plateauHeight[plateau] > 0f ? plateauHeight[plateau] : Hollowtide.Game.MapRow.DefaultPlateauHeight;
+
+        /// <summary>
+        /// The height of the ground at a map point, in metres above the low ground: 0 on the low ground and off the map, a plateau's height
+        /// on its top (a cliff edge is where two cells of different floors meet: the height steps there), and on a ramp the slope, smooth
+        /// across cells, 0 at its foot to the plateau's height at the edge. Worked out from what the rules hold per cell (floor, ramp, how
+        /// far up, which way is up) and each plateau's height and slope length. Water lies at the height of the ground it is on.
+        /// </summary>
+        public float HeightAt(float x, float y)
+        {
+            if (GridCell <= 0f || GridLevel.Length != GridWidth * GridHeight) return 0f;
+            int cx = (int)System.Math.Floor((x - GridOriginX) / GridCell), cy = (int)System.Math.Floor((y - GridOriginY) / GridCell);
+            if (cx < 0 || cy < 0 || cx >= GridWidth || cy >= GridHeight) return 0f;
+            int c = cy * GridWidth + cx;
+            if (GridLevel[c] > 0) return PlateauHeight(GridLevel[c] - 1);   // a plateau's cells carry its number plus one
+            if (GridRamp.Length != GridLevel.Length || !GridRamp[c] || GridRampRise.Length != GridLevel.Length) return 0f;
+            if (rampPlateau == null) FindRampPlateaus();
+            int p = rampPlateau[c];
+            float mx = GridOriginX + (cx + 0.5f) * GridCell, my = GridOriginY + (cy + 0.5f) * GridCell;
+            float up = (x - mx) * GridRampUpX[c] + (y - my) * GridRampUpY[c];
+            float run = p >= 0 && p < plateauRun.Length && plateauRun[p] > 0f ? plateauRun[p] : GridRampRun;
+            float share = GridRampRise[c] + up / System.Math.Max(0.01f, run);
+            return PlateauHeight(p) * (share < 0f ? 0f : share > 1f ? 1f : share);
+        }
+
+        /// <summary>The highest ground under a square footprint (its centre and half side): what stands there stands on it, no corner buried on a slope or an edge.</summary>
+        public float HeightUnder(float x, float y, float half)
+        {
+            float m = HeightAt(x, y);
+            if (half <= 0f) return m;
+            float r = half * 0.95f;
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                    if (i != 0 || j != 0) m = System.Math.Max(m, HeightAt(x + i * r, y + j * r));
+            return m;
+        }
+
+        /// <summary>Per low ramp cell, the plateau whose ramp edge is nearest: the one its slope climbs to.</summary>
+        void FindRampPlateaus()
+        {
+            rampPlateau = new int[GridLevel.Length];
+            for (int c = 0; c < rampPlateau.Length; c++)
+            {
+                rampPlateau[c] = -1;
+                if (!GridRamp[c] || GridLevel[c] > 0) continue;
+                float x = GridOriginX + (c % GridWidth + 0.5f) * GridCell, y = GridOriginY + (c / GridWidth + 0.5f) * GridCell;
+                float best = float.MaxValue;
+                for (int pi = 0; pi < Plateaus.Count; pi++)
+                    foreach (var (ax, ay, bx, by) in Plateaus[pi].ramps)
+                    {
+                        float dx = bx - ax, dy = by - ay;
+                        float t = ((x - ax) * dx + (y - ay) * dy) / System.Math.Max(0.0001f, dx * dx + dy * dy);
+                        t = t < 0f ? 0f : t > 1f ? 1f : t;
+                        float ex = ax + dx * t - x, ey = ay + dy * t - y;
+                        float dist = (float)System.Math.Sqrt(ex * ex + ey * ey);
+                        if (dist < best) { best = dist; rampPlateau[c] = pi; }
+                    }
+            }
+        }
         public byte TerrainAt(float x, float y)
         {
             if (GridCell <= 0f) return 0;

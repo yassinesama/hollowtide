@@ -33,14 +33,6 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim Make(JObject map, SimOptions o = null) => Hollowtide.Game.Sim.Create(MapData.FromJson(map.ToString(), "maps/first"), G.Content(), 1, o);
 
         [Fact]
-        public void The_real_equilibrium_map_loads_with_every_prebuilt_piece()
-        {
-            string text = File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "equilibrium.json"));
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(text, "maps/equilibrium"), G.Content(), 1);
-            Assert.True(sim.State.Belts.Count > 0, "its prebuilt belts stand");
-        }
-
-        [Fact]
         public void The_prebuilt_list_stands_at_tick_zero_for_free_and_feeds_the_tower()
         {
             var sim = Make(MapJson());

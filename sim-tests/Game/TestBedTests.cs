@@ -22,24 +22,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void An_endless_swarm_with_fromMinute_holds_off_till_then()
-        {
-            var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "equilibrium.json")));
-            j["endless"]["fromMinute"] = 3;
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/equilibrium"), G.Content(), 1, new SimOptions { FireCannotGoOut = true });
-            int Walkers()
-            {
-                int n = 0;
-                for (int s = 0; s < sim.World.Enemies.High; s++) if (sim.World.Enemies.IsAlive(s) && !sim.Content.Tables.Enemies[sim.World.Enemies.Kind[s]].Stationary) n++;
-                return n;
-            }
-            for (int t = 0; t < 20 * 60 * 2; t++) sim.Tick();
-            Assert.Equal(0, Walkers());                                                          // two minutes in: nothing yet
-            for (int t = 0; t < 20 * 60 * 2; t++) sim.Tick();
-            Assert.True(Walkers() > 0, "the swarm came after minute 3");
-        }
-
-        [Fact]
         public void EndlessPile_keeps_the_pile_while_on_and_spends_again_when_off()
         {
             var map = G.Map();

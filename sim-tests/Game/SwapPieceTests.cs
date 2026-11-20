@@ -33,7 +33,9 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(j.Id, swap.Id);                                                      // the same piece
             Assert.True(sim.World.Buildings.TryResolve(j.Id, out int s));
             Assert.Equal("belt_overflow", sim.State.BuildingKindName(sim.World.Buildings.Items[s].Kind));
-            Assert.Equal(pile, sim.World.PileOf(wood));                                       // one wood back, one wood paid
+            // The price difference paid or given back, in wood, by the rows' own prices (the junction's price changed on 19 Nov: read, not typed).
+            int WoodOf(string kind) { var cost = sim.Content.Tables.Buildings[sim.Content.Tables.FindBuilding(kind)].Cost; int at = System.Array.IndexOf(cost.Items, wood); return at < 0 ? 0 : (int)cost.Counts[at]; }
+            Assert.Equal(pile + WoodOf("belt_junction") - WoodOf("belt_overflow"), sim.World.PileOf(wood));
             var w = sim.World;
             int first = Enumerable.Range(0, w.BeltPieces.High).First(p => w.BeltPieces.IsAlive(p) && w.BeltPieces.Items[p].Cell == w.Grid.CellOf(G.T(4, 8)));
             int last = Enumerable.Range(0, w.BeltPieces.High).First(p => w.BeltPieces.IsAlive(p) && w.BeltPieces.Items[p].Cell == w.Grid.CellOf(G.T(13, 8)));

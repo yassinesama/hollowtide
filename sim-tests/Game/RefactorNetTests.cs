@@ -189,7 +189,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_frozen_content_is_there_and_says_which_commit_it_is()
         {
             Assert.True(File.Exists(Path.Combine(Net.FreezeDir, "FROZEN_FROM")), "run docs/tools/architecture/freeze_content.py");
-            Assert.True(Net.MapFiles().Length >= 15, "maps frozen: " + Net.MapFiles().Length);
+            Assert.True(Net.MapFiles().Length >= 12, "maps frozen: " + Net.MapFiles().Length);   // 14 since the eight retired maps left the freeze (20 Nov)
         }
 
         /// <summary>The loader's whole result, rows turned into typed tables: every number of every kind. One content reader must give the same.</summary>

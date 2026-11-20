@@ -2262,12 +2262,10 @@
 [18].BeltGate = False
 [18].BuildSeconds = 1
 [18].ContentKind = "merge"
-[18].Cost.Counts.count = 2
-[18].Cost.Counts[0] = 1
-[18].Cost.Counts[1] = 1
-[18].Cost.Items.count = 2
+[18].Cost.Counts.count = 1
+[18].Cost.Counts[0] = 2
+[18].Cost.Items.count = 1
 [18].Cost.Items[0] = 0
-[18].Cost.Items[1] = 7
 [18].DoorTiles = null
 [18].EmptySeconds = 3
 [18].Family = null

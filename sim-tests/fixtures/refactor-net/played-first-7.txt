@@ -1,5 +1,5 @@
-end hash 14965425414867729173
-events 1823, order hash 886773875279038899
+end hash 1926148947298806213
+events 1822, order hash 14676998755449197396
 buildings 6, enemies 68
 event AdviceFired 1
 event AttackWindup 158
@@ -22,7 +22,7 @@ event NodeDry 13
 event NodeRegrown 13
 event PhaseChanged 1
 event PileAdded 256
-event PileSpent 9
+event PileSpent 8
 event ProjectileLanded 16
 event ShotAimed 16
 event ShotFired 16

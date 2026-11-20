@@ -1,10 +1,10 @@
 {
  "runner": {
   "valley": 1,
-  "abbey": 0
+  "abbey": 1
  },
  "bat": {
-  "abbey": 3
+  "abbey": 1
  },
  "husk": {
   "abbey": 5
@@ -37,6 +37,9 @@
   "valley": 8,
   "abbey": 9
  },
+ "bone_drakeling": {
+  "abbey": 7
+ },
  "carrion_kite": {
   "valley": 1,
   "abbey": 8
@@ -57,6 +60,9 @@
  },
  "ram_carrier": {
   "abbey": 6
+ },
+ "bone_clogger": {
+  "abbey": 3
  },
  "exploder": {
   "abbey": 3

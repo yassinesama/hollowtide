@@ -20,13 +20,40 @@ namespace Hollowtide.UI
         // (20 Nov, world: a long highlight side floated over a ramp's foot because one straight piece sat on the ground under its
         // middle only). Each piece is (from, to) in metres along the bar, end to end, the first from -width/2, the last to
         // length + width/2. A bar of a tile or less stays one piece.
-        public static System.Collections.Generic.List<(float from, float to)> BarPieces(float length, float width, float tile)
+        // With the ground's height along the bar given (metres along, from a), a piece that does not lie straight on it (checked at
+        // its quarters, within Bend) is cut in two until it does or is Shortest long: no piece spans the foot or the top of a ramp
+        // (20 Nov, ghostslope: a tile-long piece across a ramp's foot had its middle 25 cm off the ground).
+        public const float Bend = 0.01f, Shortest = 0.1f;
+        public static System.Collections.Generic.List<(float from, float to)> BarPieces(float length, float width, float tile, System.Func<float, float> groundAlong = null)
         {
             var list = new System.Collections.Generic.List<(float, float)>();
             int n = System.Math.Max(1, (int)System.Math.Ceiling(length / tile - 1e-4));
             float step = length / n, cap = width / 2f;
-            for (int i = 0; i < n; i++) list.Add((i == 0 ? -cap : i * step, i == n - 1 ? length + cap : (i + 1) * step));
+            for (int i = 0; i < n; i++)
+            {
+                float from = i == 0 ? -cap : i * step, to = i == n - 1 ? length + cap : (i + 1) * step;
+                if (groundAlong == null) list.Add((from, to)); else CutAtBends(list, from, to, groundAlong);
+            }
             return list;
+        }
+
+        static void CutAtBends(System.Collections.Generic.List<(float, float)> list, float from, float to, System.Func<float, float> ground)
+        {
+            float a = ground(from), b = ground(to);
+            bool straight = to - from <= Shortest;
+            if (!straight)
+            {
+                straight = true;
+                for (int q = 1; q <= 3 && straight; q++)
+                {
+                    float t = from + (to - from) * q / 4f;
+                    if (System.Math.Abs(ground(t) - (a + (b - a) * q / 4f)) > Bend) straight = false;
+                }
+            }
+            if (straight) { list.Add((from, to)); return; }
+            float mid = (from + to) / 2f;
+            CutAtBends(list, from, mid, ground);
+            CutAtBends(list, mid, to, ground);
         }
 
         // The middle of the tile holding v, and the tile corner nearest v, on one axis. Only the ghost's

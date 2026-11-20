@@ -284,5 +284,24 @@ namespace Hollowtide.UI.Check
             Assert.Single(one);
             Assert.Equal(-0.1f, one[0].from, 4); Assert.Equal(1.6f, one[0].to, 4);
         }
+
+        [Fact]
+        public void A_ghost_bar_is_also_cut_where_the_ground_bends()
+        {
+            // 20 Nov (shift-audit's ghostslope: a piece across a ramp's foot had its middle 25 cm off the ground): with the ground
+            // under the bar given, a piece that does not lie straight on it (checked at its quarters) is cut in two until it does
+            // or is very short, so no piece spans the foot or the top of a ramp.
+            float Ground(float t) => 0.67f * System.Math.Clamp(t - 1.3f, 0f, 2.4f);   // flat, a ramp from 1.3 m to 3.7 m, flat again
+            var p = TilePlan.BarPieces(5f, 0.12f, 2f, Ground);
+            for (int i = 1; i < p.Count; i++) Assert.Equal(p[i - 1].to, p[i].from, 4);
+            Assert.Equal(-0.06f, p[0].from, 4); Assert.Equal(5.06f, p[p.Count - 1].to, 4);
+            foreach (var (from, to) in p)
+                foreach (float q in new[] { 0.25f, 0.5f, 0.75f })
+                {
+                    float t = from + (to - from) * q, line = Ground(from) + (Ground(to) - Ground(from)) * q;
+                    Assert.True(System.Math.Abs(Ground(t) - line) <= 0.02f, $"piece {from:0.00} to {to:0.00} is {Ground(t) - line:0.000} m off at {t:0.00}");
+                }
+            Assert.Equal(3, TilePlan.BarPieces(5f, 0.12f, 2f, t => 0.67f * t).Count);   // an even slope is not cut further
+        }
     }
 }

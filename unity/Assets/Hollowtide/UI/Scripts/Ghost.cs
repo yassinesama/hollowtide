@@ -78,7 +78,9 @@ namespace Hollowtide.UI
             if (len < 0.01f) { Tile(a, 0, new Vector3(width, height, width), height / 2f, color); return; }
             float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             var dir = d / len;
-            foreach (var (from, to) in TilePlan.BarPieces(len, width, PlacementTool.Tile))
+            // Cut also where the ground bends (a ramp's foot or top), read along the bar; flat inside a footprint's Floor scope.
+            System.Func<float, float> along = HeightAt == null || Floor.HasValue ? null : t => HeightAt(a + dir * Mathf.Clamp(t, 0f, len));
+            foreach (var (from, to) in TilePlan.BarPieces(len, width, PlacementTool.Tile, along))
                 Tile(a + dir * ((from + to) / 2f), yaw, new Vector3(to - from, height, width), height / 2f, color);
         }
 

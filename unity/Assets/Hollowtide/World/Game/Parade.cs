@@ -7844,18 +7844,35 @@ namespace Hollowtide.World
             int placed = 0, good = 0; string bad = "", refused = "";
             foreach (var kind in kinds)
             {
-                Vector2? at = null; string why = null;
-                foreach (var spot in spots)
-                foreach (var p in Around(spot, 1f, 3))
+                Vector2? at = null; var whys = new HashSet<string>(); int storeId = 0; var where = spots;
+                for (int pass = 0; pass < 2 && at == null; pass++)
                 {
-                    if (at != null) break;
-                    string answer = null;
-                    ui.Send(new PlaceBuilding { kind = kind, pos = p, byPlayer = true }, r => answer = r.ok ? "ok" : r.reason ?? "refused");
-                    for (float t0 = Time.realtimeSinceStartup; answer == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
-                    if (answer == "ok") { at = p; break; }
-                    why = answer;
+                    // 20 Nov (side build: the unloader read "rock", only the last spot's answer): an unloader must touch a storehouse (the
+                    // rules' no_store), so on a second pass a storehouse (the bar's row that shows a pile) goes on the ramp first.
+                    if (pass == 1)
+                    {
+                        if (!whys.Contains("no_store")) break;
+                        var store = ui.Catalog.rows.Find(r => r.showsPile && r.mode == PlaceMode.Point);
+                        if (store == null) break;
+                        Vector2? storeAt = null;
+                        yield return PlaceFirst(store.kind, Around(spots[0], 1f, 3), v => storeAt = v);
+                        if (storeAt == null) break;
+                        yield return new WaitForSeconds(1f);
+                        var c0 = Cur; for (int i = 0; i < c0.BuildingCount; i++) if (Vector2.Distance(new Vector2(c0.BuildingX[i], c0.BuildingY[i]), storeAt.Value) < 0.5f) storeId = c0.BuildingId[i];
+                        where = new List<Vector2> { storeAt.Value };
+                    }
+                    foreach (var spot in where)
+                    foreach (var p in Around(spot, 1f, 3))
+                    {
+                        if (at != null) break;
+                        string answer = null;
+                        ui.Send(new PlaceBuilding { kind = kind, pos = p, byPlayer = true }, r => answer = r.ok ? "ok" : r.reason ?? "refused");
+                        for (float t0 = Time.realtimeSinceStartup; answer == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                        if (answer == "ok") { at = p; break; }
+                        whys.Add(answer ?? "no answer");
+                    }
                 }
-                if (at == null) { refused += $"{kind} ({why}); "; continue; }
+                if (at == null) { refused += $"{kind} ({string.Join(", ", whys)}); "; continue; }
                 int kindNo = -1; for (int q = 0; q < runner.Sim.BuildingNames.Count; q++) if (runner.Sim.BuildingNames[q] == kind) kindNo = q;
                 placed++;
                 ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
@@ -7884,16 +7901,18 @@ namespace Hollowtide.World
                 if (fault == null) good++; else bad += $"{kind}: {fault}; ";
                 float size = Mathf.Max(2f, bhalf * 2f);
                 if (rig != null)
-                {
-                    rig.Locked = false; rig.Yaw = SideOnYaw(bx, by); rig.Jump(WorldKit.ToWorld(bx, by, 1f), 4f + size * 2f);
-                    for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
-                    Photo(System.IO.Path.Combine(dir, $"{placed:00}-{kind}.png"));
-                    yield return new WaitForEndOfFrame(); yield return null;
-                }
+                    foreach (var (side, turn) in new[] { ("a", 0f), ("b", 180f) })   // two sides across the slope: a tree's crown may hide one
+                    {
+                        rig.Locked = false; rig.Yaw = SideOnYaw(bx, by) + turn; rig.Jump(WorldKit.ToWorld(bx, by, 1f), 4f + size * 2f);
+                        for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
+                        Photo(System.IO.Path.Combine(dir, $"{placed:00}-{kind}-{side}.png"));
+                        yield return new WaitForEndOfFrame(); yield return null;
+                    }
                 Debug.Log($"parade {scene}: {kind} at ({bx:0.0}, {by:0.0}), {(fault ?? "base ok")}");
                 string gone = null;
                 ui.Send(new Remove { id = id }, r => gone = r.ok ? "ok" : r.reason);
                 for (float t0 = Time.realtimeSinceStartup; gone == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                if (storeId != 0) { string sg = null; ui.Send(new Remove { id = storeId }, r => sg = r.ok ? "ok" : r.reason); for (float t0 = Time.realtimeSinceStartup; sg == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null; }
                 yield return new WaitForSeconds(1.5f);
             }
             Check("every building kind placed on a ramp stands on its stone base: top at the floor, no gap", placed > 0 && good == placed,

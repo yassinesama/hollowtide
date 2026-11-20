@@ -7396,6 +7396,28 @@ namespace Hollowtide.World
                     hud.ScriptedInput = null; yield return null;
                 }
             Check("every ghost stands on the highest ground under its footprint, on a ramp and on flat ground", buried == 0 && best > 0.3f, $"{buried} buried of {n}; ramp drop {best:0.00} m; " + string.Join("; ", lines) + "; pictures 1 to 8");
+            // 20 Nov (screens 2cd7a2ac, his ghost-look card): a sawmill ghost in its own colours on flat ground and on the ramp, its
+            // price floating over it (the "On a slope" line on the ramp), and refused, red, on the Hearthfire's own spot.
+            {
+                var answers = new List<string>(); bool redRefused = false, rampPriced = false;
+                var hearth = new Vector2(Cur.HearthX, Cur.HearthY);
+                foreach (var (where, at) in new[] { ("flat", flat), ("ramp", slope), ("refused", hearth) })
+                {
+                    hud.PickTool("sawmill");
+                    rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 24f);
+                    for (int f = 0; f < 20; f++) { var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(at.x, at.y)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; yield return null; }
+                    n++;
+                    Photo(System.IO.Path.Combine(dir, $"{n}-sawmill-ghost-{where}.png"));
+                    yield return new WaitForEndOfFrame();
+                    var pl = hud.Placement;
+                    if (where == "refused") redRefused = pl.CursorColor == UiKit.Bad;
+                    if (where == "ramp") rampPriced = pl.SlopeExtra != null && pl.SlopeExtra.Count > 0;
+                    answers.Add($"{where}: \"{pl.CursorText}\"{(pl.SlopeExtra != null ? ", slope extra " + string.Join(" ", pl.SlopeExtra.Select(kv => kv.Value + " " + kv.Key)) : "")}");
+                    hud.ScriptedInput = new UiInput { mouse = Vector2.zero, cancel = true }; yield return null;
+                    hud.ScriptedInput = null; yield return null;
+                }
+                Check("a building ghost on a ramp shows its slope price, and a refused one is red", rampPriced && redRefused, string.Join("; ", answers) + $"; pictures {n - 2} to {n}");
+            }
             // A tower placed on the ramp: its model stands on the same rule.
             Vector2? placedAt = null;
             yield return PlaceFirst("arrow_tower", Around(slope, 1f, 2), v => placedAt = v);

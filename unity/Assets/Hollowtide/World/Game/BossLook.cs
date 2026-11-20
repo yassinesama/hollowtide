@@ -395,6 +395,11 @@ namespace Hollowtide.World
             if (b.LegFr != null) b.LegFr.localRotation = b.LegFr0 * Quaternion.AngleAxis(-swing, Vector3.right);
             if (b.LegBl != null) b.LegBl.localRotation = b.LegBl0 * Quaternion.AngleAxis(-swing, Vector3.right);
             if (b.Crystal != null) b.Crystal.localRotation = Quaternion.Euler(0f, t * 40f, 0f);
+            // 20 Nov (enemykinds, pictured: its clawed feet 0.6 m under the grass while walking): a leg swung on its hip reaches lower
+            // than at rest, so the body rides up by what the lowest foot would sink: the feet stay on the ground through the stride.
+            var box = Hollowtide.Bridge.BodyPicks.Of(b.Go.transform);
+            float ground = b.Go.transform.position.y - b.SeatLift;
+            if (box.HasValue && box.Value.min.y < ground) b.Go.transform.position += Vector3.up * (ground - box.Value.min.y);
         }
 
         // The cart keeps TowBack behind the ox along the road it walked, so it follows round corners.

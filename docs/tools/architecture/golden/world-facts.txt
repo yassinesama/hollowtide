@@ -4,7 +4,7 @@ WorldGame.Exploder.cs
 ## Enemy kinds typed by name, per code file
 runner: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 runner: unity/Assets/Hollowtide/World/Game/AdminScript.cs x1
-runner: unity/Assets/Hollowtide/World/Game/Parade.cs x44
+runner: unity/Assets/Hollowtide/World/Game/Parade.cs x43
 bat: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 bat: unity/Assets/Hollowtide/World/Game/Parade.cs x7
 husk: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
@@ -34,12 +34,12 @@ skeleton_catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x27
 ## Building kinds typed by name, per code file
 arrow_tower: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x9
 arrow_tower: unity/Assets/Hollowtide/World/Game/Opening.cs x2
-arrow_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x43
+arrow_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x41
 tesla_tower: typed nowhere
 catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x5
 ballista_mast: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 ballista_mast: unity/Assets/Hollowtide/World/Game/Parade.cs x7
-volley_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x5
+volley_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x7
 stake_trap: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
 stake_trap: unity/Assets/Hollowtide/World/Game/Parade.cs x9
 lumber_camp: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x2

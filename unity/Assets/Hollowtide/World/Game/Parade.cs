@@ -760,12 +760,13 @@ namespace Hollowtide.World
         IEnumerator Guided()
         {
             bool started = false;
-            // Started the way the start menu's "Guided start" entry does (12 Nov): "guided:" with no id, which must land on the
-            // first guided game, guided-wood, at its first step (Step is an index, 0 is the first).
-            ui.StartGame("guided:", () => started = true);
+            // The wood chapter by its id (20 Nov): "guided:" with no id starts the file's first game, which is the hero chapter since
+            // the tutorial has three chapters, and this scene is about the wood chapter (a camp held by trees). It must land on
+            // guided-wood at its first step (Step is an index, 0 is the first).
+            ui.StartGame("guided:guided-wood", () => started = true);
             yield return WaitFor(() => started, 10f);
             yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.TutActive, 10f);
-            Check("guided start", Cur != null && Cur.TutActive && Cur.TutGameId == "guided-wood" && Cur.TutStep == 0, $"menu \"guided:\" gave guided game {Cur?.TutGameId}, step {Cur?.TutStep} of {Cur?.TutSteps} (wants guided-wood, step 0)");
+            Check("guided start", Cur != null && Cur.TutActive && Cur.TutGameId == "guided-wood" && Cur.TutStep == 0, $"\"guided:guided-wood\" gave guided game {Cur?.TutGameId}, step {Cur?.TutStep} of {Cur?.TutSteps} (wants guided-wood, step 0)");
             // The steps are free (12 Nov): holding a lumber camp beside trees, the trees in its reach blink, and a camp at any
             // trees is not refused for the guided game's sake (guided_spot is gone).
             UiNode wood = null;
@@ -836,6 +837,10 @@ namespace Hollowtide.World
             yield return WaitFor(() => started, 10f);
             yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.TutActive && UiGameBridge.Current != null, 10f);
             if (Cur == null || !Cur.TutActive) { Check("the guided tower step", false, "SETUP FAILED: no guided game started"); yield break; }
+            // 20 Nov (stale on timing): the road is traced on the game's first ticks, not at its start; read in the first frames it had no
+            // point yet, so RoadCells was empty and the "far" spot below fell back to one beside the fire, in reach of the road. The
+            // rules do answer too_far_from_road (replayed headless: a volley tower 24.7 m from the road keeps the step open with it).
+            yield return WaitFor(() => Cur.Roads != null && Cur.Roads.Any(road => road.Count > 0), 5f);
             var cells = UiGameBridge.Current.RoadCells;
             int onRoad = 0, sampled = 0;
             if (cells != null && Cur.Roads != null)
@@ -1517,7 +1522,22 @@ namespace Hollowtide.World
                     var p = cam.WorldToScreenPoint(box.Value.center);
                     if (!(ui.TryPickEnemy(new Vector2(p.x, p.y), out int id) && id == SimIds.Enemy(slot, e.Generation[slot]))) lacks.Add("a click on it picks something else");
                     if (box.Value.max.y < ground + 0.3f) lacks.Add("bar place under the ground");
-                    if (!flies && Mathf.Abs(box.Value.min.y - ground) > 0.6f) lacks.Add($"feet {box.Value.min.y - ground:0.0} m off the ground (circle)");
+                    if (!flies && Mathf.Abs(box.Value.min.y - ground) > 0.6f)
+                    {
+                        lacks.Add($"feet {box.Value.min.y - ground:0.0} m off the ground (circle)");
+                        // 20 Nov: pictured from the side with the numbers, so the cause can be seen (a red nobody could look at stayed red).
+                        string shots = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/enemykinds" : "../../../../Logs/enemykinds");
+                        System.IO.Directory.CreateDirectory(shots);
+                        var rigK = WorldGame.Current.Rig; float yaw0 = rigK.Yaw;
+                        rigK.Yaw = 90f; rigK.Jump(WorldKit.ToWorld(e.X[slot], e.Y[slot]), 14f);
+                        for (int f = 0; f < 10; f++) yield return null;
+                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(shots, kind + "-feet.png"));
+                        yield return new WaitForEndOfFrame();
+                        float fl = float.MaxValue, fh = float.MinValue;
+                        for (int ix = -1; ix <= 1; ix++) for (int iy = -1; iy <= 1; iy++) { float gh2 = Ground.At(e.X[slot] + ix * box.Value.extents.x, e.Y[slot] + iy * box.Value.extents.z); fl = Mathf.Min(fl, gh2); fh = Mathf.Max(fh, gh2); }
+                        Debug.Log($"parade {scene}: {kind} feet: box y {box.Value.min.y:0.00} to {box.Value.max.y:0.00}, half width {box.Value.extents.x:0.0} by {box.Value.extents.z:0.0}, ground at its middle {ground:0.00}, under its box from {fl:0.00} to {fh:0.00}; pictured {kind}-feet.png");
+                        rigK.Yaw = yaw0;
+                    }
                     if (flies && best > 1f)
                     {
                         float rock = WorldGame.RockTopAt(box.Value.center.x, box.Value.center.z);
@@ -1809,6 +1829,10 @@ namespace Hollowtide.World
         {
             if (runner.MapName != "maps/test-belt-lab") { Check("belt lab map", false, "run on maps/test-belt-lab, not " + runner.MapName); yield break; }
             Send(new SetSpeed { speed = 3 }, "speed");
+            // 20 Nov (stale since content's prices by material, 19 Nov): a mine costs 35 wood and 5 planks now and the lab's pile holds no
+            // plank, so the first mine was refused (not_enough_plank) and every check after it failed. The scene is about belts: it
+            // brings what its buildings cost.
+            foreach (var it in new[] { "wood", "plank", "block", "iron" }) Send(new DebugGive { item = it, count = 500 }, it);
             int store = BuildingNear(new Vector2(14f, -5f), 3f);
             Check("storehouse", store > 0, "the lab's storehouse at (14, -5)");
             if (store <= 0) yield break;
@@ -4253,7 +4277,10 @@ namespace Hollowtide.World
             var b0 = Cur;
             Debug.Log($"parade {scene}: hero beside the pad at ({b0.HeroX:0.0}, {b0.HeroY:0.0}), ground {Ground.At(b0.HeroX, b0.HeroY):0.00} m");
             Send(new HeroMove { pos = new Vector2(cx, cy) }, "hero clicked onto the pad from its side");
-            float lastG = Ground.At(b0.HeroX, b0.HeroY), jump = 0f, nearFoot = 99f; bool footShot = false;
+            // 20 Nov: "by the ramp" is judged on the ground under him (he was seen part way up a slope, and his ground never jumped),
+            // not on passing within 2 m of one guessed foot point: a plateau has several ramps and none need point away from its
+            // middle (the abbey's run outside the plateaus since cb1ff8d7), so the old point was 9 to 13 m from where he really walked.
+            float lastG = Ground.At(b0.HeroX, b0.HeroY), jump = 0f, nearFoot = 99f; bool footShot = false, onSlope = false;
             until = Time.realtimeSinceStartup + 50f;
             while (Time.realtimeSinceStartup < until)
             {
@@ -4262,7 +4289,8 @@ namespace Hollowtide.World
                 jump = Mathf.Max(jump, Mathf.Abs(g - lastG)); lastG = g;
                 float df = Vector2.Distance(new Vector2(c.HeroX, c.HeroY), foot);
                 nearFoot = Mathf.Min(nearFoot, df);
-                if (!footShot && df < 2f)
+                if (g > top * 0.2f && g < top * 0.8f) onSlope = true;
+                if (!footShot && g > top * 0.1f && g < top * 0.4f)
                 {
                     footShot = true;
                     Pause();
@@ -4275,8 +4303,8 @@ namespace Hollowtide.World
             }
             var f2 = Cur;
             float g2 = Ground.At(f2.HeroX, f2.HeroY);
-            Check("clicked from the side, he walks round by the ramp", nearFoot < 2f && jump < 1.5f && g2 > top * 0.9f,
-                $"closest to the foot {nearFoot:0.0} m, biggest ground step between frames {jump:0.00} m, ends at ({f2.HeroX:0.0}, {f2.HeroY:0.0}) ground {g2:0.00} m");
+            Check("clicked from the side, he walks round by the ramp", onSlope && jump < 1.5f && g2 > top * 0.9f,
+                $"{(onSlope ? "seen part way up a slope" : "never seen on a slope")}, closest to the first ramp's foot {nearFoot:0.0} m, biggest ground step between frames {jump:0.00} m, ends at ({f2.HeroX:0.0}, {f2.HeroY:0.0}) ground {g2:0.00} m");
         }
 
         // forms -map maps/abbey (16 Nov, monster forms; design: "the form must read from PLAY HEIGHT on the abbey at real night"):
@@ -5456,7 +5484,9 @@ namespace Hollowtide.World
             Send(new DebugSetCoreLevel { level = 3 }, "level 3");
             foreach (var it in new[] { "wood", "block", "plank", "iron" }) Send(new DebugGive { item = it, count = 900 }, it);
             float hx = Cur.HearthX, hy = Cur.HearthY;
-            var spots = new (string kind, Vector2 at, int level)[] { ("arrow_tower", new Vector2(Mathf.Round(hx - 6f), Mathf.Round(hy + 8f)), 2), ("arrow_tower", new Vector2(Mathf.Round(hx - 2f), Mathf.Round(hy + 8f)), 3),
+            // 20 Nov: the volley tower stands in for the arrow tower here: the arrow tower's ladder is its one plank tier since 19 Nov
+            // (no stone or iron step), so "arrow tower level 3" could never be reached and this check had been red since.
+            var spots = new (string kind, Vector2 at, int level)[] { ("volley_tower", new Vector2(Mathf.Round(hx - 6f), Mathf.Round(hy + 8f)), 2), ("volley_tower", new Vector2(Mathf.Round(hx - 2f), Mathf.Round(hy + 8f)), 3),
                                                                      ("ballista_mast", new Vector2(Mathf.Round(hx + 2f), Mathf.Round(hy + 8f)), 2), ("ballista_mast", new Vector2(Mathf.Round(hx + 6f), Mathf.Round(hy + 8f)), 3) };
             foreach (var sp in spots) Send(new PlaceBuilding { kind = sp.kind, pos = sp.at, byPlayer = true }, sp.kind);
             yield return new WaitForSeconds(6f);
@@ -5480,7 +5510,7 @@ namespace Hollowtide.World
                 for (int i = 0; c != null && i < c.ProjectileCount; i++) flying = true;
                 if (flying && Time.time >= next) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pictures + 1}-level-2-and-3-towers-shooting.png")); pictures++; next = Time.time + 0.7f; }
             }
-            Check("level 2 and 3 towers are drawn shooting with their ammo shown", levels.Count == 4 && levels.Contains("arrow_tower level 3") && levels.Contains("ballista_mast level 2") && pictures > 0 && wg.AmmoPartsShown >= 4,
+            Check("level 2 and 3 towers are drawn shooting with their ammo shown", levels.Count == 4 && levels.Contains("volley_tower level 2") && levels.Contains("volley_tower level 3") && levels.Contains("ballista_mast level 2") && levels.Contains("ballista_mast level 3") && pictures > 0 && wg.AmmoPartsShown >= 4,
                   $"{string.Join(", ", levels)}; ammo parts shown on {wg.AmmoPartsShown} towers; {pictures} pictures in {dir}");
         }
 
@@ -5560,6 +5590,9 @@ namespace Hollowtide.World
                 if (saw != 0)
                 {
                     Vector2? storeAt = null, unAt = null;
+                    // 20 Nov: the store and the unloader cost planks since the prices by material (19 Nov: 80 wood and 20 planks, 20 wood
+                    // and 5 planks). The scene gave wood only, every store spot was refused for planks, and the check failed on "no unloader".
+                    Send(new DebugGive { item = "plank", count = 200 }, "planks for the store and the unloader");
                     // A storehouse is 4 tiles, an unloader 2: both stand on whole metres (the .5 spots were snapped and blocked, 22:06 run), the
                     // unloader's middle 3 m from the store's, touching it; and only once the store is built (it must be working).
                     yield return host.StartCoroutine(PlaceFirst("storehouse", Around(new Vector2(Mathf.Round(spot.x + 10f), Mathf.Round(spot.y + 8f)), 4f, 3), v => storeAt = v));
@@ -7390,9 +7423,14 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.5f);
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
             string why = null;
-            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx + 20f, hy - 8f) }, r => why = r.ok ? "ok" : r.reason);
-            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx - 20f, hy - 8f), to = new Vector2(hx - 20f, hy + 6f) }, _ => { });
-            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx + 20f, hy - 8f), to = new Vector2(hx + 20f, hy + 6f) }, _ => { });
+            // 20 Nov (stale since rules 63 and 72): the wall was 40 m long and open at the back, so the runners walked round it (rules 63:
+            // a piling kind goes round rather than pile when the way round is short), and 80 of them along 40 m never stood three rows
+            // deep (rules 72: they spread along a face first; a climb starts where a spot is three deep). Now a closed square of 8 m
+            // round the fire and 160 runners: no way round, and enough of them to stand three deep (58 climbs on the rules alone).
+            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx - 4f, hy - 4f), to = new Vector2(hx + 4f, hy - 4f) }, r => why = r.ok ? "ok" : r.reason);
+            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx - 4f, hy - 4f), to = new Vector2(hx - 4f, hy + 4f) }, _ => { });
+            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx + 4f, hy - 4f), to = new Vector2(hx + 4f, hy + 4f) }, _ => { });
+            ui.Send(new PlaceWall { kind = wallKind, from = new Vector2(hx - 4f, hy + 4f), to = new Vector2(hx + 4f, hy + 4f) }, _ => { });
             yield return new WaitForSeconds(5f);
             int started0 = WorldGame.ClimbsStarted, over0 = WorldGame.ClimbsOver, blocked0 = WorldGame.ClimbsBlocked, steps0 = WorldGame.ClimbSteps;
             int first = 0; bool ended = false;
@@ -7402,8 +7440,7 @@ namespace Hollowtide.World
                 if ((type == 78 || type == 79) && id == first) ended = true;
             }
             WorldGame.EventSeen += OnSeen;
-            Spawn("runner", hx - 8f, hy - 24f, 40, 1f);
-            Spawn("runner", hx + 8f, hy - 24f, 40, 1f);
+            for (int g = 0; g < 4; g++) Spawn("runner", hx - 10f + g * 4f, hy - 24f, 40, 1f);
             yield return WaitFor(() => first != 0, 50f);
             // The followed climber, ringed, from the side, every 0.3 s until it lands or is bumped back.
             if (first != 0 && rig != null)
@@ -7427,17 +7464,17 @@ namespace Hollowtide.World
             { var en = Cur.Enemies; for (int s = 0; s < en.High; s++) if (en.Alive[s] && en.PileRow != null && en.PileRow[s] >= 0) { atWall++; deepest = Mathf.Max(deepest, en.PileRow[s]); minX = Mathf.Min(minX, en.X[s]); maxX = Mathf.Max(maxX, en.X[s]); } }
             if (rig != null)
             {
-                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 11f), 14f);
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 6f), 14f);
                 for (int f = 0; f < 10; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-rows-from-the-front.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
-                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 10f), 40f);
+                rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy), 30f);
                 for (int f = 0; f < 10; f++) yield return null;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-rows-from-above.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             WorldGame.EventSeen -= OnSeen;
-            string counts = $"{atWall} runners in rows, {deepest + 1} rows deep, spread {(atWall > 0 ? maxX - minX : 0f):F1} m along a 40 m wall; {WorldGame.ClimbsStarted - started0} climbs started, {WorldGame.ClimbSteps - steps0} heads stepped on, {WorldGame.ClimbsOver - over0} landed over, {WorldGame.ClimbsBlocked - blocked0} bumped back";
+            string counts = $"{atWall} runners in rows, {deepest + 1} rows deep, spread {(atWall > 0 ? maxX - minX : 0f):F1} m across an 8 m closed square; {WorldGame.ClimbsStarted - started0} climbs started, {WorldGame.ClimbSteps - steps0} heads stepped on, {WorldGame.ClimbsOver - over0} landed over, {WorldGame.ClimbsBlocked - blocked0} bumped back";
             Debug.Log($"parade {scene}: {counts}");
             bool iron = wallKind == "reinforced";
             Check(iron ? "at the Ironbound wall the climbers bump and slide back, none over" : "runners stand in rows at the stone wall and climb over it",
@@ -7822,8 +7859,8 @@ namespace Hollowtide.World
                   $"wall {wallWhy ?? "no answer"}; {charges} charges started, {chargeHits} charge hits ({wallHits} on a wall), {blows} blows counted before the end");
         }
 
-        // 18 Nov (sim 1bffd715): a rift asleep until its opensNight (the abbey's rift_b, night 2) wakes at that dawn. Pictured asleep,
-        // then the game run fast to its waking (RiftWoke), pictured as it opens with the warning plate up.
+        // 18 Nov (sim 1bffd715): a rift asleep until its opensNight (the abbey's rift_a, night 10 since 20 Nov) wakes at that dawn.
+        // Pictured asleep, then the nights skipped to its waking (RiftWoke), pictured as it opens with the warning plate up.
         IEnumerator RiftWakeScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/riftwake" : "../../../../Logs/riftwake");
@@ -7839,10 +7876,13 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(2f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-rift-asleep.png")); yield return new WaitForEndOfFrame(); yield return null;
             var wg = WorldGame.Current; int woke0 = wg.RiftsWoken;
-            // Fast forward in steps (the camera stays on the rift); stop the moment it wakes.
-            for (int step = 0; step < 60 && wg.RiftsWoken == woke0 && Cur.RiftDormant[sleeping]; step++)
+            // 20 Nov (stale since the abbey's sleeping rift wakes on night 10; it was night 2, and an hour of fast forward no longer
+            // reaches it): night after night is skipped with the admin order (the night ends at once and dawn comes), up to 14, with
+            // five seconds played after each (the camera stays on the rift); it stops the moment the rift wakes.
+            for (int step = 0; step < 14 && wg.RiftsWoken == woke0 && Cur.RiftDormant[sleeping]; step++)
             {
-                bool d = false; runner.SetSpeed(0); runner.Advance(1200, () => d = true);
+                Send(new DebugSkipNight(), "on to the next dawn");
+                bool d = false; runner.SetSpeed(0); runner.Advance(100, () => d = true);
                 while (!d) yield return null;
                 for (int f = 0; f < 3; f++) yield return null;
             }

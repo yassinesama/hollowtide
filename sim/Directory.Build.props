@@ -8,7 +8,10 @@
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- 20 Nov (guard 4, his yes): every compiler warning is an error, at the highest warning level; the rules built with none that day.
+         Null checks are opt in per file (#nullable enable at its top): every NEW file carries it, check T5 counts the files without. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningLevel>5</WarningLevel>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
 </Project>

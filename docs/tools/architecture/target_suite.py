@@ -174,6 +174,17 @@ def t_wrong_way_references():
     return len(hits), hits[:5]
 
 
+def t_files_without_null_checks():
+    """Rules files that do not opt in to null checks (#nullable enable at the top). Not a goal of zero by the deadline: the count must
+    not rise, so every new file carries it, and a file that is touched for long may take it on."""
+    n = 0
+    for p in cs_files("sim"):
+        head = open(p, errors="ignore").read(2000)
+        if "#nullable enable" not in head:
+            n += 1
+    return n, []
+
+
 def t_upgrade_ladders():
     """Building rows that still carry an old upgrade ladder (material costs or level arrays) instead of tiers only."""
     old = ("stoneUpgradeCost", "ironUpgradeCost", "levelDamage", "levelRange", "levelRate")
@@ -433,6 +444,7 @@ TARGETS = [
     ("B13", "Code files over 1500 lines", t_giant_files, 0, "jam"),
     ("B14", "Code name Hollowtide shown to the player", t_code_name_shown_to_player, 0, "jam"),
     ("B15", "References that point the wrong way (rules, bridge, drawing, screens)", t_wrong_way_references, 0, "jam"),
+    ("B16", "Rules files without null checks (#nullable enable; must not rise)", t_files_without_null_checks, None, "hold"),
 ]
 
 # Measured by outside tools (jscpd through npx, lizard): a few seconds more, so only with --tools. `make health` runs them.
@@ -442,6 +454,7 @@ TOOL_TARGETS = [
     ("T3", "Functions over 150 lines", t_long_functions, 0, "jam"),
     ("T4", "Functions with over 30 branches (must not rise)", t_hard_functions, None, "hold"),
 ]
+# Not a tool target, but a ratchet with no goal by the deadline: in TARGETS below.
 
 
 def measure(tools):

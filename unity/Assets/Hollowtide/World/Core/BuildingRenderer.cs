@@ -234,10 +234,10 @@ namespace Hollowtide.World
                     }
             }
             // 20 Nov (side build of 7e93cfbe: 349 of 667 squares found, the rest the grey fallback, so the base read paler than the wall):
-            // the pattern starts under the battlements, at the first row of the wall mostly found, and every square still empty takes
+            // the pattern starts under the battlements' gaps, at the first row of the wall at least 30 percent found (80 matched only its foot), and every square still empty takes
             // the nearest found one, so the base wears only the wall's own stones.
             int filled = 0, start = 0;
-            for (int r = 0; r < rows; r++) { int n = 0; for (int c = 0; c < cols; c++) if (depthAt[c, r] > float.NegativeInfinity) n++; if (n >= cols * 0.8f) { start = r; break; } }
+            for (int r = 0; r < rows; r++) { int n = 0; for (int c = 0; c < cols; c++) if (depthAt[c, r] > float.NegativeInfinity) n++; if (n >= cols * 0.3f) { start = r; break; } }
             int used = rows - start;
             var body = new Vector2[cols, used]; var have = new bool[cols, used];
             for (int c = 0; c < cols; c++) for (int r = 0; r < used; r++) { have[c, r] = depthAt[c, r + start] > float.NegativeInfinity; body[c, r] = grid[c, r + start]; if (have[c, r]) filled++; }

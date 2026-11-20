@@ -4596,13 +4596,13 @@ namespace Hollowtide.World
                     // green (grass, leaves) and nothing at all are refused.
                     bool Stone(Color c) => c.a > 0.5f && c.r + c.g + c.b > 0.3f && !(c.g > c.r * 1.2f && c.g > c.b * 1.3f);
                     string tried = "";
-                    Color FirstStone(string what, IEnumerable<Vector3> candidates)
+                    Color FirstStone(string what, IEnumerable<Vector3> candidates, out Color paintedAt)
                     {
-                        int n = 0;
+                        int n = 0; paintedAt = new Color(0f, 0f, 0f, 0f);
                         foreach (var at in candidates)
                         {
                             var painted = Read(paintedShot, at);
-                            if (Stone(painted)) { tried += $"{what} read at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; "; return Read(shot, at); }
+                            if (Stone(painted)) { paintedAt = painted; tried += $"{what} read at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; "; return Read(shot, at); }
                             if (n++ < 3) tried += $"{what} at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; ";
                         }
                         if (n == 0) tried += $"{what}: no face turned to the camera; ";
@@ -4634,18 +4634,22 @@ namespace Hollowtide.World
                                     yield return new Vector3(lastX + 3f, Ground.At(lastX + 3f, lastY + dy) + up, lastY + dy) + faceOut * (WallRenderer.Thickness * 0.5f + 0.02f);
                         }
                     }
-                    var baseCol = FirstStone("base", BaseSpots());
-                    var wallCol = FirstStone("wall", WallSpots());
+                    var baseCol = FirstStone("base", BaseSpots(), out var basePainted);
+                    var wallCol = FirstStone("wall", WallSpots(), out var wallPainted);
                     if (tried.Length > 0) Debug.Log($"parade {scene}: {name} from {tryYaw % 360f:0}: {tried}");
                     Object.Destroy(paintedShot);
-                    Debug.Log($"parade {scene}: {name}: base {Say(baseCol)}, stone wall {Say(wallCol)}");
-                    if (phase == "Day" && baseCol.a > 0.5f && wallCol.a > 0.5f)
+                    Debug.Log($"parade {scene}: {name}: base lit {Say(baseCol)} painted {Say(basePainted)}, stone wall lit {Say(wallCol)} painted {Say(wallPainted)}");
+                    if (phase == "Day" && basePainted.a > 0.5f && wallPainted.a > 0.5f)
                     {
-                        // The tint, red, green and blue each as a share of the three: the base must read as the stone wall does in the same light.
-                        float bs = baseCol.r + baseCol.g + baseCol.b, ws = wallCol.r + wallCol.g + wallCol.b;
+                        // 20 Nov (shift-audit: the base and the wall face the sun at different angles, so a lit comparison mixes colour with
+                        // light): the same stone is judged on the colour only view, each colour's share of the three; the lit reading only
+                        // has to be neither black nor glowing.
+                        float bs = basePainted.r + basePainted.g + basePainted.b, ws = wallPainted.r + wallPainted.g + wallPainted.b;
                         if (bs > 0.02f && ws > 0.02f)
-                            tintGap = Mathf.Max(Mathf.Abs(baseCol.r / bs - wallCol.r / ws), Mathf.Max(Mathf.Abs(baseCol.g / bs - wallCol.g / ws), Mathf.Abs(baseCol.b / bs - wallCol.b / ws)));
-                        tintLine = $"base {Say(baseCol)}, stone wall {Say(wallCol)}";
+                            tintGap = Mathf.Max(Mathf.Abs(basePainted.r / bs - wallPainted.r / ws), Mathf.Max(Mathf.Abs(basePainted.g / bs - wallPainted.g / ws), Mathf.Abs(basePainted.b / bs - wallPainted.b / ws)));
+                        float litSum = baseCol.r + baseCol.g + baseCol.b;
+                        if (baseCol.a < 0.5f || litSum < 0.25f || Mathf.Max(baseCol.r, Mathf.Max(baseCol.g, baseCol.b)) > 0.99f) tintGap = Mathf.Max(tintGap, 0.5f);   // black or glowing
+                        tintLine = $"painted: base {Say(basePainted)}, stone wall {Say(wallPainted)}; lit: base {Say(baseCol)}, stone wall {Say(wallCol)}";
                     }
                     Object.Destroy(shot);
                     if (baseCol.a > 0.5f && wallCol.a > 0.5f) { seen = true; yield return Shot(name, subject, 10f, tryYaw); }
@@ -4657,7 +4661,7 @@ namespace Hollowtide.World
             // 20 Nov: the stone's own colour is a light warm grey (painted 191 183 171), so "grey" is judged against the stone wall in the
             // same light, not as an absolute: the base's tint (each colour's share of the three) within 3 points of the wall's, in daylight.
             // Every face's reading stays in the log (lit and painted) beside it.
-            Check("the base under a tower on a ramp reads as the stone wall beside it in daylight (tint within 3 points)",
+            Check("the base under a tower on a ramp is the same stone as the wall beside it (painted tint within 3 points) and lit neither black nor glowing",
                   tintGap <= 0.03f, $"tint gap {(tintGap < 50f ? tintGap * 100f : 99f):0.0} points ({tintLine}); faces: {baseSamples} read, widest spread {worstSpread * 100f:0} percent; " + string.Join("; ", baseColours));
             Check("the plinth closes on any slope: made up ramps at 1 in 3, 2 in 3 and 1 in 1, its bottom edge never above the ground", madePlinths > 0 && madeGap <= 0.001f, $"{madePlinths} plinths; {madeLine}");
             Check("a building on each ramp stands on a plinth from its floor to the slope: top at the floor, no gap, no floating corner",

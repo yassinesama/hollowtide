@@ -121,6 +121,12 @@ for scene in $scenes; do
   # Through open: the game sits in its own process group, never the terminal's (the panic of 2026-11-06).
   # The screen and edges scenes need a real window (edges draws pictures) (the guard reads macOS's sizes): 960 x 540, behind the others, never fullscreen.
   look=(-batchmode -nographics); case "$scene" in screen|edges*|snow|cliffwall|dusk|beltlab|beltdrag|watchbuilds|perfreplay|leaks) look=(-screen-width 960 -screen-height 540 -screen-fullscreen 0) ;; esac
+  # 20 Nov: a scene whose function in Parade.cs takes pictures (Photo, PhotoAround, CaptureScreenshot) gets the standard proof window
+  # whatever the lists above say; with no graphics every picture fails (wallheights and rampall did).
+  fn=$(grep -o "\"$scene\" => [A-Za-z0-9_]*" "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs" | head -1 | sed 's/.*=> //')
+  if [ -n "$fn" ] && awk -v f="IEnumerator $fn(" 'index($0, f) { on = 1; next } on && /^        IEnumerator / { exit } on && /Photo\(|PhotoAround\(|CaptureScreenshot\(/ { found = 1; exit } END { exit !found }' "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs"; then
+    case " ${look[*]} " in *" -nographics "*) look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}) ;; esac
+  fi
   # HEADLESS=1 (he is away: no game window on his screen): every scene without a window; the picture checks are skipped inside.
   [ "${HEADLESS:-0}" = 1 ] && look=(-batchmode -nographics)
   # FULLTEST=1 (nobody at the Mac): the screen scene also goes fullscreen and back out (it covers the whole screen for seconds).

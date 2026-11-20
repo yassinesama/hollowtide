@@ -346,6 +346,74 @@ namespace Hollowtide.UI
 
         void Build()
         {
+            BuildCanvas();
+
+            marks = Ghost.OnTop("SelectionMarks");   // seen through cliffs (11 Nov)
+            Placement = new PlacementTool(Catalog);
+            Placement.OnApplied = Applied;
+            Placement.OnStampDone = Say;
+            Placement.OnRefused = Refused;
+            overlay = new WorldOverlay(canvas, Catalog);
+            IsTouch = ForceTouch || WantsTouch();
+            Picked.Reach = IsTouch ? 0.6f : 0f;   // a finger beside a one metre belt still takes it
+            // Phone: a smaller reference makes every panel bigger, so even the small buttons
+            // (28 units) come out near 60 pixels on a 3x landscape iPhone.
+            if (IsTouch) gameObject.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1100, 620);
+            safeRoot = UiKit.Rect("Safe", transform).Fill();
+            top = new TopStrip(safeRoot, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
+            // The next level's price, always on screen under "Level N" (16 Nov, design); a click opens the fire's card.
+            levelGoal = new LevelGoal(safeRoot, Catalog, 44f);
+            levelGoal.OnClick = () => { if (Game != null) Select(Game.State.hearthfire.id); };
+            range = new RangeOverlay(safeRoot, Catalog) { OnLane = i => Game?.FocusLane(i), Send = cmd => Send(cmd) };
+            // At night: what is left of the wave, Find for the last few, the cap bar in its last minute (16 Nov).
+            wave = new WavePanel(safeRoot, Catalog);
+            faultBanner = new FaultBanner(safeRoot);
+            faultBanner.OnRestore = () => Send(new RestoreLastDusk());
+            adviceLine = new AdviceLine(safeRoot, Catalog);
+            adviceLine.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
+            wave.OnFind = p => OnMinimapGo?.Invoke(p);
+            sizeCard = new SizeCard(safeRoot, Catalog);
+            bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
+            BuildBar.OnShort = w => { Say(w); Refused("short", null); };   // a greyed member pressed (19 Nov)
+            builtRing = Catalog.maxRing;
+            BuildSelectionAndCards();
+            admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
+                cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) { SayAtPointer(no); Refused(null, null); } }), RestartWith, IsTouch);
+            admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
+            admin.game = Game;
+            stamps = new StampPanel(safeRoot, Placement);
+            top.OnMusic = () => Game.SetMusicOn(!Game.IsMusicOn);
+            top.OnSounds = () => Game.SetSoundsOn(!Game.IsSoundsOn);
+            BuildMenus();
+            tech = new TechPage(safeRoot, Catalog);
+            tech.OnBuy = row => Game.Send(new Research { id = row.id }, r => { Say(r.ok ? row.name + " learnt" : Catalog.ReasonText(r.reason)); if (!r.ok) Refused(r.reason, null); });
+            top.OnTech = tech.Toggle;
+            book = new BookPage(safeRoot, Catalog);
+            top.OnBook = book.Toggle;
+            top.OnRedBadge = NextRed;
+            BuildTutorialAndBanners();
+            cursor = new CursorLabel(canvas);
+            perf = new PerfPanel(safeRoot);
+            portrait = new HeroPortrait(safeRoot);
+            portrait.OnSelect = SelectHero;
+            portrait.OnCentre = FindHero;
+            menu.OnPerfToggle = perf.Toggle;
+            menu.PerfOn = () => perf.On;
+            cursor.catalogForBill = Catalog;
+            hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
+            hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
+            WireTheOneCard();
+            hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 16f, Catalog);   // just over the bar, off the field's middle (19 Nov)
+            minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
+            minimap.OnGo = p => OnMinimapGo?.Invoke(p);
+            minimap.OnFindHero = FindHero;
+            minimap.PickGround = ray => PickGround?.Invoke(ray);
+            if (IsTouch) BuildTouchLayout();
+        }
+
+        // The canvas every screen sits on, scaled with the screen, and the event system that feeds clicks to it.
+        void BuildCanvas()
+        {
             UiKit.OnAnyClick = () => Sound("click");
             canvas = gameObject.GetComponent<Canvas>();
             if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
@@ -364,35 +432,11 @@ namespace Hollowtide.UI
                 es.AddComponent<StandaloneInputModule>();
                 es.transform.SetParent(transform, false);
             }
+        }
 
-            marks = Ghost.OnTop("SelectionMarks");   // seen through cliffs (11 Nov)
-            Placement = new PlacementTool(Catalog);
-            Placement.OnApplied = Applied;
-            Placement.OnStampDone = Say;
-            Placement.OnRefused = Refused;
-            overlay = new WorldOverlay(canvas, Catalog);
-            IsTouch = ForceTouch || WantsTouch();
-            Picked.Reach = IsTouch ? 0.6f : 0f;   // a finger beside a one metre belt still takes it
-            // Phone: a smaller reference makes every panel bigger, so even the small buttons
-            // (28 units) come out near 60 pixels on a 3x landscape iPhone.
-            if (IsTouch) scaler.referenceResolution = new Vector2(1100, 620);
-            safeRoot = UiKit.Rect("Safe", transform).Fill();
-            top = new TopStrip(safeRoot, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
-            // The next level's price, always on screen under "Level N" (16 Nov, design); a click opens the fire's card.
-            levelGoal = new LevelGoal(safeRoot, Catalog, 44f);
-            levelGoal.OnClick = () => { if (Game != null) Select(Game.State.hearthfire.id); };
-            range = new RangeOverlay(safeRoot, Catalog) { OnLane = i => Game?.FocusLane(i), Send = cmd => Send(cmd) };
-            // At night: what is left of the wave, Find for the last few, the cap bar in its last minute (16 Nov).
-            wave = new WavePanel(safeRoot, Catalog);
-            faultBanner = new FaultBanner(safeRoot);
-            faultBanner.OnRestore = () => Send(new RestoreLastDusk());
-            adviceLine = new AdviceLine(safeRoot, Catalog);
-            adviceLine.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
-            wave.OnFind = p => OnMinimapGo?.Invoke(p);
-            sizeCard = new SizeCard(safeRoot, Catalog);
-            bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
-            BuildBar.OnShort = w => { Say(w); Refused("short", null); };   // a greyed member pressed (19 Nov)
-            builtRing = Catalog.maxRing;
+        // The selection panel, the one card, the resource card, the box selection panel and the hero's controls, with the orders they send.
+        void BuildSelectionAndCards()
+        {
             selection = new SelectionPanel(safeRoot, Catalog, bar.Root.sizeDelta.y + 14f,
                 rule => Send(new SetTargetRule { id = selection.SelectedId, rule = rule }),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); Send(new Remove { id = selection.SelectedId }, b != null ? b.pos : (Vector2?)null); },
@@ -422,13 +466,11 @@ namespace Hollowtide.UI
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
             selection.Check = cmd => CheckMemo.TryCheck(Game, cmd, out var r) ? r : (UiResult?)null;
             selection.StuckWords = StuckWords;
-            admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,
-                cmd => Game.Send(cmd, r => { var no = admin.ShowResult(cmd, r); if (no != null) { SayAtPointer(no); Refused(null, null); } }), RestartWith, IsTouch);
-            admin.RestartAtRing = ring => RestartWith(Game.State.mapId ?? "first", ring);
-            admin.game = Game;
-            stamps = new StampPanel(safeRoot, Placement);
-            top.OnMusic = () => Game.SetMusicOn(!Game.IsMusicOn);
-            top.OnSounds = () => Game.SetSoundsOn(!Game.IsSoundsOn);
+        }
+
+        // The start menu, the pause menu and the replay viewer, with what each of their buttons does.
+        void BuildMenus()
+        {
             menu = new StartMenu(safeRoot, IsTouch, mode =>
             {
                 banners.SetRestarting(true);
@@ -463,12 +505,11 @@ namespace Hollowtide.UI
             pause.OnMusic = v => Game.SetMusicVolume(v);
             pause.OnEffects = v => Game.SetEffectsVolume(v);
             top.OnMenu = OpenPause;
-            tech = new TechPage(safeRoot, Catalog);
-            tech.OnBuy = row => Game.Send(new Research { id = row.id }, r => { Say(r.ok ? row.name + " learnt" : Catalog.ReasonText(r.reason)); if (!r.ok) Refused(r.reason, null); });
-            top.OnTech = tech.Toggle;
-            book = new BookPage(safeRoot, Catalog);
-            top.OnBook = book.Toggle;
-            top.OnRedBadge = NextRed;
+        }
+
+        // The tutorial's parts (spotlight, step card, map arrow, drawn key), then the banners and the end of night panel.
+        void BuildTutorialAndBanners()
+        {
             spotlight = new Spotlight(canvas.transform, safeRoot);
             // Every tutorial step is on the step card (19 Nov: the old First Night card went).
             questLog = new QuestLog(safeRoot, Catalog);
@@ -498,16 +539,11 @@ namespace Hollowtide.UI
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             banners.QuitWords = web ? "Main menu" : "Quit";
             banners.OnQuit = () => { if (web) BackToMenu(); else Application.Quit(); };
-            cursor = new CursorLabel(canvas);
-            perf = new PerfPanel(safeRoot);
-            portrait = new HeroPortrait(safeRoot);
-            portrait.OnSelect = SelectHero;
-            portrait.OnCentre = FindHero;
-            menu.OnPerfToggle = perf.Toggle;
-            menu.PerfOn = () => perf.On;
-            cursor.catalogForBill = Catalog;
-            hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
-            hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
+        }
+
+        // The one card carries the selection panel's buttons: what each does, and how an upgrade is sent.
+        void WireTheOneCard()
+        {
             selection.OnEdit = EditSelected;
             selection.OnFind = p => OnMinimapGo?.Invoke(p);   // the camera pans there, as a minimap click does
             selection.OnPick = OpenPickMenu;
@@ -527,33 +563,30 @@ namespace Hollowtide.UI
                 var ub = Game.State.buildings.Find(x => x.id == id);
                 Send(new UpgradeBuilding { id = id }, ub != null ? ub.pos : (Vector2?)null);
             };
-            hints = new Hints(safeRoot, bar.Root.sizeDelta.y + 16f, Catalog);   // just over the bar, off the field's middle (19 Nov)
-            minimap = new Minimap(safeRoot, Catalog, 180f, new Vector2(-8, bar.Root.sizeDelta.y + 14f));
-            minimap.OnGo = p => OnMinimapGo?.Invoke(p);
-            minimap.OnFindHero = FindHero;
-            minimap.PickGround = ray => PickGround?.Invoke(ray);
-            if (IsTouch)
-            {
-                // Phone: the stick and Act own the bottom corners, so the hero and selection
-                // panels move to the top left, the bar becomes a drawer above the Build button.
-                touch = new TouchLayout(safeRoot, Catalog, this);
-                touch.OnEmptyTap = () => { selection.Clear(); hero.CloseLoadMenu(); };
-                float stripH = top.UseTwoRows();
-                stripHeight = stripH;
-                banners.BelowStrip(stripH);
-                admin.BelowStrip(stripH);
-                admin.TouchWords();
-                hero.Panel.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), hero.Panel.sizeDelta);
-                selection.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), selection.Root.sizeDelta);
-                bar.Root.anchoredPosition = new Vector2(0, 130);
-                hero.TouchWords();
-                hero.BigButtons();
-                hero.Compact();
-                hints.Touch = true;
-                // Phone: smaller, above the round buttons on the right.
-                minimap.Place(new Vector2(-8, 200f), 120f);
-                Placement.ConfirmMode = true;
-            }
+        }
+
+        // Phone: the stick and Act own the bottom corners, so panels move up and the bar becomes a drawer.
+        void BuildTouchLayout()
+        {
+            // Phone: the stick and Act own the bottom corners, so the hero and selection
+            // panels move to the top left, the bar becomes a drawer above the Build button.
+            touch = new TouchLayout(safeRoot, Catalog, this);
+            touch.OnEmptyTap = () => { selection.Clear(); hero.CloseLoadMenu(); };
+            float stripH = top.UseTwoRows();
+            stripHeight = stripH;
+            banners.BelowStrip(stripH);
+            admin.BelowStrip(stripH);
+            admin.TouchWords();
+            hero.Panel.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), hero.Panel.sizeDelta);
+            selection.Root.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -stripH - 8), selection.Root.sizeDelta);
+            bar.Root.anchoredPosition = new Vector2(0, 130);
+            hero.TouchWords();
+            hero.BigButtons();
+            hero.Compact();
+            hints.Touch = true;
+            // Phone: smaller, above the round buttons on the right.
+            minimap.Place(new Vector2(-8, 200f), 120f);
+            Placement.ConfirmMode = true;
         }
 
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }

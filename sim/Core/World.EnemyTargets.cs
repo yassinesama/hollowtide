@@ -77,9 +77,16 @@ namespace Hollowtide.Core
         [ThreadStatic] static List<int> wallsNear;
 
         /// <summary>The wall piece slots on the tile edges within this many metres of a point, each once, smallest slot first. Reused.</summary>
-        List<int> WallSlotsNear(Vec2 pos, float metres)
+        List<int> WallSlotsNear(Vec2 pos, float metres) => TileSlotsNear(wallsNear ??= new List<int>(32), pos, metres, NearWalls);
+
+        const int NearWalls = 0, NearBuildings = 1, NearBelts = 2;
+
+        /// <summary>
+        /// WallSlotsNear and SlotsNear: into list (cleared first), the slots of what stands on the tiles within this many metres of a point
+        /// (what: NearWalls, NearBuildings or NearBelts, bridges included), each once, smallest slot first.
+        /// </summary>
+        List<int> TileSlotsNear(List<int> list, Vec2 pos, float metres, int what)
         {
-            var list = wallsNear ??= new List<int>(32);
             list.Clear();
             int r = (int)Math.Ceiling(metres / Grid.CellSize) + 1;
             int cx = Grid.CellX(pos.x), cy = Grid.CellY(pos.y);
@@ -88,8 +95,13 @@ namespace Hollowtide.Core
                 for (int x = Math.Max(0, cx - r); x <= Math.Min(Grid.Width - 1, cx + r); x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (Grid.edgeNorth[c] != 0 && Walls.TryResolve(Grid.edgeNorth[c], out int a)) list.Add(a);
-                    if (Grid.edgeEast[c] != 0 && Walls.TryResolve(Grid.edgeEast[c], out int b)) list.Add(b);
+                    if (what == NearWalls)
+                    {
+                        if (Grid.edgeNorth[c] != 0 && Walls.TryResolve(Grid.edgeNorth[c], out int a)) list.Add(a);
+                        if (Grid.edgeEast[c] != 0 && Walls.TryResolve(Grid.edgeEast[c], out int b)) list.Add(b);
+                    }
+                    else if (what == NearBuildings) { if (buildingAt[c] != 0) list.Add(buildingAt[c] - 1); }
+                    else { if (beltAt[c] != 0) list.Add(beltAt[c] - 1); if (bridgeAt[c] != 0) list.Add(bridgeAt[c] - 1); }
                 }
             list.Sort();
             int n = 0;
@@ -104,38 +116,14 @@ namespace Hollowtide.Core
         /// The building slots (or belt piece slots, bridges included) standing on the tiles within this many metres of a point, each once, smallest
         /// slot first: what a loop over the whole list would meet, in its order, among the near ones. Reused: read it before the next call.
         /// </summary>
-        List<int> SlotsNear(Vec2 pos, float metres, bool buildings)
-        {
-            var list = slotsNear ??= new List<int>(64);
-            list.Clear();
-            int r = (int)Math.Ceiling(metres / Grid.CellSize) + 1;
-            int cx = Grid.CellX(pos.x), cy = Grid.CellY(pos.y);
-            if (!BlocksHoldStructures(cx - r, cy - r, cx + r, cy + r)) return list;
-            for (int y = Math.Max(0, cy - r); y <= Math.Min(Grid.Height - 1, cy + r); y++)
-                for (int x = Math.Max(0, cx - r); x <= Math.Min(Grid.Width - 1, cx + r); x++)
-                {
-                    int c = y * Grid.Width + x;
-                    if (buildings) { if (buildingAt[c] != 0) list.Add(buildingAt[c] - 1); }
-                    else { if (beltAt[c] != 0) list.Add(beltAt[c] - 1); if (bridgeAt[c] != 0) list.Add(bridgeAt[c] - 1); }
-                }
-            list.Sort();
-            int n = 0;
-            for (int i = 0; i < list.Count; i++) if (n == 0 || list[n - 1] != list[i]) list[n++] = list[i];
-            list.RemoveRange(n, list.Count - n);
-            return list;
-        }
+        List<int> SlotsNear(Vec2 pos, float metres, bool buildings) => TileSlotsNear(slotsNear ??= new List<int>(64), pos, metres, buildings ? NearBuildings : NearBelts);
 
         /// <summary>Tests only: FindSmash as it was, every structure of the map scanned; the tile scan must give the same answer.</summary>
         internal int FindSmashEverywhere(Vec2 pos, float sight, EnemyKind by = null)
         {
             int best = 0, bestClass = int.MaxValue;
             float bestD = float.MaxValue;
-            void Consider(int id, int cls, float d, Vec2 at)
-            {
-                if (d > sight) return;
-                if (by != null && !MeleeReaches(by, pos, at)) return;
-                if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
-            }
+            void Consider(int id, int cls, float d, Vec2 at) => ConsiderSmash(ref best, ref bestClass, ref bestD, pos, sight, by, id, cls, d, at);
             for (int w = 0; w < Walls.High; w++)
                 if (Walls.IsAlive(w)) Consider(Walls.items[w].Id, 0, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To), WallSpot(pos, Walls.items[w].From, Walls.items[w].To));
             for (int b = 0; b < Buildings.High; b++)
@@ -149,16 +137,22 @@ namespace Hollowtide.Core
 
         internal int FindSmashNear(Vec2 pos, float sight, EnemyKind by = null) => FindSmash(pos, sight, by);
 
+        /// <summary>
+        /// The one rule of both smash searches: within sight, reachable by its blow (11 Nov night: on another floor, it cannot hit it from
+        /// here), the lowest class first (walls, buildings, belts), then the nearest, then the smaller id.
+        /// </summary>
+        void ConsiderSmash(ref int best, ref int bestClass, ref float bestD, Vec2 pos, float sight, EnemyKind by, int id, int cls, float d, Vec2 at)
+        {
+            if (d > sight) return;
+            if (by != null && !MeleeReaches(by, pos, at)) return;
+            if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
+        }
+
         int FindSmash(Vec2 pos, float sight, EnemyKind by = null)
         {
             int best = 0, bestClass = int.MaxValue;
             float bestD = float.MaxValue;
-            void Consider(int id, int cls, float d, Vec2 at)
-            {
-                if (d > sight) return;
-                if (by != null && !MeleeReaches(by, pos, at)) return; // 11 Nov night: on another floor, it cannot hit it from here
-                if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
-            }
+            void Consider(int id, int cls, float d, Vec2 at) => ConsiderSmash(ref best, ref bestClass, ref bestD, pos, sight, by, id, cls, d, at);
             // 14 Nov evening (Yassine: "don't we have that map built ... Can't we reuse something like that?"): only the tiles within sight are
             // asked, through the tile maps the world keeps (buildings, belt tiles, bridges, forks, wall edges), not every structure of the map.
             // Anything within sight touches a tile whose centre is within sight plus half a tile's diagonal, so the answer is the same as the

@@ -108,10 +108,8 @@ namespace Hollowtide.Core
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
-                if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                var ek = Tables.Enemies[Enemies.kind[s]];
-                if (ek.Flies || Aloft(s) ? !k.HitsAir : !k.HitsGround) continue;
-                if (k.HitsWaterOnly && !InWater(s)) continue;
+                if (!StandingEnemy(s, out var ek)) continue;
+                if (!AimsAt(k, ek, s)) continue;
                 float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y, d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2 || !CanHurt(b, Enemies.kind[s])) continue;
                 near.Add(s);
@@ -149,10 +147,8 @@ namespace Hollowtide.Core
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
-                if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                var ek = Tables.Enemies[Enemies.kind[s]];
-                if (ek.Flies || Aloft(s) ? !k.HitsAir : !k.HitsGround) continue;
-                if (k.HitsWaterOnly && !InWater(s)) continue;
+                if (!StandingEnemy(s, out var ek)) continue;
+                if (!AimsAt(k, ek, s)) continue;
                 float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y;
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2) continue;
@@ -426,8 +422,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
-                if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                if (!hitsAir && (Tables.Enemies[Enemies.kind[s]].Flies || Aloft(s))) continue;
+                if (!Hittable(s, hitsAir)) continue;
                 float dx = Enemies.x[s] - from.x, dy = Enemies.y[s] - from.y;
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2) continue;
@@ -469,8 +464,7 @@ namespace Hollowtide.Core
                 for (int i = 0; i < n; i++)
                 {
                     int s = queryBuffer[i];
-                    if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                    if (!hitsAir && (Tables.Enemies[Enemies.kind[s]].Flies || Aloft(s))) continue;
+                    if (!Hittable(s, hitsAir)) continue;
                     if (shot.Skims && !InWater(s)) continue; // a skimming barrel bursts on the water: only swimmers in it
                     if (!OurBlowReaches(at, s)) continue; // 11 Nov night: the burst stays on the floor it lands on
                     float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
@@ -501,11 +495,8 @@ namespace Hollowtide.Core
                 for (int i = 0; i < n; i++)
                 {
                     int s = queryBuffer[i];
-                    if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                    if (!hitsAir && (Tables.Enemies[Enemies.kind[s]].Flies || Aloft(s))) continue;
-                    bool already = false;
-                    for (int h = 0; h < hits; h++) if (chainHit[h] == s) { already = true; break; }
-                    if (already) continue;
+                    if (!Hittable(s, hitsAir)) continue;
+                    if (AlreadyHit(s, hits)) continue;
                     float d2 = Vec2.DistSq(p, new Vec2(Enemies.x[s], Enemies.y[s]));
                     if (d2 < bestD || (d2 == bestD && best >= 0 && s < best)) { bestD = d2; best = s; }
                 }
@@ -544,12 +535,9 @@ namespace Hollowtide.Core
                 for (int i = 0; i < n; i++)
                 {
                     int s = queryBuffer[i];
-                    if (!Enemies.IsAlive(s) || Enemies.hp[s] <= 0) continue;
-                    var ek = Tables.Enemies[Enemies.kind[s]];
+                    if (!StandingEnemy(s, out var ek)) continue;
                     if ((ek.Flies || Aloft(s)) != flyer || (flyer && !hitsAir)) continue;
-                    bool already = false;
-                    for (int h = 0; h < hits; h++) if (chainHit[h] == s) { already = true; break; }
-                    if (already) continue;
+                    if (AlreadyHit(s, hits)) continue;
                     float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
                     float along = dx * dir.x + dy * dir.y, side = Math.Abs(dx * dir.y - dy * dir.x);
                     if (along < 0 || along > PierceReach || side > PierceWidth + ek.Radius) continue;

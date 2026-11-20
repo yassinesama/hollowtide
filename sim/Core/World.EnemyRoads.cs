@@ -33,8 +33,8 @@ namespace Hollowtide.Core
         bool LaneStep(int s, EnemyKind k, FlowField field, Vec2 pos, ref int next, out Vec2 dir)
         {
             dir = Vec2.Zero;
+            if (!HasLane(s)) return false;
             var e = Enemies;
-            if (e.laneX[s] == 0 && e.laneY[s] == 0) return false;
             float fade = Math.Min(1f, Vec2.Dist(pos, GoalPos) / LaneFadeDistance);
             var ghost = new Vec2(pos.x - e.laneX[s] * fade, pos.y - e.laneY[s] * fade);
             dir = BlendedDirection(field, ghost, Grid.CellOf(ghost));
@@ -77,8 +77,8 @@ namespace Hollowtide.Core
         bool CorridorStep(int s, EnemyKind k, FlowField field, Vec2 pos, ref int next, out Vec2 dir)
         {
             dir = Vec2.Zero;
+            if (!HasLane(s)) return false;
             var e = Enemies;
-            if (e.laneX[s] == 0 && e.laneY[s] == 0) return false;
             int c = Grid.CellOf(pos);
             var d = BlendedDirection(field, pos, c);
             if (d.LengthSq < 1e-6f) return false;
@@ -177,16 +177,28 @@ namespace Hollowtide.Core
                 for (int d = 0; d < 4; d++)
                 {
                     int nb = Neighbour(c, d);
-                    if (nb < 0 || chaseSeen[nb] == stamp) continue;
-                    int x = nb % Grid.Width, y = nb / Grid.Width;
-                    if (Math.Abs(x - fx) > ChaseSearch || Math.Abs(y - fy) > ChaseSearch) continue;
-                    if (Grid.Solid(nb, lakesFrozen) && !SwimsIn(k, nb)) continue;
-                    if (!k.Climbs && Grid.CliffBetween(c, nb)) continue;
+                    if (!ChaseStepOpen(k, c, nb, fx, fy, stamp)) continue;
                     chaseSeen[nb] = stamp; chaseDist[nb] = chaseDist[c] + 1; chaseQueue[tail++] = nb;
                 }
             }
             return stamp;
         }
+
+        /// <summary>
+        /// The chase searches' step from cell c to its neighbour nb (-1 off the map): not seen yet in this search, within ChaseSearch tiles of
+        /// (fx, fy) where it started, not solid (water only for a swimmer), and no cliff between unless the kind climbs.
+        /// </summary>
+        bool ChaseStepOpen(EnemyKind k, int c, int nb, int fx, int fy, int stamp)
+        {
+            if (nb < 0 || chaseSeen[nb] == stamp) return false;
+            int x = nb % Grid.Width, y = nb / Grid.Width;
+            if (Math.Abs(x - fx) > ChaseSearch || Math.Abs(y - fy) > ChaseSearch) return false;
+            if (Grid.Solid(nb, lakesFrozen) && !SwimsIn(k, nb)) return false;
+            return k.Climbs || !Grid.CliffBetween(c, nb);
+        }
+
+        /// <summary>This enemy walks a lane (its place beside the road's centre line is set).</summary>
+        bool HasLane(int s) => Enemies.laneX[s] != 0 || Enemies.laneY[s] != 0;
 
         /// <summary>The walk in cells to this cell from the last WalkFill, or -1 when it was not reached.</summary>
         int WalkCells(int stamp, int cell) => cell >= 0 && chaseSeen[cell] == stamp ? chaseDist[cell] : -1;
@@ -207,11 +219,7 @@ namespace Hollowtide.Core
                 for (int d = 0; d < 4; d++)
                 {
                     int nb = Neighbour(c, d);
-                    if (nb < 0 || chaseSeen[nb] == stamp) continue;
-                    int x = nb % Grid.Width, y = nb / Grid.Width;
-                    if (Math.Abs(x - fx) > ChaseSearch || Math.Abs(y - fy) > ChaseSearch) continue;
-                    if (Grid.Solid(nb, lakesFrozen) && !SwimsIn(k, nb)) continue;
-                    if (!k.Climbs && Grid.CliffBetween(c, nb)) continue;
+                    if (!ChaseStepOpen(k, c, nb, fx, fy, stamp)) continue;
                     chaseSeen[nb] = stamp; chaseFrom[nb] = c; chaseQueue[tail++] = nb;
                     float dd = Vec2.DistSq(Grid.CellCentre(nb), dest);
                     if (dd <= reach * reach) { found = nb; break; }

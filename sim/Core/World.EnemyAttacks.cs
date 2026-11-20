@@ -69,19 +69,13 @@ namespace Hollowtide.Core
                 case Ids.KindBelt:
                     {
                         if (!BeltPieces.TryResolve(id, out int s)) return false;
-                        ref BeltPiece p = ref BeltPieces.items[s];
-                        float d = kill ? p.Hp : amount;
-                        p.Hp -= d;
-                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, 0, d, p.Pos);
+                        ForceTake(ref BeltPieces.items[s].Hp, amount, kill, id, BeltPieces.items[s].Pos, events);
                         return true;
                     }
                 case Ids.KindSplitter:
                     {
                         if (!Splitters.TryResolve(id, out int s)) return false;
-                        ref Splitter p = ref Splitters.items[s];
-                        float d = kill ? p.Hp : amount;
-                        p.Hp -= d;
-                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, 0, d, p.Pos);
+                        ForceTake(ref Splitters.items[s].Hp, amount, kill, id, Splitters.items[s].Pos, events);
                         return true;
                     }
             }
@@ -89,6 +83,14 @@ namespace Hollowtide.Core
         }
 
         /// <summary>The floor rule for our side, in one place (11 Nov night): does a blow, a burst or a swing at "from" reach this enemy? One that flies or is a ghost always; one on foot on the same floor or a shared ramp. Every hit then lands through DamageEnemy, the one place for armour, resist, weakness, the rock rule and shields.</summary>
+        /// <summary>ForceHit on a belt tile or a fork: it loses amount (all it has when kill), and the hit is told.</summary>
+        static void ForceTake(ref float hp, float amount, bool kill, int id, Vec2 at, EventBuffer events)
+        {
+            float d = kill ? hp : amount;
+            hp -= d;
+            events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, 0, d, at);
+        }
+
         bool OurBlowReaches(Vec2 from, int enemySlot)
         {
             var k = Tables.Enemies[Enemies.kind[enemySlot]];

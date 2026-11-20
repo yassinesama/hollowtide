@@ -6,6 +6,19 @@ namespace Hollowtide.Core
     // Picking a target: what a tower or a unit shoots at, by its rule and its "Focus first" choice.
     public sealed partial class World
     {
+        /// <summary>20 Nov: an enemy alive with hit points left, and up in the air only when the shot hits air (the checks every shot made again).</summary>
+        bool Hittable(int s, bool hitsAir) => StandingEnemy(s, out var ek) && (hitsAir || !(ek.Flies || Aloft(s)));
+
+        /// <summary>20 Nov: a tower of kind k can aim at this enemy of kind ek: air or ground as it hits, in the water when it hits only there.</summary>
+        bool AimsAt(BuildingKind k, EnemyKind ek, int s) => (ek.Flies || Aloft(s) ? k.HitsAir : k.HitsGround) && (!k.HitsWaterOnly || InWater(s));
+
+        /// <summary>20 Nov: this enemy is among the first hits of the chain or pierce under way (chainHit).</summary>
+        bool AlreadyHit(int s, int hits)
+        {
+            for (int h = 0; h < hits; h++) if (chainHit[h] == s) return true;
+            return false;
+        }
+
         // ----- picking a target -----
 
         /// <summary>"Focus first" codes (SetFocus, 11 Nov): none set (the holder's own rule), nearest, the boss, flyers, ranged enemies, the lowest health; FocusKindBase plus an enemy kind index for one kind.</summary>

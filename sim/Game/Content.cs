@@ -750,6 +750,35 @@ namespace Hollowtide.Game
         {
             var g = new GameContent { MaxRing = maxRing, RingPatch = c.Rings[maxRing.ToString(CultureInfo.InvariantCulture)] as JObject };
             c = c.ForRing(maxRing);
+            ReadTech(c, g);
+            lengthScale = J.S(c.Limits, "lengthsIn") == "tiles" ? TileSize : 1f;
+            var t = new GameTables();
+            g.Tables = t;
+            ReadItemsAndNodes(c, g, t, maxRing);
+            ReadLimits(c, g, t, profile);   // limits first: they size everything
+            ReadEnemies(c, g, t, maxRing);   // before buildings, so spawns can refer to them
+            LinkEnemies(c, t);
+            ReadUnits(c, t, maxRing);
+            ReadHero(c, g, t);
+            ReadBuildings(c, g, t, maxRing);   // buildings, belts, walls, traps
+            ReadSeasons(c, g);
+
+            // Waves.
+            g.Waves.NightlyGrowth = J.F(c.Waves, "nightlyGrowth", 1.2f);
+            g.Waves.NightlyStrength = J.F(c.Waves, "nightlyStrength", 1f);
+            ReadNights(c.Waves, t, c.Enemies, g.Waves, "waves.json");
+
+            ReadWallKindScales(c, t);   // once the walls are known
+            ReadAdvice(c, g, t);
+            ReadPrefers(c, t);         // once the buildings are known
+
+            t.Seal();
+            return g;
+        }
+
+        /// <summary>The guided games, the ember numbers and the technologies.</summary>
+        static void ReadTech(ContentSet c, GameContent g)
+        {
             if (c.Tutorial.Count > 0) { g.Guided = TutorialPlan.ReadAll(c.Tutorial); g.GuidedStart = TutorialPlan.Resolve(c.Tutorial, -1, null); g.Tutorial = g.Guided[g.GuidedStart]; }
             g.EmbersFromLevel = J.I(c.Tech, "embersFromLevel", 2);
             g.EmbersPerLevel = J.I(c.Tech, "embersPerLevel", 1);
@@ -765,10 +794,11 @@ namespace Hollowtide.Game
                     if (System.Array.IndexOf(TechEffects.All, tk.Effect) < 0) throw new ContentException($"tech.json {tk.Id}: unknown effect {tk.Effect} ({string.Join(", ", TechEffects.All)})");
                     g.Techs.Add(tk);
                 }
-            lengthScale = J.S(c.Limits, "lengthsIn") == "tiles" ? TileSize : 1f;
-            var t = new GameTables();
-            g.Tables = t;
+        }
 
+        /// <summary>The items (their level, raw, junk, retired) and the node kinds.</summary>
+        static void ReadItemsAndNodes(ContentSet c, GameContent g, GameTables t, int maxRing)
+        {
             foreach (var p in c.Items.Properties()) t.Items.Add(p.Name);
             // Items stay known by name at every ring, but a recipe or a tower feed that uses an item above the ring is dropped.
             var itemAllowed = new bool[t.Items.Count];
@@ -799,8 +829,11 @@ namespace Hollowtide.Game
             if (c.Nodes != null) foreach (var row in c.Nodes.Properties()) if (!NodeKindToItem.ContainsKey(row.Name)) AddNodeKind(row.Name, null);   // a kind new in nodes.json
             g.WoodsNodeKind = t.NodeKinds.Find("woods");
             if (g.WoodsNodeKind >= 0) t.BlockingNodeKinds = new[] { g.WoodsNodeKind }; // trees block walkers until cut (4 Nov, second batch)
+        }
 
-            // Limits first: they size everything.
+        /// <summary>limits.json: the sizes of the stores, the tuning knobs, the forms of the enemies by day, night and moon.</summary>
+        static void ReadLimits(ContentSet c, GameContent g, GameTables t, string profile)
+        {
             var lim = new Limits();
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
             g.IronHpScale = J.F(c.Limits, "ironHpScale", 1.5f);
@@ -830,8 +863,11 @@ namespace Hollowtide.Game
                 g.TicksPerFrameCap = J.I(lp, "ticksPerFrameCap", g.TicksPerFrameCap);
             }
             t.Limits = lim;
+        }
 
-            // Enemies (before buildings so spawns can refer to them; two passes for spawns).
+        /// <summary>Every enemy row of the ring, as its typed kind.</summary>
+        static void ReadEnemies(ContentSet c, GameContent g, GameTables t, int maxRing)
+        {
             foreach (var p in c.Enemies.Properties())
             {
                 var e = (JObject)p.Value;
@@ -920,6 +956,11 @@ namespace Hollowtide.Game
                 if (e["immune"] is JArray imm) foreach (var i in imm) k.DamageMultiplier[(int)Damage((string)i, p.Name)] = 0f;
                 t.Enemies.Add(k);
             }
+        }
+
+        /// <summary>What an enemy row says of other enemies and of items (on death, summons, junk, throws, spawns): read once every kind is known.</summary>
+        static void LinkEnemies(ContentSet c, GameTables t)
+        {
             foreach (var p in c.Enemies.Properties())
             {
                 int ki = t.FindEnemy(p.Name);
@@ -961,8 +1002,11 @@ namespace Hollowtide.Game
                 k.SpawnEverySeconds = J.F(sp, "everySeconds", 3);
                 k.SpawnsCount = J.I(sp, "count", 1);
             }
+        }
 
-            // Units.
+        /// <summary>Every unit row of the ring.</summary>
+        static void ReadUnits(ContentSet c, GameTables t, int maxRing)
+        {
             foreach (var p in c.Units.Properties())
             {
                 var u = (JObject)p.Value;
@@ -988,8 +1032,11 @@ namespace Hollowtide.Game
                 if (u["resist"] is JObject ur) foreach (var r in ur.Properties()) uk.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
                 t.Units.Add(uk);
             }
+        }
 
-            // The hero is a special unit; its two weapons are shots built from hero.json.
+        /// <summary>The hero is a special unit; its two weapons are shots built from hero.json.</summary>
+        static void ReadHero(ContentSet c, GameContent g, GameTables t)
+        {
             var h = c.Hero;
             g.Hero = new HeroConfig
             {
@@ -1013,214 +1060,251 @@ namespace Hollowtide.Game
             g.SwordShot.Vs = Vs(t, h["swordVs"], g.BowShot.Vs);      // 19 Nov night (content: the axe kills a catapult in two blows, the bow does not): the sword's own, else "vs"
             g.HeroUnitKind = t.Units.Count;
             t.Units.Add(new UnitKind { Name = "hero", Hp = g.Hero.Hp, Speed = g.Hero.Speed, Range = g.Hero.BowRange, HitsAir = true, Shot = g.BowShot });
+        }
 
-            // Buildings, belts, walls.
+        /// <summary>buildings.json: the belt rows, the walls, the traps and every building of the ring.</summary>
+        static void ReadBuildings(ContentSet c, GameContent g, GameTables t, int maxRing)
+        {
             foreach (var p in c.Buildings.Properties())
             {
                 var b = p.Value as JObject;
                 if (b == null) continue;
-                if (p.Name == "belt")
-                {
-                    g.BeltAllowed = J.I(b, "ring", 1) <= maxRing;
-                    t.Belt.CostPerTile = CostOf(t, b["costPerTile"] ?? b["costPerMetre"]);
-                    t.Belt.Speed = Len(b, "speed", 1.5f);
-                    t.Belt.Spacing = Len(b, "spacing", 0.75f);
-                    t.Belt.PieceHp = J.F(b, "hp", 30);
-                    t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
-                    continue;
-                }
-                if (p.Name == "belt_water") { t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); continue; }
-                if (p.Name == "belt_bridge") { t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = J.F(b, "hp", 60); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); continue; }
-                if (p.Name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; continue; }
-                if (p.Name == "walls")
-                {
-                    foreach (var w in b.Properties())
-                    {
-                        var wo = (JObject)w.Value;
-                        if (J.I(wo, "ring", 1) > maxRing) continue;
-                        bool gate = w.Name == "gate" || J.B(wo, "beltsCross", false) || w.Name.EndsWith("_gate");
-                        t.Walls.Add(new GameWallKind
-                        {
-                            Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
-                            Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
-                            RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0), ArrowTakes = J.F(wo, "arrowTakes", 1f), BuildSeconds = J.F(wo, "buildSeconds", 0),
-                            Retired = J.B(wo, "retired", false), BurnRate = J.F(wo, "burnRate", 1f), BossTakes = J.F(wo, "bossTakes", 1f), PileToClimb = J.I(wo, "pileToClimb", 0), Material = MaterialOf(J.S(wo, "material"), J.B(wo, "burns", false) ? Materials.Wood : Materials.Stone), ClimbRows = J.I(wo, "climbRows", 3), BlocksClimbers = J.B(wo, "blocksClimbers", false), UpgradeCost = wo["upgradeCostPerTile"] != null || wo["upgradeCost"] != null ? CostOf(t, wo["upgradeCostPerTile"] ?? wo["upgradeCost"]) : null, RuinCost = wo["ruinCostPerTile"] != null || wo["ruinCost"] != null ? CostOf(t, wo["ruinCostPerTile"] ?? wo["ruinCost"]) : null,
-                        });
-                        // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
-                        var wk = t.Walls[t.Walls.Count - 1];
-                        wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerTile.Items.Length > 0 ? wk.CostPerTile.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
-                    }
-                    // Each wall's own gate, of its material: the row's "gate" key, else the row named gate_<wall> (gate_plank, gate_stone).
-                    foreach (var w in ((JObject)p.Value).Properties())
-                    {
-                        int wi = t.FindWall(w.Name);
-                        if (wi >= 0 && J.S((JObject)w.Value, "upgradeTo") is string up) t.Walls[wi].UpgradeTo = t.FindWall(up); // a later ring's gate: -1, the top here
-                        // 15 Nov: a retired kind's standing pieces become "retiredAs" from rules level 14; by default the wooden gate for a gate, the wooden wall for a wall.
-                        if (wi >= 0 && t.Walls[wi].Retired) t.Walls[wi].RetiredAs = t.FindWall(J.S((JObject)w.Value, "retiredAs") ?? (t.Walls[wi].BeltsCross ? "gate" : "palisade"));
-                        if (wi < 0 || t.Walls[wi].BeltsCross) continue;
-                        t.Walls[wi].GateKind = J.S((JObject)w.Value, "gate") is string gname ? t.FindWall(gname) : t.FindWall("gate_" + w.Name);
-                    }
-                    continue;
-                }
+                if (ReadBeltRow(g, t, p.Name, b, maxRing)) continue;
+                if (p.Name == "walls") { ReadWalls(t, b, maxRing); continue; }
                 if (J.I(b, "ring", 1) > maxRing) continue;
                 string kind = J.S(b, "kind") ?? (p.Name == "belt_junction" || p.Name == "belt_merge" ? "merge" : null); // the junction: one tile, belts in and out on any side
-                if (kind == "trap")   // 17 Nov: the stake trap, its own table
-                {
-                    var tk = new TrapKind
-                    {
-                        Name = p.Name, Cost = CostOf(t, b["cost"]), Level = J.I(b, "level", 1), MaxTiles = J.I(b, "maxTiles", 4), Charges = J.I(b, "charges", 8),
-                        BigCharges = J.I(b, "bigCharges", 3), Damage = J.F(b, "damage", 20), StopSeconds = J.F(b, "stopSeconds", 0.6f), BurnSeconds = J.F(b, "burnSeconds", 4),
-                        PushDamage = J.F(b, "pushDamage", 30), BigRadius = J.F(b, "bigRadius", 0.8f), Material = MaterialOf(J.S(b, "material"), Materials.Wood),
-                    };
-                    if (J.S(b, "damageKind") is string dk && Enum.TryParse(dk, true, out DamageKind parsed)) tk.DamageKind = parsed;
-                    tk.Shot = new GameShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind, Vs = Vs(t, b["vs"], null) };
-                    t.AddTrapKind(tk);
-                    continue;
-                }
-                var bk = new GameBuildingKind
-                {
-                    Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
-                    HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
-                    HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), PiercesDome = J.B(b, "piercesDome", false), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
-                    SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
-                };
-                bk.InputCap = bk.HopperMax;
-                bk.BuildSeconds = J.F(b, "buildSeconds", 0);
-                bk.Level = J.I(b, "level", 1);
-                bk.Retired = J.B(b, "retired", false); bk.RepairShare = J.F(b, "repairShare", 0.5f);
-                bk.AimDensest = J.S(b, "aim") == "densest";
-                bk.VolleyArrows = J.I(b, "volleyArrows", 0);
-                if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
-                if (b["tiers"] is JArray tiers && tiers.Count > 0)   // 19 Nov night: the tower's own ladder (UpgradeTower)
-                {
-                    bk.Tiers = new TowerTier[tiers.Count];
-                    for (int ti = 0; ti < tiers.Count; ti++)
-                    {
-                        var tr = (JObject)tiers[ti];
-                        bk.Tiers[ti] = new TowerTier { Name = J.S(tr, "name") ?? ("tier" + (ti + 1)), Model = J.S(tr, "model"), Cost = CostOf(t, tr["price"] ?? tr["cost"]), RateScale = J.F(tr, "rateScale", 1f), DamageScale = J.F(tr, "damageScale", 1f), Hp = J.F(tr, "hp", 0f) };
-                    }
-                }
-                if (b["ironUpgradeCost"] != null) bk.IronUpgradeCost = CostOf(t, b["ironUpgradeCost"]);
-                if (b["levelDamage"] is JArray ld) bk.LevelDamage = ld.ToObject<float[]>();
-                if (b["levelRange"] is JArray lr) bk.LevelRange = lr.ToObject<float[]>();
-                if (b["levelRate"] is JArray lt) bk.LevelRate = lt.ToObject<float[]>();
-                if (b["nodeKinds"] is JArray nkArr)
-                {
-                    var kinds = new List<int>();
-                    foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
-                    bk.NodeKinds = kinds.ToArray();
-                }
-                switch (kind)
-                {
-                    case "tower":
-                        bk.Role = BuildingRole.Tower;
-                        bk.FeedByItem = new ShotKind[t.Items.Count];
-                        var priority = new List<int>();
-                        if (b["feedPriority"] is JArray fp)
-                            foreach (var x in fp) { int it = t.Items.Find((string)x); if (it >= 0) priority.Add(it); }
-                        if (b["feeds"] is JObject feeds)
-                            foreach (var f in feeds.Properties())
-                            {
-                                int item = t.Items.Find(f.Name);
-                                if (item < 0) throw new ContentException($"{p.Name} feeds on unknown item {f.Name}");
-                                if (!itemAllowed[item]) continue;
-                                bk.FeedByItem[item] = Feed(t, (JObject)f.Value, p.Name);
-                                bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], Vs(t, b["vs"], null));   // rules 58: the feed's own, else the tower's
-                            }
-                        // feedPriority from content, best first; without it, the feeds in the order they are written (the last is the best,
-                        // since content lists plain arrows, then iron, then fire).
-                        if (priority.Count == 0 && b["feeds"] is JObject fo)
-                        {
-                            var names = new List<string>();
-                            foreach (var f in fo.Properties()) names.Add(f.Name);
-                            for (int i = names.Count - 1; i >= 0; i--) { int it = t.Items.Find(names[i]); if (it >= 0 && bk.FeedByItem[it] != null) priority.Add(it); }
-                        }
-                        priority.RemoveAll(it => bk.FeedByItem[it] == null);
-                        bk.FeedPriority = priority.ToArray();
-                        break;
-                    case "refiner":
-                    case "barracks":
-                        bk.Role = kind == "refiner" ? BuildingRole.Refiner : BuildingRole.Barracks;
-                        bk.Recipes = Recipes(t, b["recipes"], p.Name, itemAllowed);
-                        // 10 Nov: the stock a maker holds, each input item and its whole output; content "inputCap" and "outputCap".
-                        bk.InputCap = J.I(b, "inputCap", bk.HopperMax);
-                        bk.OutputCap = J.I(b, "outputCap", 10);
-                        if (bk.Role == BuildingRole.Barracks)
-                        {
-                            // Up to queueMax more units of each kind: per item, queueMax times the most any one recipe needs of it.
-                            bk.QueueMax = J.I(b, "queueMax", 5);
-                            bk.ItemCaps = new int[t.Items.Count];
-                            foreach (var rec in bk.Recipes)
-                                for (int i = 0; i < rec.In.Length; i++) bk.ItemCaps[rec.In[i]] = Math.Max(bk.ItemCaps[rec.In[i]], bk.QueueMax * rec.InCount[i]);
-                        }
-                        break;
-                    case "extractor":
-                        bk.Role = BuildingRole.Extractor;
-                        // With no belt (or a full one) it holds one item and stops: nothing is stockpiled to burst out when a belt comes.
-                        bk.OutputCap = J.I(b, "outputCap", 1);
-                        bk.FewNodes = J.I(b, "fewNodes", p.Name == "lumber_camp" ? 3 : 0);
-                        break;
-                    case "unloader":
-                        bk.Role = BuildingRole.Unloader;
-                        bk.OutputCap = J.I(b, "outputCap", 1);
-                        bk.SecondsPerItem = 1f / J.F(b, "itemsPerSecond", 1);
-                        break;
-                    case "merge": bk.Role = BuildingRole.Merge; break;
-                    case "storehouse": bk.Role = BuildingRole.Storehouse; break;
-                    case "outpost":
-                        bk.Role = BuildingRole.Storehouse;
-                        bk.NoLight = true;
-                        g.OutpostReveal = Len(b, "revealRadius", 14);
-                        bk.RevealRadius = g.OutpostReveal;
-                        g.OutpostSeesRiftWithin = Len(b, "seesRiftWithin", 14);
-                        break;
-                    case "hearthfire":
-                        // The base: whatever a belt or the hero brings joins the pile, like a storehouse. Growing it is a command.
-                        bk.Role = BuildingRole.Storehouse;
-                        bk.Removable = false;
-                        g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
-                        g.HealRadius = Len(b, "healRadius", 10);
-                        g.HeroHealPerSecond = J.F(b, "heroHealPerSecond", 3);
-                        g.UnitHealPerSecond = J.F(b, "unitHealPerSecond", 2);
-                        g.ReinforceLevel = J.I(b, "reinforceLevel", 1);
-                        g.IronUpgradeLevel = J.I(b, "ironUpgradeLevel", g.ReinforceLevel);
-                        if (b["levels"] is JArray levels)
-                            foreach (JObject l in levels)
-                            {
-                                var bill = new List<(int, int)>();
-                                if (l["toNext"] is JArray toNext)
-                                    foreach (JObject line in toNext) bill.Add((t.Items.Find(J.S(line, "item")), J.I(line, "count", 0)));
-                                g.HearthfireLevels.Add(new HearthfireLevel { ToNext = bill, Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = l["sightTiles"] != null ? J.F(l, "sightTiles", 10) * TileSize : Len(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
-                            }
-                        break;
-                    default: bk.Role = BuildingRole.Plain; break;
-                }
-                // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
-                if (b["in"] != null) bk.InSides = SideBits(b["in"], p.Name, "in");
-                bk.MaxPerMap = J.I(b, "maxPerMap", 0);
-                bk.Overflow = J.B(b, "overflow", false);
-                bk.BeltGate = J.B(b, "beltGate", false);
-                bk.Family = J.S(b, "family");
-                if (b["doorTiles"] is JArray dt) bk.DoorTiles = dt.ToObject<int[]>();
-                bk.BeltFilter = J.B(b, "beltFilter", false);
-                bk.Watcher = J.B(b, "watcher", false);
-                bk.EmptySeconds = J.F(b, "emptySeconds", 3f);
-                bk.Switch = J.B(b, "switch", false);   // 17 Nov, the lever switch
-                bk.Lever = J.B(b, "lever", false);
-                bk.PullSeconds = J.F(b, "pullSeconds", 1f);
-                if (J.S(b, "front") != null) bk.FrontSide = SideBits(new JArray(J.S(b, "front")), p.Name, "front");
-                if (b["out"] != null) bk.OutSides = SideBits(b["out"], p.Name, "out");
-                if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0 && !bk.Retired) continue; // a retired maker stays, so old saves still know it
-                if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) continue;
-                int idx = t.Buildings.Count;
-                t.Buildings.Add(bk);
-                if (kind == "hearthfire") g.HearthfireKind = idx;
-                if (kind == "outpost") g.OutpostKind = idx;
+                if (kind == "trap") { ReadTrap(t, p.Name, b); continue; }   // 17 Nov: the stake trap, its own table
+                ReadBuilding(g, t, p.Name, b, kind);
             }
             if (g.HearthfireKind < 0) throw new ContentException("buildings.json has no hearthfire");
             if (g.HearthfireLevels.Count == 0) g.HearthfireLevels.Add(new HearthfireLevel { Level = 1, UnitCap = 5, RevealRadius = 20 });
+        }
 
-            // Seasons.
+        /// <summary>The belt's own rows (belt, belt_water, belt_bridge, splitter). True: the row was one of them.</summary>
+        static bool ReadBeltRow(GameContent g, GameTables t, string name, JObject b, int maxRing)
+        {
+            if (name == "belt")
+            {
+                g.BeltAllowed = J.I(b, "ring", 1) <= maxRing;
+                t.Belt.CostPerTile = CostOf(t, b["costPerTile"] ?? b["costPerMetre"]);
+                t.Belt.Speed = Len(b, "speed", 1.5f);
+                t.Belt.Spacing = Len(b, "spacing", 0.75f);
+                t.Belt.PieceHp = J.F(b, "hp", 30);
+                t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
+                return true;
+            }
+            if (name == "belt_water") { t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); return true; }
+            if (name == "belt_bridge") { t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = J.F(b, "hp", 60); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); return true; }
+            if (name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; return true; }
+            return false;
+        }
+
+        /// <summary>The wall kinds of the ring, then what each says of the others (its gate, what it upgrades to, what a retired one becomes).</summary>
+        static void ReadWalls(GameTables t, JObject b, int maxRing)
+        {
+            foreach (var w in b.Properties())
+            {
+                var wo = (JObject)w.Value;
+                if (J.I(wo, "ring", 1) > maxRing) continue;
+                bool gate = w.Name == "gate" || J.B(wo, "beltsCross", false) || w.Name.EndsWith("_gate");
+                t.Walls.Add(new GameWallKind
+                {
+                    Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
+                    Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),
+                    RepairPerItem = J.F(wo, "repairPerItem", 10), MaxAttackersPerEdge = J.I(wo, "maxAttackersPerEdge", 0), ArrowTakes = J.F(wo, "arrowTakes", 1f), BuildSeconds = J.F(wo, "buildSeconds", 0),
+                    Retired = J.B(wo, "retired", false), BurnRate = J.F(wo, "burnRate", 1f), BossTakes = J.F(wo, "bossTakes", 1f), PileToClimb = J.I(wo, "pileToClimb", 0), Material = MaterialOf(J.S(wo, "material"), J.B(wo, "burns", false) ? Materials.Wood : Materials.Stone), ClimbRows = J.I(wo, "climbRows", 3), BlocksClimbers = J.B(wo, "blocksClimbers", false), UpgradeCost = wo["upgradeCostPerTile"] != null || wo["upgradeCost"] != null ? CostOf(t, wo["upgradeCostPerTile"] ?? wo["upgradeCost"]) : null, RuinCost = wo["ruinCostPerTile"] != null || wo["ruinCost"] != null ? CostOf(t, wo["ruinCostPerTile"] ?? wo["ruinCost"]) : null,
+                });
+                // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
+                var wk = t.Walls[t.Walls.Count - 1];
+                wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerTile.Items.Length > 0 ? wk.CostPerTile.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
+            }
+            // Each wall's own gate, of its material: the row's "gate" key, else the row named gate_<wall> (gate_plank, gate_stone).
+            foreach (var w in b.Properties())
+            {
+                int wi = t.FindWall(w.Name);
+                if (wi >= 0 && J.S((JObject)w.Value, "upgradeTo") is string up) t.Walls[wi].UpgradeTo = t.FindWall(up); // a later ring's gate: -1, the top here
+                // 15 Nov: a retired kind's standing pieces become "retiredAs" from rules level 14; by default the wooden gate for a gate, the wooden wall for a wall.
+                if (wi >= 0 && t.Walls[wi].Retired) t.Walls[wi].RetiredAs = t.FindWall(J.S((JObject)w.Value, "retiredAs") ?? (t.Walls[wi].BeltsCross ? "gate" : "palisade"));
+                if (wi < 0 || t.Walls[wi].BeltsCross) continue;
+                t.Walls[wi].GateKind = J.S((JObject)w.Value, "gate") is string gname ? t.FindWall(gname) : t.FindWall("gate_" + w.Name);
+            }
+        }
+
+        /// <summary>A trap row.</summary>
+        static void ReadTrap(GameTables t, string name, JObject b)
+        {
+            var tk = new TrapKind
+            {
+                Name = name, Cost = CostOf(t, b["cost"]), Level = J.I(b, "level", 1), MaxTiles = J.I(b, "maxTiles", 4), Charges = J.I(b, "charges", 8),
+                BigCharges = J.I(b, "bigCharges", 3), Damage = J.F(b, "damage", 20), StopSeconds = J.F(b, "stopSeconds", 0.6f), BurnSeconds = J.F(b, "burnSeconds", 4),
+                PushDamage = J.F(b, "pushDamage", 30), BigRadius = J.F(b, "bigRadius", 0.8f), Material = MaterialOf(J.S(b, "material"), Materials.Wood),
+            };
+            if (J.S(b, "damageKind") is string dk && Enum.TryParse(dk, true, out DamageKind parsed)) tk.DamageKind = parsed;
+            tk.Shot = new GameShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind, Vs = Vs(t, b["vs"], null) };
+            t.AddTrapKind(tk);
+        }
+
+        /// <summary>A building row: its numbers, then what its kind adds (ReadRole), then its sides and switches. A maker with no recipe and a tower with no feed are left out.</summary>
+        static void ReadBuilding(GameContent g, GameTables t, string name, JObject b, string kind)
+        {
+            var itemAllowed = g.ItemAllowed;
+            var bk = new GameBuildingKind
+            {
+                Name = name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
+                HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
+                HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), PiercesDome = J.B(b, "piercesDome", false), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
+                SecondsPerItem = J.F(b, "secondsPerItem", 1), RevealRadius = Len(b, "revealRadius", 6), WorkRadius = Len(b, "workRadius", 0),
+            };
+            bk.InputCap = bk.HopperMax;
+            bk.BuildSeconds = J.F(b, "buildSeconds", 0);
+            bk.Level = J.I(b, "level", 1);
+            bk.Retired = J.B(b, "retired", false); bk.RepairShare = J.F(b, "repairShare", 0.5f);
+            bk.AimDensest = J.S(b, "aim") == "densest";
+            bk.VolleyArrows = J.I(b, "volleyArrows", 0);
+            if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
+            if (b["tiers"] is JArray tiers && tiers.Count > 0)   // 19 Nov night: the tower's own ladder (UpgradeTower)
+            {
+                bk.Tiers = new TowerTier[tiers.Count];
+                for (int ti = 0; ti < tiers.Count; ti++)
+                {
+                    var tr = (JObject)tiers[ti];
+                    bk.Tiers[ti] = new TowerTier { Name = J.S(tr, "name") ?? ("tier" + (ti + 1)), Model = J.S(tr, "model"), Cost = CostOf(t, tr["price"] ?? tr["cost"]), RateScale = J.F(tr, "rateScale", 1f), DamageScale = J.F(tr, "damageScale", 1f), Hp = J.F(tr, "hp", 0f) };
+                }
+            }
+            if (b["ironUpgradeCost"] != null) bk.IronUpgradeCost = CostOf(t, b["ironUpgradeCost"]);
+            if (b["levelDamage"] is JArray ld) bk.LevelDamage = ld.ToObject<float[]>();
+            if (b["levelRange"] is JArray lr) bk.LevelRange = lr.ToObject<float[]>();
+            if (b["levelRate"] is JArray lt) bk.LevelRate = lt.ToObject<float[]>();
+            if (b["nodeKinds"] is JArray nkArr)
+            {
+                var kinds = new List<int>();
+                foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
+                bk.NodeKinds = kinds.ToArray();
+            }
+            ReadRole(g, t, bk, name, b, kind, itemAllowed);
+            // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
+            if (b["in"] != null) bk.InSides = SideBits(b["in"], name, "in");
+            bk.MaxPerMap = J.I(b, "maxPerMap", 0);
+            bk.Overflow = J.B(b, "overflow", false);
+            bk.BeltGate = J.B(b, "beltGate", false);
+            bk.Family = J.S(b, "family");
+            if (b["doorTiles"] is JArray dt) bk.DoorTiles = dt.ToObject<int[]>();
+            bk.BeltFilter = J.B(b, "beltFilter", false);
+            bk.Watcher = J.B(b, "watcher", false);
+            bk.EmptySeconds = J.F(b, "emptySeconds", 3f);
+            bk.Switch = J.B(b, "switch", false);   // 17 Nov, the lever switch
+            bk.Lever = J.B(b, "lever", false);
+            bk.PullSeconds = J.F(b, "pullSeconds", 1f);
+            if (J.S(b, "front") != null) bk.FrontSide = SideBits(new JArray(J.S(b, "front")), name, "front");
+            if (b["out"] != null) bk.OutSides = SideBits(b["out"], name, "out");
+            if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0 && !bk.Retired) return; // a retired maker stays, so old saves still know it
+            if (bk.Role == BuildingRole.Tower && Array.TrueForAll(bk.FeedByItem, f => f == null)) return;
+            int idx = t.Buildings.Count;
+            t.Buildings.Add(bk);
+            if (kind == "hearthfire") g.HearthfireKind = idx;
+            if (kind == "outpost") g.OutpostKind = idx;
+        }
+
+        /// <summary>What a building's kind adds to its row: its role and that role's own numbers.</summary>
+        static void ReadRole(GameContent g, GameTables t, GameBuildingKind bk, string name, JObject b, string kind, bool[] itemAllowed)
+        {
+            switch (kind)
+            {
+                case "tower": bk.Role = BuildingRole.Tower; ReadTowerFeeds(t, bk, name, b, itemAllowed); break;
+                case "refiner":
+                case "barracks":
+                    bk.Role = kind == "refiner" ? BuildingRole.Refiner : BuildingRole.Barracks;
+                    bk.Recipes = Recipes(t, b["recipes"], name, itemAllowed);
+                    // 10 Nov: the stock a maker holds, each input item and its whole output; content "inputCap" and "outputCap".
+                    bk.InputCap = J.I(b, "inputCap", bk.HopperMax);
+                    bk.OutputCap = J.I(b, "outputCap", 10);
+                    if (bk.Role == BuildingRole.Barracks)
+                    {
+                        // Up to queueMax more units of each kind: per item, queueMax times the most any one recipe needs of it.
+                        bk.QueueMax = J.I(b, "queueMax", 5);
+                        bk.ItemCaps = new int[t.Items.Count];
+                        foreach (var rec in bk.Recipes)
+                            for (int i = 0; i < rec.In.Length; i++) bk.ItemCaps[rec.In[i]] = Math.Max(bk.ItemCaps[rec.In[i]], bk.QueueMax * rec.InCount[i]);
+                    }
+                    break;
+                case "extractor":
+                    bk.Role = BuildingRole.Extractor;
+                    // With no belt (or a full one) it holds one item and stops: nothing is stockpiled to burst out when a belt comes.
+                    bk.OutputCap = J.I(b, "outputCap", 1);
+                    bk.FewNodes = J.I(b, "fewNodes", name == "lumber_camp" ? 3 : 0);
+                    break;
+                case "unloader":
+                    bk.Role = BuildingRole.Unloader;
+                    bk.OutputCap = J.I(b, "outputCap", 1);
+                    bk.SecondsPerItem = 1f / J.F(b, "itemsPerSecond", 1);
+                    break;
+                case "merge": bk.Role = BuildingRole.Merge; break;
+                case "storehouse": bk.Role = BuildingRole.Storehouse; break;
+                case "outpost":
+                    bk.Role = BuildingRole.Storehouse;
+                    bk.NoLight = true;
+                    g.OutpostReveal = Len(b, "revealRadius", 14);
+                    bk.RevealRadius = g.OutpostReveal;
+                    g.OutpostSeesRiftWithin = Len(b, "seesRiftWithin", 14);
+                    break;
+                case "hearthfire": ReadHearthfire(g, t, bk, b); break;
+                default: bk.Role = BuildingRole.Plain; break;
+            }
+        }
+
+        /// <summary>A tower's feeds (one way of shooting per item it takes) and which it uses first.</summary>
+        static void ReadTowerFeeds(GameTables t, GameBuildingKind bk, string name, JObject b, bool[] itemAllowed)
+        {
+            bk.FeedByItem = new ShotKind[t.Items.Count];
+            var priority = new List<int>();
+            if (b["feedPriority"] is JArray fp)
+                foreach (var x in fp) { int it = t.Items.Find((string)x); if (it >= 0) priority.Add(it); }
+            if (b["feeds"] is JObject feeds)
+                foreach (var f in feeds.Properties())
+                {
+                    int item = t.Items.Find(f.Name);
+                    if (item < 0) throw new ContentException($"{name} feeds on unknown item {f.Name}");
+                    if (!itemAllowed[item]) continue;
+                    bk.FeedByItem[item] = Feed(t, (JObject)f.Value, name);
+                    bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], Vs(t, b["vs"], null));   // rules 58: the feed's own, else the tower's
+                }
+            // feedPriority from content, best first; without it, the feeds in the order they are written (the last is the best,
+            // since content lists plain arrows, then iron, then fire).
+            if (priority.Count == 0 && b["feeds"] is JObject fo)
+            {
+                var names = new List<string>();
+                foreach (var f in fo.Properties()) names.Add(f.Name);
+                for (int i = names.Count - 1; i >= 0; i--) { int it = t.Items.Find(names[i]); if (it >= 0 && bk.FeedByItem[it] != null) priority.Add(it); }
+            }
+            priority.RemoveAll(it => bk.FeedByItem[it] == null);
+            bk.FeedPriority = priority.ToArray();
+        }
+
+        /// <summary>The fire's own row: its healing and its levels.</summary>
+        static void ReadHearthfire(GameContent g, GameTables t, GameBuildingKind bk, JObject b)
+        {
+            // The base: whatever a belt or the hero brings joins the pile, like a storehouse. Growing it is a command.
+            bk.Role = BuildingRole.Storehouse;
+            bk.Removable = false;
+            g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
+            g.HealRadius = Len(b, "healRadius", 10);
+            g.HeroHealPerSecond = J.F(b, "heroHealPerSecond", 3);
+            g.UnitHealPerSecond = J.F(b, "unitHealPerSecond", 2);
+            g.ReinforceLevel = J.I(b, "reinforceLevel", 1);
+            g.IronUpgradeLevel = J.I(b, "ironUpgradeLevel", g.ReinforceLevel);
+            if (b["levels"] is JArray levels)
+                foreach (JObject l in levels)
+                {
+                    var bill = new List<(int, int)>();
+                    if (l["toNext"] is JArray toNext)
+                        foreach (JObject line in toNext) bill.Add((t.Items.Find(J.S(line, "item")), J.I(line, "count", 0)));
+                    g.HearthfireLevels.Add(new HearthfireLevel { ToNext = bill, Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = l["sightTiles"] != null ? J.F(l, "sightTiles", 10) * TileSize : Len(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
+                }
+        }
+
+        /// <summary>seasons.json: the lengths of day, dusk and night, and each season.</summary>
+        static void ReadSeasons(ContentSet c, GameContent g)
+        {
             var s = c.Seasons;
             g.Calendar = new CalendarConfig
             {
@@ -1242,14 +1326,11 @@ namespace Hollowtide.Game
                 });
             }
             if (g.Calendar.Seasons.Count == 0) g.Calendar.Seasons.Add(new SeasonConfig { Name = "summer" });
+        }
 
-            // Waves.
-            g.Waves.NightlyGrowth = J.F(c.Waves, "nightlyGrowth", 1.2f);
-            g.Waves.NightlyStrength = J.F(c.Waves, "nightlyStrength", 1f);
-            ReadNights(c.Waves, t, c.Enemies, g.Waves, "waves.json");
-
-            // 18 Nov, rules 48 (the ram carrier): an enemy's "wallKindScale" {wall kind: multiplier} on its blows to that kind, and to that kind's
-            // own gate unless the gate is listed too. Read once the walls are known.
+        /// <summary>18 Nov, rules 48 (the ram carrier): an enemy's "wallKindScale" {wall kind: multiplier} on its blows to that kind, and to that kind's own gate unless the gate is listed too.</summary>
+        static void ReadWallKindScales(ContentSet c, GameTables t)
+        {
             foreach (var ek in t.Enemies)
             {
                 if (!(c.Enemies[ek.Name] is JObject er) || !(er["wallKindScale"] is JObject ws)) continue;
@@ -1265,7 +1346,11 @@ namespace Hollowtide.Game
                 }
                 ek.WallKindScale = scale;
             }
-            // 19 Nov, rules 57: advice rows the sim fires from content.
+        }
+
+        /// <summary>19 Nov, rules 57: advice rows the sim fires from content.</summary>
+        static void ReadAdvice(ContentSet c, GameContent g, GameTables t)
+        {
             if (c.Advice?["advice"] is JArray adv)
                 foreach (var row in adv)
                 {
@@ -1277,7 +1362,11 @@ namespace Hollowtide.Game
                     if (when == "night_coming" && J.I(ao, "night", 0) > 0) g.AdviceNightComing.Add((aid, J.I(ao, "night", 0), J.S(ao, "map")));
                     if (when == "dawn_hurt" && J.I(ao, "night", 0) > 0) g.AdviceDawnHurt.Add((aid, J.I(ao, "night", 0), J.S(ao, "map")));
                 }
-            // 19 Nov, rules 52: "prefers", building names a shooter takes first.
+        }
+
+        /// <summary>19 Nov, rules 52: "prefers", building names a shooter takes first.</summary>
+        static void ReadPrefers(ContentSet c, GameTables t)
+        {
             foreach (var ek in t.Enemies)
             {
                 if (!(c.Enemies[ek.Name] is JObject er) || !(er["prefers"] is JArray pr)) continue;
@@ -1285,9 +1374,6 @@ namespace Hollowtide.Game
                 foreach (var n in pr) { int bi = t.FindBuilding((string)n); if (bi >= 0) list.Add(bi); }
                 ek.Prefers = list.ToArray();
             }
-
-            t.Seal();
-            return g;
         }
 
         /// <summary>A map's own "waves" key, in place of the ring's. Same rows as rings.json; growth stays the ring's unless the key sets it.</summary>

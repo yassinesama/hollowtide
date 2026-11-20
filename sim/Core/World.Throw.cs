@@ -47,9 +47,9 @@ namespace Hollowtide.Core
             if (best < 0) return false;
             int id = e.IdOf(best);
             var from = new Vec2(e.x[best], e.y[best]);
-            // Off its pile and out of its dome: it is in the sling now.
+            // Off its pile: it is in the sling now (the game layer hears of it too).
             if (piles != null && piles.TryGetValue(id, out var p)) { pileGrid?.Remove(PileKey(p.Wall, p.Slot, p.Row)); piles.Remove(id); }
-            if (shelterOf != null && shelterOf.Remove(id)) events.Add(CoreEvents.Unsheltered, id, e.kind[best], 0, 0, from);
+            Hooks.PickedUp(this, id, e.kind[best], from, events);
             followOf?.Remove(id); escortOf?.Remove(id);   // rules 71: thrown, it is an escort no more
             float scatter = k.ThrowScatterTiles * Grid.CellSize;
             float ang = Rng.Range(0f, 6.2831853f), r = scatter * (float)Math.Sqrt(Rng.Range(0f, 1f));
@@ -71,6 +71,12 @@ namespace Hollowtide.Core
             Hooks.AfterThrow(this, s, k);   // rules 79: the game layer's turn (its last escort gone, it may go on)
             return true;
         }
+
+        /// <summary>19 Nov, rules 52 (a wave row's "follows"): enemy id to the kind it follows, from wherever it is (an escort its thrower; the game layer may give it other meanings).</summary>
+        [SaveAdded(23)] internal Dictionary<int, int> followOf;
+
+        /// <summary>This enemy follows that kind.</summary>
+        public void Follows(int enemyId, int followedKind) { if (Rules >= RulesWaveRows) (followOf ??= new Dictionary<int, int>())[enemyId] = followedKind; }
 
         /// <summary>Rules 71: an escort's thrower, by the escort's id.</summary>
         [SaveAdded(25)] Dictionary<int, int> escortOf;

@@ -235,7 +235,7 @@ namespace Hollowtide.Sim.Tests.Game
                     // The tower ahead of it shoots its front: the shield cuts or stops those (Resisted or Bounced), until the shield burns.
                     // Rules 90: a dome holder's own dome keeps the towers off it first (they do not aim at it), so its dome counts as its front.
                     return plain.Events.Any(e => (e.Type == CoreEvents.Resisted || e.Type == CoreEvents.Bounced) && e.Id == plain.Enemy && (e.Other == plain.Tower || e.Other == plain.Ballista))
-                        || plain.Events.Any(e => e.Type == CoreEvents.DomeUp && e.Id == plain.Enemy);
+                        || plain.Events.Any(e => e.Type == (int)EventType.DomeUp && e.Id == plain.Enemy);
                 case "shield burns":
                     {
                         var w = plain.Sim.World;
@@ -245,7 +245,7 @@ namespace Hollowtide.Sim.Tests.Game
                         w.DamageEnemy(s, 10f, new ShotKind { DamageKind = DamageKind.Fire, Projectile = -1 }, ev);
                         return w.Enemies.shieldGone[s];
                     }
-                case "holds a dome": return By(plain, CoreEvents.DomeUp) || plain.Died;
+                case "holds a dome": return By(plain, (int)EventType.DomeUp) || plain.Died;
                 case "hits some walls harder":
                     {
                         var scale = (JObject)row["wallKindScale"];

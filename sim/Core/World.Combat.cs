@@ -111,7 +111,7 @@ namespace Hollowtide.Core
                 float d2 = dx * dx + dy * dy;
                 if (d2 > r2 || d2 < min2) continue;
                 if (towerSlot >= 0 && !CanHurt(Buildings.items[towerSlot], Enemies.kind[s])) continue;
-                if (towerSlot >= 0 && tower && DomeStopsTower(s, towerSlot)) continue;   // rules 90: what a dome would stop, it does not aim at
+                if (towerSlot >= 0 && tower && Hooks.TowerSkips(this, s, towerSlot)) continue;   // rules 90: what its shot would do nothing to, it does not aim at
                 // 11 Nov night: a unit's blow (a reach of UnitMeleeRange or less) never lands across a cliff on one on foot; arrows and towers do.
                 if (!tower && range <= UnitMeleeRange && !OurBlowReaches(pos, s)) continue;
                 if (focusFilter != FocusNone && (!FocusMatches(focusFilter, Enemies.kind[s]) || (!tower && k.OnlyTowersHurt))) continue;
@@ -184,7 +184,7 @@ namespace Hollowtide.Core
                     continue;
                 }
                 int target = FocusInReach(ref b, k, range);
-                if (target < 0 && k.PiercesDome && b.FocusFirst == FocusNone && Rules >= RulesDomeHolder) target = NearestDomeHolder(b, k, range, s);   // rules 90: the ballista goes for the dome holders first
+                if (target < 0 && b.FocusFirst == FocusNone) target = Hooks.FirstTarget(this, b, k, range, s);   // rules 90: the game layer's pick comes before the usual one
                 if (target < 0 && k.AimDensest) target = Densest(ref b, k, range);
                 if (target < 0) target = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly); // only what its ammo can hurt, a night holder it hits doubly first
                 // Never spend ammo on what it cannot hurt (a ghost under plain arrows): aim at one it can hurt, or hold fire and keep the ammo.
@@ -355,7 +355,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Does any ammo this tower holds do damage to an enemy of this kind?</summary>
-        bool CanHurt(in Building b, int enemyKind)
+        internal bool CanHurt(in Building b, int enemyKind)
         {
             var k = Tables.Buildings[b.Kind];
             var e = Tables.Enemies[enemyKind];
@@ -444,7 +444,7 @@ namespace Hollowtide.Core
             if (shot.Projectile < 0 || shot.ProjectileSpeed <= 0)
             {
                 // Melee, a lightning arc or a pulse: no travel time.
-                if (shot.CracksDome) CrackDomes(shot, tp, sourceId, events);
+                Hooks.ShotLands(this, shot, tp, sourceId, events);
                 Land(shot, damage, targetSlot, tp, hitsAir, events);
                 return;
             }
@@ -455,7 +455,7 @@ namespace Hollowtide.Core
             if (!ps.slots.TryAlloc(out int p, out _))
             {
                 Stats.ProjectilesSkipped++;
-                if (shot.CracksDome) CrackDomes(shot, tp, sourceId, events);
+                Hooks.ShotLands(this, shot, tp, sourceId, events);
                 Land(shot, damage, targetSlot, tp, hitsAir, events);
                 return;
             }
@@ -746,7 +746,7 @@ namespace Hollowtide.Core
             bool shielded = Shielded(s, k, shot.DamageKind);
             if (shielded) amount *= k.ShieldFrontTakes;   // 17 Nov (Yassine: no one fully immune): the front takes a share, 0 none
             else if (k.ShieldBackTakes != 1f && ShieldSide(s, k) < 0) amount *= k.ShieldBackTakes;   // 17 Nov: its back is the weak spot
-            bool shrugged = ShrugsOff(k, hitSource) || (shielded && amount <= 0f) || DomeStops(s, hitSource);   // rules 49: a tower's shot into a dome
+            bool shrugged = ShrugsOff(k, hitSource) || (shielded && amount <= 0f) || Hooks.StopsHit(this, s, hitSource);   // rules 49: the game layer stops it
             if (shrugged) amount = 0f;
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
@@ -1440,7 +1440,7 @@ namespace Hollowtide.Core
                 int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
                 if (holder != 0 && Rules >= RulesPilersGoRound && k.PileClimbs && !WallBlocksRoad(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on
                 if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
-                if (DomeWalk(s, k, pos, ref dir, step, events)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: it keeps inside the dome
+                if (Hooks.HoldsStep(this, s, k, pos, ref dir, step, events)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: the game layer holds it
                 MoveEnemy(s, k, pos, dir, step, events);
             }
         }
@@ -1570,7 +1570,7 @@ namespace Hollowtide.Core
         int chaseStamp;
 
         /// <summary>Can a walker of this kind walk the straight line from a to b (a quarter cell at a time)? Walls do not count: it breaks those.</summary>
-        bool LineWalkable(EnemyKind k, Vec2 a, Vec2 b)
+        internal bool LineWalkable(EnemyKind k, Vec2 a, Vec2 b)
         {
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
@@ -2822,7 +2822,7 @@ namespace Hollowtide.Core
                         if (Buildings.TryResolve(p.targetId[s], out int hb) && Working(hb))
                             HurtBuilding(ref Buildings.items[hb], p.damage[s], Enemies.TryResolve(p.sourceId[s], out int es) ? Enemies.kind[es] : -1);
                     }
-                    else if (target >= 0 || shot.Splash > 0) { if (shot.CracksDome) CrackDomes(shot, at, p.sourceId[s], events); Land(shot, p.damage[s], target, at, p.hitsAir[s], events); }
+                    else if (target >= 0 || shot.Splash > 0) { Hooks.ShotLands(this, shot, at, p.sourceId[s], events); Land(shot, p.damage[s], target, at, p.hitsAir[s], events); }
                     // Where it came down, hit or miss, for scorch and rime marks.
                     events.Add(CoreEvents.ProjectileLanded, p.sourceId[s], shot.Projectile, (int)(shot.EffectSeconds * 1000), shot.Splash, at);
                     p.slots.Free(s);

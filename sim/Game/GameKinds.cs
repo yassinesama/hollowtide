@@ -20,7 +20,31 @@ namespace Hollowtide.Game
         /// <summary>19 Nov night, rules 79 (a siege engine pushes the fight forward): seconds it lobs from one spot before rolling on ("siegeHoldSeconds"), and how far each roll takes it, in metres ("siegeStepTiles").</summary>
         [SaveAdded(25)] public float SiegeHoldSeconds = 25f, SiegeStep = 6f;
 
+        /// <summary>
+        /// 19 Nov, rules 49 (the shield husk's dome): while its shield stands it holds a dome this many metres round it ("domeRadiusTiles"); 0 none.
+        /// Up to DomeCapacity others gather in it ("domeCapacity"), coming from DomeGather metres ("domeGatherTiles", 3 radii by default); while
+        /// inside, a tower's shot does nothing to them unless that tower pierces domes.
+        /// </summary>
+        [SaveAdded(23)] public float DomeRadius, DomeGather;
+        /// <summary>19 Nov night, rules 90: how long a crack keeps this kind's dome down (content "domeCrackSeconds", 3).</summary>
+        [SaveAdded(26)] public float DomeCrackSeconds = 3f;
+        [SaveAdded(23)] public int DomeCapacity;
+
         public override bool Lobs(int rules) => SiegeWalls && rules >= GameRules.RulesSiege;
+    }
+
+    /// <summary>A way of shooting of this game.</summary>
+    public sealed class GameShotKind : ShotKind
+    {
+        /// <summary>19 Nov night, rules 90 (him: "it cracks it for like 3 seconds"): where this shot's splash touches a dome (its holder or its circle), the dome is down for the holder's DomeCrackSeconds (content "cracksDome").</summary>
+        [SaveAdded(26)] public bool CracksDome;
+    }
+
+    /// <summary>A building row of this game.</summary>
+    public sealed class GameBuildingKind : BuildingKind
+    {
+        /// <summary>19 Nov, rules 49: its shots go through a dome and hurt those sheltering in it ("piercesDome"; the ballista mast).</summary>
+        [SaveAdded(23)] public bool PiercesDome;
     }
 
     /// <summary>The kind tables of this game.</summary>
@@ -31,5 +55,8 @@ namespace Hollowtide.Game
 
         /// <summary>This game's row of an enemy kind.</summary>
         public GameEnemyKind Enemy(int kind) => (GameEnemyKind)Enemies[kind];
+
+        /// <summary>This game's row of a building kind.</summary>
+        public GameBuildingKind Building(int kind) => (GameBuildingKind)Buildings[kind];
     }
 }

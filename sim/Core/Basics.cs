@@ -285,17 +285,11 @@ namespace Hollowtide.Core
         public const int TrapBurning = 60;       // Id the trap, Other the archer, Amount the seconds it burns, Pos its middle: a fire arrow set it alight (FireArrow is raised too, Other the trap)
         public const int TrapPushed = 61;        // Id the trap, Other the enemy pushing it (a shield husk), Pos its middle: it moves ahead of that enemy until it hits something of ours
         public const int TrapHit = 62;           // Id the trap, Other what it broke on (a building, wall or unit), Amount the damage, Pos there: the pushed trap hurts it once and is gone
-        public const int DomeUp = 68;            // 19 Nov, rules 49: Id the enemy holding the dome, Kind its kind, Other how many it can shelter, Amount the radius in metres, Pos where it stands
-        public const int DomeDown = 69;          // Id the enemy that held it (gone or its shield burnt), Kind its kind, Pos where it stood: everyone in it is in the open again
-        public const int Sheltered = 70;         // Id the enemy now sheltering, Kind its kind, Other the dome's holder, Pos where it stands: it walks in the dome from now on
-        public const int Unsheltered = 71;       // Id the enemy, Kind its kind, Other the dome's holder, Pos where it stands: out of that dome (the dome went down, or it died)
         public const int ClimbStarted = 75;      // 19 Nov night, rules 61: Id the climber, Kind its kind, Other the wall piece, Amount the row it starts from, Pos where it stands
         public const int ClimbedOn = 76;         // Id the climber, Kind its kind, Other the one it stepped on (0: an empty spot), Amount that one's row, Pos the head it stands on (the clonk)
         public const int ClimbTop = 77;          // Id the climber, Kind its kind, Other the wall piece, Pos the wall top it reached
         public const int ClimbLanded = 78;       // Id the climber, Kind its kind, Other the wall piece, Pos where it lands on the far side: it goes on from there
         public const int Loaded = 80;            // 19 Nov night, rules 68: Id the thrower, Kind its kind, Other the one it loads (a live enemy of its throwsKind, standing beside it), Amount the flight in seconds, Pos where it will come down: it goes into the sling and flies at once
-        public const int DomeCracked = 85;       // 19 Nov night, rules 90: Id the holder, Kind its kind, Other the shooter, Amount the seconds it stays down, Pos where it stands: every tower hurts it and those under it till DomeRestored
-        public const int DomeRestored = 86;      // 19 Nov night, rules 90: Id the holder, Kind its kind, Pos where it stands: the crack has closed, the dome stops tower shots again
         public const int EnemyLeft = 82;         // 19 Nov night (the Range): Id the enemy, Kind its kind, Other its lane (0 the first), Amount 0 at the lane's end, 1 held a spawn period at a wall (rules 88), Pos where it left: gone, no death and no body
         public const int ThrownLanded = 81;      // Id the thrown one, Kind its kind, Other its life left (rounded), Amount the damage its landing dealt, Pos where it landed: from here it walks and fights as usual
         /// <summary>ShotFired's Kind for a thrown live enemy (rules 68): Other is the thrown one's id, Amount the flight in seconds.</summary>

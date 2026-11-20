@@ -467,7 +467,7 @@ namespace Hollowtide.Core
             Lap(2, ref t0);
             StepUnits(events);
             Lap(3, ref t0);
-            StepDomes(events);
+            Hooks.BeforeEnemies(this, events);
             if (lanes != null && lanes.Count > 0) StepLanes(events);   // 19 Nov night: the Range's lanes
             BuildPileGrid();
             StepEnemies(events);
@@ -1097,7 +1097,7 @@ namespace Hollowtide.Core
                         Enemies.gatherer[gs] = true;
                         Enemies.releaseIn[gs] = jobRelBase[j] + jobDone[j] * jobRelStep[j];
                     }
-                    if (jobFollows != null && jobFollows[j] > 0) Follows(made, jobFollows[j] - 1);   // rules 52: this row keeps under a dome of that kind
+                    if (jobFollows != null && jobFollows[j] > 0) Follows(made, jobFollows[j] - 1);   // rules 52: this row follows that kind
                     jobLeft[j]--;
                     jobDone[j]++;
                     jobTimer[j] += jobInterval[j];

@@ -253,8 +253,8 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Theory]
-        [InlineData(World.RulesLaneDomes - 1)]
-        [InlineData(World.RulesLaneDomes)]
+        [InlineData(GameRules.RulesLaneDomes - 1)]
+        [InlineData(GameRules.RulesLaneDomes)]
         public void On_a_range_a_shield_giants_dome_shelters_the_runners_beside_it(int rules)
         {
             // rules 89 (design's (a): on the Range domes sheltered nobody, lane walkers use no road): a giant and 9 runners on one way, 3 arrow towers
@@ -271,13 +271,13 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 40; t++)
                 foreach (var e in sim.Tick())
                 {
-                    if (e.Type == CoreEvents.Sheltered) sheltered++;
-                    if (e.Type == CoreEvents.DomeDown || (e.Type == CoreEvents.Died && e.Kind == giant)) giantUp = false;
+                    if (e.Type == (int)EventType.Sheltered) sheltered++;
+                    if (e.Type == (int)EventType.DomeDown || (e.Type == CoreEvents.Died && e.Kind == giant)) giantUp = false;
                     if (e.Type == CoreEvents.Died && e.Other == 1 && e.Kind == runner) { runnersDown++; if (giantUp) downUnderDome++; }
                 }
             output.WriteLine($"rules {rules}: {sheltered} sheltered, {runnersDown} of 9 runners down, {downUnderDome} while the dome was up");
             // towers aim only at what they can hurt (rules 6), so a dome that works shows as runners left alone while it stands
-            if (rules < World.RulesLaneDomes) Assert.True(downUnderDome > 0, "the runners stayed safe even before: the test proves nothing");
+            if (rules < GameRules.RulesLaneDomes) Assert.True(downUnderDome > 0, "the runners stayed safe even before: the test proves nothing");
             else { Assert.True(sheltered >= 9, $"{sheltered} sheltered"); Assert.Equal(0, downUnderDome); }
         }
 

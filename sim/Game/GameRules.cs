@@ -6,6 +6,14 @@ namespace Hollowtide.Game
     /// </summary>
     public static class GameRules
     {
+        /// <summary>19 Nov: an enemy holds a dome over those near it (GameHooks.Domes.cs).</summary>
+        public const int RulesDomes = 49;
+        /// <summary>19 Nov night: a dome never pulls one back on its road.</summary>
+        public const int RulesDomeAhead = 66;
+        /// <summary>19 Nov night: domes shelter lane walkers too (the Range).</summary>
+        public const int RulesLaneDomes = 89;
+        /// <summary>19 Nov night: the holder is under its own dome; towers do not aim into a dome; a rock cracks it.</summary>
+        public const int RulesDomeHolder = 90;
         /// <summary>19 Nov: the siege engines, shooters that lobs at walls (GameEnemyKind.SiegeWalls, the core's Lobs trait).</summary>
         public const int RulesSiege = 55;
         /// <summary>19 Nov night: a siege engine pushes the fight forward (GameHooks.SiegePush.cs).</summary>

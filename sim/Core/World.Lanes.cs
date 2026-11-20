@@ -90,7 +90,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>How far along this lane a point lies, in metres from its start.</summary>
-        float LaneDone(int lane, float x, float y)
+        internal float LaneDone(int lane, float x, float y)
         {
             var ln = lanes[lane];
             var dir = (ln.To - ln.From).Normalized;
@@ -114,11 +114,10 @@ namespace Hollowtide.Core
                 return true;
             }
             Enemies.state[s] = (byte)EnemyState.Walking;
-            // rules 89: one sheltering under a dome keeps inside it along the lane: never more than the inner ring ahead of its holder
-            if (Rules >= RulesLaneDomes && shelterOf != null && shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) && Enemies.TryResolve(holder, out int hs))
+            // rules 89: one the game layer keeps near another (hs) along the lane: never more than keep ahead of it
+            if (Hooks.KeepsNear(this, s, out int hs, out float keep))
             {
                 float lead = done + step - LaneDone(lane, Enemies.x[hs], Enemies.y[hs]);
-                float keep = Tables.Enemies[Enemies.kind[hs]].DomeRadius * DomeKeepIn;
                 if (lead > keep) step = Math.Max(0f, step - (lead - keep));
                 // and across the lane: pushed aside by the crowd, it steps back toward the holder's line
                 var side = new Vec2(-along.y, along.x);

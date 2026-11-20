@@ -1,23 +1,18 @@
 using System;
 using System.Collections.Generic;
+using Hollowtide.Core;
 
-namespace Hollowtide.Core
+namespace Hollowtide.Game
 {
-    // 19 Nov, rules 49 (Yassine via design, "Spice" 1): an enemy kind with a dome (EnemyKind.DomeRadius) holds it up while its shield stands.
+    // 19 Nov, rules 49 (Yassine via design, "Spice" 1): an enemy kind with a dome (GameEnemyKind.DomeRadius) holds it up while its shield stands.
     // Others on foot gather in it, up to its capacity, and keep inside as it walks on; inside, a tower's shot does nothing to them unless that
     // tower pierces domes. Traps, units and melee are not stopped by it, and the holder itself has only its shield.
-    public sealed partial class World
+    public sealed partial class GameHooks
     {
         /// <summary>The enemies holding a dome up now, by id, in the order they raised it.</summary>
         [SaveAdded(23)] List<int> domes;
         /// <summary>Who shelters in whose dome: enemy id to the holder's id.</summary>
         [SaveAdded(23)] Dictionary<int, int> shelterOf;
-
-        /// <summary>19 Nov, rules 52 (a wave row's "follows"): enemy id to the kind of dome holder it keeps under, from wherever it is.</summary>
-        [SaveAdded(23)] Dictionary<int, int> followOf;
-
-        /// <summary>This enemy keeps under a dome held by this kind: it joins the nearest such dome with room, however far.</summary>
-        public void Follows(int enemyId, int holderKind) { if (Rules >= RulesWaveRows) (followOf ??= new Dictionary<int, int>())[enemyId] = holderKind; }
 
         /// <summary>The holder of the dome this enemy shelters in, 0 for none. Read by the snapshot.</summary>
         public int ShelterOf(int enemyId) => shelterOf != null && shelterOf.TryGetValue(enemyId, out int h) ? h : 0;
@@ -25,20 +20,26 @@ namespace Hollowtide.Core
         /// <summary>The enemies holding a dome up now (ids).</summary>
         public IReadOnlyList<int> Domes => (IReadOnlyList<int>)domes ?? Array.Empty<int>();
 
-        bool HoldsDome(int s) => Enemies.IsAlive(s) && Enemies.hp[s] > 0 && !Enemies.shieldGone[s] && Tables.Enemies[Enemies.kind[s]].DomeRadius > 0;
+        /// <summary>This game's row of the enemy in this slot (every row of a game's tables is one).</summary>
+        static GameEnemyKind Row(World w, int slot) => (GameEnemyKind)w.Tables.Enemies[w.Enemies.kind[slot]];
+
+        bool HoldsDome(World w, int s) => w.Enemies.IsAlive(s) && w.Enemies.hp[s] > 0 && !w.Enemies.shieldGone[s] && w.Tables.Enemies[w.Enemies.kind[s]] is GameEnemyKind g && g.DomeRadius > 0;
 
         /// <summary>A shot from this source on this enemy is stopped by the dome it shelters in.</summary>
-        bool DomeStops(int s, int sourceId)
+        bool DomeStops(World w, int s, int sourceId)
         {
-            if (Rules < RulesDomes || !Buildings.TryResolve(sourceId, out int b) || Tables.Buildings[Buildings.items[b].Kind].PiercesDome) return false;
-            if (Rules >= RulesDomeHolder && HoldsDome(s)) return !Cracked(Enemies.IdOf(s));   // rules 90 (him: "the giant shielding should be shielded too"): the holder too
+            var e = w.Enemies;
+            if (w.Rules < GameRules.RulesDomes || !w.Buildings.TryResolve(sourceId, out int b) || (w.Tables.Buildings[w.Buildings.items[b].Kind] is GameBuildingKind bk && bk.PiercesDome)) return false;
+            if (w.Rules >= GameRules.RulesDomeHolder && HoldsDome(w, s)) return !Cracked(e.IdOf(s));   // rules 90 (him: "the giant shielding should be shielded too"): the holder too
             if (shelterOf == null) return false;
-            if (!shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) || !Enemies.TryResolve(holder, out int hs)) return false;
+            if (!shelterOf.TryGetValue(e.IdOf(s), out int holder) || !e.TryResolve(holder, out int hs)) return false;
             if (Cracked(holder)) return false;   // rules 90: cracked, it stops nothing
-            float r = Tables.Enemies[Enemies.kind[hs]].DomeRadius;
-            float dx = Enemies.x[s] - Enemies.x[hs], dy = Enemies.y[s] - Enemies.y[hs];
+            float r = Row(w, hs).DomeRadius;
+            float dx = e.x[s] - e.x[hs], dy = e.y[s] - e.y[hs];
             return dx * dx + dy * dy <= r * r;
         }
+
+        public override bool StopsHit(World w, int slot, int sourceId) => DomeStops(w, slot, sourceId);   // rules 49: a tower's shot into a dome
 
         /// <summary>Rules 90: seconds each cracked dome stays down, by its holder's id.</summary>
         [SaveAdded(26)] Dictionary<int, float> domeCrack;
@@ -46,25 +47,32 @@ namespace Hollowtide.Core
 
         bool Cracked(int holderId) => domeCrack != null && domeCrack.TryGetValue(holderId, out float left) && left > 0;
 
-        /// <summary>Rules 90 (him: "it cracks it for like 3 seconds"): a splash that cracks domes, landing here: every dome whose holder or circle it touches is down for its crack time; a second rock starts it over.</summary>
-        void CrackDomes(ShotKind shot, Vec2 at, int sourceId, EventBuffer events)
+        public override void ShotLands(World w, ShotKind shot, Vec2 at, int sourceId, EventBuffer events)
         {
-            if (Rules < RulesDomeHolder || !shot.CracksDome || domes == null || domes.Count == 0) return;
+            if (shot is GameShotKind g && g.CracksDome) CrackDomes(w, g, at, sourceId, events);
+        }
+
+        /// <summary>Rules 90 (him: "it cracks it for like 3 seconds"): a splash that cracks domes, landing here: every dome whose holder or circle it touches is down for its crack time; a second rock starts it over.</summary>
+        void CrackDomes(World w, GameShotKind shot, Vec2 at, int sourceId, EventBuffer events)
+        {
+            if (w.Rules < GameRules.RulesDomeHolder || !shot.CracksDome || domes == null || domes.Count == 0) return;
+            var e = w.Enemies;
             foreach (int id in domes)
             {
-                if (!Enemies.TryResolve(id, out int hs) || !HoldsDome(hs)) continue;
-                var k = Tables.Enemies[Enemies.kind[hs]];
+                if (!e.TryResolve(id, out int hs) || !HoldsDome(w, hs)) continue;
+                var k = Row(w, hs);
                 float reach = shot.Splash + k.DomeRadius;
-                if (Vec2.DistSq(at, new Vec2(Enemies.x[hs], Enemies.y[hs])) > reach * reach) continue;
+                if (Vec2.DistSq(at, new Vec2(e.x[hs], e.y[hs])) > reach * reach) continue;
                 (domeCrack ??= new Dictionary<int, float>())[id] = k.DomeCrackSeconds;
-                events.Add(CoreEvents.DomeCracked, id, Enemies.kind[hs], sourceId, k.DomeCrackSeconds, new Vec2(Enemies.x[hs], Enemies.y[hs]));
+                events.Add((int)EventType.DomeCracked, id, e.kind[hs], sourceId, k.DomeCrackSeconds, new Vec2(e.x[hs], e.y[hs]));
             }
         }
 
-        void StepCracks(EventBuffer events)
+        void StepCracks(World w, EventBuffer events)
         {
             if (domeCrack == null || domeCrack.Count == 0) return;
             (crackDone ??= new List<int>()).Clear();
+            var e = w.Enemies;
             var ids = new List<int>(domeCrack.Keys);
             ids.Sort();
             foreach (int id in ids)
@@ -72,47 +80,55 @@ namespace Hollowtide.Core
                 float left = domeCrack[id] - SimTime.Dt;
                 if (left > 0) { domeCrack[id] = left; continue; }
                 domeCrack.Remove(id);
-                if (Enemies.TryResolve(id, out int hs) && HoldsDome(hs)) events.Add(CoreEvents.DomeRestored, id, Enemies.kind[hs], 0, 0, new Vec2(Enemies.x[hs], Enemies.y[hs]));
+                if (e.TryResolve(id, out int hs) && HoldsDome(w, hs)) events.Add((int)EventType.DomeRestored, id, e.kind[hs], 0, 0, new Vec2(e.x[hs], e.y[hs]));
             }
         }
 
         /// <summary>A tower's shot at this enemy would be stopped by a dome (rules 90: towers do not aim there).</summary>
-        internal bool DomeStopsTower(int s, int towerSlot) => Rules >= RulesDomeHolder && !CracksDomes(Buildings.items[towerSlot]) && DomeStops(s, Buildings.IdOf(towerSlot));
+        public override bool TowerSkips(World w, int slot, int towerSlot) => w.Rules >= GameRules.RulesDomeHolder && !CracksDomes(w, w.Buildings.items[towerSlot]) && DomeStops(w, slot, w.Buildings.IdOf(towerSlot));
 
         /// <summary>Rules 90: a tower whose ammo now cracks domes aims at them all the same (the crack is its job).</summary>
-        bool CracksDomes(in Building b)
+        bool CracksDomes(World w, in Building b)
         {
-            var k = Tables.Buildings[b.Kind];
-            int ammo = BestAmmo(b, k);
-            return ammo >= 0 && k.FeedByItem[ammo] != null && k.FeedByItem[ammo].CracksDome;
+            var k = w.Tables.Buildings[b.Kind];
+            int ammo = World.BestAmmo(b, k);
+            return ammo >= 0 && k.FeedByItem[ammo] is GameShotKind g && g.CracksDome;
         }
+
+        /// <summary>Rules 90: a tower that pierces domes, with no focus set by the player, goes for the dome holders first.</summary>
+        public override int FirstTarget(World w, in Building b, BuildingKind k, float range, int towerSlot)
+            => k is GameBuildingKind g && g.PiercesDome && w.Rules >= GameRules.RulesDomeHolder ? NearestDomeHolder(w, b, k, range) : -1;
 
         /// <summary>
         /// Rules 90 (him: "the ballista should focus them"): for a tower that pierces domes, the nearest dome holder in its reach that its ammo
         /// can hurt, or -1. Its default pick; a focus the player set comes first.
         /// </summary>
-        int NearestDomeHolder(in Building b, BuildingKind k, float range, int towerSlot)
+        int NearestDomeHolder(World w, in Building b, BuildingKind k, float range)
         {
+            var e = w.Enemies;
             int best = -1; float bestD = range * range, min2 = k.MinRange * k.MinRange;
-            for (int hs = 0; hs < Enemies.High; hs++)   // every one holding a dome now (one that came this tick has not reached the domes list yet)
+            for (int hs = 0; hs < e.High; hs++)   // every one holding a dome now (one that came this tick has not reached the domes list yet)
             {
-                if (!HoldsDome(hs) || Enemies.hp[hs] - Enemies.pending[hs] <= 0) continue;
-                var ek = Tables.Enemies[Enemies.kind[hs]];
+                if (!HoldsDome(w, hs) || e.hp[hs] - e.pending[hs] <= 0) continue;
+                var ek = w.Tables.Enemies[e.kind[hs]];
                 if (ek.Flies ? !k.HitsAir : !k.HitsGround) continue;
-                if (!CanHurt(b, Enemies.kind[hs])) continue;
-                float dx = Enemies.x[hs] - b.Pos.x, dy = Enemies.y[hs] - b.Pos.y, d2 = dx * dx + dy * dy;
+                if (!w.CanHurt(b, e.kind[hs])) continue;
+                float dx = e.x[hs] - b.Pos.x, dy = e.y[hs] - b.Pos.y, d2 = dx * dx + dy * dy;
                 if (d2 < min2 || d2 > bestD) continue;
                 best = hs; bestD = d2;
             }
             return best;
         }
 
-        void StepDomes(EventBuffer events)
+        public override void BeforeEnemies(World w, EventBuffer events) => StepDomes(w, events);
+
+        void StepDomes(World w, EventBuffer events)
         {
-            if (Rules < RulesDomes) return;
-            StepCracks(events);
-            var e = Enemies;
-            if (followOf != null && followOf.Count > 0 && Tick % SimTime.TicksPerSecond == 0)
+            if (w.Rules < GameRules.RulesDomes) return;
+            StepCracks(w, events);
+            var e = w.Enemies;
+            var followOf = w.followOf;
+            if (followOf != null && followOf.Count > 0 && w.Tick % SimTime.TicksPerSecond == 0)
             {
                 List<int> dead = null;
                 foreach (var kv in followOf) if (!e.TryResolve(kv.Key, out int fs) || e.hp[fs] <= 0) (dead ??= new List<int>()).Add(kv.Key);
@@ -121,22 +137,22 @@ namespace Hollowtide.Core
             // Up and down.
             for (int s = 0; s < e.High; s++)
             {
-                if (!HoldsDome(s)) continue;
+                if (!HoldsDome(w, s)) continue;
                 int id = e.IdOf(s);
                 if (domes != null && domes.Contains(id)) continue;
                 (domes ??= new List<int>()).Add(id);
-                var k = Tables.Enemies[e.kind[s]];
-                events.Add(CoreEvents.DomeUp, id, e.kind[s], k.DomeCapacity, k.DomeRadius, new Vec2(e.x[s], e.y[s]));
+                var k = Row(w, s);
+                events.Add((int)EventType.DomeUp, id, e.kind[s], k.DomeCapacity, k.DomeRadius, new Vec2(e.x[s], e.y[s]));
             }
-            if (domes == null || domes.Count == 0) { if (shelterOf != null && shelterOf.Count > 0) ReleaseAll(events); return; }
+            if (domes == null || domes.Count == 0) { if (shelterOf != null && shelterOf.Count > 0) ReleaseAll(w, events); return; }
             for (int i = domes.Count - 1; i >= 0; i--)
             {
                 int id = domes[i];
-                bool up = e.TryResolve(id, out int hs) && HoldsDome(hs);
+                bool up = e.TryResolve(id, out int hs) && HoldsDome(w, hs);
                 if (up) continue;
                 domes.RemoveAt(i);
                 bool there = e.TryResolve(id, out hs);
-                events.Add(CoreEvents.DomeDown, id, there ? e.kind[hs] : -1, 0, 0, there ? new Vec2(e.x[hs], e.y[hs]) : default);
+                events.Add((int)EventType.DomeDown, id, there ? e.kind[hs] : -1, 0, 0, there ? new Vec2(e.x[hs], e.y[hs]) : default);
             }
             // Those whose dome is down, or who died, are out.
             if (shelterOf != null && shelterOf.Count > 0)
@@ -152,14 +168,14 @@ namespace Hollowtide.Core
                         int holder = shelterOf[id];
                         shelterOf.Remove(id);
                         bool alive = e.TryResolve(id, out int ss);
-                        events.Add(CoreEvents.Unsheltered, id, alive ? e.kind[ss] : -1, holder, 0, alive ? new Vec2(e.x[ss], e.y[ss]) : default);
+                        events.Add((int)EventType.Unsheltered, id, alive ? e.kind[ss] : -1, holder, 0, alive ? new Vec2(e.x[ss], e.y[ss]) : default);
                     }
                 }
             }
             if (domes.Count == 0) return;
             // Room left in each dome.
             var room = new int[domes.Count];
-            for (int i = 0; i < domes.Count; i++) { e.TryResolve(domes[i], out int hs); room[i] = Tables.Enemies[e.kind[hs]].DomeCapacity; }
+            for (int i = 0; i < domes.Count; i++) { e.TryResolve(domes[i], out int hs); room[i] = Row(w, hs).DomeCapacity; }
             if (shelterOf != null) foreach (var kv in shelterOf) { int i = domes.IndexOf(kv.Value); if (i >= 0) room[i]--; }
             // Newcomers: on foot, not a boss, not one with a dome of its own, within gathering reach of a dome with room; the nearest such dome.
             // Rules 52: those whose row follows a kind of holder first, from any distance, to a dome of that kind only.
@@ -167,8 +183,8 @@ namespace Hollowtide.Core
                 for (int s = 0; s < e.High; s++)
                 {
                     if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
-                    var k = Tables.Enemies[e.kind[s]];
-                    if (k.Flies || k.Ethereal || k.Boss || k.Stationary || k.DomeRadius > 0 || e.homeR[s] > 0) continue;
+                    var k = w.Tables.Enemies[e.kind[s]];
+                    if (k.Flies || k.Ethereal || k.Boss || k.Stationary || (k is GameEnemyKind own && own.DomeRadius > 0) || e.homeR[s] > 0) continue;
                     int id = e.IdOf(s);
                     if (shelterOf != null && shelterOf.ContainsKey(id)) continue;
                     int follows = followOf != null && followOf.TryGetValue(id, out int fk) ? fk : -1;
@@ -180,25 +196,26 @@ namespace Hollowtide.Core
                         e.TryResolve(domes[i], out int hs);
                         if (follows >= 0 && e.kind[hs] != follows) continue;
                         float d = Vec2.Dist(new Vec2(e.x[s], e.y[s]), new Vec2(e.x[hs], e.y[hs]));
-                        if (Rules >= RulesDomeAhead && !DomeOnItsWay(s, k, hs)) continue;   // rules 66: never back for a dome
-                        if ((follows >= 0 || d <= Tables.Enemies[e.kind[hs]].DomeGather) && d < bestD) { bestD = d; best = i; }
+                        if (w.Rules >= GameRules.RulesDomeAhead && !DomeOnItsWay(w, s, hs)) continue;   // rules 66: never back for a dome
+                        if ((follows >= 0 || d <= Row(w, hs).DomeGather) && d < bestD) { bestD = d; best = i; }
                     }
                     if (best < 0) continue;
                     room[best]--;
                     (shelterOf ??= new Dictionary<int, int>())[id] = domes[best];
-                    events.Add(CoreEvents.Sheltered, id, e.kind[s], domes[best], 0, new Vec2(e.x[s], e.y[s]));
+                    events.Add((int)EventType.Sheltered, id, e.kind[s], domes[best], 0, new Vec2(e.x[s], e.y[s]));
                 }
         }
 
-        void ReleaseAll(EventBuffer events)
+        void ReleaseAll(World w, EventBuffer events)
         {
+            var e = w.Enemies;
             var ids = new List<int>(shelterOf.Keys);
             ids.Sort();
             foreach (int id in ids)
             {
                 int holder = shelterOf[id];
-                bool alive = Enemies.TryResolve(id, out int ss);
-                events.Add(CoreEvents.Unsheltered, id, alive ? Enemies.kind[ss] : -1, holder, 0, alive ? new Vec2(Enemies.x[ss], Enemies.y[ss]) : default);
+                bool alive = e.TryResolve(id, out int ss);
+                events.Add((int)EventType.Unsheltered, id, alive ? e.kind[ss] : -1, holder, 0, alive ? new Vec2(e.x[ss], e.y[ss]) : default);
             }
             shelterOf.Clear();
         }
@@ -207,13 +224,14 @@ namespace Hollowtide.Core
         const int DomeBesideTiles = 2;
 
         /// <summary>Rules 66: this holder is ahead of the enemy in slot s on its road, or beside it (within DomeBesideTiles), and its road reaches it.</summary>
-        bool DomeOnItsWay(int s, EnemyKind k, int hs)
+        bool DomeOnItsWay(World w, int s, int hs)
         {
+            var e = w.Enemies;
             // rules 89 (design, the Range: domes sheltered nobody there, lane walkers use no road): along its lane, a dome ahead or beside it
-            int lane = Rules >= RulesLaneDomes ? LaneOf(Enemies.IdOf(s)) : -1;
-            if (lane >= 0) return LaneDone(lane, Enemies.x[hs], Enemies.y[hs]) >= LaneDone(lane, Enemies.x[s], Enemies.y[s]) - DomeBesideTiles * Grid.CellSize;
-            var f = FieldFor(Enemies.kind[s]);
-            int a = Grid.CellOf(new Vec2(Enemies.x[s], Enemies.y[s])), b = Grid.CellOf(new Vec2(Enemies.x[hs], Enemies.y[hs]));
+            int lane = w.Rules >= GameRules.RulesLaneDomes ? w.LaneOf(e.IdOf(s)) : -1;
+            if (lane >= 0) return w.LaneDone(lane, e.x[hs], e.y[hs]) >= w.LaneDone(lane, e.x[s], e.y[s]) - DomeBesideTiles * w.Grid.CellSize;
+            var f = w.FieldFor(e.kind[s]);
+            int a = w.Grid.CellOf(new Vec2(e.x[s], e.y[s])), b = w.Grid.CellOf(new Vec2(e.x[hs], e.y[hs]));
             if (a < 0 || b < 0 || f.dist[a] == FlowField.Unreachable || f.dist[b] == FlowField.Unreachable) return false;
             return f.dist[b] <= f.dist[a] + DomeBesideTiles * FlowField.StraightCost;
         }
@@ -221,29 +239,47 @@ namespace Hollowtide.Core
         /// <summary>How far inside its rim a sheltering enemy keeps (a share of the radius): it walks back in from beyond this.</summary>
         const float DomeKeepIn = 0.75f;
 
+        /// <summary>Rules 89: one sheltering under a dome keeps inside it along its lane: near its holder, within the inner ring.</summary>
+        public override bool KeepsNear(World w, int slot, out int nearSlot, out float keep)
+        {
+            nearSlot = -1; keep = 0f;
+            if (w.Rules < GameRules.RulesLaneDomes || shelterOf == null || !shelterOf.TryGetValue(w.Enemies.IdOf(slot), out int holder) || !w.Enemies.TryResolve(holder, out nearSlot)) return false;
+            keep = Row(w, nearSlot).DomeRadius * DomeKeepIn;
+            return true;
+        }
+
+        /// <summary>One picked up by a thrower is out of its dome: it is in the sling now.</summary>
+        public override void PickedUp(World w, int enemyId, int kind, Vec2 from, EventBuffer events)
+        {
+            if (shelterOf != null && shelterOf.Remove(enemyId)) events.Add((int)EventType.Unsheltered, enemyId, kind, 0, 0, from);
+        }
+
+        public override bool HoldsStep(World w, int slot, EnemyKind k, Vec2 pos, ref Vec2 dir, float step, EventBuffer events) => DomeWalk(w, slot, k, pos, ref dir, step, events);   // rules 49: it keeps inside the dome
+
         /// <summary>
         /// A sheltering enemy's walk: outside the inner ring it heads for the holder; inside, its own way, but a step that would leave the dome is not
         /// taken (it waits for the holder to come on). True when the walk was decided here.
         /// </summary>
-        bool DomeWalk(int s, EnemyKind k, Vec2 pos, ref Vec2 dir, float step, EventBuffer events)
+        bool DomeWalk(World w, int s, EnemyKind k, Vec2 pos, ref Vec2 dir, float step, EventBuffer events)
         {
-            if (Rules < RulesDomes || shelterOf == null || shelterOf.Count == 0) return false;
-            if (!shelterOf.TryGetValue(Enemies.IdOf(s), out int holder) || !Enemies.TryResolve(holder, out int hs)) return false;
-            var at = new Vec2(Enemies.x[hs], Enemies.y[hs]);
-            float r = Tables.Enemies[Enemies.kind[hs]].DomeRadius;
+            var e = w.Enemies;
+            if (w.Rules < GameRules.RulesDomes || shelterOf == null || shelterOf.Count == 0) return false;
+            if (!shelterOf.TryGetValue(e.IdOf(s), out int holder) || !e.TryResolve(holder, out int hs)) return false;
+            var at = new Vec2(e.x[hs], e.y[hs]);
+            float r = Row(w, hs).DomeRadius;
             float d = Vec2.Dist(pos, at);
             // 19 Nov night, rules 66 (Yassine via design; his night 6: ten siege engines stood all night in a rock corner, pulled toward a dome beyond
             // the rock): a dome never pulls one back. At a wall's rows or climbing it ignores domes; with the holder behind it on its road, or
             // outside the dome with no straight walk back in, it leaves the dome and goes its own way.
-            if (Rules >= RulesDomeAhead)
+            if (w.Rules >= GameRules.RulesDomeAhead)
             {
-                int id = Enemies.IdOf(s);
-                bool leave = PileRow(id) >= 0 || Climbing(id) || !DomeOnItsWay(s, k, hs) || (d > r * DomeKeepIn && !LineWalkable(k, pos, at));
+                int id = e.IdOf(s);
+                bool leave = w.PileRow(id) >= 0 || w.Climbing(id) || !DomeOnItsWay(w, s, hs) || (d > r * DomeKeepIn && !w.LineWalkable(k, pos, at));
                 if (leave)
                 {
                     shelterOf.Remove(id);
-                    followOf?.Remove(id);
-                    events.Add(CoreEvents.Unsheltered, id, Enemies.kind[s], holder, 0, pos);
+                    w.followOf?.Remove(id);
+                    events.Add((int)EventType.Unsheltered, id, e.kind[s], holder, 0, pos);
                     return false;
                 }
             }

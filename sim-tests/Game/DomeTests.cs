@@ -52,18 +52,18 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 if (tick % 20 == 0) sim.Apply(new DebugFillHoppers());
                 if (burnShield && tick == 20 * 8 && w.Enemies.TryResolve(huskId, out int hb)) w.Enemies.shieldGone[hb] = true;
-                float radius = tb.Enemies[tb.FindEnemy("shield_husk")].DomeRadius;
+                float radius = tb.Enemy(tb.FindEnemy("shield_husk")).DomeRadius;
                 var insideBefore = new HashSet<int>();
                 if (w.Enemies.TryResolve(huskId, out int h0))
                     for (int s = 0; s < w.Enemies.High; s++)
-                        if (w.Enemies.IsAlive(s) && w.ShelterOf(w.Enemies.IdOf(s)) != 0 && Vec2.Dist(new Vec2(w.Enemies.x[s], w.Enemies.y[s]), new Vec2(w.Enemies.x[h0], w.Enemies.y[h0])) <= radius * 0.9f)   // well inside, not on the rim
+                        if (w.Enemies.IsAlive(s) && sim.Hooks.ShelterOf(w.Enemies.IdOf(s)) != 0 && Vec2.Dist(new Vec2(w.Enemies.x[s], w.Enemies.y[s]), new Vec2(w.Enemies.x[h0], w.Enemies.y[h0])) <= radius * 0.9f)   // well inside, not on the rim
                             insideBefore.Add(w.Enemies.IdOf(s));
                 var evs = sim.Tick().ToArray();
                 bool huskThere = w.Enemies.TryResolve(huskId, out int hs);
                 int sheltered = 0;
                 for (int s = 0; s < w.Enemies.High; s++)
                 {
-                    if (!w.Enemies.IsAlive(s) || w.ShelterOf(w.Enemies.IdOf(s)) == 0) continue;
+                    if (!w.Enemies.IsAlive(s) || sim.Hooks.ShelterOf(w.Enemies.IdOf(s)) == 0) continue;
                     sheltered++;
                     if (!huskThere) continue;
                     bool inside = Vec2.Dist(new Vec2(w.Enemies.x[s], w.Enemies.y[s]), new Vec2(w.Enemies.x[hs], w.Enemies.y[hs])) <= radius;
@@ -73,11 +73,11 @@ namespace Hollowtide.Sim.Tests.Game
                 r.MaxSheltered = System.Math.Max(r.MaxSheltered, sheltered);
                 foreach (var ev in evs)
                 {
-                    if (ev.Type == CoreEvents.DomeUp) r.Ups++;
-                    if (ev.Type == CoreEvents.DomeDown) r.Downs++;
+                    if (ev.Type == (int)EventType.DomeUp) r.Ups++;
+                    if (ev.Type == (int)EventType.DomeDown) r.Downs++;
                     if ((ev.Type != CoreEvents.Hit && ev.Type != CoreEvents.Bounced) || ev.Other != towerId || !insideBefore.Contains(ev.Id)) continue;
                     if (ev.Type == CoreEvents.Bounced) r.BouncedInside++;
-                    else if (ev.Amount > 0) { if (tb.Buildings[sim.World.Buildings.items[ts].Kind].PiercesDome) r.PiercedInside++; else r.HurtInside++; }
+                    else if (ev.Amount > 0) { if (tb.Building(sim.World.Buildings.items[ts].Kind).PiercesDome) r.PiercedInside++; else r.HurtInside++; }
                 }
             }
             output.WriteLine($"rules {rules}, {tower}{(burnShield ? ", shield burnt at 8 s" : "")}: most sheltered {r.MaxSheltered}, ticks inside {r.TicksIn}, outside after joining {r.TicksOut}, tower hits hurting inside {r.HurtInside}, bounced inside {r.BouncedInside}, pierced inside {r.PiercedInside}, domes up {r.Ups}, down {r.Downs}");
@@ -87,10 +87,10 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Runners_shelter_in_the_dome_up_to_its_capacity_and_arrows_bounce_off_them()
         {
-            var before = Night(World.RulesDomes - 1, "arrow_tower");
+            var before = Night(GameRules.RulesDomes - 1, "arrow_tower");
             Assert.Equal(0, before.MaxSheltered);
-            var now = Night(World.RulesDomeHolder - 1, "arrow_tower");   // the bounce; from rules 90 the tower does not aim into the dome at all (DomeHolderTests)
-            var hk = GameContent.Build(G.Content()).Tables.Enemies[GameContent.Build(G.Content()).Tables.FindEnemy("shield_husk")];
+            var now = Night(GameRules.RulesDomeHolder - 1, "arrow_tower");   // the bounce; from rules 90 the tower does not aim into the dome at all (DomeHolderTests)
+            var hk = GameContent.Build(G.Content()).Tables.Enemy(GameContent.Build(G.Content()).Tables.FindEnemy("shield_husk"));
             Assert.InRange(now.MaxSheltered, System.Math.Min(6, hk.DomeCapacity), hk.DomeCapacity);   // its six runners at least (the night's others may join), never past its capacity
             Assert.Equal(1, now.Ups);
             Assert.True(now.TicksOut * 10 < now.TicksIn, $"{now.TicksOut} ticks outside, {now.TicksIn} inside");

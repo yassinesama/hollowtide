@@ -175,15 +175,6 @@ namespace Hollowtide.Core
         /// <summary>18 Nov, rules 48 (the ram carrier): its blows on each wall kind (by Tables.Walls index) times this ("wallKindScale"); null: 1 for all.</summary>
         [SaveAdded(23)] public float[] WallKindScale;
         /// <summary>
-        /// 19 Nov, rules 49 (the shield husk's dome): while its shield stands it holds a dome this many metres round it ("domeRadiusTiles"); 0 none.
-        /// Up to DomeCapacity others gather in it ("domeCapacity"), coming from DomeGather metres ("domeGatherTiles", 3 radii by default); while
-        /// inside, a tower's shot does nothing to them unless that tower pierces domes.
-        /// </summary>
-        [SaveAdded(23)] public float DomeRadius, DomeGather;
-        /// <summary>19 Nov night, rules 90: how long a crack keeps this kind's dome down (content "domeCrackSeconds", 3).</summary>
-        [SaveAdded(26)] public float DomeCrackSeconds = 3f;
-        [SaveAdded(23)] public int DomeCapacity;
-        /// <summary>
         /// 19 Nov, rules 51 (the runner pile): it piles against a wall with its own kind, and once at least the wall kind's PileToClimb of them
         /// press on the same piece, the next to come climbs over it ("pileClimbs"), taking ClimbSeconds ("climbSeconds").
         /// </summary>
@@ -267,7 +258,7 @@ namespace Hollowtide.Core
         public ShotKind Shot;
     }
 
-    public sealed class ShotKind
+    public class ShotKind
     {
         /// <summary>Its place in the World's shot list, set when the World registers it.</summary>
         public int Index = -1;
@@ -301,8 +292,6 @@ namespace Hollowtide.Core
         /// <summary>19 Nov night, rules 73 (Yassine via design, the ballista): when above 0, a shot at a flyer goes through up to this many along its
         /// line, and a shot at one on the ground hits that one only ("pierceAir"); 0: PierceCount for both.</summary>
         [SaveAdded(25)] public int PierceAir;
-        /// <summary>19 Nov night, rules 90 (him: "it cracks it for like 3 seconds"): where this shot's splash touches a dome (its holder or its circle), the dome is down for the holder's DomeCrackSeconds (content "cracksDome").</summary>
-        [SaveAdded(26)] public bool CracksDome;
         /// <summary>
         /// 19 Nov, rules 58 (his counter matrix, content the one source): this shot's damage times this, by the target's class (Tables.EnemyClasses
         /// index; "vs": {class: multiplier} on the tower, its feed, the trap or the unit; a class not listed 1). Null: 1 for all.
@@ -377,7 +366,7 @@ namespace Hollowtide.Core
         public float RateScale = 1f, DamageScale = 1f, Hp;
     }
 
-    public sealed class BuildingKind
+    public class BuildingKind
     {
         /// <summary>19 Nov night: a tower's tiers above its own, in order (null none); World.TierCount says how many a tower has bought.</summary>
         [SaveAdded(26)] public TowerTier[] Tiers;
@@ -437,8 +426,6 @@ namespace Hollowtide.Core
         public bool HitsAir = true;
         /// <summary>False for a tower that only shoots at flyers (the ballista mast, 8 Nov).</summary>
         public bool HitsGround = true;
-        /// <summary>19 Nov, rules 49: its shots go through a dome and hurt those sheltering in it ("piercesDome"; the ballista mast).</summary>
-        [SaveAdded(23)] public bool PiercesDome;
         /// <summary>The harpoon pier (8 Nov): placed only across a shore, some tiles on land and some on lake or river water ("placement": "shore").</summary>
         public bool ShorePlacement;
         /// <summary>Aims only at swimmers while they are in the water (the harpoon pier, "hitsWaterOnly").</summary>

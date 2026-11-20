@@ -37,21 +37,21 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Theory]
-        [InlineData(World.RulesDomeHolder - 1)]
-        [InlineData(World.RulesDomeHolder)]
+        [InlineData(GameRules.RulesDomeHolder - 1)]
+        [InlineData(GameRules.RulesDomeHolder)]
         public void Arrow_towers_alone_never_kill_a_giant_under_its_own_dome(int rules)
         {
             var sim = Range(rules, Giants);
             foreach (int x in new[] { -16, -8, 0, 8 }) Assert.True(sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(x, 14), 2), 0)).Ok);
             int kills = Kills(sim, "shield_husk", 60);
             output.WriteLine($"rules {rules}: {kills} giants killed by arrows");
-            if (rules < World.RulesDomeHolder) Assert.True(kills > 0, "arrows killed none before either: the test proves nothing");
+            if (rules < GameRules.RulesDomeHolder) Assert.True(kills > 0, "arrows killed none before either: the test proves nothing");
             else Assert.Equal(0, kills);
         }
 
         [Theory]
-        [InlineData(World.RulesDomeHolder - 1)]
-        [InlineData(World.RulesDomeHolder)]
+        [InlineData(GameRules.RulesDomeHolder - 1)]
+        [InlineData(GameRules.RulesDomeHolder)]
         public void The_ballista_goes_for_the_giant_first(int rules)
         {
             var sim = Range(rules, @"[{""id"": ""giant"", ""enemy"": ""shield_husk"", ""count"": 1, ""everySeconds"": 60, ""from"": [-26, 20], ""to"": [26, 20]},
@@ -64,14 +64,14 @@ namespace Hollowtide.Sim.Tests.Game
                 foreach (var e in sim.Tick())
                     if (e.Type == CoreEvents.ShotFired && e.Id == b.Id && sim.World.Enemies.TryResolve(e.Other, out int es)) { first = sim.World.Enemies.kind[es]; break; }
             output.WriteLine($"rules {rules}: first bolt at {(first >= 0 ? sim.Content.Tables.Enemies[first].Name : "nothing")}");
-            if (rules < World.RulesDomeHolder) Assert.NotEqual(giant, first);
+            if (rules < GameRules.RulesDomeHolder) Assert.NotEqual(giant, first);
             else Assert.Equal(giant, first);
         }
 
         [Fact]
         public void A_cracking_rock_opens_the_dome_for_its_crack_time_and_a_second_rock_starts_it_over()
         {
-            var sim = Range(World.RulesDomeHolder, Giants, c =>
+            var sim = Range(GameRules.RulesDomeHolder, Giants, c =>
             {
                 foreach (var f in ((JObject)c.Buildings["catapult"]["feeds"]).Properties()) ((JObject)f.Value)["cracksDome"] = true;
                 ((JObject)c.Enemies["shield_husk"])["domeCrackSeconds"] = 3;
@@ -86,8 +86,8 @@ namespace Hollowtide.Sim.Tests.Game
             for (int t = 0; t < 20 * 60; t++)
                 foreach (var e in sim.Tick())
                 {
-                    if (e.Type == CoreEvents.DomeCracked) { cracks++; if (openSince.ContainsKey(e.Id)) restarts++; openSince[e.Id] = sim.TickCount; }
-                    if (e.Type == CoreEvents.DomeRestored)
+                    if (e.Type == (int)EventType.DomeCracked) { cracks++; if (openSince.ContainsKey(e.Id)) restarts++; openSince[e.Id] = sim.TickCount; }
+                    if (e.Type == (int)EventType.DomeRestored)
                     {
                         Assert.True(openSince.TryGetValue(e.Id, out int since), "restored with no crack");
                         Assert.InRange(sim.TickCount - since, 3 * 20 - 1, 3 * 20 + 1);   // three seconds after the LAST rock

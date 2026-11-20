@@ -104,7 +104,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var bk = t2.Buildings[t2.FindBuilding(tower)];
                 if (ek.Flies ? !bk.HitsAir : !bk.HitsGround) return false;
-                if (ek.DomeRadius > 0 && !bk.PiercesDome) return false;   // rules 90
+                if (((GameEnemyKind)ek).DomeRadius > 0 && !((GameBuildingKind)bk).PiercesDome) return false;   // rules 90
                 return true;
             }
             int bestEverywhere = 0;

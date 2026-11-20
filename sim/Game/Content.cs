@@ -878,7 +878,7 @@ namespace Hollowtide.Game
                 if (own != null)
                 {
                     int pi = t.Projectiles.Add(own);
-                    k.Shot = new ShotKind { Projectile = pi, Damage = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage, ShotsPerSecond = k.AttacksPerSecond, ProjectileSpeed = Speed(own, e) };
+                    k.Shot = new GameShotKind { Projectile = pi, Damage = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage, ShotsPerSecond = k.AttacksPerSecond, ProjectileSpeed = Speed(own, e) };
                 }
                 if (e["dives"] is JObject dive)
                 {
@@ -967,7 +967,7 @@ namespace Hollowtide.Game
             {
                 var u = (JObject)p.Value;
                 if (J.I(u, "ring", 1) > maxRing) continue;
-                var shot = new ShotKind
+                var shot = new GameShotKind
                 {
                     Projectile = u["projectile"] == null || u["projectile"].Type == JTokenType.Null ? -1 : t.Projectiles.Add((string)u["projectile"]),
                     Damage = J.F(u, "damage", 5), ShotsPerSecond = J.F(u, "attacksPerSecond", 1),
@@ -1007,8 +1007,8 @@ namespace Hollowtide.Game
             g.Hero.NightShrinkFrom = J.S(h, "nightShrinkFrom") ?? "winter";
             g.Hero.NightShrinkSeconds = J.F(h, "nightShrinkSeconds", 0);
             int arrow = t.Projectiles.Add("arrow");
-            g.BowShot = new ShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
-            g.SwordShot = new ShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind, ConeDegrees = g.Hero.SwordArcDegrees, Swing = g.Hero.SwordArcDegrees > 0 };
+            g.BowShot = new GameShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
+            g.SwordShot = new GameShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind, ConeDegrees = g.Hero.SwordArcDegrees, Swing = g.Hero.SwordArcDegrees > 0 };
             g.BowShot.Vs = g.SwordShot.Vs = Vs(t, h["vs"], null);   // rules 58
             g.SwordShot.Vs = Vs(t, h["swordVs"], g.BowShot.Vs);      // 19 Nov night (content: the axe kills a catapult in two blows, the bow does not): the sword's own, else "vs"
             g.HeroUnitKind = t.Units.Count;
@@ -1073,11 +1073,11 @@ namespace Hollowtide.Game
                         PushDamage = J.F(b, "pushDamage", 30), BigRadius = J.F(b, "bigRadius", 0.8f), Material = MaterialOf(J.S(b, "material"), Materials.Wood),
                     };
                     if (J.S(b, "damageKind") is string dk && Enum.TryParse(dk, true, out DamageKind parsed)) tk.DamageKind = parsed;
-                    tk.Shot = new ShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind, Vs = Vs(t, b["vs"], null) };
+                    tk.Shot = new GameShotKind { Projectile = -1, Damage = tk.Damage, DamageKind = tk.DamageKind, Vs = Vs(t, b["vs"], null) };
                     t.AddTrapKind(tk);
                     continue;
                 }
-                var bk = new BuildingKind
+                var bk = new GameBuildingKind
                 {
                     Name = p.Name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
                     HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
@@ -1465,7 +1465,7 @@ namespace Hollowtide.Game
         static ShotKind Feed(Tables t, JObject f, string where)
         {
             string proj = J.S(f, "projectile");
-            var s = new ShotKind
+            var s = new GameShotKind
             {
                 Projectile = proj == null ? -1 : t.Projectiles.Add(proj),
                 Damage = J.F(f, "damage", 1), ShotsPerSecond = J.F(f, "shotsPerSecond", 1),

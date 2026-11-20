@@ -65,14 +65,14 @@ namespace Hollowtide.Sim.Tests.Game
             const string wave = "{\"byRift\": {\"rift_a\": [{\"enemy\": \"shield_husk\", \"count\": 1}, {\"enemy\": \"runner\", \"count\": 3, \"follows\": \"shield_husk\", \"delaySeconds\": 4}], \"rift_b\": []}}";
             void Dome(GameContent gc)
             {
-                var hk = gc.Tables.Enemies[gc.Tables.FindEnemy("shield_husk")];
+                var hk = gc.Tables.Enemy(gc.Tables.FindEnemy("shield_husk"));
                 hk.DomeRadius = 4f; hk.DomeCapacity = 5; hk.DomeGather = 0.1f;   // nobody joins by walking near: only a follower
             }
             int most = 0;
             void Count(Hollowtide.Game.Sim sim, int tick)
             {
                 int n = 0;
-                for (int s = 0; s < sim.World.Enemies.High; s++) if (sim.World.Enemies.IsAlive(s) && sim.World.ShelterOf(sim.World.Enemies.IdOf(s)) != 0) n++;
+                for (int s = 0; s < sim.World.Enemies.High; s++) if (sim.World.Enemies.IsAlive(s) && sim.Hooks.ShelterOf(sim.World.Enemies.IdOf(s)) != 0) n++;
                 most = System.Math.Max(most, n);
             }
             FirstOut(World.RulesWaveRows - 1, wave, Dome, Count);

@@ -10,6 +10,32 @@ namespace Hollowtide.Core
     /// </summary>
     public class WorldHooks
     {
+        /// <summary>Each tick, once: after the units' turn, before the enemies'.</summary>
+        public virtual void BeforeEnemies(World w, EventBuffer events) { }
+
+        /// <summary>A tower looking for a target leaves this enemy out (its shot would do nothing to it).</summary>
+        public virtual bool TowerSkips(World w, int slot, int towerSlot) => false;
+
+        /// <summary>A tower with ammo and no focus set by the player: the enemy slot it takes before its usual pick, or -1.</summary>
+        public virtual int FirstTarget(World w, in Building b, BuildingKind k, float range, int towerSlot) => -1;
+
+        /// <summary>A shot lands here (before the world deals its damage).</summary>
+        public virtual void ShotLands(World w, ShotKind shot, Vec2 at, int sourceId, EventBuffer events) { }
+
+        /// <summary>A hit from this source on this enemy does nothing (it counts as shrugged off).</summary>
+        public virtual bool StopsHit(World w, int slot, int sourceId) => false;
+
+        /// <summary>
+        /// An enemy on its road about to take its step along dir: the hook may turn it (dir). True: it holds this tick instead of stepping.
+        /// </summary>
+        public virtual bool HoldsStep(World w, int slot, EnemyKind k, Vec2 pos, ref Vec2 dir, float step, EventBuffer events) => false;
+
+        /// <summary>A lane walker that keeps near another enemy (nearSlot), no further than keep metres ahead of it along the lane.</summary>
+        public virtual bool KeepsNear(World w, int slot, out int nearSlot, out float keep) { nearSlot = -1; keep = 0f; return false; }
+
+        /// <summary>A live enemy was picked up by a thrower: it is in the sling now, off the ground.</summary>
+        public virtual void PickedUp(World w, int enemyId, int kind, Vec2 from, EventBuffer events) { }
+
         /// <summary>Each tick, for each live enemy that acts: after its own abilities, before it looks for something to fight.</summary>
         public virtual void EnemyActs(World w, int slot, EnemyKind k, Vec2 pos, EventBuffer events) { }
 

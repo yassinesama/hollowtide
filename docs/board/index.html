@@ -315,6 +315,13 @@ function render() {
 }
 
 async function sendFeedback(taskId, choice, text) {
+  // Send also turns the mic off: the last spoken words are added first, then the whole text goes.
+  if (dict && dict.active()) {
+    await dict.stop();
+    await new Promise(r => setTimeout(r, 400));
+    const ta = taskId === "general" ? $("g-text") : $("t-" + taskId);
+    text = ta ? ta.value : (drafts[taskId] || text);
+  }
   text = (text || "").trim();
   if (!choice && !text) return;
   try {

@@ -109,6 +109,25 @@ namespace Hollowtide.Bridge
         static string RetryWhy(NightTrialsView.Copy nt) => !nt.On ? "night trials are off in this game"
             : "no dusk kept yet: a night can be played again from its dusk once one has begun in this game (a resumed save keeps none)";
 
+        // One night's result as a row of results.json (the sim's fields). Built on the sim's thread by NightTrialsView, from the sim's
+        // own NightResult and the copy just filled from it.
+        internal static JObject ResultRow(Hollowtide.Game.NightResult r, NightTrialsView.Copy c)
+        {
+            JObject ByRift(Dictionary<string, Dictionary<string, int>> d) { var o = new JObject(); foreach (var kv in d) { var k = new JObject(); foreach (var e in kv.Value) k[e.Key] = e.Value; o[kv.Key] = k; } return o; }
+            JObject Flat<T>(Dictionary<string, T> d) { var o = new JObject(); foreach (var kv in d) o[kv.Key] = JToken.FromObject(kv.Value); return o; }
+            return new JObject
+            {
+                ["night"] = r.Night, ["attempt"] = r.Attempt, ["outcome"] = r.Lost ? "lost" : "held", ["seconds"] = System.Math.Round(r.Seconds, 1),
+                ["baseHp"] = new JObject { ["start"] = r.FireHpStart, ["left"] = r.FireHpLeft, ["max"] = r.FireHpMax },
+                ["heroDeaths"] = r.HeroDeaths, ["wallsLost"] = Flat(r.WallsLost), ["buildingsLost"] = Flat(r.BuildingsLost),
+                ["spawned"] = ByRift(r.Spawned), ["killed"] = ByRift(r.Killed), ["left"] = ByRift(r.Left),
+                ["reachedFire"] = Flat(r.ReachedFire), ["killsBy"] = Flat(r.KillsBy), ["ammoSpent"] = Flat(r.AmmoSpent), ["bossHpLeft"] = Flat(r.BossHpLeft),
+                ["endedBy"] = c.EndedBy, ["leftAtEnd"] = Flat(c.LeftAtEnd),
+                ["damageBy"] = Flat(c.DamageBy), ["damageTotal"] = c.DamageTotal, ["hitsBlocked"] = c.HitsBlocked,
+                ["damageTaken"] = new JObject { ["fire"] = c.DamageTakenFire, ["walls"] = c.DamageTakenWalls, ["buildings"] = c.DamageTakenBuildings, ["units"] = c.DamageTakenUnits },
+            };
+        }
+
         // A new NightResult from the sim (a night held at dawn or lost): one row in results.json.
         static void WriteResult(SimRunner r)
         {

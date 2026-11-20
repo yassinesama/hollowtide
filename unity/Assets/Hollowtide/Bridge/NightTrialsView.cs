@@ -123,19 +123,7 @@ namespace Hollowtide.Bridge
                 c.DamageTotal = (int)System.Math.Round(r.DamageTotal); c.HitsBlocked = r.HitsBlocked;
                 c.DamageTakenFire = (int)System.Math.Round(r.DamageTakenFire); c.DamageTakenWalls = (int)System.Math.Round(r.DamageTakenWalls);
                 c.DamageTakenBuildings = (int)System.Math.Round(r.DamageTakenBuildings); c.DamageTakenUnits = (int)System.Math.Round(r.DamageTakenUnits);
-                JObject ByRift(Dictionary<string, Dictionary<string, int>> d) { var o = new JObject(); foreach (var kv in d) { var k = new JObject(); foreach (var e in kv.Value) k[e.Key] = e.Value; o[kv.Key] = k; } return o; }
-                JObject Flat<T>(Dictionary<string, T> d) { var o = new JObject(); foreach (var kv in d) o[kv.Key] = JToken.FromObject(kv.Value); return o; }
-                c.Result = new JObject
-                {
-                    ["night"] = r.Night, ["attempt"] = r.Attempt, ["outcome"] = r.Lost ? "lost" : "held", ["seconds"] = System.Math.Round(r.Seconds, 1),
-                    ["baseHp"] = new JObject { ["start"] = r.FireHpStart, ["left"] = r.FireHpLeft, ["max"] = r.FireHpMax },
-                    ["heroDeaths"] = r.HeroDeaths, ["wallsLost"] = Flat(r.WallsLost), ["buildingsLost"] = Flat(r.BuildingsLost),
-                    ["spawned"] = ByRift(r.Spawned), ["killed"] = ByRift(r.Killed), ["left"] = ByRift(r.Left),
-                    ["reachedFire"] = Flat(r.ReachedFire), ["killsBy"] = Flat(r.KillsBy), ["ammoSpent"] = Flat(r.AmmoSpent), ["bossHpLeft"] = Flat(r.BossHpLeft),
-                    ["endedBy"] = c.EndedBy, ["leftAtEnd"] = Flat(c.LeftAtEnd),
-                    ["damageBy"] = Flat(c.DamageBy), ["damageTotal"] = c.DamageTotal, ["hitsBlocked"] = c.HitsBlocked,
-                    ["damageTaken"] = new JObject { ["fire"] = c.DamageTakenFire, ["walls"] = c.DamageTakenWalls, ["buildings"] = c.DamageTakenBuildings, ["units"] = c.DamageTakenUnits },
-                };
+                c.Result = LiveLink.ResultRow(r, c);
             }
             return c;
         }

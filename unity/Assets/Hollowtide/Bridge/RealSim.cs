@@ -244,40 +244,8 @@ namespace Hollowtide.Bridge
             => log?.Refused?.Screen(sim.TickCount, tried, kind, at.HasValue ? new[] { at.Value.x, at.Value.y } : null, reason, words);
         static RealSim current;
 
-        // F10: the current layout as a map-style file next to the run log (buildings, belts, forks,
-        // walls with their places and turns), and a note in the log saying so. On the sim thread.
-        public string DumpLayout()
-        {
-            if (log == null) return "no run log (web, or switched off)";
-            var st = sim.State;
-            var buildings = new Newtonsoft.Json.Linq.JArray();
-            var bs = st.Buildings;
-            for (int i = 0; i < bs.High; i++)
-            {
-                if (!bs.IsAlive(i)) continue;
-                ref readonly var b = ref bs.Get(i);
-                buildings.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = b.Id, ["kind"] = st.BuildingKindOf(b).Name, ["x"] = b.Pos.x, ["y"] = b.Pos.y, ["rotation"] = b.Rotation, ["material"] = b.Material });
-            }
-            var belts = new Newtonsoft.Json.Linq.JArray();
-            for (int i = 0; i < st.Belts.High; i++)
-            {
-                if (!st.Belts.IsAlive(i)) continue;
-                ref readonly var p = ref st.Belts.Get(i);
-                belts.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = p.Id, ["from"] = new Newtonsoft.Json.Linq.JArray(p.From.x, p.From.y), ["to"] = new Newtonsoft.Json.Linq.JArray(p.To.x, p.To.y) });
-            }
-            var forks = new Newtonsoft.Json.Linq.JArray();
-            var sp = st.Splitters;
-            for (int i = 0; i < sp.High; i++)
-            {
-                if (!sp.IsAlive(i)) continue;
-                ref readonly var f = ref sp.Get(i);
-                forks.Add(new Newtonsoft.Json.Linq.JObject { ["id"] = f.Id, ["x"] = f.Pos.x, ["y"] = f.Pos.y, ["rotation"] = f.Rotation });
-            }
-            var layout = new Newtonsoft.Json.Linq.JObject { ["map"] = runMap, ["tick"] = sim.TickCount, ["buildings"] = buildings, ["belts"] = belts, ["splitters"] = forks };
-            string path = log.Path.Replace(".jsonl", $"-layout-{sim.TickCount}.json");
-            System.IO.File.WriteAllText(path, layout.ToString());
-            return path;
-        }
+        // F10: the current layout as a map-style file next to the run log (LayoutDump.cs). On the sim thread.
+        public string DumpLayout() => log == null ? "no run log (web, or switched off)" : LayoutDump.Write(sim, runMap, log.Path);
 
         // The traps' core events (sim 0afa27d) have no EventType name; sound keys rows by name (17 Nov, sound: TrapSprung and the rest).
         public string EventName(int type) => type switch

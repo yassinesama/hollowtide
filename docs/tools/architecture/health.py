@@ -32,9 +32,32 @@ COVER = os.path.join(ROOT, "docs", "architecture-coverage.json")
 MAX_LINES = 12
 
 
-def structure(tools=True):
+def head_counts(tools):
+    """The counts of the last COMMIT (the push sends commits): the checks folder run on a copy of HEAD. Ceilings stay the tree's file.
+    20 Nov: a ceiling recorded from the working tree had taken in another session's uncommitted merges, and the push then refused
+    the commit that did not hold them."""
+    import json as _json, shutil
+    tmp = head_copy(["sim", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "docs/architecture-target-counts.json"])
+    if not tmp:
+        return list(target_suite.measure(tools=tools))
+    try:
+        run = subprocess.run([sys.executable, "-I", "-c",
+                              "import sys, json; sys.path.insert(0, 'docs/tools/architecture'); import target_suite as T;"
+                              "print(json.dumps([list(r) for r in T.measure(tools=%s)]))" % bool(tools)],
+                             cwd=tmp, capture_output=True, text=True)
+        rows = _json.loads(run.stdout.strip().splitlines()[-1]) if run.returncode == 0 and run.stdout.strip() else None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if rows is None:
+        return list(target_suite.measure(tools=tools))
+    tops = target_suite.json.load(open(target_suite.COUNTS)) if os.path.exists(target_suite.COUNTS) else {}
+    return [(r[0], r[1], r[2], r[3], r[4], tops.get(r[0], r[5]), r[6]) for r in rows]
+
+
+def structure(tools=True, of_head=False):
     problems, red, total, unmeasured = [], 0, 0, []
-    for tid, name, count, goal, when, top, examples in target_suite.measure(tools=tools):
+    rows = head_counts(tools) if of_head and not os.environ.get("HEALTH_TREE") else target_suite.measure(tools=tools)
+    for tid, name, count, goal, when, top, examples in rows:
         total += 1
         if count < 0:
             unmeasured.append(tid)
@@ -149,7 +172,7 @@ def main():
         steps = [lambda: structure(tools=False), things]
     else:
         full = "--full" in sys.argv
-        steps = [structure, things, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])
+        steps = [(lambda: structure(of_head=True)) if full else structure, things, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])
     for step in steps:
         p, n = step()
         problems += p

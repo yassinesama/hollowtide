@@ -147,6 +147,9 @@ namespace Hollowtide.World
 
         static Material stoneLook;
         static Vector2 stoneUv;
+        // The stone wall model as one mesh in its own frame (points, normals, palette cells, triangles), and its box: the stones the
+        // plinth's sides are made of.
+        static Vector3[] wallPoints, wallNormals; static Vector2[] wallUv; static int[] wallTris; static Bounds wallBox;
         // The stone wall's look, once: the palette material and the colour cell most of its model's points use.
         static bool StoneLook(out Material mat, out Vector2 uv)
         {
@@ -161,6 +164,28 @@ namespace Hollowtide.World
                         if (mf.sharedMesh != null) foreach (var u in mf.sharedMesh.uv) count[u] = (count.TryGetValue(u, out int n) ? n : 0) + 1;
                 int most = 0;
                 foreach (var kv in count) if (kv.Value > most) { most = kv.Value; stoneUv = kv.Key; }
+                if (model != null)
+                {
+                    var pts = new List<Vector3>(); var nrm = new List<Vector3>(); var uvl = new List<Vector2>(); var tri = new List<int>();
+                    foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true))
+                    {
+                        var mesh = mf.sharedMesh; if (mesh == null) continue;
+                        int at = pts.Count;
+                        var v = mesh.vertices; var n = mesh.normals; var u = mesh.uv;
+                        for (int i = 0; i < v.Length; i++)
+                        {
+                            pts.Add(model.transform.InverseTransformPoint(mf.transform.TransformPoint(v[i])));
+                            nrm.Add(i < n.Length ? model.transform.InverseTransformDirection(mf.transform.TransformDirection(n[i])) : Vector3.up);
+                            uvl.Add(i < u.Length ? u[i] : stoneUv);
+                        }
+                        foreach (int t in mesh.triangles) tri.Add(at + t);
+                    }
+                    if (pts.Count > 0)
+                    {
+                        wallPoints = pts.ToArray(); wallNormals = nrm.ToArray(); wallUv = uvl.ToArray(); wallTris = tri.ToArray();
+                        wallBox = new Bounds(wallPoints[0], Vector3.zero); foreach (var q in wallPoints) wallBox.Encapsulate(q);
+                    }
+                }
                 if (most == 0) { Debug.LogError("plinth: no wall in the look table marked \"plinth\" with a model to take its stone from"); mat = null; uv = default; return false; }
                 stoneLook = Oak.Palette();
                 Debug.Log($"plinth: the stone of {wall}, palette cell ({stoneUv.x:0.000}, {stoneUv.y:0.000}), {most} of its points");
@@ -169,12 +194,52 @@ namespace Hollowtide.World
             return true;
         }
 
+        // 20 Nov (his words: "copy the stone wall texture ... at the bottom and it will look perfect"): each side of the plinth is the
+        // stone wall model itself, as many pieces as fit the side, bent so its bottom follows the ground (Ground.At, sunk) and its top
+        // is the floor, its outer face flush with the footprint's edge. Its own stones and palette cells, lit as a wall is.
+        const float StoneDepth = 0.3f;
+        static void StoneSide(Vector2 a, Vector2 b, Vector3 outward, float floor, Transform root, List<Vector3> points, List<Vector3> normals, List<Vector2> uvs, List<int> tris)
+        {
+            if (wallPoints == null) return;
+            var box = wallBox;
+            bool alongX = box.size.x >= box.size.z;
+            float len = alongX ? box.size.x : box.size.z, depth = Mathf.Max(0.01f, alongX ? box.size.z : box.size.x), high = Mathf.Max(0.01f, box.size.y);
+            float side = Vector2.Distance(a, b);
+            int pieces = Mathf.Max(1, Mathf.RoundToInt(side / Mathf.Max(0.1f, len)));
+            var dir = new Vector3(b.x - a.x, 0f, b.y - a.y).normalized;
+            for (int piece = 0; piece < pieces; piece++)
+            {
+                int at = points.Count;
+                for (int i = 0; i < wallPoints.Length; i++)
+                {
+                    var q = wallPoints[i];
+                    float u = ((alongX ? q.x - box.min.x : q.z - box.min.z) / len + piece) / pieces;
+                    float h = (q.y - box.min.y) / high;
+                    float d = ((alongX ? q.z - box.center.z : q.x - box.center.x) / depth) * StoneDepth - StoneDepth * 0.5f;   // outer face on the edge
+                    var flat = Vector2.Lerp(a, b, u);
+                    float ground = Ground.At(flat.x, flat.y) - PlinthSink;
+                    var w = new Vector3(flat.x, Mathf.Lerp(ground, floor, h), flat.y) + outward * d;
+                    points.Add(root.InverseTransformPoint(w));
+                    var n = wallNormals[i];
+                    float na = alongX ? n.x : n.z, nd = alongX ? n.z : n.x;
+                    normals.Add(root.InverseTransformDirection((dir * na + Vector3.up * n.y + outward * nd).normalized));
+                    uvs.Add(wallUv[i]);
+                }
+                for (int t = 0; t < wallTris.Length; t += 3)
+                {
+                    tris.Add(at + wallTris[t]); tris.Add(at + wallTris[t + 1]); tris.Add(at + wallTris[t + 2]);
+                    tris.Add(at + wallTris[t]); tris.Add(at + wallTris[t + 2]); tris.Add(at + wallTris[t + 1]);   // both windings: the bend may mirror a face
+                }
+            }
+        }
+
         Plinth MakePlinth(Transform root, float x, float y, float half)
         {
             var p = PlanPlinth(Ground.At, x, y, half, root.position.y);
             if (p == null || !StoneLook(out var mat, out var uv)) return null;
             float floor = p.Floor; var corners = p.Corners;
             var points = new List<Vector3>(); var normals = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            const float Backing = 0.04f;   // the flat skin sits this far inside the stones: it only fills what could show between them
             void Quad(Vector3 a, Vector3 b, Vector3 c2, Vector3 d, Vector3 n)
             {
                 int i0 = points.Count;
@@ -188,12 +253,13 @@ namespace Hollowtide.World
                 if (Vector3.Dot(outward, new Vector3(corners[c].x - x, 0f, corners[c].y - y)) < 0f) outward = -outward;
                 for (int k = 0; k + 1 < p.PerEdge; k++)
                 {
-                    var b0 = p.Bottom[c * p.PerEdge + k]; var b1 = p.Bottom[c * p.PerEdge + k + 1];
+                    var b0 = p.Bottom[c * p.PerEdge + k] - outward * Backing; var b1 = p.Bottom[c * p.PerEdge + k + 1] - outward * Backing;
                     Quad(b0, b1, new Vector3(b1.x, floor, b1.z), new Vector3(b0.x, floor, b0.z), outward);
                 }
+                StoneSide(corners[c], corners[(c + 1) % 4], outward, floor, root, points, normals, uvs, tris);
             }
             Quad(new Vector3(corners[0].x, floor, corners[0].y), new Vector3(corners[1].x, floor, corners[1].y), new Vector3(corners[2].x, floor, corners[2].y), new Vector3(corners[3].x, floor, corners[3].y), Vector3.up);
-            var mesh = new Mesh { name = "plinth" };
+            var mesh = new Mesh { name = "plinth", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds();
             var go = new GameObject("plinth");
             go.transform.SetParent(root, false);

@@ -439,7 +439,6 @@ namespace Hollowtide.Bridge
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
             UpgradeBuilding a => new UpgradeBuilding { id = a.id },
-            UpgradeTower a => new UpgradeTower { id = a.id },
             ResetTowerCounters a => new ResetTowerCounters { id = a.id },
             SetTowerAmmo a => new SetTowerAmmo { id = a.id, item = a.item },
             PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },

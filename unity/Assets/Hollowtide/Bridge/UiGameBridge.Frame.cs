@@ -726,12 +726,15 @@ namespace Hollowtide.Bridge
             for (int item = 0; item < feeds.Length; item++) if (feeds[item] != null) into.Add(tables.Items[item]);
         }
 
-        // A kind's price to upgrade to stone.
+        // A kind's price for the step of its ladder that makes it stone, or iron (one ladder, core 45043eb8: the steps are the kind's Tiers).
         void AddUpgradeCost(string kind, Dictionary<string, int> into, bool toIron = false)
         {
             var tables = SimTables;
             int k = tables != null ? tables.FindBuilding(kind) : -1;
-            var cost = k >= 0 ? (toIron ? tables.Buildings[k].IronUpgradeCost : tables.Buildings[k].UpgradeCost) : null;
+            Hollowtide.Core.Cost cost = null;
+            byte material = toIron ? Hollowtide.Core.Materials.Iron : Hollowtide.Core.Materials.Stone;
+            if (k >= 0 && tables.Buildings[k].Tiers != null)
+                foreach (var tier in tables.Buildings[k].Tiers) if (tier.Material == material) { cost = tier.Cost; break; }
             if (cost == null) return;
             foreach (int item in cost.Items) into[tables.Items[item]] = cost.Count(item);
         }

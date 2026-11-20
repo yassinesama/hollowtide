@@ -1294,7 +1294,8 @@ namespace Hollowtide.World
                 int i = y * gw + x; if (map.GridRamp.Length != gw * gh || !map.GridRamp[i]) continue;
                 var c = new Vector2(map.GridOriginX + (x + 0.5f) * gc, map.GridOriginY + (y + 0.5f) * gc); float near = 1e9f;
                 foreach (var pl in map.Plateaus) foreach (var (ax, ay, bx, by) in pl.ramps) { var A = new Vector2(ax, ay); var d = new Vector2(bx, by) - A; float tt = Mathf.Clamp01(Vector2.Dot(c - A, d) / Mathf.Max(1e-4f, d.sqrMagnitude)); near = Mathf.Min(near, Vector2.Distance(A + d * tt, c)); }
-                if (near > map.GridRampRun + 1.5f) { strayRamps++; if (strays.Count < 15) strays.Add($"({c.x:0.0}, {c.y:0.0}) {near:0} m from a ramp edge"); }
+                // 20 Nov (map: the abbey pad ramp runs 15 m): each ramp cell is measured against its own plateau's run, as HeightAt does.
+                if (near > map.PlateauRun(map.RampPlateauAt(i)) + 1.5f) { strayRamps++; if (strays.Count < 15) strays.Add($"({c.x:0.0}, {c.y:0.0}) {near:0} m from a ramp edge"); }
             }
             Debug.Log($"parade {scene}: {strayRamps} ramp cells away from any content ramp: " + string.Join("; ", strays));
             Check("every sloping cell belongs to a ramp he would recognise", strayRamps == 0, $"{strayRamps} ramp cells further than a ramp's run from content's ramp edges: " + string.Join("; ", strays));
@@ -1336,15 +1337,16 @@ namespace Hollowtide.World
             var cands = new List<int>();
             for (int i = 0; i < gw * gh; i++) if (map.GridRamp.Length == gw * gh && map.GridRamp[i] && map.GridLevel[i] == 0) cands.Add(i);
             cands.Sort((p, q) => (new Vector2(map.GridOriginX + (p % gw + 0.5f) * gc, map.GridOriginY + (p / gw + 0.5f) * gc) - hero).sqrMagnitude.CompareTo((new Vector2(map.GridOriginX + (q % gw + 0.5f) * gc, map.GridOriginY + (q / gw + 0.5f) * gc) - hero).sqrMagnitude));
-            Vector2 up = default, mid = default; PlaceBelt ask = null; string tried = "";
+            Vector2 up = default, mid = default; PlaceBelt ask = null; string tried = ""; float rampRun = map.GridRampRun;
             foreach (var best in cands)
             {
                 var u = new Vector2(map.GridRampUpX[best], map.GridRampUpY[best]); u = Mathf.Abs(u.x) > Mathf.Abs(u.y) ? new Vector2(Mathf.Sign(u.x), 0f) : new Vector2(0f, Mathf.Sign(u.y));
                 var m = new Vector2(map.GridOriginX + (best % gw + 0.5f) * gc, map.GridOriginY + (best / gw + 0.5f) * gc);
-                var tryAsk = new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(m - u * (map.GridRampRun + 3f)), RealSim.SnapTile(m + u * (map.GridRampRun + 3f)) } };
+                float run = map.PlateauRun(map.RampPlateauAt(best));   // this ramp's own run (20 Nov: the abbey pad ramp runs 15 m)
+                var tryAsk = new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(m - u * (run + 3f)), RealSim.SnapTile(m + u * (run + 3f)) } };
                 string ans = null;
                 for (int f = 0; f < 30 && ans == null; f++) { if (ui.TryCheck(tryAsk, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) ans = r.ok ? "ok" : r.reason; yield return null; }
-                if (ans == "ok") { up = u; mid = m; ask = tryAsk; break; }
+                if (ans == "ok") { up = u; mid = m; ask = tryAsk; rampRun = run; break; }
                 if (tried.Length < 200) tried += ans + " ";
             }
             if (ask == null) { Check("a belt up a ramp lies on its slope", false, $"SETUP FAILED: no ramp takes a belt ({cands.Count} ramp cells; {tried})"); yield break; }
@@ -1373,7 +1375,7 @@ namespace Hollowtide.World
             for (int i = 0; i < belts.PlacedCount; i++)
             {
                 var m = belts.PlacedAt(i); var c = (Vector3)m.GetColumn(3);
-                if ((new Vector2(c.x, c.z) - mid).magnitude > map.GridRampRun + 4f) continue;
+                if ((new Vector2(c.x, c.z) - mid).magnitude > rampRun + 4f) continue;
                 var e0 = m.MultiplyPoint3x4(new Vector3(0f, 0f, -halfLocal)); var e1 = m.MultiplyPoint3x4(new Vector3(0f, 0f, halfLocal));
                 ends.Add((e0, e1));
                 if (Mathf.Abs(Ground.At(c.x, c.z) - Ground.At(c.x + up.x * tile, c.z + up.y * tile)) > 0.05f) onSlope++;

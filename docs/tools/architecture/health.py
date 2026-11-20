@@ -89,9 +89,21 @@ def structure(tools=True, of_head=False, of_index=False):
     return problems, f"targets {total - red}/{total} green"
 
 
-def data_model():
+def data_model(of_index=False):
     """docs/data-model.md drawn from the data's current shape (guard 1): stale means the schema, a table's fields or the look table's
-    sections changed and the drawing was not made again."""
+    sections changed and the drawing was not made again. of_index (the commit gate): on what is staged, not the shared tree (20 Nov:
+    another session's uncommitted schema edit refused a commit that did not touch the data)."""
+    if of_index and not os.environ.get("HEALTH_TREE"):
+        import shutil
+        tmp = head_copy(["content", "docs/data-model.md", "docs/tools/architecture", "unity/Assets/Hollowtide/World/Resources/World/Looks.json"], "index")
+        if not tmp:
+            raise SystemExit("health: could not copy the staged files to check the data model")
+        try:
+            run = subprocess.run([sys.executable, "-I", "docs/tools/architecture/data_model.py", "--check"], cwd=tmp, capture_output=True, text=True)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        why = None if run.returncode == 0 else (run.stdout.strip() or "stale")
+        return ([f"MODEL  {why}"] if why else []), ("data model current" if not why else "data model stale")
     import data_model as dm
     why = dm.stale()
     return ([f"MODEL  {why}: make data-model"] if why else []), ("data model current" if not why else "data model stale")
@@ -217,7 +229,7 @@ def tests():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), data_model]
+        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True)]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])

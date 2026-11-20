@@ -93,6 +93,10 @@ details.donewrap>summary::-webkit-details-marker{display:none}
 .toast-open b{font-size:.9rem}
 .toast-open:focus-visible,.toast-x:focus-visible{outline:2px solid var(--accent)}
 .toast-x{all:unset;cursor:pointer;padding:0 12px;font-size:1.2rem;color:var(--muted)}
+.gthread{display:flex;flex-direction:column;gap:6px}
+.gthread.all{max-height:50vh;overflow-y:auto;padding-right:4px}
+.more{all:unset;cursor:pointer;color:var(--accent);font-size:.85rem;font-weight:600;align-self:center;padding:2px 6px}
+.more:focus-visible{outline:2px solid var(--accent)}
 .card.fresh{box-shadow:0 0 0 2px var(--accent)}
 .newver{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .newver button{font:inherit;font-weight:600;background:#fff;color:#1d1b18;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
@@ -320,7 +324,17 @@ function render() {
     } else sec.append(...list.map(card));
     bands.append(sec);
   }
-  const g = $("g-thread"); g.replaceWith(Object.assign(thread("general"), {id:"g-thread"}));
+  // The general box shows only its last 3 messages; "Show all" opens the whole conversation in a scrolling box.
+  const full = thread("general"), msgs = [...full.children], allOpen = open.has("__general");
+  const g = el("div", {id:"g-thread", class:"gthread" + (allOpen ? " all" : "")});
+  if (msgs.length > 3) {
+    const t = el("button", {class:"more", type:"button", text: allOpen ? "Show only the last 3" : `Show all ${msgs.length} messages`});
+    t.addEventListener("click", () => { allOpen ? open.delete("__general") : open.add("__general"); keep(); render(); });
+    g.append(t);
+  }
+  g.append(...(allOpen ? msgs : msgs.slice(-3)));
+  $("g-thread").replaceWith(g);
+  if (allOpen) g.scrollTop = g.scrollHeight;
 }
 
 async function sendFeedback(taskId, choice, text) {

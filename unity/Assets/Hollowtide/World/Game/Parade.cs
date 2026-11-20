@@ -158,6 +158,7 @@ namespace Hollowtide.World
                 "pile" => PileScene(),
                 "pileiron" => PileIronScene(),
                 "ram" => RamScene(),
+                "wallheights" => WallHeightsScene(),
                 "exploder" => ExploderScene(),
                 "giant" => GiantScene(),
                 "catapultthrow" => CatapultThrowScene(),
@@ -4431,6 +4432,7 @@ namespace Hollowtide.World
                 if (!sameRamp) rampSpots.Add(cc);
             }
             var B = WorldGame.Current.Buildings;
+            int lastId = 0; float lastX = 0f, lastY = 0f, lastYaw = 300f;
             int placedOnRamps = 0, plinths = 0, k = 0, unfinished = 0, baseSamples = 0; float worstSpread = 0f; var baseColours = new List<string>(); float worstTop = 0f, worstGap = 0f, worstUnder = 0f; string refused = "";
             foreach (var spot in rampSpots)
             {
@@ -4469,6 +4471,7 @@ namespace Hollowtide.World
                 }
                 // 20 Nov (his review: show it from every side): one close picture side on, square to the slope, then the four sides.
                 var towerAt = WorldKit.ToWorld(bx, by, 1f);
+                if (pl != null) { lastId = id; lastX = bx; lastY = by; lastYaw = map.GridRampUpX.Length > 0 ? SideOnYaw(bx, by) : 300f; }
                 yield return Shot($"{5 + k}-tower-on-ramp-{k}-close-side-on", towerAt, 6f, map.GridRampUpX.Length > 0 ? SideOnYaw(bx, by) : 300f);
                 // 20 Nov (his words: "It still looks brown, it should be grey at least"): the base's colour read on the picture, from two
                 // opposite sides (one in the sun, one in the shade), as lit in the game and as painted (the colour only view).
@@ -4542,8 +4545,65 @@ namespace Hollowtide.World
                 madeLine += $"grade {grade:0.00}: worst gap {Mathf.Max(0f, gradeGap) * 100f:0.0} cm; ";
                 madeGap = Mathf.Max(madeGap, gradeGap);
             }
-            Check("the base under a tower on a ramp reads grey on the picture, in the sun and in the shade (red, green and blue within 12 percent)",
-                  baseSamples > 0 && worstSpread <= 0.12f, $"{baseSamples} faces read; worst spread {worstSpread * 100f:0} percent; " + string.Join("; ", baseColours));
+            // 20 Nov (his question on the card: A, the base always grey, or B, it takes a lamp's glow like the stone beside it): the last
+            // tower with a base, a stone wall laid beside it, pictured in daylight, then at dusk with A and with B; the base's and the
+            // wall's colours logged in each.
+            var lastBase = lastId != 0 ? B.PlinthOf(lastId) : null;
+            float tintGap = 99f; string tintLine = "not read";
+            var baseMat = lastBase?.Body != null ? lastBase.Body.GetComponent<MeshRenderer>().sharedMaterial : null;
+            if (baseMat != null)
+            {
+                string wallSaid = null;
+                ui.Send(new PlaceWall { kind = "stone", from = new Vector2(lastX + 3f, lastY - 1.5f), to = new Vector2(lastX + 3f, lastY + 1.5f) }, r => wallSaid = r.ok ? "ok" : r.reason);
+                for (float t0 = Time.realtimeSinceStartup; wallSaid == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                Debug.Log($"parade {scene}: stone wall beside the last tower: {wallSaid ?? "no answer"}");
+                yield return new WaitForSeconds(2f);
+                var subject = WorldKit.ToWorld(lastX + 1.5f, lastY, 1f);
+                foreach (var (phase, name, noLamps) in new[] { ("Day", "ab-0-daylight", 1f), ("Dusk", "ab-1-dusk-A-always-grey", 1f), ("Dusk", "ab-2-dusk-B-takes-the-glow", 0f) })
+                {
+                    Send(new DebugSetPhase { phase = phase }, phase);
+                    baseMat.SetFloat("_NoLamps", noLamps);
+                    yield return new WaitForSeconds(2f);
+                    yield return Shot(name, subject, 7f, lastYaw);
+                    rig.Yaw = lastYaw; rig.Jump(subject, 7f);
+                    for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
+                    yield return new WaitForEndOfFrame();
+                    var shot = ScreenCapture.CaptureScreenshotAsTexture();
+                    var cam = Camera.main;
+                    Color Read(Vector3 at)   // alpha 0: off the picture
+                    {
+                        var sp = cam.WorldToScreenPoint(at);
+                        float sx = sp.x * shot.width / Screen.width, sy = sp.y * shot.height / Screen.height;
+                        if (sp.z <= 0f || sx < 3 || sy < 3 || sx > shot.width - 4 || sy > shot.height - 4) return new Color(0f, 0f, 0f, 0f);
+                        Color sum = Color.black;
+                        for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) sum += shot.GetPixel((int)sx + dx, (int)sy + dy);
+                        var col = sum / 25f; col.a = 1f;
+                        return col;
+                    }
+                    string Say(Color c) => c.a < 0.5f ? "off the picture" : $"rgb {c.r * 255f:0} {c.g * 255f:0} {c.b * 255f:0}";
+                    var toCam = cam.transform.position - subject; toCam.y = 0f; toCam.Normalize();
+                    float wallFace = WallRenderer.Thickness * 0.5f + 0.02f;
+                    var baseCol = Read(new Vector3(lastX, (lastBase.Floor + Ground.At(lastX, lastY)) * 0.5f, lastY) + toCam * (Vector3.Distance(new Vector3(lastBase.Corners[0].x, 0f, lastBase.Corners[0].y), new Vector3(lastX, 0f, lastY)) * 0.7f));
+                    var wallCol = Read(new Vector3(lastX + 3f, Ground.At(lastX + 3f, lastY) + 0.8f, lastY) + toCam * wallFace);
+                    Debug.Log($"parade {scene}: {name}: base {Say(baseCol)}, stone wall {Say(wallCol)}");
+                    if (phase == "Day" && baseCol.a > 0.5f && wallCol.a > 0.5f)
+                    {
+                        // The tint, red, green and blue each as a share of the three: the base must read as the stone wall does in the same light.
+                        float bs = baseCol.r + baseCol.g + baseCol.b, ws = wallCol.r + wallCol.g + wallCol.b;
+                        if (bs > 0.02f && ws > 0.02f)
+                            tintGap = Mathf.Max(Mathf.Abs(baseCol.r / bs - wallCol.r / ws), Mathf.Max(Mathf.Abs(baseCol.g / bs - wallCol.g / ws), Mathf.Abs(baseCol.b / bs - wallCol.b / ws)));
+                        tintLine = $"base {Say(baseCol)}, stone wall {Say(wallCol)}";
+                    }
+                    Object.Destroy(shot);
+                }
+                baseMat.SetFloat("_NoLamps", 1f);
+                Send(new DebugSetPhase { phase = "Day" }, "day");
+            }
+            // 20 Nov: the stone's own colour is a light warm grey (painted 191 183 171), so "grey" is judged against the stone wall in the
+            // same light, not as an absolute: the base's tint (each colour's share of the three) within 3 points of the wall's, in daylight.
+            // Every face's reading stays in the log (lit and painted) beside it.
+            Check("the base under a tower on a ramp reads as the stone wall beside it in daylight (tint within 3 points)",
+                  tintGap <= 0.03f, $"tint gap {(tintGap < 50f ? tintGap * 100f : 99f):0.0} points ({tintLine}); faces: {baseSamples} read, widest spread {worstSpread * 100f:0} percent; " + string.Join("; ", baseColours));
             Check("the plinth closes on any slope: made up ramps at 1 in 3, 2 in 3 and 1 in 1, its bottom edge never above the ground", madePlinths > 0 && madeGap <= 0.001f, $"{madePlinths} plinths; {madeLine}");
             Check("a building on each ramp stands on a plinth from its floor to the slope: top at the floor, no gap, no floating corner",
                   rampSpots.Count > 0 && placedOnRamps == rampSpots.Count && plinths == placedOnRamps && unfinished == 0 && worstTop <= 0.01f && worstGap <= 0.001f && worstUnder <= Hollowtide.World.BuildingRenderer.PlinthSink + 0.02f,
@@ -7638,6 +7698,52 @@ namespace Hollowtide.World
 
         // 19 Nov (feel 3373f910): the ram carrier walking at a stone wall on flat ground: its walk, the step back of its wind up and
         // the head landing on the wall pictured; its blows counted from the game's events.
+        // wallheights (20 Nov, his words on the ram pictures: "this wall looks very small compared to enemies ... increase it ... by 30% at
+        // least, same for other walls; the iron one must follow, it is the highest"): every wall kind the player builds laid side by side,
+        // a runner beside each, pictured from four sides; each kind drawn "wallTall" times its model's height (2 percent), the ironbound
+        // still the tallest.
+        IEnumerator WallHeightsScene()
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/wallheights" : "../../../../Logs/wallheights");
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "block", "stone", "iron" }) Send(new DebugGive { item = it, count = 900 }, it);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            yield return new WaitForSeconds(0.5f);
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            var kinds = new[] { "palisade", "plank", "stone", "reinforced" };
+            var placed = new List<string>(); string said = "";
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                string why = null;
+                float x = hx - 9f + i * 5f;
+                ui.Send(new PlaceWall { kind = kinds[i], from = new Vector2(x, hy - 8f), to = new Vector2(x + 3f, hy - 8f) }, r => why = r.ok ? "ok" : r.reason);
+                for (float t0 = Time.realtimeSinceStartup; why == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                said += $"{kinds[i]} {why ?? "no answer"}; ";
+                if (why == "ok") placed.Add(kinds[i]);
+            }
+            yield return new WaitForSeconds(4f);
+            for (int i = 0; i < kinds.Length; i++) Spawn("runner", hx - 7.5f + i * 5f, hy - 10.5f, 1, 1f);
+            yield return new WaitForSeconds(2.5f);
+            yield return PhotoAround(dir, "walls-side-by-side", WorldKit.ToWorld(hx - 0.5f, hy - 8f, 1f), 16f);
+            float tall = LookTable.Number("wallTall", 1f), worst = 0f, highest = 0f; string highestKind = null, line = "";
+            foreach (var k in placed)
+            {
+                var (model, drawn) = WallRenderer.TopOf(k);
+                float ratio = model > 0f ? drawn / model : 0f;
+                worst = Mathf.Max(worst, Mathf.Abs(ratio - tall) / tall);
+                if (drawn > highest) { highest = drawn; highestKind = k; }
+                line += $"{k} {model:0.00} m model, {drawn:0.00} m drawn ({ratio:0.00}); ";
+            }
+            Check("every wall is drawn wallTall times its model's height (2 percent)", placed.Count == kinds.Length && worst <= 0.02f, $"wallTall {tall}; {line}placed: {said}");
+            Check("the ironbound wall is still the tallest", highestKind == "reinforced", $"tallest {highestKind} at {highest:0.00} m; {line}");
+        }
+
         IEnumerator RamScene()
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/ram" : "../../../../Logs/ram");

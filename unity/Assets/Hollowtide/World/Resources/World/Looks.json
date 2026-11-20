@@ -1,4 +1,5 @@
 {
+  "wallTall": 1.3,
   "_about": "Which part of the drawing code shows each enemy, and with what. ONE table: before 19 Nov these were lists of names typed in WorldGame.cs (the crowd switch), CreatureLook.cs and BossLook.cs. \"by\" is crowd (many small bodies baked from a rigged model), creature (one model of parts, moved by feel's motion code), or boss (one big rigged model). A POSED kind is not listed here: its pose table's present block is its look. A kind with no row and no present block is drawn as the stand-in and `make things` refuses it. Clip names are the names in World/Core/Clips.cs.",
 
   "standin": {"model": "Characters/Skeleton_Minion", "walk": "WalkA"},

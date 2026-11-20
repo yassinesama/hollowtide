@@ -25,6 +25,32 @@ namespace Hollowtide.World
         public readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>();
         public IReadOnlyList<string> KindNames;
 
+        // 20 Nov (his words, on the ram pictures: "this wall looks very small compared to enemies ... increase it ... by 30% at least, same
+        // for other walls; the iron one must follow"): every wall piece is drawn "wallTall" times its model's height (the look table,
+        // one number for all, so their order stays), stretched up once when the piece is made. The rules use no wall height (climbing
+        // goes by stages, blocksClimbers is a flag). Each kind's model height and drawn top are measured on its first piece: the climbers
+        // stand on the drawn top (TopOf), the wallheights scene checks both.
+        static readonly Dictionary<string, (float model, float drawn)> tops = new Dictionary<string, (float, float)>();
+        static float Height(Transform spot)
+        {
+            float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+            foreach (var mf in spot.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                var m = mf.transform.localToWorldMatrix;
+                foreach (var v in mf.sharedMesh.vertices) { float y = m.MultiplyPoint3x4(v).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+            }
+            return hi > lo ? hi - lo : 0f;
+        }
+        static void Tall(string kind, Transform spot)
+        {
+            float model = kind != null && !tops.ContainsKey(kind) ? Height(spot) : 0f;
+            var sc = spot.localScale; sc.y *= LookTable.Number("wallTall", 1f); spot.localScale = sc;
+            if (model > 0f) tops[kind] = (model, Height(spot));
+        }
+        /// <summary>How tall a wall kind is drawn (its first piece), and its model's own height; 0 before one was laid.</summary>
+        public static (float model, float drawn) TopOf(string kind) => kind != null && tops.TryGetValue(kind, out var t) ? t : (0f, 0f);
+
         // 20 Nov (the ram's head 10.5 cm inside a stone wall; shift-audit: every body the rules stop at a stone wall was): an exact look
         // (the oak pieces, made to the wall's measures along its line) kept its own depth, so the oak stone wall stood 0.365 m out from
         // its line where the rules stop everything at Thickness / 2 (0.25 m). Its depth is now squeezed to Thickness like every other
@@ -371,7 +397,8 @@ namespace Hollowtide.World
                 spot.position = mid;
                 spot.rotation = Quaternion.LookRotation(dir);
                 look.Piece(spot);
-                if (oneGate && Mathf.Abs(len - look.PieceLength) > 0.05f) spot.localScale = new Vector3(1f, 1f, len / look.PieceLength);
+                Tall(kind, spot);
+                if (oneGate && Mathf.Abs(len - look.PieceLength) > 0.05f) spot.localScale = new Vector3(1f, spot.localScale.y, len / look.PieceLength);
                 WorldKit.SnowPatches(spot.gameObject);   // winter: snow patches on the wall tops, not a coat (13 Nov)
                 SetState(spot, Fresh);
                 var bar = Oak.Find(spot, "gate_bar") ?? FindEnd(spot, "_bar");
@@ -460,12 +487,12 @@ namespace Hollowtide.World
                 if (cliff) { if (low > lineLow + SkipAbove) continue; } else low = lineOnly;
                 Transform spot;
                 if (used < have.Count) spot = have[used];
-                else { spot = new GameObject("piece").transform; spot.SetParent(holder, false); look.Piece(spot); WorldKit.SnowPatches(spot.gameObject); SetState(spot, Fresh); have.Add(spot); }
+                else { spot = new GameObject("piece").transform; spot.SetParent(holder, false); look.Piece(spot); Tall(kind, spot); WorldKit.SnowPatches(spot.gameObject); SetState(spot, Fresh); have.Add(spot); }
                 used++;
                 var mid = a + dir * (len * (k + 0.5f) / n);
                 mid.y = low;
                 spot.SetPositionAndRotation(mid, Quaternion.LookRotation(dir));
-                if (oneGate) spot.localScale = new Vector3(1f, 1f, Mathf.Abs(len - look.PieceLength) > 0.05f ? len / look.PieceLength : 1f);
+                if (oneGate) spot.localScale = new Vector3(1f, spot.localScale.y, Mathf.Abs(len - look.PieceLength) > 0.05f ? len / look.PieceLength : 1f);
                 FitAcross(spot, mid, dir);
             }
             for (int i = have.Count - 1; i >= used; i--) Destroy(have[i].gameObject);

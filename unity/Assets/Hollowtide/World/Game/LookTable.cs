@@ -194,6 +194,8 @@ namespace Hollowtide.World
             return true;
         }
 
+        /// <summary>A number at the top of the look table ("wallTall"), or the default.</summary>
+        public static float Number(string key, float or) { var _ = Enemies; return F(table, key, or); }
         public static float F(JToken row, string key, float or) => row != null && row[key] != null ? (float)row[key] : or;
 
         public static Color Colour(JToken t, Color or)

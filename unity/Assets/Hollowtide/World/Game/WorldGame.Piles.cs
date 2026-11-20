@@ -25,8 +25,9 @@ namespace Hollowtide.World
         // A dot on one ground cell for a debug picture: red for the sim's rock, blue for a higher plateau cell.
         public void MarkCell(Vector3 at, bool rock) => marks.Now(rock ? GroundMarks.Kind.BloodGlow : GroundMarks.Kind.MoonGlow, at, 0.9f, 1f);   // filled discs: thin rings did not show at 02:41
 
-        // How tall a wall piece is drawn, by its kind (feel's models; the Ironbound now 2.35 m at its merlons).
-        static float WallTopOf(string kind) => kind == null ? 1.8f : kind.Contains("reinforced") ? 2.35f : kind.Contains("stone") ? 1.45f : kind.Contains("plank") ? 1.7f : 1.85f;
+        // How tall a wall piece is drawn: measured by the wall drawing on its first piece (20 Nov: the walls 30 percent taller; the heights
+        // typed here by kind name went stale and broke the no kind names rule). 1.8 m before any piece of that kind was laid.
+        static float WallTopOf(string kind) { float t = WallRenderer.TopOf(kind).drawn; return t > 0f ? t : 1.8f; }
 
         void PileEvent(RenderSnapshot cur, WorldEvent e)
         {

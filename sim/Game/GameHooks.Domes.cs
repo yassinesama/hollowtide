@@ -134,7 +134,14 @@ namespace Hollowtide.Game
                 foreach (var kv in followOf) if (!e.TryResolve(kv.Key, out int fs) || e.hp[fs] <= 0) (dead ??= new List<int>()).Add(kv.Key);
                 if (dead != null) foreach (int id in dead) followOf.Remove(id);
             }
-            // Up and down.
+            if (!DomesUpAndDown(w, events)) return;
+            DomesTakeNewcomers(w, events);
+        }
+
+        /// <summary>Which domes go up and which come down this tick, and who is out of a dome that fell. False: no dome stands.</summary>
+        bool DomesUpAndDown(World w, EventBuffer events)
+        {
+            var e = w.Enemies;
             for (int s = 0; s < e.High; s++)
             {
                 if (!HoldsDome(w, s)) continue;
@@ -144,7 +151,7 @@ namespace Hollowtide.Game
                 var k = Row(w, s);
                 events.Add((int)EventType.DomeUp, id, e.kind[s], k.DomeCapacity, k.DomeRadius, new Vec2(e.x[s], e.y[s]));
             }
-            if (domes == null || domes.Count == 0) { if (shelterOf != null && shelterOf.Count > 0) ReleaseAll(w, events); return; }
+            if (domes == null || domes.Count == 0) { if (shelterOf != null && shelterOf.Count > 0) ReleaseAll(w, events); return false; }
             for (int i = domes.Count - 1; i >= 0; i--)
             {
                 int id = domes[i];
@@ -172,7 +179,14 @@ namespace Hollowtide.Game
                     }
                 }
             }
-            if (domes.Count == 0) return;
+            return domes.Count > 0;
+        }
+
+        /// <summary>Those who come under a dome this tick: the nearest dome with room, each newcomer once.</summary>
+        void DomesTakeNewcomers(World w, EventBuffer events)
+        {
+            var e = w.Enemies;
+            var followOf = w.followOf;
             // Room left in each dome.
             var room = new int[domes.Count];
             for (int i = 0; i < domes.Count; i++) { e.TryResolve(domes[i], out int hs); room[i] = Row(w, hs).DomeCapacity; }

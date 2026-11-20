@@ -1079,138 +1079,176 @@ namespace Hollowtide.Core
 
         // ----- enemies -----
 
-        void StepEnemies(EventBuffer events)
+        /// <summary>
+        /// An enemy's own tricks, before it looks for something to fight: in or out of the water, its abilities (a leap, a breath, a smash),
+        /// the trees it treads down, the fallen it raises, those it calls, the game layer's tricks, the young it drops. pos is where it stands
+        /// after them. True: an ability took its whole turn.
+        /// </summary>
+        bool DoesItsTricks(int s, EnemyKind k, ref Vec2 pos, EventBuffer events)
         {
             float dt = SimTime.Dt;
             var e = Enemies;
-            float cell = Grid.CellSize;
+            // A swimmer in the water or not (feel, 8 Nov): coming up onto land is Surfaced.
+            if (k.Swims != 0)
+            {
+                int wc = Grid.CellOf(pos);
+                bool wet = Grid.Swimmable(wc) && Grid.terrain[wc] != Grid.Ground;
+                if (e.inWater[s] && !wet) events.Add(CoreEvents.Surfaced, e.IdOf(s), e.kind[s], 0, 0, pos);
+                e.inWater[s] = wet;
+            }
+
+            // A leap in the air, a breath, a smash (World.Bosses.cs).
+            if (StepAbilities(s, k, pos, events)) return true;
+            pos = new Vec2(e.x[s], e.y[s]);
+            if (Tramples(k)) Trample(s, k, pos, events); // a trampler treads down the trees under it
+
+            if (k.RaiseEverySeconds > 0) Raise(s, k, pos, events);
+            if (k.SummonEverySeconds > 0 && e.summonNext[s] < k.Summons.Length) Summon(s, k, pos, events);
+            Hooks.EnemyActs(this, s, k, pos, events);   // the game layer's own tricks of this kind
+
+            // A broodmother drops more enemies as she walks.
+            if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)
+            {
+                e.spawnCooldown[s] -= dt;
+                if (e.spawnCooldown[s] <= 0)
+                {
+                    e.spawnCooldown[s] += k.SpawnEverySeconds;
+                    for (int c = 0; c < k.SpawnsCount; c++)
+                    {
+                        var at = SameFloorSpot(pos, new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f)));
+                        int child = SpawnEnemy(k.SpawnsKind, at);
+                        if (child == 0) Stats.SpawnsDelayed++;
+                        else events.Add(CoreEvents.EnemySpawned, child, k.SpawnsKind, e.IdOf(s), 0, at);
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>No enemy is ever stuck (8 Nov night): a trampler has its stall guard; one on foot, 3 s still while walking, walks straight to a road tile through whatever boxes it in. True: it did that this tick.</summary>
+        bool GetsUnstuck(int s, EnemyKind k, Vec2 pos)
+        {
+            float dt = SimTime.Dt;
+            var e = Enemies;
+            if (Tramples(k) && !k.Stationary) GuardStall(s, pos);
+            else if (!k.Flies && !k.Stationary && !k.Ethereal)
+            {
+                if (e.unstickLeft[s] > 0) { StepUnstick(s, k, pos, dt); return true; }
+                WatchStall(s, k, pos);
+                if (e.unstickLeft[s] > 0) { StepUnstick(s, k, pos, dt); return true; }
+            }
+            return false;
+        }
+
+        void StepEnemies(EventBuffer events)
+        {
+            var e = Enemies;
             for (int s = 0; s < e.High; s++)
             {
                 if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
                 var k = Tables.Enemies[e.kind[s]];
-                if (flights != null && flights.Count > 0 && StepFlight(s, k, events)) continue;   // rules 68: in the air, thrown
-
-                if (WearEffects(s, k, events, out byte fx)) continue;
-
-                // 19 Nov night (him, in the Range: "the enemy shouldn't attack the turret, just run past"): on a lanePassive map one of a lane
-                // only walks its lane: no shot, blow, breath, throw, fuse or charge. It still takes hits, slows, burns and dies.
-                if (LanePassive && laneOf != null && laneOf.TryGetValue(e.IdOf(s), out int passiveLane))
-                {
-                    e.targetId[s] = 0;
-                    float pspeed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
-                    LaneWalk(s, k, new Vec2(e.x[s], e.y[s]), passiveLane, F32.Mul(pspeed, dt), events);
-                    continue;
-                }
-
-                if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
-                if (e.fireArrowIn[s] > 0) e.fireArrowIn[s] -= dt;
-                if (e.drawLeft[s] > 0) { StepDraw(s, k, events); continue; }
-                if (e.gatherer[s] && Releasing)
-                {
-                    e.releaseIn[s] -= dt;
-                    if (e.releaseIn[s] <= 0) { e.gatherer[s] = false; e.homeR[s] = 0; } // its turn: off the leash, on the road
-                }
-                var pos = new Vec2(e.x[s], e.y[s]);
-
-                // A swimmer in the water or not (feel, 8 Nov): coming up onto land is Surfaced.
-                if (k.Swims != 0)
-                {
-                    int wc = Grid.CellOf(pos);
-                    bool wet = Grid.Swimmable(wc) && Grid.terrain[wc] != Grid.Ground;
-                    if (e.inWater[s] && !wet) events.Add(CoreEvents.Surfaced, e.IdOf(s), e.kind[s], 0, 0, pos);
-                    e.inWater[s] = wet;
-                }
-
-                // A leap in the air, a breath, a smash (World.Bosses.cs).
-                if (StepAbilities(s, k, pos, events)) continue;
-                pos = new Vec2(e.x[s], e.y[s]);
-                if (Tramples(k)) Trample(s, k, pos, events); // a trampler treads down the trees under it
-
-                if (k.RaiseEverySeconds > 0) Raise(s, k, pos, events);
-                if (k.SummonEverySeconds > 0 && e.summonNext[s] < k.Summons.Length) Summon(s, k, pos, events);
-                Hooks.EnemyActs(this, s, k, pos, events);   // the game layer's own tricks of this kind
-
-                // A broodmother drops more enemies as she walks.
-                if (k.SpawnsKind >= 0 && k.SpawnEverySeconds > 0)
-                {
-                    e.spawnCooldown[s] -= dt;
-                    if (e.spawnCooldown[s] <= 0)
-                    {
-                        e.spawnCooldown[s] += k.SpawnEverySeconds;
-                        for (int c = 0; c < k.SpawnsCount; c++)
-                        {
-                            var at = SameFloorSpot(pos, new Vec2(pos.x + Rng.Range(-1f, 1f), pos.y + Rng.Range(-1f, 1f)));
-                            int child = SpawnEnemy(k.SpawnsKind, at);
-                            if (child == 0) Stats.SpawnsDelayed++;
-                            else events.Add(CoreEvents.EnemySpawned, child, k.SpawnsKind, e.IdOf(s), 0, at);
-                        }
-                    }
-                }
-
-                float reach = k.AttackRange + k.Radius + Club(k);   // rules 70: a club reaches further
-                // No bite, only a crush (the colossus): it walks on until what it goes for is inside the crush, or it would stand there forever.
-                if (k.Damage <= 0 && k.SmashRadius > 0) reach = Math.Min(reach, k.SmashRadius * 0.9f);
-                if (Tramples(k) && !k.Stationary) GuardStall(s, pos);
-                else if (!k.Flies && !k.Stationary && !k.Ethereal)
-                {
-                    // No enemy is ever stuck (8 Nov night): 3 s still while walking, it walks straight to a road tile through whatever boxes it in.
-                    if (e.unstickLeft[s] > 0) { StepUnstick(s, k, pos, dt); continue; }
-                    WatchStall(s, k, pos);
-                    if (e.unstickLeft[s] > 0) { StepUnstick(s, k, pos, dt); continue; }
-                }
-                if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
-
-                // An icy walker freezes every tower it brushes past, without stopping.
-                if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, k.FreezeAuraRadius, k.FreezesTowerSeconds, e.IdOf(s), events);
-
-                if (Rules >= RulesEscort && followOf != null && followOf.Count > 0 && EscortStep(s, k, pos, events)) continue;   // rules 71: ammo walking with its thrower
-
-                // 1. A unit within reach: fight it.
-                // 17 Nov, rules 31 (his abbey day attack): one on foot on its own dead soil attacks nothing; it walks off it first.
-                bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.Lobs(Rules));   // rules 65 (his night 6): one that lobs shoots from wherever it stands
-                // 19 Nov night, rules 74 (world's scene: one that lobs shot at the player's unit by the fire all night and never threw its escorts): it takes
-                // towers, then buildings, then walls in reach first (ShooterPick below); a unit only when none of those is.
-                // 19 Nov night, rules 79: the game layer may send it on along its road this tick (it fights nothing on the way), or act for it.
-                bool rolling = Hooks.PressesOn(this, s, k, pos, reach, events, out bool acted);
-                if (acted) continue;
-                bool lobFirst = !rolling && Rules >= RulesStuckLob && k.Lobs(Rules) && LobHasMark(s, k, pos, reach);
-                int victim = k.AttacksNothing || onSoil || lobFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
-                if (FightUnit(s, k, pos, victim, events)) continue;
-                if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
-
-                float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
-                float step = F32.Mul(speed, dt);
-                if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); continue; }
-                if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) continue;
-
-                // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
-                if (k.Breaker && !k.Flies && !k.Ethereal && !onSoil && BreakerStep(s, k, pos, reach, step, events)) continue;
-
-                // 19 Nov night (the Range): one of a lane walks its lane to the end, where it leaves; what it does to towers in reach is its kind's own (above).
-                if (laneOf != null && laneOf.Count > 0 && laneOf.TryGetValue(e.IdOf(s), out int lane) && LaneWalk(s, k, pos, lane, step, events)) continue;
-
-                // Sent to a point: it walks straight there and waits for the game to say what happens.
-                if (MarchTag != 0 && e.tag[s] == MarchTag)
-                {
-                    if (Vec2.Dist(pos, MarchPoint) > 1.5f) MoveEnemy(s, k, pos, (MarchPoint - pos).Normalized, step, events);
-                    continue;
-                }
-
-                // 2. Where to? The goal, or the nearest thing of the kind it hunts (looked up again once a second).
-                PickDestination(s, k, pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing);
-
-                // 3. Close enough to the destination building: hit it.
-                if (StrikesDestination(s, k, pos, reach, destBuilding, destHalf, rolling, onSoil, events)) continue;
-
-                // 4. Walk.
-                if (PicksWay(s, k, pos, dest, destBuilding, destHalf, chasing, onSoil, events, out Vec2 dir)) continue;
-                // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
-                int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
-                if (holder != 0 && Rules >= RulesPilersGoRound && k.PileClimbs && !WallBlocksRoad(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on
-                if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); continue; }
-                if (Hooks.HoldsStep(this, s, k, pos, ref dir, step, events)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: the game layer holds it
-                MoveEnemy(s, k, pos, dir, step, events);
+                if (EnemyPrepares(s, k, events, out byte fx, out Vec2 pos, out float reach)) continue;
+                EnemyFightsOrWalks(s, k, fx, pos, reach, events);
             }
+        }
+
+        /// <summary>
+        /// The first half of an enemy's turn, before it fights or walks: its flight when thrown, its effects, its clocks, its own tricks, its
+        /// way out when stuck, its escort duty. fx: the effects on it; pos: where it stands; reach: how far its blow lands. True: its turn is done.
+        /// </summary>
+        bool EnemyPrepares(int s, EnemyKind k, EventBuffer events, out byte fx, out Vec2 pos, out float reach)
+        {
+            float dt = SimTime.Dt;
+            var e = Enemies;
+            fx = 0; pos = default; reach = 0f;
+            if (flights != null && flights.Count > 0 && StepFlight(s, k, events)) return true;   // rules 68: in the air, thrown
+
+            if (WearEffects(s, k, events, out fx)) return true;
+
+            // 19 Nov night (him, in the Range: "the enemy shouldn't attack the turret, just run past"): on a lanePassive map one of a lane
+            // only walks its lane: no shot, blow, breath, throw, fuse or charge. It still takes hits, slows, burns and dies.
+            if (LanePassive && laneOf != null && laneOf.TryGetValue(e.IdOf(s), out int passiveLane))
+            {
+                e.targetId[s] = 0;
+                float pspeed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+                LaneWalk(s, k, new Vec2(e.x[s], e.y[s]), passiveLane, F32.Mul(pspeed, dt), events);
+                return true;
+            }
+
+            if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
+            if (e.fireArrowIn[s] > 0) e.fireArrowIn[s] -= dt;
+            if (e.drawLeft[s] > 0) { StepDraw(s, k, events); return true; }
+            if (e.gatherer[s] && Releasing)
+            {
+                e.releaseIn[s] -= dt;
+                if (e.releaseIn[s] <= 0) { e.gatherer[s] = false; e.homeR[s] = 0; } // its turn: off the leash, on the road
+            }
+            pos = new Vec2(e.x[s], e.y[s]);
+            if (DoesItsTricks(s, k, ref pos, events)) return true;
+
+            reach = k.AttackRange + k.Radius + Club(k);   // rules 70: a club reaches further
+            // No bite, only a crush (the colossus): it walks on until what it goes for is inside the crush, or it would stand there forever.
+            if (k.Damage <= 0 && k.SmashRadius > 0) reach = Math.Min(reach, k.SmashRadius * 0.9f);
+            if (GetsUnstuck(s, k, pos)) return true;
+            if (k.AttacksNothing && k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return true; }
+
+            // An icy walker freezes every tower it brushes past, without stopping.
+            if (k.FreezesTowerSeconds > 0) FreezeTowersNear(s, k, pos, k.FreezeAuraRadius, k.FreezesTowerSeconds, e.IdOf(s), events);
+
+            if (Rules >= RulesEscort && followOf != null && followOf.Count > 0 && EscortStep(s, k, pos, events)) return true;   // rules 71: ammo walking with its thrower
+            return false;
+        }
+
+        /// <summary>The second half of an enemy's turn: it fights a unit in reach, or what its kind goes for, or what stands in its way; else it walks on.</summary>
+        void EnemyFightsOrWalks(int s, EnemyKind k, byte fx, Vec2 pos, float reach, EventBuffer events)
+        {
+            float dt = SimTime.Dt;
+            var e = Enemies;
+            // 1. A unit within reach: fight it.
+            // 17 Nov, rules 31 (his abbey day attack): one on foot on its own dead soil attacks nothing; it walks off it first.
+            bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.Lobs(Rules));   // rules 65 (his night 6): one that lobs shoots from wherever it stands
+            // 19 Nov night, rules 74 (world's scene: one that lobs shot at the player's unit by the fire all night and never threw its escorts): it takes
+            // towers, then buildings, then walls in reach first (ShooterPick below); a unit only when none of those is.
+            // 19 Nov night, rules 79: the game layer may send it on along its road this tick (it fights nothing on the way), or act for it.
+            bool rolling = Hooks.PressesOn(this, s, k, pos, reach, events, out bool acted);
+            if (acted) return;
+            bool lobFirst = !rolling && Rules >= RulesStuckLob && k.Lobs(Rules) && LobHasMark(s, k, pos, reach);
+            int victim = k.AttacksNothing || onSoil || lobFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
+            if (FightUnit(s, k, pos, victim, events)) return;
+            if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }
+
+            float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+            float step = F32.Mul(speed, dt);
+            if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); return; }
+            if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) return;
+
+            // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
+            if (k.Breaker && !k.Flies && !k.Ethereal && !onSoil && BreakerStep(s, k, pos, reach, step, events)) return;
+
+            // 19 Nov night (the Range): one of a lane walks its lane to the end, where it leaves; what it does to towers in reach is its kind's own (above).
+            if (laneOf != null && laneOf.Count > 0 && laneOf.TryGetValue(e.IdOf(s), out int lane) && LaneWalk(s, k, pos, lane, step, events)) return;
+
+            // Sent to a point: it walks straight there and waits for the game to say what happens.
+            if (MarchTag != 0 && e.tag[s] == MarchTag)
+            {
+                if (Vec2.Dist(pos, MarchPoint) > 1.5f) MoveEnemy(s, k, pos, (MarchPoint - pos).Normalized, step, events);
+                return;
+            }
+
+            // 2. Where to? The goal, or the nearest thing of the kind it hunts (looked up again once a second).
+            PickDestination(s, k, pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing);
+
+            // 3. Close enough to the destination building: hit it.
+            if (StrikesDestination(s, k, pos, reach, destBuilding, destHalf, rolling, onSoil, events)) return;
+
+            // 4. Walk.
+            if (PicksWay(s, k, pos, dest, destBuilding, destHalf, chasing, onSoil, events, out Vec2 dir)) return;
+            // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
+            int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
+            if (holder != 0 && Rules >= RulesPilersGoRound && k.PileClimbs && !WallBlocksRoad(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on
+            if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); return; }
+            if (Hooks.HoldsStep(this, s, k, pos, ref dir, step, events)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }   // rules 49: the game layer holds it
+            MoveEnemy(s, k, pos, dir, step, events);
         }
 
         /// <summary>The start of an enemy's turn: the light and its burns hurt it, its status effects wear off (fx: the ones on it now). True: it does nothing more this tick (dead, frozen or stunned).</summary>

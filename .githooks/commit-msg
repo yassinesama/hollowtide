@@ -1,0 +1,20 @@
+#!/bin/bash
+# A test first for each new behaviour (guard 5, his yes on 20 Nov, shift-audit).
+#
+# A commit that changes the rules' code (sim/**/*.cs) must change a test in the same commit (sim-tests/), so a new or changed
+# behaviour arrives with the test that pins it. A commit that changes no behaviour (lines moved, a split, a rename, a comment)
+# says so in its message with the words "no behaviour change"; the safety net's golden files are then its proof.
+# Override, only when the owner said so for this commit: HOLLOWTIDE_TEST_OVERRIDE=1 git commit ...
+[ -n "$HOLLOWTIDE_TEST_OVERRIDE" ] && exit 0
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+if echo "$staged" | grep -qE '^sim/.*\.cs$'; then
+  if ! echo "$staged" | grep -qE '^sim-tests/'; then
+    if ! grep -qi "no behaviour change" "$1"; then
+      echo "Refused: this commit changes the rules (sim/) and no test (sim-tests/)." >&2
+      echo "Add the test that pins the new behaviour in the same commit, or, when nothing behaves differently (lines moved," >&2
+      echo "a split, a rename), write \"no behaviour change\" in the message: the safety net's golden files are then the proof." >&2
+      exit 1
+    fi
+  fi
+fi
+exit 0

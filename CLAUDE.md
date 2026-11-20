@@ -47,6 +47,7 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 
 ## Tests
 
+- A test first for each new behaviour: a commit that changes sim/ code must change a test under sim-tests/ in the same commit (.githooks/commit-msg refuses it otherwise). A commit where nothing behaves differently (lines moved, a split, a rename) writes "no behaviour change" in its message; the safety net's golden files are its proof. The push refuses any drop in the share of rules lines the safety net runs.
 - The rules (sim/) build with every compiler warning as an error, at the highest warning level (sim/Directory.Build.props). A new rules file starts with `#nullable enable`; check B16 counts the files without it and the count only goes down.
 
 - Rules tests: `/Users/yassineboujida/.dotnet/dotnet test sim-tests -c Release` (about two minutes). They read a FROZEN copy of the content (sim-tests/fixtures/content-freeze), so a price edit cannot break them. `make sim-on-live-content` runs them on the live content: content runs it before landing a change.

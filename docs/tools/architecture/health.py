@@ -165,7 +165,7 @@ def tests():
             pct = round(float(rate.group(1)) * 100, 1)
             floor = json.load(open(COVER)).get("regression_suite_line_pct") if os.path.exists(COVER) else None
             note += f", coverage {pct}%"
-            if floor is not None and pct < floor - 0.5:
+            if floor is not None and pct < floor - 0.1:   # guard 5: no drop (0.1 for rounding only; the measure is the same run each time)
                 problems.append(f"COVER  rules lines run by the safety net: {floor}% -> {pct}%")
             if "--record" in sys.argv or floor is None:
                 json.dump({"regression_suite_line_pct": pct}, open(COVER, "w"), indent=1)

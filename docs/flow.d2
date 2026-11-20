@@ -60,7 +60,9 @@ game: "THE GAME on his Mac (the app he plays)" {
     hooks: "3. This game's tricks\nDomes, siege, bosses, junk skulls, the tutorial:\nplugged into the core at named hook points" {class: rules_fn}
     orders: "4. Orders\nBuild, upgrade (ONE order for every step), move...\nEach is accepted or refused with a reason word" {class: rules_fn}
     picture: "5. The picture\nAfter each step: where everything is, plus the events\n(hit, died, landed). Ground height comes from here too" {class: rules_fn}
+    slope: "Slopes\nA building may stand on a ramp: its floor flat at its\nhighest corner, its price 20 percent more (one value in content)" {class: rules_fn}
     load -> core -> hooks -> picture
+    orders -> slope
     orders -> core
   }
 
@@ -78,6 +80,7 @@ game: "THE GAME on his Mac (the app he plays)" {
     monsters: "Monsters, four ways, chosen by data\nCrowd (many small bodies), creature (parts moved by feel),\nboss (its own animated model), posed (one presenter)" {class: draw_fn}
     makers: "Buildings, walls, belts\nOne loop over the rows makes every look;\ntower motion, makers, crews ask a word of the row" {class: draw_fn}
     events: "Event player\nSparks, deaths, landings, boss moves, shots:\neight named parts, one per subject" {class: draw_fn}
+    plinth: "Plinth and ground following\nA base from a sloped building's floor down to the ground;\nbelts and highlights lie on any slope, from the rules' height" {class: draw_fn}
     kinds: "Per game state\nKind numbers found once a game in one place;\neach part resets itself on a new game" {class: draw_fn}
     table -> monsters
     table -> makers

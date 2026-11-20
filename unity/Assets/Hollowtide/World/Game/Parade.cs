@@ -4418,6 +4418,7 @@ namespace Hollowtide.World
             // edge at or under the ground (at most PlinthSink plus 2 cm under), so no gap and no floating corner.
             Send(new DebugBuildRadius { tiles = 120f }, "radius");
             Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // core c67de2c5: building on a slope needs stone, open from level 2
             foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
             yield return new WaitForSeconds(0.5f);
             int gw = map.GridWidth, gh = map.GridHeight; float gc = map.GridCell;
@@ -7647,7 +7648,10 @@ namespace Hollowtide.World
                 float face = float.PositiveInfinity; int near = 0;
                 foreach (var mf in wallsRoot.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    if (mf.sharedMesh == null) continue;
+                    // The wall's own pieces only: posts and lanterns stand out past its face (side build of 1f0b3251: -10.5 cm read on
+                    // a lantern 12 cm out, while the head stopped 1 cm short of the face).
+                    bool piece = false; for (var t = mf.transform; t != null && t != wallsRoot; t = t.parent) if (t.name == "piece") { piece = true; break; }
+                    if (mf.sharedMesh == null || !piece) continue;
                     var m = mf.transform.localToWorldMatrix;
                     foreach (var v in mf.sharedMesh.vertices)
                     {

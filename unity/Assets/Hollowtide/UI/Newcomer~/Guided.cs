@@ -43,6 +43,12 @@ namespace Hollowtide.UI.Newcomer
         string When(int t) => (t / Tps / 60) + ":" + (t / Tps % 60).ToString("00");
         void Say(string line) => Log.Append(When(T)).Append("  ").AppendLine(line);
 
+        // The guided games this run did not finish, each with the step it stopped on. Empty: every game was played to its end.
+        // A game that does not finish also stops the chain, so the games after it were not played at all.
+        public readonly List<string> NotFinished = new List<string>();
+        // The steps this run called STUCK (a minute with the step not passed, three for a wait step), even when they passed later.
+        public readonly List<string> Stuck = new List<string>();
+
         public void Play()
         {
             report.AppendLine("Newcomer on the guided start: does only what the spotlight shows.");
@@ -100,6 +106,7 @@ namespace Hollowtide.UI.Newcomer
                     stuckSaid = true;
                     string s = "- STUCK on step " + (tv.Step + 1) + " for " + (wait ? 180 : 60) + " s: \"" + tv.Text + "\" (shows: " + string.Join(" ", tv.Allow) + ")";
                     report.AppendLine(s); Say(s);
+                    Stuck.Add(tv.GameId + " step " + (tv.Step + 1));
                 }
                 if (T - stepAt > (wait ? 2 : 1) * GiveUpAfter) { report.AppendLine("- gave up on step " + (tv.Step + 1) + " after " + (wait ? 6 : 3) + " min"); Say("gave up"); break; }
                 sim.Tick();
@@ -124,6 +131,7 @@ namespace Hollowtide.UI.Newcomer
             if (tv.Finished && lastStep >= 0) report.AppendLine("- step " + (lastStep + 1) + " passed in " + ((T - stepAt) / Tps) + " s");
             report.AppendLine("Result: " + (tv.Finished ? "finished" : sim.Outcome == Outcome.Lost ? "LOST" : "not finished") + " at " + When(T) + (nights.Count > 0 ? "; " + string.Join("; ", nights) : "") + ".");
             if (refusals.Count > 0) report.AppendLine("Refusals: " + string.Join("; ", refusals.Select(kv => kv.Key + " (" + kv.Value + ")")) + ".");
+            if (!tv.Finished) NotFinished.Add(tv.GameId + " (step " + (tv.Step + 1) + " of " + tv.Steps + ")");
             Say("end of " + tv.GameId + ": " + (tv.Finished ? "finished" : sim.Outcome.ToString()));
             return tv.Finished && tv.NextGame >= 0 && !string.IsNullOrEmpty(tv.NextGameId) ? (tv.NextGameId, tv.NextMap) : (null, null);
         }

@@ -37,18 +37,31 @@ namespace Hollowtide.UI.Newcomer
                 // The guided start (12 Nov): both guided games, only what the spotlight shows.
                 // Free steps (12 Nov): three seeds, three sets of spots and routes, so a pass is not one lucky layout.
                 var all = new System.Text.StringBuilder();
+                var notFinished = new List<string>();
+                var stuck = new List<string>();
                 for (ulong k = 0; k < 3; k++)
                 {
                     var guided = new GuidedRun(content, seed + k);
                     guided.Play();
+                    foreach (var g in guided.NotFinished) notFinished.Add("seed " + (seed + k) + ": " + g);
+                    foreach (var g in guided.Stuck) stuck.Add("seed " + (seed + k) + ": " + g);
                     string log = Path.Combine(outDir, "guided-log-seed" + (seed + k) + ".txt");
                     File.WriteAllText(log, guided.Log.ToString());
                     foreach (var kv in guided.Runs) File.WriteAllText(Path.Combine(outDir, "guided-run-" + kv.Key + "-seed" + (seed + k) + ".jsonl"), kv.Value.ToString());
                     all.AppendLine("=== seed " + (seed + k) + " ===").AppendLine(guided.Report()).AppendLine("log: " + log).AppendLine();
                 }
+                // One last line that says it all, and the exit code the gate reads: 0 only when every guided game of every seed was
+                // played to its end and no step was called STUCK on the way (20 Nov: it always gave 0, so a stuck step went by unseen).
+                bool good = notFinished.Count == 0 && stuck.Count == 0;
+                string verdict = good
+                    ? "guided: every guided game finished on 3 seeds, no step stuck"
+                    : "guided: FAIL"
+                        + (notFinished.Count > 0 ? ", " + notFinished.Count + " not finished: " + string.Join("; ", notFinished) : "")
+                        + (stuck.Count > 0 ? ", " + stuck.Count + " stuck: " + string.Join("; ", stuck) : "");
+                all.AppendLine(verdict);
                 File.WriteAllText(Path.Combine(outDir, "guided-report.txt"), all.ToString());
                 Console.WriteLine(all.ToString());
-                return 0;
+                return good ? 0 : 1;
             }
             var run = new Run(content, seed, nights);
             run.Play();

@@ -16,6 +16,7 @@ namespace Hollowtide.World
             public Transform Root, Turn, Moving;
             public Material Glow;
             public string Kind;
+            public string How;   // how this tower moves, its row's "tower" word in the look table: bow, arm, coil, frost, flame, holy
             public float Roof, LastShot = -9f, Reload = 1f, HomeY;
             public Vector3 Aim = Vector3.forward;
             // A golden oak tower brings its own moving parts (Art/Models/oak): the bow, the catapult's arm,
@@ -177,8 +178,9 @@ namespace Hollowtide.World
         }
 
         // The towers whose every moving part is feel's (Feel, 8 Nov): neither this nor OakMotion turns them.
-        public static bool FeelMoves(string k) => k == "ballista_mast" || k == "harpoon_pier" || k == "volley_tower";
-        public static bool IsTower(string k) => k == "arrow_tower" || k == "flame_tower" || k == "frost_tower" || k == "tesla_tower" || k == "holy_tower" || k == "catapult";
+        // Both read the building's row of the look table: "crew" (feel works it) and "tower" (how a kit tower moves).
+        public static bool FeelMoves(string k) => LookTable.BuildingIs(k, "crew");
+        public static bool IsTower(string k) => LookTable.BuildingIs(k, "tower");
 
         // The roof of a tower that has been shown, 0 for anything else.
         public float RoofOf(int id) => parts.TryGetValue(id, out var p) ? p.Roof : 0f;
@@ -188,7 +190,7 @@ namespace Hollowtide.World
             // The roof: the top of the model's drawn bounds.
             float top = 0f;
             foreach (var r in root.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y - root.position.y);
-            var p = new Part { Root = root, Kind = kind, Roof = top };
+            var p = new Part { Root = root, Kind = kind, How = LookTable.BuildingWord(kind, "tower"), Roof = top };
             // The parts live in their own container at plain scale (not under the tower, whose
             // hierarchy may be scaled), placed on the tower's roof and shown while the tower is.
             if (container == null)
@@ -200,14 +202,14 @@ namespace Hollowtide.World
             }
             var turn = new GameObject("motion").transform;
             turn.SetParent(container, false);
-            turn.position = root.position + Vector3.up * (kind == "catapult" ? top * 0.55f : top - 0.05f);
+            turn.position = root.position + Vector3.up * (p.How == "arm" ? top * 0.55f : top - 0.05f);
             p.Turn = turn;
             p.HomeY = turn.position.y;
             var at = turn.position;
             if (FindOak(p, root, kind)) return p;
-            switch (kind)
+            switch (p.How)
             {
-                case "arrow_tower":
+                case "bow":
                 {
                     var skin = WorldKit.Toon(new Color(0.85f, 0.75f, 0.6f), null, 2f);
                     var bow = WorldKit.Toon(new Color(0.45f, 0.28f, 0.12f), null, 1f);
@@ -218,7 +220,7 @@ namespace Hollowtide.World
                     }
                     break;
                 }
-                case "flame_tower":
+                case "flame":
                 {
                     var iron = WorldKit.Toon(new Color(0.3f, 0.28f, 0.27f), null, 2f);
                     WorldKit.Box(turn, at + turn.forward * 0.35f + Vector3.up * 0.15f, turn.rotation * Quaternion.Euler(90, 0, 0), new Vector3(0.22f, 0.35f, 0.22f), iron, PrimitiveType.Cylinder);
@@ -226,14 +228,14 @@ namespace Hollowtide.World
                     WorldKit.Box(turn, at + turn.forward * 0.72f + Vector3.up * 0.15f, turn.rotation * Quaternion.Euler(90, 0, 0), new Vector3(0.18f, 0.03f, 0.18f), p.Glow, PrimitiveType.Cylinder);
                     break;
                 }
-                case "frost_tower":
+                case "frost":
                 {
                     p.Glow = WorldKit.Toon(new Color(0.7f, 0.92f, 1f), null, 1f, new Color(0.2f, 0.5f, 0.7f));
                     p.Moving = WorldKit.Box(turn, at + Vector3.up * 0.5f, Quaternion.Euler(45, 0, 45), Vector3.one * 0.4f, p.Glow).transform;
                     p.Reload = 1f;
                     break;
                 }
-                case "tesla_tower":
+                case "coil":
                 {
                     var copper = WorldKit.Toon(new Color(0.75f, 0.45f, 0.2f), null, 2f);
                     WorldKit.Box(turn, at + Vector3.up * 0.3f, Quaternion.identity, new Vector3(0.12f, 0.3f, 0.12f), copper, PrimitiveType.Cylinder);
@@ -242,13 +244,13 @@ namespace Hollowtide.World
                     p.Reload = 1f;
                     break;
                 }
-                case "holy_tower":
+                case "holy":
                 {
                     p.Glow = WorldKit.Toon(new Color(1f, 0.92f, 0.6f), null, 0f, new Color(0.7f, 0.6f, 0.3f));
                     p.Moving = WorldKit.Box(turn, at + Vector3.up * 0.35f, Quaternion.identity, Vector3.one * 0.35f, p.Glow, PrimitiveType.Sphere).transform;
                     break;
                 }
-                case "catapult":
+                case "arm":
                 {
                     var wood = WorldKit.Toon(new Color(0.5f, 0.34f, 0.2f), null, 2f);
                     // The arm pivots at the turn point: a bar along the aim with a cup at its end.
@@ -314,7 +316,7 @@ namespace Hollowtide.World
             if (p.Winch != null) p.WinchRot = p.Winch.localRotation;
             if (p.Coil != null) { p.CoilRot = p.Coil.localRotation; p.CoilScale = p.Coil.localScale; }
             // Until two shots have been seen: the content rate (1 a second, the catapult and holy light 0.5).
-            p.Interval = p.Kind == "catapult" || p.Kind == "holy_tower" ? 2f : 1f;
+            p.Interval = LookTable.F(LookTable.Building(p.Kind), "interval", 1f);
             p.Reload = p.Interval;
             return p.Oak;
         }
@@ -323,13 +325,13 @@ namespace Hollowtide.World
         // the fireball, the shard, the coil, the light. The tower's roof when the part is missing.
         static Vector3 Muzzle(Part p)
         {
-            switch (p.Kind)
+            switch (p.How)
             {
-                case "arrow_tower":
+                case "bow":
                     if (p.Bolt != null) return WorldKit.Bounds(p.Bolt).center;
                     if (p.Bow != null) return p.Bow.position;
                     break;
-                case "catapult":
+                case "arm":
                     if (p.Stone != null && p.Arm != null)
                     {
                         // Where the spoon is at the top of the swing: the rest of the way from where the arm is now.
@@ -337,10 +339,10 @@ namespace Hollowtide.World
                         return p.Arm.position + Quaternion.AngleAxis(ThrowTop * (1f - p.ArmUp), p.Arm.right) * from;
                     }
                     break;
-                case "flame_tower": if (p.Ball != null) return p.Ball.position; break;
-                case "frost_tower": if (p.Shard != null) return p.Shard.position; break;
-                case "tesla_tower": if (p.Coil != null) return p.Coil.position; break;
-                case "holy_tower": if (p.Light != null) return p.Light.position; break;
+                case "flame": if (p.Ball != null) return p.Ball.position; break;
+                case "frost": if (p.Shard != null) return p.Shard.position; break;
+                case "coil": if (p.Coil != null) return p.Coil.position; break;
+                case "holy": if (p.Light != null) return p.Light.position; break;
             }
             return p.Root.position + Vector3.up * p.Roof;
         }
@@ -576,11 +578,11 @@ namespace Hollowtide.World
             if (p.Oak) { s_night = night; AnimateOak(p, t, dt, fed); return; }
             float since = t - p.LastShot;
             // Turn toward the last target (the arm and the nozzle point where the shot went).
-            if (p.Kind != "frost_tower" && p.Kind != "tesla_tower" && p.Kind != "holy_tower")
+            if (!LookTable.BuildingIs(p.Kind, "still"))
                 p.Turn.rotation = Quaternion.Slerp(p.Turn.rotation, Quaternion.LookRotation(p.Aim), 1f - Mathf.Exp(-12f * dt));
-            switch (p.Kind)
+            switch (p.How)
             {
-                case "flame_tower":
+                case "flame":
                 {
                     float hot = since < 0.4f ? 1f : 0.15f + 0.1f * Mathf.Sin(t * 3f);
                     p.Glow.SetColor("_EmissionColor", new Color(1f, 0.4f, 0.05f) * (0.3f + 0.9f * hot));
@@ -588,7 +590,7 @@ namespace Hollowtide.World
                     if (fed && since > 0.6f && Random.value < dt * 1.2f) marks.Spawn(GroundMarks.Kind.Smoke, p.Turn.position + Vector3.up * 0.3f, 0.3f, 0.9f, 1.4f, 1.4f, 0.8f, default, 0.9f);
                     break;
                 }
-                case "frost_tower":
+                case "frost":
                 {
                     // Charges over the reload (up and brighter), snaps back on the shot; mist leaks.
                     float charge = fed ? Mathf.Clamp01(since / p.Reload) : 0f;
@@ -598,7 +600,7 @@ namespace Hollowtide.World
                     if (Random.value < dt * 0.8f) marks.Spawn(GroundMarks.Kind.Mist, p.Turn.position, 0.4f, 0.9f, 1.2f, 1.2f, 0.7f, default, -0.2f);
                     break;
                 }
-                case "tesla_tower":
+                case "coil":
                 {
                     bool dark = since < 0.2f;
                     float charge = fed && !dark ? Mathf.Clamp01((since - 0.2f) / Mathf.Max(0.1f, p.Reload - 0.2f)) : 0f;
@@ -609,7 +611,7 @@ namespace Hollowtide.World
                         marks.Spawn(GroundMarks.Kind.Star, p.Turn.position + new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0.1f, 0.6f), Random.Range(-0.1f, 0.1f)), 0.12f, 0.05f, 0.2f, 0.2f, 0.15f, Vector3.up * 1.5f);
                     break;
                 }
-                case "holy_tower":
+                case "holy":
                 {
                     // Kept under the glow halo's threshold: a brighter ball blooms to three times its size.
                     float breathe = 0.4f + 0.2f * Mathf.Sin(t * 1.6f);
@@ -619,7 +621,7 @@ namespace Hollowtide.World
                     if (night) marks.Now(GroundMarks.Kind.HolyShaft, p.Turn.position, 0.6f, 0.35f);   // 0.6 wide, 1.8 m: a faint shaft up from the light
                     break;
                 }
-                case "catapult":
+                case "arm":
                 {
                     // Snap forward in 0.1 s on the shot, then pulled back 60 degrees over the reload.
                     float back = since < 0.1f ? 1f - since / 0.1f : Mathf.Clamp01((since - 0.1f) / Mathf.Max(0.1f, p.Reload - 0.1f));

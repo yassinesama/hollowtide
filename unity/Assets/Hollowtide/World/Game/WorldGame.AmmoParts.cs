@@ -19,7 +19,7 @@ namespace Hollowtide.World
         readonly HashSet<int> ammoSeen = new HashSet<int>();
         public int AmmoPartsShown { get; private set; }   // towers showing an ammo part this frame (barshots)
 
-        static string WoodAmmo(string kind) => kind == "arrow_tower" ? "arrow" : kind == "ballista_mast" ? "bolt" : kind == "volley_tower" ? "volley" : null;
+        static string WoodAmmo(string kind) => LookTable.BuildingWord(kind, "ammoPart");   // "arrow", "bolt", "volley": the row's word, null for a tower that shows none
 
         void ShowAmmoParts(RenderSnapshot cur)
         {

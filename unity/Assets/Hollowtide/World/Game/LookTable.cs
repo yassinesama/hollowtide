@@ -26,6 +26,33 @@ namespace Hollowtide.World
             }
         }
 
+        /// <summary>The row of a building kind ("buildings"), null when it has none: such a kind is drawn from the model file of its own name.</summary>
+        public static JObject Building(string kind) { var _ = Enemies; return kind != null ? table["buildings"]?[kind] as JObject : null; }
+        /// <summary>A word of a building's row ("tower", "maker", "crew", "gather", "store", "hub", "block", "flash", "ammoPart"...), null when it has none.</summary>
+        public static string BuildingWord(string kind, string key) => S(Building(kind), key);
+        /// <summary>Whether a building's row has this word (any value but false), or has exactly this value for it.</summary>
+        public static bool BuildingIs(string kind, string key, string value = null)
+        {
+            var v = Building(kind)?[key];
+            if (v == null || (v.Type == JTokenType.Boolean && !(bool)v)) return false;
+            return value == null || (v.Type == JTokenType.String && (string)v == value);
+        }
+        /// <summary>The building kinds whose row has this word (and this value, when given), in the table's order.</summary>
+        public static string[] BuildingsWith(string key, string value = null) => KindsOf("buildings").Where(k => BuildingIs(k, key, value)).ToArray();
+        /// <summary>The first of them, null when none: "the kind that is the hearth", "the kind that gathers wood".</summary>
+        public static string BuildingWith(string key, string value = null) => BuildingsWith(key, value).FirstOrDefault();
+
+        /// <summary>The row of a wall kind ("walls"), null when it has none.</summary>
+        public static JObject Wall(string kind) { var _ = Enemies; return kind != null ? table["walls"]?[kind] as JObject : null; }
+        /// <summary>The kinds of a section of the table, in the table's order.</summary>
+        public static string[] KindsOf(string section) { var _ = Enemies; return table[section] is JObject o ? o.Properties().Select(x => x.Name).ToArray() : new string[0]; }
+        /// <summary>A plain list of words at the top of the table ("beltShapes"), empty when missing.</summary>
+        public static string[] List(string key) { var _ = Enemies; return table[key] is JArray a ? a.Select(x => (string)x).ToArray() : new string[0]; }
+        /// <summary>A word of a row, null when the row or the word is missing.</summary>
+        public static string S(JToken row, string key) => row != null && row[key] != null ? (string)row[key] : null;
+        /// <summary>A yes or no of a row, no when missing.</summary>
+        public static bool Is(JToken row, string key) => Flag(row, key);
+
         /// <summary>The row of an enemy kind, null when it has none (a posed kind, or one nothing draws).</summary>
         public static JObject Row(string kind) => kind != null ? Enemies[kind] as JObject : null;
 

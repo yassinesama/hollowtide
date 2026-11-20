@@ -310,7 +310,7 @@ namespace Hollowtide.World
         static bool PlayableMap(string mapName)
         {
             string id = GameMaps.Id(mapName ?? "");
-            return id.Length > 0 && !id.StartsWith("test") && id != "barracks" && id != "equilibrium";
+            return id.Length > 0 && !id.StartsWith("test");   // (the barracks and equilibrium test maps were retired 19 Nov)
         }
     }
 }

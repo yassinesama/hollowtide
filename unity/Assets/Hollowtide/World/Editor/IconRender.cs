@@ -56,9 +56,9 @@ namespace Hollowtide.World.Editor
             Directory.CreateDirectory(buildings);
             Directory.CreateDirectory(items);
 
-            foreach (var (kind, file, tint) in WorldGame.BuildingModels)
+            foreach (var (kind, file, tint) in WorldGame.BuildingModels())
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WorldKit.Model(r, "World/Hex/" + file, hexTex, tint, 2.4f));
-            foreach (var (kind, file, _) in WorldGame.WallModels)
+            foreach (var (kind, file, _) in WorldGame.WallModels())
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WallRow(r, file, hexTex));
             made += Shoot(cam, stage, Path.Combine(buildings, "belt.png"), Belt);
             made += Shoot(cam, stage, Path.Combine(buildings, "splitter.png"), Splitter);

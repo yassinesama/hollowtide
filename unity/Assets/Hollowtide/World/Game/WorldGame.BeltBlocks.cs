@@ -63,7 +63,7 @@ namespace Hollowtide.World
             if (gateKind == -2)
             {
                 var names = runner.Sim.BuildingNames; gateKind = filterKind = watcherKind = -1;
-                for (int k = 0; k < names.Count; k++) { if (names[k] == "belt_gate") gateKind = k; if (names[k] == "belt_filter") filterKind = k; if (names[k] == "watcher") watcherKind = k; }
+                for (int k = 0; k < names.Count; k++) { var block = LookTable.BuildingWord(names[k], "block"); if (block == "gate") gateKind = k; if (block == "filter") filterKind = k; if (block == "watcher") watcherKind = k; }
                 barShut = WorldKit.Toon(new Color(0.8f, 0.2f, 0.15f), null, 2f, new Color(0.3f, 0.05f, 0.03f));
                 barOpen = WorldKit.Toon(new Color(0.3f, 0.75f, 0.3f), null, 2f, new Color(0.05f, 0.25f, 0.05f));
                 arrowMat = WorldKit.Toon(new Color(1f, 0.85f, 0.1f), null, 2f, new Color(0.5f, 0.4f, 0.0f));

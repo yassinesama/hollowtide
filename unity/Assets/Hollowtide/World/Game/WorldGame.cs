@@ -695,39 +695,65 @@ namespace Hollowtide.World
             // Buildings
             buildings = Add<BuildingRenderer>("buildings"); Mark("belts and road"); LoadingStage = "belts and road"; LoadingFraction = 7f / BuildSlicesCount; yield return null;
             buildings.KindNames = sim.BuildingNames;
-            float SizeOr(string kind, string old) => b[kind] != null ? Size(kind) : Size(old);
             // Every building fills its tiles exactly (Yassine, 2026-11-04 second batch: ten towers in a
             // row read as a wall, touching, no gap): the model's widest part is the tiles plus 5 percent.
-            float Size(string kind) => (b[kind]?["tiles"] != null ? (float)b[kind]["tiles"] : kind == "hearthfire" ? 2f : 1f) * RenderSnapshot.TileSize * 1.05f;
-            foreach (var (kind, file, tint) in BuildingModels)
+            float Size(string kind) => (b[kind]?["tiles"] != null ? (float)b[kind]["tiles"] : LookTable.F(LookTable.Building(kind), "tiles", 1f)) * RenderSnapshot.TileSize * 1.05f;
+            // Which model each kind is made from is its row of the look table (Looks.json "buildings"), read in this one loop: the kit
+            // model, or a look built by code (Made, by name), then content's oak model when its file exists (fitted by OakMade, by name).
+            // No kind is named here: a new building is a row, or nothing at all when its model file carries its own name.
+            var made = new Dictionary<string, System.Func<string, System.Func<Transform, GameObject>>>
             {
-                string k = kind, f = file; var t = tint;
+                // The outpost: the tent with a fence round it and a red flag (PICKS.md).
+                ["fenced_tent"] = k => root =>
+                {
+                    var tent = WorldKit.Model(root, "World/Hex/tent", hexTex, Color.white, Size(k) * 0.6f, shared: true);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var side = new GameObject("fence").transform;
+                        side.SetParent(root, false);
+                        float a = i * 90f;
+                        side.position = root.position + Quaternion.Euler(0, a, 0) * Vector3.forward * Size(k) * 0.45f;
+                        side.rotation = Quaternion.Euler(0, a + 90f, 0);
+                        WorldKit.Model(side, "World/Hex/fence_wood_straight", hexTex, Color.white, Size(k) * 0.8f, shared: true);
+                    }
+                    var flag = new GameObject("flag").transform;
+                    flag.SetParent(root, false);
+                    flag.position = root.position + new Vector3(Size(k) * 0.35f, 0, Size(k) * 0.35f);
+                    WorldKit.Model(flag, "World/Hex/flag_red", hexTex, Color.white, 1.8f, true, shared: true);
+                    return tent;
+                },
+                ["stump"] = k => root => CampLook(root, hexTex, Size(k)),
+                ["saw_bench"] = k => root => WorkBenches.Sawmill(root, Size(k)),
+                ["wheel_bench"] = k => root => WorkBenches.Mason(root, Size(k)),
+                ["unload_bench"] = k => root => WorkBenches.Unloader(root, Size(k)),
+                ["fire"] = k => root => { hearth = new HearthLook(root, hexTex); return root.gameObject; },
+                ["hub"] = k => root => MergeLook(root, hexTex, 1f, false),   // its arrows: ShowSplitters
+            };
+            var oakMade = new Dictionary<string, System.Func<string, System.Func<Transform, GameObject>>>
+            {
+                ["oak_unloader"] = k => root => OakUnloader(root, LookTable.BuildingWord(k, "oak")),
+                ["oak_hub"] = k => root => FitAcross(OakHub(root, LookTable.BuildingWord(k, "oak")), RenderSnapshot.TileSize),   // its arms: ShowSplitters
+                // The junction and the overflow junction: content's oak model, its arms shown side by side by ShowJunctions. A row's
+                // "arrow" names the part that stays as made (the overflow's gold plate: its front is served first).
+                ["side_arrows"] = k => root => SideArrows(FitAcross(Oak.Make(root, LookTable.BuildingWord(k, "oak"), belts.TreadMaterial), RenderSnapshot.TileSize), LookTable.BuildingWord(k, "arrow")),
+            };
+            foreach (var kind in LookTable.KindsOf("buildings"))
+            {
+                string k = kind; var row = LookTable.Building(k);
+                string hex = LookTable.S(row, "hex"), how = LookTable.S(row, "made"), oak = LookTable.S(row, "oak"), fit = LookTable.S(row, "oakMade");
                 // Level 1 is wooden (Yassine, 4 Nov afternoon): the stone models get a warm wood tint
                 // until the building is upgraded to stone, then their own colours.
-                bool stoneModel = StoneModel(k);
-                buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + f, hexTex, stoneModel && !buildings.MakingStone ? WoodTint : t, Size(k), shared: true);
-            }
-            // The outpost: the tent with a fence round it and a red flag (PICKS.md).
-            buildings.Makers["outpost"] = root =>
-            {
-                var tent = WorldKit.Model(root, "World/Hex/tent", hexTex, Color.white, Size("outpost") * 0.6f, shared: true);
-                for (int i = 0; i < 4; i++)
+                bool wooden = LookTable.Is(row, "wooden");
+                if (hex != null) buildings.Makers[k] = root => WorldKit.Model(root, "World/Hex/" + hex, hexTex, wooden && !buildings.MakingStone ? WoodTint : Color.white, Size(k), shared: true);
+                if (how != null && made.TryGetValue(how, out var byCode)) buildings.Makers[k] = byCode(k);
+                else if (how != null) Debug.LogError($"look table: building {k} asks for the made look \"{how}\", which WorldGame does not have");
+                // The golden oak models win where content has made one (Art/Models/oak). The stone look is picked below, over every maker.
+                if (oak != null && Oak.Has(oak))
                 {
-                    var side = new GameObject("fence").transform;
-                    side.SetParent(root, false);
-                    float a = i * 90f;
-                    side.position = root.position + Quaternion.Euler(0, a, 0) * Vector3.forward * Size("outpost") * 0.45f;
-                    side.rotation = Quaternion.Euler(0, a + 90f, 0);
-                    WorldKit.Model(side, "World/Hex/fence_wood_straight", hexTex, Color.white, Size("outpost") * 0.8f, shared: true);
+                    if (fit != null && oakMade.TryGetValue(fit, out var fitted)) buildings.Makers[k] = fitted(k);
+                    else buildings.Makers[k] = root => Oak.Make(root, oak);
                 }
-                var flag = new GameObject("flag").transform;
-                flag.SetParent(root, false);
-                flag.position = root.position + new Vector3(Size("outpost") * 0.35f, 0, Size("outpost") * 0.35f);
-                WorldKit.Model(flag, "World/Hex/flag_red", hexTex, Color.white, 1.8f, true, shared: true);
-                return tent;
-            };
-            // A drill on woods is the lumber camp: the lumber mill. On any other node, the mine.
-            buildings.Makers["belt_merge"] = root => MergeLook(root, hexTex, 1f, false);   // its arrows: ShowSplitters
+            }
             // The upgrade to stone: a dust burst where it stands (the sound is the sim's BuildingUpgraded, SoundPlayer).
             buildings.Upgraded = at =>
             {
@@ -738,28 +764,6 @@ namespace Hollowtide.World
                     marks.Spawn(GroundMarks.Kind.Chip, at + Vector3.up * 1.5f, 0.25f, 0.25f, 0.6f, 0f, 0.3f, new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * 2.5f);
                 }
             };
-            buildings.Makers["lumber_camp"] = root => CampLook(root, hexTex, Size("lumber_camp"));
-            buildings.Makers["mine"] = root => WorldKit.Model(root, "World/Hex/building_mine_blue", hexTex, Color.white, Size("mine"), shared: true);
-            buildings.Makers["sawmill"] = root => WorkBenches.Sawmill(root, SizeOr("sawmill", "sawmill"));
-            buildings.Makers["mason"] = root => WorkBenches.Mason(root, SizeOr("mason", "mason"));
-            buildings.Makers["unloader"] = root => WorkBenches.Unloader(root, SizeOr("unloader", "unloader"));
-            buildings.Makers["hearthfire"] = root => { hearth = new HearthLook(root, hexTex); return root.gameObject; };
-            // The golden oak models win where content has made one (Art/Models/oak). The stone look is
-            // picked below, over every maker.
-            foreach (var (kind, file) in OakBuildings)
-            {
-                if (!Oak.Has(file)) continue;
-                string f = file;
-                if (kind == "unloader") buildings.Makers[kind] = OakUnloader;
-                else buildings.Makers[kind] = root => Oak.Make(root, f);
-            }
-            if (Oak.Has("belt_merge")) buildings.Makers["belt_merge"] = root => FitAcross(OakHub(root, "belt_merge"), RenderSnapshot.TileSize);   // its arms: ShowSplitters
-            // The junction: content's oak model, its arms shown side by side by ShowJunctions.
-            if (Oak.Has("belt_junction")) buildings.Makers["belt_junction"] = root => SideArrows(FitAcross(Oak.Make(root, "belt_junction", belts.TreadMaterial), RenderSnapshot.TileSize));
-            else buildings.Makers["belt_junction"] = root => MergeLook(root, hexTex, 1f, false);
-            // The overflow junction (content's belt_overflow.glb): the junction's parts under belt_overflow_ names plus
-            // its gold arrow plate on the front, turned to the sim's rotation like any building; arms by ShowJunctions.
-            if (Oak.Has("belt_overflow")) buildings.Makers["belt_overflow"] = root => SideArrows(FitAcross(Oak.Make(root, "belt_overflow", belts.TreadMaterial), RenderSnapshot.TileSize), "belt_overflow_arrow_s_out");   // its front (content "front": south, turned with it) is served first: that arm's arrow yellow; the gold plate stays
             // Stone (Yassine's stone picks, 8 Nov): a building placed or reinforced in stone takes content's
             // <kind>_stone model (or <oak file>_stone) when it exists, same node names as the oak one; else
             // the wooden look above (the tinted hex model or the oak one). Looked up at make time, so the
@@ -772,7 +776,7 @@ namespace Hollowtide.World
                 if (!string.IsNullOrEmpty(k) && !buildings.HasModel(k) && Oak.Has(k)) { string f = k; bool belt = k.StartsWith("belt_"); buildings.Makers[k] = root => belt ? Oak.Make(root, f, Oak.Tread()) : Oak.Make(root, f); }   // a belt block's _tread takes the belts' tread (feel, 18 Nov: with none it drew the palette)
             foreach (var kind in new List<string>(buildings.Makers.Keys))
             {
-                if (kind == "unloader" || kind.StartsWith("belt_") || kind == "hearthfire") continue;
+                if (LookTable.Is(LookTable.Building(kind), "plain") || kind.StartsWith("belt_")) continue;
                 string k = kind; var wood = buildings.Makers[kind];
                 // 18 Nov: level 3 draws <kind>_iron (feel cf2dc17c), falling back to the stone look, then wood.
                 // 19 Nov (sim 0996268c): a tier's own model key from content's tiers list comes first, else the levels' files, else wood.
@@ -788,28 +792,21 @@ namespace Hollowtide.World
             // Walls: the wood fence for the palisade, the stone wall, the gate piece
             walls = Add<WallRenderer>("walls"); Mark("building looks"); LoadingStage = "building looks"; LoadingFraction = 8f / BuildSlicesCount; yield return null;
             walls.KindNames = sim.WallNames;
-            foreach (var (kind, file, length) in WallModels)
-            {
-                string f = file; float len = length;
-                walls.Looks[kind] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/" + f, hexTex, Color.white, len, shared: true), PieceLength = len };
-            }
-
-            walls.Looks["plank"] = new WallRenderer.Look { Piece = WorkBenches.PlankPiece, PieceLength = WorkBenches.PlankLength };
-            // Oak: one palisade piece per tile, its model (PalisadeMade long) stretched along the line to the
-            // tile. The gate is one model per gate, made GateMade long, stretched to the sim's gate.
+            // Each wall kind's piece is its row of the look table (Looks.json "walls"): the kit piece or one built by code, then content's
+            // oak piece when its file exists. Oak: one piece per tile, its model (PalisadeMade long) stretched along the line to the
+            // tile; a gate is one model per gate, made GateMade long, stretched to the sim's gate. Until a gate kind's own file exists
+            // it takes the look its row names ("else").
             float tile = RenderSnapshot.TileSize;
-            if (Oak.Has("palisade")) walls.Looks["palisade"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "palisade"); g.transform.localScale = new Vector3(1f, 1f, tile / PalisadeMade); return g; }, PieceLength = tile, Exact = true, File = "palisade" };
-            if (Oak.Has("gate")) walls.Looks["gate"] = new WallRenderer.Look { Piece = r => { var g = Oak.Make(r, "gate"); g.transform.localScale = new Vector3(1f, 1f, GateLength / GateMade); return g; }, PieceLength = GateLength, Exact = true };
-            // Each wall kind by the sim's kind (stone picks, 8 Nov): content's wall_plank and wall_stone (made a tile
-            // long, like the palisade) and gate_plank and gate_stone (made GateMade long, like the oak gate). Until a
-            // file exists: the plank fence and the hex stone wall above, and the oak gate for every gate.
-            if (Oak.Has("wall_plank")) walls.Looks["plank"] = OakWall("wall_plank", PalisadeMade, tile);
-            if (Oak.Has("wall_stone")) walls.Looks["stone"] = OakWall("wall_stone", PalisadeMade, tile);
-            // feel ca479056: the reinforced wall (base level 3, stone with iron), for the sim kind "reinforced" when it is named.
-            if (Oak.Has("wall_reinforced")) walls.Looks["reinforced"] = OakWall("wall_reinforced", PalisadeMade, tile);
-            foreach (var g in new[] { "gate_plank", "gate_stone", "gate_reinforced" })
-                if (Oak.Has(g)) walls.Looks[g] = OakWall(g, GateMade, GateLength);
-                else if (walls.Looks.TryGetValue("gate", out var oakGate)) walls.Looks[g] = oakGate;
+            foreach (var kind in LookTable.KindsOf("walls"))
+            {
+                var row = LookTable.Wall(kind);
+                string f = LookTable.S(row, "hex"), how = LookTable.S(row, "made"), oak = LookTable.S(row, "oak"), other = LookTable.S(row, "else");
+                float len = LookTable.F(row, "length", tile); bool gate = LookTable.Is(row, "gate");
+                if (f != null) walls.Looks[kind] = new WallRenderer.Look { Piece = r => WorldKit.Model(r, "World/Hex/" + f, hexTex, Color.white, len, shared: true), PieceLength = len };
+                if (how == "plank_fence") walls.Looks[kind] = new WallRenderer.Look { Piece = WorkBenches.PlankPiece, PieceLength = WorkBenches.PlankLength };
+                if (oak != null && Oak.Has(oak)) walls.Looks[kind] = OakWall(oak, gate ? GateMade : PalisadeMade, gate ? GateLength : tile, !LookTable.Is(row, "unnamed"));
+                else if (other != null && walls.Looks.TryGetValue(other, out var taken)) walls.Looks[kind] = taken;
+            }
 
             // Any building or wall kind with no model is a bug: say so at start, then show a plain block.
             foreach (var kind in sim.BuildingNames)
@@ -1181,7 +1178,7 @@ namespace Hollowtide.World
         void ShowUnloaderSigns(RenderSnapshot s)
         {
             int kind = -1;
-            if (buildings.KindNames != null) for (int k = 0; k < buildings.KindNames.Count; k++) if (buildings.KindNames[k] == "unloader") kind = k;
+            if (buildings.KindNames != null) for (int k = 0; k < buildings.KindNames.Count; k++) if (LookTable.BuildingIs(buildings.KindNames[k], "unloads")) kind = k;
             if (kind < 0) return;
             for (int i = 0; i < s.BuildingCount; i++)
             {
@@ -1259,8 +1256,9 @@ namespace Hollowtide.World
             // A merge at rotation 0 takes on north, east and west; rotation turns it clockwise. A junction
             // takes and gives on any side, as the sim's links say. A junction with its own model
             // (belt_junction.glb) shows its arms itself: ShowJunctions.
-            int merge = KindIndex("belt_merge"), junction = KindIndex("belt_junction");
-            bool junctionModel = Oak.Has("belt_junction");
+            string junctionKind = LookTable.BuildingWith("hub", "junction");
+            int merge = KindIndex(LookTable.BuildingWith("hub", "merge")), junction = KindIndex(junctionKind);
+            bool junctionModel = Oak.Has(LookTable.BuildingWord(junctionKind, "oak"));
             for (int i = 0; i < s.BuildingCount; i++)
             {
                 int kind = s.BuildingKind[i];
@@ -1320,8 +1318,7 @@ namespace Hollowtide.World
         static readonly string[] SideLetters = { "n", "e", "s", "w" };
         void ShowJunctions(RenderSnapshot s)
         {
-            ShowJunctions(s, "belt_junction");
-            ShowJunctions(s, "belt_overflow");   // same parts under its own name; its plate stays as made
+            foreach (var k in LookTable.BuildingsWith("hub", "junction")) ShowJunctions(s, k);   // the overflow: same parts under its own name; its plate stays as made
         }
 
         void ShowJunctions(RenderSnapshot s, string file)
@@ -1787,40 +1784,16 @@ namespace Hollowtide.World
             foreach (var st in boulderStamps.Values) { st.Draw(); st.Clear(); }
         }
 
-        // Which model each building and wall kind uses. One table for the game and the bar icons
-        // (Hollowtide > Render icons), so a model change shows in both.
-        public static readonly (string kind, string file, Color tint)[] BuildingModels =
+        // Which model each building and wall kind uses: the look table (Looks.json "buildings" and "walls"), one table for the game and
+        // the bar icons (Hollowtide > Render icons), so a model change shows in both. These two give the kit models to the icons.
+        public static IEnumerable<(string kind, string file, Color tint)> BuildingModels()
         {
-            // Exactly docs/art/PICKS.md "File names for shift-world" (Yassine's option B).
-            ("arrow_tower", "building_tower_base_blue", Color.white),
-            ("catapult", "building_tower_catapult_blue", Color.white),
-            ("frost_tower", "building_tower_B_blue", Color.white),
-            ("flame_tower", "building_tower_B_red", Color.white),
-            ("holy_tower", "building_tower_B_yellow", Color.white),
-            ("tesla_tower", "building_tower_A_yellow", Color.white),
-            ("forge", "building_blacksmith_blue", Color.white),
-            ("combiner", "building_lumbermill_blue", Color.white),   // no workshop in the kits: the mill, free since lumber camps show a cut trunk
-            ("kiln", "building_home_A_blue", Color.white),
-            ("pot_maker", "building_tavern_blue", Color.white),
-            ("storehouse", "building_market_blue", Color.white),
-            ("barracks", "building_barracks_blue", Color.white),
-            ("outpost", "tent", Color.white),
-        };
-        public static readonly (string kind, string file, float length)[] WallModels =
+            foreach (var k in LookTable.KindsOf("buildings")) if (LookTable.S(LookTable.Building(k), "hex") is string f) yield return (k, f, Color.white);
+        }
+        public static IEnumerable<(string kind, string file, float length)> WallModels()
         {
-            ("palisade", "fence_wood_straight", 1.2f),
-            ("stone", "wall_straight", 1.6f),
-            ("gate", "fence_wood_straight_gate", 3f),      // the sim lays a 3 m gate where a wall crosses a belt
-        };
-
-        // The buildings the golden oak set has, by content key, and the file each one is in.
-        static readonly (string kind, string file)[] OakBuildings =
-        {
-            ("lumber_camp", "lumber_camp"), ("mine", "mine"), ("sawmill", "saw_table"), ("mason", "mason"), ("forge", "forge"), ("kiln", "kiln"),
-            ("combiner", "combiner"), ("pot_maker", "pot_maker"), ("outpost", "outpost"), ("ballista_mast", "ballista_mast"), ("harpoon_pier", "harpoon_pier"), ("barracks", "barracks"), ("storehouse", "storehouse_rack"), ("unloader", "unloader"),
-            ("arrow_tower", "arrow_tower"), ("flame_tower", "flame_tower"), ("frost_tower", "frost_tower"), ("catapult", "catapult"),
-            ("tesla_tower", "tesla_tower"), ("holy_tower", "holy_tower"),
-        };
+            foreach (var k in LookTable.KindsOf("walls")) if (LookTable.S(LookTable.Wall(k), "hex") is string f) yield return (k, f, LookTable.F(LookTable.Wall(k), "length", 1f));
+        }
         const float GateLength = 3f;   // the sim's gate, where a wall crosses a belt
         const float PalisadeMade = 1f, GateMade = 3f;   // how long content made the oak palisade piece and the gate (05536f2)
 
@@ -1872,9 +1845,9 @@ namespace Hollowtide.World
 
         // The oak unloader, and a small board on a post behind its crate for UnloaderSign to show the
         // picked item on. The board keeps facing the camera however the building is turned.
-        static GameObject OakUnloader(Transform root)
+        static GameObject OakUnloader(Transform root, string file)
         {
-            var go = Oak.Make(root, "unloader");
+            var go = Oak.Make(root, file);
             if (go == null) return null;
             var wood = WorldKit.Toon(WorkBenches.Planed, null, 2f);
             var post = WorldKit.Box(go.transform, Vector3.zero, Quaternion.identity, Vector3.one, wood).transform;
@@ -2133,28 +2106,19 @@ namespace Hollowtide.World
         static string LevelFile(string kind, string suffix)
         {
             if (Oak.Has(kind + suffix)) return kind + suffix;
-            foreach (var (k, file) in OakBuildings)
-                if (k == kind && file != kind && Oak.Has(file + suffix)) return file + suffix;
-            return null;
+            string file = LookTable.S(LookTable.Building(kind), "oak");
+            return file != null && file != kind && Oak.Has(file + suffix) ? file + suffix : null;
         }
-        static string StoneFile(string kind)
-        {
-            if (Oak.Has(kind + "_stone")) return kind + "_stone";
-            foreach (var (k, file) in OakBuildings)
-                if (k == kind && file != kind && Oak.Has(file + "_stone")) return file + "_stone";
-            return null;
-        }
+        static string StoneFile(string kind) => LevelFile(kind, "_stone");
 
         // An oak wall piece made `made` metres long, stretched along the line to `length`, laid as it is.
-        static WallRenderer.Look OakWall(string file, float made, float length) => new WallRenderer.Look
+        static WallRenderer.Look OakWall(string file, float made, float length, bool named = true) => new WallRenderer.Look
         {
             Piece = r => { var g = Oak.Make(r, file); g.transform.localScale = new Vector3(1f, 1f, length / made); return g; },
-            PieceLength = length, Exact = true, File = file,
+            PieceLength = length, Exact = true, File = named ? file : null,
         };
 
         static readonly Color WoodTint = new Color(0.82f, 0.6f, 0.4f);
-        // The kinds whose model is stone: drawn wooden at level 1.
-        static bool StoneModel(string kind) => kind.EndsWith("_tower") || kind == "catapult" || kind == "storehouse" || kind == "barracks" || kind == "forge";
 
         // A lumber camp: the cut trunk and a small log pile. In the game the feel layer's woodcutter does the cutting.
         public static GameObject CampLook(Transform root, Texture hexTex, float size, bool withAxe = false)
@@ -2414,7 +2378,7 @@ namespace Hollowtide.World
                 this.hexTex = hexTex;
                 if (BuildFeelBase()) return;
                 if (BuildBase()) return;
-                var oakModel = Oak.Make(root, "hearthfire");
+                var oakModel = Oak.Make(root, LookTable.BuildingWord(LookTable.BuildingWith("fire"), "model"));
                 var oakGem = oakModel != null ? Oak.Find(oakModel.transform, "hearthfire_crystal") : null;
                 if (oakGem != null)
                 {

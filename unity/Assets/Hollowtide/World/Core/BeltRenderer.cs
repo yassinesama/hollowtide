@@ -311,7 +311,8 @@ namespace Hollowtide.World
         // The oak shapes, when content's models are in the art table: false (and nothing made) when one is missing.
         bool MakeOak(Material greyLow, Material greyHigh)
         {
-            string[] files = { "belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left" };
+            string[] files = LookTable.List("beltShapes");   // content's model of each belt shape, in the order of the shapes (Looks.json)
+            if (files.Length < Shapes) return false;
             var frameMeshes = new Mesh[Shapes]; var treadMeshes = new Mesh[Shapes];
             for (int k = 0; k < Shapes; k++)
             {

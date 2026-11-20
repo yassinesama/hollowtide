@@ -52,7 +52,7 @@ namespace Hollowtide.World
             subject = new GameObject("portrait " + kind).transform; subject.SetParent(stage, false); subject.localPosition = Vector3.zero;
             GameObject model = null;
             // Not the main base: its maker rebinds the game's live hearth look (the main base gets its own portrait with feel's new model).
-            if (buildings != null && kind != "hearthfire" && buildings.HasModel(kind)) model = buildings.Make(kind, subject);
+            if (buildings != null && !LookTable.BuildingIs(kind, "fire") && buildings.HasModel(kind)) model = buildings.Make(kind, subject);
             if (model == null) model = EnemyModel(kind, subject);
             if (model == null) { ClearSubject(); stageKind = null; stageCam.enabled = false; return null; }
             foreach (var c in subject.GetComponentsInChildren<Collider>(true)) Destroy(c);

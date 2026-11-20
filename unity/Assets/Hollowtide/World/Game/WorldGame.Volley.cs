@@ -37,7 +37,7 @@ namespace Hollowtide.World
 
         void Volleys(RenderSnapshot cur)
         {
-            if (volleyKind == -2) volleyKind = IndexOf(runner.Sim.BuildingNames, "volley_tower");
+            if (volleyKind == -2) volleyKind = IndexOf(runner.Sim.BuildingNames, LookTable.BuildingWith("crew", "volley"));
             if (volleyProjectile == -2) { volleyProjectile = IndexOf(runner.Sim.ProjectileNames, "volley"); stoneVolleyProjectile = IndexOf(runner.Sim.ProjectileNames, "stoneVolley"); }
             if (volleyKind < 0) return;
             // The towers: parts found once, the strings and arrows swapped by whether it is loaded.

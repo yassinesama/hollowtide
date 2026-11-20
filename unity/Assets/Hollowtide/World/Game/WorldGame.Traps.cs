@@ -52,7 +52,8 @@ namespace Hollowtide.World
             var heldRow = trapHud != null && trapHud.Placement != null ? trapHud.Placement.Row : null;
             trapToolHeld = heldRow != null && heldRow.kind != null && heldRow.kind.Contains("trap");
             TrapsRinged = 0;
-            var model = ArtTable.Model("stake_trap");
+            string trapFile = LookTable.BuildingWord(LookTable.BuildingWith("trap"), "oak");   // the one trap kind's model, from its row
+            var model = trapFile != null ? ArtTable.Model(trapFile) : null;
             for (int i = 0; i < cur.TrapCount; i++)
             {
                 int id = cur.TrapId[i];
@@ -69,7 +70,7 @@ namespace Hollowtide.World
                 {
                     // 18 Nov (Yassine: "not really the wood like it used to be"): made through Oak.Make, so the stakes take our toon over the
                     // palette (warm wood, pale points) instead of the file's own imported materials, which drew them dark.
-                    var made = Oak.Make(t.Row, "stake_trap");
+                    var made = Oak.Make(t.Row, trapFile);
                     var c = made != null ? made.transform : Instantiate(model, t.Row).transform; c.name = "stake tile"; t.Tiles.Add(c); t.State = -1;
                     // 18 Nov (Yassine could not see his own trap on the grass): a bed of dark turned earth under the stakes, so a laid
                     // trap reads from the play camera on grass and on the road, day and night.

@@ -73,5 +73,53 @@
                    "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"]},
     "pyromancer": {"model": "Characters/Mage", "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25], "glow": [0.45, 0.12, 0.02], "attack": "Spellcast", "handFlame": true,
                    "hide": ["Spellbook", "Spellbook_open", "1H_Wand"]}
+  },
+
+  "_buildings": "Which model each building kind is made from. hex: the old kit model (World/Hex). made: a look built by code, by its name in WorldGame's Made list. oak: content's own model, which wins when the file exists (oakMade: how it is fitted, by its name in the OakMade list). wooden: a stone kit model tinted as wood at level 1. plain: no stone or iron version. A kind with no row is drawn from the model file of its own name. The other words are what the moving and feel code asks for, never a kind by name: tower (how a kit tower moves: bow, arm, coil, frost, flame, holy), interval, still (does not turn), flash (its muzzle flash look), ammoPart (the ammo shown on it), crew (who works a feel tower: ballista, harpoon, volley), maker (how a workshop works its item: saw, wheel, smith, kiln, joiner), smoke, fireGlow, gather (wood, ore), store (pile, crates), unloads, fire (the hearth), tiles (its width when content gives none), hub (merge, junction), block (gate, filter, watcher).",
+  "buildings": {
+    "arrow_tower":   {"hex": "building_tower_base_blue", "oak": "arrow_tower", "wooden": true, "tower": "bow", "ammoPart": "arrow", "flash": "arrow", "store": "pile"},
+    "catapult":      {"hex": "building_tower_catapult_blue", "oak": "catapult", "wooden": true, "tower": "arm", "interval": 2, "flash": "rock"},
+    "frost_tower":   {"hex": "building_tower_B_blue", "oak": "frost_tower", "wooden": true, "tower": "frost", "flash": "frost", "still": true},
+    "flame_tower":   {"hex": "building_tower_B_red", "oak": "flame_tower", "wooden": true, "tower": "flame", "flash": "flame"},
+    "holy_tower":    {"hex": "building_tower_B_yellow", "oak": "holy_tower", "wooden": true, "tower": "holy", "flash": "holy", "interval": 2, "still": true},
+    "tesla_tower":   {"hex": "building_tower_A_yellow", "oak": "tesla_tower", "wooden": true, "tower": "coil", "still": true, "flash": "spark"},
+    "forge":         {"hex": "building_blacksmith_blue", "oak": "forge", "wooden": true, "maker": "smith", "smoke": true, "fireGlow": true},
+    "combiner":      {"hex": "building_lumbermill_blue", "oak": "combiner", "maker": "joiner"},
+    "kiln":          {"hex": "building_home_A_blue", "oak": "kiln", "maker": "kiln", "smoke": true, "fireGlow": true},
+    "pot_maker":     {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true},
+    "storehouse":    {"hex": "building_market_blue", "oak": "storehouse_rack", "wooden": true, "store": "crates"},
+    "barracks":      {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true},
+    "outpost":       {"hex": "tent", "made": "fenced_tent", "oak": "outpost"},
+    "lumber_camp":   {"made": "stump", "oak": "lumber_camp", "gather": "wood"},
+    "mine":          {"hex": "building_mine_blue", "oak": "mine", "gather": "ore"},
+    "sawmill":       {"made": "saw_bench", "oak": "saw_table", "maker": "saw"},
+    "mason":         {"made": "wheel_bench", "oak": "mason", "maker": "wheel"},
+    "unloader":      {"made": "unload_bench", "oak": "unloader", "oakMade": "oak_unloader", "plain": true, "unloads": true},
+    "hearthfire":    {"made": "fire", "plain": true, "fire": true, "tiles": 2, "model": "hearthfire"},
+    "belt_merge":    {"made": "hub", "oak": "belt_merge", "oakMade": "oak_hub", "hub": "merge"},
+    "belt_junction": {"made": "hub", "oak": "belt_junction", "oakMade": "side_arrows", "hub": "junction"},
+    "belt_overflow": {"oak": "belt_overflow", "oakMade": "side_arrows", "arrow": "belt_overflow_arrow_s_out", "hub": "junction"},
+    "ballista_mast": {"oak": "ballista_mast", "crew": "ballista", "ammoPart": "bolt"},
+    "harpoon_pier":  {"oak": "harpoon_pier", "crew": "harpoon"},
+    "volley_tower":  {"crew": "volley", "ammoPart": "volley"},
+    "belt_gate":     {"block": "gate"},
+    "belt_filter":   {"block": "filter"},
+    "watcher":       {"block": "watcher"},
+    "stake_trap":    {"trap": true, "oak": "stake_trap"}
+  },
+
+  "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",
+  "beltShapes": ["belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left"],
+
+  "_walls": "Which piece each wall kind is laid with. hex and length: the old kit piece. made: a piece built by code. oak: content's piece, which wins when the file exists (gate: made a gate long, else a tile long; unnamed: the look does not carry the file name). else: the wall kind whose look it takes until its own file exists.",
+  "walls": {
+    "palisade":        {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade"},
+    "stone":           {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone"},
+    "gate":            {"hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "gate": true, "unnamed": true},
+    "plank":           {"made": "plank_fence", "oak": "wall_plank"},
+    "reinforced":      {"oak": "wall_reinforced"},
+    "gate_plank":      {"oak": "gate_plank", "gate": true, "else": "gate"},
+    "gate_stone":      {"oak": "gate_stone", "gate": true, "else": "gate"},
+    "gate_reinforced": {"oak": "gate_reinforced", "gate": true, "else": "gate"}
   }
 }

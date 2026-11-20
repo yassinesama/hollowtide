@@ -33,107 +33,55 @@ skeleton_catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x27
 
 ## Building kinds typed by name, per code file
 arrow_tower: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x9
-arrow_tower: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x1
-arrow_tower: unity/Assets/Hollowtide/World/Feel/StoreLooks.cs x1
-arrow_tower: unity/Assets/Hollowtide/World/Feel/TowerFlash.cs x1
 arrow_tower: unity/Assets/Hollowtide/World/Game/Opening.cs x2
 arrow_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x43
-arrow_tower: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x3
-arrow_tower: unity/Assets/Hollowtide/World/Game/WorldGame.AmmoParts.cs x1
-arrow_tower: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
-tesla_tower: unity/Assets/Hollowtide/World/Feel/TowerFlash.cs x1
-tesla_tower: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x5
-tesla_tower: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
-catapult: unity/Assets/Hollowtide/World/Feel/TowerFlash.cs x1
+tesla_tower: typed nowhere
 catapult: unity/Assets/Hollowtide/World/Game/Parade.cs x5
-catapult: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x6
-catapult: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
 ballista_mast: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-ballista_mast: unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs x3
 ballista_mast: unity/Assets/Hollowtide/World/Game/Parade.cs x7
-ballista_mast: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x1
-ballista_mast: unity/Assets/Hollowtide/World/Game/WorldGame.AmmoParts.cs x1
-ballista_mast: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
-volley_tower: unity/Assets/Hollowtide/World/Feel/CreatureMotion.Volley.cs x1
 volley_tower: unity/Assets/Hollowtide/World/Game/Parade.cs x5
-volley_tower: unity/Assets/Hollowtide/World/Game/TowerMotion.cs x1
-volley_tower: unity/Assets/Hollowtide/World/Game/WorldGame.AmmoParts.cs x1
-volley_tower: unity/Assets/Hollowtide/World/Game/WorldGame.Volley.cs x1
 stake_trap: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
 stake_trap: unity/Assets/Hollowtide/World/Game/Parade.cs x9
-stake_trap: unity/Assets/Hollowtide/World/Game/WorldGame.Traps.cs x2
 lumber_camp: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x2
-lumber_camp: unity/Assets/Hollowtide/World/Feel/CampLooks.cs x1
-lumber_camp: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x2
-lumber_camp: unity/Assets/Hollowtide/World/Feel/WorkLayer.cs x2
 lumber_camp: unity/Assets/Hollowtide/World/Game/FeelHooks.cs x1
 lumber_camp: unity/Assets/Hollowtide/World/Game/Opening.cs x2
 lumber_camp: unity/Assets/Hollowtide/World/Game/Parade.cs x7
-lumber_camp: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
-mine: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x1
-mine: unity/Assets/Hollowtide/World/Feel/WorkLayer.cs x3
 mine: unity/Assets/Hollowtide/World/Game/Parade.cs x5
-mine: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
-sawmill: unity/Assets/Hollowtide/World/Core/WorkBenches.cs x1
-sawmill: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x8
-sawmill: unity/Assets/Hollowtide/World/Feel/Workshop.cs x1
 sawmill: unity/Assets/Hollowtide/World/Game/Parade.cs x24
-sawmill: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
-mason: unity/Assets/Hollowtide/World/Core/WorkBenches.cs x1
-mason: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x6
-mason: unity/Assets/Hollowtide/World/Game/WorldGame.cs x5
+mason: typed nowhere
 forge: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x5
-forge: unity/Assets/Hollowtide/World/Feel/ChimneySmoke.cs x2
-forge: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x4
 forge: unity/Assets/Hollowtide/World/Game/FeelHooks.cs x1
-forge: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
 stick_maker: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 point_maker: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 combiner: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x1
-combiner: unity/Assets/Hollowtide/World/Feel/MakerPass.cs x3
 combiner: unity/Assets/Hollowtide/World/Game/Opening.cs x1
-combiner: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
 storehouse: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
-storehouse: unity/Assets/Hollowtide/World/Feel/FeelShots.cs x2
-storehouse: unity/Assets/Hollowtide/World/Feel/StoreLooks.cs x3
 storehouse: unity/Assets/Hollowtide/World/Game/Opening.cs x2
 storehouse: unity/Assets/Hollowtide/World/Game/Parade.cs x7
-storehouse: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
+storehouse: unity/Assets/Hollowtide/World/Game/WorldGame.cs x1
 unloader: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
-unloader: unity/Assets/Hollowtide/World/Core/WorkBenches.cs x1
 unloader: unity/Assets/Hollowtide/World/Game/Parade.cs x7
-unloader: unity/Assets/Hollowtide/World/Game/WorldGame.cs x9
 barracks: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
-barracks: unity/Assets/Hollowtide/World/Game/MainBoot.cs x1
 barracks: unity/Assets/Hollowtide/World/Game/Parade.cs x2
-barracks: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
 hearthfire: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-hearthfire: unity/Assets/Hollowtide/World/Game/OakMotion.cs x1
 hearthfire: unity/Assets/Hollowtide/World/Game/Parade.cs x6
 hearthfire: unity/Assets/Hollowtide/World/Game/SoundPlayer.cs x1
-hearthfire: unity/Assets/Hollowtide/World/Game/WorldGame.Portrait.cs x1
-hearthfire: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
 outpost: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
-outpost: unity/Assets/Hollowtide/World/Game/WorldGame.cs x9
 belt: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 belt: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x5
 belt: unity/Assets/Hollowtide/World/Game/LookChecks.cs x1
 belt: unity/Assets/Hollowtide/World/Game/Parade.cs x9
 belt: unity/Assets/Hollowtide/World/Game/SoundPlayer.cs x1
 belt: unity/Assets/Hollowtide/World/Game/WorldGame.cs x2
-belt_bridge: unity/Assets/Hollowtide/World/Core/BeltRenderer.cs x1
 belt_bridge: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
 belt_water: unity/Assets/Hollowtide/World/Game/LookChecks.cs x1
 belt_junction: unity/Assets/Hollowtide/UI/Scripts/UiShotScript.cs x5
 belt_junction: unity/Assets/Hollowtide/World/Game/LookChecks.cs x2
 belt_junction: unity/Assets/Hollowtide/World/Game/Parade.cs x2
-belt_junction: unity/Assets/Hollowtide/World/Game/WorldGame.cs x7
 belt_overflow: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
 belt_overflow: unity/Assets/Hollowtide/World/Game/Parade.cs x2
-belt_overflow: unity/Assets/Hollowtide/World/Game/WorldGame.cs x4
 belt_gate: unity/Assets/Hollowtide/World/Game/Parade.cs x5
-belt_gate: unity/Assets/Hollowtide/World/Game/WorldGame.BeltBlocks.cs x1
-belt_filter: unity/Assets/Hollowtide/World/Game/WorldGame.BeltBlocks.cs x1
+belt_filter: typed nowhere
 watcher: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 watcher: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 watcher: unity/Assets/Hollowtide/World/Game/Parade.cs x1
@@ -142,7 +90,8 @@ walls: unity/Assets/Hollowtide/Bridge/LiveLink.cs x1
 walls: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x1
 walls: unity/Assets/Hollowtide/World/Core/WallRenderer.cs x1
 walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
+walls: unity/Assets/Hollowtide/World/Game/LookTable.cs x1
+walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x5
 
 ## Soldier kinds typed by name, per code file
 archer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
@@ -167,16 +116,14 @@ unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadow
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: baked x1, glowColour x2, glowLight x1, held x1, model x3, skinned x2, slot x1, texture x2
 unity/Assets/Hollowtide/World/Game/HeroLook.cs: upper_shoot x1
-unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, by x2, clips x1, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hide x1, hit x1, model x2, motion x1, poses x1, prop x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, walk x1
+unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, buildings x1, by x2, clips x1, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hide x1, hit x1, model x2, motion x1, poses x1, prop x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, walk x1, walls x1
 unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, present x1, strike_point x1
 unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, down x1, dust x2, flies x2, from x2, glow x1, glowPart x1, hide x1, hidePart x1, hideWhen x1, impact x1, keys x1, layer x1, mesh x1, needsWindup x2, off x1, offset x1, on x2, part x3, parts x2, poses x1, reach x1, shake x1, shakeThere x2, smooth x1, spark x1, strike x1, up x1, wheels x1, wholeBody x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
-unity/Assets/Hollowtide/World/Game/SoundPlayer.cs: clip x3, cooldownSeconds x1, defaults x1, delay x1, delaySeconds x1, duckMusic x1, events x1, everySeconds x1, fadeSeconds x1, loops x1, maxAtOnce x2, near x2, pitch x2, pitchJitter x2, playIn x2, random x1, season x2, stepEveryTiles x1, volume x4, volumeJitter x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs: laugh x1, prop x2
-unity/Assets/Hollowtide/World/Game/WorldGame.cs: attack x1, attackPose x1, belt x2, belt_junction x2, belt_merge x2, belt_overflow x1, by x1, color x1, crossbow x1, die x1, feeds x1, gate x1, glow x1, hearthfire x1, kind x1, lumber_camp x1, mason x1, mine x1, model x1, outpost x1, palisade x1, plank x2, reinforced x1, sawmill x1, shotsPerSecond x2, speed x2, stone x1, tiles x2, tint x1, unloader x1, walk x1
-unity/Assets/Hollowtide/World/Feel/CampLooks.cs: lumber_camp x1
+unity/Assets/Hollowtide/World/Game/WorldGame.cs: attack x1, attackPose x1, belt x2, by x1, color x1, crossbow x1, die x1, feeds x1, fenced_tent x1, fire x1, glow x1, hub x1, kind x1, model x1, oak_hub x1, oak_unloader x1, saw_bench x1, shotsPerSecond x2, side_arrows x1, speed x2, stump x1, tiles x2, tint x1, unload_bench x1, walk x1, wheel_bench x1
 unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, forearm_l x1, forearm_r x1, mace x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
-unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow_tower x1, catapult x1, flame_tower x1, frost_tower x1, holy_tower x1, tesla_tower x1
+unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, holy x1, rock x1, spark x1
 unity/Assets/Hollowtide/World/Editor/IconRender.cs: color x1, cycle x2, portrait x1, poses x2, retired x2, walls x1, watcher x1
 
 ## Models the game can find (art table)
@@ -864,6 +811,43 @@ enemies skull_colossus: {"by": "boss", "motion": "procedural"}
 units archer: {"attack": "Shoot2H", "bow": true, "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"], "model": "Characters/RogueHooded", "texture": "Characters/rogue_texture"}
 units knight: {"attack": "Chop1H", "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"], "model": "Characters/Knight", "shield": true, "texture": "Characters/knight_texture"}
 units pyromancer: {"attack": "Spellcast", "glow": [0.45, 0.12, 0.02], "handFlame": true, "hide": ["Spellbook", "Spellbook_open", "1H_Wand"], "model": "Characters/Mage", "texture": "Characters/mage_texture", "tint": [1.4, 0.5, 0.25]}
+buildings arrow_tower: {"ammoPart": "arrow", "flash": "arrow", "hex": "building_tower_base_blue", "oak": "arrow_tower", "store": "pile", "tower": "bow", "wooden": true}
+buildings ballista_mast: {"ammoPart": "bolt", "crew": "ballista", "oak": "ballista_mast"}
+buildings barracks: {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true}
+buildings belt_filter: {"block": "filter"}
+buildings belt_gate: {"block": "gate"}
+buildings belt_junction: {"hub": "junction", "made": "hub", "oak": "belt_junction", "oakMade": "side_arrows"}
+buildings belt_merge: {"hub": "merge", "made": "hub", "oak": "belt_merge", "oakMade": "oak_hub"}
+buildings belt_overflow: {"arrow": "belt_overflow_arrow_s_out", "hub": "junction", "oak": "belt_overflow", "oakMade": "side_arrows"}
+buildings catapult: {"flash": "rock", "hex": "building_tower_catapult_blue", "interval": 2, "oak": "catapult", "tower": "arm", "wooden": true}
+buildings combiner: {"hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner"}
+buildings flame_tower: {"flash": "flame", "hex": "building_tower_B_red", "oak": "flame_tower", "tower": "flame", "wooden": true}
+buildings forge: {"fireGlow": true, "hex": "building_blacksmith_blue", "maker": "smith", "oak": "forge", "smoke": true, "wooden": true}
+buildings frost_tower: {"flash": "frost", "hex": "building_tower_B_blue", "oak": "frost_tower", "still": true, "tower": "frost", "wooden": true}
+buildings harpoon_pier: {"crew": "harpoon", "oak": "harpoon_pier"}
+buildings hearthfire: {"fire": true, "made": "fire", "model": "hearthfire", "plain": true, "tiles": 2}
+buildings holy_tower: {"flash": "holy", "hex": "building_tower_B_yellow", "interval": 2, "oak": "holy_tower", "still": true, "tower": "holy", "wooden": true}
+buildings kiln: {"fireGlow": true, "hex": "building_home_A_blue", "maker": "kiln", "oak": "kiln", "smoke": true}
+buildings lumber_camp: {"gather": "wood", "made": "stump", "oak": "lumber_camp"}
+buildings mason: {"made": "wheel_bench", "maker": "wheel", "oak": "mason"}
+buildings mine: {"gather": "ore", "hex": "building_mine_blue", "oak": "mine"}
+buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
+buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}
+buildings sawmill: {"made": "saw_bench", "maker": "saw", "oak": "saw_table"}
+buildings stake_trap: {"oak": "stake_trap", "trap": true}
+buildings storehouse: {"hex": "building_market_blue", "oak": "storehouse_rack", "store": "crates", "wooden": true}
+buildings tesla_tower: {"flash": "spark", "hex": "building_tower_A_yellow", "oak": "tesla_tower", "still": true, "tower": "coil", "wooden": true}
+buildings unloader: {"made": "unload_bench", "oak": "unloader", "oakMade": "oak_unloader", "plain": true, "unloads": true}
+buildings volley_tower: {"ammoPart": "volley", "crew": "volley"}
+buildings watcher: {"block": "watcher"}
+walls gate: {"gate": true, "hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "unnamed": true}
+walls gate_plank: {"else": "gate", "gate": true, "oak": "gate_plank"}
+walls gate_reinforced: {"else": "gate", "gate": true, "oak": "gate_reinforced"}
+walls gate_stone: {"else": "gate", "gate": true, "oak": "gate_stone"}
+walls palisade: {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade"}
+walls plank: {"made": "plank_fence", "oak": "wall_plank"}
+walls reinforced: {"oak": "wall_reinforced"}
+walls stone: {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone"}
 effects bat: {"death": "puff"}
 effects husk: {"death": "bones"}
 effects necromancer: {"special": "raise"}

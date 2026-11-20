@@ -25,7 +25,7 @@ namespace Hollowtide.World
         // picked item on it.
         public static GameObject Unloader(Transform root, float size)
         {
-            var go = new GameObject("unloader").transform;
+            var go = new GameObject("unload bench").transform;
             go.SetParent(root, false);
             float u = size / 2f;
             Material timber = WorldKit.SharedToon(Timber, null, 2f), planed = WorldKit.SharedToon(Planed, null, 2f), bark = WorldKit.SharedToon(Bark, null, 2f), cut = WorldKit.SharedToon(CutWood, null, 2f);
@@ -55,7 +55,7 @@ namespace Hollowtide.World
         // A saw bench: a log lying on a trestle, a round blade in its frame, sawn boards stacked beside.
         public static GameObject Sawmill(Transform root, float size)
         {
-            var go = new GameObject("sawmill").transform;
+            var go = new GameObject("saw bench").transform;
             go.SetParent(root, false);
             float u = size / 2f;
             Material timber = WorldKit.SharedToon(Timber, null, 2f), bark = WorldKit.SharedToon(Bark, null, 2f), cut = WorldKit.SharedToon(CutWood, null, 2f), planed = WorldKit.SharedToon(Planed, null, 2f), iron = WorldKit.SharedToon(Iron, null, 2f);
@@ -79,7 +79,7 @@ namespace Hollowtide.World
         // A stone bench: a slab on two squat stones, cut blocks on it and stacked beside, a mallet.
         public static GameObject Mason(Transform root, float size)
         {
-            var go = new GameObject("mason").transform;
+            var go = new GameObject("wheel bench").transform;
             go.SetParent(root, false);
             float u = size / 2f;
             Material rock = WorldKit.SharedToon(Rock, null, 2f), cut = WorldKit.SharedToon(CutStone, null, 2f), timber = WorldKit.SharedToon(Timber, null, 2f);

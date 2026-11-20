@@ -33,7 +33,8 @@ COUNTS = os.path.join(ROOT, "docs", "architecture-target-counts.json")
 # Code that is allowed to name kinds or is not the game: the sim copy inside Unity, stubs, test scenes, proof scenes.
 SKIP_DIRS = ("/Bridge/Sim/", "/Stub/", "/Test/", "Check~", "Newcomer~", "Compile~", "/Editor/")
 # Proof and shot scripts name kinds on purpose (they set scenes up): Parade and the look checks in World, UiShotScript in the UI.
-PROOF_FILES = ("Parade", "LookChecks", "AdminScript", "PlaytestLog", "KeyPresser", "UiShotScript")
+# Opening: the scripted opening scene, started only by LookChecks (-opening); like Parade, a script may name the kinds it places.
+PROOF_FILES = ("Parade", "LookChecks", "AdminScript", "PlaytestLog", "KeyPresser", "UiShotScript", "Opening")
 # The content's own vocabulary, once, as named constants (section names, shape words, role words from the "kind" field, flag names):
 # words of the content's format, not kinds picked in code. One file in unity/, used by the screens and the bridge.
 VOCABULARY_FILES = ("ContentWords.cs",)

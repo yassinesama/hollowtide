@@ -24,6 +24,8 @@ Checks:
     Resources path in the code, and every animation clip a look plays on a character model exist on disk.
 11 to 14. claims, names, guided_pay, reasons: what the player reads matches the game (numbers, names, keys), every
     guided step can be paid for, and every refusal code has words on screen. See content/words_audit.py.
+15. thin_ground: on every map, no strip of raised building ground under 3 tiles wide that a tower still fits on (a tower is
+    2 wide, the belt that feeds it 1). The rule is content/terrain.py thin_strips.
 """
 import glob
 import hashlib
@@ -699,6 +701,22 @@ for path in sorted(p for p in glob.glob(os.path.join(HERE, "maps", "*.json")) if
         notes.append(f"wall_holes: {os.path.basename(path)} walls do not close the fire (on purpose: {OPEN_ON_PURPOSE[os.path.basename(path)]})")
     elif hole is not None:
         fail("wall_holes", f"{os.path.basename(path)}: a walker from rift {hole} reaches the Hearthfire without crossing a wall or gate")
+
+# 15. thin_ground -----------------------------------------------------------------------------------------------
+# 19 Nov late (Yassine, on the abbey: beside a ramp "you left space to build ... too small to have tower + belt to feed them (3
+# meshes, it has only 2). It shouldn't build smtg like that"): on every map, no strip of raised building ground narrower than 3
+# tiles that a tower still fits on. The rule has one home, content/terrain.py thin_strips; the map maker and check.py use it too.
+_spec = importlib.util.spec_from_file_location("terrain", os.path.join(os.path.dirname(os.path.abspath(__file__)), "terrain.py"))
+terrain = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(terrain)
+for path in sorted(p for p in glob.glob(os.path.join(HERE, "maps", "*.json")) if "-design" not in os.path.basename(p)):
+    with open(path) as f:
+        m = json.load(f)
+    if m.get("lengthsIn") != "tiles":
+        continue
+    for pid, group in terrain.thin_strips(m):
+        fail("thin_ground", f"{os.path.basename(path)}: plateau {pid} has a strip of building ground under {terrain.USABLE_WIDTH} tiles wide "
+                            f"(a tower and its belt do not fit): {terrain.say_tiles(group)}")
 
 # 11 to 14. What the player reads matches the game: content/words_audit.py (12 Nov).
 _spec = importlib.util.spec_from_file_location("words_audit", os.path.join(os.path.dirname(os.path.abspath(__file__)), "words_audit.py"))

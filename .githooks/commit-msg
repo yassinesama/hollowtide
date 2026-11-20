@@ -23,9 +23,9 @@ fi
 if [ -z "$HOLLOWTIDE_WHY_OVERRIDE" ]; then
   root=$(git rev-parse --show-toplevel)
   for f in $(git diff --cached --name-only --diff-filter=A | grep -E '^(sim/(Core|Game|View)|unity/Assets/Hollowtide/(Bridge|World/(Core|Game)))/.*\.cs$' | grep -v '/Bridge/Sim/'); do
-    cls=$(git show ":$f" | grep -E '^\s*(public |internal )?(sealed |static |abstract )*class [A-Za-z0-9_]+' | grep -v partial | head -1 | sed -E 's/.*class ([A-Za-z0-9_]+).*/\1/')
+    cls=$(git show ":$f" | grep -E '^[[:space:]]*(public |internal )?(sealed |static |abstract )*class [A-Za-z0-9_]+' | grep -v partial | head -1 | sed -E 's/.*class ([A-Za-z0-9_]+).*/\1/')
     [ -z "$cls" ] && continue
-    git grep -qE "class $cls\b" HEAD -- sim unity/Assets/Hollowtide 2>/dev/null && continue   # moved from an existing file, not new
+    git grep -qw "class $cls" HEAD -- sim unity/Assets/Hollowtide 2>/dev/null && continue   # moved from an existing file, not new (-w: macOS grep has no \\b)
     notes=$(grep -l "$cls" "$root"/docs/why/*.md 2>/dev/null)
     if [ -z "$notes" ] || ! grep -q "Approved: shift-audit" $notes; then
       echo "Refused: $f adds a new shared class, $cls, with no approved why note naming it in docs/why/." >&2

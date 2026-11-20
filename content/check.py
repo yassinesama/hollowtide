@@ -208,6 +208,7 @@ def check_terrain(m, mname, errors, buildings=None):
     check_no_decor_rock(m, mname, errors)
     check_ramps_outside(m, mname, errors)
     check_thin_ground(m, mname, errors)
+    check_tracks_centred(m, mname, errors)
     check_groves(m, mname, errors)
     check_props(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
@@ -496,6 +497,19 @@ def check_ramps_outside(m, mname, errors):
                           ("under a tree, a stone or an ore", [c for c in tiles if c in T.trees or c in nodes])):
             if bad:
                 errors.append(f"{mname}: plateau {p['id']}'s slope has {TERRAIN.say_tiles(bad)} {what}: run it out over open low ground")
+
+
+def check_tracks_centred(m, mname, errors):
+    """19 Nov (Yassine: "the trace of the path should be right in the middle of the path"): every road's dirt band (the map's
+    "tracks") runs down the middle of its corridor, measured as world's groundmatch proof measures it (terrain.track_verdict): at
+    most one point in ten between walls is more than 1.5 m off the middle."""
+    T = TERRAIN.Terrain(m)
+    for tr in m.get("tracks", []):
+        n, bad, worst, ok = TERRAIN.track_verdict(m, tr["points"], T)
+        if not ok:
+            where = ", ".join(f"({tr['points'][i][0]:g}, {tr['points'][i][1]:g}) {o:.1f} m" for i, o in TERRAIN.off_middle(m, tr["points"], T) if o > TERRAIN.MIDDLE_OFF)
+            errors.append(f"{mname}: track {tr['id']} is off its corridor's middle: {bad} of {n} points between walls are more than "
+                          f"{TERRAIN.MIDDLE_OFF} m off, worst {worst:.1f} m: {where}: build the map again (detail.py centres it)")
 
 
 def check_thin_ground(m, mname, errors):

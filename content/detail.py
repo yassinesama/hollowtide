@@ -291,6 +291,10 @@ def add(m):
             lx, ly = pts[-1]
             sides = [(fire[0] + FIRE_HALF, fire[1]), (fire[0] - FIRE_HALF, fire[1]), (fire[0], fire[1] + FIRE_HALF), (fire[0], fire[1] - FIRE_HALF)]
             pts.append(min(sides, key=lambda s: math.hypot(s[0] - lx, s[1] - ly)))
+        # 20 Nov (world's groundmatch proof: 15 of the abbey's 43 points between walls more than 1.5 m off the middle, worst 3.8 m;
+        # the walk above keeps away from walls but stands on tile centres and cuts bends): each point between walls is moved onto
+        # its corridor's middle, measured the way the proof measures it (terrain.centred; check.py holds every map to it)
+        pts = terrain.centred(m, pts, t)
         tracks.append({"id": "road_" + r["id"], "points": [[round(x, 2), round(y, 2)] for x, y in pts], "width": 2})
 
     # What takes no prop.

@@ -279,6 +279,99 @@ def say_tiles(group, most=8):
     return f"{len(group)} tiles in {box}: {some}"
 
 
+# 19 Nov (Yassine: "the trace of the path should be right in the middle of the path"). A road's dirt band is the map's "tracks".
+# Measured the way world's groundmatch proof scene measures it (shift-audit, 20 Nov), so the maker and check.py can hold a map to
+# it without Unity: at each inner point of a track, look across the track (square to the line through its two neighbours), out
+# MIDDLE_STEP at a time up to MIDDLE_REACH each side, until the ground stops being open on the point's own floor (rock, water, a
+# change of floor, the map's edge). A point with a wall on both sides is "between walls"; it is off the middle by half the
+# difference of the two distances. A track passes when at most MIDDLE_SHARE of its points between walls are more than MIDDLE_OFF off.
+MIDDLE_STEP, MIDDLE_REACH, MIDDLE_OFF, MIDDLE_SHARE = 0.5, 15.0, 1.5, 0.1
+
+
+def _to_wall(t, p, d, floor, shut):
+    """Metres from p along d to the first sample that is not open ground on this floor, or None within MIDDLE_REACH."""
+    for k in range(1, int(MIDDLE_REACH / MIDDLE_STEP) + 1):
+        x, y = p[0] + d[0] * k * MIDDLE_STEP, p[1] + d[1] * k * MIDDLE_STEP
+        c = on_tile(x, y)
+        if abs(x) >= t.hw or abs(y) >= t.hh or c in shut or t.plateau_of.get(c, -1) != floor:
+            return k * MIDDLE_STEP
+    return None
+
+
+def across(t, pts, i, shut=None):
+    """For inner point i of a track: (the unit direction across the track, metres to the wall that way, metres to the wall the
+    other way), a distance None when no wall is in reach."""
+    shut = (t.rock | t.water) if shut is None else shut
+    (ax, ay), (bx, by) = pts[i - 1], pts[i + 1]
+    ln = math.hypot(bx - ax, by - ay) or 1.0
+    d = (-(by - ay) / ln, (bx - ax) / ln)
+    floor = t.plateau_of.get(on_tile(*pts[i]), -1)
+    return d, _to_wall(t, pts[i], d, floor, shut), _to_wall(t, pts[i], (-d[0], -d[1]), floor, shut)
+
+
+def off_middle(m, pts, t=None):
+    """Per inner point of a track that stands between walls: (its index, metres off the corridor's middle)."""
+    t = t or Terrain(m)
+    shut = t.rock | t.water
+    out = []
+    for i in range(1, len(pts) - 1):
+        _, one, other = across(t, pts, i, shut)
+        if one is not None and other is not None:
+            out.append((i, abs(one - other) / 2))
+    return out
+
+
+def track_verdict(m, pts, t=None):
+    """(points between walls, how many are more than MIDDLE_OFF off the middle, the worst in metres, whether the track passes)."""
+    offs = [o for _, o in off_middle(m, pts, t)]
+    bad = sum(o > MIDDLE_OFF for o in offs)
+    return len(offs), bad, max(offs, default=0.0), bad <= MIDDLE_SHARE * len(offs)
+
+
+def centred(m, pts, t=None):
+    """The track with each point between walls moved onto its corridor's middle (the ends stay). A point that cannot be brought
+    within MIDDLE_OFF (a bend, where "across" looks down the next stretch) is dropped when the line still runs over open ground
+    without it; worst first, until the track passes or nothing more can go."""
+    t = t or Terrain(m)
+    shut = t.rock | t.water
+    pts = [tuple(p) for p in pts]
+
+    def is_open(p, floor):
+        c = on_tile(*p)
+        return abs(p[0]) < t.hw and abs(p[1]) < t.hh and c not in shut and t.plateau_of.get(c, -1) == floor
+
+    def clear_run(a, b):
+        floor = t.plateau_of.get(on_tile(*a), -1)
+        n = max(1, int(math.dist(a, b) / MIDDLE_STEP))
+        return all(is_open((a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n), floor) for k in range(n + 1))
+
+    def settle(pts):
+        for _ in range(12):
+            moved = False
+            for i in range(1, len(pts) - 1):
+                d, one, other = across(t, pts, i, shut)
+                if one is None or other is None or abs(one - other) <= MIDDLE_STEP:
+                    continue
+                shift = (one - other) / 2
+                p = (round(pts[i][0] + d[0] * shift, 2), round(pts[i][1] + d[1] * shift, 2))
+                if is_open(p, t.plateau_of.get(on_tile(*pts[i]), -1)) and clear_run(pts[i - 1], p) and clear_run(p, pts[i + 1]):
+                    pts[i], moved = p, True
+            if not moved:
+                break
+        return pts
+
+    pts = settle(pts)
+    while not track_verdict(m, pts, t)[3]:
+        worst = sorted(off_middle(m, pts, t), key=lambda io: -io[1])
+        for i, o in worst:
+            if o > MIDDLE_OFF and clear_run(pts[i - 1], pts[i + 1]):
+                pts = settle(pts[:i] + pts[i + 1:])
+                break
+        else:
+            break
+    return [list(p) for p in pts]
+
+
 def simplify(cells, step=3):
     """Fewer points for drawing: every step-th cell plus the ends."""
     if len(cells) <= 2:

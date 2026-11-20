@@ -1305,10 +1305,11 @@ def scale_runners(m):
 
 
 # 19 Nov late: parts of a map this maker no longer makes the way they stand in the game, kept from the game's own file when the
-# map is written again, with why. The valley's woods, props and tracks were last changed by later tools (tree kinds, the decor
+# map is written again, with why. The valley's woods and props were last changed by later tools (tree kinds, the decor
 # rocks taken off); a fresh build would deal its woods again and bring the decor rocks back. Its ground (outlines, ramps, walls,
 # waves) is this maker's. check.py still holds the whole written map to every rule.
-KEEP_FROM_GAME = {"valley": ("nodes", "props", "tracks")}
+# 20 Nov: the tracks are the maker's again (each centred on its corridor); the first map has the same drift as the valley.
+KEEP_FROM_GAME = {"valley": ("nodes", "props"), "first": ("nodes", "props")}
 
 
 def write(stem, m, say):
@@ -1316,10 +1317,14 @@ def write(stem, m, say):
     if stem != "abbey":   # the jam map's counts are written final
         scale_runners(m)
     m = halve_grid.grow(m)
-    say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
+    game = {}
     if stem in KEEP_FROM_GAME:
         with open(os.path.join(HERE, "maps", f"{stem}.json")) as f:
             game = json.load(f)
+        if "nodes" in KEEP_FROM_GAME[stem]:
+            m["nodes"] = game["nodes"]   # before the detail, so each road's track is laid round the trees that stand in the game
+    say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
+    if stem in KEEP_FROM_GAME:
         for key in KEEP_FROM_GAME[stem]:
             m[key] = game[key]
         say += f"; {', '.join(KEEP_FROM_GAME[stem])} kept from the game's file"

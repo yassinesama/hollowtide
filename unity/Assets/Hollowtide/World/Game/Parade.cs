@@ -4568,7 +4568,7 @@ namespace Hollowtide.World
                     foreach (float tryYaw in new[] { lastYaw, lastYaw + 90f, lastYaw + 180f, lastYaw + 270f })
                     {
                     if (seen) break;
-                    rig.Yaw = tryYaw; rig.Jump(subject, 7f);
+                    rig.Yaw = tryYaw; rig.Jump(subject, 10f);   // both the base and the wall in the picture
                     for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
                     // 20 Nov (side build of bb2d7de2: both readings were grass, 95 163 23): each reading is taken where the colour only
                     // view shows stone (within 30 of the stone's painted 191 183 171), on the base's and the wall's faces turned to the camera.
@@ -4592,7 +4592,9 @@ namespace Hollowtide.World
                         return col;
                     }
                     string Say(Color c) => c.a < 0.5f ? "not found" : $"rgb {c.r * 255f:0} {c.g * 255f:0} {c.b * 255f:0}";
-                    bool Stone(Color c) => c.a > 0.5f && Mathf.Abs(c.r * 255f - 191f) < 30f && Mathf.Abs(c.g * 255f - 183f) < 30f && Mathf.Abs(c.b * 255f - 171f) < 30f;
+                    // Stone, not grass or sky, in the colour only view: the stone wall's own cells are tan (219 198 134, 205 151 74), so only
+                    // green (grass, leaves) and nothing at all are refused.
+                    bool Stone(Color c) => c.a > 0.5f && c.r + c.g + c.b > 0.3f && !(c.g > c.r * 1.2f && c.g > c.b * 1.3f);
                     string tried = "";
                     Color FirstStone(string what, IEnumerable<Vector3> candidates)
                     {
@@ -4600,7 +4602,7 @@ namespace Hollowtide.World
                         foreach (var at in candidates)
                         {
                             var painted = Read(paintedShot, at);
-                            if (Stone(painted)) return Read(shot, at);
+                            if (Stone(painted)) { tried += $"{what} read at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; "; return Read(shot, at); }
                             if (n++ < 3) tried += $"{what} at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; ";
                         }
                         if (n == 0) tried += $"{what}: no face turned to the camera; ";
@@ -4634,7 +4636,7 @@ namespace Hollowtide.World
                     }
                     var baseCol = FirstStone("base", BaseSpots());
                     var wallCol = FirstStone("wall", WallSpots());
-                    if (tried.Length > 0) Debug.Log($"parade {scene}: {name} from {tryYaw % 360f:0}: no stone found at: {tried}");
+                    if (tried.Length > 0) Debug.Log($"parade {scene}: {name} from {tryYaw % 360f:0}: {tried}");
                     Object.Destroy(paintedShot);
                     Debug.Log($"parade {scene}: {name}: base {Say(baseCol)}, stone wall {Say(wallCol)}");
                     if (phase == "Day" && baseCol.a > 0.5f && wallCol.a > 0.5f)
@@ -4646,7 +4648,7 @@ namespace Hollowtide.World
                         tintLine = $"base {Say(baseCol)}, stone wall {Say(wallCol)}";
                     }
                     Object.Destroy(shot);
-                    if (baseCol.a > 0.5f && wallCol.a > 0.5f) { seen = true; yield return Shot(name, subject, 7f, tryYaw); }
+                    if (baseCol.a > 0.5f && wallCol.a > 0.5f) { seen = true; yield return Shot(name, subject, 10f, tryYaw); }
                     }
                     if (!seen) yield return Shot(name, subject, 7f, lastYaw);
                 }
@@ -7409,10 +7411,14 @@ namespace Hollowtide.World
             {
                 var answers = new List<string>(); bool redRefused = false, rampPriced = false;
                 var hearth = new Vector2(Cur.HearthX, Cur.HearthY);
+                // The slope extra is paid in stone, open from base level 2 (rules c67de2c5): at level 1 the ramp ghost is refused
+                // (slope_needs_stone_2) and its own colours never show (first run), so the base levels up first; the pile is full.
+                Send(new GrowHearthfire(), "base level 2");
+                yield return new WaitForSeconds(0.5f);
                 foreach (var (where, at) in new[] { ("flat", flat), ("ramp", slope), ("refused", hearth) })
                 {
                     hud.PickTool("sawmill");
-                    rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 24f);
+                    rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 32f);
                     for (int f = 0; f < 20; f++) { var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(at.x, at.y)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; yield return null; }
                     n++;
                     Photo(System.IO.Path.Combine(dir, $"{n}-sawmill-ghost-{where}.png"));

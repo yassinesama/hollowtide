@@ -32,6 +32,20 @@ namespace Hollowtide.Game
         }
     }
 
+    /// <summary>
+    /// The sound table's own words for a row's "near" (what a loop stays close to). The file writes "hearthfire" and "belt"; those are
+    /// places a sound comes from, not kinds, so the reader hands out its own words and the player never types a kind's id.
+    /// </summary>
+    public static class SoundNear
+    {
+        /// <summary>The player's fire (the file's "hearthfire").</summary>
+        public static readonly string Fire = "fire";
+        /// <summary>The belts carrying things (the file's "belt").</summary>
+        public static readonly string Belts = "belts";
+
+        internal static string Of(string written) => written == "hearthfire" ? Fire : written == "belt" ? Belts : written;
+    }
+
     /// <summary>One row of sounds.json. Every number is null when the row does not write it.</summary>
     public sealed class SoundRow
     {
@@ -40,7 +54,9 @@ namespace Hollowtide.Game
         public readonly List<string> Clips = new List<string>();
         public float? Volume, PitchJitter, Pitch, DelaySeconds, DuckMusic, VolumeJitter, CooldownSeconds, FadeSeconds;
         public int? MaxAtOnce;
-        public string Season, Near;
+        public string Season;
+        /// <summary>"near": what the sound stays close to, in the sound table's own words (SoundNear), or the file's word as written when it has none of ours.</summary>
+        public string Near;
         /// <summary>"playIn": the phases it plays in; null when not written.</summary>
         public List<string> PlayIn;
         /// <summary>"everySeconds": [least, most]; null when not written.</summary>
@@ -53,7 +69,7 @@ namespace Hollowtide.Game
                 Key = key, Volume = (float?)o["volume"], PitchJitter = (float?)o["pitchJitter"], Pitch = (float?)o["pitch"],
                 DelaySeconds = (float?)o["delaySeconds"] ?? (float?)o["delay"], DuckMusic = (float?)o["duckMusic"], VolumeJitter = (float?)o["volumeJitter"],
                 CooldownSeconds = (float?)o["cooldownSeconds"], FadeSeconds = (float?)o["fadeSeconds"], MaxAtOnce = (int?)o["maxAtOnce"],
-                Season = (string)o["season"], Near = (string)o["near"],
+                Season = (string)o["season"], Near = SoundNear.Of((string)o["near"]),
             };
             if (o["clip"] is JArray clips) foreach (var x in clips) r.Clips.Add((string)x);
             else if (o["clip"] != null) r.Clips.Add((string)o["clip"]);

@@ -42,11 +42,13 @@ namespace Hollowtide.Game
         /// <summary>words.json heroAura.what, or null.</summary>
         public string HeroAuraWhat;
 
+        readonly Dictionary<string, ItemRow> itemById = new Dictionary<string, ItemRow>();
         readonly Dictionary<string, EnemyRow> enemyById = new Dictionary<string, EnemyRow>();
         readonly Dictionary<string, BuildingRow> buildingById = new Dictionary<string, BuildingRow>();
         readonly Dictionary<string, MapRow> maps = new Dictionary<string, MapRow>();
         IReadOnlyDictionary<string, string> files;
 
+        public ItemRow Item(string id) => id != null && itemById.TryGetValue(id, out var r) ? r : null;
         public EnemyRow Enemy(string id) => id != null && enemyById.TryGetValue(id, out var r) ? r : null;
         /// <summary>A building or wall kind's row; null when buildings.json has none of that name.</summary>
         public BuildingRow Building(string id) => id != null && buildingById.TryGetValue(id, out var r) ? r : null;
@@ -91,7 +93,12 @@ namespace Hollowtide.Game
             var t = c.Tables;
 
             foreach (var p in set.Items.Properties())
-                if (p.Value is JObject row) c.Items.Add(new ItemRow { Id = p.Name, Ring = J.I(row, "ring", 0), Retired = t.RetiredItem >= 0 && t.RetiredItem == t.Items.Find(p.Name) });
+                if (p.Value is JObject row)
+                {
+                    var item = new ItemRow { Id = p.Name, Ring = J.I(row, "ring", 0), Retired = t.RetiredItem >= 0 && t.RetiredItem == t.Items.Find(p.Name), Color = J.S(row, "color") };
+                    c.Items.Add(item);
+                    c.itemById[item.Id] = item;
+                }
 
             var counters = Section(files, "counters", "enemies");
             foreach (var p in set.Enemies.Properties())
@@ -159,7 +166,12 @@ namespace Hollowtide.Game
         public string NodeItem(string nodeKind) => nodeKind != null && Rules.NodeItem.TryGetValue(nodeKind, out int item) ? Tables.Items[item] : null;
     }
 
-    public sealed class ItemRow { public string Id; public int Ring; public bool Retired; }
+    public sealed class ItemRow
+    {
+        public string Id; public int Ring; public bool Retired;
+        /// <summary>Its colour as written ("color", a hex word), or null: the drawing code turns it into a colour.</summary>
+        public string Color;
+    }
 
     public sealed class UnitRow { public string Id; public int Ring; }
 
@@ -201,6 +213,8 @@ namespace Hollowtide.Game
         /// <summary>Shots one item gives and the damage of a shot, from the rules' typed shot; null when the row does not write the number (the card then says nothing).</summary>
         public int? ShotsPerItem;
         public float? Damage;
+        /// <summary>Shots a second with this ammo, from the rules' typed shot; null when the row does not write it.</summary>
+        public float? ShotsPerSecond;
         /// <summary>Words after the item on the card ("note"), or null.</summary>
         public string Note;
     }
@@ -303,7 +317,7 @@ namespace Hollowtide.Game
                 int item = t.Items.Find(f.Name);
                 var shot = item >= 0 && item < b.FeedByItem.Length ? b.FeedByItem[item] : null;
                 if (shot == null || !(f.Value is JObject fo)) continue;
-                Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = fo["shotsPerItem"] != null ? shot.ShotsPerItem : (int?)null, Damage = fo["damage"] != null ? shot.Damage : (float?)null, Note = J.S(fo, "note") });
+                Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = fo["shotsPerItem"] != null ? shot.ShotsPerItem : (int?)null, Damage = fo["damage"] != null ? shot.Damage : (float?)null, ShotsPerSecond = fo["shotsPerSecond"] != null ? shot.ShotsPerSecond : (float?)null, Note = J.S(fo, "note") });
             }
         }
 

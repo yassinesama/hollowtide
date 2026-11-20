@@ -65,6 +65,10 @@ A second Unity beside his running game froze this Mac twice.
 - Nothing is deleted on a guess: `python3 -I docs/tools/architecture/retire.py <group> "<why>" <paths>` sets it aside in retired/ with a line in retired/README.md. He decides what is removed for good.
 - Maps are written by their maker (content/hand_maps.py), not by hand. content/his-bases is an input of the abbey maker: leave it.
 
+## The moving pieces drawing
+
+docs/flow.d2 is the one drawing of how the game and its checks fit together: where each part lives, which part it is, what it does in plain words, with arrows following the data. He reviews the shape from docs/flow.html, not from the code. When you add, remove or change a tool, a check, a data file, a part of the game or who does what, edit docs/flow.d2 in the same pass and run `make flow`. A change of the shape without a change of the drawing is not done.
+
 ## Talking to him
 
 Plain words, as to someone who has never opened Unity. Short. No em dashes. Full absolute paths, alone on a line. Never report a time estimate. Answer in chat; build a page only when he asks. He reviews by looking and by playing, not by reading code.

@@ -309,6 +309,12 @@ thing-export:
 thing-import:
 	@python3 -I docs/tools/architecture/pack.py import $(DIR) $(if $(AS),--as $(AS))
 
+# The moving pieces drawing (docs/flow.d2 -> docs/flow.html). Edit the .d2 in the same pass as any change to a tool, a check, a
+# data file or a part of the game; then run this and open the page.
+flow:
+	@python3 -I docs/tools/flow.py
+	@echo file:///Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/flow.html
+
 # The details behind a short health report: every count with its top files.
 health-why:
 	@python3 -I docs/tools/architecture/target_suite.py --tools --why

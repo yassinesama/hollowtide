@@ -1,0 +1,169 @@
+# The moving pieces of Feed the Towers (code name Hollowtide), drawn for the owner. Rebuild with: make flow
+# Rule (CLAUDE.md): when a tool, a check, a data file or a part of the game is added, removed or changed, this file changes in the
+# same pass. Three levels of boxes: WHERE it lives (outer), WHICH part (middle), WHAT it does (inner, plain words).
+# Arrows follow the data. Dashed means planned.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 0
+    pad: 24
+  }
+}
+
+direction: down
+
+classes: {
+  env: {style: {fill: "#f1f5f9"; stroke: "#0f172a"; stroke-width: 3; font-size: 39; bold: true; border-radius: 12}}
+  data: {style: {fill: "#fef3c7"; stroke: "#b45309"; stroke-width: 2; font-size: 26; border-radius: 8}}
+  file: {shape: cylinder; style: {fill: "#fffbeb"; stroke: "#b45309"; font-size: 20}}
+  rules: {style: {fill: "#eff6ff"; stroke: "#2563eb"; stroke-width: 2; font-size: 26; border-radius: 8}}
+  rules_fn: {style: {fill: "#dbeafe"; stroke: "#60a5fa"; font-size: 20; border-radius: 6}}
+  bridge: {style: {fill: "#f5f3ff"; stroke: "#7c3aed"; stroke-width: 2; font-size: 26; border-radius: 8}}
+  bridge_fn: {style: {fill: "#ede9fe"; stroke: "#a78bfa"; font-size: 20; border-radius: 6}}
+  draw: {style: {fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; font-size: 26; border-radius: 8}}
+  draw_fn: {style: {fill: "#dcfce7"; stroke: "#4ade80"; font-size: 20; border-radius: 6}}
+  screen: {style: {fill: "#fff7ed"; stroke: "#ea580c"; stroke-width: 2; font-size: 26; border-radius: 8}}
+  screen_fn: {style: {fill: "#ffedd5"; stroke: "#fb923c"; font-size: 20; border-radius: 6}}
+  check: {style: {fill: "#fff1f2"; stroke: "#e11d48"; stroke-width: 2; font-size: 26; border-radius: 8}}
+  gate: {shape: hexagon; style: {fill: "#fee2e2"; stroke: "#b91c1c"; stroke-width: 2; font-size: 20; bold: true}}
+  tool: {style: {fill: "#ffe4e6"; stroke: "#fb7185"; font-size: 20; border-radius: 6}}
+  human: {shape: person; style: {fill: "#dcfce7"; stroke: "#047857"; font-size: 21}}
+  planned: {style: {stroke-dash: 5; fill: "#f8fafc"; stroke: "#64748b"; font-size: 20}}
+}
+
+data: "THE DATA: one home per thing (files, no code)" {
+  class: env
+
+  content: "content/ : what a thing IS" {
+    class: data
+    things: "enemies, buildings, units, items\nOne row per thing: its numbers, its name and sentences,\nits price, its upgrade steps (one ladder, 'tiers')" {class: file}
+    maps: "maps\nWritten by their maker script, never by hand:\nabbey, valley, range, mountain hold, the guided maps" {class: file}
+    words: "words, sounds, advice, limits\nThe game's title, each sound per event, advice lines" {class: file}
+  }
+
+  looks: "The look table and pose tables : how a thing is DRAWN" {
+    class: data
+    table: "Looks.json\nOne row per monster, soldier, building, wall:\nwhich code draws it, its model, colours, clips, and the\nwords the moving code asks for (heavy, maker, crew...)" {class: file}
+    poses: "pose tables\nFor posed monsters (giant, ram, catapult...): each pose,\nits timing, and a 'present' block the one presenter reads" {class: file}
+    art: "models, icons, sounds\nA building with a model of its own name needs no row" {class: file}
+  }
+}
+
+game: "THE GAME on his Mac (the app he plays)" {
+  class: env
+
+  rules: "The rules (folder sim/): pure logic, no Unity, runs 20 steps a second" {
+    class: rules
+    load: "1. Loader\nReads content once into typed rows.\nAn old or unknown key is refused, loudly" {class: rules_fn}
+    core: "2. Core step\nA general tower defence: move, fight, belts, walls.\nIt knows no word of THIS game (240 such words removed)" {class: rules_fn}
+    hooks: "3. This game's tricks\nDomes, siege, bosses, junk skulls, the tutorial:\nplugged into the core at named hook points" {class: rules_fn}
+    orders: "4. Orders\nBuild, upgrade (ONE order for every step), move...\nEach is accepted or refused with a reason word" {class: rules_fn}
+    picture: "5. The picture\nAfter each step: where everything is, plus the events\n(hit, died, landed). Ground height comes from here too" {class: rules_fn}
+    load -> core -> hooks -> picture
+    orders -> core
+  }
+
+  bridge: "The bridge: between the rules and Unity" {
+    class: bridge
+    run: "RealSim\nRuns the rules, hands out the picture" {class: bridge_fn}
+    catalog: "Catalog\nThe typed rows the screens read.\nParses no content file itself" {class: bridge_fn}
+    answers: "UiGameBridge\nAnswers the screens' questions once a frame,\nsends their orders to the rules" {class: bridge_fn}
+    files: "Its own files\nReplays, run logs, errors inbox,\nthe link to the wave designer page" {class: bridge_fn}
+  }
+
+  draw: "The drawing (World): shows the picture, decides nothing" {
+    class: draw
+    table: "LookTable\nThe only reader of Looks.json.\nCode asks for a word, never a kind by name" {class: draw_fn}
+    monsters: "Monsters, four ways, chosen by data\nCrowd (many small bodies), creature (parts moved by feel),\nboss (its own animated model), posed (one presenter)" {class: draw_fn}
+    makers: "Buildings, walls, belts\nOne loop over the rows makes every look;\ntower motion, makers, crews ask a word of the row" {class: draw_fn}
+    events: "Event player\nSparks, deaths, landings, boss moves, shots:\neight named parts, one per subject" {class: draw_fn}
+    kinds: "Per game state\nKind numbers found once a game in one place;\neach part resets itself on a new game" {class: draw_fn}
+    table -> monsters
+    table -> makers
+  }
+
+  screens: "The screens (UI)" {
+    class: screen
+    bar: "Build bar and placing\nGroups and keys from content;\ngreys what the pile cannot pay" {class: screen_fn}
+    cards: "Cards and panels\nNumbers and sentences from the catalog;\nUpgrade and Reinforce send the one order" {class: screen_fn}
+    words: "ContentWords, KindTraits\nThe content's vocabulary typed once" {class: screen_fn}
+    menu: "Menu\nContinue, Play, Tutorial, Range, Replays, Exit" {class: screen_fn}
+  }
+
+  rules.picture -> bridge.run: "the picture, each step"
+  bridge.run -> draw.events: "picture and events"
+  bridge.run -> draw.monsters
+  bridge.run -> draw.makers
+  bridge.catalog -> screens.cards
+  bridge.answers -> screens.bar
+  screens.bar -> bridge.answers: "orders"
+  bridge.answers -> rules.orders: "orders"
+}
+
+checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy" {
+  class: env
+
+  thing: "The contract of a thing" {
+    class: check
+    one: "make thing ID=<id>\nThe checklist of one thing, yes or NO per line:\nvalues, icon, something draws it, cast row, a wave sends it, cost" {class: tool}
+    all: "make things\nEvery thing; one line per problem" {class: tool}
+    pack: "make thing-export / thing-import\nA monster as ONE folder: rules row, look row,\npose table, icon, model. Copy one to start a new one" {class: tool}
+  }
+
+  health: "make health" {
+    class: check
+    counts: "The counts (24 of them)\nKind names typed in code, content parsed by hand,\ncopied blocks, long or hard functions, big files...\nEach has a ceiling that only goes down" {class: tool}
+    facts: "The special cases record\nEvery number and name the drawing code still types,\nwritten to one file: a change shows as a diff" {class: tool}
+    net: "The safety net\nRules tests on a frozen copy of the content,\ncompared with golden files" {class: tool}
+  }
+
+  commit: "Commit gate\nRefuses a commit that makes a count\ngo up or leaves a thing incomplete" {class: gate}
+  push: "Push gate\nThe whole check on a copy of the last commit:\ncounts, things, facts, safety net tests" {class: gate}
+  guided: "Guided games bot in the push gate\nA tutorial step that cannot pass blocks a push" {class: planned}
+
+  proof: "Build and proof" {
+    class: check
+    side: "Side build (pass_side.sh)\nBuilds the app into a side folder from a chosen rules\ncommit, runs the quick smoke and the proof scenes, muted" {class: tool}
+    scenes: "Proof scenes (Parade)\nShort scripted runs of the real app that check and\npicture one thing each: every monster, towers, ramps, cards" {class: tool}
+    swap: "Swap (swap_side.sh)\nPuts a proven build into his game folder,\nonly when his game is closed; keeps the last good one" {class: tool}
+    side -> scenes -> swap
+  }
+
+  thing.all -> commit
+  health.counts -> commit
+  health.facts -> push
+  health.net -> push
+  commit -> push
+  guided -> push
+}
+
+repo: "GitHub: the repository (private)" {
+  class: env
+  main: "branch main\nOne checkout, several sessions; each commits only its own files" {class: file}
+}
+
+people: "PEOPLE AND SESSIONS" {
+  class: env
+  him: "Yassine\nPlays, looks, decides" {class: human}
+  design: "shift-game-design\nLogs his decisions, routes work,\nwrites the build grants" {class: human}
+  audit: "shift-audit\nOwns the engine shape, the checks,\nthe builds and the swap" {class: human}
+  helpers: "Helper sessions, one per area\ncore (rules), bridge, screens, map" {class: human}
+  him -> design: "his words"
+  design -> audit
+  design -> helpers
+}
+
+data.content.things -> game.rules.load: "read once at start"
+data.content.maps -> game.rules.load
+data.content.words -> game.bridge.catalog
+data.looks.table -> game.draw.table
+data.looks.poses -> game.draw.monsters
+data.looks.art -> game.draw.makers
+
+data.content.things -> checks.thing.one: "checked"
+data.looks.table -> checks.thing.one: "checked"
+checks.push -> repo.main: "a push that passes"
+checks.proof.swap -> people.him: "the build he plays"
+people.audit -> checks.proof.side
+people.helpers -> checks.commit: "their commits"

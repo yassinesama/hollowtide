@@ -7490,14 +7490,16 @@ namespace Hollowtide.World
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-wind-up-step-back.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => PosedPresenter.Strikes("ram_carrier") > landedBefore, 10f);
+            // 20 Nov: whether a posed body was drawn is read at the blow; 6 s later a crossbowman has often shot the ram dead ("drawn 0").
+            int drawnAtBlow = PosedPresenter.DrawnNow("ram_carrier");
             yield return new WaitForSeconds(0.03f);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-head-lands-on-the-wall.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(6f);
             WorldGame.EventSeen -= OnSeen;
             Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
-            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && PosedPresenter.DrawnNow("ram_carrier") > 0 && windups > 0 && PosedPresenter.Strikes("ram_carrier") > landedBefore && Mathf.Abs(PosedPresenter.FaceGap("ram_carrier")) < 0.08f,   // 20 Nov: 8 cm (was 0.5 m, which let 0.31 m short pass)
-                  $"wall {wallWhy ?? "no answer"}; drawn {PosedPresenter.DrawnNow("ram_carrier")}; {windups} wind ups, {PosedPresenter.Strikes("ram_carrier") - landedBefore} blows landed, the iron face {PosedPresenter.FaceGap("ram_carrier"):F2} m from the wall face in the contact pose");
+            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && drawnAtBlow > 0 && windups > 0 && PosedPresenter.Strikes("ram_carrier") > landedBefore && Mathf.Abs(PosedPresenter.FaceGap("ram_carrier")) < 0.08f,   // 20 Nov: 8 cm (was 0.5 m, which let 0.31 m short pass)
+                  $"wall {wallWhy ?? "no answer"}; drawn at the blow {drawnAtBlow}; {windups} wind ups, {PosedPresenter.Strikes("ram_carrier") - landedBefore} blows landed, the iron face {PosedPresenter.FaceGap("ram_carrier"):F2} m from the wall face in the contact pose");
         }
 
         // 19 Nov night (Yassine's rows, sim rules 61): one long closed wall (with returns at both ends) of one kind, 80 runners at it

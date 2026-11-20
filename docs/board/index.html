@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feed the Towers Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column of status bands, "Needs you" first; each card opens in place with its answer box. */
+:root{
+  --bg:#f4f2ee; --panel:#ffffff; --line:#ddd8cf; --fg:#1d1b18; --muted:#6a655c; --accent:#c4621c;
+  --s-question:#a67a00; --s-review:#1f6fb0; --s-warning:#c23b2e; --s-progress:#1f8a5b; --s-blocked:#8a45b5; --s-done:#7b7a76;
+  --chip:#efebe4; --mine:#e7f3ec;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --text:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13151a; --panel:#1c1f26; --line:#2c303a; --fg:#ebe7df; --muted:#9a9ea7; --accent:#ef8a3c;
+  --s-question:#e8b93a; --s-review:#5aa9e6; --s-warning:#ef6a5c; --s-progress:#4fc28d; --s-blocked:#bf84e6; --s-done:#7d818a;
+  --chip:#262a33; --mine:#1d2b25; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13151a; --panel:#1c1f26; --line:#2c303a; --fg:#ebe7df; --muted:#9a9ea7; --accent:#ef8a3c;
+  --s-question:#e8b93a; --s-review:#5aa9e6; --s-warning:#ef6a5c; --s-progress:#4fc28d; --s-blocked:#bf84e6; --s-done:#7d818a;
+  --chip:#262a33; --mine:#1d2b25; color-scheme:dark}
+html,body{background:var(--bg);color:var(--fg);font-family:var(--text)}
+body{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-weight:700;font-size:2.1rem;letter-spacing:.01em;margin:0;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.92rem}
+.counts{display:flex;flex-wrap:wrap;gap:8px}
+.count{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:.9rem;cursor:pointer;color:var(--fg);font-family:var(--text)}
+.count b{font-variant-numeric:tabular-nums}
+.count[aria-pressed="true"]{outline:2px solid var(--accent)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.general{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.general h2,.band h2{font-family:var(--display);font-size:1.25rem;letter-spacing:.04em;text-transform:uppercase;margin:0;display:flex;align-items:center;gap:8px}
+.band{display:flex;flex-direction:column;gap:10px}
+.band h2 small{font-family:var(--text);text-transform:none;letter-spacing:0;color:var(--muted);font-size:.85rem;font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;min-width:0}
+.card>button.head{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:4px 12px;width:100%;padding:12px 14px;cursor:pointer}
+.card>button.head:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.title{font-weight:600;font-size:1rem;min-width:0}
+.line{grid-column:1/2;color:var(--muted);font-size:.9rem;min-width:0}
+.meta{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pill{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.who{font-size:.75rem;color:var(--muted);background:var(--chip);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.unread{font-size:.72rem;color:var(--accent);font-weight:600}
+.body{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+.detail{white-space:pre-wrap;line-height:1.5;font-size:.93rem;max-width:68ch}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font-family:var(--text);font-size:.9rem;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:8px;padding:8px 12px;cursor:pointer;text-align:left}
+.opt.pick{border-color:var(--s-progress)}
+.opt.pick::after{content:" (my pick)";color:var(--s-progress);font-size:.8rem}
+.opt:focus-visible,.send:focus-visible,.mic:focus-visible{outline:2px solid var(--accent)}
+.box{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;min-width:0;min-height:44px;resize:vertical;font:inherit;font-size:.95rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px}
+textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+.mic,.send{font:inherit;font-weight:600;border-radius:8px;padding:10px 14px;cursor:pointer;border:1px solid var(--line)}
+.mic{background:var(--chip);color:var(--fg);min-width:48px}
+.mic[data-on="true"]{background:var(--s-warning);color:#fff;border-color:transparent}
+.send{background:var(--accent);color:#fff;border-color:transparent}
+.send:disabled{opacity:.5;cursor:default}
+.partial{color:var(--muted);font-style:italic;font-size:.88rem;min-height:1em}
+.hint{color:var(--muted);font-size:.8rem}
+.thread{display:flex;flex-direction:column;gap:6px}
+.msg{background:var(--mine);border-radius:8px;padding:8px 10px;font-size:.88rem;display:flex;flex-direction:column;gap:3px}
+.msg .st{font-size:.75rem;color:var(--muted)}
+.msg .reply{border-left:3px solid var(--accent);padding-left:8px;margin-top:4px}
+details.donewrap>summary{cursor:pointer;color:var(--muted);font-size:.9rem;list-style:none}
+details.donewrap>summary::-webkit-details-marker{display:none}
+.shots{display:flex;flex-direction:column;gap:6px}
+.shot{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--bg);height:min(70vh,520px);touch-action:none;cursor:grab}
+.shot img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
+.shot .zoombar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.shot .zoombar button{font:inherit;font-weight:600;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;width:36px;height:32px;cursor:pointer}
+.empty,.note{color:var(--muted);font-size:.9rem;background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:14px}
+@media (max-width:520px){.card>button.head{grid-template-columns:1fr}.meta{grid-row:auto;grid-column:1;flex-direction:row;align-items:center}}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+.newver{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.newver button{font:inherit;font-weight:600;background:#fff;color:#1d1b18;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="newver" id="newver" hidden><span>The board page has a new version. Your typing is kept.</span><button type="button" id="reload">Reload now</button></div>
+  <header>
+    <h1>Feed the <span>Towers</span> board</h1>
+    <p class="sub">What the sessions are building, and what waits on you. Tap a card to answer. Your answers go straight to Claude.</p>
+  </header>
+
+  <div class="counts" id="counts" role="group" aria-label="Filter by state"></div>
+
+  <section class="general" aria-labelledby="g-h">
+    <h2 id="g-h">Tell Claude anything</h2>
+    <div class="box">
+      <textarea id="g-text" placeholder="A new idea, a bug you saw, a change of mind..." aria-label="Message to Claude"></textarea>
+      <button class="mic" id="g-mic" type="button" hidden aria-label="Speak">Mic</button>
+      <button class="send" id="g-send" type="button">Send</button>
+    </div>
+    <div class="partial" id="g-partial"></div>
+    <div class="hint" id="mic-hint"></div>
+    <div class="thread" id="g-thread"></div>
+  </section>
+
+  <div id="bands"></div>
+  <div class="note" id="status" hidden></div>
+</div>
+
+<script>
+const STATES = [
+  {k:"question", name:"Question", band:"needs", tip:"A decision only you can make"},
+  {k:"review",   name:"To review", band:"needs", tip:"Built: look at it in the game and say ok or what to change"},
+  {k:"warning",  name:"Warning",  band:"needs", tip:"Something you should know"},
+  {k:"progress", name:"In progress", band:"progress"},
+  {k:"blocked",  name:"Blocked",  band:"blocked"},
+  {k:"done",     name:"Done",     band:"done"},
+];
+const BANDS = [
+  {k:"needs", name:"Needs you", sub:"answer these when you have a minute"},
+  {k:"progress", name:"In progress", sub:"sessions working now"},
+  {k:"blocked", name:"Blocked", sub:"waiting on something"},
+  {k:"done", name:"Done", sub:""},
+];
+const stateOf = k => STATES.find(s => s.k === k) || STATES[3];
+const color = k => `var(--s-${stateOf(k).k})`;
+
+let tasks = [], feedback = [], db = null, dict = null, filter = null;
+// Drafts and open cards survive a reload or a new version of the page: kept in this browser, restored on load.
+const SAVE_KEY = "board-drafts-v1";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") || {}; } catch {}
+const open = new Set(saved.open || []);
+const drafts = Object.assign({}, saved.drafts || {});
+let saveTimer = null;
+function keep() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({drafts, open: [...open]})); } catch {} }, 300);
+}
+window.addEventListener("beforeunload", () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify({drafts, open: [...open]})); } catch {} });
+let listeningFor = null;
+
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [a, v] of Object.entries(attrs)) {
+    if (a === "class") n.className = v; else if (a === "text") n.textContent = v;
+    else if (a.startsWith("on")) n.addEventListener(a.slice(2), v); else n.setAttribute(a, v);
+  }
+  kids.flat().forEach(k => k && n.append(k));
+  return n;
+};
+const when = iso => { try { return new Date(iso).toLocaleString([], {weekday:"short", hour:"2-digit", minute:"2-digit"}); } catch { return ""; } };
+
+function thread(taskId) {
+  const mine = feedback.filter(f => f.task === taskId).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  return el("div", {class:"thread"}, mine.map(f => el("div", {class:"msg"},
+    el("div", {text: (f.choice ? f.choice + (f.text ? ": " : "") : "") + (f.text || "")}),
+    el("div", {class:"st", text: when(f.at) + (f.handled ? " · Claude read it" : " · waiting for Claude")}),
+    f.reply ? el("div", {class:"reply", text: f.reply}) : null)));
+}
+
+function answerBox(taskId) {
+  const ta = el("textarea", {id:"t-" + taskId, placeholder:"Your comment, or tap the mic", "aria-label":"Comment"});
+  ta.value = drafts[taskId] || "";
+  ta.addEventListener("input", () => { drafts[taskId] = ta.value; keep(); });
+  const mic = el("button", {class:"mic", type:"button", "aria-label":"Speak", text:"Mic", "data-on": String(listeningFor === taskId)});
+  mic.hidden = !dict;
+  mic.addEventListener("click", () => toggleMic(taskId));
+  const send = el("button", {class:"send", type:"button", text:"Send"});
+  send.addEventListener("click", () => sendFeedback(taskId, null, ta.value));
+  return [el("div", {class:"box"}, ta, mic, send), el("div", {class:"partial", id:"p-" + taskId})];
+}
+
+// A picture you can zoom (wheel, pinch, + and -) and drag around. Keeps its view across live updates.
+const views = {};
+function viewer(src) {
+  const box = el("div", {class:"shot"});
+  const img = el("img", {src, alt:"picture for this card", draggable:"false"});
+  const v = views[src] || (views[src] = {s:0, x:0, y:0});
+  const apply = () => { img.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`; };
+  const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (!img.naturalWidth || !w) return;
+    v.s = Math.min(w / img.naturalWidth, h / img.naturalHeight); v.x = (w - img.naturalWidth * v.s) / 2; v.y = (h - img.naturalHeight * v.s) / 2; apply(); };
+  const zoomAt = (f, cx, cy) => { const ns = Math.min(8, Math.max(0.05, v.s * f)); v.x = cx - (cx - v.x) * ns / v.s; v.y = cy - (cy - v.y) * ns / v.s; v.s = ns; apply(); };
+  img.addEventListener("load", () => { if (!v.s) fit(); else apply(); });
+  if (img.complete && v.s) apply();
+  box.addEventListener("wheel", e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, {passive:false});
+  const pts = new Map(); let last = null;
+  box.addEventListener("pointerdown", e => { if (e.target.closest(".zoombar")) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x:e.clientX, y:e.clientY}); last = null; });
+  box.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    const p = pts.get(e.pointerId); const r = box.getBoundingClientRect();
+    if (pts.size === 1) { v.x += e.clientX - p.x; v.y += e.clientY - p.y; apply(); }
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (last) zoomAt(d / last, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); last = d; }
+  });
+  const up = e => { pts.delete(e.pointerId); last = null; };
+  box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+  const btn = (label, fn) => { const b = el("button", {type:"button", text:label, "aria-label":label === "+" ? "Zoom in" : label === "-" ? "Zoom out" : "Fit"}); b.addEventListener("click", fn); return b; };
+  box.append(img, el("div", {class:"zoombar"},
+    btn("+", () => zoomAt(1.4, box.clientWidth / 2, box.clientHeight / 2)),
+    btn("-", () => zoomAt(1 / 1.4, box.clientWidth / 2, box.clientHeight / 2)),
+    btn("Fit", fit)));
+  return box;
+}
+
+function card(t) {
+  const isOpen = open.has(t.id);
+  const unread = feedback.filter(f => f.task === t.id && f.reply && !f.seen).length;
+  const head = el("button", {class:"head", type:"button", "aria-expanded": String(isOpen)},
+    el("div", {class:"title", text: t.title || t.id}),
+    el("div", {class:"line", text: t.line || ""}),
+    el("div", {class:"meta"},
+      el("span", {class:"pill", text: stateOf(t.status).name, title: stateOf(t.status).tip || ""}),
+      t.who ? el("span", {class:"who", text: t.who}) : null,
+      unread ? el("span", {class:"unread", text:"Claude replied"}) : null));
+  head.addEventListener("click", () => { isOpen ? open.delete(t.id) : open.add(t.id); keep(); render(); });
+  const c = el("article", {class:"card", style:`--c:${color(t.status)}`}, head);
+  if (isOpen) {
+    const body = el("div", {class:"body"});
+    if (t.detail) body.append(el("div", {class:"detail", text: t.detail}));
+    const imgs = Array.isArray(t.images) ? t.images : [];
+    if (imgs.length) body.append(el("div", {class:"shots"}, imgs.map(p => viewer("/file?path=" + encodeURIComponent(p)))));
+    const opts = Array.isArray(t.options) && t.options.length ? t.options
+      : t.status === "review" ? ["Looks good", "Needs a change"] : [];
+    if (opts.length) body.append(el("div", {class:"opts"}, opts.map(o => {
+      const b = el("button", {class:"opt" + (o === t.pick ? " pick" : ""), type:"button", text:o});
+      b.addEventListener("click", () => sendFeedback(t.id, o, ($("t-" + t.id) || {}).value || ""));
+      return b;
+    })));
+    body.append(...answerBox(t.id), thread(t.id));
+    c.append(body);
+  }
+  return c;
+}
+
+let pending = false;
+function liveRender() {
+  const a = document.activeElement;
+  if (a && a.tagName === "TEXTAREA" && a.id !== "g-text") { pending = true; return; }
+  render();
+}
+document.addEventListener("focusout", () => { if (pending) { pending = false; setTimeout(render, 0); } });
+
+function render() {
+  const counts = $("counts"); counts.replaceChildren();
+  for (const b of BANDS) {
+    const n = tasks.filter(t => stateOf(t.status).band === b.k).length;
+    const st = STATES.find(s => s.band === b.k);
+    const btn = el("button", {class:"count", type:"button", "aria-pressed": String(filter === b.k)},
+      el("span", {class:"dot", style:`background:${color(st.k)}`}), b.name, el("b", {text: String(n)}));
+    btn.addEventListener("click", () => { filter = filter === b.k ? null : b.k; render(); });
+    counts.append(btn);
+  }
+  const bands = $("bands"); bands.replaceChildren();
+  const order = (a, b) => (a.order ?? 999) - (b.order ?? 999) || (b.updated || "").localeCompare(a.updated || "");
+  for (const b of BANDS) {
+    if (filter && filter !== b.k) continue;
+    const list = tasks.filter(t => stateOf(t.status).band === b.k).sort(order);
+    const sec = el("section", {class:"band"}, el("h2", {}, b.name, b.sub ? el("small", {text: "· " + b.sub}) : null));
+    if (!list.length) sec.append(el("div", {class:"empty", text: b.k === "needs" ? "Nothing waits on you right now." : "Nothing here."}));
+    else if (b.k === "done" && !filter) {
+      const d = el("details", {class:"donewrap"}, el("summary", {text: `Show ${list.length} done`}), el("div", {class:"band"}, list.map(card)));
+      if (open.has("__done")) d.open = true;
+      d.addEventListener("toggle", () => { d.open ? open.add("__done") : open.delete("__done"); });
+      sec.append(d);
+    } else sec.append(...list.map(card));
+    bands.append(sec);
+  }
+  const g = $("g-thread"); g.replaceWith(Object.assign(thread("general"), {id:"g-thread"}));
+}
+
+async function sendFeedback(taskId, choice, text) {
+  text = (text || "").trim();
+  if (!choice && !text) return;
+  try {
+    const r = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({task: taskId, choice: choice || "", text})});
+    if (!r.ok) throw {code: "HTTP " + r.status};
+    drafts[taskId] = ""; keep();
+    const ta = taskId === "general" ? $("g-text") : $("t-" + taskId);
+    if (ta) ta.value = "";
+    status("");
+    poll();
+  } catch (e) { status("Could not send (" + (e.code || "the board server is not answering") + "). Your text is kept; try again."); }
+}
+
+function status(msg) { const s = $("status"); s.textContent = msg; s.hidden = !msg; }
+
+function toggleMic(taskId) {
+  if (!dict) return;
+  if (listeningFor === taskId && dict.active()) { dict.stop(); return; }
+  if (dict.active()) dict.stop();
+  listeningFor = taskId;
+  dict.start().catch(e => {
+    listeningFor = null; render();
+    if (e.code === "not_granted") $("mic-hint").textContent = "Microphone is off for this page: change it in the page's Permissions menu.";
+  });
+  render();
+}
+
+function setupDictation() {
+  dict.onPartial(({text}) => { const p = $(listeningFor === "general" ? "g-partial" : "p-" + listeningFor); if (p) p.textContent = text; });
+  dict.onFinal(({text}) => {
+    const id = listeningFor; if (!id) return;
+    const ta = id === "general" ? $("g-text") : $("t-" + id);
+    const cur = ta ? ta.value : (drafts[id] || "");
+    const next = cur ? cur + text : text.trimStart();
+    drafts[id] = next; keep(); if (ta) ta.value = next;
+  });
+  dict.onState(({state}) => {
+    if (state === "idle") { const p = $(listeningFor === "general" ? "g-partial" : "p-" + listeningFor); if (p) p.textContent = ""; listeningFor = null; }
+    document.querySelectorAll(".mic").forEach(m => m.setAttribute("data-on", "false"));
+    if (state !== "idle") {
+      const m = listeningFor === "general" ? $("g-mic") : document.querySelector(`#t-${CSS.escape(listeningFor || "")} ~ .mic`);
+      if (m) m.setAttribute("data-on", "true");
+    }
+  });
+  $("g-mic").hidden = false;
+  render();
+}
+
+$("g-send").addEventListener("click", () => sendFeedback("general", null, $("g-text").value));
+$("g-text").value = drafts.general || "";
+$("g-text").addEventListener("input", e => { drafts.general = e.target.value; keep(); });
+$("g-mic").addEventListener("click", () => toggleMic("general"));
+
+render();
+status("Loading the board...");
+
+// The local server holds the cards and answers in SQLite; the page asks for them every 3 s and redraws only on a change.
+let lastState = "", pageVersion = null;
+async function poll() {
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    const s = await r.json();
+    if (pageVersion === null) pageVersion = s.page;
+    else if (s.page !== pageVersion) $("newver").hidden = false;
+    const key = JSON.stringify([s.tasks, s.feedback]);
+    if (key !== lastState) { lastState = key; tasks = s.tasks; feedback = s.feedback; liveRender(); }
+    if ($("status").textContent) status("");
+  } catch { status("The board server is not answering. It is kept up every minute; your typing is kept."); }
+}
+$("reload").addEventListener("click", () => { keep(); location.reload(); });
+poll();
+setInterval(poll, 3000);
+
+// Speaking: the browser's own speech to text (Safari and Chrome), wrapped in the small interface the page uses.
+function localDictation() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  let rec = null, on = false;
+  const h = {partial: [], final: [], state: []};
+  const fire = (k, e) => h[k].forEach(f => f(e));
+  return {
+    start() {
+      return new Promise((resolve, reject) => {
+        rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || "en-US";
+        rec.onstart = () => { on = true; fire("state", {state: "listening"}); resolve(); };
+        rec.onresult = e => {
+          let interim = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) fire("final", {text: " " + t.trim()}); else interim += t;
+          }
+          fire("partial", {text: interim});
+        };
+        rec.onerror = e => { if (!on) reject({code: e.error === "not-allowed" ? "not_granted" : e.error}); };
+        rec.onend = () => { on = false; fire("partial", {text: ""}); fire("state", {state: "idle"}); };
+        try { rec.start(); } catch (err) { reject({code: "upstream_error"}); }
+      });
+    },
+    stop() { if (rec) rec.stop(); return Promise.resolve(); },
+    active() { return on; },
+    onPartial(f) { h.partial.push(f); }, onFinal(f) { h.final.push(f); }, onState(f) { h.state.push(f); },
+  };
+}
+dict = localDictation();
+if (dict) setupDictation();
+else $("mic-hint").textContent = "This browser cannot turn speech into text: press the Fn key twice in a box to dictate with your Mac.";
+</script>
+</body>
+</html>

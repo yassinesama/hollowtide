@@ -908,16 +908,18 @@ def abbey():
              {"from": [-2, ny], "to": [1, ny], "kind": "palisade"},
              {"from": [4, ny], "to": [6, ny], "kind": "palisade"}]
     camp = next(n["pos"] for n in m["nodes"] if n["id"] == "woods_south_1")
-    # 20 Nov (his pick: the west ramp straight north into the clearing, x -6 to -2): the tower stands west of the ramp, 12 m from the
-    # south gate (reach 20), on the camp's side, so its belt crosses no slope. 2 by 2: tiles x -9.5 to -8.5, y -12.5 to -11.5.
-    tower = [-9, -12]
+    # 20 Nov (his review of the west ramp: "The arrow tower is useless if not in altitude or near the wall. It has a wall in front of
+    # it ... Install on the plateau near the wall"): the tower stands on the west ground beside the south wall's west end, 2 by 2:
+    # tiles x -4.5 to -3.5, y -17.5 to -16.5, the road beyond the gate in its reach. The rules give no line of sight and no height
+    # bonus (a tower hits what is in its reach, walls or not), so this is for its reach down the road and for how it reads.
+    tower = [-4, -17]
     cx, cy = camp
-    # Out of the camp's south east tile, east clear of the grove, down to the tower's row and west into its east side.
-    # 19 Nov (Yassine: "the overflow junction to route the rest to the base ... prioritise one lane"): an overflow junction where the
-    # camp's belt turns south; its front (rotation 0, south) is the tower's lane, served first; the rest goes north into the fire.
-    ox, oy = -6.5, cy - 0.5
-    belts = [[[cx + 0.5, cy - 0.5], [ox, oy]],
-             [[ox, oy], [ox, -11.5], [tower[0] + 0.5, -11.5]],
+    # 19 Nov (Yassine: "the overflow junction to route the rest to the base ... prioritise one lane"): an overflow junction; its front
+    # (rotation 0, south) is the tower's lane, served first; the rest goes north into the fire. 20 Nov: it stands at the west ramp's
+    # foot, so the tower's lane runs straight up the ramp (belts may climb a ramp) onto the west ground and into the tower.
+    ox, oy = -4.5, -0.5
+    belts = [[[cx + 0.5, cy - 0.5], [-6.5, cy - 0.5], [-6.5, oy], [ox, oy]],
+             [[ox, oy], [ox, tower[1] + 0.5]],
              [[ox, oy], [ox, 1.5], [-3.5, 1.5]]]   # into the fire's west door (its middle one, tile 2)
     buildings = [{"kind": "lumber_camp", "pos": list(camp), "rotation": 0},
                  {"kind": "belt_overflow", "pos": [ox, oy], "rotation": 0},

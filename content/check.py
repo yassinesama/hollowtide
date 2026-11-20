@@ -570,9 +570,10 @@ def check_road_flat(m, mname, errors):
 
 
 def check_flat_start(m, mname, pre, places, buildings, errors):
-    """A start set stands on flat ground at the fire's level (19 Nov, Yassine: "A belt can't teleport resources. It can't handle
-    more than a certain height ... just don't go that way"): every prebuilt building, fork and belt tile, the fire and every guided
-    spot is off any slope and on the fire's own level, so no belt or door of the start crosses a height step."""
+    """A start set never crosses a cliff (19 Nov, Yassine: "A belt can't teleport resources. It can't handle more than a certain
+    height"). 20 Nov (his words: belts on ramps "worked fine"; on west-ramp: "Install on the plateau near the wall"): the fire and
+    every guided spot stand on flat ground at the fire's level; a prebuilt building or fork stands off any slope on ONE level (low or
+    raised); a prebuilt belt may climb a ramp, but no step of it goes over a cliff."""
     T = TERRAIN.Terrain(m)
     slope = slope_tiles(m)
     sides = {k: b.get("tiles", 1) for k, b in (buildings or {}).items() if isinstance(b, dict)}
@@ -598,18 +599,25 @@ def check_flat_start(m, mname, pre, places, buildings, errors):
         hid = [n["id"] for n in m["nodes"] if n["kind"] == "woods" and x - h - 1 <= n["pos"][0] <= x + h + 1 and y - h - 2 <= n["pos"][1] < y - h]
         if hid:
             errors.append(f"{mname}: prebuilt {b['kind']} at {b['pos']} is hidden from the camera by tree {hid[0]} in front of it (south): move it behind")
+    def one_level(tiles, what):
+        bad = sorted(c for c in tiles if c in slope)
+        if bad or len({T.plateau_of.get(c, -1) for c in tiles}) > 1:
+            errors.append(f"{mname}: {what} is not on one level off any slope (at {list((bad or sorted(tiles))[0])}): move it onto flat ground")
+
     for b in pre.get("buildings", []):
         s = sides.get(b["kind"], 1)
         h = (s - 1) / 2
-        flat({tile((b["pos"][0] - h + i, b["pos"][1] - h + j)) for i in range(s) for j in range(s)}, f"prebuilt {b['kind']} at {b['pos']}")
+        one_level({tile((b["pos"][0] - h + i, b["pos"][1] - h + j)) for i in range(s) for j in range(s)}, f"prebuilt {b['kind']} at {b['pos']}")
     for s in pre.get("splitters", []):
-        flat({tile(s["pos"])}, f"prebuilt fork at {s['pos']}")
+        one_level({tile(s["pos"])}, f"prebuilt fork at {s['pos']}")
     for line in pre.get("belts", []):
-        cells = set()
+        cells = []
         for a, b in zip(line, line[1:]):
             steps = max(1, int(max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
-            cells |= {tile((a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)) for k in range(steps + 1)}
-        flat(cells, f"prebuilt belt from {line[0]} to {line[-1]}")
+            cells += [tile((a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)) for k in range(steps + 1)]
+        over = [(c, n) for c, n in zip(cells, cells[1:]) if c != n and not T.step_ok(c, n) and c not in slope and n not in slope]
+        if over:
+            errors.append(f"{mname}: prebuilt belt from {line[0]} to {line[-1]} goes over a cliff between {list(over[0][0])} and {list(over[0][1])}: run it up a ramp")
     for name, p in (places or {}).items():
         if "pos" in p and not name.startswith("spawn") and not any(w in name.lower() for w in ("volley", "ballista", "tower")):   # a tower spot may stand high
             flat({tile(p["pos"])}, f"guided place {name}")

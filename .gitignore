@@ -64,3 +64,5 @@ __pycache__.meta
 
 # The live link between the game and the wave designer (status, results, commands), on this Mac only
 live/
+# Exported things (make thing-export): travel copies, never a second home for the data.
+packs/

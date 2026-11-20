@@ -337,10 +337,14 @@ def t_code_name_shown_to_player():
 
 
 def t_drop_a_folder():
-    """A new monster added by dropping one folder (packs/<game>/things/enemies/<id>/thing.json) with no code change. 1 until the pack loader exists."""
-    packs = os.path.join(ROOT, "packs")
-    ok = os.path.isdir(packs) and any("thing.json" in fs for _, _, fs in os.walk(packs))
-    return (0 if ok else 1), [] if ok else ["no packs folder with a thing.json yet"]
+    """A monster travels as ONE folder and enters the game with no code change: pack.py exports a posed kind and a crowd kind, imports
+    each under a new id into a copy of the game's data, and the things check must find the copy complete (but for what a map gives it)."""
+    import pack
+    try:
+        problems = pack.roundtrip(quiet=True)
+    except (Exception, SystemExit) as e:   # a broken tool is a red target, said in one line
+        problems = [f"pack.py failed: {e}"]
+    return len(problems), problems[:5]
 
 
 # (id, plain name, function, goal, when: "jam" = before 1 Dec, "after" = after the jam)

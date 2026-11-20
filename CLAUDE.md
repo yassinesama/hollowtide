@@ -1,0 +1,66 @@
+# Feed the Towers (code name Hollowtide): rules for every session in this repo
+
+Game Off 2026, deadline 1 Dec. The player sees "Feed the Towers"; "Hollowtide" is only the code name (folders, namespaces). These rules exist because the same mistakes came back for two weeks: a new monster with no icon, a giant drawn on an archer, a number typed in three places. Read them before you touch anything. The long reasons are in docs/code-audit.md and the step log in docs/architecture-baseline.md.
+
+## The three rules he gave, in his words
+
+"I specifically requested to not repeat yourself, to have things that are similar together. To never fear a refactoring instead of patching things as we go."
+
+1. **Do not repeat yourself.** One fact lives in one place and everyone else reads it. A number typed twice will drift.
+2. **Similar things together.** A thing (a monster, a tower, an item) has ONE home. Its parts are not scattered by layer.
+3. **Refactor, do not patch.** The second time a problem of the same kind appears, stop patching: fix the shared mechanism and add a check so it cannot come back.
+
+## One home per thing, no kind names in code
+
+- A kind's numbers are its row in content/ (enemies.json, buildings.json, units.json, items.json). Nothing else types them.
+- A kind's name is NEVER typed in drawing, bridge or screen code (`if (name == "bat")`). If a kind needs something special, that is a value on its row or in its look data, and a general option in the shared code that reads it. Proof scenes (Parade.cs) may name kinds.
+- A posed monster is shown by ONE presenter, unity/Assets/Hollowtide/World/Game/PosedPresenter.cs, from the "present" block of its pose table. Do not write a per monster file again. Its header says what the block holds.
+- One mechanism per job. Before writing a second way to do something that exists (a second upgrade ladder, a second reader of a content file, a second place that works out ground height), extend the first.
+
+## What every thing must have: the contract
+
+docs/tools/architecture/things.schema.json lists what a monster, building, unit and item must have (its values, its icon, something that draws it, its cast row, a map that sends it, and more). docs/tools/architecture/things_check.py checks it, one small function per rule.
+
+- `make things`: every thing, one line per problem.
+- `make thing ID=<id>`: the checklist of one thing, yes or NO per line. This is how you add a new thing: write its id in its table, run it, fill what it lists.
+- **When something reaches the game half done and a file could have told us, add the rule in the same pass as the fix** (a word in the schema, a function in things_check.py; the recipe is at the top of that file). Fixing the one case without the rule is not done.
+
+## The health gate
+
+- Every commit runs `make health` in its quick form (.githooks/pre-commit). It refuses a commit that makes a structure count go UP (a kind name typed in code, a hand parse of a content file, a copied block, a harder function) or leaves a thing incomplete. The counts only go down. Their ceiling is docs/architecture-target-counts.json; the list of counts is docs/tools/architecture/target_suite.py.
+- Every push runs the whole check with the safety net tests (.githooks/pre-push).
+- `make health-why` shows the details. Do not edit a ceiling or a check to get past it. If a check is wrong, say so to shift-game-design and change it with the reason written down.
+- Refactor steps also keep docs/tools/architecture/golden/world-facts.txt in step: `python3 -I docs/tools/architecture/world_facts.py` shows what changed; a special case that left a file must have gone INTO the shared mechanism.
+
+## Tests
+
+- Rules tests: `/Users/yassineboujida/.dotnet/dotnet test sim-tests -c Release` (about two minutes). They read a FROZEN copy of the content (sim-tests/fixtures/content-freeze), so a price edit cannot break them. `make sim-on-live-content` runs them on the live content: content runs it before landing a change.
+- The safety net (`--filter "Suite=Regression"`) compares with golden files in sim-tests/fixtures/refactor-net. A golden file that changes is a behaviour change: a mistake, or meant, and then it is written again on purpose (HT_NET_WRITE=1) and its diff is read.
+- Screen logic: `make ui-check`. Screen compile: `make ui-compile`. Whole game compile without Unity: `make compile-check`.
+- A test never writes into a tracked folder.
+
+## Unity: one heavy thing at a time
+
+A second Unity beside his running game froze this Mac twice.
+
+- Every Unity run, build and proof scene goes through unity/tools/with-lock.sh and needs a grant written by shift-game-design (unity/.build-grant, or the standing unity/.build-grant-standing). Never start Unity or the game any other way.
+- Build into the side folder only: `bash unity/tools/with-lock.sh bash unity/tools/pass_side.sh HEAD <scenes>` (unity/build/mac-side). It runs the quick smoke and the proof scenes you name.
+- His game folder is unity/build/mac-mono. Only unity/tools/swap_side.sh puts a build there, only a build whose proof matched the baseline, and never while his game is open.
+- Test runs are muted and never take the window focus. Never launch the game for him unless he asks.
+- Never run the rules test suite and a Unity build at the same moment.
+
+## Committing
+
+- One checkout, one branch (main), several sessions. Commit only your own files, by explicit path: `git commit -m "..." -- <paths>`. Never `git add -A`, never `git commit -a`.
+- One owner per commit (the hook refuses a commit that mixes areas). Plain commit messages, no AI attribution.
+- Do not push unless shift-game-design or he tells you to.
+- Nothing is deleted on a guess: `python3 -I docs/tools/architecture/retire.py <group> "<why>" <paths>` sets it aside in retired/ with a line in retired/README.md. He decides what is removed for good.
+- Maps are written by their maker (content/hand_maps.py), not by hand. content/his-bases is an input of the abbey maker: leave it.
+
+## Talking to him
+
+Plain words, as to someone who has never opened Unity. Short. No em dashes. Full absolute paths, alone on a line. Never report a time estimate. Answer in chat; build a page only when he asks. He reviews by looking and by playing, not by reading code.
+
+## Who does what
+
+shift-game-design logs his decisions, routes work, writes grants. shift-audit owns the engine shape, the checks in docs/tools/architecture and this file. Other sessions are opened per area by shift-game-design, which tells each one the folders it owns. If you need a file outside your area, ask its owner through shift-game-design.

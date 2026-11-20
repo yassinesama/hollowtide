@@ -411,7 +411,30 @@ namespace Hollowtide.Game
             var st = sim.State;
             lacking = null;
             wantsLevel = false;
-            // 1. Everything lost comes back first, on the same spot: ruins are rebuilt, missing belt segments re-laid.
+            RebuildLost();
+            if (lacking != null) return; // rebuilding comes before anything new
+            // 2. Then the plan, in order.
+            foreach (var g in groups)
+            {
+                if (g.Skipped) continue;
+                for (int i = 0; i < g.Steps.Count; i++)
+                {
+                    var step = g.Steps[i];
+                    var go = PrepareStep(g, step);
+                    if (go == Go.On) go = ApplyStep(g, step);
+                    if (go == Go.Stop) return;
+                    if (go == Go.Wait) break;
+                }
+            }
+        }
+
+        /// <summary>What a step of the plan says after its turn: go on with it, next step, this group waits, or the whole build step stops.</summary>
+        enum Go { On, Next, Wait, Stop }
+
+        // 1. Everything lost comes back first, on the same spot: ruins are rebuilt, missing belt segments re-laid.
+        void RebuildLost()
+        {
+            var st = sim.State;
             foreach (var g in groups)
             {
                 if (g.Skipped) continue;
@@ -440,123 +463,126 @@ namespace Hollowtide.Game
                     if (r.Reason.StartsWith("not_enough_") && lacking == null) lacking = r.Reason.Substring("not_enough_".Length);
                 }
             }
-            if (lacking != null) return; // rebuilding comes before anything new
-            // 2. Then the plan, in order.
-            foreach (var g in groups)
+        }
+
+        /// <summary>2. A step of the plan made ready to place: its belt routed, its wall and spot chosen, the planner's refusals.</summary>
+        Go PrepareStep(Group g, PlanStep step)
+        {
+            var st = sim.State;
+            if (step.Done || step.Abandoned) return Go.Next;
+            if (g.MinWood > 0 && st.PileByItem[st.ItemIndex("wood")] < g.MinWood) return Go.Wait; // a luxury group waits for spare wood
+            if (step.Routed && step.Command == null)
             {
-                if (g.Skipped) continue;
-                for (int i = 0; i < g.Steps.Count; i++)
+                var belt = RoutedBelt(step, out string why);
+                if (belt == null)
                 {
-                    var step = g.Steps[i];
-                    if (step.Done || step.Abandoned) continue;
-                    if (g.MinWood > 0 && st.PileByItem[st.ItemIndex("wood")] < g.MinWood) break; // a luxury group waits for spare wood
-                    if (step.Routed && step.Command == null)
-                    {
-                        var belt = RoutedBelt(step, out string why);
-                        if (belt == null)
-                        {
-                            // An end not built yet: wait. No route: counts as blocked, like any other step.
-                            if (why == "waiting_for_ends") break;
-                            if (why == "end_dropped") { step.Abandoned = true; continue; } // its camp or tower was dropped: nothing to join
-                            step.BlockedSeconds++;
-                            if (step.BlockedSeconds >= 60) { step.Abandoned = true; Log.Add($"t={st.Clock.Tick / 20,4}s dropping a routed belt from the {g.Name} group: {why}"); }
-                            break;
-                        }
-                        var check = sim.Check(belt);
-                        if (!check.Ok && check.Reason.StartsWith("not_enough_")) { lacking = check.Reason.Substring("not_enough_".Length); return; }
-                        step.Command = belt;
-                    }
-                    // Remember the belt as laid (its end lands on the socket), so the check that it still stands compares the real pieces.
-                    if (step.Command is PlaceBelt toLay) step.Command = sim.SnappedBelt(toLay);
-                    if (Shaped && step.Command is PlaceWall newWall) step.Command = newWall with { Kind = WallKindFor(newWall) };   // always the strongest wall it can pay for
-                    // Round 5: an unloader only works touching the fire, and its planned spot may be taken by then: look again round the fire.
-                    if (Shaped && step.Command is PlaceBuilding up && up.Kind == "unloader" && !sim.Check(up).Ok && UnloaderSpot(up.Pos) is Vec2 free) step.Command = up with { Pos = free };
-                    if (Shaped && P.Planner && step.Command is PlaceBuilding capped && OverEconomyCap(capped.Kind))
-                    {
-                        step.Abandoned = true;
-                        Log.Add($"t={st.Clock.Tick / 20,4}s planner: no more {capped.Kind}s (the economy's cap): its wood goes to defence");
-                        continue;
-                    }
-                    if (Shaped && P.Planner && (step.Command is PlaceBuilding || step.Command is PlaceBelt || step.Command is PlaceWall) && sim.Check(step.Command).Ok && RelinkCase(step.Command) is string relink)
-                    {
-                        // Yassine: a placement that re-links what already stands is undone and put elsewhere.
-                        Relinks.Add(relink);
-                        Log.Add($"t={st.Clock.Tick / 20,4}s planner: refused, {relink}");
-                        if (step.Command is PlaceBuilding rb && step.Moves < 5 && Moved(rb) is PlaceBuilding elsewhere) { step.Command = elsewhere; step.Moves++; break; }
-                        step.BlockedSeconds++;
-                        if (step.BlockedSeconds >= 60) { step.Abandoned = true; Log.Add($"t={st.Clock.Tick / 20,4}s dropping the {Describe(step.Command)}: every try re-linked something"); }
-                        else if (step.Routed) step.Command = null;
-                        break;
-                    }
-                    var r = sim.Apply(step.Command);
-                    if (r.Ok)
-                    {
-                        step.Done = true;
-                        step.Id = r.Id;
-                        Log.Add($"t={st.Clock.Tick / 20,4}s built {Describe(step.Command)}");
-                        if (step.Command is PlaceBuilding pb)
-                        {
-                            if (pb.Kind == "storehouse") storehouseId = r.Id;
-                            if (pb.Kind == "arrow_tower") { if (pb.Pos.x < 0) westTowerId = r.Id; else eastTowerId = r.Id; }
-                            if (pb.Kind == "flame_tower") handFed[r.Id] = "coal"; // every flame tower has the hero as backup when its belt dies
-                            if (pb.Kind == "arrow_tower" && genericPlan) handFed[r.Id] = "wood"; // so does every generic arrow tower (night one)
-                            if (Shaped && st.IsTower(st.Buildings.Items[st.Buildings.TryResolve(r.Id, out int ts0) ? ts0 : 0]))
-                                sim.Apply(new SetFocus(new List<int> { r.Id }, "ranged"));                          // 13 Nov, Yassine: archers first, they break towers
-                        }
-                        continue;
-                    }
-                    if (r.Reason == Reasons.UnknownKind)
-                    {
-                        g.Skipped = true;
-                        Log.Add($"t={st.Clock.Tick / 20,4}s skipping the {g.Name} group: {Describe(step.Command)} is above this ring");
-                        break;
-                    }
-                    if (r.Reason.StartsWith("not_enough_"))
-                    {
-                        lacking = r.Reason.Substring("not_enough_".Length);
-                        return; // short of materials: wait, and gather what is missing
-                    }
-                    // Above the core's level, or a mine on an item not open yet: the plan waits for the level.
-                    if (r.Reason.StartsWith(Reasons.Locked) || (r.Reason == "no_node" && st.Hearthfire.Bill.Count > 0))
-                    {
-                        wantsLevel = true;
-                        break;
-                    }
-                    // In the dark: by day the hero goes to light it; that is not a reason to give up on the step.
-                    if (r.Reason == Reasons.OutOfFog)
-                    {
-                        Vec2? spot = step.Command is PlaceBuilding ob ? ob.Pos : step.Command is PlaceWall ow ? (ow.From + ow.To) * 0.5f : (Vec2?)null;
-                        if (spot.HasValue && revealTarget == null && st.Clock.Phase == Phase.Day)
-                        {
-                            revealTarget = spot;
-                            Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} is in the dark: the hero goes to light it");
-                        }
-                        break;
-                    }
-                    // 11 Nov: a belt laid since the plan was made crosses the spot: the generic plan moves the building to the nearest free spot
-                    // (an extractor to the nearest free node of its kind) instead of dropping it, since nothing is routed to it yet.
-                    // Round 10 (the stone arrow chain lost its mine and combiner: moved once, blocked again, dropped): a personality's building also moves
-                    // when its spot is blocked, up to 5 times, before the step is dropped.
-                    bool movable = r.Reason.StartsWith("belt_crosses") || (Shaped && (r.Reason == "blocked" || r.Reason.StartsWith("overlaps")) && step.Moves < 5);
-                    if (genericPlan && step.Command is PlaceBuilding moved && movable && Moved(moved) is PlaceBuilding again)
-                    {
-                        step.Command = again;
-                        step.Moves++;
-                        step.BlockedSeconds = 0;
-                        Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(moved)} is {r.Reason}: moved to {again.Pos}");
-                        break;
-                    }
-                    // Blocked here: only this group waits. After a minute of trying, this one step is dropped and the group goes on.
+                    // An end not built yet: wait. No route: counts as blocked, like any other step.
+                    if (why == "waiting_for_ends") return Go.Wait;
+                    if (why == "end_dropped") { step.Abandoned = true; return Go.Next; } // its camp or tower was dropped: nothing to join
                     step.BlockedSeconds++;
-                    if (step.BlockedSeconds >= 60)
-                    {
-                        step.Abandoned = true;
-                        Log.Add($"t={st.Clock.Tick / 20,4}s dropping the {Describe(step.Command)} from the {g.Name} group: it stays {r.Reason}");
-                    }
-                    else if (step.Routed) step.Command = null; // route it again next time: the ground may have changed
-                    break;
+                    if (step.BlockedSeconds >= 60) { step.Abandoned = true; Log.Add($"t={st.Clock.Tick / 20,4}s dropping a routed belt from the {g.Name} group: {why}"); }
+                    return Go.Wait;
                 }
+                var check = sim.Check(belt);
+                if (!check.Ok && check.Reason.StartsWith("not_enough_")) { lacking = check.Reason.Substring("not_enough_".Length); return Go.Stop; }
+                step.Command = belt;
             }
+            // Remember the belt as laid (its end lands on the socket), so the check that it still stands compares the real pieces.
+            if (step.Command is PlaceBelt toLay) step.Command = sim.SnappedBelt(toLay);
+            if (Shaped && step.Command is PlaceWall newWall) step.Command = newWall with { Kind = WallKindFor(newWall) };   // always the strongest wall it can pay for
+            // Round 5: an unloader only works touching the fire, and its planned spot may be taken by then: look again round the fire.
+            if (Shaped && step.Command is PlaceBuilding up && up.Kind == "unloader" && !sim.Check(up).Ok && UnloaderSpot(up.Pos) is Vec2 free) step.Command = up with { Pos = free };
+            if (Shaped && P.Planner && step.Command is PlaceBuilding capped && OverEconomyCap(capped.Kind))
+            {
+                step.Abandoned = true;
+                Log.Add($"t={st.Clock.Tick / 20,4}s planner: no more {capped.Kind}s (the economy's cap): its wood goes to defence");
+                return Go.Next;
+            }
+            if (Shaped && P.Planner && (step.Command is PlaceBuilding || step.Command is PlaceBelt || step.Command is PlaceWall) && sim.Check(step.Command).Ok && RelinkCase(step.Command) is string relink)
+            {
+                // Yassine: a placement that re-links what already stands is undone and put elsewhere.
+                Relinks.Add(relink);
+                Log.Add($"t={st.Clock.Tick / 20,4}s planner: refused, {relink}");
+                if (step.Command is PlaceBuilding rb && step.Moves < 5 && Moved(rb) is PlaceBuilding elsewhere) { step.Command = elsewhere; step.Moves++; return Go.Wait; }
+                step.BlockedSeconds++;
+                if (step.BlockedSeconds >= 60) { step.Abandoned = true; Log.Add($"t={st.Clock.Tick / 20,4}s dropping the {Describe(step.Command)}: every try re-linked something"); }
+                else if (step.Routed) step.Command = null;
+                return Go.Wait;
+            }
+            return Go.On;
+        }
+
+        /// <summary>The step placed, and what to do when the rules refuse it.</summary>
+        Go ApplyStep(Group g, PlanStep step)
+        {
+            var st = sim.State;
+            var r = sim.Apply(step.Command);
+            if (r.Ok)
+            {
+                step.Done = true;
+                step.Id = r.Id;
+                Log.Add($"t={st.Clock.Tick / 20,4}s built {Describe(step.Command)}");
+                if (step.Command is PlaceBuilding pb)
+                {
+                    if (pb.Kind == "storehouse") storehouseId = r.Id;
+                    if (pb.Kind == "arrow_tower") { if (pb.Pos.x < 0) westTowerId = r.Id; else eastTowerId = r.Id; }
+                    if (pb.Kind == "flame_tower") handFed[r.Id] = "coal"; // every flame tower has the hero as backup when its belt dies
+                    if (pb.Kind == "arrow_tower" && genericPlan) handFed[r.Id] = "wood"; // so does every generic arrow tower (night one)
+                    if (Shaped && st.IsTower(st.Buildings.Items[st.Buildings.TryResolve(r.Id, out int ts0) ? ts0 : 0]))
+                        sim.Apply(new SetFocus(new List<int> { r.Id }, "ranged"));                          // 13 Nov, Yassine: archers first, they break towers
+                }
+                return Go.Next;
+            }
+            if (r.Reason == Reasons.UnknownKind)
+            {
+                g.Skipped = true;
+                Log.Add($"t={st.Clock.Tick / 20,4}s skipping the {g.Name} group: {Describe(step.Command)} is above this ring");
+                return Go.Wait;
+            }
+            if (r.Reason.StartsWith("not_enough_"))
+            {
+                lacking = r.Reason.Substring("not_enough_".Length);
+                return Go.Stop; // short of materials: wait, and gather what is missing
+            }
+            // Above the core's level, or a mine on an item not open yet: the plan waits for the level.
+            if (r.Reason.StartsWith(Reasons.Locked) || (r.Reason == "no_node" && st.Hearthfire.Bill.Count > 0))
+            {
+                wantsLevel = true;
+                return Go.Wait;
+            }
+            // In the dark: by day the hero goes to light it; that is not a reason to give up on the step.
+            if (r.Reason == Reasons.OutOfFog)
+            {
+                Vec2? spot = step.Command is PlaceBuilding ob ? ob.Pos : step.Command is PlaceWall ow ? (ow.From + ow.To) * 0.5f : (Vec2?)null;
+                if (spot.HasValue && revealTarget == null && st.Clock.Phase == Phase.Day)
+                {
+                    revealTarget = spot;
+                    Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(step.Command)} is in the dark: the hero goes to light it");
+                }
+                return Go.Wait;
+            }
+            // 11 Nov: a belt laid since the plan was made crosses the spot: the generic plan moves the building to the nearest free spot
+            // (an extractor to the nearest free node of its kind) instead of dropping it, since nothing is routed to it yet.
+            // Round 10 (the stone arrow chain lost its mine and combiner: moved once, blocked again, dropped): a personality's building also moves
+            // when its spot is blocked, up to 5 times, before the step is dropped.
+            bool movable = r.Reason.StartsWith("belt_crosses") || (Shaped && (r.Reason == "blocked" || r.Reason.StartsWith("overlaps")) && step.Moves < 5);
+            if (genericPlan && step.Command is PlaceBuilding moved && movable && Moved(moved) is PlaceBuilding again)
+            {
+                step.Command = again;
+                step.Moves++;
+                step.BlockedSeconds = 0;
+                Log.Add($"t={st.Clock.Tick / 20,4}s the {Describe(moved)} is {r.Reason}: moved to {again.Pos}");
+                return Go.Wait;
+            }
+            // Blocked here: only this group waits. After a minute of trying, this one step is dropped and the group goes on.
+            step.BlockedSeconds++;
+            if (step.BlockedSeconds >= 60)
+            {
+                step.Abandoned = true;
+                Log.Add($"t={st.Clock.Tick / 20,4}s dropping the {Describe(step.Command)} from the {g.Name} group: it stays {r.Reason}");
+            }
+            else if (step.Routed) step.Command = null; // route it again next time: the ground may have changed
+            return Go.Wait;
         }
 
         /// <summary>
@@ -679,46 +705,63 @@ namespace Hollowtide.Game
                 lacking = shortAmmo; // stock up before dusk on what the hand-fed towers eat
 
             // Dusk and night: feed the hand-fed towers (above), then stand by the busier lane's tower. No gathering, no scouting, no growing.
-            if (st.Clock.Phase != Phase.Day)
+            if (st.Clock.Phase != Phase.Day) { HeroNight(h, fighter); return; }
+
+            HeroDay(h);
+        }
+
+        // Dusk and night: stand by the busier lane's tower, or fight. No gathering, no scouting, no growing.
+        void HeroNight(HeroView h, bool fighter)
+        {
+            var st = sim.State;
+            // (Gathering stops at dusk: the night block below sends him to the lane.)
+            int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
+            if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
+            if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
+            if (Shaped)
             {
-                // (Gathering stops at dusk: the night block below sends him to the lane.)
-                int towerId = WestHasMoreEnemies() ? westTowerId : eastTowerId;
-                if (BossLane && laneTowerId != 0 && BossRiftTonight() >= 0) towerId = laneTowerId;
-                if (towerId == 0) towerId = westTowerId != 0 ? westTowerId : eastTowerId;
-                if (Shaped)
-                {
-                    // 13 Nov (Yassine: night 1 must cost nothing): the hero fights. He walks to bow range of the enemy nearest the fire and stands
-                    // between it and the fire; with nothing near, he waits at the stand of the lane the wave preview shows.
-                    if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
-                    EngageAtNight();
-                    return;
-                }
-                if (genericPlan && fighter && nightStands.Count > 0)
-                {
-                    // The newcomer stands just inside the busier lane and shoots what comes (his bow fires by itself at what is in range).
-                    var stand = NightStand();
-                    if (Vec2.Dist(h.Pos, stand) > 1.5f) sim.Apply(new HeroMove(stand));
-                    if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
-                    return;
-                }
-                if (genericPlan)
-                {
-                    // The generic plan holds night one the way Yassine does: the hero fights at the core, on the busier lane's side, with his units.
-                    var fire = st.Hearthfire.Pos;
-                    var side = towerId != 0 && st.Buildings.TryResolve(towerId, out int bt) ? (st.Buildings.Items[bt].Pos - fire).Normalized : new Vec2(0, -1);
-                    var stand = fire + side * 3f;
-                    if (Vec2.Dist(h.Pos, stand) > 1.5f) sim.Apply(new HeroMove(stand));
-                    if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
-                    return;
-                }
-                if (towerId != 0 && st.Buildings.TryResolve(towerId, out int ts))
-                {
-                    var p = st.Buildings.Items[ts].Pos + new Vec2(0, -2.5f);
-                    if (Vec2.Dist(h.Pos, p) > 1.5f) sim.Apply(new HeroMove(p));
-                }
+                // 13 Nov (Yassine: night 1 must cost nothing): the hero fights. He walks to bow range of the enemy nearest the fire and stands
+                // between it and the fire; with nothing near, he waits at the stand of the lane the wave preview shows.
+                if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
+                EngageAtNight();
                 return;
             }
+            if (genericPlan && fighter && nightStands.Count > 0)
+            {
+                // The newcomer stands just inside the busier lane and shoots what comes (his bow fires by itself at what is in range).
+                var stand = NightStand();
+                StandWithUnits(h, stand);
+                return;
+            }
+            if (genericPlan)
+            {
+                // The generic plan holds night one the way Yassine does: the hero fights at the core, on the busier lane's side, with his units.
+                var fire = st.Hearthfire.Pos;
+                var side = towerId != 0 && st.Buildings.TryResolve(towerId, out int bt) ? (st.Buildings.Items[bt].Pos - fire).Normalized : new Vec2(0, -1);
+                var stand = fire + side * 3f;
+                StandWithUnits(h, stand);
+                return;
+            }
+            if (towerId != 0 && st.Buildings.TryResolve(towerId, out int ts))
+            {
+                var p = st.Buildings.Items[ts].Pos + new Vec2(0, -2.5f);
+                if (Vec2.Dist(h.Pos, p) > 1.5f) sim.Apply(new HeroMove(p));
+            }
+            return;
+        }
 
+        /// <summary>The hero goes to a stand when he is not on it, and calls his units to him once a day.</summary>
+        void StandWithUnits(HeroView h, Vec2 stand)
+        {
+            var st = sim.State;
+            if (Vec2.Dist(h.Pos, stand) > 1.5f) sim.Apply(new HeroMove(stand));
+            if (calledOnDay != st.Clock.Day && st.Units.Count > 0) { calledOnDay = st.Clock.Day; sim.Apply(new HeroCallUnits(30f)); }
+        }
+
+        // By day: unload what he carries, light what the plan needs, a chore for a unit, a ruin, then gather what is lacking.
+        void HeroDay(HeroView h)
+        {
+            var st = sim.State;
             if (h.State == HeroState.Gathering || h.State == HeroState.Unloading || h.State == HeroState.Loading) return;
             if (h.StackCount > 0)
             {

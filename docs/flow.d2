@@ -115,12 +115,22 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     class: check
     counts: "The counts (24 of them)\nKind names typed in code, content parsed by hand,\ncopied blocks, long or hard functions, big files...\nEach has a ceiling that only goes down" {class: tool}
     facts: "The special cases record\nEvery number and name the drawing code still types,\nwritten to one file: a change shows as a diff" {class: tool}
-    net: "The safety net\nRules tests on a frozen copy of the content,\ncompared with golden files" {class: tool}
+    net: "The safety net\nRules tests on a frozen copy of the content,\ncompared with golden files; coverage may not drop" {class: tool}
+    layers: "Layers (B15)\nReferences point one way: rules, picture,\nbridge, drawing; the screens see only their interface" {class: tool}
+    model: "Data model drawing\ndocs/data-model.md, drawn from the shape of the data;\nredrawn only when that shape changes" {class: tool}
+    warn: "Compiler warnings are errors (rules)\nNull checks opt in per file; the lines\nwithout them only go down" {class: tool}
+  }
+
+  rules_note: "Before code goes in" {
+    class: check
+    testfirst: "A test first\nA rules change without a test is refused,\nunless it says no behaviour change" {class: tool}
+    why: "Why notes (docs/why)\nFive lines and shift-audit's yes before\nany new shared mechanism" {class: tool}
   }
 
   commit: "Commit gate\nRefuses a commit that makes a count\ngo up or leaves a thing incomplete" {class: gate}
   push: "Push gate\nThe whole check on a copy of the last commit:\ncounts, things, facts, safety net tests" {class: gate}
-  guided: "Guided games bot in the push gate\nA tutorial step that cannot pass blocks a push" {class: planned}
+  guided: "Guided games bot in the push gate\nA tutorial step that cannot pass blocks a push\n(waits on his planks number)" {class: planned}
+  review: "Reviewer on every push\nCodex, read only, free: reads the pushed code\nagainst CLAUDE.md, may refuse with the rule" {class: gate}
 
   proof: "Build and proof" {
     class: check
@@ -136,6 +146,12 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
   health.net -> push
   commit -> push
   guided -> push
+  push -> review
+  health.layers -> commit
+  health.model -> commit
+  rules_note.testfirst -> commit
+  rules_note.why -> commit
+  health.warn -> push
 }
 
 repo: "GitHub: the repository (private)" {
@@ -163,7 +179,7 @@ data.looks.art -> game.draw.makers
 
 data.content.things -> checks.thing.one: "checked"
 data.looks.table -> checks.thing.one: "checked"
-checks.push -> repo.main: "a push that passes"
+checks.review -> repo.main: "a push that passes"
 checks.proof.swap -> people.him: "the build he plays"
 people.audit -> checks.proof.side
 people.helpers -> checks.commit: "their commits"

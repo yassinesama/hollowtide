@@ -31,7 +31,7 @@ UNITY = os.path.join(ROOT, "unity", "Assets", "Hollowtide")
 COUNTS = os.path.join(ROOT, "docs", "architecture-target-counts.json")
 
 # Code that is allowed to name kinds or is not the game: the sim copy inside Unity, stubs, test scenes, proof scenes.
-SKIP_DIRS = ("/Bridge/Sim/", "/Stub/", "/Test/", "Check~", "Newcomer~", "Compile~", "/Editor/")
+SKIP_DIRS = ("/Bridge/Sim/", "/Stub/", "/Test/", "Check~", "Newcomer~", "Compile~", "/Editor/", "/.build/", "/bin/", "/obj/")   # build output too (20 Nov: sim/.build/obj counted)
 # Proof and shot scripts name kinds on purpose (they set scenes up): Parade and the look checks in World, UiShotScript in the UI.
 # Opening: the scripted opening scene, started only by LookChecks (-opening); like Parade, a script may name the kinds it places.
 PROOF_FILES = ("Parade", "LookChecks", "AdminScript", "PlaytestLog", "KeyPresser", "UiShotScript", "Opening")

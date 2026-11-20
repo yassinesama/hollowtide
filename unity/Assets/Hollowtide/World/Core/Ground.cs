@@ -39,13 +39,7 @@ namespace Hollowtide.World
         public static float Footprint(float x, float y, float half)
         {
             if (simMap != null) return simMap.HeightUnder(x, y, half);
-            float m = At(x, y);
-            if (half <= 0f) return m;
-            float r = half * 0.95f;
-            for (int i = -1; i <= 1; i++)
-                for (int j = -1; j <= 1; j++)
-                    if (i != 0 || j != 0) m = Mathf.Max(m, At(x + i * r, y + j * r));
-            return m;
+            return MapView.HighestUnder(At, x, y, half);   // a map with no rules grid: the same nine points over this file's own heights
         }
 
         public static void Clear() { heights = null; simMap = null; built = null; }

@@ -453,7 +453,7 @@ namespace Hollowtide.World
         public bool RefitWallLook(GameObject look, string kind, Vector3 a, Vector3 b) => walls != null && look != null && walls.Refit(look.transform, kind, a, b);
 
         // Content's stone model for a building kind: <kind>_stone, else <its oak file>_stone. Null when neither exists.
-        static string LevelFile(string kind, string suffix)
+        public static string LevelFile(string kind, string suffix)
         {
             if (Oak.Has(kind + suffix)) return kind + suffix;
             string file = LookTable.S(LookTable.Building(kind), "oak");

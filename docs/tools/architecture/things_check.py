@@ -116,6 +116,31 @@ def framing(path):
     return None
 
 
+@need("steps")
+def steps(kind, tid, row, spec, ctx):
+    """20 Nov (design: the Upgrade button shows the next step's picture): every ladder step drawn by a model of its own has its icon,
+    named as the screens read it (the step's model, else <kind>_<material>). A step with no model of its own is named, not failed."""
+    tiers = row.get("tiers") or []
+    if not tiers:
+        return None
+    icons = os.path.join(ROOT, "unity", "Assets", "Hollowtide", "UI", "Resources", "Icons", "Buildings")
+    oak = (ctx["building_looks"].get(tid) or {}).get("oak")
+    missing, own_none = [], []
+    for st in tiers:
+        model, material = st.get("model"), st.get("material")
+        name = model or (f"{tid}_{material}" if material else None)
+        if not name:
+            continue
+        drawn = model in ctx["art"] if model else (f"{tid}_{material}" in ctx["art"] or (oak and f"{oak}_{material}" in ctx["art"]))
+        if not drawn:
+            own_none.append(name)
+        elif not os.path.exists(os.path.join(icons, name + ".png")):
+            missing.append(name)
+    if missing:
+        return (False, "no icon for the step " + ", ".join(missing) + " (make icons draws it)")
+    return (True, "every step has its icon" + (f"; drawn with no model of its own: {', '.join(own_none)}" if own_none else ""))
+
+
 @need("look")
 def look(kind, tid, row, spec, ctx):
     if kind == "unit":

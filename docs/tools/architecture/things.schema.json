@@ -16,7 +16,7 @@
     "skip": ["walls"],
     "values": ["displayName", "what", "group", "level", "ring", "buildSeconds"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings/{id}.png",
-    "needs": ["values", "icon", "look", "vs", "cost"]
+    "needs": ["values", "icon", "look", "steps", "vs", "cost"]
   },
 
   "unit": {

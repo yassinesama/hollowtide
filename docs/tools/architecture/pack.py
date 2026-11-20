@@ -220,7 +220,7 @@ def recipe(quiet=False):
         for need, ok, detail in before:
             say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
         missing = {need for need, ok, _ in before if not ok}
-        if not {"icon", "look"} <= missing:
+        if not {"icon", "look", "steps"} & missing or not {"icon", "look"} <= missing:
             problems.append(f"building: the checklist did not ask for an icon and a look on a bare row (it asked for: {sorted(missing)})")
         # ... then what the checklist asked for: an icon and a look row
         icons = os.path.join(root, "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings")
@@ -228,9 +228,17 @@ def recipe(quiet=False):
         # (in the real game the picture is drawn by Hollowtide > Render icons and Unity writes its .meta; here both are copies)
         if os.path.exists(os.path.join(icons, model + ".png.meta")):
             shutil.copy(os.path.join(icons, model + ".png.meta"), os.path.join(icons, "throwaway_building.png.meta"))
+        # and one icon per upgrade step it has (the checklist's "steps"), named <id>_<material> like the game's own
+        for st in rows[model].get("tiers") or []:
+            mat = st.get("material")
+            src = os.path.join(icons, f"{model}_{mat}.png") if mat and not st.get("model") else None
+            if src and os.path.exists(src):
+                shutil.copy(src, os.path.join(icons, f"throwaway_building_{mat}.png"))
+                if os.path.exists(src + ".meta"):
+                    shutil.copy(src + ".meta", os.path.join(icons, f"throwaway_building_{mat}.png.meta"))
         look_row = load(REPO, LOOKS).get("buildings", {}).get(model) or {"made": "saw_bench"}
         insert_row(os.path.join(root, LOOKS), "buildings", "throwaway_building", look_row)
-        say("the same building after filling what the checklist asked for (an icon, a look row):")
+        say("the same building after filling what the checklist asked for (an icon, a look row, its step icons):")
         for need, ok, detail in lines(root, "throwaway_building"):
             say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
             if not ok:

@@ -91,6 +91,23 @@ namespace Hollowtide.World.Editor
                     bool belt = k.StartsWith("belt_");
                     made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(belt ? Oak.Make(r, k, Oak.Tread()) : Oak.Make(r, k)));
                 }
+                // 20 Nov (design: the Upgrade button shows the next step's picture): one icon per ladder step, named as the screens read
+                // it: the step's own model name, or <kind>_<material> for a stone or iron step; drawn from the model the world draws
+                // that step with (its "model", else the kind's _stone or _iron file). A step drawn by no model of its own is listed.
+                foreach (var p in JObject.Parse(btext).Properties())
+                {
+                    if (Retired.Contains(p.Name) || !(p.Value is JObject row) || !(row["tiers"] is JArray tiers)) continue;
+                    foreach (var tier in tiers)
+                    {
+                        string model = (string)tier["model"], material = (string)tier["material"];
+                        string name = model ?? (material != null ? p.Name + "_" + material : null);
+                        string file = model ?? (material != null ? WorldGame.LevelFile(p.Name, "_" + material) : null);
+                        if (name == null) continue;
+                        if (file == null || !Oak.Has(file)) { Debug.LogWarning("icons: ladder step " + name + " has no model of its own (drawn as the level before, tinted)"); continue; }
+                        string f = file;
+                        made += Shoot(cam, stage, Path.Combine(buildings, name + ".png"), r => ShutState(Oak.Make(r, f)));
+                    }
+                }
                 // 19 Nov (design: the stick and point makers looked the same at button size): their product in the corner.
                 // The product's own model (feel's item_<name>), shot alone into a scratch picture: the item icons are plain discs (00:21 run).
                 foreach (var (maker, product) in new[] { ("stick_maker", "item_stick"), ("point_maker", "item_stone_point") })

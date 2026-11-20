@@ -30,20 +30,12 @@ namespace Hollowtide.Core
                     for (int x = x0; x <= x1; x++)
                     {
                         var c = new Vec2(Origin.x + (x + 0.5f) * CellSize, Origin.y + (y + 0.5f) * CellSize);
-                        if (DistToSegment(c, a, b) <= half) track[y * Width + x] = true;
+                        if (World.DistPointSegment(c, a, b) <= half) track[y * Width + x] = true;
                     }
             }
         }
 
         /// <summary>The cell is on a track.</summary>
         public bool OnTrack(int cell) => track != null && track[cell];
-
-        static float DistToSegment(Vec2 p, Vec2 a, Vec2 b)
-        {
-            var ab = b - a;
-            float l2 = ab.LengthSq;
-            float t = l2 < 1e-6f ? 0f : Math.Max(0f, Math.Min(1f, ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / l2));
-            return Vec2.Dist(p, a + ab * t);
-        }
     }
 }

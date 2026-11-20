@@ -7815,6 +7815,7 @@ namespace Hollowtide.World
         // game refuses there are listed with the game's reason.
         IEnumerator RampAllScene()
         {
+            // parade limit: 300 (every building kind, each finished at speed 3, pictured from two sides, then taken down)
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/rampall" : "../../../../Logs/rampall");
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);

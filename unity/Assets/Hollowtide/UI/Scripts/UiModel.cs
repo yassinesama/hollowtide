@@ -72,7 +72,7 @@ namespace Hollowtide.UI
         public int tier, tierMax;
         public float nextRateScale = 1f, nextDamageScale = 1f, nextHp;
         public string chosenAmmo;   // on an endless ammo map: the item it is kept full of (sim BuildingChosenAmmo), null elsewhere
-        // Upgraded to stone: double health. upgradeCost is what the upgrade would cost now (empty: none).
+        // Upgraded to stone: double health. What the next step costs is on its bar row's ladder (BarRow.NextStep).
         public bool stone;
         public bool endBeside;   // an open belt end beside it holds what it takes but runs along it, feeding nothing (sim 07c32a9d)
         public bool heroBoosted;   // inside the hero's ring: fires faster (sim, 18 Nov)
@@ -85,7 +85,6 @@ namespace Hollowtide.UI
         // 18 Nov, for the card's hints: outLinked false when a gate's or filter's front leads nowhere, watchesBelt false when no
         // belt is on the tile a watcher faces. True until the bridge says (no wrong hint).
         public bool outLinked = true, watchesBelt = true;
-        public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
         // Destroyed: it stays on the map as a ruin (hp 0) until the player rebuilds or clears it.
         public bool wrecked;
         // A ruin: what Rebuild costs and what Clear gives back (half the cost each). The bridge

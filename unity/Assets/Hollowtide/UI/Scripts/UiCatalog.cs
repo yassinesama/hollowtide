@@ -91,9 +91,7 @@ namespace Hollowtide.UI
         public string key;
         public KeyCode keyCode;
         public int keyLetter = -1;
-        // What upgrading it to stone costs (empty: it cannot be upgraded), and short notes after an
-        // item it eats, like "1 = 10 arrows".
-        public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
+        // Short notes after an item it eats, like "1 = 10 arrows".
         public Dictionary<string, string> feedNote = new Dictionary<string, string>();
         // Its upgrade ladder, every step in order (the catalog's, through the bridge). What the card asks of it is in LadderPlan.
         public List<UiStep> steps = new List<UiStep>();
@@ -112,7 +110,6 @@ namespace Hollowtide.UI
             r.eats = new List<string>(eats);
             r.makes = new List<string>(makes);
             r.shotsPerItem = new Dictionary<string, int>(shotsPerItem);
-            r.upgradeCost = new Dictionary<string, int>(upgradeCost);
             r.feedNote = new Dictionary<string, string>(feedNote);
             r.steps = new List<UiStep>(steps);
             return r;

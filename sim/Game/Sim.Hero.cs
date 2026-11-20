@@ -146,19 +146,7 @@ namespace Hollowtide.Game
 
         void HeroBeforeStep()
         {
-            var h = Content.Hero;
-            if (heroRespawnTicks > 0)
-            {
-                heroRespawnTicks--;
-                if (heroRespawnTicks == 0)
-                {
-                    steer = Vec2.Zero;
-                    SpawnHero(HeroHome);
-                    events.Add((int)EventType.HeroRespawned, heroUnitId, 0, 0, 0, heroPos);
-                }
-                else return;
-            }
-            if (!HeroSlot(out int s)) return;
+            if (!HeroComesBack(out int s)) return;
             var u = World.Units;
             if (heroRecallTicks > 0 && --heroRecallTicks == 0)
             {
@@ -169,7 +157,6 @@ namespace Hollowtide.Game
                 events.Add((int)EventType.HeroRecalled, heroUnitId, 0, 0, 0, home);
             }
             heroPos = new Vec2(u.x[s], u.y[s]);
-            float dt = SimTime.Dt;
             // The stick: aim a little ahead of him every tick; walls stop him (the unit step refuses solid cells).
             if (steer.LengthSq > 0)
             {
@@ -184,113 +171,145 @@ namespace Hollowtide.Game
                 case HeroTask.Move:
                     if (Vec2.Dist(heroPos, taskPos) <= 0.3f) task = HeroTask.None;
                     break;
-
-                case HeroTask.Gather:
-                    {
-                        var nodes = World.Nodes;
-                        if (!nodes.IsAlive(taskTarget)) { task = HeroTask.None; heroIdle = HeroIdle.NothingLeft; break; }
-                        ref Node n = ref nodes.items[taskTarget];
-                        if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) { task = HeroTask.None; heroIdle = HeroIdle.Taken; break; } // a camp was put on it
-                        // A tree blocks its 2 m path cell, so he may have to work it from the next cell.
-                        float reach = n.Radius + ReachMargin + (World.Grid.tree[World.Grid.CellOf(n.Pos)] ? World.Grid.CellSize * 0.75f : 0f);
-                        if (Vec2.Dist(heroPos, n.Pos) > reach)
-                        {
-                            // 12 Nov: standing on the spot he was sent to and still out of reach, he says so instead of standing there for ever.
-                            if (Vec2.Dist(heroPos, taskPos) <= 0.5f && !(World.Units.TryResolve(heroUnitId, out int hs) && World.Units.state[hs] == (byte)UnitState.Walking)) { task = HeroTask.None; heroIdle = HeroIdle.CannotReach; break; }
-                            Order(taskPos); break;
-                        }
-                        StopWalking(); working = true;
-                        int gs = SlotFor(n.Item);
-                        if (gs < 0 || slotCount[gs] >= HeroStackMax) { task = HeroTask.None; heroIdle = HeroIdle.StackFull; break; }
-                        if (n.Remaining < 1f) { task = HeroTask.None; heroIdle = HeroIdle.NothingLeft; break; }
-                        taskTimer += dt;
-                        if (taskTimer >= h.GatherSecondsPerItem)
-                        {
-                            taskTimer -= h.GatherSecondsPerItem;
-                            if (!World.Unlimited(n.Kind)) n.Remaining -= 1f;   // 14 Nov: a deposit never runs out
-                            AddToSlot(gs, n.Item);
-                            World.Stats.ItemsProduced++;
-                            events.Add((int)EventType.HeroLoaded, heroUnitId, n.Item, n.Id, 1, heroPos);
-                            events.Add((int)EventType.HeroGathered, heroUnitId, n.Item, n.Id, 1, n.Pos);
-                            // He keeps going item after item; these say why he stops.
-                            if (slotCount[gs] >= HeroStackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, n.Item, n.Id, 0, heroPos);
-                            if (n.Remaining < 1f) events.Add((int)EventType.NodeDry, n.Id, n.Item, heroUnitId, 0, n.Pos);
-                        }
-                        break;
-                    }
-
-                case HeroTask.Load:
-                    {
-                        if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; break; }
-                        ref readonly Building b = ref World.Buildings.Get(bs);
-                        if (!InReach(b)) { Order(taskPos); break; }
-                        StopWalking(); working = true;
-                        int ls = SlotFor(taskItem);
-                        if (ls < 0 || slotCount[ls] >= HeroStackMax || World.PileOf(taskItem) <= 0) { task = HeroTask.None; break; }
-                        taskTimer += dt;
-                        if (taskTimer >= h.LoadSecondsPerItem)
-                        {
-                            taskTimer -= h.LoadSecondsPerItem;
-                            World.AddToPile(taskItem, -1, heroUnitId, heroPos);
-                            AddToSlot(ls, taskItem);
-                            if (slotCount[ls] >= HeroStackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, taskItem, 0, 0, heroPos);
-                            events.Add((int)EventType.HeroLoaded, heroUnitId, taskItem, taskTarget, 1, heroPos);
-                        }
-                        break;
-                    }
-
-                case HeroTask.Unload:
-                    {
-                        if (World.Walls.TryResolve(taskTarget, out int wsl))
-                        {
-                            ref readonly Wall w = ref World.Walls.Get(wsl);
-                            if (World.DistPointSegment(heroPos, w.From, w.To) > 2.6f) { Order(taskPos); break; } // he stops at the edge of the wall's 2 m cell
-                            StopWalking(); working = true;
-                            int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
-                            if (rs < 0) { task = HeroTask.None; break; }
-                            taskTimer += dt;
-                            if (taskTimer >= h.LoadSecondsPerItem)
-                            {
-                                taskTimer -= h.LoadSecondsPerItem;
-                                float mended = World.RepairWall(w.Id, slotItem[rs]);
-                                if (mended <= 0) { task = HeroTask.None; break; } // whole again: the rest stays on his back
-                                TakeFromSlot(rs);
-                                events.Add((int)EventType.WallRepaired, w.Id, w.Kind, heroUnitId, mended, (w.From + w.To) * 0.5f);
-                            }
-                            break;
-                        }
-                        if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; break; }
-                        ref Building b = ref World.Buildings.items[bs];
-                        if (!InReach(b)) { Order(taskPos); break; }
-                        StopWalking(); working = true;
-                        // A column it cannot take is skipped and stays on his back, it never blocks the other.
-                        int us = -1;
-                        for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && World.Accepts(b, slotItem[i])) us = i;
-                        if (us < 0)
-                        {
-                            task = HeroTask.None;
-                            int left = slotCount[0] > 0 ? 0 : slotCount[1] > 0 ? 1 : -1;
-                            if (left >= 0) events.Add((int)EventType.HeroUnloadRefused, heroUnitId, slotItem[left], b.Id, LevelToTake(b, slotItem[left]), heroPos);
-                            break;
-                        }
-                        taskTimer += dt;
-                        if (taskTimer >= h.LoadSecondsPerItem)
-                        {
-                            taskTimer -= h.LoadSecondsPerItem;
-                            int item = slotItem[us];
-                            if (World.Insert(ref b, item, events))
-                            {
-                                TakeFromSlot(us);
-                                events.Add((int)EventType.HeroUnloaded, heroUnitId, item, b.Id, 1, heroPos);
-                                TutorialHeardUnload(item, b.Id);
-                            }
-                        }
-                        break;
-                    }
+                case HeroTask.Gather: working = HeroGathers(); break;
+                case HeroTask.Load: working = HeroLoads(); break;
+                case HeroTask.Unload: working = World.Walls.TryResolve(taskTarget, out int wsl) ? HeroMendsWall(wsl) : HeroUnloads(); break;
             }
             if (HeroSlot(out int hf)) u.holdFire[hf] = working;
+            FollowersKeepUp();
+        }
 
-            // Followers walk with him, in a loose ring behind. When he stands still near an enemy, they close in to half their range.
+        /// <summary>HeroBeforeStep: counts his way back after a fall (he comes back at the hearth); false while he is away, or with no slot.</summary>
+        bool HeroComesBack(out int s)
+        {
+            s = -1;
+            if (heroRespawnTicks > 0)
+            {
+                heroRespawnTicks--;
+                if (heroRespawnTicks != 0) return false;
+                steer = Vec2.Zero;
+                SpawnHero(HeroHome);
+                events.Add((int)EventType.HeroRespawned, heroUnitId, 0, 0, 0, heroPos);
+            }
+            return HeroSlot(out s);
+        }
+
+        /// <summary>The hero's gather task, one tick: walk to the node, then an item every GatherSecondsPerItem until his stack is full or it is dry. True: his hands are busy.</summary>
+        bool HeroGathers()
+        {
+            var h = Content.Hero;
+            var nodes = World.Nodes;
+            if (!nodes.IsAlive(taskTarget)) { task = HeroTask.None; heroIdle = HeroIdle.NothingLeft; return false; }
+            ref Node n = ref nodes.items[taskTarget];
+            if (n.OccupiedBy != 0 && World.Buildings.TryResolve(n.OccupiedBy, out _)) { task = HeroTask.None; heroIdle = HeroIdle.Taken; return false; } // a camp was put on it
+            // A tree blocks its 2 m path cell, so he may have to work it from the next cell.
+            float reach = n.Radius + ReachMargin + (World.Grid.tree[World.Grid.CellOf(n.Pos)] ? World.Grid.CellSize * 0.75f : 0f);
+            if (Vec2.Dist(heroPos, n.Pos) > reach)
+            {
+                // 12 Nov: standing on the spot he was sent to and still out of reach, he says so instead of standing there for ever.
+                if (Vec2.Dist(heroPos, taskPos) <= 0.5f && !(World.Units.TryResolve(heroUnitId, out int hs) && World.Units.state[hs] == (byte)UnitState.Walking)) { task = HeroTask.None; heroIdle = HeroIdle.CannotReach; return false; }
+                Order(taskPos); return false;
+            }
+            StopWalking();
+            int gs = SlotFor(n.Item);
+            if (gs < 0 || slotCount[gs] >= HeroStackMax) { task = HeroTask.None; heroIdle = HeroIdle.StackFull; return true; }
+            if (n.Remaining < 1f) { task = HeroTask.None; heroIdle = HeroIdle.NothingLeft; return true; }
+            taskTimer += SimTime.Dt;
+            if (taskTimer >= h.GatherSecondsPerItem)
+            {
+                taskTimer -= h.GatherSecondsPerItem;
+                if (!World.Unlimited(n.Kind)) n.Remaining -= 1f;   // 14 Nov: a deposit never runs out
+                AddToSlot(gs, n.Item);
+                World.Stats.ItemsProduced++;
+                events.Add((int)EventType.HeroLoaded, heroUnitId, n.Item, n.Id, 1, heroPos);
+                events.Add((int)EventType.HeroGathered, heroUnitId, n.Item, n.Id, 1, n.Pos);
+                // He keeps going item after item; these say why he stops.
+                if (slotCount[gs] >= HeroStackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, n.Item, n.Id, 0, heroPos);
+                if (n.Remaining < 1f) events.Add((int)EventType.NodeDry, n.Id, n.Item, heroUnitId, 0, n.Pos);
+            }
+            return true;
+        }
+
+        /// <summary>The hero's load task, one tick: at the building, an item of the pile onto his back every LoadSecondsPerItem. True: his hands are busy.</summary>
+        bool HeroLoads()
+        {
+            var h = Content.Hero;
+            if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; return false; }
+            ref readonly Building b = ref World.Buildings.Get(bs);
+            if (!InReach(b)) { Order(taskPos); return false; }
+            StopWalking();
+            int ls = SlotFor(taskItem);
+            if (ls < 0 || slotCount[ls] >= HeroStackMax || World.PileOf(taskItem) <= 0) { task = HeroTask.None; return true; }
+            taskTimer += SimTime.Dt;
+            if (taskTimer >= h.LoadSecondsPerItem)
+            {
+                taskTimer -= h.LoadSecondsPerItem;
+                World.AddToPile(taskItem, -1, heroUnitId, heroPos);
+                AddToSlot(ls, taskItem);
+                if (slotCount[ls] >= HeroStackMax) events.Add((int)EventType.HeroStackFull, heroUnitId, taskItem, 0, 0, heroPos);
+                events.Add((int)EventType.HeroLoaded, heroUnitId, taskItem, taskTarget, 1, heroPos);
+            }
+            return true;
+        }
+
+        /// <summary>The hero's unload task on a wall piece, one tick: he mends it with what he carries. True: his hands are busy.</summary>
+        bool HeroMendsWall(int wsl)
+        {
+            var h = Content.Hero;
+            ref readonly Wall w = ref World.Walls.Get(wsl);
+            if (World.DistPointSegment(heroPos, w.From, w.To) > 2.6f) { Order(taskPos); return false; } // he stops at the edge of the wall's 2 m cell
+            StopWalking();
+            int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
+            if (rs < 0) { task = HeroTask.None; return true; }
+            taskTimer += SimTime.Dt;
+            if (taskTimer >= h.LoadSecondsPerItem)
+            {
+                taskTimer -= h.LoadSecondsPerItem;
+                float mended = World.RepairWall(w.Id, slotItem[rs]);
+                if (mended <= 0) { task = HeroTask.None; return true; } // whole again: the rest stays on his back
+                TakeFromSlot(rs);
+                events.Add((int)EventType.WallRepaired, w.Id, w.Kind, heroUnitId, mended, (w.From + w.To) * 0.5f);
+            }
+            return true;
+        }
+
+        /// <summary>The hero's unload task on a building, one tick: what it accepts goes in, an item every LoadSecondsPerItem. True: his hands are busy.</summary>
+        bool HeroUnloads()
+        {
+            var h = Content.Hero;
+            if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; return false; }
+            ref Building b = ref World.Buildings.items[bs];
+            if (!InReach(b)) { Order(taskPos); return false; }
+            StopWalking();
+            // A column it cannot take is skipped and stays on his back, it never blocks the other.
+            int us = -1;
+            for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && World.Accepts(b, slotItem[i])) us = i;
+            if (us < 0)
+            {
+                task = HeroTask.None;
+                int left = slotCount[0] > 0 ? 0 : slotCount[1] > 0 ? 1 : -1;
+                if (left >= 0) events.Add((int)EventType.HeroUnloadRefused, heroUnitId, slotItem[left], b.Id, LevelToTake(b, slotItem[left]), heroPos);
+                return true;
+            }
+            taskTimer += SimTime.Dt;
+            if (taskTimer >= h.LoadSecondsPerItem)
+            {
+                taskTimer -= h.LoadSecondsPerItem;
+                int item = slotItem[us];
+                if (World.Insert(ref b, item, events))
+                {
+                    TakeFromSlot(us);
+                    events.Add((int)EventType.HeroUnloaded, heroUnitId, item, b.Id, 1, heroPos);
+                    TutorialHeardUnload(item, b.Id);
+                }
+            }
+            return true;
+        }
+
+        /// <summary>Followers walk with him, in a loose ring behind. When he stands still near an enemy, they close in to half their range.</summary>
+        void FollowersKeepUp()
+        {
+            var u = World.Units;
             bool heroStill = heroState != HeroState.Walking;
             int k = 0;
             for (int us = 0; us < u.High; us++)

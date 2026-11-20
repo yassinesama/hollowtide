@@ -111,7 +111,6 @@ namespace Hollowtide.Sim.Tests.Game
                 if (((GameEnemyKind)ek).DomeRadius > 0 && !((GameBuildingKind)bk).PiercesDome) return false;   // rules 90
                 return true;
             }
-            int bestEverywhere = 0;
             var wins = Towers.ToDictionary(x => x, x => 0);
             foreach (var row in table.Keys)
             {

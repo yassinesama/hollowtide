@@ -7847,7 +7847,7 @@ namespace Hollowtide.World
             int placed = 0, good = 0; string bad = "", refused = "";
             foreach (var kind in kinds)
             {
-                Vector2? at = null; var whys = new HashSet<string>(); int storeId = 0; var where = spots;
+                Vector2? at = null; var whys = new HashSet<string>(); int storeId = 0; var where = spots; List<Vector2> flushSpots = null;
                 for (int pass = 0; pass < 2 && at == null; pass++)
                 {
                     // 20 Nov (side build: the unloader read "rock", only the last spot's answer): an unloader must touch a storehouse (the
@@ -7861,11 +7861,20 @@ namespace Hollowtide.World
                         yield return PlaceFirst(store.kind, Around(spots[0], 1f, 3), v => storeAt = v);
                         if (storeAt == null) break;
                         yield return new WaitForSeconds(1f);
-                        var c0 = Cur; for (int i = 0; i < c0.BuildingCount; i++) if (Vector2.Distance(new Vector2(c0.BuildingX[i], c0.BuildingY[i]), storeAt.Value) < 0.5f) storeId = c0.BuildingId[i];
-                        where = new List<Vector2> { storeAt.Value };
+                        float storeHalf = 0f; Vector2 storeMid = storeAt.Value;
+                        var c0 = Cur; for (int i = 0; i < c0.BuildingCount; i++) if (Vector2.Distance(new Vector2(c0.BuildingX[i], c0.BuildingY[i]), storeAt.Value) < 1f) { storeId = c0.BuildingId[i]; storeHalf = c0.BuildingHalf[i]; storeMid = new Vector2(c0.BuildingX[i], c0.BuildingY[i]); }
+                        // 20 Nov (side build of 98812b76: 1 m steps round its middle overlapped it or missed it): flush against each of its four
+                        // sides, the two halves apart, slid along the side, each snapped as the game snaps a building of this size.
+                        var row = ui.Catalog.rows.Find(r => r.kind == kind);
+                        float mine = row != null ? row.size : 2f;
+                        var flush = new List<Vector2>();
+                        foreach (var d in new[] { Vector2.right, Vector2.left, Vector2.up, Vector2.down })
+                            foreach (float slide in new[] { 0f, -0.5f, 0.5f, -1f, 1f })
+                                flush.Add(RealSim.SnapBuilding(storeMid + d * (storeHalf + mine * 0.5f) + new Vector2(d.y, d.x) * slide, mine));
+                        flushSpots = flush; where = new List<Vector2> { storeMid };
                     }
                     foreach (var spot in where)
-                    foreach (var p in Around(spot, 1f, 3))
+                    foreach (var p in flushSpots ?? Around(spot, 1f, 3))
                     {
                         if (at != null) break;
                         string answer = null;

@@ -7924,7 +7924,16 @@ namespace Hollowtide.World
                 string gone = null;
                 ui.Send(new Remove { id = id }, r => gone = r.ok ? "ok" : r.reason);
                 for (float t0 = Time.realtimeSinceStartup; gone == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
-                if (storeId != 0) { string sg = null; ui.Send(new Remove { id = storeId }, r => sg = r.ok ? "ok" : r.reason); for (float t0 = Time.realtimeSinceStartup; sg == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null; }
+                // The storehouse put down for it goes too (20 Nov: it stayed beside every later building in the pictures): asked twice, the answer logged.
+                for (int tryNo = 0; tryNo < 2 && storeId != 0; tryNo++)
+                {
+                    string sg = null;
+                    ui.Send(new Remove { id = storeId }, r => sg = r.ok ? "ok" : r.reason);
+                    for (float t0 = Time.realtimeSinceStartup; sg == null && Time.realtimeSinceStartup - t0 < 5f; ) yield return null;
+                    Debug.Log($"parade {scene}: storehouse {storeId} taken down: {sg ?? "no answer"}");
+                    if (sg == "ok") break;
+                    yield return new WaitForSeconds(2f);
+                }
                 yield return new WaitForSeconds(1.5f);
             }
             Check("every building kind placed on a ramp stands on its stone base: top at the floor, no gap", placed > 0 && good == placed,

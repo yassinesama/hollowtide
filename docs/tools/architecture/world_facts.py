@@ -35,7 +35,8 @@ def cs_files(rel):
         if any(s in d + "/" for s in SKIP_DIRS):
             continue
         for f in sorted(fs):
-            if f.endswith(".cs"):
+            # Proof scripts may name kinds (CLAUDE.md); their counts are noise in this record, so they are left out (20 Nov).
+            if f.endswith(".cs") and not f.startswith(("Parade", "LookChecks", "Opening", "AdminScript", "PlaytestLog", "KeyPresser", "UiShotScript")):
                 yield os.path.join(d, f)
 
 

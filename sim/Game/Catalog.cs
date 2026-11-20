@@ -58,6 +58,12 @@ namespace Hollowtide.Game
         }
         public static readonly string MapPrefix = "maps/";
 
+        /// <summary>
+        /// The belt's own word: the row of buildings.json the rules load the belt from (it has no kind number, the belt is one shared
+        /// BeltSpec), and the word the rules use for a belt piece (PieceLink.OtherKind). Readers outside the rules ask it here.
+        /// </summary>
+        public static readonly string BeltId = "belt";
+
         /// <summary>One map, read once through the rules' own MapData; null when the content has no such map. Takes "abbey" or "maps/abbey".</summary>
         public MapRow Map(string id)
         {

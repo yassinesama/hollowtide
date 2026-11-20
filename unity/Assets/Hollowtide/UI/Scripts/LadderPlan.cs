@@ -28,32 +28,26 @@ namespace Hollowtide.UI
         // The next step for a building made of this now (level 1 wood, 2 stone, 3 iron) that took this many tiers: the first step
         // it has not taken, walking the ladder in order. Null at the top, or when the kind has no ladder. A start set may hand out
         // stone before a tier was taken; the tier is then still the next step.
-        public static UiStep Next(IList<UiStep> steps, int level, int tier)
+        public static UiStep Next(IList<UiStep> steps, int level, int tier) => Walk(steps, level, tier).next;
+
+        // The step taken last (its numbers hold now), null when none was taken.
+        public static UiStep Current(IList<UiStep> steps, int level, int tier) => Walk(steps, level, tier).current;
+
+        // The one walk of the ladder: count the material steps and the tiers taken down, remember the last taken, stop at the first
+        // not taken.
+        static (UiStep current, UiStep next) Walk(IList<UiStep> steps, int level, int tier)
         {
-            if (steps == null) return null;
+            UiStep last = null;
+            if (steps == null) return (null, null);
             int material = level - 1, plain = tier;
             foreach (var step in steps)
             {
                 if (step.material != null && material > 0) material--;
                 else if (step.material == null && plain > 0) plain--;
-                else return step;
+                else return (last, step);
+                last = step;
             }
-            return null;
-        }
-
-        // The step taken last (its numbers hold now), null when none was taken. Walks the ladder as Next does.
-        public static UiStep Current(IList<UiStep> steps, int level, int tier)
-        {
-            if (steps == null) return null;
-            int material = level - 1, plain = tier;
-            UiStep last = null;
-            foreach (var step in steps)
-            {
-                if (step.material != null && material > 0) { material--; last = step; }
-                else if (step.material == null && plain > 0) { plain--; last = step; }
-                else break;
-            }
-            return last;
+            return (last, null);
         }
 
         // What the next step changes, each number now and after: damage a shot, shots a minute, range, health. A number that is 0

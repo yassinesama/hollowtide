@@ -440,40 +440,19 @@ namespace Hollowtide.Game
             if (apply && otherHeroCommand) steer = Vec2.Zero;
             if (apply && (otherHeroCommand || command is HeroSteer) && HeroSlot(out int heroOrdered)) World.OrderUnit(heroOrdered, 0, null); // his own order replaces an attack
             if (outcome != Outcome.Running) return Result.Fail(Reasons.RunOver);
+            // By what the order is about: the things he builds, then the hero, the units and the game itself, then the admin orders.
+            return RunBuildCommand(command, apply) ?? RunPlayCommand(command, apply) ?? RunAdmin(command, apply);
+        }
+
+        /// <summary>The orders about what he builds: place, remove, repair, upgrade, move, set up. Null: not one of them.</summary>
+        Result RunBuildCommand(Command command, bool apply)
+        {
             switch (command)
             {
-                case PlaceBuilding c:
-                    {
-                        int pk = Content.Tables.FindBuilding(c.Kind);
-                        bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
-                        var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos, Rotation(c.Rotation), c.ByPlayer == true)); // worked out before it is laid, at the rotation asked, with the loose ends a player junction takes in
-                        int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
-                        var r = DoPlaceBuilding(c, apply);
-                        if (merge) { var m = r.Copy(); m.Links = links; m.Rotation = onBeltRotation; m.Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation); m.Spliced = onBeltRotation >= 0; return m; }
-                        if (pk < 0) return r;
-                        if (apply && r.Ok) TutorialHeardBuilt(r.Id);
-                        int inReach = World.InReachAt(pk, c.Pos), needed = NodesNeeded(pk);   // counted whatever refused it (a blocked camp among trees still says its trees)
-                        Vec2 blockedBy = default;
-                        string warning = r.Warning ?? (!r.Ok ? null : Content.Tables.Buildings[pk].WorkRadius > 0 && !World.HasWayOut(pk, c.Pos) ? Reasons.BoxedIn
-                            : World.OutputBlocked(pk, c.Pos, Rotation(c.Rotation), out blockedBy) ? Reasons.OutputBlocked   // 13 Nov: its front flush against a building
-                            : needed > 0 && inReach < needed ? Reasons.FewTrees : null);
-                        var placed = r.Copy();                                                  // every field DoPlaceBuilding set (Missing, Pays, Replaced...) kept
-                        placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed;   // the ghost's "7 trees in reach / 4 needed"
-                        if (!r.Ok && r.Reason == "blocked") placed.RefusedAt = World.BlockedAt;           // what stands in the way
-                        if (warning == Reasons.OutputBlocked) placed.RefusedAt = blockedBy;               // what its output faces
-                        if (!r.Ok && r.Reason.StartsWith("locked_")) placed.LockedItem = World.LockedItem;
-                        placed.Spliced = r.Replaced > 0;
-                        return placed;
-                    }
+                case PlaceBuilding c: return DoPlaceBuildingCommand(c, apply);
                 case PlaceBelt c: return DoPlaceBelt(c, apply);
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
-                case PlaceSplitter c:
-                    {
-                        var links = new List<PieceLink>(ForkLinks(c.Pos)); // worked out before it is laid
-                        var r = DoPlaceSplitter(c, apply).Copy();
-                        r.Links = links;
-                        return r;
-                    }
+                case PlaceSplitter c: return DoPlaceSplitterCommand(c, apply);
                 case PlaceWall c: return DoPlaceWall(c, apply);
                 case PlaceTrap c: return DoPlaceTrap(c, apply);
                 case PullLever c: return DoPullLever(c, apply);
@@ -483,24 +462,7 @@ namespace Hollowtide.Game
                 case SetFilter c: return DoSetFilter(c, apply);
                 case Remove c: return DoRemove(c, apply);
                 case UndoWallUpgrade c: return DoUndoWallUpgrade(c, apply);
-                case RulesUp _:
-                    if (World.Rules >= World.RulesNow) return Result.Fail(Reasons.Already);
-                    if (apply)
-                    {
-                        bool toOneWood = World.Rules < World.RulesOneWood;
-                        World.Rules = World.RulesNow;
-                        World.MarkFlowDirty();   // 18 Nov: rules 46 changes the shooters' road
-                        if (toOneWood) ToOneWood();
-                    }
-                    return Result.Success;
-                case BeltRuleTwo _:
-                    if (!World.LegacyBeltJoins) return Result.Fail(Reasons.Already);
-                    if (apply) World.FreezeBeltJoins();
-                    return Result.Success;
-                case CancelTakeDown c:
-                    if (!World.ComingDown(c.Id)) return Result.Fail(Reasons.NotComingDown);
-                    if (apply) World.CancelTakeDown(c.Id, events);
-                    return Result.Success;
+                case CancelTakeDown c: return DoCancelTakeDown(c, apply);
                 case RepairWall c: return DoRepairWall(c, apply);
                 case RestoreWall c: return DoRestoreWall(c, apply);
                 case MakeGate c: return DoMakeGate(c, apply);
@@ -511,27 +473,6 @@ namespace Hollowtide.Game
                 case SetPaused c: return DoSetPaused(c, apply);
                 case SetUnloaderItem c: return DoSetUnloaderItem(c, apply);
                 case SetRally c: return DoSetRally(c, apply);
-                case HeroMove c: return DoHeroMove(c, apply);
-                case HeroGather c: return DoHeroGather(c, apply);
-                case HeroLoad c: return DoHeroLoad(c, apply);
-                case HeroUnload c: return DoHeroUnload(c, apply);
-                case HeroSteer c:
-                    if (!HeroAlive) return Result.Success; // a no-op while he is dead
-                    if (!apply) return Result.Success;
-                    steer = c.Direction.LengthSq < 1e-4f ? Vec2.Zero : c.Direction.Normalized;
-                    if (steer.LengthSq > 0) task = HeroTask.None; // stops gathering, loading, unloading
-                    else StopWalking();
-                    return Result.Success;
-                case HeroToggleWeapon _:
-                    if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
-                    if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
-                    return Result.Success;
-                case HeroCallUnits c: return DoCallUnits(c, apply);
-                case CallUnits c: return DoGroupOrder(c.Ids, null, apply);
-                case Research c: return DoResearch(c, apply);
-                case MoveUnits c: return DoGroupOrder(c.Ids, c.Pos, apply);
-                case AttackMove c: return DoGroupOrder(c.Ids, c.Pos, apply, attackMove: true);
-                case AttackTarget c: return DoAttackTarget(c, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
                 case UpgradeTower c: return DoUpgradeTower(c, apply);
                 case ResetTowerCounters c: return DoResetTowerCounters(c, apply);
@@ -540,53 +481,181 @@ namespace Hollowtide.Game
                 case MoveGroup c: return DoMoveGroup(c, apply);
                 case Rebuild c: return DoRebuild(c, apply);
                 case RebuildAll c: return DoRebuildAll(c, apply);
+                default: return null;
+            }
+        }
+
+        /// <summary>The orders to the hero and the units, and about the game itself (research, the fire, the tutorial, the speed, the rules level). Null: not one of them.</summary>
+        Result RunPlayCommand(Command command, bool apply)
+        {
+            switch (command)
+            {
+                case RulesUp _: return DoRulesUp(apply);
+                case BeltRuleTwo _: return DoBeltRuleTwo(apply);
+                case HeroMove c: return DoHeroMove(c, apply);
+                case HeroGather c: return DoHeroGather(c, apply);
+                case HeroLoad c: return DoHeroLoad(c, apply);
+                case HeroUnload c: return DoHeroUnload(c, apply);
+                case HeroSteer c: return DoSteer(c, apply);
+                case HeroToggleWeapon _: return DoToggleWeapon(apply);
+                case HeroCallUnits c: return DoCallUnits(c, apply);
+                case CallUnits c: return DoGroupOrder(c.Ids, null, apply);
+                case Research c: return DoResearch(c, apply);
+                case MoveUnits c: return DoGroupOrder(c.Ids, c.Pos, apply);
+                case AttackMove c: return DoGroupOrder(c.Ids, c.Pos, apply, attackMove: true);
+                case AttackTarget c: return DoAttackTarget(c, apply);
                 case TutorialButton c: return DoTutorialButton(c, apply);
                 case SelectBuilding c: return DoSelectBuilding(c, apply);
                 case SkipTutorial _:
-                case StartRealGame _:
-                    return DoTutorialEnd(apply);
+                case StartRealGame _: return DoStartRealGame(apply);
                 case GrowHearthfire _: return DoGrowHearthfire(apply);
-                case RecallHero _:
-                    if (heroRecallTicks > 0) return Result.Fail(Reasons.AlreadyRecalling);
-                    if (!apply) return Result.Success;
-                    if (heroRespawnTicks > 0) heroRespawnTicks = 1;                                   // dead: he respawns at the Hearthfire on the next tick
-                    else heroRecallTicks = 3 * SimTime.TicksPerSecond;
-                    return Result.Success;
+                case RecallHero _: return DoRecallHero(apply);
                 case SetFocus c: return DoSetFocus(c, apply);
-                case DismissUnit c:
-                    {
-                        var u = World.Units;
-                        var answers = new List<UnitAnswer>();
-                        int gone = 0;
-                        foreach (int id in c.Ids ?? new List<int>())
-                        {
-                            string why = !u.TryResolve(id, out int us) || u.hp[us] <= 0 || u.special[us] ? Reasons.NoTarget : null;
-                            answers.Add(new UnitAnswer { Id = id, Reason = why });
-                            if (why != null) continue;
-                            gone++;
-                            if (!apply) continue;
-                            events.Add((int)EventType.UnitDismissed, id, u.kind[us], 0, 0, new Vec2(u.x[us], u.y[us]));
-                            u.slots.Free(us);
-                        }
-                        var r = gone > 0 ? new Result(true, null) : Result.Fail(Reasons.NoTarget);
-                        r.PerUnit = answers;
-                        return r;
-                    }
-                case HeroReleaseUnits _:
-                    if (apply)
-                    {
-                        var u = World.Units;
-                        for (int s = 0; s < u.High; s++)
-                            if (u.IsAlive(s) && u.following[s]) { u.following[s] = false; u.orderX[s] = u.x[s]; u.orderY[s] = u.y[s]; }
-                    }
-                    return Result.Success;
-                case SetSpeed c:
-                    if (c.Speed < 0 || c.Speed > 3) return Result.Fail(Reasons.BadShape);
-                    if (apply) speed = c.Speed;
-                    return Result.Success;
-                default:
-                    return RunAdmin(command, apply);
+                case DismissUnit c: return DoDismissUnit(c, apply);
+                case HeroReleaseUnits _: return DoReleaseUnits(apply);
+                case SetSpeed c: return DoSetSpeed(c, apply);
+                default: return null;
             }
+        }
+
+        /// <summary>The PlaceBuilding order: checked when apply is false, done when it is true.</summary>
+        Result DoPlaceBuildingCommand(PlaceBuilding c, bool apply)
+        {
+            int pk = Content.Tables.FindBuilding(c.Kind);
+            bool merge = pk >= 0 && Content.Tables.Buildings[pk].Role == BuildingRole.Merge;
+            var links = pk < 0 ? null : new List<PieceLink>(BeltLinksAt(pk, c.Pos, Rotation(c.Rotation), c.ByPlayer == true)); // worked out before it is laid, at the rotation asked, with the loose ends a player junction takes in
+            int onBeltRotation = merge && World.CheckMergeOnBelt(pk, c.Pos, Rotation(c.Rotation), out int fits) == null ? fits : -1;
+            var r = DoPlaceBuilding(c, apply);
+            if (merge) { var m = r.Copy(); m.Links = links; m.Rotation = onBeltRotation; m.Turned = onBeltRotation >= 0 && onBeltRotation != Rotation(c.Rotation); m.Spliced = onBeltRotation >= 0; return m; }
+            if (pk < 0) return r;
+            if (apply && r.Ok) TutorialHeardBuilt(r.Id);
+            int inReach = World.InReachAt(pk, c.Pos), needed = NodesNeeded(pk);   // counted whatever refused it (a blocked camp among trees still says its trees)
+            Vec2 blockedBy = default;
+            string warning = r.Warning ?? (!r.Ok ? null : Content.Tables.Buildings[pk].WorkRadius > 0 && !World.HasWayOut(pk, c.Pos) ? Reasons.BoxedIn
+                : World.OutputBlocked(pk, c.Pos, Rotation(c.Rotation), out blockedBy) ? Reasons.OutputBlocked   // 13 Nov: its front flush against a building
+                : needed > 0 && inReach < needed ? Reasons.FewTrees : null);
+            var placed = r.Copy();                                                  // every field DoPlaceBuilding set (Missing, Pays, Replaced...) kept
+            placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed;   // the ghost's "7 trees in reach / 4 needed"
+            if (!r.Ok && r.Reason == "blocked") placed.RefusedAt = World.BlockedAt;           // what stands in the way
+            if (warning == Reasons.OutputBlocked) placed.RefusedAt = blockedBy;               // what its output faces
+            if (!r.Ok && r.Reason.StartsWith("locked_")) placed.LockedItem = World.LockedItem;
+            placed.Spliced = r.Replaced > 0;
+            return placed;
+        }
+
+        /// <summary>The PlaceSplitter order: checked when apply is false, done when it is true.</summary>
+        Result DoPlaceSplitterCommand(PlaceSplitter c, bool apply)
+        {
+            var links = new List<PieceLink>(ForkLinks(c.Pos)); // worked out before it is laid
+            var r = DoPlaceSplitter(c, apply).Copy();
+            r.Links = links;
+            return r;
+        }
+
+        /// <summary>The RulesUp order: checked when apply is false, done when it is true.</summary>
+        Result DoRulesUp(bool apply)
+        {
+            if (World.Rules >= World.RulesNow) return Result.Fail(Reasons.Already);
+            if (apply)
+            {
+                bool toOneWood = World.Rules < World.RulesOneWood;
+                World.Rules = World.RulesNow;
+                World.MarkFlowDirty();   // 18 Nov: rules 46 changes the shooters' road
+                if (toOneWood) ToOneWood();
+            }
+            return Result.Success;
+        }
+
+        /// <summary>The BeltRuleTwo order: checked when apply is false, done when it is true.</summary>
+        Result DoBeltRuleTwo(bool apply)
+        {
+            if (!World.LegacyBeltJoins) return Result.Fail(Reasons.Already);
+            if (apply) World.FreezeBeltJoins();
+            return Result.Success;
+        }
+
+        /// <summary>The CancelTakeDown order: checked when apply is false, done when it is true.</summary>
+        Result DoCancelTakeDown(CancelTakeDown c, bool apply)
+        {
+            if (!World.ComingDown(c.Id)) return Result.Fail(Reasons.NotComingDown);
+            if (apply) World.CancelTakeDown(c.Id, events);
+            return Result.Success;
+        }
+
+        /// <summary>The HeroSteer order: checked when apply is false, done when it is true.</summary>
+        Result DoSteer(HeroSteer c, bool apply)
+        {
+            if (!HeroAlive) return Result.Success; // a no-op while he is dead
+            if (!apply) return Result.Success;
+            steer = c.Direction.LengthSq < 1e-4f ? Vec2.Zero : c.Direction.Normalized;
+            if (steer.LengthSq > 0) task = HeroTask.None; // stops gathering, loading, unloading
+            else StopWalking();
+            return Result.Success;
+        }
+
+        /// <summary>The HeroToggleWeapon order: checked when apply is false, done when it is true.</summary>
+        Result DoToggleWeapon(bool apply)
+        {
+            if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (apply) { weapon = weapon == Weapon.Bow ? Weapon.Sword : Weapon.Bow; ApplyWeapon(); }
+            return Result.Success;
+        }
+
+        /// <summary>The StartRealGame order: checked when apply is false, done when it is true.</summary>
+        Result DoStartRealGame(bool apply)
+        {
+            return DoTutorialEnd(apply);
+        }
+
+        /// <summary>The RecallHero order: checked when apply is false, done when it is true.</summary>
+        Result DoRecallHero(bool apply)
+        {
+            if (heroRecallTicks > 0) return Result.Fail(Reasons.AlreadyRecalling);
+            if (!apply) return Result.Success;
+            if (heroRespawnTicks > 0) heroRespawnTicks = 1;                                   // dead: he respawns at the Hearthfire on the next tick
+            else heroRecallTicks = 3 * SimTime.TicksPerSecond;
+            return Result.Success;
+        }
+
+        /// <summary>The DismissUnit order: checked when apply is false, done when it is true.</summary>
+        Result DoDismissUnit(DismissUnit c, bool apply)
+        {
+            var u = World.Units;
+            var answers = new List<UnitAnswer>();
+            int gone = 0;
+            foreach (int id in c.Ids ?? new List<int>())
+            {
+                string why = !u.TryResolve(id, out int us) || u.hp[us] <= 0 || u.special[us] ? Reasons.NoTarget : null;
+                answers.Add(new UnitAnswer { Id = id, Reason = why });
+                if (why != null) continue;
+                gone++;
+                if (!apply) continue;
+                events.Add((int)EventType.UnitDismissed, id, u.kind[us], 0, 0, new Vec2(u.x[us], u.y[us]));
+                u.slots.Free(us);
+            }
+            var r = gone > 0 ? new Result(true, null) : Result.Fail(Reasons.NoTarget);
+            r.PerUnit = answers;
+            return r;
+        }
+
+        /// <summary>The HeroReleaseUnits order: checked when apply is false, done when it is true.</summary>
+        Result DoReleaseUnits(bool apply)
+        {
+            if (apply)
+            {
+                var u = World.Units;
+                for (int s = 0; s < u.High; s++)
+                    if (u.IsAlive(s) && u.following[s]) { u.following[s] = false; u.orderX[s] = u.x[s]; u.orderY[s] = u.y[s]; }
+            }
+            return Result.Success;
+        }
+
+        /// <summary>The SetSpeed order: checked when apply is false, done when it is true.</summary>
+        Result DoSetSpeed(SetSpeed c, bool apply)
+        {
+            if (c.Speed < 0 || c.Speed > 3) return Result.Fail(Reasons.BadShape);
+            if (apply) speed = c.Speed;
+            return Result.Success;
         }
 
         /// <summary>

@@ -51,7 +51,7 @@ namespace Hollowtide.UI
                 if (!buildingIds.Contains(b.id) || b.wrecked || b.id == s.hearthfire.id) continue;
                 int n = catalog.Row(b.kind)?.tiles ?? 1;
                 int x = Mathf.RoundToInt(b.pos.x / Tile - n * 0.5f), y = Mathf.RoundToInt(b.pos.y / Tile - n * 0.5f);
-                found.Add(new BpPiece { kind = b.kind == "belt_junction" ? BpKind.Fork : BpKind.Building, name = b.kind, x = x, y = y, rotation = b.rotation, size = n });
+                found.Add(new BpPiece { kind = ContentData.Traits(b.kind).FreeJunction ? BpKind.Fork : BpKind.Building, name = b.kind, x = x, y = y, rotation = b.rotation, size = n });
                 mg?.buildingIds.Add(b.id);
                 x0 = Mathf.Min(x0, x); y0 = Mathf.Min(y0, y); x1 = Mathf.Max(x1, x + n - 1); y1 = Mathf.Max(y1, y + n - 1);
             }
@@ -69,7 +69,7 @@ namespace Hollowtide.UI
                 var c = (b.from + b.to) / 2f;
                 int x = TileIndex(c.x), y = TileIndex(c.y);
                 if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-                found.Add(new BpPiece { kind = BpKind.Belt, name = "belt", x = x, y = y, outSide = SideOf(BeltRun(b)) });
+                found.Add(new BpPiece { kind = BpKind.Belt, name = catalog.PlainBelt?.kind, x = x, y = y, outSide = SideOf(BeltRun(b)) });
                 mg?.beltIds.Add(b.id);
             }
             if (found.Count > Blueprint.MaxPieces) return 0;
@@ -195,7 +195,7 @@ namespace Hollowtide.UI
             switch (p.kind)
             {
                 case BpKind.Belt: return new PlaceBeltPiece { pos = a, toSide = p.outSide };
-                case BpKind.Fork: case BpKind.Merge: return new PlaceBuilding { kind = "belt_junction", pos = a, rotation = 0, byPlayer = true };
+                case BpKind.Fork: case BpKind.Merge: return new PlaceBuilding { kind = p.Kind, pos = a, rotation = 0, byPlayer = true };
                 case BpKind.Wall: return WallStep(p, a, b);
                 default: return new PlaceBuilding { kind = p.name, pos = a, rotation = p.rotation, byPlayer = true };
             }
@@ -321,14 +321,14 @@ namespace Hollowtide.UI
                 // Its lower left tile; a building counts as in the box when its middle is.
                 int x = Mathf.RoundToInt(b.pos.x / Tile - n * 0.5f), y = Mathf.RoundToInt(b.pos.y / Tile - n * 0.5f);
                 if (b.wrecked || !Inside(TileIndex(b.pos.x), TileIndex(b.pos.y))) continue;
-                var kind = b.kind == "belt_junction" ? BpKind.Fork : BpKind.Building;
+                var kind = ContentData.Traits(b.kind).FreeJunction ? BpKind.Fork : BpKind.Building;
                 found.Add(new BpPiece { kind = kind, name = b.kind, x = x, y = y, rotation = b.rotation, size = n });   // a reinforced building copies as plain
             }
             foreach (var b in s.belts)
             {
                 var c = (b.from + b.to) / 2f;
                 int x = TileIndex(c.x), y = TileIndex(c.y);
-                if (Inside(x, y)) found.Add(new BpPiece { kind = BpKind.Belt, name = "belt", x = x, y = y, outSide = SideOf(BeltRun(b)) });
+                if (Inside(x, y)) found.Add(new BpPiece { kind = BpKind.Belt, name = catalog.PlainBelt?.kind, x = x, y = y, outSide = SideOf(BeltRun(b)) });
             }
             foreach (var w in s.walls)
             {

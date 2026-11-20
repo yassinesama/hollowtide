@@ -111,7 +111,7 @@ namespace Hollowtide.UI
         // A water belt where the game says yes: blue, so "over water" reads at a glance (8 Nov).
         static readonly Color WaterGhost = new Color(0.3f, 0.6f, 1f, 0.55f);
         // The kind a belt command carries: null for the plain belt, the row's kind for any other (belt_water).
-        string BeltKind => Row != null && Row.mode == PlaceMode.Belt && Row.kind != "belt" ? Row.kind : null;
+        string BeltKind => Row != null && Row.mode == PlaceMode.Belt && !Row.Traits.PlainBelt ? Row.kind : null;
         Color YesGhost => BeltKind != null ? WaterGhost : GreenGhost;
         static readonly Color RedGhost = Tint(GhostTint.Refused);
         static readonly Color BridgeGhost = Tint(GhostTint.Bridge);
@@ -379,7 +379,7 @@ namespace Hollowtide.UI
             forkBelt = BeltOnTile(game.State, q);
             if (forkBelt != null) forkOn = forkBelt.id;
             // A filter on a belt (18 Nov): its side arrow never lies along the belt, so it turns itself; R still flips the side.
-            if (Row.kind == BeltBlockPlan.Filter && BeltDown >= 0 && (((SideMath.SimToAngle((2 + Rotation / 90) % 4) - BeltDown) % 180) + 180) % 180 == 0) Rotation = (Rotation + 90) % 360;   // the side arrow's angle, as drawn
+            if (Row.Traits.filter && BeltDown >= 0 && (((SideMath.SimToAngle((2 + Rotation / 90) % 4) - BeltDown) % 180) + 180) % 180 == 0) Rotation = (Rotation + 90) % 360;   // the side arrow's angle, as drawn
             return q;
         }
 
@@ -488,7 +488,7 @@ namespace Hollowtide.UI
             if (check.turned) CursorText += ". Turned to follow the belt";
             if (check.ok && check.reason == "walk_to_build") CursorText += ". Out of reach: the hero walks there and builds it";   // sim 338ab6d
             if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
-            if (check.ok && sure && MovingId == 0 && Row.kind == "mine") CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines
+            if (check.ok && sure && MovingId == 0 && Row.Traits.digsDeposits) CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines
             float simRange = Row.range > 0f ? game.GhostRange(Row.kind) : -1f;   // the sim's range with research (d264560)
             float reach = Row.range > 0f ? (simRange >= 0f ? simRange : Row.range + (Row.isTower ? TechPlan.Added(catalog.techs, game.State.researched, "towerRangeAdd") : 0f)) : 0f;
             if (Row.range > 0f) { Ring(p, reach, new Color(1f, 0.55f, 0.2f, 0.55f)); if (Row.minRange > 0f) Ring(p, Row.minRange, new Color(1f, 0.25f, 0.2f, 0.45f)); }
@@ -1248,7 +1248,7 @@ namespace Hollowtide.UI
                 }
             foreach (var b in s.buildings)
             {
-                if ((b.pos - q).sqrMagnitude > 25f || b.kind == "belt_junction") continue;
+                if ((b.pos - q).sqrMagnitude > 25f || ContentData.Traits(b.kind).FreeJunction) continue;
                 if (!game.TrySockets(b.id, entrySockets)) continue;
                 foreach (var so in entrySockets)
                 {
@@ -1286,7 +1286,7 @@ namespace Hollowtide.UI
         }
 
         // A junction with a front (belt_overflow, 8 Nov): south at rotation 0, the side a maker gives out of, turned clockwise by R.
-        bool HasFront => Row != null && BeltBlockPlan.TurnsWithR(Row.kind);   // the filter and the watcher too (17 Nov)
+        bool HasFront => Row != null && Row.Traits.TurnsWithR;   // the filter and the watcher too (17 Nov)
         public static readonly Color FrontGold = new Color(1f, 0.8f, 0.25f, 0.95f);
         public static readonly Color FlowChevron = new Color(0.62f, 0.44f, 0.28f, 0.55f);   // the belt's wood, a little lighter: the way it runs
         readonly List<BeltFlowPlan.Piece> flowPieces = new List<BeltFlowPlan.Piece>();
@@ -1376,7 +1376,7 @@ namespace Hollowtide.UI
         void WorkCircle(IUiGame game, UiState s, Vector2 p, UiResult check, bool sure)
         {
             float r = Row.workRadius;
-            bool trees = BarRow.WorksTrees(Row);
+            bool trees = Row.Traits.worksTrees;
             // The game's count on every answer, refused or not (sim d264560); no count of our own. Before it
             // answers, the ring is plain and the words say "Checking..." (end of ShowSpot).
             bool aboutReach = check.ok || check.reason == "no_node";
@@ -1534,9 +1534,9 @@ namespace Hollowtide.UI
         string LinkName(string kind, int side)
         {
             string where = side == 0 ? " above" : side == 2 ? " below" : side == 1 ? " to the right" : " to the left";
-            if (kind == "belt") return "the belt";
-            if (kind == "belt_junction" || kind == "fork") return "the junction" + where;
             var row = catalog.Row(kind);
+            if (row != null && row.Traits.PlainBelt) return "the belt";
+            if (kind == "fork" || (row != null && row.Traits.FreeJunction)) return "the junction" + where;
             return "the " + (row != null ? row.label.ToLower() : kind.Replace('_', ' '));
         }
 
@@ -1872,7 +1872,7 @@ namespace Hollowtide.UI
                 // Refused only on the game's answer: before it comes, the route may start. The game
                 // lists no sockets for a junction, yet a route may start from one.
                 bool gives = hit.kind == Picked.Kind.Building;
-                bool fork = gives && hit.building.kind == "belt_junction";
+                bool fork = gives && ContentData.Traits(hit.building.kind).FreeJunction;
                 if (!fork && game.TrySockets(hit.id, sockets)) { gives = false; foreach (var so in sockets) if (!so.input) gives = true; }
                 if (!gives) { routeNote = "The " + Name(hit).ToLower() + " gives nothing out. Tap one that does"; Blocked(game, "PlaceBelt", hit.pos, "gives_nothing", routeNote); return; }
                 routeFrom = hit.id; linePending = false; routed = false;
@@ -2122,7 +2122,7 @@ namespace Hollowtide.UI
                 // One fork on its own shows the sides it could use; along a row they would pile up.
                 foreach (var a in inRow ? forkArrows : GhostArrows.WithFreeSides(forkArrows)) DrawArrow(p, s, a);
                 // A gate or filter on a belt (18 Nov): the flow through it, in at the back, out at the front.
-                if ((Row.kind == BeltBlockPlan.Gate || Row.kind == BeltBlockPlan.Filter) && beltDown >= 0)
+                if ((Row.Traits.gate || Row.Traits.filter) && beltDown >= 0)
                 {
                     DrawSocketOn(ghost.Over, p, s, (beltDown + 180) % 360, true, InColor, 1.2f);
                     DrawSocketOn(ghost.Over, p, s, beltDown, false, OutColor, 1.2f);
@@ -2155,7 +2155,7 @@ namespace Hollowtide.UI
                 return;
             }
             // The watcher's eye (18 Nov): a gold arrow toward the tile it watches, turned with R.
-            if (Row.kind == BeltBlockPlan.Watcher)
+            if (Row.Traits.watcher)
             {
                 int eye = SideMath.SimToAngle((2 + ((Rot / 90) % 4 + 4) % 4) % 4);   // south at rotation 0, like the overflow's front
                 DrawSocketOn(ghost.Over, p, s, eye, false, ArrowEdge, 1.4f, 0.2f);

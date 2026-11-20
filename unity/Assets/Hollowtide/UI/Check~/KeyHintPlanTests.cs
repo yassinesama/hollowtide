@@ -13,7 +13,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void The_belt_step_presses_B_and_draws_a_belt()
         {
-            var h = KeyHintPlan.For(new[] { "bar:lumber_camp", "place:lumber_camp", "belt" }, new[] { "bar:lumber_camp", "place:lumber_camp" }, "Draw a belt from it to the fire.", Name);
+            var h = KeyHintPlan.For(new[] { "bar:lumber_camp", "place:lumber_camp", "belt" }, new[] { "bar:lumber_camp", "place:lumber_camp" }, "Draw a belt from it to the fire.", Name, null, k => k == "belt");
             Assert.NotNull(h);
             Assert.Equal("B", h.Value.key);
             Assert.Equal("belt", h.Value.kind);
@@ -36,7 +36,7 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_bar_kind_new_on_this_step_gets_its_letter()
         {
-            var h = KeyHintPlan.For(new[] { "hero:move", "bar:lumber_camp", "place:lumber_camp" }, new[] { "hero:move" }, "Build a lumber camp", Name);
+            var h = KeyHintPlan.For(new[] { "hero:move", "bar:lumber_camp", "place:lumber_camp" }, new[] { "hero:move" }, "Build a lumber camp", Name, null, k => k == "belt");
             Assert.Equal("L", h.Value.key);
             Assert.Equal("Press L, that is a lumber camp", h.Value.words);
             Assert.False(h.Value.beltExample);

@@ -220,7 +220,7 @@ namespace Hollowtide.UI
         // The step's helper (16 Nov, content's hero tutorial): its kind ("arrowToBar", "arrowToBuilding", "keycap", "arrowToUi"...),
         // the key a "keycap" helper shows ("Tab", "Shift+H", "C", "V"), the part of the screen an "arrowToUi" points at ("focus").
         public string helperKind, helperKey, helperUi;
-        public string helperUnit;   // an "arrowToUnit" helper's unit kind ("pyromancer"): the arrow goes over the first one
+        public string helperUnit;   // an "arrowToUnit" helper's unit kind (a unit id): the arrow goes over the first one
         public List<string> bar = new List<string>();   // the kinds the bar shows on this step
         public Vector2 spot, from, to;
         // An "arrowToUnit" helper's "place" (where to send the unit, the gate side), asked of sim: the arrow goes there once it is selected.
@@ -249,7 +249,7 @@ namespace Hollowtide.UI
         // Places the step suggests (19 Nov, the first day: "3 spots where a lumber camp could go"), drawn as gold squares on the
         // ground sized to barKind's building; empty none.
         public List<Vector2> spots = new List<Vector2>();
-        public string spotsKind;      // sim TutorialView.SpotsKind: the building the spots are sized for ("lumber_camp"), null: barKind
+        public string spotsKind;      // sim TutorialView.SpotsKind: the building the spots are sized for (a building id), null: barKind
         public bool opening;          // sim TutorialView.Opening: the plain game's first day steps (nothing gated)
         // The step's demonstration (19 Nov, content's step option "demo"): its kind ("belt"; later "place", "wall") and the line the
         // tool itself would lay (sim TutorialView.DemoLine, tile centres from start to end); ui plays it in gold, never placing.

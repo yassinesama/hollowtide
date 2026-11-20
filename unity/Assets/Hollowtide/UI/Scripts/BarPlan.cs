@@ -11,12 +11,12 @@ namespace Hollowtide.UI
     public class BarEntry
     {
         public string name, label, hint, group, contentKind;
-        public string shape;   // content's "shape" (17 Nov): "belt" or "junction"; walls know from the walls list
+        public string shape;   // content's shape word (17 Nov, ContentWords): a belt line or a junction; walls know from the walls list
         public string icon;    // content's icon path under Icons, when it has one
         public string key;     // content's bar letter, when it has one
         public int level, ring;
         public float order = float.NaN, costSum;
-        public bool wall;   // from content's "walls" list
+        public bool wall;   // from content's walls section
         public bool gate;   // a wall kind with a fixed length (content "width"), or named gate
     }
 
@@ -80,8 +80,8 @@ namespace Hollowtide.UI
             if (e.wall) return e.gate ? Shape.Gate : Shape.Wall;
             switch (e.shape ?? e.contentKind)
             {
-                case "belt": return Shape.Belt;
-                case "junction": case "merge": case "split": return Shape.Junction;
+                case ContentWords.ShapeBelt: return Shape.Belt;
+                case ContentWords.ShapeJunction: case "merge": case "split": return Shape.Junction;
                 case "trap": return Shape.Trap;   // the stake trap (sim PlaceTrap, 17 Nov): a row of up to 4 tiles
             }
             return Shape.Point;

@@ -23,7 +23,9 @@ namespace Hollowtide.UI
         }
 
         // The hint for this step, or null when it brings in nothing with a key.
-        public static Hint? For(IList<string> allowNow, IList<string> allowBefore, string text, Func<string, string> kindName, Func<string, string> chordOf = null)
+        // A token with no colon is a bar kind by its own name (the tutorial allows drawing belts with the belt's name); one
+        // that names no button has no key and gives no hint. plainBelt says whether a kind is the belt drawn as a line.
+        public static Hint? For(IList<string> allowNow, IList<string> allowBefore, string text, Func<string, string> kindName, Func<string, string> chordOf = null, Func<string, bool> plainBelt = null)
         {
             bool New(string token) => allowNow != null && allowNow.Contains(token) && (allowBefore == null || !allowBefore.Contains(token));
             if (NamesTab(text) || New(WeaponPoint))
@@ -32,7 +34,7 @@ namespace Hollowtide.UI
             foreach (var token in allowNow)
             {
                 if (!New(token)) continue;
-                string kind = token == "belt" ? "belt" : token == "wall:repair" ? "repair" : token.StartsWith("bar:") ? token.Substring(4) : null;   // the Repair tool, Y (17 Nov, content's repair step)
+                string kind = token.IndexOf(':') < 0 ? token : token == "wall:repair" ? "repair" : token.StartsWith("bar:") ? token.Substring(4) : null;   // the Repair tool, Y (17 Nov, content's repair step)
                 if (kind == null) continue;
                 // Its two numbers (16 Nov, "1 then 1"), else its own letter.
                 string chord = chordOf?.Invoke(kind);
@@ -41,7 +43,7 @@ namespace Hollowtide.UI
                 if (key == null) continue;
                 string name = kindName != null ? kindName(kind) : kind.Replace('_', ' ');
                 if (string.IsNullOrEmpty(name)) name = kind.Replace('_', ' ');
-                return new Hint { key = key, key2 = key2, point = "bar:" + kind, kind = kind, words = "Press " + key + (key2 != null ? " then " + key2 : "") + ", that is " + Article(name) + name.ToLowerInvariant(), beltExample = kind == "belt" };
+                return new Hint { key = key, key2 = key2, point = "bar:" + kind, kind = kind, words = "Press " + key + (key2 != null ? " then " + key2 : "") + ", that is " + Article(name) + name.ToLowerInvariant(), beltExample = plainBelt != null && plainBelt(kind) };
             }
             return null;
         }

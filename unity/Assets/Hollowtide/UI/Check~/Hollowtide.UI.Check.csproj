@@ -19,6 +19,8 @@
   <ItemGroup>
     <Compile Include="../Scripts/SideMath.cs" />
     <Compile Include="../Scripts/MiniJson.cs" />
+    <Compile Include="../Scripts/ContentWords.cs" />
+    <Compile Include="../Scripts/KindTraits.cs" />
     <Compile Include="../Scripts/CounterPlan.cs" />
     <Compile Include="../Test/TestTech.cs" />
     <Compile Include="../Scripts/BeltFlowPlan.cs" />

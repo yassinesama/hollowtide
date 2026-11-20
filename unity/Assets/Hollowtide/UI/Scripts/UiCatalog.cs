@@ -28,8 +28,8 @@ namespace Hollowtide.UI
 
     public class BarRow
     {
-        // A lumber camp works trees; a mine works rocks.
-        public static bool WorksTrees(BarRow r) => r.kind == "lumber_camp";
+        // What its content row says about it (KindTraits): the answers the screens ask for, never its name.
+        public KindTraits Traits => ContentData.Traits(kind);
 
         public string kind;          // the sim name: arrow_tower, belt, palisade
         public string contentKind;   // content's "kind": tower, extractor, refiner, outpost... (LoadBar, 17 Nov)
@@ -187,6 +187,7 @@ namespace Hollowtide.UI
             var keys = new List<(string, string)>();
             foreach (var e in entries) if (e != null && !string.IsNullOrEmpty(e.key)) keys.Add((e.name, e.key));
             BarKeyMap.LoadKeys(keys);
+            BpPiece.JunctionKind = FreeJunction?.kind;   // a saved stamp's fork comes back as the bar's junction
         }
 
         static BarRow RowFrom(BarEntry e, string group)
@@ -204,12 +205,22 @@ namespace Hollowtide.UI
             switch (e.contentKind)
             {
                 case "tower": r.isTower = true; r.showsHopper = true; r.hasTargetRule = true; r.height = 4f; break;
-                case "storehouse": r.showsPile = true; r.takesAnything = true; break;
-                case "barracks": r.showsHopper = true; r.hasRally = true; break;
+                case ContentWords.RoleStore: r.showsPile = true; r.takesAnything = true; break;
+                case ContentWords.RoleBarracks: r.showsHopper = true; r.hasRally = true; break;
                 case "refiner": r.inSides = 11; r.outSides = 4; break;   // 19 Nov: one out side, the other three take in   // the bridge fills the real sides
             }
             return r;
         }
+
+        // Is this word the name of a row of the bar? A tutorial step allows a tool by its bare name (the belt).
+        public bool IsBarKind(string word) => Row(word) != null;
+        // The belt a plain belt command lays, the junction with free sides, the first wall of the bar: found by what their
+        // rows say, for the places that need "the belt" or "a junction" without a building in hand.
+        public BarRow PlainBelt => rows.Find(r => r.mode == PlaceMode.Belt && r.Traits.placement == null);
+        public BarRow FreeJunction => rows.Find(r => r.mode == PlaceMode.Junction && !r.Traits.front);
+        public BarRow FirstWall => rows.Find(r => r.mode == PlaceMode.Wall);
+        // A building the hero loads from and unloads into: its row keeps the pile.
+        public bool IsStore(string kind) => Row(kind)?.showsPile == true;
 
         // A gate is made from a wall's card, never placed (19 Nov, Yassine, "like in Age of Mythology"): no gate row on the bar.
         public bool InRun(BarRow r) => r.mode != PlaceMode.Gate && r.ring <= maxRing && (loaded.Count == 0 || r.mode != PlaceMode.Point || loaded.Contains(r.kind));

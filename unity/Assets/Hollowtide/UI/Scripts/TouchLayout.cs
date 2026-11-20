@@ -176,7 +176,7 @@ namespace Hollowtide.UI
                     var row = catalog.Row(b.kind);
                     float d = Edge(b.pos, row != null ? row.size : PlacementTool.Tile);
                     int id = b.id; var pos = b.pos;
-                    if (b.kind == "storehouse")
+                    if (row != null && row.showsPile)
                         Offer(d, carrying ? "Put in store" : "Load", () => { if (carrying) ui.SendHero(new HeroUnload { targetId = id }); else ui.OpenLoadMenu(id, pos); });
                     else if (carrying && b.hasHopper)
                     {

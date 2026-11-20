@@ -21,10 +21,30 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void R_turns_the_filter_and_the_watcher_but_the_gate_has_no_side()
         {
-            Assert.True(BeltBlockPlan.TurnsWithR(BeltBlockPlan.Filter));
-            Assert.True(BeltBlockPlan.TurnsWithR(BeltBlockPlan.Watcher));
-            Assert.False(BeltBlockPlan.TurnsWithR(BeltBlockPlan.Gate));
-            Assert.True(BeltBlockPlan.ShowsFront(BeltBlockPlan.Watcher));
+            // Rows in content's shape: what each block is comes from its flags, not from its name.
+            Assert.True(Row("{\"shape\":\"junction\",\"kind\":\"merge\",\"beltFilter\":true,\"front\":\"south\"}").TurnsWithR);
+            Assert.True(Row("{\"watcher\":true,\"front\":\"south\"}").TurnsWithR);
+            Assert.True(Row("{\"shape\":\"junction\",\"kind\":\"merge\",\"overflow\":true,\"front\":\"south\"}").TurnsWithR);
+            Assert.False(Row("{\"shape\":\"junction\",\"kind\":\"merge\",\"beltGate\":true,\"front\":\"south\"}").TurnsWithR);
+            Assert.False(KindTraits.From(null).TurnsWithR);
+        }
+
+        static KindTraits Row(string json) => KindTraits.From(MiniJson.Obj(MiniJson.Parse(json)));
+
+        [Fact]
+        public void A_row_says_what_its_kind_is_for_the_screens()
+        {
+            Assert.True(Row("{\"shape\":\"junction\"}").FreeJunction);
+            Assert.False(Row("{\"shape\":\"junction\",\"front\":\"south\"}").FreeJunction);
+            Assert.True(Row("{\"shape\":\"belt\"}").PlainBelt);
+            Assert.False(Row("{\"shape\":\"belt\",\"placement\":\"water\"}").PlainBelt);
+            Assert.True(Row("{\"recipes\":[{\"in\":{\"wood\":5},\"unit\":\"archer\"}]}").makesUnits);
+            Assert.False(Row("{\"recipes\":[{\"in\":{\"wood\":2},\"out\":{\"plank\":1}}]}").makesUnits);
+            var camp = Row("{\"nodeKinds\":[\"woods\"]}"); Assert.True(camp.worksTrees); Assert.False(camp.digsDeposits);
+            var mine = Row("{\"nodeKinds\":[\"quarry\",\"iron\"]}"); Assert.False(mine.worksTrees); Assert.True(mine.digsDeposits);
+            Assert.True(Row("{\"kind\":\"unloader\"}").PicksItem); Assert.True(Row("{\"kind\":\"unloader\"}").GivesPick);
+            Assert.True(Row("{\"beltFilter\":true}").PicksItem); Assert.False(Row("{\"beltFilter\":true}").GivesPick);
+            Assert.True(Row("{\"kind\":\"storehouse\"}").IsStore); Assert.True(Row("{\"kind\":\"outpost\"}").SightIsJob);
         }
     }
 }

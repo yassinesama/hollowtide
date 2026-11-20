@@ -35,7 +35,16 @@ namespace Hollowtide.UI
         public static Dictionary<string, object> Enemy(string id) => id != null ? MiniJson.Obj(Enemies, id) : null;
         public static Dictionary<string, object> Building(string id) => id != null ? MiniJson.Obj(Buildings, id) : null;
         // Any building or wall row: walls and gates sit under buildings.json "walls".
-        public static Dictionary<string, object> Row(string id) => Building(id) ?? (id != null ? MiniJson.Obj(MiniJson.Obj(Buildings, "walls"), id) : null);
+        public static Dictionary<string, object> Row(string id) => Building(id) ?? (id != null ? MiniJson.Obj(MiniJson.Obj(Buildings, ContentWords.WallsSection), id) : null);
+
+        // What the screens ask about a kind (KindTraits), read from its row once and kept. A kind content does not have answers no.
+        static readonly Dictionary<string, KindTraits> traits = new Dictionary<string, KindTraits>();
+        public static KindTraits Traits(string id)
+        {
+            if (id == null) return KindTraits.None;
+            if (!traits.TryGetValue(id, out var t)) traits[id] = t = KindTraits.From(Row(id));
+            return t;
+        }
 
         // A row's passives (19 Nov, Yassine: "a new passive in its card saying that it blocks runners"): content's "passives" list,
         // each a picture ("icon": "Controls/climb") and one short line. Empty when the row has none.
@@ -60,6 +69,21 @@ namespace Hollowtide.UI
             foreach (var k in Enemies.Keys) if (!k.StartsWith("_")) l.Add(k);
             return l;
         }
+
+        // Unit ids in content's order (units.json), notes left out.
+        static Dictionary<string, object> units;
+        public static List<string> UnitIds()
+        {
+            var l = new List<string>();
+            foreach (var k in (units ??= Load("units")).Keys) if (!k.StartsWith("_")) l.Add(k);
+            return l;
+        }
+
+        // The kind that stands for its family where a screen needs one picture and no thing is in hand: content's first
+        // monster, its first monster that flies, its first unit. Null when content has none.
+        public static string FirstEnemy() { var l = EnemyIds(); return l.Count > 0 ? l[0] : null; }
+        public static string FirstFlyer() => EnemyIds().Find(id => MiniJson.Bool(Enemy(id), "flies"));
+        public static string FirstUnit() { var l = UnitIds(); return l.Count > 0 ? l[0] : null; }
 
         public static Color Colour(string hex, Color or) => !string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString(hex, out var c) ? c : or;
     }

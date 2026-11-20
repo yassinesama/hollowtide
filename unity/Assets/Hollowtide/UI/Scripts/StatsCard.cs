@@ -37,7 +37,7 @@ namespace Hollowtide.UI
             if (b == null) { Hide(); return; }
             var row = catalogRef.Row(b.kind);
             if (b.wrecked) { card.ShowBuildingRuin(b, row); return; }
-            if (ThingCard.Takes(b, row)) { card.Show(b, row, game); return; }
+            if (ThingCard.Takes(b, row, game.State.hearthfire.id)) { card.Show(b, row, game); return; }
             Hide();   // a kind content does not know: nothing to show
         }
 
@@ -83,9 +83,9 @@ namespace Hollowtide.UI
                 }
                 case UiTargetRule.FlyersFirst:
                 {
-                    var bat = UiKit.Image("bat", t, Color.white);
+                    var bat = UiKit.Image("flyer", t, Color.white);
                     bat.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
-                    UiIcons.Apply(bat, UiIcons.Group.Enemies, "bat", new Color(0.5f, 0.4f, 0.6f));
+                    UiIcons.Apply(bat, UiIcons.Group.Enemies, ContentData.FirstFlyer(), new Color(0.5f, 0.4f, 0.6f));
                     bat.raycastTarget = false;
                     break;
                 }

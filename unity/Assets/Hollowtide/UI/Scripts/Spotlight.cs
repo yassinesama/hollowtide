@@ -44,14 +44,15 @@ namespace Hollowtide.UI
             return null;
         }
 
-        // What the build bar shows on a guided step: its "bar:<kind>" tokens, and the belt for a belt step.
-        public static List<string> BarOf(UiTutorial t)
+        // What the build bar shows on a guided step: its "bar:<kind>" tokens, and a token that is a bar kind's own name (a
+        // belt step allows the belt by its name). isBarKind says whether a word names a row of the bar.
+        public static List<string> BarOf(UiTutorial t, System.Func<string, bool> isBarKind)
         {
             var kinds = new List<string>(t.bar);
             foreach (var a in t.allow)
             {
                 if (a.StartsWith("bar:") && !kinds.Contains(a.Substring(4))) kinds.Add(a.Substring(4));
-                if (a == "belt" && !kinds.Contains("belt")) kinds.Add("belt");
+                if (a.IndexOf(':') < 0 && isBarKind(a) && !kinds.Contains(a)) kinds.Add(a);
             }
             return kinds;
         }

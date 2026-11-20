@@ -502,8 +502,8 @@ namespace Hollowtide.UI
                 var b = s.buildings.Find(x => x.id == SelectedId);
                 if (b == null) { SelectedId = 0; root.gameObject.SetActive(false); return; }
                 var row = catalog.Row(b.kind);
+                var bt = ContentData.Traits(b.kind);   // what its content row says it is
                 title.text = row != null ? row.label : b.kind;
-                if (row != null && row.kind == "catapult") title.text = "Catapult";
                 if (b.wrecked)
                 {
                     // A ruin: rebuild it at the normal cost, or clear it and get the full cost back.
@@ -586,7 +586,7 @@ namespace Hollowtide.UI
                 if (!b.showsAmmo) foreach (var h in b.moreHoppers) sb.Append(" and ").Append(h.count).Append(" of ").Append(h.max).Append(' ').Append(h.item != null ? catalog.ItemName(h.item) : "inside");
                 var fed = FedText(b);
                 if (fed.Length > 0) sb.Append(",  ").Append(fed);
-                if (b.kind == "mine") sb.Append('\n').Append(NodePlan.MinesShare);   // 13 Nov, deposits and mines
+                if (bt.digsDeposits) sb.Append('\n').Append(NodePlan.MinesShare);   // 13 Nov, deposits and mines
                 info.text = sb.ToString();
                 showRules = row != null && row.hasTargetRule && !RulesOnCard;   // the building card carries them as pictures
                 rule = b.targetRule;
@@ -645,11 +645,11 @@ namespace Hollowtide.UI
                 }
                 // The belt blocks (17 Nov): a gate opens and closes from its card unless a watcher touches it; a watcher says on or off;
                 // a filter names the item it turns aside (its picker is the Gives row below).
-                if (b.kind == BeltBlockPlan.Gate)
+                if (bt.gate)
                 {
                     bool watched = false;
                     foreach (var o in s.buildings)
-                        if (o.kind == BeltBlockPlan.Watcher && !o.wrecked && Mathf.Abs(o.pos.x - b.pos.x) + Mathf.Abs(o.pos.y - b.pos.y) <= PlacementTool.Tile * 1.05f) watched = true;
+                        if (ContentData.Traits(o.kind).watcher && !o.wrecked && Mathf.Abs(o.pos.x - b.pos.x) + Mathf.Abs(o.pos.y - b.pos.y) <= PlacementTool.Tile * 1.05f) watched = true;
                     info.text += "\n" + BeltBlockPlan.GateLine(b.gateOpen, watched, b.outLinked);
                     if (!watched)
                     {
@@ -661,8 +661,8 @@ namespace Hollowtide.UI
                         upgradeH = 34f;
                     }
                 }
-                else if (b.kind == BeltBlockPlan.Watcher) info.text += "\n" + BeltBlockPlan.WatcherLine(b.signalOn, b.watchesBelt);
-                else if (b.kind == BeltBlockPlan.Filter) info.text += "\n" + BeltBlockPlan.FilterLine(b.filterItem != null ? catalog.ItemName(b.filterItem) : null);
+                else if (bt.watcher) info.text += "\n" + BeltBlockPlan.WatcherLine(b.signalOn, b.watchesBelt);
+                else if (bt.filter) info.text += "\n" + BeltBlockPlan.FilterLine(b.filterItem != null ? catalog.ItemName(b.filterItem) : null);
                 // One line on why: the idle reason when it does nothing (11 Nov night), else the light's words.
                 var why = StuckWords?.Invoke(b) ?? LightWords.IdleLine(b.idle, b.holdFire) ?? LightWords.Text(b.light, b.lightReason, b.kind);
                 if (why != null) info.text += "\n" + why;
@@ -676,12 +676,12 @@ namespace Hollowtide.UI
                     factsH += infoH - 20f;
                     if (row == null || !row.hasRally) hint.text = "";
                 }
-                if (b.kind == "unloader" || b.kind == BeltBlockPlan.Filter)
+                if (bt.PicksItem)
                 {
                     // The Gives row under the info and any card lines; the card already said what it is. The filter's row picks the item it turns aside.
                     hint.text = "";
-                    string pickItem = b.kind == "unloader" ? b.pickedItem : b.filterItem;
-                    gives.text = b.kind == "unloader" ? "Gives" : "Aside";
+                    string pickItem = bt.GivesPick ? b.pickedItem : b.filterItem;
+                    gives.text = bt.GivesPick ? "Gives" : "Aside";
                     bool picked = pickItem != null;
                     pickIcon.enabled = picked;
                     if (picked) UiIcons.Apply(pickIcon, UiIcons.Group.Items, pickItem, catalog.ItemColor(pickItem));

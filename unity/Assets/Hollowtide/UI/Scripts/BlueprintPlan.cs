@@ -20,7 +20,9 @@ namespace Hollowtide.UI
         public int size;         // a building: tiles a side (2, 3, 4 on the halved grid); 0 in stamps saved before, read as 1
         public int Side => size > 1 ? size : 1;
         // What it places: a stamp saved before the junction holds forks ("splitter") and merges, both come back as junctions.
-        public string Kind => kind == BpKind.Fork || kind == BpKind.Merge ? "belt_junction" : name;
+        // The junction's kind is the bar's (the catalog sets it when the bar loads); a new stamp's fork already carries it as its name.
+        public static string JunctionKind;
+        public string Kind => kind == BpKind.Fork || kind == BpKind.Merge ? JunctionKind ?? name : name;
     }
 
     // One command of a stamp, still in tiles from the block's corner. points holds a belt run, in order.
@@ -87,7 +89,7 @@ namespace Hollowtide.UI
 
         static (int x, int y) Step((int x, int y) a, int side) { var d = SideMath.Step(side); return (a.x + d.x, a.y + d.y); }
 
-        // How many of each piece, the first half of the bill: "belt" 6, "belt_junction" 2.
+        // How many of each piece, the first half of the bill: the belt 6, the junction 2.
         public Dictionary<string, int> Counts()
         {
             var counts = new Dictionary<string, int>();

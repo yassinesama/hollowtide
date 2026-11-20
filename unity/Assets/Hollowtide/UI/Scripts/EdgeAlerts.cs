@@ -55,7 +55,9 @@ namespace Hollowtide.UI
             foreach (var x in s.buildings) { float d = (x.pos - p.pos).sqrMagnitude; if (d < bd) { bd = d; b = x; } }
             if (b != null) return (Catalog.Row(b.kind)?.label?.ToLower() ?? b.kind.Replace('_', ' '), (UiIcons.Group.Buildings, b.kind), false);
             if (p.kind == "unit") return ("unit", (UiIcons.Group.Units, "knight"), false);
-            return (p.kind ?? "something", (UiIcons.Group.Buildings, p.kind == "belt" ? "belt" : "palisade"), false);
+            // No thing found near it: the belt's picture when the ping names the belt, else the bar's first wall.
+            bool belt = p.kind != null && p.kind == Catalog.PlainBelt?.kind;
+            return (p.kind ?? "something", (UiIcons.Group.Buildings, belt ? p.kind : Catalog.FirstWall?.kind), false);
         }
 
         public string EdgeAlertWords => edgeArrows != null ? edgeArrows.Words : "";   // shots

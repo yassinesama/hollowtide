@@ -232,12 +232,12 @@ namespace Hollowtide.UI
             if (input.release) send(new HeroReleaseUnits(), null);
             if (input.load)
             {
-                if (hit.kind == Picked.Kind.Building && hit.building.kind == "storehouse") OpenLoadMenu(hit.id, hit.pos);
+                if (hit.kind == Picked.Kind.Building && catalog.IsStore(hit.building.kind)) OpenLoadMenu(hit.id, hit.pos);
                 else
                 {
                     UiBuilding near = null;
                     foreach (var b in s.buildings)
-                        if (b.kind == "storehouse" && (near == null || (b.pos - hero.pos).sqrMagnitude < (near.pos - hero.pos).sqrMagnitude)) near = b;
+                        if (catalog.IsStore(b.kind) && (near == null || (b.pos - hero.pos).sqrMagnitude < (near.pos - hero.pos).sqrMagnitude)) near = b;
                     if (near != null) OpenLoadMenu(near.id, near.pos);
                 }
             }
@@ -249,7 +249,7 @@ namespace Hollowtide.UI
                 case Picked.Kind.Node: hint = "Right click: gather " + Gives(hit.node); break;
                 case Picked.Kind.Hearthfire: hint = carrying ? "Right click: put " + load + " in your pile" : "The Hearthfire keeps your pile. Click it to level up"; break;
                 case Picked.Kind.Building:
-                    if (hit.building.kind == "storehouse") hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
+                    if (catalog.IsStore(hit.building.kind)) hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
                     else if (carrying && hit.building.hasHopper)
                     {
                         // Only the column the building takes goes in; say which.
@@ -286,9 +286,9 @@ namespace Hollowtide.UI
                     break;
                 }
                 case Picked.Kind.Building:
-                    if (carrying && hit.building.kind == "storehouse") { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
+                    if (carrying && catalog.IsStore(hit.building.kind)) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
                     if (carrying && hit.building.hasHopper && Load(hero, item => Takes(hit.building, item)) != null) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
-                    if (hit.building.kind == "storehouse") { OpenLoadMenu(hit.id, hit.pos); return true; }
+                    if (catalog.IsStore(hit.building.kind)) { OpenLoadMenu(hit.id, hit.pos); return true; }
                     break;
             }
             // Walking by click is for the mouse only: never from a finger (the stick walks the hero)

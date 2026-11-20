@@ -195,9 +195,10 @@ namespace Hollowtide.UI
 
         // Whether the one card shows this building (more kinds move over one by one; the rest still use the old card).
         // Every standing building (a ruin keeps the old card's Rebuild).
-        public static bool Takes(UiBuilding b, BarRow row) => row != null && !b.wrecked && b.kind != "hearthfire";   // the base has its own ShowBase
+        public static bool Takes(UiBuilding b, BarRow row, int baseId) => row != null && !b.wrecked && b.id != baseId;   // the base has its own ShowBase
         static bool Barracks(BarRow row) => row.recipes.Exists(r => r.unit != null);
-        static bool Picks(UiBuilding b) => b.kind == "unloader" || b.kind == BeltBlockPlan.Filter;
+        static bool Picks(UiBuilding b) => ContentData.Traits(b.kind).PicksItem;   // the unloader gives its pick, the filter turns it aside
+        static string PickOf(UiBuilding b) => ContentData.Traits(b.kind).GivesPick ? b.pickedItem : b.filterItem;
         static bool Gatherer(UiBuilding b, BarRow row) => row.workRadius > 0f && row.recipes.Count == 0 && !Tower(b, row);
         static bool Maker(BarRow row) => row.recipes.Count > 0 && !row.isTower && row.recipes.TrueForAll(r => r.unit == null);
         static bool Tower(UiBuilding b, BarRow row) => row.isTower || b.showsAmmo;
@@ -608,7 +609,7 @@ namespace Hollowtide.UI
             if (Maker(row)) { var m = new MakerSection(this, d.rect); Add(m, m.rect); }
             if (Gatherer(b, row)) { var g = new GatherSection(this, d.rect, row); Add(g, g.rect); }
             if (Barracks(row)) { var bk = new BarracksSection(this, d.rect, row); Add(bk, bk.rect); }
-            if (Picks(b)) { var pk = new PickSection(this, d.rect, b.kind == "unloader" ? "Gives" : "Turns aside"); Add(pk, pk.rect); }
+            if (Picks(b)) { var pk = new PickSection(this, d.rect, ContentData.Traits(b.kind).GivesPick ? "Gives" : "Turns aside"); Add(pk, pk.rect); }
             if (!Maker(row) && !tower && !Gatherer(b, row) || Barracks(row)) { var inf = new InfoSection(this, d.rect, row); Add(inf, inf.rect); }
             if (tower)
             {
@@ -950,7 +951,7 @@ namespace Hollowtide.UI
                     lines.Add((item, tile, rate));
                 }
                 float below = -34f - Mathf.Max(1, items.Count) * 60f;
-                ring = UiLook.Label("ring", rect, row.workRadius > 0 ? "Works " + (BarRow.WorksTrees(row) ? "trees" : "rocks") + " in a " + Mathf.RoundToInt(row.workRadius) + " m ring" : "", 13, UiLook.Muted, TextAnchor.MiddleCenter);
+                ring = UiLook.Label("ring", rect, row.workRadius > 0 ? "Works " + (row.Traits.worksTrees ? "trees" : "rocks") + " in a " + Mathf.RoundToInt(row.workRadius) + " m ring" : "", 13, UiLook.Muted, TextAnchor.MiddleCenter);
                 ring.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, below), new Vector2(-40, 20));
                 idle = UiLook.Label("idle", rect, "", 13, UiKit.Flame, TextAnchor.MiddleCenter);
                 idle.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -1072,7 +1073,7 @@ namespace Hollowtide.UI
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
             {
                 shown = b;
-                string item = b.kind == "unloader" ? b.pickedItem : b.filterItem;
+                string item = PickOf(b);
                 tile.pic.enabled = item != null;
                 if (item != null) UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, c.catalog.ItemColor(item));
                 name.text = item != null ? c.catalog.ItemName(item) : "Nothing picked";

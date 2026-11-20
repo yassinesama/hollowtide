@@ -399,7 +399,7 @@ namespace Hollowtide.UI
                 () => Send(new GrowHearthfire(), Game.State.hearthfire.pos),
                 () => { var b = Game.State.buildings.Find(x => x.id == selection.SelectedId); if (b != null) Send(new Rebuild { id = b.id }, b.pos); });
             statsCard = new StatsCard(safeRoot, Catalog);
-            LightWords.IsBarracks = k => MiniJson.Str(ContentData.Building(k), "kind") == "barracks";   // content's own word, 19 Nov
+            LightWords.IsBarracks = k => ContentData.Traits(k).makesUnits;   // from its row: a recipe makes a unit
             statsCard.Card.Check = cmd => CheckMemo.TryCheck(Game, cmd, out var gr) ? gr : (UiResult?)null;
             statsCard.Card.Send = (cmd, at) => Send(cmd, at);
             nodeCard = new NodeCard(safeRoot);
@@ -593,7 +593,7 @@ namespace Hollowtide.UI
         public void CloseLoadMenu() => hero.CloseLoadMenu();
         public void OpenPickMenu(int id, Vector2 pos)
         {
-            if (Game.State.buildings.Exists(b => b.id == id && b.kind == BeltBlockPlan.Filter)) hero.OpenFilterMenu(id, pos);
+            if (Game.State.buildings.Exists(b => b.id == id && ContentData.Traits(b.kind).filter)) hero.OpenFilterMenu(id, pos);
             else hero.OpenPickMenu(id, pos);
         }
         public void PressPlayAgain() => PlayAgain();
@@ -977,7 +977,7 @@ namespace Hollowtide.UI
             // First Night: each step says what the bar shows, and the sim asks for the real game at the end.
             var tut = Game.State.tutorial;
             // A guided step (12 Nov) names its bar in its allow list: bar:<kind>, and the belt for a belt step.
-            var stepKinds = tut.Guided ? Spotlight.BarOf(tut) : tut.bar;
+            var stepKinds = tut.Guided ? Spotlight.BarOf(tut, Catalog.IsBarKind) : tut.bar;
             // A step limits the bar only when it names one (19 Nov, world's quick smoke: the first day's opening names none and
             // the whole bar went empty); the opening never limits it.
             bool limits = tut.active && !tut.opening && (tut.Guided || tut.bar.Count > 0);
@@ -1266,7 +1266,7 @@ namespace Hollowtide.UI
         public bool DemoShowing { get; private set; }   // shots
         void DemoFrame(UiTutorial tl)
         {
-            bool on = tl.active && !tl.done && tl.demoKind == "belt" && tl.demoLine.Count > 1 && !Placement.Dragging;
+            bool on = tl.active && !tl.done && tl.demoKind != null && tl.demoKind == Catalog.PlainBelt?.kind && tl.demoLine.Count > 1 && !Placement.Dragging;
             DemoShowing = on;
             if (!on) { demoFor = null; return; }
             string key = tl.gameId + ":" + tl.game + ":" + tl.step;
@@ -1458,7 +1458,7 @@ namespace Hollowtide.UI
             if (row.isTower) { TowerRing(b, row, alpha); return; }
             // The game's own reach when it says (sim BuildingReach), else content's; its meaning from content's kind.
             if (row.contentKind == "extractor" || row.workRadius > 0f) { float r = b.reach > 0f ? b.reach : row.workRadius; if (r > 0f) marks.Ring(b.pos, r, GatherRing(alpha)); return; }
-            if (row.contentKind == "outpost") { float r = b.reach > 0f ? b.reach : row.sight; if (r > 0f) marks.Ring(b.pos, r, SightRing(alpha)); return; }   // every building sees a little; only a watch post's sight is its job
+            if (row.contentKind == ContentWords.RoleOutpost) { float r = b.reach > 0f ? b.reach : row.sight; if (r > 0f) marks.Ring(b.pos, r, SightRing(alpha)); return; }   // every building sees a little; only a watch post's sight is its job
             if (b.reach > 0f) marks.Ring(b.pos, b.reach, SupportRing(alpha));   // a repairer's reach
         }
         static Color SupportRing(float a) => new Color(0.75f, 0.55f, 1f, a);
@@ -1506,7 +1506,7 @@ namespace Hollowtide.UI
                 allowNow.Clear(); allowNow.AddRange(t.allow);
                 hintStep = step; hintUsed = false; weaponAtStep = s.hero.weapon;
             }
-            var h = KeyHintPlan.For(t.allow, allowBefore, t.text + " " + t.missionText, k => Catalog.Row(k)?.label, Catalog.ChordOf);
+            var h = KeyHintPlan.For(t.allow, allowBefore, t.text + " " + t.missionText, k => Catalog.Row(k)?.label, Catalog.ChordOf, k => k == Catalog.PlainBelt?.kind);
             if (h != null && h.Value.kind != null && Placement.Row != null && Placement.Row.kind == h.Value.kind) hintUsed = true;
             if (h != null && h.Value.point == KeyHintPlan.WeaponPoint && s.hero.weapon != weaponAtStep) hintUsed = true;
             keyHint.Refresh(hintUsed || t.done ? null : h);
@@ -1561,7 +1561,7 @@ namespace Hollowtide.UI
                     Vector2? spot = null; float low = 1f;
                     foreach (var b in s.buildings)
                     {
-                        if (b.kind == "hearthfire") continue;
+                        if (b.id == s.hearthfire.id) continue;
                         float share = b.wrecked ? 0f : b.maxHp > 0f ? b.hp / b.maxHp : 1f;
                         if (share < low - 0.001f || (b.wrecked && spot == null)) { low = share; spot = b.pos; }
                     }
@@ -1618,9 +1618,9 @@ namespace Hollowtide.UI
                 // Only what this step brings in, until it is done (16 Nov): a kind it still allows from before stays unlit.
                 litTokens.Clear();
                 litTokens.AddRange(KeyHintPlan.Lit(t.allow, allowBefore, t.done || t.finished));
-                foreach (var kind in Spotlight.BarOf(t))
+                foreach (var kind in Spotlight.BarOf(t, Catalog.IsBarKind))
                 {
-                    if (!litTokens.Contains("bar:" + kind) && !(kind == "belt" && litTokens.Contains("belt"))) continue;
+                    if (!litTokens.Contains("bar:" + kind) && !litTokens.Contains(kind)) continue;   // lit by "bar:<kind>" or by its bare name
                     var rt = bar.ButtonRect(kind);
                     if (rt != null) spotLit.Add(Spotlight.ScreenRect(rt));
                 }
@@ -1757,7 +1757,7 @@ namespace Hollowtide.UI
             {
                 if (b.wrecked) continue;
                 var row = Catalog.Row(b.kind);
-                bool overflow = BeltBlockPlan.ShowsFront(b.kind);
+                bool overflow = ContentData.Traits(b.kind).TurnsWithR;   // the ones with a side keep a gold arrow
                 bool focus = b == hoverBuilding || (!selection.SelectedIsUnit && b.id == selection.SelectedId);
                 bool show = all || focus;
                 if (!show || (IsSeen != null && !IsSeen(b.pos))) continue;
@@ -1902,7 +1902,7 @@ namespace Hollowtide.UI
             }
             if (hit.kind == Picked.Kind.Gap)
             {
-                var belt = Catalog.Row("belt");
+                var belt = Catalog.PlainBelt;
                 float len = (hit.to - hit.from).magnitude;
                 int wood = belt != null ? belt.LineCost("wood", len / PlacementTool.Tile) : 0;   // the price is per tile
                 cursorText = "Broken belt. Right click to repair it (" + wood + " wood)";

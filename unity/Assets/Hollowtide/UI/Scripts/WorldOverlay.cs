@@ -374,7 +374,7 @@ namespace Hollowtide.UI
                     }
                     if (row.showsPile)
                     {
-                        UiIcons.Apply(c.icon, UiIcons.Group.Buildings, "storehouse", UiKit.Gold);
+                        UiIcons.Apply(c.icon, UiIcons.Group.Buildings, b.kind, UiKit.Gold);   // the store's own picture
                         c.text.text = pileTotal.ToString();
                         c.text.color = UiKit.Text;
                     }

@@ -33,8 +33,10 @@ namespace Hollowtide.World
     //     "wheels": {"parts": [...], "radius": 0.38}              parts turned by the distance covered
     //     "hide":   {"part": "..._rock", "untilStrike": 1.28}     a part hidden from the strike's start until that many seconds in
     //     "mesh":   {"part": "..._rock", "from": "skull_rock"}    a part wearing another model's shape
-    //     "reach":  {"ahead": 2.6, "wallHalf": 0.25, "within": 0.9}   a blow at a wall: the body is drawn back so a point "ahead" of it
-    //                                                             meets the wall's face (the wall piece within so far of its target)
+    //     "reach":  {"wallHalf": 0.25, "within": 0.9}             a blow at a wall: the body is moved back or forward so the impact point
+    //                                                             meets the wall's face (the wall piece within so far of its target) at
+    //                                                             the strike's first key (the contact pose); how far ahead that point is
+    //                                                             comes from the pose table itself, never typed (needs "impact")
     //     "impact": {"part": "..._ram", "at": [0, 0, 2.11], "spark": [0.8, 1, 0.85, 0.5, 0.25], "shake": [0.12, 0.25], "shakeThere": false, "dust": false}
     //                                                             on the strike: a spark, dust and a camera shake at that point of a part
     //     "layer":  {"parts": ["_arm_l", "_shield"], "on": "DomeUp", "off": "DomeDown",
@@ -62,7 +64,7 @@ namespace Hollowtide.World
             public string[] Wheels; public float WheelRadius;
             public string HidePart; public float HideUntil;
             public string MeshPart, MeshFrom;
-            public bool Reaches; public float ReachAhead, ReachWallHalf, ReachWithin;
+            public bool Reaches; public float ReachAhead, ReachWallHalf, ReachWithin, ReachContactAt; public string ReachContact;
             public string ImpactPart; public Vector3 ImpactAt; public float[] ImpactSpark, ImpactShake; public bool ImpactShakeThere, ImpactDust;
             // The layer: a second pose track on some parts, between two events.
             public string[] LayerParts; public int LayerOn = -1, LayerOff = -1; public Track LayerUp, LayerDown;
@@ -74,7 +76,7 @@ namespace Hollowtide.World
             public PosedLook.Body Body; public float Phase, Roll, WindAt = -1f, WindLen = 1f, StrikeAt = -1f;
             public Vector2 Last; public bool Seen;
             public Transform[] Wheels; public Transform Hidden;
-            public bool AtWall; public Vector2 WallA, WallB; public float Pull;
+            public bool AtWall, Gauged; public Vector2 WallA, WallB; public float Pull;
             public bool LayerUp; public float LayerAt = -1f, LayerDownAt = -1f; public Material LayerGlow; public Transform LayerHide;
         }
 
@@ -191,6 +193,7 @@ namespace Hollowtide.World
             if (Floats(p["glow"]) is float[] g && g.Length == 6) { s.GlowColour = new Color(g[0], g[1], g[2]); s.GlowLight = new Color(g[3], g[4], g[5]); }
             ReadOptions(s, p);
             ReadLayer(s, p, Named);
+            ReachAhead(s, look);
             // A pose the table does not hold would blend from nothing: say it once, at load, by name.
             IEnumerable<string> Of(Track t) => t == null ? Enumerable.Empty<string>() : t.Keys.Select(k => k.Pose).Concat(new[] { t.From });
             foreach (var pose in s.Cycle.Concat(Of(s.Wind)).Concat(Of(s.Strike)).Concat(Of(s.LayerUp)).Concat(Of(s.LayerDown)))
@@ -205,7 +208,7 @@ namespace Hollowtide.World
             if (p["wheels"] is JObject wh) { s.Wheels = (wh["parts"] as JArray)?.Select(x => (string)x).ToArray(); s.WheelRadius = F(wh, "radius", 0.4f); }
             if (p["hide"] is JObject h) { s.HidePart = (string)h["part"]; s.HideUntil = F(h, "untilStrike", 0f); }
             if (p["mesh"] is JObject m) { s.MeshPart = (string)m["part"]; s.MeshFrom = (string)m["from"]; }
-            if (p["reach"] is JObject r) { s.Reaches = true; s.ReachAhead = F(r, "ahead", 0f); s.ReachWallHalf = F(r, "wallHalf", 0.25f); s.ReachWithin = F(r, "within", 0.9f); }
+            if (p["reach"] is JObject r) { s.Reaches = true; s.ReachWallHalf = F(r, "wallHalf", 0.25f); s.ReachWithin = F(r, "within", 0.9f); }
             if (p["impact"] is JObject im)
             {
                 s.ImpactPart = (string)im["part"];
@@ -213,6 +216,20 @@ namespace Hollowtide.World
                 s.ImpactSpark = Floats(im["spark"]); s.ImpactShake = Floats(im["shake"]);
                 s.ImpactShakeThere = im["shakeThere"] != null && (bool)im["shakeThere"]; s.ImpactDust = im["dust"] != null && (bool)im["dust"];
             }
+        }
+
+        // 20 Nov (the ram's iron face stopped 0.31 m short of the wall): "ahead" was a typed 2.6 m while the pose table lands the face
+        // 2.92 m ahead in its contact pose, and the gap was read at the strike event, one pose early. Now the distance is the table's:
+        // the impact point in the strike's first key pose, scaled as the body is drawn.
+        static void ReachAhead(Spec s, PosedLook look)
+        {
+            if (!s.Reaches) return;
+            string contact = s.Strike != null && s.Strike.Keys.Length > 0 ? s.Strike.Keys[0].Pose : null;
+            var at = s.ImpactPart != null ? look.PointIn(contact, s.ImpactPart, s.ImpactAt) : null;
+            if (at == null) { Debug.LogError($"posed presenter: {s.Kind} reaches for walls but has no strike pose or impact point to reach with"); s.Reaches = false; return; }
+            s.ReachContact = contact; s.ReachContactAt = s.Strike.Keys[0].At;
+            s.ReachAhead = at.Value.z * s.Scale;
+            Debug.Log($"posed presenter: {s.Kind} reaches {s.ReachAhead:F2} m ahead at {contact}");
         }
 
         // The layer: a second pose track on some parts, between two events.
@@ -291,15 +308,10 @@ namespace Hollowtide.World
         {
             var s = k.Spec;
             if (s.StrikeNeedsWindup && d.WindAt < 0f) return;
-            d.StrikeAt = Time.time; Count(strikes, s.Kind);
+            d.StrikeAt = Time.time; d.Gauged = false; Count(strikes, s.Kind);
             var part = s.ImpactPart != null ? k.Look.Part(d.Body, s.ImpactPart) : null;
             if (part == null) return;
             var face = part.TransformPoint(s.ImpactAt);
-            if (s.Reaches && d.AtWall)
-            {
-                faceGap[s.Kind] = DistToSegment(new Vector2(face.x, face.z), d.WallA, d.WallB) - s.ReachWallHalf;
-                Debug.Log($"posed presenter: {s.Kind} strikes {faceGap[s.Kind]:F2} m from the wall face (drawn back {d.Pull:F2} m)");
-            }
             if (FogRenderer.Revealed(cur, e.X, e.Y))
                 onImpact?.Invoke(new Impact { Point = face, Spark = s.ImpactSpark, Shake = s.ImpactShake, ShakeThere = s.ImpactShakeThere, Dust = s.ImpactDust });
         }
@@ -351,6 +363,7 @@ namespace Hollowtide.World
                     Place(kind, d, slot, x, y, en.Facing[slot], drop, cur);
                     if (layered) look.PoseMix(d.Body, a, b, k, part => InLayer(s, part), la, lb, lk);
                     else look.Pose(d.Body, a, b, k);
+                    if (striking) Gauge(kind, d, t);
                     Extras(s, d, slot, en, striking, t);
                     EnemyPresence.Show(slot, d.Body.Root);   // the click box, the body left where it fell: shared with every other enemy
                 }
@@ -407,14 +420,28 @@ namespace Hollowtide.World
             return striking;
         }
 
-        // A blow at a wall: drawn back so the point ahead of the body meets the wall's face at contact, eased in; back out when walking.
+        // A blow at a wall: moved back (or forward, when it stands further off than its reach) so the impact point meets the wall's
+        // face in the contact pose, eased in; back to its own place when walking.
         static void Reach(Spec s, Drawn d, Vector2 now, bool attacking)
         {
             if (!s.Reaches) return;
             if (!attacking) { d.Pull = Mathf.MoveTowards(d.Pull, 0f, Time.deltaTime * 2f); return; }
             float want = 0f;
-            if (d.AtWall) want = Mathf.Max(0f, s.ReachAhead - Mathf.Max(0f, DistToSegment(now, d.WallA, d.WallB) - s.ReachWallHalf));
-            d.Pull = Mathf.MoveTowards(d.Pull, want, Time.deltaTime * (want / Mathf.Max(0.1f, d.WindLen * 0.35f) + 1f));
+            if (d.AtWall) want = s.ReachAhead - (DistToSegment(now, d.WallA, d.WallB) - s.ReachWallHalf);
+            d.Pull = Mathf.MoveTowards(d.Pull, want, Time.deltaTime * (Mathf.Abs(want) / Mathf.Max(0.1f, d.WindLen * 0.35f) + 1f));
+        }
+
+        // The gap the scenes read: impact point to the wall's face, measured once a strike, on the first frame drawn in its contact pose.
+        static void Gauge(KindState k, Drawn d, float t)
+        {
+            var s = k.Spec;
+            if (!s.Reaches || !d.AtWall || d.Gauged || t - d.StrikeAt < s.ReachContactAt) return;
+            var part = s.ImpactPart != null ? k.Look.Part(d.Body, s.ImpactPart) : null;
+            if (part == null) return;
+            d.Gauged = true;
+            var face = part.TransformPoint(s.ImpactAt);
+            faceGap[s.Kind] = DistToSegment(new Vector2(face.x, face.z), d.WallA, d.WallB) - s.ReachWallHalf;
+            Debug.Log($"posed presenter: {s.Kind} strikes {faceGap[s.Kind]:F2} m from the wall face at {s.ReachContact} (moved back {d.Pull:F2} m)");
         }
 
         // Where: on the ground, or at its height with the cycle's small rise, less the dive; a flyer rises over the drawn rock. Hidden under fog.

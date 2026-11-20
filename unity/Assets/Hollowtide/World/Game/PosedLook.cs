@@ -139,6 +139,15 @@ namespace Hollowtide.World
         }
 
         public bool Has(string pose) => solved.ContainsKey(pose);
+
+        /// <summary>Where a point of a part (its own local place) stands in a pose, in the body's frame (x right, y up, z ahead of the root,
+        /// unscaled); null when the pose or the part is not in the table. The presenter's reach reads how far ahead the strike lands from here.</summary>
+        public Vector3? PointIn(string pose, string part, Vector3 local)
+        {
+            int i = System.Array.IndexOf(partNames, part);
+            if (i < 0 || pose == null || !solved.TryGetValue(pose, out var p)) return null;
+            return p.pos[i] + p.rot[i] * local + tableOffset;
+        }
         public IEnumerable<string> Poses => solved.Keys;
 
         // One pose: each part's place and turn in model space (parents first, so a child rides on its parent's motion).

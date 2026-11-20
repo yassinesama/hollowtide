@@ -85,6 +85,7 @@ namespace Hollowtide.World
         int placedCount;
         public Matrix4x4 PlacedAt(int i) => placed[i];   // checks: each belt piece as drawn
         public int PlacedCount => placedCount;
+        public float Fit => fit;   // checks: a piece's mesh runs half a tile over Fit ahead and behind its middle, in its own frame
         byte[] shape = new byte[0];
 
         public void Show(RenderSnapshot cur, float alpha, Rect view)

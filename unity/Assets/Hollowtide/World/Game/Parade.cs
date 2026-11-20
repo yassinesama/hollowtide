@@ -1345,29 +1345,68 @@ namespace Hollowtide.World
             float worst = 0f; Vector3 worstAt = default; int onSlope = 0;
             float tile = RenderSnapshot.TileSize;
             var ends = new List<(Vector3 a, Vector3 b)>();
+            // 20 Nov: the piece's REAL ends, its mesh's ends put through its matrix (half a tile over Fit in its own frame). The 19 Nov
+            // check stepped half a tile along the turned piece, the same mistake as the drawing, and so passed while each join stepped.
+            float halfLocal = tile * 0.5f / Mathf.Max(0.01f, belts.Fit);
             for (int i = 0; i < belts.PlacedCount; i++)
             {
                 var m = belts.PlacedAt(i); var c = (Vector3)m.GetColumn(3);
                 if ((new Vector2(c.x, c.z) - mid).magnitude > map.GridRampRun + 4f) continue;
-                var fwd = m.MultiplyVector(Vector3.forward).normalized;
-                var e0 = c - fwd * tile * 0.5f; var e1 = c + fwd * tile * 0.5f;
+                var e0 = m.MultiplyPoint3x4(new Vector3(0f, 0f, -halfLocal)); var e1 = m.MultiplyPoint3x4(new Vector3(0f, 0f, halfLocal));
                 ends.Add((e0, e1));
                 if (Mathf.Abs(Ground.At(c.x, c.z) - Ground.At(c.x + up.x * tile, c.z + up.y * tile)) > 0.05f) onSlope++;
                 foreach (var e in new[] { e0, e1 }) { float g = e.y - Drawn(e); if (Mathf.Abs(g) > Mathf.Abs(worst)) { worst = g; worstAt = e; } }
             }
             // Neighbour ends: each end against the nearest end of another piece.
-            float worstJoin = 0f;
+            float worstJoin = 0f, worstGap = 0f;
             for (int i = 0; i < ends.Count; i++)
                 foreach (var e in new[] { ends[i].a, ends[i].b })
                 {
                     float near = 1e9f, dy = 0f;
                     for (int j = 0; j < ends.Count; j++) if (j != i) foreach (var o in new[] { ends[j].a, ends[j].b }) { float d = new Vector2(o.x - e.x, o.z - e.z).magnitude; if (d < near) { near = d; dy = o.y - e.y; } }
                     if (near < 0.2f && Mathf.Abs(dy) > Mathf.Abs(worstJoin)) worstJoin = dy;
+                    if (near < 0.2f && near > worstGap) worstGap = near;
                 }
+            // Any grade the rules allow: the same placement (WorldKit.GroundTile) on made up ramps, flat, then a slope, then flat, at the
+            // steepest ramp of this map, the rules' default (a 6 m plateau over a 9 m run) and one in one. Pieces both up the slope and
+            // across it; each end against the next piece's and against the ground (3 cm).
+            float mapGrade = 0f;
+            for (int i = 0; i < gw * gh; i++)
+            {
+                if (map.GridRamp.Length != gw * gh || !map.GridRamp[i] || map.GridLevel[i] != 0) continue;
+                var cc = new Vector2(map.GridOriginX + (i % gw + 0.5f) * gc, map.GridOriginY + (i / gw + 0.5f) * gc);
+                var uu = new Vector2(map.GridRampUpX[i], map.GridRampUpY[i]) * (gc * 0.25f);
+                mapGrade = Mathf.Max(mapGrade, Mathf.Abs(map.HeightAt(cc.x + uu.x, cc.y + uu.y) - map.HeightAt(cc.x - uu.x, cc.y - uu.y)) / (gc * 0.5f));
+            }
+            string madeUp = ""; float madeWorst = 0f;
+            foreach (float grade in new[] { mapGrade, Hollowtide.Game.MapRow.DefaultPlateauHeight / Hollowtide.Core.Grid.RampRunMetres, 1f })
+            {
+                if (grade <= 0f) continue;
+                float run = 6f;
+                float Slope(float x, float y) => grade * Mathf.Clamp(y, 0f, run);
+                float gradeWorst = 0f;
+                foreach (float yaw in new[] { 0f, 90f })
+                {
+                    Vector3 prevEnd = default; bool hasPrev = false;
+                    for (float t = -3f * tile; t <= run + 3f * tile; t += tile)
+                    {
+                        var at = yaw == 0f ? new Vector2(0.5f * tile, t + 0.5f * tile) : new Vector2(t + 0.5f * tile, run * 0.5f + 0.5f * tile);
+                        var m = WorldKit.GroundTile(Slope, at, yaw, new Vector3(belts.Fit, 1f, belts.Fit));
+                        var a = m.MultiplyPoint3x4(new Vector3(0f, 0f, -halfLocal)); var b = m.MultiplyPoint3x4(new Vector3(0f, 0f, halfLocal));
+                        float off = Mathf.Max(Mathf.Abs(a.y - Slope(a.x, a.z)), Mathf.Abs(b.y - Slope(b.x, b.z)));
+                        float join = hasPrev ? Vector3.Distance(prevEnd, a) : 0f;
+                        gradeWorst = Mathf.Max(gradeWorst, Mathf.Max(off, join));
+                        prevEnd = b; hasPrev = true;
+                    }
+                }
+                madeUp += $"grade {grade:0.00} ({Mathf.Atan(grade) * Mathf.Rad2Deg:0} degrees): worst {gradeWorst * 100f:0.0} cm; ";
+                madeWorst = Mathf.Max(madeWorst, gradeWorst);
+            }
+            Check("a belt lies on any slope the rules allow: on made up ramps each piece's ends on the ground and on the next piece's (3 cm)", madeUp.Length > 0 && madeWorst <= 0.03f, madeUp);
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mid.x, mid.y, 1f), 14f); for (int f = 0; f < 25; f++) yield return null; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-belt-up-the-ramp-side.png")); yield return new WaitForEndOfFrame(); }
-            Check("a belt up a ramp lies on its slope: each piece's ends on the drawn ground and on its neighbour's (3 cm)", onSlope > 0 && Mathf.Abs(worst) <= 0.03f && Mathf.Abs(worstJoin) <= 0.03f,
-                  $"{ends.Count} pieces near the ramp, {onSlope} on its slope; worst end {worst * 100f:+0;-0} cm off the drawn ground at ({worstAt.x:0.0}, {worstAt.z:0.0}), worst join {worstJoin * 100f:+0;-0} cm; 1-belt-up-the-ramp-side.png");
+            Check("a belt up a ramp lies on its slope: each piece's ends on the drawn ground and on its neighbour's (3 cm)", onSlope > 0 && Mathf.Abs(worst) <= 0.03f && Mathf.Abs(worstJoin) <= 0.03f && worstGap <= 0.03f,
+                  $"{ends.Count} pieces near the ramp, {onSlope} on its slope (steepest grade here {mapGrade:0.00}); worst end {worst * 100f:+0;-0} cm off the drawn ground at ({worstAt.x:0.0}, {worstAt.z:0.0}), worst join {worstJoin * 100f:+0;-0} cm up or down, {worstGap * 100f:0} cm apart; 1-belt-up-the-ramp-side.png");
         }
 
         // ghostground -map maps/abbey (19 Nov, Yassine: "Still the ghost on slope isn't doing well. Fix that."; ghostslope only read the
@@ -7420,8 +7459,8 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(6f);
             WorldGame.EventSeen -= OnSeen;
             Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
-            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && PosedPresenter.DrawnNow("ram_carrier") > 0 && windups > 0 && PosedPresenter.Strikes("ram_carrier") > landedBefore && Mathf.Abs(PosedPresenter.FaceGap("ram_carrier")) < 0.5f,
-                  $"wall {wallWhy ?? "no answer"}; drawn {PosedPresenter.DrawnNow("ram_carrier")}; {windups} wind ups, {PosedPresenter.Strikes("ram_carrier") - landedBefore} blows landed, the iron face {PosedPresenter.FaceGap("ram_carrier"):F2} m from the wall face at contact");
+            Check("the ram carrier walks, winds up and lands its head on the wall", wallWhy == "ok" && PosedPresenter.DrawnNow("ram_carrier") > 0 && windups > 0 && PosedPresenter.Strikes("ram_carrier") > landedBefore && Mathf.Abs(PosedPresenter.FaceGap("ram_carrier")) < 0.08f,   // 20 Nov: 8 cm (was 0.5 m, which let 0.31 m short pass)
+                  $"wall {wallWhy ?? "no answer"}; drawn {PosedPresenter.DrawnNow("ram_carrier")}; {windups} wind ups, {PosedPresenter.Strikes("ram_carrier") - landedBefore} blows landed, the iron face {PosedPresenter.FaceGap("ram_carrier"):F2} m from the wall face in the contact pose");
         }
 
         // 19 Nov night (Yassine's rows, sim rules 61): one long closed wall (with returns at both ends) of one kind, 80 runners at it

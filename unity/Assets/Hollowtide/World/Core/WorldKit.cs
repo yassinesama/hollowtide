@@ -45,21 +45,32 @@ namespace Hollowtide.World
             if (Mathf.Abs(gx) < 1e-4f && Mathf.Abs(gz) < 1e-4f) return Quaternion.identity;
             return Quaternion.FromToRotation(Vector3.up, new Vector3(-gx, 1f, -gz).normalized);
         }
-        public static Matrix4x4 GroundTile(Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f)
+        public static Matrix4x4 GroundTile(Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f) => GroundTile(Ground.At, at, yawDegrees, scale, lift);
+
+        // 19 Nov (beltramp: pieces jumped 15 cm where a ramp meets flat ground, the middle's height not the ends'): the piece is set by the
+        // ground at its own two ends along its way (and across it), its middle halfway between, so two pieces that meet share the same
+        // end point and height.
+        // 20 Nov (Yassine: "fix so it works in whatever slopes"; up the long abbey ramp each join stepped 18 cm): the piece was TURNED
+        // onto the slope but kept its length, so it covered a tile along the slope, short of a tile on the ground, and its ends rose by
+        // the sine of the slope where the ground rises by the tangent: a step of a tile times (tan - sin) at every join, worse the steeper.
+        // Now its axes ARE the ground's two chords: along its way, one tile on the ground and the ground's rise over it; across, the same.
+        // A point a tile ahead on the ground lands on the ground there, at any grade, so neighbours share their ends exactly.
+        // heightAt is the ground (Ground.At, the rules' MapView.HeightAt); the beltramp scene passes a made up slope to test any grade.
+        public static Matrix4x4 GroundTile(System.Func<float, float, float> heightAt, Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f)
         {
-            // 19 Nov (beltramp: pieces jumped 15 cm where a ramp meets flat ground, the middle's height not the ends'): the piece is set
-            // by the ground at its own two ends along its way (and across it), its middle halfway between, so two pieces that meet
-            // share the same end point and height.
             float h = Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f;
             var yaw = Quaternion.Euler(0f, yawDegrees, 0f);
             var f = yaw * Vector3.forward; var r = yaw * Vector3.right;
-            float f0 = Ground.At(at.x - f.x * h, at.y - f.z * h), f1 = Ground.At(at.x + f.x * h, at.y + f.z * h);
-            float r0 = Ground.At(at.x - r.x * h, at.y - r.z * h), r1 = Ground.At(at.x + r.x * h, at.y + r.z * h);
-            var up = Vector3.Cross(new Vector3(f.x * 2f * h, f1 - f0, f.z * 2f * h), new Vector3(r.x * 2f * h, r1 - r0, r.z * 2f * h));
-            if (up.y < 0f) up = -up;
-            var tilt = Quaternion.FromToRotation(Vector3.up, up.normalized);
+            float f0 = heightAt(at.x - f.x * h, at.y - f.z * h), f1 = heightAt(at.x + f.x * h, at.y + f.z * h);
+            float r0 = heightAt(at.x - r.x * h, at.y - r.z * h), r1 = heightAt(at.x + r.x * h, at.y + r.z * h);
+            var along = new Vector3(f.x, (f1 - f0) / (2f * h), f.z);    // one metre on the ground ahead, with the ground's rise over it
+            var across = new Vector3(r.x, (r1 - r0) / (2f * h), r.z);
+            var up = Vector3.Cross(along, across).normalized;
             var mid = new Vector3(at.x, (f0 + f1) * 0.5f, at.y);
-            return Matrix4x4.TRS(mid + tilt * Vector3.up * lift, tilt * yaw, scale);
+            var m = Matrix4x4.identity;
+            m.SetColumn(0, across * scale.x); m.SetColumn(1, up * scale.y); m.SetColumn(2, along * scale.z);
+            m.SetColumn(3, new Vector4(mid.x + up.x * lift, mid.y + up.y * lift, mid.z + up.z * lift, 1f));
+            return m;
         }
 
         // Sim facing in degrees (0 east, counter clockwise) to a Unity rotation for a model facing +Z.

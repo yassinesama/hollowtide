@@ -1,6 +1,6 @@
 ## Hand made per monster drawing files left
 WorldGame.Exploder.cs
-UnitLook arms: archer, pyromancer
+UnitLook arms:
 
 ## Enemy kinds typed by name, per code file
 runner: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
@@ -147,17 +147,11 @@ walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
 
 ## Soldier kinds typed by name, per code file
 archer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-archer: unity/Assets/Hollowtide/World/Feel/BowUsers.cs x1
 archer: unity/Assets/Hollowtide/World/Game/Parade.cs x9
-archer: unity/Assets/Hollowtide/World/Game/UnitLook.cs x5
 knight: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 knight: unity/Assets/Hollowtide/World/Game/Parade.cs x6
-knight: unity/Assets/Hollowtide/World/Game/UnitLook.cs x1
-knight: unity/Assets/Hollowtide/World/Game/WorldGame.Events.cs x1
-pyromancer: unity/Assets/Hollowtide/World/Core/CrowdRenderer.cs x1
 pyromancer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 pyromancer: unity/Assets/Hollowtide/World/Game/Parade.cs x7
-pyromancer: unity/Assets/Hollowtide/World/Game/UnitLook.cs x3
 
 ## JSON keys read by hand outside the rules loader
 unity/Assets/Hollowtide/Bridge/ContentSource.cs: limits x1
@@ -174,7 +168,7 @@ unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadow
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: baked x1, glowColour x2, glowLight x1, held x1, model x3, skinned x2, slot x1, texture x2
 unity/Assets/Hollowtide/World/Game/HeroLook.cs: upper_shoot x1
-unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x1, baked x1, by x2, clips x1, deathEvent x1, effects x1, enemies x1, gait x1, hit x1, model x1, motion x1, poses x1, prop x1, standin x1, type x1, up x1, walk x1
+unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, by x2, clips x1, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hide x1, hit x1, model x2, motion x1, poses x1, prop x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, walk x1
 unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, present x1, strike_point x1
 unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, down x1, dust x2, flies x2, from x2, glow x1, glowPart x1, hide x1, hidePart x1, hideWhen x1, impact x1, keys x1, layer x1, mesh x1, needsWindup x2, off x1, offset x1, on x2, part x3, parts x2, poses x1, reach x1, shake x1, shakeThere x2, smooth x1, spark x1, strike x1, up x1, wheels x1, wholeBody x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1

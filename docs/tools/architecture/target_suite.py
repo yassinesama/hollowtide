@@ -137,6 +137,43 @@ def t_silent_default_look():
     return len(hits), hits
 
 
+# The parts and which may use which: references point ONE way, from the rules core up to the screens. The compilers already refuse a
+# reference not in these lists (sim/*.csproj for dotnet, the .asmdef files for Unity); this table keeps the lists from being loosened,
+# and the text checks catch what the light compile (one project for UI, Bridge and World together) would let through.
+LAYERS_SIM = {"Core": [], "Game": ["Core"], "View": ["Core", "Game"]}
+LAYERS_UNITY = {
+    "UI/Hollowtide.UI.asmdef": [],
+    "Bridge/Hollowtide.Bridge.asmdef": ["Hollowtide.Core", "Hollowtide.Game", "Hollowtide.View", "Hollowtide.UI"],
+    "World/Hollowtide.World.asmdef": ["Hollowtide.Bridge", "Hollowtide.View", "Hollowtide.Core", "Hollowtide.Game", "Hollowtide.UI",
+                                      "UnityEngine.UI", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+}
+
+
+def t_wrong_way_references():
+    """References that point the wrong way: a part using one it may not (the rules using Unity, the core using the game's layer, the
+    screens reaching into the bridge, the drawing or the rules), or a part's list of allowed references loosened."""
+    hits = []
+    for part, allowed in LAYERS_SIM.items():
+        proj = os.path.join(ROOT, "sim", part, f"Hollowtide.{part}.csproj")
+        refs = re.findall(r'ProjectReference Include="\.\./(\w+)/', open(proj).read()) if os.path.exists(proj) else []
+        hits += [f"sim/{part} may not use sim/{r}" for r in refs if r not in allowed]
+    for rel, allowed in LAYERS_UNITY.items():
+        path = os.path.join(UNITY, rel)
+        if os.path.exists(path):
+            hits += [f"{rel} may not use {r}" for r in json.load(open(path)).get("references", []) if r not in allowed]
+    for p in cs_files("sim"):
+        for n, line in code_lines(p):
+            if "UnityEngine" in line:
+                hits.append(f"{short(p)}:{n} the rules use Unity")
+            if "/sim/Core/" in p and re.search(r"\bHollowtide\.(Game|Bridge|View|World|UI)\b", line) and "InternalsVisibleTo" not in line:
+                hits.append(f"{short(p)}:{n} the core uses the game's layer")
+    for p in cs_files("unity/Assets/Hollowtide/UI/Scripts"):
+        for n, line in code_lines(p):
+            if re.search(r"\bHollowtide\.(Bridge|World|Game|Core)\b", line):
+                hits.append(f"{short(p)}:{n} the screens reach past their interface")
+    return len(hits), hits[:5]
+
+
 def t_upgrade_ladders():
     """Building rows that still carry an old upgrade ladder (material costs or level arrays) instead of tiers only."""
     old = ("stoneUpgradeCost", "ironUpgradeCost", "levelDamage", "levelRange", "levelRate")
@@ -395,6 +432,7 @@ TARGETS = [
     ("B11", "Events compared with a bare number", t_raw_event_numbers, 0, "jam"),
     ("B13", "Code files over 1500 lines", t_giant_files, 0, "jam"),
     ("B14", "Code name Hollowtide shown to the player", t_code_name_shown_to_player, 0, "jam"),
+    ("B15", "References that point the wrong way (rules, bridge, drawing, screens)", t_wrong_way_references, 0, "jam"),
 ]
 
 # Measured by outside tools (jscpd through npx, lizard): a few seconds more, so only with --tools. `make health` runs them.

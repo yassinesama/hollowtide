@@ -19,16 +19,7 @@ namespace Hollowtide.UI
         {
             arrow = UiKit.Rect("WorldPointer", parent);
             arrow.sizeDelta = Vector2.zero;
-            void Stroke(float w, float h, float turn)
-            {
-                var bar = UiKit.Image("stroke", arrow, UiKit.Gold);
-                bar.raycastTarget = false;
-                bar.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(w, h));
-                bar.rectTransform.localRotation = Quaternion.Euler(0, 0, turn);
-                var edge = bar.gameObject.AddComponent<Outline>();
-                edge.effectColor = new Color(0, 0, 0, 0.95f); edge.effectDistance = new Vector2(2, -2);
-            }
-            Stroke(10, 56, 0); Stroke(10, 28, 40); Stroke(10, 28, -40);
+            UiKit.GoldArrow(arrow, 10, 56);
             arrow.gameObject.SetActive(false);
             for (int i = 0; i < MarkDots; i++)
             {

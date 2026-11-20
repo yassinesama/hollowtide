@@ -32,12 +32,8 @@ namespace Hollowtide.UI
         // missing names the item that ran out.
         public static bool Pay(Dictionary<string, int> spent, IEnumerable<KeyValuePair<string, int>> cost, Func<string, int> pile, out string missing)
         {
-            // Blocks stand in for stone (WoodPay).
-            var total = new Dictionary<string, double>();
-            foreach (var kv in spent) total[kv.Key] = kv.Value;
-            foreach (var kv in cost) total[kv.Key] = (total.TryGetValue(kv.Key, out var t) ? t : 0) + kv.Value;
-            missing = WoodPay.FirstShort(total, pile);
-            if (missing != null) return false;
+            // Blocks stand in for stone: the running bill is WoodPay's.
+            if (!WoodPay.Add(WoodPay.Of(spent), WoodPay.Of(cost), pile, out missing)) return false;
             foreach (var kv in cost) spent[kv.Key] = (spent.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
             return true;
         }

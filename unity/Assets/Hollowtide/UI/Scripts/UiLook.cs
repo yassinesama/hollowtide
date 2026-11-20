@@ -32,23 +32,16 @@ namespace Hollowtide.UI
         static Sprite RoundSprite(bool outline)
         {
             const int n = 48, r = 12;
-            var tex = new Texture2D(n, n) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color[n * n];
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float cx = Mathf.Clamp(x + 0.5f, r, n - r), cy = Mathf.Clamp(y + 0.5f, r, n - r);
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
-                    float a = Mathf.Clamp01(r - d + 0.5f);
-                    if (outline)
-                    {
-                        float inner = Mathf.Min(Mathf.Min(x + 0.5f, n - x - 0.5f), Mathf.Min(y + 0.5f, n - y - 0.5f));
-                        bool corner = (x + 0.5f < r || x + 0.5f > n - r) && (y + 0.5f < r || y + 0.5f > n - r);
-                        a = corner ? Mathf.Clamp01(r - d + 0.5f) * Mathf.Clamp01(d - (r - 3f) + 0.5f) : Mathf.Clamp01(3.5f - inner);
-                    }
-                    px[y * n + x] = new Color(1, 1, 1, a);   // (rounded tile and ring)
-                }
-            tex.SetPixels(px); tex.Apply();
+            // (rounded tile and ring) x and y are the pixel's middle.
+            var tex = UiKit.Painted(n, (x, y) =>
+            {
+                float cx = Mathf.Clamp(x, r, n - r), cy = Mathf.Clamp(y, r, n - r);
+                float d = Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy));
+                if (!outline) return Mathf.Clamp01(r - d + 0.5f);
+                float inner = Mathf.Min(Mathf.Min(x, n - x), Mathf.Min(y, n - y));
+                bool corner = (x < r || x > n - r) && (y < r || y > n - r);
+                return corner ? Mathf.Clamp01(r - d + 0.5f) * Mathf.Clamp01(d - (r - 3f) + 0.5f) : Mathf.Clamp01(3.5f - inner);
+            });
             return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r + 2, r + 2, r + 2, r + 2));
         }
 

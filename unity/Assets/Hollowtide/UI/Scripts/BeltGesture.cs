@@ -223,6 +223,13 @@ namespace Hollowtide.UI
         // True when the line steps on the building anywhere but its last tile.
         bool CrossesBuilding(List<(float x, float y)> pts, int building)
         {
+            foreach (var q in Steps(pts)) if (game.BuildingAt(q) == building) return true;
+            return false;
+        }
+
+        // The line walked tile by tile: every spot after its first point, in order.
+        IEnumerable<(float x, float y)> Steps(List<(float x, float y)> pts)
+        {
             for (int i = 1; i < pts.Count; i++)
             {
                 var a = pts[i - 1]; var b = pts[i];
@@ -230,11 +237,9 @@ namespace Hollowtide.UI
                 for (int s = 1; s <= n; s++)
                 {
                     float t = s / (float)n;
-                    var q = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-                    if (game.BuildingAt(q) == building) return true;
+                    yield return (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 }
             }
-            return false;
         }
 
         // His path as drawn, or with the refused stretches mended. False: the game's route instead.
@@ -313,16 +318,7 @@ namespace Hollowtide.UI
         {
             if (tiles.Count == 0 || pts.Count == 0) return false;
             if (tiles.Contains(Cell(pts[0]))) return true;
-            for (int i = 1; i < pts.Count; i++)
-            {
-                var a = pts[i - 1]; var b = pts[i];
-                int n = (int)System.Math.Round(System.Math.Sqrt(D2(a, b)) / tile);
-                for (int s = 1; s <= n; s++)
-                {
-                    float t = s / (float)n;
-                    if (tiles.Contains(Cell((a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)))) return true;
-                }
-            }
+            foreach (var q in Steps(pts)) if (tiles.Contains(Cell(q))) return true;
             return false;
         }
 
@@ -363,16 +359,7 @@ namespace Hollowtide.UI
             var seen = new HashSet<(int, int)>();
             (int, int) Key((float x, float y) q) => ((int)System.Math.Round(q.x / tile * 2f), (int)System.Math.Round(q.y / tile * 2f));
             seen.Add(Key(pts[0]));
-            for (int i = 1; i < pts.Count; i++)
-            {
-                var a = pts[i - 1]; var b = pts[i];
-                int n = (int)System.Math.Round(System.Math.Sqrt(D2(a, b)) / tile);
-                for (int s = 1; s <= n; s++)
-                {
-                    float t = s / (float)n;
-                    if (!seen.Add(Key((a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)))) return true;
-                }
-            }
+            foreach (var q in Steps(pts)) if (!seen.Add(Key(q))) return true;
             return false;
         }
     }

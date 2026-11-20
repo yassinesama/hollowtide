@@ -135,7 +135,11 @@ namespace Hollowtide.UI
             baseVersion = m.terrainVersion;
         }
 
-        void Dot(Vector2 sim, int r, Color32 c)
+        // A dot is round once it is wider than 3 pixels; a square keeps its corners.
+        void Dot(Vector2 sim, int r, Color32 c) => Fill(sim, r, c, r > 1);
+        void Square(Vector2 sim, int r, Color32 c) => Fill(sim, r, c, false);
+
+        void Fill(Vector2 sim, int r, Color32 c, bool round)
         {
             if (!ToPx(sim, out int x, out int y)) return;
             for (int dy = -r; dy <= r; dy++)
@@ -143,19 +147,8 @@ namespace Hollowtide.UI
                 {
                     int px2 = x + dx, py2 = y + dy;
                     if (px2 < 0 || py2 < 0 || px2 >= Px || py2 >= Px) continue;
-                    if (r > 1 && dx * dx + dy * dy > r * r + 1) continue;
+                    if (round && dx * dx + dy * dy > r * r + 1) continue;
                     px[py2 * Px + px2] = c;
-                }
-        }
-
-        void Square(Vector2 sim, int r, Color32 c)
-        {
-            if (!ToPx(sim, out int x, out int y)) return;
-            for (int dy = -r; dy <= r; dy++)
-                for (int dx = -r; dx <= r; dx++)
-                {
-                    int px2 = x + dx, py2 = y + dy;
-                    if (px2 >= 0 && py2 >= 0 && px2 < Px && py2 < Px) px[py2 * Px + px2] = c;
                 }
         }
 

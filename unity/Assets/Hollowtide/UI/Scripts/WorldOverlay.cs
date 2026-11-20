@@ -37,26 +37,21 @@ namespace Hollowtide.UI
             // Hides this frame's labels whose screen box overlaps r (the floating message, 14 Nov).
             public void HideUnder(Rect r)
             {
-                var c = new Vector3[4];
-                for (int i = 0; i < used; i++)
-                {
-                    var g = go(items[i]);
-                    if (!g.activeSelf || !(g.transform is RectTransform rt)) continue;
-                    rt.GetWorldCorners(c);
-                    if (new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y).Overlaps(r)) g.SetActive(false);
-                }
+                for (int i = 0; i < used; i++) { var g = go(items[i]); if (Under(g, r)) g.SetActive(false); }
             }
             public int CountUnder(Rect r)
             {
-                var c = new Vector3[4]; int n = 0;
-                for (int i = 0; i < items.Count; i++)
-                {
-                    var g = go(items[i]);
-                    if (!g.activeSelf || !(g.transform is RectTransform rt)) continue;
-                    rt.GetWorldCorners(c);
-                    if (new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y).Overlaps(r)) n++;
-                }
+                int n = 0;
+                for (int i = 0; i < items.Count; i++) if (Under(go(items[i]), r)) n++;
                 return n;
+            }
+            // Is this label showing, with its screen box over r?
+            readonly Vector3[] corners = new Vector3[4];
+            bool Under(GameObject g, Rect r)
+            {
+                if (!g.activeSelf || !(g.transform is RectTransform rt)) return false;
+                rt.GetWorldCorners(corners);
+                return new Rect(corners[0].x, corners[0].y, corners[2].x - corners[0].x, corners[2].y - corners[0].y).Overlaps(r);
             }
             public void Each(System.Action<T> f) { for (int i = 0; i < items.Count; i++) f(items[i]); }
         }

@@ -111,12 +111,15 @@ namespace Hollowtide.UI
         // A price against the pile: each item "have/need", raw counting its refined at two each (WoodPay).
         public void Bill(System.Collections.Generic.IDictionary<string, int> cost, System.Func<string, int> pile)
         {
-            foreach (var kv in cost)
-            {
-                int have = pile(kv.Key);
-                if (WoodPay.RefinedFor.TryGetValue(kv.Key, out var refined)) have += pile(refined) * WoodPay.PerRefined;
-                Count(kv.Key, have, kv.Value);
-            }
+            foreach (var kv in cost) Owed(kv.Key, kv.Value, pile);
+        }
+
+        // One item of a price against the pile: "24/10" in green or "3/10" in red (refined counts twice, 11 Nov).
+        void Owed(string item, int need, System.Func<string, int> pile)
+        {
+            int have = pile(item);
+            if (WoodPay.RefinedFor.TryGetValue(item, out var refined)) have += pile(refined) * WoodPay.PerRefined;
+            Count(item, have, need);
         }
 
         // Every fact the catalog knows about a building row. withCost adds the Needs line.
@@ -129,13 +132,7 @@ namespace Hollowtide.UI
                 foreach (var kv in row.cost)
                 {
                     if (row.costIsPerMetre) { Item(kv.Key, row.Rate(kv.Key).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " a tile"); continue; }
-                    // With the pile known: "24/10" in green or "3/10" in red (refined counts twice, 11 Nov).
-                    if (pile != null)
-                    {
-                        int have = pile(kv.Key);
-                        if (WoodPay.RefinedFor.TryGetValue(kv.Key, out var refined)) have += pile(refined) * WoodPay.PerRefined;
-                        Count(kv.Key, have, kv.Value);
-                    }
+                    if (pile != null) Owed(kv.Key, kv.Value, pile);   // with the pile known
                     else Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
                 }
             }

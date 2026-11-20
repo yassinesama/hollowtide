@@ -73,16 +73,12 @@ namespace Hollowtide.UI
         static string Num(double v) => Math.Abs(v - Math.Round(v)) < 1e-4 ? ((long)Math.Round(v)).ToString() : v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 
         // The same, from whole numbers.
-        public static Dictionary<string, double> Of(IEnumerable<KeyValuePair<string, int>> cost)
+        public static Dictionary<string, double> Of(IEnumerable<KeyValuePair<string, int>> cost) => Of(cost, n => n);
+        public static Dictionary<string, double> Of(IEnumerable<KeyValuePair<string, float>> cost) => Of(cost, n => n);
+        static Dictionary<string, double> Of<T>(IEnumerable<KeyValuePair<string, T>> cost, Func<T, double> number)
         {
             var d = new Dictionary<string, double>();
-            if (cost != null) foreach (var kv in cost) d[kv.Key] = (Get(d, kv.Key)) + kv.Value;
-            return d;
-        }
-        public static Dictionary<string, double> Of(IEnumerable<KeyValuePair<string, float>> cost)
-        {
-            var d = new Dictionary<string, double>();
-            if (cost != null) foreach (var kv in cost) d[kv.Key] = (Get(d, kv.Key)) + kv.Value;
+            if (cost != null) foreach (var kv in cost) d[kv.Key] = Get(d, kv.Key) + number(kv.Value);
             return d;
         }
 

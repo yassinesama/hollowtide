@@ -45,17 +45,35 @@ namespace Hollowtide.UI
             {
                 if (circle != null) return circle;
                 const int n = 64;
-                var tex = new Texture2D(n, n) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                var px = new Color[n * n];
-                for (int y = 0; y < n; y++)
-                    for (int x = 0; x < n; x++)
-                    {
-                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
-                        px[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01((1f - d) * 12f));
-                    }
-                tex.SetPixels(px); tex.Apply();
+                var tex = Painted(n, (x, y) => Mathf.Clamp01((1f - Vector2.Distance(new Vector2(x, y), new Vector2(n / 2f, n / 2f)) / (n / 2f)) * 12f));
                 return circle = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
             }
+        }
+
+        // A white square picture n pixels a side, drawn by its see through part: alpha gets each pixel's middle (x, y).
+        public static Texture2D Painted(int n, System.Func<float, float, float> alpha)
+        {
+            var tex = new Texture2D(n, n) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++) px[y * n + x] = new Color(1, 1, 1, alpha(x + 0.5f, y + 0.5f));
+            tex.SetPixels(px); tex.Apply();
+            return tex;
+        }
+
+        // A gold arrow pointing down with a dark edge, its tip at the middle of arrow: a shaft and two half length barbs.
+        public static void GoldArrow(RectTransform arrow, float width, float length)
+        {
+            void Stroke(float h, float turn)
+            {
+                var bar = Image("stroke", arrow, Gold);
+                bar.raycastTarget = false;
+                bar.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(width, h));
+                bar.rectTransform.localRotation = Quaternion.Euler(0, 0, turn);
+                var edge = bar.gameObject.AddComponent<Outline>();
+                edge.effectColor = new Color(0, 0, 0, 0.95f); edge.effectDistance = new Vector2(2, -2);
+            }
+            Stroke(length, 0); Stroke(length / 2f, 40); Stroke(length / 2f, -40);
         }
 
         public static RectTransform Rect(string name, Transform parent)

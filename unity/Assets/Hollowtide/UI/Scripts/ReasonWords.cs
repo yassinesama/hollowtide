@@ -100,7 +100,7 @@ namespace Hollowtide.UI
             ["too_far_from_road"] = "That tower reaches neither the monsters' road nor a wall: build it closer to where they walk",   // 19 Nov, sim 2f27839e
             ["not_endless_ammo"] = "Ammo is picked like this only on the Range",   // 19 Nov, sim 33b4812a (SetTowerAmmo)
             ["not_its_ammo"] = "This tower does not fire that",
-            ["not_a_tower"] = "Only a tower can be upgraded",   // 19 Nov, sim (UpgradeTower)
+            ["not_a_tower"] = "Only a tower can be upgraded",   // 19 Nov, sim; since the one upgrade order (20 Nov) only SetTowerAmmo gives it
             ["top_tier"] = "This tower is at its best already",
             ["too_steep"] = "Too steep for a belt: go round by a ramp",   // 19 Nov, sim 8d6e0367 (rules 83)
             ["into_out_side"] = "That is its out side: bring the belt in at another side, or turn it",   // 19 Nov, a refiner's one out side (sim)

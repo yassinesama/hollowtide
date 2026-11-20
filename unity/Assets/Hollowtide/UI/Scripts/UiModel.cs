@@ -549,7 +549,6 @@ namespace Hollowtide.UI
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.
     public sealed class UpgradeBuilding : UiCommand { public int id; }
-    public sealed class UpgradeTower : UiCommand { public int id; }
     public sealed class ResetTowerCounters : UiCommand { public int id; }
     public sealed class SetTowerAmmo : UiCommand { public int id; public string item; }   // the Range: the ammo a tower fires (it never runs dry there)   // one tower; 0 every tower and every lane (sim 80d85382)
     public class UiLane { public string id, kind; public Vector2 from, to; public float width; }

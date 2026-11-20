@@ -275,14 +275,17 @@ namespace Hollowtide.UI
                 bool ruin = b.wrecked || m.type.StartsWith(RuinTag);
                 if (act == Act.Rebuild && ruin) list.Add((new Rebuild { id = b.id }, b.pos));
                 else if (act == Act.Repair && !ruin && b.maxHp > 0 && b.hp < b.maxHp - 0.5f) list.Add((new RepairBuilding { id = b.id }, b.pos));   // sim 0edd38ca
-                else if (act == Act.Reinforce && !ruin && TowerLevelPlan.Level(b.level, b.stone) < 3 && HasUpgrade(b)) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
-                // Every tower that has a tier above (sim: each pays in turn until one says not_enough).
-                else if (act == Act.TierUp && !ruin && b.tierMax > 0 && b.tier < b.tierMax) list.Add((new UpgradeTower { id = b.id }, b.pos));
+                else if (act == Act.Reinforce && !ruin && TowerLevelPlan.Level(b.level, b.stone) < 3 && HasUpgrade(b) && NextStepChangesMaterial(b) != false) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
+                // Every tower that has a tier above (sim: each pays in turn until one says not_enough). One order for every step now
+                // (UpgradeBuilding): Reinforce sends it when the next step changes the material, Upgrade when it is a tier.
+                else if (act == Act.TierUp && !ruin && b.tierMax > 0 && b.tier < b.tierMax && NextStepChangesMaterial(b) != true) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
                 else if (act == Act.TakeDown) list.Add((new Remove { id = b.id }, b.pos));
             }
             if (unitIds.Count > 0 && act == Act.Call) { var c = new CallUnits(); c.ids.AddRange(unitIds); list.Add((c, unitsAt)); }
             return list;
         }
+
+        static bool? NextStepChangesMaterial(UiBuilding b) => ContentData.Traits(b.kind).NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier);
 
         bool HasUpgrade(UiBuilding b)
         {

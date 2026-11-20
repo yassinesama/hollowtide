@@ -24,6 +24,25 @@ namespace Hollowtide.UI
         public bool worksTrees;    // its "nodeKinds" hold trees
         public bool digsDeposits;  // it works nodes, and they are not trees: several of it can share one deposit
 
+        // Its upgrade ladder, content's "tiers" in order: true for a step that changes what it is made of (stone, iron), false for
+        // one that keeps it (a tower's tier). The rules have ONE order for every step (UpgradeBuilding takes the next one); the
+        // card still has two buttons, Reinforce for a material step and Upgrade for a tier, so it asks which the next step is.
+        public bool[] ladder = new bool[0];
+
+        // Whether the next step of its ladder changes the material, from what it is made of now (level 1 wood, 2 stone, 3 iron)
+        // and the tiers it took. Null at the top of the ladder, or when content gives this kind none.
+        public bool? NextStepChangesMaterial(int level, int tier)
+        {
+            int material = level - 1, plain = tier;
+            foreach (bool changes in ladder)
+            {
+                if (changes && material > 0) material--;
+                else if (!changes && plain > 0) plain--;
+                else return changes;
+            }
+            return null;
+        }
+
         // A junction with free sides: R changes nothing on it, and a saved stamp's fork comes back as one.
         public bool FreeJunction => shape == ContentWords.ShapeJunction && !front;
         // The belt a plain belt command lays: the belt shape on the usual ground.
@@ -48,6 +67,11 @@ namespace Hollowtide.UI
             };
             if (row.TryGetValue("recipes", out var rv) && rv is List<object> recipes)
                 foreach (var r in recipes) if (MiniJson.Str(r as Dictionary<string, object>, "unit") != null) t.makesUnits = true;
+            if (row.TryGetValue("tiers", out var tv) && tv is List<object> tiers)
+            {
+                t.ladder = new bool[tiers.Count];
+                for (int i = 0; i < tiers.Count; i++) t.ladder[i] = MiniJson.Str(tiers[i] as Dictionary<string, object>, "material") != null;
+            }
             if (row.TryGetValue("nodeKinds", out var nv) && nv is List<object> nodes && nodes.Count > 0)
             {
                 foreach (var n in nodes) if (NodePlan.IsTrees(n as string)) t.worksTrees = true;

@@ -32,6 +32,27 @@ namespace Hollowtide.UI.Check
         static KindTraits Row(string json) => KindTraits.From(MiniJson.Obj(MiniJson.Parse(json)));
 
         [Fact]
+        public void The_card_knows_which_button_the_next_step_of_the_ladder_belongs_to()
+        {
+            // One order takes the next step; Reinforce is for a step that changes the material, Upgrade for a tier.
+            var braced = Row("{\"tiers\":[{\"name\":\"Braced\",\"price\":{\"plank\":20}}]}");
+            Assert.False(braced.NextStepChangesMaterial(1, 0));      // an arrow tower as built: its tier is next
+            Assert.Null(braced.NextStepChangesMaterial(1, 1));       // braced: the top
+            var stoneIron = Row("{\"tiers\":[{\"material\":\"stone\"},{\"material\":\"iron\"}]}");
+            Assert.True(stoneIron.NextStepChangesMaterial(1, 0));
+            Assert.True(stoneIron.NextStepChangesMaterial(2, 0));
+            Assert.Null(stoneIron.NextStepChangesMaterial(3, 0));
+            // A ladder with both: a tier, then stone, then a second tier. A start set may hand out stone before the first tier.
+            var both = Row("{\"tiers\":[{\"name\":\"a\"},{\"material\":\"stone\"},{\"name\":\"b\"}]}");
+            Assert.False(both.NextStepChangesMaterial(1, 0));
+            Assert.True(both.NextStepChangesMaterial(1, 1));
+            Assert.False(both.NextStepChangesMaterial(2, 1));
+            Assert.False(both.NextStepChangesMaterial(2, 0));        // stone given free, the first tier not taken yet
+            Assert.Null(both.NextStepChangesMaterial(2, 2));
+            Assert.Null(Row("{}").NextStepChangesMaterial(1, 0));    // no ladder in content: the card keeps its old rule
+        }
+
+        [Fact]
         public void A_row_says_what_its_kind_is_for_the_screens()
         {
             Assert.True(Row("{\"shape\":\"junction\"}").FreeJunction);

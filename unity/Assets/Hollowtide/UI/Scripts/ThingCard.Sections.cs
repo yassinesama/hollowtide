@@ -505,7 +505,7 @@ namespace Hollowtide.UI
                     w.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + i * (TileS + 64f) + TileS + 6f, -34 - 4 * 22 - 4 - 10), new Vector2(60, 20));
                     tiles.Add((t, w));
                 }
-                button = UiKit.Button("card tier up", rect, TierWord, 13, () => { if (id != 0) card.Send?.Invoke(new UpgradeTower { id = id }, at); });
+                button = UiKit.Button("card tier up", rect, TierWord, 13, () => { if (id != 0) card.Send?.Invoke(new UpgradeBuilding { id = id }, at); });   // the one upgrade order: the next step of its ladder
                 button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -height + 36f), new Vector2(-36, 30));
                 CardKeys.Bind(button, CardKeyPlan.TierUp);
             }
@@ -516,6 +516,9 @@ namespace Hollowtide.UI
             {
                 id = b.id; at = b.pos;
                 bool top = b.tierMax <= 0 || b.tier >= b.tierMax;
+                // The rules have one order for every step. This button is the tier's: when the next step of the ladder changes the
+                // material (stone, iron), that step is Reinforce's, and this button waits for it.
+                bool mine = ContentData.Traits(b.kind).NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier) != true;
                 tierLine.text = TierWord + ": tier " + (b.tier + 1) + " of " + (b.tierMax + 1) + (top ? ", the top" : "");
                 var stats = c.stats;
                 float rate = known ? stats.maxShotsPerMinute : 0f, dmg = known ? stats.damagePerShot : 0f;
@@ -523,7 +526,7 @@ namespace Hollowtide.UI
                 damageLine.text = dmg > 0 ? "Damage a shot " + N(dmg) + (top ? "" : "  >  " + N(dmg * b.nextDamageScale)) : "";
                 hpLine.text = !top && b.nextHp > 0f ? "Health " + N(b.maxHp) + "  >  " + N(b.nextHp) : "";
                 foreach (var l in new[] { rateLine, damageLine, hpLine }) l.color = top ? UiLook.Muted : UiKit.Text;
-                var r = top ? null : c.Check?.Invoke(new UpgradeTower { id = b.id });
+                var r = top || !mine ? null : c.Check?.Invoke(new UpgradeBuilding { id = b.id });
                 var price = r != null && r.Value.cost != null ? r.Value.cost : null;
                 int k = 0;
                 if (price != null)
@@ -539,7 +542,7 @@ namespace Hollowtide.UI
                     }
                 for (; k < tiles.Count; k++) { tiles[k].tile.rect.gameObject.SetActive(false); tiles[k].words.gameObject.SetActive(false); }
                 bool ok = !top && r != null && r.Value.ok;
-                button.gameObject.SetActive(!top);
+                button.gameObject.SetActive(!top && mine);
                 button.interactable = ok;
                 buttonText ??= button.GetComponentInChildren<Text>();
                 buttonText.text = ok || r == null ? TierWord : c.catalog.ReasonText(r.Value.reason);

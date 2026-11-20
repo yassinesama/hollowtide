@@ -206,6 +206,7 @@ namespace Hollowtide.UI
 
         Image upgradePic; string upgradeTip;
         public string UpgradeTip => upgradeTip;   // shots: the hover words of the Upgrade button
+        public Vector2? UpgradeOnScreen => upgrade.gameObject.activeInHierarchy ? Spotlight.ScreenRect((RectTransform)upgrade.transform).center : (Vector2?)null;
 
         // The next step's picture and the hover words, from the ladder's one reader (the bar row's steps) and the tower's numbers.
         void UpgradeLook(UiBuilding b, BarRow row, bool known)

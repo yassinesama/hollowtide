@@ -348,6 +348,9 @@ namespace Hollowtide.UI
         public void PickTool(string kind) { var r = Catalog.Row(kind); if (r != null) PickRow(r); }
         public void Select(int id, bool isUnit = false) => selection.Select(id, isUnit);
         public void HoverGate(bool on) => statsCard.Card.HoverGate(on);   // shots
+        // Shots (20 Nov, the tower-card review): the card's Upgrade button on screen, and its hover words shown as if the pointer were on it.
+        public Vector2? CardUpgradeOnScreen => statsCard?.Card.UpgradeOnScreen;
+        public void HoverCardUpgrade(bool on) => UiKit.ShowTip(on ? statsCard?.Card.UpgradeTip : null);
         public string HeroHealthWords => statsCard.Card.HeroHealthWords;   // shots
         public string CardFocusPictures => statsCard.Card.FocusPictures;   // shots
         public string CardPriceWords => statsCard.Card.PriceWords;   // shots

@@ -158,6 +158,8 @@ namespace Hollowtide.UI
         static float tipUntil;
         public const float TipSeconds = 2.5f;
         public static string TipNow => Tip != null && (tipUntil <= 0f || Time.unscaledTime < tipUntil) ? Tip : null;
+        // Proof scenes: as if the pointer rested on a picture with these words (null: none).
+        public static void ShowTip(string words) { Tip = words; tipUntil = 0f; }
         public static void AddTip(GameObject g, System.Func<string> words)
         {
             var trig = g.GetComponent<UnityEngine.EventSystems.EventTrigger>() ?? g.AddComponent<UnityEngine.EventSystems.EventTrigger>();

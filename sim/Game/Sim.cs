@@ -1237,13 +1237,8 @@ namespace Hollowtide.Game
             if (!World.Buildings.TryResolve(id, out int s)) return;
             ref Building b = ref World.Buildings.items[s];
             if (p.Level != null && p.Level.TryGetValue(i, out int level))
-                for (int m = b.Material; m < Math.Min(3, level) - 1; m++)
-                {
-                    float before = b.MaxHp;
-                    b.MaxHp = before * (b.Material == 0 ? Content.StoneHpScale : Content.IronHpScale);
-                    b.Hp += b.MaxHp - before;
-                    b.Material++;
-                }
+                // The steps of its ladder that make it stone, then iron, up to that level, free; a kind with no such step stays as built.
+                for (var tier = World.NextTier(b); tier != null && tier.Material > 0 && tier.Material <= Math.Min(3, level) - 1; tier = World.NextTier(b)) TakeTier(ref b, tier);
             if (p.Focus != null && p.Focus.TryGetValue(i, out string focus))
             {
                 int code = FocusCode(focus);

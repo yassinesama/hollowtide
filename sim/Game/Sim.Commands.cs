@@ -474,7 +474,6 @@ namespace Hollowtide.Game
                 case SetUnloaderItem c: return DoSetUnloaderItem(c, apply);
                 case SetRally c: return DoSetRally(c, apply);
                 case UpgradeBuilding c: return DoUpgradeBuilding(c, apply);
-                case UpgradeTower c: return DoUpgradeTower(c, apply);
                 case ResetTowerCounters c: return DoResetTowerCounters(c, apply);
                 case SetTowerAmmo c: return DoSetTowerAmmo(c, apply);
                 case MoveBuilding c: return DoMoveBuilding(c, apply);
@@ -709,62 +708,50 @@ namespace Hollowtide.Game
             return Result.Made(wid);
         }
 
+        /// <summary>
+        /// The next step of a building's upgrade ladder (its row's "tiers"), paid from the pile; it keeps its place, turn, ammo, focus and
+        /// belts. One code path for every step: a step that keeps the material (the tower's plank tier) is built by the hero, so it needs
+        /// him in reach; a step that changes it (stone, iron) is ordered from anywhere and needs its fire level. A wall or gate piece takes
+        /// the next kind of its own chain instead.
+        /// </summary>
         Result DoUpgradeBuilding(UpgradeBuilding c, bool apply)
         {
             if (World.Walls.TryResolve(c.Id, out _)) return DoUpgradeWall(c.Id, apply);
             if (!World.Buildings.TryResolve(c.Id, out int us)) return Result.Fail("no_target");
             ref Building ub = ref World.Buildings.items[us];
             var uk = Content.Tables.Buildings[ub.Kind];
-            if (ub.Kind == Content.HearthfireKind || uk.UpgradeCost == null) return Result.Fail(Reasons.UnknownKind);
+            if (ub.Kind == Content.HearthfireKind || uk.Tiers == null || uk.Tiers.Length == 0) return Result.Fail(Reasons.UnknownKind);
             if (ub.Wrecked) return Result.Fail("wrecked");
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
-            int needs = ub.Material >= 1 ? Content.IronUpgradeLevel : Content.ReinforceLevel;   // 18 Nov: stone and iron unlock apart
-            if (!LevelReached(needs)) return Result.Fail(Reasons.LockedAt(needs));
-            // 17 Nov: level 2 is stone (stoneUpgradeCost), level 3 iron (ironUpgradeCost); a kind with no level 3 row stops at stone.
-            var price = ub.Material == 0 ? uk.UpgradeCost : ub.Material == 1 ? uk.IronUpgradeCost : null;
-            if (price == null) return Result.Fail(ub.Material == 1 ? "already_stone" : Reasons.TopLevel);
-            string lack = World.MissingReason(price);
-            if (lack != null) return new Result(false, lack == "not_enough_stone" ? "no_stone" : lack) { Cost = PriceOf(price), Missing = World.MissingOf(price) };
-            if (!apply) return new Result(true, null) { Cost = PriceOf(price), Pays = PaysFor(price) };
-            World.Pay(price, 1f, ub.Id, ub.Pos);
-            float before = ub.MaxHp;
-            ub.MaxHp = before * (ub.Material == 0 ? Content.StoneHpScale : Content.IronHpScale);
-            ub.Hp += ub.MaxHp - before;
-            ub.Material++;
-            ub.BurnLeft = 0; ub.BurnDps = 0; // stone does not burn: a fire on the wood goes out
-            events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, ub.Material, 0, ub.Pos);
-            return Result.Made(ub.Id);
-        }
-
-        /// <summary>
-        /// 19 Nov night (his order: "an upgrade with plank first ... fire faster and a bit harder"): the tower's next tier from its row's "tiers",
-        /// paid from the pile; it keeps its place, turn, ammo, focus and belts. Its rate and damage multipliers apply from the next shot; its full
-        /// health becomes the tier's (the health it lacks stays lacking).
-        /// </summary>
-        Result DoUpgradeTower(UpgradeTower c, bool apply)
-        {
-            if (!World.Buildings.TryResolve(c.Id, out int bs)) return Result.Fail(Reasons.NoTarget);
-            ref Building b = ref World.Buildings.items[bs];
-            var k = Content.Tables.Buildings[b.Kind];
-            if (k.Role != BuildingRole.Tower || k.Tiers == null || k.Tiers.Length == 0) return Result.Fail(Reasons.NotATower);
-            int tierNow = World.TierCount(b.Id);
-            if (tierNow >= k.Tiers.Length) return Result.Fail(Reasons.TopTier);
-            if (b.Wrecked) return Result.Fail("wrecked");
-            if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
-            if (World.Rules >= World.RulesWalkToBuild && !InBuildCircle(b.Pos)) return Result.Fail(FarWhy(b.Pos));   // as a wall's repair: building is the hero's
-            var tier = k.Tiers[tierNow];
+            var tier = World.NextTier(ub);
+            if (tier == null) return Result.Fail(ub.Material == Materials.Stone ? "already_stone" : ub.Material == Materials.Iron ? Reasons.TopLevel : Reasons.TopTier);
+            if (tier.UnlockLevel > 0 && !LevelReached(tier.UnlockLevel)) return Result.Fail(Reasons.LockedAt(tier.UnlockLevel));
+            if (tier.Material == 0 && World.Rules >= World.RulesWalkToBuild && !InBuildCircle(ub.Pos)) return Result.Fail(FarWhy(ub.Pos));   // as a wall's repair: building is the hero's
             var price = tier.Cost;
             if (price != null)
             {
                 string lack = World.MissingReason(price);
-                if (lack != null) return new Result(false, lack) { Cost = PriceOf(price), Missing = World.MissingOf(price) };
+                if (lack != null) return new Result(false, lack == "not_enough_stone" ? "no_stone" : lack) { Cost = PriceOf(price), Missing = World.MissingOf(price) };
             }
             if (!apply) return new Result(true, null) { Cost = price != null ? PriceOf(price) : null, Pays = price != null ? PaysFor(price) : null };
-            if (price != null) World.Pay(price, 1f, b.Id, b.Pos);
-            World.SetTier(b.Id, tierNow + 1);
-            if (tier.Hp > 0) { float lacking = b.MaxHp - b.Hp; b.MaxHp = tier.Hp; b.Hp = Math.Max(1f, b.MaxHp - lacking); }
-            events.Add((int)EventType.TowerUpgraded, b.Id, b.Kind, tierNow + 1, 0, b.Pos);
-            return Result.Made(b.Id);
+            if (price != null) World.Pay(price, 1f, ub.Id, ub.Pos);
+            TakeTier(ref ub, tier);
+            if (tier.Material > 0) events.Add((int)EventType.BuildingUpgraded, ub.Id, ub.Kind, ub.Material, 0, ub.Pos);
+            else events.Add((int)EventType.TowerUpgraded, ub.Id, ub.Kind, World.PlainTiers(ub, taken: true), 0, ub.Pos);
+            return Result.Made(ub.Id);
+        }
+
+        /// <summary>
+        /// The building stands one step higher on its ladder: its full health becomes the step's (so many, the health it lacks stays
+        /// lacking; or so many times what it had, healed by the difference), and its material when the step changes it (stone does not
+        /// burn: a fire on the wood goes out). Its rate, damage and reach follow from the step it stands at.
+        /// </summary>
+        void TakeTier(ref Building b, TowerTier tier)
+        {
+            World.SetTier(b.Id, World.TierCount(b.Id) + 1);
+            if (tier.HpScale > 0) { float before = b.MaxHp; b.MaxHp = before * tier.HpScale; b.Hp += b.MaxHp - before; }
+            else if (tier.Hp > 0) { float lacking = b.MaxHp - b.Hp; b.MaxHp = tier.Hp; b.Hp = Math.Max(1f, b.MaxHp - lacking); }
+            if (tier.Material > 0) { b.Material = tier.Material; b.BurnLeft = 0; b.BurnDps = 0; }
         }
 
         Result DoMoveBuilding(MoveBuilding c, bool apply)

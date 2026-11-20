@@ -131,10 +131,13 @@ namespace Hollowtide.Game
     /// Walls are never moved.
     /// </summary>
     public record MoveGroup(List<int> BuildingIds, List<int> BeltIds, int Dx, int Dy, int Turns, int BoxX, int BoxY, int BoxW, int BoxH) : Command;
-    /// <summary>The stone upgrade: pays the row's stoneUpgradeCost, Material 1 (stone), hit points times stoneHpScale (healed by the difference). Refused: no_stone, already_stone, wrecked, unknown_kind (no upgrade for this kind), no_target.</summary>
+    /// <summary>
+    /// The next step of a building's upgrade ladder (its row's "tiers": a plank tier, the stone step, the iron step), paid from the pile; on a
+    /// wall or gate piece, the next kind of its chain. Refused: no_target, unknown_kind (no ladder for this kind), wrecked, busy, at the top
+    /// (already_stone when it is stone, top_level when iron, top_tier else), locked_<level>, too far (a step that keeps the material is
+    /// built by the hero), no_stone or not_enough_<item>. Cost and Pays say the price.
+    /// </summary>
     public record UpgradeBuilding(int Id) : Command;
-    /// <summary>19 Nov night (his order: the arrow tower's plank upgrade): the tower's next tier (its row's "tiers"), paid from the pile. Refused: no_target, not_a_tower (no tiers), top_tier, wrecked, busy, too_far, not_enough_<item>. Cost and Pays say the price.</summary>
-    public record UpgradeTower(int Id) : Command;
     /// <summary>19 Nov night (the Range): zero a tower's counters (Id 0: every tower's).</summary>
     public record ResetTowerCounters(int Id) : Command;
     /// <summary>19 Nov night (the Range, a map with "endlessAmmo"): the ammo this tower fires from now on, kept full. Item an item it takes.</summary>

@@ -16,8 +16,8 @@ namespace Hollowtide.Sim.Tests.Game
     /// 20 Nov, the safety net of "one upgrade ladder" (target B3). For every building row of the frozen content: the building as built,
     /// then each upgrade the rules let it take, in order, with what the player gets at that step: the price, the fire level it needs, its
     /// hit points, its material, what its damage, reach and rate are multiplied by, and what the picture for the screen says of it.
-    /// The golden file was written while the stone and iron steps and the tiers were two mechanisms. With one mechanism it must come out
-    /// byte for byte: nothing the player gets may change.
+    /// The golden file was written while the stone and iron steps and the tiers were two mechanisms (two orders, sent in turn by Next
+    /// below). They are one ladder and one order now, and the file came out byte for byte: nothing the player gets changed.
     /// </summary>
     [Trait("Suite", "Regression")]
     public class LadderNetTests
@@ -30,8 +30,6 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>The next upgrade of this building, asked (apply false) or taken. The one place that knows which order is sent.</summary>
         static Result Next(Hollowtide.Game.Sim sim, int id, bool apply)
         {
-            var tier = apply ? sim.Apply(new UpgradeTower(id)) : sim.Check(new UpgradeTower(id));
-            if (tier.Ok || (tier.Reason != Reasons.NotATower && tier.Reason != Reasons.TopTier)) return tier;
             return apply ? sim.Apply(new UpgradeBuilding(id)) : sim.Check(new UpgradeBuilding(id));
         }
 

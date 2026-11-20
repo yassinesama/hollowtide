@@ -441,7 +441,7 @@ namespace Hollowtide.Core
         public int StockTotal;
         /// <summary>A tower's shots left from an item already opened (wood gives ten arrows a log), indexed by item. Not counted in Stock.</summary>
         public int[] Shots;
-        /// <summary>0 wood (as built), 1 stone (after UpgradeBuilding: more hit points). The world swaps the look on it.</summary>
+        /// <summary>0 wood (as built), 1 stone, 2 iron: set by the steps of its ladder that change what it is made of. The world swaps the look on it.</summary>
         public byte Material;
         /// <summary>A dragon's fire on it: seconds left and damage per second (wood only; stone takes its share at once).</summary>
         public float BurnLeft, BurnDps;

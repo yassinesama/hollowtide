@@ -48,24 +48,22 @@ namespace Hollowtide.Sim.Tests.Game
             var poor = New(0);
             int t0 = Tower(poor);
             poor.World.AddToPile(poor.State.ItemIndex("plank"), -poor.State.Pile["plank"]);   // the test map starts with planks now; none for this refusal
-            Assert.Equal("not_enough_plank", poor.Check(new UpgradeTower(t0)).Reason);
-            Assert.Equal(Reasons.NoTarget, poor.Check(new UpgradeTower(999999)).Reason);
-            var mill = poor.Apply(new PlaceBuilding("sawmill", poor.SnapBuilding(poor.State.Hearthfire.Pos + new Vec2(-10, -6), 3), 0));
-            Assert.True(mill.Ok, mill.ToString());
-            Assert.Equal(Reasons.NotATower, poor.Check(new UpgradeTower(mill.Id)).Reason);
+            Assert.Equal("not_enough_plank", poor.Check(new UpgradeBuilding(t0)).Reason);
+            Assert.Equal(Reasons.NoTarget, poor.Check(new UpgradeBuilding(999999)).Reason);
+            Assert.Equal(Reasons.UnknownKind, poor.Check(new UpgradeBuilding(poor.World.GoalId)).Reason);   // the fire has no ladder: it grows by its own order
 
             var sim = New(100);
             int t = Tower(sim);
-            var ask = sim.Check(new UpgradeTower(t));
+            var ask = sim.Check(new UpgradeBuilding(t));
             Assert.True(ask.Ok, ask.ToString());
             Assert.Equal(20, ask.Cost["plank"]);
             int plank = sim.State.ItemIndex("plank"), before = sim.World.PileOf(plank);
             var seen = new List<SimEvent>();
-            var done = sim.Apply(new UpgradeTower(t));
+            var done = sim.Apply(new UpgradeBuilding(t));
             Assert.True(done.Ok, done.ToString());
             seen.AddRange(G.Run(sim, 1));
             Assert.Equal(before - 20, sim.World.PileOf(plank));
-            Assert.Equal(Reasons.TopTier, sim.Check(new UpgradeTower(t)).Reason);
+            Assert.Equal(Reasons.TopTier, sim.Check(new UpgradeBuilding(t)).Reason);
             Assert.True(sim.World.Buildings.TryResolve(t, out int s));
             Assert.Equal(1, sim.World.TierCount(t));
             Assert.Equal(400f, sim.World.Buildings.items[s].MaxHp);
@@ -85,7 +83,7 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(sim.Apply(new SetFocus(new List<int> { t }, "strongest")).Ok);
                 Assert.True(sim.Apply(new DebugKeepHoppers("wood")).Ok);
                 G.Run(sim, 20);
-                if (upgrade) Assert.True(sim.Apply(new UpgradeTower(t)).Ok);
+                if (upgrade) Assert.True(sim.Apply(new UpgradeBuilding(t)).Ok);
                 Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
                 Assert.True(sim.World.Buildings.TryResolve(t, out int s));
                 var p = sim.World.Buildings.items[s].Pos;
@@ -122,13 +120,13 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = New(100);
             int t = Tower(sim);
-            Assert.True(sim.Apply(new UpgradeTower(t)).Ok);
+            Assert.True(sim.Apply(new UpgradeBuilding(t)).Ok);
             G.Run(sim, 10);
             var back = Hollowtide.Game.Sim.ResumeState(G.Treeless(), WithTier(), sim.SaveState(), new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5 });
             Assert.Equal(sim.Hash(), back.Hash());
             Assert.True(back.World.Buildings.TryResolve(t, out int s));
             Assert.Equal(1, back.World.TierCount(t));
-            Assert.Equal(Reasons.TopTier, back.Check(new UpgradeTower(t)).Reason);
+            Assert.Equal(Reasons.TopTier, back.Check(new UpgradeBuilding(t)).Reason);
         }
 
         [Fact]
@@ -147,7 +145,7 @@ namespace Hollowtide.Sim.Tests.Game
             var s = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
             var filler = new Hollowtide.View.SnapshotFiller(sim);
             filler.Fill(s);   // the same snapshot kept from frame to frame, as the game does
-            var up = sim.Apply(new UpgradeTower(r.Id));
+            var up = sim.Apply(new UpgradeBuilding(r.Id));
             Assert.True(up.Ok, up.ToString());
             Assert.Equal(1, sim.World.TierCount(r.Id));
             G.Run(sim, 2);

@@ -1096,6 +1096,16 @@ namespace Hollowtide.Game
                 ReadBuilding(g, t, p.Name, b, kind);
             }
             if (g.HearthfireKind < 0) throw new ContentException("buildings.json has no hearthfire");
+            // A step that changes the material and does not say its own takes the game's: how much sturdier stone and iron are (limits),
+            // and the fire level each needs (the hearthfire row, read by now whatever its place in the file).
+            foreach (var bk in t.Buildings)
+                if (bk.Tiers != null)
+                    foreach (var tier in bk.Tiers)
+                    {
+                        if (tier.Material == 0) { if (tier.UnlockLevel < 0) tier.UnlockLevel = 0; continue; }
+                        if (tier.HpScale <= 0 && tier.Hp <= 0) tier.HpScale = tier.Material == Materials.Stone ? g.StoneHpScale : g.IronHpScale;
+                        if (tier.UnlockLevel < 0) tier.UnlockLevel = tier.Material == Materials.Stone ? g.ReinforceLevel : g.IronUpgradeLevel;
+                    }
             if (g.HearthfireLevels.Count == 0) g.HearthfireLevels.Add(new HearthfireLevel { Level = 1, UnitCap = 5, RevealRadius = 20 });
         }
 
@@ -1167,6 +1177,33 @@ namespace Hollowtide.Game
             t.AddTrapKind(tk);
         }
 
+        /// <summary>
+        /// A row's upgrade ladder, its "tiers": each step's name, "price", what a tower's "rateScale", "damageScale" and "rangeScale" are from
+        /// then on, its health ("hp": that many, or "hpScale": times what it had), its "model", the "material" it turns the building into
+        /// ("stone", "iron"; such a step takes the game's stone or iron health scale and fire level unless it writes "hpScale" or
+        /// "unlockLevel"). Null: no ladder. The keys of the two old ladders are refused: one ladder, one place.
+        /// </summary>
+        static TowerTier[] ReadTiers(GameTables t, string name, JObject b)
+        {
+            foreach (string old in new[] { "stoneUpgradeCost", "ironUpgradeCost", "levelDamage", "levelRange", "levelRate" })
+                if (b[old] != null) throw new ContentException($"{name}: \"{old}\" is the old upgrade ladder; write the step in \"tiers\"");
+            if (!(b["tiers"] is JArray tiers) || tiers.Count == 0) return null;
+            var list = new TowerTier[tiers.Count];
+            for (int ti = 0; ti < tiers.Count; ti++)
+            {
+                var tr = (JObject)tiers[ti];
+                list[ti] = new TowerTier
+                {
+                    Name = J.S(tr, "name") ?? ("tier" + (ti + 1)), Model = J.S(tr, "model"), Cost = CostOf(t, tr["price"] ?? tr["cost"]),
+                    RateScale = J.F(tr, "rateScale", 1f), DamageScale = J.F(tr, "damageScale", 1f), RangeScale = J.F(tr, "rangeScale", 1f),
+                    Hp = J.F(tr, "hp", 0f), HpScale = J.F(tr, "hpScale", 0f), UnlockLevel = J.I(tr, "unlockLevel", -1),
+                    Material = J.S(tr, "material") == null ? (byte)0 : MaterialOf(J.S(tr, "material"), Materials.Wood),
+                };
+                if (J.S(tr, "material") != null && list[ti].Material == Materials.Wood) throw new ContentException($"{name} tier {list[ti].Name}: material is stone or iron, not {J.S(tr, "material")}");
+            }
+            return list;
+        }
+
         /// <summary>A building row: its numbers, then what its kind adds (ReadRole), then its sides and switches. A maker with no recipe and a tower with no feed are left out.</summary>
         static void ReadBuilding(GameContent g, GameTables t, string name, JObject b, string kind)
         {
@@ -1185,20 +1222,7 @@ namespace Hollowtide.Game
             bk.Retired = J.B(b, "retired", false); bk.RepairShare = J.F(b, "repairShare", 0.5f);
             bk.AimDensest = J.S(b, "aim") == "densest";
             bk.VolleyArrows = J.I(b, "volleyArrows", 0);
-            if (b["stoneUpgradeCost"] != null) bk.UpgradeCost = CostOf(t, b["stoneUpgradeCost"]);
-            if (b["tiers"] is JArray tiers && tiers.Count > 0)   // 19 Nov night: the tower's own ladder (UpgradeTower)
-            {
-                bk.Tiers = new TowerTier[tiers.Count];
-                for (int ti = 0; ti < tiers.Count; ti++)
-                {
-                    var tr = (JObject)tiers[ti];
-                    bk.Tiers[ti] = new TowerTier { Name = J.S(tr, "name") ?? ("tier" + (ti + 1)), Model = J.S(tr, "model"), Cost = CostOf(t, tr["price"] ?? tr["cost"]), RateScale = J.F(tr, "rateScale", 1f), DamageScale = J.F(tr, "damageScale", 1f), Hp = J.F(tr, "hp", 0f) };
-                }
-            }
-            if (b["ironUpgradeCost"] != null) bk.IronUpgradeCost = CostOf(t, b["ironUpgradeCost"]);
-            if (b["levelDamage"] is JArray ld) bk.LevelDamage = ld.ToObject<float[]>();
-            if (b["levelRange"] is JArray lr) bk.LevelRange = lr.ToObject<float[]>();
-            if (b["levelRate"] is JArray lt) bk.LevelRate = lt.ToObject<float[]>();
+            bk.Tiers = ReadTiers(t, name, b);
             if (b["nodeKinds"] is JArray nkArr)
             {
                 var kinds = new List<int>();

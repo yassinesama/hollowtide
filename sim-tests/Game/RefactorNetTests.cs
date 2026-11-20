@@ -562,7 +562,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.NotEqual(v, v1);
 
             var did = new List<string> { "place" };
-            var tier = sim.Apply(new UpgradeTower(placed.Id));
+            var tier = sim.Apply(new UpgradeBuilding(placed.Id));
             if (tier.Ok) { int n = Version(); Assert.True(n != v1, "a tier up did not move the buildings signal"); v1 = n; did.Add("tier"); }
             else output.WriteLine("tier up refused: " + tier.Reason);
 

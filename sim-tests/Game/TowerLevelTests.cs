@@ -6,8 +6,8 @@ using Xunit;
 namespace Hollowtide.Sim.Tests.Game
 {
     /// <summary>
-    /// 17 Nov (design: tower levels 2 and 3, rules and numbers only): level 2 is stone (stoneUpgradeCost), level 3 iron (ironUpgradeCost);
-    /// each level scales the tower's damage, range and rate of fire by the row's levelDamage, levelRange, levelRate.
+    /// 17 Nov (design: tower levels 2 and 3, rules and numbers only): level 2 is stone, level 3 iron, each a step of the row's ladder
+    /// ("tiers" with a "material", since 20 Nov); each scales the tower's damage, range and rate of fire by its own damageScale, rangeScale, rateScale.
     /// </summary>
     public class TowerLevelTests
     {
@@ -15,9 +15,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_tower_goes_to_level_3_and_its_numbers_follow_the_row()
         {
             var c = G.Content();
-            c.Buildings["arrow_tower"]["stoneUpgradeCost"] = JObject.Parse(@"{""block"": 4}");   // 19 Nov night: content dropped it from the arrow tower (his plank tier only); the levels stay a rule of any row that has them
-            c.Buildings["arrow_tower"]["ironUpgradeCost"] = JObject.Parse(@"{""iron"": 4}");
-            c.Buildings["arrow_tower"]["levelRange"] = new JArray(1f, 1.25f, 1.5f);
+            // 19 Nov night: content dropped the stone and iron steps from the arrow tower (his plank tier only); they stay steps any row's ladder may have
+            c.Buildings["arrow_tower"]["tiers"] = JArray.Parse(@"[{""name"": ""Stone"", ""material"": ""stone"", ""price"": {""block"": 4}, ""rangeScale"": 1.25}, {""name"": ""Iron"", ""material"": ""iron"", ""price"": {""iron"": 4}, ""rangeScale"": 1.5}]");
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
@@ -50,8 +49,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
             var c = G.Content();
-            c.Buildings["arrow_tower"]["stoneUpgradeCost"] = JObject.Parse(@"{""block"": 4}");   // 19 Nov night: content dropped it from the arrow tower (his plank tier only); the levels stay a rule of any row that has them
-            ((JObject)c.Buildings["arrow_tower"]).Remove("ironUpgradeCost");
+            c.Buildings["arrow_tower"]["tiers"] = JArray.Parse(@"[{""name"": ""Stone"", ""material"": ""stone"", ""price"": {""block"": 4}}]");   // a ladder that stops at stone
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "block", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
@@ -65,7 +63,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void Iron_waits_for_its_own_fire_level()
         {
             var c = G.Content();
-            c.Buildings["arrow_tower"]["stoneUpgradeCost"] = JObject.Parse(@"{""block"": 4}");   // 19 Nov night: content dropped it from the arrow tower (his plank tier only); the levels stay a rule of any row that has them
+            c.Buildings["arrow_tower"]["tiers"] = JArray.Parse(@"[{""name"": ""Stone"", ""material"": ""stone"", ""price"": {""block"": 4}}, {""name"": ""Iron"", ""material"": ""iron"", ""price"": {""iron"": 4}}]");
             foreach (var row in c.Buildings.Properties()) if (row.Value is JObject r && r["reinforceLevel"] != null) { r["reinforceLevel"] = 1; r["ironUpgradeLevel"] = 3; }
             var o = new SimOptions { IgnoreFog = true, StartLevel = 2 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);

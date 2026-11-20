@@ -362,20 +362,26 @@ namespace Hollowtide.Core
     }
 
     /// <summary>
-    /// 19 Nov night (Yassine: "For the tower, let's have an upgrade with plank first? It will look like the wood one but slightly different so
-    /// that it can fire faster and a bit harder"): one step up a tower's own ladder, its row's "tiers" list in content: its name, price, rate and
-    /// damage multipliers on every ammo, full health (0 keeps it) and the model world draws it with.
+    /// One step up a building's upgrade ladder, its row's "tiers" list in content (19 Nov night for the tower's plank tier; 20 Nov: the one
+    /// ladder of every building, the stone and iron steps are entries of it). A step has a name, a price, and what the building is from
+    /// then on: what a tower's rate, damage and reach are multiplied by (of its row's own numbers, not of the step before), its full
+    /// health (Hp: that many; else HpScale: times what it had; both 0 keep it), what it is made of (Material: 0 keeps it), the model it
+    /// is drawn with, and the level the game must have reached to take it (UnlockLevel: 0 none).
     /// </summary>
     public sealed class TowerTier
     {
         public string Name, Model;
         public Cost Cost;
         public float RateScale = 1f, DamageScale = 1f, Hp;
+        public float RangeScale = 1f, HpScale;
+        /// <summary>What the building is made of from this step on (Materials.Stone, Materials.Iron); 0: as before the step.</summary>
+        public byte Material;
+        public int UnlockLevel;
     }
 
     public class BuildingKind
     {
-        /// <summary>19 Nov night: a tower's tiers above its own, in order (null none); World.TierCount says how many a tower has bought.</summary>
+        /// <summary>The steps of this kind's upgrade ladder above the building as built, in order (null none); World.TierCount says how many a building has taken.</summary>
         [SaveAdded(26)] public TowerTier[] Tiers;
         public string Name;
         public BuildingRole Role;
@@ -443,13 +449,6 @@ namespace Hollowtide.Core
         public ShotKind[] FeedByItem;
         /// <summary>Items in the order the tower prefers to shoot them: it always fires the first one it holds. Empty means item order.</summary>
         public int[] FeedPriority = new int[0];
-        /// <summary>The cost of the stone upgrade (Level 2: twice the hit points), or null when this kind has none.</summary>
-        public Cost UpgradeCost;
-        /// <summary>17 Nov: the cost of level 3 (stone to iron, Material 2; content "ironUpgradeCost"), or null when this kind stops at level 2.</summary>
-        [SaveAdded(12)] public Cost IronUpgradeCost;
-        /// <summary>17 Nov: per level (index level - 1), what a tower's damage, range and rate of fire are multiplied by (content "levelDamage", "levelRange", "levelRate"); null or short: 1.</summary>
-        [SaveAdded(12)] public float[] LevelDamage, LevelRange, LevelRate;
-        public static float AtLevel(float[] a, int material) => a != null && material >= 0 && material < a.Length ? a[material] : 1f;
         // Refiner and barracks
         public Recipe[] Recipes = new Recipe[0];
         public int InputCap = 10;

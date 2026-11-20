@@ -297,7 +297,7 @@ namespace Hollowtide.Game
             Ring = ((GameBuildingKind)b).Ring; ContentKind = ((GameBuildingKind)b).ContentKind;
             Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize;
             TakesAnything = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
-            if (b.UpgradeCost != null) StoneUpgradePrice = c.Price(b.UpgradeCost);
+            if (b.Tiers != null) foreach (var tier in b.Tiers) if (tier.Material == Materials.Stone && StoneUpgradePrice == null) StoneUpgradePrice = c.Price(tier.Cost);   // the ladder's stone step
             foreach (var rec in b.Recipes)
             {
                 var rr = new RecipeRow { Unit = rec.UnitKind >= 0 ? t.Units[rec.UnitKind].Name : null };

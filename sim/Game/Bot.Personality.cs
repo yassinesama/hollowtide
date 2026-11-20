@@ -721,6 +721,7 @@ namespace Hollowtide.Game
                     if (!st.Buildings.IsAlive(s)) continue;
                     var b = st.Buildings.Items[s];
                     if (b.Wrecked || !st.IsTower(b)) continue;
+                    if (!(sim.World.NextTier(b)?.Material > 0)) continue;   // the step that reinforces only (stone, iron), as before the ladders were one
                     if (sim.Check(new UpgradeBuilding(b.Id)).Ok) { sim.Apply(new UpgradeBuilding(b.Id)); Log.Add($"t={st.Clock.Tick / 20,4}s reinforced the {st.BuildingKindName(b.Kind)} at {b.Pos}"); break; }
                 }
         }

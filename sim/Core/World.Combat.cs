@@ -143,15 +143,15 @@ namespace Hollowtide.Core
         // ----- towers -----
 
         /// <summary>What a tower's damage is multiplied by where it stands on its upgrade ladder (1 as built).</summary>
-        public float TowerDamageScale(in Building b) { var k = Tables.Buildings[b.Kind]; return BuildingKind.AtLevel(k.LevelDamage, b.Material) * TierDamage(b, k); }
+        public float TowerDamageScale(in Building b) => TierOf(b, Tables.Buildings[b.Kind])?.DamageScale ?? 1f;
         /// <summary>What a tower's rate of fire is multiplied by where it stands on its upgrade ladder (1 as built).</summary>
-        public float TowerRateScale(in Building b) { var k = Tables.Buildings[b.Kind]; return BuildingKind.AtLevel(k.LevelRate, b.Material) * TierRate(b, k); }
+        public float TowerRateScale(in Building b) => TierOf(b, Tables.Buildings[b.Kind])?.RateScale ?? 1f;
 
-        /// <summary>A tower's reach at its level (17 Nov: content "levelRange" scales the row's range), plus the reach every tower gets.</summary>
+        /// <summary>A tower's reach where it stands on its ladder (its step's rangeScale times the row's range), plus the reach every tower gets.</summary>
         public float TowerReach(in Building b)
         {
             var k = Tables.Buildings[b.Kind];
-            return k.Range * BuildingKind.AtLevel(k.LevelRange, b.Material) + TowerRangeAdd;
+            return k.Range * (TierOf(b, k)?.RangeScale ?? 1f) + TowerRangeAdd;
         }
 
         void StepTowers(EventBuffer events)

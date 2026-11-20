@@ -169,17 +169,14 @@ namespace Hollowtide.Sim.Tests.Game
             if (k.Role == BuildingRole.Tower) Shoots(sim, k, id, miss);
 
             // 6. upgrade, repair, rebuild
-            if (k.Tiers != null && k.Tiers.Length > 0)
-            {
-                var up = sim.Apply(new UpgradeTower(id));
-                if (!up.Ok || sim.World.TierCount(id) != 1) miss.Add($"tier up failed ({up.Reason})");
-            }
-            if (k.UpgradeCost != null)
-            {
-                var up = sim.Apply(new UpgradeBuilding(id));
-                if (!up.Ok) miss.Add($"stone upgrade failed ({up.Reason})");
-                else { Finish(sim, id, 60); if (B(sim, id).Material < 1) miss.Add("stone upgrade never landed"); }
-            }
+            // Its ladder, step by step, up to and with the stone step (iron needs a later fire level than this scene has).
+            if (k.Tiers != null)
+                for (int ti = 0; ti < k.Tiers.Length && k.Tiers[ti].Material <= Materials.Stone; ti++)
+                {
+                    var up = sim.Apply(new UpgradeBuilding(id));
+                    if (!up.Ok || sim.World.TierCount(id) != ti + 1) { miss.Add($"the {k.Tiers[ti].Name} step of its ladder failed ({up.Reason})"); break; }
+                    if (k.Tiers[ti].Material > 0) { Finish(sim, id, 60); if (B(sim, id).Material < 1) miss.Add("stone upgrade never landed"); }
+                }
             {
                 float max = B(sim, id).MaxHp;
                 sim.Apply(new DebugHit(id, max * 0.5f));

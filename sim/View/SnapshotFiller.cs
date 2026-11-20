@@ -572,17 +572,19 @@ namespace Hollowtide.View
             {
                 if (!bs.IsAlive(i)) continue;
                 ref readonly var b = ref bs.Get(i);
-                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977 + (b.Rising ? 3 : 0) + sim.World.TierCount(b.Id) * 7919;   // 19 Nov night (world): a tier up changes it too   // a move changes it too, a frame finishing too; its progress never does
+                bsig = bsig * 31 + b.Id + (b.Wrecked ? 7 : 0) + (int)(b.Pos.x * 8) * 17 + (int)(b.Pos.y * 8) * 131 + b.Rotation + b.Material * 977 + (b.Rising ? 3 : 0) + sim.World.PlainTiers(b, taken: true) * 7919;   // 19 Nov night (world): a tier up changes it too   // a move changes it too, a frame finishing too; its progress never does
                 s.BuildingRising[bc] = b.Rising;
                 s.BuildingWrecked[bc] = b.Wrecked;
                 s.BuildingStone[bc] = b.Material >= 1;
                 {
                     var tk = sim.Content.Tables.Buildings[b.Kind];   // 19 Nov night: the tower's tier
-                    int tierN = sim.World.TierCount(b.Id);
+                    // One ladder, two faces: the steps that keep the material are its "tier" here, the material its level below.
+                    int tierN = sim.World.PlainTiers(b, taken: true);
                     var now = sim.World.TierOf(b, tk);
-                    var next = tk.Tiers != null && tierN < tk.Tiers.Length ? tk.Tiers[tierN] : null;
+                    var next = sim.World.NextTier(b);
+                    if (next != null && next.Material > 0) next = null;
                     s.BuildingChosenAmmo[bc] = sim.Map.EndlessAmmo ? sim.TowerAmmoOf(b.Id) : -1;
-                    s.BuildingTier[bc] = tierN; s.BuildingTierMax[bc] = tk.Tiers?.Length ?? 0; s.BuildingTierModel[bc] = now?.Model ?? "";
+                    s.BuildingTier[bc] = tierN; s.BuildingTierMax[bc] = sim.World.PlainTiers(b, taken: false); s.BuildingTierModel[bc] = now?.Model ?? "";
                     s.BuildingNextRateScale[bc] = next?.RateScale ?? 1f; s.BuildingNextDamageScale[bc] = next?.DamageScale ?? 1f; s.BuildingNextHp[bc] = next?.Hp ?? 0f;
                 }
                 s.BuildingLevel[bc] = b.Material + 1;   // 17 Nov: 1 wood, 2 stone, 3 iron

@@ -29,6 +29,9 @@ namespace Hollowtide.World
         // (the oak pieces, made to the wall's measures along its line) kept its own depth, so the oak stone wall stood 0.365 m out from
         // its line where the rules stop everything at Thickness / 2 (0.25 m). Its depth is now squeezed to Thickness like every other
         // look and its middle put on the line across; its length stays exact. One thickness for the rules and the drawing.
+        // 20 Nov (side build of acffeef9: the cap sat on 0.25 m, the stones 9.7 cm deeper): what lines up on Thickness / 2 is the wall's
+        // surface where bodies meet it, its points from BodyLow to BodyHigh over the piece's foot; a cap or a ledge may overhang.
+        public const float BodyLow = 0.5f, BodyHigh = 1.8f;
         static void FitAcross(Transform spot, Vector3 mid, Vector3 dir)
         {
             var right = Vector3.Cross(Vector3.up, dir);
@@ -36,11 +39,17 @@ namespace Hollowtide.World
             void Measure()
             {
                 lo = float.PositiveInfinity; hi = float.NegativeInfinity;
+                var pts = new List<Vector3>(); float foot = float.PositiveInfinity;
                 foreach (var mf in spot.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (mf.sharedMesh == null) continue;
                     var m = mf.transform.localToWorldMatrix;
-                    foreach (var v in mf.sharedMesh.vertices) { float a = Vector3.Dot(m.MultiplyPoint3x4(v) - mid, right); lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a); }
+                    foreach (var v in mf.sharedMesh.vertices) { var w = m.MultiplyPoint3x4(v); pts.Add(w); foot = Mathf.Min(foot, w.y); }
+                }
+                foreach (var w in pts)
+                {
+                    if (w.y < foot + BodyLow || w.y > foot + BodyHigh) continue;
+                    float a = Vector3.Dot(w - mid, right); lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a);
                 }
             }
             Measure();

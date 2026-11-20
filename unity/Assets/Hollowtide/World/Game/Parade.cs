@@ -7676,10 +7676,16 @@ namespace Hollowtide.World
                     bool piece = false; for (var t = mf.transform; t != null && t != wallsRoot; t = t.parent) if (t.name == "piece") { piece = true; break; }
                     if (mf.sharedMesh == null || !piece) continue;
                     var m = mf.transform.localToWorldMatrix;
-                    foreach (var v in mf.sharedMesh.vertices) { var w = m.MultiplyPoint3x4(v); w.y = 0f; faceOut = Mathf.Max(faceOut, Mathf.Abs(Vector3.Dot(w - wa, wr))); facePts++; }
+                    foreach (var v in mf.sharedMesh.vertices)
+                    {
+                        var w = m.MultiplyPoint3x4(v);
+                        float up = w.y - Ground.At(w.x, w.z);   // where bodies meet it, as WallRenderer lines it up (BodyLow to BodyHigh)
+                        if (up < WallRenderer.BodyLow || up > WallRenderer.BodyHigh) continue;
+                        w.y = 0f; faceOut = Mathf.Max(faceOut, Mathf.Abs(Vector3.Dot(w - wa, wr))); facePts++;
+                    }
                 }
             }
-            Check("the stone wall is drawn as thick as the rules stop bodies at it: its face at the line plus half the wall's thickness (2 cm)",
+            Check("the stone wall is drawn as thick as the rules stop bodies at it: its face where bodies meet it at the line plus half the wall's thickness (2 cm)",
                   facePts > 0 && Mathf.Abs(faceOut - WallRenderer.Thickness * 0.5f) <= 0.02f, $"drawn face {faceOut:0.000} m from the line, the rules' {WallRenderer.Thickness * 0.5f:0.000} m, {facePts} points");
             string cm = gap < 50f ? $"{gap * 100f:0.0}cm" : "nogap";
             // One close picture side on, square to the contact (looking along the wall), then the four sides.

@@ -4562,8 +4562,13 @@ namespace Hollowtide.World
                 {
                     Send(new DebugSetPhase { phase = phase }, phase);
                     yield return new WaitForSeconds(2f);
-                    yield return Shot(name, subject, 7f, lastYaw);
-                    rig.Yaw = lastYaw; rig.Jump(subject, 7f);
+                    // 20 Nov (side build of 9653d2ae: a tree's crown filled the view): the four sides are tried in turn, the first that shows
+                    // both the base and the wall in stone is read and pictured.
+                    bool seen = false;
+                    foreach (float tryYaw in new[] { lastYaw, lastYaw + 90f, lastYaw + 180f, lastYaw + 270f })
+                    {
+                    if (seen) break;
+                    rig.Yaw = tryYaw; rig.Jump(subject, 7f);
                     for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
                     // 20 Nov (side build of bb2d7de2: both readings were grass, 95 163 23): each reading is taken where the colour only
                     // view shows stone (within 30 of the stone's painted 191 183 171), on the base's and the wall's faces turned to the camera.
@@ -4629,7 +4634,7 @@ namespace Hollowtide.World
                     }
                     var baseCol = FirstStone("base", BaseSpots());
                     var wallCol = FirstStone("wall", WallSpots());
-                    if (tried.Length > 0) Debug.Log($"parade {scene}: {name}: no stone found at: {tried}");
+                    if (tried.Length > 0) Debug.Log($"parade {scene}: {name} from {tryYaw % 360f:0}: no stone found at: {tried}");
                     Object.Destroy(paintedShot);
                     Debug.Log($"parade {scene}: {name}: base {Say(baseCol)}, stone wall {Say(wallCol)}");
                     if (phase == "Day" && baseCol.a > 0.5f && wallCol.a > 0.5f)
@@ -4641,6 +4646,9 @@ namespace Hollowtide.World
                         tintLine = $"base {Say(baseCol)}, stone wall {Say(wallCol)}";
                     }
                     Object.Destroy(shot);
+                    if (baseCol.a > 0.5f && wallCol.a > 0.5f) { seen = true; yield return Shot(name, subject, 7f, tryYaw); }
+                    }
+                    if (!seen) yield return Shot(name, subject, 7f, lastYaw);
                 }
                 Send(new DebugSetPhase { phase = "Day" }, "day");
             }
@@ -7327,7 +7335,7 @@ namespace Hollowtide.World
                                 // piece's ends and middle are judged.
                                 Vector2 a = corners[k], b = corners[(k + 1) % 4], d = b - a; float len = d.magnitude;
                                 var along = d / len; float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-                                foreach (var (from, to) in TilePlan.BarPieces(len, width, PlacementTool.Tile))
+                                foreach (var (from, to) in TilePlan.BarPieces(len, width, PlacementTool.Tile, t => { var q = a + along * Mathf.Clamp(t, 0f, len); return Slope(q.x, q.y); }))   // cut at the ramp's foot and top too, as Ghost.Bar does
                                 {
                                     float plen = to - from;
                                     var m = WorldKit.GhostTile(Slope, a + along * ((from + to) / 2f), yaw, new Vector3(plen, height, width), height / 2f);

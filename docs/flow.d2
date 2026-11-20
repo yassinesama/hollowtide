@@ -38,7 +38,8 @@ data: "THE DATA: one home per thing (files, no code)" {
   content: "content/ : what a thing IS" {
     class: data
     things: "enemies, buildings, units, items\nOne row per thing: its numbers, its name and sentences,\nits price, its upgrade steps (one ladder, 'tiers')" {class: file}
-    maps: "maps\nWritten by their maker script, never by hand:\nabbey, valley, range, mountain hold, the guided maps" {class: file}
+    maps: "maps\nWritten by their maker script, never by hand:\nabbey, valley, range, mountain hold, the guided maps.\nEach rift's dirt road is laid down the middle of its path;\nmonsters walk it (a step on it costs trackStepPct in limits)" {class: file}
+    shots: "map shots (make map-shot)\nThe whole map to zoom into, and close-ups of each ramp,\nrift, gate and the start camp: pictures he checks by eye" {class: file}
     words: "words, sounds, advice, limits\nThe game's title, each sound per event, advice lines" {class: file}
   }
 
@@ -175,6 +176,7 @@ people: "PEOPLE AND SESSIONS" {
 
 data.content.things -> game.rules.load: "read once at start"
 data.content.maps -> game.rules.load
+data.content.maps -> data.content.shots: "drawn"
 data.content.words -> game.bridge.catalog
 data.looks.table -> game.draw.table
 data.looks.poses -> game.draw.monsters

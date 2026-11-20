@@ -12,8 +12,8 @@ What is drawn, all read from the map file through content/terrain.py (the makers
 - ground: grass, grey rock, blue water, tan raised ground; every tile is shaded by its height (lighter is higher), so a ramp's
   slope reads as a smooth fade, with a thin line at each metre of rise and its grade written beside it;
 - cliffs: a dark line wherever two tiles of different height meet with no ramp between them;
-- trees and resource nodes as dots, the dirt road ("tracks") as a brown band, the monsters' road as a red line (the maker's model
-  of the rules' shortest walk: rift to fire), the start set (buildings, belts, walls, gates), rifts and the fire;
+- trees and resource nodes as dots, the dirt road ("tracks") as a brown band, the monsters' road as a red line (terrain's model
+  of the rules' cheapest walk, rift to fire, a step on the dirt road at limits.json trackStepPct), the start set (buildings, belts, walls, gates), rifts and the fire;
 - a grid: a thin line every tile, a bold one every 10 tiles with its coordinate written on the edges.
 
 Spots: one per ramp (ramp-<plateau id>), rift (rift-<id>), gate (gate-<n>) and the start camp (start-camp), plus any written in
@@ -78,8 +78,10 @@ def grades(m):
 
 
 def monster_roads(m, t):
-    seen = t.flood(tuple(m["hearthfire"]["pos"]), "summer")
-    return {r["id"]: t.path(seen, r["pos"])[::-1] for r in m.get("rifts", [])}
+    """The monsters' road from each rift as the rules pick it (terrain.monster_road with limits.json trackStepPct)."""
+    pct = json.load(open(os.path.join(REPO, "content", "limits.json"))).get("trackStepPct", 100)
+    cheap = terrain.on_track(m)
+    return {r["id"]: terrain.monster_road(m, r["pos"], pct, t, cheap) for r in m.get("rifts", [])}
 
 
 class Canvas:

@@ -179,6 +179,106 @@ class Terrain:
         return out[::-1]
 
 
+def slope_tiles(m):
+    """Every tile the sim draws as a slope (rules 84, sim 7ce3d814): a plateau's "slope" from its foot to its top, across the length
+    of its ramp segment, and nothing past it; a plateau with no slope keeps the old short ramp band (within 1.5 m of the segment)."""
+    out = set()
+    for p in m.get("plateaus", []):
+        sl = p.get("slope")
+        for a, b in p.get("ramps", []):
+            ab = (b[0] - a[0], b[1] - a[1])
+            ln = math.hypot(*ab)
+            if ln < 1e-3:
+                continue
+            if sl and "foot" in sl and "top" in sl:
+                run = math.dist(sl["foot"], sl["top"])
+                n = ((sl["foot"][0] - sl["top"][0]) / run, (sl["foot"][1] - sl["top"][1]) / run)   # from the top down to the foot
+                reach = run
+            else:
+                n, reach = None, 1.5
+            for x in range(int(min(a[0], b[0]) - reach - 2), int(max(a[0], b[0]) + reach + 2)):
+                for y in range(int(min(a[1], b[1]) - reach - 2), int(max(a[1], b[1]) + reach + 2)):
+                    c = (x + 0.5, y + 0.5)
+                    raw = ((c[0] - a[0]) * ab[0] + (c[1] - a[1]) * ab[1]) / (ln * ln)
+                    if n is not None:
+                        down = (c[0] - a[0]) * n[0] + (c[1] - a[1]) * n[1]
+                        if 0 <= raw <= 1 and 0 <= down <= reach:
+                            out.add(c)
+                    else:
+                        t = max(0.0, min(1.0, raw))
+                        if math.dist(c, (a[0] + ab[0] * t, a[1] + ab[1] * t)) <= 1.5:
+                            out.add(c)
+    return out
+
+
+# 19 Nov late (Yassine, on the abbey: beside a ramp "you left space to build ... too small to have tower + belt to feed them (3
+# meshes, it has only 2). It shouldn't build smtg like that"): a tower is 2 tiles wide and the belt that feeds it 1, so building
+# ground is 3 tiles wide or it is not there. A strip is narrower when its tiles sit in no 3 by 3 block of the same ground.
+USABLE_WIDTH = 3      # tiles: a tower (2) and the belt beside it (1)
+TOWER_WIDTH = 2       # a thin piece that still holds a tower spot is a trap: he builds there and cannot feed it
+
+
+def too_thin(cells, width=USABLE_WIDTH):
+    """The tiles of this ground that lie in no width by width block of it."""
+    wide = set()
+    for (x, y) in cells:
+        block = [(x + i, y + j) for i in range(width) for j in range(width)]
+        if all(c in cells for c in block):
+            wide.update(block)
+    return cells - wide
+
+
+def pieces(cells):
+    """The tiles grouped into pieces that touch by a side, biggest first, each sorted."""
+    left, out = set(cells), []
+    while left:
+        start = left.pop()
+        group, todo = [start], [start]
+        while todo:
+            x, y = todo.pop()
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in left:
+                    left.discard(n)
+                    group.append(n)
+                    todo.append(n)
+        out.append(sorted(group))
+    return sorted(out, key=lambda g: (-len(g), g))
+
+
+def holds_tower(group):
+    """Whether a tower's 2 by 2 footprint fits on these tiles."""
+    cells = set(group)
+    return any(all((x + i, y + j) in cells for i in range(TOWER_WIDTH) for j in range(TOWER_WIDTH)) for x, y in cells)
+
+
+def raised_ground(m, t=None):
+    """Per plateau, the raised tiles he can build on: its top, less rock, water and the slope tiles of its ramps."""
+    t = t or Terrain(m)
+    off = t.rock | t.water | slope_tiles(m)
+    out = [set() for _ in m.get("plateaus", [])]
+    for c, i in t.plateau_of.items():
+        if c not in off:
+            out[i].add(c)
+    return out
+
+
+def thin_strips(m):
+    """Every piece of raised building ground narrower than USABLE_WIDTH tiles that still holds a tower spot, as
+    (plateau id, its tiles). Teeth of one tile along a slanted or wavy rim hold no tower and are left alone."""
+    out = []
+    for p, cells in zip(m.get("plateaus", []), raised_ground(m)):
+        out += [(p["id"], g) for g in pieces(too_thin(cells)) if holds_tower(g)]
+    return out
+
+
+def say_tiles(group, most=8):
+    """A piece of ground in words: how many tiles, the box they fill (tile edges), and the first few tile centres."""
+    xs, ys = [c[0] for c in group], [c[1] for c in group]
+    box = f"x {min(xs) - 0.5:g} to {max(xs) + 0.5:g}, y {min(ys) - 0.5:g} to {max(ys) + 0.5:g}"
+    some = ", ".join(f"({x:g}, {y:g})" for x, y in group[:most]) + (f" and {len(group) - most} more" if len(group) > most else "")
+    return f"{len(group)} tiles in {box}: {some}"
+
+
 def simplify(cells, step=3):
     """Fewer points for drawing: every step-th cell plus the ends."""
     if len(cells) <= 2:

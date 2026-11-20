@@ -206,7 +206,8 @@ def check_terrain(m, mname, errors, buildings=None):
         check_flat_start(m, mname, m.get("prebuilt", {}), {}, buildings, errors)
     check_road_flat(m, mname, errors)
     check_no_decor_rock(m, mname, errors)
-    check_ramps_cut_in(m, mname, errors)
+    check_ramps_outside(m, mname, errors)
+    check_thin_ground(m, mname, errors)
     check_groves(m, mname, errors)
     check_props(m, mname, errors)
     if not (m.get("mountains") or m.get("forest") or m.get("plateaus") or any(n["kind"] == "woods" for n in m["nodes"])):
@@ -476,52 +477,34 @@ def check_groves(m, mname, errors):
 FLAT_ROAD_MAPS = {"The abbey"}   # the valley sends its monsters up its ramps on purpose
 
 
-def slope_tiles(m):
-    """Every tile the sim draws as a slope (rules 84, sim 7ce3d814): a plateau's "slope" from its foot to its top, across the length
-    of its ramp segment, and nothing past it; a plateau with no slope keeps the old short ramp band (within 1.5 m of the segment)."""
-    out = set()
-    for p in m.get("plateaus", []):
-        sl = p.get("slope")
-        for a, b in p.get("ramps", []):
-            ab = (b[0] - a[0], b[1] - a[1])
-            ln = math.hypot(*ab)
-            if ln < 1e-3:
-                continue
-            if sl and "foot" in sl and "top" in sl:
-                run = math.dist(sl["foot"], sl["top"])
-                n = ((sl["foot"][0] - sl["top"][0]) / run, (sl["foot"][1] - sl["top"][1]) / run)   # from the top down to the foot
-                reach = run
-            else:
-                n, reach = None, 1.5
-            for x in range(int(min(a[0], b[0]) - reach - 2), int(max(a[0], b[0]) + reach + 2)):
-                for y in range(int(min(a[1], b[1]) - reach - 2), int(max(a[1], b[1]) + reach + 2)):
-                    c = (x + 0.5, y + 0.5)
-                    raw = ((c[0] - a[0]) * ab[0] + (c[1] - a[1]) * ab[1]) / (ln * ln)
-                    if n is not None:
-                        down = (c[0] - a[0]) * n[0] + (c[1] - a[1]) * n[1]
-                        if 0 <= raw <= 1 and 0 <= down <= reach:
-                            out.add(c)
-                    else:
-                        t = max(0.0, min(1.0, raw))
-                        if math.dist(c, (a[0] + ab[0] * t, a[1] + ab[1] * t)) <= 1.5:
-                            out.add(c)
-    return out
+slope_tiles = TERRAIN.slope_tiles   # one home: content/terrain.py (rebase_bases.py reads it from here)
 
 
-def check_ramps_cut_in(m, mname, errors):
-    """19 Nov night (Yassine: the slopes longer and gentle, sim: a ramp cut into its plateau): every slope cell lies inside its
-    plateau's outline (its notch), none past the old edge on the open ground or the road."""
-    if m.get("name") not in FLAT_ROAD_MAPS:
+def check_ramps_outside(m, mname, errors):
+    """19 Nov late (Yassine: "the slope is inside the plateau which I don't like. It doesn't look natural"): a ramp's long slope runs
+    OUT from the rim over low open ground. No slope tile lies inside raised ground, in rock or water, or under a tree, stone or ore."""
+    if not any(p.get("slope") for p in m.get("plateaus", [])):
         return
+    T = TERRAIN.Terrain(m)
+    nodes = {TERRAIN.on_tile(*n["pos"]) for n in m.get("nodes", []) if n.get("kind") != "woods"}
     for p in m.get("plateaus", []):
         if not p.get("slope"):
             continue
-        xs = [q[0] for q in p["polygon"]]
-        ys = [q[1] for q in p["polygon"]]
-        one = dict(m, plateaus=[p])
-        out = [c for c in slope_tiles(one) if not (min(xs) <= c[0] <= max(xs) and min(ys) <= c[1] <= max(ys))]
-        if out:
-            errors.append(f"{mname}: plateau {p['id']}'s slope reaches past its edge at {list(out[0])}: cut it into the plateau")
+        tiles = sorted(TERRAIN.slope_tiles(dict(m, plateaus=[p])))
+        for what, bad in (("inside raised ground (a ramp cut into a plateau)", [c for c in tiles if c in T.plateau_of]),
+                          ("in rock or water", [c for c in tiles if c in T.rock or c in T.water]),
+                          ("under a tree, a stone or an ore", [c for c in tiles if c in T.trees or c in nodes])):
+            if bad:
+                errors.append(f"{mname}: plateau {p['id']}'s slope has {TERRAIN.say_tiles(bad)} {what}: run it out over open low ground")
+
+
+def check_thin_ground(m, mname, errors):
+    """19 Nov late (Yassine: space beside the ramp "too small to have tower + belt to feed them (3 meshes, it has only 2). It
+    shouldn't build smtg like that"): every map, every plateau: no piece of raised building ground narrower than 3 tiles that a
+    tower still fits on. Widen it to 3, or take it away (move the rim). The rule itself lives in terrain.thin_strips."""
+    for pid, group in TERRAIN.thin_strips(m):
+        errors.append(f"{mname}: plateau {pid} has a strip of building ground under {TERRAIN.USABLE_WIDTH} tiles wide (a tower and its belt "
+                      f"do not fit): {TERRAIN.say_tiles(group)}: make it {TERRAIN.USABLE_WIDTH} wide or move the rim")
 
 
 DECOR_GONE = {"pebbles", "boulder_small", "scree", "sand_boulders", "sand_slab", "sand_stack", "sand_stack_tall", "sand_arch"}

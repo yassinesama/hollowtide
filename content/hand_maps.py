@@ -554,12 +554,14 @@ def testbed():
 # 11 Nov (Yassine, after playing: "too big, halve it"): 50 by 65 old tiles (100 by 130 m, Mountain hold's size), the same
 # layout at half the size. Kept at full size: the 8 m dry lane beside each lake, a 10 m mouth at the foot of each floor with
 # its 6 m ramp, the amount in each node. Fewer nodes, about Mountain hold's count times 1.5.
-VALLEY_W = [(-25, 32.5), (-15, 32.5), (-7.5, 7.5), (-7.5, -15), (-8.5, -20), (-13.5, -20), (-20, -17.5), (-22.5, 7.5), (-25, 17.5)]   # the west floor
+# 19 Nov late (no strip of raised building ground under 3 tiles, check.py check_thin_ground): the outer bank ran to a point on the
+# map's edge, its last 14 m one or two tiles wide. The outer cliff now stops 3 m short of the edge and the bank ends square.
+VALLEY_W = [(-25, 32.5), (-15, 32.5), (-7.5, 7.5), (-7.5, -15), (-8.5, -20), (-13.5, -20), (-20, -17.5), (-22.5, 7.5), (-23.5, 17.5), (-25, 17.5)]   # the west floor
 # The canyon (11 Nov, DESIGN.md "The valley as a canyon"): no ruler lines. Each cliff edge of the floor and each lake shore
 # gets gentle bays and noses, old tiles out (+) or in (-) from the straight line, per edge in order; None stays straight
 # (the map's edge, the mouth and its ramp). The ridge cliff by the lane and the lake's lane side only move away from the
 # lane, and the outer cliff and the lake's outer side only away from each other, so the 8 m lane never narrows.
-VALLEY_W_BENDS = [None, (-1.0, 1.5), (0.0, 1.5), None, None, (0.0, 1.0), (0.0, 1.5), (-1.0, 0.0), None]
+VALLEY_W_BENDS = [None, (-1.0, 1.5), (0.0, 1.5), None, None, (0.0, 1.0), (0.0, 1.5), (-1.0, 0.0), None, None]
 VALLEY_LAKE_BENDS = [(-0.75, 0.75), (-1.0, 0.0), (-0.75, 0.75), None, (-0.75, 0.0), (-0.75, 0.0)]
 VALLEY_RAMP_W = [(-12.5, -20), (-9.5, -20)]   # 6 m of slope in the 10 m mouth at the foot of the west floor
 # The lake fills the floor from its outer cliff to 4 old tiles (8 m) short of the ridge cliff, so the summer road runs
@@ -957,53 +959,87 @@ def point_in(pt, poly):
     return inside
 
 
-# 19 Nov night (Yassine: "why the fuck the slope is so strong, take more space to leave the slope longer"; sim: under rules 84 a
-# slope runs outward from its ramp segment, so a ramp cut into a plateau is a notch): each ramp is a notch 6 m wide and 11 m deep cut
-# into its plateau from the edge, its segment across the notch's inner end, its foot on the old edge line; the slope fills the notch
-# alone, the ground outside stays flat. (plateau, x0, x1, mouth y, inner end y); both notches run south, into the plateau.
-ABBEY_NOTCHES = [("hook_plateau", 8, 14, -22, -33), ("west", -10, -4, -12, -23)]
+# 19 Nov night (Yassine: "why the fuck the slope is so strong, take more space to leave the slope longer"): each ramp is 6 m wide
+# and rises 3 m over 11 m. 19 Nov late (Yassine: "you drew the abbey in a weird way where the slope is inside the plateau which I
+# don't like. It doesn't look natural but the worst is that you left space to build on the side of the plateau next to the slope
+# that is too small to have tower + belt"): the slope is no longer a notch cut into the plateau. The rim stays whole and straight;
+# the ramp's top stands on it and the slope runs OUT from the rim over low ground (the sim's own rule 84: a slope runs outward
+# from its segment), the same 6 m by 11 m. Both run north:
+# - the middle pad's from its north rim down its old path into the clearing, as he drew it (a ramp between two walls north of
+#   the pad): rock on its road side, the east ground's straight face on the other;
+# - the west ground's from the rim of its north west shoulder down the quarry pocket, the only side with 11 m free: north of its
+#   top rim stand the start camp, its grove and the belt that feeds the start tower (his saved bases too), east is the monsters'
+#   road, south and west are rock.
+# (plateau, x0, x1, the rim's y, metres of slope north of the rim)
+ABBEY_RAMPS = [("hook_plateau", 8, 14, -22, 11), ("west", -18, -12, -24, 11)]
+# The ground squared round each ramp so nothing thin is left beside it, as (x0, x1, y0, y1, letter): "^" raised, "." low, "#" rock.
+ABBEY_RIMS = [(6, 8, -22, -14, "#"),       # the rock wall between the monsters' road and the pad's ramp, from the pad's corner to past his wall's end
+              (14, 16, -20, -14, "^"),     # the east ground's west face runs straight down the pad's ramp (was a 2 m low slot beside it)
+              (-12, -6, -14, -12, "."),    # the ramp tiles he drew north of the west ground are low ground: its top rim is one line at y -14
+              (-18, -12, -24, -18, "."),   # the quarry pocket down to the shoulder's rim, so the west ramp's whole 11 m lies outside it
+              (-12, -10, -18, -16, "^"),   # the west ground's west face runs straight down that ramp (was a 2 m low slot beside it)
+              (-20, -18, -18, -16, "#")]   # the 2 m nook left between the mountain and that ramp's west side
 
 
-# the west ground's top edge squared to one straight line at y -12 from x -12 to -2 (it stepped down to -14 east of x -6), so its
-# notch has a wall on each side
-ABBEY_SQUARE = [(-6, -2, -14, -12), (-4, -2, -25, -12), (-12, -10, -18, -16)]   # (x0, x1, y0, y1): raised; the second, the notch's east wall down past its end
-
-
-def abbey_carve_notches(rows, W, H):
-    # the notches are the only ways up: a ramp tile left from the drawing elsewhere is plain raised ground
+def abbey_ramps_out(rows, W, H):
+    """Each ramp on the rows: no ramp tile but these, the squared rims, the slope's run of low ground, and the rim row it tops."""
     for r in range(H):
         for c in range(W):
             if rows[r][c] == "/":
-                rows[r][c] = "^"
-    for x0, x1, y0, y1 in ABBEY_SQUARE:
+                rows[r][c] = "^"   # his drawn ramp tiles elsewhere are plain raised ground
+    for x0, x1, y0, y1, k in ABBEY_RIMS:
         for x in range(x0, x1):
             for y in range(y0, y1):
-                rows[int(H / 2 - y - 0.5)][int(x + W / 2)] = "^"
-    for _, x0, x1, mouth, end in ABBEY_NOTCHES:
+                rows[int(H / 2 - y - 0.5)][int(x + W / 2)] = k
+    for name, x0, x1, rim, run in ABBEY_RAMPS:
         for x in range(x0, x1):
-            for y in range(end, mouth):
-                rows[int(H / 2 - y - 0.5)][int(x + W / 2)] = "."      # the notch: low ground
-            rows[int(H / 2 - (end - 1) - 0.5)][int(x + W / 2)] = "/"  # the plateau row its segment stands on
+            for y in range(rim, rim + run):
+                was = rows[int(H / 2 - y - 0.5)][int(x + W / 2)]
+                if was in "#^":
+                    raise SystemExit(f"abbey: the {name} ramp's slope would run through {'rock' if was == '#' else 'raised ground'} at ({x + 0.5}, {y + 0.5}); it runs over low ground only")
+            if rows[int(H / 2 - (rim - 1) - 0.5)][int(x + W / 2)] != "^":
+                raise SystemExit(f"abbey: the {name} ramp's top at ({x + 0.5}, {rim - 0.5}) is not on raised ground")
+            rows[int(H / 2 - (rim - 1) - 0.5)][int(x + W / 2)] = "/"   # the rim row the slope steps onto
+
+
+def abbey_ramp_tiles(W, H):
+    """The (row, column) of every tile a ramp needs: its slope and the rim row on top of it."""
+    return {(int(H / 2 - y - 0.5), int(x + W / 2)) for _, x0, x1, rim, run in ABBEY_RAMPS for x in range(x0, x1) for y in range(rim - 1, rim + run)}
+
+
+def abbey_no_thin(rows, W, H):
+    """No raised ground narrower than a tower and its belt (terrain.too_thin, the rule check.py holds every map to): such a piece
+    is taken away, to low ground when it touches some, else to rock. Again until none is left; says how many tiles went."""
+    gone = 0
+    while True:
+        raised = {(c, r) for r in range(H) for c in range(W) if rows[r][c] in "^/"}
+        thin = terrain.pieces(terrain.too_thin(raised))
+        if not thin:
+            return gone
+        for group in thin:
+            beside = {rows[r + dr][c + dc] for c, r in group for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= r + dr < H and 0 <= c + dc < W}
+            k = "." if beside - {"#", "^", "/"} else "#"
+            for c, r in group:
+                rows[r][c] = k
+            gone += len(group)
 
 
 def abbey_apply_rows(m, mfd, d, pad):
-    """The abbey's rock and raised ground from design rows: the designer's builder, then each plateau's notch ramp."""
+    """The abbey's rock and raised ground from design rows: the designer's builder, then each plateau's ramp and its slope."""
     _, dm, _ = mfd.build(d)
     m["mountains"] = dm["mountains"]
     m["plateaus"] = dm["plateaus"]
-    for name, x0, x1, mouth, end in ABBEY_NOTCHES:
+    for name, x0, x1, rim, run in ABBEY_RAMPS:
         xm = (x0 + x1) / 2
         for p in m["plateaus"]:
-            xs = [q[0] for q in p["polygon"]]
-            ys = [q[1] for q in p["polygon"]]
-            if min(xs) <= xm <= max(xs) and min(ys) <= end - 1 <= max(ys) and point_in((xm, end - 0.5), p["polygon"]):
+            if point_in((xm, rim - 0.5), p["polygon"]):
                 if name == "hook_plateau":
                     p["id"] = pad["id"]
-                p["ramps"] = [[[float(x0), float(end)], [float(x1), float(end)]]]
-                p["slope"] = {"foot": [xm, float(mouth)], "top": [xm, float(end)]}
-    # the game wants a ramp side of 4 tiles or more: the staircase of his drawn ramps keeps its long sides only
-    for p in m["plateaus"]:
-        p["ramps"] = [rp for rp in p["ramps"] if math.dist(rp[0], rp[1]) >= 4] or p["ramps"]
+                p["ramps"] = [[[float(x0), float(rim)], [float(x1), float(rim)]]]
+                p["slope"] = {"foot": [xm, float(rim + run)], "top": [xm, float(rim)]}   # out from the rim, over the low ground
+                break
+        else:
+            raise SystemExit(f"abbey: no raised ground under the {name} ramp's top at ({xm}, {rim - 0.5})")
     return dm
 
 
@@ -1021,6 +1057,26 @@ def abbey_terrain_from_design(m):
             x, y = -W / 2 + c + 0.5, H / 2 - r - 0.5
             if rows[r][c] in "^/" and (x, y) not in old_open.rock and (x, y) not in old_open.plateau_of:
                 rows[r][c] = "."
+    # 19 Nov late: what he drew ON TOP of his raised ground is raised ground (the builder can only make a tree or a stone on flat
+    # ground, so each one was a pit in the plateau, and the grove he drew on the east ground a 4 m slot through its rim). A patch of
+    # trees, stone or ore with raised ground or rock all round it becomes raised ground: its trees go (abbey_plateau_woods plants
+    # the raised ground's groves), its stone or ore is put back on top below, as he drew it.
+    high_nodes = []
+    letters = {(c, r) for r in range(H) for c in range(W) if rows[r][c] in "T" + "".join(mfd.ORES)}
+    for group in terrain.pieces(letters):
+        if len({rows[r][c] for c, r in group}) > 1:
+            continue   # two kinds touching: left as drawn
+        beside = {rows[r + dr][c + dc] for c, r in group for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                  if 0 <= r + dr < H and 0 <= c + dc < W and (c + dc, r + dr) not in letters}
+        if not beside <= {"^", "/", "#"} or not beside & {"^", "/"}:
+            continue
+        ch = rows[group[0][1]][group[0][0]]
+        if ch in mfd.ORES:
+            high_nodes.append({"id": f"painted_high_{mfd.ORES[ch]}_{len(high_nodes) + 1}", "kind": mfd.ORES[ch],
+                               "pos": [round(sum(-W / 2 + c + 0.5 for c, r in group) / len(group)), round(sum(H / 2 - r - 0.5 for c, r in group) / len(group))],
+                               "radius": round(max(1.0, math.sqrt(len(group) / math.pi)), 2), "amount": mfd.ORE_PER_TILE * len(group), "purity": 1.0})
+        for c, r in group:
+            rows[r][c] = "^"
     # 2 m blocks (19 Nov: world draws a 2 by 2 block of cells, aligned to even cells from the grid's corner, as mountain only when all
     # four are rock, so a rock cell in a mixed block looked like grass and still blocked; Yassine: "a border that is continuous, no
     # bumps, so easier to build"): each block takes one kind, rock only when all four are rock, else flat when any cell is flat,
@@ -1102,8 +1158,14 @@ def abbey_terrain_from_design(m):
     pad = m["plateaus"][0]
     leak = load_module("wall_leak")
     bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
-    abbey_carve_notches(rows, W, H)
+    if os.environ.get("ABBEY_ROWS"):   # the ground before the ramps, as text, for whoever places a ramp
+        print("     " + "".join(str(abs(x) % 10) for x in range(-W // 2, W // 2)))
+        for r in range(H):
+            print(f"{H // 2 - r - 1:4d} " + "".join(rows[r]))
+    abbey_ramps_out(rows, W, H)
+    keep = abbey_ramp_tiles(W, H)
     for _ in range(20):
+        abbey_no_thin(rows, W, H)
         dm = abbey_apply_rows(m, mfd, dict(d, rows=["".join(r) for r in rows]), pad)
         # no way round his walls (19 Nov): a block a rift's route to the fire crosses, past any of his played bases' walls, where
         # the abbey had rock, goes back to rock whole (drawn as mountain); the rest stay open
@@ -1114,11 +1176,10 @@ def abbey_terrain_from_design(m):
                     refill |= {(int(H / 2 - y - 0.5) // 2 * 2, int(x + W / 2 - 0.5) // 2 * 2) for x, y in through}
         if not refill:
             break
-        notch = {(int(H / 2 - y - 0.5), int(x + W / 2)) for _, x0, x1, mouth, end in ABBEY_NOTCHES for x in range(x0, x1) for y in range(end - 1, mouth)}
         for r0, c0 in refill:
             cells = [(r0 + i, c0 + j) for i in (0, 1) for j in (0, 1)]
-            if any(rc in notch for rc in cells):
-                continue   # a ramp's notch is never filled back: the gap lies elsewhere on the route
+            if any(rc in keep for rc in cells):
+                continue   # a ramp's own tiles are never filled back: the gap lies elsewhere on the route
             for r, c in cells:
                 rows[r][c] = "#"
     else:
@@ -1145,6 +1206,11 @@ def abbey_terrain_from_design(m):
     for n in dm["nodes"]:
         if n["kind"] != "woods" and all(math.dist(n["pos"], h) > 2.5 for h in have):
             m["nodes"].append(dict(n, id="painted_" + n["id"]))
+    slope = terrain.slope_tiles(m)
+    for n in high_nodes:   # the stone and ore he drew on top of his raised ground, where it is still raised ground
+        c = terrain.on_tile(*n["pos"])
+        if c in T.plateau_of and c not in T.rock and c not in slope and all(math.dist(n["pos"], q["pos"]) > 2.5 for q in m["nodes"]):
+            m["nodes"].append(n)
     # his small forest west of the clearing, and a few trees on the new west ground so the wood stays in sight there
     m["nodes"] = [n for n in m["nodes"] if n["id"] != "woods_loose_5_1"]   # the filler tree where his forest stands
     for gid, spots in (("woods_painted", [(-24, -14), (-24, -12), (-24, -10)]),):
@@ -1238,12 +1304,25 @@ def scale_runners(m):
                     row["count"] = max(1, int(row["count"] * RUNNER_SCALE + 0.5))
 
 
+# 19 Nov late: parts of a map this maker no longer makes the way they stand in the game, kept from the game's own file when the
+# map is written again, with why. The valley's woods, props and tracks were last changed by later tools (tree kinds, the decor
+# rocks taken off); a fresh build would deal its woods again and bring the decor rocks back. Its ground (outlines, ramps, walls,
+# waves) is this maker's. check.py still holds the whole written map to every rule.
+KEEP_FROM_GAME = {"valley": ("nodes", "props", "tracks")}
+
+
 def write(stem, m, say):
     """Grows the map to one metre tiles (halve_grid.py, 8 Nov), then writes it and its picture."""
     if stem != "abbey":   # the jam map's counts are written final
         scale_runners(m)
     m = halve_grid.grow(m)
     say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
+    if stem in KEEP_FROM_GAME:
+        with open(os.path.join(HERE, "maps", f"{stem}.json")) as f:
+            game = json.load(f)
+        for key in KEEP_FROM_GAME[stem]:
+            m[key] = game[key]
+        say += f"; {', '.join(KEEP_FROM_GAME[stem])} kept from the game's file"
     # 16 Nov: hand decor from another owner (shift-world's abbey cathedral and pines) rides on top of the generated props, so a
     # rebuild (the wave page reruns this after each Save) keeps it. content/decor/<map>.json: kinds and items, indices its own.
     decor_path = os.path.join(HERE, "decor", stem + ".json")
@@ -1260,6 +1339,13 @@ def write(stem, m, say):
         m["props"]["items"] += [[it[0] + base] + it[1:] for it in keep]
         say += f", {len(keep)} hand decor items" + (f" ({len(decor['items']) - len(keep)} on raised ground left out)" if len(keep) < len(decor["items"]) else "")
     clear_start_view(m)   # every hand map: no tree hides a start building from the camera
+    # 19 Nov late (Yassine: beside the abbey's ramp, space "too small to have tower + belt ... It shouldn't build smtg like that"):
+    # no map is written with a strip of raised building ground under 3 tiles wide (terrain.thin_strips; check.py and audit.py hold
+    # every map in the game to the same rule)
+    thin = terrain.thin_strips(m)
+    if thin:
+        raise SystemExit(f"{stem}: NOT WRITTEN, raised building ground under {terrain.USABLE_WIDTH} tiles wide (a tower and its belt do not fit):\n"
+                         + "\n".join(f"  plateau {pid}: {terrain.say_tiles(g)}" for pid, g in thin))
     # HAND_MAPS_OUT (19 Nov): a scratch folder to build into; content/safe_map.py checks it there before it reaches the game
     path = os.path.join(os.environ.get("HAND_MAPS_OUT") or os.path.join(HERE, "maps"), f"{stem}.json")
     # Written beside it, then swapped in (16 Nov: the wave page reruns this after each Save while the game may read the map),

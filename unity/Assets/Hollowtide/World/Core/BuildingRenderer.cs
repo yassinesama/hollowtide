@@ -233,10 +233,26 @@ namespace Hollowtide.World
                         if (d > depthAt[c, r]) { depthAt[c, r] = d; grid[c, r] = wallUv[wallTris[t]]; }
                     }
             }
-            paint = grid;
-            int filled = 0; var cells = new HashSet<Vector2>();
-            for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) { if (depthAt[c, r] > float.NegativeInfinity) filled++; cells.Add(grid[c, r]); }
-            Debug.Log($"plinth: the stone wall's painting, {cols} by {rows} squares of {PaintCell * 100f:0} cm, {filled} found on its front, {cells.Count} palette cells (wall long along {(alongX ? "x" : "z")})");
+            // 20 Nov (side build of 7e93cfbe: 349 of 667 squares found, the rest the grey fallback, so the base read paler than the wall):
+            // the pattern starts under the battlements, at the first row of the wall mostly found, and every square still empty takes
+            // the nearest found one, so the base wears only the wall's own stones.
+            int filled = 0, start = 0;
+            for (int r = 0; r < rows; r++) { int n = 0; for (int c = 0; c < cols; c++) if (depthAt[c, r] > float.NegativeInfinity) n++; if (n >= cols * 0.8f) { start = r; break; } }
+            int used = rows - start;
+            var body = new Vector2[cols, used]; var have = new bool[cols, used];
+            for (int c = 0; c < cols; c++) for (int r = 0; r < used; r++) { have[c, r] = depthAt[c, r + start] > float.NegativeInfinity; body[c, r] = grid[c, r + start]; if (have[c, r]) filled++; }
+            if (filled > 0)
+                for (int c = 0; c < cols; c++)
+                    for (int r = 0; r < used; r++)
+                    {
+                        if (have[c, r]) continue;
+                        float best = float.MaxValue;
+                        for (int c2 = 0; c2 < cols; c2++) for (int r2 = 0; r2 < used; r2++)
+                            if (have[c2, r2]) { float d = (c2 - c) * (c2 - c) + (r2 - r) * (r2 - r); if (d < best) { best = d; body[c, r] = grid[c2, r2 + start]; } }
+                    }
+            var cells = new HashSet<Vector2>(); foreach (var v in body) cells.Add(v);
+            Debug.Log($"plinth: the stone wall's painting, {cols} by {rows} squares of {PaintCell * 100f:0} cm, pattern from row {start} ({used} rows), {filled} of {cols * used} found on its front, the rest from the nearest, {cells.Count} palette cells (wall long along {(alongX ? "x" : "z")})");
+            paint = body;
             return paint;
         }
 

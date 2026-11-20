@@ -12,7 +12,5 @@ namespace Hollowtide.UI
             int l = Level(level, stone);
             return l == 3 ? "Iron, level 3. " : l == 2 ? "Stone, level 2. " : "";
         }
-
-        public static string UpLabel(int level) => level >= 2 ? "Reinforce to iron" : "Reinforce to stone";
     }
 }

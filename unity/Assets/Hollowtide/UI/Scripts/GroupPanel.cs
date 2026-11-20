@@ -8,13 +8,13 @@ namespace Hollowtide.UI
     // once. The panel lists them by type with counts ("12 stone walls"); a click on a row keeps only
     // that row. Each action applies to every member it fits, one command each, with the whole bill
     // on the button before the click (the game's Check per member, added up): Repair, Rebuild,
-    // Reinforce, Take down for buildings and walls; Call and Move for units.
+    // Upgrade, Take down for buildings and walls; Call and Move for units.
     public class GroupPanel
     {
-        public enum Act { Restore, Repair, Rebuild, Reinforce, TierUp, TakeDown, Call, Move, Dismiss, Copy, Relocate }
+        public enum Act { Restore, Repair, Rebuild, Upgrade, TakeDown, Call, Move, Dismiss, Copy, Relocate }
         static readonly (Act act, string verb)[] Acts =
         {
-            (Act.Restore, "Restore"), (Act.Reinforce, "Reinforce"), (Act.TierUp, "Upgrade"),   // Restore repairs the hurt and rebuilds the ruins in one press (18 Nov); Upgrade a tower tier each (19 Nov)
+            (Act.Restore, "Restore"), (Act.Upgrade, LadderPlan.Word),   // Restore repairs the hurt and rebuilds the ruins in one press (18 Nov); Upgrade takes each member's next step (20 Nov)
             (Act.TakeDown, "Take down"), (Act.Call, "Call"), (Act.Move, "Move"), (Act.Dismiss, "Dismiss"),
             (Act.Copy, "Copy (Cmd/Ctrl C)"), (Act.Relocate, "Move buildings"),   // 14 Nov, Yassine: move and copy a group
         };
@@ -126,10 +126,9 @@ namespace Hollowtide.UI
             switch (act)
             {
                 case Act.Restore: return CardKeyPlan.Restore;
-                case Act.Reinforce: return CardKeyPlan.Upgrade;
+                case Act.Upgrade: return CardKeyPlan.Upgrade;
                 case Act.TakeDown: return CardKeyPlan.TakeDown;
                 case Act.Relocate: return CardKeyPlan.Edit;
-                case Act.TierUp: return CardKeyPlan.TierUp;
             }
             return null;   // the unit orders (call, move, dismiss) and copy keep their own keys
         }
@@ -265,7 +264,7 @@ namespace Hollowtide.UI
                     }
                     var mid = (w.from + w.to) / 2f;
                     if (act == Act.Repair && w.hp < w.maxHp) list.Add((new RepairWall { id = w.id }, mid));
-                    else if (act == Act.Reinforce) list.Add((new UpgradeBuilding { id = w.id }, mid));   // sim rules 40: a wall steps up its own chain
+                    else if (act == Act.Upgrade) list.Add((new UpgradeBuilding { id = w.id }, mid));   // sim rules 40: a wall steps up its own chain
                     else if (act == Act.TakeDown) list.Add((new Remove { id = w.id }, mid));
                     continue;
                 }
@@ -275,10 +274,8 @@ namespace Hollowtide.UI
                 bool ruin = b.wrecked || m.type.StartsWith(RuinTag);
                 if (act == Act.Rebuild && ruin) list.Add((new Rebuild { id = b.id }, b.pos));
                 else if (act == Act.Repair && !ruin && b.maxHp > 0 && b.hp < b.maxHp - 0.5f) list.Add((new RepairBuilding { id = b.id }, b.pos));   // sim 0edd38ca
-                else if (act == Act.Reinforce && !ruin && TowerLevelPlan.Level(b.level, b.stone) < 3 && HasUpgrade(b) && NextStepChangesMaterial(b) != false) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
-                // Every tower that has a tier above (sim: each pays in turn until one says not_enough). One order for every step now
-                // (UpgradeBuilding): Reinforce sends it when the next step changes the material, Upgrade when it is a tier.
-                else if (act == Act.TierUp && !ruin && b.tierMax > 0 && b.tier < b.tierMax && NextStepChangesMaterial(b) != true) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
+                // Every member with a next step on its ladder, whatever the step (sim: each pays in turn until one says not_enough).
+                else if (act == Act.Upgrade && !ruin && NextStep(b) != null) list.Add((new UpgradeBuilding { id = b.id }, b.pos));
                 else if (act == Act.TakeDown) list.Add((new Remove { id = b.id }, b.pos));
             }
             if (unitIds.Count > 0 && act == Act.Call) { var c = new CallUnits(); c.ids.AddRange(unitIds); list.Add((c, unitsAt)); }
@@ -286,10 +283,7 @@ namespace Hollowtide.UI
         }
 
         // From the ladder on its bar row (the catalog's steps): null when it is at the top, or its kind has no ladder.
-        bool? NextStepChangesMaterial(UiBuilding b) => catalog.Row(b.kind)?.NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier);
-
-        // A step that changes the material is next on its ladder: Reinforce has something to do.
-        bool HasUpgrade(UiBuilding b) => NextStepChangesMaterial(b) == true;
+        UiStep NextStep(UiBuilding b) => catalog.Row(b.kind)?.NextStep(TowerLevelPlan.Level(b.level, b.stone), b.tier);
 
         int UnitCount() { int n = 0; foreach (var m in members) if (m.thing == GroupThing.Unit) n++; return n; }
         int WalkerCount() { int n = 0; foreach (var m in members) if (m.thing == GroupThing.Unit || m.thing == GroupThing.Hero) n++; return n; }

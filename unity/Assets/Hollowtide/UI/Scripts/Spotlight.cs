@@ -28,7 +28,7 @@ namespace Hollowtide.UI
                 case "gate": return "card:makegate";   // Make gate on a wall piece, Back to wall on a gate (19 Nov)
                 case "dismantle": return "card:takedown";
                 case "edit": return "card:edit";
-                case "upgrade": return "card:reinforce";
+                case "upgrade": return "card:upgrade";
                 case "keep": return "card:keep";
                 case "find": return "card:find";
                 case "pick": return "card:pick";

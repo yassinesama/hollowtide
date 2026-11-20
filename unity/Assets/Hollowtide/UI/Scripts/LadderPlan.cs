@@ -13,10 +13,15 @@ namespace Hollowtide.UI
     }
 
     // The upgrade ladder as the screens ask about it (20 Nov). The rules have ONE order for every step (UpgradeBuilding takes
-    // the next one); the card has two buttons, Reinforce for a step that changes the material and Upgrade for a tier, so each
-    // asks whether the next step is its own. No Unity in here (make ui-check).
+    // the next one) and the screens have ONE button for it, named after the next step (stone, iron, a tier such as Braced),
+    // at that step's price. No Unity in here (make ui-check).
     public static class LadderPlan
     {
+        public const string Word = "Upgrade";
+
+        // The one button's words for this step: "Upgrade to Braced"; null at the top (no button).
+        public static string Label(UiStep next) => next == null ? null : string.IsNullOrEmpty(next.name) ? Word : Word + " to " + next.name;
+
         // The next step for a building made of this now (level 1 wood, 2 stone, 3 iron) that took this many tiers: the first step
         // it has not taken, walking the ladder in order. Null at the top, or when the kind has no ladder. A start set may hand out
         // stone before a tier was taken; the tier is then still the next step.
@@ -31,13 +36,6 @@ namespace Hollowtide.UI
                 else return step;
             }
             return null;
-        }
-
-        // Whether the next step changes the material (Reinforce's) or keeps it (a tier, Upgrade's); null at the top.
-        public static bool? NextChangesMaterial(IList<UiStep> steps, int level, int tier)
-        {
-            var s = Next(steps, level, tier);
-            return s == null ? (bool?)null : s.material != null;
         }
 
         // The first step that turns it into this material, null when the ladder has none.

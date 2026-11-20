@@ -231,7 +231,7 @@ namespace Hollowtide.UI
             CardKeys.Bind(k, CardKeyPlan.Keep);
             keep = k.gameObject;
             keep.SetActive(false);
-            upgrade =UiKit.Button("upgrade", t, "Reinforce", 13, () => { if (upgradeWalk != null) { OnTooFar?.Invoke(upgradeWalk.at); Go(upgradeWalk); return; } OnUpgrade?.Invoke(SelectedId); });
+            upgrade =UiKit.Button("upgrade", t, LadderPlan.Word, 13, () => { if (upgradeWalk != null) { OnTooFar?.Invoke(upgradeWalk.at); Go(upgradeWalk); return; } OnUpgrade?.Invoke(SelectedId); });
             upgrade.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 44), new Vector2(-24, 28));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
@@ -484,10 +484,10 @@ namespace Hollowtide.UI
                     bool canUp = !sure || answer.Value.ok;
                     var price = sure && answer.Value.cost != null && answer.Value.cost.Count > 0 ? answer.Value.cost : null;
                     string words = price != null ? CostText(price, s, out _) : "";
-                    upgradeText.text = canUp ? "Reinforce" + (words.Length > 0 ? " (" + words + ")" : "") : "Reinforce: " + catalog.ReasonText(answer.Value.reason).ToLower();
-                    shownUpPrice = price; shownUpReason = sure ? answer.Value.reason : null; shownUpLabel = "Reinforce"; shownUpOk = canUp;
+                    upgradeText.text = canUp ? LadderPlan.Word + (words.Length > 0 ? " (" + words + ")" : "") : LadderPlan.Word + ": " + catalog.ReasonText(answer.Value.reason).ToLower();
+                    shownUpPrice = price; shownUpReason = sure ? answer.Value.reason : null; shownUpLabel = LadderPlan.Word; shownUpOk = canUp;
                     upgradeWalk = FarWalk(gateUp, wallMid, s, out string gateWalk);
-                    if (upgradeWalk != null) { upgradeText.text = "Reinforce"; canUp = true; }
+                    if (upgradeWalk != null) { upgradeText.text = LadderPlan.Word; canUp = true; }
                     Greyed(upgradeText, upgradeWalk != null);
                     upgrade.interactable = canUp;
                     upgrade.gameObject.SetActive(true);
@@ -624,20 +624,18 @@ namespace Hollowtide.UI
                     edit.SetActive(false);   // Keep it takes Edit's place while it comes down
                     keep.SetActive(true);
                 }
-                // Reinforce, level 1 to 2 (stone) to 3 (iron, sim 2a5a84f5), with the game's price for the next level and its reason when it says no.
+                // The one Upgrade button (20 Nov): the next step of the ladder, whatever it is (stone, iron, a tier), one order
+                // (UpgradeBuilding), named after the step, with the game's price for it and its reason when it says no.
                 shownUpPrice = null; shownUpReason = null; shownUpLabel = null; shownUpOk = false;
                 int lvl = TowerLevelPlan.Level(b.level, b.stone);
-                // One order for every step of the ladder (UpgradeBuilding): this button is Reinforce's, so it shows only when the
-                // next step changes the material; a tier's step is the Upgrade button's (the card's tier section).
-                var nextStep = row?.NextStep(lvl, b.tier);   // from the ladder on its bar row (the catalog's steps)
-                bool reinforceNext = nextStep != null && nextStep.material != null;
+                var nextStep = row?.NextStep(lvl, b.tier);   // from the ladder on its bar row (the catalog's steps); null at the top
                 // The game's price for the step when it answers, else the step's own price from the catalog.
-                var upNext = lvl < 3 && reinforceNext ? Check?.Invoke(new UpgradeBuilding { id = b.id }) : null;
-                var upPrice = upNext != null && upNext.Value.cost != null && upNext.Value.cost.Count > 0 ? upNext.Value.cost : reinforceNext ? nextStep.price : null;
-                if (lvl < 3 && reinforceNext && !(upNext != null && upNext.Value.reason == "top_level") && upPrice != null && upPrice.Count > 0)
+                var upNext = nextStep != null ? Check?.Invoke(new UpgradeBuilding { id = b.id }) : null;
+                var upPrice = upNext != null && upNext.Value.cost != null && upNext.Value.cost.Count > 0 ? upNext.Value.cost : nextStep?.price;
+                if (nextStep != null && !(upNext != null && upNext.Value.reason == "top_level") && upPrice != null && upPrice.Count > 0)
                 {
                     var up = upNext;
-                    string upLabel = TowerLevelPlan.UpLabel(lvl);
+                    string upLabel = LadderPlan.Label(nextStep);
                     bool canUp = up == null || up.Value.ok;
                     upgradeText.text = canUp ? upLabel + " (" + CostText(upPrice, s, out _) + ")" : upLabel + ": " + catalog.ReasonText(up.Value.reason).ToLower();
                     upgradeWalk = FarWalk(new UpgradeBuilding { id = b.id }, b.pos, s, out string upWalk);
@@ -707,7 +705,7 @@ namespace Hollowtide.UI
                 factsH = ih - 20f;
             }
             // The card's words get their own full rows above the buttons (17 Nov, the sawmill's "Two wood in, one" ran under
-            // Reinforce, Edit and Take down): above the bottom row, and above Reinforce when it shows.
+            // Upgrade, Edit and Take down): above the bottom row, and above Upgrade when it shows.
             hint.rectTransform.sizeDelta = new Vector2(-24, 30f);
             float hintH = hint.text.Length > 0 ? hint.preferredHeight + 2f : 0f;
             hint.rectTransform.sizeDelta = new Vector2(-24, Mathf.Max(16f, hintH));

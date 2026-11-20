@@ -464,24 +464,18 @@ namespace Hollowtide.UI
             }
         }
 
-        // ----- A tower's Upgrade (19 Nov, Yassine: the arrow tower upgraded with planks from its card): its tier, the numbers that
-        // change (now, then after), the price as pictures with have and need, and the button (Y), greyed with the game's reason -----
+        // ----- A tower's tiers (19 Nov, Yassine: the arrow tower upgraded with planks from its card): its tier and the numbers that
+        // change (now, then after). The price and the button are the card's one Upgrade (20 Nov), above the bottom row -----
         public static string TierWord => MiniJson.Str(MiniJson.Obj(ContentData.Words, "tower_upgrade"), "displayName") ?? "Upgrade";
         public string TierShown { get; private set; } = "";   // shots
         sealed class TierSection : Section
         {
-            const float TileS = 40f;
             public readonly RectTransform rect;
             readonly Text tierLine, rateLine, damageLine, hpLine;
-            readonly List<(UiLook.Tile tile, Text words)> tiles = new List<(UiLook.Tile, Text)>();
-            readonly Button button;
-            Text buttonText;
-            readonly string[] tipItems = new string[3];
-            int id; Vector2 at;
 
             public TierSection(ThingCard card, RectTransform parent, UiBuilding b)
             {
-                height = 34f + 4 * 22f + TileS + 26f + 40f;
+                height = 34f + 4 * 22f + 6f;
                 rect = UiKit.Rect("tier", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
                 UiLook.Section(rect, TierWord, -4, W - 40);
                 Text L(string n, int i, Color c)
@@ -494,31 +488,13 @@ namespace Hollowtide.UI
                 rateLine = L("rate", 1, UiKit.Text);
                 damageLine = L("damage", 2, UiKit.Text);
                 hpLine = L("hp", 3, UiKit.Text);
-                for (int i = 0; i < 3; i++)
-                {
-                    var t = UiLook.MakeTile(rect, TileS);
-                    t.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + i * (TileS + 64f), -34 - 4 * 22 - 4), new Vector2(TileS, TileS));
-                    t.fill.raycastTarget = true;
-                    int slot = i;
-                    UiKit.AddTip(t.rect.gameObject, () => tipItems[slot] != null ? card.catalog.ItemName(tipItems[slot]) : "");
-                    var w = UiLook.Label("have", rect, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
-                    w.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + i * (TileS + 64f) + TileS + 6f, -34 - 4 * 22 - 4 - 10), new Vector2(60, 20));
-                    tiles.Add((t, w));
-                }
-                button = UiKit.Button("card tier up", rect, TierWord, 13, () => { if (id != 0) card.Send?.Invoke(new UpgradeBuilding { id = id }, at); });   // the one upgrade order: the next step of its ladder
-                button.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -height + 36f), new Vector2(-36, 30));
-                CardKeys.Bind(button, CardKeyPlan.TierUp);
             }
 
             static string N(float v) => v >= 10f ? Mathf.RoundToInt(v).ToString() : v.ToString("0.#");
 
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
             {
-                id = b.id; at = b.pos;
                 bool top = b.tierMax <= 0 || b.tier >= b.tierMax;
-                // The rules have one order for every step. This button is the tier's: when the next step of the ladder changes the
-                // material (stone, iron), that step is Reinforce's, and this button waits for it.
-                bool mine = row == null || row.NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier) != true;
                 tierLine.text = TierWord + ": tier " + (b.tier + 1) + " of " + (b.tierMax + 1) + (top ? ", the top" : "");
                 var stats = c.stats;
                 float rate = known ? stats.maxShotsPerMinute : 0f, dmg = known ? stats.damagePerShot : 0f;
@@ -526,28 +502,7 @@ namespace Hollowtide.UI
                 damageLine.text = dmg > 0 ? "Damage a shot " + N(dmg) + (top ? "" : "  >  " + N(dmg * b.nextDamageScale)) : "";
                 hpLine.text = !top && b.nextHp > 0f ? "Health " + N(b.maxHp) + "  >  " + N(b.nextHp) : "";
                 foreach (var l in new[] { rateLine, damageLine, hpLine }) l.color = top ? UiLook.Muted : UiKit.Text;
-                var r = top || !mine ? null : c.Check?.Invoke(new UpgradeBuilding { id = b.id });
-                var price = r != null && r.Value.cost != null ? r.Value.cost : null;
-                int k = 0;
-                if (price != null)
-                    foreach (var p in PricePlan.Rows(price, c.pile))
-                    {
-                        if (k >= tiles.Count) break;
-                        var (t, w) = tiles[k++];
-                        t.rect.gameObject.SetActive(true); w.gameObject.SetActive(true);
-                        UiIcons.Apply(t.pic, UiIcons.Group.Items, p.item, c.catalog.ItemColor(p.item));
-                        tipItems[k - 1] = p.item;
-                        w.text = LevelGoalPlan.Words(p.have, p.need);
-                        w.color = p.enough ? UiKit.Good : UiKit.Bad;
-                    }
-                for (; k < tiles.Count; k++) { tiles[k].tile.rect.gameObject.SetActive(false); tiles[k].words.gameObject.SetActive(false); }
-                bool ok = !top && r != null && r.Value.ok;
-                button.gameObject.SetActive(!top && mine);
-                button.interactable = ok;
-                buttonText ??= button.GetComponentInChildren<Text>();
-                buttonText.text = ok || r == null ? TierWord : c.catalog.ReasonText(r.Value.reason);
-                buttonText.color = ok ? UiKit.Text : UiKit.TextDim;
-                c.TierShown = tierLine.text + " | " + rateLine.text + " | " + damageLine.text + " | " + buttonText.text;
+                c.TierShown = tierLine.text + " | " + rateLine.text + " | " + damageLine.text;
             }
         }
 

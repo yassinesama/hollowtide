@@ -32,30 +32,38 @@ namespace Hollowtide.UI.Check
         static KindTraits Row(string json) => KindTraits.From(MiniJson.Obj(MiniJson.Parse(json)));
 
         [Fact]
-        public void The_card_knows_which_button_the_next_step_of_the_ladder_belongs_to()
+        public void The_one_upgrade_button_names_the_next_step_of_the_ladder()
         {
-            // One order takes the next step; Reinforce is for a step that changes the material, Upgrade for a tier.
-            // The ladder is the catalog's steps (the bridge fills them): a step with a material changes it, the others are tiers.
+            // One order takes the next step and ONE button sends it (20 Nov, his yes): "Upgrade to <the step's name>", whether the
+            // step changes the material (Stone, Iron) or keeps it (a tier, Braced). The ladder is the catalog's steps.
             UiStep Tier(string name) => new UiStep { name = name };
-            UiStep To(string material) => new UiStep { name = material, material = material };
+            UiStep To(string material) => new UiStep { name = char.ToUpper(material[0]) + material.Substring(1), material = material };
             var braced = new System.Collections.Generic.List<UiStep> { Tier("Braced") };
-            Assert.False(LadderPlan.NextChangesMaterial(braced, 1, 0));      // an arrow tower as built: its tier is next
-            Assert.Null(LadderPlan.NextChangesMaterial(braced, 1, 1));       // braced: the top
+            Assert.Equal("Upgrade to Braced", LadderPlan.Label(LadderPlan.Next(braced, 1, 0)));   // an arrow tower as built
+            Assert.Null(LadderPlan.Label(LadderPlan.Next(braced, 1, 1)));                          // braced: the top, no button
             var stoneIron = new System.Collections.Generic.List<UiStep> { To("stone"), To("iron") };
-            Assert.True(LadderPlan.NextChangesMaterial(stoneIron, 1, 0));
-            Assert.Equal("iron", LadderPlan.Next(stoneIron, 2, 0).material);
-            Assert.Null(LadderPlan.NextChangesMaterial(stoneIron, 3, 0));
-            Assert.Equal("stone", LadderPlan.To(stoneIron, "stone").name);
+            Assert.Equal("Upgrade to Stone", LadderPlan.Label(LadderPlan.Next(stoneIron, 1, 0)));
+            Assert.Equal("Upgrade to Iron", LadderPlan.Label(LadderPlan.Next(stoneIron, 2, 0)));
+            Assert.Null(LadderPlan.Next(stoneIron, 3, 0));
+            Assert.Equal("Stone", LadderPlan.To(stoneIron, "stone").name);
             Assert.Null(LadderPlan.To(braced, "stone"));
             // A ladder with both: a tier, then stone, then a second tier. A start set may hand out stone before the first tier.
             var both = new System.Collections.Generic.List<UiStep> { Tier("a"), To("stone"), Tier("b") };
-            Assert.False(LadderPlan.NextChangesMaterial(both, 1, 0));
-            Assert.True(LadderPlan.NextChangesMaterial(both, 1, 1));
+            Assert.Equal("a", LadderPlan.Next(both, 1, 0).name);
+            Assert.Equal("Stone", LadderPlan.Next(both, 1, 1).name);
             Assert.Equal("b", LadderPlan.Next(both, 2, 1).name);
             Assert.Equal("a", LadderPlan.Next(both, 2, 0).name);              // stone given free, the first tier not taken yet
-            Assert.Null(LadderPlan.NextChangesMaterial(both, 2, 2));
-            Assert.Null(LadderPlan.NextChangesMaterial(new System.Collections.Generic.List<UiStep>(), 1, 0));   // no ladder: nothing to offer
-            Assert.Null(LadderPlan.NextChangesMaterial(null, 1, 0));
+            Assert.Null(LadderPlan.Next(both, 2, 2));
+            Assert.Null(LadderPlan.Next(new System.Collections.Generic.List<UiStep>(), 1, 0));   // no ladder: nothing to offer
+            Assert.Null(LadderPlan.Next(null, 1, 0));
+            Assert.Equal("Upgrade", LadderPlan.Word);                          // a wall's step: its chain is the game's, no name here
+        }
+
+        [Fact]
+        public void No_card_has_a_second_upgrade_key()
+        {
+            // One button, one key (U) on every card that can upgrade; the tower's old tier key is gone.
+            foreach (var card in CardKeyPlan.Cards) Assert.DoesNotContain("Y", card.Value);
         }
 
         [Fact]

@@ -139,7 +139,7 @@ namespace Hollowtide.UI
             var toStone = row.StepTo(ContentWords.MaterialStone);   // the ladder's first step to stone, from the catalog
             if (withCost && toStone != null && toStone.price.Count > 0)
             {
-                Line("Reinforce");
+                Line(LadderPlan.Label(toStone));
                 foreach (var kv in toStone.price) Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
             }
             if (row.makes.Count > 0)

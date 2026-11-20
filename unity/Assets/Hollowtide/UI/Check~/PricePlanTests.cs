@@ -25,12 +25,12 @@ namespace Hollowtide.UI.Check
             Assert.Null(PricePlan.Missing(new Dictionary<string, int> { ["plank"] = 3 }, Pile(new Dictionary<string, int> { ["plank"] = 3 }), null));
 
         [Fact]
-        public void A_base_level_lock_says_the_level() => Assert.Equal("Needs base level 2", PricePlan.Button("Reinforce to stone", false, "locked_2", "Missing 3 blocks", "x"));
+        public void A_base_level_lock_says_the_level() => Assert.Equal("Needs base level 2", PricePlan.Button("Upgrade to Stone", false, "locked_2", "Missing 3 blocks", "x"));
 
         [Fact]
-        public void Not_enough_says_what_is_missing() => Assert.Equal("Missing 3 blocks", PricePlan.Button("Reinforce to stone", false, "not_enough", "Missing 3 blocks", "Not enough"));
+        public void Not_enough_says_what_is_missing() => Assert.Equal("Missing 3 blocks", PricePlan.Button("Upgrade to Stone", false, "not_enough", "Missing 3 blocks", "Not enough"));
 
         [Fact]
-        public void When_it_can_be_done_the_button_says_the_action() => Assert.Equal("Reinforce to stone", PricePlan.Button("Reinforce to stone", true, null, null, null));
+        public void When_it_can_be_done_the_button_says_the_action() => Assert.Equal("Upgrade to Stone", PricePlan.Button("Upgrade to Stone", true, null, null, null));
     }
 }

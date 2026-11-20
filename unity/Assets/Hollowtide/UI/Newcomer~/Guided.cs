@@ -189,7 +189,7 @@ namespace Hollowtide.UI.Newcomer
                     continue;
                 }
                 if (a == "core:grow") { if (Once("grow") && sim.Check(new GrowHearthfire()).Ok) Do(new GrowHearthfire(), "Level up", refusals); return; }
-                if (a == "card:reinforce" && tv.LookAt != 0) { if (Once("reinforce")) Do(new UpgradeBuilding(tv.LookAt), "card: Reinforce", refusals); return; }
+                if (a == "card:upgrade" && tv.LookAt != 0) { if (Once("upgrade")) Do(new UpgradeBuilding(tv.LookAt), "card: Upgrade", refusals); return; }
                 if (a == "card:pause" && tv.LookAt != 0) { if (Once("pause")) Do(new SetPaused(tv.LookAt, true), "card: Pause", refusals); return; }
                 if (a == "hero:gather") { if (Once("gather")) Gather(refusals); return; }
                 if (a == "hero:unload") { if (Once("unload")) Do(new HeroUnload(tv.LookAt != 0 ? tv.LookAt : sim.State.Hearthfire.Id), "hero: unload", refusals); return; }
@@ -459,14 +459,15 @@ namespace Hollowtide.UI.Newcomer
                 case "nothingHurt":
                     return RepairWorst(refusals);
                 // 19 Nov, the guided opening's "save" step: wait while the camps keep filling the pile.
-                // 19 Nov (the wood chapter's planksWait, plank 80): more makers of what the pile waits for, each fed and belted
-                // to the fire, up to three; nothing to do for an item no building makes.
+                // A wait for an item in the pile: make sure ONE maker of it stands, fed and belted to the fire, and wait, as a plain
+                // player does (20 Nov, his planksWait 80 to 20: the bot built three sawmills here, which the step never asks for, and
+                // hid how long the wait really was). Nothing to do for an item no building makes.
                 case "pileReached":
                     if (rule["items"] is Newtonsoft.Json.Linq.JObject waitFor)
                         foreach (var p in waitFor.Properties())
                         {
                             string mk = MakerOf(p.Name);
-                            if (mk != null && Produce(mk, p.Name, allow, refusals)) return true;
+                            if (mk != null && Produce(mk, p.Name, allow, refusals, 1)) return true;
                         }
                     return false;
                 // The tower steps: a tower of the kind within reach of the night's road (the step's place first, else a road
@@ -821,10 +822,10 @@ namespace Hollowtide.UI.Newcomer
 
         // A valid spot within 6 tiles of the hint, picked by the seed (so three seeds build in three places).
         // A camp or mine takes the spot whose reach is enough (InReach >= Needed) when there is one.
-        bool Produce(string makerKind, string item, HashSet<string> allow, Dictionary<string, int> refusals)
+        bool Produce(string makerKind, string item, HashSet<string> allow, Dictionary<string, int> refusals, int most = 3)
         {
             var at = Of(makerKind);
-            if (at.Count < 3 && Place(makerKind, allow, refusals)) return true;
+            if (at.Count < most && Place(makerKind, allow, refusals)) return true;
             foreach (var maker in at)
             {
                 foreach (var r in Recipes(makerKind))

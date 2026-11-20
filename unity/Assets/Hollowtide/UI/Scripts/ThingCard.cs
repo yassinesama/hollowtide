@@ -26,7 +26,7 @@ namespace Hollowtide.UI
         readonly Text upgradeText, pauseText;
         readonly (string id, Button button, Text text)[] actions = new (string, Button, Text)[5];
         readonly Text note;
-        string wideAction = "upgrade";   // the wide button above the bottom row: Reinforce, or the base's Level up
+        string wideAction = "upgrade";   // the wide button above the bottom row: the one Upgrade, or the base's Level up
         readonly GameObject healthBack;
         Body shown;
         string shownKey;
@@ -231,7 +231,7 @@ namespace Hollowtide.UI
         }
 
         // A wall or gate piece (18 Nov evening, sim rules 40 and 41): its health, its level of four, how to mend it, the next level's
-        // step price as pictures with have and need, Reinforce, Repair (R) and Take down.
+        // step price as pictures with have and need, Upgrade, Repair (R) and Take down.
         public void ShowWall(UiWall w, BarRow row)
         {
             Plain(w.id, "wall " + w.id);
@@ -623,7 +623,7 @@ namespace Hollowtide.UI
         }
 
         // Body, then the price and the upgrade, then the bottom row; the card grows upward from its docked foot.
-        // The next level's price above Reinforce; for a ruin Restore's price, Restore itself staying in the bottom row with its R.
+        // The next step's price above Upgrade; for a ruin Restore's price, Restore itself staying in the bottom row with its R.
         void Layout(bool producer, bool paused, float bodyH, bool ruin, string main = "upgrade")
         {
             float y = HeadH + bodyH + 6f;

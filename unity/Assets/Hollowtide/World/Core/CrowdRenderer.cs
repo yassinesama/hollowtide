@@ -437,30 +437,7 @@ namespace Hollowtide.World
 
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha, Rect view)
         {
-            int need = Looks.Count * States * Frames * Tints;
-            while (batches.Count < need)
-            {
-                int i = batches.Count;
-                var look = Looks[i / (States * Frames * Tints)];
-                int mesh = (i / Tints) % (States * Frames);
-                batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), UseUnits || CrowdVat.EnemyShadows) { Subs = look.Subs });
-            }
-            if (PlainBodies && !plained)
-            {
-                plained = true;   // look checks only: every body's texture off, its tinted copies too
-                foreach (var l in Looks) for (int k = 0; k < Tints; k++) { var m = l.Tinted(k); if (m != null && m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null); }
-            }
-            foreach (var b in batches) b.Clear();
-            foreach (var b in hiddenBatches) b?.Clear();
-            seenBehind ??= WorldKit.SilhouetteFirst(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
-            // Enemies one call per kind (CrowdVat): every pose of a kind in its texture, each body's pose and colour its own.
-            bool vat = CrowdVat.On && !UseUnits && CrowdVat.Shader != null;
-            if (vat)
-            {
-                while (vatBatches.Count < Looks.Count) { vatBatches.Add(new CrowdVatBatch()); vatHidden.Add(new CrowdVatBatch()); }
-                foreach (var b in vatBatches) b.Clear();
-                foreach (var b in vatHidden) b.Clear();
-            }
+            bool vat = PrepareBatches();
             var eye = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
             bool anyCliff = Ground.Rims.Count > 0 && Camera.main != null;
             var p = UseUnits ? prev.Units : prev.Enemies;
@@ -487,41 +464,7 @@ namespace Hollowtide.World
                 if (!view.Contains(new Vector2(x, y))) continue;
                 if (HideInFog && !FogRenderer.Revealed(cur, x, y)) continue;
                 var look = Looks[kind];
-                int st = Mathf.Min(c.State[slot], States - 1);
-                // The slot number shifts each mover's frame, so the crowd does not step in time.
-                byte fxBits = UseUnits ? (byte)0 : c.Effects[slot];
-                // Frozen (4) or stunned (8): the body stops on its frame; slowed (2): half speed.
-                float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f) * (calmIdle && st == 0 ? 0.15f : 1f);   // jostled in place: a slow sway, not a walk
-                // Frozen or stunned, or standing still by the sim (Standing, the sweep of 12 Nov: idle enemies walked on the spot): one still frame.
-                bool still = (fxBits & 12) != 0 || (!UseUnits && c.Standing[slot]);
-                int frame = still ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
-                // 18 Nov (the shield husk's blows drawn with no attack pose): a swing the sim timed wins over a short hold (a shield's
-                // bounce holds the frame 0.05 s, and each bounce restarted it mid swing).
-                bool swinging = swingLen[slot] > 0f && t - swingAt[slot] >= 0f && t - swingAt[slot] < swingLen[slot] + 0.6f;
-                if (t < holdUntil[slot] && !swinging) { if (heldFrame[slot] < 0) heldFrame[slot] = frame; frame = heldFrame[slot]; }
-                else if (st != 2 && riseAt[slot] > 0f && t - riseAt[slot] < RiseSeconds)
-                {
-                    st = 2; frame = Mathf.Clamp(Frames - 1 - (int)((t - riseAt[slot]) / RiseSeconds * Frames), 0, Frames - 1);
-                }
-                else if (st != 2 && (fxBits & 12) == 0 && swingLen[slot] > 0f)
-                {
-                    float into = t - swingAt[slot], len = swingLen[slot];
-                    float after = (Frames - StrikeFrame) / Mathf.Max(1f, look.FramesPerSecond[1]);
-                    if (into >= 0f && into < len) { st = 1; frame = Mathf.Min(StrikeFrame, (int)(into / len * StrikeFrame)); }
-                    else if (into >= len && into < len + after) { st = 1; frame = Mathf.Min(Frames - 1, StrikeFrame + (int)((into - len) * look.FramesPerSecond[1])); }
-                    else swingLen[slot] = 0f;
-                }
-                // The baked archer (12 Nov): its shot plays shoot, then reload, then holds the aim while it fights; the fire
-                // arrow is drawn and held for its seconds. All from the baked poses, so the whole crowd shows them.
-                bool drawing = false;
-                if (look.HasPoses && st != 2 && slot < shotAt.Length)
-                {
-                    float sinceShot = t - shotAt[slot], sLen = look.Seconds[Shoot], rLen = look.Seconds[Reload];
-                    if (t < drawUntil[slot]) { st = FireDraw; frame = Mathf.Clamp((int)((t - drawFrom[slot]) / (drawUntil[slot] - drawFrom[slot]) * Frames), 0, Frames - 1); drawing = true; }
-                    else if (shotAt[slot] > 0f && sinceShot < sLen) { st = Shoot; frame = Mathf.Clamp((int)(sinceShot / sLen * Frames), 0, Frames - 1); }
-                    else if (shotAt[slot] > 0f && sinceShot < sLen + rLen) { st = Reload; frame = Mathf.Clamp((int)((sinceShot - sLen) / rLen * Frames), 0, Frames - 1); }
-                    else if (c.State[slot] == 1) { st = Aim; frame = ((int)(t * look.FramesPerSecond[Aim]) + slot * 3) % Frames; }
-                }
+                var (st, frame, drawing) = PoseOf(look, c, slot, t, calmIdle);
                 // Hit: a white flash for a tenth of a second and a small flinch away from the shot.
                 // Burning: orange; slowed or frozen: blue (the effect bits: 1 burning, 2 slowed, 4 frozen).
                 float since = t - (slot < hitAt.Length ? hitAt[slot] : -9f);
@@ -533,25 +476,8 @@ namespace Hollowtide.World
                 // (a look lifted over 1 m) rises over the drawn rock under it and 3 m ahead, eased, as CreatureLook does.
                 // 19 Nov: the one flight rule every flyer shares (EnemyPresence.FlightLift), posed or crowd.
                 if (look.Lift > 1f && !UseUnits && st != 2) { pos.y += EnemyPresence.FlightLift(slot, pos, WorldKit.Facing(face)); MostRockLift = EnemyPresence.MostRockLift; FramesInRock = EnemyPresence.FramesInRock; }
-                // 19 Nov (sim rules 51, the runner pile): heaped against a wall where a pile formed, climbing over each other.
-                Quaternion pileTilt = Quaternion.identity;
-                if (!UseUnits && PileShape != null && st != 2 && PileShape(slot, x, y, out var pileOff, out pileTilt)) pos += pileOff;
-                var size = Vector3.one * look.Scale;
-                if (since < FlinchSeconds && st != 2)
-                {
-                    float k = 1f - since / FlinchSeconds;
-                    var away = new Vector3(x - hitFrom[slot].x, 0, y - hitFrom[slot].y);
-                    if (away.sqrMagnitude > 0.0001f) pos += away.normalized * 0.18f * k;
-                    size = new Vector3(look.Scale * (1f + 0.06f * k), look.Scale * (1f - 0.1f * k), look.Scale * (1f + 0.06f * k));
-                }
-                // 16 Nov, monster forms (sim 6e91c9a, Yassine: "everything baked so that we save in graphics"): the sim's draw scale for
-                // this body (night, own soil, full and blood moons) scales the same matrix, and its form rides in the pose row
-                // (row + form * 1000) to the crowd shader: blue eyes at night and under a full moon, red eyes and a red rim on a blood
-                // moon. No renderer, light or particle per body: the same instanced call as before.
-                int form = 0; float formScale = 1f;
-                if (!UseUnits && slot < c.Form.Length) { form = c.Form[slot]; if (c.Size[slot] > 0f) formScale = c.Size[slot]; }
-                if (!UseUnits && FormOverride != null && FormOverride(slot, x) is int forced) { form = forced; formScale = FormSizes[Mathf.Clamp(forced, 0, 3)]; }
-                size *= formScale;
+                Vector3 size; Quaternion pileTilt; int form; float formScale;
+                (pos, size, pileTilt, form, formScale) = Shaped(look, c, slot, x, y, st, since, pos);
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face) * pileTilt, size);   // the climb's lean is about the body's own axes
                 bool asVat = vat && look.VatMesh != null;
                 if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, TintColors[tint]);
@@ -559,32 +485,147 @@ namespace Hollowtide.World
                 // the ground under it, pale blue or red, drawn with every other ground mark in the marks' own batch.
                 if (form >= 2 && st != 2 && Marks != null) Marks.Now(form == 3 ? GroundMarks.Kind.BloodGlow : GroundMarks.Kind.MoonGlow, new Vector3(pos.x, pos.y - look.Lift, pos.z), 1.6f * look.Scale * formScale, form == 3 ? 0.95f : 0.85f);
                 else batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
-                // The see-through outline only for a body a cliff really hides from the camera (11 Nov night: drawn for every
-                // body, it painted red where runners overlap each other in plain view; pictures eighth-4, outline on and off).
-                // Each body is tested every fourth frame, staggered by slot, and keeps its answer between (200 runners stay cheap).
-                if (anyCliff && st != 2 && !NoSeen && slot < hiddenNow.Length)
-                {
-                    if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Height * look.Scale);
-                    if (hiddenNow[slot]) { if (asVat) vatHidden[kind].Add(m, st * Frames + frame, Color.white); else Hidden((kind * States + st) * Frames + frame, look).Add(m); }
-                }
+                SeenBehindCliff(anyCliff, eye, look, kind, slot, st, frame, pos, m, asVat);
                 if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale * formScale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
                 if (slot < drawnState.Length) { drawnState[slot] = st; drawnStateFrame[slot] = Time.frameCount; drawnHand[slot] = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]); }
-                // The drawn fire arrow's flame at the baked hand (the live archer's flame is feel's, on the near set).
-                if (drawing && Marks != null)
-                {
-                    var handAt = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]);
-                    Marks.Now(GroundMarks.Kind.Flame, handAt, 0.3f * (0.85f + 0.25f * Mathf.Sin(t * 14f + slot)), 0.95f);
-                }
                 drawn++;
-                if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
-                // A soldier whose look says handFlame (the fire mage's staff tip): a small flickering flame by its right hand.
-                if (Marks != null && UseUnits && st != 2 && KindNames != null && kind < KindNames.Count && LookTable.Unit(KindNames[kind])?.HandFlame == true)
-                {
-                    float bodyH = 1.8f * look.Scale, flick = 0.8f + 0.3f * Mathf.Sin(t * 13f + slot);
-                    var tip = pos + WorldKit.Facing(face) * new Vector3(0.28f * bodyH, 0.72f * bodyH, 0.12f * bodyH);
-                    Marks.Now(GroundMarks.Kind.Flame, tip, 0.22f * flick, 0.95f);
-                }
+                BodyMarks(look, kind, slot, st, frame, pos, m, face, t, fx, sunburnt, drawing);
             }
+            ShowCorpses(cur, view, t, vat);
+            DrawAll(drawn, vat);
+        }
+
+        // The batches the bodies are added to this frame, made once and emptied; true when enemies go in one call per kind (CrowdVat).
+        bool PrepareBatches()
+        {
+            int need = Looks.Count * States * Frames * Tints;
+            while (batches.Count < need)
+            {
+                int i = batches.Count;
+                var look = Looks[i / (States * Frames * Tints)];
+                int mesh = (i / Tints) % (States * Frames);
+                batches.Add(new InstancedBatch(look.Meshes[mesh], look.Tinted(i % Tints), UseUnits || CrowdVat.EnemyShadows) { Subs = look.Subs });
+            }
+            if (PlainBodies && !plained)
+            {
+                plained = true;   // look checks only: every body's texture off, its tinted copies too
+                foreach (var l in Looks) for (int k = 0; k < Tints; k++) { var m = l.Tinted(k); if (m != null && m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null); }
+            }
+            foreach (var b in batches) b.Clear();
+            foreach (var b in hiddenBatches) b?.Clear();
+            seenBehind ??= WorldKit.SilhouetteFirst(UseUnits ? WorldKit.UnitSeen : WorldKit.EnemySeen);
+            // Enemies one call per kind (CrowdVat): every pose of a kind in its texture, each body's pose and colour its own.
+            bool vat = CrowdVat.On && !UseUnits && CrowdVat.Shader != null;
+            if (vat)
+            {
+                while (vatBatches.Count < Looks.Count) { vatBatches.Add(new CrowdVatBatch()); vatHidden.Add(new CrowdVatBatch()); }
+                foreach (var b in vatBatches) b.Clear();
+                foreach (var b in vatHidden) b.Clear();
+            }
+            return vat;
+        }
+
+        // Which pose a body shows now: its state and frame, with the sim's swing, a rise, a held frame, and the baked archer's shoot, reload, aim and fire arrow draw.
+        (int st, int frame, bool drawing) PoseOf(KindLook look, Movers c, int slot, float t, bool calmIdle)
+        {
+            int st = Mathf.Min(c.State[slot], States - 1);
+            // The slot number shifts each mover's frame, so the crowd does not step in time.
+            byte fxBits = UseUnits ? (byte)0 : c.Effects[slot];
+            // Frozen (4) or stunned (8): the body stops on its frame; slowed (2): half speed.
+            float fps = look.FramesPerSecond[st] * ((fxBits & 2) != 0 ? 0.5f : 1f) * (calmIdle && st == 0 ? 0.15f : 1f);   // jostled in place: a slow sway, not a walk
+            // Frozen or stunned, or standing still by the sim (Standing, the sweep of 12 Nov: idle enemies walked on the spot): one still frame.
+            bool still = (fxBits & 12) != 0 || (!UseUnits && c.Standing[slot]);
+            int frame = still ? (slot * 3) % Frames : ((int)(t * fps) + slot * 3) % Frames;
+            // 18 Nov (the shield husk's blows drawn with no attack pose): a swing the sim timed wins over a short hold (a shield's
+            // bounce holds the frame 0.05 s, and each bounce restarted it mid swing).
+            bool swinging = swingLen[slot] > 0f && t - swingAt[slot] >= 0f && t - swingAt[slot] < swingLen[slot] + 0.6f;
+            if (t < holdUntil[slot] && !swinging) { if (heldFrame[slot] < 0) heldFrame[slot] = frame; frame = heldFrame[slot]; }
+            else if (st != 2 && riseAt[slot] > 0f && t - riseAt[slot] < RiseSeconds)
+            {
+                st = 2; frame = Mathf.Clamp(Frames - 1 - (int)((t - riseAt[slot]) / RiseSeconds * Frames), 0, Frames - 1);
+            }
+            else if (st != 2 && (fxBits & 12) == 0 && swingLen[slot] > 0f)
+            {
+                float into = t - swingAt[slot], len = swingLen[slot];
+                float after = (Frames - StrikeFrame) / Mathf.Max(1f, look.FramesPerSecond[1]);
+                if (into >= 0f && into < len) { st = 1; frame = Mathf.Min(StrikeFrame, (int)(into / len * StrikeFrame)); }
+                else if (into >= len && into < len + after) { st = 1; frame = Mathf.Min(Frames - 1, StrikeFrame + (int)((into - len) * look.FramesPerSecond[1])); }
+                else swingLen[slot] = 0f;
+            }
+            // The baked archer (12 Nov): its shot plays shoot, then reload, then holds the aim while it fights; the fire
+            // arrow is drawn and held for its seconds. All from the baked poses, so the whole crowd shows them.
+            bool drawing = false;
+            if (look.HasPoses && st != 2 && slot < shotAt.Length)
+            {
+                float sinceShot = t - shotAt[slot], sLen = look.Seconds[Shoot], rLen = look.Seconds[Reload];
+                if (t < drawUntil[slot]) { st = FireDraw; frame = Mathf.Clamp((int)((t - drawFrom[slot]) / (drawUntil[slot] - drawFrom[slot]) * Frames), 0, Frames - 1); drawing = true; }
+                else if (shotAt[slot] > 0f && sinceShot < sLen) { st = Shoot; frame = Mathf.Clamp((int)(sinceShot / sLen * Frames), 0, Frames - 1); }
+                else if (shotAt[slot] > 0f && sinceShot < sLen + rLen) { st = Reload; frame = Mathf.Clamp((int)((sinceShot - sLen) / rLen * Frames), 0, Frames - 1); }
+                else if (c.State[slot] == 1) { st = Aim; frame = ((int)(t * look.FramesPerSecond[Aim]) + slot * 3) % Frames; }
+            }
+            return (st, frame, drawing);
+        }
+
+        // Where and how big a body is drawn: heaped on a pile, flinching from a hit, and the sim's own size and form for the night.
+        (Vector3 pos, Vector3 size, Quaternion pileTilt, int form, float formScale) Shaped(KindLook look, Movers c, int slot, float x, float y, int st, float since, Vector3 pos)
+        {
+            // 19 Nov (sim rules 51, the runner pile): heaped against a wall where a pile formed, climbing over each other.
+            Quaternion pileTilt = Quaternion.identity;
+            if (!UseUnits && PileShape != null && st != 2 && PileShape(slot, x, y, out var pileOff, out pileTilt)) pos += pileOff;
+            var size = Vector3.one * look.Scale;
+            if (since < FlinchSeconds && st != 2)
+            {
+                float k = 1f - since / FlinchSeconds;
+                var away = new Vector3(x - hitFrom[slot].x, 0, y - hitFrom[slot].y);
+                if (away.sqrMagnitude > 0.0001f) pos += away.normalized * 0.18f * k;
+                size = new Vector3(look.Scale * (1f + 0.06f * k), look.Scale * (1f - 0.1f * k), look.Scale * (1f + 0.06f * k));
+            }
+            // 16 Nov, monster forms (sim 6e91c9a, Yassine: "everything baked so that we save in graphics"): the sim's draw scale for
+            // this body (night, own soil, full and blood moons) scales the same matrix, and its form rides in the pose row
+            // (row + form * 1000) to the crowd shader: blue eyes at night and under a full moon, red eyes and a red rim on a blood
+            // moon. No renderer, light or particle per body: the same instanced call as before.
+            int form = 0; float formScale = 1f;
+            if (!UseUnits && slot < c.Form.Length) { form = c.Form[slot]; if (c.Size[slot] > 0f) formScale = c.Size[slot]; }
+            if (!UseUnits && FormOverride != null && FormOverride(slot, x) is int forced) { form = forced; formScale = FormSizes[Mathf.Clamp(forced, 0, 3)]; }
+            size *= formScale;
+            return (pos, size, pileTilt, form, formScale);
+        }
+
+        // A body a cliff hides from the camera is drawn once more as a flat silhouette.
+        void SeenBehindCliff(bool anyCliff, Vector3 eye, KindLook look, int kind, int slot, int st, int frame, Vector3 pos, Matrix4x4 m, bool asVat)
+        {
+            // The see-through outline only for a body a cliff really hides from the camera (11 Nov night: drawn for every
+            // body, it painted red where runners overlap each other in plain view; pictures eighth-4, outline on and off).
+            // Each body is tested every fourth frame, staggered by slot, and keeps its answer between (200 runners stay cheap).
+            if (anyCliff && st != 2 && !NoSeen && slot < hiddenNow.Length)
+            {
+                if ((slot + Time.frameCount) % 4 == 0) hiddenNow[slot] = HiddenByTerrain(eye, pos, look.Height * look.Scale);
+                if (hiddenNow[slot]) { if (asVat) vatHidden[kind].Add(m, st * Frames + frame, Color.white); else Hidden((kind * States + st) * Frames + frame, look).Add(m); }
+            }
+        }
+
+        // The marks a body carries: the fire arrow's flame at its hand, its status and kind looks, a soldier's hand flame.
+        void BodyMarks(KindLook look, int kind, int slot, int st, int frame, Vector3 pos, Matrix4x4 m, float face, float t, byte fx, bool sunburnt, bool drawing)
+        {
+            // The drawn fire arrow's flame at the baked hand (the live archer's flame is feel's, on the near set).
+            if (drawing && Marks != null)
+            {
+                var handAt = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]);
+                Marks.Now(GroundMarks.Kind.Flame, handAt, 0.3f * (0.85f + 0.25f * Mathf.Sin(t * 14f + slot)), 0.95f);
+            }
+            if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
+            // A soldier whose look says handFlame (the fire mage's staff tip): a small flickering flame by its right hand.
+            if (Marks != null && UseUnits && st != 2 && KindNames != null && kind < KindNames.Count && LookTable.Unit(KindNames[kind])?.HandFlame == true)
+            {
+                float bodyH = 1.8f * look.Scale, flick = 0.8f + 0.3f * Mathf.Sin(t * 13f + slot);
+                var tip = pos + WorldKit.Facing(face) * new Vector3(0.28f * bodyH, 0.72f * bodyH, 0.12f * bodyH);
+                Marks.Now(GroundMarks.Kind.Flame, tip, 0.22f * flick, 0.95f);
+            }
+        }
+
+        // The bodies on the ground: each plays its death, lies its time (until dawn on the battlefield), sinks and goes.
+        void ShowCorpses(RenderSnapshot cur, Rect view, float t, bool vat)
+        {
             bool prune = t >= pruneAt;
             if (prune) pruneAt = t + 0.25f;
             for (int i = corpses.Count - 1; i >= 0; i--)
@@ -623,6 +664,11 @@ namespace Hollowtide.World
                 if (vat && look.VatMesh != null) vatBatches[d.Kind].Add(m, 2 * Frames + frame, Color.white);
                 else batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }
+        }
+
+        // Every batch drawn: the bodies, then the silhouettes of the ones behind a cliff.
+        void DrawAll(int drawn, bool vat)
+        {
             Drawn = drawn;
             foreach (var b in batches) b.Draw();
             if (vat) for (int k = 0; k < Looks.Count; k++) if (vatBatches[k].Count > 0) vatBatches[k].Draw(Looks[k], VatMats(Looks[k]), CrowdVat.EnemyShadows);

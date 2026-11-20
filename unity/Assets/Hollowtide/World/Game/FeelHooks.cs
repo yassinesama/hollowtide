@@ -300,7 +300,7 @@ namespace Hollowtide.World
         public struct Worksite
         {
             public int BuildingId;
-            public string Kind;      // the building kind, "lumber_camp", "forge"...
+            public string Kind;      // the building kind, as content names it
             public int Node;         // the sim id of the node it works now, 0 for none (refiners)
             public float Progress;   // 0 to 1 toward its next item
             public string Stall;     // "" working, or node_empty, waiting_for_input, output_full, frozen
@@ -464,6 +464,39 @@ namespace Hollowtide.World
             RaiseAims(s);
             NewEnemies(s, sim);
             lastSnap = s;
+            NoteWorld(s, sim);
+            for (int i = 0; i < s.BuildingCount; i++) NoteBuilding(s, sim, i);
+            NoteShotsAndBurns(s, sim);
+            var heroAt = WorldKit.ToWorld(s.HeroX, s.HeroY, 1.4f);
+            var fire = WorldKit.ToWorld(s.HearthX, s.HearthY, 1f);
+            // Where each shooter's target stood when the shot left (sim a08df40, ShotAimed right after ShotFired): the aim when the
+            // target died in the same tick, instead of the nearest live enemy (the sweep of 12 Nov).
+            aimedAt.Clear();
+            foreach (var e in events) if (e.Type == EventTypes.ShotAimed) aimedAt[e.Id] = WorldKit.ToWorld(e.X, e.Y, 1f);
+
+            foreach (var e in events)
+            {
+                var at = WorldKit.ToWorld(e.X, e.Y);
+                CarryEvent(e, at, s, sim, events, heroAt, fire);
+                ShotEvent(e, at, s, sim, events, heroAt, fire);
+                EnemyEvent(e, at, s, sim, events, heroAt, fire);
+            }
+
+            // Stall changes.
+            for (int i = 0; i < s.BuildingCount; i++)
+            {
+                int id = s.BuildingId[i];
+                byte now = s.BuildingStall[i];
+                if (stallBefore.TryGetValue(id, out var was) && was != now)
+                    BuildingStallChanged?.Invoke(id, StallName(was), StallName(now));
+                stallBefore[id] = now;
+            }
+
+        }
+
+        // What the feel code reads between events: the pile, the bodies on the ground, the season, the game's speed.
+        static void NoteWorld(RenderSnapshot s, ISimSource sim)
+        {
             towerReload.Clear(); towerTarget.Clear();
             buildingAt.Clear(); ammoFraction.Clear(); working.Clear();   // only what stands now (TowerIds, BuildingIds)
             buildingHalf.Clear();
@@ -490,272 +523,278 @@ namespace Hollowtide.World
             }
             GameSpeed = s.Speed;
             HeroWeapon = s.HeroWeapon;
-            for (int i = 0; i < s.BuildingCount; i++)
+        }
+
+        // One standing building this frame: where it is, whether it works, what it stores, its ammo, and a tower running dry or filled again.
+        static void NoteBuilding(RenderSnapshot s, ISimSource sim, int i)
+        {
+            buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
+            buildingHalf[s.BuildingId[i]] = s.BuildingHalf[i];
+            string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
+            if (kind != null) buildingTurn[s.BuildingId[i]] = (kind, s.BuildingRotation[i]);
+            if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
+                worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i], Rising = s.BuildingRising[i] });
+            if (kind != null && storeKinds != null && storeKinds.Contains(kind))
             {
-                buildingAt[s.BuildingId[i]] = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-                buildingHalf[s.BuildingId[i]] = s.BuildingHalf[i];
-                string kind = Name(sim.BuildingNames, s.BuildingKind[i]);
-                if (kind != null) buildingTurn[s.BuildingId[i]] = (kind, s.BuildingRotation[i]);
-                if (kind != null && worksiteKinds != null && worksiteKinds.Contains(kind))
-                    worksites.Add(new Worksite { BuildingId = s.BuildingId[i], Kind = kind, Node = s.BuildingWorkNode[i], Progress = Mathf.Clamp01(s.BuildingProgress[i]), Stall = StallName(s.BuildingStall[i]), Wrecked = s.BuildingWrecked[i], Rising = s.BuildingRising[i] });
-                if (kind != null && storeKinds != null && storeKinds.Contains(kind))
+                if (stores.Count == storePool.Count) storePool.Add(new Store());
+                var store = storePool[stores.Count];
+                store.BuildingId = s.BuildingId[i]; store.Kind = kind; store.Wrecked = s.BuildingWrecked[i];
+                store.Ammo.Clear();
+                for (int k = 0; k < s.BuildingAmmoCount[i]; k++)
                 {
-                    if (stores.Count == storePool.Count) storePool.Add(new Store());
-                    var store = storePool[stores.Count];
-                    store.BuildingId = s.BuildingId[i]; store.Kind = kind; store.Wrecked = s.BuildingWrecked[i];
-                    store.Ammo.Clear();
-                    for (int k = 0; k < s.BuildingAmmoCount[i]; k++)
-                    {
-                        int line = i * RenderSnapshot.MaxAmmo + k;
-                        store.Ammo.Add(new AmmoLine { Item = Name(sim.ItemNames, s.BuildingAmmoItem[line]), Shots = s.BuildingAmmoShots[line], MaxShots = s.BuildingAmmoMaxShots[line] });
-                    }
-                    stores.Add(store);
+                    int line = i * RenderSnapshot.MaxAmmo + k;
+                    store.Ammo.Add(new AmmoLine { Item = Name(sim.ItemNames, s.BuildingAmmoItem[line]), Shots = s.BuildingAmmoShots[line], MaxShots = s.BuildingAmmoMaxShots[line] });
                 }
-                int hn = s.HopperN[i], left = 0;
-                for (int h = 0; h < hn; h++) left += s.HopperCount[i * RenderSnapshot.MaxHoppers + h];
-                towerAmmo[s.BuildingId[i]] = left;
-                towerReload[s.BuildingId[i]] = s.BuildingReload[i];
-                // The ammo rack (design, 10 Nov): the shots a tower holds over the most it can hold; dry when it hits 0.
-                if (s.BuildingShowsAmmo[i])
-                {
-                    float frac = Mathf.Clamp01(s.BuildingAmmoFraction[i]);   // the sim's (639358a): loaded shots and the hopper's items
-                    bool dryNow = frac <= 0f && !s.BuildingWrecked[i] && !s.BuildingRising[i];
-                    if (towerDry.TryGetValue(s.BuildingId[i], out var dryBefore) && dryBefore != dryNow)
-                    {
-                        if (dryNow) TowerDry?.Invoke(s.BuildingId[i], kind, buildingAt[s.BuildingId[i]]);
-                        else TowerRefilled?.Invoke(s.BuildingId[i], kind, buildingAt[s.BuildingId[i]]);
-                    }
-                    towerDry[s.BuildingId[i]] = dryNow;
-                    ammoFraction[s.BuildingId[i]] = frac;
-                }
-                working[s.BuildingId[i]] = s.BuildingStall[i] == 0 && !s.BuildingWrecked[i] && !s.BuildingRising[i];
-                towerTarget[s.BuildingId[i]] = s.BuildingTarget[i];
+                stores.Add(store);
             }
+            int hn = s.HopperN[i], left = 0;
+            for (int h = 0; h < hn; h++) left += s.HopperCount[i * RenderSnapshot.MaxHoppers + h];
+            towerAmmo[s.BuildingId[i]] = left;
+            towerReload[s.BuildingId[i]] = s.BuildingReload[i];
+            // The ammo rack (design, 10 Nov): the shots a tower holds over the most it can hold; dry when it hits 0.
+            if (s.BuildingShowsAmmo[i])
+            {
+                float frac = Mathf.Clamp01(s.BuildingAmmoFraction[i]);   // the sim's (639358a): loaded shots and the hopper's items
+                bool dryNow = frac <= 0f && !s.BuildingWrecked[i] && !s.BuildingRising[i];
+                if (towerDry.TryGetValue(s.BuildingId[i], out var dryBefore) && dryBefore != dryNow)
+                {
+                    if (dryNow) TowerDry?.Invoke(s.BuildingId[i], kind, buildingAt[s.BuildingId[i]]);
+                    else TowerRefilled?.Invoke(s.BuildingId[i], kind, buildingAt[s.BuildingId[i]]);
+                }
+                towerDry[s.BuildingId[i]] = dryNow;
+                ammoFraction[s.BuildingId[i]] = frac;
+            }
+            working[s.BuildingId[i]] = s.BuildingStall[i] == 0 && !s.BuildingWrecked[i] && !s.BuildingRising[i];
+            towerTarget[s.BuildingId[i]] = s.BuildingTarget[i];
+        }
+
+        // The shots in the air and what burns.
+        static void NoteShotsAndBurns(RenderSnapshot s, ISimSource sim)
+        {
             shots.Clear();
             for (int i = 0; i < s.ProjectileCount; i++)
                 shots.Add(new LiveShot { SourceId = s.ProjSource[i], Kind = Name(sim.ProjectileNames, s.ProjKind[i]), Pos = WorldKit.ToWorld(s.ProjX[i], s.ProjY[i]), Target = WorldKit.ToWorld(s.ProjTargetX[i], s.ProjTargetY[i]) });
             burning.Clear();
             for (int i = 0; i < s.BurnCount; i++)
                 burning.Add(new Burn { Id = s.BurnId[i], Thing = s.BurnThing[i], Pos = WorldKit.ToWorld(s.BurnX[i], s.BurnY[i]), HalfWidth = s.BurnHalf[i], SecondsLeft = s.BurnLeft[i] });
-            var heroAt = WorldKit.ToWorld(s.HeroX, s.HeroY, 1.4f);
-            var fire = WorldKit.ToWorld(s.HearthX, s.HearthY, 1f);
-            Vector3 lastPlacedAt = heroAt;
-            // Where each shooter's target stood when the shot left (sim a08df40, ShotAimed right after ShotFired): the aim when the
-            // target died in the same tick, instead of the nearest live enemy (the sweep of 12 Nov).
-            aimedAt.Clear();
-            foreach (var e in events) if (e.Type == EventTypes.ShotAimed) aimedAt[e.Id] = WorldKit.ToWorld(e.X, e.Y, 1f);
+        }
 
-            foreach (var e in events)
+        // Events of building, carrying and the pile: a building placed, items in and out, the hero's loads, the pile filling and paying.
+        static void CarryEvent(WorldEvent e, Vector3 at, RenderSnapshot s, ISimSource sim, IReadOnlyList<WorldEvent> events, Vector3 heroAt, Vector3 fire)
+        {
+            Vector3 lastPlacedAt;
+            switch (e.Type)
             {
-                var at = WorldKit.ToWorld(e.X, e.Y);
-                switch (e.Type)
+            case EventTypes.BuildingPlaced:
+                lastPlacedAt = buildingAt.TryGetValue(e.Id, out var bp) ? bp : at;
+                BuildingPlaced?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), lastPlacedAt);
+                break;
+            case EventTypes.ItemArrived:
+                BeltItemArrived?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var ba) ? ba : at);
+                // Sim 017ee9e: a tower's store feed (a belt end or a belt running past its side) gives the belt tile the item left as
+                // Pos; when that is off the building's middle, the item is drawn hopping in from there (BeltRenderer.Hop).
+                if (buildingAt.TryGetValue(e.Id, out var into) && new Vector2(into.x - at.x, into.z - at.z).sqrMagnitude > 0.36f)
+                    ItemHop?.Invoke(e.Kind, at, into);
+                break;
+            case EventTypes.ItemOut:
+                BuildingItemOut?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at);
+                break;
+            case EventTypes.ItemProduced:
+                BuildingProduced?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var bpr) ? bpr : at);
+                break;
+            case EventTypes.HeroLoaded:
+            {
+                string item = Name(sim.ItemNames, e.Kind);
+                Vector3 from = buildingAt.TryGetValue(e.Other, out var src) ? src : NodeAt(sim, e.Other, at);
+                HeroLoaded?.Invoke(item, e.Other, from, heroAt);
+                break;
+            }
+            case EventTypes.HeroGathered:
+                HeroGatherTick?.Invoke(e.Other, Name(sim.ItemNames, e.Kind), at);
+                break;
+            case EventTypes.HeroStackFull:
+                HeroStackFull?.Invoke(Name(sim.ItemNames, e.Kind));
+                break;
+            case EventTypes.NodeDry:
+                NodeDry?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at, e.Other);
+                break;
+            case EventTypes.PileAdded:
+            {
+                // From where they came (the hero, a building, a ruin...) to the fire.
+                var from = e.Id == 0 ? fire + Vector3.up * 3f : WorldKit.ToWorld(e.X, e.Y, 1f);
+                PileAdded?.Invoke(Name(sim.ItemNames, e.Kind), e.Other, from, fire);
+                PileAddedFrom?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), e.Other);
+                break;
+            }
+            case EventTypes.PileSpent:
+            {
+                // From the fire to where they went (the new building, belt or wall).
+                var to = e.Id == 0 ? heroAt : WorldKit.ToWorld(e.X, e.Y, 1f);
+                PileSpent?.Invoke(Name(sim.ItemNames, e.Kind), e.Other, fire, to);
+                break;
+            }
+            case EventTypes.HeroUnloaded:
+            {
+                string item = Name(sim.ItemNames, e.Kind);
+                Vector3 to = e.Other == s.HearthId ? fire : buildingAt.TryGetValue(e.Other, out var dst) ? dst : at;
+                HeroUnloaded?.Invoke(item, e.Other, heroAt, to);
+                break;
+            }
+            }
+        }
+
+        // Events of shots: ours leaving, piercing, resting, bouncing and landing; the enemy's arrows and fire arrows; a tower firing dry.
+        static void ShotEvent(WorldEvent e, Vector3 at, RenderSnapshot s, ISimSource sim, IReadOnlyList<WorldEvent> events, Vector3 heroAt, Vector3 fire)
+        {
+            switch (e.Type)
+            {
+            case Hollowtide.Core.CoreEvents.Pierced:
+            {
+                var hitAt = EnemyPoint(s, e.Id, out var body) ? body : at + Vector3.up * 1.2f;
+                Pierced?.Invoke(e.Id, e.Kind, e.Other, hitAt);
+                break;
+            }
+            case Hollowtide.Core.CoreEvents.BoltRest:
+                BoltRest?.Invoke(e.Id, at, e.Kind == 1);
+                break;
+            case EventTypes.Bounced:
+                Bounced?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), WorldKit.ToWorld(e.X, e.Y, 1f));
+                break;
+            case EventTypes.ProjectileLanded:
+                ProjectileLanded?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), at, e.Amount, e.Other / 1000f);
+                break;
+            case EventTypes.EnemyShot:
+            {
+                // Its target: a building (1.5 m up) or, since sim e06fbbb, a unit (chest height).
+                Vector3 shotTo = at;
+                if (buildingAt.TryGetValue(e.Other, out var shotAt)) shotTo = shotAt + Vector3.up * 1.5f;
+                else if (SimIds.IsUnit(e.Other) && UnitAt(e.Other, out var unitAt, out _)) shotTo = unitAt + Vector3.up * 1f;
+                else
                 {
-                    case EventTypes.BuildingPlaced:
-                        lastPlacedAt = buildingAt.TryGetValue(e.Id, out var bp) ? bp : at;
-                        BuildingPlaced?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), lastPlacedAt);
-                        break;
-                    case Hollowtide.Core.CoreEvents.Pierced:
+                    // Sim fe1a79f (rules 21): bone archers shoot walls and gates; Other is the wall piece's id. The arrow goes to the
+                    // piece's nearest point to the archer, 1 m up.
+                    for (int w = 0; w < s.WallCount; w++)
                     {
-                        var hitAt = EnemyPoint(s, e.Id, out var body) ? body : at + Vector3.up * 1.2f;
-                        Pierced?.Invoke(e.Id, e.Kind, e.Other, hitAt);
+                        if (s.WallId[w] != e.Other) continue;
+                        var a = new Vector2(s.WallFromX[w], s.WallFromY[w]); var d = new Vector2(s.WallToX[w], s.WallToY[w]) - a;
+                        float t = d.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(new Vector2(e.X, e.Y) - a, d) / d.sqrMagnitude);
+                        var q = a + d * t;
+                        shotTo = WorldKit.ToWorld(q.x, q.y, 1f);
                         break;
                     }
-                    case Hollowtide.Core.CoreEvents.BoltRest:
-                        BoltRest?.Invoke(e.Id, at, e.Kind == 1);
-                        break;
-                    case EventTypes.ItemArrived:
-                        BeltItemArrived?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var ba) ? ba : at);
-                        // Sim 017ee9e: a tower's store feed (a belt end or a belt running past its side) gives the belt tile the item left as
-                        // Pos; when that is off the building's middle, the item is drawn hopping in from there (BeltRenderer.Hop).
-                        if (buildingAt.TryGetValue(e.Id, out var into) && new Vector2(into.x - at.x, into.z - at.z).sqrMagnitude > 0.36f)
-                            ItemHop?.Invoke(e.Kind, at, into);
-                        break;
-                    case EventTypes.ItemOut:
-                        BuildingItemOut?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at);
-                        break;
-                    case EventTypes.ItemProduced:
-                        BuildingProduced?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), buildingAt.TryGetValue(e.Id, out var bpr) ? bpr : at);
-                        break;
-                    case EventTypes.HeroLoaded:
-                    {
-                        string item = Name(sim.ItemNames, e.Kind);
-                        Vector3 from = buildingAt.TryGetValue(e.Other, out var src) ? src : NodeAt(sim, e.Other, at);
-                        HeroLoaded?.Invoke(item, e.Other, from, heroAt);
-                        break;
-                    }
-                    case EventTypes.HeroGathered:
-                        HeroGatherTick?.Invoke(e.Other, Name(sim.ItemNames, e.Kind), at);
-                        break;
-                    case EventTypes.HeroStackFull:
-                        HeroStackFull?.Invoke(Name(sim.ItemNames, e.Kind));
-                        break;
-                    case EventTypes.NodeDry:
-                        NodeDry?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), at, e.Other);
-                        break;
-                    case EventTypes.Bounced:
-                        Bounced?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), WorldKit.ToWorld(e.X, e.Y, 1f));
-                        break;
-                    case EventTypes.PileAdded:
-                    {
-                        // From where they came (the hero, a building, a ruin...) to the fire.
-                        var from = e.Id == 0 ? fire + Vector3.up * 3f : WorldKit.ToWorld(e.X, e.Y, 1f);
-                        PileAdded?.Invoke(Name(sim.ItemNames, e.Kind), e.Other, from, fire);
-                        PileAddedFrom?.Invoke(e.Id, Name(sim.ItemNames, e.Kind), e.Other);
-                        break;
-                    }
-                    case EventTypes.PileSpent:
-                    {
-                        // From the fire to where they went (the new building, belt or wall).
-                        var to = e.Id == 0 ? heroAt : WorldKit.ToWorld(e.X, e.Y, 1f);
-                        PileSpent?.Invoke(Name(sim.ItemNames, e.Kind), e.Other, fire, to);
-                        break;
-                    }
-                    case EventTypes.HeroUnloaded:
-                    {
-                        string item = Name(sim.ItemNames, e.Kind);
-                        Vector3 to = e.Other == s.HearthId ? fire : buildingAt.TryGetValue(e.Other, out var dst) ? dst : at;
-                        HeroUnloaded?.Invoke(item, e.Other, heroAt, to);
-                        break;
-                    }
-                    case EventTypes.ProjectileLanded:
-                        ProjectileLanded?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), at, e.Amount, e.Other / 1000f);
-                        break;
-                    case EventTypes.EnemySpawned:
-                        EnemySpawned?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
-                        // Amount 1: it stood up from a body (the necromancer's raise, sim 23c2ac9), Other the necromancer.
-                        if (e.Amount > 0.5f && e.Amount < 1.5f) EnemyRaised?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
-                        break;
-                    case EventTypes.FireBreath:
-                        FireBreath?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y, 1.5f), e.Kind, e.Other, e.Amount);
-                        break;
-                    case EventTypes.Hit:
-                        if (SimIds.IsEnemy(e.Id) && EnemyHit != null) EnemyHit(e.Id, HitFrom(s, e.X, e.Y), e.Amount);
-                        break;
-                    case EventTypes.ChargeStarted:
-                    {
-                        int slot = SimIds.Slot(e.Id);
-                        var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot]) : at;
-                        ChargeStarted?.Invoke(e.Id, from, at, e.Amount);
-                        break;
-                    }
-                    case EventTypes.ChargeHit:
-                        ChargeHit?.Invoke(e.Id, at, e.Kind == 1);
-                        break;
-                    case EventTypes.TreeTrampled:
-                        TreeTrampled?.Invoke(e.Id, at);
-                        break;
-                    case EventTypes.GroundCrushed:
-                        if (GroundCrushed != null) GroundCrushed(e.Id, at, e.Amount, KilledWith(events, e));
-                        break;
-                    case EventTypes.BuildingDestroyed:
-                        Destroyed?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), at, e.Other == 1);
-                        break;
-                    case EventTypes.WallDestroyed:
-                        Destroyed?.Invoke(e.Id, Name(sim.WallNames, e.Kind), at, e.Other == 1);
-                        break;
-                    case Hollowtide.Core.CoreEvents.RuinRestored:
-                        RuinRestored?.Invoke(e.Id, Name(sim.WallNames, e.Kind), at);
-                        break;
-                    case EventTypes.EnemyLeapt:
-                    {
-                        int slot = SimIds.Slot(e.Id);
-                        var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot]) : at;
-                        EnemyLeapt?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), from, at, e.Amount);
-                        break;
-                    }
-                    case EventTypes.AttackWindup:
-                        AttackWindup?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), WorldKit.ToWorld(e.X, e.Y, 1f), e.Amount);
-                        break;
-                    case EventTypes.EnemyShot:
-                    {
-                        // Its target: a building (1.5 m up) or, since sim e06fbbb, a unit (chest height).
-                        Vector3 shotTo = at;
-                        if (buildingAt.TryGetValue(e.Other, out var shotAt)) shotTo = shotAt + Vector3.up * 1.5f;
-                        else if (SimIds.IsUnit(e.Other) && UnitAt(e.Other, out var unitAt, out _)) shotTo = unitAt + Vector3.up * 1f;
-                        else
-                        {
-                            // Sim fe1a79f (rules 21): bone archers shoot walls and gates; Other is the wall piece's id. The arrow goes to the
-                            // piece's nearest point to the archer, 1 m up.
-                            for (int w = 0; w < s.WallCount; w++)
-                            {
-                                if (s.WallId[w] != e.Other) continue;
-                                var a = new Vector2(s.WallFromX[w], s.WallFromY[w]); var d = new Vector2(s.WallToX[w], s.WallToY[w]) - a;
-                                float t = d.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(new Vector2(e.X, e.Y) - a, d) / d.sqrMagnitude);
-                                var q = a + d * t;
-                                shotTo = WorldKit.ToWorld(q.x, q.y, 1f);
-                                break;
-                            }
-                        }
-                        EnemyShot?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), e.Other, WorldKit.ToWorld(e.X, e.Y, 1.2f), shotTo, e.Amount);
-                        break;
-                    }
-                    case EventTypes.FireArrowDraw:
-                        FireArrowDraw?.Invoke(e.Id, e.Other, e.Amount, buildingAt.TryGetValue(e.Other, out var drawAt) ? drawAt : at);
-                        break;
-                    case EventTypes.FireArrow:
-                    {
-                        // From the archer at bow height (its slot in this snapshot) to the building it burns.
-                        int fs = SimIds.Slot(e.Id);
-                        var en = s.Enemies;
-                        var from = fs < en.High && en.Alive[fs] ? WorldKit.ToWorld(en.X[fs], en.Y[fs], 1.2f) : at + Vector3.up * 1.2f;
-                        var to = buildingAt.TryGetValue(e.Other, out var burnAt) ? burnAt + Vector3.up * 1.5f : at + Vector3.up * 1.5f;
-                        FireArrow?.Invoke(e.Id, e.Other, from, to);
-                        break;
-                    }
-                    case EventTypes.ShieldBurnt:
-                        ShieldBurnt?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y, 1f));
-                        break;
-                    case EventTypes.TowerDry:
-                        TowerDryShot?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), at, e.Other);
-                        break;
-                    case EventTypes.BossSpecial:
-                    {
-                        // The move by the boss's name, or the word its look row gives it ("effects": "special"): the necromancer's is "raise" (Other how many stood up).
-                        string boss = Name(sim.EnemyNames, e.Kind);
-                        BossSpecial?.Invoke(e.Id, LookTable.Effect(boss, "special") ?? boss, at, e.Amount);
-                        break;
-                    }
-                    case EventTypes.Summoned:
-                        Summoned?.Invoke(e.Id, e.Other, Name(sim.EnemyNames, e.Kind), at, Mathf.RoundToInt(e.Amount));
-                        break;
-                    case EventTypes.ItemLost:
-                        ItemLost?.Invoke(e.Other, Name(sim.ItemNames, e.Kind), e.Id, WorldKit.ToWorld(e.X, e.Y, 0.3f));
-                        break;
-                    case EventTypes.Surfaced:
-                        Surfaced?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at);
-                        break;
-                    case EventTypes.MeleeSwing:
-                        MeleeSwing?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y), e.Other, e.Kind, e.Amount);
-                        break;
-                    case EventTypes.ShotFired:
-                        if (e.Id == s.HeroId && s.HeroId != 0)
-                        {
-                            var from = WorldKit.ToWorld(e.X, e.Y, 1.2f);
-                            var aim = ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at);
-                            var dir = aim - from; dir.y = 0f;
-                            HeroShot?.Invoke(from, dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward);
-                        }
-                        else if (SimIds.IsUnit(e.Id))
-                        {
-                            var from = WorldKit.ToWorld(e.X, e.Y, 1.2f);
-                            var dir = ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at) - from; dir.y = 0f;
-                            UnitShot?.Invoke(e.Id, from, dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward);
-                        }
-                        TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at));
-                        break;
                 }
+                EnemyShot?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), e.Other, WorldKit.ToWorld(e.X, e.Y, 1.2f), shotTo, e.Amount);
+                break;
             }
-
-            // Stall changes.
-            for (int i = 0; i < s.BuildingCount; i++)
+            case EventTypes.FireArrowDraw:
+                FireArrowDraw?.Invoke(e.Id, e.Other, e.Amount, buildingAt.TryGetValue(e.Other, out var drawAt) ? drawAt : at);
+                break;
+            case EventTypes.FireArrow:
             {
-                int id = s.BuildingId[i];
-                byte now = s.BuildingStall[i];
-                if (stallBefore.TryGetValue(id, out var was) && was != now)
-                    BuildingStallChanged?.Invoke(id, StallName(was), StallName(now));
-                stallBefore[id] = now;
+                // From the archer at bow height (its slot in this snapshot) to the building it burns.
+                int fs = SimIds.Slot(e.Id);
+                var en = s.Enemies;
+                var from = fs < en.High && en.Alive[fs] ? WorldKit.ToWorld(en.X[fs], en.Y[fs], 1.2f) : at + Vector3.up * 1.2f;
+                var to = buildingAt.TryGetValue(e.Other, out var burnAt) ? burnAt + Vector3.up * 1.5f : at + Vector3.up * 1.5f;
+                FireArrow?.Invoke(e.Id, e.Other, from, to);
+                break;
             }
+            case EventTypes.ShieldBurnt:
+                ShieldBurnt?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y, 1f));
+                break;
+            case EventTypes.TowerDry:
+                TowerDryShot?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), at, e.Other);
+                break;
+            case EventTypes.ShotFired:
+                if (e.Id == s.HeroId && s.HeroId != 0)
+                {
+                    var from = WorldKit.ToWorld(e.X, e.Y, 1.2f);
+                    var aim = ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at);
+                    var dir = aim - from; dir.y = 0f;
+                    HeroShot?.Invoke(from, dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward);
+                }
+                else if (SimIds.IsUnit(e.Id))
+                {
+                    var from = WorldKit.ToWorld(e.X, e.Y, 1.2f);
+                    var dir = ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at) - from; dir.y = 0f;
+                    UnitShot?.Invoke(e.Id, from, dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.forward);
+                }
+                TowerFired?.Invoke(e.Id, Name(sim.ProjectileNames, e.Kind), towerAmmo.TryGetValue(e.Id, out var left) ? left : 0, e.Other, ShotAimAt(s, Name(sim.ProjectileNames, e.Kind), e, at));
+                break;
+            }
+        }
 
+        // Events of the enemy and what it breaks: spawning, breath, hits, charges, leaps, wind ups, bosses' moves, things destroyed.
+        static void EnemyEvent(WorldEvent e, Vector3 at, RenderSnapshot s, ISimSource sim, IReadOnlyList<WorldEvent> events, Vector3 heroAt, Vector3 fire)
+        {
+            switch (e.Type)
+            {
+            case EventTypes.EnemySpawned:
+                EnemySpawned?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
+                // Amount 1: it stood up from a body (the necromancer's raise, sim 23c2ac9), Other the necromancer.
+                if (e.Amount > 0.5f && e.Amount < 1.5f) EnemyRaised?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at, e.Other);
+                break;
+            case EventTypes.FireBreath:
+                FireBreath?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y, 1.5f), e.Kind, e.Other, e.Amount);
+                break;
+            case EventTypes.Hit:
+                if (SimIds.IsEnemy(e.Id) && EnemyHit != null) EnemyHit(e.Id, HitFrom(s, e.X, e.Y), e.Amount);
+                break;
+            case EventTypes.ChargeStarted:
+            {
+                int slot = SimIds.Slot(e.Id);
+                var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot]) : at;
+                ChargeStarted?.Invoke(e.Id, from, at, e.Amount);
+                break;
+            }
+            case EventTypes.ChargeHit:
+                ChargeHit?.Invoke(e.Id, at, e.Kind == 1);
+                break;
+            case EventTypes.TreeTrampled:
+                TreeTrampled?.Invoke(e.Id, at);
+                break;
+            case EventTypes.GroundCrushed:
+                if (GroundCrushed != null) GroundCrushed(e.Id, at, e.Amount, KilledWith(events, e));
+                break;
+            case EventTypes.BuildingDestroyed:
+                Destroyed?.Invoke(e.Id, Name(sim.BuildingNames, e.Kind), at, e.Other == 1);
+                break;
+            case EventTypes.WallDestroyed:
+                Destroyed?.Invoke(e.Id, Name(sim.WallNames, e.Kind), at, e.Other == 1);
+                break;
+            case Hollowtide.Core.CoreEvents.RuinRestored:
+                RuinRestored?.Invoke(e.Id, Name(sim.WallNames, e.Kind), at);
+                break;
+            case EventTypes.EnemyLeapt:
+            {
+                int slot = SimIds.Slot(e.Id);
+                var from = slot < s.Enemies.High && s.Enemies.Alive[slot] ? WorldKit.ToWorld(s.Enemies.X[slot], s.Enemies.Y[slot]) : at;
+                EnemyLeapt?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), from, at, e.Amount);
+                break;
+            }
+            case EventTypes.AttackWindup:
+                AttackWindup?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), WorldKit.ToWorld(e.X, e.Y, 1f), e.Amount);
+                break;
+            case EventTypes.BossSpecial:
+            {
+                // The move by the boss's name, or the word its look row gives it ("effects": "special"): the necromancer's is "raise" (Other how many stood up).
+                string boss = Name(sim.EnemyNames, e.Kind);
+                BossSpecial?.Invoke(e.Id, LookTable.Effect(boss, "special") ?? boss, at, e.Amount);
+                break;
+            }
+            case EventTypes.Summoned:
+                Summoned?.Invoke(e.Id, e.Other, Name(sim.EnemyNames, e.Kind), at, Mathf.RoundToInt(e.Amount));
+                break;
+            case EventTypes.ItemLost:
+                ItemLost?.Invoke(e.Other, Name(sim.ItemNames, e.Kind), e.Id, WorldKit.ToWorld(e.X, e.Y, 0.3f));
+                break;
+            case EventTypes.Surfaced:
+                Surfaced?.Invoke(e.Id, Name(sim.EnemyNames, e.Kind), at);
+                break;
+            case EventTypes.MeleeSwing:
+                MeleeSwing?.Invoke(e.Id, WorldKit.ToWorld(e.X, e.Y), e.Other, e.Kind, e.Amount);
+                break;
+            }
         }
 
         // The units one crush killed: the Died events for units (Other 2) and the hero (Other 3) in the

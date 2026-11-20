@@ -24,6 +24,33 @@ namespace Hollowtide.World
         readonly HashSet<int> shortGatesSaid = new HashSet<int>();
         public readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>();
         public IReadOnlyList<string> KindNames;
+
+        // 20 Nov (the ram's head 10.5 cm inside a stone wall; shift-audit: every body the rules stop at a stone wall was): an exact look
+        // (the oak pieces, made to the wall's measures along its line) kept its own depth, so the oak stone wall stood 0.365 m out from
+        // its line where the rules stop everything at Thickness / 2 (0.25 m). Its depth is now squeezed to Thickness like every other
+        // look and its middle put on the line across; its length stays exact. One thickness for the rules and the drawing.
+        static void FitAcross(Transform spot, Vector3 mid, Vector3 dir)
+        {
+            var right = Vector3.Cross(Vector3.up, dir);
+            float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+            void Measure()
+            {
+                lo = float.PositiveInfinity; hi = float.NegativeInfinity;
+                foreach (var mf in spot.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null) continue;
+                    var m = mf.transform.localToWorldMatrix;
+                    foreach (var v in mf.sharedMesh.vertices) { float a = Vector3.Dot(m.MultiplyPoint3x4(v) - mid, right); lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a); }
+                }
+            }
+            Measure();
+            if (!(hi - lo > 0.01f)) return;
+            var sc = spot.localScale;
+            if (Mathf.Abs(Vector3.Dot(spot.right, right)) > 0.7f) sc.x *= Thickness / (hi - lo); else sc.z *= Thickness / (hi - lo);
+            spot.localScale = sc;
+            Measure();
+            spot.position -= right * ((lo + hi) * 0.5f);
+        }
         int version = -1;
         Transform root;
         // The walls and posts drawn in batches (14 Nov, batching step 1): one call per piece mesh and material instead of one per piece.
@@ -343,7 +370,7 @@ namespace Hollowtide.World
                     { var d = FindEnd(spot, end); if (d != null) leaves.Add((d, d.localRotation, turn)); }
                     if (leaves.Count > 0) GateDoors[bar] = leaves;
                 }
-                if (look.Exact) continue;
+                if (look.Exact) { FitAcross(spot, mid, dir); continue; }
                 // The art's pieces lie along different axes and some sit off their own centre
                 // (the KayKit fence is long along z and 1 m to the side): measure, turn it to lie
                 // along the line if it lies across, then put its middle on the line.
@@ -435,6 +462,7 @@ namespace Hollowtide.World
                 mid.y = low;
                 spot.SetPositionAndRotation(mid, Quaternion.LookRotation(dir));
                 if (oneGate) spot.localScale = new Vector3(1f, 1f, Mathf.Abs(len - look.PieceLength) > 0.05f ? len / look.PieceLength : 1f);
+                FitAcross(spot, mid, dir);
             }
             for (int i = have.Count - 1; i >= used; i--) Destroy(have[i].gameObject);
             return true;

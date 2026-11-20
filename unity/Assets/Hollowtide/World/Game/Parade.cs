@@ -7664,6 +7664,23 @@ namespace Hollowtide.World
                 else measured = "no wall mesh in front of the head";
             }
             Debug.Log($"parade {scene}: drawn gap at the contact frame {gap * 100f:0.0} cm ({measured})");
+            // Every body the rules stop at a wall stops at its line plus WallRenderer.Thickness / 2: the drawn wall's face must be there
+            // (20 Nov: the oak stone wall kept its own depth, 0.365 m out, so every monster pushing it stood 11 cm inside the stones).
+            float faceOut = 0f; int facePts = 0;
+            if (wallsRoot != null && Cur.WallCount > 0)
+            {
+                var wa = new Vector3(Cur.WallFromX[0], 0f, Cur.WallFromY[0]); var wb = new Vector3(Cur.WallToX[0], 0f, Cur.WallToY[0]);
+                var wd = (wb - wa); wd.y = 0f; wd.Normalize(); var wr = Vector3.Cross(Vector3.up, wd);
+                foreach (var mf in wallsRoot.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    bool piece = false; for (var t = mf.transform; t != null && t != wallsRoot; t = t.parent) if (t.name == "piece") { piece = true; break; }
+                    if (mf.sharedMesh == null || !piece) continue;
+                    var m = mf.transform.localToWorldMatrix;
+                    foreach (var v in mf.sharedMesh.vertices) { var w = m.MultiplyPoint3x4(v); w.y = 0f; faceOut = Mathf.Max(faceOut, Mathf.Abs(Vector3.Dot(w - wa, wr))); facePts++; }
+                }
+            }
+            Check("the stone wall is drawn as thick as the rules stop bodies at it: its face at the line plus half the wall's thickness (2 cm)",
+                  facePts > 0 && Mathf.Abs(faceOut - WallRenderer.Thickness * 0.5f) <= 0.02f, $"drawn face {faceOut:0.000} m from the line, the rules' {WallRenderer.Thickness * 0.5f:0.000} m, {facePts} points");
             string cm = gap < 50f ? $"{gap * 100f:0.0}cm" : "nogap";
             // One close picture side on, square to the contact (looking along the wall), then the four sides.
             if (rig != null)

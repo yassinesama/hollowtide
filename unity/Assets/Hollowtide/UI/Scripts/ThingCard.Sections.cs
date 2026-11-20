@@ -518,7 +518,7 @@ namespace Hollowtide.UI
                 bool top = b.tierMax <= 0 || b.tier >= b.tierMax;
                 // The rules have one order for every step. This button is the tier's: when the next step of the ladder changes the
                 // material (stone, iron), that step is Reinforce's, and this button waits for it.
-                bool mine = ContentData.Traits(b.kind).NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier) != true;
+                bool mine = row == null || row.NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier) != true;
                 tierLine.text = TierWord + ": tier " + (b.tier + 1) + " of " + (b.tierMax + 1) + (top ? ", the top" : "");
                 var stats = c.stats;
                 float rate = known ? stats.maxShotsPerMinute : 0f, dmg = known ? stats.damagePerShot : 0f;

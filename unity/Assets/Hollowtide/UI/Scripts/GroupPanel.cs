@@ -285,14 +285,11 @@ namespace Hollowtide.UI
             return list;
         }
 
-        static bool? NextStepChangesMaterial(UiBuilding b) => ContentData.Traits(b.kind).NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier);
+        // From the ladder on its bar row (the catalog's steps): null when it is at the top, or its kind has no ladder.
+        bool? NextStepChangesMaterial(UiBuilding b) => catalog.Row(b.kind)?.NextStepChangesMaterial(TowerLevelPlan.Level(b.level, b.stone), b.tier);
 
-        bool HasUpgrade(UiBuilding b)
-        {
-            if (b.upgradeCost.Count > 0) return true;
-            var row = catalog.Row(b.kind);
-            return row != null && row.upgradeCost != null && row.upgradeCost.Count > 0;
-        }
+        // A step that changes the material is next on its ladder: Reinforce has something to do.
+        bool HasUpgrade(UiBuilding b) => NextStepChangesMaterial(b) == true;
 
         int UnitCount() { int n = 0; foreach (var m in members) if (m.thing == GroupThing.Unit) n++; return n; }
         int WalkerCount() { int n = 0; foreach (var m in members) if (m.thing == GroupThing.Unit || m.thing == GroupThing.Hero) n++; return n; }

@@ -35,21 +35,27 @@ namespace Hollowtide.UI.Check
         public void The_card_knows_which_button_the_next_step_of_the_ladder_belongs_to()
         {
             // One order takes the next step; Reinforce is for a step that changes the material, Upgrade for a tier.
-            var braced = Row("{\"tiers\":[{\"name\":\"Braced\",\"price\":{\"plank\":20}}]}");
-            Assert.False(braced.NextStepChangesMaterial(1, 0));      // an arrow tower as built: its tier is next
-            Assert.Null(braced.NextStepChangesMaterial(1, 1));       // braced: the top
-            var stoneIron = Row("{\"tiers\":[{\"material\":\"stone\"},{\"material\":\"iron\"}]}");
-            Assert.True(stoneIron.NextStepChangesMaterial(1, 0));
-            Assert.True(stoneIron.NextStepChangesMaterial(2, 0));
-            Assert.Null(stoneIron.NextStepChangesMaterial(3, 0));
+            // The ladder is the catalog's steps (the bridge fills them): a step with a material changes it, the others are tiers.
+            UiStep Tier(string name) => new UiStep { name = name };
+            UiStep To(string material) => new UiStep { name = material, material = material };
+            var braced = new System.Collections.Generic.List<UiStep> { Tier("Braced") };
+            Assert.False(LadderPlan.NextChangesMaterial(braced, 1, 0));      // an arrow tower as built: its tier is next
+            Assert.Null(LadderPlan.NextChangesMaterial(braced, 1, 1));       // braced: the top
+            var stoneIron = new System.Collections.Generic.List<UiStep> { To("stone"), To("iron") };
+            Assert.True(LadderPlan.NextChangesMaterial(stoneIron, 1, 0));
+            Assert.Equal("iron", LadderPlan.Next(stoneIron, 2, 0).material);
+            Assert.Null(LadderPlan.NextChangesMaterial(stoneIron, 3, 0));
+            Assert.Equal("stone", LadderPlan.To(stoneIron, "stone").name);
+            Assert.Null(LadderPlan.To(braced, "stone"));
             // A ladder with both: a tier, then stone, then a second tier. A start set may hand out stone before the first tier.
-            var both = Row("{\"tiers\":[{\"name\":\"a\"},{\"material\":\"stone\"},{\"name\":\"b\"}]}");
-            Assert.False(both.NextStepChangesMaterial(1, 0));
-            Assert.True(both.NextStepChangesMaterial(1, 1));
-            Assert.False(both.NextStepChangesMaterial(2, 1));
-            Assert.False(both.NextStepChangesMaterial(2, 0));        // stone given free, the first tier not taken yet
-            Assert.Null(both.NextStepChangesMaterial(2, 2));
-            Assert.Null(Row("{}").NextStepChangesMaterial(1, 0));    // no ladder in content: the card keeps its old rule
+            var both = new System.Collections.Generic.List<UiStep> { Tier("a"), To("stone"), Tier("b") };
+            Assert.False(LadderPlan.NextChangesMaterial(both, 1, 0));
+            Assert.True(LadderPlan.NextChangesMaterial(both, 1, 1));
+            Assert.Equal("b", LadderPlan.Next(both, 2, 1).name);
+            Assert.Equal("a", LadderPlan.Next(both, 2, 0).name);              // stone given free, the first tier not taken yet
+            Assert.Null(LadderPlan.NextChangesMaterial(both, 2, 2));
+            Assert.Null(LadderPlan.NextChangesMaterial(new System.Collections.Generic.List<UiStep>(), 1, 0));   // no ladder: nothing to offer
+            Assert.Null(LadderPlan.NextChangesMaterial(null, 1, 0));
         }
 
         [Fact]

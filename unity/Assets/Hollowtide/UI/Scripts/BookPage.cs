@@ -207,7 +207,8 @@ namespace Hollowtide.UI
             if (r.makes.Count > 0) l.Add("Makes " + string.Join(", ", r.makes.ConvertAll(catalog.ItemName)).ToLowerInvariant());
             foreach (var rc in r.recipes) l.Add(BookPlan.RecipeLine(r.label, rc.input, rc.output, catalog.ItemName));
             foreach (var kv in r.damage) l.Add(catalog.ItemName(kv.Key) + ": " + Mathf.RoundToInt(kv.Value) + " a hit");
-            if (r.upgradeCost.Count > 0) l.Add("Levels: wood, then stone (" + BookPlan.Bill(r.upgradeCost, catalog.ItemName) + "), then iron where the game allows");
+            var toStone = r.StepTo(ContentWords.MaterialStone);   // the ladder's first step to stone, from the catalog
+            if (toStone != null && toStone.price.Count > 0) l.Add("Levels: wood, then stone (" + BookPlan.Bill(toStone.price, catalog.ItemName) + "), then iron where the game allows");
             // Strong and weak against (19 Nov): content's "vs" and counter line, the monsters as pictures under the portrait.
             var row = ContentData.Building(r.kind);
             var vs = MiniJson.Obj(row, "vs");

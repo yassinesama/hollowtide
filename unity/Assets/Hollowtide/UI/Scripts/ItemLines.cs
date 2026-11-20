@@ -136,10 +136,11 @@ namespace Hollowtide.UI
                     else Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
                 }
             }
-            if (withCost && row.upgradeCost.Count > 0)
+            var toStone = row.StepTo(ContentWords.MaterialStone);   // the ladder's first step to stone, from the catalog
+            if (withCost && toStone != null && toStone.price.Count > 0)
             {
                 Line("Reinforce");
-                foreach (var kv in row.upgradeCost) Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
+                foreach (var kv in toStone.price) Item(kv.Key, kv.Value + " " + catalog.ItemName(kv.Key));
             }
             if (row.makes.Count > 0)
             {

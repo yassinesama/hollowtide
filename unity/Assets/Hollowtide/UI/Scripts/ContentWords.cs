@@ -19,6 +19,10 @@ namespace Hollowtide.UI
         public const string RoleUnloader = "unloader";  // "kind": "unloader", it gives out the item picked on its card
         public const string RoleBarracks = "barracks";  // "kind": "barracks", its recipes make units
 
+        // Material words: what a building is made of, as the rules name it on a ladder step (UiStep.material).
+        public const string MaterialStone = "stone";
+        public const string MaterialIron = "iron";
+
         // Flag names: keys of a building row whose value is true or false.
         public const string FlagWatcher = "watcher";    // "watcher": true, on while the belt in front of it is empty
     }

@@ -629,9 +629,11 @@ namespace Hollowtide.UI
                 int lvl = TowerLevelPlan.Level(b.level, b.stone);
                 // One order for every step of the ladder (UpgradeBuilding): this button is Reinforce's, so it shows only when the
                 // next step changes the material; a tier's step is the Upgrade button's (the card's tier section).
-                bool reinforceNext = ContentData.Traits(b.kind).NextStepChangesMaterial(lvl, b.tier) != false;
+                var nextStep = row?.NextStep(lvl, b.tier);   // from the ladder on its bar row (the catalog's steps)
+                bool reinforceNext = nextStep != null && nextStep.material != null;
+                // The game's price for the step when it answers, else the step's own price from the catalog.
                 var upNext = lvl < 3 && reinforceNext ? Check?.Invoke(new UpgradeBuilding { id = b.id }) : null;
-                var upPrice = upNext != null && upNext.Value.cost != null && upNext.Value.cost.Count > 0 ? upNext.Value.cost : b.upgradeCost.Count > 0 ? b.upgradeCost : !b.stone && row != null ? row.upgradeCost : null;
+                var upPrice = upNext != null && upNext.Value.cost != null && upNext.Value.cost.Count > 0 ? upNext.Value.cost : reinforceNext ? nextStep.price : null;
                 if (lvl < 3 && reinforceNext && !(upNext != null && upNext.Value.reason == "top_level") && upPrice != null && upPrice.Count > 0)
                 {
                     var up = upNext;

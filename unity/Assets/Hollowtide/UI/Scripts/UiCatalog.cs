@@ -26,16 +26,6 @@ namespace Hollowtide.UI
         public UiRecipe Out(string item, int n) { output[item] = n; return this; }
     }
 
-    // One step of a building's upgrade ladder, as the game's catalog has it (the bridge fills them, in ladder order): its name,
-    // the material it turns the building into ("stone", "iron"; null for a step that keeps the material, a tower's tier), the
-    // core level it needs, and its price.
-    public class UiStep
-    {
-        public string name, material;
-        public int unlockLevel;
-        public Dictionary<string, int> price = new Dictionary<string, int>();
-    }
-
     public class BarRow
     {
         // What its content row says about it (KindTraits): the answers the screens ask for, never its name.
@@ -105,24 +95,11 @@ namespace Hollowtide.UI
         // item it eats, like "1 = 10 arrows".
         public Dictionary<string, int> upgradeCost = new Dictionary<string, int>();
         public Dictionary<string, string> feedNote = new Dictionary<string, string>();
-        // Its upgrade ladder, every step in order (the catalog's, through the bridge). The rules have ONE order for every step
-        // (UpgradeBuilding takes the next one); the card has two buttons, Reinforce for a step that changes the material and
-        // Upgrade for a tier, so it asks which the next step is.
+        // Its upgrade ladder, every step in order (the catalog's, through the bridge). What the card asks of it is in LadderPlan.
         public List<UiStep> steps = new List<UiStep>();
-
-        // The next step of its ladder for a building made of this now (level 1 wood, 2 stone, 3 iron) that took this many tiers;
-        // null at the top of the ladder, or when the row has no ladder.
-        public UiStep NextStep(int level, int tier)
-        {
-            int material = level - 1, plain = tier;
-            foreach (var step in steps)
-            {
-                if (step.material != null && material > 0) material--;
-                else if (step.material == null && plain > 0) plain--;
-                else return step;
-            }
-            return null;
-        }
+        public UiStep NextStep(int level, int tier) => LadderPlan.Next(steps, level, tier);
+        public bool? NextStepChangesMaterial(int level, int tier) => LadderPlan.NextChangesMaterial(steps, level, tier);
+        public UiStep StepTo(string material) => LadderPlan.To(steps, material);
 
         // A separate row with the same contents: changing the copy's lists leaves this one alone.
         public BarRow Copy()

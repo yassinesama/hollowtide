@@ -4368,6 +4368,52 @@ namespace Hollowtide.World
             float g2 = Ground.At(f2.HeroX, f2.HeroY);
             Check("clicked from the side, he walks round by the ramp", onSlope && jump < 1.5f && g2 > top * 0.9f,
                 $"{(onSlope ? "seen part way up a slope" : "never seen on a slope")}, closest to the first ramp's foot {nearFoot:0.0} m, biggest ground step between frames {jump:0.00} m, ends at ({f2.HeroX:0.0}, {f2.HeroY:0.0}) ground {g2:0.00} m");
+
+            // 20 Nov (rules 92: a building may stand on a ramp, its floor the highest ground under it): an arrow tower halfway down each
+            // ramp, pictured; under each, a plinth from its floor to the slope: its top at the floor (1 cm), every point of its bottom
+            // edge at or under the ground (at most PlinthSink plus 2 cm under), so no gap and no floating corner.
+            Send(new DebugBuildRadius { tiles = 120f }, "radius");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
+            yield return new WaitForSeconds(0.5f);
+            int gw = map.GridWidth, gh = map.GridHeight; float gc = map.GridCell;
+            var rampSpots = new List<Vector2>();
+            for (int i = 0; i < gw * gh && map.GridRamp.Length == gw * gh; i++)
+            {
+                if (!map.GridRamp[i] || map.GridLevel[i] != 0 || map.GridRampRise[i] < 0.4f || map.GridRampRise[i] > 0.6f) continue;
+                var cc = new Vector2(map.GridOriginX + (i % gw + 0.5f) * gc, map.GridOriginY + (i / gw + 0.5f) * gc);
+                bool sameRamp = false; foreach (var r in rampSpots) if (Vector2.Distance(r, cc) < 8f) sameRamp = true;
+                if (!sameRamp) rampSpots.Add(cc);
+            }
+            var B = WorldGame.Current.Buildings;
+            int placedOnRamps = 0, plinths = 0, k = 0; float worstTop = 0f, worstGap = 0f, worstUnder = 0f; string refused = "";
+            foreach (var spot in rampSpots)
+            {
+                k++;
+                Vector2? placedAt = null;
+                yield return PlaceFirst("arrow_tower", Around(spot, 1f, 2), v => placedAt = v);
+                if (placedAt == null) { refused += $"({spot.x:0.0}, {spot.y:0.0}) "; continue; }
+                placedOnRamps++;
+                yield return new WaitForSeconds(1.5f);
+                var c = Cur; int id = 0; float bx = 0f, by = 0f, bhalf = 0f;
+                for (int i = 0; i < c.BuildingCount; i++)
+                    if (Vector2.Distance(new Vector2(c.BuildingX[i], c.BuildingY[i]), placedAt.Value) < 1.5f) { id = c.BuildingId[i]; bx = c.BuildingX[i]; by = c.BuildingY[i]; bhalf = c.BuildingHalf[i]; }
+                var pl = id != 0 ? B.PlinthOf(id) : null;
+                if (pl != null)
+                {
+                    plinths++;
+                    worstTop = Mathf.Max(worstTop, Mathf.Abs(pl.Floor - Ground.Footprint(bx, by, bhalf > 0f ? bhalf : RenderSnapshot.TileSize / 2f)));
+                    foreach (var b in pl.Bottom)
+                    {
+                        float under = Ground.At(b.x, b.z) - b.y;   // how far its bottom is under the ground there
+                        if (under < 0f) worstGap = Mathf.Max(worstGap, -under); else worstUnder = Mathf.Max(worstUnder, under);
+                    }
+                }
+                yield return Shot($"{5 + k}-tower-on-ramp-{k}", WorldKit.ToWorld(bx, by), 12f, 300f);
+            }
+            Check("a building on each ramp stands on a plinth from its floor to the slope: top at the floor, no gap, no floating corner",
+                  rampSpots.Count > 0 && placedOnRamps == rampSpots.Count && plinths == placedOnRamps && worstTop <= 0.01f && worstGap <= 0.001f && worstUnder <= Hollowtide.World.BuildingRenderer.PlinthSink + 0.02f,
+                  $"{rampSpots.Count} ramps, {placedOnRamps} towers placed{(refused.Length > 0 ? ", refused at " + refused : "")}, {plinths} plinths; top off the floor {worstTop * 100f:0.0} cm, bottom over the ground {worstGap * 100f:0.0} cm, under it {worstUnder * 100f:0} cm; pictures 6 on");
         }
 
         // forms -map maps/abbey (16 Nov, monster forms; design: "the form must read from PLAY HEIGHT on the abbey at real night"):

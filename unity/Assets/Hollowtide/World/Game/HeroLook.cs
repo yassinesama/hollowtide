@@ -186,33 +186,8 @@ namespace Hollowtide.World
             bool dead = cur.HeroState == RenderSnapshot.HeroDead;
             root.gameObject.SetActive(!dead);
             if (dead) return;
-            root.position = WorldKit.ToWorld(x, y);
-            // The ring and aura lie on the ground's slope (11 Nov night: on a ramp half the flat ring sank into it).
-            float gx = Ground.At(x + 0.5f, y) - Ground.At(x - 0.5f, y), gz = Ground.At(x, y + 0.5f) - Ground.At(x, y - 0.5f);
-            if (Mathf.Abs(gx) > 1.5f) gx = 0f;   // a cliff edge beside him, not a slope
-            if (Mathf.Abs(gz) > 1.5f) gz = 0f;
-            var tilt = Quaternion.FromToRotation(Vector3.up, new Vector3(-gx, 1f, -gz).normalized);
-            if (marker != null) marker.rotation = tilt;
-            if (aura != null) aura.rotation = tilt;
-            // Walking only while the sim really moves him (11 Nov: he walked on the spot): at least UnitLook.MoveStep in a tick,
-            // held UnitLook.WalkHold seconds so one still tick does not flicker to idle. Before, any 0.1 mm nudge counted.
-            float mdx = cur.HeroX - prev.HeroX, mdy = cur.HeroY - prev.HeroY;
-            if (mdx * mdx + mdy * mdy > UnitLook.MoveStep * UnitLook.MoveStep) movedAt = Time.time;
-            bool walking = cur.HeroState == RenderSnapshot.HeroWalking && Time.time - movedAt < UnitLook.WalkHold;
-            // The weapon faces the target, the legs the walk (12 Nov, feel's AimLegs): with a target (sim AimId) the root and the
-            // leg clip come from AimLegs; without one he faces his walk as before. Not with the axe out (melee turns to its swing).
-            Vector3 aimAt = default;
-            bool aiming = cur.HeroAimId != 0 && cur.HeroWeapon != 1 && FeelHooks.EnemyPoint(cur, cur.HeroAimId, out aimAt);
-            string legsClip = null;
-            if (aiming || walking)
-            {
-                bool hasMove = cur.HeroMoveX * cur.HeroMoveX + cur.HeroMoveY * cur.HeroMoveY > 0.01f;
-                float moveYaw = hasMove ? AimLegs.YawOf(new Vector3(cur.HeroMoveX, 0f, cur.HeroMoveY)) : AimLegs.FromSim(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha));
-                float aimYaw = aiming ? AimLegs.YawOf(aimAt - root.position) : 0f;
-                var legs = AimLegs.Pick(cur.HeroId, walking, moveYaw, aiming, aimYaw, Time.deltaTime, out float rootYaw);
-                root.rotation = Quaternion.Euler(0f, rootYaw, 0f);
-                if (walking) legsClip = AimLegs.Clip(legs);
-            }
+            PlaceOnGround(x, y);
+            var (walking, aiming, legsClip) = Legs(prev, cur, alpha);
             bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
             // Each state its clip and what is in his hand (VFX brief 4): the overhead axe chop at a
             // tree, a low pick swing at a rock, the bow (the crossbow for now) or the sword when he
@@ -250,6 +225,60 @@ namespace Hollowtide.World
             }
             else clip = Clips.Idle;
             Play(clip, speed);
+            HandsAndSign(cur, walking, swinging, chop, mine, shoot);
+
+            // Lean forward under a load, and sway the column with the steps.
+            float dt = Time.deltaTime;
+            lean = Mathf.Lerp(lean, loaded && walking ? 4f + (cur.HeroStackCountA + cur.HeroStackCountB) * 0.5f : 0f, 1f - Mathf.Exp(-6f * dt));
+            model.localRotation = Quaternion.Euler(lean, 0, 0);
+            sway = Mathf.Lerp(sway, walking ? 1f : 0.15f, 1f - Mathf.Exp(-5f * dt));
+            phase += dt * (walking ? 9f : 2f);
+            DrawStack(cur, looks);
+
+            AuraRing(cur, dt);
+        }
+
+        // Where he stands, with his ring and aura lying on the ground's slope.
+        void PlaceOnGround(float x, float y)
+        {
+            root.position = WorldKit.ToWorld(x, y);
+            // The ring and aura lie on the ground's slope (11 Nov night: on a ramp half the flat ring sank into it).
+            float gx = Ground.At(x + 0.5f, y) - Ground.At(x - 0.5f, y), gz = Ground.At(x, y + 0.5f) - Ground.At(x, y - 0.5f);
+            if (Mathf.Abs(gx) > 1.5f) gx = 0f;   // a cliff edge beside him, not a slope
+            if (Mathf.Abs(gz) > 1.5f) gz = 0f;
+            var tilt = Quaternion.FromToRotation(Vector3.up, new Vector3(-gx, 1f, -gz).normalized);
+            if (marker != null) marker.rotation = tilt;
+            if (aura != null) aura.rotation = tilt;
+        }
+
+        // His legs: walking only while the sim moves him, the body turned to his target when he has one, and the leg clip for that.
+        (bool walking, bool aiming, string legsClip) Legs(RenderSnapshot prev, RenderSnapshot cur, float alpha)
+        {
+            // Walking only while the sim really moves him (11 Nov: he walked on the spot): at least UnitLook.MoveStep in a tick,
+            // held UnitLook.WalkHold seconds so one still tick does not flicker to idle. Before, any 0.1 mm nudge counted.
+            float mdx = cur.HeroX - prev.HeroX, mdy = cur.HeroY - prev.HeroY;
+            if (mdx * mdx + mdy * mdy > UnitLook.MoveStep * UnitLook.MoveStep) movedAt = Time.time;
+            bool walking = cur.HeroState == RenderSnapshot.HeroWalking && Time.time - movedAt < UnitLook.WalkHold;
+            // The weapon faces the target, the legs the walk (12 Nov, feel's AimLegs): with a target (sim AimId) the root and the
+            // leg clip come from AimLegs; without one he faces his walk as before. Not with the axe out (melee turns to its swing).
+            Vector3 aimAt = default;
+            bool aiming = cur.HeroAimId != 0 && cur.HeroWeapon != 1 && FeelHooks.EnemyPoint(cur, cur.HeroAimId, out aimAt);
+            string legsClip = null;
+            if (aiming || walking)
+            {
+                bool hasMove = cur.HeroMoveX * cur.HeroMoveX + cur.HeroMoveY * cur.HeroMoveY > 0.01f;
+                float moveYaw = hasMove ? AimLegs.YawOf(new Vector3(cur.HeroMoveX, 0f, cur.HeroMoveY)) : AimLegs.FromSim(Mathf.LerpAngle(prev.HeroFacing, cur.HeroFacing, alpha));
+                float aimYaw = aiming ? AimLegs.YawOf(aimAt - root.position) : 0f;
+                var legs = AimLegs.Pick(cur.HeroId, walking, moveYaw, aiming, aimYaw, Time.deltaTime, out float rootYaw);
+                root.rotation = Quaternion.Euler(0f, rootYaw, 0f);
+                if (walking) legsClip = AimLegs.Clip(legs);
+            }
+            return (walking, aiming, legsClip);
+        }
+
+        // What is in his hands for what he does (axe, pick, sword, bow), the arms shooting over a walk, and the sign over a full column.
+        void HandsAndSign(RenderSnapshot cur, bool walking, bool swinging, bool chop, bool mine, bool shoot)
+        {
             // Walking and shooting at once: the arms shoot over the walk, the bow out.
             bool walkShoot = walking && cur.HeroShooting && cur.HeroWeapon != 1 && upper != null;
             if (walkShoot != upperOn)
@@ -274,15 +303,11 @@ namespace Hollowtide.World
                 var cam = Camera.main;
                 if (showSign && cam != null) fullSign.transform.rotation = cam.transform.rotation;
             }
+        }
 
-            // Lean forward under a load, and sway the column with the steps.
-            float dt = Time.deltaTime;
-            lean = Mathf.Lerp(lean, loaded && walking ? 4f + (cur.HeroStackCountA + cur.HeroStackCountB) * 0.5f : 0f, 1f - Mathf.Exp(-6f * dt));
-            model.localRotation = Quaternion.Euler(lean, 0, 0);
-            sway = Mathf.Lerp(sway, walking ? 1f : 0.15f, 1f - Mathf.Exp(-5f * dt));
-            phase += dt * (walking ? 9f : 2f);
-            DrawStack(cur, looks);
-
+        // The aura ring round him, a thin line all day, as wide as the sim says his aura is.
+        void AuraRing(RenderSnapshot cur, float dt)
+        {
             // The aura ring, shown at dusk and night when where he stands matters.
             float show = cur.Phase == 0 ? 0.35f : 0.55f;   // a thin line now, so it can be seen all day (it was a faint filled disc at night only)
             var c = auraMat.GetColor("_BaseColor");

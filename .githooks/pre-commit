@@ -13,6 +13,7 @@
 if [ -z "$HOLLOWTIDE_OWNER_OVERRIDE" ]; then
   areas=$(git diff --cached --name-only | awk '
   /^docs\/why\// { next }   # a why note travels with the commit that adds its mechanism, whatever the area
+  /^docs\/art\/enemies\/poses\// { print "world"; next }   # a pose table has two copies, the game copy and this one; check B6b wants them in one commit
   {
     f=$0; a="design";
     if (f ~ /^sim\// || f ~ /^sim-tests\// || f ~ /^tools\//) a="sim";

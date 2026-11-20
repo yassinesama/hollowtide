@@ -31,6 +31,10 @@ Answer with exactly one line first: either 'VERDICT: PASS' or 'VERDICT: BLOCK: <
 Then at most five short lines of notes."
 start=$(date +%s)
 ( perl -e 'alarm shift; exec @ARGV' 360 codex exec -c model_reasoning_effort=low -s read-only -C "$root" -o "$verdict_file" "$prompt" < "$diff_file" > "$out/$stamp.log" 2>&1 ) || true
+# 20 Nov: the default model answered "at capacity" once: one retry on the deep review model of codex_review.sh before giving up.
+if [ ! -s "$verdict_file" ] && grep -q "at capacity" "$out/$stamp.log" 2>/dev/null; then
+  ( perl -e 'alarm shift; exec @ARGV' 360 codex exec -m gpt-5.6-sol -s read-only -C "$root" -o "$verdict_file" "$prompt" < "$diff_file" >> "$out/$stamp.log" 2>&1 ) || true
+fi
 secs=$(( $(date +%s) - start ))
 if [ ! -s "$verdict_file" ]; then echo "review: codex gave no answer in ${secs}s (see unity/Logs/review/$stamp.log), push not reviewed"; exit 0; fi
 line=$(grep -m1 -E '^VERDICT:' "$verdict_file")

@@ -82,7 +82,7 @@ namespace Hollowtide.World
 
         sealed class KindState
         {
-            public Spec Spec; public int Kind; public PosedLook Look; public Material Body, Glow; public Vector3? Contact;
+            public Spec Spec; public int Kind; public PosedLook Look; public Material Body, Glow; public Vector3? Contact; public Vector3[] ContactPoints;
             public readonly Dictionary<int, Drawn> Bodies = new Dictionary<int, Drawn>();
         }
 
@@ -442,13 +442,16 @@ namespace Hollowtide.World
             {
                 var turn = WorldKit.Facing(facingAngle);
                 var fw = turn * Vector3.forward; var facing = new Vector2(fw.x, fw.z).normalized;
-                var head3 = turn * Vector3.Scale(d.Body.Root.transform.lossyScale, k.Contact.Value); var head = new Vector2(head3.x, head3.z);
+                var scale = d.Body.Root.transform.lossyScale;
                 var near = OnFace(now, d.WallA, d.WallB);
                 var toWall = near - now; float across = toWall.magnitude;
                 var n = across > 1e-3f ? toWall / across : facing;
                 float square = Mathf.Max(0.5f, Vector2.Dot(facing, n));   // 1 when it faces the wall square on
                 d.Square = square;
-                want = (Vector2.Dot(head, n) - (across - s.ReachWallHalf)) / square;
+                // How far toward the wall the striking part reaches: its point furthest that way, as drawn at this angle.
+                float reach = float.NegativeInfinity;
+                foreach (var q in k.ContactPoints ?? new[] { k.Contact.Value }) { var w = turn * Vector3.Scale(scale, q); reach = Mathf.Max(reach, w.x * n.x + w.z * n.y); }
+                want = (reach - (across - s.ReachWallHalf)) / square;
             }
             d.Pull = Mathf.MoveTowards(d.Pull, want, Time.deltaTime * (Mathf.Abs(want) / Mathf.Max(0.1f, d.WindLen * 0.35f) + 1f));
         }
@@ -468,6 +471,13 @@ namespace Hollowtide.World
             var local = root.InverseTransformPoint(part.TransformPoint(s.ImpactAt));
             if (FrontOf(part, root.forward, out var front)) local = root.InverseTransformPoint(front);
             k.Contact = local;
+            // Every drawn point of the striking part in that pose (the body's own frame): which of them meets a wall depends on the angle
+            // the body stands at to it (20 Nov, side build of 0636d877: 16 degrees off, the point frontmost along the facing was not
+            // the one frontmost toward the wall, and the head went 10.5 cm in).
+            var pts = new List<Vector3>();
+            foreach (var mf in part.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null) foreach (var v in mf.sharedMesh.vertices) pts.Add(root.InverseTransformPoint(mf.transform.TransformPoint(v)));
+            k.ContactPoints = pts.ToArray();
             Debug.Log($"posed presenter: {s.Kind} drawn front of {s.ImpactPart} at {s.ReachContact}: {local.z:F2} m ahead, {local.x:F2} m aside (pose table impact point {s.ReachAhead:F2} m ahead)");
         }
 

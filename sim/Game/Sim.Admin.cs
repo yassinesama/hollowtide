@@ -352,24 +352,18 @@ namespace Hollowtide.Game
         /// <summary>The DebugFillHoppers order: checked when apply is false, done when it is true.</summary>
         Result DoFillHoppers(bool apply)
         {
-            var t = Content.Tables;
             if (!apply) return Result.Success;
-            var b = World.Buildings;
-            for (int s = 0; s < b.High; s++)
+            EachTower((ref Building bd, BuildingKind k) =>
             {
-                if (!b.IsAlive(s)) continue;
-                ref Building bd = ref b.items[s];
-                var k = t.Buildings[bd.Kind];
-                if (k.Role != BuildingRole.Tower) continue;
                 int feed = -1;
                 for (int i = 0; i < k.FeedByItem.Length && feed < 0; i++) if (k.FeedByItem[i] != null) feed = i;
-                if (feed < 0) continue;
+                if (feed < 0) return;
                 int room = k.HopperMax - bd.StockTotal;
-                if (room <= 0) continue;
+                if (room <= 0) return;
                 bd.Stock[feed] += room;
                 bd.StockTotal += room;
                 bd.Ammo = feed;
-            }
+            });
             return Result.Success;
         }
 

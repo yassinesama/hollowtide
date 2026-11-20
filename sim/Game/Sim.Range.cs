@@ -207,22 +207,18 @@ namespace Hollowtide.Game
             return -1;
         }
 
-        void KeepTowersFull()
+        void KeepTowersFull() => EachTower(keepTowerFull ??= KeepTowerFull);
+        [NotSaved] TowerAction keepTowerFull;   // made once: this runs every tick
+
+        void KeepTowerFull(ref Building bd, BuildingKind k)
         {
-            var b = World.Buildings; var t = Content.Tables;
-            for (int s = 0; s < b.High; s++)
-            {
-                if (!b.IsAlive(s)) continue;
-                ref Building bd = ref b.items[s];
-                var k = t.Buildings[bd.Kind];
-                if (k.Role != BuildingRole.Tower || k.FeedByItem == null || bd.Wrecked || bd.Stock == null) continue;
-                int item = towerAmmo != null && towerAmmo.TryGetValue(bd.Id, out int c) ? c : DefaultAmmo(k);
-                if (item < 0) continue;
-                for (int i = 0; i < bd.Stock.Length; i++)
-                    if (i != item) { bd.Stock[i] = 0; if (bd.Shots != null && i < bd.Shots.Length) bd.Shots[i] = 0; }
-                int full = Math.Max(1, k.HopperMax);
-                bd.Stock[item] = full; bd.StockTotal = full;
-            }
+            if (k.FeedByItem == null || bd.Wrecked || bd.Stock == null) return;
+            int item = towerAmmo != null && towerAmmo.TryGetValue(bd.Id, out int c) ? c : DefaultAmmo(k);
+            if (item < 0) return;
+            for (int i = 0; i < bd.Stock.Length; i++)
+                if (i != item) { bd.Stock[i] = 0; if (bd.Shots != null && i < bd.Shots.Length) bd.Shots[i] = 0; }
+            int full = Math.Max(1, k.HopperMax);
+            bd.Stock[item] = full; bd.StockTotal = full;
         }
 
         Result DoSetTowerAmmo(SetTowerAmmo c, bool apply)

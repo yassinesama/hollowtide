@@ -41,21 +41,30 @@ namespace Hollowtide.Game
             if (guardOn && World.Tick % 10 == 0) GuardHero();
         }
 
-        /// <summary>Every standing tower that takes this item, filled to its hopper's top with it.</summary>
-        void TopUp(int item)
+        delegate void TowerAction(ref Building tower, BuildingKind k);
+
+        /// <summary>Does this to every tower on the map (its building and its kind), in slot order.</summary>
+        void EachTower(TowerAction act)
         {
-            var t = Content.Tables;
             var b = World.Buildings;
             for (int s = 0; s < b.High; s++)
             {
                 if (!b.IsAlive(s)) continue;
-                ref Building bd = ref b.items[s];
-                var k = t.Buildings[bd.Kind];
-                if (k.Role != BuildingRole.Tower || bd.Wrecked || item >= k.FeedByItem.Length || k.FeedByItem[item] == null) continue;
+                var k = Content.Tables.Buildings[b.items[s].Kind];
+                if (k.Role == BuildingRole.Tower) act(ref b.items[s], k);
+            }
+        }
+
+        /// <summary>Every standing tower that takes this item, filled to its hopper's top with it.</summary>
+        void TopUp(int item)
+        {
+            EachTower((ref Building bd, BuildingKind k) =>
+            {
+                if (bd.Wrecked || item >= k.FeedByItem.Length || k.FeedByItem[item] == null) return;
                 int room = k.HopperMax - bd.StockTotal;
                 if (room > 0) { bd.Stock[item] += room; bd.StockTotal += room; }
                 if (bd.Stock[item] > 0) bd.Ammo = item;
-            }
+            });
         }
 
         /// <summary>The hero, alive: bow in hand, his focus kept, and back towards the guard spot when he is beyond its radius.</summary>

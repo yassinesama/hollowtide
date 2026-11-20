@@ -308,12 +308,7 @@ namespace Hollowtide.UI
             mapText.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(4, 0), new Vector2(-12, 0));
             mapText.raycastTarget = false;
             mapTip.gameObject.SetActive(false);
-            var chipTrig = chip.gameObject.AddComponent<EventTrigger>();
-            var chipEnter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            chipEnter.callback.AddListener(_ => mapTipWanted = true);
-            var chipExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            chipExit.callback.AddListener(_ => mapTipWanted = false);
-            chipTrig.triggers.Add(chipEnter); chipTrig.triggers.Add(chipExit);
+            UiKit.OnHover(chip.gameObject, () => mapTipWanted = true, () => mapTipWanted = false);
 
             // Pile, centre. Built once from the catalog order, items with 0 are hidden.
             pileRow = UiKit.Rect("pile", t);
@@ -348,12 +343,7 @@ namespace Hollowtide.UI
             var redPress = redHit.gameObject.AddComponent<Button>();
             redPress.targetGraphic = dot;
             redPress.onClick.AddListener(() => { UiKit.OnAnyClick?.Invoke(); OnRedBadge?.Invoke(); });
-            var redTrig = redHit.gameObject.AddComponent<EventTrigger>();
-            var redEnter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            redEnter.callback.AddListener(_ => RedHovered = true);
-            var redExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            redExit.callback.AddListener(_ => RedHovered = false);
-            redTrig.triggers.Add(redEnter); redTrig.triggers.Add(redExit);
+            UiKit.OnHover(redHit.gameObject, () => RedHovered = true, () => RedHovered = false);
             redBadge.gameObject.SetActive(false);
             rateBack = UiKit.Image("income back", t, new Color(0.12f, 0.1f, 0.08f, 0.85f));
             rateBack.raycastTarget = false;
@@ -375,13 +365,7 @@ namespace Hollowtide.UI
                 speedFrames[i] = b.GetComponent<Image>();
                 UiKit.Picture(b, UiIcons.Group.Controls, pictures[i], 5f);   // 16 Nov: pictures, not text; the words are the tip
                 string tip = tips[i];
-                var trig = b.gameObject.AddComponent<EventTrigger>();
-                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                enter.callback.AddListener(_ => SpeedTip = tip);
-                trig.triggers.Add(enter);
-                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-                exit.callback.AddListener(_ => { if (SpeedTip == tip) SpeedTip = null; });
-                trig.triggers.Add(exit);
+                UiKit.OnHover(b.gameObject, () => SpeedTip = tip, () => { if (SpeedTip == tip) SpeedTip = null; });
             }
 
             // Admin, far right: opens the admin panel (same as the backquote key).
@@ -490,13 +474,8 @@ namespace Hollowtide.UI
             n.rectTransform.sizeDelta = new Vector2(30, 24);
             var hit = cell.gameObject.AddComponent<Image>();
             hit.color = new Color(0, 0, 0, 0); hit.raycastTarget = true;
-            var trig = cell.gameObject.AddComponent<EventTrigger>();
             string name = catalog.ItemName(item);
-            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ => HoveredItem = name);
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => { if (HoveredItem == name) HoveredItem = null; });
-            trig.triggers.Add(enter); trig.triggers.Add(exit);
+            UiKit.OnHover(cell.gameObject, () => HoveredItem = name, () => { if (HoveredItem == name) HoveredItem = null; });
             pile.Add((item, cell.gameObject, n));
             rates[item] = new PileRate();
             redBadge?.SetAsLastSibling();   // the badge stays after the last item

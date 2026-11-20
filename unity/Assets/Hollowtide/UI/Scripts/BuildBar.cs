@@ -208,12 +208,7 @@ namespace Hollowtide.UI
                 kt.rectTransform.Fill();
             }
 
-            var trigger = frame.gameObject.AddComponent<EventTrigger>();
-            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ => hovered = s);
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => { if (hovered == s) hovered = null; });
-            trigger.triggers.Add(enter); trigger.triggers.Add(exit);
+            UiKit.OnHover(frame.gameObject, () => hovered = s, () => { if (hovered == s) hovered = null; });
             return s;
         }
 
@@ -315,12 +310,7 @@ namespace Hollowtide.UI
             e.keyBack = UiKit.Image("key", e.button.transform, new Color(0, 0, 0, 0.7f));
             e.key = UiKit.Label("k", e.keyBack.transform, "", 9, new Color(1f, 0.83f, 0.3f), TextAnchor.MiddleCenter, true);
             e.key.rectTransform.Fill();
-            var trigger = e.button.gameObject.AddComponent<EventTrigger>();
-            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ => listHover = e.row);
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => { if (listHover == e.row) listHover = null; });
-            trigger.triggers.Add(enter); trigger.triggers.Add(exit);
+            UiKit.OnHover(e.button.gameObject, () => listHover = e.row, () => { if (listHover == e.row) listHover = null; });
             return e;
         }
 

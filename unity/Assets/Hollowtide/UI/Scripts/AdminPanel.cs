@@ -156,32 +156,13 @@ namespace Hollowtide.UI
             {
                 if (!catalog.Open(kind)) continue;
                 var r = new Rate { kind = kind };
-                var row = UiKit.Rect("rate " + kind, body);
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
-                r.label = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
-                r.label.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
-                r.slider = UiKit.Slider(row, 0f, 120f, v => { r.pending = Mathf.Round(v); r.lastTouched = Time.unscaledTime; });
-                r.slider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
+                (r.label, r.slider) = SliderRow("rate " + kind, 0f, 120f, v => { r.pending = Mathf.Round(v); r.lastTouched = Time.unscaledTime; });
                 rates.Add(r);
             }
             // Keep spawning comes out in batches, this many seconds apart.
-            {
-                var row = UiKit.Rect("spawn batch", body);
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
-                batchLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
-                batchLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
-                batchSlider = UiKit.Slider(row, 5f, 30f, v => { batchPending = Mathf.Round(v); batchTouched = Time.unscaledTime; });
-                batchSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
-            }
+            (batchLabel, batchSlider) = SliderRow("spawn batch", 5f, 30f, v => { batchPending = Mathf.Round(v); batchTouched = Time.unscaledTime; });
             // Wave size: every night's waves times this, on any map.
-            {
-                var row = UiKit.Rect("wave size", body);
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
-                waveLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
-                waveLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
-                waveSlider = UiKit.Slider(row, 0f, 10f, v => { wavePending = Mathf.Round(v * 4f) / 4f; waveTouched = Time.unscaledTime; });
-                waveSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
-            }
+            (waveLabel, waveSlider) = SliderRow("wave size", 0f, 10f, v => { wavePending = Mathf.Round(v * 4f) / 4f; waveTouched = Time.unscaledTime; });
             Wide("Stop all spawning", () =>
             {
                 foreach (var r in rates) { r.pending = -1f; r.slider.SetValueWithoutNotify(0); r.lastTouched = Time.unscaledTime; send(new DebugSetSpawnRate { kind = r.kind, perMinute = 0 }); }
@@ -189,14 +170,7 @@ namespace Hollowtide.UI
 
             // Build circle round the hero, in tiles; 0 turns it off.
             Chapter("Build circle");
-            {
-                var row = UiKit.Rect("build circle", body);
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
-                radiusLabel = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
-                radiusLabel.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
-                radiusSlider = UiKit.Slider(row, 0f, 200f, v => { radiusPending = Mathf.Round(v); radiusTouched = Time.unscaledTime; });
-                radiusSlider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
-            }
+            (radiusLabel, radiusSlider) = SliderRow("build circle", 0f, 200f, v => { radiusPending = Mathf.Round(v); radiusTouched = Time.unscaledTime; });
             // Units.
             bool anyUnit = false;
             foreach (var kind in catalog.unitKinds) if (catalog.UnitOpen(kind)) anyUnit = true;
@@ -259,6 +233,18 @@ namespace Hollowtide.UI
             Wide("Fill every tower hopper", () => send(new DebugFillHoppers()));
 
             root.gameObject.SetActive(false);
+        }
+
+        // One slider row in the open chapter: a line of words over a slider.
+        (Text label, Slider slider) SliderRow(string name, float min, float max, System.Action<float> moved)
+        {
+            var row = UiKit.Rect(name, body);
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = RowH + 6;
+            var label = UiKit.Label("label", row, "", 12, UiKit.Text, TextAnchor.UpperLeft, true);
+            label.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(-8, 16));
+            var slider = UiKit.Slider(row, min, max, moved);
+            slider.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(4, 2), new Vector2(-8, 14));
+            return (label, slider);
         }
 
         static string Singular(string plural)

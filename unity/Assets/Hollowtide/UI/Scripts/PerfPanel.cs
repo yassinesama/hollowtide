@@ -276,12 +276,7 @@ namespace Hollowtide.UI
             t.raycastTarget = true;
             tips.Add("");
             int k = i;
-            var trig = t.gameObject.AddComponent<EventTrigger>();
-            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ => hovered = k);
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => { if (hovered == k) hovered = -1; });
-            trig.triggers.Add(enter); trig.triggers.Add(exit);
+            UiKit.OnHover(t.gameObject, () => hovered = k, () => { if (hovered == k) hovered = -1; });
             return t;
         }
     }

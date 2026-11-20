@@ -61,6 +61,20 @@ namespace Hollowtide.UI
             return tex;
         }
 
+        // Tells when the pointer comes over a thing and when it leaves (exit may be left out).
+        public static void OnHover(GameObject go, System.Action enter, System.Action exit = null)
+        {
+            var trig = go.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            void On(UnityEngine.EventSystems.EventTriggerType type, System.Action act)
+            {
+                var e = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = type };
+                e.callback.AddListener(_ => act());
+                trig.triggers.Add(e);
+            }
+            On(UnityEngine.EventSystems.EventTriggerType.PointerEnter, enter);
+            if (exit != null) On(UnityEngine.EventSystems.EventTriggerType.PointerExit, exit);
+        }
+
         // A gold arrow pointing down with a dark edge, its tip at the middle of arrow: a shaft and two half length barbs.
         public static void GoldArrow(RectTransform arrow, float width, float length)
         {

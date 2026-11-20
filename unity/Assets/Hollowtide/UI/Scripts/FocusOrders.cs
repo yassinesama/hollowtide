@@ -208,12 +208,7 @@ namespace Hollowtide.UI
                 FocusSlots.Picture(tile.rect, i);   // the tower card's own picture for this slot
                 frames[i] = tile.ring;
                 slotRects[i] = tile.rect;
-                var trig = b.gameObject.AddComponent<EventTrigger>();
-                var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                enter.callback.AddListener(_ => HoverTip = FocusSlots.Tip(slot) + (LitSlot == slot ? ". Click again to clear" : ""));
-                var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-                exit.callback.AddListener(_ => HoverTip = null);
-                trig.triggers.Add(enter); trig.triggers.Add(exit);
+                UiKit.OnHover(b.gameObject, () => HoverTip = FocusSlots.Tip(slot) + (LitSlot == slot ? ". Click again to clear" : ""), () => HoverTip = null);
             }
             root.gameObject.SetActive(false);
         }

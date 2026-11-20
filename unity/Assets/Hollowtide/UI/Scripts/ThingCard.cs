@@ -158,12 +158,7 @@ namespace Hollowtide.UI
             gateText = gateButton.GetComponentInChildren<Text>();
             CardKeys.Bind(gateButton, CardKeyPlan.Gate);
             UiKit.AddTip(gateButton.gameObject, () => gateTip);
-            var gt = gateButton.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
-            var ge = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
-            ge.callback.AddListener(_ => gateHover = true);
-            var gx = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
-            gx.callback.AddListener(_ => gateHover = false);
-            gt.triggers.Add(ge); gt.triggers.Add(gx);
+            UiKit.OnHover(gateButton.gameObject, () => gateHover = true, () => gateHover = false);
             gateButton.gameObject.SetActive(false);
             turnButton = UiKit.Button("card turn", root, "Turn", 13, () => { if (turnCmd != null) Send?.Invoke(turnCmd, turnAt); });
             turnText = turnButton.GetComponentInChildren<Text>();

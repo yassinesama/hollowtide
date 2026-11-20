@@ -204,53 +204,6 @@ def canyon(m, rng, t, taken, road, nodes, items, counts):
     return scree
 
 
-def centre_path(t, m, start, goal):
-    """19 Nov (Yassine wants the dirt trace in the middle of the path, not along the monsters' route, which hugs the rock): the
-    walk from start to goal that keeps furthest from rock, trees and water, each step costing more the closer it runs to them."""
-    import heapq
-    hw, hh = m["width"] / 2, m["height"] / 2
-    blocked = t.blocked("summer")
-    inside = lambda c: -hw < c[0] < hw and -hh < c[1] < hh
-    # clearance: steps to the nearest blocked cell or the map's edge
-    clear, todo = {}, []
-    for x in range(int(-hw), int(hw)):
-        for y in range(int(-hh), int(hh)):
-            c = (x + 0.5, y + 0.5)
-            if c in blocked or x in (int(-hw), int(hw) - 1) or y in (int(-hh), int(hh) - 1):
-                clear[c] = 0
-                todo.append(c)
-    for c in todo:
-        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            n = (c[0] + d[0], c[1] + d[1])
-            if inside(n) and n not in clear:
-                clear[n] = clear[c] + 1
-                todo.append(n)
-    s = (math.floor(start[0]) + 0.5, math.floor(start[1]) + 0.5)
-    g = (math.floor(goal[0]) + 0.5, math.floor(goal[1]) + 0.5)
-    best, prev, heap = {s: 0.0}, {s: None}, [(0.0, s)]
-    while heap:
-        cost, c = heapq.heappop(heap)
-        if c == g:
-            break
-        if cost > best[c]:
-            continue
-        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            n = (c[0] + d[0], c[1] + d[1])
-            if not inside(n) or n in blocked or not t.step_ok(c, n):
-                continue
-            nc = cost + 1 + 6.0 / (1 + clear.get(n, 0)) ** 2
-            if nc < best.get(n, 1e18):
-                best[n], prev[n] = nc, c
-                heapq.heappush(heap, (nc, n))
-    if g not in prev:
-        return []
-    out, c = [], g
-    while c is not None:
-        out.append(c)
-        c = prev[c]
-    return out[::-1]   # start first, like terrain.path
-
-
 def add(m):
     """Fills m["props"], m["tracks"] and m["groundZones"] (a map in one metre tiles). Returns a one-line summary."""
     t = terrain.Terrain(m)
@@ -275,15 +228,18 @@ def add(m):
     # The roads first: the track and the bare middle.
     tracks, road = [], set()
     seen = t.flood(tuple(fire), "summer")
+    clr = terrain.clearance(m, t)
     for r in m.get("rifts", []):
         cells = t.path(seen, r["pos"])
         if not cells:
             continue
-        road |= set(cells)
-        cells = centre_path(t, m, fire, r["pos"]) or cells   # the trace runs down the middle of the corridor
+        # 20 Nov: the trace runs down the middle of the path, kept off rock, trees, water AND cliffs (terrain.centre_line); since
+        # rules 20 Nov (limits trackStepPct) the monsters walk it too
+        cells = terrain.centre_line(m, fire, r["pos"], t, clr) or cells
+        road |= {terrain.on_tile(*c) for c in cells}
         # 17 Nov (sim, design): the fire is 6 tiles wide; the track stops at its edge and ends on the middle of the nearest side,
         # not along a row of the base 2.5 m off its centre line.
-        pts = terrain.simplify(cells[::-1])
+        pts = terrain.settle(m, cells[::-1], t)   # drawn onto the middle measured straight across, one smooth line
         inside = lambda p: abs(p[0] - fire[0]) < FIRE_HALF and abs(p[1] - fire[1]) < FIRE_HALF
         cut = next((i for i, p in enumerate(pts) if inside(p)), len(pts))
         pts = pts[:cut]
@@ -291,10 +247,6 @@ def add(m):
             lx, ly = pts[-1]
             sides = [(fire[0] + FIRE_HALF, fire[1]), (fire[0] - FIRE_HALF, fire[1]), (fire[0], fire[1] + FIRE_HALF), (fire[0], fire[1] - FIRE_HALF)]
             pts.append(min(sides, key=lambda s: math.hypot(s[0] - lx, s[1] - ly)))
-        # 20 Nov (world's groundmatch proof: 15 of the abbey's 43 points between walls more than 1.5 m off the middle, worst 3.8 m;
-        # the walk above keeps away from walls but stands on tile centres and cuts bends): each point between walls is moved onto
-        # its corridor's middle, measured the way the proof measures it (terrain.centred; check.py holds every map to it)
-        pts = terrain.centred(m, pts, t)
         tracks.append({"id": "road_" + r["id"], "points": [[round(x, 2), round(y, 2)] for x, y in pts], "width": 2})
 
     # What takes no prop.

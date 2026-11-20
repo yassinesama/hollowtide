@@ -908,15 +908,16 @@ def abbey():
              {"from": [-2, ny], "to": [1, ny], "kind": "palisade"},
              {"from": [4, ny], "to": [6, ny], "kind": "palisade"}]
     camp = next(n["pos"] for n in m["nodes"] if n["id"] == "woods_south_1")
-    tower = [-1, -12]                    # 2 by 2: tiles x -1.5 to -0.5, y -12.5 to -11.5, inside the straight's width, so its
-    #                                      shots run down the straight past no rock corner; 4 m above the wall, range 18 m
+    # 20 Nov (his pick: the west ramp straight north into the clearing, x -6 to -2): the tower stands west of the ramp, 12 m from the
+    # south gate (reach 20), on the camp's side, so its belt crosses no slope. 2 by 2: tiles x -9.5 to -8.5, y -12.5 to -11.5.
+    tower = [-9, -12]
     cx, cy = camp
-    # Out of the camp's south east tile, east clear of the grove, down to the tower's row and east into its west side.
+    # Out of the camp's south east tile, east clear of the grove, down to the tower's row and west into its east side.
     # 19 Nov (Yassine: "the overflow junction to route the rest to the base ... prioritise one lane"): an overflow junction where the
     # camp's belt turns south; its front (rotation 0, south) is the tower's lane, served first; the rest goes north into the fire.
     ox, oy = -6.5, cy - 0.5
     belts = [[[cx + 0.5, cy - 0.5], [ox, oy]],
-             [[ox, oy], [ox, -11.5], [tower[0] - 0.5, -11.5]],
+             [[ox, oy], [ox, -11.5], [tower[0] + 0.5, -11.5]],
              [[ox, oy], [ox, 1.5], [-3.5, 1.5]]]   # into the fire's west door (its middle one, tile 2)
     buildings = [{"kind": "lumber_camp", "pos": list(camp), "rotation": 0},
                  {"kind": "belt_overflow", "pos": [ox, oy], "rotation": 0},
@@ -971,13 +972,18 @@ def point_in(pt, poly):
 #   top rim stand the start camp, its grove and the belt that feeds the start tower (his saved bases too), east is the monsters'
 #   road, south and west are rock.
 # (plateau, x0, x1, the rim's y, metres of slope north of the rim)
-ABBEY_RAMPS = [("hook_plateau", 8, 14, -22, 11), ("west", -18, -12, -24, 11)]
+# 20 Nov (his words: "with a lower slope, it used to work fine the belts there, so go back to a lower slope"; his pick on the board:
+# the west ramp moves straight north into the clearing, out in the open): the pad's ramp runs 15 m (3 m up: 20 percent, was 27);
+# the west ground's ramp leaves its north rim at x -6 to -2 and runs 13 m north into the clearing (23 percent, was 27), as long as
+# the clearing allows before the fire. It is 4 m wide so the start camp's belt keeps its column west of it (the camp's own grove
+# closes the camp's other sides); the start tower moves west of the ramp too. Its old quarry pocket becomes raised ground, so the
+# west ground's north rim is one straight line.
+ABBEY_RAMPS = [("hook_plateau", 8, 14, -22, 15), ("west", -6, -2, -14, 13)]
 # The ground squared round each ramp so nothing thin is left beside it, as (x0, x1, y0, y1, letter): "^" raised, "." low, "#" rock.
 ABBEY_RIMS = [(6, 8, -22, -14, "#"),       # the rock wall between the monsters' road and the pad's ramp, from the pad's corner to past his wall's end
               (14, 16, -20, -14, "^"),     # the east ground's west face runs straight down the pad's ramp (was a 2 m low slot beside it)
               (-12, -6, -14, -12, "."),    # the ramp tiles he drew north of the west ground are low ground: its top rim is one line at y -14
-              (-18, -12, -24, -18, "."),   # the quarry pocket down to the shoulder's rim, so the west ramp's whole 11 m lies outside it
-              (-12, -10, -18, -16, "^"),   # the west ground's west face runs straight down that ramp (was a 2 m low slot beside it)
+              (-18, -12, -24, -14, "^"),   # the old west ramp's quarry pocket is raised ground: the north rim runs straight at y -14
               (-20, -18, -18, -16, "#")]   # the 2 m nook left between the mountain and that ramp's west side
 
 

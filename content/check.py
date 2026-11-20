@@ -504,14 +504,20 @@ def check_ramps_outside(m, mname, errors):
 def check_tracks_centred(m, mname, errors):
     """19 Nov (Yassine: "the trace of the path should be right in the middle of the path"): every road's dirt band (the map's
     "tracks") runs down the middle of its corridor, measured as world's groundmatch proof measures it (terrain.track_verdict): at
-    most one point in ten between walls is more than 1.5 m off the middle."""
+    most one metre in ten between walls is more than 1.5 m off the middle, and no zigzag (20 Nov)."""
     T = TERRAIN.Terrain(m)
     for tr in m.get("tracks", []):
         n, bad, worst, ok = TERRAIN.track_verdict(m, tr["points"], T)
         if not ok:
-            where = ", ".join(f"({tr['points'][i][0]:g}, {tr['points'][i][1]:g}) {o:.1f} m" for i, o in TERRAIN.off_middle(m, tr["points"], T) if o > TERRAIN.MIDDLE_OFF)
+            d = TERRAIN.dense(tr["points"])
+            where = ", ".join(f"({d[i][0]:.1f}, {d[i][1]:.1f}) {o:.1f} m" for i, o in TERRAIN.off_middle(m, d, T) if o > TERRAIN.MIDDLE_OFF)
             errors.append(f"{mname}: track {tr['id']} is off its corridor's middle: {bad} of {n} points between walls are more than "
                           f"{TERRAIN.MIDDLE_OFF} m off, worst {worst:.1f} m: {where}: build the map again (detail.py centres it)")
+        # 20 Nov (his words: "the dirt road" off centre; the abbey's west road made a W after the gate that the middle measure missed)
+        zz = TERRAIN.zigzags(tr["points"])
+        if zz:
+            errors.append(f"{mname}: track {tr['id']} zigzags (turns sharply back within {TERRAIN.ZIG_SPAN:g} m) at "
+                          + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in zz) + ": a road runs one smooth line down the middle of its path")
 
 
 def check_thin_ground(m, mname, errors):
@@ -550,6 +556,17 @@ def check_road_flat(m, mname, errors):
             on = sorted(set(T.path(seen, r["pos"]) or []) & slope)
             if on:
                 errors.append(f"{mname}: {len(on)} slope cells lie on {r['id']}'s {season} road, for example {list(on[0])}: keep ramps off the road")
+    # 20 Nov (rules 0fa094d9, limits trackStepPct): monsters keep to the dirt roads, so their road is the one the rules pick with
+    # that price, and no dirt road crosses a slope either
+    pct = load(os.path.dirname(os.path.abspath(__file__)), "limits.json").get("trackStepPct", 100)
+    cheap = TERRAIN.on_track(m)
+    for r in m.get("rifts", []):
+        on = sorted(set(TERRAIN.monster_road(m, r["pos"], pct, T, cheap)) & slope)
+        if on:
+            errors.append(f"{mname}: {len(on)} slope cells lie on {r['id']}'s road along its dirt road, for example {list(on[0])}: keep ramps off the road")
+    on = sorted(cheap & slope)
+    if on:
+        errors.append(f"{mname}: a dirt road crosses {len(on)} slope cells, for example {list(on[0])}: keep ramps off the road")
 
 
 def check_flat_start(m, mname, pre, places, buildings, errors):
@@ -1227,11 +1244,13 @@ def check_fire_doors(folder, buildings, errors):
                 dx, dy = x - fx, y - fy
                 if not (abs(dx) <= 3.6 and abs(dy) <= 3.6) or (abs(dx) < 2.5 and abs(dy) < 2.5):
                     continue
-                if dy >= 2.5:
+                # 20 Nov: the side is the axis the end lies further out on (the tile beside the west wall's lowest row, dx -3.5 and
+                # dy -2.5, was read as the south side's tile 6 when north and south were tested first)
+                if dy >= abs(dx):
                     side, i = "north", math.floor(x - (fx - 3))
-                elif dx >= 2.5:
+                elif dx >= abs(dy):
                     side, i = "east", math.floor((fy + 3) - y)
-                elif dy <= -2.5:
+                elif -dy >= abs(dx):
                     side, i = "south", math.floor((fx + 3) - x)
                 else:
                     side, i = "west", math.floor(y - (fy - 3))

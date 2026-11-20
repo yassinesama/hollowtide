@@ -309,12 +309,27 @@ def across(t, pts, i, shut=None):
     return d, _to_wall(t, pts[i], d, floor, shut), _to_wall(t, pts[i], (-d[0], -d[1]), floor, shut)
 
 
+BEND_TURN, BEND_LOOK = 30.0, 3.0   # a sample is in a bend when the line turns more than this many degrees within this many metres
+
+
+def in_bend(pts, i):
+    """Sample i of a track sampled every metre lies in a bend (the line BEND_LOOK metres behind and ahead differs by BEND_TURN)."""
+    k = int(BEND_LOOK)
+    a, b, c = pts[max(0, i - k)], pts[i], pts[min(len(pts) - 1, i + k)]
+    if a == b or b == c:
+        return False
+    d = math.atan2(c[1] - b[1], c[0] - b[0]) - math.atan2(b[1] - a[1], b[0] - a[0])
+    return abs(math.degrees((d + math.pi) % (2 * math.pi) - math.pi)) > BEND_TURN
+
+
 def off_middle(m, pts, t=None):
     """Per inner point of a track that stands between walls: (its index, metres off the corridor's middle)."""
     t = t or Terrain(m)
     shut = t.rock | t.water
     out = []
     for i in range(1, len(pts) - 1):
+        if in_bend(pts, i):
+            continue   # across a bend, "across the road" looks down the next stretch: no middle to measure there
         _, one, other = across(t, pts, i, shut)
         if one is not None and other is not None:
             out.append((i, abs(one - other) / 2))
@@ -322,54 +337,224 @@ def off_middle(m, pts, t=None):
 
 
 def track_verdict(m, pts, t=None):
-    """(points between walls, how many are more than MIDDLE_OFF off the middle, the worst in metres, whether the track passes)."""
-    offs = [o for _, o in off_middle(m, pts, t)]
+    """(samples between walls, how many are more than MIDDLE_OFF off the middle, the worst in metres, whether the track passes).
+    Measured every metre along the line (20 Nov: at the track's own points only, a kink between two of them went unseen)."""
+    offs = [o for _, o in off_middle(m, dense(pts), t)]
     bad = sum(o > MIDDLE_OFF for o in offs)
     return len(offs), bad, max(offs, default=0.0), bad <= MIDDLE_SHARE * len(offs)
 
 
-def centred(m, pts, t=None):
-    """The track with each point between walls moved onto its corridor's middle (the ends stay). A point that cannot be brought
-    within MIDDLE_OFF (a bend, where "across" looks down the next stretch) is dropped when the line still runs over open ground
-    without it; worst first, until the track passes or nothing more can go."""
+# 20 Nov (his words: "the dirt road" must run in the middle of the path, still off centre after 4578180f). The cause: the walk that
+# laid each road kept away from rock, trees and water only, not from cliffs, so beside raised ground it hugged the rim; a second pass
+# (centred) then shoved points sideways one by one and left kinks (the abbey: a W after the west gate, an S above the south gate).
+# Now one walk does it: each step costs more the nearer it runs to the path's walls (rock, water, a cliff, the map's edge; loose
+# trees stand in the path and are walked round; one over the distance squared, up to CLEAR_WANT metres), so the road runs down the middle of every corridor and through the open middle of a clearing.
+CLEAR_WANT = 15.0     # metres (MIDDLE_REACH): nearer than this to a wall, a step costs more (the square of how much nearer)
+CLEAR_PULL = 20.0     # how much more a step right beside a wall costs
+SMOOTH_PASSES = 1     # passes of a 5 point average over the walk's tile centres, so a diagonal is a line, not stairs
+# A zigzag: two turns the opposite way, each sharper than ZIG_TURN degrees, closer than ZIG_SPAN metres apart.
+ZIG_TURN, ZIG_SPAN = 35.0, 6.0
+
+
+def wall_sides(t):
+    """Open tiles beside a cliff: a step to the next tile is a height change with no ramp."""
+    out = set()
+    for c in t.plateau_of:
+        for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
+            if not t.step_ok(c, n):
+                out |= {c, n}
+    return out
+
+
+def clearance(m, t, season="summer"):
+    """Metres from each open tile's centre to the nearest thing a walker cannot cross, up to CLEAR_WANT (8 way steps)."""
+    import heapq
+    blocked = (t.rock | t.water) - t.fords   # a path's walls: rock, water, cliffs, the edge (loose trees stand IN the path)
+    sides = wall_sides(t)
+    clr, heap = {}, []
+    for x in range(int(-t.hw), int(t.hw)):
+        for y in range(int(-t.hh), int(t.hh)):
+            c = (x + 0.5, y + 0.5)
+            edge = x in (int(-t.hw), int(t.hw) - 1) or y in (int(-t.hh), int(t.hh) - 1)
+            d0 = 0.0 if c in blocked else (0.5 if edge or c in sides else None)
+            if d0 is not None:
+                clr[c] = d0
+                heap.append((d0, c))
+    heapq.heapify(heap)
+    while heap:
+        d, c = heapq.heappop(heap)
+        if d > clr.get(c, 1e9) or d >= CLEAR_WANT:
+            continue
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                n = (c[0] + dx, c[1] + dy)
+                if (dx or dy) and abs(n[0]) < t.hw and abs(n[1]) < t.hh:
+                    nd = d + math.hypot(dx, dy)
+                    if nd < clr.get(n, 1e9):
+                        clr[n] = nd
+                        heapq.heappush(heap, (nd, n))
+    return clr
+
+
+def centre_line(m, start, goal, t=None, clr=None):
+    """The road from start to goal down the middle of the path: tile centres, start first, smoothed. [] when no way."""
+    import heapq
     t = t or Terrain(m)
-    shut = t.rock | t.water
-    pts = [tuple(p) for p in pts]
+    clr = clr if clr is not None else clearance(m, t)
+    blocked = t.blocked("summer")
+    s, g = on_tile(*start), on_tile(*goal)
 
-    def is_open(p, floor):
-        c = on_tile(*p)
-        return abs(p[0]) < t.hw and abs(p[1]) < t.hh and c not in shut and t.plateau_of.get(c, -1) == floor
+    def open_(c):
+        return abs(c[0]) < t.hw and abs(c[1]) < t.hh and c not in blocked
 
-    def clear_run(a, b):
-        floor = t.plateau_of.get(on_tile(*a), -1)
-        n = max(1, int(math.dist(a, b) / MIDDLE_STEP))
-        return all(is_open((a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n), floor) for k in range(n + 1))
-
-    def settle(pts):
-        for _ in range(12):
-            moved = False
-            for i in range(1, len(pts) - 1):
-                d, one, other = across(t, pts, i, shut)
-                if one is None or other is None or abs(one - other) <= MIDDLE_STEP:
-                    continue
-                shift = (one - other) / 2
-                p = (round(pts[i][0] + d[0] * shift, 2), round(pts[i][1] + d[1] * shift, 2))
-                if is_open(p, t.plateau_of.get(on_tile(*pts[i]), -1)) and clear_run(pts[i - 1], p) and clear_run(p, pts[i + 1]):
-                    pts[i], moved = p, True
-            if not moved:
-                break
-        return pts
-
-    pts = settle(pts)
-    while not track_verdict(m, pts, t)[3]:
-        worst = sorted(off_middle(m, pts, t), key=lambda io: -io[1])
-        for i, o in worst:
-            if o > MIDDLE_OFF and clear_run(pts[i - 1], pts[i + 1]):
-                pts = settle(pts[:i] + pts[i + 1:])
-                break
-        else:
+    best, prev, heap = {s: 0.0}, {s: None}, [(0.0, s)]
+    while heap:
+        cost, c = heapq.heappop(heap)
+        if c == g:
             break
-    return [list(p) for p in pts]
+        if cost > best[c]:
+            continue
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                n = (c[0] + dx, c[1] + dy)
+                if not (dx or dy) or not open_(n) or not t.step_ok(c, n):
+                    continue
+                if dx and dy:   # no cutting a corner past something closed or a cliff
+                    s1, s2 = (c[0] + dx, c[1]), (c[0], c[1] + dy)
+                    if not (open_(s1) and open_(s2) and t.step_ok(c, s1) and t.step_ok(c, s2) and t.step_ok(s1, n) and t.step_ok(s2, n)):
+                        continue
+                nc = cost + math.hypot(dx, dy) * (1 + CLEAR_PULL / max(clr.get(n, CLEAR_WANT), 0.5) ** 2)
+                if nc < best.get(n, 1e18):
+                    best[n], prev[n] = nc, c
+                    heapq.heappush(heap, (nc, n))
+    if g not in prev:
+        return []
+    cells, c = [], g
+    while c is not None:
+        cells.append(c)
+        c = prev[c]
+    pts = cells[::-1]
+    for _ in range(SMOOTH_PASSES):   # a point moves to the average of its neighbours when it stays on open ground of its own floor
+        out = [pts[0]]
+        for i in range(1, len(pts) - 1):
+            w = pts[max(0, i - 2):i + 3]
+            q = (sum(p[0] for p in w) / len(w), sum(p[1] for p in w) / len(w))
+            k = on_tile(*q)
+            out.append(q if open_(k) and t.plateau_of.get(k, -1) == t.plateau_of.get(on_tile(*pts[i]), -1) else pts[i])
+        out.append(pts[-1])
+        pts = out
+    return pts
+
+
+SETTLE_ROUNDS = 30    # rounds of: each metre of the line steps toward the middle measured straight across, then one smoothing
+SETTLE_CALM = 6       # then rounds of smoothing only, so no step leaves a jog
+
+
+def settle(m, pts, t=None):
+    """The line, sampled every metre, drawn toward the middle of its path as measured straight across it (off_middle's measure,
+    which the checks use) while staying one smooth line: every round each sample moves half way to its middle, onto open ground
+    of its own floor only, then the line is averaged once. Bends are left to the walk. Returns points every 3 m."""
+    t = t or Terrain(m)
+    shut, blocked = t.rock | t.water, t.blocked("summer")
+    pts = dense(pts)
+
+    def ok(p, floor):
+        c = on_tile(*p)
+        return abs(p[0]) < t.hw and abs(p[1]) < t.hh and c not in blocked and t.plateau_of.get(c, -1) == floor
+
+    for k in range(SETTLE_ROUNDS + SETTLE_CALM):
+        moved = list(pts)
+        for i in range(1, len(pts) - 1):
+            if k >= SETTLE_ROUNDS or in_bend(pts, i):   # the last rounds only smooth
+                continue
+            d, one, other = across(t, pts, i, shut)
+            if one is None or other is None:
+                continue
+            q = (pts[i][0] + d[0] * (one - other) / 3, pts[i][1] + d[1] * (one - other) / 3)   # two thirds of the way (one - other is twice the offset)
+            if ok(q, t.plateau_of.get(on_tile(*pts[i]), -1)):
+                moved[i] = q
+        pts = [moved[0]] + [((moved[i - 1][0] + 2 * moved[i][0] + moved[i + 1][0]) / 4, (moved[i - 1][1] + 2 * moved[i][1] + moved[i + 1][1]) / 4)
+                            if ok(((moved[i - 1][0] + 2 * moved[i][0] + moved[i + 1][0]) / 4, (moved[i - 1][1] + 2 * moved[i][1] + moved[i + 1][1]) / 4),
+                                  t.plateau_of.get(on_tile(*moved[i]), -1)) else moved[i] for i in range(1, len(moved) - 1)] + [moved[-1]]
+    return pts[::3] + ([pts[-1]] if (len(pts) - 1) % 3 else [])
+
+
+def on_track(m):
+    """Tile centres within half a width of any of the map's tracks (the rules' test for a cheaper step, 0fa094d9)."""
+    out = set()
+    for tr in m.get("tracks", []):
+        half = tr.get("width", 2) / 2
+        pts = [tuple(p) for p in tr["points"]]
+        for a, b in zip(pts, pts[1:]):
+            for x in range(int(math.floor(min(a[0], b[0]) - half - 1)), int(math.ceil(max(a[0], b[0]) + half + 1))):
+                for y in range(int(math.floor(min(a[1], b[1]) - half - 1)), int(math.ceil(max(a[1], b[1]) + half + 1))):
+                    if seg_dist(x + 0.5, y + 0.5, a, b) <= half:
+                        out.add((x + 0.5, y + 0.5))
+    return out
+
+
+def monster_road(m, rift, track_pct=100, t=None, cheap=None):
+    """A ground monster's road from a rift to the fire as the rules pick it: the cheapest eight way walk, a step on a track costing
+    track_pct percent (limits.json trackStepPct). Tile centres, rift first. A model for pictures and checks: walls and the shooters'
+    costs are left out."""
+    import heapq
+    t = t or Terrain(m)
+    cheap = on_track(m) if cheap is None else cheap
+    blocked = t.blocked("summer")
+    s, g = on_tile(*rift), on_tile(*m["hearthfire"]["pos"])
+
+    def open_(c):
+        return abs(c[0]) < t.hw and abs(c[1]) < t.hh and c not in blocked
+
+    best, prev, heap = {s: 0.0}, {s: None}, [(0.0, s)]
+    while heap:
+        cost, c = heapq.heappop(heap)
+        if math.dist(c, g) <= 3.5:
+            g = c
+            break
+        if cost > best[c]:
+            continue
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                n = (c[0] + dx, c[1] + dy)
+                if not (dx or dy) or not open_(n) or not t.step_ok(c, n):
+                    continue
+                if dx and dy and not (open_((c[0] + dx, c[1])) and open_((c[0], c[1] + dy))):
+                    continue
+                nc = cost + math.hypot(dx, dy) * (track_pct / 100 if n in cheap else 1)
+                if nc < best.get(n, 1e18):
+                    best[n], prev[n] = nc, c
+                    heapq.heappush(heap, (nc, n))
+    if g not in prev:
+        return []
+    out, c = [], g
+    while c is not None:
+        out.append(c)
+        c = prev[c]
+    return out[::-1]
+
+
+def dense(pts, step=1.0):
+    """The track's line sampled every step metres (its own points kept)."""
+    pts = [tuple(p) for p in pts]
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        n = max(1, int(math.dist(a, b) / step))
+        out += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
+    return out + pts[-1:]
+
+
+def zigzags(pts):
+    """Every place a track turns one way then sharply back within ZIG_SPAN metres: [(x, y) of the first turn, ...]."""
+    pts = [tuple(p) for p in pts]
+    turns = []   # (index, signed degrees)
+    for i in range(1, len(pts) - 1):
+        a = math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0])
+        b = math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0])
+        d = math.degrees((b - a + math.pi) % (2 * math.pi) - math.pi)
+        if abs(d) > ZIG_TURN:
+            turns.append((i, d))
+    return [pts[i] for (i, d), (j, e) in zip(turns, turns[1:]) if d * e < 0 and math.dist(pts[i], pts[j]) < ZIG_SPAN]
 
 
 def simplify(cells, step=3):

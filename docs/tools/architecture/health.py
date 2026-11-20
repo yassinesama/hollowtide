@@ -69,10 +69,22 @@ def facts():
 def tests():
     """The safety net tests with coverage of the rules code. Heavy: never while a Unity build runs."""
     results = os.path.join(ROOT, "sim-tests", "TestResults", "health")
-    cmd = [DOTNET, "test", os.path.join(ROOT, "sim-tests"), "-c", "Release", "--nologo", "-v", "q", "--filter", "Suite=Regression",
+    # The tests run on a copy of the last COMMIT, not on the working tree: one checkout holds several sessions' half done edits, and a
+    # push sends commits. (19 Nov: a push of drawing code was refused by another session's unfinished rules edit.) HEALTH_TREE=1: the tree.
+    import shutil, tempfile
+    tmp = None
+    where = ROOT
+    if not os.environ.get("HEALTH_TREE"):
+        tmp = tempfile.mkdtemp(prefix="ht-health-")
+        arch = subprocess.run(["git", "-C", ROOT, "archive", "HEAD", "sim", "sim-tests", "content"], capture_output=True)
+        if arch.returncode == 0 and subprocess.run(["tar", "-x", "-C", tmp], input=arch.stdout).returncode == 0:
+            where = tmp
+    cmd = [DOTNET, "test", os.path.join(where, "sim-tests"), "-c", "Release", "--nologo", "-v", "q", "--filter", "Suite=Regression",
            "--collect", "XPlat Code Coverage", "--results-directory", results]
     run = subprocess.run(cmd, capture_output=True, text=True)
     out = run.stdout + run.stderr
+    if tmp:
+        shutil.rmtree(tmp, ignore_errors=True)
     subprocess.run([DOTNET, "build-server", "shutdown"], capture_output=True)
     m = re.search(r"Failed:\s*(\d+), Passed:\s*(\d+)", out)
     problems = []

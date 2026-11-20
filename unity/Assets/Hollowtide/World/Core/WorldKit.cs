@@ -12,6 +12,9 @@ namespace Hollowtide.World
         // frame's real seconds times the game's speed, 0 while paused; GameTime adds them up. Set once a frame by WorldGame.
         public static float GameDt, GameTime;
 
+        // A kind's name from its number in this run's list of names; null when the list does not hold it.
+        public static string KindName(IReadOnlyList<string> names, int kind) => kind >= 0 && kind < names.Count ? names[kind] : null;
+
         // Where a mover is drawn between two ticks: its place and facing eased from the last snapshot to this one while the slot
         // holds the same body, else as this snapshot says (a new body does not slide in from the last one's place).
         public static void Between(Hollowtide.Bridge.Movers p, Hollowtide.Bridge.Movers c, int slot, float alpha, out float x, out float y, out float face)

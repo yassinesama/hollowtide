@@ -141,8 +141,7 @@ namespace Hollowtide.World
             bool night = s.Phase != 0;
             for (int i = 0; i < s.BuildingCount; i++)
             {
-                int k = s.BuildingKind[i];
-                string kind = k >= 0 && k < kindNames.Count ? kindNames[k] : null;
+                string kind = WorldKit.KindName(kindNames, s.BuildingKind[i]);
                 if (kind == null || !IsTower(kind) || s.BuildingWrecked[i] || s.BuildingRising[i]) continue;   // a frame has no roof to measure yet
                 int id = s.BuildingId[i];
                 var root = buildings.Find(id);

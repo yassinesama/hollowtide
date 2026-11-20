@@ -58,17 +58,27 @@ namespace Hollowtide.World
         readonly int id;
         static int next;
 
-        CrossbowShot(Animation anim, Transform crossbow, Transform spine)
+        // The bones a shot poses, found by name under a model: both upper arms, the chest, the right hand slot, and the crossbow
+        // when the model carries one. Each is null when the model has none.
+        static (Transform armL, Transform armR, Transform chest, Transform handR, Transform crossbow) Bones(Transform model)
         {
-            this.anim = anim; this.crossbow = crossbow; id = ++next;
-            body = anim.transform; spineBone = spine;
-            foreach (var t in body.GetComponentsInChildren<Transform>(true))
+            Transform armL = null, armR = null, chest = null, handR = null, cb = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name == "upperarm.l") armL = t;
                 if (t.name == "upperarm.r") armR = t;
                 if (t.name == "chest") chest = t;
                 if (t.name == "handslot.r") handR = t;
+                if (t.name == "2H_Crossbow") cb = t;
             }
+            return (armL, armR, chest, handR, cb);
+        }
+
+        CrossbowShot(Animation anim, Transform crossbow, Transform spine)
+        {
+            this.anim = anim; this.crossbow = crossbow; id = ++next;
+            body = anim.transform; spineBone = spine;
+            (armL, armR, chest, handR, _) = Bones(body);
             shaftMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.95f, 0.88f, 0.68f), null, 1.5f));   // light, against the dark crossbow (design, 11 Nov)
             headMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(0.25f, 0.25f, 0.28f), null, 1f));
             flameMat ??= WorldKit.NoSnow(WorldKit.Toon(new Color(1f, 0.55f, 0.15f), null, 0f, new Color(2.4f, 1.1f, 0.3f)));
@@ -317,15 +327,7 @@ namespace Hollowtide.World
                 case "shoot": wAim = 1f; wShot = t01 < 0.25f ? t01 / 0.25f : 1f - (t01 - 0.25f) / 0.75f; break;
                 default: return;
             }
-            Transform armL = null, armR = null, chest = null, handR = null, cb = null;
-            foreach (var t in model.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name == "upperarm.l") armL = t;
-                if (t.name == "upperarm.r") armR = t;
-                if (t.name == "chest") chest = t;
-                if (t.name == "handslot.r") handR = t;
-                if (t.name == "2H_Crossbow") cb = t;
-            }
+            var (armL, armR, chest, handR, cb) = Bones(model);
             if (armL == null || armR == null) return;
             var nose = Vector3.forward;
             if (cb != null && !Shape(cb, out _, out nose, out _)) cb = null;

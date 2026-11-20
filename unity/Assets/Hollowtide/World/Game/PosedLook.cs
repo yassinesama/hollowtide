@@ -202,17 +202,7 @@ namespace Hollowtide.World
         {
             if (!solved.TryGetValue(a, out var pa)) return;
             if (to == null || !solved.TryGetValue(to, out var pb)) { pb = pa; k = 0f; }
-            var root = b.Root.transform;
-            for (int i = 0; i < b.Parts.Length; i++)
-            {
-                var t = b.Parts[i];
-                if (t == null) continue;
-                var p = Vector3.Lerp(pa.pos[i], pb.pos[i], k);
-                var q = Quaternion.Slerp(pa.rot[i], pb.rot[i], k);
-                t.SetPositionAndRotation(root.TransformPoint(p), root.rotation * q);
-                // Hidden by the pose nearer in the blend (the catapult sets its rock after this, by its own clock).
-                if (hidden.Count > 0) { var near = k < 0.5f ? a : to ?? a; bool hide = hidden.TryGetValue(near, out var hs) && hs.Contains(i); if (t.gameObject.activeSelf == hide) t.gameObject.SetActive(!hide); }
-            }
+            Place(b, pa, pb, k, null, default, default, 0f, a, to, true);
             b.From = a; b.To = to; b.Blend = k;
         }
 
@@ -224,15 +214,25 @@ namespace Hollowtide.World
             if (!solved.TryGetValue(a, out var pa) || !solved.TryGetValue(sa, out var spa)) { Pose(b, a, to, k); return; }
             if (to == null || !solved.TryGetValue(to, out var pb)) { pb = pa; k = 0f; }
             if (sto == null || !solved.TryGetValue(sto, out var spb)) { spb = spa; sk = 0f; }
+            Place(b, pa, pb, k, side, spa, spb, sk, a, to, false);
+        }
+
+        // The one loop both blends share: each part put at its place and turn between two solved poses (the side pair for the
+        // parts side names, when there is one). hide: parts the nearer pose hides are switched off, as a plain Pose does.
+        void Place(Body b, (Vector3[] pos, Quaternion[] rot) pa, (Vector3[] pos, Quaternion[] rot) pb, float k, System.Func<string, bool> side,
+            (Vector3[] pos, Quaternion[] rot) spa, (Vector3[] pos, Quaternion[] rot) spb, float sk, string a, string to, bool hide)
+        {
             var root = b.Root.transform;
             for (int i = 0; i < b.Parts.Length; i++)
             {
                 var t = b.Parts[i];
                 if (t == null) continue;
-                bool alt = side(partNames[i]);
+                bool alt = side != null && side(partNames[i]);
                 var p = alt ? Vector3.Lerp(spa.pos[i], spb.pos[i], sk) : Vector3.Lerp(pa.pos[i], pb.pos[i], k);
                 var q = alt ? Quaternion.Slerp(spa.rot[i], spb.rot[i], sk) : Quaternion.Slerp(pa.rot[i], pb.rot[i], k);
                 t.SetPositionAndRotation(root.TransformPoint(p), root.rotation * q);
+                // Hidden by the pose nearer in the blend (the catapult sets its rock after this, by its own clock).
+                if (hide && hidden.Count > 0) { var near = k < 0.5f ? a : to ?? a; bool off = hidden.TryGetValue(near, out var hs) && hs.Contains(i); if (t.gameObject.activeSelf == off) t.gameObject.SetActive(!off); }
             }
         }
 

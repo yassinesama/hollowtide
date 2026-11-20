@@ -58,8 +58,7 @@ namespace Hollowtide.World
             for (int k = 0; k < s.Pile.Length; k++) stored += s.Pile[k];
             for (int i = 0; i < s.BuildingCount; i++)
             {
-                int k = s.BuildingKind[i];
-                string kind = k >= 0 && k < kindNames.Count ? kindNames[k] : null;
+                string kind = WorldKit.KindName(kindNames, s.BuildingKind[i]);
                 if (kind == null || s.BuildingWrecked[i] || LookTable.BuildingIs(kind, "fire") || TowerMotion.IsTower(kind) || TowerMotion.FeelMoves(kind)) continue;
                 var root = buildings.Find(s.BuildingId[i]);
                 if (root == null) continue;

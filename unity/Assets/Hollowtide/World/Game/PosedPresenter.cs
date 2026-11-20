@@ -76,13 +76,13 @@ namespace Hollowtide.World
             public PosedLook.Body Body; public float Phase, Roll, WindAt = -1f, WindLen = 1f, StrikeAt = -1f;
             public Vector2 Last; public bool Seen;
             public Transform[] Wheels; public Transform Hidden;
-            public bool AtWall, Gauged; public Vector2 WallA, WallB; public float Pull, Square = 1f, BodyScale = 1f;
+            public bool AtWall, Gauged; public Vector2 WallA, WallB; public float Pull, Square = 1f;
             public bool LayerUp; public float LayerAt = -1f, LayerDownAt = -1f; public Material LayerGlow; public Transform LayerHide;
         }
 
         sealed class KindState
         {
-            public Spec Spec; public int Kind; public PosedLook Look; public Material Body, Glow;
+            public Spec Spec; public int Kind; public PosedLook Look; public Material Body, Glow; public Vector3? Contact;
             public readonly Dictionary<int, Drawn> Bodies = new Dictionary<int, Drawn>();
         }
 
@@ -228,7 +228,7 @@ namespace Hollowtide.World
             var at = s.ImpactPart != null ? look.PointIn(contact, s.ImpactPart, s.ImpactAt) : null;
             if (at == null) { Debug.LogError($"posed presenter: {s.Kind} reaches for walls but has no strike pose or impact point to reach with"); s.Reaches = false; return; }
             s.ReachContact = contact; s.ReachContactAt = s.Strike.Keys[0].At;
-            s.ReachAhead = at.Value.z;   // in the model's own frame; Reach scales it by the body as drawn
+            s.ReachAhead = at.Value.z;   // the pose table's number, logged beside the drawn body's (ContactOf), which Reach uses
             Debug.Log($"posed presenter: {s.Kind} reaches {s.ReachAhead:F2} m ahead at {contact}");
         }
 
@@ -359,7 +359,7 @@ namespace Hollowtide.World
 
                     bool layered = Layer(s, d, t, out string la, out string lb, out float lk, out bool whole);
                     bool striking = Poses(s, d, t, moved, whole, la, lb, lk, out string a, out string b, out float k, out float drop, out bool attacking);
-                    Reach(s, d, now, en.Facing[slot], attacking);
+                    Reach(kind, d, now, en.Facing[slot], attacking);
                     Place(kind, d, slot, x, y, en.Facing[slot], drop, cur);
                     if (layered) look.PoseMix(d.Body, a, b, k, part => InLayer(s, part), la, lb, lk);
                     else look.Pose(d.Body, a, b, k);
@@ -422,25 +422,45 @@ namespace Hollowtide.World
 
         // A blow at a wall: moved back (or forward, when it stands further off than its reach) so the impact point meets the wall's
         // face in the contact pose, eased in; back to its own place when walking.
-        // 20 Nov (side build: still 0.28 m short with the table's 2.92 m and the right pull): the reach is scaled by the body AS DRAWN
-        // (its root's whole scale, the model's own included, not only the present block's "scale"), and the way to the wall is measured
-        // along the body's facing, the line it is moved on, not straight across to the wall.
-        static void Reach(Spec s, Drawn d, Vector2 now, float facingAngle, bool attacking)
+        // 20 Nov, two side builds: with the table's 2.92 m the face was still 0.28 m short, then 0.26 m with the drawn scale (1.00) and
+        // the facing (16 degrees off square) taken in. The pose table's point is not where the drawn head is. So the reach is the impact
+        // point of the DRAWN body in the contact pose (ContactOf, measured once a kind the way Gauge measures the hit), its sideways
+        // part included, and the body is moved along its facing until that point's distance across to the wall's face is nil.
+        static void Reach(KindState k, Drawn d, Vector2 now, float facingAngle, bool attacking)
         {
+            var s = k.Spec;
             if (!s.Reaches) return;
             if (!attacking) { d.Pull = Mathf.MoveTowards(d.Pull, 0f, Time.deltaTime * 2f); return; }
             float want = 0f;
-            if (d.AtWall)
+            if (d.AtWall && k.Contact.HasValue)
             {
-                var fw = WorldKit.Facing(facingAngle) * Vector3.forward; var facing = new Vector2(fw.x, fw.z).normalized;
+                var turn = WorldKit.Facing(facingAngle);
+                var fw = turn * Vector3.forward; var facing = new Vector2(fw.x, fw.z).normalized;
+                var head3 = turn * Vector3.Scale(d.Body.Root.transform.lossyScale, k.Contact.Value); var head = new Vector2(head3.x, head3.z);
                 var ab = d.WallB - d.WallA; float l = ab.sqrMagnitude;
                 var near = d.WallA + ab * (l < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(now - d.WallA, ab) / l));
                 var toWall = near - now; float across = toWall.magnitude;
-                float square = across > 1e-3f ? Mathf.Max(0.5f, Vector2.Dot(facing, toWall / across)) : 1f;   // 1 when it faces the wall square on
-                d.Square = square; d.BodyScale = d.Body.Root.transform.lossyScale.z;
-                want = s.ReachAhead * d.BodyScale - (across - s.ReachWallHalf) / square;
+                var n = across > 1e-3f ? toWall / across : facing;
+                float square = Mathf.Max(0.5f, Vector2.Dot(facing, n));   // 1 when it faces the wall square on
+                d.Square = square;
+                want = (Vector2.Dot(head, n) - (across - s.ReachWallHalf)) / square;
             }
             d.Pull = Mathf.MoveTowards(d.Pull, want, Time.deltaTime * (Mathf.Abs(want) / Mathf.Max(0.1f, d.WindLen * 0.35f) + 1f));
+        }
+
+        // Where a kind's impact point is in its contact pose, on a body as drawn (the body's own frame, before its root's scale): posed
+        // once on the first body made, measured as Gauge measures a hit.
+        static void ContactOf(KindState k, Drawn d)
+        {
+            var s = k.Spec;
+            if (!s.Reaches || k.Contact.HasValue) return;
+            var part = k.Look.Part(d.Body, s.ImpactPart);
+            if (part == null) return;
+            k.Look.Pose(d.Body, s.ReachContact, s.ReachContact, 0f);
+            var root = d.Body.Root.transform;
+            var local = root.InverseTransformPoint(part.TransformPoint(s.ImpactAt));
+            k.Contact = local;
+            Debug.Log($"posed presenter: {s.Kind} drawn impact point at {s.ReachContact}: {local.z:F2} m ahead, {local.x:F2} m aside (pose table {s.ReachAhead:F2} m ahead)");
         }
 
         // The gap the scenes read: impact point to the wall's face, measured once a strike, on the first frame drawn in its contact pose.
@@ -453,7 +473,7 @@ namespace Hollowtide.World
             d.Gauged = true;
             var face = part.TransformPoint(s.ImpactAt);
             faceGap[s.Kind] = DistToSegment(new Vector2(face.x, face.z), d.WallA, d.WallB) - s.ReachWallHalf;
-            Debug.Log($"posed presenter: {s.Kind} strikes {faceGap[s.Kind]:F2} m from the wall face at {s.ReachContact} (moved back {d.Pull:F2} m, body drawn at {d.BodyScale:F2}, facing the wall {Mathf.Acos(Mathf.Clamp01(d.Square)) * Mathf.Rad2Deg:0} degrees off square)");
+            Debug.Log($"posed presenter: {s.Kind} strikes {faceGap[s.Kind]:F2} m from the wall face at {s.ReachContact} (moved back {d.Pull:F2} m, facing the wall {Mathf.Acos(Mathf.Clamp01(d.Square)) * Mathf.Rad2Deg:0} degrees off square)");
         }
 
         // Where: on the ground, or at its height with the cycle's small rise, less the dive; a flyer rises over the drawn rock. Hidden under fog.
@@ -508,6 +528,7 @@ namespace Hollowtide.World
                 var partMesh = part != null ? part.GetComponentInChildren<MeshFilter>() : null;
                 if (fromMesh != null && partMesh != null) partMesh.sharedMesh = fromMesh.sharedMesh;
             }
+            ContactOf(kind, d);
             return d;
         }
     }

@@ -70,7 +70,10 @@ namespace Hollowtide.World
             var along = new Vector3(f.x, (f1 - f0) / (2f * h), f.z);    // one metre on the ground ahead, with the ground's rise over it
             var across = new Vector3(r.x, (r1 - r0) / (2f * w), r.z);
             var up = Vector3.Cross(along, across).normalized;
-            var mid = new Vector3(at.x, (f0 + f1) * 0.5f, at.y);
+            // The middle halfway between the ends of the LONGER way, so those ends lie on the ground exactly (a belt piece is square: its
+            // way along, so neighbours meet). 20 Nov (ghostslope, a 3.4 m side up a 1 in 1 slope: a corner 85 cm off): the middle came from
+            // the short way, the ground under the middle, not halfway between the long way's two ends.
+            var mid = new Vector3(at.x, h >= w ? (f0 + f1) * 0.5f : (r0 + r1) * 0.5f, at.y);
             var m = Matrix4x4.identity;
             m.SetColumn(0, across * scale.x); m.SetColumn(1, up * scale.y); m.SetColumn(2, along * scale.z);
             m.SetColumn(3, new Vector4(mid.x + up.x * lift, mid.y + up.y * lift, mid.z + up.z * lift, 1f));
@@ -272,6 +275,23 @@ namespace Hollowtide.World
         }
 
         // The rectangle of ground (x and z) the camera sees, a little enlarged, for culling.
+        // Proof pictures (20 Nov, his rampcheck picture had a tree in front of the hero): while a proof scene runs, trees and props
+        // standing between the camera and what it looks at are left out of the frame. Set by Parade; never in his game.
+        public static bool ClearView;
+        public static Vector3 ViewTarget;
+        // Does something standing at (x, z), about `radius` wide and `height` tall, stand between the camera and ViewTarget?
+        public static bool BlocksView(Camera cam, float x, float z, float radius, float height)
+        {
+            if (!ClearView || cam == null) return false;
+            var eye = cam.transform.position; var to = ViewTarget - eye;
+            float len = to.magnitude; if (len < 0.01f) return false;
+            var dir = to / len;
+            var p = new Vector3(x, Ground.At(x, z) + height * 0.5f, z);
+            float along = Vector3.Dot(p - eye, dir);
+            if (along <= 0f || along >= len - 1.5f) return false;   // behind the camera, or at or beyond the subject
+            return Vector3.Distance(eye + dir * along, p) < radius + height * 0.5f;
+        }
+
         public static Rect GroundRect(Camera cam, float margin = 4f)
         {
             if (cam == null) return new Rect(-1e6f, -1e6f, 2e6f, 2e6f);

@@ -268,5 +268,21 @@ namespace Hollowtide.UI.Check
             Assert.True(r.Ok, r.ToString());
             Assert.Equal(expected, BeltTiles(sim) - before);
         }
+
+        [Fact]
+        public void A_long_ghost_bar_is_laid_as_tile_long_pieces_that_meet_end_to_end()
+        {
+            // 20 Nov (world, the belts' root cause): a highlight side longer than a tile is laid in pieces no longer than a tile,
+            // each placed on the ground under its own middle, so it bends over the foot and top of a ramp instead of floating.
+            var p = TilePlan.BarPieces(5f, 0.2f, 2f);
+            Assert.Equal(3, p.Count);
+            Assert.Equal(-0.1f, p[0].from, 4);                  // the first piece covers the bar's start cap
+            Assert.Equal(5.1f, p[p.Count - 1].to, 4);           // the last its end cap
+            for (int i = 1; i < p.Count; i++) Assert.Equal(p[i - 1].to, p[i].from, 4);   // no gap, no overlap
+            foreach (var x in p) Assert.True(x.to - x.from <= 2f + 0.2f + 1e-4f);
+            var one = TilePlan.BarPieces(1.5f, 0.2f, 2f);       // a short bar stays one piece, as before
+            Assert.Single(one);
+            Assert.Equal(-0.1f, one[0].from, 4); Assert.Equal(1.6f, one[0].to, 4);
+        }
     }
 }

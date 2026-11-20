@@ -16,6 +16,19 @@ namespace Hollowtide.UI
     {
         public static int Opposite(int side) => (side + 2) % 4;
 
+        // A bar of this length along its line, with a cap of half its width at each end, cut into pieces no longer than a tile
+        // (20 Nov, world: a long highlight side floated over a ramp's foot because one straight piece sat on the ground under its
+        // middle only). Each piece is (from, to) in metres along the bar, end to end, the first from -width/2, the last to
+        // length + width/2. A bar of a tile or less stays one piece.
+        public static System.Collections.Generic.List<(float from, float to)> BarPieces(float length, float width, float tile)
+        {
+            var list = new System.Collections.Generic.List<(float, float)>();
+            int n = System.Math.Max(1, (int)System.Math.Ceiling(length / tile - 1e-4));
+            float step = length / n, cap = width / 2f;
+            for (int i = 0; i < n; i++) list.Add((i == 0 ? -cap : i * step, i == n - 1 ? length + cap : (i + 1) * step));
+            return list;
+        }
+
         // The middle of the tile holding v, and the tile corner nearest v, on one axis. Only the ghost's
         // stand-in for when the bridge has not set the sim's own rule yet.
         public static float Centre(float v, float tile) => (float)System.Math.Floor(v / tile) * tile + tile / 2f;

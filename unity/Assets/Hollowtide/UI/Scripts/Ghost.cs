@@ -68,14 +68,18 @@ namespace Hollowtide.UI
             building.Add(new Piece { m = Matrix4x4.TRS(Ground(foot) + axis * (length / 2f), Quaternion.FromToRotation(Vector3.up, axis), new Vector3(thick, length, thick)), c = color });
         }
 
-        // A bar on the ground from a to b (sim metres), lying on the ground the way a placed belt piece does (GroundTile).
+        // A bar on the ground from a to b (sim metres), lying on the ground the way a placed belt piece does (GroundTile). Longer
+        // than a tile, it is laid as tile-long pieces (TilePlan.BarPieces), each on the ground under its own middle, so a
+        // highlight side bends over the foot and the top of a ramp instead of floating across it (20 Nov, the belts' root cause).
         public void Bar(Vector2 a, Vector2 b, float width, float height, Color color)
         {
             var d = b - a;
             float len = d.magnitude;
             if (len < 0.01f) { Tile(a, 0, new Vector3(width, height, width), height / 2f, color); return; }
             float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
-            Tile((a + b) / 2f, yaw, new Vector3(len + width, height, width), height / 2f, color);
+            var dir = d / len;
+            foreach (var (from, to) in TilePlan.BarPieces(len, width, PlacementTool.Tile))
+                Tile(a + dir * ((from + to) / 2f), yaw, new Vector3(to - from, height, width), height / 2f, color);
         }
 
         // One shared placement with the built belts (19 Nov, his ramp shot: flat slabs floating over the low ground): set by the

@@ -299,21 +299,42 @@ namespace Hollowtide.World.Editor
             cam.transform.position = b.center - cam.transform.forward * (radius * 4f + 5f);
 
             int px = Size * Supersample;
-            var rt = RenderTexture.GetTemporary(px, px, 24, RenderTextureFormat.ARGB32);
-            rt.antiAliasing = 4;
-            cam.targetTexture = rt;
-            var request = new RenderPipeline.StandardRequest { destination = rt };
-            if (RenderPipeline.SupportsRenderRequest(cam, request)) RenderPipeline.SubmitRenderRequest(cam, request);
-            else cam.Render();
-
-            var big = new Texture2D(px, px, TextureFormat.RGBA32, false);
-            var was = RenderTexture.active;
-            RenderTexture.active = rt;
-            big.ReadPixels(new Rect(0, 0, px, px), 0, 0);
-            big.Apply();
-            RenderTexture.active = was;
-            cam.targetTexture = null;
-            RenderTexture.ReleaseTemporary(rt);
+            Texture2D Render()
+            {
+                var rt = RenderTexture.GetTemporary(px, px, 24, RenderTextureFormat.ARGB32);
+                rt.antiAliasing = 4;
+                cam.targetTexture = rt;
+                var request = new RenderPipeline.StandardRequest { destination = rt };
+                if (RenderPipeline.SupportsRenderRequest(cam, request)) RenderPipeline.SubmitRenderRequest(cam, request);
+                else cam.Render();
+                var tex = new Texture2D(px, px, TextureFormat.RGBA32, false);
+                var prior = RenderTexture.active;
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, px, px), 0, 0);
+                tex.Apply();
+                RenderTexture.active = prior;
+                cam.targetTexture = null;
+                RenderTexture.ReleaseTemporary(rt);
+                return tex;
+            }
+            // 20 Nov (his review of the sheet: the face portraits sat to the left and were cut; the box was centred on the body's
+            // middle, not on what is drawn): framed on the drawn pixels themselves. Rendered once, the camera moved so the drawn
+            // shape's middle is the picture's middle, and widened a little while the shape still touches a side; at most four tries.
+            var big = Render();
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var (cx, cy, touches) = DrawnMiddle(big);
+                if (cx < 0f) break;
+                // A head and shoulders picture is cut at the bottom on purpose: only centred across; a whole body both ways.
+                bool headShot = faceShot || (portraitShot && portraitFace);
+                float offX = cx - 0.5f, offY = headShot ? 0f : cy - 0.5f;
+                if (Mathf.Abs(offX) < 0.02f && Mathf.Abs(offY) < 0.02f && !touches) break;
+                float span = cam.orthographicSize * 2f;
+                cam.transform.position += cam.transform.right * (offX * span) + cam.transform.up * (offY * span);
+                if (touches) cam.orthographicSize *= 1.08f;
+                UnityEngine.Object.DestroyImmediate(big);
+                big = Render();
+            }
 
             var small = Downsample(big, Supersample);
             if (rimIfDark && Darkness(small) < 0.45f) Rim(small);
@@ -322,6 +343,20 @@ namespace Hollowtide.World.Editor
             UnityEngine.Object.DestroyImmediate(small);
             UnityEngine.Object.DestroyImmediate(root.gameObject);
             return 1;
+        }
+
+        // The middle of the drawn (non transparent) pixels, 0 to 1 across and up, and whether they touch the left or right edge.
+        // (-1, -1) when nothing is drawn. The middle of their box, not their mean: a long staff must not pull the head off centre.
+        public static (float x, float y, bool touches) DrawnMiddle(Texture2D t)
+        {
+            int w = t.width, h = t.height, minX = w, maxX = -1, minY = h, maxY = -1;
+            var px = t.GetPixels32();
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (px[y * w + x].a > 40) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+            if (maxX < 0) return (-1f, -1f, false);
+            bool touches = minX <= 1 || maxX >= w - 2;
+            return ((minX + maxX + 1) * 0.5f / w, (minY + maxY + 1) * 0.5f / h, touches);
         }
 
         // How light the visible pixels are on average, 0 black to 1 white.

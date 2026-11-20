@@ -29,6 +29,13 @@ if [ -z "$HOLLOWTIDE_OWNER_OVERRIDE" ]; then
     exit 1
   fi
 fi
+# The moving pieces drawing must render (20 Nov: a box named with a reserved word was committed and broke make flow).
+if git diff --cached --name-only | grep -q '^docs/flow.d2$' && command -v d2 >/dev/null 2>&1; then
+  if ! git show :docs/flow.d2 | d2 - /dev/null >/dev/null 2>&1; then
+    echo "Refused: docs/flow.d2 does not render; run make flow to see why." >&2
+    exit 1
+  fi
+fi
 if [ -z "$HOLLOWTIDE_HEALTH_OVERRIDE" ]; then
   root=$(git rev-parse --show-toplevel)
   if ! out=$(python3 -I "$root/docs/tools/architecture/health.py" --quick 2>&1); then

@@ -234,6 +234,9 @@ namespace Hollowtide.World
                     }
             }
             paint = grid;
+            int filled = 0; var cells = new HashSet<Vector2>();
+            for (int c = 0; c < cols; c++) for (int r = 0; r < rows; r++) { if (depthAt[c, r] > float.NegativeInfinity) filled++; cells.Add(grid[c, r]); }
+            Debug.Log($"plinth: the stone wall's painting, {cols} by {rows} squares of {PaintCell * 100f:0} cm, {filled} found on its front, {cells.Count} palette cells (wall long along {(alongX ? "x" : "z")})");
             return paint;
         }
 

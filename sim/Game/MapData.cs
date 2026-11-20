@@ -58,7 +58,7 @@ namespace Hollowtide.Game
     /// <summary>19 Nov night (the Range): one lane of a map, as content writes it.</summary>
     public sealed class RangeLane { public string Id, Enemy; public int Count; public float Every, Width; public Vec2 From, To; }
 
-    public sealed class MapData
+    public sealed partial class MapData
     {
         public string Name = "map";
         public float Width = 200, Height = 140;
@@ -227,6 +227,7 @@ namespace Hollowtide.Game
                 MaxRing = J.I(j, "maxRing", -1),
             };
             ReadMapGround(j, m, tile);
+            ReadTracks(j, m, tile);
             if (j["rifts"] is JArray rifts)
                 foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f, OpensNight = J.I(r, "opensNight", 0), Side = (string)r["side"] });
             if (j["ruins"] is JArray ruins)

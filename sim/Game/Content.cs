@@ -335,6 +335,7 @@ namespace Hollowtide.Game
                 t.BloodMoonSpeed = F("bloodMoon", "speed"); t.BloodMoonDamage = F("bloodMoon", "damage"); t.BloodMoonHp = F("bloodMoon", "hp"); t.BloodMoonSize = F("bloodMoon", "size");
             }
             t.DepositsUnlimited = J.B(c.Limits, "depositsUnlimited", true);
+            t.TrackStepPct = J.I(c.Limits, "trackStepPct", 100);   // 20 Nov: walkers keep to the map's drawn roads
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
             g.ShelterPerRift = J.I(c.Limits, "shelterPerRift", 100);

@@ -8432,6 +8432,7 @@ Tables.RampSurchargeItem = 1
 Tables.RampSurchargeMin = 2
 Tables.RampSurchargePct = 20
 Tables.RetiredItem = -1
+Tables.TrackStepPct = 100
 Tables.UnitRing.count = 4
 Tables.UnitRing[0] = 2
 Tables.UnitRing[1] = 2

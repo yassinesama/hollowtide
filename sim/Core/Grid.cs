@@ -7,7 +7,7 @@ namespace Hollowtide.Core
     /// The invisible map grid used for pathing and for "what is on this spot". Cells are square (2 m by default).
     /// The map's lower left corner is Origin; a position turns into a cell by subtracting Origin and dividing by CellSize.
     /// </summary>
-    public sealed class Grid
+    public sealed partial class Grid
     {
         public const byte Ground = 0;
         public const byte Water = 1;          // never walkable
@@ -650,6 +650,7 @@ namespace Hollowtide.Core
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
                     if (Swim == 2 && !grid.Swimmable(nc)) step *= LandStepScale; // an eel keeps to the water
+                    else if (!solidMode && grid.TrackStepPct != 100 && grid.OnTrack(nc)) step = step * grid.TrackStepPct / 100;   // 20 Nov: walkers keep to the drawn roads
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
                     if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * (Ids.Kind(blk[nc]) == Ids.KindBuilding ? WallCostPerHp : CostPerHp));
                     step += WallStep(nc, cell, wallHp);

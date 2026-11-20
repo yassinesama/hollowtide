@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -46,7 +47,7 @@ namespace Hollowtide.Core
         /// needs both side steps allowed too. visit (may be null) is called on each cell as it is taken; true stops the search and the
         /// answer is true. The cells reached are those with reachSeen at reachStamp.
         /// </summary>
-        bool Flood8(int start, Func<int, int, bool> step, Func<int, bool> visit)
+        bool Flood8(int start, Func<int, int, bool> step, Func<int, bool>? visit)
         {
             int w = Grid.Width, h = Grid.Height;
             int head = 0, tail = BeginSearch(start);

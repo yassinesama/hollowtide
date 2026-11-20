@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Bridge;
 using Hollowtide.Core;
 using G = Hollowtide.Game;
@@ -72,9 +73,10 @@ namespace Hollowtide.View
             map.Bare = mapData.Bare; map.DayOnly = mapData.DayOnly; map.NoFireLoss = mapData.FireCannotGoOut; map.TowerCounters = mapData.TowerCounters; map.EndlessAmmo = mapData.EndlessAmmo;
             for (int i = 0; i < sim.World.Lanes.Count; i++) { var ln = sim.World.Lanes[i]; map.Lanes.Add((mapData.Lanes != null && i < mapData.Lanes.Count ? mapData.Lanes[i].Id : "lane_" + i, ln.Kind, ln.From.x, ln.From.y, ln.To.x, ln.To.y, ln.Width)); }
             ReadDetail(map, rawMap, fordScale);
+            foreach (var (points, width) in mapData.Tracks) map.Tracks.Add((points.Select(p => (p.x, p.y)).ToList(), width));   // the rules' one reader of the tracks
         }
 
-        // Map detail for the look only (content a98ba55): ground zones, tracks, props, dead looks. Missing keys leave
+        // Map detail for the look only (content a98ba55): ground zones, props, dead looks (the tracks come from MapData). Missing keys leave
         // the lists empty and the world draws the old flat ground.
         static void ReadDetail(MapView map, Newtonsoft.Json.Linq.JObject raw, float scale)
         {
@@ -87,8 +89,6 @@ namespace Hollowtide.View
             }
             if (raw["groundZones"] is Newtonsoft.Json.Linq.JArray zones)
                 foreach (var z in zones) { var poly = Points(z["polygon"]); if (poly.Count >= 3) map.GroundZones.Add(((string)z["zone"] ?? "", poly)); }
-            if (raw["tracks"] is Newtonsoft.Json.Linq.JArray tracks)
-                foreach (var tr in tracks) { var pts = Points(tr["points"]); if (pts.Count >= 2) map.Tracks.Add((pts, ((float?)tr["width"] ?? 2f) * scale)); }
             if (raw["props"] is Newtonsoft.Json.Linq.JObject props)
             {
                 if (props["kinds"] is Newtonsoft.Json.Linq.JArray kinds) foreach (var k in kinds) map.PropKinds.Add((string)k);

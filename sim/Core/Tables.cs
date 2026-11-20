@@ -640,6 +640,8 @@ namespace Hollowtide.Core
         }
         /// <summary>14 Nov (Yassine): a deposit never runs out, the quarry too (limits.json depositsUnlimited, true for the game; a bare World keeps them finite); trees unchanged.</summary>
         [SaveAdded] public bool DepositsUnlimited;
+        /// <summary>20 Nov (limits.json "trackStepPct"): a walker's step onto a map track tile, in percent of a step elsewhere (Grid.TrackStepPct); 100 none.</summary>
+        [SaveAdded(27)] public int TrackStepPct = 100;
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
         /// <summary>19 Nov night, rules 64: a wooden thing caught by fire burns down in this many seconds, whatever its size (limits "burnSecondsWood").</summary>
         [SaveAdded(24)] public float BurnSecondsWood = 10f;

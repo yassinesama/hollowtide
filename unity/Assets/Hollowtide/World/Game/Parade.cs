@@ -2403,7 +2403,8 @@ namespace Hollowtide.World
         // picture is taken at twice the window's size (sharper, no extra cost). PhotoAround pauses the game and takes the subject from
         // four sides, north, east, south and west, at the same distance, nothing in between (WorldKit.ClearView), then plays on: when a
         // contact or a gap is the point, at least one of the four is square to it. Files: <name>-north.png and so on.
-        static void Photo(string path) => ScreenCapture.CaptureScreenshot(path, 2);
+        // Twice the window's size, unless that passes 4096 pixels (a big window: the render target would fail).
+        static void Photo(string path) => ScreenCapture.CaptureScreenshot(path, Screen.width * 2 <= 4096 && Screen.height * 2 <= 4096 ? 2 : 1);
         IEnumerator PhotoAround(string dir, string name, Vector3 at, float distance)
         {
             var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null;

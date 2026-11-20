@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Hollowtide.Bridge;
-using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -83,43 +82,40 @@ namespace Hollowtide.World
             this.rig = rig;
             for (int i = 0; i < Voices; i++) { voices[i] = gameObject.AddComponent<AudioSource>(); voices[i].playOnAwake = false; }
             if (!content.TryGetValue("sounds", out var text)) { Debug.LogWarning("sounds: content/sounds.json missing"); return; }
-            var t = JObject.Parse(text);
-            var d = t["defaults"];
-            if (d != null) { defaultVolume = (float?)d["volume"] ?? defaultVolume; defaultJitter = (float?)d["pitchJitter"] ?? defaultJitter; defaultMax = (int?)d["maxAtOnce"] ?? defaultMax; stepEvery = ((float?)d["stepEveryTiles"] ?? 1.05f) * StepTile; }
+            // The typed reader of sounds.json (sim/Game/Catalog.Sounds.cs): this file parses nothing. A number the file does not write is null there.
+            var t = Hollowtide.Game.SoundTable.From(text);
+            defaultVolume = t.Volume ?? defaultVolume; defaultJitter = t.PitchJitter ?? defaultJitter; defaultMax = t.MaxAtOnce ?? defaultMax;
+            stepEvery = (t.StepEveryTiles ?? 1.05f) * StepTile;
             stepLeft = stepEvery / 2f;
-            if (t["events"] is JObject ev)
-                foreach (var p in ev.Properties())
-                {
-                    var clips = Clips(p.Value["clip"]);
-                    if (clips.Length == 0) continue;
-                    shots[p.Name] = new Shot { Clips = clips, Volume = (float?)p.Value["volume"] ?? defaultVolume, Jitter = (float?)p.Value["pitchJitter"] ?? defaultJitter, Max = (int?)p.Value["maxAtOnce"] ?? defaultMax, Pitch = (float?)p.Value["pitch"] ?? 1f, Delay = (float?)p.Value["delaySeconds"] ?? (float?)p.Value["delay"] ?? 0f, Duck = Mathf.Clamp01((float?)p.Value["duckMusic"] ?? 1f), VolumeJitter = Mathf.Clamp01((float?)p.Value["volumeJitter"] ?? 0f), Cooldown = Mathf.Max(0f, (float?)p.Value["cooldownSeconds"] ?? 0f) };
-                }
-            if (t["loops"] is JObject lo)
-                foreach (var p in lo.Properties())
-                {
-                    var found = Clips(p.Value["clip"]);
-                    if (found.Length == 0) continue;
-                    var src = gameObject.AddComponent<AudioSource>();
-                    // Not started here: a loop plays only while it is wanted (see Update), so no clip is
-                    // ever alive at volume 0 waiting, and two music clips can never sound together.
-                    // A row of several clips does not loop one: it plays its tracks in turn (NextTrack).
-                    src.clip = found[0]; src.loop = found.Length == 1; src.volume = 0f; src.playOnAwake = false;
-                    var l = new Loop { Name = p.Name, Src = src, Clips = found, Volume = (float?)p.Value["volume"] ?? defaultVolume, Fade = (float?)p.Value["fadeSeconds"] ?? 3f, Season = (string)p.Value["season"], Near = (string)p.Value["near"] };
-                    if (p.Value["playIn"] is JArray pin) foreach (var s in pin) l.In.Add((string)s); else { l.In.Add("Day"); l.In.Add("Dusk"); l.In.Add("Night"); }
-                    loops.Add(l);
-                }
-            if (t["random"] is JObject ra)
-                foreach (var p in ra.Properties())
-                {
-                    var found = Clips(p.Value["clip"]);
-                    if (found.Length == 0) continue;
-                    var every = p.Value["everySeconds"] as JArray;
-                    var r = new RandomSound { Clips = found, Season = (string)p.Value["season"], Volume = (float?)p.Value["volume"] ?? defaultVolume, Pitch = (float?)p.Value["pitch"] ?? 1f, Min = every != null ? (float)every[0] : 30f, Max = every != null ? (float)every[1] : 60f };
-                    if (p.Value["playIn"] is JArray pin) foreach (var s in pin) r.In.Add((string)s);
-                    r.Near = (string)p.Value["near"];
-                    r.Next = Time.time + Random.Range(r.Min, r.Max);
-                    randoms.Add(r);
-                }
+            foreach (var p in t.Events)
+            {
+                var clips = Clips(p.Clips);
+                if (clips.Length == 0) continue;
+                shots[p.Key] = new Shot { Clips = clips, Volume = p.Volume ?? defaultVolume, Jitter = p.PitchJitter ?? defaultJitter, Max = p.MaxAtOnce ?? defaultMax, Pitch = p.Pitch ?? 1f, Delay = p.DelaySeconds ?? 0f, Duck = Mathf.Clamp01(p.DuckMusic ?? 1f), VolumeJitter = Mathf.Clamp01(p.VolumeJitter ?? 0f), Cooldown = Mathf.Max(0f, p.CooldownSeconds ?? 0f) };
+            }
+            foreach (var p in t.Loops)
+            {
+                var found = Clips(p.Clips);
+                if (found.Length == 0) continue;
+                var src = gameObject.AddComponent<AudioSource>();
+                // Not started here: a loop plays only while it is wanted (see Update), so no clip is
+                // ever alive at volume 0 waiting, and two music clips can never sound together.
+                // A row of several clips does not loop one: it plays its tracks in turn (NextTrack).
+                src.clip = found[0]; src.loop = found.Length == 1; src.volume = 0f; src.playOnAwake = false;
+                var l = new Loop { Name = p.Key, Src = src, Clips = found, Volume = p.Volume ?? defaultVolume, Fade = p.FadeSeconds ?? 3f, Season = p.Season, Near = p.Near };
+                if (p.PlayIn != null) foreach (var s in p.PlayIn) l.In.Add(s); else { l.In.Add("Day"); l.In.Add("Dusk"); l.In.Add("Night"); }
+                loops.Add(l);
+            }
+            foreach (var p in t.Random)
+            {
+                var found = Clips(p.Clips);
+                if (found.Length == 0) continue;
+                var r = new RandomSound { Clips = found, Season = p.Season, Volume = p.Volume ?? defaultVolume, Pitch = p.Pitch ?? 1f, Min = p.EveryMin ?? 30f, Max = p.EveryMax ?? 60f };
+                if (p.PlayIn != null) foreach (var s in p.PlayIn) r.In.Add(s);
+                r.Near = p.Near;
+                r.Next = Time.time + Random.Range(r.Min, r.Max);
+                randoms.Add(r);
+            }
             Debug.Log($"sounds: {shots.Count} event sounds, {loops.Count} loops, {randoms.Count} random");
         }
 
@@ -491,11 +487,10 @@ namespace Hollowtide.World
         }
 
         // "clip" is one file name or a list of them (one is picked at random per play).
-        static AudioClip[] Clips(JToken t)
+        static AudioClip[] Clips(List<string> names)
         {
             var list = new List<AudioClip>();
-            if (t is JArray arr) foreach (var x in arr) Add((string)x);
-            else if (t != null) Add((string)t);
+            foreach (var x in names) Add(x);
             return list.ToArray();
             void Add(string name)
             {

@@ -512,7 +512,7 @@ namespace Hollowtide.World
                 yield return null; yield return null; yield return null;
                 var box = BodyPicks.EnemyBox(slot);
                 var cam = WorldGame.Current.Rig.Cam;
-                if (kind == "bat") { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-bat.png")); yield return new WaitForEndOfFrame(); }
+                if (kind == "bat") { Photo(System.IO.Path.Combine(dir, "1-bat.png")); yield return new WaitForEndOfFrame(); }
                 if (!box.HasValue || cam == null) { missed.Add(kind + " (no body box)"); continue; }
                 var p = cam.WorldToScreenPoint(box.Value.center);
                 bool got = ui.TryPickEnemy(new Vector2(p.x, p.y), out int id);
@@ -906,7 +906,7 @@ namespace Hollowtide.World
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig != null && placed.HasValue) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(placed.Value.x, placed.Value.y), 30f); }
             for (int f = 0; f < 15; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-volley-out-of-reach.png"));
+            Photo(System.IO.Path.Combine(dir, "1-volley-out-of-reach.png"));
             yield return new WaitForEndOfFrame();
             Debug.Log($"parade {scene}: volley at {placed}, {farD:0.0} m from the nearest road cell; step {Cur.TutStep} (was {step}), why '{why}'");
             if (!stayed)
@@ -968,13 +968,13 @@ namespace Hollowtide.World
                 Debug.Log($"parade {scene}: {results[results.Count - 1]}");
                 if (on)
                 {
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-the-field-at-the-nights-end.png"));
+                    Photo(System.IO.Path.Combine(dir, "1-the-field-at-the-nights-end.png"));
                     yield return new WaitForEndOfFrame();
                     Send(new DebugKillAllEnemies(), "night over");
                     yield return new WaitForSeconds(1f);
                     Send(new DebugSetPhase { phase = "Day" }, "dawn");
                     yield return new WaitForSeconds(2.5f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-same-field-at-dawn.png"));
+                    Photo(System.IO.Path.Combine(dir, "2-the-same-field-at-dawn.png"));
                     yield return new WaitForEndOfFrame();
                     int left = WorldGame.Current.Crowd != null ? WorldGame.Current.Crowd.CorpseCount : 0;
                     Check("the battlefield is cleared at dawn", left == 0 && WorldGame.StuckShown == 0, $"{left} bodies and {WorldGame.StuckShown} arrows left after dawn; 1 and 2 pictured");
@@ -1044,7 +1044,7 @@ namespace Hollowtide.World
             while (Time.realtimeSinceStartup - w0 < 45f)
             {
                 yield return null; float ms = Time.unscaledDeltaTime * 1000f; sum += ms; worst = Mathf.Max(worst, ms); n++;
-                if (!shot && Time.realtimeSinceStartup - w0 > 25f) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-first-strip-and-lane.png")); shot = true; }
+                if (!shot && Time.realtimeSinceStartup - w0 > 25f) { Photo(System.IO.Path.Combine(dir, "1-first-strip-and-lane.png")); shot = true; }
             }
             WorldGame.EventSeen -= OnSeen;
             var audit = WorldGame.Current.PosedAudit(Cur);
@@ -1208,7 +1208,7 @@ namespace Hollowtide.World
             {
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), name.Contains("close") ? 10f : 30f);
                 for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
             }
             Check("every terrain surface wears the ground's picture or its own colour (no stray palette slabs)", WorldGame.WrongPaint.Count == 0, WorldGame.WrongPaint.Count == 0 ? "none" : string.Join(", ", WorldGame.WrongPaint));
@@ -1271,7 +1271,7 @@ namespace Hollowtide.World
                 for (int f = 0; f < 30; f++) yield return null;
                 WorldGame.Current.MarkCell(WorldKit.ToWorld(worstAt.x, worstAt.y, 0.1f), true);
                 yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-worst-cell.png"));
+                Photo(System.IO.Path.Combine(dir, "1-worst-cell.png"));
                 yield return new WaitForEndOfFrame();
             }
             // 19 Nov (Yassine: "why isn't it plane anymore?"): a sim ramp cell further than its plateau's run from content's ramp edge is a
@@ -1414,7 +1414,7 @@ namespace Hollowtide.World
             }
             Check("a belt lies on any slope the rules allow: on made up ramps each piece's ends on the ground and on the next piece's (3 cm)", madeUp.Length > 0 && madeWorst <= 0.03f, madeUp);
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
-            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mid.x, mid.y, 1f), 14f); for (int f = 0; f < 25; f++) yield return null; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-belt-up-the-ramp-side.png")); yield return new WaitForEndOfFrame(); }
+            if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mid.x, mid.y, 1f), 14f); for (int f = 0; f < 25; f++) yield return null; Photo(System.IO.Path.Combine(dir, "1-belt-up-the-ramp-side.png")); yield return new WaitForEndOfFrame(); }
             Check("a belt up a ramp lies on its slope: each piece's ends on the drawn ground and on its neighbour's (3 cm)", onSlope > 0 && Mathf.Abs(worst) <= 0.03f && Mathf.Abs(worstJoin) <= 0.03f && worstGap <= 0.03f,
                   $"{ends.Count} pieces near the ramp, {onSlope} on its slope (steepest grade here {mapGrade:0.00}); worst end {worst * 100f:+0;-0} cm off the drawn ground at ({worstAt.x:0.0}, {worstAt.z:0.0}), worst join {worstJoin * 100f:+0;-0} cm up or down, {worstGap * 100f:0} cm apart; 1-belt-up-the-ramp-side.png");
         }
@@ -1539,7 +1539,7 @@ namespace Hollowtide.World
             {
                 hud.PickTool(worstCase.tool); rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(worstCase.at.x, worstCase.at.y), 22f);
                 for (int f = 0; f < 10; f++) { var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(worstCase.at.x, worstCase.at.y)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; yield return null; }
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-worst-case.png"));
+                Photo(System.IO.Path.Combine(dir, "1-worst-case.png"));
                 yield return new WaitForEndOfFrame();
                 hud.ScriptedInput = new UiInput { cancel = true }; yield return null; hud.ScriptedInput = null;
             }
@@ -1604,7 +1604,7 @@ namespace Hollowtide.World
                         var rigK = WorldGame.Current.Rig; float yaw0 = rigK.Yaw;
                         rigK.Yaw = 90f; rigK.Jump(WorldKit.ToWorld(e.X[slot], e.Y[slot]), 14f);
                         for (int f = 0; f < 10; f++) yield return null;
-                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(shots, kind + "-feet.png"));
+                        Photo(System.IO.Path.Combine(shots, kind + "-feet.png"));
                         yield return new WaitForEndOfFrame();
                         float fl = float.MaxValue, fh = float.MinValue;
                         for (int ix = -1; ix <= 1; ix++) for (int iy = -1; iy <= 1; iy++) { float gh2 = Ground.At(e.X[slot] + ix * box.Value.extents.x, e.Y[slot] + iy * box.Value.extents.z); fl = Mathf.Min(fl, gh2); fh = Mathf.Max(fh, gh2); }
@@ -1692,7 +1692,7 @@ namespace Hollowtide.World
                 if (n == 0) continue;
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 40f);
                 for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{(name == "west" ? 1 : 2)}-new-{name}-ground.png"));
+                Photo(System.IO.Path.Combine(dir, $"{(name == "west" ? 1 : 2)}-new-{name}-ground.png"));
                 yield return new WaitForEndOfFrame();
             }
             Check("the new raised ground is found west and east", nw > 0 && ne > 0, $"west {nw} samples, east {ne}; 1-new-west-ground.png and 2-new-east-ground.png (judged by eye)");
@@ -1719,7 +1719,7 @@ namespace Hollowtide.World
             Debug.Log($"parade {scene}: phase {Cur.Phase}, light {RenderSettings.ambientLight}, ui HUD found and off {hudUi != null && !hudUi.enabled}");
             rig.Yaw = 20f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY - 6f), 46f);
             for (int f = 0; f < 40; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "menu_backdrop.png"));
+            Photo(System.IO.Path.Combine(dir, "menu_backdrop.png"));
             yield return new WaitForEndOfFrame();
             Check("the menu picture is written", true, "Logs/menubackdrop/menu_backdrop.png (judged by eye)");
         }
@@ -2272,7 +2272,7 @@ namespace Hollowtide.World
                 rig.Jump(at, distance);
                 for (int f = 0; f < 20; f++) yield return null;   // the camera there, every batch drawn from it
                 string path = System.IO.Path.Combine(dir, name + ".png");
-                ScreenCapture.CaptureScreenshot(path);
+                Photo(path);
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 taken++;
@@ -2387,6 +2387,30 @@ namespace Hollowtide.World
         // Stopped for good: the runner and the sim's own speed both 0 (15 Nov: with only the runner at 0 the sim, still at its own speed 2,
         // ran 176 steps in the middle of a measuring window).
         void Pause() { ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0); }
+
+        // The one shot helper for pictures he reviews (20 Nov, his rule: the ram was pictured from behind, the contact unseen). Every
+        // picture is taken at twice the window's size (sharper, no extra cost). PhotoAround pauses the game and takes the subject from
+        // four sides, north, east, south and west, at the same distance, nothing in between (WorldKit.ClearView), then plays on: when a
+        // contact or a gap is the point, at least one of the four is square to it. Files: <name>-north.png and so on.
+        static void Photo(string path) => ScreenCapture.CaptureScreenshot(path, 2);
+        IEnumerator PhotoAround(string dir, string name, Vector3 at, float distance)
+        {
+            var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null;
+            if (rig == null) yield break;
+            int speedWas = runner.Speed;
+            Pause();
+            float yawWas = rig.Yaw; bool lockedWas = rig.Locked;
+            rig.Locked = false;
+            foreach (var (side, yaw) in new[] { ("north", 180f), ("east", 270f), ("south", 0f), ("west", 90f) })
+            {
+                rig.Yaw = yaw; rig.Jump(at, distance);
+                for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
+                Photo(System.IO.Path.Combine(dir, name + "-" + side + ".png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+            }
+            rig.Yaw = yawWas; rig.Locked = lockedWas;
+            ui.Send(new SetSpeed { speed = Mathf.Max(1, speedWas) }, _ => { }); runner.SetSpeed(Mathf.Max(1, speedWas));
+        }
 
         // The thickest crowd: the enemy with the most others within 8 m (every tenth, so a big night stays quick); or where, with none.
         Vector3 ThickestCrowd(Vector3 where, out int alive, out int most)
@@ -2551,7 +2575,7 @@ namespace Hollowtide.World
             {
                 for (int f = 0; f < 60; f++) yield return null;   // the change drawn, the panel and the last second's frame time caught up
                 string path = System.IO.Path.Combine(dir, name + ".png");
-                ScreenCapture.CaptureScreenshot(path);
+                Photo(path);
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 taken++;
@@ -2732,7 +2756,7 @@ namespace Hollowtide.World
             {
                 for (int f = 0; f < 20; f++) yield return null;
                 string path = System.IO.Path.Combine(dir, name + ".png");
-                ScreenCapture.CaptureScreenshot(path);
+                Photo(path);
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {path}");
@@ -2867,7 +2891,7 @@ namespace Hollowtide.World
                 var pc = cam.WorldToScreenPoint(point);
                 centres[name] = new[] { Mathf.RoundToInt(pc.x), Mathf.RoundToInt(Screen.height - pc.y) };
                 lastSeen = kind == null ? null : !body.HasValue ? "not in the picture" : pc.z > 0f && pc.x > 0 && pc.x < Screen.width && pc.y > 0 && pc.y < Screen.height ? "in the picture" : "not in the picture";
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
             }
@@ -3052,7 +3076,7 @@ namespace Hollowtide.World
                 ClearTags();
                 if (tags) foreach (var (kind, px) in placed) Tag(kind.Replace('_', ' '), WorldKit.ToWorld(px, y - 0.6f));
                 yield return null; yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file));
+                Photo(System.IO.Path.Combine(dir, file));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 ClearTags();
@@ -3108,7 +3132,7 @@ namespace Hollowtide.World
             int dawnTick = Cur.Tick;
             ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-panel-attempt-1.png"));
+            Photo(System.IO.Path.Combine(dir, "1-panel-attempt-1.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSeconds(1.5f);   // the live link writes its row
             int RowsIn() { try { var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(live, "results.json"))); return ((Newtonsoft.Json.Linq.JArray)j["attempts"]).Count; } catch { return 0; } }
@@ -3149,7 +3173,7 @@ namespace Hollowtide.World
             var second = NightTrialsView.Now;
             ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-panel-attempt-2.png"));
+            Photo(System.IO.Path.Combine(dir, "2-panel-attempt-2.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSeconds(1.5f);
             int rows2 = RowsIn();
@@ -3188,7 +3212,7 @@ namespace Hollowtide.World
             IEnumerator Shot(string name)
             {
                 for (int f = 0; f < 20; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
             }
@@ -3293,7 +3317,7 @@ namespace Hollowtide.World
             {
                 bool pressed = Press(group);
                 for (int f = 0; f < 20; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                Photo(System.IO.Path.Combine(dir, file + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 var members = hud.Catalog.MemberKinds(group);
@@ -3315,7 +3339,7 @@ namespace Hollowtide.World
                 KeyPresser.PressNextFrame(KeyCode.Alpha5);
                 for (int f = 0; f < 6; f++) yield return null;
                 string opened = OpenGroup();
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-hero-selected-key-5-towers.png"));
+                Photo(System.IO.Path.Combine(dir, "2b-hero-selected-key-5-towers.png"));
                 yield return new WaitForEndOfFrame();
                 Check("with the hero selected, key 5 opens the bar's Towers", opened == "Towers", $"pressed at frame {KeyPresser.PressedFrame}; the list open after it: {opened ?? "none"}");
                 if (bar != null && bar.ListOpen) Press(opened);
@@ -3374,7 +3398,7 @@ namespace Hollowtide.World
             hud.Select(saw);
             rig.Jump(WorldKit.ToWorld(sx, sy), 14f);
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-sawmill-card.png"));
+            Photo(System.IO.Path.Combine(dir, "3-sawmill-card.png"));
             yield return new WaitForEndOfFrame();
             Check("the sawmill's card pictured", true, "3-sawmill-card.png (its text above its buttons is judged by eye)");
 
@@ -3398,11 +3422,11 @@ namespace Hollowtide.World
             rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(bx, by + 8f), 18f);
             yield return WaitFor(() => boltKind >= 0 && Flying(), 30f);
             bool flew = boltKind >= 0 && Flying();
-            if (flew) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-ballista-bolt-in-flight.png")); yield return new WaitForEndOfFrame(); }
+            if (flew) { Photo(System.IO.Path.Combine(dir, "4-ballista-bolt-in-flight.png")); yield return new WaitForEndOfFrame(); }
             int pierced = 0, rests = 0;
             bool pierceShot = false; Vector3 firstPierce = default;
             // The pierce pictured the very frame the first body is hit (the capture is taken at that frame's end).
-            void OnP(int en, int place, int shooter, Vector3 at) { if (shooter == ballista) { pierced++; if (pierced == 1) { firstPierce = at; pierceShot = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "6-ballista-pierce-mid-flight.png")); } } }
+            void OnP(int en, int place, int shooter, Vector3 at) { if (shooter == ballista) { pierced++; if (pierced == 1) { firstPierce = at; pierceShot = true; Photo(System.IO.Path.Combine(dir, "6-ballista-pierce-mid-flight.png")); } } }
             Vector3 restAt = default;
             void OnR(int shooter, Vector3 at, bool air) { if (shooter == ballista) { rests++; restAt = at; } }
             FeelHooks.Pierced += OnP; FeelHooks.BoltRest += OnR;
@@ -3423,7 +3447,7 @@ namespace Hollowtide.World
             if (shots != null && shots.BoltsStuck > stuck0)
             {
                 yield return new WaitForSeconds(0.1f);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "5-ballista-bolt-stuck-after-piercing.png"));
+                Photo(System.IO.Path.Combine(dir, "5-ballista-bolt-stuck-after-piercing.png"));
                 yield return new WaitForEndOfFrame();
             }
             FeelHooks.Pierced -= OnP; FeelHooks.BoltRest -= OnR;
@@ -3432,7 +3456,7 @@ namespace Hollowtide.World
             hud.Select(ballista);
             rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(bx, by), 34f);
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "7-range-ring-selected-ballista.png"));
+            Photo(System.IO.Path.Combine(dir, "7-range-ring-selected-ballista.png"));
             yield return new WaitForEndOfFrame();
             hud.Select(0);
 
@@ -3464,7 +3488,7 @@ namespace Hollowtide.World
                     rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld((cx + landAt.x) / 2f, (cy + landAt.y) / 2f), 20f);
                     yield return new WaitForSeconds(Mathf.Max(0.2f, flight * 0.5f));
                     circle = world.LandingCirclesShown > 0;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-catapult-landing-circle.png"));
+                    Photo(System.IO.Path.Combine(dir, "9-catapult-landing-circle.png"));
                     yield return new WaitForEndOfFrame();
                     Debug.Log($"parade {scene}: rock thrown to ({landAt.x:0.0}, {landAt.y:0.0}), radius {landR:0.0} m, flight {flight:0.00} s, circles shown {world.LandingCirclesShown}");
                     yield return new WaitForSeconds(flight + 1.5f);
@@ -3491,7 +3515,7 @@ namespace Hollowtide.World
                     Send(new DebugFillHoppers(), "fill");
                     rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(vx, vy), 10f);
                     yield return new WaitForSeconds(1.5f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-volley-tower-loaded.png"));
+                    Photo(System.IO.Path.Combine(dir, "10-volley-tower-loaded.png"));
                     yield return new WaitForEndOfFrame();
                     int loosed = 0, landed = 0; Vector3 vLand = default; float vFlight = 0f;
                     void OnL(int t, Vector3 at, float r, float s) { if (t == volley) { loosed++; if (loosed == 1) { vLand = at; vFlight = s; } } }
@@ -3504,7 +3528,7 @@ namespace Hollowtide.World
                         var vMid = (WorldKit.ToWorld(vx, vy) + vLand) / 2f;
                         rig.Yaw = 0f; rig.Jump(vMid, 18f);
                         yield return new WaitForSeconds(Mathf.Max(0.1f, vFlight * 0.45f));
-                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-volley-arrows-in-flight.png"));
+                        Photo(System.IO.Path.Combine(dir, "11-volley-arrows-in-flight.png"));
                         yield return new WaitForEndOfFrame();
                         Debug.Log($"parade {scene}: volley to ({vLand.x:0.0}, {vLand.z:0.0}), flight {vFlight:0.00} s, arrows flying {vw.VolleyArrowsFlying}");
                     }
@@ -3538,7 +3562,7 @@ namespace Hollowtide.World
                     var tMid = (tFrom + tTo) / 2f;
                     rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(tMid.x, tMid.y), 9f);
                     yield return new WaitForSeconds(0.8f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "13-stake-trap-fresh.png"));
+                    Photo(System.IO.Path.Combine(dir, "13-stake-trap-fresh.png"));
                     yield return new WaitForEndOfFrame();
                     int tiles = tw.TrapTilesDrawn;
                     Check("a stake trap row of three is drawn", tw.TrapsDrawn > 0 && tiles == 3, $"{tw.TrapsDrawn} traps, {tiles} tiles drawn");
@@ -3547,7 +3571,7 @@ namespace Hollowtide.World
                     int sprung = 0, trapHits0 = tw.TrapHitsDrawn;
                     yield return WaitFor(() => { foreach (var e in runner.Events) if (e.Type == Hollowtide.Core.CoreEvents.TrapSprung) sprung++; return sprung > 0; }, 25f);
                     yield return new WaitForSeconds(1.5f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "14-stake-trap-after-runners.png"));
+                    Photo(System.IO.Path.Combine(dir, "14-stake-trap-after-runners.png"));
                     yield return new WaitForEndOfFrame();
                     Debug.Log($"parade {scene}: stake trap sprung {sprung} times, traps drawn {tw.TrapsDrawn}");
                     Check("runners walking into a stake trap spring it", sprung > 0, $"{sprung} springs");
@@ -3565,7 +3589,7 @@ namespace Hollowtide.World
                 var away = new Vector2(Cur.HearthX, Cur.HearthY) - outward * 25f;
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(away.x, away.y), 16f);
                 yield return new WaitForSeconds(6f);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "8-attack-alert-arrow.png"));
+                Photo(System.IO.Path.Combine(dir, "8-attack-alert-arrow.png"));
                 yield return new WaitForEndOfFrame();
                 Debug.Log($"parade {scene}: runners sent at the wall by ({mid.x:0.0}, {mid.y:0.0}), camera at ({away.x:0.0}, {away.y:0.0})");
             }
@@ -3592,7 +3616,7 @@ namespace Hollowtide.World
                     tried++;
                     Send(new DebugKillAllEnemies(), "kill " + kind);
                     yield return new WaitForSeconds(0.5f);
-                    if (kind == "shield_husk") { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "12-shield-husk-falling.png")); yield return new WaitForEndOfFrame(); }
+                    if (kind == "shield_husk") { Photo(System.IO.Path.Combine(dir, "12-shield-husk-falling.png")); yield return new WaitForEndOfFrame(); }
                     yield return new WaitForSeconds(2.5f);
                     int crowdLeft = wgd.Crowd != null ? wgd.Crowd.CorpseCountOf(k) : 0, creatureLeft = wgd.Creatures != null ? wgd.Creatures.DyingCount : 0, bossLeft = wgd.Bosses != null ? wgd.Bosses.DyingCount : 0;
                     Debug.Log($"parade {scene}: dead body check: {kind} 3 s after its death: crowd bodies {crowdLeft}, creatures dying {creatureLeft}, bosses dying {bossLeft}, tipped so far {(wgd.Creatures != null ? wgd.Creatures.TippedBodies : 0)}");
@@ -3689,7 +3713,7 @@ namespace Hollowtide.World
                             if (!shot && top > 0f && Vector2.Distance(new Vector2(p.x, p.z), new Vector2(ridge.x, ridge.z)) < 3f)
                             {
                                 shot = true;
-                                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "7-bats-over-the-ridge.png"));
+                                Photo(System.IO.Path.Combine(dir, "7-bats-over-the-ridge.png"));
                             }
                         }
                     }
@@ -3717,7 +3741,7 @@ namespace Hollowtide.World
                     yield return null;
                     if (strip < 4 && wgo != null && wgo.Bosses != null && wgo.Bosses.Strikes > strikes0 && Time.time >= nextShot)
                     {
-                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"8-ox-headbutt-{strip + 1}.png"));
+                        Photo(System.IO.Path.Combine(dir, $"8-ox-headbutt-{strip + 1}.png"));
                         strip++; nextShot = Time.time + 0.12f;
                     }
                 }
@@ -3784,7 +3808,7 @@ namespace Hollowtide.World
                     bool Lit() { var c = Cur; for (int i = 0; i < c.BuildingCount; i++) if (c.BuildingId[i] == watcherId) return c.BuildingSignalOn[i]; return false; }
                     bool Open() { var c = Cur; for (int i = 0; i < c.BuildingCount; i++) if (c.BuildingId[i] == gateId) return c.BuildingGateOpen[i]; return false; }
                     flowingDark = !Lit(); flowingShut = !Open();
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-his-case-arrows-flowing-gate-shut.png"));
+                    Photo(System.IO.Path.Combine(dir, "10-his-case-arrows-flowing-gate-shut.png"));
                     yield return new WaitForEndOfFrame();
                     bool readDone = false; runner.Ask(() => { toTowers0 = Items(1, 4, 4); toStorage0 = Items(7, 11, 4); return null; }, _ => readDone = true);
                     while (!readDone) yield return null;
@@ -3794,7 +3818,7 @@ namespace Hollowtide.World
                     yield return new WaitForSeconds(4f);
                     readDone = false; runner.Ask(() => { toTowers = Items(1, 4, 4); return null; }, _ => readDone = true);
                     while (!readDone) yield return null;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-his-case-arrows-out-gate-open.png"));
+                    Photo(System.IO.Path.Combine(dir, "11-his-case-arrows-out-gate-open.png"));
                     yield return new WaitForEndOfFrame();
                 }
                 var wgb = WorldGame.Current;
@@ -3816,7 +3840,7 @@ namespace Hollowtide.World
                 hud.OpenPause();
                 for (int f = 0; f < 5; f++) yield return null;
                 bool pauseOpen = hud.PauseOpen;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-stopped-game-pause-menu.png"));
+                Photo(System.IO.Path.Combine(dir, "9-stopped-game-pause-menu.png"));
                 yield return new WaitForEndOfFrame();
                 bool left = false; float asked = Time.realtimeSinceStartup;
                 ui.SaveAndLeave(() => left = true);
@@ -3854,7 +3878,7 @@ namespace Hollowtide.World
                 hud.Select(id);
                 rig.Yaw = 0f; rig.Jump(at, distance);
                 for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
             }
@@ -3864,7 +3888,7 @@ namespace Hollowtide.World
             // 17 Nov, design: the top strip by day (ui 8af25f0's fixes from his shot), nothing selected.
             hud.Select(0); rig.Yaw = 0f; rig.Jump(hearth, 30f);
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "0-top-strip-by-day.png"));
+            Photo(System.IO.Path.Combine(dir, "0-top-strip-by-day.png"));
             yield return new WaitForEndOfFrame();
             for (int f = 0; f < 5; f++) yield return null;
             float smallestRoom = 99f;
@@ -3954,7 +3978,7 @@ namespace Hollowtide.World
                 var bp = cam.WorldToScreenPoint(WorldKit.ToWorld(tx, edgeY));
                 hud.ScriptedInput = new UiInput { mouse = new Vector2(bp.x, bp.y) };
                 for (int f = 0; f < 10; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "8-take-down-a-belt-under-the-base-edge-before.png"));
+                Photo(System.IO.Path.Combine(dir, "8-take-down-a-belt-under-the-base-edge-before.png"));
                 yield return new WaitForEndOfFrame();
                 hud.ScriptedInput = new UiInput { mouse = new Vector2(bp.x, bp.y), leftDown = true, leftHeld = true };
                 yield return null;
@@ -3965,7 +3989,7 @@ namespace Hollowtide.World
                 hud.ScriptedInput = null;
                 yield return new WaitForSeconds(1.5f);
                 for (int f = 0; f < 10; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-take-down-a-belt-under-the-base-edge-after.png"));
+                Photo(System.IO.Path.Combine(dir, "9-take-down-a-belt-under-the-base-edge-after.png"));
                 yield return new WaitForEndOfFrame();
                 bool baseStands = false; foreach (var b in hud.Game.State.buildings) if (b.id == hearthId) baseStands = true;
                 Check("Take down on a belt under the base's drawn edge takes the belt", BeltOn(tx, edgeY) == 0 && (baseStands || hud.Game.State.hearthfire.id == hearthId),
@@ -4045,7 +4069,7 @@ namespace Hollowtide.World
             }
             rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(end != null ? end.to.x : hx, end != null ? end.to.y : hy), 14f);
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "10-belt-into-the-base-side-wood.png"));
+            Photo(System.IO.Path.Combine(dir, "10-belt-into-the-base-side-wood.png"));
             yield return new WaitForEndOfFrame();
             Debug.Log($"parade {scene}: wood the base put into the pile from its belt so far: {intoBase}");
             Check("the belt into the base delivers", end != null && !end.endRefused && !end.deadEnd && intoBase > 0,
@@ -4081,7 +4105,7 @@ namespace Hollowtide.World
                 if (hops > hops0)
                 {
                     yield return new WaitForSeconds(0.15f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "15-item-hopping-into-a-tower.png"));
+                    Photo(System.IO.Path.Combine(dir, "15-item-hopping-into-a-tower.png"));
                     yield return new WaitForEndOfFrame();
                     hopShot = true;
                 }
@@ -4089,7 +4113,7 @@ namespace Hollowtide.World
                 Check("items hop from the belt into the towers", hops > 0 && hopShot, $"{hops} hops seen, pictured {hopShot}");
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(mid2.x, mid2.y), 18f);
                 for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "12-belt-past-two-towers-into-the-base.png"));
+                Photo(System.IO.Path.Combine(dir, "12-belt-past-two-towers-into-the-base.png"));
                 yield return new WaitForEndOfFrame();
                 Check("two towers beside the line are loaded, and the line still reaches the base", loaded != null && loaded.StartsWith("yes") && intoBase > 0, $"{loaded ?? "no answer"}; wood into the base {intoBase}");
                 FeelHooks.PileAddedFrom -= Into; FeelHooks.BeltItemArrived -= Arrived;
@@ -4122,7 +4146,7 @@ namespace Hollowtide.World
             rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 15f), 22f);
             int mostFlying = 0;
             yield return WaitFor(() => { int n = wg != null ? wg.EnemyArrowsFlying : 0; if (n > mostFlying) mostFlying = n; return n >= 1; }, 15f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "11-archers-shooting-a-wall-at-night.png"));
+            Photo(System.IO.Path.Combine(dir, "11-archers-shooting-a-wall-at-night.png"));
             yield return new WaitForEndOfFrame();
             FeelHooks.EnemyShot -= Shot2;
             int drawnArrows = wg != null ? wg.EnemyArrowsLoosed - loosed0 : 0;
@@ -4146,7 +4170,7 @@ namespace Hollowtide.World
             { var e0 = Cur.Enemies; for (int i = 0; i < e0.High; i++) if (e0.Alive[i]) before[i] = (new Vector2(e0.X[i], e0.Y[i]), e0.Hp01[i]); }
             if (charged) { rig.Yaw = 0f; rig.Jump((chargeFrom + chargeTo) / 2f, 18f); }
             yield return new WaitForSeconds(0.6f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "13-ox-charge-throws-runners-aside.png"));
+            Photo(System.IO.Path.Combine(dir, "13-ox-charge-throws-runners-aside.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSeconds(0.5f);
             int thrown = 0, hurt = 0; var e1 = Cur.Enemies;
@@ -4180,7 +4204,7 @@ namespace Hollowtide.World
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig != null && Cur.TutHasSpot) { CameraRig.NoInput = true; rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.TutSpotX, Cur.TutSpotY), 26f); }
             for (int f = 0; f < 40; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-mage-step-arrow.png"));
+            Photo(System.IO.Path.Combine(dir, "1-mage-step-arrow.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSeconds(0.5f);
             Check("the mage step shows its place", t.hasPlace, $"step {Cur.TutStep}: {Cur.TutText}");
@@ -4233,7 +4257,7 @@ namespace Hollowtide.World
                 var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
                 foreach (var cv in canvases) cv.enabled = false;
                 for (int f = 0; f < 40; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-day-wave-in-daylight.png"));
+                Photo(System.IO.Path.Combine(dir, "1-day-wave-in-daylight.png"));
                 yield return new WaitForEndOfFrame();
                 yield return new WaitForSeconds(0.5f);
                 foreach (var cv in canvases) if (cv != null) cv.enabled = true;
@@ -4248,7 +4272,7 @@ namespace Hollowtide.World
             Check("the night strip's live numbers", st.nightEnemiesLeft >= 0 && st.nightCapSecondsLeft > 0f, $"enemies left {st.nightEnemiesLeft}, to come [{toCome}], cap {st.nightCapSecondsLeft:0} s left");
             rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 30f);
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-night-strip-enemies-left.png"));
+            Photo(System.IO.Path.Combine(dir, "2-night-strip-enemies-left.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSeconds(0.5f);
             // To its end: cleared (or the 300 s cap, 100 s here at 3x).
@@ -4256,7 +4280,7 @@ namespace Hollowtide.World
             var nt = NightTrialsView.Now;
             ui.Send(new SetSpeed { speed = 0 }, _ => { }); runner.SetSpeed(0);
             for (int f = 0; f < 40; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-end-panel-after-a-cleared-night.png"));
+            Photo(System.IO.Path.Combine(dir, "3-end-panel-after-a-cleared-night.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSeconds(0.5f);
             var nr = ui.State.nightResult;
@@ -4296,7 +4320,7 @@ namespace Hollowtide.World
             {
                 rig.Yaw = yaw; rig.Jump(at, dist);
                 for (int f = 0; f < 25; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {name}");
@@ -4474,7 +4498,7 @@ namespace Hollowtide.World
                 Pause();
                 rig.Yaw = yaw; rig.Jump(at, dist);
                 for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                Photo(System.IO.Path.Combine(dir, file + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {file} ({Light()})");
@@ -4495,7 +4519,7 @@ namespace Hollowtide.World
             {
                 rig.Yaw = yaw; rig.Jump(aim, dist);
                 for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                Photo(System.IO.Path.Combine(dir, file + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {file} ({Light()})");
@@ -4534,7 +4558,7 @@ namespace Hollowtide.World
             {
                 rig.Yaw = yaw; rig.Jump(at, distance);
                 for (int f = 0; f < 30; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {name}");
@@ -4585,7 +4609,7 @@ namespace Hollowtide.World
             {
                 rig.Yaw = yaw; rig.Jump(at, distance);
                 for (int f = 0; f < 25; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"));
+                Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {name}");
@@ -4648,7 +4672,7 @@ namespace Hollowtide.World
                 rig.Yaw = yaw; rig.Jump(at, distance);
                 for (int f = 0; f < 20; f++) yield return null;
                 string path = System.IO.Path.Combine(dir, name + ".png");
-                ScreenCapture.CaptureScreenshot(path);
+                Photo(path);
                 yield return new WaitForEndOfFrame();
                 for (int f = 0; f < 5; f++) yield return null;
                 Debug.Log($"parade {scene}: picture {path}");
@@ -5447,7 +5471,7 @@ namespace Hollowtide.World
                 for (int i = 0; c != null && i < c.BurnCount; i++) if (c.BurnThing[i] == 0) now = true;
                 burning |= now;
                 bool arrowUp = wg.EnemyArrowsFlying > 0 && wg.FireArrowsAtWalls > fire0;
-                if ((now || arrowUp) && Time.time >= next && pictures < 3) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pictures + 1}-fire-arrow-wall-{(now ? "burning" : "arrow")}.png")); pictures++; next = Time.time + 1f; }
+                if ((now || arrowUp) && Time.time >= next && pictures < 3) { Photo(System.IO.Path.Combine(dir, $"{pictures + 1}-fire-arrow-wall-{(now ? "burning" : "arrow")}.png")); pictures++; next = Time.time + 1f; }
             }
             Check("a fire arrow is drawn at the wooden wall and the wall burns", wallWhy == "ok" && wg.FireArrowsAtWalls > fire0 && burning,
                   $"ring {wallWhy}, fire arrows at walls drawn {wg.FireArrowsAtWalls - fire0}, a wall piece burning {burning}, {pictures} pictures in {dir}");
@@ -5482,7 +5506,7 @@ namespace Hollowtide.World
             int Items(int x0, int x1, int y) { int n = 0; var g = real.Sim; var gr = g.World.Grid; for (int x = x0; x <= x1; x++) { int b = g.World.BeltOn(gr.CellY(T(x, y).y) * gr.Width + gr.CellX(T(x, y).x)); if (b >= 0) n += g.World.BeltPieces.Items[b].ItemCount; } return n; }
             IEnumerator Ask(System.Func<object> q, System.Action<object> a) { bool d = false; runner.Ask(q, r => { a(r); d = true; }); while (!d) yield return null; }
             IEnumerator Feed(int x, int y, int n) { for (int i = 0; i < n; i++) { runner.Ask(() => real.DebugBeltDrop(T(x, y).x, T(x, y).y, "wood"), _ => { }); yield return new WaitForSeconds(0.6f); } }
-            IEnumerator Picture(string file) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file)); yield return new WaitForEndOfFrame(); yield return null; }
+            IEnumerator Picture(string file) { Photo(System.IO.Path.Combine(dir, file)); yield return new WaitForEndOfFrame(); yield return null; }
             runner.SetSpeed(1);
 
             // A) a plain belt east through a gate (its front east: turned 90).
@@ -5640,7 +5664,7 @@ namespace Hollowtide.World
                 yield return null;
                 var c = Cur; bool flying = false;
                 for (int i = 0; c != null && i < c.ProjectileCount; i++) flying = true;
-                if (flying && Time.time >= next) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pictures + 1}-level-2-and-3-towers-shooting.png")); pictures++; next = Time.time + 0.7f; }
+                if (flying && Time.time >= next) { Photo(System.IO.Path.Combine(dir, $"{pictures + 1}-level-2-and-3-towers-shooting.png")); pictures++; next = Time.time + 0.7f; }
             }
             Check("level 2 and 3 towers are drawn shooting with their ammo shown", levels.Count == 4 && levels.Contains("volley_tower level 2") && levels.Contains("volley_tower level 3") && levels.Contains("ballista_mast level 2") && levels.Contains("ballista_mast level 3") && pictures > 0 && wg.AmmoPartsShown >= 4,
                   $"{string.Join(", ", levels)}; ammo parts shown on {wg.AmmoPartsShown} towers; {pictures} pictures in {dir}");
@@ -5657,7 +5681,7 @@ namespace Hollowtide.World
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             if (hud == null) { Check("the screen is up", false, "no HollowtideUI"); yield break; }
             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-            IEnumerator Picture(string file) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file)); yield return new WaitForEndOfFrame(); yield return null; }
+            IEnumerator Picture(string file) { Photo(System.IO.Path.Combine(dir, file)); yield return new WaitForEndOfFrame(); yield return null; }
             // 1. The tree.
             hud.OpenTech();
             for (int f = 0; f < 15; f++) yield return null;
@@ -5846,7 +5870,7 @@ namespace Hollowtide.World
                 Send(new DebugSetCoreLevel { level = lv }, "level " + lv);
                 yield return new WaitForSeconds(1.5f);
                 doors.Add(wg.BaseDoorsOpen);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{lv}-main-base-level-{lv}-door-open.png"));
+                Photo(System.IO.Path.Combine(dir, $"{lv}-main-base-level-{lv}-door-open.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             // Rules 36 (sim 842ef9e6): a belt into a solid wall tile of the base (south tile 1, 1.5 m east of the middle) is refused
@@ -5859,7 +5883,7 @@ namespace Hollowtide.World
             // ui 8372ed75: the pointer over the belt near the base, so the chevrons on the line under it and the near side's door arrows show.
             if (hudB != null && Camera.main != null) { var sp = Camera.main.WorldToScreenPoint(WorldKit.ToWorld(hx + 0.5f, hy - 6.5f)); hudB.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; }
             for (int f = 0; f < 30; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-belt-tool-door-arrows.png"));
+            Photo(System.IO.Path.Combine(dir, "4-belt-tool-door-arrows.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             if (hudB != null) hudB.ScriptedInput = null;
             // The real sim's link (rules 36, content dee6d481): the belt's last tile at the south door feeds the base (not a dead end);
@@ -5890,7 +5914,7 @@ namespace Hollowtide.World
                 {
                     LookGrade.Set(on);
                     for (int f = 0; f < 5; f++) yield return null;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{phase.ToLower()}-{(on ? "2-after" : "1-before")}.png"));
+                    Photo(System.IO.Path.Combine(dir, $"{phase.ToLower()}-{(on ? "2-after" : "1-before")}.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
             }
@@ -5906,7 +5930,7 @@ namespace Hollowtide.World
                 yield return new WaitForSeconds(1.5f);
             }
             var wgs = WorldGame.Current; var sunSaid = new List<string>();
-            IEnumerator SunShot(string name) { sunSaid.Add($"{name} {wgs.SunHeight:F0} up, {wgs.SunAround:F0} round"); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "sun-" + name + ".png")); yield return new WaitForEndOfFrame(); yield return null; }
+            IEnumerator SunShot(string name) { sunSaid.Add($"{name} {wgs.SunHeight:F0} up, {wgs.SunAround:F0} round"); Photo(System.IO.Path.Combine(dir, "sun-" + name + ".png")); yield return new WaitForEndOfFrame(); yield return null; }
             Send(new DebugSetPhase { phase = "Day" }, "day"); yield return new WaitForSeconds(1.5f);
             yield return SunShot("1-sunrise");
             yield return Jump(0.2f); yield return SunShot("2-morning");
@@ -5925,7 +5949,7 @@ namespace Hollowtide.World
                     WorldGame.AutoShadowReach = auto;
                     yield return new WaitForSeconds(1f);
                     said2.Add($"{(auto ? "follows the view" : "fixed")}: reach {wgs.ShadowReachNow:F0} m, sun {wgs.SunHeight:F0} up");
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, auto ? "sunset-edge-2-after.png" : "sunset-edge-1-before.png"));
+                    Photo(System.IO.Path.Combine(dir, auto ? "sunset-edge-2-after.png" : "sunset-edge-1-before.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
                 WorldGame.AutoShadowReach = true;
@@ -5938,7 +5962,7 @@ namespace Hollowtide.World
             if (hudL != null) hudL.PickTool("lumber_camp");
             for (int f = 0; f < 20; f++) yield return null;
             bool gridOn = WorldGame.Current.GridShown;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "day-3-placing-grid.png"));
+            Photo(System.IO.Path.Combine(dir, "day-3-placing-grid.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the build grid shows while placing", gridOn, $"grid shown {gridOn}");
             if (hudL != null) hudL.Placement.Cancel();
@@ -5964,7 +5988,7 @@ namespace Hollowtide.World
                 bool Boosted(Vector2? at) { if (!at.HasValue) return false; var c = Cur; for (int i = 0; i < c.BuildingCount; i++) if (Mathf.Abs(c.BuildingX[i] - at.Value.x) < 0.6f && Mathf.Abs(c.BuildingY[i] - at.Value.y) < 0.6f) return c.BuildingHeroBoosted[i]; return false; }
                 int boosted = (Boosted(inAt) ? 1 : 0) + (Boosted(outAt) ? 1 : 0);
                 bool rightOne = Boosted(inAt) && !Boosted(outAt);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "hero-ring-boosted-tower.png"));
+                Photo(System.IO.Path.Combine(dir, "hero-ring-boosted-tower.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 Check("a tower in the hero's ring shows its boost, one outside does not", inAt.HasValue && outAt.HasValue && rightOne,
                       $"inside {(inAt.HasValue ? inAt.Value.ToString() : "refused")}, outside {(outAt.HasValue ? outAt.Value.ToString() : "refused")}, {boosted} drawn boosted");
@@ -5980,12 +6004,12 @@ namespace Hollowtide.World
                 if (rig != null) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY + 2f), 24f); }
                 yield return new WaitForSeconds(1f);
                 bool solid = !WorldGame.Current.BaseSeenThrough;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "seethrough-1-hidden.png"));
+                Photo(System.IO.Path.Combine(dir, "seethrough-1-hidden.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 if (behind.HasValue) { var at = behind.Value; WorldGame.SelectedAt = () => at; }
                 yield return new WaitForSeconds(1f);
                 bool through = WorldGame.Current.BaseSeenThrough;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "seethrough-2-revealed.png"));
+                Photo(System.IO.Path.Combine(dir, "seethrough-2-revealed.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 WorldGame.SelectedAt = before;
                 Check("the base turns see through only when it hides the selected tower", behind.HasValue && solid && through,
@@ -6012,7 +6036,7 @@ namespace Hollowtide.World
                 {
                     Send(new DebugSetPhase { phase = phase }, phase);
                     yield return new WaitForSeconds(3f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"traps-{phase.ToLower()}.png"));
+                    Photo(System.IO.Path.Combine(dir, $"traps-{phase.ToLower()}.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
                 Send(new DebugSetPhase { phase = "Day" }, "day");
@@ -6020,7 +6044,7 @@ namespace Hollowtide.World
                 if (hudL != null) hudL.PickTool("stake_trap");
                 for (int f = 0; f < 20; f++) yield return null;
                 int ringed = WorldGame.Current.TrapsRinged;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "traps-tool-in-hand.png"));
+                Photo(System.IO.Path.Combine(dir, "traps-tool-in-hand.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 // ui 5c50d644: R twice with the trap in hand, then a 6 tile drag east; the laid trap's facing must be the ghost's arrow.
                 int arrowBefore = -1, laidFacing = -1, trapsBefore = Cur.TrapCount;
@@ -6048,7 +6072,7 @@ namespace Hollowtide.World
                 {
                     hudL.Select(ui.State.traps[0].id);
                     yield return new WaitForSecondsRealtime(1.5f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "traps-selected-card.png"));
+                    Photo(System.IO.Path.Combine(dir, "traps-selected-card.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                     hudL.Select(0);
                 }
@@ -6085,7 +6109,7 @@ namespace Hollowtide.World
                     Send(new DebugSetPhase { phase = phase }, phase);
                     runner.SetSpeed(1); yield return new WaitForSeconds(0.3f); runner.SetSpeed(0);
                     yield return new WaitForSeconds(4f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"winter-belt-{phase.ToLower()}.png"));
+                    Photo(System.IO.Path.Combine(dir, $"winter-belt-{phase.ToLower()}.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
                 runner.SetSpeed(1);
@@ -6132,7 +6156,7 @@ namespace Hollowtide.World
                 WorldGame.SeasonProgressShown = p;
                 yield return new WaitForSeconds(2.5f);
                 said.Add($"{file}: clumps turned {(wg.Leafy != null ? wg.Leafy.ClumpsTurned : -1)}, fallen {(wg.Leafy != null ? wg.Leafy.ClumpsFallen : -1)}");
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file + ".png"));
+                Photo(System.IO.Path.Combine(dir, file + ".png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             WorldGame.SeasonProgressShown = -1f;
@@ -6147,7 +6171,7 @@ namespace Hollowtide.World
                     yield return new WaitForSeconds(8f);   // a few logs cut, so it shows a rate
                     hudS.Select(camp);
                     yield return new WaitForSecondsRealtime(1.5f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "6-lumber-camp-card.png"));
+                    Photo(System.IO.Path.Combine(dir, "6-lumber-camp-card.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                     hudS.Select(0);
                 }
@@ -6190,7 +6214,7 @@ namespace Hollowtide.World
                 {
                     rig.Yaw = yaw; rig.Jump(WorldKit.ToWorld(mid.x, mid.y), 14f);
                     for (int f = 0; f < 20; f++) yield return null;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name));
+                    Photo(System.IO.Path.Combine(dir, name));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
                 rig.Yaw = 0f;
@@ -6199,7 +6223,7 @@ namespace Hollowtide.World
             {
                 hud.Select(gateId);
                 yield return new WaitForSeconds(1.5f);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-his-gate-card.png"));
+                Photo(System.IO.Path.Combine(dir, "3-his-gate-card.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 hud.Select(0);
             }
@@ -6279,7 +6303,7 @@ namespace Hollowtide.World
                         float cx = hx - 14f + 14f * k + widths[k] * 0.5f;
                         rig.Jump(WorldKit.ToWorld(cx, y), 12f);
                         for (int f = 0; f < 20; f++) yield return null;
-                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{r + 1}-{rows[r].Item2}-{widths[k]}-wide.png"));
+                        Photo(System.IO.Path.Combine(dir, $"{r + 1}-{rows[r].Item2}-{widths[k]}-wide.png"));
                         yield return new WaitForEndOfFrame(); yield return null;
                     }
                 }
@@ -6300,7 +6324,7 @@ namespace Hollowtide.World
                     float y = RowY(r), cx = hx + 14f + 2f;   // the 4 wide gate
                     rig.Jump(WorldKit.ToWorld(cx, y), 12f);
                     for (int f = 0; f < 20; f++) yield return null;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{r + 1}-{rows[r].Item2}-4-wide-night.png"));
+                    Photo(System.IO.Path.Combine(dir, $"{r + 1}-{rows[r].Item2}-4-wide-night.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
             Check("each row's gates reach the row's gate level", wrong == 0, $"{wrong} gate pieces not at their row's level");
@@ -6342,10 +6366,10 @@ namespace Hollowtide.World
             Spawn("ember_drake", hx, hy - 28f, 1, 1f);
             yield return WaitFor(() => lit > 0, 40f);
             yield return new WaitForSeconds(0.5f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-wood-lit.png"));
+            Photo(System.IO.Path.Combine(dir, "1-wood-lit.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(11f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-burnt-down.png"));
+            Photo(System.IO.Path.Combine(dir, "2-burnt-down.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             WorldGame.EventSeen -= OnSeen; FeelHooks.FireBreath -= OnBreath;
             int trapsAfter = ui.State.traps != null ? ui.State.traps.Count : 0;
@@ -6378,7 +6402,7 @@ namespace Hollowtide.World
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy + 14f), 26f); }
             yield return WaitFor(() => breaths > 0, 45f);
             yield return new WaitForSeconds(0.4f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-ember-drake-breath-at-stone-wall.png"));
+            Photo(System.IO.Path.Combine(dir, "1-ember-drake-breath-at-stone-wall.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             FeelHooks.FireBreath -= OnBreath;
             bool drawn = WorldGame.StrikesByKind.ContainsKey("ember_drake") || breaths > 0;
@@ -6393,7 +6417,7 @@ namespace Hollowtide.World
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
-            IEnumerator Shot(string name) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name)); yield return new WaitForEndOfFrame(); yield return null; }
+            IEnumerator Shot(string name) { Photo(System.IO.Path.Combine(dir, name)); yield return new WaitForEndOfFrame(); yield return null; }
             Send(new DebugSetPhase { phase = "Day" }, "day");
             yield return new WaitForSeconds(3f);
             yield return Shot("1-day-tonight-known.png");
@@ -6448,7 +6472,7 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(2f);
             int bars = 0; var midW = WorldKit.ToWorld(mid.x, mid.y);
             foreach (var (bar, at, _) in WorldGame.Current.GateBarsForChecks) if (new Vector2(at.x - midW.x, at.z - midW.z).magnitude < 2.5f) bars++;   // the gate's pieces are 1 m; its whole span is about 3 m
-            IEnumerator Shot(string name) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name)); yield return new WaitForEndOfFrame(); yield return null; }
+            IEnumerator Shot(string name) { Photo(System.IO.Path.Combine(dir, name)); yield return new WaitForEndOfFrame(); yield return null; }
             WorldGame.GatesShutForPicture = true;   // the abbey's own unit stands in the gate (22:25 run): shut for this one shot
             yield return new WaitForSeconds(1f);
             yield return Shot("1-closed.png");
@@ -6577,12 +6601,12 @@ namespace Hollowtide.World
             {
                 if (rig != null) rig.Jump((cFrom + cTo) / 2f, 18f);
                 yield return new WaitForSeconds(0.4f);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-ox-mid-charge.png"));
+                Photo(System.IO.Path.Combine(dir, "1-ox-mid-charge.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 shot = true;
             }
             yield return new WaitForSeconds(15f);   // the rest of its work at the wall: more charges, or plain blows
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after-15-s.png"));
+            Photo(System.IO.Path.Combine(dir, "2-after-15-s.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             FeelHooks.ChargeStarted -= OnCharge; FeelHooks.ChargeHit -= OnChargeHit;
             int blows = WorldGame.StrikesByKind.TryGetValue("rift_ox", out var n) ? n[0] : 0;
@@ -6613,7 +6637,7 @@ namespace Hollowtide.World
                 {
                     hud.Select(hurtOne);
                     yield return new WaitForSecondsRealtime(1.5f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "5-hurt-wall-card.png"));
+                    Photo(System.IO.Path.Combine(dir, "5-hurt-wall-card.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
                 int ruinId = ui.State.wallRuins.Count > 0 ? ui.State.wallRuins[0].id : 0;
@@ -6621,7 +6645,7 @@ namespace Hollowtide.World
                 {
                     hud.Select(ruinId);
                     yield return new WaitForSecondsRealtime(1.5f);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "6-wall-ruin-card.png"));
+                    Photo(System.IO.Path.Combine(dir, "6-wall-ruin-card.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
                 hud.Select(0);
@@ -6647,11 +6671,11 @@ namespace Hollowtide.World
                     {
                         dustShot = true;
                         yield return new WaitForSeconds(0.25f);
-                        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3b-ruin-rebuilt-dust.png"));
+                        Photo(System.IO.Path.Combine(dir, "3b-ruin-rebuilt-dust.png"));
                         yield return new WaitForEndOfFrame();
                     }
                 }
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-walls-boxed-r-pressed.png"));
+                Photo(System.IO.Path.Combine(dir, "3-walls-boxed-r-pressed.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 hud.ClearGroup();
             }
@@ -6666,7 +6690,7 @@ namespace Hollowtide.World
             for (int k = 0; k < 3; k++)
             {
                 yield return new WaitForSeconds(3f);
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"4-crowd-at-the-wall-{k + 1}.png"));
+                Photo(System.IO.Path.Combine(dir, $"4-crowd-at-the-wall-{k + 1}.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             int simFlips = CrowdRenderer.SimFlips, drawnFlips = CrowdRenderer.DrawnFlips;
@@ -6722,11 +6746,11 @@ namespace Hollowtide.World
                 if (runner.RunNumber != runBefore && UiGameBridge.WorldFrames != framesBefore && !UiGameBridge.ResumeCovered) leaks++;
                 framesBefore = UiGameBridge.WorldFrames;
                 if (UiGameBridge.ResumeCovered && shots == 0 && UiGameBridge.ResumeFramesHidden > 0)
-                { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-loading-screen-while-catching-up.png")); shots++; }
+                { Photo(System.IO.Path.Combine(dir, "1-loading-screen-while-catching-up.png")); shots++; }
                 yield return null;
             }
             yield return new WaitForSeconds(0.6f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after-the-reveal.png"));
+            Photo(System.IO.Path.Combine(dir, "2-after-the-reveal.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             SaveSlot.Held = true;
             Debug.Log($"parade {scene}: Continue ended by {SaveResume.Way ?? "nothing"}{(SaveResume.Error != null ? ", error: " + SaveResume.Error : "")}{(SaveResume.WhyReplay != null ? ", replay because " + SaveResume.WhyReplay : "")}{(string.IsNullOrEmpty(ui.ResumeMismatch) ? "" : ", told him: " + ui.ResumeMismatch)}; run day {Cur?.Day}, {Cur?.BuildingCount} buildings");
@@ -6772,15 +6796,15 @@ namespace Hollowtide.World
             }
             yield return WaitFor(() => PosedPresenter.DrawnNow("skeleton_catapult") > 0, 5f);
             yield return new WaitForSeconds(2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-pushed.png"));
+            Photo(System.IO.Path.Combine(dir, "1-pushed.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => PosedPresenter.Strikes("skeleton_catapult") > throws, 40f);
             yield return new WaitForSeconds(0.12f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-throw.png"));
+            Photo(System.IO.Path.Combine(dir, "2-the-throw.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             int landedAt = landed;
             yield return WaitFor(() => landed > landedAt, 6f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-the-rock-lands.png"));
+            Photo(System.IO.Path.Combine(dir, "3-the-rock-lands.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             WorldGame.EventSeen -= OnSeen;
             float stoodAt = -1f;
@@ -6830,7 +6854,7 @@ namespace Hollowtide.World
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, wy - 2f), 40f); }
             for (int k = 0; k < 4; k++) Spawn("runner", hx - 6f + 4f * k, hy - 26f, 20, 1f);
             yield return new WaitForSeconds(25f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-eighty-at-the-long-wall.png"));
+            Photo(System.IO.Path.Combine(dir, "1-eighty-at-the-long-wall.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // The row: runners within 6 m south of the wall face; how long it runs and how deep it goes.
             var en = Cur.Enemies; int at = 0; float minX = 1e9f, maxX = -1e9f, deep = 0f;
@@ -6878,7 +6902,7 @@ namespace Hollowtide.World
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 40f); }
             yield return new WaitForSeconds(2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-blood-moon-alert.png"));
+            Photo(System.IO.Path.Combine(dir, "1-blood-moon-alert.png"));
             yield return new WaitForEndOfFrame();
             Check("at the dusk of a blood moon night the blood moon alert comes on", !before && on, $"before {before}, after dusk {on}, moon {Cur.Moon}; 1-blood-moon-alert.png");
             Send(new DebugSkipNight(), "to day");
@@ -6925,7 +6949,7 @@ namespace Hollowtide.World
                 var d = Dragon();
                 if (!float.IsNaN(d.x)) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(d.x, d.y, 3f), 30f); }
                 for (int f = 0; f < 15; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pass * 3 + 1}-{when}-walking-side.png"));
+                Photo(System.IO.Path.Combine(dir, $"{pass * 3 + 1}-{when}-walking-side.png"));
                 yield return new WaitForEndOfFrame();
                 // 11:28 run: its first breath came during the walking picture and the breath pictures were taken after it ended: wait
                 // for a breath that starts from here (it breathes every few seconds while the storehouse stands).
@@ -6936,12 +6960,12 @@ namespace Hollowtide.World
                 if (!float.IsNaN(d.x)) { rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(d.x, d.y), 40f); }
                 for (int f = 0; f < 6; f++) yield return null;   // the camera there, well inside the 1.5 s breath
                 Debug.Log($"parade {scene}: {when} play camera picture at {Time.time:0.00}, breath until {BossLook.LastBreathUntil:0.00}, last drawn {BossLook.LastBreathDrawnAt:0.00}");
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pass * 3 + 2}-{when}-breath-play-camera.png"));
+                Photo(System.IO.Path.Combine(dir, $"{pass * 3 + 2}-{when}-breath-play-camera.png"));
                 yield return new WaitForEndOfFrame();
                 if (!float.IsNaN(d.x)) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(d.x, d.y, 3f), 22f); }
                 for (int f = 0; f < 4; f++) yield return null;
                 Debug.Log($"parade {scene}: {when} side picture at {Time.time:0.00}, breath until {BossLook.LastBreathUntil:0.00}, last drawn {BossLook.LastBreathDrawnAt:0.00}");
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{pass * 3 + 3}-{when}-breath-side.png"));
+                Photo(System.IO.Path.Combine(dir, $"{pass * 3 + 3}-{when}-breath-side.png"));
                 yield return new WaitForEndOfFrame();
                 Debug.Log($"parade {scene}: {when} breath drawn on {BossLook.BreathFrames} frames, {BossLook.BreathNoMarks} without marks, mouth {BossLook.LastMouth}");
                 Check($"the winged bone dragon's flame is drawn by {when}", BossLook.BreathFrames > flames0 + 5, $"{BossLook.BreathFrames - flames0} frames with flames, mouth at {BossLook.LastMouth}");
@@ -6989,10 +7013,10 @@ namespace Hollowtide.World
                 float d = Dist();
                 if (d < 0f) break;
                 last = d; series.Add(d);
-                if (!shot1 && series.Count > 2 && d < series[0] - 1.5f) { shot1 = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-catapult-rolling-forward.png")); yield return new WaitForEndOfFrame(); }
+                if (!shot1 && series.Count > 2 && d < series[0] - 1.5f) { shot1 = true; Photo(System.IO.Path.Combine(dir, "1-catapult-rolling-forward.png")); yield return new WaitForEndOfFrame(); }
                 yield return new WaitForSeconds(1f);
             }
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after.png"));
+            Photo(System.IO.Path.Combine(dir, "2-after.png"));
             yield return new WaitForEndOfFrame();
             bool died = Dist() < 0f;
             string seq = string.Join(" ", series.Select(v => v.ToString("0")));
@@ -7039,7 +7063,7 @@ namespace Hollowtide.World
             }
             rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(c.x, c.y), 22f);
             for (int f = 0; f < 15; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-belts-at-each-side.png"));
+            Photo(System.IO.Path.Combine(dir, "1-belts-at-each-side.png"));
             yield return new WaitForEndOfFrame();
             // At rotation 0 the sawmill's out side is south (content's "out": ["south"]): that one must answer into_out_side.
             bool southRefused = answers.Contains("south into_out_side");
@@ -7048,7 +7072,7 @@ namespace Hollowtide.World
             hud.PickTool(RefinerKind);
             var cam = Camera.main; var spot = c + new Vector2(0f, -10f);
             for (int f = 0; f < 20; f++) { var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(spot.x, spot.y)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; yield return null; }
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-placing-ghost-arrows.png"));
+            Photo(System.IO.Path.Combine(dir, "2-placing-ghost-arrows.png"));
             yield return new WaitForEndOfFrame();
             hud.ScriptedInput = new UiInput { mouse = Vector2.zero, cancel = true }; yield return null; hud.ScriptedInput = null;
             Check("the refiner's placing ghost is pictured with its arrows", true, "2-placing-ghost-arrows.png (judged by eye)");
@@ -7075,12 +7099,12 @@ namespace Hollowtide.World
             Send(new DebugSetPhase { phase = "Dusk" }, "dusk");
             yield return WaitFor(() => On("boss_coming"), 10f);
             bool comingOn = On("boss_coming"); string id = UiGameBridge.Current.BossComing;
-            if (comingOn) { yield return new WaitForSeconds(0.5f); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-boss-coming.png")); yield return new WaitForEndOfFrame(); }
+            if (comingOn) { yield return new WaitForSeconds(0.5f); Photo(System.IO.Path.Combine(dir, "1-boss-coming.png")); yield return new WaitForEndOfFrame(); }
             Check("at dusk before a boss night the boss coming alert shows once, with the boss's kind", comingOn && coming == 1 && id == "bone_hound", $"on {comingOn}, said {coming}, BossComing '{id}'; 1-boss-coming.png");
             Send(new DebugSetPhase { phase = "Night" }, "night");
             yield return WaitFor(() => On("boss_here"), 60f);
             bool hereOn = On("boss_here");
-            if (hereOn) { yield return new WaitForSeconds(0.5f); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-boss-here.png")); yield return new WaitForEndOfFrame(); }
+            if (hereOn) { yield return new WaitForSeconds(0.5f); Photo(System.IO.Path.Combine(dir, "2-boss-here.png")); yield return new WaitForEndOfFrame(); }
             Check("when the boss appears the alert shows again at the boss, the coming one off", hereOn && here == 1 && !On("boss_coming"), $"here {hereOn}, said {here}, coming still on {On("boss_coming")}; 2-boss-here.png");
             UiGameBridge.Alerted -= OnAlert;
         }
@@ -7165,7 +7189,7 @@ namespace Hollowtide.World
                     rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(at.x, at.y), 40f);
                     for (int f = 0; f < 20; f++) { var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(at.x, at.y)); hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; yield return null; }
                     n++;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"{n}-{tool}-ghost-{where}.png"));
+                    Photo(System.IO.Path.Combine(dir, $"{n}-{tool}-ghost-{where}.png"));
                     yield return new WaitForEndOfFrame();
                     float foot = Ghost.FootHeight(at, half), top = Highest(at, half);
                     if (foot < top - 0.02f) buried++;
@@ -7184,7 +7208,7 @@ namespace Hollowtide.World
             float rootY = root.position.y, under = Highest(new Vector2(root.position.x, root.position.z), 0.95f);
             rig.Yaw = 90f; rig.Jump(root.position, 14f);
             for (int f = 0; f < 20; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "9-tower-placed-on-ramp-side.png"));
+            Photo(System.IO.Path.Combine(dir, "9-tower-placed-on-ramp-side.png"));
             yield return new WaitForEndOfFrame();
             Check("a tower placed on the ramp stands on the ground under it", rootY >= under - 0.05f, $"base {rootY:0.00} m, highest ground under it {under:0.00} m; 9-tower-placed-on-ramp-side.png");
         }
@@ -7220,7 +7244,7 @@ namespace Hollowtide.World
             bool on = AirOn();
             { var en = Cur.Enemies; int bk = IndexOfName(runner.Sim.EnemyNames, "bat"); var sb = new System.Text.StringBuilder(); for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == bk) sb.Append($" ({en.X[i]:0},{en.Y[i]:0}) chase {en.Chase[i]} kind {Hollowtide.Core.Ids.Kind(en.Chase[i])}"); Debug.Log($"parade {scene}: bats{sb}; flying list {(runner.Sim.EnemyFlying != null ? "set" : "null")}"); }
             Vector2 at = default; foreach (var a in UiGameBridge.Current.ActiveAlerts) if (a.kind == "air") at = a.at;
-            if (on) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-air-alert-on.png")); yield return new WaitForEndOfFrame(); }
+            if (on) { Photo(System.IO.Path.Combine(dir, "1-air-alert-on.png")); yield return new WaitForEndOfFrame(); }
             yield return new WaitForSeconds(2f);
             Spawn("bat", hx + 6f, hy + 30f, 3, 1f);
             yield return new WaitForSeconds(3f);
@@ -7313,23 +7337,23 @@ namespace Hollowtide.World
             Debug.Log($"parade catapultthrow: first skull {PosedPresenter.Strikes("skeleton_catapult") > skulls0}, first runner thrown {WorldGame.RunnersThrown > thrown0}");
             // design: one runner's throw in frames: leaving the cup, mid tumble, landing in dust, getting up.
             float flight = 1.5f;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-runner-leaves-the-cup.png"));
+            Photo(System.IO.Path.Combine(dir, "1-runner-leaves-the-cup.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(flight * 0.3f);
             { var ce = Cur.Enemies; int ls = WorldGame.LastThrownSlot;
               Debug.Log($"parade catapultthrow: mid flight, slot {ls} alive {(ls >= 0 && ls < ce.High && ce.Alive[ls])} at ({(ls >= 0 && ls < ce.High ? ce.X[ls] - hx : 0):0.0}, {(ls >= 0 && ls < ce.High ? ce.Y[ls] - hy : 0):0.0}) from the fire; arc drawn on {WorldGame.ThrowShapeCalls} frames, own body drawn {WorldGame.ThrownDrawn} frames"); }
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-runner-mid-tumble.png"));
+            Photo(System.IO.Path.Combine(dir, "2-runner-mid-tumble.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.RunnersLanded > landed0, 6f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-runner-lands-in-dust.png"));
+            Photo(System.IO.Path.Combine(dir, "3-runner-lands-in-dust.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(0.3f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-runner-gets-up.png"));
+            Photo(System.IO.Path.Combine(dir, "4-runner-gets-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // 19 Nov (Yassine: "a nice parabola"): the whole flight's path as dots, from the side.
             float startGap = WorldGame.ThrowStartGap, endGap = WorldGame.ThrowEndGap, peak = WorldGame.ThrowPeakRatio;
             yield return new WaitForSeconds(0.5f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "6-path-as-dots-side.png"));
+            Photo(System.IO.Path.Combine(dir, "6-path-as-dots-side.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // 11:20 run: 0.59 m and 0.64 m, one frame of flight each (the first frame is drawn a frame after the throw): judged in frames.
             float step = WorldGame.ThrowFrameStep;
@@ -7356,7 +7380,7 @@ namespace Hollowtide.World
                     yield return null;   // one frame drawn at that moment
                     bool body = WorldGame.ThrownDrawn > drawn0;
                     if (body) seenFrames++;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"5-play-camera-flight-{q}of4.png"));
+                    Photo(System.IO.Path.Combine(dir, $"5-play-camera-flight-{q}of4.png"));
                     yield return new WaitForEndOfFrame();
                     Debug.Log($"parade catapultthrow: play camera try {tryN + 1}, {q}/4 of a {secs:0.00} s flight, body drawn {body}");
                 }
@@ -7409,12 +7433,12 @@ namespace Hollowtide.World
             }
             yield return new WaitForSeconds(2f);
             yield return Frame();
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-giant-walking-by-day.png"));
+            Photo(System.IO.Path.Combine(dir, "1-giant-walking-by-day.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => PosedPresenter.Raises("shield_husk") > raises0, 20f);
             yield return new WaitForSeconds(1.2f);
             yield return Frame();
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
+            Photo(System.IO.Path.Combine(dir, "2-shield-raised-dome-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // design: the grip he asked for, seen in the app. Held high (feel's points): the shield fist 4.3 m up, the club fist 1.7 m up
             // with the club planted, 2.6 m apart, so one picture per fist, the camera aimed at that fist's own wrist joint, 4 m away.
@@ -7426,7 +7450,7 @@ namespace Hollowtide.World
                 float keepMin = rig.MinDistance; rig.MinDistance = 3f;   // the rig stops at 8 m otherwise
                 rig.Yaw = 70f; rig.Jump(at.Value, 4f);
                 for (int f = 0; f < 3; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, file));
+                Photo(System.IO.Path.Combine(dir, file));
                 yield return new WaitForEndOfFrame(); yield return null;
                 rig.MinDistance = keepMin;
                 Debug.Log($"parade giant: {part} fist framed at {at.Value}, camera {rig.Distance:0.0} m away");
@@ -7434,12 +7458,12 @@ namespace Hollowtide.World
             yield return WaitFor(() => PosedPresenter.Strikes("shield_husk") > smashes0, 30f);
             yield return new WaitForSeconds(0.04f);
             yield return Frame();
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-club-lands-on-the-wall.png"));
+            Photo(System.IO.Path.Combine(dir, "3-club-lands-on-the-wall.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Send(new DebugSetPhase { phase = "Night" }, "night");
             yield return new WaitForSeconds(3f);
             yield return Frame();
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-at-night.png"));
+            Photo(System.IO.Path.Combine(dir, "4-at-night.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
             Check("the bone giant walks, raises its shield under the dome and smashes the wall", wallWhy == "ok" && PosedPresenter.DrawnNow("shield_husk") > 0 && PosedPresenter.Raises("shield_husk") > raises0 && PosedPresenter.Strikes("shield_husk") > smashes0,
@@ -7473,17 +7497,17 @@ namespace Hollowtide.World
             yield return WaitFor(() => WorldGame.Current.ExplodersDrawn > 0, 5f);
             bool drawnAny = WorldGame.Current.ExplodersDrawn > 0;
             yield return new WaitForSeconds(1.5f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-running-with-its-tnt.png"));
+            Photo(System.IO.Path.Combine(dir, "1-running-with-its-tnt.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.ExploderFuses > fuses, 60f);
             // design: one mid laugh, close enough to see the head thrown back (the 01:38 picture was too far to tell).
             if (rig != null) { rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(hx, hy - 9f), 6f); }   // from the side: the head-back reads
             yield return new WaitForSeconds(0.3f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-the-laugh.png"));
+            Photo(System.IO.Path.Combine(dir, "2-the-laugh.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => WorldGame.ExploderBlasts > blasts, 5f);
             yield return new WaitForSeconds(0.1f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-the-blast.png"));
+            Photo(System.IO.Path.Combine(dir, "3-the-blast.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(5f);
             Check("exploders run with their TNT, laugh at the wall and blow up", wallWhy == "ok" && WorldGame.ExploderFuses > fuses && WorldGame.ExploderBlasts > blasts,
@@ -7512,12 +7536,12 @@ namespace Hollowtide.World
             yield return WaitFor(() => rose > 0 || Cur.Moon == 2, 10f);
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 40f); }
             yield return new WaitForSeconds(4f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-full-moon-at-dusk.png"));
+            Photo(System.IO.Path.Combine(dir, "1-full-moon-at-dusk.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Send(new DebugSetPhase { phase = "Night" }, "night");
             Spawn("runner", Cur.HearthX + 4f, Cur.HearthY - 12f, 6, 1f);
             yield return new WaitForSeconds(4f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-full-moon-night.png"));
+            Photo(System.IO.Path.Combine(dir, "2-full-moon-night.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             WorldGame.EventSeen -= OnSeen;
             Check("a full moon rises at dusk and lights the night", Cur.Moon == 2 && WorldGame.Current.MoonShown > 0.5f,
@@ -7552,18 +7576,18 @@ namespace Hollowtide.World
             Spawn("ram_carrier", hx, hy - 22f, 1, 1f);
             yield return WaitFor(() => PosedPresenter.DrawnNow("ram_carrier") > 0, 5f);
             yield return new WaitForSeconds(2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-walking.png"));
+            Photo(System.IO.Path.Combine(dir, "1-walking.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => windups > 0, 30f);
             yield return new WaitForSeconds(0.25f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-wind-up-step-back.png"));
+            Photo(System.IO.Path.Combine(dir, "2-wind-up-step-back.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return WaitFor(() => PosedPresenter.Strikes("ram_carrier") > landedBefore, 10f);
             // 20 Nov: whether a posed body was drawn is read at the blow; 6 s later a crossbowman has often shot the ram dead ("drawn 0").
             int drawnAtBlow = PosedPresenter.DrawnNow("ram_carrier");
             yield return new WaitForSeconds(0.03f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-head-lands-on-the-wall.png"));
-            yield return new WaitForEndOfFrame(); yield return null;
+            // 20 Nov (his review: taken from behind, the head unseen): the blow from four sides; east and west are square to the wall.
+            yield return PhotoAround(dir, "3-head-lands-on-the-wall", WorldKit.ToWorld(hx, hy - 8.5f, 1f), 9f);
             yield return new WaitForSeconds(6f);
             WorldGame.EventSeen -= OnSeen;
             Check("the posed creature's strike lands where feel's sheet says (axes right)", PosedLook.StrikeErrors == 0, $"{PosedLook.StrikeErrors} posed kinds off by more than 0.5 m; see the PosedLook lines in the log");
@@ -7624,7 +7648,7 @@ namespace Hollowtide.World
                     rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(en.X[s], en.Y[s]), 11f);
                     WorldGame.Current.MarkFollowed(WorldKit.ToWorld(en.X[s], en.Y[s], 0.05f));
                     yield return null; yield return null;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"3-climber-{i + 1:00}.png"));
+                    Photo(System.IO.Path.Combine(dir, $"3-climber-{i + 1:00}.png"));
                     yield return new WaitForEndOfFrame();
                     if (ended && i > 2) break;
                     yield return new WaitForSeconds(0.3f);
@@ -7637,11 +7661,11 @@ namespace Hollowtide.World
             {
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy - 6f), 14f);
                 for (int f = 0; f < 10; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-rows-from-the-front.png"));
+                Photo(System.IO.Path.Combine(dir, "1-rows-from-the-front.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
                 rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, hy), 30f);
                 for (int f = 0; f < 10; f++) yield return null;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-rows-from-above.png"));
+                Photo(System.IO.Path.Combine(dir, "2-rows-from-above.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             WorldGame.EventSeen -= OnSeen;
@@ -7679,7 +7703,7 @@ namespace Hollowtide.World
             int CountNorth() { int n = 0; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Y[i] > wy + 0.5f) n++; return n; }
             yield return WaitFor(() => CountSouth() >= 6, 60f);
             int south0 = CountSouth(), north0 = CountNorth();
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-the-pile-before.png"));
+            Photo(System.IO.Path.Combine(dir, "1-the-pile-before.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             UiWall piece = null; float best = 2f;
             foreach (var w in ui.State.walls) { float d = Vector2.Distance((w.from + w.to) * 0.5f, new Vector2(46.5f, wy)); if (d < best) { best = d; piece = w; } }
@@ -7688,7 +7712,7 @@ namespace Hollowtide.World
             yield return WaitFor(() => why != null, 5f);
             yield return new WaitForSeconds(8f);
             int south1 = CountSouth(), north1 = CountNorth();
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-through-the-hole.png"));
+            Photo(System.IO.Path.Combine(dir, "2-through-the-hole.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("runners leave the pile and use the hole when a wall piece goes", wallWhy == "ok" && why == "ok" && south0 > 0 && north1 > north0,
                   (wallWhy != "ok" ? "SETUP FAILED: the palisade was refused (" + wallWhy + "); " : why != "ok" ? "SETUP FAILED: the piece could not be taken out (" + why + "); " : south0 == 0 ? "SETUP FAILED: no pile at the wall; " : "")
@@ -7715,7 +7739,7 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1f);
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(44f, -38f), 40f); }
             for (int f = 0; f < 20; f++) yield return null;
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-south-east-corner-from-above.png"));
+            Photo(System.IO.Path.Combine(dir, "1-south-east-corner-from-above.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Vector2? tower = null;
             yield return PlaceFirst("arrow_tower", Around(new Vector2(44f, -22f)), v => tower = v);
@@ -7736,7 +7760,7 @@ namespace Hollowtide.World
                 }
             }
             yield return new WaitForSeconds(0.2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-catapult-throws-at-the-tower.png"));
+            Photo(System.IO.Path.Combine(dir, "2-catapult-throws-at-the-tower.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // Sim rules 66 (820f7f32): a catapult may shoot from the dead soil; the check is that it reaches its range and throws.
             Check("a catapult from the moved rift comes within reach and shoots the tower", tower != null && PosedPresenter.Strikes("skeleton_catapult") > throws0,
@@ -7768,7 +7792,7 @@ namespace Hollowtide.World
             Spawn("runner", hx - 8f, hy - 24f, 30, 1f);
             if (rig != null) { rig.Locked = false; rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(hx, wy - 4f), 24f); }
             yield return new WaitForSeconds(9f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-through-the-hole.png"));
+            Photo(System.IO.Path.Combine(dir, "1-through-the-hole.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             int past = 0, before = 0; var en = Cur.Enemies;
             for (int i = 0; i < en.High; i++) if (en.Alive[i]) { if (en.Y[i] > wy + 0.5f) past++; else before++; }
@@ -7836,7 +7860,7 @@ namespace Hollowtide.World
                         }
                     // One-frame marks are drawn only in the frame they are asked for: the picture is taken in that same frame (02:52 run:
                     // taken a frame later, it never had the dots).
-                    if (f == 11) ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name));
+                    if (f == 11) Photo(System.IO.Path.Combine(dir, name));
                     yield return null;
                 }
                 yield return new WaitForEndOfFrame(); yield return null;
@@ -7894,7 +7918,7 @@ namespace Hollowtide.World
             if (hud != null && pick != 0) yield return ClickEnemy(hud, pick);
             for (int f = 0; f < 10; f++) yield return null;
             bool seenA = pick != 0 && OnScreen(pick);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-one-of-five-clicked.png"));
+            Photo(System.IO.Path.Combine(dir, "1-one-of-five-clicked.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("five still runners: the clicked one shows the circle at its feet, on screen", pick != 0 && hud != null && hud.EnemyCardId == pick && WorldGame.EnemyFeetDrawn > feet0 && seenA,
                   pick == 0 ? "SETUP FAILED: no runner spawned" : $"card on {hud?.EnemyCardId} (picked {pick}), {WorldGame.EnemyFeetDrawn - feet0} circle frames, {(seenA ? "on screen" : "OFF SCREEN")}");
@@ -7912,7 +7936,7 @@ namespace Hollowtide.World
             if (hud != null && pick != 0) yield return ClickEnemy(hud, pick);
             for (int f = 0; f < 30; f++) { if (rig != null && pick != 0 && SimIds.Slot(pick) < Cur.Enemies.High && Cur.Enemies.Alive[SimIds.Slot(pick)]) rig.Jump(WorldOf(pick), 12f); yield return null; }
             bool seenB = pick != 0 && SimIds.Slot(pick) < Cur.Enemies.High && Cur.Enemies.Alive[SimIds.Slot(pick)] && OnScreen(pick);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-one-of-forty-followed.png"));
+            Photo(System.IO.Path.Combine(dir, "2-one-of-forty-followed.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             Check("a crowd of 40: the clicked one shows the circle at its feet, followed on screen", pick != 0 && hud != null && hud.EnemyCardId == pick && WorldGame.EnemyFeetDrawn > feet0 && seenB,
                   $"card on {hud?.EnemyCardId} (picked {pick}), {WorldGame.EnemyFeetDrawn - feet0} circle frames, {(seenB ? "on screen" : "OFF SCREEN")}");
@@ -7951,10 +7975,10 @@ namespace Hollowtide.World
             yield return WaitFor(() => WorldGame.Current.DomesShown > 0, 20f);
             bool up = WorldGame.Current.DomesShown > 0;
             yield return new WaitForSeconds(0.2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-dome-rising.png"));
+            Photo(System.IO.Path.Combine(dir, "1-dome-rising.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(1f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-dome-up.png"));
+            Photo(System.IO.Path.Combine(dir, "2-dome-up.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             // design (Yassine: "I should also see the circle around the enemy I selected"): the husk's card opened, its rings pictured.
             {
@@ -7966,7 +7990,7 @@ namespace Hollowtide.World
                 if (hudD != null && huskId != 0)
                 {
                     runner.SetSpeed(0); yield return ClickEnemy(hudD, huskId); yield return new WaitForSeconds(0.6f); runner.SetSpeed(1);
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2b-selected-husk-feet-circle.png"));
+                    Photo(System.IO.Path.Combine(dir, "2b-selected-husk-feet-circle.png"));
                     yield return new WaitForEndOfFrame(); yield return null;
                 }
                 Check("a selected enemy shows the circle at its feet", huskId != 0 && WorldGame.EnemyFeetDrawn > feetBefore,
@@ -7975,15 +7999,15 @@ namespace Hollowtide.World
             }
             for (float t1 = Time.time; WorldGame.DomeFlashes <= flashesBefore && Time.time - t1 < 25f; ) { Send(new DebugFillHoppers(), "towers loaded"); yield return new WaitForSeconds(1f); }
             yield return new WaitForSeconds(0.05f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "3-arrow-stops-on-the-dome.png"));
+            Photo(System.IO.Path.Combine(dir, "3-arrow-stops-on-the-dome.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             yield return new WaitForSeconds(2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "4-towers-on-the-dome.png"));
+            Photo(System.IO.Path.Combine(dir, "4-towers-on-the-dome.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             for (float t2 = Time.time; WorldGame.DomePierces <= piercesBefore && Time.time - t2 < 15f; ) { Send(new DebugFillHoppers(), "towers loaded"); yield return new WaitForSeconds(0.5f); }
             if (WorldGame.DomePierces > piercesBefore)
             {
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "5-ballista-bolt-through-the-dome.png"));
+                Photo(System.IO.Path.Combine(dir, "5-ballista-bolt-through-the-dome.png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
             Check("a ballista bolt goes through the dome", mast != null && WorldGame.DomePierces > piercesBefore, $"{WorldGame.DomePierces - piercesBefore} mast hits on monsters sheltering in the dome");
@@ -8014,7 +8038,7 @@ namespace Hollowtide.World
             void OnChargeHit(int id, Vector3 at, bool wall)
             {
                 chargeHits++; if (wall) wallHits++;
-                if (!shot) { shot = true; ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-charge-lands-on-the-wall.png")); }
+                if (!shot) { shot = true; Photo(System.IO.Path.Combine(dir, "1-charge-lands-on-the-wall.png")); }
             }
             FeelHooks.ChargeStarted += OnCharge; FeelHooks.ChargeHit += OnChargeHit;
             WorldGame.StrikesByKind.Remove("rift_ox");
@@ -8022,7 +8046,7 @@ namespace Hollowtide.World
             Spawn("rift_ox", hx, hy - 26f, 1, 1f);
             yield return WaitFor(() => chargeHits > 0, 30f);
             yield return new WaitForSeconds(1f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-after-the-charge.png"));
+            Photo(System.IO.Path.Combine(dir, "2-after-the-charge.png"));
             yield return new WaitForEndOfFrame(); yield return null;
             FeelHooks.ChargeStarted -= OnCharge; FeelHooks.ChargeHit -= OnChargeHit;
             int blows = WorldGame.StrikesByKind.TryGetValue("rift_ox", out var n) ? n[0] : 0;
@@ -8045,7 +8069,7 @@ namespace Hollowtide.World
             var rig = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null;
             if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(at.x, at.y), 24f); }
             yield return new WaitForSeconds(2f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "1-rift-asleep.png")); yield return new WaitForEndOfFrame(); yield return null;
+            Photo(System.IO.Path.Combine(dir, "1-rift-asleep.png")); yield return new WaitForEndOfFrame(); yield return null;
             var wg = WorldGame.Current; int woke0 = wg.RiftsWoken;
             // 20 Nov (stale since the abbey's sleeping rift wakes on night 10; it was night 2, and an hour of fast forward no longer
             // reaches it): night after night is skipped with the admin order (the night ends at once and dawn comes), up to 14, with
@@ -8061,7 +8085,7 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(1.2f);
             if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(at.x, at.y), 24f); }
             yield return new WaitForSeconds(0.8f);
-            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "2-rift-woken.png")); yield return new WaitForEndOfFrame(); yield return null;
+            Photo(System.IO.Path.Combine(dir, "2-rift-woken.png")); yield return new WaitForEndOfFrame(); yield return null;
             Check("a rift sleeps and then wakes", !Cur.RiftDormant[sleeping] && Cur.RiftOpen[sleeping], $"rift {sleeping}: woke events {wg.RiftsWoken - woke0}, asleep now {Cur.RiftDormant[sleeping]}, warning plate {(ui.State.advice != null && ui.State.advice.warning ? ui.State.advice.line : "none")}");
         }
 

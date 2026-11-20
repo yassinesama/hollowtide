@@ -15,6 +15,8 @@ Game Off 2026, deadline 1 Dec. The player sees "Feed the Towers"; "Hollowtide" i
 - A kind's numbers are its row in content/ (enemies.json, buildings.json, units.json, items.json). Nothing else types them.
 - A kind's name is NEVER typed in drawing, bridge or screen code (`if (name == "bat")`). If a kind needs something special, that is a value on its row or in its look data, and a general option in the shared code that reads it. Proof scenes (Parade.cs) may name kinds.
 - A posed monster is shown by ONE presenter, unity/Assets/Hollowtide/World/Game/PosedPresenter.cs, from the "present" block of its pose table. Do not write a per monster file again. Its header says what the block holds.
+- Every other monster's look is a row in unity/Assets/Hollowtide/World/Resources/World/Looks.json (the look table, read only by LookTable.cs): which code draws it (crowd, creature, boss), its model, colours, clips, its motion traits, its effects. Code asks for a trait ("heavy", "wades", "procedural"), never for a kind by name. A new special case is a new trait in the table and a general option in the code that reads it.
+- The content's own vocabulary (section names, shape words, role words, flag names) is typed once in unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs; the bridge uses those constants.
 - One mechanism per job. Before writing a second way to do something that exists (a second upgrade ladder, a second reader of a content file, a second place that works out ground height), extend the first.
 
 ## What every thing must have: the contract
@@ -29,6 +31,7 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 
 - Every commit runs `make health` in its quick form (.githooks/pre-commit). It refuses a commit that makes a structure count go UP (a kind name typed in code, a hand parse of a content file, a copied block, a harder function) or leaves a thing incomplete. The counts only go down. Their ceiling is docs/architecture-target-counts.json; the list of counts is docs/tools/architecture/target_suite.py.
 - Every push runs the whole check with the safety net tests (.githooks/pre-push).
+- When your count went down, lower its ceiling and only its: `python3 -I docs/tools/architecture/target_suite.py --record <your ids>` (for example `--record B1d T1`). Never a bare `--record`: the tree holds other sessions' unfinished work.
 - `make health-why` shows the details. Do not edit a ceiling or a check to get past it. If a check is wrong, say so to shift-game-design and change it with the reason written down.
 - Refactor steps also keep docs/tools/architecture/golden/world-facts.txt in step: `python3 -I docs/tools/architecture/world_facts.py` shows what changed; a special case that left a file must have gone INTO the shared mechanism.
 
@@ -48,6 +51,7 @@ A second Unity beside his running game froze this Mac twice.
 - His game folder is unity/build/mac-mono. Only unity/tools/swap_side.sh puts a build there, only a build whose proof matched the baseline, and never while his game is open.
 - Test runs are muted and never take the window focus. Never launch the game for him unless he asks.
 - Never run the rules test suite and a Unity build at the same moment.
+- Code under unity/ is compiled from the working tree by every build: keep it compiling whenever you are not in the middle of an edit (`make compile-check`, `make ui-compile`). The rules (sim/) reach Unity only through a synced copy of a COMMIT (`bash unity/tools/with-lock.sh --no-grant make sim-sync SIM_REF=<commit>`); a change of the rules that Unity code uses comes with the list of Unity lines to repoint.
 
 ## Committing
 

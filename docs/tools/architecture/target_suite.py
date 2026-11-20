@@ -4,7 +4,8 @@ Owner: shift-audit. Read only, no Unity, no dotnet, about two seconds.
 
     python3 -I docs/tools/architecture/target_suite.py            print every target with its count; exit 1 only if a count ROSE
     python3 -I docs/tools/architecture/target_suite.py --strict   exit 1 while any target is still red
-    python3 -I docs/tools/architecture/target_suite.py --record   write today's counts as the new ceiling (only after a count went down)
+    python3 -I docs/tools/architecture/target_suite.py --record [ids]   lower the ceiling to today's counts; name the ids you own
+                                                                        (--record B1d T1) so you never record another session's count
 
 The ceiling lives in docs/architecture-target-counts.json. A count may only go down: a commit that raises one
 is adding to the mess the refactor is removing (a new kind name typed in drawing code, a new hand parse of a
@@ -31,7 +32,11 @@ COUNTS = os.path.join(ROOT, "docs", "architecture-target-counts.json")
 
 # Code that is allowed to name kinds or is not the game: the sim copy inside Unity, stubs, test scenes, proof scenes.
 SKIP_DIRS = ("/Bridge/Sim/", "/Stub/", "/Test/", "Check~", "Newcomer~", "Compile~", "/Editor/")
-PROOF_FILES = ("Parade", "LookChecks", "AdminScript", "PlaytestLog", "KeyPresser")
+# Proof and shot scripts name kinds on purpose (they set scenes up): Parade and the look checks in World, UiShotScript in the UI.
+PROOF_FILES = ("Parade", "LookChecks", "AdminScript", "PlaytestLog", "KeyPresser", "UiShotScript")
+# The content's own vocabulary, once, as named constants (section names, shape words, role words from the "kind" field, flag names):
+# words of the content's format, not kinds picked in code. One file in unity/, used by the screens and the bridge.
+VOCABULARY_FILES = ("ContentWords.cs",)
 
 
 def rows(name):
@@ -49,7 +54,7 @@ def cs_files(rel, proof=False):
         for f in sorted(fs):
             if not f.endswith(".cs"):
                 continue
-            if not proof and f.startswith(PROOF_FILES):
+            if not proof and (f.startswith(PROOF_FILES) or f in VOCABULARY_FILES):
                 continue
             yield os.path.join(d, f)
 
@@ -145,7 +150,7 @@ def t_height_side_door():
 
 
 # The pose tables are the drawing side's OWN data (how a body is posed and shown), not rules content: its one reader may parse them.
-POSE_TABLE_READERS = ("PosedLook.cs", "PosedPresenter.cs")
+POSE_TABLE_READERS = ("PosedLook.cs", "PosedPresenter.cs", "LookTable.cs")   # LookTable: the look table, the drawing side's own data too
 
 
 def json_reads(folders):
@@ -228,7 +233,14 @@ def t_pose_copies_differ():
     a = os.path.join(ROOT, "docs", "art", "enemies", "poses")
     b = os.path.join(UNITY, "World", "Resources", "World", "Poses")
     # <kind>.points.json is the model sheet beside the source, never copied to the game: left out.
-    fa = {f for f in os.listdir(a) if f.endswith(".json") and not f.endswith(".points.json")} if os.path.isdir(a) else set()
+    # A pose table has "joints" and "poses"; a notes file beside them (exploder.json: the laugh written down in words) is not one.
+    def is_table(folder, f):
+        try:
+            j = json.load(open(os.path.join(folder, f)))
+        except ValueError:
+            return True
+        return isinstance(j, dict) and "poses" in j and "joints" in j
+    fa = {f for f in os.listdir(a) if f.endswith(".json") and not f.endswith(".points.json") and is_table(a, f)} if os.path.isdir(a) else set()
     fb = {f for f in os.listdir(b) if f.endswith(".json")} if os.path.isdir(b) else set()
     bad = sorted(fa ^ fb)
     for f in sorted(fa & fb):
@@ -379,11 +391,14 @@ def main():
     record = "--record" in sys.argv
     verbose = "--why" in sys.argv
     tools = "--tools" in sys.argv
+    only = set(sys.argv[sys.argv.index("--record") + 1:]) - {"--tools", "--why", "--strict"} if record else set()
     now = json.load(open(COUNTS)) if os.path.exists(COUNTS) else {}
     rose, red, total = [], 0, 0
     for tid, name, count, goal, when, top, examples in measure(tools):
         total += 1
-        if count >= 0:
+        # A ceiling is only ever lowered, and with ids after --record (--record B1d T1) only those are written: several sessions share
+        # the tree, and one session must not record another's unfinished count.
+        if count >= 0 and (not only or tid in only) and (tid not in now or count < now[tid] or not record):
             now[tid] = count
         green = count >= 0 and (count <= goal if goal is not None else (top is None or count <= top))
         red += 0 if green else 1

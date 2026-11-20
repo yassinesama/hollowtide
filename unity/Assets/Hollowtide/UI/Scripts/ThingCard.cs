@@ -219,8 +219,12 @@ namespace Hollowtide.UI
             var pic = UiIcons.Get(UiIcons.Group.Buildings, LadderPlan.PictureOf(b.kind, next), false) ?? UiIcons.Get(UiIcons.Group.Buildings, b.kind);   // a step with no model of its own: the building's
             upgradePic.enabled = pic != null;
             if (pic != null) upgradePic.sprite = pic;
-            var gains = LadderPlan.Gains(row.CurrentStep(lvl, b.tier), next, known ? stats.damagePerShot : 0f, known ? stats.maxShotsPerMinute : 0f,
-                known && stats.range > 0 ? stats.range : row.range, b.maxHp);
+            var cur = row.CurrentStep(lvl, b.tier);
+            // An unfed tower (20 Nov uiscreens: the game says 0 damage with no ammo, so the hover had only Health): its first ammo's
+            // damage from content's feed, times the step it stands on.
+            float dmg = known ? stats.damagePerShot : 0f;
+            if (dmg <= 0f) foreach (var item in row.eats) if (row.damage.TryGetValue(item, out var d) && d > 0f) { dmg = d * (cur?.damageScale ?? 1f); break; }
+            var gains = LadderPlan.Gains(cur, next, dmg, known ? stats.maxShotsPerMinute : 0f, known && stats.range > 0 ? stats.range : row.range, b.maxHp);
             var lines = new List<string> { LadderPlan.Label(next) };
             foreach (var g in gains) lines.Add(LadderPlan.Line(g, GainColour));
             upgradeTip = string.Join("\n", lines);

@@ -223,6 +223,16 @@ namespace Hollowtide.World
             if (quitAtEnd) Application.Quit(failed > 0 ? 1 : 0);
         }
 
+        // A camera turn that looks across the slope at a point (the ramp's up way there turned a quarter), so a plinth is seen side on.
+        float SideOnYaw(float x, float y)
+        {
+            var map = runner.Map; int gw = map.GridWidth;
+            int cx = (int)Mathf.Floor((x - map.GridOriginX) / map.GridCell), cy = (int)Mathf.Floor((y - map.GridOriginY) / map.GridCell);
+            int i = cy * gw + cx;
+            if (cx < 0 || cy < 0 || cx >= gw || i >= map.GridRampUpX.Length) return 300f;
+            return Mathf.Atan2(map.GridRampUpX[i], map.GridRampUpY[i]) * Mathf.Rad2Deg + 90f;
+        }
+
         void Send(UiCommand c, string what) => ui.Send(c, r => { if (!r.ok) Debug.Log($"parade {scene} {what}: refused, {r.reason}"); });
 
         // 18 Nov: place a building at the first of these spots the game takes (each asked for real, its answer awaited); done gets
@@ -4456,8 +4466,41 @@ namespace Hollowtide.World
                         if (under < 0f) worstGap = Mathf.Max(worstGap, -under); else worstUnder = Mathf.Max(worstUnder, under);
                     }
                 }
-                yield return Shot($"{5 + k}-tower-on-ramp-{k}", WorldKit.ToWorld(bx, by), 12f, 300f);
+                // 20 Nov (his review: show it from every side): one close picture side on, square to the slope, then the four sides.
+                var towerAt = WorldKit.ToWorld(bx, by, 1f);
+                yield return Shot($"{5 + k}-tower-on-ramp-{k}-close-side-on", towerAt, 6f, map.GridRampUpX.Length > 0 ? SideOnYaw(bx, by) : 300f);
+                yield return PhotoAround(dir, $"{5 + k}-tower-on-ramp-{k}", towerAt, 10f);
             }
+            // Any slope: the same plinth shape (BuildingRenderer.PlanPlinth) on made up ramps (flat, a slope, flat) at 1 in 3, 2 in 3 and
+            // 1 in 1, footprints of 2 and 3 m at the foot, the middle and the top; its floor the rules' (MapView.HighestUnder). Its bottom
+            // edge, sampled every 5 cm, must stay at or under the ground (no gap) and its top at the floor.
+            float madeGap = 0f; int madePlinths = 0; string madeLine = "";
+            foreach (float grade in new[] { 1f / 3f, 2f / 3f, 1f })
+            {
+                float runLen = 6f; float Slope(float x, float y) => grade * Mathf.Clamp(y, 0f, runLen);
+                float gradeGap = 0f;
+                foreach (float bh in new[] { 1f, 1.5f })
+                    foreach (float py in new[] { 0f, runLen * 0.5f, runLen })
+                    {
+                        float floor = MapView.HighestUnder(Slope, 0.5f, py, bh);
+                        var plan = Hollowtide.World.BuildingRenderer.PlanPlinth(Slope, 0.5f, py, bh, floor);
+                        if (plan == null) continue;
+                        madePlinths++;
+                        for (int c = 0; c < 4; c++)
+                            for (int q = 0; q + 1 < plan.PerEdge; q++)
+                            {
+                                Vector3 a = plan.Bottom[c * plan.PerEdge + q], b = plan.Bottom[c * plan.PerEdge + q + 1];
+                                for (float u = 0f; u <= 1f; u += 0.05f / Mathf.Max(0.05f, Vector3.Distance(a, b)))
+                                {
+                                    var at = Vector3.Lerp(a, b, u);
+                                    gradeGap = Mathf.Max(gradeGap, at.y - Slope(at.x, at.z));   // above the ground: a gap
+                                }
+                            }
+                    }
+                madeLine += $"grade {grade:0.00}: worst gap {Mathf.Max(0f, gradeGap) * 100f:0.0} cm; ";
+                madeGap = Mathf.Max(madeGap, gradeGap);
+            }
+            Check("the plinth closes on any slope: made up ramps at 1 in 3, 2 in 3 and 1 in 1, its bottom edge never above the ground", madePlinths > 0 && madeGap <= 0.001f, $"{madePlinths} plinths; {madeLine}");
             Check("a building on each ramp stands on a plinth from its floor to the slope: top at the floor, no gap, no floating corner",
                   rampSpots.Count > 0 && placedOnRamps == rampSpots.Count && plinths == placedOnRamps && unfinished == 0 && worstTop <= 0.01f && worstGap <= 0.001f && worstUnder <= Hollowtide.World.BuildingRenderer.PlinthSink + 0.02f,
                   $"{rampSpots.Count} ramps, {placedOnRamps} towers placed ({unfinished} still rising after 60 s){(refused.Length > 0 ? ", refused at " + refused : "")}, {plinths} plinths; top off the floor {worstTop * 100f:0.0} cm, bottom over the ground {worstGap * 100f:0.0} cm, under it {worstUnder * 100f:0} cm; pictures 6 on");

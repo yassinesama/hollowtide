@@ -115,69 +115,99 @@ namespace Hollowtide.World
 
         // 20 Nov (rules 92: a building may stand on a ramp; its floor is the highest ground under its footprint, Ground.Footprint): where
         // the ground under the footprint is lower than the floor, a plinth fills the space: the footprint's four walls and its top, from
-        // the floor down to the ground (Ground.At, the rules' height) at seven points along each edge, sunk 10 cm, so no edge shows a gap
-        // and no corner floats, on any slope. Timber for a wooden building, stone once it is stone (the level its model is made at).
+        // the floor down to the ground (Ground.At, the rules' height), sunk 10 cm, so no edge shows a gap and no corner floats, on any slope.
         // Made once when the building is placed or made again, never per frame.
-        public sealed class Plinth { public GameObject Body; public float Floor; public readonly List<Vector3> Bottom = new List<Vector3>(); }
+        // 20 Nov, his review: "it reads dark brown, not stone": always stone (buildings on ramps are stone, from level 2), in the stone
+        // wall's own look: the oak palette at the stone colour the wall marked "plinth" in the look table is made of (StoneLook).
+        public sealed class Plinth { public GameObject Body; public float Floor; public Vector2[] Corners; public readonly List<Vector3> Bottom = new List<Vector3>(); public int PerEdge; }
         public const float PlinthSink = 0.1f;
-        const int PlinthSteps = 6;
-        Material plinthStone, plinthTimber;
+        const float PlinthStep = 0.25f;   // metres between two points of the bottom edge: at 1 in 1 the ground can dip at most a quarter of it between them, under the sink
 
         /// <summary>The plinth under a building, or null when it stands on flat ground (the ramp check reads it).</summary>
         public Plinth PlinthOf(int id) => byId.TryGetValue(id, out var e) ? e.Base : null;
+
+        /// <summary>A plinth's shape on some ground (heightAt: Ground.At in the game, a made up slope in the proof): its floor, corners and
+        /// bottom edge, or null on flat ground. MakePlinth draws this; rampcheck measures it on any slope.</summary>
+        public static Plinth PlanPlinth(Func<float, float, float> heightAt, float x, float y, float half, float floor)
+        {
+            var corners = new[] { new Vector2(x - half, y - half), new Vector2(x + half, y - half), new Vector2(x + half, y + half), new Vector2(x - half, y + half) };
+            int steps = Mathf.Max(2, Mathf.CeilToInt(2f * half / PlinthStep));
+            var p = new Plinth { Floor = floor, Corners = corners, PerEdge = steps + 1 };
+            float lowest = floor;
+            for (int c = 0; c < 4; c++)
+                for (int k = 0; k <= steps; k++)
+                {
+                    var at = Vector2.Lerp(corners[c], corners[(c + 1) % 4], k / (float)steps);
+                    float g = heightAt(at.x, at.y);
+                    lowest = Mathf.Min(lowest, g);
+                    p.Bottom.Add(new Vector3(at.x, g - PlinthSink, at.y));
+                }
+            return floor - lowest < 0.03f ? null : p;
+        }
+
+        static Material stoneLook;
+        static Vector2 stoneUv;
+        // The stone wall's look, once: the palette material and the colour cell most of its model's points use.
+        static bool StoneLook(out Material mat, out Vector2 uv)
+        {
+            if (stoneLook == null)
+            {
+                string wall = null;
+                foreach (var k in LookTable.KindsOf("walls")) if (LookTable.Is(LookTable.Wall(k), "plinth")) { wall = LookTable.S(LookTable.Wall(k), "oak"); break; }
+                var model = wall != null ? ArtTable.Model(wall) : null;
+                var count = new Dictionary<Vector2, int>();
+                if (model != null)
+                    foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true))
+                        if (mf.sharedMesh != null) foreach (var u in mf.sharedMesh.uv) count[u] = (count.TryGetValue(u, out int n) ? n : 0) + 1;
+                int most = 0;
+                foreach (var kv in count) if (kv.Value > most) { most = kv.Value; stoneUv = kv.Key; }
+                if (most == 0) { Debug.LogError("plinth: no wall in the look table marked \"plinth\" with a model to take its stone from"); mat = null; uv = default; return false; }
+                stoneLook = Oak.Palette();
+                Debug.Log($"plinth: the stone of {wall}, palette cell ({stoneUv.x:0.000}, {stoneUv.y:0.000}), {most} of its points");
+            }
+            mat = stoneLook; uv = stoneUv;
+            return true;
+        }
+
+        Plinth MakePlinth(Transform root, float x, float y, float half)
+        {
+            var p = PlanPlinth(Ground.At, x, y, half, root.position.y);
+            if (p == null || !StoneLook(out var mat, out var uv)) return null;
+            float floor = p.Floor; var corners = p.Corners;
+            var points = new List<Vector3>(); var normals = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c2, Vector3 d, Vector3 n)
+            {
+                int i0 = points.Count;
+                foreach (var v in new[] { a, b, c2, d }) { points.Add(root.InverseTransformPoint(v)); normals.Add(root.InverseTransformDirection(n)); uvs.Add(uv); }
+                foreach (int t in new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }) tris.Add(i0 + t);   // both windings: the toon shader culls back faces
+            }
+            for (int c = 0; c < 4; c++)
+            {
+                var along = corners[(c + 1) % 4] - corners[c];
+                var outward = new Vector3(along.y, 0f, -along.x).normalized;
+                if (Vector3.Dot(outward, new Vector3(corners[c].x - x, 0f, corners[c].y - y)) < 0f) outward = -outward;
+                for (int k = 0; k + 1 < p.PerEdge; k++)
+                {
+                    var b0 = p.Bottom[c * p.PerEdge + k]; var b1 = p.Bottom[c * p.PerEdge + k + 1];
+                    Quad(b0, b1, new Vector3(b1.x, floor, b1.z), new Vector3(b0.x, floor, b0.z), outward);
+                }
+            }
+            Quad(new Vector3(corners[0].x, floor, corners[0].y), new Vector3(corners[1].x, floor, corners[1].y), new Vector3(corners[2].x, floor, corners[2].y), new Vector3(corners[3].x, floor, corners[3].y), Vector3.up);
+            var mesh = new Mesh { name = "plinth" };
+            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds();
+            var go = new GameObject("plinth");
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            p.Body = go;
+            return p;
+        }
 
         // A building gone or made again: its objects, and its plinth's own mesh (made for it alone, so not freed with the objects).
         static void Drop(Entry e)
         {
             if (e.Base != null && e.Base.Body != null) Destroy(e.Base.Body.GetComponent<MeshFilter>().sharedMesh);
             Destroy(e.Root.gameObject);
-        }
-
-        Plinth MakePlinth(Transform root, float x, float y, float half, bool stone)
-        {
-            float floor = root.position.y;
-            var corners = new[] { new Vector2(x - half, y - half), new Vector2(x + half, y - half), new Vector2(x + half, y + half), new Vector2(x - half, y + half) };
-            var p = new Plinth { Floor = floor };
-            float lowest = floor;
-            for (int c = 0; c < 4; c++)
-                for (int k = 0; k <= PlinthSteps; k++)
-                {
-                    var at = Vector2.Lerp(corners[c], corners[(c + 1) % 4], k / (float)PlinthSteps);
-                    float g = Ground.At(at.x, at.y);
-                    lowest = Mathf.Min(lowest, g);
-                    p.Bottom.Add(new Vector3(at.x, g - PlinthSink, at.y));
-                }
-            if (floor - lowest < 0.03f) return null;   // flat ground: nothing to fill
-            var points = new List<Vector3>(); var normals = new List<Vector3>(); var tris = new List<int>();
-            void Quad(Vector3 a, Vector3 b, Vector3 c2, Vector3 d, Vector3 n)
-            {
-                int i0 = points.Count;
-                foreach (var v in new[] { a, b, c2, d }) { points.Add(root.InverseTransformPoint(v)); normals.Add(root.InverseTransformDirection(n)); }
-                foreach (int t in new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }) tris.Add(i0 + t);   // both windings: the toon shader culls back faces
-            }
-            int per = PlinthSteps + 1;
-            for (int c = 0; c < 4; c++)
-            {
-                var along = corners[(c + 1) % 4] - corners[c];
-                var outward = new Vector3(along.y, 0f, -along.x).normalized;
-                if (Vector3.Dot(outward, new Vector3(corners[c].x - x, 0f, corners[c].y - y)) < 0f) outward = -outward;
-                for (int k = 0; k < PlinthSteps; k++)
-                {
-                    var b0 = p.Bottom[c * per + k]; var b1 = p.Bottom[c * per + k + 1];
-                    Quad(b0, b1, new Vector3(b1.x, floor, b1.z), new Vector3(b0.x, floor, b0.z), outward);
-                }
-            }
-            Quad(new Vector3(corners[0].x, floor, corners[0].y), new Vector3(corners[1].x, floor, corners[1].y), new Vector3(corners[2].x, floor, corners[2].y), new Vector3(corners[3].x, floor, corners[3].y), Vector3.up);
-            var mesh = new Mesh { name = "plinth" };
-            mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds();
-            plinthStone ??= WorldKit.Toon(new Color(0.46f, 0.44f, 0.41f), null, 2f);
-            plinthTimber ??= WorldKit.Toon(new Color(0.42f, 0.29f, 0.18f), null, 2f);
-            var go = new GameObject("plinth");
-            go.transform.SetParent(root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = stone ? plinthStone : plinthTimber;
-            p.Body = go;
-            return p;
         }
 
         // A short shake, for a hit.
@@ -225,7 +255,7 @@ namespace Hollowtide.World
                         // No model for this kind: a plain box, said once in the log so the smoke and the parade see it (sweep, 12 Nov).
                         if (model == null) { model = Fallback?.Invoke(root); if (boxed.Add(kind ?? "?")) Debug.LogError($"building drawn as a box: {kind ?? "unknown kind " + s.BuildingKind[i]} has no model"); }
                     }
-                    var plinth = MakePlinth(root, s.BuildingX[i], s.BuildingY[i], halfNow, LevelOf(s.BuildingStone[i], s.BuildingLevel[i]) >= 2);
+                    var plinth = MakePlinth(root, s.BuildingX[i], s.BuildingY[i], halfNow);
                     batcher.Take(root);
                     byId[id] = new Entry { Base = plinth, Root = root, Model = model != null ? model.transform : root, Wrecked = wrecked, Stone = s.BuildingStone[i], Level = Mathf.Max(1, s.BuildingLevel[i]), Tier = s.BuildingTier[i], TierModel = s.BuildingTierModel[i] ?? "", Home = model != null ? model.transform.localPosition : Vector3.zero };
                 }

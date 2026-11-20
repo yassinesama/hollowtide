@@ -114,7 +114,7 @@
   "_walls": "Which piece each wall kind is laid with. hex and length: the old kit piece. made: a piece built by code. oak: content's piece, which wins when the file exists (gate: made a gate long, else a tile long; unnamed: the look does not carry the file name). else: the wall kind whose look it takes until its own file exists.",
   "walls": {
     "palisade":        {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade"},
-    "stone":           {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone"},
+    "stone":           {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true},
     "gate":            {"hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "gate": true, "unnamed": true},
     "plank":           {"made": "plank_fence", "oak": "wall_plank"},
     "reinforced":      {"oak": "wall_reinforced"},

@@ -28,6 +28,8 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 
 - `make things`: every thing, one line per problem.
 - `make thing ID=<id>`: the checklist of one thing, yes or NO per line. This is how you add a new thing: write its id in its table, run it, fill what it lists.
+- A monster can start as a copy of another: `make thing-export ID=<similar>` then `make thing-import DIR=<folder> AS=<new id>` (its rules row, look row, pose table, icon, model).
+- `make recipe` proves the whole recipe on a copy of the data: a throwaway monster and a throwaway building come in, the checklist asks for what they lack, and both end complete with no code. It is part of the health check (B7).
 - **When something reaches the game half done and a file could have told us, add the rule in the same pass as the fix** (a word in the schema, a function in things_check.py; the recipe is at the top of that file). Fixing the one case without the rule is not done.
 
 ## The health gate
@@ -55,6 +57,9 @@ A second Unity beside his running game froze this Mac twice.
 - His game folder is unity/build/mac-mono. Only unity/tools/swap_side.sh puts a build there, only a build whose proof matched the baseline, and never while his game is open.
 - Test runs are muted and never take the window focus. Never launch the game for him unless he asks.
 - Never run the rules test suite and a Unity build at the same moment.
+- Do not save files under unity/ while a Unity build is compiling (the first minutes of pass_side.sh): Unity may read a half edited file.
+- No red proof scene is left to be ignored. A scene that goes red ends, in the same pass, as one of: the game was wrong and is fixed; the scene was stale and is fixed (say why in a comment where it changed); or the scene is retired with its reason. Before calling a red "old", run it on the last good build (`PARADE_APP=unity/build/last-good/Hollowtide.app bash unity/tools/parade.sh <scene>`): the same failure there means it is not yours, but it is still someone's.
+- A paused, untouched game draws no new picture (FrameCap, to save power). A scene that reads what the world drew waits for a drawn frame (or calls FrameCap.Stir()), never a fixed count of frames.
 - Code under unity/ is compiled from the working tree by every build: keep it compiling whenever you are not in the middle of an edit (`make compile-check`, `make ui-compile`). The rules (sim/) reach Unity only through a synced copy of a COMMIT (`bash unity/tools/with-lock.sh --no-grant make sim-sync SIM_REF=<commit>`); a change of the rules that Unity code uses comes with the list of Unity lines to repoint.
 
 ## Committing

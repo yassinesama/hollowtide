@@ -7,10 +7,13 @@
 - The map picture draws each ramp's slope (tan fading to green, down from the pale bar).
 - Every road's dirt trace runs down the middle of its corridor (his words of 19 Nov: "the trace of the path should be right in the middle of the path"). The maker centres each trace, measured the way world's groundmatch proof measures it, and content/check.py fails a map with more than one point in ten over 1.5 m off. Abbey 15 points off (worst 3.8 m) to 0 (worst 0.2 m); valley, first and mountain hold remade the same way, only their traces changed.
 - Belts lie flat on any slope, with no step between pieces (his words: "also fix so it works in whatever slopes"). The build ghost follows the same way. The ram's iron head now meets the wall when it strikes (it stopped 0.31 m short). Side build proof pending (beltramp, ram).
+- A building may stand on a ramp, like a villa on a slope (rules 92). It costs 20 percent more there (limits.json "rampSurchargePct", each material rounded up), however it gets there: placed, moved onto it (moving off gives the 20 percent back), or a ruin rebuilt (half the slope price). Taking it down gives back what was paid. Its floor is the highest ground under it (MapView.HeightUnder). Tests on every playable map (RampBuildTests).
+- Rules code cleanup, no behaviour change: the four longest files and the longest and hardest functions split into named parts (files over 1500 lines 4 to 0, functions over 150 lines and over 60 branches to 0), copied blocks in the rules written once (repo count 30 to 1, the last one in Unity). The Range starts 10 times faster in the app (2.2 s to 0.23 s): a ramp now checks only the tiles near it. Four stale proof scenes fixed (pile, riftwake, towerstep, beltlab). The Range roles test compares with its baseline instead of rewriting it.
 
 **Next**
 - shift-audit: look at both abbey ramps in a side build (ground drawn matching the rules, a belt up the ramp, ghosts on the slope), then refresh the content freeze.
 - His call: the west ramp lies beside the west ground (rock on one side, the plateau's face on the other), not out in the open. A ramp straight north into the clearing needs the start camp's belt and the start tower moved.
+- Buildings on ramps: world draws the plinth and the slope highlight from MapView.HeightUnder; screens show the slope price (Result.OnSlope, Pays) and its words.
 
 **Notes**
 - Why the west ramp is not on the top rim: the 11 m in front of that rim holds the start camp, its grove and the belt feeding the start tower (and his saved bases stand on them); east is the monsters' road, south and west are rock. The quarry pocket is the only side with 11 m free.
@@ -18,6 +21,9 @@
 - safe_map.py swapped in counters that had lost every measured pair (its copy could not reach tools/headless/counters-sim.json). Fixed; the counters in the repo were never committed wrong.
 - make sim-on-live-content: 1113 pass, 9 fail, none on these maps: 6 read maps set aside (equilibrium, barracks), 1 the junction's new price (895 expected, 896), 2 start time limits that pass when run alone.
 - The map picture shows the monsters' route (red dashes), not the dirt trace, so the trace was checked by numbers and by shift-audit's groundmatch scene, not by eye.
+- Why the Range took 2.2 s to start: each of its 60 ramps walked all 463,000 tiles of the map to find its own. Now each looks only at the tiles near it.
+- Splitting the long files showed copies the copy finder had skipped: it does not look inside files over 1000 lines. Keeping files short keeps that check honest.
+- A first rule refusing every building on a ramp was written and dropped the same hour, when his design changed to "a building on a slope costs more". Nothing of it was committed.
 - Why belts stepped on ramps: each piece was tilted onto the slope but kept its flat length, so it rose by the sine of the slope while the ground rises by the tangent. Each join stepped a tile times (tan minus sin), worse the steeper. The old proof measured the same wrong way and passed. Each piece is now built from the ground's own rise over its tile.
 - Why the ram fell short: its reach was a typed 2.6 m, while its own pose table puts the head 2.92 m ahead in the hit pose, and the gap was read one pose too early. The distance now comes from the pose table. in the mountain by the abbey's east stone bay (x 28 to 30, y 6 to 8) is left: a tower fits and is fed from its open side.
 

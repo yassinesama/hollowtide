@@ -103,6 +103,12 @@ ui-shots-touch-steps:
 compile-check: quiet
 	$(LOCKED) $(HOME)/.dotnet/dotnet build $(UPROJ)/tools/compile-check/Game/Game.csproj ; s=$$?; $(HOME)/.dotnet/dotnet build-server shutdown > /dev/null; exit $$s   # the compiler server stays alive, also after a failed build, and holds a piped run open (19 Nov: ten minutes waiting on nothing)
 
+# The same code compile, allowed BESIDE a running proof scene or his game (his yes, 20 Nov): a code compile only, like ui-compile.
+# Still refused while a Unity editor build or a rules test run is going: those are the heavy things.
+compile-light:
+	@if pgrep -x Unity > /dev/null || pgrep -f "[t]esthost.dll" > /dev/null; then echo "compile-light refused: a Unity build or a rules test run is going; wait for it"; exit 1; fi
+	@$(HOME)/.dotnet/dotnet build $(UPROJ)/tools/compile-check/Game/Game.csproj -v q --nologo 2>&1 | grep -E "error CS|Build succeeded" | sed -E 's/ \[.*//' | sort -u; $(HOME)/.dotnet/dotnet build-server shutdown > /dev/null
+
 unity-bridge-check: quiet
 	$(LOCKED) $(UNITY) -batchmode -nographics -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Bridge.Editor.BridgeCheck.Run -logFile $(ULOGS)/bridge-check.log
 

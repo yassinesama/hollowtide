@@ -52,7 +52,7 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 
 - Rules tests: `/Users/yassineboujida/.dotnet/dotnet test sim-tests -c Release` (about two minutes). They read a FROZEN copy of the content (sim-tests/fixtures/content-freeze), so a price edit cannot break them. `make sim-on-live-content` runs them on the live content: content runs it before landing a change.
 - The safety net (`--filter "Suite=Regression"`) compares with golden files in sim-tests/fixtures/refactor-net. A golden file that changes is a behaviour change: a mistake, or meant, and then it is written again on purpose (HT_NET_WRITE=1) and its diff is read.
-- Screen logic: `make ui-check`. Screen compile: `make ui-compile`. Whole game compile without Unity: `make compile-check`.
+- Screen logic: `make ui-check`. Screen compile: `make ui-compile`. Whole game compile without Unity: `make compile-check`, or `make compile-light` beside a running proof scene or his game (his yes, 20 Nov; it still waits while a Unity build or a rules test run is going).
 - A test never writes into a tracked folder.
 
 ## Unity: one heavy thing at a time

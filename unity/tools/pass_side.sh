@@ -13,7 +13,10 @@ APP="$SIDE/Hollowtide.app"
 # 19 Nov 16:45: the guard matched by command line and stopped on a shell whose command only mentioned the name. It reads each process's
 # own executable path now (ps comm), so only a running Hollowtide app counts.
 games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide\.app\/Contents\/MacOS\/Hollowtide$/'; }
-if [ -n "$(games)" ]; then
+# 19 Nov evening (Yassine: "you can run the build and all while I play"): ALLOW_BESIDE_GAME=1, passed on purpose, lets the BUILD run
+# beside his open game. The smoke and the scenes still wait for his game to be closed (they launch a second copy of the app, which
+# shares his window settings and save folder), so such a run ends "built, not proven" (exit 76) and nothing is swapped.
+if [ -z "${ALLOW_BESIDE_GAME:-}" ] && [ -n "$(games)" ]; then
   echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; games; exit 75
 fi
 make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
@@ -38,7 +41,7 @@ his_game() { games | grep -q "build/mac-mono/Hollowtide.app/Contents/MacOS/Hollo
 HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt" &
 build_pid=$!
 while kill -0 $build_pid 2> /dev/null; do
-  if his_game; then echo "pass side: his game opened during the build: build stopped"; pkill -f "executeMethod Hollowtide.World.Editor.MainScene.MacMono"; kill $build_pid 2> /dev/null; wait $build_pid 2> /dev/null; exit 75; fi
+  if [ -z "${ALLOW_BESIDE_GAME:-}" ] && his_game; then echo "pass side: his game opened during the build: build stopped"; pkill -f "executeMethod Hollowtide.World.Editor.MainScene.MacMono"; kill $build_pid 2> /dev/null; wait $build_pid 2> /dev/null; exit 75; fi
   sleep 3
 done
 wait $build_pid
@@ -47,7 +50,7 @@ grep -h "content copied" "$ROOT/unity/Logs/build-mac-side.log" | head -1
 echo "unity build peak memory: $(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$ROOT/unity/Logs/build-mac-side.time.txt") MB"
 [ -f "$APP/Contents/MacOS/Hollowtide" ] || { echo "no app built, see unity/Logs/build-mac-side.log"; exit 1; }
 echo "built: $APP"
-if his_game; then echo "pass side: his game is open: no smoke, no scenes"; exit 75; fi
+if his_game; then echo "pass side: his game is open: built, not proven (no smoke, no scenes until it is closed)"; [ -n "${ALLOW_BESIDE_GAME:-}" ] && exit 76; exit 75; fi
 python3 -I "$ROOT/unity/tools/mac_smoke.py" --quick "$APP"; smoke=$?
 echo "smoke exit $smoke"
 for scene in "$@"; do

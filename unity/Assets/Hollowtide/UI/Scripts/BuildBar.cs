@@ -30,6 +30,8 @@ namespace Hollowtide.UI
             public Color iconColor;         // its own colour, back when it can pay
             public UiLook.Tile need;        // the first material its row cannot pay, on the tile's corner (19 Nov)
             public bool allShort;           // every unlocked member is short: the whole group greys
+            public bool shortNow;           // the member it shows cannot be paid now: the whole tile greys (19 Nov, Yassine)
+            public Text name;
         }
 
         // Prices gate the start by material (19 Nov, Yassine: "the rest will be greyed because no planks yet"): a member whose
@@ -44,7 +46,9 @@ namespace Hollowtide.UI
         const float NewSeconds = 6f;
         bool NewGlow(string kind) => NewKinds.Contains(kind) && newSince >= 0f && Time.unscaledTime - newSince < NewSeconds;
         public bool NewShown => newSince >= 0f && Time.unscaledTime - newSince < NewSeconds && NewKinds.Count > 0;   // shots
-        static readonly Color ShortIcon = new Color(0.6f, 0.58f, 0.56f, 0.85f);
+        // 19 Nov, Yassine ("the look of the things you can't build should be clear, gray the whole thing, not just red text"): what the pile
+        // cannot pay is grey all over, its picture, its name and its tile; what can be built keeps its normal colours.
+        static readonly Color ShortIcon = new Color(0.34f, 0.34f, 0.35f, 0.7f);
         float shortCheckedAt = -1f;
 
         static UiLook.Tile NeedTile(Transform parent, float size, Vector2 anchor, Vector2 at)
@@ -84,6 +88,8 @@ namespace Hollowtide.UI
                 string miss = s.open && s.row != null && !IsTool(s.row) ? Missing(s.row, state, catalog, out _) : null;
                 if (s.need != null) ShowNeed(s.need, miss);
                 if (s.icon != null && s.row != null && s.open && !IsTool(s.row)) s.icon.color = miss != null ? ShortIcon : s.iconColor;
+                s.shortNow = miss != null;
+                if (s.name != null && s.open) s.name.color = miss != null ? UiKit.TextDim : UiKit.Text;
             }
         }
         // A member the pile cannot pay, picked by a click or a key (19 Nov, design: one behaviour): nothing in hand, the one line of
@@ -184,6 +190,7 @@ namespace Hollowtide.UI
             s.need = NeedTile(frame.transform, 22f, new Vector2(1, 1), new Vector2(-9, -9));
 
             var name = UiLook.Label("name", frame.transform, group, 12, s.open ? UiKit.Text : UiKit.TextDim, TextAnchor.MiddleCenter);
+            s.name = name;
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
             name.resizeTextForBestFit = true;
             name.resizeTextMinSize = 9;
@@ -340,8 +347,7 @@ namespace Hollowtide.UI
             if (Active != row) onPick(row);
         }
 
-        // Locked: grey. Short of something: its name in a soft red, the hover card says what. No price text.
-        static readonly Color ShortName = new Color(0.92f, 0.56f, 0.5f);
+        // Locked: grey. Short of something: grey too, picture and name; the hover card says what is missing. No price text.
 
         void RefreshList(UiState state)
         {
@@ -356,7 +362,7 @@ namespace Hollowtide.UI
                 string miss = open && !IsTool(e.row) ? Missing(e.row, state, catalog, out _) : null;
                 if (miss != null) e.icon.color = ShortIcon;
                 ShowNeed(e.need, miss);
-                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : NewGlow(e.row.kind) ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : miss != null ? ShortName : UiKit.Text;
+                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : NewGlow(e.row.kind) ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : miss != null ? UiKit.TextDim : UiKit.Text;
             }
         }
 
@@ -524,11 +530,11 @@ namespace Hollowtide.UI
             {
                 bool lit = listFor == s || (Active != null && Active.group == s.group);
                 bool up = lit || hovered == s;
-                bool grey = !s.open || s.allShort;
+                bool grey = !s.open || s.allShort || s.shortNow;
                 bool fresh = false;
                 foreach (var r in catalog.Members(s.group)) if (NewGlow(r.kind)) { fresh = true; break; }
                 s.frame.color = lit ? new Color(0.26f, 0.21f, 0.15f, 1f) : !grey ? UiLook.TileFill : new Color(0.12f, 0.115f, 0.13f, 0.9f);
-                s.edge.color = lit ? UiKit.Gold : fresh ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : hovered == s ? UiLook.Line : s.open ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
+                s.edge.color = lit ? UiKit.Gold : fresh ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : hovered == s ? UiLook.Line : s.open && !grey ? UiLook.TileEdge : new Color(0.22f, 0.21f, 0.23f);
                 if (!fresh && newSince >= 0f && Time.unscaledTime - newSince >= NewSeconds) { NewKinds.Clear(); newSince = -1f; }
                 s.rect.anchoredPosition = new Vector2(s.x, -EdgeY + (up ? 8f : 0f));
             }

@@ -187,11 +187,8 @@ namespace Hollowtide.World
                     }
                 }
                 if (most == 0) { Debug.LogError("plinth: no wall in the look table marked \"plinth\" with a model to take its stone from"); mat = null; uv = default; return false; }
-                // 20 Nov (rampcheck read it: grey as painted, 116 59 22 as lit): the plinth stands in its building's shadow, so a
-                // chimney's glow nearby (ChimneySmoke, warm, 3.2 m) was all that lit it and turned it brown. Its own copy of the
-                // wall's material, the same palette, with lamps not lighting it.
-                stoneLook = new Material(Oak.Palette()) { name = "plinth stone", enableInstancing = true };
-                stoneLook.SetFloat("_NoLamps", 1f);
+                // 20 Nov, his pick (B): the base takes a lamp's glow as the stone walls beside it do: the wall's own material object.
+                stoneLook = Oak.Palette();
                 Debug.Log($"plinth: the stone of {wall}, palette cell ({stoneUv.x:0.000}, {stoneUv.y:0.000}), {most} of its points");
             }
             mat = stoneLook; uv = stoneUv;

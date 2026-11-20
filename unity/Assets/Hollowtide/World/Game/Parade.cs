@@ -4546,13 +4546,11 @@ namespace Hollowtide.World
                 madeLine += $"grade {grade:0.00}: worst gap {Mathf.Max(0f, gradeGap) * 100f:0.0} cm; ";
                 madeGap = Mathf.Max(madeGap, gradeGap);
             }
-            // 20 Nov (his question on the card: A, the base always grey, or B, it takes a lamp's glow like the stone beside it): the last
-            // tower with a base, a stone wall laid beside it, pictured in daylight, then at dusk with A and with B; the base's and the
-            // wall's colours logged in each.
+            // 20 Nov (his pick, B: the base takes a lamp's glow like the stone beside it): the last tower with a base, a stone wall laid
+            // beside it, pictured in daylight and at dusk; the base's and the wall's colours logged in each, judged in daylight.
             var lastBase = lastId != 0 ? B.PlinthOf(lastId) : null;
             float tintGap = 99f; string tintLine = "not read";
-            var baseMat = lastBase?.Body != null ? lastBase.Body.GetComponent<MeshRenderer>().sharedMaterial : null;
-            if (baseMat != null)
+            if (lastBase?.Body != null)
             {
                 string wallSaid = null;
                 ui.Send(new PlaceWall { kind = "stone", from = new Vector2(lastX + 3f, lastY - 1.5f), to = new Vector2(lastX + 3f, lastY + 1.5f) }, r => wallSaid = r.ok ? "ok" : r.reason);
@@ -4560,32 +4558,70 @@ namespace Hollowtide.World
                 Debug.Log($"parade {scene}: stone wall beside the last tower: {wallSaid ?? "no answer"}");
                 yield return new WaitForSeconds(2f);
                 var subject = WorldKit.ToWorld(lastX + 1.5f, lastY, 1f);
-                foreach (var (phase, name, noLamps) in new[] { ("Day", "ab-0-daylight", 1f), ("Dusk", "ab-1-dusk-A-always-grey", 1f), ("Dusk", "ab-2-dusk-B-takes-the-glow", 0f) })
+                foreach (var (phase, name) in new[] { ("Day", "base-and-wall-daylight"), ("Dusk", "base-and-wall-dusk") })
                 {
                     Send(new DebugSetPhase { phase = phase }, phase);
-                    baseMat.SetFloat("_NoLamps", noLamps);
                     yield return new WaitForSeconds(2f);
                     yield return Shot(name, subject, 7f, lastYaw);
                     rig.Yaw = lastYaw; rig.Jump(subject, 7f);
                     for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
+                    // 20 Nov (side build of bb2d7de2: both readings were grass, 95 163 23): each reading is taken where the colour only
+                    // view shows stone (within 30 of the stone's painted 191 183 171), on the base's and the wall's faces turned to the camera.
                     yield return new WaitForEndOfFrame();
                     var shot = ScreenCapture.CaptureScreenshotAsTexture();
+                    float viewWas = Shader.GetGlobalFloat("_HollowtideView");
+                    Shader.SetGlobalFloat("_HollowtideView", 4f);
+                    FrameCap.Stir(); yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var paintedShot = ScreenCapture.CaptureScreenshotAsTexture();
+                    Shader.SetGlobalFloat("_HollowtideView", viewWas);
                     var cam = Camera.main;
-                    Color Read(Vector3 at)   // alpha 0: off the picture
+                    Color Read(Texture2D tex, Vector3 at)   // alpha 0: off the picture
                     {
                         var sp = cam.WorldToScreenPoint(at);
-                        float sx = sp.x * shot.width / Screen.width, sy = sp.y * shot.height / Screen.height;
-                        if (sp.z <= 0f || sx < 3 || sy < 3 || sx > shot.width - 4 || sy > shot.height - 4) return new Color(0f, 0f, 0f, 0f);
+                        float sx = sp.x * tex.width / Screen.width, sy = sp.y * tex.height / Screen.height;
+                        if (sp.z <= 0f || sx < 3 || sy < 3 || sx > tex.width - 4 || sy > tex.height - 4) return new Color(0f, 0f, 0f, 0f);
                         Color sum = Color.black;
-                        for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) sum += shot.GetPixel((int)sx + dx, (int)sy + dy);
+                        for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) sum += tex.GetPixel((int)sx + dx, (int)sy + dy);
                         var col = sum / 25f; col.a = 1f;
                         return col;
                     }
-                    string Say(Color c) => c.a < 0.5f ? "off the picture" : $"rgb {c.r * 255f:0} {c.g * 255f:0} {c.b * 255f:0}";
-                    var toCam = cam.transform.position - subject; toCam.y = 0f; toCam.Normalize();
-                    float wallFace = WallRenderer.Thickness * 0.5f + 0.02f;
-                    var baseCol = Read(new Vector3(lastX, (lastBase.Floor + Ground.At(lastX, lastY)) * 0.5f, lastY) + toCam * (Vector3.Distance(new Vector3(lastBase.Corners[0].x, 0f, lastBase.Corners[0].y), new Vector3(lastX, 0f, lastY)) * 0.7f));
-                    var wallCol = Read(new Vector3(lastX + 3f, Ground.At(lastX + 3f, lastY) + 0.8f, lastY) + toCam * wallFace);
+                    string Say(Color c) => c.a < 0.5f ? "not found" : $"rgb {c.r * 255f:0} {c.g * 255f:0} {c.b * 255f:0}";
+                    bool Stone(Color c) => c.a > 0.5f && Mathf.Abs(c.r * 255f - 191f) < 30f && Mathf.Abs(c.g * 255f - 183f) < 30f && Mathf.Abs(c.b * 255f - 171f) < 30f;
+                    Color FirstStone(IEnumerable<Vector3> candidates)
+                    {
+                        foreach (var at in candidates) if (Stone(Read(paintedShot, at))) return Read(shot, at);
+                        return new Color(0f, 0f, 0f, 0f);
+                    }
+                    IEnumerable<Vector3> BaseSpots()
+                    {
+                        for (int sd = 0; sd < 4; sd++)
+                        {
+                            Vector2 ea = lastBase.Corners[sd], eb = lastBase.Corners[(sd + 1) % 4];
+                            var faceOut = new Vector3(eb.y - ea.y, 0f, -(eb.x - ea.x)).normalized;
+                            if (Vector3.Dot(faceOut, new Vector3((ea.x + eb.x) * 0.5f - lastX, 0f, (ea.y + eb.y) * 0.5f - lastY)) < 0f) faceOut = -faceOut;
+                            if (Vector3.Dot(faceOut, cam.transform.forward) > -0.2f) continue;
+                            foreach (float along in new[] { 0.5f, 0.3f, 0.7f })
+                            {
+                                var e = Vector2.Lerp(ea, eb, along); float g = Ground.At(e.x, e.y);
+                                foreach (float up in new[] { 0.5f, 0.3f, 0.7f }) yield return new Vector3(e.x, Mathf.Lerp(g, lastBase.Floor, up), e.y) + faceOut * 0.02f;
+                            }
+                        }
+                    }
+                    IEnumerable<Vector3> WallSpots()
+                    {
+                        foreach (float side in new[] { -1f, 1f })
+                        {
+                            var faceOut = new Vector3(side, 0f, 0f);   // the wall runs north to south at lastX + 3: its faces look east and west
+                            if (Vector3.Dot(faceOut, cam.transform.forward) > -0.2f) continue;
+                            foreach (float dy in new[] { 0f, -0.8f, 0.8f })
+                                foreach (float up in new[] { 1.0f, 0.6f, 1.4f })
+                                    yield return new Vector3(lastX + 3f, Ground.At(lastX + 3f, lastY + dy) + up, lastY + dy) + faceOut * (WallRenderer.Thickness * 0.5f + 0.02f);
+                        }
+                    }
+                    var baseCol = FirstStone(BaseSpots());
+                    var wallCol = FirstStone(WallSpots());
+                    Object.Destroy(paintedShot);
                     Debug.Log($"parade {scene}: {name}: base {Say(baseCol)}, stone wall {Say(wallCol)}");
                     if (phase == "Day" && baseCol.a > 0.5f && wallCol.a > 0.5f)
                     {
@@ -4597,7 +4633,6 @@ namespace Hollowtide.World
                     }
                     Object.Destroy(shot);
                 }
-                baseMat.SetFloat("_NoLamps", 1f);
                 Send(new DebugSetPhase { phase = "Day" }, "day");
             }
             // 20 Nov: the stone's own colour is a light warm grey (painted 191 183 171), so "grey" is judged against the stone wall in the

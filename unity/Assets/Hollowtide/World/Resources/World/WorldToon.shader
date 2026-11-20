@@ -12,7 +12,6 @@ Shader "Hollowtide/WorldToon"
         _OutlineColor ("Outline colour", Color) = (0.05, 0.04, 0.07, 1)
         _OutlineWidth ("Outline width in pixels", Float) = 4
         _NoSnow ("No winter snow (glows, shots)", Float) = 0
-        _NoLamps ("Lamps do not light it (a plinth in a building's shadow)", Float) = 0
         // Winter as patches, not a coat (13 Nov, Yassine: "all the buildings and unit with some snow residuals on them"):
         // 0 the full snow (ground, trees, rocks), 1 patches placed in world space (buildings, walls), 2 patches placed in the
         // body's own space so they ride with it (hero, units, enemies, the instanced crowd).
@@ -40,7 +39,6 @@ Shader "Hollowtide/WorldToon"
             half4 _OutlineColor;
             float _OutlineWidth;
             float _NoSnow;
-            float _NoLamps;
             float _SnowPatch;
             float _Rim;
             float _CutAbove;
@@ -162,7 +160,7 @@ Shader "Hollowtide/WorldToon"
                     extra += l.color * (step(0.02, d) * 0.5 + step(0.15, d) * 0.5);
                 LIGHT_LOOP_END
                 #endif
-                half3 colour = tex.rgb * (_HollowtideAmbient.rgb + sun.color * lit + extra * (1.0 - _NoLamps)) + _EmissionColor.rgb;
+                half3 colour = tex.rgb * (_HollowtideAmbient.rgb + sun.color * lit + extra) + _EmissionColor.rgb;
                 // The rim: the edges turned away from the camera catch a cool light, so a body reads against the ground.
                 float3 viewDir = normalize(GetWorldSpaceViewDir(i.positionWS));
                 float edge = pow(1.0 - saturate(dot(nrm, viewDir)), 3.0);

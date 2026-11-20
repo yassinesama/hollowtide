@@ -294,10 +294,8 @@ namespace Hollowtide.Core
         public const int ClimbTop = 77;          // Id the climber, Kind its kind, Other the wall piece, Pos the wall top it reached
         public const int ClimbLanded = 78;       // Id the climber, Kind its kind, Other the wall piece, Pos where it lands on the far side: it goes on from there
         public const int Loaded = 80;            // 19 Nov night, rules 68: Id the thrower, Kind its kind, Other the one it loads (a live enemy of its throwsKind, standing beside it), Amount the flight in seconds, Pos where it will come down: it goes into the sling and flies at once
-        public const int JunkThrown = 83;        // 19 Nov night, rules 86: Id the thrower, Kind the item, Other the belt piece it landed on (its id), Amount the flight in seconds (0: at once), Pos where it landed
         public const int DomeCracked = 85;       // 19 Nov night, rules 90: Id the holder, Kind its kind, Other the shooter, Amount the seconds it stays down, Pos where it stands: every tower hurts it and those under it till DomeRestored
         public const int DomeRestored = 86;      // 19 Nov night, rules 90: Id the holder, Kind its kind, Pos where it stands: the crack has closed, the dome stops tower shots again
-        public const int JunkDropped = 84;       // 19 Nov night, rules 86: Id the belt piece, Kind the item, Pos where it fell: junk at a belt's open end falls off and is gone
         public const int EnemyLeft = 82;         // 19 Nov night (the Range): Id the enemy, Kind its kind, Other its lane (0 the first), Amount 0 at the lane's end, 1 held a spawn period at a wall (rules 88), Pos where it left: gone, no death and no body
         public const int ThrownLanded = 81;      // Id the thrown one, Kind its kind, Other its life left (rounded), Amount the damage its landing dealt, Pos where it landed: from here it walks and fights as usual
         /// <summary>ShotFired's Kind for a thrown live enemy (rules 68): Other is the thrown one's id, Amount the flight in seconds.</summary>

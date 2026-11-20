@@ -87,6 +87,8 @@ namespace Hollowtide.Game
     public sealed partial class Sim
     {
         public readonly World World;
+        /// <summary>This game's own tricks and their state (GameHooks*.cs), the object the world calls at its hook points.</summary>
+        public GameHooks Hooks => (GameHooks)World.Hooks;
         public readonly GameContent Content;
         public readonly MapData Map;
         public readonly State State;
@@ -171,6 +173,7 @@ namespace Hollowtide.Game
                 Origin = map.Origin, Width = map.Width, Height = map.Height, Seed = seed, PathCellSize = GameContent.TileSize,
                 PlaceOnlyInRevealed = !options.IgnoreFog,
             });
+            World.Hooks = new GameHooks();   // this game's own tricks (GameHooks*.cs)
             if (options.Rules > 0) World.Rules = BeganRules = options.Rules;
             World.DawnBurns = Guided;   // 16 Nov: a guided game's nights end on a dawn that clears what is left (content's first night needs it since 3 shots an ammo)
             World.CrowdSpacingScale = options.CrowdSpacingScale > 0 ? options.CrowdSpacingScale : content.CrowdSpacing;

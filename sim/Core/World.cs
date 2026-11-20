@@ -75,6 +75,8 @@ namespace Hollowtide.Core
         public readonly Rng Rng;
         public readonly WorldStats Stats = new WorldStats();
         public readonly WorldOptions Options;
+        /// <summary>The game layer's own tricks, called at fixed points of the step (WorldHooks.cs). Plain hooks that do nothing until a game sets its own.</summary>
+        public WorldHooks Hooks = new WorldHooks();
 
         public readonly EnemyStore Enemies;
         public readonly ProjectileStore Projectiles;

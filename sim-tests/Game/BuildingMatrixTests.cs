@@ -96,7 +96,7 @@ namespace Hollowtide.Sim.Tests.Game
             var t = sim.Content.Tables;
             for (int i = 0; i < t.Items.Count; i++)
             {
-                if (sim.World.IsJunk(i) || i == sim.World.WoodItem) continue;
+                if (sim.Hooks.IsJunk(sim.World, i) || i == sim.World.WoodItem) continue;
                 if (k.Role == BuildingRole.Tower && k.FeedByItem[i] != null) continue;
                 if ((k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Barracks) && k.Recipes.Any(r => r.Uses(i))) continue;
                 if (k.Role == BuildingRole.Sink && k.Accepts.Contains(i)) continue;

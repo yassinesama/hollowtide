@@ -611,7 +611,7 @@ namespace Hollowtide.Game
 
     public sealed class GameContent
     {
-        public Tables Tables;
+        public GameTables Tables;
         /// <summary>
         /// 19 Nov, rules 57 (content's advice rows): advice.json's rows with "when": "first_seen" (its id, and the enemy kind whose first showing
         /// fires it) and the row with "when": "full_moon". Read from content at every start, never saved.
@@ -766,7 +766,7 @@ namespace Hollowtide.Game
                     g.Techs.Add(tk);
                 }
             lengthScale = J.S(c.Limits, "lengthsIn") == "tiles" ? TileSize : 1f;
-            var t = new Tables();
+            var t = new GameTables();
             g.Tables = t;
 
             foreach (var p in c.Items.Properties()) t.Items.Add(p.Name);
@@ -836,7 +836,7 @@ namespace Hollowtide.Game
             {
                 var e = (JObject)p.Value;
                 if (J.I(e, "ring", 1) > maxRing) continue;
-                var k = new EnemyKind
+                var k = new GameEnemyKind
                 {
                     Name = p.Name, Hp = J.F(e, "hp", 10), Speed = Len(e, "speed", 3), Damage = J.F(e, "damage", 1),
                     AttacksPerSecond = J.F(e, "attacksPerSecond", 1), Armor = J.F(e, "armor", 0),
@@ -943,7 +943,7 @@ namespace Hollowtide.Game
                 }
                 if (p.Value["throwsJunk"] is JObject tj)
                 {
-                    var jk = t.Enemies[ki];
+                    var jk = t.Enemy(ki);
                     jk.JunkItem = t.Items.Find(J.S(tj, "item") ?? "");
                     if (jk.JunkItem < 0) throw new ContentException($"{p.Name}: throwsJunk names an unknown item {J.S(tj, "item")}");
                     jk.JunkEverySeconds = J.F(tj, "everySeconds", 4f); jk.JunkRange = J.F(tj, "rangeTiles", 8f) * TileSize; jk.JunkCount = Math.Max(1, J.I(tj, "count", 1));

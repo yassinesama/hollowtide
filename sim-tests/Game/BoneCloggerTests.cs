@@ -81,15 +81,15 @@ namespace Hollowtide.Sim.Tests.Game
             => events.Count(e => e.Type == CoreEvents.ItemArrived && e.Id == store && e.Kind == sim.State.ItemIndex(item));
 
         [Theory]
-        [InlineData(World.RulesJunk - 1)]
-        [InlineData(World.RulesJunk)]
+        [InlineData(GameRules.RulesJunk - 1)]
+        [InlineData(GameRules.RulesJunk)]
         public void A_skull_thrown_on_a_belt_blocks_the_cargo_behind_it(int rules)
         {
             var (sim, _, store, events) = Run(rules, filter: false);
-            int thrown = events.Count(e => e.Type == CoreEvents.JunkThrown);
+            int thrown = events.Count(e => e.Type == (int)EventType.JunkThrown);
             int wood = Arrived(sim, events, store, "wood"), skulls = Arrived(sim, events, store, "skull");
             output.WriteLine($"rules {rules}: thrown {thrown}, wood stored {wood} of 10, skulls stored {skulls}");
-            if (rules < World.RulesJunk)
+            if (rules < GameRules.RulesJunk)
             {
                 Assert.Equal(0, thrown);
                 Assert.Equal(10, wood);
@@ -105,8 +105,8 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_filter_set_to_skulls_turns_them_onto_a_spur_where_they_fall_off_and_the_cargo_flows()
         {
-            var (sim, _, store, events) = Run(World.RulesJunk, filter: true);
-            int thrown = events.Count(e => e.Type == CoreEvents.JunkThrown), dropped = events.Count(e => e.Type == CoreEvents.JunkDropped);
+            var (sim, _, store, events) = Run(GameRules.RulesJunk, filter: true);
+            int thrown = events.Count(e => e.Type == (int)EventType.JunkThrown), dropped = events.Count(e => e.Type == (int)EventType.JunkDropped);
             int wood = Arrived(sim, events, store, "wood");
             output.WriteLine($"thrown {thrown}, dropped {dropped}, wood stored {wood}");
             Assert.Equal(1, thrown);
@@ -117,11 +117,11 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void With_no_belt_in_reach_it_throws_nothing()
         {
-            var sim = New(World.RulesJunk);
+            var sim = New(GameRules.RulesJunk);
             Belt(sim, T(-20, 9), T(-20, 1));
             sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("test_clogger"), T(10, 6), 0);
             int thrown = 0;
-            for (int t = 0; t < 20 * 40; t++) foreach (var e in sim.Tick()) if (e.Type == CoreEvents.JunkThrown) thrown++;
+            for (int t = 0; t < 20 * 40; t++) foreach (var e in sim.Tick()) if (e.Type == (int)EventType.JunkThrown) thrown++;
             Assert.Equal(0, thrown);
         }
     }

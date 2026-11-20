@@ -3677,7 +3677,7 @@ namespace Hollowtide.World
                 Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // content reinforceLevel 3
                 foreach (var it in new[] { "block", "plank", "iron" }) Send(new DebugGive { item = it, count = 300 }, it);
                 UiBuilding Tower() { foreach (var b in hud.Game.State.buildings) if (b.id == ballista) return b; return null; }
-                string Card() { var b = Tower(); if (b == null) return "gone"; int l = TowerLevelPlan.Level(b.level, b.stone); return l >= 3 ? $"level {l}, no button" : $"level {l}, {TowerLevelPlan.UpLabel(l)} ({string.Join(" ", (hud.Catalog?.Row(b.kind)?.NextStep(l, b.tier)?.price ?? new Dictionary<string, int>()).Select(kv => kv.Value + " " + kv.Key))})"; }   // the next step's price from the ladder on its bar row, as the card reads it
+                string Card() { var b = Tower(); if (b == null) return "gone"; int l = TowerLevelPlan.Level(b.level, b.stone); var next = hud.Catalog?.Row(b.kind)?.NextStep(l, b.tier); string label = LadderPlan.Label(next); return label == null ? $"level {l}, no button" : $"level {l}, {label} ({string.Join(" ", (next?.price ?? new Dictionary<string, int>()).Select(kv => kv.Value + " " + kv.Key))})"; }   // the one Upgrade button: its label and price from the next step on the ladder
                 for (int f = 0; f < 10; f++) yield return null;
                 string c1 = Card();
                 // An upgrade is a building site for a while (busy): wait for the level to change, up to 20 s each.

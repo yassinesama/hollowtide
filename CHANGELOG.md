@@ -5,6 +5,7 @@
 - New rule on every map: no strip of raised building ground under 3 tiles wide (a tower is 2, the belt that feeds it 1). One home, content/terrain.py thin_strips; the map maker refuses to write such a map, content/check.py and content/audit.py fail it with the map name and the tiles. It flagged the abbey (5 strips, the 2 tile walls beside both cut ramps) and the valley (the two outer banks ending in a point); both fixed.
 - Trees and stone he drew on top of his raised ground on the abbey are raised ground now (they were pits; the grove on the east ground was a 4 m slot through its rim). Raised building tiles on the abbey 766 to 888.
 - The map picture draws each ramp's slope (tan fading to green, down from the pale bar).
+- Every road's dirt trace runs down the middle of its corridor (his words of 19 Nov: "the trace of the path should be right in the middle of the path"). The maker centres each trace, measured the way world's groundmatch proof measures it, and content/check.py fails a map with more than one point in ten over 1.5 m off. Abbey 15 points off (worst 3.8 m) to 0 (worst 0.2 m); valley, first and mountain hold remade the same way, only their traces changed.
 
 **Next**
 - shift-audit: look at both abbey ramps in a side build (ground drawn matching the rules, a belt up the ramp, ghosts on the slope), then refresh the content freeze.
@@ -15,6 +16,7 @@
 - The valley's maker no longer deals its woods and props the way they stand in the game (later tools changed them), so the valley is written with its ground from the maker and its nodes, props and tracks kept from the game's file (KEEP_FROM_GAME in content/hand_maps.py).
 - safe_map.py swapped in counters that had lost every measured pair (its copy could not reach tools/headless/counters-sim.json). Fixed; the counters in the repo were never committed wrong.
 - make sim-on-live-content: 1113 pass, 9 fail, none on these maps: 6 read maps set aside (equilibrium, barracks), 1 the junction's new price (895 expected, 896), 2 start time limits that pass when run alone.
+- The map picture shows the monsters' route (red dashes), not the dirt trace, so the trace was checked by numbers and by shift-audit's groundmatch scene, not by eye.
 - A 2 by 2 pocket of low ground in the mountain by the abbey's east stone bay (x 28 to 30, y 6 to 8) is left: a tower fits and is fed from its open side.
 
 ## 2026-11-19

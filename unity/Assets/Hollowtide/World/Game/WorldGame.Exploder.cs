@@ -11,8 +11,7 @@ namespace Hollowtide.World
     // splinters thrown out, the camera shaken; the body is gone the same tick.
     public sealed partial class WorldGame
     {
-        const string ExploderKind = "exploder";
-        int exploderKind = -2;
+        int exploderKind = -2;   // the crowd kind whose look row names a "prop" (the TNT belt), found once a run; no kind is named here
         GameObject tntSource;
         sealed class Bomb { public GameObject Tnt; public Transform Glow; public float FuseAt = -1f, FuseLen = 0.9f; public bool Seen; }
         readonly Dictionary<int, Bomb> bombs = new Dictionary<int, Bomb>();
@@ -22,23 +21,22 @@ namespace Hollowtide.World
         // feel (docs/art/enemies/poses/exploder.json "laugh"): Cheer (arms up) with the head thrown back 28 degrees about the body's right
         // axis, turned side to side 9 degrees about its up axis (12 swings over the clip, feel: 6 a second over Cheer's 2.1 s, a cackle not a sway), and the
         // chest back 10 degrees; baked into the crowd body as its attack clip, played over the fuse.
-        static CrowdRenderer.KindLook BakeExploder(Texture skel, string die, float s)
+        // The attack poses a crowd look row may name ("attackPose"): a change laid over the attack clip when the body is baked.
+        static readonly Dictionary<string, System.Action<Transform, float>> AttackPoses = new Dictionary<string, System.Action<Transform, float>> { ["laugh"] = LaughPose };
+
+        static void LaughPose(Transform root, float t)
         {
-            CrowdRenderer.NextAttackPose = (root, t) =>
+            Transform head = null, chest = null;
+            foreach (var b in root.GetComponentsInChildren<Transform>(true))
             {
-                Transform head = null, chest = null;
-                foreach (var b in root.GetComponentsInChildren<Transform>(true))
-                {
-                    var n = b.name.ToLowerInvariant();
-                    if (head == null && (n == "head" || n.EndsWith(":head") || n.EndsWith("_head"))) head = b;
-                    if (chest == null && (n == "chest" || n.EndsWith(":chest") || n.EndsWith("_chest") || n == "spine2" || n == "upperchest")) chest = b;
-                }
-                var right = root.right; var up = root.up;
-                if (chest != null) chest.rotation = Quaternion.AngleAxis(-10f, right) * chest.rotation;
-                if (head != null) head.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 12f * 2f * Mathf.PI) * 9f, up) * Quaternion.AngleAxis(-28f, right) * head.rotation;
-                if (head == null && t == 0f) Debug.LogWarning("exploder laugh: no head bone found, baked as plain Cheer");
-            };
-            return CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, Clips.Cheer, die, s * 0.6f);
+                var n = b.name.ToLowerInvariant();
+                if (head == null && (n == "head" || n.EndsWith(":head") || n.EndsWith("_head"))) head = b;
+                if (chest == null && (n == "chest" || n.EndsWith(":chest") || n.EndsWith("_chest") || n == "spine2" || n == "upperchest")) chest = b;
+            }
+            var right = root.right; var up = root.up;
+            if (chest != null) chest.rotation = Quaternion.AngleAxis(-10f, right) * chest.rotation;
+            if (head != null) head.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 12f * 2f * Mathf.PI) * 9f, up) * Quaternion.AngleAxis(-28f, right) * head.rotation;
+            if (head == null && t == 0f) Debug.LogWarning("laugh pose: no head bone found, baked as the plain clip");
         }
 
         // One shake for any big hit: strongest when it happens near the middle of the view, fading toward the edges, nothing when it
@@ -62,9 +60,10 @@ namespace Hollowtide.World
             {
                 exploderKind = -1;
                 var names = runner.Sim.EnemyNames;
-                for (int i = 0; i < names.Count; i++) if (names[i] == ExploderKind) exploderKind = i;
-                tntSource = ArtTable.Model("exploder_tnt");
-                if (exploderKind >= 0 && tntSource == null) Debug.LogWarning("exploder: no exploder_tnt model in the art table, drawn without its TNT");
+                string prop = null;
+                for (int i = 0; i < names.Count; i++) if (LookTable.Row(names[i])?["prop"] != null) { exploderKind = i; prop = (string)LookTable.Row(names[i])["prop"]; }
+                tntSource = prop != null ? ArtTable.Model(prop) : null;
+                if (exploderKind >= 0 && tntSource == null) Debug.LogWarning("exploder: no " + prop + " model in the art table, drawn without its prop");
             }
             return exploderKind >= 0;
         }

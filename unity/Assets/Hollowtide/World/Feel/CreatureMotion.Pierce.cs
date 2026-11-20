@@ -40,7 +40,7 @@ namespace Hollowtide.World
             var dir = BoltLine(place, shooter, hit);
             if (rigs.TryGetValue(enemy, out var r) && r.DiedAt < 0f)
             {
-                float heavy = r.Kind == "golem" || r.Kind == "necromancer" ? 0.4f : 1f;
+                float heavy = Traits(r).Heavy ? 0.4f : 1f;
                 r.KnockDir = dir; r.KnockSize = PierceShove * heavy; r.KnockAt = now;
             }
             else FeelHooks.CrowdShove(enemy, dir, PierceShove, KnockSeconds);   // a crowd body (a bat): world's curve, out and back

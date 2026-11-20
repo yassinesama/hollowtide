@@ -22,7 +22,7 @@ namespace Hollowtide.World
             if (now - r.KnockAt < 0.05f && r.KnockSize >= PierceShove * 0.35f) return;   // a ballista bolt's shove this moment: keep it
             var away = r.Anchor.position - from; away.y = 0f;
             if (away.sqrMagnitude < 1e-4f) return;
-            float heavy = r.Kind == "golem" || r.Kind == "necromancer" ? 0.4f : 1f;
+            float heavy = Traits(r).Heavy ? 0.4f : 1f;
             r.KnockDir = away.normalized;
             r.KnockSize = Mathf.Lerp(0.1f, 0.25f, Mathf.Clamp01(damage / 60f)) * heavy;
             r.KnockAt = now;
@@ -125,7 +125,7 @@ namespace Hollowtide.World
 
         void ShieldBurnt(int enemy, Vector3 at)
         {
-            if (!rigs.TryGetValue(enemy, out var r) || r.Kind != "shield_husk" || r.ShieldGone) return;
+            if (!rigs.TryGetValue(enemy, out var r) || !Traits(r).Shield || r.ShieldGone) return;
             r.ShieldGone = true;
             FeelClips.Event("shield_burn");
             Snap(r, "shield-burnt", 0.4f);

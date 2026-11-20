@@ -1,0 +1,67 @@
+{
+  "_about": "Which part of the drawing code shows each enemy, and with what. ONE table: before 19 Nov these were lists of names typed in WorldGame.cs (the crowd switch), CreatureLook.cs and BossLook.cs. \"by\" is crowd (many small bodies baked from a rigged model), creature (one model of parts, moved by feel's motion code), or boss (one big rigged model). A POSED kind is not listed here: its pose table's present block is its look. A kind with no row and no present block is drawn as the stand-in and `make things` refuses it. Clip names are the names in World/Core/Clips.cs.",
+
+  "standin": {"model": "Characters/Skeleton_Minion", "walk": "WalkA"},
+
+  "_effects": "Effects of a kind, whatever draws it (a posed kind too). death: bones, puff, purple_burst. aura: purple. barAlways: its life bar shows even at full life. noArrows: it throws its own projectile, no arrow is drawn for its shot. special: the word its boss move is told to feel with.",
+  "effects": {
+    "runner":      {"death": "bones"},
+    "husk":        {"death": "bones"},
+    "bat":         {"death": "puff"},
+    "rift_mother": {"death": "purple_burst", "aura": "purple", "barAlways": true},
+    "skeleton_catapult": {"noArrows": true},
+    "necromancer": {"special": "raise"}
+  },
+
+  "_clips": "The sound clip a moment of a kind is recorded under by the shot tools, and how far before the still it starts.",
+  "clips": {
+    "carrion_kite":  {"carry": ["kite_snatch", 0.6], "attack-up": ["kite_dive", -0.05]},
+    "mire_eel":      {"attack-hit": ["eel_bite", 0.25], "surfaced": ["eel_surface", 0.1]},
+    "bone_archer":   {"loosed": ["archer_loose", 0.05], "fire-arrow": ["fire_arrow", 0.1]},
+    "drowned":       {"surfaced": ["drowned_rise", 0.1], "attack-hit": ["drowned_grab", 0.25]},
+    "golem":         {"attack-hit": ["golem_slam", 0.25]},
+    "necromancer":   {"attack-hit": ["necromancer_strike", 0.25], "raise": ["necromancer_raise", 0.5]},
+    "ballista_mast": {"loosed": ["ballista_loose", 0.1]},
+    "harpoon_pier":  {"loosed": ["harpoon_loose", 0.1]}
+  },
+
+  "enemies": {
+    "runner":         {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "RunC"},
+    "husk":           {"by": "crowd", "model": "Characters/Skeleton_Warrior", "walk": "WalkSkeleton", "scale": 1.1},
+    "rift_mother":    {"by": "crowd", "model": "Characters/Skeleton_Warrior", "tint": [0.75, 0.35, 0.75], "glow": [0.2, 0.02, 0.2], "walk": "WalkSkeleton", "scale": 2.3},
+    "exploder":       {"by": "crowd", "model": "Characters/Skeleton_Rogue", "tint": [0.45, 0.35, 0.6], "walk": "RunC", "attack": "Cheer", "scale": 0.6, "attackPose": "laugh", "prop": "exploder_tnt"},
+
+    "golem":          {"by": "creature", "glowColour": [0.86, 0.56, 0.2], "glowLight": [0.9, 0.5, 0.15],
+                       "motion": {"type": "walker", "heavy": true, "slamShake": 0.25, "walkLean": 6, "hipsRoll": 5,
+                                  "gait": {"period": 2.0, "thigh": 18, "knee": 28, "arm": 20, "l1": 0.34, "l2": 0.33, "armL": true, "armR": true,
+                                           "up": [["torso", -10], ["arm_l", -160], ["arm_r", -160], ["forearm_l", -25], ["forearm_r", -25]],
+                                           "hit": [["torso", 30], ["arm_l", -45], ["arm_r", -45], ["forearm_l", 0], ["forearm_r", 0]]}}},
+    "carrion_kite":   {"by": "creature", "motion": {"type": "kite", "follow": 12}},
+    "mire_eel":       {"by": "creature", "motion": {"type": "eel"}},
+    "drowned":        {"by": "creature",
+                       "motion": {"type": "walker", "wades": true,
+                                  "gait": {"period": 1.6, "thigh": 22, "knee": 40, "arm": 14, "l1": 0.44, "l2": 0.44, "armL": true, "armR": true,
+                                           "up": [["torso", -12], ["arm_l", -165], ["arm_r", -165], ["forearm_l", -20], ["forearm_r", -20]],
+                                           "hit": [["torso", 28], ["arm_l", -70], ["arm_r", -70], ["forearm_l", -10], ["forearm_r", -10]]}}},
+    "bone_archer":    {"by": "creature",
+                       "skinned": {"model": "Characters/Skeleton_Rogue", "texture": "Characters/skeleton_archer_texture", "size": 0.55},
+                       "baked": {"attack": "Aim2H", "prop": "crossbow",
+                                 "poses": [["Aim", "Aim2H", "aim"], ["Reload", "Aim2H", "reload"], ["Shoot", "Aim2H", "shoot"], ["FireDraw", "Aim2H", "fire_draw"]]},
+                       "motion": {"type": "walker", "bow": true, "crossbow": true,
+                                  "gait": {"period": 1.1, "thigh": 26, "knee": 45, "arm": 16, "l1": 0.4, "l2": 0.4, "armR": true}}},
+    "necromancer":    {"by": "creature",
+                       "skinned": {"model": "Characters/Skeleton_Mage", "texture": "Characters/skeleton_necromancer_texture", "size": 0.88,
+                                   "held": {"model": "Characters/staff", "slot": "handslot.r", "texture": "Characters/mage_texture"}},
+                       "baked": {"attack": "SpellRaise"},
+                       "motion": {"type": "walker", "heavy": true, "raises": true, "staff": true, "hipsRoll": 11, "follow": 13, "followWalk": 9, "deathEvent": "necro_death",
+                                  "gait": {"period": 1.9, "thigh": 16, "knee": 26, "arm": 18, "l1": 0.47, "l2": 0.47, "armL": true,
+                                           "up": [["arm_r", -150], ["forearm_r", -20], ["staff", 120]],
+                                           "hit": [["torso", 14], ["arm_r", -55], ["forearm_r", -15], ["staff", 60]]}}},
+
+    "bone_hound":     {"by": "boss"},
+    "rift_ox":        {"by": "boss", "attackClip": "Attack_Headbutt", "cart": "rift_ox_cart"},
+    "skull_colossus": {"by": "boss", "motion": "procedural"},
+    "bone_dragon":    {"by": "boss", "ownScale": [0.375, 4], "moveClip": "Run", "fireFrom": "Head"},
+    "ember_drake":    {"by": "boss", "file": "bone_dragon", "scale": 0.6, "tint": [1.0, 0.42, 0.28], "glow": [1.6, 0.6, 0.15]}
+  }
+}

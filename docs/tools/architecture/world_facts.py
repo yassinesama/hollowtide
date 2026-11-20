@@ -67,41 +67,15 @@ def names_by_file(title, ids, folders):
 
 
 def name_lists():
-    """The lists and switches that pick how an enemy is drawn, as they are written."""
-    out = ["## Lists that pick the drawing path of an enemy"]
+    """The hand made per monster files that are left, if any. (The crowd switch, CreatureLook's and BossLook's lists and the flyer
+    specs were recorded here until 19 Nov; they are rows of the look table and present blocks now, recorded in their own sections.)"""
+    out = ["## Hand made per monster drawing files left"]
     game = os.path.join(UNITY, "World", "Game")
-
-    def quoted(text):
-        return sorted(set(re.findall(r'"([a-z_]+)"', text)))
-
-    def source(name):
-        """A code file's text, or nothing when the file is gone (its special cases moved into the shared mechanism)."""
-        path = os.path.join(game, name)
-        return open(path, errors="ignore").read() if os.path.exists(path) else ""
-
-    wg = source("WorldGame.cs")
-    a = wg.find("return name switch")
-    b = wg.find("};", a)
-    arms = [l.strip() for l in wg[a:b].splitlines() if "=>" in l and not l.strip().startswith("//")]
-    out.append("crowd switch arms: " + " | ".join(re.split(r"\s*=>", l)[0] for l in arms))
-    cl = source("CreatureLook.cs")
-    for field in ("Names", "Skinned", "BakedNames"):
-        m = re.search(r"\b" + field + r"\s*=\s*\{([^}]*)\}", cl)
-        out.append(f"CreatureLook.{field}: " + (", ".join(quoted(m.group(1))) if m else "(not found)"))
-    bl = source("BossLook.cs")
-    out.append("BossLook names compared: " + ", ".join(sorted(set(re.findall(r'Name\s*[!=]=\s*"([a-z_]+)"', bl)))))
-    out.append("BossLook table keys: " + ", ".join(sorted(set(re.findall(r'\["([a-z_]+)"\]\s*=', bl)))))
-    dr = source("WorldGame.Drakeling.cs")
-    a = dr.find("FlyerSpecs =")
-    out.append("FlyerSpecs: " + (", ".join(quoted(dr[a:dr.find("};", a)])) if a >= 0 else "(gone: the flyers are rows of data now)"))
-    ul = source("UnitLook.cs")
-    out.append("UnitLook arms: " + ", ".join(sorted(set(re.findall(r'"([a-z_]+)"\s*=>', ul)))))
     posed = sorted(f for f in os.listdir(game) if re.match(r"WorldGame\.(Giant|Ram|Catapult|Exploder|Clogger|Drakeling)\.cs$", f))
-    out.append("hand made posed drawers: " + ", ".join(posed))
-    for f in posed:
-        text = "".join(code(os.path.join(game, f)))
-        out.append(f"  {f}: kinds {', '.join(k for k in quoted(text) if k in ENEMIES) or 'none typed'}; numbers typed "
-                   + str(len(re.findall(r"(?<![\w.])\d+\.\d+f\b", text))))
+    out.append(", ".join(posed) if posed else "none")
+    ul = os.path.join(game, "UnitLook.cs")
+    if os.path.exists(ul):   # the soldiers' looks are still a switch over names (target B1c)
+        out.append("UnitLook arms: " + ", ".join(sorted(set(re.findall(r'"([a-z_]+)"\s*=>', open(ul, errors="ignore").read())))))
     return out
 
 
@@ -166,6 +140,20 @@ def present_blocks():
     return out
 
 
+def look_table():
+    """The look table: which code draws each enemy and with what, its effects and its sound moments (World/Resources/World/Looks.json)."""
+    out = ["## The look table"]
+    path = os.path.join(UNITY, "World", "Resources", "World", "Looks.json")
+    if not os.path.exists(path):
+        return out + ["(no look table)"]
+    j = json.load(open(path))
+    for section in ("enemies", "effects", "clips"):
+        for k in sorted(j.get(section, {})):
+            out.append(f"{section} {k}: " + json.dumps(j[section][k], sort_keys=True))
+    out.append("standin: " + json.dumps(j.get("standin"), sort_keys=True))
+    return out
+
+
 def sounds():
     out = ["## Sound rows"]
     j = json.load(open(os.path.join(CONTENT, "sounds.json")))
@@ -194,6 +182,7 @@ def facts():
         files_under("Icons", os.path.join(UNITY, "UI", "Resources", "Icons"), (".png",)),
         pose_tables(),
         present_blocks(),
+        look_table(),
         sounds(),
     ]
     return "\n\n".join("\n".join(p) for p in parts) + "\n"

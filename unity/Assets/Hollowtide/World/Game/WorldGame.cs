@@ -190,7 +190,7 @@ namespace Hollowtide.World
             {
                 float tall = DrawnSize(k).y;
                 float top = tall > 0f ? tall + crowd.Looks[k].Lift + 0.35f : bars.Height;
-                kinds[k] = new BarLayer.KindBar { Top = top, Width = bars.Width * Mathf.Max(1f, tall / 1.3f), Always = names[k] == "rift_mother" || names[k] == "rift_warden" };
+                kinds[k] = new BarLayer.KindBar { Top = top, Width = bars.Width * Mathf.Max(1f, tall / 1.3f), Always = LookTable.Effect(names[k], "barAlways") == "true" };
             }
             return kinds;
         }
@@ -253,7 +253,7 @@ namespace Hollowtide.World
             {
                 string n = names[k];
                 if (crowd != null && crowd.SkipKinds != null && crowd.SkipKinds.Contains(k)) continue;
-                if (System.Array.IndexOf(CreatureLook.Names, n) >= 0 || (bossLook != null && bossLook.Owns(k))) continue;
+                if (LookTable.By(n) == "creature" || (bossLook != null && bossLook.Owns(k))) continue;
                 if (CrowdBodyOf.TryGetValue(n, out var body) && body == HoodedStandIn) list.Add(n);
             }
             return list;
@@ -295,7 +295,7 @@ namespace Hollowtide.World
                 // 19 Nov (Yassine in the Range: "for the archer, I see the giant as well and the archer under it"): the posed drawers kept
                 // the kind numbers of the map before; on the next map the same numbers can name other monsters, so archers got the giant.
                 // Every kind cache and every drawn body by slot starts again with the new run.
-                exploderKind = wardenKind = -2; posed?.NewRun();
+                exploderKind = -2; posed?.NewRun();
                 bombs.Clear(); junk.Clear();
                 EnemyPresence.Clear();
                 ready = false;
@@ -445,7 +445,6 @@ namespace Hollowtide.World
                 case 38: walls.DrawBatched(); buildings.DrawBatched(); creatures?.DrawBatched(); UiGameBridge.WorldFrames++; break;
                 case 36:
                     Lightning(cur);
-                    WardenSpin(prev, cur);
                     PlayEvents(prev, cur);
                     LandingCircles(cur);
                     Volleys(cur);
@@ -2000,44 +1999,49 @@ namespace Hollowtide.World
             return go;
         }
 
+        // The crowd's body for an enemy kind, from the look table (World/Looks.json): no kind is named here (19 Nov; before, a switch
+        // over names with a silent default that drew an unknown monster as a runner).
         CrowdRenderer.KindLook EnemyLook(string name, Texture skel)
         {
             const string atk = Clips.Chop1H, die = Clips.DeathA;
             float s = CrowdScale;
+            var row = LookTable.Row(name);
             // The skinned skeletons (12 Nov): baked into the crowd with their live dress and feel's poses, so hundreds cost what
             // runners cost (150 skinned archers: 49 fps against 109). The nearest few stay live (CreatureLook's near set).
-            if (CreatureLook.Baked(name))
+            var baked = LookTable.Baked(name);
+            if (baked != null)
             {
                 var src = CreatureLook.SkinnedSource(name);
                 var prefab = Resources.Load<GameObject>(src.model);
                 if (prefab != null)
                 {
-                    (int, string, string)[] poses = name == "bone_archer"
-                        ? new[] { (CrowdRenderer.Aim, Clips.Aim2H, "aim"), (CrowdRenderer.Reload, Clips.Aim2H, "reload"), (CrowdRenderer.Shoot, Clips.Aim2H, "shoot"), (CrowdRenderer.FireDraw, Clips.Aim2H, "fire_draw") }
-                        : null;
-                    string attack = name == "bone_archer" ? Clips.Aim2H : Clips.SpellRaise;
-                    var baked = CrowdRenderer.BakeModel(name, prefab, go => { CreatureLook.DressSkinned(go, name); if (name == "bone_archer") BakeCrossbow(go); }, Clips.WalkSkeleton, attack, Clips.DeathSkeleton,
+                    (int, string, string)[] poses = null;
+                    if (baked.Poses != null)
+                    {
+                        poses = new (int, string, string)[baked.Poses.Length];
+                        for (int i = 0; i < poses.Length; i++)
+                            poses[i] = ((int)typeof(CrowdRenderer).GetField(baked.Poses[i].state).GetRawConstantValue(), baked.Poses[i].clip, baked.Poses[i].pose);
+                    }
+                    return CrowdRenderer.BakeModel(name, prefab, go => { CreatureLook.DressSkinned(go, name); if (baked.Prop != null && BakedProps.TryGetValue(baked.Prop, out var add)) add(go); },
+                        Clips.WalkSkeleton, baked.Attack ?? atk, Clips.DeathSkeleton,
                         poses, (pose, t01, model) => FeelHooks.RaiseBakePose(name, pose, t01, model), src.size);
-                    return baked;
                 }
             }
-            return name switch
+            if (row == null || (string)row["by"] != "crowd")
             {
-                "runner" => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, Clips.RunC, atk, die, s),
-                "husk" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, Color.white, Color.black, Clips.WalkSkeleton, atk, die, s * 1.1f),
-                "fire_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(1f, 0.45f, 0.3f), new Color(0.6f, 0.15f, 0.02f), Clips.WalkA, Clips.Spellcast, die, s),
-                "ice_elemental" => CrowdRenderer.Bake("Characters/Skeleton_Mage", skel, new Color(0.5f, 0.75f, 1f), new Color(0.08f, 0.2f, 0.45f), Clips.WalkA, Clips.Spellcast, die, s),
-                "ghost" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.8f, 0.95f, 1f), new Color(0.2f, 0.25f, 0.3f), Clips.IdleB, atk, die, s, 0.3f),
-                "bat" => CrowdRenderer.Bake("Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), Color.black, Clips.RunC, atk, die, s * 0.6f, 2.2f),
-                // 19 Nov (feel b11895b2, Yassine: the exploder runs on the ground): the bat's body, on the ground; its TNT is WorldGame.Exploder.
-                "exploder" => BakeExploder(skel, die, s),
-                "golem" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, Clips.WalkSkeleton, atk, die, s * 1.8f),
-                "rift_mother" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.75f, 0.35f, 0.75f), new Color(0.2f, 0.02f, 0.2f), Clips.WalkSkeleton, atk, die, s * 2.3f),
-                // The bosses, until content's models come: the golem three times as big.
-                "bone_hound" or "rift_ox" or "bone_dragon" or "skull_colossus" => CrowdRenderer.Bake("Characters/Skeleton_Warrior", skel, new Color(0.6f, 0.58f, 0.55f), Color.black, Clips.WalkSkeleton, atk, die, s * 1.8f * 3f),
-                _ => CrowdRenderer.Bake("Characters/Skeleton_Minion", skel, Color.white, Color.black, Clips.WalkA, atk, die, s),
-            };
+                // Another part draws it (a creature, a boss, a posed kind) and the crowd skips it: a stand-in nobody sees. A kind NOTHING draws is said loudly.
+                if (LookTable.By(name) == null) Debug.LogError($"look: nothing draws the enemy {name}: no row in World/Looks.json and no pose table with a present block. Drawn as the stand-in; make things refuses it.");
+                row = LookTable.Standin;
+            }
+            string pose = (string)row["attackPose"];
+            if (pose != null && AttackPoses.TryGetValue(pose, out var attackPose)) CrowdRenderer.NextAttackPose = attackPose;
+            return CrowdRenderer.Bake((string)row["model"], skel, LookTable.Colour(row["tint"], Color.white), LookTable.Colour(row["glow"], Color.black),
+                LookTable.Clip((string)row["walk"]) ?? Clips.WalkA, LookTable.Clip((string)row["attack"]) ?? atk, LookTable.Clip((string)row["die"]) ?? die,
+                s * LookTable.F(row, "scale", 1f), LookTable.F(row, "lift", 0f));
         }
+
+        // What a baked kind holds, named in its look row ("prop"): added to the model before it is baked.
+        static readonly Dictionary<string, System.Action<GameObject>> BakedProps = new Dictionary<string, System.Action<GameObject>> { ["crossbow"] = BakeCrossbow };
 
         // Lightning: an arc shot starts a chain at its tower's top; the lightning hits that
         // follow in the same tick's events are its jumps, in order. Each enemy hit throws sparks.
@@ -2078,51 +2082,29 @@ namespace Hollowtide.World
             return WorldKit.ToWorld(fx, fy, 1.5f);
         }
 
-        // How each enemy dies, on top of its death frames (VFX brief 5b): skeletons fall apart in bones,
-        // the fire elemental bursts and scorches, the ice elemental bursts in frost with crystals,
-        // the bat drops with a puff, the rift mother goes in a big purple burst with a shake.
+        // How an enemy dies, on top of its death frames (VFX brief 5b), named in the look table ("effects": kind: "death"): "bones" a
+        // skeleton falls apart, "puff" a small one drops in smoke, "purple_burst" the rift mother goes in a big burst with a shake.
         void EnemyDeath(WorldEvent e)
         {
             var names = runner.Sim.EnemyNames;
             string name = e.Kind >= 0 && e.Kind < names.Count ? names[e.Kind] : "";
             var at = WorldKit.ToWorld(e.X, e.Y);
-            switch (name)
+            switch (LookTable.Effect(name, "death"))
             {
-                case "runner": case "husk":
+                case "bones":
                     for (int i = 0; i < 4; i++)
                     {
                         float a = i * Mathf.PI / 2f + Random.Range(-0.4f, 0.4f);
                         marks.Spawn(GroundMarks.Kind.Bone, at + Vector3.up * 0.6f, 0.25f, 0.25f, 1f, 0f, 0.6f, new Vector3(Mathf.Cos(a), 0.8f, Mathf.Sin(a)) * 2.2f);
                     }
                     break;
-                case "fire_elemental": Landing.Fire(marks, at, this, 1.5f); break;
-                case "ice_elemental": Landing.Frost(marks, at, this, 1.5f, 2f); break;
-                case "bat": marks.Spawn(GroundMarks.Kind.Smoke, at, 0.4f, 1f, 0.8f, 0.8f, 0.5f, default, 0.5f); break;
-                case "rift_mother":
+                case "puff": marks.Spawn(GroundMarks.Kind.Smoke, at, 0.4f, 1f, 0.8f, 0.8f, 0.5f, default, 0.5f); break;
+                case "purple_burst":
                     marks.Spawn(GroundMarks.Kind.SpawnRing, at, 0.5f, 8f, 0.6f, 0.4f, 0.3f);
                     marks.Spawn(GroundMarks.Kind.PurpleGlow, at, 6f, 6f, 1.2f, 0f, 1f);
                     Flash(at + Vector3.up, new Color(0.7f, 0.3f, 1f), 0.3f);
                     rig.Shake(0.5f);
                     break;
-            }
-        }
-
-        // The rift warden's spin (VFX brief 5b): when it starts an attack, its 4 m reach is drawn on
-        // the ground as a ring sweeping out, so the player sees how far it hits.
-        int wardenKind = -2;
-        void WardenSpin(RenderSnapshot prev, RenderSnapshot cur)
-        {
-            if (wardenKind == -2) { wardenKind = -1; var names = runner.Sim.EnemyNames; for (int k = 0; k < names.Count; k++) if (names[k] == "rift_warden") wardenKind = k; }
-            if (wardenKind < 0) return;
-            var c = cur.Enemies; var p = prev.Enemies;
-            for (int i = 0; i < c.High; i++)
-            {
-                if (!c.Alive[i] || c.Kind[i] != wardenKind || c.State[i] != 1) continue;
-                if (i < p.High && p.Alive[i] && p.Generation[i] == c.Generation[i] && p.State[i] == 1) continue;
-                if (!FogRenderer.Revealed(cur, c.X[i], c.Y[i])) continue;
-                var at = WorldKit.ToWorld(c.X[i], c.Y[i]);
-                marks.Spawn(GroundMarks.Kind.DustRing, at, 1f, 8f, 0.6f, 0.35f, 0.3f);
-                marks.Spawn(GroundMarks.Kind.HolyRing, at, 1f, 8.4f, 0.4f, 0.3f, 0.2f);
             }
         }
 

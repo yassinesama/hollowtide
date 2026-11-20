@@ -1,0 +1,150 @@
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace Hollowtide.World
+{
+    // 19 Nov, shift-audit (docs/code-audit.md, E1 and E2): the ONE table that says which part of the drawing code shows each enemy and
+    // with what (Resources/World/Looks.json). The crowd, the creature look and the boss look read it; none of them types a kind's name
+    // any more. A posed kind is not in the file: the present block of its pose table is its look (PosedPresenter).
+    // To give a new enemy a look: a row in Looks.json, or a present block in its pose table. No code.
+    public static class LookTable
+    {
+        static JObject table, enemies;
+        static readonly Dictionary<string, string[]> lists = new Dictionary<string, string[]>();
+
+        static JObject Enemies
+        {
+            get
+            {
+                if (enemies != null) return enemies;
+                var text = Resources.Load<TextAsset>("World/Looks");
+                if (text == null) { Debug.LogError("look table: Resources/World/Looks.json is missing; every enemy is drawn as the stand-in"); table = new JObject(); }
+                else table = JObject.Parse(text.text);
+                return enemies = table["enemies"] as JObject ?? new JObject();
+            }
+        }
+
+        /// <summary>The row of an enemy kind, null when it has none (a posed kind, or one nothing draws).</summary>
+        public static JObject Row(string kind) => kind != null ? Enemies[kind] as JObject : null;
+
+        /// <summary>What draws the kind: "crowd", "creature", "boss", "posed", or null when nothing does.</summary>
+        public static string By(string kind)
+        {
+            var row = Row(kind);
+            if (row != null) return (string)row["by"];
+            return PosedLook.HasPresent(kind) ? "posed" : null;
+        }
+
+        /// <summary>The kinds a part of the drawing code shows, in the file's order.</summary>
+        public static string[] Kinds(string by)
+        {
+            if (!lists.TryGetValue(by, out var l)) lists[by] = l = Enemies.Properties().Where(p => p.Value is JObject o && (string)o["by"] == by).Select(p => p.Name).ToArray();
+            return l;
+        }
+
+        /// <summary>The kinds whose row holds this block (for example "skinned").</summary>
+        public static string[] KindsWith(string block)
+        {
+            string key = "with:" + block;
+            if (!lists.TryGetValue(key, out var l)) lists[key] = l = Enemies.Properties().Where(p => p.Value is JObject o && o[block] != null).Select(p => p.Name).ToArray();
+            return l;
+        }
+
+        /// <summary>An effect of a kind, whatever draws it ("effects": kind: key), as text; null when it has none. "true" for a flag.</summary>
+        public static string Effect(string kind, string key)
+        {
+            if (kind == null) return null;
+            var _ = Enemies;
+            var v = table["effects"]?[kind]?[key];
+            return v == null ? null : v.Type == JTokenType.Boolean ? ((bool)v ? "true" : null) : (string)v;
+        }
+
+        /// <summary>
+        /// How feel's motion code moves a creature, from its row's "motion" block: its type (walker, kite, eel), a walker's gait, and
+        /// its traits. The motion code asks for a trait ("heavy", "wades", "raises"), never for a kind by name.
+        /// </summary>
+        public sealed class Motion
+        {
+            public string Type = "none";
+            public bool HasGait; public float Period, Thigh, Knee, Arm, L1, L2; public bool ArmL, ArmR;
+            public (string part, float rx)[] Up = new (string, float)[0], Hit = new (string, float)[0];
+            public bool Heavy, Shield, Bow, Crossbow, Wades, Raises, Staff;
+            public float SlamShake = 0.12f, WalkLean, HipsRoll, Follow = 6f, FollowWalk = -1f;
+            public string DeathEvent;
+        }
+        static readonly Dictionary<string, Motion> motions = new Dictionary<string, Motion>();
+        static (string, float)[] Turns(JToken t) => t is JArray a ? a.Select(x => ((string)x[0], (float)x[1])).ToArray() : new (string, float)[0];
+        static bool Flag(JToken o, string key) => o != null && o[key] != null && (bool)o[key];
+        public static Motion MotionOf(string kind)
+        {
+            if (kind == null) return new Motion();
+            if (motions.TryGetValue(kind, out var m)) return m;
+            m = new Motion();
+            if (Row(kind)?["motion"] is JObject o)
+            {
+                m.Type = (string)o["type"] ?? "walker";
+                if (o["gait"] is JObject g)
+                {
+                    m.HasGait = true;
+                    m.Period = F(g, "period", 1.5f); m.Thigh = F(g, "thigh", 20f); m.Knee = F(g, "knee", 30f); m.Arm = F(g, "arm", 0f);
+                    m.L1 = F(g, "l1", 0.4f); m.L2 = F(g, "l2", 0.4f); m.ArmL = Flag(g, "armL"); m.ArmR = Flag(g, "armR");
+                    m.Up = Turns(g["up"]); m.Hit = Turns(g["hit"]);
+                }
+                m.Heavy = Flag(o, "heavy"); m.Shield = Flag(o, "shield"); m.Bow = Flag(o, "bow"); m.Crossbow = Flag(o, "crossbow");
+                m.Wades = Flag(o, "wades"); m.Raises = Flag(o, "raises"); m.Staff = Flag(o, "staff");
+                m.SlamShake = F(o, "slamShake", 0.12f); m.WalkLean = F(o, "walkLean", 0f); m.HipsRoll = F(o, "hipsRoll", 0f);
+                m.Follow = F(o, "follow", 6f); m.FollowWalk = F(o, "followWalk", -1f);
+                m.DeathEvent = (string)o["deathEvent"];
+            }
+            return motions[kind] = m;
+        }
+
+        /// <summary>The sound clip a moment of a kind is recorded under, and how far before the still it starts ("clips": kind: moment); null when none.</summary>
+        public static (string name, float lead) MomentClip(string kind, string moment)
+        {
+            var _ = Enemies;
+            return kind != null && table["clips"]?[kind]?[moment] is JArray a && a.Count >= 2 ? ((string)a[0], (float)a[1]) : ((string)null, 0f);
+        }
+
+        /// <summary>The body shown for a kind that has no crowd row: never seen when another part draws it.</summary>
+        public static JObject Standin { get { var _ = Enemies; return table["standin"] as JObject ?? new JObject { ["model"] = "Characters/Skeleton_Minion", ["walk"] = "WalkA" }; } }
+
+        /// <summary>A "baked" block: the attack clip, what it holds, and its extra poses as (pose state name, clip, pose name).</summary>
+        public sealed class BakedLook { public string Attack, Prop; public (string state, string clip, string pose)[] Poses; }
+        public static BakedLook Baked(string kind)
+        {
+            if (!(Row(kind)?["baked"] is JObject b)) return null;
+            var look = new BakedLook { Attack = Clip((string)b["attack"]), Prop = (string)b["prop"] };
+            if (b["poses"] is JArray list) look.Poses = list.Select(p => ((string)p[0], Clip((string)p[1]), (string)p[2])).ToArray();
+            return look;
+        }
+
+        /// <summary>Two numbers of a row (for example "ownScale": [0.375, 4]); false when the row has none.</summary>
+        public static bool Pair(string kind, string key, out float a, out float b)
+        {
+            a = b = 0f;
+            if (!(Row(kind)?[key] is JArray list) || list.Count < 2) return false;
+            a = (float)list[0]; b = (float)list[1];
+            return true;
+        }
+
+        public static float F(JToken row, string key, float or) => row != null && row[key] != null ? (float)row[key] : or;
+
+        public static Color Colour(JToken t, Color or)
+        {
+            if (!(t is JArray a) || a.Count < 3) return or;
+            return new Color((float)a[0], (float)a[1], (float)a[2], a.Count > 3 ? (float)a[3] : 1f);
+        }
+
+        /// <summary>A clip named as in Clips.cs ("RunC" is Clips.RunC); null when the row names none or the name is unknown.</summary>
+        public static string Clip(string name)
+        {
+            if (name == null) return null;
+            var f = typeof(Clips).GetField(name);
+            if (f == null) { Debug.LogError($"look table: no clip called {name} in Clips.cs"); return null; }
+            return f.GetValue(null) as string;
+        }
+    }
+}

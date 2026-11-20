@@ -174,18 +174,17 @@ def glb_clips(path):
 
 
 art_names = set(re.findall(r"^  - (\S+)$", read(ART_TABLE), re.M))
-world_game = read(os.path.join(WORLD_GAME, "WorldGame.cs"))
-crowd_block = world_game[world_game.find("KindLook EnemyLook("):]
-crowd_block = crowd_block[:crowd_block.find("\n        }\n")]
-crowd_named = set(re.findall(r'"([a-z_]+)"', crowd_block.split("_ =>")[0]))
-creature_look = read(os.path.join(WORLD_GAME, "CreatureLook.cs"))
-m = re.search(r"Names\s*=\s*\{([^}]*)\}", creature_look)
-parts_named = set(re.findall(r'"([a-z_]+)"', m.group(1))) if m else set()
-m = re.search(r"Skinned\s*=\s*\{([^}]*)\}", creature_look)
-skinned = set(re.findall(r'"([a-z_]+)"', m.group(1))) if m else set()
+# 19 Nov (shift-audit): which code draws each enemy is DATA now, the look table, not names typed in C# (this check used to read the
+# C# files with regular expressions). A posed kind is not in the table: its pose table's present block is its look.
+LOOKS = os.path.join(os.path.dirname(WORLD_GAME), "Resources", "World", "Looks.json")
+look_rows = json.load(open(LOOKS)).get("enemies", {}) if os.path.exists(LOOKS) else {}
+POSES = os.path.join(os.path.dirname(WORLD_GAME), "Resources", "World", "Poses")
+posed_named = {f[:-5] for f in os.listdir(POSES) if f.endswith(".json") and "present" in json.load(open(os.path.join(POSES, f)))} if os.path.isdir(POSES) else set()
+crowd_named = {k for k, v in look_rows.items() if v.get("by") == "crowd"} | posed_named | {k for k, v in look_rows.items() if v.get("by") == "boss"}
+parts_named = {k for k, v in look_rows.items() if v.get("by") == "creature"}
+skinned = {k for k, v in look_rows.items() if "skinned" in v}
 # A boss whose death is drawn by code instead of a clip: the line just before BossLook plays the Death clip returns early for it.
-coded_death = set(re.findall(r'if \(b\.Name == "([a-z_]+)"\) \{[^\n]*return; \}\s*\n\s*Play\(b, Clip\(b\.Anim, "Death"\)',
-                             read(os.path.join(WORLD_GAME, "BossLook.cs"))))
+coded_death = {k for k, v in look_rows.items() if v.get("motion") == "procedural"}   # moved part by part, no Death clip by design
 unit_look = read(os.path.join(WORLD_GAME, "UnitLook.cs"))
 unit_named = set(re.findall(r'"([a-z_]+)" =>', unit_look))
 unit_default = re.search(r'_ => \("Characters/(\w+)"', unit_look)
@@ -572,12 +571,11 @@ def has_clip(model, clip):
 
 
 plays = []   # (who, model, clip name)
-for line in crowd_block.splitlines():
-    m = re.search(r'Bake\("Characters/(\w+)"', line)
-    if m:
-        who = line.split("=>")[0].strip()
-        for c in re.findall(r"Clips\.(\w+)", line) + ["Chop1H"] * (" atk," in line) + ["DeathA"] * (" die," in line):
-            plays.append((who, m.group(1), clip_const.get(c, c)))
+# The crowd's bodies and the clips they play, from the look table (walk, attack and die fall back to WalkA, Chop1H, DeathA as the code does).
+for who, row in look_rows.items():
+    if row.get("by") == "crowd" and str(row.get("model", "")).startswith("Characters/"):
+        for c in (row.get("walk", "WalkA"), row.get("attack", "Chop1H"), row.get("die", "DeathA")):
+            plays.append((who, row["model"].split("/", 1)[1], clip_const.get(c, c)))
 unit_common = [clip_const[c] for c in ("WalkA", "Idle", "DeathA")]
 for m in re.finditer(r'"(\w+)" => \("Characters/(\w+)".*Clips\.(\w+)\)', unit_look):
     for c in unit_common + [clip_const.get(m.group(3), m.group(3))] + ([clip_const[c] for c in ("Shoot2H", "Reload2H", "Aim2H")] if m.group(1) == "archer" else []):
@@ -590,9 +588,11 @@ for c in re.findall(r"\w+", hero_clips.group(1)) if hero_clips else []:
     plays.append(("hero", "Barbarian", clip_const.get(c, c)))
 skinned_const = re.search(r'const string ([^;]*);', read(os.path.join(HOLLOW, "World", "Feel", "SkinnedMotion.cs")))
 skinned_clips = re.findall(r'= "([^"]+)"', skinned_const.group(1)) if skinned_const else []
-for m in re.finditer(r'"(\w+)" => \("Characters/(\w+)"', creature_look):
-    for c in skinned_clips:
-        plays.append((m.group(1), m.group(2), c))
+for who, row in look_rows.items():   # the skinned creatures' bodies, from the look table
+    model = str((row.get("skinned") or {}).get("model", ""))
+    if model.startswith("Characters/"):
+        for c in skinned_clips:
+            plays.append((who, model.split("/", 1)[1], c))
 for who, model, clip in plays:
     if not has_clip(model, clip):
         fail("files", f"{who} plays clip {clip}, which Characters/{model}.fbx does not hold")

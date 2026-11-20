@@ -49,16 +49,14 @@ def table(name):
 def context():
     """Every fact the rules read, once."""
     unknown = os.path.join(UNITY, "UI", "Resources", "Icons", "unknown.png")
-    game = os.path.join(UNITY, "World", "Game")
-    named_in_code = set()
-    for name in ("WorldGame.cs", "CreatureLook.cs", "BossLook.cs", "WorldGame.Exploder.cs"):
-        named_in_code |= set(re.findall(r'"([a-z_]+)"', read(os.path.join(game, name))))
+    looks_file = os.path.join(UNITY, "World", "Resources", "World", "Looks.json")
+    look_rows = json.load(open(looks_file)).get("enemies", {}) if os.path.exists(looks_file) else {}
     posed = {f[:-5]: json.load(open(os.path.join(POSES_GAME, f))) for f in os.listdir(POSES_GAME) if f.endswith(".json")} if os.path.isdir(POSES_GAME) else {}
     enemies = {k: v for k, v in table("enemies.json").items() if isinstance(v, dict) and not k.startswith("_")}
     cast = table("cast.json")
     return {
         "unknown": open(unknown, "rb").read() if os.path.exists(unknown) else None,
-        "named_in_code": named_in_code,
+        "look_rows": look_rows,
         "posed": posed,
         "art": set(re.findall(r"^  - (\S+)$", read(os.path.join(UNITY, "World", "Resources", "World", "ArtTable.asset")), re.M)),
         "cast": cast,
@@ -94,9 +92,10 @@ def icon(kind, tid, row, spec, ctx):
 def look(kind, tid, row, spec, ctx):
     if tid in ctx["posed"] and "present" in ctx["posed"][tid]:
         return (True, "a pose table with a present block")
-    if tid in ctx["named_in_code"]:
-        return (True, "named in the crowd, creature or boss code (to become data)")
-    return (False, "nothing draws it: give its pose table a present block (PosedPresenter.cs says how)")
+    row = ctx["look_rows"].get(tid)
+    if row and row.get("by") in ("crowd", "creature", "boss"):
+        return (True, "its row in the look table (World/Looks.json): drawn by the " + row["by"] + " code")
+    return (False, "nothing draws it: give it a row in unity/Assets/Hollowtide/World/Resources/World/Looks.json, or a present block in its pose table")
 
 
 @need("model")

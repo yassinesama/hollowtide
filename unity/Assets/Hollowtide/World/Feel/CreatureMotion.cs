@@ -28,28 +28,18 @@ namespace Hollowtide.World
             public (string part, float rx)[] Up, Hit;
         }
 
-        static readonly Dictionary<string, Gait> Walkers = new Dictionary<string, Gait>
+        // 19 Nov, shift-audit: a walker's gait and every creature's traits come from the look table (World/Looks.json, the row's "motion"
+        // block); no kind is named in this file. GaitOf is null for a kind that is no walker.
+        static readonly Dictionary<string, Gait> gaits = new Dictionary<string, Gait>();
+        static Gait GaitOf(string kind)
         {
-            ["drowned"] = new Gait { Period = 1.6f, Thigh = 22f, Knee = 40f, Arm = 14f, L1 = 0.44f, L2 = 0.44f, ArmL = true, ArmR = true,
-                Up = new[] { ("torso", -12f), ("arm_l", -165f), ("arm_r", -165f), ("forearm_l", -20f), ("forearm_r", -20f) },
-                Hit = new[] { ("torso", 28f), ("arm_l", -70f), ("arm_r", -70f), ("forearm_l", -10f), ("forearm_r", -10f) } },
-            ["bone_archer"] = new Gait { Period = 1.1f, Thigh = 26f, Knee = 45f, Arm = 16f, L1 = 0.4f, L2 = 0.4f, ArmR = true,
-                Up = new (string, float)[0], Hit = new (string, float)[0] },
-            ["shield_husk"] = new Gait { Period = 1.4f, Thigh = 18f, Knee = 34f, Arm = 0f, L1 = 0.48f, L2 = 0.48f,
-                Up = new[] { ("arm_r", -170f), ("mace", -40f) },
-                Hit = new[] { ("arm_r", -60f), ("mace", 20f), ("torso", 12f) } },
-            // The golem (9 Nov, content's golem.glb): short heavy legs (0.34 and 0.33 m), long arms that swing like a
-            // knuckle walker's, and a two fisted slam on a wall or a building: both arms up over the head, then down.
-            ["golem"] = new Gait { Period = 2.0f, Thigh = 18f, Knee = 28f, Arm = 20f, L1 = 0.34f, L2 = 0.33f, ArmL = true, ArmR = true,
-                Up = new[] { ("torso", -10f), ("arm_l", -160f), ("arm_r", -160f), ("forearm_l", -25f), ("forearm_r", -25f) },
-                Hit = new[] { ("torso", 30f), ("arm_l", -45f), ("arm_r", -45f), ("forearm_l", 0f), ("forearm_r", 0f) } },
-            // The necromancer (10 Nov, content's necromancer.glb 4fc5d39): the drowned's body in a robe (legs 0.47 and
-            // 0.47 m, measured), a slow walk, the left arm swinging, the staff still in the right hand. Its weak melee and
-            // its raise are content's poses, checked in Blender: staff up, then the staff struck down onto the target.
-            ["necromancer"] = new Gait { Period = 1.9f, Thigh = 16f, Knee = 26f, Arm = 18f, L1 = 0.47f, L2 = 0.47f, ArmL = true,
-                Up = new[] { ("arm_r", -150f), ("forearm_r", -20f), ("staff", 120f) },
-                Hit = new[] { ("torso", 14f), ("arm_r", -55f), ("forearm_r", -15f), ("staff", 60f) } },
-        };
+            if (kind == null) return null;
+            if (gaits.TryGetValue(kind, out var g)) return g;
+            var m = LookTable.MotionOf(kind);
+            g = !m.HasGait ? null : new Gait { Period = m.Period, Thigh = m.Thigh, Knee = m.Knee, Arm = m.Arm, L1 = m.L1, L2 = m.L2, ArmL = m.ArmL, ArmR = m.ArmR, Up = m.Up, Hit = m.Hit };
+            return gaits[kind] = g;
+        }
+        static LookTable.Motion Traits(Rig r) => r.M ??= LookTable.MotionOf(r.Kind);
 
         static readonly string[] WalkerParts = { "hips", "torso", "head", "thigh_l", "thigh_r", "shin_l", "shin_r", "arm_l", "arm_r", "forearm_l", "forearm_r", "mace", "shield", "staff",
             "bow", "bow_limb_u", "bow_limb_d", "bow_cord_u", "bow_cord_d", "bow_nock", "arrow" };
@@ -71,6 +61,7 @@ namespace Hollowtide.World
         {
             public int Id;
             public string Kind;
+            public LookTable.Motion M;   // its traits, from the look table (Traits)
             public Transform Anchor;
             public readonly Dictionary<string, Part> P = new Dictionary<string, Part>();
             public Bow Bow;
@@ -138,26 +129,7 @@ namespace Hollowtide.World
         // kite's snatch, the hit for a bite, the bounce for a block.
         void Clip(string kind, string moment, float delay)
         {
-            var (name, lead) = (kind, moment) switch
-            {
-                ("carrion_kite", "carry") => ("kite_snatch", 0.6f),
-                ("carrion_kite", "attack-up") => ("kite_dive", -0.05f),
-                ("mire_eel", "attack-hit") => ("eel_bite", 0.25f),
-                ("mire_eel", "surfaced") => ("eel_surface", 0.1f),
-                ("bone_archer", "loosed") => ("archer_loose", 0.05f),
-                ("shield_husk", "block") => ("husk_block", 0.17f),
-                ("shield_husk", "attack-hit") => ("husk_mace", 0.25f),
-                ("drowned", "surfaced") => ("drowned_rise", 0.1f),
-                ("drowned", "attack-hit") => ("drowned_grab", 0.25f),
-                ("golem", "attack-hit") => ("golem_slam", 0.25f),
-                ("necromancer", "attack-hit") => ("necromancer_strike", 0.25f),
-                ("necromancer", "raise") => ("necromancer_raise", 0.5f),
-                ("shield_husk", "shield-burnt") => ("husk_shield_burns", 0.4f),
-                ("bone_archer", "fire-arrow") => ("fire_arrow", 0.1f),
-                ("ballista_mast", "loosed") => ("ballista_loose", 0.1f),
-                ("harpoon_pier", "loosed") => ("harpoon_loose", 0.1f),
-                _ => ((string)null, 0f),
-            };
+            var (name, lead) = LookTable.MomentClip(kind, moment);   // the look table's "clips": kind: moment
             if (name != null) FeelClips.Record(shotFolder, name, Time.time + delay - lead);
         }
 
@@ -272,7 +244,7 @@ namespace Hollowtide.World
         {
             if (!rigs.TryGetValue(id, out var r)) return;
             r.WindStart = now; r.WindSeconds = Mathf.Max(0.1f, seconds); r.WindTarget = target;
-            if (r.Kind == "golem" || r.Kind == "necromancer") r.SlamDue = now + r.WindSeconds;   // a boss blow shakes the camera as it lands
+            if (Traits(r).Heavy) r.SlamDue = now + r.WindSeconds;   // a boss blow shakes the camera as it lands
             float real = r.WindSeconds / Mathf.Max(1, FeelHooks.GameSpeed);   // pictures go by real seconds
             if (skinned.Windup(id, now, r.WindSeconds))
             {
@@ -312,7 +284,7 @@ namespace Hollowtide.World
 
         void Grabbed(int enemy, string item, int from, Vector3 at)
         {
-            if (!rigs.TryGetValue(enemy, out var r) || r.Kind != "carrion_kite") return;
+            if (!rigs.TryGetValue(enemy, out var r) || Traits(r).Type != "kite") return;
             r.GrabAt = now; r.GrabHeight = r.Height;
             Snap(r, "carry", 0.6f);
             DropCarry(r);
@@ -345,7 +317,7 @@ namespace Hollowtide.World
         // A hit the husk's shield stopped: it braces behind it, sparks where it struck.
         void Bounced(int target, string projectile, Vector3 at)
         {
-            if (!rigs.TryGetValue(target, out var r) || r.Kind != "shield_husk") return;
+            if (!rigs.TryGetValue(target, out var r) || !Traits(r).Shield) return;
             r.BlockAt = now;
             if (FeelHooks.InSight(at.x, at.z)) sparks.Spawn(at);
             Snap(r, "block", 0.17f);
@@ -389,7 +361,7 @@ namespace Hollowtide.World
                 if (!row.ShieldGone) r.GoneSeenAt = -1f;
                 else if (!r.ShieldGone && r.GoneSeenAt < 0f) r.GoneSeenAt = now;
                 if (row.ShieldGone && !r.ShieldGone && (now - r.GoneSeenAt > 0.3f || now - r.Born < 0.1f)) { r.ShieldGone = true; var sh = Get(r, "shield"); if (sh != null) { sh.T.gameObject.SetActive(false); r.P.Remove("shield"); } }
-                if ((r.State == CreatureLook.Dying || r.State == SimDying) && r.DiedAt < 0f) { r.DiedAt = now; DropCarry(r); if (r.Kind == "necromancer") FeelClips.Event("necro_death"); }
+                if ((r.State == CreatureLook.Dying || r.State == SimDying) && r.DiedAt < 0f) { r.DiedAt = now; DropCarry(r); if (Traits(r).DeathEvent != null) FeelClips.Event(Traits(r).DeathEvent); }
                 if (row.Carry < 0 && Carrying(r) && now - r.GrabAt > 0.5f) DropCarry(r);   // the sim says it holds nothing
                 float step = (r.Effects & (Frozen | Stunned)) != 0 ? 0f : dt;
                 var at = r.Anchor.position;
@@ -397,12 +369,12 @@ namespace Hollowtide.World
                 float moved = r.HasLast ? new Vector2(at.x - r.LastAt.x, at.z - r.LastAt.z).magnitude : 0f;
                 r.YawRate = r.HasLast && dt > 0f ? Mathf.DeltaAngle(r.LastYaw, yaw) / dt : 0f;
                 r.LastAt = at; r.LastYaw = yaw; r.HasLast = true;
-                if (r.InWater && !r.WasInWater && r.HasLast && r.Kind != "carrion_kite") Splash(r);   // into the water; out of it is Surfaced
+                if (r.InWater && !r.WasInWater && r.HasLast && Traits(r).Type != "kite") Splash(r);   // into the water; out of it is Surfaced
                 r.WasInWater = r.InWater;
                 if (row.Anim != null) skinned.Tick(row.Id, r.Kind, row.Anim, step > 0f ? moved : 0f, now, r.DiedAt >= 0f);   // on the human skeleton: clips, not parts
-                else if (Walkers.TryGetValue(r.Kind, out var g)) Walk(r, g, step, moved, dt);
-                else if (r.Kind == "carrion_kite") Kite(r, step);
-                else if (r.Kind == "mire_eel") Eel(r, step, moved, dt);
+                else if (GaitOf(r.Kind) is Gait g) Walk(r, g, step, moved, dt);
+                else if (Traits(r).Type == "kite") Kite(r, step);
+                else if (Traits(r).Type == "eel") Eel(r, step, moved, dt);
                 if (shotFolder != null) Moments(r, moved);
             }
             skinned.Sweep();
@@ -424,21 +396,21 @@ namespace Hollowtide.World
             if (followId == 0 && r.Kind == shotKind && r.DiedAt < 0f) followId = r.Id;
             if (r.Id != followId) return;
             // Close enough to read a pose: on the kite's body wherever it flies, on a walker's or the eel's middle.
-            var middle = r.Kind == "carrion_kite" && r.P.TryGetValue("body", out var kb) ? kb.T.position : r.Anchor.position + Vector3.up * (r.Kind == "mire_eel" ? 0.2f : 0.8f);
+            var middle = Traits(r).Type == "kite" && r.P.TryGetValue("body", out var kb) ? kb.T.position : r.Anchor.position + Vector3.up * (Traits(r).Type == "eel" ? 0.2f : 0.8f);
             // The walk pictures from the side (11 Nov: from behind, the robe hid the necromancer's steps), then the
             // camera back to north. The raise gets a wide picture too, for its whole 20 m ring.
-            bool walkDue = (Walkers.ContainsKey(r.Kind) || skinned.WalkBeat(r.Id, out _)) && !taken.Contains("walk-b") && now - r.Born >= 5f;
+            bool walkDue = (GaitOf(r.Kind) != null || skinned.WalkBeat(r.Id, out _)) && !taken.Contains("walk-b") && now - r.Born >= 5f;
             if (walkDue) { WorldGame.LookYaw = r.LastYaw + 90f; sideOn = true; }
             else if (sideOn) { WorldGame.LookYaw = 0f; sideOn = false; }
             float since = now - r.RaiseAt;
-            bool wide = r.Kind == "necromancer" && r.RaiseAt > 0f && since > 0.65f && since < 1.4f;
+            bool wide = Traits(r).Raises && r.RaiseAt > 0f && since > 0.65f && since < 1.4f;
             // the necromancer: its raised arms and the bodies round it in frame; at 8 m the kite filled the frame (run 4)
-            Follow(middle, wide ? 30f : r.Kind == "carrion_kite" ? 12f : r.Kind == "necromancer" ? (walkDue ? 9f : 13f) : 6f);
+            Follow(middle, wide ? 30f : walkDue && Traits(r).FollowWalk > 0f ? Traits(r).FollowWalk : Traits(r).Follow);
             if (wide) Snap(r, "raise-wide", 0.1f);
             if (now - r.Born < 5f) return;   // clear of the rift's rock first
             // A skinned body walks on its walk clip's beat (SkinnedMotion), a parts body on its own.
             bool skinnedWalk = skinned.WalkBeat(r.Id, out var beat);
-            if ((skinnedWalk || (Walkers.ContainsKey(r.Kind) && r.Walk >= 0.99f)) && moved > 0f)
+            if ((skinnedWalk || (GaitOf(r.Kind) != null && r.Walk >= 0.99f)) && moved > 0f)
             {
                 // On the walk's own beat, not a guessed time (11 Nov: 0.52 s apart came out the same step): walk-a at
                 // one foot's furthest reach, walk-b at the other's, the next half stride.
@@ -446,16 +418,17 @@ namespace Hollowtide.World
                 if (!taken.Contains("walk-a") && s > 0.95f) Snap(r, "walk-a");
                 else if (taken.Contains("walk-a") && s < -0.95f) Snap(r, "walk-b");
             }
-            if (r.Kind == "carrion_kite" && r.Height >= Cruise - 0.05f && r.DiedAt < 0f && moved > 0f) { Snap(r, "fly-a"); Snap(r, "fly-b", 0.3f); }
-            if (r.Kind == "mire_eel" && moved > 0f && r.DiedAt < 0f) { Snap(r, "swim-a"); Snap(r, "swim-b", 0.3f); }
-            if (r.Kind == "drowned" && r.Wade >= 0.99f) Snap(r, "wade");
-            if (r.Kind == "drowned" && !r.InWater && r.Wade > 0.4f && r.Wade < 0.6f) Snap(r, "rise");
+            if (Traits(r).Type == "kite" && r.Height >= Cruise - 0.05f && r.DiedAt < 0f && moved > 0f) { Snap(r, "fly-a"); Snap(r, "fly-b", 0.3f); }
+            if (Traits(r).Type == "eel" && moved > 0f && r.DiedAt < 0f) { Snap(r, "swim-a"); Snap(r, "swim-b", 0.3f); }
+            if (Traits(r).Wades && r.Wade >= 0.99f) Snap(r, "wade");
+            if (Traits(r).Wades && !r.InWater && r.Wade > 0.4f && r.Wade < 0.6f) Snap(r, "rise");
             if (r.DiedAt >= 0f) Snap(r, "dying", 0.45f);
         }
 
         Rig Bind(int id, string kind, Transform anchor)
         {
-            string[] names = Walkers.ContainsKey(kind) ? WalkerParts : kind == "carrion_kite" ? KiteParts : kind == "mire_eel" ? EelParts : null;
+            string type = LookTable.MotionOf(kind).Type;
+            string[] names = GaitOf(kind) != null ? WalkerParts : type == "kite" ? KiteParts : type == "eel" ? EelParts : null;
             if (names == null) return null;
             var r = new Rig { Id = id, Kind = kind, Anchor = anchor, Born = now, Seed = (unchecked((uint)id * 2654435761u) % 1000u) / 1000f };
             foreach (var n in names)
@@ -463,7 +436,7 @@ namespace Hollowtide.World
                 var t = Oak.Find(anchor, kind + "_" + n);
                 if (t != null) r.P[n] = new Part { T = t, R0 = t.localRotation, P0 = t.localPosition, S0 = t.localScale };
             }
-            if (kind == "bone_archer")
+            if (LookTable.MotionOf(kind).Bow)
             {
                 r.Bow = MakeBow(Get(r, "bow_limb_u"), Get(r, "bow_limb_d"), Get(r, "bow_cord_u"), Get(r, "bow_cord_d"), Get(r, "bow_nock"), Vector3.right);
                 ArcherTable(r);
@@ -482,7 +455,7 @@ namespace Hollowtide.World
 
         void Splash(Rig r)
         {
-            var head = Get(r, r.Kind == "mire_eel" ? "head" : "hips");
+            var head = Get(r, Traits(r).Type == "eel" ? "head" : "hips");
             var at = head != null ? head.T.position : r.Anchor.position;
             at.y = r.Anchor.position.y + 0.1f;
             if (FeelHooks.InSight(at.x, at.z)) { splash.Spawn(at); splash.Spawn(at + r.Anchor.forward * 0.3f); }
@@ -516,7 +489,7 @@ namespace Hollowtide.World
             // The bone archer stands to shoot (11 Nov: a knee stayed up from the walk through the draw): the steps fade
             // out over the first 0.15 s of the wind-up and come back 0.25 s after the loose has settled.
             float aim = 0f;
-            if (r.Kind == "bone_archer")
+            if (Traits(r).Bow)
             {
                 float into = now - r.WindStart, done = r.WindSeconds + 0.55f;
                 if (into >= 0f && into < done) aim = Mathf.Min(Smooth(into / 0.15f), Smooth((done - into) / 0.25f));
@@ -528,7 +501,7 @@ namespace Hollowtide.World
             pose["forearm_l"] = 0f; pose["forearm_r"] = 0f; pose["torso"] = 4f * w; pose["mace"] = 0f;
 
             // The drowned wades waist deep, arms out in front, and heaves itself up out of the water onto the shore.
-            if (r.Kind == "drowned")
+            if (Traits(r).Wades)
             {
                 float want = r.InWater ? 1f : 0f;
                 r.Wade = Mathf.MoveTowards(r.Wade, want, step / (want > r.Wade ? 0.5f : 1.1f));
@@ -536,10 +509,10 @@ namespace Hollowtide.World
                 pose["torso"] += 120f * r.Wade * (1f - r.Wade);   // the heave: most lean half way up
             }
             // The golem leans into its walk, and its weight rolls from foot to foot (the hips, below).
-            if (r.Kind == "golem") pose["torso"] += 6f * w;
+            if (Traits(r).WalkLean != 0f) pose["torso"] += Traits(r).WalkLean * w;
             // The necromancer leans on its staff as it walks (10 Nov, so the walk reads from the game camera under the
             // robe): each step the right arm swings the staff forward and plants it, the staff tipping ahead and back.
-            if (r.Kind == "necromancer") { pose["arm_r"] += -28f * (0.5f + 0.5f * s) * w; pose["staff"] = (pose.TryGetValue("staff", out var st0) ? st0 : 0f) + 22f * s * w; pose["torso"] += (5f + 4f * s) * w; }
+            if (Traits(r).Staff) { pose["arm_r"] += -28f * (0.5f + 0.5f * s) * w; pose["staff"] = (pose.TryGetValue("staff", out var st0) ? st0 : 0f) + 22f * s * w; pose["torso"] += (5f + 4f * s) * w; }
 
             Attack(r, out float up, out float hit);
             if (g.Up.Length > 0)
@@ -551,22 +524,22 @@ namespace Hollowtide.World
                 foreach (var (part, rx) in g.Hit) pose[part] = (pose.TryGetValue(part, out var v) ? v : 0f) + rx * hit;
             }
 
-            if (r.Kind == "necromancer") RaisePose(r, pose);
+            if (Traits(r).Raises) RaisePose(r, pose);
             if (r.SlamDue > 0f && now >= r.SlamDue)
             {
                 r.SlamDue = 0f;
-                if (r.DiedAt < 0f && FeelHooks.InSight(r.Anchor.position.x, r.Anchor.position.z)) FeelHooks.Shake(r.Kind == "golem" ? 0.25f : 0.12f);
+                if (r.DiedAt < 0f && FeelHooks.InSight(r.Anchor.position.x, r.Anchor.position.z)) FeelHooks.Shake(Traits(r).SlamShake);
             }
 
             // The husk braces behind its shield: the shield up a little, the body back, over a third of a second.
             float brace = 0f;
-            if (r.Kind == "shield_husk" && !r.ShieldGone && now - r.BlockAt < 0.35f) brace = Mathf.Sin((now - r.BlockAt) / 0.35f * Mathf.PI);
+            if (Traits(r).Shield && !r.ShieldGone && now - r.BlockAt < 0.35f) brace = Mathf.Sin((now - r.BlockAt) / 0.35f * Mathf.PI);
             pose["arm_l"] += -12f * brace; pose["torso"] += -8f * brace;
 
-            if (r.Kind == "bone_archer") Archer(r, w, ph);
+            if (Traits(r).Bow) Archer(r, w, ph);
 
             foreach (var kv in pose) Turn(Get(r, kv.Key), Rx(kv.Value));
-            if (r.Kind == "necromancer") RaiseArms(r);
+            if (Traits(r).Raises) RaiseArms(r);
 
             // The hips ride as high as the lower foot lets them: that foot stays on the ground.
             var hips = Get(r, "hips");
@@ -575,7 +548,7 @@ namespace Hollowtide.World
             float lift = (g.L1 + g.L2) - Mathf.Max(drop(pose["thigh_l"], pose["shin_l"]), drop(pose["thigh_r"], pose["shin_r"]));
             var hp = hips.P0 + Knock(r) + Vector3.down * lift + Vector3.back * 0.06f * brace + Vector3.down * 0.45f * Smooth(r.Wade);
             // The golem's weight and the necromancer's robe roll from foot to foot (content: the robe hides the knees).
-            var hr = r.Kind == "golem" ? Rz(5f * s * w) : r.Kind == "necromancer" ? Rz(11f * s * w) : Quaternion.identity;
+            var hr = Traits(r).HipsRoll != 0f ? Rz(Traits(r).HipsRoll * s * w) : Quaternion.identity;
             if (r.DiedAt >= 0f)
             {
                 // Down on its face, the legs folding; in water it sinks after.

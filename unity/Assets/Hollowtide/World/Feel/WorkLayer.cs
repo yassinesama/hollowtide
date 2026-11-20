@@ -117,7 +117,7 @@ namespace Hollowtide.World
         }
 
         // World's baked crowds: the crossbow push on each baked frame, so every baked archer shows the reload, aim, shot and fire draw.
-        static void BakePose(string kind, string pose, float t01, Transform model) { if (kind == "bone_archer") CrossbowShot.PoseAt(model, pose, t01); }
+        static void BakePose(string kind, string pose, float t01, Transform model) { if (LookTable.MotionOf(kind).Crossbow) CrossbowShot.PoseAt(model, pose, t01); }
 
         static void ChargeStarted(int enemy, Vector3 from, Vector3 to, float seconds) { if (me != null) me.bosses.ChargeStarted(enemy, from, to, seconds); }
         static void ChargeHit(int enemy, Vector3 at, bool broke) { if (me != null) me.bosses.ChargeHit(enemy, at, broke); }

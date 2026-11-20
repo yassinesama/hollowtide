@@ -15,7 +15,7 @@ namespace Hollowtide.World
     public sealed class CreatureLook : MonoBehaviour
     {
         // 19 Nov night: the shield husk is feel's bone giant now, drawn from its pose table (WorldGame.Giant), not here.
-        public static readonly string[] Names = { "carrion_kite", "mire_eel", "drowned", "bone_archer", "golem", "necromancer" };   // necromancer: 10 Nov, feel binds its gait   // golem: content 7818765, 9 Nov
+        public static string[] Names => LookTable.Kinds("creature");   // the look table's "by": "creature" rows (World/Looks.json)
         public const byte Dying = 255;   // the State a dead creature's row carries while its anchor lingers
         const float DeathSeconds = 2f, FlashSeconds = 0.06f, FlashEvery = 0.4f, WaterTop = 0.02f;
         static readonly Color Frozen = new Color(0.55f, 0.85f, 1.6f, 1f), Flash = new Color(1.5f, 1.5f, 1.5f, 1f);
@@ -53,16 +53,15 @@ namespace Hollowtide.World
 
         // On the default human skeleton (design, 11 Nov evening): content builds them skinned with legacy clips, feel
         // drives the clips by hand. This class only finds the Animation and turns its autoplay off; it plays nothing.
-        public static readonly string[] Skinned = { "bone_archer", "necromancer" };
+        public static string[] Skinned => LookTable.KindsWith("skinned");   // the look table's rows with a "skinned" block
         // Their bodies (design and content, 11 Nov evening): the pack's skeletons retextured, not content's glbs. The archer on
         // Skeleton_Rogue (sky-blue hood), the necromancer on Skeleton_Mage (violet robe) at boss size with the pack's staff.
         // The eyes are the pack's separate Glow material, drawn glow blue.
-        public static (string model, string tex, float size) SkinnedSource(string file) => file switch
+        public static (string model, string tex, float size) SkinnedSource(string file)
         {
-            "bone_archer" => ("Characters/Skeleton_Rogue", "Characters/skeleton_archer_texture", 0.55f),
-            "necromancer" => ("Characters/Skeleton_Mage", "Characters/skeleton_necromancer_texture", 0.55f * 1.6f),
-            _ => (null, null, 1f),
-        };
+            var sk = LookTable.Row(file)?["skinned"];
+            return sk == null ? (null, null, 1f) : ((string)sk["model"], (string)sk["texture"], LookTable.F(sk, "size", 1f));
+        }
         static readonly Color EyeGlow = new Color(0.44f, 0.85f, 1f);   // 6fd8ff
 
         // The model a kind is drawn from: the pack skeleton for a skinned kind, else content's glb.
@@ -90,14 +89,17 @@ namespace Hollowtide.World
                 r.sharedMaterials = mats;
             }
             go.transform.localScale *= sk.size;
-            if (file != "necromancer") return;
+            // What it holds, named in its look row ("held": a model, the hand slot it sits in, its texture): the necromancer's staff.
+            var holds = LookTable.Row(file)?["skinned"]?["held"];
+            if (holds == null) return;
+            string slot = (string)holds["slot"];
             Transform hand = null;
-            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "handslot.r") { hand = t; break; }
-            var staff = Resources.Load<GameObject>("Characters/staff");
-            if (hand == null || staff == null) { Debug.LogWarning("necromancer: no staff (hand slot or staff.fbx missing)"); return; }
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == slot) { hand = t; break; }
+            var staff = Resources.Load<GameObject>((string)holds["model"]);
+            if (hand == null || staff == null) { Debug.LogWarning(file + ": nothing held (the hand slot " + slot + " or the model " + (string)holds["model"] + " is missing)"); return; }
             var held = Object.Instantiate(staff, hand, false);
             held.name = "staff";
-            staffMat ??= WorldKit.NoSnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>("Characters/mage_texture"), 3f));
+            staffMat ??= WorldKit.NoSnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>((string)holds["texture"]), 3f));
             foreach (var r in held.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = new Material[r.sharedMaterials.Length];
@@ -153,10 +155,15 @@ namespace Hollowtide.World
         public readonly List<Creature> All = new List<Creature>();
         static Material skin, glow;
         // A ..._glow part's colour and emission per creature kind; a kind not listed keeps the blue (glow).
-        static readonly Dictionary<string, (Color color, Color emission)> GlowOf = new Dictionary<string, (Color, Color)>
+        // From the look table: a creature row's "glow": [colour, light] (red, green, blue, twice): the golem's dull amber.
+        static bool GlowOf(string file, out (Color color, Color emission) g)
         {
-            ["golem"] = (new Color(0.86f, 0.56f, 0.2f), new Color(0.9f, 0.5f, 0.15f)),   // dull amber (content, 9 Nov)
-        };
+            g = default;
+            var row = LookTable.Row(file);
+            if (row == null || row["glowColour"] == null) return false;
+            g = (LookTable.Colour(row["glowColour"], Color.white), LookTable.Colour(row["glowLight"], Color.white));
+            return true;
+        }
         static readonly Dictionary<string, Material> glowByKind = new Dictionary<string, Material>();
 
         // The kinds the crowd must leave alone: those with a model here.
@@ -176,8 +183,7 @@ namespace Hollowtide.World
         // of each stay live skinned bodies here (feel's full motion on them), taken from a pool made at start and given back
         // when they leave the near set or die (no Instantiate or Destroy during a wave). The crowd skips exactly these slots.
         public const int NearPerKind = 6;
-        static readonly string[] BakedNames = { "bone_archer", "necromancer" };
-        public static bool Baked(string file) => System.Array.IndexOf(BakedNames, file) >= 0;
+        public static bool Baked(string file) => LookTable.Row(file)?["baked"] != null;   // the look table's rows with a "baked" block
         public HashSet<int> BakedKinds()
         {
             var set = new HashSet<int>();
@@ -431,7 +437,7 @@ namespace Hollowtide.World
             go.name = prefab.name;
             var body = FlipsV(file) ? FlippedPalette() : WorldKit.Toon(Color.white, Oak.Picture("creature_palette"), 2f);
             var shine = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
-            if (GlowOf.TryGetValue(file, out var gc)) shine = WorldKit.Toon(gc.color, null, 0f, gc.emission);
+            if (GlowOf(file, out var gc)) shine = WorldKit.Toon(gc.color, null, 0f, gc.emission);
             if (SkinnedSource(file).model != null) DressSkinned(go, file);
             else foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
@@ -488,7 +494,7 @@ namespace Hollowtide.World
                 bool isGlow = r.name.EndsWith("_glow");
                 var mats = new Material[r.sharedMaterials.Length];
                 var glowHere = glow;
-                if (isGlow && GlowOf.TryGetValue(file, out var gc) && !glowByKind.TryGetValue(file, out glowHere))
+                if (isGlow && GlowOf(file, out var gc) && !glowByKind.TryGetValue(file, out glowHere))
                     glowByKind[file] = glowHere = WorldKit.NoSnow(WorldKit.Toon(gc.color, null, 0f, gc.emission));
                 for (int i = 0; i < mats.Length; i++) mats[i] = isGlow ? glowHere : skin;
                 r.sharedMaterials = mats;

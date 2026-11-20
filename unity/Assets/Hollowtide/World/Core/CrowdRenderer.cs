@@ -271,47 +271,17 @@ namespace Hollowtide.World
                 Marks.Spawn(GroundMarks.Kind.Wisp, at + new Vector3(Random.Range(-0.3f, 0.3f), body * 0.6f, Random.Range(-0.3f, 0.3f)), 0.25f, 0.15f, 0.9f, 0.9f, 0.6f, default, 1.5f);
         }
 
-        // What some enemies carry all the time (VFX brief 5b): the fire elemental its flames, smoke
-        // and a warm glow on the ground; the ice elemental mist and a frost circle; the bat a shadow
-        // (its body is lifted in the air); the ghost wisps trailing behind; the rift mother a purple
-        // glow and wisps, so she is never lost in a crowd.
+        // What some enemies carry all the time (VFX brief 5b), named in the look table ("effects": kind: "aura"): "purple" is the rift
+        // mother's glow and wisps, so she is never lost in a crowd. (The auras of the fire and ice elementals, the ghost and the crowd's
+        // bat went with those kinds, 19 Nov.)
         void KindLooks(int kind, int slot, Vector3 at, float scale, float t)
         {
             if (KindNames == null || kind >= KindNames.Count) return;
-            string name = KindNames[kind];
             float dt = Time.deltaTime, body = 1.8f * scale;
             var ground = new Vector3(at.x, at.y - Looks[kind].Lift, at.z);
-            switch (name)
+            switch (LookTable.Effect(KindNames[kind], "aura"))
             {
-                case "fire_elemental":
-                    for (int i = 0; i < 2; i++)
-                    {
-                        float flick = 0.85f + 0.25f * Mathf.Sin(t * 15f + slot + i * 2.3f);
-                        Marks.Now(GroundMarks.Kind.Flame, at + new Vector3(i == 0 ? -0.2f : 0.2f, body * 0.5f, 0.1f), 0.5f * flick, 0.9f);
-                    }
-                    Marks.Now(GroundMarks.Kind.WarmGlow, ground, 2.2f, 0.9f);
-                    if (Random.value < dt) Marks.Spawn(GroundMarks.Kind.Smoke, at + Vector3.up * body, 0.35f, 0.8f, 1f, 1f, 0.6f, default, 1.2f);
-                    break;
-                case "ice_elemental":
-                    Marks.Now(GroundMarks.Kind.Rime, ground, 2f, 0.8f);
-                    if (Random.value < dt * 2f) Marks.Spawn(GroundMarks.Kind.Mist, at + new Vector3(Random.Range(-0.3f, 0.3f), body * 0.5f, Random.Range(-0.3f, 0.3f)), 0.3f, 0.7f, 1.2f, 1.2f, 0.7f, default, 0.6f);
-                    break;
-                case "bat":
-                {
-                    Marks.Now(GroundMarks.Kind.Shadow, ground, 0.9f, 0.9f);
-                    // Two wings beating four times a second, one each side of the body.
-                    float beat = Mathf.Abs(Mathf.Sin(t * Mathf.PI * 4f + slot));
-                    var cam = Camera.main;
-                    var right = cam != null ? cam.transform.right : Vector3.right;
-                    float w = 0.35f + 0.35f * beat;
-                    Marks.Now(GroundMarks.Kind.Wing, at + right * (0.25f + w * 0.5f) + Vector3.up * body * 0.35f, w);
-                    Marks.Now(GroundMarks.Kind.Wing, at - right * (0.25f + w * 0.5f) + Vector3.up * body * 0.35f, w);
-                    break;
-                }
-                case "ghost":
-                    if (Random.value < dt * 3f) Marks.Spawn(GroundMarks.Kind.Wisp, at + new Vector3(Random.Range(-0.2f, 0.2f), body * 0.5f, Random.Range(-0.2f, 0.2f)), 0.35f, 0.15f, 0.8f, 0.8f, 0.6f, default, 0.3f);
-                    break;
-                case "rift_mother":
+                case "purple":
                     Marks.Now(GroundMarks.Kind.PurpleGlow, ground, 4f, 0.9f);
                     if (Random.value < dt * 2f) Marks.Spawn(GroundMarks.Kind.PurpleWisp, at + new Vector3(Random.Range(-0.6f, 0.6f), body * 0.6f, Random.Range(-0.6f, 0.6f)), 0.4f, 0.15f, 1.2f, 1.2f, 0.8f, default, 1.2f);
                     break;
@@ -573,13 +543,6 @@ namespace Hollowtide.World
                     var away = new Vector3(x - hitFrom[slot].x, 0, y - hitFrom[slot].y);
                     if (away.sqrMagnitude > 0.0001f) pos += away.normalized * 0.18f * k;
                     size = new Vector3(look.Scale * (1f + 0.06f * k), look.Scale * (1f - 0.1f * k), look.Scale * (1f + 0.06f * k));
-                }
-                // The bat never flies straight: it bobs and weaves side to side (VFX brief 5b).
-                if (!UseUnits && KindNames != null && kind < KindNames.Count && KindNames[kind] == "bat")
-                {
-                    var f = WorldKit.Facing(face) * Vector3.forward;
-                    var across = new Vector3(f.z, 0, -f.x);
-                    pos += Vector3.up * (0.15f * Mathf.Sin(t * 8f + slot)) + across * (0.3f * Mathf.Sin(t * 3f + slot * 0.7f));
                 }
                 // 16 Nov, monster forms (sim 6e91c9a, Yassine: "everything baked so that we save in graphics"): the sim's draw scale for
                 // this body (night, own soil, full and blood moons) scales the same matrix, and its form rides in the pose row

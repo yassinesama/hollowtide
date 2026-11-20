@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Bridge;
 using UnityEngine;
 
@@ -47,18 +48,32 @@ namespace Hollowtide.World
             public float SeatLift;   // 19 Nov (enemykinds: the colossus's feet 0.6 m under the ground): raised so its lowest part meets the ground
             public Color Own = Color.white;
             public string KindName;
+            // From its model's row in the look table (World/Looks.json), set once in Traits: no boss is named in this file.
+            public string AttackClip = "Attack", MoveClip, FireFrom, CartModel;   // its blow's clip; a clip it moves with, paced by its stride; the bone its fire comes from; a cart it pulls
+            public bool Procedural;   // "motion": "procedural": no clips, moved part by part (the colossus)
             public byte Form;   // 16 Nov: 0 day, 1 night, 2 full moon, 3 blood moon
         }
 
         // 15 Nov, the abbey: kinds drawn with another boss's file, scaled to content's size against that file's
         // (ember_drake 2.4 against bone_dragon 4) and tinted ember red with an orange glow in place of the blue.
-        public static string BorrowedFile(string kind) => Borrowed.TryGetValue(kind, out var b) ? b.file : null;   // the encyclopedia portrait
-        static readonly Dictionary<string, (float scale, float modelSize)> OwnScale = new Dictionary<string, (float, float)> { ["bone_dragon"] = (0.375f, 4f) };
+        public static string BorrowedFile(string kind) => Borrowed(kind, out var b) ? b.file : null;   // the encyclopedia portrait
         public static System.Func<int, float> KindRadius;   // RealSim.EnemyRadius
-        static readonly Dictionary<string, (string file, float scale, Color tint, Color glow)> Borrowed = new Dictionary<string, (string, float, Color, Color)>
+        // From the look table (World/Looks.json), "by": "boss" rows: "ownScale" is a file's own scale against its model size; "file" is
+        // another boss's model the kind is drawn with, at "scale", tinted "tint" with the glow "glow".
+        static bool OwnScale(string file, out (float scale, float modelSize) own)
         {
-            ["ember_drake"] = ("bone_dragon", 2.4f / 4f, new Color(1f, 0.42f, 0.28f, 1f), new Color(1.6f, 0.6f, 0.15f, 1f)),
-        };
+            bool has = LookTable.Pair(file, "ownScale", out float scale, out float modelSize);
+            own = (scale, modelSize);
+            return has;
+        }
+        static bool Borrowed(string kind, out (string file, float scale, Color tint, Color glow) b)
+        {
+            b = default;
+            var row = LookTable.Row(kind);
+            if (row == null || row["file"] == null) return false;
+            b = ((string)row["file"], LookTable.F(row, "scale", 1f), LookTable.Colour(row["tint"], Color.white), LookTable.Colour(row["glow"], Color.white));
+            return true;
+        }
         readonly Dictionary<int, string> borrowedBy = new Dictionary<int, string>();
 
         // Enemy kind index to its file, for the kinds that have one.
@@ -85,10 +100,21 @@ namespace Hollowtide.World
             for (int k = 0; k < KindNames.Count; k++)
             {
                 string n = KindNames[k];
-                if ((n == "bone_hound" || n == "rift_ox" || n == "bone_dragon" || n == "skull_colossus") && ArtTable.Model(n) != null) { files[k] = n; set.Add(k); }
-                else if (Borrowed.TryGetValue(n, out var bw) && ArtTable.Model(bw.file) != null) { files[k] = bw.file; borrowedBy[k] = n; set.Add(k); }
+                if (LookTable.By(n) == "boss" && !Borrowed(n, out _) && ArtTable.Model(n) != null) { files[k] = n; set.Add(k); }
+                else if (Borrowed(n, out var bw) && ArtTable.Model(bw.file) != null) { files[k] = bw.file; borrowedBy[k] = n; set.Add(k); }
             }
             return set;
+        }
+
+        // What its model's look row says of it (attack clip, move clip, where its fire comes from, a cart, moved by hand).
+        static Boss Traits(Boss b)
+        {
+            var row = LookTable.Row(b.Name);
+            if (row == null) return b;
+            b.AttackClip = (string)row["attackClip"] ?? "Attack";
+            b.MoveClip = (string)row["moveClip"]; b.FireFrom = (string)row["fireFrom"]; b.CartModel = (string)row["cart"];
+            b.Procedural = (string)row["motion"] == "procedural";
+            return b;
         }
 
         // The click pick (BodyPicks, 11 Nov): a living boss's box from its model, so a click on its body picks it.
@@ -237,18 +263,18 @@ namespace Hollowtide.World
 
         void Animate(Boss b, byte state, float speed, float t, float dt)
         {
-            if (b.Name == "skull_colossus") { Colossus(b, t, dt); return; }
+            if (b.Procedural) { Colossus(b, t, dt); return; }
             if (b.Special != null && t < b.SpecialUntil) return;   // a leap, a breath: it plays out
             b.Special = null;
             string clip;
-            if (state == 1) clip = Clip(b.Anim, b.Name == "rift_ox" ? "Attack_Headbutt" : "Attack");
-            else if (b.Name == "bone_dragon" && speed > 0.2f) clip = Clip(b.Anim, "Run");   // its Walk is one 5.21 s step: the feet slid
+            if (state == 1) clip = Clip(b.Anim, b.AttackClip);
+            else if (b.MoveClip != null && speed > 0.2f) clip = Clip(b.Anim, b.MoveClip);   // the dragon: its Walk is one 5.21 s step, the feet slid
             else if (speed > 3f) clip = Clip(b.Anim, "Gallop", "Run", "Walk");
             else if (speed > 0.2f) clip = Clip(b.Anim, "Walk", "Gallop", "Run");
             else clip = Clip(b.Anim, "Idle");
             Play(b, clip);
             // The dragon's steps match the ground it covers: one Run cycle (1.46 s) per DragonStride metres.
-            if (b.Name == "bone_dragon" && clip != null && speed > 0.2f && b.Anim != null)
+            if (b.MoveClip != null && clip != null && speed > 0.2f && b.Anim != null)
                 b.Anim[clip].speed = Mathf.Clamp(speed * b.Anim[clip].length / (DragonStride * b.Scale), 0.6f, 2.5f);   // a smaller body takes shorter strides
         }
 
@@ -285,7 +311,7 @@ namespace Hollowtide.World
         public static string ClipReport(out bool allOk)
         {
             allOk = true; var sb = new System.Text.StringBuilder();
-            foreach (var n in new[] { "bone_hound", "rift_ox", "bone_dragon" })
+            foreach (var n in LookTable.Kinds("boss").Where(k => !Borrowed(k, out _) && (string)LookTable.Row(k)["motion"] != "procedural"))
             {
                 var m = ArtTable.Model(n);
                 var an = m != null ? m.GetComponentInChildren<Animation>(true) : null;
@@ -426,7 +452,7 @@ namespace Hollowtide.World
         void Die(Boss b)
         {
             b.DiedAt = Time.time;
-            if (b.Name == "skull_colossus") { Marks?.Spawn(GroundMarks.Kind.DustRing, b.Go.transform.position, 1f, 9f, 0.8f, 0.6f, 0.4f); return; }
+            if (b.Procedural) { Marks?.Spawn(GroundMarks.Kind.DustRing, b.Go.transform.position, 1f, 9f, 0.8f, 0.6f, 0.4f); return; }
             Play(b, Clip(b.Anim, "Death"), true);
         }
 
@@ -495,9 +521,9 @@ namespace Hollowtide.World
         public int Strikes { get; private set; }
         public void Struck(int slot, Vector3 at)
         {
-            if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Name == "skull_colossus") return;
+            if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Procedural) return;
             if (b.Special != null && Time.time < b.SpecialUntil && !b.Special.Contains("Attack")) return;
-            string clip = Clip(b.Anim, b.Name == "rift_ox" ? "Attack_Headbutt" : "Attack");
+            string clip = Clip(b.Anim, b.AttackClip);
             if (clip == null) return;
             b.Special = null;
             Special(b, clip, 0.6f);
@@ -530,7 +556,7 @@ namespace Hollowtide.World
         {
             var prefab = ArtTable.Model(file);
             if (prefab == null) return null;
-            var b = new Boss { Slot = slot, Kind = kind, Generation = generation, Name = file };
+            var b = Traits(new Boss { Slot = slot, Kind = kind, Generation = generation, Name = file });
             b.Go = Instantiate(prefab, transform, false);
             b.Go.name = file;
             b.KindName = file;
@@ -539,12 +565,12 @@ namespace Hollowtide.World
             // the stride, the click box and the flight follow b.Scale.
             // 19 Nov (sim: content gives it "size": 1.5): drawn from content's size, the model being 8 m long at size 4; my 0.375 only
             // until a smaller size lands (so the build he gets next is never back to 8 m).
-            if (OwnScale.TryGetValue(file, out var own))
+            if (OwnScale(file, out var own))
             {
                 float r = KindRadius != null ? KindRadius(kind) : 0f;
                 b.Scale = r > 0f && r * 2f < own.modelSize ? r * 2f / own.modelSize : own.scale;
             }
-            if (borrowedBy.TryGetValue(kind, out var kn) && Borrowed.TryGetValue(kn, out var bw))
+            if (borrowedBy.TryGetValue(kind, out var kn) && Borrowed(kn, out var bw))
             {
                 b.KindName = kn; b.Go.name = kn;
                 b.Scale = bw.scale; b.Own = bw.tint; ownGlow = bw.glow;
@@ -556,7 +582,7 @@ namespace Hollowtide.World
             // Always animate: a skinned boss whose bounds read off screen must not freeze mid stride.
             if (b.Anim != null) b.Anim.cullingType = AnimationCullingType.AlwaysAnimate;
             if (b.Anim != null && TestRun.Muted) { var names = new List<string>(); foreach (AnimationState st in b.Anim) names.Add(st.name); Debug.Log("boss clips: " + file + ": " + string.Join(", ", names)); }
-            if (b.Anim == null && file != "skull_colossus") Debug.LogWarning("boss look: " + file + " has no Animation component (glTFast imported its clips another way)");
+            if (b.Anim == null && !b.Procedural) Debug.LogWarning("boss look: " + file + " has no Animation component (glTFast imported its clips another way)");
             // One line per boss for the check log: its meshes, whether the glow mesh was found, its clips.
             int meshes = 0, glows = 0, clips = 0;
             foreach (var r in b.Go.GetComponentsInChildren<Renderer>(true)) { meshes++; if (r.name.EndsWith("_glow")) glows++; }
@@ -572,7 +598,7 @@ namespace Hollowtide.World
                     string tint = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor").ToString() : "no tint";
                     Debug.Log("boss material: " + file + " " + r.name + " shader " + m.shader.name + ", " + pic + ", tint " + tint);
                 }
-            if (file == "skull_colossus")
+            if (b.Procedural)
             {
                 // Its parts reach under its root in the file: measured once at rest, the whole body raised by that much.
                 var rest = Hollowtide.Bridge.BodyPicks.Of(b.Go.transform);
@@ -588,20 +614,20 @@ namespace Hollowtide.World
                 if (b.LegBr != null) b.LegBr0 = b.LegBr.localRotation;
             }
             // The dragon's fire comes from its head bone.
-            if (file == "bone_dragon")
+            if (b.FireFrom != null)
             {
                 foreach (var tr in b.Go.GetComponentsInChildren<Transform>(true))
-                    if (tr.name.Contains("Head") && !tr.name.Contains("end")) { b.Head = tr; break; }
-                Debug.Log("boss look: bone_dragon head " + (b.Head != null ? b.Head.name : "not found, fire from the body"));
+                    if (tr.name.Contains(b.FireFrom) && !tr.name.Contains("end")) { b.Head = tr; break; }
+                Debug.Log("boss look: " + file + " head " + (b.Head != null ? b.Head.name : "not found, fire from the body"));
             }
-            if (file == "rift_ox" && ArtTable.Model("rift_ox_cart") is GameObject cart)
+            if (b.CartModel != null && ArtTable.Model(b.CartModel) is GameObject cart)
             {
                 var cg = Instantiate(cart, transform, false);
-                cg.name = "rift_ox_cart";
+                cg.name = b.CartModel;
                 Dress(b, cg);
                 b.Cart = cg.transform;
-                b.WheelL = Oak.Find(b.Cart, "rift_ox_cart_wheel_l");
-                b.WheelR = Oak.Find(b.Cart, "rift_ox_cart_wheel_r");
+                b.WheelL = Oak.Find(b.Cart, b.CartModel + "_wheel_l");
+                b.WheelR = Oak.Find(b.Cart, b.CartModel + "_wheel_r");
             }
             return b;
         }
@@ -611,14 +637,14 @@ namespace Hollowtide.World
         public static GameObject Picture(Transform parent, string kind)
         {
             string file = kind; float scale = 1f; Color own = Color.white; Color? glowOf = null;
-            if (Borrowed.TryGetValue(kind, out var bw)) { file = bw.file; scale = bw.scale; own = bw.tint; glowOf = bw.glow; }
-            else if (kind != "bone_hound" && kind != "rift_ox" && kind != "bone_dragon" && kind != "skull_colossus") return null;
+            if (Borrowed(kind, out var bw)) { file = bw.file; scale = bw.scale; own = bw.tint; glowOf = bw.glow; }
+            else if (LookTable.By(kind) != "boss") return null;
             var prefab = ArtTable.Model(file);
             if (prefab == null) return null;
             var go = Instantiate(prefab, parent, false);
             go.name = kind;
             go.transform.localScale = Vector3.one * scale;
-            var b = new Boss { Name = file };
+            var b = Traits(new Boss { Name = file });
             Dress(b, go, glowOf);
             foreach (var m in b.Bone) m.SetColor("_BaseColor", own);
             return go;

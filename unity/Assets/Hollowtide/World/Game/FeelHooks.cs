@@ -710,9 +710,9 @@ namespace Hollowtide.World
                         break;
                     case EventTypes.BossSpecial:
                     {
-                        // The move by the boss's name: the necromancer's is "raise" (Other how many stood up).
+                        // The move by the boss's name, or the word its look row gives it ("effects": "special"): the necromancer's is "raise" (Other how many stood up).
                         string boss = Name(sim.EnemyNames, e.Kind);
-                        BossSpecial?.Invoke(e.Id, boss == "necromancer" ? "raise" : boss, at, e.Amount);
+                        BossSpecial?.Invoke(e.Id, LookTable.Effect(boss, "special") ?? boss, at, e.Amount);
                         break;
                     }
                     case EventTypes.Summoned:

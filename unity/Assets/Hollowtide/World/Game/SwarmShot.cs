@@ -69,7 +69,8 @@ namespace Hollowtide.World
             Debug.Log($"swarm: space {Space}, tick {s.Tick}, {count} enemies, closest pair {closest:F2}, average gap to the nearest {(count > 0 ? nearSum / count : 0f):F2}");
             int runner = -1;
             var names = Runner.Sim.EnemyNames;
-            for (int k = 0; k < names.Count; k++) if (names[k] == "runner") runner = k;
+            string first = LookTable.Kinds("crowd").Length > 0 ? LookTable.Kinds("crowd")[0] : null;   // the first crowd kind of the look table: the runner
+            for (int k = 0; k < names.Count; k++) if (names[k] == first) runner = k;
             var world = FindAnyObjectByType<WorldGame>();
             if (runner >= 0 && world != null)
             {

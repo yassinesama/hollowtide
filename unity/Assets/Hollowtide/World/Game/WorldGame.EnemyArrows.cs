@@ -21,7 +21,6 @@ namespace Hollowtide.World
         InstancedBatch enemyArrowBatch;
         Quaternion enemyArrowTurn = Quaternion.identity; Vector3 enemyArrowScale = Vector3.one;
         bool enemyArrowsHooked;
-        static readonly HashSet<string> NoArrowKinds = new HashSet<string> { "skeleton_catapult" };
         public static int ArrowsSkippedForThrowers;
         const float EnemyArrowSpeed = 18f, EnemyArrowMax = 600;
         public int EnemyArrowsFlying => enemyArrows.Count;   // for the parade's check
@@ -34,7 +33,7 @@ namespace Hollowtide.World
             enemyArrowsHooked = true;
             // 19 Nov night (Yassine: the catapults "shoot like arrows"): a kind that throws its own projectile (the bone catapult's skull
             // rock, drawn by the shots in its arc) draws no arrow for its EnemyShot.
-            FeelHooks.EnemyShot += (id, kind, target, from, to, dmg) => { if (NoArrowKinds.Contains(kind)) { ArrowsSkippedForThrowers++; return; } enemyLoosed.Add((id, target, from, to, false)); };
+            FeelHooks.EnemyShot += (id, kind, target, from, to, dmg) => { if (LookTable.Effect(kind, "noArrows") == "true") { ArrowsSkippedForThrowers++; return; } enemyLoosed.Add((id, target, from, to, false)); };
             FeelHooks.FireArrow += (id, target, from, to) => { fireThisFrame.Add(id); enemyLoosed.Add((id, target, from, to, true)); };
         }
 

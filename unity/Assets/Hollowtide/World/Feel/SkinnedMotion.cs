@@ -40,7 +40,7 @@ namespace Hollowtide.World
                 b = new Body { Anim = anim, Kind = kind };
                 foreach (var n in new[] { Walk, Stand, Death, Cast, Hit })
                     if (anim[n] != null) { anim[n].wrapMode = WrapMode.ClampForever; anim[n].speed = 0f; anim[n].layer = 0; }
-                if (kind == "bone_archer") b.Bow = CrossbowShot.Attach(anim.transform, anim, CrossbowShot.Model());
+                if (LookTable.MotionOf(kind).Crossbow) b.Bow = CrossbowShot.Attach(anim.transform, anim, CrossbowShot.Model());
                 bodies[id] = b;
             }
             if (dying && b.DiedAt < 0f) { b.DiedAt = now; b.Bow?.Stop(); }
@@ -52,7 +52,7 @@ namespace Hollowtide.World
                 b.WalkPhase = Mathf.Repeat(b.WalkPhase + moved / StrideMetres, 1f);
                 Pose(b, Walk, b.WalkPhase * Length(b, Walk));
             }
-            else if (kind == "bone_archer" && anim[Stand] != null) Pose(b, Stand, Mathf.Repeat(now, Length(b, Stand)));
+            else if (LookTable.MotionOf(kind).Crossbow && anim[Stand] != null) Pose(b, Stand, Mathf.Repeat(now, Length(b, Stand)));
             else Pose(b, Walk, b.WalkPhase * Length(b, Walk));
             if (b.DiedAt < 0f) b.Bow?.Tick(now);
             anim.Sample();

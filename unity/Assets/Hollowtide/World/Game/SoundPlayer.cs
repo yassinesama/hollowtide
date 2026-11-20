@@ -137,60 +137,8 @@ namespace Hollowtide.World
             bool menu = UiGameBridge.MenuUp;
             if (menu) later.Clear();
 
-            // The hero's death comes as HeroDied and as a unit's Died: play it once.
-            int heroDied = 0;
-            foreach (var e in runner.Events) if (e.Type == EventTypes.HeroDied) heroDied = e.Id;
-            // A rift wakes this frame (one rift per night): its RiftWoke replaces the dusk horn, they would overlap (design, 10 Nov).
-            bool riftWoke = false;
-            foreach (var e in runner.Events) if (e.Type == EventTypes.RiftChosen) riftWoke = true;
-            resisted.Clear();
-            foreach (var e in runner.Events) if (e.Type == EventTypes.Resisted) resisted.Add(e.Id);   // its Hit plays EnemyHit.resisted (sim c7d278a)
-
-            // Who shot this frame and at what (EnemyShot: Id the shooter, Other the target), so a blow on a wall from a shooter is an arrow.
-            shotAt.Clear();
-            foreach (var e in runner.Events) if (e.Type == EventTypes.EnemyShot) shotAt.Add(((long)e.Id << 32) | (uint)e.Other);
-
-            foreach (var e in runner.Events)
-            {
-                if (menu) break;
-                // 17 Nov (sound, Yassine: "I CAN'T HEAR the runner hitting the wall"): a blow on a wall, a building or a unit has its own
-                // keys, is heard in fog and far off, and is panned to its side (HitOnThing).
-                if (e.Type == EventTypes.Hit && e.Id != s.HearthId && !SimIds.IsEnemy(e.Id) && HitOnThing(e, s, sim, now)) continue;
-                // A rift wakes at dusk (design, 10 Nov): one call heard from anywhere, placed at that rift so it comes
-                // from its side of the screen, fog or not. Sound's row "RiftWoke"; silent until it exists.
-                if (e.Type == EventTypes.RiftChosen) { Play("RiftWoke", 1f, new Vector2(e.X, e.Y)); continue; }
-                if (riftWoke && e.Type == EventTypes.PhaseChanged && e.Kind == 1) continue;   // 1: dusk
-                if (e.Type == (int)Hollowtide.Game.EventType.BossArrived && e.Other != 0) continue;   // BossArrived (sim efec262c): only a boss walking on by day roars here; with its wave WaveStarted roars, a called one is Summoned
-                if (e.Type == EventTypes.Died && (e.Other == 3 || (e.Other == 2 && heroDied != 0 && e.Id == heroDied))) continue;   // the hero's own death has its sound
-                // The sound key for this event and its detail, worked out once and reused (no strings
-                // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
-                // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").
-                // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
-                int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
-                int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.ProjectileLanded || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
-                    || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived || e.Type == (int)Hollowtide.Game.EventType.TowerUpgraded ? e.Kind
-                    : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
-                    : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
-                    : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
-                    : e.Type == EventTypes.WallDestroyed ? e.Other   // 1 when it burnt down
-                    : e.Type == EventTypes.BuildingDestroyed ? e.Other + stone   // 1 burnt down, 2 stone
-                    : e.Type == EventTypes.BuildingDamaged ? stone
-                    : e.Type == EventTypes.BuildingUpgraded ? e.Other   // the new Material, 1 stone
-                    : e.Type == Hollowtide.Core.CoreEvents.TrapGone ? e.Kind   // 18 Nov (sound b06a6f4b): why it went, 0 used 1 burnt 2 smashed 3 removed
-                    : -1;
-                long ck = ((long)e.Type << 32) | (uint)(detail + 16);
-                if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
-                if (key != null) RowsAsked[key] = RowsAsked.TryGetValue(key, out var nAsked) ? nAsked + 1 : 1;   // checks: which rows events asked for
-                bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted || e.Type == (int)Hollowtide.Game.EventType.FullMoonRose || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived;   // 146 FullMoonRose (rules 56): the howl; 149 BossComing (rules 75): the sting
-                if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) continue;
-                float vol = everywhere ? 1f : Near(e.X, e.Y);
-                Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);
-                if (e.Type == EventTypes.Hit && resisted.Contains(e.Id) && shots.ContainsKey("EnemyHit.resisted")) key = "EnemyHit.resisted";
-                if (shots.TryGetValue(key, out var delayed) && delayed.Delay > 0f) later.Add((now + delayed.Delay, key, vol, where));
-                // 18 Nov (sound): a waking rift is heard at full level but from its side, so the player knows where the threat is.
-                else if (e.Type == (int)Hollowtide.Game.EventType.RiftWoke) PlayPanned(key, vol, new Vector2(e.X, e.Y));
-                else Play(key, vol, where);
-            }
+            var (heroDied, riftWoke) = ScanEvents();
+            if (!menu) foreach (var e in runner.Events) EventSound(e, s, sim, now, heroDied, riftWoke);
             for (int i = later.Count - 1; i >= 0; i--)
                 if (now >= later[i].at) { Play(later[i].key, later[i].volume, later[i].where); later.RemoveAt(i); }
 
@@ -205,11 +153,92 @@ namespace Hollowtide.World
             // Loops: fade toward their target volume.
             string phase = menu ? "Menu" : s.Phase < 3 ? Phases[s.Phase] : "Day";   // sound 32e014d5: only music.menu plays in "Menu"
             string season = s.SeasonName;   // content's name; rows match it ignoring case
+            bool musicOn = UiGameBridge.MusicOn, soundsOn = UiGameBridge.SoundsOn;
+            LoopsFrame(s, sim, menu, phase, season, musicOn, soundsOn);
+            RandomSounds(now, soundsOn, phase, season);
+        }
+
+        // What this frame's events say before any sound plays: the hero's death, a rift waking, who resisted a hit, who shot at what.
+        (int heroDied, bool riftWoke) ScanEvents()
+        {
+            // The hero's death comes as HeroDied and as a unit's Died: play it once.
+            int heroDied = 0;
+            foreach (var e in runner.Events) if (e.Type == EventTypes.HeroDied) heroDied = e.Id;
+            // A rift wakes this frame (one rift per night): its RiftWoke replaces the dusk horn, they would overlap (design, 10 Nov).
+            bool riftWoke = false;
+            foreach (var e in runner.Events) if (e.Type == EventTypes.RiftChosen) riftWoke = true;
+            resisted.Clear();
+            foreach (var e in runner.Events) if (e.Type == EventTypes.Resisted) resisted.Add(e.Id);   // its Hit plays EnemyHit.resisted (sim c7d278a)
+
+            // Who shot this frame and at what (EnemyShot: Id the shooter, Other the target), so a blow on a wall from a shooter is an arrow.
+            shotAt.Clear();
+            foreach (var e in runner.Events) if (e.Type == EventTypes.EnemyShot) shotAt.Add(((long)e.Id << 32) | (uint)e.Other);
+            return (heroDied, riftWoke);
+        }
+
+        // The sound of one event: the ones another sound covers are left out, its row is found from its kind and detail, and it plays where it happened (some are heard everywhere, some a little late).
+        void EventSound(WorldEvent e, RenderSnapshot s, ISimSource sim, float now, int heroDied, bool riftWoke)
+        {
+            // 17 Nov (sound, Yassine: "I CAN'T HEAR the runner hitting the wall"): a blow on a wall, a building or a unit has its own
+            // keys, is heard in fog and far off, and is panned to its side (HitOnThing).
+            if (e.Type == EventTypes.Hit && e.Id != s.HearthId && !SimIds.IsEnemy(e.Id) && HitOnThing(e, s, sim, now)) return;
+            // A rift wakes at dusk (design, 10 Nov): one call heard from anywhere, placed at that rift so it comes
+            // from its side of the screen, fog or not. Sound's row "RiftWoke"; silent until it exists.
+            if (e.Type == EventTypes.RiftChosen) { Play("RiftWoke", 1f, new Vector2(e.X, e.Y)); return; }
+            if (riftWoke && e.Type == EventTypes.PhaseChanged && e.Kind == 1) return;   // 1: dusk
+            if (e.Type == (int)Hollowtide.Game.EventType.BossArrived && e.Other != 0) return;   // BossArrived (sim efec262c): only a boss walking on by day roars here; with its wave WaveStarted roars, a called one is Summoned
+            if (e.Type == EventTypes.Died && (e.Other == 3 || (e.Other == 2 && heroDied != 0 && e.Id == heroDied))) return;   // the hero's own death has its sound
+            // The sound key for this event and its detail, worked out once and reused (no strings
+            // built per event): ShotFired by projectile, Died by enemy (or "unit"), Hit by damage
+            // kind (or the Hearthfire), PhaseChanged by phase, WaveStarted with a boss ("boss").
+            // A building's stone (Material 1) is read from the last tick's rows: a broken one is gone from this one.
+            int detail = DetailOf(e, s);
+            long ck = ((long)e.Type << 32) | (uint)(detail + 16);
+            if (!keyCache.TryGetValue(ck, out var key)) keyCache[ck] = key = KeyFor(sim, e.Type, detail);
+            if (key != null) RowsAsked[key] = RowsAsked.TryGetValue(key, out var nAsked) ? nAsked + 1 : 1;   // checks: which rows events asked for
+            bool everywhere = HeardEverywhere(e);
+            if (!everywhere && !FogRenderer.Revealed(s, e.X, e.Y)) return;
+            float vol = everywhere ? 1f : Near(e.X, e.Y);
+            Vector2? where = everywhere ? (Vector2?)null : new Vector2(e.X, e.Y);
+            if (e.Type == EventTypes.Hit && resisted.Contains(e.Id) && shots.ContainsKey("EnemyHit.resisted")) key = "EnemyHit.resisted";
+            if (shots.TryGetValue(key, out var delayed) && delayed.Delay > 0f) later.Add((now + delayed.Delay, key, vol, where));
+            // 18 Nov (sound): a waking rift is heard at full level but from its side, so the player knows where the threat is.
+            else if (e.Type == (int)Hollowtide.Game.EventType.RiftWoke) PlayPanned(key, vol, new Vector2(e.X, e.Y));
+            else Play(key, vol, where);
+        }
+
+        // The detail that picks an event's row: the projectile, the enemy, the damage kind, the phase, the boss, burnt or stone.
+        int DetailOf(WorldEvent e, RenderSnapshot s)
+        {
+            int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
+            int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.ProjectileLanded || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
+                || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived || e.Type == (int)Hollowtide.Game.EventType.TowerUpgraded ? e.Kind
+                : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
+                : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
+                : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
+                : e.Type == EventTypes.WallDestroyed ? e.Other   // 1 when it burnt down
+                : e.Type == EventTypes.BuildingDestroyed ? e.Other + stone   // 1 burnt down, 2 stone
+                : e.Type == EventTypes.BuildingDamaged ? stone
+                : e.Type == EventTypes.BuildingUpgraded ? e.Other   // the new Material, 1 stone
+                : e.Type == Hollowtide.Core.CoreEvents.TrapGone ? e.Kind   // 18 Nov (sound b06a6f4b): why it went, 0 used 1 burnt 2 smashed 3 removed
+                : -1;
+            return detail;
+        }
+
+        // The events heard from anywhere on the map, fog or not: a rift waking, the phase, the run's end, a level up, a wave, the full moon, a boss.
+        static bool HeardEverywhere(WorldEvent e)
+        {
+            bool everywhere = e.Type == (int)Hollowtide.Game.EventType.RiftWoke || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.RunWon || e.Type == EventTypes.RunLost || e.Type == EventTypes.HearthfireLevel || e.Type == EventTypes.WaveStarted || e.Type == (int)Hollowtide.Game.EventType.FullMoonRose || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived;   // 146 FullMoonRose (rules 56): the howl; 149 BossComing (rules 75): the sting
+            return everywhere;
+        }
+
+        // The loops: one music and one ambience bed picked for the phase and season, the near loops by what is near, each faded toward its volume.
+        void LoopsFrame(RenderSnapshot s, ISimSource sim, bool menu, string phase, string season, bool musicOn, bool soundsOn)
+        {
             // One music and one ambience at a time: of the music loops (names "music.") and of the
             // ambience beds (the others with no "near"), only the best match for now is wanted: a loop
             // for this season beats one for any season, the later one in the file wins a tie. The
             // others fade out and stop; the chosen one starts and fades in (a cross fade).
-            bool musicOn = UiGameBridge.MusicOn, soundsOn = UiGameBridge.SoundsOn;
             Loop music = null, bed = null;
             foreach (var l in loops)
             {
@@ -219,20 +248,7 @@ namespace Hollowtide.World
             }
             foreach (var l in loops)
             {
-                float want;
-                if (l.Near == Hollowtide.Game.SoundNear.Fire) want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
-                else if (l.Near == Hollowtide.Game.SoundNear.Belts) want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
-                else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
-                else if (l.Near == "junk_thrower") want = l.Volume * NearestJunkThrower(s, sim);   // the Bone Clogger's chatter (sound 19 Nov)
-                else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;
-                else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
-                else want = l == music || l == bed ? l.Volume : 0f;
-                if (menu && l.Near != null) want = 0f;   // no hearth, belt, fire or work near the menu
-                // The top strip's toggles: music for the music loops, sounds for everything else.
-                bool isMusic = l.Name.StartsWith("music.");
-                if (!(isMusic ? musicOn : soundsOn)) want = 0f;
-                want *= isMusic ? UiGameBridge.MusicLevel : UiGameBridge.EffectsLevel;   // the pause menu's sliders
-                if (isMusic || l == bed) want *= duckNow;   // a ducking row playing (the full moon howl)
+                var (want, isMusic) = LoopWant(l, s, sim, music, bed, menu, musicOn, soundsOn);
                 if (want > 0f && !l.Src.isPlaying)
                 {
                     // Several clips: the next track, whether the last one ran out or the row starts again (a new day).
@@ -254,7 +270,31 @@ namespace Hollowtide.World
             }
             Audible.Clear();
             foreach (var l in loops) if (l.Src.isPlaying && l.Src.volume > 0.05f * Mathf.Max(0.05f, l.Volume)) Audible.Add(l.Name);
+        }
 
+        // How loud a loop wants to be now: near loops by what is near, the chosen music and bed at their volume, the toggles and sliders, the duck.
+        (float want, bool isMusic) LoopWant(Loop l, RenderSnapshot s, ISimSource sim, Loop music, Loop bed, bool menu, bool musicOn, bool soundsOn)
+        {
+            float want;
+            if (l.Near == Hollowtide.Game.SoundNear.Fire) want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
+            else if (l.Near == Hollowtide.Game.SoundNear.Belts) want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
+            else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
+            else if (l.Near == "junk_thrower") want = l.Volume * NearestJunkThrower(s, sim);   // the Bone Clogger's chatter (sound 19 Nov)
+            else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;
+            else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
+            else want = l == music || l == bed ? l.Volume : 0f;
+            if (menu && l.Near != null) want = 0f;   // no hearth, belt, fire or work near the menu
+            // The top strip's toggles: music for the music loops, sounds for everything else.
+            bool isMusic = l.Name.StartsWith("music.");
+            if (!(isMusic ? musicOn : soundsOn)) want = 0f;
+            want *= isMusic ? UiGameBridge.MusicLevel : UiGameBridge.EffectsLevel;   // the pause menu's sliders
+            if (isMusic || l == bed) want *= duckNow;   // a ducking row playing (the full moon howl)
+            return (want, isMusic);
+        }
+
+        // The random one shots (a bird, leaves): each on its own clock, in its phases and season, never the same clip twice in a row.
+        void RandomSounds(float now, bool soundsOn, string phase, string season)
+        {
             foreach (var r in randoms)
                 if (now >= r.Next)
                 {

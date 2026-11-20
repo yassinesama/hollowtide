@@ -56,6 +56,16 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void The_upgrade_buttons_picture_is_named_after_the_step()
+        {
+            // shift-audit's step icons (20 Nov): the step's own model, else <kind>_<material>; a tier with no model has none.
+            Assert.Equal("arrow_tower_plank", LadderPlan.PictureOf("arrow_tower", new UiStep { name = "Braced", model = "arrow_tower_plank" }));
+            Assert.Equal("catapult_stone", LadderPlan.PictureOf("catapult", new UiStep { name = "Stone", material = "stone" }));
+            Assert.Null(LadderPlan.PictureOf("mason", new UiStep { name = "Tier" }));
+            Assert.Null(LadderPlan.PictureOf("mason", null));
+        }
+
+        [Fact]
         public void The_ammo_the_next_shot_uses_is_the_first_loaded_in_the_games_order()
         {
             Assert.Equal("stone_arrow", CardPlan.NextShot(new[] { ("iron_arrow", 0), ("stone_arrow", 4), ("wood", 9) }));

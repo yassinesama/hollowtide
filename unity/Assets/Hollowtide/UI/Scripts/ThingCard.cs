@@ -216,7 +216,7 @@ namespace Hollowtide.UI
             upgradeTip = null;
             upgradePic.enabled = false;
             if (next == null) return;
-            var pic = UiIcons.Get(UiIcons.Group.Buildings, next.model, false) ?? UiIcons.Get(UiIcons.Group.Buildings, b.kind);
+            var pic = UiIcons.Get(UiIcons.Group.Buildings, LadderPlan.PictureOf(b.kind, next), false) ?? UiIcons.Get(UiIcons.Group.Buildings, b.kind);   // a step with no model of its own: the building's
             upgradePic.enabled = pic != null;
             if (pic != null) upgradePic.sprite = pic;
             var gains = LadderPlan.Gains(row.CurrentStep(lvl, b.tier), next, known ? stats.damagePerShot : 0f, known ? stats.maxShotsPerMinute : 0f,

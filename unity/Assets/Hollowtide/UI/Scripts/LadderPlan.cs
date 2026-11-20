@@ -71,6 +71,11 @@ namespace Hollowtide.UI
             return l;
         }
 
+        // The picture of what the step makes of it (Icons/Buildings/<this>): its own model, else <kind>_<material>; null for a tier
+        // with no model (the button then shows the building's own picture).
+        public static string PictureOf(string kind, UiStep step) =>
+            step == null ? null : !string.IsNullOrEmpty(step.model) ? step.model : step.material != null ? kind + "_" + step.material : null;
+
         // "Damage a shot 20 +5 = 25", the gain in this colour when one is given (rich text).
         public static string Line(Gain g, string colour)
         {

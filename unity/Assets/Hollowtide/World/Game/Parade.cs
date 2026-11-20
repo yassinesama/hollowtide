@@ -5201,7 +5201,7 @@ namespace Hollowtide.World
                         {
                             // 17:02 run: a Send with a callback never answered here; the game's own check says why, then the
                             // scene's usual Send (as the old Reinforce steps did).
-                            string upWhy = null; var upAsk = new UpgradeTower { id = tower };
+                            string upWhy = null; var upAsk = new UpgradeBuilding { id = tower };
                             for (int f = 0; f < 60 && upWhy == null; f++) { if (ui.TryCheck(upAsk, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) upWhy = r.ok ? "ok" : r.reason; yield return null; }
                             if (upWhy != "ok") c3 = "refused " + (upWhy ?? "no answer from the check");
                             Send(upAsk, "tier up");

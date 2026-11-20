@@ -437,8 +437,7 @@ namespace Hollowtide.World
                 var turn = WorldKit.Facing(facingAngle);
                 var fw = turn * Vector3.forward; var facing = new Vector2(fw.x, fw.z).normalized;
                 var head3 = turn * Vector3.Scale(d.Body.Root.transform.lossyScale, k.Contact.Value); var head = new Vector2(head3.x, head3.z);
-                var ab = d.WallB - d.WallA; float l = ab.sqrMagnitude;
-                var near = d.WallA + ab * (l < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(now - d.WallA, ab) / l));
+                var near = OnFace(now, d.WallA, d.WallB);
                 var toWall = near - now; float across = toWall.magnitude;
                 var n = across > 1e-3f ? toWall / across : facing;
                 float square = Mathf.Max(0.5f, Vector2.Dot(facing, n));   // 1 when it faces the wall square on
@@ -463,6 +462,15 @@ namespace Hollowtide.World
             Debug.Log($"posed presenter: {s.Kind} drawn impact point at {s.ReachContact}: {local.z:F2} m ahead, {local.x:F2} m aside (pose table {s.ReachAhead:F2} m ahead)");
         }
 
+        // The nearest point of a wall's face line: the piece's line, not cut at its ends. 20 Nov (side build of 93fa682a: the math put the
+        // head on the face, the check read 0.26 m): a wall is short pieces, and a body 16 degrees off square lands its head 0.8 m to the
+        // side, past the end of the piece it aimed at, where the wall goes on; measured to the piece's end, the gap was its corner's.
+        static Vector2 OnFace(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a; float l = ab.sqrMagnitude;
+            return l < 1e-6f ? a : a + ab * (Vector2.Dot(p - a, ab) / l);
+        }
+
         // The gap the scenes read: impact point to the wall's face, measured once a strike, on the first frame drawn in its contact pose.
         static void Gauge(KindState k, Drawn d, float t)
         {
@@ -472,7 +480,8 @@ namespace Hollowtide.World
             if (part == null) return;
             d.Gauged = true;
             var face = part.TransformPoint(s.ImpactAt);
-            faceGap[s.Kind] = DistToSegment(new Vector2(face.x, face.z), d.WallA, d.WallB) - s.ReachWallHalf;
+            var head = new Vector2(face.x, face.z);
+            faceGap[s.Kind] = Vector2.Distance(head, OnFace(head, d.WallA, d.WallB)) - s.ReachWallHalf;
             Debug.Log($"posed presenter: {s.Kind} strikes {faceGap[s.Kind]:F2} m from the wall face at {s.ReachContact} (moved back {d.Pull:F2} m, facing the wall {Mathf.Acos(Mathf.Clamp01(d.Square)) * Mathf.Rad2Deg:0} degrees off square)");
         }
 

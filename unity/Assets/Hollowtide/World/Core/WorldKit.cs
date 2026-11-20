@@ -80,6 +80,16 @@ namespace Hollowtide.World
             return m;
         }
 
+        // ui's ghost pieces (Ghost.GroundTile): a unit cube of this size lying on the ground. A long thin piece is ui's line from one point
+        // to another with its width added past each end to close a corner (Ghost.Bar), so along its length the slope is measured at the
+        // line's ends (its length less its width), across it at its own half; a square piece at its own half both ways. 20 Nov
+        // (ghostslope: a corner 4.6 cm off on a 1 in 1 slope, measured at the bar's tips past the corner).
+        public static Matrix4x4 GhostTile(System.Func<float, float, float> heightAt, Vector2 at, float yawDegrees, Vector3 size, float lift)
+        {
+            float Half(float way, float other) => way > other ? Mathf.Max(way - other, other) * 0.5f : way * 0.5f;
+            return GroundTile(heightAt, at, yawDegrees, size, lift, Half(size.z, size.x), Half(size.x, size.z));
+        }
+
         // Sim facing in degrees (0 east, counter clockwise) to a Unity rotation for a model facing +Z.
         public static Quaternion Facing(float degrees) => Quaternion.Euler(0f, 90f - degrees, 0f);
 

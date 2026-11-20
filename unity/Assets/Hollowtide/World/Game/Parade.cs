@@ -7091,7 +7091,7 @@ namespace Hollowtide.World
             System.IO.Directory.CreateDirectory(dir);
             // 20 Nov (Yassine: "when I select smtg on a slope, it highlights the base but based on a square ... it doesn't fit the building"):
             // a square outline laid the way ui lays it (Ghost.Square: four bars, each a unit cube of size (length + width, height, width)
-            // turned along its side, through the Ghost.GroundTile hook) on made up ramps with a foot and a top, at the rules' default grade
+            // turned along its side, through the Ghost.GroundTile hook, WorldKit.GhostTile) on made up ramps with a foot and a top, at the rules' default grade
             // and one in one. Each side's two corners must sit on the ground (3 cm). A side's middle over the ramp's foot or top bends
             // only when ui lays a long side as tile long bars; its worst is written beside, not judged.
             {
@@ -7109,7 +7109,7 @@ namespace Hollowtide.World
                             {
                                 Vector2 a = corners[k], b = corners[(k + 1) % 4], d = b - a; float len = d.magnitude;
                                 var size = new Vector3(len + width, height, width);
-                                var m = WorldKit.GroundTile(Slope, (a + b) / 2f, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, size, height / 2f, size.z * 0.5f, size.x * 0.5f);
+                                var m = WorldKit.GhostTile(Slope, (a + b) / 2f, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, size, height / 2f);
                                 float u = 0.5f * len / (len + width);
                                 foreach (float t in new[] { -u, u })
                                 {

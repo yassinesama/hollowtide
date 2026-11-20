@@ -52,6 +52,15 @@ namespace Hollowtide.Bridge
 
         static string stateOnly;   // set: a save of another version, which loads by its state only (why it is another version)
 
+        /// <summary>For the checks (resumecheck, slotcheck): Continue as the menu starts it, then waited for, at most 120 s. The milliseconds it took.</summary>
+        public static long BeginAndWait(SaveSlot.Found save, IReadOnlyDictionary<string, string> content)
+        {
+            Begin(save, content, false);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (Busy && clock.Elapsed.TotalSeconds < 120) Thread.Sleep(20);
+            return clock.ElapsedMilliseconds;
+        }
+
         public static void Begin(SaveSlot.Found save, IReadOnlyDictionary<string, string> content, bool web)
         {
             if (Busy || save == null) return;

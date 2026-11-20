@@ -114,37 +114,32 @@ namespace Hollowtide.Bridge
         public CardAnswer StatsOf(int buildingId)
         {
             var st = sim.State;
-            var bs = st.Buildings;
-            for (int i = 0; i < bs.High; i++)
+            // The building by its id, straight from the store.
+            if (!st.Buildings.TryResolve(buildingId, out int slot)) return null;
+            ref readonly var b = ref st.Buildings.Get(slot);
+            var a = new CardAnswer();
+            st.BuildingStats(b, a.Rates);
+            var kind = st.BuildingKindOf(b);
+            a.Tower = kind.FeedByItem != null;
+            if (a.Tower) a.Stats = st.TowerStats(b);
+            st.MakerCard(b, a.Makes, a.Ins, a.Outs);
+            // The sim's own boost list and plain numbers (sim 496ea8e); scales are boosted over plain, 1 where nothing applies.
+            var boostLines = new List<G.BoostLine>();
+            st.Boosts(b, boostLines);
+            foreach (var bl in boostLines) a.Boosts.Add(bl.TechId);
+            var r = st.Rates(b);
+            if (r.PlainPerMinute > 0 && r.PerMinute > 0) a.RateScale = r.PerMinute / r.PlainPerMinute;
+            if (a.Tower) { a.RangeAdd = r.Range - r.PlainRange; if (r.ShotsPerMinute > 0) a.ReloadScale = r.PlainShotsPerMinute / r.ShotsPerMinute; }
+            var job = st.BuildingJob(b, a.Missing);
+            if (job.Recipe >= 0 && job.Recipe < kind.Recipes.Length)
             {
-                if (!bs.IsAlive(i)) continue;
-                ref readonly var b = ref bs.Get(i);
-                if (b.Id != buildingId) continue;
-                var a = new CardAnswer();
-                st.BuildingStats(b, a.Rates);
-                var kind = st.BuildingKindOf(b);
-                a.Tower = kind.FeedByItem != null;
-                if (a.Tower) a.Stats = st.TowerStats(b);
-                st.MakerCard(b, a.Makes, a.Ins, a.Outs);
-                // The sim's own boost list and plain numbers (sim 496ea8e); scales are boosted over plain, 1 where nothing applies.
-                var boostLines = new List<G.BoostLine>();
-                st.Boosts(b, boostLines);
-                foreach (var bl in boostLines) a.Boosts.Add(bl.TechId);
-                var r = st.Rates(b);
-                if (r.PlainPerMinute > 0 && r.PerMinute > 0) a.RateScale = r.PerMinute / r.PlainPerMinute;
-                if (a.Tower) { a.RangeAdd = r.Range - r.PlainRange; if (r.ShotsPerMinute > 0) a.ReloadScale = r.PlainShotsPerMinute / r.ShotsPerMinute; }
-                var job = st.BuildingJob(b, a.Missing);
-                if (job.Recipe >= 0 && job.Recipe < kind.Recipes.Length)
-                {
-                    var rec = kind.Recipes[job.Recipe];
-                    if (job.UnitKind >= 0) a.CookUnit = job.UnitKind;
-                    else if (rec.Out.Length > 0) a.CookItem = rec.Out[0];
-                    a.Progress = job.Progress;
-                    a.SecondsLeft = rec.Seconds * (1f - job.Progress);
-                }
-                return a;
+                var rec = kind.Recipes[job.Recipe];
+                if (job.UnitKind >= 0) a.CookUnit = job.UnitKind;
+                else if (rec.Out.Length > 0) a.CookItem = rec.Out[0];
+                a.Progress = job.Progress;
+                a.SecondsLeft = rec.Seconds * (1f - job.Progress);
             }
-            return null;
+            return a;
         }
 
         public List<(UnityEngine.Vector2 pos, int side, bool input, bool free)> SocketsOf(int buildingId)

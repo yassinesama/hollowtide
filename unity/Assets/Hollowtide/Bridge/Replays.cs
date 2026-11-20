@@ -297,10 +297,8 @@ namespace Hollowtide.Bridge
             {
                 try
                 {
-                    SaveResume.Begin(found, content, false);
-                    var clock = System.Diagnostics.Stopwatch.StartNew();
-                    while (SaveResume.Busy && clock.Elapsed.TotalSeconds < 120) System.Threading.Thread.Sleep(20);
-                    Check(SaveResume.Ready && SaveResume.Error == null, $"Continue loaded it by {SaveResume.Way ?? "nothing"} in {clock.ElapsedMilliseconds} ms{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}{(SaveResume.WhyReplay != null ? ", replay because " + SaveResume.WhyReplay : "")}");
+                    long tookMs = SaveResume.BeginAndWait(found, content);
+                    Check(SaveResume.Ready && SaveResume.Error == null, $"Continue loaded it by {SaveResume.Way ?? "nothing"} in {tookMs} ms{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}{(SaveResume.WhyReplay != null ? ", replay because " + SaveResume.WhyReplay : "")}");
                     Check(SaveResume.Way == "state", "the state was taken, not a replay");
                     var resumed = new RealSim { MaxRing = found.Ring };
                     resumed.Create(content, found.MapName, found.Seed, caps);
@@ -333,9 +331,7 @@ namespace Hollowtide.Bridge
                 Check(editor || (old != null && old.Other != null), $"a save of another sim with its state is offered{(editor ? " (editor: kept)" : old != null ? ": " + old.Other : "")}");
                 if (old != null)
                 {
-                    SaveResume.Begin(old, content, false);
-                    var clock = System.Diagnostics.Stopwatch.StartNew();
-                    while (SaveResume.Busy && clock.Elapsed.TotalSeconds < 120) System.Threading.Thread.Sleep(20);
+                    SaveResume.BeginAndWait(old, content);
                     Check(SaveResume.Ready && SaveResume.Way == "state", $"and Continue loads it by its state ({SaveResume.Way ?? "nothing"}{(SaveResume.Error != null ? ": " + SaveResume.Error : "")})");
                     SaveResume.Take(old.MapName);
                 }
@@ -370,10 +366,8 @@ namespace Hollowtide.Bridge
             {
                 try
                 {
-                    SaveResume.Begin(found, content, false);
-                    var clock = System.Diagnostics.Stopwatch.StartNew();
-                    while (SaveResume.Busy && clock.Elapsed.TotalSeconds < 120) System.Threading.Thread.Sleep(20);
-                    Check(SaveResume.Ready && SaveResume.Way == "state", $"Continue loaded it by {SaveResume.Way ?? "nothing"} in {clock.ElapsedMilliseconds} ms{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}");
+                    long tookMs = SaveResume.BeginAndWait(found, content);
+                    Check(SaveResume.Ready && SaveResume.Way == "state", $"Continue loaded it by {SaveResume.Way ?? "nothing"} in {tookMs} ms{(SaveResume.Error != null ? ": " + SaveResume.Error : "")}");
                     if (SaveResume.Ready)
                     {
                         SaveSlot.ResumedOther = found.Other != null;

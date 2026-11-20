@@ -6,7 +6,8 @@
 # Override, only when the owner said so for this push: HOLLOWTIDE_HEALTH_OVERRIDE=1 git push ...
 [ -n "$HOLLOWTIDE_HEALTH_OVERRIDE" ] && exit 0
 root=$(git rev-parse --show-toplevel)
-if [ -x "$root/tools/quiet.sh" ] && ! bash "$root/tools/quiet.sh" >/dev/null 2>&1; then
+# ALLOW_BESIDE_GAME=1, passed on purpose (19 Nov, Yassine: tests may run while he plays): the check runs even with his game open.
+if [ -z "${ALLOW_BESIDE_GAME:-}" ] && [ -x "$root/tools/quiet.sh" ] && ! bash "$root/tools/quiet.sh" >/dev/null 2>&1; then
   echo "Push held: something heavy is running (make quiet says what). Push again when it is over." >&2
   exit 1
 fi

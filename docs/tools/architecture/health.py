@@ -9,6 +9,7 @@ Details are never printed here; each line names the command that shows them.
 
 What counts as wrong:
   ROSE     a structure count went up (a new kind name typed in code, a new copy of a block, a harder function). Counts only go down.
+  THING    a monster, building, unit or item lacks something things.schema.json asks of it (an icon, a value, a look, its cast row).
   FACTS    the record of special cases, models, icons, poses and sounds changed without being written again on purpose.
   TESTS    a safety net test failed (--full).
   COVER    the share of rules code lines the tests run went down (--full).
@@ -22,6 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import target_suite  # noqa: E402
+import things_check  # noqa: E402
 import world_facts  # noqa: E402
 
 ROOT = target_suite.ROOT
@@ -45,6 +47,12 @@ def structure(tools=True):
     if unmeasured:
         problems.append(f"TOOLS  not measured: {', '.join(unmeasured)} (needs npx and lizard)")
     return problems, f"targets {total - red}/{total} green"
+
+
+def things():
+    """Every monster, building, unit and item has what things.schema.json asks (icon, values, look, cast row...)."""
+    lines = things_check.problems()
+    return ["THING  " + l for l in lines], ("things complete" if not lines else f"{len(lines)} things incomplete (make things)")
 
 
 def facts():
@@ -99,9 +107,9 @@ def tests():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False)]
+        steps = [lambda: structure(tools=False), things]
     else:
-        steps = [structure, facts] + ([tests] if "--full" in sys.argv else [])
+        steps = [structure, things, facts] + ([tests] if "--full" in sys.argv else [])
     for step in steps:
         p, n = step()
         problems += p

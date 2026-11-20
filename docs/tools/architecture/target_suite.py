@@ -14,6 +14,7 @@ do not repeat yourself, keep similar things together, refactor instead of patchi
 Each target is one function returning (count, examples). Green is count == goal (0 unless said otherwise).
 """
 import collections
+import sys as _sys; _sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 import csv
 import io
 import json
@@ -216,29 +217,10 @@ def t_raw_event_numbers():
 
 
 def t_thing_completeness():
-    """Enemy kinds missing one of: a words line, a cast row, an icon, a model. One id should yield all of them."""
-    j = json.load(open(os.path.join(CONTENT, "enemies.json")))
-    cast = json.load(open(os.path.join(CONTENT, "cast.json")))
-    art = open(os.path.join(UNITY, "World", "Resources", "World", "ArtTable.asset"), errors="ignore").read()
-    art_names = set(re.findall(r"^  - (\S+)$", art, re.M))
-    icons = os.path.join(UNITY, "UI", "Resources", "Icons", "Enemies")
-    crowd = open(os.path.join(UNITY, "World", "Game", "WorldGame.cs"), errors="ignore").read()
-    missing = []
-    for k, v in j.items():
-        if not isinstance(v, dict) or k.startswith("_") or v.get("retired"):
-            continue
-        gaps = []
-        if not v.get("displayName") or not v.get("what"):
-            gaps.append("words")
-        if k not in cast:
-            gaps.append("cast")
-        if not os.path.exists(os.path.join(icons, k + ".png")):
-            gaps.append("icon")
-        if k not in art_names and f'"{k}"' not in crowd:
-            gaps.append("model")
-        if gaps:
-            missing.append(f"{k}: {', '.join(gaps)}")
-    return len(missing), missing[:6]
+    """Monsters, buildings, units and items missing something things.schema.json asks of them (icon, values, look, cast row...)."""
+    import things_check
+    lines = things_check.problems()
+    return len(lines), lines[:6]
 
 
 def t_pose_copies_differ():
@@ -362,7 +344,7 @@ TARGETS = [
     ("B4", "Ground height worked out outside the rules", t_height_side_door, 0, "jam"),
     ("B5a", "JSON parsed by hand in the bridge", t_json_reads_bridge, 0, "jam"),
     ("B5b", "JSON parsed by hand in drawing code", t_json_reads_world, 0, "jam"),
-    ("B6a", "Monsters missing words, cast, icon or model", t_thing_completeness, 0, "jam"),
+    ("B6a", "Things missing what the schema asks (icon, values, look, cast)", t_thing_completeness, 0, "jam"),
     ("B6b", "Pose tables whose two copies differ", t_pose_copies_differ, 0, "jam"),
     ("B7", "Add a monster by dropping one folder", t_drop_a_folder, 0, "jam"),
     ("B8", "Statements in the hand written new run cleanup", t_new_run_hand_list, 3, "jam"),

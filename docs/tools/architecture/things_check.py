@@ -1,0 +1,233 @@
+"""Is every thing of the game complete? Monsters, buildings, units, items, against docs/tools/architecture/things.schema.json.
+
+    python3 -I docs/tools/architecture/things_check.py             one line per incomplete thing; exit 1 if any (`make things`)
+    python3 -I docs/tools/architecture/things_check.py --id <id>   the checklist of one thing, every line with yes or NO (`make thing ID=<id>`)
+    python3 -I docs/tools/architecture/things_check.py --table     every thing, one line each
+
+The schema is the ONE place that says what a thing must have. The commit gate (.githooks/pre-commit, through health.py)
+runs this, so a monster without an icon cannot be committed. Read only, no Unity, under a second.
+
+HOW TO ADD A RULE (do it in the same pass as the fix, whenever something reached the game half done):
+  1. write a function below with @need("<word>"): it gets the kind, the id, the row and the context, and returns
+     (ok, one short line saying what is there or what is missing and how to fix it). Return None when the rule does
+     not apply to this thing (a monster with no pose table has no poses to check).
+  2. add "<word>" to the "needs" list of the kinds it applies to in things.schema.json.
+  3. run `make things`. Fix what it finds, or the rule is wrong.
+A new fact the rules need (a table, a folder) goes in context(), read once.
+"""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+CONTENT = os.path.join(ROOT, "content")
+UNITY = os.path.join(ROOT, "unity", "Assets", "Hollowtide")
+SCHEMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "things.schema.json")
+POSES_GAME = os.path.join(UNITY, "World", "Resources", "World", "Poses")
+POSES_SOURCE = os.path.join(ROOT, "docs", "art", "enemies", "poses")
+
+NEEDS = {}
+
+
+def need(word):
+    def register(fn):
+        NEEDS[word] = fn
+        return fn
+    return register
+
+
+def read(path):
+    return open(path, errors="ignore").read() if os.path.exists(path) else ""
+
+
+def table(name):
+    path = os.path.join(CONTENT, name)
+    return json.load(open(path)) if os.path.exists(path) else {}
+
+
+def context():
+    """Every fact the rules read, once."""
+    unknown = os.path.join(UNITY, "UI", "Resources", "Icons", "unknown.png")
+    game = os.path.join(UNITY, "World", "Game")
+    named_in_code = set()
+    for name in ("WorldGame.cs", "CreatureLook.cs", "BossLook.cs", "WorldGame.Exploder.cs"):
+        named_in_code |= set(re.findall(r'"([a-z_]+)"', read(os.path.join(game, name))))
+    posed = {f[:-5]: json.load(open(os.path.join(POSES_GAME, f))) for f in os.listdir(POSES_GAME) if f.endswith(".json")} if os.path.isdir(POSES_GAME) else {}
+    enemies = {k: v for k, v in table("enemies.json").items() if isinstance(v, dict) and not k.startswith("_")}
+    cast = table("cast.json")
+    return {
+        "unknown": open(unknown, "rb").read() if os.path.exists(unknown) else None,
+        "named_in_code": named_in_code,
+        "posed": posed,
+        "art": set(re.findall(r"^  - (\S+)$", read(os.path.join(UNITY, "World", "Resources", "World", "ArtTable.asset")), re.M)),
+        "cast": cast,
+        "sent": {k for k, v in cast.items() if isinstance(v, dict) and v},
+        "counters": table("counters.json").get("enemies", {}),
+        "classes": {v.get("class") for v in enemies.values() if v.get("class")},
+        "items": {k for k, v in table("items.json").items() if isinstance(v, dict)},
+    }
+
+
+# ---- the rules ----
+
+@need("values")
+def values(kind, tid, row, spec, ctx):
+    missing = [v for v in spec.get("values", []) if v not in row]
+    return (not missing, "all set" if not missing else "not set in the row: " + ", ".join(missing))
+
+
+@need("icon")
+def icon(kind, tid, row, spec, ctx):
+    path = os.path.join(ROOT, spec["icon"].format(id=tid))
+    rel = os.path.relpath(path, ROOT)
+    if not os.path.exists(path):
+        return (False, f"no picture {rel} (make icons draws it)")
+    if ctx["unknown"] and open(path, "rb").read() == ctx["unknown"]:
+        return (False, "the '?' placeholder, not its own picture (make icons)")
+    if not os.path.exists(path + ".meta"):
+        return (False, f"{rel} has no .meta file beside it: Unity would import it with default settings")
+    return (True, rel)
+
+
+@need("look")
+def look(kind, tid, row, spec, ctx):
+    if tid in ctx["posed"] and "present" in ctx["posed"][tid]:
+        return (True, "a pose table with a present block")
+    if tid in ctx["named_in_code"]:
+        return (True, "named in the crowd, creature or boss code (to become data)")
+    return (False, "nothing draws it: give its pose table a present block (PosedPresenter.cs says how)")
+
+
+@need("model")
+def model(kind, tid, row, spec, ctx):
+    if tid not in ctx["posed"]:
+        return None
+    return (tid in ctx["art"], "its model is in the art table" if tid in ctx["art"] else f"it has a pose table but no model called {tid} in the art table (a build refills it)")
+
+
+@need("poses")
+def poses(kind, tid, row, spec, ctx):
+    if tid not in ctx["posed"]:
+        return None
+    a, b = os.path.join(POSES_SOURCE, tid + ".json"), os.path.join(POSES_GAME, tid + ".json")
+    if not os.path.exists(a):
+        return (False, "the game has its pose table but the source in docs/art/enemies/poses is missing")
+    same = open(a, "rb").read() == open(b, "rb").read()
+    return (same, "source and game copy of its pose table are the same" if same else "its pose table differs between docs/art/enemies/poses and the game's copy")
+
+
+@need("cast")
+def cast(kind, tid, row, spec, ctx):
+    return (tid in ctx["cast"], "row in cast.json" if tid in ctx["cast"] else "no row in content/cast.json: run python3 -I content/cast.py")
+
+
+@need("wave")
+def wave(kind, tid, row, spec, ctx):
+    if tid in ctx["sent"]:
+        return (True, "a playable map sends it")
+    why = spec.get("unused", {}).get(tid)
+    return (why is not None, "no map sends it, on purpose: " + why if why else "no playable map sends it: add it to a wave, or name it under \"unused\" in things.schema.json with the reason")
+
+
+@need("counters")
+def counters(kind, tid, row, spec, ctx):
+    return (tid in ctx["counters"], "row in counters.json" if tid in ctx["counters"] else "no row in content/counters.json (its best tower, for the Book)")
+
+
+@need("class")
+def klass(kind, tid, row, spec, ctx):
+    answered = set()
+    for b in table("buildings.json").values():
+        if isinstance(b, dict):
+            answered |= set((b.get("vs") or {}).keys())
+    c = row.get("class")
+    return (c in answered, f"class {c}, which a tower has a damage number for" if c in answered else f"class {c}: no tower's \"vs\" names it (a typo, or a new class no tower answers)")
+
+
+@need("vs")
+def vs(kind, tid, row, spec, ctx):
+    if not row.get("vs"):
+        return None
+    wrong = [c for c in row["vs"] if c not in ctx["classes"]]
+    return (not wrong, "its damage numbers name real monster classes" if not wrong else "its \"vs\" names classes no monster has: " + ", ".join(wrong))
+
+
+@need("cost")
+def cost(kind, tid, row, spec, ctx):
+    priced = {}
+    for key in ("cost", "stoneUpgradeCost", "ironUpgradeCost"):
+        priced.update(row.get(key) or {})
+    for tier in row.get("tiers") or []:
+        priced.update(tier.get("price") or {})
+    if not priced:
+        return None
+    wrong = [i for i in priced if i not in ctx["items"]]
+    return (not wrong, "priced in items that exist" if not wrong else "its price names items that do not exist: " + ", ".join(wrong))
+
+
+# ---- running them ----
+
+def everything():
+    """[(kind, id, [(need, ok, detail)])] for every thing of every kind in the schema."""
+    schema = json.load(open(SCHEMA))
+    ctx = context()
+    out = []
+    for kind, spec in schema.items():
+        if kind.startswith("_"):
+            continue
+        for tid, row in table(spec["table"]).items():
+            if not isinstance(row, dict) or tid.startswith("_") or tid in spec.get("skip", []) or row.get("retired"):
+                continue
+            checks = []
+            for word in spec.get("needs", []):
+                if word not in NEEDS:
+                    checks.append((word, False, f"things.schema.json asks for \"{word}\" but things_check.py has no rule of that name"))
+                    continue
+                result = NEEDS[word](kind, tid, row, spec, ctx)
+                if result is not None:
+                    checks.append((word, result[0], result[1]))
+            out.append((kind, tid, checks))
+    return out
+
+
+def problems():
+    """One short line per incomplete thing."""
+    lines = []
+    for kind, tid, checks in everything():
+        bad = [f"{what}: {detail}" for what, ok, detail in checks if not ok]
+        if bad:
+            lines.append(f"{kind} {tid}: " + "; ".join(bad))
+    return lines
+
+
+def main():
+    if "--id" in sys.argv:
+        want = sys.argv[sys.argv.index("--id") + 1]
+        found = [(k, t, c) for k, t, c in everything() if t == want]
+        if not found:
+            print(f"{want}: no row yet. Add \"{want}\": {{}} to the table of its kind in content/ (enemies.json, buildings.json, units.json, items.json), then run this again: it lists what to fill.")
+            return 1
+        for kind, tid, checks in found:
+            print(f"{kind} {tid}")
+            for what, ok, detail in checks:
+                print(f"  {'yes' if ok else 'NO '}  {what}: {detail}")
+        return 0 if all(ok for _, _, c in found for _, ok, _ in c) else 1
+    if "--table" in sys.argv:
+        for kind, tid, checks in everything():
+            print(f"{kind:9}{tid:22}" + "  ".join(f"{what} {'yes' if ok else 'NO'}" for what, ok, _ in checks))
+        return 0
+    lines = problems()
+    if not lines:
+        print(f"things ok: {len(everything())} things complete")
+        return 0
+    print(f"things: {len(lines)} incomplete")
+    for l in lines[:12]:
+        print("  " + l[:240])
+    if len(lines) > 12:
+        print(f"  ... and {len(lines) - 12} more")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

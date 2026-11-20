@@ -290,6 +290,16 @@ health:
 health-full: quiet
 	@caffeinate -i python3 -I docs/tools/architecture/health.py --full
 
+# Is every monster, building, unit and item complete (icon, values, something that draws it, its cast row, a map that sends it)?
+# The list of what a thing must have is ONE file, docs/tools/architecture/things.schema.json; the commit gate runs this check.
+things:
+	@python3 -I docs/tools/architecture/things_check.py
+
+# The checklist of one thing, yes or NO per line: how to add a new monster. make thing ID=bone_clogger
+ID ?=
+thing:
+	@python3 -I docs/tools/architecture/things_check.py --id $(ID)
+
 # The details behind a short health report: every count with its top files.
 health-why:
 	@python3 -I docs/tools/architecture/target_suite.py --tools --why

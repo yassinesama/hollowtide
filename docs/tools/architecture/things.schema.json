@@ -1,0 +1,35 @@
+{
+  "_about": "What every thing of the game must have before it may be committed. ONE place. `make things` checks every thing against it and the commit gate refuses a commit while one is incomplete. `make thing ID=<id>` prints the checklist of one thing: that is how you add a new one (write its id in its table, run it, fill what it lists). Each word in a \"needs\" list is one rule, a small function of the same name in things_check.py.",
+
+  "_rule": "When something reaches the game half done (no icon, a grey box, a missing line, a wrong picture) and a file could have told us, ADD THE RULE HERE in the same pass as the fix: a word in the right \"needs\" list and its function in things_check.py. Fixing the one case without the rule is not done.",
+
+  "enemy": {
+    "table": "enemies.json",
+    "values": ["displayName", "plural", "what", "counter", "special", "specialName", "class", "behaviour", "targets", "hp", "armor", "speed", "size", "damage", "attacksPerSecond", "range", "ring", "colour", "flies", "ethereal", "beats"],
+    "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Enemies/{id}.png",
+    "needs": ["values", "icon", "look", "model", "poses", "cast", "wave", "counters", "class"],
+    "unused": {"ember_drake": "the jam map's small fire breather: no playable map sends it yet (19 Nov); his call whether a map should"}
+  },
+
+  "building": {
+    "table": "buildings.json",
+    "skip": ["walls"],
+    "values": ["displayName", "what", "group", "level", "ring", "buildSeconds"],
+    "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings/{id}.png",
+    "needs": ["values", "icon", "vs", "cost"]
+  },
+
+  "unit": {
+    "table": "units.json",
+    "values": ["displayName", "plural", "hp", "speed", "size", "range", "damage", "damageKind", "attacksPerSecond", "hitsAir", "projectile", "blocks", "ring", "vs"],
+    "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Units/{id}.png",
+    "needs": ["values", "icon", "vs"]
+  },
+
+  "item": {
+    "table": "items.json",
+    "values": ["name", "plural", "color", "icon", "level", "raw", "ring"],
+    "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Items/{id}.png",
+    "needs": ["values", "icon"]
+  }
+}

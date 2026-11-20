@@ -146,6 +146,12 @@ namespace Hollowtide.UI
             upgrade = UiKit.Button("card upgrade", root, "", 13, () => Press?.Invoke(wideAction));
             upgradeText = upgrade.GetComponentInChildren<Text>();
             CardKeys.Bind(upgrade, CardKeyPlan.Upgrade);
+            // 20 Nov, his review: the next step's picture on the button (its own model's, else the building's), and on hover each
+            // number now, the gain in green and the result ("Damage a shot 25 +3 = 28").
+            upgradePic = UiKit.Image("next picture", upgrade.transform, Color.white);
+            upgradePic.raycastTarget = false; upgradePic.preserveAspect = true;
+            upgradePic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(26, 26));
+            UiKit.AddTip(upgrade.gameObject, () => upgradeTip);
             pause = UiKit.Button("card pause", root, "Pause", 13, () => OnPause?.Invoke(shownId, !shownPaused));
             pauseText = pause.GetComponentInChildren<Text>();
             CardKeys.Bind(pause, CardKeyPlan.Pause);
@@ -198,6 +204,28 @@ namespace Hollowtide.UI
         static bool Maker(BarRow row) => row.recipes.Count > 0 && !row.isTower && row.recipes.TrueForAll(r => r.unit == null);
         static bool Tower(UiBuilding b, BarRow row) => row.isTower || b.showsAmmo;
 
+        Image upgradePic; string upgradeTip;
+        public string UpgradeTip => upgradeTip;   // shots: the hover words of the Upgrade button
+
+        // The next step's picture and the hover words, from the ladder's one reader (the bar row's steps) and the tower's numbers.
+        void UpgradeLook(UiBuilding b, BarRow row, bool known)
+        {
+            int lvl = TowerLevelPlan.Level(b.level, b.stone);
+            var next = row.NextStep(lvl, b.tier);
+            upgradeTip = null;
+            upgradePic.enabled = false;
+            if (next == null) return;
+            var pic = UiIcons.Get(UiIcons.Group.Buildings, next.model, false) ?? UiIcons.Get(UiIcons.Group.Buildings, b.kind);
+            upgradePic.enabled = pic != null;
+            if (pic != null) upgradePic.sprite = pic;
+            var gains = LadderPlan.Gains(row.CurrentStep(lvl, b.tier), next, known ? stats.damagePerShot : 0f, known ? stats.maxShotsPerMinute : 0f,
+                known && stats.range > 0 ? stats.range : row.range, b.maxHp);
+            var lines = new List<string> { LadderPlan.Label(next) };
+            foreach (var g in gains) lines.Add(LadderPlan.Line(g, GainColour));
+            upgradeTip = string.Join("\n", lines);
+        }
+        const string GainColour = "#7fd36b";
+
         public void Show(UiBuilding b, BarRow row, IUiGame game)
         {
             bool known = game != null && game.TryBuildingStats(b.id, stats);
@@ -224,6 +252,7 @@ namespace Hollowtide.UI
             SetHealth(b.hp, b.maxHp);
             levelText.text = tower ? TowerLevelPlan.Line(b.level, b.stone).Trim().TrimEnd('.') : "";
             foreach (var s in shown.sections) s.Refresh(this, b, row, known);
+            UpgradeLook(b, row, known);
             bool producer = (row.recipes.Count > 0 || row.workRadius > 0f) && !tower;
             Layout(producer, b.paused || b.stall == "paused", shown.height, false);
             root.SetAsLastSibling();
@@ -579,6 +608,7 @@ namespace Hollowtide.UI
         void Plain(int id, string key)
         {
             ClearExtras();
+            upgradeTip = null; upgradePic.enabled = false;   // a wall, a ruin or the base: no step picture, no gains
             if (shown != null) shown.rect.gameObject.SetActive(false);
             shown = null; shownKey = key; shownId = id;
             note.gameObject.SetActive(true);
@@ -610,7 +640,6 @@ namespace Hollowtide.UI
             {
                 var a = new AmmoSection(this, d.rect, b, row); Add(a, a.rect);
                 var n = new TowerNumbers(this, d.rect); Add(n, n.rect);
-                if (b.tierMax > 0) { var tu = new TierSection(this, d.rect, b); Add(tu, tu.rect); }
                 if (RangeOn) { var rc = new RangeSection(this, d.rect); Add(rc, rc.rect); }
                 if (row.hasTargetRule) { var fs = new FocusSection(this, d.rect); Add(fs, fs.rect); }
                 if (MiniJson.Obj(ContentData.Building(b.kind), "vs") != null) { var cs = new CounterSection(this, d.rect, b.kind); Add(cs, cs.rect); }

@@ -17,14 +17,15 @@ namespace Hollowtide.UI
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static readonly HashSet<string> warned = new HashSet<string>();
 
-        public static Sprite Get(Group group, string kind)
+        // warn false: a picture that may not exist yet (an upgrade step's own model), no warning when it does not.
+        public static Sprite Get(Group group, string kind, bool warn = true)
         {
             if (string.IsNullOrEmpty(kind)) return null;
             string key = group + "/" + kind;
             if (cache.TryGetValue(key, out var s)) return s;
             s = Resources.Load<Sprite>("Icons/" + key);
             cache[key] = s;
-            if (s == null && warned.Add(key)) Debug.LogWarning("UI icon missing: Icons/" + key + ".png, showing the ? tile");
+            if (s == null && warn && warned.Add(key)) Debug.LogWarning("UI icon missing: Icons/" + key + ".png, showing the ? tile");
             return s;
         }
 

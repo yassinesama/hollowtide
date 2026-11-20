@@ -557,7 +557,14 @@ namespace Hollowtide.UI
                 // A hurt building mends whole at once (sim RepairBuilding, 18 Nov evening: he could not repair buildings): R, at the
                 // game's price in its own build items, greyed with what is missing.
                 shownRestorePrice = null; shownRestoreReason = null; shownRestoreOk = false; shownRestoreLabel = "Repair";
-                if (b.maxHp > 0 && b.hp < b.maxHp - 0.5f)
+                // 20 Nov, his review: Repair is always on the card, greyed at full life (nothing to mend, nothing to pay).
+                if (b.maxHp > 0 && b.hp >= b.maxHp - 0.5f)
+                {
+                    rebuildText.text = "Repair"; Greyed(rebuildText, true);
+                    rebuild.interactable = false;
+                    rebuild.gameObject.SetActive(true);
+                }
+                else if (b.maxHp > 0)
                 {
                     restoreCmd = new RepairBuilding { id = b.id }; restoreAt = b.pos;
                     var fixB = Check?.Invoke(restoreCmd);

@@ -345,14 +345,13 @@ namespace Hollowtide.UI
             }
         }
 
-        // ----- a tower: Ammo, one line per kind it is fed, its picture with the shots held, the shots and one shot's damage -----
+        // ----- a tower: Ammo as one line of pictures, the shots held under each (20 Nov, his review: icons first, details on hover);
+        // the name and one shot's damage on hover; the one the next shot uses ringed in gold, with a pulse for 2 s when it changes -----
         sealed class AmmoSection : Section
         {
-            const float ItemS = 48f, RowH = 58f;
+            const float ItemS = 44f, Gap = 10f;
             public readonly RectTransform rect;
-            readonly List<(string item, UiLook.Tile tile, Text held, Text damage)> lines = new List<(string, UiLook.Tile, Text, Text)>();
-            // The ammo it fires now (19 Nov, the Tutorial's ammo step): its damage in gold and bigger, its tile ringed, and a pulse
-            // for 2 s when it changes, so the switch from wood to stone arrows is seen.
+            readonly List<(string item, UiLook.Tile tile, Text held)> lines = new List<(string, UiLook.Tile, Text)>();
             string firing; float changedAt = -10f;
             public string Firing => firing;   // shots
 
@@ -361,30 +360,28 @@ namespace Hollowtide.UI
                 var items = new List<string>();
                 foreach (var k in row.eats) if (!items.Contains(k)) items.Add(k);
                 if (items.Count == 0) foreach (var a in b.ammo) if (!items.Contains(a.item)) items.Add(a.item);
-                height = 34f + Mathf.Max(1, items.Count) * RowH + 6f;
+                height = 34f + ItemS + 24f + 6f;
                 rect = UiKit.Rect("ammo", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
                 UiLook.Section(rect, "Ammo", -4, W - 40);
+                // One line whatever the count: closer together when many (the card is W wide).
+                float step = items.Count > 1 ? Mathf.Min(ItemS + Gap, (W - 52f - ItemS) / (items.Count - 1)) : 0f;
                 for (int i = 0; i < items.Count; i++)
                 {
                     string item = items[i];
-                    float y = -34f - i * RowH;
+                    float x = 26f + i * step;
                     var tile = UiLook.MakeTile(rect, ItemS);
-                    tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, y), new Vector2(ItemS, ItemS));
+                    tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -34f), new Vector2(ItemS, ItemS));
                     UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, card.catalog.ItemColor(item));
-                    UiKit.AddTip(tile.rect.gameObject, () => EndlessAmmo ? "Fire " + card.catalog.ItemName(item) + " (it never runs dry here)" : card.catalog.ItemName(item));
                     tile.fill.raycastTarget = true;
+                    UiKit.AddTip(tile.rect.gameObject, () => AmmoTip(card, b, row, item));
                     // The Range (19 Nov): a click on an ammo picks what the tower fires; it never runs dry there.
                     var pick = tile.rect.gameObject.AddComponent<Button>();
                     pick.targetGraphic = tile.fill;
                     int towerId = b.id; Vector2 towerAt = b.pos;
                     pick.onClick.AddListener(() => { if (EndlessAmmo) card.Send?.Invoke(new SetTowerAmmo { id = towerId, item = item }, towerAt); });
-                    var name = UiLook.Label("name", rect, card.catalog.ItemName(item), 14, UiKit.Text, TextAnchor.UpperLeft);
-                    name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 2), new Vector2(-ItemS - 60, 18));
-                    var held = UiLook.Label("held", rect, "", 13, UiKit.Text, TextAnchor.UpperLeft);
-                    held.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26 + ItemS + 14, y - 22), new Vector2(-ItemS - 60, 18));
-                    var damage = UiLook.Label("damage", rect, "", 13, UiLook.Muted, TextAnchor.UpperRight);
-                    damage.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-26, y - 22), new Vector2(200, 20));
-                    lines.Add((item, tile, held, damage));
+                    var held = UiLook.Label("held", rect, "", 14, UiKit.Text, TextAnchor.UpperCenter, true);
+                    held.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x - Gap / 2f, -34f - ItemS - 2f), new Vector2(ItemS + Gap, 20));
+                    lines.Add((item, tile, held));
                 }
                 if (items.Count == 0)
                 {
@@ -393,10 +390,31 @@ namespace Hollowtide.UI
                 }
             }
 
+            // "Iron arrows: 22 damage a shot, 0 of 12 shots. The next shot uses it."
+            string AmmoTip(ThingCard c, UiBuilding b, BarRow row, string item)
+            {
+                var sb = new System.Text.StringBuilder(c.catalog.ItemName(item));
+                sb[0] = char.ToUpper(sb[0]);
+                float dmg = Damage(c, b, row, item);
+                if (dmg > 0) sb.Append(": ").Append(Mathf.RoundToInt(dmg)).Append(" damage a shot");
+                foreach (var a in b.ammo) if (a.item == item) sb.Append(dmg > 0 ? ", " : ": ").Append(CountPlan.Text(a.shots, 0, a.maxShots)).Append(" shots");
+                if (item == firing) sb.Append(". The next shot uses it");
+                if (EndlessAmmo) sb.Append(". Click to fire it (it never runs dry here)");
+                return sb.ToString();
+            }
+
+            static float Damage(ThingCard c, UiBuilding b, BarRow row, string item)
+            {
+                float dmg = row.damage.TryGetValue(item, out var d) ? d : 0f;
+                if (dmg <= 0 && c.stats.damagePerShot > 0 && b.ammo.Count > 0 && b.ammo[0].item == item) dmg = c.stats.damagePerShot;
+                return dmg;
+            }
+
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
             {
-                string now = null;
-                foreach (var a in b.ammo) if (a.shots > 0) { now = a.item; break; }
+                var loaded = new List<(string, int)>();
+                foreach (var a in b.ammo) loaded.Add((a.item, a.shots));
+                string now = CardPlan.NextShot(loaded);
                 if (EndlessAmmo && b.chosenAmmo != null) now = b.chosenAmmo;   // the picked one, marked as firing
                 if (now != firing) { if (firing != null || now != null) changedAt = Time.unscaledTime; firing = now; }
                 float pulse = Mathf.Clamp01(1f - (Time.unscaledTime - changedAt) / 2f);
@@ -405,17 +423,14 @@ namespace Hollowtide.UI
                     UiAmmoLine? line = null;
                     foreach (var a in b.ammo) if (a.item == l.item) line = a;
                     int shots = line != null ? line.Value.shots : 0, max = line != null ? line.Value.maxShots : 0;
-                    l.held.text = CountPlan.Text(shots, 0, max) + " shots";
-                    l.held.color = UiKit.ToneColor(CountPlan.ToneOf(shots, 1, max));
-                    UiLook.Badge(l.tile, shots > 0 ? shots.ToString() : "");
-                    float dmg = row.damage.TryGetValue(l.item, out var d) ? d : 0f;
-                    if (dmg <= 0 && known && b.ammo.Count > 0 && b.ammo[0].item == l.item) dmg = c.stats.damagePerShot;
                     bool cur = l.item == firing;
-                    l.damage.text = dmg > 0 ? (cur ? "Firing: " : "") + Mathf.RoundToInt(dmg) + " damage a shot" : "";
-                    l.damage.fontSize = cur ? 15 : 13;
-                    l.damage.color = cur ? Color.Lerp(UiKit.Gold, Color.white, pulse * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f))) : UiLook.Muted;
+                    l.held.text = shots.ToString();
+                    l.held.color = cur ? Color.Lerp(UiKit.Gold, Color.white, pulse * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f))) : UiKit.ToneColor(CountPlan.ToneOf(shots, 1, max));
+                    l.held.fontSize = cur ? 16 : 14;
+                    UiLook.Badge(l.tile, "");
                     l.tile.ring.enabled = cur;
-                    l.tile.rect.localScale = Vector3.one * (cur ? 1f + 0.12f * pulse : 1f);
+                    var pc = l.tile.pic.color; pc.a = shots > 0 || EndlessAmmo ? 1f : 0.45f; l.tile.pic.color = pc;   // an empty one is faded
+                    l.tile.rect.localScale = Vector3.one * (cur ? 1.08f + 0.1f * pulse : 1f);
                 }
             }
         }
@@ -461,48 +476,6 @@ namespace Hollowtide.UI
                 if (b.heroBoosted && known) { rate.text = HeroBoostPlan.Rate(stats.maxShotsPerMinute, c.catalog.heroBoostPct); rate.color = UiKit.Gold; }
                 var hold = LightWords.IdleLine(b.idle, b.holdFire);
                 if (hold != null) { rate.text = hold; rate.color = UiKit.Flame; }
-            }
-        }
-
-        // ----- A tower's tiers (19 Nov, Yassine: the arrow tower upgraded with planks from its card): its tier and the numbers that
-        // change (now, then after). The price and the button are the card's one Upgrade (20 Nov), above the bottom row -----
-        public static string TierWord => MiniJson.Str(MiniJson.Obj(ContentData.Words, "tower_upgrade"), "displayName") ?? "Upgrade";
-        public string TierShown { get; private set; } = "";   // shots
-        sealed class TierSection : Section
-        {
-            public readonly RectTransform rect;
-            readonly Text tierLine, rateLine, damageLine, hpLine;
-
-            public TierSection(ThingCard card, RectTransform parent, UiBuilding b)
-            {
-                height = 34f + 4 * 22f + 6f;
-                rect = UiKit.Rect("tier", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
-                UiLook.Section(rect, TierWord, -4, W - 40);
-                Text L(string n, int i, Color c)
-                {
-                    var t = UiLook.Label(n, rect, "", 14, c, TextAnchor.MiddleLeft);
-                    t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(26, -34 - i * 22), new Vector2(-52, 20));
-                    return t;
-                }
-                tierLine = L("tier", 0, UiKit.Gold);
-                rateLine = L("rate", 1, UiKit.Text);
-                damageLine = L("damage", 2, UiKit.Text);
-                hpLine = L("hp", 3, UiKit.Text);
-            }
-
-            static string N(float v) => v >= 10f ? Mathf.RoundToInt(v).ToString() : v.ToString("0.#");
-
-            public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
-            {
-                bool top = b.tierMax <= 0 || b.tier >= b.tierMax;
-                tierLine.text = TierWord + ": tier " + (b.tier + 1) + " of " + (b.tierMax + 1) + (top ? ", the top" : "");
-                var stats = c.stats;
-                float rate = known ? stats.maxShotsPerMinute : 0f, dmg = known ? stats.damagePerShot : 0f;
-                rateLine.text = rate > 0 ? "Shots a minute " + N(rate) + (top ? "" : "  >  " + N(rate * b.nextRateScale)) : "";
-                damageLine.text = dmg > 0 ? "Damage a shot " + N(dmg) + (top ? "" : "  >  " + N(dmg * b.nextDamageScale)) : "";
-                hpLine.text = !top && b.nextHp > 0f ? "Health " + N(b.maxHp) + "  >  " + N(b.nextHp) : "";
-                foreach (var l in new[] { rateLine, damageLine, hpLine }) l.color = top ? UiLook.Muted : UiKit.Text;
-                c.TierShown = tierLine.text + " | " + rateLine.text + " | " + damageLine.text;
             }
         }
 
@@ -614,11 +587,12 @@ namespace Hollowtide.UI
         }
 
         // ----- Against (19 Nov, Yassine: from content only): the monsters it hits hard and the ones it barely scratches, as pictures,
-        // from content's "vs" (strong 1.5 or more, weak 0.5 or less), then content's counter line and, from its feeds, what an ammo changes.
+        // from content's "vs" (strong 1.5 or more, weak 0.5 or less). 20 Nov, his review ("the text is unreadable"): bigger pictures,
+        // each saying on hover how hard it is hit ("Bat: 2x damage"); content's counter line, the dome and what an ammo changes are
+        // the hover words of the Strong and Weak labels, no paragraph on the card.
         sealed class CounterSection : Section
         {
-            const float S = 26f, LabelW = 70f;
-            string feedTip;   // what an ammo with its own "vs" changes, on the Strong label's tip
+            const float S = 34f, LabelW = 76f;
             public readonly RectTransform rect;
 
             public CounterSection(ThingCard card, RectTransform parent, string kind)
@@ -627,53 +601,45 @@ namespace Hollowtide.UI
                 var vs = MiniJson.Obj(row, "vs");
                 rect = UiKit.Rect("against", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 10));
                 UiLook.Section(rect, "Against", -4, W - 40);
-                var feedLines = new List<string>();
+                var words = new List<string>();
+                string counter = MiniJson.Str(row, "counter");
+                if (!string.IsNullOrEmpty(counter)) words.Add(counter);
+                if (CounterPlan.WeakUnderDome(row)) words.Add("Weak under a dome.");
                 var feeds = MiniJson.Obj(row, "feeds");
                 if (feeds != null)
                     foreach (var f in feeds)
                     {
                         var up = CounterPlan.Strong(MiniJson.Obj(f.Value as Dictionary<string, object>, "vs"));
-                        if (up.Count > 0) feedLines.Add("With " + card.catalog.ItemName(f.Key) + ": strong against " + string.Join(", ", CounterPlan.MonstersOf(ContentData.Enemies, up).ConvertAll(card.catalog.EnemyName)));
+                        if (up.Count > 0) words.Add("With " + card.catalog.ItemName(f.Key) + ": strong against " + string.Join(", ", CounterPlan.MonstersOf(ContentData.Enemies, up).ConvertAll(card.catalog.EnemyName)) + ".");
                     }
-                feedTip = feedLines.Count > 0 ? string.Join("\n", feedLines) : null;
+                string tip = words.Count > 0 ? string.Join("\n", words) : null;
                 float y = 32f;
-                y = Row(card, "Strong", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs)), UiKit.Good, y);
-                y = Row(card, "Weak", CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs)), UiKit.Bad, y);
-                var lines = new List<string>();
-                string counter = MiniJson.Str(row, "counter");
-                bool dome = CounterPlan.WeakUnderDome(row);
-                if (!string.IsNullOrEmpty(counter) || dome) lines.Add(((counter ?? "") + (dome ? " Weak under a dome." : "")).Trim());
-                if (lines.Count > 0)
-                {
-                    var t = UiLook.Label("counter", rect, string.Join("\n", lines), 13, UiLook.Muted, TextAnchor.UpperLeft);
-                    t.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -y), new Vector2(-52, 10));
-                    float h = 4f;   // about 46 letters a line at this size and width
-                    foreach (var ln in lines) h += 17f * Mathf.Max(1, Mathf.CeilToInt(ln.Length / 46f));
-                    t.rectTransform.sizeDelta = new Vector2(-52, h);
-                    y += h + 4f;
-                }
+                y = Row(card, "Strong", vs, CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs)), UiKit.Good, tip, y);
+                y = Row(card, "Weak", vs, CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs)), UiKit.Bad, tip, y);
                 height = y + 6f;
                 rect.sizeDelta = new Vector2(0, height);
             }
 
-            float Row(ThingCard card, string word, List<string> kinds, Color tint, float y)
+            float Row(ThingCard card, string word, Dictionary<string, object> vs, List<string> kinds, Color tint, string tip, float y)
             {
                 if (kinds.Count == 0) return y;
-                var l = UiLook.Label(word, rect, word, 14, tint, TextAnchor.MiddleLeft, true);
+                var l = UiLook.Label(word, rect, word, 16, tint, TextAnchor.MiddleLeft, true);
                 l.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -y), new Vector2(LabelW, S));
-                if (word == "Strong" && feedTip != null) { l.raycastTarget = true; string tip = feedTip; UiKit.AddTip(l.gameObject, () => tip); l.text = word + " *"; }
+                if (tip != null) { l.raycastTarget = true; UiKit.AddTip(l.gameObject, () => tip); }
                 int fit = Mathf.FloorToInt((W - 52 - LabelW) / (S + 4f));
-                for (int i = 0; i < kinds.Count && i < fit; i++)
+                int lines = 0;
+                for (int i = 0; i < kinds.Count; i++)
                 {
                     string k = kinds[i];
+                    int col = i % fit; lines = i / fit;
                     var tile = UiLook.MakeTile(rect, S);
-                    tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + LabelW + i * (S + 4f), -y), new Vector2(S, S));
+                    tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + LabelW + col * (S + 4f), -y - lines * (S + 4f)), new Vector2(S, S));
                     UiIcons.Apply(tile.pic, UiIcons.Group.Enemies, k, card.catalog.EnemyColor(k));
                     tile.fill.raycastTarget = true;
-                    UiKit.AddTip(tile.rect.gameObject, () => card.catalog.EnemyName(k));
+                    double factor = CounterPlan.Factor(vs, ContentData.Enemies, k);
+                    UiKit.AddTip(tile.rect.gameObject, () => CounterPlan.Tip(card.catalog.EnemyName(k), factor));
                 }
-                return y + S + 4f;
+                return y + (lines + 1) * (S + 4f);
             }
 
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known) { }

@@ -31,6 +31,14 @@ namespace Hollowtide.UI
         }
 
         // One number a line: "12/min", "1.5/min", "0/min"; unknown (the game has not answered) is "...".
+        // The ammo the next shot uses (20 Nov, his review: highlighted on the card): the first loaded one in the game's own order
+        // (the tower's ammo list, best first), null when nothing is loaded.
+        public static string NextShot(IEnumerable<(string item, int shots)> ammo)
+        {
+            foreach (var (item, shots) in ammo) if (shots > 0) return item;
+            return null;
+        }
+
         public static string PerMinute(float? v)
         {
             if (v == null) return "...";

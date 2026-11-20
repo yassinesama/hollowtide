@@ -47,6 +47,17 @@ namespace Hollowtide.UI
             return l;
         }
 
+        // How hard this tower hits a monster: its "vs" for the monster's class, 1 when it has none (20 Nov, the card's hover).
+        public static double Factor(Dictionary<string, object> vs, Dictionary<string, object> enemies, string kind)
+        {
+            var row = enemies != null && kind != null && enemies.TryGetValue(kind, out var r) ? r as Dictionary<string, object> : null;
+            string cls = MiniJson.Str(row, "class");
+            return vs != null && cls != null && vs.TryGetValue(cls, out var v) && v is double d ? d : 1.0;
+        }
+
+        // The words on a monster's picture under Strong or Weak: "Bat: 2x damage".
+        public static string Tip(string name, double factor) => name + ": " + factor.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "x damage";
+
         // A tower without "piercesDome": true is weak under a dome (content's rule, 19 Nov).
         public static bool WeakUnderDome(Dictionary<string, object> towerRow) => towerRow != null && towerRow.ContainsKey("vs") && !MiniJson.Bool(towerRow, "piercesDome");
     }

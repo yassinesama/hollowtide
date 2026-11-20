@@ -4,12 +4,15 @@ namespace Hollowtide.UI
 {
     // One step of a building's upgrade ladder, as the game's catalog has it (the bridge fills them, in ladder order): its name,
     // the material it turns the building into (the rules' word, "stone" or "iron"; null for a step that keeps the material, a
-    // tower's tier), the core level it needs, and its price.
+    // tower's tier), the core level it needs, and its price. Then what the building is from this step on (20 Nov, the Upgrade
+    // button's hover): the row's own rate, damage and reach multiplied by these (not the step before's), its full health (hp: that
+    // many; else hpScale: times what it had; both 0 keep it), and the model it is drawn with (its picture, when one exists).
     public class UiStep
     {
-        public string name, material;
+        public string name, material, model;
         public int unlockLevel;
         public Dictionary<string, int> price = new Dictionary<string, int>();
+        public float rateScale = 1f, damageScale = 1f, rangeScale = 1f, hp, hpScale;
     }
 
     // The upgrade ladder as the screens ask about it (20 Nov). The rules have ONE order for every step (UpgradeBuilding takes
@@ -37,6 +40,47 @@ namespace Hollowtide.UI
             }
             return null;
         }
+
+        // The step taken last (its numbers hold now), null when none was taken. Walks the ladder as Next does.
+        public static UiStep Current(IList<UiStep> steps, int level, int tier)
+        {
+            if (steps == null) return null;
+            int material = level - 1, plain = tier;
+            UiStep last = null;
+            foreach (var step in steps)
+            {
+                if (step.material != null && material > 0) { material--; last = step; }
+                else if (step.material == null && plain > 0) { plain--; last = step; }
+                else break;
+            }
+            return last;
+        }
+
+        // What the next step changes, each number now and after: damage a shot, shots a minute, range, health. A number that is 0
+        // (not known, not a tower) or does not change has no line. Empty at the top.
+        public struct Gain { public string what; public float now, after; }
+        public static List<Gain> Gains(UiStep current, UiStep next, float damage, float rate, float range, float maxHp)
+        {
+            var l = new List<Gain>();
+            if (next == null) return l;
+            void Add(string what, float now, float after) { if (now > 0f && System.Math.Abs(after - now) > 0.01f) l.Add(new Gain { what = what, now = now, after = after }); }
+            Add("Damage a shot", damage, damage / (current?.damageScale ?? 1f) * next.damageScale);
+            Add("Shots a minute", rate, rate / (current?.rateScale ?? 1f) * next.rateScale);
+            Add("Range", range, range / (current?.rangeScale ?? 1f) * next.rangeScale);
+            Add("Health", maxHp, next.hp > 0f ? next.hp : next.hpScale > 0f ? maxHp * next.hpScale : maxHp);
+            return l;
+        }
+
+        // "Damage a shot 20 +5 = 25", the gain in this colour when one is given (rich text).
+        public static string Line(Gain g, string colour)
+        {
+            float d = g.after - g.now;
+            string gain = (d >= 0 ? "+" : "-") + N(System.Math.Abs(d));
+            if (colour != null) gain = "<color=" + colour + ">" + gain + "</color>";
+            return g.what + " " + N(g.now) + " " + gain + " = " + N(g.after);
+        }
+
+        static string N(float v) => v >= 10f ? ((int)System.Math.Round(v)).ToString() : v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 
         // The first step that turns it into this material, null when the ladder has none.
         public static UiStep To(IList<UiStep> steps, string material)

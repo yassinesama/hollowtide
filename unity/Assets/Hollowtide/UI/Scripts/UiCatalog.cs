@@ -96,6 +96,7 @@ namespace Hollowtide.UI
         // Its upgrade ladder, every step in order (the catalog's, through the bridge). What the card asks of it is in LadderPlan.
         public List<UiStep> steps = new List<UiStep>();
         public UiStep NextStep(int level, int tier) => LadderPlan.Next(steps, level, tier);
+        public UiStep CurrentStep(int level, int tier) => LadderPlan.Current(steps, level, tier);
         public UiStep StepTo(string material) => LadderPlan.To(steps, material);
 
         // A separate row with the same contents: changing the copy's lists leaves this one alone.

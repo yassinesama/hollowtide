@@ -450,6 +450,8 @@ namespace Hollowtide.Game
         public const string EnemyInTheWay = "enemy_in_the_way";
         /// <summary>The reason a locked thing gives: locked_2 when it opens at core level 2.</summary>
         public static string LockedAt(int level) => Locked + "_" + level;
+        /// <summary>20 Nov, rules 92: a building over a ramp before its slope item's level: slope_needs_&lt;item&gt;_&lt;level&gt; (slope_needs_stone_2).</summary>
+        public static string SlopeNeeds(string item, int level) => "slope_needs_" + item + "_" + level;
         /// <summary>It takes this item, but has no room for it now.</summary>
         public const string TargetFull = "target_full";
         public const string NotRemovable = "not_removable";

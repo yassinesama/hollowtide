@@ -65,20 +65,22 @@ namespace Hollowtide.Game
                 if (splice != null) return Result.Fail(splice);
             }
             string? warning = notTaken >= 0 ? "belt_item_not_taken_" + t.Items[notTaken] : null;
-            float scale = PriceScale(kind, c.Pos);   // rules 92: on a ramp it costs the slope surcharge more
-            bool slope = scale > 1f;
+            // Rules 92 (his pick B): over a ramp it pays its price with the slope extra in stone, and not before stone's level.
+            var price = World.PriceAt(kind, c.Pos);
+            bool slope = !World.SlopeExtra(kind, c.Pos).IsFree;
+            if (SlopeWhy(kind, c.Pos) is string needs) return new Result(false, needs) { OnSlope = true };
             // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
-            why = World.MissingReason(k.Cost, scale);
-            if (why != null) return new Result(false, why) { Missing = World.MissingOf(k.Cost, scale), Pays = PaysFor(k.Cost, scale), OnSlope = slope };   // how many it lacks, for the ghost
+            why = World.MissingReason(price);
+            if (why != null) return new Result(false, why) { Missing = World.MissingOf(price), Pays = PaysFor(price), OnSlope = slope };   // how many it lacks, for the ghost
             if (!apply)
             {
-                if (replaced == 0) return new Result(true, null) { Pays = PaysFor(k.Cost, scale), OnSlope = slope };
+                if (replaced == 0) return new Result(true, null) { Pays = PaysFor(price), OnSlope = slope };
                 var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
                 World.BeltsUnderRefund(kind, c.Pos, back);
                 var preview = new Dictionary<string, int>();
                 for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
-                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(k.Cost, scale), Warning = warning, OnSlope = slope };
+                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(price), Warning = warning, OnSlope = slope };
             }
             Dictionary<string, int>? refund = null;
             if (replaced > 0)
@@ -90,7 +92,7 @@ namespace Hollowtide.Game
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
             if (c.ByPlayer == true) World.MarkPlayerBuilt(id);                                        // 14 Nov: a hand drawn belt leaving it is fed
             if (c.ByPlayer == true && k.Role == BuildingRole.Merge) World.JoinLooseEndsAround(id);  // 13 Nov evening: the loose ends touching it join it
-            World.Pay(k.Cost, scale, id, c.Pos);
+            World.Pay(price, 1f, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             World.StartFrame(id, events);
             UpdateSight();
@@ -117,13 +119,6 @@ namespace Hollowtide.Game
             if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Reasons.LockedAt(Content.Tables.Belt.WaterLevel);
             return null;
         }
-
-        /// <summary>
-        /// 20 Nov, rules 92 (Yassine: a building may stand on ramp tiles, like a villa on a slope, at a price): what a building of this kind
-        /// at pos pays, times its price: World.SlopeScale, 1 on flat ground, 1 plus the slope surcharge (Tables.RampSurchargePct, 20 percent)
-        /// when its footprint covers a ramp tile. World.Pay and Cost.Charge round each material up.
-        /// </summary>
-        public float PriceScale(int kind, Vec2 pos) => World.SlopeScale(kind, pos);
 
         static List<Vec2> Backwards(IReadOnlyList<Vec2> points) { var r = new List<Vec2>(points); r.Reverse(); return r; }
 

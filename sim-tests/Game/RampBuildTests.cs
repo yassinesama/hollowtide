@@ -12,11 +12,9 @@ using Xunit.Abstractions;
 namespace Hollowtide.Sim.Tests.Game
 {
     /// <summary>
-    /// 20 Nov, rules 92 (Yassine: a building may stand on ramp tiles, like a villa on a slope, at a price). On every playable map (the frozen
-    /// content's maps but the test-* and design files), on every ramp tile: where a belt tile can go (open ground, nothing on it) a building
-    /// of one tile is accepted too (but in a map's belt only zone, which keeps its own rule), and its price is the slope price (1 plus the content's surcharge, 20 percent); its floor, MapView.HeightUnder,
-    /// is the highest ground under its footprint; and a belt tile there gets the same answer as before rules 92. On one ramp tile in the build
-    /// circle, the whole placing check says OnSlope and asks the slope price, each material rounded up.
+    /// 20 Nov, rules 92 (Yassine: a building may stand on ramp tiles, like a villa on a slope; his pick B: the slope is paid in stone only).
+    /// Over a ramp a building pays its own price plus a slope extra in stone (a fifth of its whole price's count, rounded up, at least 2),
+    /// and it is refused before stone's level (slope_needs_stone_2). Belts on ramps stay allowed at every level.
     /// </summary>
     public class RampBuildTests
     {
@@ -33,152 +31,182 @@ namespace Hollowtide.Sim.Tests.Game
             }
         }
 
+        static Hollowtide.Game.Sim Make(string file, int startLevel, int rules = 0)
+        {
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true, StartLevel = startLevel, Rules = rules });
+            foreach (var item in sim.World.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
+            return sim;
+        }
+
+        /// <summary>The smallest plain building open at level 1: no node, no store beside it, not a junction (laid in a belt line), not a pier.</summary>
+        static int PlainKind(Hollowtide.Game.Sim sim)
+        {
+            var t = sim.World.Tables;
+            int kind = -1;
+            for (int k = 0; k < t.Buildings.Count; k++)
+            {
+                var bk = t.Buildings[k];
+                if (k == sim.Content.HearthfireKind || bk.Level > 1 || bk.Role == BuildingRole.Extractor || bk.Role == BuildingRole.Merge || bk.Role == BuildingRole.Unloader || bk.ShorePlacement || bk.Size <= 0) continue;
+                if (kind < 0 || bk.Size < t.Buildings[kind].Size) kind = k;
+            }
+            Assert.True(kind >= 0, "no plain building kind open at level 1");
+            return kind;
+        }
+
+        /// <summary>What the slope extra should be, worked out here apart from the rules: stone, a fifth of the whole price's count, rounded up, at least 2.</summary>
+        static int StoneExtra(BuildingKind k) => Math.Max(2, (int)Math.Ceiling(k.Cost.Counts.Sum() * 0.2f - 1e-4f));
+
+        /// <summary>The building's own price per item, plus the stone extra, each times scale and rounded up the way prices are.</summary>
+        static int[] Expected(Tables t, BuildingKind k, int stone, bool slope, float scale)
+        {
+            var whole = new float[t.Items.Count];
+            for (int i = 0; i < k.Cost.Items.Length; i++) whole[k.Cost.Items[i]] += k.Cost.Counts[i];
+            if (slope) whole[stone] += StoneExtra(k);
+            return whole.Select(n => n > 0 ? Cost.Charge(n, scale) : 0).ToArray();
+        }
+
         [Theory]
         [MemberData(nameof(Maps))]
-        public void A_building_stands_on_a_ramp_at_the_slope_price_on_its_highest_corner(string mapFile)
+        public void On_every_ramp_tile_a_building_needs_stone_and_pays_its_extra_in_stone_and_belts_go_at_every_level(string mapFile)
         {
             string file = Path.Combine(Fixtures.ContentDir, "maps", mapFile);
-            var map = MapData.FromFile(file);
-            var content = GameContent.Build(G.RealContent());
-            var sim = Hollowtide.Game.Sim.Create(map, content, 1, new SimOptions { IgnoreFog = true, StartLevel = 9 });   // every kind open
-            var before = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true, Rules = World.RulesRampBuild - 1 });
-            var w = sim.World;
+            var early = Make(file, 1);
+            var late = Make(file, 9);
+            var before = Make(file, 9, World.RulesRampBuild - 1);
+            var w = late.World;
             var g = w.Grid;
+            var t = w.Tables;
             Assert.Equal(World.RulesNow, w.Rules);
             Assert.Equal(World.RulesRampBuild - 1, before.World.Rules);
+            int stone = t.Items.Find("stone");
+            Assert.True(stone >= 0 && t.RampSurchargeItem == stone, "the slope item is stone");
+            string needs = "slope_needs_stone_" + t.ItemLevel[stone];
+            Assert.Equal("slope_needs_stone_2", needs);
+            int kind = PlainKind(late);
+            var kk = t.Buildings[kind];
             var view = new MapView();
-            MapFill.Fill(view, sim, map, File.ReadAllText(file));
-            // The smallest plain building: no node, no store beside it, not a junction (laid in a belt line), not a pier.
-            int kind = -1;
-            for (int k = 0; k < w.Tables.Buildings.Count; k++)
-            {
-                var bk = w.Tables.Buildings[k];
-                if (k == content.HearthfireKind || bk.Role == BuildingRole.Extractor || bk.Role == BuildingRole.Merge || bk.Role == BuildingRole.Unloader || bk.ShorePlacement || bk.Size <= 0) continue;
-                if (kind < 0 || bk.Size < w.Tables.Buildings[kind].Size) kind = k;
-            }
-            Assert.True(kind >= 0, "no plain building kind");
-            var kk = w.Tables.Buildings[kind];
-            float slope = 1f + w.Tables.RampSurchargePct / 100f;
-            Assert.Equal(1.2f, slope, 3);
+            MapFill.Fill(view, late, MapData.FromFile(file), File.ReadAllText(file));
 
-            int ramps = 0, open = 0, placed = 0, beltOnly = 0;
-            int checkedInCircle = -1;
+            int ramps = 0, open = 0, placed = 0, beltOnly = 0, groundRefuses = 0;
             for (int c = 0; c < g.CellCount; c++)
             {
                 if (!g.ramp[c]) continue;
                 ramps++;
                 var at = g.CellCentre(c);
+                // Belts: the same answer as before rules 92, at level 1 and once stone is open.
                 string belt = w.CheckBeltTile(c);
-                Assert.Equal(before.World.CheckBeltTile(c), belt);   // belts unchanged
+                Assert.Equal(before.World.CheckBeltTile(c), belt);
+                Assert.Equal(before.World.CheckBeltTile(c), early.World.CheckBeltTile(c));
                 if (belt != null) continue;
                 open++;
-                string why = w.CheckBuilding(kind, at, out _);
-                if (why == World.BeltOnlyReason) { beltOnly++; continue; }   // the map's belt only zones keep their own rule, ramp or not
-                Assert.True(why == null, $"{mapFile}: {kk.Name} refused '{why}' on the open ramp tile at ({at.x}, {at.y})");
+                // The building snapped as the game snaps it, its footprint over this ramp tile; judged where the ground takes it.
+                var spot = late.SnapBuilding(at, (int)Math.Round(kk.Size));
+                if (!w.FootprintOnRamp(kind, spot)) continue;
+                string ground = w.CheckBuilding(kind, spot, out _);
+                if (ground == World.BeltOnlyReason) { beltOnly++; continue; }   // a map's belt only zone keeps its own rule
+                if (ground != null) { groundRefuses++; continue; }               // rock, a tree, the map's edge beside the ramp: not the slope's doing
+                at = spot;
+                var place = new PlaceBuilding(kk.Name, at, 0) { ByPlayer = true };
+                // Level 1: refused, the slope needs stone.
+                var r1 = early.CheckAsIfInRange(place);
+                Assert.True(!r1.Ok && r1.Reason == needs && r1.OnSlope, $"{mapFile} ({at.x}, {at.y}) at level 1: '{r1.Reason}', want {needs}");
+                // Stone open: accepted, its own price plus the stone extra.
+                var r2 = late.CheckAsIfInRange(place);
+                Assert.True(r2.Ok && r2.OnSlope, $"{mapFile} ({at.x}, {at.y}) with stone open: '{r2.Reason}'");
+                var want = Expected(t, kk, stone, true, 1f);
+                for (int i = 0; i < want.Length; i++)
+                    Assert.True((r2.Pays.TryGetValue(t.Items[i], out int n) ? n : 0) == want[i], $"{mapFile}: pays {t.Items[i]} {n}, want {want[i]}");
                 placed++;
-                Assert.Equal(slope, sim.PriceScale(kind, at), 3);
-                // Its floor: the highest ground under its footprint, at least as high as each of its corners, and as high as one of them.
+                // Its floor: the highest ground under its footprint, as high as the highest of its corners.
                 float half = kk.Size * 0.5f, floor = view.HeightUnder(at.x, at.y, half);
                 float r = half * 0.95f, highest = view.HeightAt(at.x, at.y);
                 for (int i = -1; i <= 1; i++)
                     for (int j = -1; j <= 1; j++)
                         highest = Math.Max(highest, view.HeightAt(at.x + i * r, at.y + j * r));
                 Assert.Equal(highest, floor, 4);
-                if (checkedInCircle < 0 && sim.State.InBuildCircle(at)) checkedInCircle = c;   // a tile that took one
             }
-            output.WriteLine($"{mapFile}: {ramps} ramp tiles, {open} open, {placed} take a {kk.Name}, {beltOnly} in a belt only zone; whole check on tile {checkedInCircle}");
-            if (ramps == 0) return;
-            Assert.True(open > 0, $"{mapFile}: no open ramp tile");
-            Assert.True(placed > 0, $"{mapFile}: no ramp tile took a building");
-
-            // The whole placing check on a ramp tile in the build circle: OnSlope, and the price asked is the slope price, each material rounded up.
-            if (checkedInCircle < 0) return;
-            foreach (var item in w.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
-            var spot = g.CellCentre(checkedInCircle);
-            var res = sim.Check(new PlaceBuilding(kk.Name, spot, 0) { ByPlayer = true });
-            Assert.True(res.Ok, $"{mapFile}: the placing check refused '{res.Reason}' at ({spot.x}, {spot.y})");
-            Assert.True(res.OnSlope, $"{mapFile}: OnSlope not set on a ramp tile");
-            int total = res.Pays.Values.Sum(), want = 0;
-            for (int i = 0; i < kk.Cost.Items.Length; i++) want += (int)Math.Ceiling(kk.Cost.Counts[i] * slope - 1e-4);
-            Assert.Equal(want, total);
+            output.WriteLine($"{mapFile}: {ramps} ramp tiles, {open} take a belt, {placed} checked for a {kk.Name} (stone extra {StoneExtra(kk)}), {beltOnly} in a belt only zone, {groundRefuses} where the ground beside refuses it");
+            if (ramps == 0 || beltOnly == open) return;
+            Assert.True(placed > 0, $"{mapFile}: no ramp tile checked");
         }
 
         /// <summary>
-        /// 20 Nov, rules 92, the slope price however a building gets there (shift-audit's ruling): on the abbey, placing on a ramp pays the
-        /// slope price and taking it down gives it all back; a building moved from flat ground onto a ramp pays the difference and moved back
-        /// gets it back; a ruin over a ramp is rebuilt at half the slope price; and the ruin cleared gives back half the slope price.
+        /// On the abbey: placed on a ramp it pays its price and the stone extra, and taking it down gives it all back; moved from flat ground
+        /// onto a ramp it pays the stone extra (refused at level 1), moved back it gets it back; a ruin over a ramp is rebuilt at half of both,
+        /// and the ruin cleared gives back half of both.
         /// </summary>
         [Fact]
-        public void The_slope_price_is_paid_moving_in_and_rebuilding_and_given_back_taking_down()
+        public void The_stone_extra_is_paid_moving_in_and_rebuilding_and_given_back_taking_down()
         {
             string file = Path.Combine(Fixtures.ContentDir, "maps", "abbey.json");
-            var content = GameContent.Build(G.RealContent());
-            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), content, 1, new SimOptions { IgnoreFog = true, StartLevel = 9 });
+            var sim = Make(file, 9);
             var w = sim.World;
             var g = w.Grid;
-            foreach (var item in w.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
-            int kind = -1;
-            for (int k = 0; k < w.Tables.Buildings.Count; k++)
-            {
-                var bk = w.Tables.Buildings[k];
-                if (k == content.HearthfireKind || bk.Role == BuildingRole.Extractor || bk.Role == BuildingRole.Merge || bk.Role == BuildingRole.Unloader || bk.ShorePlacement || bk.Size <= 0) continue;
-                if (kind < 0 || bk.Size < w.Tables.Buildings[kind].Size) kind = k;
-            }
-            var kk = w.Tables.Buildings[kind];
-            float slope = 1f + w.Tables.RampSurchargePct / 100f;
-            // A ramp tile and a flat tile beside the ramps, both in the build circle and open.
+            var t = w.Tables;
+            int stone = t.Items.Find("stone");
+            int kind = PlainKind(sim);
+            var kk = t.Buildings[kind];
+            // A ramp tile and a flat tile, both in the build circle and open.
             Vec2? ramp = null, flat = null;
             for (int c = 0; c < g.CellCount && (ramp == null || flat == null); c++)
             {
                 var at = g.CellCentre(c);
-                if (!sim.State.InBuildCircle(at) || w.CheckBuilding(kind, at, out _) != null || !sim.Check(new PlaceBuilding(kk.Name, at, 0) { ByPlayer = true }).Ok) continue;
+                if (!sim.State.InBuildCircle(at) || !sim.Check(new PlaceBuilding(kk.Name, at, 0) { ByPlayer = true }).Ok) continue;
                 if (g.ramp[c]) ramp ??= at;
-                else if (w.SlopeScale(kind, at) == 1f) flat ??= at;
+                else if (w.SlopeExtra(kind, at).IsFree) flat ??= at;
             }
             Assert.True(ramp.HasValue && flat.HasValue, "no open ramp tile or flat tile in the build circle");
             int[] Pile() => w.Pile.ToArray();
-            int[] Price(float scale) { var p = new int[w.Pile.Length]; for (int i = 0; i < kk.Cost.Items.Length; i++) p[kk.Cost.Items[i]] += Cost.Charge(kk.Cost.Counts[i], scale); return p; }
-            void Paid(int[] before, int[] price, string what) { var now = w.Pile; for (int i = 0; i < now.Length; i++) Assert.True(before[i] - now[i] == price[i], $"{what}: {w.Tables.Items[i]} paid {before[i] - now[i]}, want {price[i]}"); }
+            void Paid(int[] before, int[] price, string what) { var now = w.Pile; for (int i = 0; i < now.Length; i++) Assert.True(before[i] - now[i] == price[i], $"{what}: {t.Items[i]} paid {before[i] - now[i]}, want {price[i]}"); }
             int[] Back(int[] price) => price.Select(n => -n).ToArray();
-            void Settle(int id) { for (int t = 0; t < 20 * 120 && w.OnSite(id); t++) sim.Tick(); Assert.False(w.OnSite(id), "still on its site"); }
+            int[] StoneOnly(int n) { var p = new int[t.Items.Count]; p[stone] = n; return p; }
+            void Settle(int id) { for (int s = 0; s < 20 * 120 && w.OnSite(id); s++) sim.Tick(); Assert.False(w.OnSite(id), "still on its site"); }
 
-            // Placed on the ramp: the slope price; taken down while still a frame: all of it back.
+            // Placed on the ramp: its price and the stone extra; taken down while still a frame: all of it back.
             var p0 = Pile();
             var r = sim.Apply(new PlaceBuilding(kk.Name, ramp.Value, 0) { ByPlayer = true });
             Assert.True(r.Ok && r.OnSlope, $"placing on the ramp: {r.Reason}");
-            Paid(p0, Price(slope), "placed on the ramp");
+            Paid(p0, Expected(t, kk, stone, true, 1f), "placed on the ramp");
             Assert.True(sim.Apply(new Remove(r.Id)).Ok);
             Paid(p0, new int[p0.Length], "placed and taken down");
 
-            // Placed on flat ground and finished; moved onto the ramp: the difference; moved back: the difference back.
+            // Placed on flat ground and finished; moved onto the ramp: the stone extra; moved back: the stone extra back.
             var f = sim.Apply(new PlaceBuilding(kk.Name, flat.Value, 0) { ByPlayer = true });
             Assert.True(f.Ok && !f.OnSlope, $"placing on flat ground: {f.Reason}");
             Settle(f.Id);
             var p1 = Pile();
             var m = sim.Apply(new MoveBuilding(f.Id, ramp.Value, 0));
             Assert.True(m.Ok && m.OnSlope, $"moving onto the ramp: {m.Reason}");
-            Paid(p1, Price(slope - 1f), "moved onto the ramp");
+            Paid(p1, StoneOnly(StoneExtra(kk)), "moved onto the ramp");
             var p2 = Pile();
             Assert.True(sim.Apply(new MoveBuilding(f.Id, flat.Value, 0)).Ok, "moving back");
-            Paid(p2, Back(Price(slope - 1f)), "moved back off the ramp");
+            Paid(p2, Back(StoneOnly(StoneExtra(kk))), "moved back off the ramp");
 
-            // Back on the ramp, made a ruin: rebuilt at half the slope price; the ruin cleared gives back half the slope price.
+            // Back on the ramp, made a ruin: rebuilt at half of both; the ruin cleared gives back half of both.
             Assert.True(sim.Apply(new MoveBuilding(f.Id, ramp.Value, 0)).Ok);
             Assert.True(w.ForceHit(f.Id, 0, true, new EventBuffer(64)));
-            for (int t = 0; t < 40; t++) sim.Tick();
+            for (int s = 0; s < 40; s++) sim.Tick();
             Assert.True(w.Buildings.TryResolve(f.Id, out int rs) && w.Buildings.items[rs].Wrecked, "not a ruin");
             var p3 = Pile();
             var rb = sim.Apply(new Rebuild(f.Id));
-            Assert.True(rb.Ok, $"rebuild: {rb.Reason}");
-            Paid(p3, Price(0.5f * slope), "ruin rebuilt on the ramp");
+            Assert.True(rb.Ok && rb.OnSlope, $"rebuild: {rb.Reason}");
+            Paid(p3, Expected(t, kk, stone, true, 0.5f), "ruin rebuilt on the ramp");
             Settle(f.Id);
             Assert.True(w.ForceHit(f.Id, 0, true, new EventBuffer(64)));
-            for (int t = 0; t < 20 * 4; t++) sim.Tick();   // a ruin hit in the last 3 s is under attack and cannot be cleared
+            for (int s = 0; s < 20 * 4; s++) sim.Tick();   // a ruin hit in the last 3 s is under attack and cannot be cleared
             var p4 = Pile();
             var cleared = sim.Apply(new Remove(f.Id));
             Assert.True(cleared.Ok, $"clearing the ruin: {cleared.Reason}");
-            for (int t = 0; t < 20 * 60 && w.Buildings.TryResolve(f.Id, out _); t++) sim.Tick();
-            Paid(p4, Back(Price(0.5f * slope)), "ruin cleared");
+            for (int s = 0; s < 20 * 60 && w.Buildings.TryResolve(f.Id, out _); s++) sim.Tick();
+            Paid(p4, Back(Expected(t, kk, stone, true, 0.5f)), "ruin cleared");
+
+            // At level 1 a move onto a ramp is refused: the slope needs stone.
+            var early = Make(file, 1);
+            var e = early.Apply(new PlaceBuilding(kk.Name, flat.Value, 0) { ByPlayer = true });
+            Assert.True(e.Ok, $"placing on flat ground at level 1: {e.Reason}");
+            for (int s = 0; s < 20 * 120 && early.World.OnSite(e.Id); s++) early.Tick();
+            var em = early.Check(new MoveBuilding(e.Id, ramp.Value, 0));
+            Assert.True(!em.Ok && em.Reason == "slope_needs_stone_2", $"moving onto the ramp at level 1: '{em.Reason}'");
         }
     }
 }

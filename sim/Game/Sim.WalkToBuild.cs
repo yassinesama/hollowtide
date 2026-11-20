@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using Hollowtide.Core;
@@ -52,10 +53,7 @@ namespace Hollowtide.Game
         Result WalkInstead(Command command, bool apply, Result r)
         {
             if (r.Ok || !Far(r.Reason) || World.Rules < World.RulesWalkToBuild || !WalksToBuild(command) || !HeroAlive) return r;
-            ignoreBuildRange = true;
-            Result inRange;
-            try { inRange = RunCommand(command, false); }
-            finally { ignoreBuildRange = false; }
+            var inRange = CheckAsIfInRange(command);
             if (!inRange.Ok) return r;
             if (apply)
             {
@@ -65,6 +63,14 @@ namespace Hollowtide.Game
                 events.Add((int)EventType.BuildQueued, 0, buildQueue.Count, 0, 0, BuildSpot(command));
             }
             return new Result(true, Reasons.WalkToBuild) { Cost = inRange.Cost };
+        }
+
+        /// <summary>The order checked (not applied) as if the hero stood in range: what it would answer there. Walk to build asks it; tests too.</summary>
+        internal Result CheckAsIfInRange(Command command)
+        {
+            ignoreBuildRange = true;
+            try { return RunCommand(command, false); }
+            finally { ignoreBuildRange = false; }
         }
 
         void WalkToFirst()
@@ -89,7 +95,7 @@ namespace Hollowtide.Game
         /// 17 Nov, rules 27 (design: belts are what he draws most, never cut silently): a belt line not all in range is queued whole, its points
         /// as every tile's centre; the walk lays it as it comes in range (BeltStep). Null: not such a belt, Run goes on as before.
         /// </summary>
-        Result BeltWalkInstead(Command command, bool apply)
+        Result? BeltWalkInstead(Command command, bool apply)
         {
             if (!(command is PlaceBelt pb) || World.Rules < World.RulesBeltWalk || buildRadius <= 0 || !HeroAlive || ignoreBuildRange) return null;
             var cells = new List<int>();

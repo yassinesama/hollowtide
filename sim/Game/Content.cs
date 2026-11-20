@@ -338,7 +338,10 @@ namespace Hollowtide.Game
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
             g.ShelterPerRift = J.I(c.Limits, "shelterPerRift", 100);
-            t.RampSurchargePct = J.F(c.Limits, "rampSurchargePct", 20f);   // 20 Nov, rules 92: building on a slope
+            // 20 Nov, rules 92 (his pick B): building on a slope pays an extra in stone, a fifth of its price, at least 2
+            t.RampSurchargeItem = t.Items.Find(J.S(c.Limits, "rampSurchargeItem") ?? "stone");
+            t.RampSurchargePct = J.F(c.Limits, "rampSurchargePct", 20f);
+            t.RampSurchargeMin = J.I(c.Limits, "rampSurchargeMin", 2);
             g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
             if (c.Limits[profile] is JObject lp)
             {

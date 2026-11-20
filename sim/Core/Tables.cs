@@ -643,8 +643,14 @@ namespace Hollowtide.Core
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
         /// <summary>19 Nov night, rules 64: a wooden thing caught by fire burns down in this many seconds, whatever its size (limits "burnSecondsWood").</summary>
         [SaveAdded(24)] public float BurnSecondsWood = 10f;
-        /// <summary>20 Nov, rules 92 (limits.json "rampSurchargePct"): a building over a ramp tile costs this many percent more, each material rounded up (World.SlopeScale).</summary>
+        /// <summary>
+        /// 20 Nov, rules 92 (his pick B, stone only; limits.json "rampSurchargeItem", "rampSurchargePct", "rampSurchargeMin"): a building over a
+        /// ramp tile pays an extra in this one item (-1: no extra), RampSurchargePct percent of its whole price's count, rounded up, at least
+        /// RampSurchargeMin (World.SlopeExtra).
+        /// </summary>
+        [SaveAdded(27)] public int RampSurchargeItem = -1;
         [SaveAdded(27)] public float RampSurchargePct = 20f;
+        [SaveAdded(27)] public int RampSurchargeMin = 2;
         /// <summary>19 Nov, rules 58: the monster classes content names (enemies.json "class"), in order of first use.</summary>
         [NotSaved] public readonly List<string> EnemyClasses = new List<string>();   // from content at every start
         public readonly List<UnitKind> Units = new List<UnitKind>();

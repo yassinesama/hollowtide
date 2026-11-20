@@ -23,11 +23,34 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// 20 Nov, rules 92: what a building of this kind at pos is worth, times its price: 1 on flat ground, 1 plus the slope surcharge
-        /// (Tables.RampSurchargePct) over a ramp tile. Placing pays it, a move pays or gives back the difference, a ruin's rebuild pays half
-        /// of it and taking down gives it back (half for a ruin): so what comes back is what was paid. Below rules 92, 1.
+        /// 20 Nov, rules 92 (his pick B, stone only): the slope extra of a building of this kind at pos: Cost.Free on flat ground, below rules
+        /// 92 or with no slope item; over a ramp tile, Tables.RampSurchargeItem only, RampSurchargePct percent of the count of its whole price,
+        /// rounded up, at least RampSurchargeMin. Placing pays its price with it, a move onto a ramp pays it and off one gets it back, a ruin's
+        /// rebuild pays half of both and taking down gives back what was paid (PriceAt, half for a ruin).
         /// </summary>
-        public float SlopeScale(int kind, Vec2 pos) => Rules >= RulesRampBuild && FootprintOnRamp(kind, pos) ? 1f + Tables.RampSurchargePct / 100f : 1f;
+        public Cost SlopeExtra(int kind, Vec2 pos)
+        {
+            if (Rules < RulesRampBuild || Tables.RampSurchargeItem < 0 || !FootprintOnRamp(kind, pos)) return Cost.Free;
+            if (slopeExtra == null || slopeExtra.Length != Tables.Buildings.Count) slopeExtra = new Cost?[Tables.Buildings.Count];
+            return slopeExtra[kind] ??= SlopeExtraOf(Tables.Buildings[kind]);
+        }
+
+        [NotSaved] Cost?[]? slopeExtra;
+
+        Cost SlopeExtraOf(BuildingKind k)
+        {
+            float whole = 0f;
+            foreach (float n in k.Cost.Counts) whole += n;
+            int count = Math.Max(Tables.RampSurchargeMin, Cost.Charge(whole, Tables.RampSurchargePct / 100f));
+            return new Cost(new[] { Tables.RampSurchargeItem }, new[] { count });
+        }
+
+        /// <summary>20 Nov, rules 92: a building's whole price at pos, its own price plus its slope extra over a ramp tile.</summary>
+        public Cost PriceAt(int kind, Vec2 pos)
+        {
+            var extra = SlopeExtra(kind, pos);
+            return extra.IsFree ? Tables.Buildings[kind].Cost : Cost.Sum(Tables.Buildings[kind].Cost, extra);
+        }
 
         /// <summary>20 Nov, rules 92: a building of this kind at pos covers a ramp tile (its price takes the slope surcharge).</summary>
         public bool FootprintOnRamp(int kind, Vec2 pos)

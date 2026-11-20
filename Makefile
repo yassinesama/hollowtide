@@ -57,6 +57,11 @@ content-check:
 	python3 -I content/audit.py
 	$(MAKE) --no-print-directory ui-newcomer-guided   # 16 Nov: both guided games played to the end, a step that cannot pass fails here
 
+# Map shots (20 Nov, his ask): the whole map large enough to zoom to a tile, plus labelled close-ups, into docs/map/shots/<map>/.
+# make map-shot MAP=abbey [SPOT=ramp-plateau_2]
+map-shot:
+	python3 docs/map/map_shot.py $(MAP) $(SPOT)
+
 # Build the Mac app into unity/build/mac.
 unity-mac: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log

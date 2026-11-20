@@ -99,15 +99,17 @@ namespace Hollowtide.UI.Newcomer
                     Say("step " + (tv.Step + 1) + " of " + tv.Steps + ", mission " + tv.Mission + " \"" + MissionPlan.Line(tv.MissionText, tv.MissionCount, tv.MissionTotal) + "\": \"" + tv.Text + "\"  allow: " + string.Join(" ", tv.Allow) + (tv.Button.Length > 0 ? "  button: " + tv.Button : ""));
                 }
                 if (T % Every == 0) Act(tv, refusals);
-                // A wait step takes its time by design: three times as long before it counts as stuck, twice before giving up. A pile
-                // that fills (pileReached), and a fight that lasts until the enemies are dead (enemiesDead: 20 Nov, rules 95, towers no
-                // longer see through walls, so guided-stone's "Hold until dawn" took 64 s on seeds 7 to 9 and was called STUCK).
+                // A wait step (pileReached) takes its time by design: three times as long before it counts as stuck, twice before giving
+                // up. A fight that lasts until the enemies are dead (enemiesDead) gets 90 s, no more (20 Nov, shift-game-design: rules 95
+                // made guided-stone's "Hold until dawn" take 64 s; the map moves the tower spots to see the road, and a blind setup must
+                // still fail here).
                 string trigger = (string)StepRule(tv)?["trigger"];
-                bool wait = trigger == "pileReached" || trigger == "enemiesDead";
-                if (T - stepAt > (wait ? 3 : 1) * StuckAfter && !stuckSaid)
+                bool wait = trigger == "pileReached";
+                float stuckTimes = wait ? 3f : trigger == "enemiesDead" ? 1.5f : 1f;
+                if (T - stepAt > stuckTimes * StuckAfter && !stuckSaid)
                 {
                     stuckSaid = true;
-                    string s = "- STUCK on step " + (tv.Step + 1) + " for " + (wait ? 180 : 60) + " s: \"" + tv.Text + "\" (shows: " + string.Join(" ", tv.Allow) + ")";
+                    string s = "- STUCK on step " + (tv.Step + 1) + " for " + (int)Math.Round(stuckTimes * StuckAfter / Tps) + " s: \"" + tv.Text + "\" (shows: " + string.Join(" ", tv.Allow) + ")";
                     report.AppendLine(s); Say(s);
                     Stuck.Add(tv.GameId + " step " + (tv.Step + 1));
                 }

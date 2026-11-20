@@ -97,9 +97,26 @@ def data_model():
     return ([f"MODEL  {why}: make data-model"] if why else []), ("data model current" if not why else "data model stale")
 
 
-def things():
-    """Every monster, building, unit and item has what things.schema.json asks (icon, values, look, cast row...)."""
-    lines = things_check.problems()
+def things(of_index=False):
+    """Every monster, building, unit and item has what things.schema.json asks (icon, values, look, cast row...). of_index (the commit
+    gate): on what is staged, not the shared tree (20 Nov: an unfinished check in the tree refused every session's commits)."""
+    lines = None
+    if of_index and not os.environ.get("HEALTH_TREE"):
+        import json as _json, shutil
+        tmp = head_copy(["sim", "sim-tests", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide"], "index")
+        if not tmp:
+            raise SystemExit("health: could not copy the staged files to check the things")
+        try:
+            run = subprocess.run([sys.executable, "-I", "-c",
+                                  "import sys, json; sys.path.insert(0, 'docs/tools/architecture'); import things_check as C; print(json.dumps(C.problems()))"],
+                                 cwd=tmp, capture_output=True, text=True)
+            if run.returncode != 0 or not run.stdout.strip():
+                raise SystemExit("health: checking the staged things failed: " + ((run.stderr.strip().splitlines() or ["no output"])[-1][:200]))
+            lines = _json.loads(run.stdout.strip().splitlines()[-1])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if lines is None:
+        lines = things_check.problems()
     return ["THING  " + l for l in lines], ("things complete" if not lines else f"{len(lines)} things incomplete (make things)")
 
 
@@ -200,7 +217,7 @@ def tests():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False, of_index=True), things, data_model]
+        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), data_model]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])

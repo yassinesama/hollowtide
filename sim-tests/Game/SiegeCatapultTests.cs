@@ -115,7 +115,7 @@ namespace Hollowtide.Sim.Tests.Game
                 output.WriteLine($"rules {rules}: stone wall hit points lost in a minute {lost:0}");
                 return lost;
             }
-            float before = Lost(World.RulesSiege - 1), now = Lost(World.RulesNow);
+            float before = Lost(GameRules.RulesSiege - 1), now = Lost(World.RulesNow);
             Assert.True(now > before * 2f && now > 0, $"{now} now, {before} before");
         }
     }

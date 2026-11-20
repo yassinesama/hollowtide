@@ -19,7 +19,7 @@ namespace Hollowtide.Core
         [SaveAdded(25)] Dictionary<int, Flight> flights;
 
         /// <summary>This enemy (slot) is in the air, thrown.</summary>
-        bool Aloft(int s) => flights != null && flights.Count > 0 && flights.ContainsKey(Enemies.IdOf(s));
+        internal bool Aloft(int s) => flights != null && flights.Count > 0 && flights.ContainsKey(Enemies.IdOf(s));
 
         /// <summary>Read by the snapshot and tests: the thrown one's flight, 0 to 1 done; -1 when it is not in the air.</summary>
         public float FlightDone(int enemyId) => flights != null && flights.TryGetValue(enemyId, out var f) ? 1f - f.Left / Math.Max(0.01f, f.Total) : -1f;
@@ -68,7 +68,7 @@ namespace Hollowtide.Core
             e.state[s] = (byte)EnemyState.Attacking;
             FaceEnemy(s, aim - pos);
             e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
-            SiegeAfterThrow(s, k);   // rules 79: its last escort gone, it rolls on
+            Hooks.AfterThrow(this, s, k);   // rules 79: the game layer's turn (its last escort gone, it may go on)
             return true;
         }
 
@@ -77,6 +77,13 @@ namespace Hollowtide.Core
         /// <summary>Rules 74: seconds each escort has waited by a thrower that is not attacking.</summary>
         [SaveAdded(25)] Dictionary<int, float> escortWait;
         const float EscortWaitSeconds = 20f;
+
+        /// <summary>This thrower (id) still has a live escort.</summary>
+        internal bool Escorted(int throwerId)
+        {
+            if (escortOf != null) foreach (var kv in escortOf) if (kv.Value == throwerId && Enemies.TryResolve(kv.Key, out int es) && Enemies.hp[es] > 0) return true;
+            return false;
+        }
 
         /// <summary>
         /// 19 Nov night, rules 71 (design: in world's scene none was loaded, the small ones outran the thrower): one whose wave row follows a kind that throws its

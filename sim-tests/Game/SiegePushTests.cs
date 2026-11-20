@@ -67,7 +67,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_catapult_rolls_on_after_its_hold_and_comes_into_the_towers_reach()
         {
-            var old = Run(World.RulesSiegePush - 1, true, 180);
+            var old = Run(GameRules.RulesSiegePush - 1, true, 180);
             Assert.True(old.endD > 30f, "before, it lobbed at the wall from out of reach all along");
             var now = Run(World.RulesNow, true, 180);
             Assert.True(now.endD <= 23f, $"it rolled into the tower's reach ({now.endD:0} m off the fire)");
@@ -76,7 +76,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_last_catapults_roll_in_and_shoot_the_fire()
         {
-            var old = Run(World.RulesSiegePush - 1, false, 180);
+            var old = Run(GameRules.RulesSiegePush - 1, false, 180);
             Assert.False(old.firedAtFire);
             var now = Run(World.RulesNow, false, 180);
             Assert.True(now.firedAtFire, $"it shot the fire (ended {now.endD:0} m off)");

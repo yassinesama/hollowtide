@@ -197,8 +197,11 @@ namespace Hollowtide.Core
         /// ("blastRadiusTiles"). 0 radius: no blast.
         /// </summary>
         [SaveAdded(23)] public float BlastRadius, BlastDamage, BlastWallDamage, FuseSeconds = 1f;
-        /// <summary>19 Nov, rules 55 (the skeleton siege engine): a shooter that lobs at any wall or gate in reach, stone too, at full damage ("siegeWalls").</summary>
-        [SaveAdded(23)] public bool SiegeWalls;
+        /// <summary>
+        /// A general trait: under this rules level, this kind is a shooter that lobs: at any wall or gate in reach, stone too, at full damage,
+        /// over rock and cliffs, from wherever it stands. False for a plain kind; a game's row says which of its kinds do, and from which level.
+        /// </summary>
+        public virtual bool Lobs(int rules) => false;
         /// <summary>19 Nov night, rules 64: its blows on a construction times this, by the construction's material ("vsMaterial": {"wood", "stone", "iron"}); null 1.</summary>
         [SaveAdded(24)] public float[] VsMaterial;
         /// <summary>19 Nov night, rules 64: its flame sweeps this many degrees more across, side to side ("breathSweepDegrees"); 0 none.</summary>
@@ -210,8 +213,6 @@ namespace Hollowtide.Core
         /// <summary>19 Nov night, rules 70 (the shield giant's bone club): its blow on a wall or building lands from this many metres off it ("clubReachTiles"
         /// in tiles); it stays a fighter on foot, not a shooter. 0: its body's reach only.</summary>
         [SaveAdded(25)] public float ClubReach;
-        /// <summary>19 Nov night, rules 79 (a siege engine pushes the fight forward): seconds it lobs from one spot before rolling on ("siegeHoldSeconds"), and how far each roll takes it, in metres ("siegeStepTiles").</summary>
-        [SaveAdded(25)] public float SiegeHoldSeconds = 25f, SiegeStep = 6f;
         [SaveAdded(25)] public float LoadReachTiles = 3f, ThrowLandDamage, ThrowLandRadiusTiles = 1.5f, ThrowLifeLoss = 0.5f, ThrowScatterTiles = 1.5f, ThrowFlightSeconds = 1.5f;
         /// <summary>19 Nov, rules 58: its class (content "class": swarm, flyer, archer, siege, armoured, shielded, giant), an index into Tables.EnemyClasses; -1 none.</summary>
         [SaveAdded(23)] public int Class = -1;

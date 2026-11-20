@@ -159,6 +159,8 @@ namespace Hollowtide.Core
         // The goal every enemy walks to.
         public int GoalId { get; private set; }
         int goalSlot = -1;
+        /// <summary>The goal building's slot, -1 before it is set.</summary>
+        internal int GoalSlot => goalSlot;
         public Vec2 GoalPos { get; private set; }
         float goalHalf;
 

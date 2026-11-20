@@ -13,6 +13,15 @@ namespace Hollowtide.Core
         /// <summary>Each tick, for each live enemy that acts: after its own abilities, before it looks for something to fight.</summary>
         public virtual void EnemyActs(World w, int slot, EnemyKind k, Vec2 pos, EventBuffer events) { }
 
+        /// <summary>
+        /// Each tick, for each live enemy about to look for something to fight. True: it presses on along its road this tick and fights nothing
+        /// on the way. acted: the hook did this enemy's whole turn itself (the world goes to the next one).
+        /// </summary>
+        public virtual bool PressesOn(World w, int slot, EnemyKind k, Vec2 pos, float reach, EventBuffer events, out bool acted) { acted = false; return false; }
+
+        /// <summary>A thrower has just thrown one of its escorts.</summary>
+        public virtual void AfterThrow(World w, int slot, EnemyKind k) { }
+
         /// <summary>No building takes this item: it rides its belt until something turns it aside, and at a belt's open end it falls off.</summary>
         public virtual bool NothingTakes(World w, int item) => false;
 

@@ -13,5 +13,17 @@ namespace Hollowtide.Game
             if (!(kind is GameEnemyKind k)) return;
             if (k.JunkItem >= 0 && w.Rules >= GameRules.RulesJunk) ThrowJunk(w, slot, k, pos, events);   // rules 86: the Bone Clogger
         }
+
+        public override bool PressesOn(World w, int slot, EnemyKind kind, Vec2 pos, float reach, EventBuffer events, out bool acted)
+        {
+            acted = false;
+            if (w.Rules < GameRules.RulesSiegePush || !(kind is GameEnemyKind k) || !k.SiegeWalls) return false;
+            return SiegeRolls(w, slot, k, pos, reach, events, out acted);   // rules 79: acted is "it shot the fire"
+        }
+
+        public override void AfterThrow(World w, int slot, EnemyKind kind)
+        {
+            if (kind is GameEnemyKind k) SiegeAfterThrow(w, slot, k);
+        }
     }
 }

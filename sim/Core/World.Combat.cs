@@ -1207,14 +1207,14 @@ namespace Hollowtide.Core
 
                 // 1. A unit within reach: fight it.
                 // 17 Nov, rules 31 (his abbey day attack): one on foot on its own dead soil attacks nothing; it walks off it first.
-                bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.SiegeWalls);   // rules 65 (his night 6): a siege engine shoots from wherever it stands
-                // 19 Nov night, rules 74 (world's scene: a siege engine lobbed at the player's unit by the fire all night and never threw its escorts): it takes
+                bool onSoil = Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(pos) && !(Rules >= RulesLobs && k.Lobs(Rules));   // rules 65 (his night 6): one that lobs shoots from wherever it stands
+                // 19 Nov night, rules 74 (world's scene: one that lobs shot at the player's unit by the fire all night and never threw its escorts): it takes
                 // towers, then buildings, then walls in reach first (ShooterPick below); a unit only when none of those is.
-                // 19 Nov night, rules 79: a siege engine rolling forward shoots nothing on the way but the fire (World.SiegePush.cs).
-                bool rolling = false;
-                if (Rules >= RulesSiegePush && k.SiegeWalls) { rolling = SiegeRolls(s, k, pos, reach, events, out bool shotFire); if (shotFire) continue; }
-                bool siegeFirst = !rolling && Rules >= RulesStuckLob && k.SiegeWalls && SiegeHasMark(s, k, pos, reach);
-                int victim = k.AttacksNothing || onSoil || siegeFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
+                // 19 Nov night, rules 79: the game layer may send it on along its road this tick (it fights nothing on the way), or act for it.
+                bool rolling = Hooks.PressesOn(this, s, k, pos, reach, events, out bool acted);
+                if (acted) continue;
+                bool lobFirst = !rolling && Rules >= RulesStuckLob && k.Lobs(Rules) && LobHasMark(s, k, pos, reach);
+                int victim = k.AttacksNothing || onSoil || lobFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
                 if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
                 if (victim >= 0 && !k.Boss && !k.Flies && k.AttackRange <= MeleeRange)
@@ -1359,7 +1359,7 @@ namespace Hollowtide.Core
                     bool near = k.Damage <= 0 && k.SmashRadius > 0
                         ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
                         : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
-                    if (near && rolling) near = false;   // rules 79: rolling, it comes on till SiegeRolls stops it close
+                    if (near && rolling) near = false;   // rules 79: sent on, it comes on till the game layer stops it close
                     if (near && !onSoil && MeleeReaches(k, pos, db.Pos) && ShotClear(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
                     {
                         AttackBuilding(s, k, ref db, events);
@@ -1412,7 +1412,7 @@ namespace Hollowtide.Core
                             // 18 Nov, rules 46 (his abbey run 23:06: archers shot a stone gate all night from ten metres): a wall it cannot burn
                             // is not shot from afar. It walks up to it, so the towers and buildings behind come into reach (ShooterPick above);
                             // only standing at it with nothing else to shoot does it fall back to the wall (the blocker below).
-                            if (far != 0 && Rules >= RulesArcherBurnOnly && Shooter(k) && !WallBurns(far) && !(Rules >= RulesSiege && k.SiegeWalls)) far = 0;
+                            if (far != 0 && Rules >= RulesArcherBurnOnly && Shooter(k) && !WallBurns(far) && !k.Lobs(Rules)) far = 0;
                             if (far != 0 && far != e.ignoreUnit[s] && CanHurt(s, k, far)) { AttackBlocker(s, k, far, events); continue; }
                         }
                         int bl = ThingAhead(k, c, next);
@@ -1962,7 +1962,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Distance from a point to the edge of a building's footprint (0 inside).</summary>
-        static float RectGap(Vec2 p, in Building b)
+        internal static float RectGap(Vec2 p, in Building b)
         {
             float dx = Math.Max(0f, Math.Abs(p.x - b.Pos.x) - b.Half), dy = Math.Max(0f, Math.Abs(p.y - b.Pos.y) - b.Half);
             return (float)Math.Sqrt(dx * dx + dy * dy);
@@ -2448,7 +2448,7 @@ namespace Hollowtide.Core
             float hit = StructureHit(s, k) * k.WallDamageScale;
             if (Rules >= RulesWallKindScale && k.WallKindScale != null && wallKind < k.WallKindScale.Length) hit *= k.WallKindScale[wallKind];   // 18 Nov: the ram carrier on stone
             if (Rules >= RulesMaterials && k.VsMaterial != null) hit *= k.VsMaterial[Tables.Walls[wallKind].Material];   // 19 Nov night: by what the wall is made of
-            return Rules >= RulesShooterOrder && Shooter(k) && !(Rules >= RulesSiege && k.SiegeWalls) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;   // rules 55: a siege rock is no arrow
+            return Rules >= RulesShooterOrder && Shooter(k) && !k.Lobs(Rules) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;   // rules 55: a lobbed rock is no arrow
         }
 
         /// <summary>
@@ -2461,7 +2461,7 @@ namespace Hollowtide.Core
         bool ShotClear(EnemyKind k, Vec2 a, Vec2 b)
         {
             if (Rules < RulesSoilHold || !Shooter(k)) return true;
-            if (Rules >= RulesLobs && k.SiegeWalls) return true;   // 19 Nov night, rules 65 (his night 6: siege engines stood mute behind a ridge): a lobbed rock flies over rock and cliffs
+            if (Rules >= RulesLobs && k.Lobs(Rules)) return true;   // 19 Nov night, rules 65 (his night 6: the lobbers stood mute behind a ridge): a lobbed rock flies over rock and cliffs
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
             int prev = Grid.CellOf(a);
@@ -2511,8 +2511,8 @@ namespace Hollowtide.Core
         /// </summary>
         const float StuckLobSeconds = 2f, StuckLobMetres = 3f;
 
-        /// <summary>Rules 74: a building or wall a siege engine may hit is within its reach (its stuck stretch included).</summary>
-        bool SiegeHasMark(int s, EnemyKind k, Vec2 pos, float reach)
+        /// <summary>Rules 74: a building or wall one that lobs may hit is within its reach (its stuck stretch included).</summary>
+        bool LobHasMark(int s, EnemyKind k, Vec2 pos, float reach)
         {
             if (Enemies.stillFor[s] >= StuckLobSeconds || Enemies.state[s] == (byte)EnemyState.Attacking) reach += StuckLobMetres;
             for (int b = 0; b < Buildings.High; b++) if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) return true;
@@ -2524,7 +2524,7 @@ namespace Hollowtide.Core
         {
             // 19 Nov night, rules 74 (content's night 6: siege engines stood all night 0.7 m short of their reach, the ones behind blocked by the one in
             // front): a siege engine held still StuckLobSeconds, or already lobbing, reaches StuckLobMetres further.
-            if (Rules >= RulesStuckLob && k.SiegeWalls && (Enemies.stillFor[s] >= StuckLobSeconds || Enemies.state[s] == (byte)EnemyState.Attacking)) reach += StuckLobMetres;
+            if (Rules >= RulesStuckLob && k.Lobs(Rules) && (Enemies.stillFor[s] >= StuckLobSeconds || Enemies.state[s] == (byte)EnemyState.Attacking)) reach += StuckLobMetres;
             int best = -1, bestRank = int.MaxValue; float bestGap = float.MaxValue;
             int near = -1; float nearD = float.MaxValue;
             bool prefers = Rules >= RulesWaveRows && k.Prefers != null && k.Prefers.Length > 0;
@@ -2542,7 +2542,7 @@ namespace Hollowtide.Core
             if (best >= 0) { AttackBuilding(s, k, ref Buildings.items[best], events); return true; }
             // 19 Nov, rules 55 (the skeleton siege engine): a siege shooter, with nothing better in reach, lobs at the nearest wall or gate piece in
             // reach, stone and Ironbound too.
-            if (Rules >= RulesSiege && k.SiegeWalls)
+            if (k.Lobs(Rules))
             {
                 int any = 0; float anyD = float.MaxValue;
                 for (int w = 0; w < Walls.High; w++)
@@ -2718,7 +2718,7 @@ namespace Hollowtide.Core
         /// <summary>True while a drawn fire arrow is let go: AttackBuilding then fires at once, with no new draw or wind-up.</summary>
         bool loosing;
 
-        void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
+        internal void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
         {
             if (k.AttacksNothing || b.Wrecked) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
             if (!loosing && !MeleeReaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), b.Pos)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff

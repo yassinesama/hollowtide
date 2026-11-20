@@ -58,8 +58,17 @@ def structure(tools=True, of_head=False, of_index=False):
     problems, red, total, unmeasured = [], 0, 0, []
     if os.environ.get("HEALTH_TREE"):
         rows = target_suite.measure(tools=tools)
-    elif of_index:   # the commit gate: what is staged, not other sessions' unfinished files in the shared tree (20 Nov)
-        rows = head_counts(tools, "index")
+    elif of_index:
+        # The commit gate: what is staged, not other sessions' unfinished files in the shared tree (20 Nov). It refuses only a count
+        # this commit makes WORSE than the last commit (and above its ceiling); a commit that touches no code is not measured at all.
+        # The ceilings themselves are enforced at the push, on the last commit.
+        staged = subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only"], capture_output=True, text=True).stdout.split()
+        code = [f for f in staged if f.startswith(("sim/", "content/", "docs/tools/", "docs/art/enemies/poses/")) or
+                (f.startswith("unity/Assets/Hollowtide/") and f.endswith((".cs", ".json", ".asmdef")))]
+        if not code:
+            return [], "no code staged"
+        before = {r[0]: r[2] for r in head_counts(tools)}
+        rows = [r if r[2] > before.get(r[0], r[2]) else (r[0], r[1], r[2], r[3], r[4], None, r[6]) for r in head_counts(tools, "index")]
     else:
         rows = head_counts(tools) if of_head else target_suite.measure(tools=tools)
     for tid, name, count, goal, when, top, examples in rows:

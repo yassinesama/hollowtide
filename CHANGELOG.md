@@ -1,3 +1,22 @@
+## 2026-11-20
+
+**Shipped**
+- Abbey ramps outside the plateaus (his words: "the slope is inside the plateau which I don't like. It doesn't look natural"). Rims whole and straight, each slope runs out from its rim over low ground, same 6 m wide, 3 m of rise over 11 m. The pad's runs down its old path into the clearing; the west ground's runs down the quarry pocket from its north west shoulder.
+- New rule on every map: no strip of raised building ground under 3 tiles wide (a tower is 2, the belt that feeds it 1). One home, content/terrain.py thin_strips; the map maker refuses to write such a map, content/check.py and content/audit.py fail it with the map name and the tiles. It flagged the abbey (5 strips, the 2 tile walls beside both cut ramps) and the valley (the two outer banks ending in a point); both fixed.
+- Trees and stone he drew on top of his raised ground on the abbey are raised ground now (they were pits; the grove on the east ground was a 4 m slot through its rim). Raised building tiles on the abbey 766 to 888.
+- The map picture draws each ramp's slope (tan fading to green, down from the pale bar).
+
+**Next**
+- shift-audit: look at both abbey ramps in a side build (ground drawn matching the rules, a belt up the ramp, ghosts on the slope), then refresh the content freeze.
+- His call: the west ramp lies beside the west ground (rock on one side, the plateau's face on the other), not out in the open. A ramp straight north into the clearing needs the start camp's belt and the start tower moved.
+
+**Notes**
+- Why the west ramp is not on the top rim: the 11 m in front of that rim holds the start camp, its grove and the belt feeding the start tower (and his saved bases stand on them); east is the monsters' road, south and west are rock. The quarry pocket is the only side with 11 m free.
+- The valley's maker no longer deals its woods and props the way they stand in the game (later tools changed them), so the valley is written with its ground from the maker and its nodes, props and tracks kept from the game's file (KEEP_FROM_GAME in content/hand_maps.py).
+- safe_map.py swapped in counters that had lost every measured pair (its copy could not reach tools/headless/counters-sim.json). Fixed; the counters in the repo were never committed wrong.
+- make sim-on-live-content: 1113 pass, 9 fail, none on these maps: 6 read maps set aside (equilibrium, barracks), 1 the junction's new price (895 expected, 896), 2 start time limits that pass when run alone.
+- A 2 by 2 pocket of low ground in the mountain by the abbey's east stone bay (x 28 to 30, y 6 to 8) is left: a tower fits and is fed from its open side.
+
 ## 2026-11-19
 
 **Shipped**

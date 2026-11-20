@@ -36,7 +36,7 @@
 <polygon points="651.0,402.5 651.0,441.0 644.0,479.5 633.5,518.0 637.0,556.5 638.4,595.0 630.0,630.0 627.2,665.0 616.0,665.0 581.0,665.0 549.5,640.5 511.0,644.0 518.0,598.5 511.0,553.0 514.5,507.5 525.0,462.0 518.0,416.5 511.0,371.0 546.0,360.5 584.5,378.0 619.5,360.5 658.0,364.0" fill="#4a90c8" stroke="#1e5a8a" stroke-width="3"/>
 <text x="585.2318181818181" y="512.4318181818181" font-size="16" fill="white" text-anchor="middle" font-weight="bold">lake</text>
 <text x="585.2318181818181" y="530.4318181818181" font-size="13" fill="white" text-anchor="middle">frozen in winter</text>
-<polygon points="0.0,910.0 0.0,210.0 14.0,255.5 35.0,301.0 35.0,350.0 38.5,395.5 31.5,437.5 28.0,483.0 38.5,525.0 56.0,570.5 59.5,612.5 56.0,658.0 70.0,700.0 115.5,721.0 161.0,735.0 231.0,735.0 245.0,665.0 259.0,626.5 252.0,588.0 245.0,546.0 248.5,507.5 259.0,469.0 262.5,427.0 255.5,388.5 245.0,350.0 231.0,311.5 210.0,276.5 210.0,234.5 217.0,189.0 203.0,150.5 175.0,115.5 154.0,80.5 150.5,38.5 140.0,0.0 560.0,0.0 549.5,38.5 546.0,80.5 525.0,115.5 497.0,150.5 483.0,189.0 490.0,234.5 490.0,276.5 469.0,311.5 455.0,350.0 444.5,388.5 437.5,427.0 441.0,469.0 451.5,507.5 455.0,546.0 448.0,588.0 441.0,626.5 455.0,665.0 469.0,735.0 539.0,735.0 584.5,721.0 630.0,700.0 644.0,658.0 640.5,612.5 644.0,570.5 661.5,525.0 672.0,483.0 668.5,437.5 661.5,395.5 665.0,350.0 665.0,301.0 686.0,255.5 700.0,210.0 700.0,910.0" fill="#c9b27c" stroke="#5a4426" stroke-width="5"/>
+<polygon points="0.0,910.0 0.0,210.0 21.0,210.0 28.0,255.5 42.0,301.0 35.0,350.0 38.5,395.5 31.5,437.5 28.0,483.0 38.5,525.0 56.0,570.5 59.5,612.5 56.0,658.0 70.0,700.0 115.5,721.0 161.0,735.0 231.0,735.0 245.0,665.0 259.0,626.5 252.0,588.0 245.0,546.0 248.5,507.5 259.0,469.0 262.5,427.0 255.5,388.5 245.0,350.0 231.0,311.5 210.0,276.5 210.0,234.5 217.0,189.0 203.0,150.5 175.0,115.5 154.0,80.5 150.5,38.5 140.0,0.0 560.0,0.0 549.5,38.5 546.0,80.5 525.0,115.5 497.0,150.5 483.0,189.0 490.0,234.5 490.0,276.5 469.0,311.5 455.0,350.0 444.5,388.5 437.5,427.0 441.0,469.0 451.5,507.5 455.0,546.0 448.0,588.0 441.0,626.5 455.0,665.0 469.0,735.0 539.0,735.0 584.5,721.0 630.0,700.0 644.0,658.0 640.5,612.5 644.0,570.5 661.5,525.0 672.0,483.0 668.5,437.5 661.5,395.5 665.0,350.0 658.0,301.0 672.0,255.5 679.0,210.0 700.0,210.0 700.0,910.0" fill="#c9b27c" stroke="#5a4426" stroke-width="5"/>
 <line x1="175.0" y1="735.0" x2="217.0" y2="735.0" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>
 <line x1="483.0" y1="735.0" x2="525.0" y2="735.0" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>
 <polyline points="73.5,31.5 73.5,52.5 73.5,73.5 73.5,94.5 73.5,115.5 73.5,136.5 73.5,157.5 73.5,178.5 73.5,199.5 73.5,220.5 73.5,241.5 73.5,262.5 73.5,283.5 73.5,304.5 73.5,325.5 73.5,346.5 80.5,360.5 101.5,360.5 122.5,360.5 143.5,360.5 164.5,360.5 178.5,367.5 192.5,374.5 192.5,395.5 192.5,416.5 192.5,437.5 192.5,458.5 192.5,479.5 192.5,500.5 192.5,521.5 192.5,542.5 192.5,563.5 192.5,584.5 192.5,605.5 192.5,626.5 192.5,647.5 192.5,668.5 192.5,689.5 192.5,710.5 192.5,731.5 192.5,752.5 192.5,773.5 199.5,787.5 220.5,787.5 241.5,787.5 262.5,787.5 283.5,787.5 304.5,787.5 325.5,787.5 346.5,787.5 353.5,787.5" fill="none" stroke="#7a1f1f" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
@@ -407,48 +407,50 @@
 <text x="720.0" y="683" font-size="13" fill="#333">dense forest: a wall of trees</text>
 <text x="720.0" y="707" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
 <text x="720.0" y="724" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
-<text x="720.0" y="748" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
-<text x="720.0" y="765" font-size="13" fill="#333">a ruin and what it gives</text>
-<text x="720.0" y="795" font-size="14" fill="#111" font-weight="bold">Buildings (all placed at the start)</text>
-<rect x="720.0" y="805" width="34" height="16" fill="#2f6b2f" stroke="#111"/>
-<text x="737.0" y="817" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
-<text x="764.0" y="817" font-size="13" fill="#333">arrow tower</text>
-<rect x="720.0" y="826" width="34" height="16" fill="#b5361a" stroke="#111"/>
-<text x="737.0" y="838" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FLM</text>
-<text x="764.0" y="838" font-size="13" fill="#333">flame tower</text>
-<rect x="720.0" y="847" width="34" height="16" fill="#2b6cb0" stroke="#111"/>
-<text x="737.0" y="859" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FRS</text>
-<text x="764.0" y="859" font-size="13" fill="#333">frost tower</text>
-<rect x="720.0" y="868" width="34" height="16" fill="#b7791f" stroke="#111"/>
-<text x="737.0" y="880" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">TSL</text>
-<text x="764.0" y="880" font-size="13" fill="#333">tesla tower</text>
-<rect x="720.0" y="889" width="34" height="16" fill="#a08a2a" stroke="#111"/>
-<text x="737.0" y="901" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">HLY</text>
-<text x="764.0" y="901" font-size="13" fill="#333">holy tower</text>
-<rect x="720.0" y="910" width="34" height="16" fill="#6b4a2b" stroke="#111"/>
-<text x="737.0" y="922" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">CAT</text>
-<text x="764.0" y="922" font-size="13" fill="#333">catapult</text>
-<rect x="720.0" y="931" width="34" height="16" fill="#5a3b1f" stroke="#111"/>
-<text x="737.0" y="943" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
-<text x="764.0" y="943" font-size="13" fill="#333">lumber camp</text>
-<rect x="720.0" y="952" width="34" height="16" fill="#555555" stroke="#111"/>
-<text x="737.0" y="964" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
-<text x="764.0" y="964" font-size="13" fill="#333">mine</text>
-<rect x="720.0" y="973" width="34" height="16" fill="#7a3b1f" stroke="#111"/>
-<text x="737.0" y="985" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
-<text x="764.0" y="985" font-size="13" fill="#333">forge</text>
-<rect x="720.0" y="994" width="34" height="16" fill="#8a5a2b" stroke="#111"/>
-<text x="737.0" y="1006" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">flt</text>
-<text x="764.0" y="1006" font-size="13" fill="#333">fletcher</text>
-<rect x="720.0" y="1015" width="34" height="16" fill="#3b5b8a" stroke="#111"/>
-<text x="737.0" y="1027" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">kln</text>
-<text x="764.0" y="1027" font-size="13" fill="#333">kiln</text>
-<rect x="720.0" y="1036" width="34" height="16" fill="#8a3b3b" stroke="#111"/>
-<text x="737.0" y="1048" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">pot</text>
-<text x="764.0" y="1048" font-size="13" fill="#333">pot maker</text>
-<rect x="720.0" y="1057" width="34" height="16" fill="#6b5a3a" stroke="#111"/>
-<text x="737.0" y="1069" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">store</text>
-<text x="764.0" y="1069" font-size="13" fill="#333">storehouse</text>
-<text x="720.0" y="1096" font-size="13" fill="#333">grey bar: stone wall; dark line: belt</text>
-<text x="720.0" y="1114" font-size="13" fill="#333">dot: the end it feeds; diamond: splitter</text>
+<text x="720.0" y="748" font-size="13" fill="#111" font-weight="bold">tan fading to green</text>
+<text x="720.0" y="765" font-size="13" fill="#333">the ramp's slope, down from the bar</text>
+<text x="720.0" y="789" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="720.0" y="806" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="720.0" y="836" font-size="14" fill="#111" font-weight="bold">Buildings (all placed at the start)</text>
+<rect x="720.0" y="846" width="34" height="16" fill="#2f6b2f" stroke="#111"/>
+<text x="737.0" y="858" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">ARR</text>
+<text x="764.0" y="858" font-size="13" fill="#333">arrow tower</text>
+<rect x="720.0" y="867" width="34" height="16" fill="#b5361a" stroke="#111"/>
+<text x="737.0" y="879" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FLM</text>
+<text x="764.0" y="879" font-size="13" fill="#333">flame tower</text>
+<rect x="720.0" y="888" width="34" height="16" fill="#2b6cb0" stroke="#111"/>
+<text x="737.0" y="900" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">FRS</text>
+<text x="764.0" y="900" font-size="13" fill="#333">frost tower</text>
+<rect x="720.0" y="909" width="34" height="16" fill="#b7791f" stroke="#111"/>
+<text x="737.0" y="921" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">TSL</text>
+<text x="764.0" y="921" font-size="13" fill="#333">tesla tower</text>
+<rect x="720.0" y="930" width="34" height="16" fill="#a08a2a" stroke="#111"/>
+<text x="737.0" y="942" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">HLY</text>
+<text x="764.0" y="942" font-size="13" fill="#333">holy tower</text>
+<rect x="720.0" y="951" width="34" height="16" fill="#6b4a2b" stroke="#111"/>
+<text x="737.0" y="963" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">CAT</text>
+<text x="764.0" y="963" font-size="13" fill="#333">catapult</text>
+<rect x="720.0" y="972" width="34" height="16" fill="#5a3b1f" stroke="#111"/>
+<text x="737.0" y="984" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">lc</text>
+<text x="764.0" y="984" font-size="13" fill="#333">lumber camp</text>
+<rect x="720.0" y="993" width="34" height="16" fill="#555555" stroke="#111"/>
+<text x="737.0" y="1005" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">mn</text>
+<text x="764.0" y="1005" font-size="13" fill="#333">mine</text>
+<rect x="720.0" y="1014" width="34" height="16" fill="#7a3b1f" stroke="#111"/>
+<text x="737.0" y="1026" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">frg</text>
+<text x="764.0" y="1026" font-size="13" fill="#333">forge</text>
+<rect x="720.0" y="1035" width="34" height="16" fill="#8a5a2b" stroke="#111"/>
+<text x="737.0" y="1047" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">flt</text>
+<text x="764.0" y="1047" font-size="13" fill="#333">fletcher</text>
+<rect x="720.0" y="1056" width="34" height="16" fill="#3b5b8a" stroke="#111"/>
+<text x="737.0" y="1068" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">kln</text>
+<text x="764.0" y="1068" font-size="13" fill="#333">kiln</text>
+<rect x="720.0" y="1077" width="34" height="16" fill="#8a3b3b" stroke="#111"/>
+<text x="737.0" y="1089" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">pot</text>
+<text x="764.0" y="1089" font-size="13" fill="#333">pot maker</text>
+<rect x="720.0" y="1098" width="34" height="16" fill="#6b5a3a" stroke="#111"/>
+<text x="737.0" y="1110" font-size="10" fill="#fff" text-anchor="middle" font-weight="bold">store</text>
+<text x="764.0" y="1110" font-size="13" fill="#333">storehouse</text>
+<text x="720.0" y="1137" font-size="13" fill="#333">grey bar: stone wall; dark line: belt</text>
+<text x="720.0" y="1155" font-size="13" fill="#333">dot: the end it feeds; diamond: splitter</text>
 </svg>

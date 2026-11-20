@@ -150,7 +150,23 @@ def _draw(m, roads=None):
     for hill in m.get("plateaus", []):
         pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, p) for p in hill["polygon"]))
         add(f'<polygon points="{pts}" fill="#c9b27c" stroke="#5a4426" stroke-width="5"/>')
+        sl = hill.get("slope")
         for a, b in hill.get("ramps", []):
+            if sl and "foot" in sl and "top" in sl:
+                # The ramp's slope (19 Nov late): it runs out from the rim over the low ground, from its top (the pale bar) down to
+                # its foot. One band a tile, the high ground's tan fading to the low ground's green, a dark line down each side
+                # (a slope's sides are walls: on and off only at the foot and the top).
+                dx, dy = sl["foot"][0] - sl["top"][0], sl["foot"][1] - sl["top"][1]
+                bands = max(1, int(round(math.hypot(dx, dy))))
+                for i in range(bands):
+                    t0, t1, mix = i / bands, (i + 1) / bands, (i + 0.5) / bands
+                    quad = [(a[0] + dx * t0, a[1] + dy * t0), (b[0] + dx * t0, b[1] + dy * t0), (b[0] + dx * t1, b[1] + dy * t1), (a[0] + dx * t1, a[1] + dy * t1)]
+                    pts = " ".join(f"{px:.1f},{py:.1f}" for px, py in (to_px(m, q) for q in quad))
+                    rgb = tuple(int(hi + (lo - hi) * mix) for hi, lo in zip((0xc9, 0xb2, 0x7c), (0x7d, 0xa3, 0x5a)))
+                    add(f'<polygon points="{pts}" fill="#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}" stroke="#5a4426" stroke-width="0.6" stroke-opacity="0.5"/>')
+                for p in (a, b):
+                    (x1, y1), (x2, y2) = to_px(m, p), to_px(m, (p[0] + dx, p[1] + dy))
+                    add(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#5a4426" stroke-width="3"/>')
             (ax, ay), (bx, by) = to_px(m, a), to_px(m, b)
             add(f'<line x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="#f7ecc8" stroke-width="8" stroke-linecap="round"/>')
 
@@ -292,6 +308,7 @@ def _draw(m, roads=None):
         ("grey rock", "mountain: no walking, no building"),
         ("dark green", "dense forest: a wall of trees"),
         ("tan with a dark rim", "high ground; pale bar = ramp up"),
+        ("tan fading to green", "the ramp's slope, down from the bar"),
         ("brown diamond", "a ruin and what it gives"),
     ]
     for head, text in lines:

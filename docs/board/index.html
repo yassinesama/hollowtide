@@ -26,7 +26,7 @@
   --chip:#262a33; --mine:#1d2b25; color-scheme:dark}
 html,body{background:var(--bg);color:var(--fg);font-family:var(--text)}
 body{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
-.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
 h1{font-family:var(--display);font-weight:700;font-size:2.1rem;letter-spacing:.01em;margin:0;text-wrap:balance}
 h1 span{color:var(--accent)}
 .sub{color:var(--muted);margin:4px 0 0;font-size:.92rem}
@@ -87,12 +87,20 @@ details.donewrap>summary::-webkit-details-marker{display:none}
 .msg.them{background:var(--chip);align-self:flex-start;max-width:95%;width:100%}
 .msg .said{white-space:pre-wrap;line-height:1.45}
 .ev-status{font-size:.75rem;color:var(--muted);text-align:center}
+.toasts{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:20;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 24px))}
+.toast{display:flex;align-items:stretch;background:var(--panel);border:1px solid var(--accent);border-left:5px solid var(--accent);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast-open{all:unset;cursor:pointer;flex:1;min-width:0;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:.88rem}
+.toast-open b{font-size:.9rem}
+.toast-open:focus-visible,.toast-x:focus-visible{outline:2px solid var(--accent)}
+.toast-x{all:unset;cursor:pointer;padding:0 12px;font-size:1.2rem;color:var(--muted)}
+.card.fresh{box-shadow:0 0 0 2px var(--accent)}
 .newver{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .newver button{font:inherit;font-weight:600;background:#fff;color:#1d1b18;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
 </style>
 </head>
 <body>
 
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="wrap">
   <div class="newver" id="newver" hidden><span>The board page has a new version. Your typing is kept.</span><button type="button" id="reload">Reload now</button></div>
   <header>
@@ -237,7 +245,7 @@ function viewer(src) {
 function card(t) {
   const isOpen = open.has(t.id);
   const waiting = feedback.filter(f => f.task === t.id && f.author === "yassine" && !f.handled).length;
-  const unread = !waiting && feedback.some(f => f.task === t.id && f.author !== "yassine" && f.kind === "comment" && f.at > (seen[t.id] || ""));
+  const unread = !waiting && !isOpen && feedback.some(f => f.task === t.id && f.author !== "yassine" && f.kind !== "status" && f.at > (seen[t.id] || ""));
   const head = el("button", {class:"head", type:"button", "aria-expanded": String(isOpen)},
     el("div", {class:"title", text: t.title || t.id}),
     el("div", {class:"line", text: t.line || ""}),
@@ -251,7 +259,8 @@ function card(t) {
     if (isOpen) open.delete(t.id); else { open.add(t.id); seen[t.id] = new Date().toISOString(); }
     keep(); render();
   });
-  const c = el("article", {class:"card", style:`--c:${color(t.status)}`}, head);
+  const c = el("article", {class:"card" + (unread ? " fresh" : ""), "data-card": t.id, style:`--c:${color(t.status)}`}, head);
+  if (isOpen) seen[t.id] = new Date().toISOString();
   if (isOpen) {
     const body = el("div", {class:"body"});
     if (t.detail) body.append(el("div", {class:"detail", text: t.detail}));
@@ -380,6 +389,31 @@ status("Loading the board...");
 
 // The local server holds the cards and answers in SQLite; the page asks for them every 3 s and redraws only on a change.
 let lastState = "", pageVersion = null;
+// A new message from Claude or a session pops up at the top right until you click it (it opens that card) or close it.
+function notify(f) {
+  const t = tasks.find(x => x.id === f.task);
+  const name = f.task === "general" ? "Tell Claude anything" : (t ? t.title : f.task);
+  const who = f.author === "claude" ? "Claude" : f.author;
+  const words = f.kind === "image" ? "added a picture" + (f.text ? ": " + f.text : "") : f.text;
+  const box = el("div", {class:"toast", role:"status"},
+    el("button", {class:"toast-open", type:"button"}, el("b", {text: name}), el("span", {text: who + ": " + (words || "").slice(0, 120)})),
+    el("button", {class:"toast-x", type:"button", "aria-label":"Close", text:"×"}));
+  box.querySelector(".toast-open").addEventListener("click", () => {
+    box.remove(); count();
+    if (f.task === "general") { $("g-h").scrollIntoView({behavior:"smooth", block:"center"}); return; }
+    open.add(f.task); seen[f.task] = new Date().toISOString(); filter = null; tagFilter = null; keep(); render();
+    const c = document.querySelector(`[data-card="${CSS.escape(f.task)}"]`);
+    if (c) c.scrollIntoView({behavior:"smooth", block:"start"});
+  });
+  box.querySelector(".toast-x").addEventListener("click", () => { box.remove(); count(); });
+  $("toasts").prepend(box);
+  while ($("toasts").children.length > 5) $("toasts").lastChild.remove();
+  count();
+}
+function count() {
+  const n = $("toasts").children.length;
+  document.title = (n ? `(${n}) ` : "") + "Feed the Towers Board";
+}
 async function poll() {
   try {
     const r = await fetch("/api/state", {cache: "no-store"});
@@ -387,7 +421,12 @@ async function poll() {
     if (pageVersion === null) pageVersion = s.page;
     else if (s.page !== pageVersion) $("newver").hidden = false;
     const key = JSON.stringify([s.tasks, s.events]);
-    if (key !== lastState) { lastState = key; tasks = s.tasks; feedback = s.events; liveRender(); }
+    if (key !== lastState) {
+      const known = new Set(feedback.map(f => f.id)), first = !lastState;
+      lastState = key; tasks = s.tasks; feedback = s.events;
+      if (!first) s.events.filter(f => !known.has(f.id) && f.author !== "yassine" && f.kind !== "status").forEach(notify);
+      liveRender();
+    }
     if ($("status").textContent) status("");
   } catch { status("The board server is not answering. It is kept up every minute; your typing is kept."); }
 }
@@ -399,7 +438,7 @@ setInterval(poll, 3000);
 function localDictation() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
-  let rec = null, on = false;
+  let rec = null, on = false, ended = [];
   const h = {partial: [], final: [], state: []};
   const fire = (k, e) => h[k].forEach(f => f(e));
   return {
@@ -416,11 +455,19 @@ function localDictation() {
           fire("partial", {text: interim});
         };
         rec.onerror = e => { if (!on) reject({code: e.error === "not-allowed" ? "not_granted" : e.error}); };
-        rec.onend = () => { on = false; fire("partial", {text: ""}); fire("state", {state: "idle"}); };
+        rec.onend = () => {
+          on = false;
+          fire("partial", {text: ""}); fire("state", {state: "idle"});
+          const done = ended; ended = []; done.forEach(f => f());
+        };
         try { rec.start(); } catch (err) { reject({code: "upstream_error"}); }
       });
     },
-    stop() { if (rec) rec.stop(); return Promise.resolve(); },
+    // Resolves only when the browser has handed over every last word (its "end" event), or after 3 s at most.
+    stop() {
+      if (!rec || !on) return Promise.resolve();
+      return new Promise(res => { ended.push(res); setTimeout(res, 3000); rec.stop(); });
+    },
     active() { return on; },
     onPartial(f) { h.partial.push(f); }, onFinal(f) { h.final.push(f); }, onState(f) { h.state.push(f); },
   };

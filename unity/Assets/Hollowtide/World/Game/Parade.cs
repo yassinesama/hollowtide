@@ -7020,6 +7020,43 @@ namespace Hollowtide.World
         {
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/ghostslope" : "../../../../Logs/ghostslope");
             System.IO.Directory.CreateDirectory(dir);
+            // 20 Nov (Yassine: "when I select smtg on a slope, it highlights the base but based on a square ... it doesn't fit the building"):
+            // a square outline laid the way ui lays it (Ghost.Square: four bars, each a unit cube of size (length + width, height, width)
+            // turned along its side, through the Ghost.GroundTile hook) on made up ramps with a foot and a top, at the rules' default grade
+            // and one in one. Each side's two corners must sit on the ground (3 cm). A side's middle over the ramp's foot or top bends
+            // only when ui lays a long side as tile long bars; its worst is written beside, not judged.
+            {
+                float worstCorner = 0f, worstMiddle = 0f; string at = "";
+                foreach (float grade in new[] { Hollowtide.Game.MapRow.DefaultPlateauHeight / Hollowtide.Core.Grid.RampRunMetres, 1f })
+                {
+                    float run = 6f;
+                    float Slope(float x, float y) => grade * Mathf.Clamp(y, 0f, run);
+                    foreach (float cy in new[] { -0.7f, 0f, 0.6f, 3f, run - 0.3f, run + 0.2f })
+                        foreach (float side in new[] { 1f, 2.6f, 3.4f })
+                        {
+                            var c = new Vector2(0.3f, cy); float hs = side / 2f, width = 0.12f, height = 0.06f;
+                            var corners = new[] { c + new Vector2(-hs, -hs), c + new Vector2(hs, -hs), c + new Vector2(hs, hs), c + new Vector2(-hs, hs) };
+                            for (int k = 0; k < 4; k++)
+                            {
+                                Vector2 a = corners[k], b = corners[(k + 1) % 4], d = b - a; float len = d.magnitude;
+                                var size = new Vector3(len + width, height, width);
+                                var m = WorldKit.GroundTile(Slope, (a + b) / 2f, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, size, height / 2f, size.z * 0.5f, size.x * 0.5f);
+                                float u = 0.5f * len / (len + width);
+                                foreach (float t in new[] { -u, u })
+                                {
+                                    var p = m.MultiplyPoint3x4(new Vector3(t, -0.5f, 0f));
+                                    float off = p.y - Slope(p.x, p.z);
+                                    if (Mathf.Abs(off) > Mathf.Abs(worstCorner)) { worstCorner = off; at = $"grade {grade:0.00}, square {side} m at y {cy}"; }
+                                }
+                                var mp = m.MultiplyPoint3x4(new Vector3(0f, -0.5f, 0f));
+                                float moff = mp.y - Slope(mp.x, mp.z);
+                                if (Mathf.Abs(moff) > Mathf.Abs(worstMiddle)) worstMiddle = moff;
+                            }
+                        }
+                }
+                Check("a selection or ghost square on a slope has its corners on the ground (made up ramps, 3 cm)", Mathf.Abs(worstCorner) <= 0.03f,
+                      $"worst corner {worstCorner * 100f:+0.0;-0.0} cm ({at}); worst side middle {worstMiddle * 100f:+0;-0} cm (a side over a ramp's foot or top, not judged)");
+            }
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             var map = runner.Map;

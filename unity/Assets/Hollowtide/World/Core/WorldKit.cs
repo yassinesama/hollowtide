@@ -56,15 +56,19 @@ namespace Hollowtide.World
         // Now its axes ARE the ground's two chords: along its way, one tile on the ground and the ground's rise over it; across, the same.
         // A point a tile ahead on the ground lands on the ground there, at any grade, so neighbours share their ends exactly.
         // heightAt is the ground (Ground.At, the rules' MapView.HeightAt); the beltramp scene passes a made up slope to test any grade.
-        public static Matrix4x4 GroundTile(System.Func<float, float, float> heightAt, Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f)
+        // 20 Nov (Yassine: the selection square on a slope "doesn't fit the building"): the slope is measured at the piece's OWN ends,
+        // halfAlong and halfAcross metres from its middle (a belt piece: half a tile, the default; ui's bars and outlines: half their
+        // size), so a 3 m side of a square has its corners on the ground, not a chord measured over the one tile round its middle.
+        public static Matrix4x4 GroundTile(System.Func<float, float, float> heightAt, Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f, float halfAlong = 0f, float halfAcross = 0f)
         {
-            float h = Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f;
+            float tileHalf = Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f;
+            float h = halfAlong > 0.01f ? halfAlong : tileHalf, w = halfAcross > 0.01f ? halfAcross : tileHalf;
             var yaw = Quaternion.Euler(0f, yawDegrees, 0f);
             var f = yaw * Vector3.forward; var r = yaw * Vector3.right;
             float f0 = heightAt(at.x - f.x * h, at.y - f.z * h), f1 = heightAt(at.x + f.x * h, at.y + f.z * h);
-            float r0 = heightAt(at.x - r.x * h, at.y - r.z * h), r1 = heightAt(at.x + r.x * h, at.y + r.z * h);
+            float r0 = heightAt(at.x - r.x * w, at.y - r.z * w), r1 = heightAt(at.x + r.x * w, at.y + r.z * w);
             var along = new Vector3(f.x, (f1 - f0) / (2f * h), f.z);    // one metre on the ground ahead, with the ground's rise over it
-            var across = new Vector3(r.x, (r1 - r0) / (2f * h), r.z);
+            var across = new Vector3(r.x, (r1 - r0) / (2f * w), r.z);
             var up = Vector3.Cross(along, across).normalized;
             var mid = new Vector3(at.x, (f0 + f1) * 0.5f, at.y);
             var m = Matrix4x4.identity;

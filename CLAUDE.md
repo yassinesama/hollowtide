@@ -83,7 +83,7 @@ docs/flow.d2 is the one drawing of how the game and its checks fit together: whe
 
 ## Talking to him
 
-- He reviews on a local board: http://127.0.0.1:8796/ (one card per piece of work). Every session reports on its card, one line per update, plain words: `python3 docs/board/board.py note <id> '<text>' --by <session>`; a picture: `image <id> <repo path> '<caption>' --by <session>`; status: `task <id> '{"status": "review"}' --by <session>`; `cards` lists the ids. Anything visual gets a picture. A new question for him is a card with status question, its options, and a picture when visual. Keep messaging shift-game-design too.
+- He reviews on a local board: http://127.0.0.1:8796/ (one card per piece of work). Every session reports on its card, one line per update, plain words: `board hollowtide note <id> '<text>' --by <session>`; a picture: `board hollowtide image <id> <full path> '<caption>' --by <session>`; status: `board hollowtide task <id> '{"status": "review"}' --by <session>`; finished: `board hollowtide done <id> '<line>' --by <session>`; `board hollowtide cards` lists the ids. Anything visual gets a picture. A new question for him is a card with status question, its options, and a picture when visual. Keep messaging shift-game-design too.
 
 Plain words, as to someone who has never opened Unity. Short. No em dashes. Full absolute paths, alone on a line. Never report a time estimate. Answer in chat; build a page only when he asks. He reviews by looking and by playing, not by reading code.
 

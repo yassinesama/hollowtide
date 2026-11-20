@@ -590,11 +590,13 @@ namespace Hollowtide.World
             return tex;
         }
 
+        // One mesh under the world: its points, its texture coordinates (none: the map's paint ones when the ground is painted), its
+        // triangles, its material. The one place a terrain mesh is made (20 Nov: two copies of these lines stood here).
         void AddMeshUv(string name, List<Vector3> verts, List<Vector2> uv, List<int> tris, Material mat)
         {
             var mesh = new Mesh { indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(verts);
-            mesh.SetUVs(0, uv);
+            if (uv != null) mesh.SetUVs(0, uv);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
@@ -607,19 +609,12 @@ namespace Hollowtide.World
         public static readonly List<string> WrongPaint = new List<string>();
         void AddMesh(string name, List<Vector3> verts, List<int> tris, Material mat)
         {
-            var mesh = new Mesh { indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            mesh.SetVertices(verts);
-            if (groundPainted) { var uv = new List<Vector2>(verts.Count); foreach (var v in verts) uv.Add(GroundPaint.UvOf(v.x, v.z)); mesh.SetUVs(0, uv); }
+            List<Vector2> uv = null;
+            if (groundPainted) { uv = new List<Vector2>(verts.Count); foreach (var v in verts) uv.Add(GroundPaint.UvOf(v.x, v.z)); }
             // Checks (16:47 run: the rock apron took the map's paint uv over the rock palette and came out in random colours): a surface
             // given the map's uv must wear the map's own picture, or no picture at all.
             if (groundPainted && mat != null && mat.HasProperty("_BaseMap") && mat.GetTexture("_BaseMap") != null && mat.GetTexture("_BaseMap") != ground.GetTexture("_BaseMap")) WrongPaint.Add(name);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            AddMeshUv(name, verts, uv, tris, mat);
         }
 
         // Ear clipping: triangles for a simple polygon, either winding, facing up.

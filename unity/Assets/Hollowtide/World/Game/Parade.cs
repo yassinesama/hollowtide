@@ -777,8 +777,17 @@ namespace Hollowtide.World
             WorldGame.LookAt = wood.pos; WorldGame.LookDistance = 16f;
             yield return new WaitForSeconds(0.5f);
             // Held the way the placing tool holds it (ui calls WorkReach.Hold through the bridge each frame, and never Drop).
-            for (int f = 0; f < 4; f++) { WorkReach.Hold(at, 8f, true); yield return null; }
+            // 20 Nov: held until the world has DRAWN a frame with the camp in hand (measured: the last drawn frame was 17 frames old).
+            // A paused, untouched game draws nothing since 19 Nov (FrameCap: the picture is held to save power, a player's mouse wakes
+            // it), so four frames of holding could all be frames the world did not draw.
+            int heldFrom = Time.frameCount;
+            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 3f; )
+            {
+                WorkReach.Hold(at, 8f, true); FrameCap.Stir(); yield return null;
+                if (WorldGame.BlinkFrame > heldFrom + 1 && WorldGame.BlinkSeen) break;
+            }
             int lit = WorldGame.TreesBlinking;
+            string seen = $"the world's last drawn frame ({Time.frameCount - WorldGame.BlinkFrame} frames ago): blink {WorldGame.BlinkSeen}, {WorldGame.TreesWalked} trees drawn in view, {WorldGame.ReachedTrees} reached ({WorkReach.Now}, {WorkReach.Trees}), {WorldGame.ReachedDead} dead, {WorldGame.ReachedSpent} spent";
             // 20 Nov: when none blinks, say why, from what the world's own test asks of a tree: in the camp's reach, known under
             // the fog, inside the camera's ground, and drawn by the world (a tree the cut tree layer draws is skipped by it).
             int inReach = 0, known = 0, inView = 0, byFeel = 0;
@@ -792,7 +801,7 @@ namespace Hollowtide.World
                 if (FeelHooks.NodesDrawnByFeel.Contains(n.id)) byFeel++;
             }
             WorkReach.Drop(); yield return null; yield return null;
-            Check("guided blink", lit > 0 && WorldGame.TreesBlinking == 0, $"{lit} trees blinking while a camp is held 3 m from trees, {WorldGame.TreesBlinking} after it is put down; of {inReach} trees in its reach: {known} known under the fog, {inView} inside the camera's ground, {byFeel} drawn by the cut tree layer");
+            Check("guided blink", lit > 0 && WorldGame.TreesBlinking == 0, $"{lit} trees blinking while a camp is held 3 m from trees, {WorldGame.TreesBlinking} after it is put down; of {inReach} trees in its reach: {known} known under the fog, {inView} inside the camera's ground, {byFeel} drawn by the cut tree layer; {seen}");
             foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 200 }, "give");
             string reason = null; bool answered = false;
             ui.Send(new PlaceBuilding { kind = "lumber_camp", pos = at }, r => { answered = true; reason = r.ok ? "accepted" : r.reason; });

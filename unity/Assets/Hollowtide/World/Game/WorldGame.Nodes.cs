@@ -31,6 +31,8 @@ namespace Hollowtide.World
         ModelStamp[] litStamps;
         const float BlinkBright = 1.7f;
         public static int TreesBlinking;
+        // For the guided scene's blink check (20 Nov, it read 0 with 13 trees in reach): what the last drawn frame saw.
+        public static bool BlinkSeen; public static int BlinkFrame, ReachedTrees, ReachedDead, ReachedSpent, TreesWalked;
         // One boulder stamp per rock kind, made at 1 m and scaled per node: grey for stone, the
         // ore's own colour for the rest.
         readonly Dictionary<string, ModelStamp> boulderStamps = new Dictionary<string, ModelStamp>();
@@ -157,6 +159,8 @@ namespace Hollowtide.World
         void StampTree(NodeLook look, RenderSnapshot s, int want, Rect view, bool feelTrees, bool blink, bool leafyOn, float leafP, bool leafAutumn)
         {
             if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
+            TreesWalked++;
+            if (Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row])) { ReachedTrees++; if (look.Dead) ReachedDead++; if (want == 0) ReachedSpent++; }
             if (look.Dead && want > 0 && Oak.Has("prop_dead_tree"))
             {
                 deadTreeStamp ??= new ModelStamp("prop_dead_tree", Oak.Picture("oak_palette"), Color.white, 3.2f, true);
@@ -239,7 +243,7 @@ namespace Hollowtide.World
                 var lit = Color.Lerp(Color.white, AutumnTint, autumn) * Mathf.Lerp(1f, BlinkBright, pulse);
                 foreach (var st in litStamps) { st.Tint(lit); st.Clear(); }
             }
-            TreesBlinking = 0;
+            TreesBlinking = 0; ReachedTrees = ReachedDead = ReachedSpent = TreesWalked = 0; BlinkSeen = blink; BlinkFrame = Time.frameCount;
             var view = WorldKit.GroundRect(rig != null ? rig.Cam : null, 8f);
             bool feelDraws = FeelHooks.NodesDrawnByFeel.Count > 0;
             for (int i = 0; i < n; i++)

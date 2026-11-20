@@ -22,10 +22,29 @@ if ! out=$(caffeinate -i python3 -I "$root/docs/tools/architecture/health.py" --
   exit 1
 fi
 echo "$out"
+# The guided games (20 Nov, his rule: a tutorial step that cannot pass is a bug that must not ship): the play bot plays every guided
+# chapter on three seeds; a step called STUCK or a game not finished refuses the push. About five minutes, so only when the push
+# touches what the tutorial runs on: the rules, the content, or the bot itself.
+guided_needed=0
+mkdir -p "$root/unity/Logs"; : > "$root/unity/Logs/.push-refs"
+while read -r lref lsha rref rsha; do
+  [ -z "$lsha" ] && continue
+  base="$rsha"; echo "$base" | grep -q '^0*$' && base=$(git merge-base origin/main "$lsha" 2>/dev/null || echo "$lsha~1")
+  git diff --name-only "$base" "$lsha" | grep -qE '^(sim/|content/|unity/Assets/Hollowtide/UI/Newcomer~/)' && guided_needed=1
+  echo "$lref $lsha $rref $rsha" >> "$root/unity/Logs/.push-refs"
+done
+if [ "$guided_needed" = 1 ] && [ -z "${HOLLOWTIDE_GUIDED_OVERRIDE:-}" ]; then
+  if ! g=$(make -C "$root" --no-print-directory ui-newcomer-guided 2>&1); then
+    echo "Refused by the guided games: $(echo "$g" | grep -E '^guided:' | tail -1)" >&2
+    exit 1
+  fi
+  echo "$g" | grep -E '^guided:' | tail -1
+fi
 # The reviewer (guard 3): Codex reads the code being pushed against CLAUDE.md and may refuse it (docs/tools/architecture/review_push.sh).
 while read -r lref lsha rref rsha; do
   [ -z "$lsha" ] && continue
   base="$rsha"; echo "$base" | grep -q '^0*$' && base=$(git merge-base origin/main "$lsha" 2>/dev/null || echo "$lsha~1")
   bash "$root/docs/tools/architecture/review_push.sh" "$base" "$lsha" || exit 1
-done
+done < "$root/unity/Logs/.push-refs"
+rm -f "$root/unity/Logs/.push-refs"
 exit 0

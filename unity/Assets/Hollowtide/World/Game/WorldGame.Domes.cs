@@ -118,7 +118,7 @@ namespace Hollowtide.World
                 if (runner.Sim is RealSim rs && rs.Sim != null)
                 {
                     var kinds = rs.Sim.Content.Tables.Enemies; int k = en.Kind[s];
-                    if (k >= 0 && k < kinds.Count) dome = kinds[k].DomeRadius;
+                    if (k >= 0 && k < kinds.Count) dome = ((Hollowtide.Game.GameEnemyKind)kinds[k]).DomeRadius;
                 }
                 if (dome > 0f) marks.Now(GroundMarks.Kind.FrostRing, at, dome * 2f, 0.7f);
                 EnemyRingsDrawn++;

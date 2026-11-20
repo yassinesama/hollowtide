@@ -58,7 +58,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
             Assert.True(kind >= 0, "no plain building kind");
             var kk = w.Tables.Buildings[kind];
-            float slope = 1f + content.RampSurchargePct / 100f;
+            float slope = 1f + w.Tables.RampSurchargePct / 100f;
             Assert.Equal(1.2f, slope, 3);
 
             int ramps = 0, open = 0, placed = 0, beltOnly = 0;
@@ -101,6 +101,84 @@ namespace Hollowtide.Sim.Tests.Game
             int total = res.Pays.Values.Sum(), want = 0;
             for (int i = 0; i < kk.Cost.Items.Length; i++) want += (int)Math.Ceiling(kk.Cost.Counts[i] * slope - 1e-4);
             Assert.Equal(want, total);
+        }
+
+        /// <summary>
+        /// 20 Nov, rules 92, the slope price however a building gets there (shift-audit's ruling): on the abbey, placing on a ramp pays the
+        /// slope price and taking it down gives it all back; a building moved from flat ground onto a ramp pays the difference and moved back
+        /// gets it back; a ruin over a ramp is rebuilt at half the slope price; and the ruin cleared gives back half the slope price.
+        /// </summary>
+        [Fact]
+        public void The_slope_price_is_paid_moving_in_and_rebuilding_and_given_back_taking_down()
+        {
+            string file = Path.Combine(Fixtures.ContentDir, "maps", "abbey.json");
+            var content = GameContent.Build(G.RealContent());
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), content, 1, new SimOptions { IgnoreFog = true, StartLevel = 9 });
+            var w = sim.World;
+            var g = w.Grid;
+            foreach (var item in w.Tables.Items.Names) sim.Apply(new DebugGive(item, 5000));
+            int kind = -1;
+            for (int k = 0; k < w.Tables.Buildings.Count; k++)
+            {
+                var bk = w.Tables.Buildings[k];
+                if (k == content.HearthfireKind || bk.Role == BuildingRole.Extractor || bk.Role == BuildingRole.Merge || bk.Role == BuildingRole.Unloader || bk.ShorePlacement || bk.Size <= 0) continue;
+                if (kind < 0 || bk.Size < w.Tables.Buildings[kind].Size) kind = k;
+            }
+            var kk = w.Tables.Buildings[kind];
+            float slope = 1f + w.Tables.RampSurchargePct / 100f;
+            // A ramp tile and a flat tile beside the ramps, both in the build circle and open.
+            Vec2? ramp = null, flat = null;
+            for (int c = 0; c < g.CellCount && (ramp == null || flat == null); c++)
+            {
+                var at = g.CellCentre(c);
+                if (!sim.State.InBuildCircle(at) || w.CheckBuilding(kind, at, out _) != null || !sim.Check(new PlaceBuilding(kk.Name, at, 0) { ByPlayer = true }).Ok) continue;
+                if (g.ramp[c]) ramp ??= at;
+                else if (w.SlopeScale(kind, at) == 1f) flat ??= at;
+            }
+            Assert.True(ramp.HasValue && flat.HasValue, "no open ramp tile or flat tile in the build circle");
+            int[] Pile() => w.Pile.ToArray();
+            int[] Price(float scale) { var p = new int[w.Pile.Length]; for (int i = 0; i < kk.Cost.Items.Length; i++) p[kk.Cost.Items[i]] += Cost.Charge(kk.Cost.Counts[i], scale); return p; }
+            void Paid(int[] before, int[] price, string what) { var now = w.Pile; for (int i = 0; i < now.Length; i++) Assert.True(before[i] - now[i] == price[i], $"{what}: {w.Tables.Items[i]} paid {before[i] - now[i]}, want {price[i]}"); }
+            int[] Back(int[] price) => price.Select(n => -n).ToArray();
+            void Settle(int id) { for (int t = 0; t < 20 * 120 && w.OnSite(id); t++) sim.Tick(); Assert.False(w.OnSite(id), "still on its site"); }
+
+            // Placed on the ramp: the slope price; taken down while still a frame: all of it back.
+            var p0 = Pile();
+            var r = sim.Apply(new PlaceBuilding(kk.Name, ramp.Value, 0) { ByPlayer = true });
+            Assert.True(r.Ok && r.OnSlope, $"placing on the ramp: {r.Reason}");
+            Paid(p0, Price(slope), "placed on the ramp");
+            Assert.True(sim.Apply(new Remove(r.Id)).Ok);
+            Paid(p0, new int[p0.Length], "placed and taken down");
+
+            // Placed on flat ground and finished; moved onto the ramp: the difference; moved back: the difference back.
+            var f = sim.Apply(new PlaceBuilding(kk.Name, flat.Value, 0) { ByPlayer = true });
+            Assert.True(f.Ok && !f.OnSlope, $"placing on flat ground: {f.Reason}");
+            Settle(f.Id);
+            var p1 = Pile();
+            var m = sim.Apply(new MoveBuilding(f.Id, ramp.Value, 0));
+            Assert.True(m.Ok && m.OnSlope, $"moving onto the ramp: {m.Reason}");
+            Paid(p1, Price(slope - 1f), "moved onto the ramp");
+            var p2 = Pile();
+            Assert.True(sim.Apply(new MoveBuilding(f.Id, flat.Value, 0)).Ok, "moving back");
+            Paid(p2, Back(Price(slope - 1f)), "moved back off the ramp");
+
+            // Back on the ramp, made a ruin: rebuilt at half the slope price; the ruin cleared gives back half the slope price.
+            Assert.True(sim.Apply(new MoveBuilding(f.Id, ramp.Value, 0)).Ok);
+            Assert.True(w.ForceHit(f.Id, 0, true, new EventBuffer(64)));
+            for (int t = 0; t < 40; t++) sim.Tick();
+            Assert.True(w.Buildings.TryResolve(f.Id, out int rs) && w.Buildings.items[rs].Wrecked, "not a ruin");
+            var p3 = Pile();
+            var rb = sim.Apply(new Rebuild(f.Id));
+            Assert.True(rb.Ok, $"rebuild: {rb.Reason}");
+            Paid(p3, Price(0.5f * slope), "ruin rebuilt on the ramp");
+            Settle(f.Id);
+            Assert.True(w.ForceHit(f.Id, 0, true, new EventBuffer(64)));
+            for (int t = 0; t < 20 * 4; t++) sim.Tick();   // a ruin hit in the last 3 s is under attack and cannot be cleared
+            var p4 = Pile();
+            var cleared = sim.Apply(new Remove(f.Id));
+            Assert.True(cleared.Ok, $"clearing the ruin: {cleared.Reason}");
+            for (int t = 0; t < 20 * 60 && w.Buildings.TryResolve(f.Id, out _); t++) sim.Tick();
+            Paid(p4, Back(Price(0.5f * slope)), "ruin cleared");
         }
     }
 }

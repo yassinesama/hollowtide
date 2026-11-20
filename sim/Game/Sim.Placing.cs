@@ -120,10 +120,10 @@ namespace Hollowtide.Game
 
         /// <summary>
         /// 20 Nov, rules 92 (Yassine: a building may stand on ramp tiles, like a villa on a slope, at a price): what a building of this kind
-        /// at pos pays, times its price. 1 on flat ground; 1 plus the content's slope surcharge (RampSurchargePct, 20 percent) when its footprint
-        /// covers a ramp tile. World.Pay and Cost.Charge round each material up.
+        /// at pos pays, times its price: World.SlopeScale, 1 on flat ground, 1 plus the slope surcharge (Tables.RampSurchargePct, 20 percent)
+        /// when its footprint covers a ramp tile. World.Pay and Cost.Charge round each material up.
         /// </summary>
-        public float PriceScale(int kind, Vec2 pos) => World.Rules >= World.RulesRampBuild && World.FootprintOnRamp(kind, pos) ? 1f + Content.RampSurchargePct / 100f : 1f;
+        public float PriceScale(int kind, Vec2 pos) => World.SlopeScale(kind, pos);
 
         static List<Vec2> Backwards(IReadOnlyList<Vec2> points) { var r = new List<Vec2>(points); r.Reverse(); return r; }
 

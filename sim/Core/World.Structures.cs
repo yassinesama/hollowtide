@@ -570,8 +570,9 @@ namespace Hollowtide.Core
                         if (b.Protected) return "not_removable";
                         if (refund)
                         {
-                            // An intact building gives everything back; clearing a ruin gives back half its cost (rounded up).
-                            Refund(Tables.Buildings[b.Kind].Cost, b.Wrecked ? 0.5f : 1f, b.Id, b.Pos);
+                            // An intact building gives everything back; clearing a ruin gives back half its cost (rounded up). Rules 92: at the
+                            // slope price where it stands over a ramp, what it was paid (SlopeScale).
+                            Refund(Tables.Buildings[b.Kind].Cost, (b.Wrecked ? 0.5f : 1f) * SlopeScale(b.Kind, b.Pos), b.Id, b.Pos);
                             for (int i = 0; i < b.Stock.Length; i++) AddToPile(i, b.Stock[i] + b.Out[i], b.Id, b.Pos);
                         }
                         if (b.Wrecked) wrecks.Remove(b.Id);

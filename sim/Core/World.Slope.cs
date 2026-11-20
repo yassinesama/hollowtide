@@ -22,6 +22,13 @@ namespace Hollowtide.Core
             return false;
         }
 
+        /// <summary>
+        /// 20 Nov, rules 92: what a building of this kind at pos is worth, times its price: 1 on flat ground, 1 plus the slope surcharge
+        /// (Tables.RampSurchargePct) over a ramp tile. Placing pays it, a move pays or gives back the difference, a ruin's rebuild pays half
+        /// of it and taking down gives it back (half for a ruin): so what comes back is what was paid. Below rules 92, 1.
+        /// </summary>
+        public float SlopeScale(int kind, Vec2 pos) => Rules >= RulesRampBuild && FootprintOnRamp(kind, pos) ? 1f + Tables.RampSurchargePct / 100f : 1f;
+
         /// <summary>20 Nov, rules 92: a building of this kind at pos covers a ramp tile (its price takes the slope surcharge).</summary>
         public bool FootprintOnRamp(int kind, Vec2 pos)
         {

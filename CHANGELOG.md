@@ -15,6 +15,7 @@
 - Abbey: his drawn raised ground west and east with straight rims and more woods, long gentle ramps cut into the plateaus, the rift at the bottom right, no decor rocks or pines on any map (1,771 items removed), small rock patches opened, one centred dirt road, mountains without the skirt of small columns.
 - Every panel on the card look; battlefield litter until dawn; one shared enemy presence for flight over rock, click box and bodies; static menu with its own music (Willow and the Light); a paused game holds its last picture; a loading picture on every load; a map that cannot load says so instead of falling back.
 - Hero concept sheets from Codex (docs/art/hero-concept). Code audit by Fable, read only (docs/code-audit.md, docs/code-audit.html); the session shift-audit owns the follow up.
+- Refactor under way (shift-audit plus helpers feed-the-towers-core, -screens, -bridge), rules for every session in CLAUDE.md at the repo root. Screens: no kind name typed in screen code (91 to 0); what a screen needs to know about a building comes from its content row through one reader (KindTraits), content's own words sit once in ContentWords, two pictures come from words.json pictures; nine copied blocks merged, the big screen functions split by what they do. One posed presenter for six monsters, monster icons drawn by one loop, the contract of a thing checked at every commit (make things).
 
 **Next**
 - Sim: shield husk dome with the ballista piercing it, runner pile, saboteur bats, exploder, skeleton catapult, full moon nights, damage by class from content, headless behaviour tests for every unit and building.
@@ -31,6 +32,7 @@
 - The same fault class hit several times in one day: a newer drawing path for posed monsters lacked what the crowd path had (flight over rock, click boxes, bodies), state survived a map change inside one session (kind numbers, rift lists, the abbey's rocks drawn on the Range), and the drawn ground disagreed with the rules' ground (a ramp drawn as a cliff). The audit names the causes: five ways to draw a monster picked by name in code, a thing with no single home (the Bone Clogger took 42 files across 5 areas), three upgrade ladders, facts computed twice.
 - Reported as done before being looked at, then wrong: the small rocks and firs (the ring was replaced by a skirt of small columns), the endless pile on the Range (the pile started empty). Rule kept: pictures from his camera spots before a swap, and a test that starts the way he starts.
 - Start time measured by stage: the abbey 2.5 s; the Range 7.2 s, of which 3.1 s was painting 400,000 empty ground cells in one frozen frame.
+- ui-check needs the rules project to compile, so a half done rules edit in the shared checkout blocks every screen commit until it compiles again.
 - Open with him: adaptive night size (hidden or shown), nothing built on a ramp tile, the hero's axe and traps against a dome, Reinforce on the other four towers, the stocky hero concept.
 
 ## 2026-11-18

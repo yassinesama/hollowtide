@@ -25,6 +25,9 @@
 - His review board for every project, http://127.0.0.1:8796/ (~/workspace/shared/board, command `board`): cards as tickets, voice answers, review before done (look or play), workers report start, ping and stop.
 - Walls drawn 30 percent taller (iron still the tallest); stone walls drawn at the rules' thickness. Build ghost in the building's own colours with its price above it. Building cards: ammo icons with the next shot highlighted, one Upgrade button with the next step's icon and the gains on hover, repair always shown. Every upgrade step has an icon. Face icons centred, checked.
 
+- Every wall is drawn 30 percent taller from one number in the look table (his words: "this wall looks very small compared to enemies"); the iron wall stays the tallest. Wood 1.85 m, plank 2.08 m, stone 1.86 m, iron 3.06 m.
+- Every building that can stand on a ramp (all 18 on the bar) stands on a stone base painted with the stone wall's own pattern, no gap to the slope; it takes lamp glow like the walls (his pick). Proof scene rampall places and pictures each one.
+- The ram's head touches the wall at the hit (0.5 cm, measured on the drawn meshes at the frozen frame).
 **Next**
 - His answer on tower-sight (walls block low shots, high ground helps: my pick A).
 - Nice to have: the ramp base in the wall's small bricks; own models for four upgrade steps.
@@ -48,6 +51,9 @@
 - Why the ram fell short: three causes found one build at a time. Its reach was a typed 2.6 m while its pose table says 2.92 m, the gap was read one pose too early, and the ram stands 16 degrees off square, so its head lands past the end of the wall piece it aims at. The gap was then measured to that piece's corner instead of the wall's face. The reach now comes from the drawn body and the gap from the wall's face line.
 - Why the square did not fit on a slope: each side is one straight bar, tilted by the ground over one tile round its middle and set at the height of the ground under its middle. Now each bar is measured at its own corners. A side that crosses the foot or top of a ramp still floats in its middle (up to 88 cm on a 1 in 1 test ramp) until the screens lay long sides as tile long pieces; that is asked of the UI owner.
 
+- Why the ram stayed short then sank in: the stone wall's model was drawn at its own thickness (0.73 m) while the rules stop every monster at 0.5 m, so every monster pushing a stone wall stood 11 cm inside the stones. The wall is now drawn at the rules' thickness, measured at the height bodies hit it, the cap free to overhang.
+- Why the base read brown: its own colour was right; a doubled face caught the outline pass (near black) and a chimney's warm glow was the only light reaching it in the tower's shadow. The colour check compares the colour-only view of the base and the wall, since the two face the sun at different angles.
+- Climbing runners used wall heights typed by kind name; they now read the wall's measured drawn height.
 ## 2026-11-19
 
 **Shipped**

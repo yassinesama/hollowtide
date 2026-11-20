@@ -159,6 +159,7 @@ namespace Hollowtide.World
         void StampTree(NodeLook look, RenderSnapshot s, int want, Rect view, bool feelTrees, bool blink, bool leafyOn, float leafP, bool leafAutumn)
         {
             if (!look.Known || !view.Contains(new Vector2(look.Pos.x, look.Pos.z))) return;
+            if (WorldKit.BlocksView(rig != null ? rig.Cam : null, look.Pos.x, look.Pos.z, 1.5f * look.Scale, 4f * look.Scale)) return;   // a proof picture's clear view
             TreesWalked++;
             if (Hollowtide.Bridge.WorkReach.Reaches(look.Pos.x, look.Pos.z, s.NodeRadius[look.Row])) { ReachedTrees++; if (look.Dead) ReachedDead++; if (want == 0) ReachedSpent++; }
             if (look.Dead && want > 0 && Oak.Has("prop_dead_tree"))

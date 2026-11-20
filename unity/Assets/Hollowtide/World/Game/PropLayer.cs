@@ -218,7 +218,7 @@ namespace Hollowtide.World
                 k.Batch.Clear();
                 foreach (var (at, m) in k.Items)
                 {
-                    if (!view.Contains(at) || Covered(at.x, at.y)) continue;
+                    if (!view.Contains(at) || Covered(at.x, at.y) || WorldKit.BlocksView(cam, at.x, at.y, 1f, 2f)) continue;
                     k.Batch.Add(m); drawn++;
                 }
                 k.Batch.Draw();

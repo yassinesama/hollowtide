@@ -14,8 +14,10 @@ namespace Hollowtide.Sim.Tests.Game
     /// 19 Nov night (him, after going through the whole Range: "the ballista is the one that really destroys bosses and tanks. Turret arrow is
     /// good against boss but excellent against single target. Volley is terrible unless there is a big group of runners I suppose that would
     /// overwhelm a wall."): today's balance locked as ROLES, not numbers. On content's maps/range, each of the three towers alone beside every
-    /// A lane, and beside the runner lane held at its wall (B), for two spawn periods with endless ammo. The numbers go to
-    /// sim-tests/fixtures/range-roles-baseline.txt for a human to diff; the roles are asserted.
+    /// A lane, and beside the runner lane held at its wall (B), for two spawn periods with endless ammo. The roles are asserted. The
+    /// numbers are written to sim-tests/out/range-roles.txt and COMPARED with the tracked sim-tests/fixtures/range-roles-baseline.txt
+    /// (20 Nov: a test never writes into a tracked folder): a changed row is a red test with its diff, and the baseline is written again
+    /// on purpose with HT_NET_WRITE=1, as the other golden files are.
     /// </summary>
     public class RangeRolesTests
     {
@@ -84,15 +86,17 @@ namespace Hollowtide.Sim.Tests.Game
                 }
             }
 
-            // the numbers, for a human to diff
+            // the numbers, compared with the tracked baseline after the roles
             var sb = new StringBuilder();
             sb.AppendLine($"# Range roles baseline: damage and kills per spawn period ({every:0} s), one tower beside the row, two periods, endless ammo.");
-            sb.AppendLine($"# content {ContentCommit()}, rules {World.RulesNow}. A row is a lane: <kind>_A, and {HeldRow} (runners held at a wall that holds).");
+            sb.AppendLine($"# rules {World.RulesNow}, the tests' frozen content. A row is a lane: <kind>_A, and {HeldRow} (runners held at a wall that holds).");
             sb.AppendLine("row\tkind\tcount\t" + string.Join("\t", Towers.Select(x => x + " dmg\t" + x + " kills")));
             foreach (var row in table.Keys.OrderBy(x => x))
                 sb.AppendLine($"{row}\t{rowKind[row].Name}\t{rowCount[row]}\t" + string.Join("\t", Towers.Select(x => table[row].TryGetValue(x, out var c) && c.Placed ? $"{c.Damage:0}\t{c.Kills / (float)periods:0.#}" : "-\t-")));
-            string text = sb.ToString();
-            File.WriteAllText(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "range-roles-baseline.txt"), text);
+            string text = sb.ToString().Replace("\r\n", "\n");
+            string outDir = Path.Combine(Fixtures.RepoRoot, "sim-tests", "out");
+            Directory.CreateDirectory(outDir);
+            File.WriteAllText(Path.Combine(outDir, "range-roles.txt"), text);
             output.WriteLine(text);
 
             // his roles
@@ -140,6 +144,18 @@ namespace Hollowtide.Sim.Tests.Game
             // (4) no tower is best on every row
             foreach (var (tw, n) in wins) if (n == table.Count) broke.Add($"(4) {tw} is the best on every row");
             Assert.True(broke.Count == 0, $"{broke.Count} roles broken:\n" + string.Join("\n", broke) + "\n\n" + text);
+
+            // the numbers against the tracked baseline
+            string baseline = Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "range-roles-baseline.txt");
+            if (!File.Exists(baseline) || Environment.GetEnvironmentVariable("HT_NET_WRITE") == "1") { File.WriteAllText(baseline, text); output.WriteLine("baseline written"); return; }
+            var was = File.ReadAllText(baseline).Replace("\r\n", "\n").Split('\n'); var now = text.Split('\n');
+            var diff = new List<string>();
+            for (int i = 0; i < Math.Max(was.Length, now.Length); i++)
+            {
+                string x = i < was.Length ? was[i] : "(no line)", y = i < now.Length ? now[i] : "(no line)";
+                if (x != y) diff.Add($"line {i + 1}\n   was: {x}\n   now: {y}");
+            }
+            Assert.True(diff.Count == 0, "range-roles-baseline.txt: the Range's numbers changed (sim-tests/out/range-roles.txt holds today's; HT_NET_WRITE=1 writes the baseline again on purpose):\n" + string.Join("\n", diff));
         }
 
         /// <summary>How far along the lane its wall stands, less a few metres: where the held crowd waits. Its middle when it has no wall.</summary>
@@ -154,19 +170,6 @@ namespace Hollowtide.Sim.Tests.Game
                 if (a >= 0 && b >= 0 && a != b && sim.World.Grid.EdgeWall(a, b) != 0) return Math.Max(4f, d - 3f);
             }
             return len * 0.5f;
-        }
-
-        static string ContentCommit()
-        {
-            try
-            {
-                var psi = new System.Diagnostics.ProcessStartInfo("git", $"-C \"{Fixtures.RepoRoot}\" log --format=%h -1 -- content") { RedirectStandardOutput = true, UseShellExecute = false };
-                using var p = System.Diagnostics.Process.Start(psi);
-                string s = p.StandardOutput.ReadToEnd().Trim();
-                p.WaitForExit();
-                return s.Length > 0 ? s : "unknown";
-            }
-            catch { return "unknown"; }
         }
     }
 }

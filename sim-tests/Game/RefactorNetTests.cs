@@ -433,6 +433,57 @@ namespace Hollowtide.Sim.Tests.Game
     }
 
     /// <summary>
+    /// Target B7, the rules' share: an enemy added as DATA ONLY. Every enemy row of the content, copied under a new id into a copy of the
+    /// content, loads, is a kind of its own, spawns and lives 10 seconds without an exception. No code names it. (The drawing side's
+    /// share is docs/tools/architecture/pack.py roundtrip: the look, the pose table, the icon.)
+    /// </summary>
+    [Trait("Suite", "Regression")]
+    public class RefactorNetNewThingTests
+    {
+        readonly ITestOutputHelper output;
+        public RefactorNetNewThingTests(ITestOutputHelper output) { this.output = output; }
+
+        [Fact]
+        public void Any_enemy_row_dropped_in_under_a_new_id_loads_spawns_and_plays_with_no_code_change()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "hollowtide-newthing-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(dir, "maps"));
+            try
+            {
+                foreach (var f in Directory.GetFiles(Net.FreezeDir, "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)));
+                File.Copy(Path.Combine(Net.FreezeDir, "maps", "first.json"), Path.Combine(dir, "maps", "first.json"));
+                var enemies = JObject.Parse(File.ReadAllText(Path.Combine(dir, "enemies.json")));
+                var added = new List<string>();
+                foreach (var p in enemies.Properties().Where(p => p.Value is JObject && !p.Name.StartsWith("_")).ToList())
+                {
+                    enemies[p.Name + "_copy"] = p.Value.DeepClone();
+                    added.Add(p.Name + "_copy");
+                }
+                File.WriteAllText(Path.Combine(dir, "enemies.json"), enemies.ToString());
+
+                var content = ContentSet.FromDirectory(dir);
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(dir, "maps", "first.json")), content, 1, new SimOptions { IgnoreFog = true, FireCannotGoOut = true });
+                var tables = sim.Content.Tables;
+                var wrong = new List<string>();
+                var hero = sim.State.Hero.Pos;
+                int n = 0;
+                foreach (var id in added)
+                {
+                    if (!tables.Enemies.Any(e => e.Name == id)) { wrong.Add(id + ": not a kind after loading"); continue; }
+                    var r = sim.Apply(new DebugSpawnEnemyAt(id, hero + new Vec2(18 + (n % 6) * 3, (n / 6) * 3 - 6), 1, 1f));
+                    n++;
+                    if (!r.Ok) wrong.Add(id + ": spawn refused, " + r.Reason);
+                }
+                for (int i = 0; i < 200; i++) sim.Tick();
+                output.WriteLine($"{added.Count} rows added as data, {added.Count - wrong.Count} loaded and spawned; {sim.State.Enemies.Count} enemies alive after 10 s");
+                Assert.True(added.Count >= 15, "rows copied: " + added.Count);
+                Assert.Empty(wrong);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+    }
+
+    /// <summary>
     /// The "did the buildings change" signal the drawing code waits for (RenderSnapshot.BuildingVersion). 19 Nov: a tier change did not move it,
     /// so the tower kept its old model. Every command that changes how a building is drawn must move it.
     /// </summary>

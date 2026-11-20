@@ -56,7 +56,7 @@ namespace Hollowtide.UI
             ["no_cross"] = "Cannot cross here",
             ["already_stone"] = "Already stone",
             ["no_node"] = "Nothing to work within reach",
-            ["cliff"] = "A cliff edge, build on a ramp or beside it",
+            ["cliff"] = "A cliff edge: build on the flat or on a ramp",   // 20 Nov, rules 92: buildings stand on ramps now
             ["no_store"] = "It must touch a storehouse",
             ["not_enough_item"] = "Not enough in your pile",
             ["too_far"] = "Too far: walk closer",
@@ -148,11 +148,22 @@ namespace Hollowtide.UI
                 var kind = reason.Length > "ruin_in_the_way_".Length ? reason.Substring("ruin_in_the_way_".Length).Replace('_', ' ') : "building";
                 return "A ruined " + kind + " is in the way: rebuild or take it down";
             }
+            // slope_needs_stone_2 (rules c67de2c5): on a ramp the price carries an extra this item pays, not unlocked yet.
+            if (reason.StartsWith("slope_needs_"))
+            {
+                var rest = reason.Substring("slope_needs_".Length);
+                int cut = rest.LastIndexOf('_');
+                if (cut > 0) return "On a slope it needs " + itemName(rest.Substring(0, cut)) + ", unlocked at level " + rest.Substring(cut + 1);
+                return "On a slope it needs " + itemName(rest);
+            }
             if (reason.StartsWith("locked")) return reason.Length > 7 ? "Needs level " + reason.Substring(7) : "Not unlocked yet";   // locked_2
             if (reason.StartsWith("not_enough_")) return "Not enough " + itemName(reason.Substring("not_enough_".Length));
             var s = reason.Replace('_', ' ');
             return char.ToUpper(s[0]) + s.Substring(1);
         }
+
+        // The slope extra as its own line beside a price (rules c67de2c5): "On a slope: +8 stone"; null when there is none.
+        public string SlopeLine(IDictionary<string, int> extra) => extra == null || extra.Count == 0 ? null : "On a slope: +" + Bill(extra);
 
         // Why part of a drawn wall is skipped, in the middle of a sentence.
         public string Wall(string reason) => reason != null && reason.StartsWith("not_enough_") ? "not enough " + itemName(reason.Substring(11))

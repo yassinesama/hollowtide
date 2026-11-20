@@ -65,6 +65,7 @@ namespace Hollowtide.UI
             menu.OnPerfToggle = perf.Toggle;
             menu.PerfOn = () => perf.On;
             cursor.catalogForBill = Catalog;
+            ghostPrice = new CursorLabel(canvas) { catalogForBill = Catalog };
             hoverCard = new BuildingCard(safeRoot, Catalog, "HoverCard");
             hoverCard.Root.anchorMin = hoverCard.Root.anchorMax = hoverCard.Root.pivot = Vector2.zero;
             WireTheOneCard();

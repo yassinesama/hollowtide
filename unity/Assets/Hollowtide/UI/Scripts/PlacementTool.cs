@@ -142,6 +142,11 @@ namespace Hollowtide.UI
         // line's bill. Empty when the tool in hand costs nothing.
         public readonly Dictionary<string, int> CursorBill = new Dictionary<string, int>();
         public Color CursorColor { get; private set; }
+        // The spot in hand stands on a ramp (rules c67de2c5): the extra stone the ramp adds, null on the flat or before the game
+        // answers. Already inside CursorBill. The bar's card and the price over the ghost show it as its own line.
+        public Dictionary<string, int> SlopeExtra { get; private set; }
+        // The top of the one building ghost in hand (world point): where its price floats. Null for a line, a row or no ghost.
+        public Vector3? GhostTop { get; private set; }
 
         // Set when a click went through: the bridge or the HUD can show it.
         public System.Action<UiCommand, UiResult, Vector2> OnApplied;
@@ -317,6 +322,7 @@ namespace Hollowtide.UI
             DrawPending();
             CursorText = null;
             CursorBill.Clear();
+            SlopeExtra = null; GhostTop = null;
             StartLit = 0; EndLit = 0;
             WatchReach(game.State);
             if (Row == null)

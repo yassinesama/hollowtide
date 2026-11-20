@@ -57,6 +57,7 @@ namespace Hollowtide.UI
         public string NodeCardWords => nodeCard != null ? nodeCard.Words : "";   // shots
         public void HideNodeCard() => nodeCard?.Hide();
         CursorLabel cursor;
+        CursorLabel ghostPrice;   // the price over the building ghost in hand (20 Nov, his ask): icons and numbers, the slope line on a ramp
         PerfPanel perf;
         HeroPortrait portrait;
         public HeroPortrait Portrait => portrait;   // shots

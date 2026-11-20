@@ -488,6 +488,9 @@ namespace Hollowtide.UI
         // What the pile is short of for this row, or null when it can pay.
         // The sim's bill when the game gives it (12 Nov sweep): set by HollowtideUI from IUiGame.TryBill.
         public static System.Func<string, (bool known, string shortItem, int shortBy)> SimBill;
+        // The row in hand whose ghost stands on a ramp, with its slope line ("On a slope: +8 stone"); set by the UI each frame
+        // from the placement tool, null on the flat (rules c67de2c5). Its card adds the line, no red.
+        public static (string kind, string line) SlopeNote;
 
         public static string Missing(BarRow row, UiState state, UiCatalog catalog, out int shortBy)
         {
@@ -539,6 +542,7 @@ namespace Hollowtide.UI
             foreach (var (ring, line) in tipRow.ringHints) if (ring <= catalog.maxRing) words.Append(' ').Append(line);
             string builds = ReasonWords.BuildTime(tipRow.buildSeconds);
             if (builds.Length > 0) words.Append(' ').Append(builds).Append('.');
+            if (SlopeNote.line != null && SlopeNote.kind == tipRow.kind) words.Append(' ').Append(SlopeNote.line).Append('.');
             string m = Missing(tipRow, state, catalog, out int shortBy);
             // The costs read "have/need" in colour on the card (11 Nov), so no "Not enough" sentence; a
             // line only says what the pile will spend when refined fills in ("4 stone + 3 blocks").

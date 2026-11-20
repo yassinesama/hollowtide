@@ -357,6 +357,7 @@ namespace Hollowtide.UI
         // The words beside the pointer: a refusal first, then what the pointer is over, then the tool's own line.
         void PointerWords(UiState s, UiInput input, bool ended, string cursorText, Color cursorColor)
         {
+            ghostPrice.Show(null, UiKit.Text, Vector2.zero, null, null);   // shown again below when a building ghost is in hand
             if (PointerNoWords != null) { SocketArrows(s); cursor.Show(pointerNo, UiKit.Bad, pointerNoAt); return; }
             SocketArrows(s);   // before the hover returns below: skipped, its arrows stayed up (14 Nov, world's perf file)
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }
@@ -369,7 +370,14 @@ namespace Hollowtide.UI
             if (picTip != null && (input.overUi || IsTouch)) { cursor.Show(picTip, UiKit.Text, IsTouch && Input.touchCount > 0 ? (Vector2)Input.GetTouch(0).position : input.mouse); return; }
             if (input.overUi && top.HoveredItem != null) { cursor.Show(top.HoveredItem + " in the pile", UiKit.Text, input.mouse); return; }
             bool showBill = !ended && Placement.Active && !(input.overUi && !Placement.Dragging);
-            cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill ? Placement.CursorBill : null, s.Pile);
+            // One building ghost in hand: its price floats over it (with the slope line on a ramp); the pointer keeps the words.
+            var slopeLine = Placement.SlopeExtra != null ? Catalog.Words.SlopeLine(Placement.SlopeExtra) : null;
+            BuildBar.SlopeNote = (Placement.Row?.kind, slopeLine);
+            var cam = Cam;
+            var ghostAt = showBill && Placement.GhostTop is Vector3 gt && cam != null ? cam.WorldToScreenPoint(gt) : Vector3.zero;
+            bool overGhost = ghostAt.z > 0f && Placement.CursorBill.Count > 0;
+            if (overGhost) ghostPrice.Show(slopeLine, UiKit.Text, new Vector2(ghostAt.x, ghostAt.y), Placement.CursorBill, s.Pile, true);
+            cursor.Show(input.overUi && !Placement.Dragging ? null : cursorText, cursorColor, input.mouse, showBill && !overGhost ? Placement.CursorBill : null, s.Pile);
         }
     }
 }

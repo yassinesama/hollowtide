@@ -42,7 +42,7 @@ namespace Hollowtide.UI.Check
         [InlineData("blocked", "Something is in the way here: pick a free tile")]
         [InlineData("under_attack", "Under attack")]
         [InlineData("needs_gate", "A belt crosses here, build the gate first")]
-        [InlineData("cliff", "A cliff edge, build on a ramp or beside it")]
+        [InlineData("cliff", "A cliff edge: build on the flat or on a ramp")]   // 20 Nov, rules 92: buildings stand on ramps now
         [InlineData("forest", "Trees in the way here: take them down or go around")]   // "That is a wall of trees" rejected 12 Nov
         [InlineData("too_far_at_night", "Too far from the hero at night: build closer to him")]
         [InlineData("too_far_in_winter", "Too far from the hero in winter: build closer to him")]
@@ -51,6 +51,8 @@ namespace Hollowtide.UI.Check
         [InlineData("not_enough_item", "Not enough in your pile")]
         [InlineData("locked", "Not unlocked yet")]
         [InlineData("locked_2", "Needs level 2")]
+        [InlineData("slope_needs_stone_2", "On a slope it needs stone, unlocked at level 2")]   // rules c67de2c5: the slope extra is paid in stone
+        [InlineData("slope_needs_iron_3", "On a slope it needs iron ore, unlocked at level 3")]
         [InlineData("not_enough_iron", "Not enough iron ore")]
         [InlineData("resource_locked_iron", "Iron ore is not open on this map yet")]
         [InlineData("resource_locked_coal", "Coal is not open on this map yet")]
@@ -77,8 +79,18 @@ namespace Hollowtide.UI.Check
         [InlineData("not_enough_iron", "not enough iron ore")]
         [InlineData("out_of_fog", "you cannot see that part yet")]
         [InlineData("bad_shape", "walls run straight: north, south, east or west")]
-        [InlineData("cliff", "a cliff edge, build on a ramp or beside it")]
+        [InlineData("cliff", "a cliff edge: build on the flat or on a ramp")]
         public void A_skipped_wall_reads_inside_a_sentence(string reason, string words) => Assert.Equal(words, W.Wall(reason));
+
+        [Fact]
+        public void A_slope_price_reads_as_its_own_line()
+        {
+            // rules c67de2c5: on a ramp the price carries a stone extra; the ghost and the bar show it as its own line, no red.
+            var w = new ReasonWords(k => k);
+            Assert.Equal("On a slope: +8 stone", w.SlopeLine(new System.Collections.Generic.Dictionary<string, int> { ["stone"] = 8 }));
+            Assert.Null(w.SlopeLine(null));
+            Assert.Null(w.SlopeLine(new System.Collections.Generic.Dictionary<string, int>()));
+        }
 
         [Fact]
         public void No_road_has_its_own_words()

@@ -663,6 +663,10 @@ namespace Hollowtide.UI
         public Dictionary<string, int> cost;      // for PlaceWall: what the ok pieces cost, may be null
         // What the pile really gives (sim's Result.Pays, 8 Nov): the stone taken and the blocks standing in. Null until the game says.
         public Dictionary<string, int> pays;
+        // For PlaceBuilding, MoveBuilding and Rebuild (rules c67de2c5): the footprint stands on a ramp, and the extra a ramp adds to
+        // the price (World.SlopeExtra, stone only), item to count; the bridge fills both. pays and missing already include it.
+        public bool onSlope;
+        public Dictionary<string, int> slopeExtra;
         public List<UiTile> tiles;                // for PlaceBeltPiece: the tiles it adds and the old ones whose look changes, may be null
         public List<UiPieceLink> links;           // for a fork or merge: the links the placement will make, may be null
         public int? inReach;                      // for a lumber camp or mine: trees or rocks of its kind inside its circle (the sim's count)

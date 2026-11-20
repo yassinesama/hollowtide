@@ -102,6 +102,13 @@ namespace Hollowtide.UI
             if (linksKnown) { heldAt = p; heldLinks.Clear(); heldLinks.AddRange(planLinks); heldKinds.Clear(); heldKinds.AddRange(planKinds); }
             else if (!sure && heldLinks.Count > 0 && (heldAt - p).sqrMagnitude < 0.01f) { linksKnown = true; planLinks.AddRange(heldLinks); planKinds.AddRange(heldKinds); }
             DrawPointGhost(p, SpotColor(sure, check.ok));
+            GhostTop = Ghost.Foot(p, Row.size / 2f, Row.height * (Row.isTower ? 0.7f : 1f) + 0.4f);
+            // On a ramp the price carries the game's stone extra (rules c67de2c5): the bill under the ghost shows it.
+            if (sure && check.onSlope && check.slopeExtra != null && check.slopeExtra.Count > 0)
+            {
+                SlopeExtra = check.slopeExtra;
+                foreach (var kv in check.slopeExtra) CursorBill[kv.Key] = (CursorBill.TryGetValue(kv.Key, out int had) ? had : 0) + kv.Value;
+            }
             SpotWords(p, check, sure, linking, game);
             if (Row.workRadius > 0f) WorkCircle(game, game.State, p, check, sure);   // its circle and the count replace the hint
             if (check.ok && sure && MovingId == 0 && Row.Traits.digsDeposits) CursorText += ". " + NodePlan.MinesShare;   // 13 Nov, deposits and mines

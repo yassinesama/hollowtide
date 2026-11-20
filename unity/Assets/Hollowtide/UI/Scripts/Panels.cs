@@ -750,7 +750,8 @@ namespace Hollowtide.UI
 
         // With a bill: the price under the words as pictures and "have/need" in colour (11 Nov).
         ItemLines bill;
-        public void Show(string s, Color color, Vector2 mouse, IDictionary<string, int> cost, System.Func<string, int> pile)
+        // above: centred over the point (the ghost's top on screen), its foot just above it, instead of beside the pointer.
+        public void Show(string s, Color color, Vector2 mouse, IDictionary<string, int> cost, System.Func<string, int> pile, bool above = false)
         {
             bool withBill = cost != null && cost.Count > 0 && pile != null && catalogForBill != null;
             if (string.IsNullOrEmpty(s) && !withBill) { root.gameObject.SetActive(false); return; }
@@ -784,7 +785,8 @@ namespace Hollowtide.UI
             root.sizeDelta = new Vector2(w, Mathf.Max(h, 26f));
             // Kept on the screen: to the left of the cursor when the right side has no room, never below the bottom.
             float screenW = Screen.width / k, x = mouse.x / k + 18, y = mouse.y / k - 34 - (h - 26f);
-            if (x + w > screenW - 6f) x = Mathf.Max(6f, mouse.x / k - 18 - w);
+            if (above) { x = Mathf.Clamp(mouse.x / k - w / 2f, 6f, screenW - 6f - w); y = mouse.y / k + 8f; }
+            else if (x + w > screenW - 6f) x = Mathf.Max(6f, mouse.x / k - 18 - w);
             if (y < 6f) y = 6f;
             root.anchoredPosition = new Vector2(x, y);
             root.gameObject.SetActive(true);

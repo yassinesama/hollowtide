@@ -99,8 +99,11 @@ namespace Hollowtide.UI.Newcomer
                     Say("step " + (tv.Step + 1) + " of " + tv.Steps + ", mission " + tv.Mission + " \"" + MissionPlan.Line(tv.MissionText, tv.MissionCount, tv.MissionTotal) + "\": \"" + tv.Text + "\"  allow: " + string.Join(" ", tv.Allow) + (tv.Button.Length > 0 ? "  button: " + tv.Button : ""));
                 }
                 if (T % Every == 0) Act(tv, refusals);
-                // A wait step (pileReached) takes its time by design: three times as long before it counts as stuck, twice before giving up.
-                bool wait = (string)StepRule(tv)?["trigger"] == "pileReached";
+                // A wait step takes its time by design: three times as long before it counts as stuck, twice before giving up. A pile
+                // that fills (pileReached), and a fight that lasts until the enemies are dead (enemiesDead: 20 Nov, rules 95, towers no
+                // longer see through walls, so guided-stone's "Hold until dawn" took 64 s on seeds 7 to 9 and was called STUCK).
+                string trigger = (string)StepRule(tv)?["trigger"];
+                bool wait = trigger == "pileReached" || trigger == "enemiesDead";
                 if (T - stepAt > (wait ? 3 : 1) * StuckAfter && !stuckSaid)
                 {
                     stuckSaid = true;

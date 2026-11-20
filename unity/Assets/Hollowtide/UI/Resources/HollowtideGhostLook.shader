@@ -1,4 +1,5 @@
-// The building ghost in hand (20 Nov, his ask): the building's own model in its own colours, lighter and see through with a
+// The building ghost in hand (20 Nov, his ask; 20 Nov afternoon, ghostslope 9: at 0.6 see through and 0.35 lighter the sawmill
+// read as a pale smear under its arrows, so 0.8 and 0.18): the building's own model in its own colours, lighter and see through with a
 // soft pulse, instead of the green tint; turned red only when the game says it cannot be built. One copy of the model's
 // material per source material (Ghost look, WallLooks.Building), its texture and tint copied over; _Refused is set per
 // renderer through a property block. Two passes: the first writes depth only, so the model's own back parts never show
@@ -10,9 +11,9 @@ Shader "Hollowtide/GhostLook"
         _BaseMap ("Texture", 2D) = "white" {}
         _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Refused ("Refused (0 own colours, 1 red)", Float) = 0
-        _Lighten ("Lighter by", Range(0, 1)) = 0.35
-        _Alpha ("See through", Range(0, 1)) = 0.6
-        _Pulse ("Pulse depth", Range(0, 0.5)) = 0.12
+        _Lighten ("Lighter by", Range(0, 1)) = 0.18
+        _Alpha ("See through", Range(0, 1)) = 0.8
+        _Pulse ("Pulse depth", Range(0, 0.5)) = 0.1
     }
     SubShader
     {

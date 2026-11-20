@@ -2139,6 +2139,31 @@ namespace Hollowtide.UI
             marks.Begin();
             EnemyGroupMarks(s);
             FarMessageFrame(s);   // a too far click: the line from the hero to the thing, and the words
+            SelectionMarks(s);
+            TutorialMarks(s);
+
+            BeltMarks(s);
+            if (hero.MoveMarkerAge < 0.7f)
+            {
+                float k = 1f - hero.MoveMarkerAge / 0.7f;
+                marks.Square(hero.MoveMarker, 0.6f + 0.8f * k, new Color(0.4f, 1f, 0.4f, k));
+            }
+            GroupMarks(s);
+            BuildQueueMarks(s);
+            // Make gate hovered (19 Nov): the pieces that would become the gate, lit gold on the ground.
+            var gp = statsCard.Card.GatePreview;
+            if (gp != null) foreach (var piece in gp) marks.Square((piece.from + piece.to) / 2f, Mathf.Max(PlacementTool.Tile * 0.9f, (piece.to - piece.from).magnitude), new Color(1f, 0.82f, 0.3f, 0.75f));
+            if (heroPicked && !s.hero.dead) { marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); if (s.hero.range > 0f) marks.Ring(s.hero.pos, s.hero.range, AttackRing(0.85f)); }   // clicked on his own (11 Nov)
+            // A hovered tower's reach, lighter than a selected one's (17 Nov, Yassine: "When I click on a turret, I want to see its
+            // range. Or even when I hover them").
+            if (hoverBuilding != null && hoverBuilding.id != selection.SelectedId && !Placement.Active) ReachRings(hoverBuilding, Catalog.Row(hoverBuilding.kind), 0.4f);
+            HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;
+            marks.End();
+        }
+
+        // The attack order's red ring, and the selected unit or building with its reach and rally flag.
+        void SelectionMarks(UiState s)
+        {
             // The enemy the last attack order went at: a red ring until it dies or another order goes out (13 Nov).
             if (attackRingId != 0)
             {
@@ -2159,14 +2184,17 @@ namespace Hollowtide.UI
                     var b = s.buildings.Find(x => x.id == selection.SelectedId);
                     if (b != null)
                     {
-                        var row = Catalog.Row(b.kind);
-                        var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
-                        marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
+                        var row = SelectedBox(b);
                         ReachRings(b, row, 0.85f);
                         if (b.hasRally) { marks.Bar(b.pos, b.rally, 0.08f, 0.05f, new Color(1f, 0.85f, 0.3f, 0.7f)); marks.Box(Ghost.Ground(b.rally, 0.9f), new Vector3(0.15f, 1.8f, 0.15f), 0, new Color(1f, 0.85f, 0.3f, 0.95f)); }
                     }
                 }
             }
+        }
+
+        // What a tutorial step draws on the ground: the old glowing line, the gold demonstration, the suggested places.
+        void TutorialMarks(UiState s)
+        {
             // First Night's glowing line, once the player stalls on it.
             var tl = s.tutorial;
             // Old First Night only: a guided step is free (12 Nov), and a straight gold line from giver to taker
@@ -2185,7 +2213,11 @@ namespace Hollowtide.UI
                     marks.Square(sp, side, new Color(1f, 0.85f, 0.3f, 0.95f));
                 }
             }
+        }
 
+        // Belts that need a look: a post where one ends in the open or is refused, dashes where a piece broke.
+        void BeltMarks(UiState s)
+        {
             // A belt that ends in the open: a small yellow post at its end, items will stop there. One that ends at a building
             // that does not take what comes (17 Nov, a belt into the main base, jammed): the same post, red.
             foreach (var b in s.belts)
@@ -2208,11 +2240,11 @@ namespace Hollowtide.UI
                     marks.Bar(a, b, 0.35f, 0.08f, new Color(1f, 0.3f, 0.2f, 0.85f));
                 }
             }
-            if (hero.MoveMarkerAge < 0.7f)
-            {
-                float k = 1f - hero.MoveMarkerAge / 0.7f;
-                marks.Square(hero.MoveMarker, 0.6f + 0.8f * k, new Color(0.4f, 1f, 0.4f, k));
-            }
+        }
+
+        // A box selection: every member marked on the ground.
+        void GroupMarks(UiState s)
+        {
             // The hero's ground ring belongs to the world renderer; the UI only says when it is on.
             // A box selection: every member marked, a wall piece along its length.
             foreach (var m in group.Members)
@@ -2220,8 +2252,22 @@ namespace Hollowtide.UI
                 if (m.thing == GroupThing.Wall) { var w = s.walls.Find(x => x.id == m.id); if (w != null) marks.Bar(w.from, w.to, 0.7f, 0.06f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else if (m.thing == GroupThing.Unit) { for (int i = 0; i < s.unitCount; i++) if (s.units[i].id == m.id) marks.Square(s.units[i].pos, 1.2f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
                 else if (m.thing == GroupThing.Hero) { if (!s.hero.dead) marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); }
-                else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) { var row = Catalog.Row(b.kind); var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile); marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f)); } }
+                else { var b = s.buildings.Find(x => x.id == m.id); if (b != null) SelectedBox(b); }
             }
+        }
+
+        // The green square round a selected building, a little wider than its footprint. Gives back its bar row.
+        BarRow SelectedBox(UiBuilding b)
+        {
+            var row = Catalog.Row(b.kind);
+            var box = BuildingBox.Of(b.id, b.pos, row != null ? row.size : PlacementTool.Tile);
+            marks.Square(box.centre, box.side + 0.6f, new Color(0.4f, 1f, 0.4f, 0.9f));
+            return row;
+        }
+
+        // What the hero still has to walk to and build, drawn pale on the ground.
+        void BuildQueueMarks(UiState s)
+        {
             // The hero's queued builds (17 Nov, Yassine: placing out of reach is accepted, he walks there and builds): each a pale
             // ghost (a building's box, a wall's line, a ring on a piece to mend), a line from him to the first and on to the next.
             if (s.buildQueue.Count > 0 && !s.hero.dead)
@@ -2239,15 +2285,6 @@ namespace Hollowtide.UI
                     prev = q.spot;
                 }
             }
-            // Make gate hovered (19 Nov): the pieces that would become the gate, lit gold on the ground.
-            var gp = statsCard.Card.GatePreview;
-            if (gp != null) foreach (var piece in gp) marks.Square((piece.from + piece.to) / 2f, Mathf.Max(PlacementTool.Tile * 0.9f, (piece.to - piece.from).magnitude), new Color(1f, 0.82f, 0.3f, 0.75f));
-            if (heroPicked && !s.hero.dead) { marks.Square(s.hero.pos, 1.4f, new Color(0.4f, 1f, 0.4f, 0.9f)); if (s.hero.range > 0f) marks.Ring(s.hero.pos, s.hero.range, AttackRing(0.85f)); }   // clicked on his own (11 Nov)
-            // A hovered tower's reach, lighter than a selected one's (17 Nov, Yassine: "When I click on a turret, I want to see its
-            // range. Or even when I hover them").
-            if (hoverBuilding != null && hoverBuilding.id != selection.SelectedId && !Placement.Active) ReachRings(hoverBuilding, Catalog.Row(hoverBuilding.kind), 0.4f);
-            HeroRingOn = !s.hero.dead && selection.SelectedId == 0 && !group.Active;
-            marks.End();
         }
     }
 }

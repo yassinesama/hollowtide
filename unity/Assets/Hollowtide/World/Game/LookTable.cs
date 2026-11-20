@@ -101,6 +101,43 @@ namespace Hollowtide.World
             return motions[kind] = m;
         }
 
+        /// <summary>
+        /// One of our soldiers, from its row in the "units" section: its model, texture, tint and glow, its attack clip, the pack
+        /// props it never shows, and its traits. The drawing code asks for a trait (Bow, Shield, HandFlame), never for a kind by name.
+        /// </summary>
+        public sealed class UnitRow
+        {
+            public string Model, Texture, Attack;
+            public Color Tint = Color.white, Glow = Color.black;
+            public string[] Hide = new string[0];
+            public bool Bow, Shield, HandFlame;
+        }
+        static readonly Dictionary<string, UnitRow> unitRows = new Dictionary<string, UnitRow>();
+
+        /// <summary>
+        /// The row of a soldier kind. A kind the table does not have gives null and one error line in the log, the first time it is
+        /// asked for: there is no default body, so a soldier added to content with no look shows as missing, never as another soldier.
+        /// </summary>
+        public static UnitRow Unit(string kind)
+        {
+            if (kind == null) return null;
+            if (unitRows.TryGetValue(kind, out var u)) return u;
+            var _ = Enemies;
+            if (table["units"]?[kind] is JObject o)
+            {
+                u = new UnitRow
+                {
+                    Model = (string)o["model"], Texture = (string)o["texture"], Attack = Clip((string)o["attack"]),
+                    Tint = Colour(o["tint"], Color.white), Glow = Colour(o["glow"], Color.black),
+                    Hide = o["hide"] is JArray h ? h.Select(x => (string)x).ToArray() : new string[0],
+                    Bow = Flag(o, "bow"), Shield = Flag(o, "shield"), HandFlame = Flag(o, "handFlame"),
+                };
+                if (u.Model == null || u.Attack == null) { Debug.LogError($"look table: the soldier {kind} needs a model and an attack clip in Looks.json units; it is not drawn"); u = null; }
+            }
+            else Debug.LogError($"look table: no row for the soldier {kind} in Looks.json units; it is not drawn");
+            return unitRows[kind] = u;
+        }
+
         /// <summary>The sound clip a moment of a kind is recorded under, and how far before the still it starts ("clips": kind: moment); null when none.</summary>
         public static (string name, float lead) MomentClip(string kind, string moment)
         {

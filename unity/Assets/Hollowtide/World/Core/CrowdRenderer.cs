@@ -577,8 +577,8 @@ namespace Hollowtide.World
                 }
                 drawn++;
                 if (Marks != null && !UseUnits) { StatusLooks(slot, fx, sunburnt, pos, look.Scale, t); KindLooks(kind, slot, pos, look.Scale, t); }
-                // The pyromancer's staff tip: a small flickering flame by its right hand, so it reads as a fire mage.
-                if (Marks != null && UseUnits && st != 2 && KindNames != null && kind < KindNames.Count && KindNames[kind] == "pyromancer")
+                // A soldier whose look says handFlame (the fire mage's staff tip): a small flickering flame by its right hand.
+                if (Marks != null && UseUnits && st != 2 && KindNames != null && kind < KindNames.Count && LookTable.Unit(KindNames[kind])?.HandFlame == true)
                 {
                     float bodyH = 1.8f * look.Scale, flick = 0.8f + 0.3f * Mathf.Sin(t * 13f + slot);
                     var tip = pos + WorldKit.Facing(face) * new Vector3(0.28f * bodyH, 0.72f * bodyH, 0.12f * bodyH);

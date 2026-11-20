@@ -52,7 +52,7 @@ namespace Hollowtide.World
         void HeroShot(Vector3 from, Vector3 dir) { if (hero != null) { hero.Shot(now); hero.AimAt(from + dir * 12f, AimHold); } FeelClips.Event("hero_shot"); }
         void UnitMade(int id, string kind, Transform model, Animation anim)
         {
-            if (kind != "archer") return;
+            if (LookTable.Unit(kind)?.Bow != true) return;   // only a soldier whose look says it carries the bow
             if (units.TryGetValue(id, out var old)) old.Bow?.Stop();
             var bow = CrossbowShot.Attach(model, anim, CrossbowShot.Model());
             if (bow == null) { units.Remove(id); return; }

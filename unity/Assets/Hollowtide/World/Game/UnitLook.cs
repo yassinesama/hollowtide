@@ -15,6 +15,7 @@ namespace Hollowtide.World
         {
             public int Id, Slot, Generation, Kind;
             public string Name;
+            public LookTable.UnitRow Look;   // its row of the look table
             public Transform Anchor, Model, Hand;
             public Animation Anim;
             public string Playing = "";
@@ -38,21 +39,10 @@ namespace Hollowtide.World
         readonly Dictionary<string, Material> bodies = new Dictionary<string, Material>();
         Material seen;
 
-        // Per kind: the pack model, its texture, a tint and glow (the pyromancer's ember red), and its attack clip.
-        static (string path, string tex, Color tint, Color glow, string attack) Look(string name) => name switch
-        {
-            "archer" => ("Characters/RogueHooded", "Characters/rogue_texture", Color.white, Color.black, Clips.Shoot2H),
-            "pyromancer" => ("Characters/Mage", "Characters/mage_texture", new Color(1.4f, 0.5f, 0.25f), new Color(0.45f, 0.12f, 0.02f), Clips.Spellcast),   // ember red over the purple mage (design, 9 Nov)
-            _ => ("Characters/Knight", "Characters/knight_texture", Color.white, Color.black, Clips.Chop1H),
-        };
-
-        // The pack props a unit never shows (its kept weapons are what remains in its hands; the hand table, 12 Nov).
-        static string[] PropsHidden(string name) => name switch
-        {
-            "archer" => new[] { "Knife", "Knife_Offhand", "1H_Crossbow", "Throwable" },
-            "pyromancer" => new[] { "Spellbook", "Spellbook_open", "1H_Wand" },
-            _ => new[] { "Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword" },
-        };
+        // Per kind, from the look table (Looks.json "units", 19 Nov): the pack model, its texture, a tint and glow, its attack clip,
+        // the pack props it never shows, and its traits (bow, shield, handFlame). No soldier's name is typed here, and a soldier
+        // with no row is not drawn (LookTable says so in the log): there is no default body.
+        static bool noNamesSaid;
 
         // The one body box (design, 11 Nov night "build the general thing once"): a living unit's box from its model.
         System.Func<int, Bounds?> picks;
@@ -99,7 +89,7 @@ namespace Hollowtide.World
                 var anchorAt = WorldKit.ToWorld(x, y);
                 bool walking = t - u.MovedAt < WalkHold;
                 string legsClip = null;
-                if (u.Name == "archer" && FeelHooks.EnemyPoint(cur, c.AimId[s], out var aimAt))
+                if (u.Look.Bow && FeelHooks.EnemyPoint(cur, c.AimId[s], out var aimAt))
                 {
                     bool hasMove = c.MoveX[s] * c.MoveX[s] + c.MoveY[s] * c.MoveY[s] > 0.01f;
                     float moveYaw = hasMove ? AimLegs.YawOf(new Vector3(c.MoveX[s], 0f, c.MoveY[s])) : AimLegs.FromSim(face);
@@ -124,7 +114,7 @@ namespace Hollowtide.World
                     BurningShown++;
                 }
                 // The pyromancer's staff tip: a small flickering flame at its right hand, so it reads as a fire mage.
-                if (shown && Marks != null && u.Name == "pyromancer" && u.Hand != null)
+                if (shown && Marks != null && u.Look.HandFlame && u.Hand != null)
                     Marks.Now(GroundMarks.Kind.Flame, u.Hand.position + Vector3.up * 0.1f, 0.22f * (0.8f + 0.3f * Mathf.Sin(t * 13f + s)), 0.95f);
                 All.Add(u);
             }
@@ -151,7 +141,7 @@ namespace Hollowtide.World
         {
             if (state == Attacking)
             {
-                if (u.Name != "archer") return Look(u.Name).attack;
+                if (!u.Look.Bow) return u.Look.Attack;
                 float since = t - u.ShotAt, shoot = Length(u, Clips.Shoot2H), reload = Length(u, Clips.Reload2H);
                 if (since < shoot) return Clips.Shoot2H;
                 if (since < shoot + reload) return Clips.Reload2H;
@@ -202,17 +192,23 @@ namespace Hollowtide.World
 
         Unit Make(int slot, int kind, int generation)
         {
-            string name = KindNames != null && kind >= 0 && kind < KindNames.Count ? KindNames[kind] : "knight";
-            var look = Look(name);
-            var prefab = Resources.Load<GameObject>(look.path);
-            if (prefab == null) { Debug.LogError("unit look: missing model " + look.path); return null; }
+            if (KindNames == null || kind < 0 || kind >= KindNames.Count)
+            {
+                if (!noNamesSaid) { noNamesSaid = true; Debug.LogError($"unit look: the game sent soldier kind {kind} and the list of soldier names does not hold it; it is not drawn"); }
+                return null;
+            }
+            string name = KindNames[kind];
+            var look = LookTable.Unit(name);
+            if (look == null) return null;   // the look table said why, once
+            var prefab = Resources.Load<GameObject>(look.Model);
+            if (prefab == null) { Debug.LogError("unit look: missing model " + look.Model); return null; }
             var anchor = new GameObject(name + " " + slot).transform;
             anchor.SetParent(transform, false);
             var go = Instantiate(prefab, anchor, false);
             go.transform.localScale *= Scale;
             if (!bodies.TryGetValue(name, out var body))
             {
-                bodies[name] = body = WorldKit.BodySnow(WorldKit.Toon(look.tint, Resources.Load<Texture2D>(look.tex), 3f, look.glow));
+                bodies[name] = body = WorldKit.BodySnow(WorldKit.Toon(look.Tint, Resources.Load<Texture2D>(look.Texture), 3f, look.Glow));
                 body.renderQueue = WorldKit.BodyQueue;   // after its silhouette (WorldKit.SilhouetteFirst)
             }
             // Behind a cliff they stay seen (11 Nov): each part drawn once more as a flat blue silhouette.
@@ -225,26 +221,26 @@ namespace Hollowtide.World
                 r.sharedMaterials = mats;
             }
             var anim = go.GetComponentInChildren<Animation>();
-            if (anim == null) Debug.LogError($"unit look: {look.path} has no Animation (import it as Legacy), it stands still");
+            if (anim == null) Debug.LogError($"unit look: {look.Model} has no Animation (import it as Legacy), it stands still");
             else
             {
                 anim.playAutomatically = false;
                 anim.cullingType = AnimationCullingType.AlwaysAnimate;
-                foreach (var n in new[] { Clips.Idle, Clips.WalkA, look.attack, Clips.Aim2H })
+                foreach (var n in new[] { Clips.Idle, Clips.WalkA, look.Attack, Clips.Aim2H })
                     if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
                 foreach (var n in new[] { Clips.Shoot2H, Clips.Reload2H })
                     if (anim[n] != null) anim[n].wrapMode = WrapMode.ClampForever;
-                foreach (var n in new[] { Clips.Idle, Clips.WalkA, look.attack, Clips.DeathA })
-                    if (anim[n] == null) Debug.LogError($"unit look: {look.path} has no clip {n}");
+                foreach (var n in new[] { Clips.Idle, Clips.WalkA, look.Attack, Clips.DeathA })
+                    if (anim[n] == null) Debug.LogError($"unit look: {look.Model} has no clip {n}");
             }
-            var u = new Unit { Id = SimIds.Unit(slot, generation), Slot = slot, Generation = generation, Kind = kind, Name = name, Anchor = anchor, Model = go.transform, Anim = anim };
+            var u = new Unit { Id = SimIds.Unit(slot, generation), Slot = slot, Generation = generation, Kind = kind, Name = name, Look = look, Anchor = anchor, Model = go.transform, Anim = anim };
             u.Hand = Find(go.transform, "handslot.r");
-            if (name == "archer") AttachCrossbow(go.transform);
+            if (look.Bow) AttachCrossbow(go.transform);
             // One weapon set per unit (12 Nov, the hand table): the pack models come with every prop of their kit shown, and
             // the parade read a knight holding four shields and three swords, a pyromancer two spellbooks, a wand and a staff.
             // The same choice as the cast showcase (Scripts/CastShowcase.cs): knight sword and round shield, mage staff,
             // archer the crossbow only.
-            var hide = PropsHidden(name);
+            var hide = look.Hide;
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (System.Array.IndexOf(hide, t.name) >= 0) t.gameObject.SetActive(false);
             Play(u, Clips.Idle);
             FeelHooks.RaiseUnitMade(u.Id, name, u.Model, anim);

@@ -214,12 +214,12 @@ namespace Hollowtide.World
                         marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.5f, 0.15f, 0.2f, 0.2f, 0.15f);
                     }
                 }
-                // A knight takes a blow on its shield: a white spark.
+                // A soldier with a shield (its look row) takes a blow on it: a white spark.
                 if (e.Type == EventTypes.Hit && SimIds.IsUnit(e.Id))
                 {
                     int us = SimIds.Slot(e.Id);
                     var un = cur.Units;
-                    if (us < un.High && un.Alive[us] && un.Kind[us] >= 0 && un.Kind[us] < runner.Sim.UnitNames.Count && runner.Sim.UnitNames[un.Kind[us]] == "knight")
+                    if (us < un.High && un.Alive[us] && un.Kind[us] >= 0 && un.Kind[us] < runner.Sim.UnitNames.Count && LookTable.Unit(runner.Sim.UnitNames[un.Kind[us]])?.Shield == true)
                         marks.Spawn(GroundMarks.Kind.Spark, WorldKit.ToWorld(e.X, e.Y, 0.9f), 0.45f, 0.12f, 0.2f, 0.2f, 0.15f);
                 }
                 // Landings: fire, frost and rock hits burst;

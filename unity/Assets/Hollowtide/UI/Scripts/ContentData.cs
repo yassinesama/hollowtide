@@ -29,6 +29,9 @@ namespace Hollowtide.UI
         // "Hollowtide" is the code name only (folders, namespaces), never shown.
         public static string GameTitle => MiniJson.Str(MiniJson.Obj(Words, "game"), "title") ?? "Feed the Towers";
         public static string GameTagline => MiniJson.Str(MiniJson.Obj(Words, "game"), "tagline") ?? "";
+        // The kind whose picture stands for something that has no thing of its own (19 Nov): words.json "pictures", by use
+        // ("hurtUnit", "base"). Null when content has none.
+        public static string Picture(string use) => MiniJson.Str(MiniJson.Obj(Words, "pictures"), use);
         public static string ChecklistLine(string id) => id != null ? MiniJson.Str(MiniJson.Obj(Words, "checklist"), id) : null;
         public static string AlertLine(string kind) => kind != null ? MiniJson.Str(MiniJson.Obj(Words, "alerts"), kind) : null;
 

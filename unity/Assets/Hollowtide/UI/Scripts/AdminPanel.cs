@@ -239,7 +239,7 @@ namespace Hollowtide.UI
             // Cheats, shown as on or off.
             Chapter("Cheats");
             var cheats = TileRow();
-            TileToggle(cheats, UiIcons.Group.Buildings, "hearthfire", "Core cannot fall", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
+            TileToggle(cheats, UiIcons.Group.Buildings, ContentData.Picture("base"), "Core cannot fall", () => fireImmortal, v => { fireImmortal = v; send(new DebugFireImmortal { on = v }); });
             TileToggle(cheats, UiIcons.Group.Controls, "eye", "Reveal the whole map", () => revealAll, v => { revealAll = v; send(new DebugRevealAll { on = v }); });
             TileToggle(cheats, UiIcons.Group.Controls, "shield", "Hero cannot die", () => godMode, v => { godMode = v; send(new DebugHeroGodMode { on = v }); });
             TileToggle(cheats, UiIcons.Group.Controls, "infinity", "Endless pile", () => endlessPile, v => { endlessPile = v; send(new DebugEndlessPile { on = v }); });

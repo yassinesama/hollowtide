@@ -116,7 +116,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     counts: "The counts (24 of them)\nKind names typed in code, content parsed by hand,\ncopied blocks, long or hard functions, big files...\nEach has a ceiling that only goes down" {class: tool}
     facts: "The special cases record\nEvery number and name the drawing code still types,\nwritten to one file: a change shows as a diff" {class: tool}
     net: "The safety net\nRules tests on a frozen copy of the content,\ncompared with golden files; coverage may not drop" {class: tool}
-    layers: "Layers (B15)\nReferences point one way: rules, picture,\nbridge, drawing; the screens see only their interface" {class: tool}
+    oneway: "Layers (B15)\nReferences point one way: rules, picture,\nbridge, drawing; the screens see only their interface" {class: tool}
     model: "Data model drawing\ndocs/data-model.md, drawn from the shape of the data;\nredrawn only when that shape changes" {class: tool}
     warn: "Compiler warnings are errors (rules)\nNull checks opt in per file; the lines\nwithout them only go down" {class: tool}
   }
@@ -147,7 +147,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
   commit -> push
   guided -> push
   push -> review
-  health.layers -> commit
+  health.oneway -> commit
   health.model -> commit
   rules_note.testfirst -> commit
   rules_note.why -> commit

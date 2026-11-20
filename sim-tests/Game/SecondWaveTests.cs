@@ -171,7 +171,7 @@ namespace Hollowtide.Sim.Tests.Game
         // Steps 3 to 5 on the first map with a river two tiles wide east of the core (tiles 24 and 25, a ford at tile row 20) and a small lake further east.
         static Hollowtide.Game.Sim Wet()
         {
-            var c = G.Content();
+            var c = G.ShortestWalk(G.Content());   // staged walks past placed towers and walls
             foreach (var name in new[] { "mire_eel", "drowned", "bone_archer", "carrion_kite", "shield_husk" }) c.Enemies[name]["ring"] = 0;
             c.Enemies["test_swimmer"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 500, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"swims\": \"also\", \"stationary\": true}");
             c.Enemies["test_post"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 500, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true}");

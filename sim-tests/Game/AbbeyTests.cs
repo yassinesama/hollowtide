@@ -222,13 +222,17 @@ namespace Hollowtide.Sim.Tests.Game
             int overflow = t.FindBuilding("belt_overflow"), tower = t.FindBuilding("arrow_tower"), wood = sim.State.ItemIndex("wood");
             int os = -1, ts = -1;
             for (int b = 0; b < sim.World.Buildings.High; b++)
-            {
-                if (!sim.World.Buildings.IsAlive(b)) continue;
-                var x = sim.World.Buildings.items[b];
-                if (x.Kind == overflow && Vec2.Dist(x.Pos, new Vec2(-6.5f, -3.5f)) < 1f) os = b;
-                if (x.Kind == tower && Vec2.Dist(x.Pos, new Vec2(-1, -12)) < 1.5f) ts = b;
-            }
+                if (sim.World.Buildings.IsAlive(b) && sim.World.Buildings.items[b].Kind == overflow && Vec2.Dist(sim.World.Buildings.items[b].Pos, new Vec2(-6.5f, -3.5f)) < 1f) os = b;
             if (os < 0) return;   // content's start set without the overflow: nothing to prove
+            // 20 Nov (the map maker moved the start tower west of the moved west ramp, (-1, -12) to (-9, -12)): the start set's arrow tower is the
+            // one nearest the overflow, wherever the maker puts it.
+            float near = float.MaxValue;
+            for (int b = 0; b < sim.World.Buildings.High; b++)
+            {
+                if (!sim.World.Buildings.IsAlive(b) || sim.World.Buildings.items[b].Kind != tower) continue;
+                float d = Vec2.Dist(sim.World.Buildings.items[b].Pos, sim.World.Buildings.items[os].Pos);
+                if (d < near) { near = d; ts = b; }
+            }
             Assert.True(ts >= 0, "the arrow tower of the start set");
             // it starts full ("fill": 1); emptied here so the order shows
             ref var tw0 = ref sim.World.Buildings.items[ts];

@@ -8,13 +8,13 @@ namespace Hollowtide.Core
     public sealed partial class Grid
     {
         /// <summary>Per cell, on a track (its centre within half a track's width of the track's line). Null: the map has no tracks.</summary>
-        [NotSaved] bool[]? track;
+        [SaveAdded(27)] bool[]? track;   // saved with the grid: a game loaded back walks the same roads
 
         /// <summary>
         /// What a walker's step onto a track tile costs, in percent of a step elsewhere (limits.json "trackStepPct"); 100, the default, leaves the
         /// roads as they were. The walkers' fields (FlowField.Spread) read it; units' fields and swimmers' do not.
         /// </summary>
-        [NotSaved] public int TrackStepPct = 100;
+        [SaveAdded(27)] public int TrackStepPct = 100;
 
         /// <summary>Marks the cells whose centre lies within width / 2 of the track's line (its points in order).</summary>
         public void MarkTrack(Vec2[] points, float width)
@@ -37,5 +37,11 @@ namespace Hollowtide.Core
 
         /// <summary>The cell is on a track.</summary>
         public bool OnTrack(int cell) => track != null && track[cell];
+
+        /// <summary>
+        /// A walker's step onto this cell takes the road's price (TrackStepPct): a track tile, or (20 Nov, shift-game-design: the shortcut over
+        /// a frozen lake must stay a threat while it is frozen) a frozen lake tile while the lakes are frozen.
+        /// </summary>
+        public bool RoadStep(int cell, bool lakesFrozen) => OnTrack(cell) || (lakesFrozen && terrain[cell] == FreezingWater);
     }
 }

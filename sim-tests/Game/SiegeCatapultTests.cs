@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
 
         Hollowtide.Game.Sim New(int rules)
         {
-            var c = G.Content();
+            var c = G.ShortestWalk(G.Content());   // staged walks past placed towers and walls
             c.Enemies["test_catapult"] = JObject.Parse(Row);
             ((JObject)c.Buildings["arrow_tower"])["range"] = 18;   // 19 Nov night: content's arrow tower reaches 24 now; these scenes are a 22 m lob against an 18 m tower
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };

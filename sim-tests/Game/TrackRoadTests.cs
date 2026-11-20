@@ -39,6 +39,38 @@ namespace Hollowtide.Sim.Tests.Game
             return sim;
         }
 
+        /// <summary>20 Nov (found running the live content at 60): a game saved and loaded back keeps its roads and its road price.</summary>
+        [Fact]
+        public void A_game_loaded_back_walks_the_same_roads()
+        {
+            ContentSet Content() { var c = G.RealContent(); c.Limits["trackStepPct"] = 50; return c; }
+            var o = new SimOptions { IgnoreFog = true };
+            var sim = Hollowtide.Game.Sim.Create(ArenaWithTrack(), GameContent.Build(Content(), o.MaxRing, o.Profile), 1, o);
+            for (int i = 0; i < 20; i++) sim.Tick();
+            var back = Hollowtide.Game.Sim.ResumeState(ArenaWithTrack(), Content(), sim.SaveState(), new SimOptions { IgnoreFog = true });
+            Assert.Equal(50, back.World.Grid.TrackStepPct);
+            for (int c = 0; c < sim.World.Grid.CellCount; c++) Assert.Equal(sim.World.Grid.OnTrack(c), back.World.Grid.OnTrack(c));
+            for (int i = 0; i < 40; i++) { sim.Tick(); back.Tick(); }
+            Assert.Equal(sim.Hash(), back.Hash());
+            Assert.True(RoadNear(back, new Vec2(26f, 13f)) <= 1.5f, "loaded back, the road should still follow the track");
+        }
+
+        /// <summary>
+        /// 20 Nov (shift-game-design: the shortcut over a frozen lake must stay a threat while it is frozen): a frozen lake tile takes the road's
+        /// price while the lakes are frozen, and not otherwise.
+        /// </summary>
+        [Fact]
+        public void A_frozen_lake_tile_takes_the_road_price_only_while_frozen()
+        {
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true });
+            var g = sim.World.Grid;
+            int ice = -1;
+            for (int c = 0; c < g.CellCount && ice < 0; c++) if (g.terrain[c] == Grid.FreezingWater && !g.OnTrack(c)) ice = c;
+            Assert.True(ice >= 0, "the first map has a lake that freezes");
+            Assert.True(g.RoadStep(ice, true), "frozen, the lake tile takes the road price");
+            Assert.False(g.RoadStep(ice, false), "open water is no road");
+        }
+
         [Fact]
         public void The_map_reads_its_tracks_once_for_the_rules_and_the_drawing()
         {

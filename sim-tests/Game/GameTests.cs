@@ -25,6 +25,18 @@ namespace Hollowtide.Sim.Tests.Game
             return c;
         }
 
+        /// <summary>
+        /// 20 Nov: the content with the walkers' road preference off (limits.json "trackStepPct" 100): monsters take the shortest walk. For the
+        /// staged scenes that place a monster so its walk to the fire passes a given spot (the hero, a tower, a wall): what they test is the
+        /// fight there, not which road it takes, so the map's dirt roads (live content: trackStepPct 60) must not pull it off that line.
+        /// </summary>
+        public static ContentSet ShortestWalk(ContentSet c)
+        {
+            c.Limits ??= new Newtonsoft.Json.Linq.JObject();
+            c.Limits["trackStepPct"] = 100;
+            return c;
+        }
+
         public static ContentSet Content()
         {
             var c = RealContent();

@@ -571,7 +571,7 @@ namespace Hollowtide.Core
             heapCount = 0;
             MarkCells(lakesFrozen);
             SeedGoal(goalMin, goalMax);
-            Spread(ignoreBlockerId);
+            Spread(ignoreBlockerId, lakesFrozen);
             PointCells(ignoreBlockerId);
         }
 
@@ -622,7 +622,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Build: the cheapest cost from every cell to the goal, spread outward from it (cheapest first).</summary>
-        void Spread(int ignoreBlockerId)
+        void Spread(int ignoreBlockerId, bool lakesFrozen)
         {
             int w = grid.Width;
             int[] blk = grid.blocker;
@@ -650,7 +650,7 @@ namespace Hollowtide.Core
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
                     if (Swim == 2 && !grid.Swimmable(nc)) step *= LandStepScale; // an eel keeps to the water
-                    else if (!solidMode && grid.TrackStepPct != 100 && grid.OnTrack(nc)) step = step * grid.TrackStepPct / 100;   // 20 Nov: walkers keep to the drawn roads
+                    else if (!solidMode && grid.TrackStepPct != 100 && grid.RoadStep(nc, lakesFrozen)) step = step * grid.TrackStepPct / 100;   // 20 Nov: walkers keep to the drawn roads, and to frozen lakes while frozen
                     // The cost of leaving the neighbour into this cell is paid on the neighbour's own blocker.
                     if (!solidMode && blk[nc] != 0 && blk[nc] != ignoreBlockerId) step += (int)(blkCost[nc] * (Ids.Kind(blk[nc]) == Ids.KindBuilding ? WallCostPerHp : CostPerHp));
                     step += WallStep(nc, cell, wallHp);

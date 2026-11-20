@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Hollowtide.UI;
-using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace Hollowtide.Bridge
@@ -57,6 +56,7 @@ namespace Hollowtide.Bridge
         void FillLoaded()
         {
             ammoByKind.Clear();   // a new run may load other kinds
+            outpostKind = (runner?.Sim as RealSim)?.Sim?.Content.OutpostKind ?? -1;
             if (Catalog == null || runner.Sim == null) return;
             Catalog.loaded.Clear();
             foreach (var n in runner.Sim.BuildingNames) Catalog.loaded.Add(n);
@@ -70,7 +70,7 @@ namespace Hollowtide.Bridge
                     int k = tables.FindBuilding(row.kind);
                     if (k < 0)
                     {
-                        if (row.kind == "belt") row.buildSeconds = tables.Belt.BuildSeconds;
+                        if (row.kind == Hollowtide.Game.Catalog.BeltId) row.buildSeconds = tables.Belt.BuildSeconds;
                         else foreach (var w in tables.Walls) if (w.Name == row.kind) row.buildSeconds = w.BuildSeconds;
                         continue;
                     }
@@ -82,6 +82,9 @@ namespace Hollowtide.Bridge
                 }
             }
         }
+
+        // The outpost's kind number in this run (the rules' own GameContent.OutpostKind), -1 when the run has none or is a stand-in.
+        int outpostKind = -1;
 
         // An instant answer is only safe when the sim is not ticking on another thread (the web build).
         // On desktop the ghost stays neutral and the real answer comes with Send.
@@ -984,9 +987,7 @@ namespace Hollowtide.Bridge
                 adviceRows = new Dictionary<string, (string, string, bool)>();
                 try
                 {
-                    var content = ContentSource.LoadAll();
-                    if (content.TryGetValue("advice", out var at2) && JObject.Parse(at2)["advice"] is JArray rows)
-                        foreach (var r in rows) if ((string)r["id"] is string rid) adviceRows[rid] = ((string)r["line"], (string)r["icon"], (bool?)r["warning"] == true);
+                    foreach (var r in ContentSource.Catalog.Advice.Values) adviceRows[r.Id] = (r.Line, r.Icon, r.Warning);
                 }
                 catch (Exception e) { Debug.LogWarning("advice: content/advice.json not read: " + e.Message); }
             }
@@ -1020,7 +1021,7 @@ namespace Hollowtide.Bridge
             State.playSeconds = playSeconds;
         }
 
-        static List<string> ReqList(JToken t) { var l = new List<string>(); if (t is JArray a) foreach (var x in a) { var id = (string)x; if (!string.IsNullOrEmpty(id)) l.Add(id); } return l; }
+        static List<string> ReqList(string[] ids) { var l = new List<string>(); if (ids != null) foreach (var id in ids) if (!string.IsNullOrEmpty(id)) l.Add(id); return l; }
 
         // The menu's Tests row.
         static readonly string[] TestMapIds = { "mountain-hold", "first", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
@@ -1050,13 +1051,8 @@ namespace Hollowtide.Bridge
         static string MapTitle(string map)
         {
             if (mapTitles.TryGetValue(map, out var known)) return known;
-            string title = null;
-            try
-            {
-                if (ContentSource.LoadAll().TryGetValue(map, out var text))
-                    title = JObject.Parse(text)["name"] is JToken n && n.Type == JTokenType.String ? (string)n : GameMaps.Id(map);
-            }
-            catch (Exception) { title = GameMaps.Id(map); }
+            var row = ContentSource.Map(map);
+            string title = row == null ? null : row.Name ?? GameMaps.Id(map);
             mapTitles[map] = title;
             return title;
         }
@@ -1115,9 +1111,8 @@ namespace Hollowtide.Bridge
         // A map's own ring (its "maxRing"), or the fallback when the map does not set one.
         public static int MapRing(string mapName, int fallback)
         {
-            var content = ContentSource.LoadAll();
-            if (content.TryGetValue(mapName, out var text) && JObject.Parse(text)["maxRing"] is JToken r && r.Type == JTokenType.Integer) return (int)r;
-            return fallback;
+            var row = ContentSource.Map(mapName);
+            return row != null && row.MaxRing >= 0 ? row.MaxRing : fallback;
         }
 
         public void Restart(Action done)
@@ -1365,7 +1360,7 @@ namespace Hollowtide.Bridge
                 else if (ev.Type == EventTypes.Hit)
                 {
                     int k = Hollowtide.Core.Ids.Kind(ev.Id);
-                    what = k == Hollowtide.Core.Ids.KindUnit ? "unit" : k == Hollowtide.Core.Ids.KindWall ? "wall" : k == Hollowtide.Core.Ids.KindBelt ? "belt" : k == Hollowtide.Core.Ids.KindBuilding ? "building" : null;
+                    what = k == Hollowtide.Core.Ids.KindUnit ? "unit" : k == Hollowtide.Core.Ids.KindWall ? "wall" : k == Hollowtide.Core.Ids.KindBelt ? Hollowtide.Game.Catalog.BeltId : k == Hollowtide.Core.Ids.KindBuilding ? "building" : null;
                 }
                 if (what == null) continue;
                 lastHitOnUsAt = now;
@@ -1635,7 +1630,7 @@ namespace Hollowtide.Bridge
             bool dead = s.HeroState == RenderSnapshot.HeroDead;
             st.buildCircles.Add(new UiBuildCircle { pos = new Vector2(s.BuildCentreX, s.BuildCentreY), radius = s.BuildRadius * Hollowtide.Game.GameContent.TileSize });   // the sim's own centre and radius now (sim 84e85c0: the hero, or the Hearthfire while he is dead; 9 tiles at night, 40 by day)
             for (int i = 0; i < s.BuildingCount; i++)
-                if (Name(runner.Sim.BuildingNames, s.BuildingKind[i]) == "outpost" && !s.BuildingWrecked[i] && !s.BuildingRising[i])
+                if (s.BuildingKind[i] == outpostKind && !s.BuildingWrecked[i] && !s.BuildingRising[i])
                     st.buildCircles.Add(new UiBuildCircle { pos = new Vector2(s.BuildingX[i], s.BuildingY[i]), radius = s.OutpostReveal });
         }
 
@@ -1979,7 +1974,7 @@ namespace Hollowtide.Bridge
                 b.gateOpen = s.BuildingGateOpen[i];
                 int fi = s.BuildingFilterItem[i];
                 b.filterItem = fi >= 0 ? Name(sim.ItemNames, fi) : null;
-                b.filterSide = fi >= 0 || (b.kind == "belt_filter") ? s.BuildingFilterSide[i] : -1;
+                b.filterSide = s.BuildingFilterSide[i];   // -1 for a block that is no filter: the snapshot reads the kind's own flag
                 b.signalOn = s.BuildingSignalOn[i];
                 b.outLinked = s.BuildingOutLinked[i];     // 18 Nov (sim 16425442, ui dd44877e): a gate or filter whose front leads nowhere
                 b.watchesBelt = s.BuildingWatchesBelt[i]; // a watcher with no belt in front of it
@@ -2012,7 +2007,7 @@ namespace Hollowtide.Bridge
             // Outposts: the buildings of that kind, with how far they see.
             st.outposts.Clear();
             for (int i = 0; i < s.BuildingCount; i++)
-                if (Name(sim.BuildingNames, s.BuildingKind[i]) == "outpost" && !s.BuildingWrecked[i])
+                if (s.BuildingKind[i] == outpostKind && !s.BuildingWrecked[i])
                     st.outposts.Add(new UiOutpost { id = s.BuildingId[i], pos = new Vector2(s.BuildingX[i], s.BuildingY[i]), radius = s.OutpostSees });
             FillBuildCircles(s);
 
@@ -2280,162 +2275,126 @@ namespace Hollowtide.Bridge
             return reason < reasonNames.Length ? reasonNames[reason] : null;
         }
 
-        // The bar's catalog: shift-ui's names and colours, with costs read from content/buildings.json.
-        // The building card's facts, from content: recipes (what goes in, what comes out, or a unit),
-        // what a tower eats in its own order (not the plain "arrow", which is a belt item only),
-        // shots per item where an item gives several, and "takes anything" for the store and the fire.
-        static void CardFields(BarRow row, JToken spec)
+        // The building card's facts, from the catalog's row: recipes (what goes in, what comes out, or a unit), what a tower eats in
+        // its own order (not the plain "arrow", which is a belt item only), shots per item and damage where the row writes them,
+        // and "takes anything" for the store and the fire.
+        static void CardFields(BarRow row, Hollowtide.Game.BuildingRow spec)
         {
             row.recipes.Clear();
-            if (spec["recipes"] is JArray recipes)
-                foreach (var rc in recipes)
-                {
-                    var r = new UiRecipe { unit = (string)rc["unit"] };
-                    if (rc["in"] is JObject i) foreach (var q in i.Properties()) r.input[q.Name] = (int)q.Value;
-                    if (rc["out"] is JObject o) foreach (var q in o.Properties()) r.output[q.Name] = (int)q.Value;
-                    row.recipes.Add(r);
-                }
+            foreach (var rc in spec.Recipes)
+            {
+                var r = new UiRecipe { unit = rc.Unit };
+                foreach (var (item, count) in rc.In) r.input[item] = count;
+                foreach (var (item, count) in rc.Out) r.output[item] = count;
+                row.recipes.Add(r);
+            }
             row.eats.Clear(); row.shotsPerItem.Clear();
             row.damage ??= new Dictionary<string, float>();
             row.damage.Clear();
-            var order = spec["feedPriority"] as JArray;
-            if (order != null) foreach (var x in order) { var it = (string)x; if (it != "arrow" && !row.eats.Contains(it)) row.eats.Add(it); }
-            if (spec["feeds"] is JObject feeds)
-                foreach (var f in feeds.Properties())
-                {
-                    if (f.Name != "arrow" && !row.eats.Contains(f.Name)) row.eats.Add(f.Name);
-                    if (f.Value["shotsPerItem"] != null) row.shotsPerItem[f.Name] = (int)f.Value["shotsPerItem"];
-                    // The building card's damage a shot, per ammo item (content's "damage" on the feed).
-                    if (f.Value["damage"] != null) row.damage[f.Name] = (float)f.Value["damage"];
-                }
-            row.takesAnything = row.kind == "storehouse" || row.kind == "hearthfire";
+            foreach (var it in spec.FeedPriority) if (it != "arrow" && !row.eats.Contains(it)) row.eats.Add(it);
+            foreach (var f in spec.Feeds)
+            {
+                if (f.Item != "arrow" && !row.eats.Contains(f.Item)) row.eats.Add(f.Item);
+                if (f.ShotsPerItem != null) row.shotsPerItem[f.Item] = f.ShotsPerItem.Value;
+                // The building card's damage a shot, per ammo item (content's "damage" on the feed).
+                if (f.Damage != null) row.damage[f.Item] = f.Damage.Value;
+                // Words for a feed, if content has them ("note" on a feed).
+                if (f.Note != null) row.feedNote[f.Item] = f.Note;
+            }
+            row.takesAnything = spec.TakesAnything;
             row.upgradeCost.Clear();
-            if (spec["stoneUpgradeCost"] is JObject uc) foreach (var q in uc.Properties()) row.upgradeCost[q.Name] = (int)q.Value;
-            // Words for a feed, if content has them ("note" on a feed).
-            if (spec["feeds"] is JObject fn) foreach (var f in fn.Properties()) if (f.Value["note"] != null) row.feedNote[f.Name] = (string)f.Value["note"];
-            // What an extractor row makes, from the nodes it stands on (lumber_camp, mine).
-            if ((spec["nodeKinds"] ?? spec["nodes"]) is JArray nodeKinds && row.makes.Count == 0)
-                foreach (var x in nodeKinds) { var item = NodeItem((string)x); if (item != null && !row.makes.Contains(item)) row.makes.Add(item); }
-            // Rings for the ghost: a tower's reach and dead zone, and how far a building sees (the outpost).
-            // A lumber camp or mine works the nodes inside this circle (shown on hover and in the ghost).
+            foreach (var q in spec.StoneUpgradePrice) row.upgradeCost[q.Key] = Convert.ToInt32(q.Value);
+            // What an extractor row makes, from the nodes it stands on (the rules' own node to item table).
+            if (row.makes.Count == 0) foreach (var item in spec.Makes) if (!row.makes.Contains(item)) row.makes.Add(item);
         }
-
-        // A node kind's item: woods give wood, quarry stone, the others their own name's ore.
-        static string NodeItem(string node) => node == "woods" ? "wood" : node == "quarry" ? "stone" : node == "iron" ? "iron_ore" : node;
 
         /// <summary>15 Nov: items content marks "retired" (plank): kept by the sim so old saves load, never shown in the pile.</summary>
         public static readonly HashSet<string> RetiredItems = new HashSet<string>();
 
-        static bool Retired(JToken spec) => spec is JObject o && (bool?)o["retired"] == true;
-
+        // The screens' catalog, filled from the ONE typed catalog of the content (sim/Game/Catalog.cs): this file parses nothing.
         public static UiCatalog MakeCatalog(IReadOnlyDictionary<string, string> content, int maxRing = int.MaxValue)
         {
             // The UI cannot see the sim: give it the sim's tile size before any row is sized in tiles.
             PlacementTool.Tile = Hollowtide.Game.GameContent.TileSize;
             var c = HollowtideCatalog.Create();
             c.maxRing = maxRing;
+            Hollowtide.Game.Catalog cat;
+            try { cat = ContentSource.Read(content); }
+            catch (Exception e) { Debug.LogWarning("catalog: the content was not read, the screens keep their defaults: " + e.Message); return c; }
             // Rings for the admin panel: every item, enemy and unit kind, from content (missing means 0).
-            foreach (var file in new[] { "items", "enemies", "units" })
-                if (content.TryGetValue(file, out var ft))
-                    foreach (var p in JObject.Parse(ft).Properties())
-                        c.rings[p.Name] = p.Value is JObject o && o["ring"] != null ? (int)o["ring"] : 0;
+            foreach (var i in cat.Items) c.rings[i.Id] = i.Ring;
+            foreach (var e in cat.Enemies) c.rings[e.Id] = e.Ring;
+            foreach (var u in cat.Units) c.rings[u.Id] = u.Ring;
             RetiredItems.Clear();
-            if (content.TryGetValue("items", out var itemsText))
-                foreach (var p in JObject.Parse(itemsText).Properties()) if (Retired(p.Value)) RetiredItems.Add(p.Name);
-            if (content.TryGetValue("enemies", out var et))
+            foreach (var i in cat.Items) if (i.Retired) RetiredItems.Add(i.Id);
+            c.enemyOrder.Clear();
+            c.bosses.Clear();
+            // 18 Nov (ui abcc1990): the book's monster pages. Numbers from the monster's own kind; flies, boss and the best tower from
+            // counters.json; what and special from content's own sentences (empty until content writes them).
+            c.liveEffects = new HashSet<string>(Hollowtide.Game.TechEffects.Live);   // ui c8360c68, sim 85e87e2b: the tech effects the sim applies today
+            c.heroAuraWords = cat.HeroAuraWhat;   // ui 53384837
+            c.bookEnemies.Clear();
+            foreach (var e in cat.Enemies)
             {
-                c.enemyOrder.Clear();
-                c.bosses.Clear();
-                foreach (var p in JObject.Parse(et).Properties())
+                c.enemyOrder.Add(e.Id);
+                if (e.Kind == null) continue;
+                if (e.Boss) c.bosses.Add(e.Id);
+                c.bookEnemies[e.Id] = new UiBookEnemy
                 {
-                    c.enemyOrder.Add(p.Name);
-                    if (p.Value is JObject eo && (bool?)eo["boss"] == true) c.bosses.Add(p.Name);
-                }
-                // 18 Nov (ui abcc1990): the book's monster pages. Numbers from enemies.json; flies, boss and the best tower from counters.json;
-                // what and special from content's own sentences (the fields "what" and "special" on the enemy row, empty until content writes them).
-                c.liveEffects = new HashSet<string>(Hollowtide.Game.TechEffects.Live);   // ui c8360c68, sim 85e87e2b: the tech effects the sim applies today
-                if (content.TryGetValue("words", out var wt)) try { c.heroAuraWords = (string)JObject.Parse(wt)["heroAura"]?["what"]; } catch (Exception) { }   // ui 53384837
-                c.bookEnemies.Clear();
-                JObject counters = null;
-                if (content.TryGetValue("counters", out var ct)) try { counters = JObject.Parse(ct)["enemies"] as JObject; } catch (Exception) { counters = null; }
-                foreach (var p in JObject.Parse(et).Properties())
-                {
-                    if (!(p.Value is JObject eo)) continue;
-                    var co = counters?[p.Name] as JObject;
-                    c.bookEnemies[p.Name] = new UiBookEnemy
-                    {
-                        kind = p.Name, name = (string)eo["displayName"] ?? p.Name,
-                        hp = (float?)eo["hp"] ?? 0f, speed = (float?)eo["speed"] ?? 0f, damage = (float?)eo["damage"] ?? 0f, attacksPerSecond = (float?)eo["attacksPerSecond"] ?? 0f,
-                        flies = (bool?)co?["flies"] ?? (bool?)eo["flies"] ?? false, boss = (bool?)co?["boss"] ?? (bool?)eo["boss"] ?? false,
-                        beatenBy = (string)co?["bestTower"]?["label"],
-                        what = (string)eo["what"], special = (string)eo["special"],
-                    };
-                }
+                    kind = e.Id, name = e.DisplayName ?? e.Id,
+                    hp = e.Hp, speed = e.Speed, damage = e.Damage, attacksPerSecond = e.AttacksPerSecond,
+                    flies = e.Counter?.Flies ?? e.Flies, boss = e.Counter?.Boss ?? e.Boss,
+                    beatenBy = e.Counter?.BestTowerLabel,
+                    what = e.What, special = e.Special,
+                };
             }
-            if (content.TryGetValue("units", out var ut)) { c.unitKinds.Clear(); foreach (var p in JObject.Parse(ut).Properties()) c.unitKinds.Add(p.Name); }
-            // Every map in content/maps (generated gen-<seed> maps included), named by the map's "name".
+            c.unitKinds.Clear();
+            foreach (var u in cat.Units) c.unitKinds.Add(u.Id);
+            // Every map in content/maps, named by the map's "name".
             var maps = new List<(string, string)>();
-            foreach (var kv in content)
-            {
-                if (!kv.Key.StartsWith("maps/")) continue;
-                string id = kv.Key.Substring(5), label = id;
-                try { label = (string)JObject.Parse(kv.Value)["name"] ?? id; } catch { }
-                maps.Add((id, label));
-            }
+            foreach (var id in cat.MapIds) maps.Add((id, cat.Map(id).Name ?? id));
             maps.Sort((a, b) => a.Item1 == GameMaps.Id(GameMaps.Tutorial) ? -1 : b.Item1 == GameMaps.Id(GameMaps.Tutorial) ? 1 : string.CompareOrdinal(a.Item1, b.Item1));
             if (maps.Count > 0) { c.maps.Clear(); c.maps.AddRange(maps); }
-            if (!content.TryGetValue("buildings", out var text)) return c;
-            var b = JObject.Parse(text);
             // 17 Nov (ui 4cf251d, Yassine: "No handwritten plz"): the bar comes from content alone: content/bar.json's groups, and one
             // entry per building and wall kind not retired, each in its own "group". A retired kind gets no button; an old save's piece
             // keeps its name.
             {
                 var groups = new List<Hollowtide.UI.BarGroup>();
-                if (content.TryGetValue("bar", out var barText) && JObject.Parse(barText)["groups"] is JArray ga)
-                    foreach (var g in ga) groups.Add(new Hollowtide.UI.BarGroup { id = (string)g["id"], label = (string)g["label"], icon = (string)g["icon"], bestFirst = (bool?)g["bestFirst"] ?? false });
+                foreach (var g in cat.BarGroups) groups.Add(new Hollowtide.UI.BarGroup { id = g.Id, label = g.Label, icon = g.Icon, bestFirst = g.BestFirst });
                 var entries = new List<Hollowtide.UI.BarEntry>();
-                void Entry(string name, JObject o, bool wall)
-                {
-                    if (Retired(o)) return;
-                    float cost = 0f; if (o["cost"] is JObject co) foreach (var q in co.Properties()) cost += (float)q.Value;
-                    entries.Add(new Hollowtide.UI.BarEntry
+                // The buildings first, then the wall kinds.
+                foreach (bool walls in new[] { false, true })
+                    foreach (var r in cat.Buildings)
                     {
-                        name = name, label = (string)o["displayName"], hint = (string)o["what"], group = (string)o["group"], contentKind = (string)o["kind"], shape = (string)o["shape"],
-                        level = (int?)o["level"] ?? 1, ring = (int?)o["ring"] ?? 0, order = (float?)o["barOrder"] ?? float.NaN, costSum = cost,
-                        wall = wall, gate = wall && o["width"] != null, key = (string)o["key"],
-                    });
-                }
-                foreach (var p in b.Properties()) if (p.Name != "walls" && p.Value is JObject o) Entry(p.Name, o, false);
-                if (b["walls"] is JObject wl) foreach (var p in wl.Properties()) if (p.Value is JObject o) Entry(p.Name, o, true);
+                        if (r.IsWall != walls || r.Retired) continue;
+                        float cost = 0f; foreach (var q in r.Price) cost += q.Value;
+                        entries.Add(new Hollowtide.UI.BarEntry
+                        {
+                            name = r.Id, label = r.DisplayName, hint = r.What, group = r.Group, contentKind = r.ContentKind, shape = r.Shape,
+                            level = r.Level, ring = r.Ring, order = r.BarOrder, costSum = cost,
+                            wall = r.IsWall, gate = r.IsWall && r.GateTiles > 0, key = r.Key,
+                        });
+                    }
                 if (groups.Count == 0) UnityEngine.Debug.LogWarning("bar: content has no bar.json groups; every button shows under \"?\"");
                 c.LoadBar(entries, groups);
             }
+            // The bar's rows carry their name, words, level and ring from their entry (LoadBar); here the prices, sizes and card facts.
             foreach (var row in c.rows)
             {
-                JToken spec = b[row.kind];
-                if (spec == null && b["walls"] != null) spec = b["walls"][row.kind];
+                var spec = cat.Building(row.kind);
                 if (spec == null) continue;
-                // The belt's price: costPerTile, or the older keys, so both old and new content load.
-                var perLength = spec["costPerTile"] ?? spec["costPerMetre"];
-                var cost = spec["costPerTile"] ?? spec["cost"] ?? spec["costPerMetre"];
-                if (cost is JObject co)
+                // A thing sold by the tile (a belt, a wall) shows that price; anything else its own.
+                if (spec.PricePerTile != null || spec.Price.Count > 0)
                 {
                     row.cost.Clear();
-                    foreach (var p in co.Properties()) row.cost[p.Name] = (int)p.Value;
-                    row.costIsPerMetre = spec["costPerTile"] != null || (spec["costPerMetre"] != null && spec["cost"] == null);
+                    foreach (var p in spec.PricePerTile ?? spec.Price) row.cost[p.Key] = Convert.ToInt32(p.Value);
+                    row.costIsPerMetre = spec.PricePerTile != null;
                 }
-                { var tiles = spec["tiles"] != null ? (float)spec["tiles"] : row.kind == "hearthfire" ? 2f : 1f; row.size = tiles * Hollowtide.Game.GameContent.TileSize; }
-                // A wall kind's width in tile edges (the gate: 3), so its ghost is as long as content says.
-                if (spec["width"] != null) row.gateTiles = (int)spec["width"];
-                // Price per metre with its decimals (belt wood 0.5); the UI rounds up like the sim.
-                if (perLength is JObject pm) { row.perMetre.Clear(); foreach (var p in pm.Properties()) row.perMetre[p.Name] = (float)p.Value; }
-                // The ring the row belongs to; walls carry it per kind, the rest at the top level.
-                if (spec["ring"] != null) row.ring = (int)spec["ring"];
-                if (spec["level"] != null) row.level = (int)spec["level"];
-                else if (b["walls"]?["ring"] != null) row.ring = (int)b["walls"]["ring"];
-                // Plain words from content: the button's name and its one-line "what it does".
-                if (spec["displayName"] != null) row.label = (string)spec["displayName"];
-                if (spec["what"] != null) row.hint = (string)spec["what"];
+                row.size = spec.Tiles * Hollowtide.Game.GameContent.TileSize;
+                // A gate's width in tile edges (3), so its ghost is as long as content says.
+                if (spec.GateTiles > 0) row.gateTiles = spec.GateTiles;
+                // Price per tile with its decimals (belt wood 0.25); the UI rounds up like the sim.
+                if (spec.PricePerTile != null) { row.perMetre.Clear(); foreach (var p in spec.PricePerTile) row.perMetre[p.Key] = p.Value; }
                 CardFields(row, spec);
             }
             // One building, several buttons (the drill: Lumber camp on trees, Mine on rocks): each
@@ -2446,7 +2405,8 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < c.rows.Count; i++)
             {
                 var row = c.rows[i];
-                if (expanded.Contains(row.kind) || !(b[row.kind]?["barEntries"] is JArray entries) || entries.Count == 0) continue;
+                var entries = cat.Building(row.kind)?.BarEntries;
+                if (expanded.Contains(row.kind) || entries == null || entries.Count == 0) continue;
                 expanded.Add(row.kind);
                 var copies = new List<BarRow>();
                 foreach (var e in entries)
@@ -2454,11 +2414,9 @@ namespace Hollowtide.Bridge
                     var r = row.Copy();
                     // What this entry makes: its own "makes" list if content has one, else the items
                     // of the nodes it stands on (woods: wood; the rock nodes: their ore).
-                    r.makes = new List<string>();
-                    if (e["makes"] is JArray mk) foreach (var x in mk) r.makes.Add((string)x);
-                    else if (e["nodes"] is JArray nodes) foreach (var x in nodes) { var item = NodeItem((string)x); if (item != null && !r.makes.Contains(item)) r.makes.Add(item); }
-                    if (e["displayName"] != null) r.label = (string)e["displayName"];
-                    if (e["what"] != null) r.hint = (string)e["what"];
+                    r.makes = new List<string>(e.Makes);
+                    if (e.DisplayName != null) r.label = e.DisplayName;
+                    if (e.What != null) r.hint = e.What;
                     copies.Add(r);
                 }
                 string kind = row.kind;
@@ -2466,23 +2424,23 @@ namespace Hollowtide.Bridge
                 c.rows.InsertRange(Math.Min(i, c.rows.Count), copies);
                 i += copies.Count - 1;
             }
-            // The ember tree's technologies, from content/tech.json when it is there (the UI's twelve defaults otherwise).
+            // The ember tree's technologies, the rules' own typed rows (the UI's twelve defaults when content has none).
             // Content writes the columns in lower case ("towers"); the UI's columns are "Towers", "Hero" and "Works".
-            if (content.TryGetValue("tech", out var techText) && JObject.Parse(techText)["techs"] is JArray techs)
+            if (cat.Techs.Count > 0)
             {
                 c.techs.Clear();
-                foreach (var t in techs)
+                foreach (var t in cat.Techs)
                 {
-                    string col = (string)t["column"] ?? "";
+                    string col = t.Column ?? "";
                     c.techs.Add(new TechRow
                     {
-                        id = (string)t["id"], column = col.Length > 0 ? char.ToUpperInvariant(col[0]) + col.Substring(1) : col,
-                        tier = (int?)t["tier"] ?? 1, name = (string)t["name"] ?? (string)t["id"], line = (string)t["line"] ?? "",
-                        effect = (string)t["effect"] ?? "", amount = (float?)t["amount"] ?? 0f,
+                        id = t.Id, column = col.Length > 0 ? char.ToUpperInvariant(col[0]) + col.Substring(1) : col,
+                        tier = t.Tier, name = t.Name ?? t.Id, line = t.Line ?? "",
+                        effect = t.Effect ?? "", amount = t.Amount,
                         // 18 Nov, the ember tree (ui d15320f1): its branch, fork, side and family, its price in embers, what it needs first.
-                        branch = (string)t["branch"], fork = (string)t["fork"], side = (string)t["side"], family = (string)t["family"],
-                        cost = (int?)t["cost"] ?? 1, requiresSideOf = (string)t["requiresSideOf"],   // ui 428a8ecb: a fork id
-                        requires = ReqList(t["requires"]),
+                        branch = t.Branch, fork = t.Fork, side = t.Side, family = t.Family,
+                        cost = t.Cost, requiresSideOf = t.RequiresSideOf,   // ui 428a8ecb: a fork id
+                        requires = ReqList(t.Requires),
                     });
                 }
             }

@@ -13,6 +13,24 @@ namespace Hollowtide.Bridge
         /// Set it just before a run starts and clear it after; null is the built-in content.</summary>
         public static string Folder;
 
+        /// <summary>
+        /// 19 Nov (audit E6): the ONE typed catalog of the content (sim/Game/Catalog.cs). Everything outside the rules asks it; nothing in
+        /// the bridge or the drawing code parses a content file. Built from LoadAll at the first ask, and again each time the game makes
+        /// its screens' catalog from a fresh load (Read), so it holds what this start read.
+        /// </summary>
+        public static Hollowtide.Game.Catalog Catalog => catalog ??= Hollowtide.Game.Catalog.From(LoadAll());
+        static Hollowtide.Game.Catalog catalog;
+        public static Hollowtide.Game.Catalog Read(IReadOnlyDictionary<string, string> content) => catalog = Hollowtide.Game.Catalog.From(content);
+
+        /// <summary>One map's typed row ("maps/abbey"), read fresh from the content, as his map files are read again at every start;
+        /// null when the content has no such map. A map the rules refuse gives a row with no name and no ring.</summary>
+        public static Hollowtide.Game.MapRow Map(string key)
+        {
+            if (key == null || !LoadAll().TryGetValue(key, out var text)) return null;
+            try { return Hollowtide.Game.MapRow.Of(Hollowtide.Game.MapData.FromJson(text, key)); }
+            catch (System.Exception) { return new Hollowtide.Game.MapRow(); }
+        }
+
         public static Dictionary<string, string> LoadAll()
         {
             var all = new Dictionary<string, string>();
@@ -47,8 +65,8 @@ namespace Hollowtide.Bridge
             var args = System.Environment.GetCommandLineArgs();
             if (at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int cap) && cap > 0 && all.TryGetValue("limits", out var lim))
             {
-                var j = Newtonsoft.Json.Linq.JObject.Parse(lim);
-                if (j["desktop"] is Newtonsoft.Json.Linq.JObject d) { d["maxEnemies"] = cap; all["limits"] = j.ToString(Newtonsoft.Json.Formatting.None); }
+                var capped = Hollowtide.Game.ContentText.WithEnemyCap(lim, cap);
+                if (capped != null) all["limits"] = capped;
                 if (!capLogged) { capLogged = true; Debug.Log($"content: enemy cap {cap} for this launch (-enemycap)"); }
             }
             return all;
@@ -90,7 +108,7 @@ namespace Hollowtide.Bridge
             bool Take(string key, string file)
             {
                 string text;
-                try { text = System.IO.File.ReadAllText(file); Newtonsoft.Json.Linq.JToken.Parse(text); }
+                try { text = System.IO.File.ReadAllText(file); Hollowtide.Game.ContentText.MustParse(text); }
                 catch (System.Exception e)
                 {
                     BadFiles.Add(System.IO.Path.GetFileName(file));

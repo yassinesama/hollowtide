@@ -70,7 +70,7 @@ namespace Hollowtide.Bridge
         {
             var f = Path.Combine(ContentSource.RepoMaps, MapId(r) + "-waves-design.json");
             if (!File.Exists(f)) return null;
-            try { return (string)JObject.Parse(File.ReadAllText(f))["saved"]; } catch { return null; }
+            try { return Hollowtide.Game.MapWaves.DesignSaved(File.ReadAllText(f)); } catch { return null; }
         }
 
         // One night's row as the page wrote it in the repo's map (waves.nights, the entry whose "night" is n), as JSON; null when none.
@@ -78,10 +78,7 @@ namespace Hollowtide.Bridge
         {
             var f = Path.Combine(ContentSource.RepoMaps, MapId(r) + ".json");
             if (!File.Exists(f)) return null;
-            var nights = JObject.Parse(File.ReadAllText(f))["waves"]?["nights"] as JArray;
-            if (nights == null) return null;
-            foreach (var row in nights) if ((int?)row["night"] == n) return row.ToString(Newtonsoft.Json.Formatting.None);
-            return null;
+            return Hollowtide.Game.MapWaves.NightRow(File.ReadAllText(f), n);
         }
 
         static int Alive(RenderSnapshot s) { int a = 0; for (int i = 0; i < s.Enemies.High; i++) if (s.Enemies.Alive[i]) a++; return a; }
@@ -221,7 +218,7 @@ namespace Hollowtide.Bridge
                 try
                 {
                     var f = Path.Combine(ContentSource.RepoMaps, MapId(r) + ".json");
-                    waves = (JObject.Parse(File.ReadAllText(f))["waves"]?["nights"] as JArray)?.ToString(Newtonsoft.Json.Formatting.None);
+                    waves = Hollowtide.Game.MapWaves.AllNights(File.ReadAllText(f));
                 }
                 catch (Exception e) { Answer(id, "refused", $"the map could not be read: {e.Message}"); return; }
                 if (waves == null) { Answer(id, "refused", "the map has no waves.nights"); return; }

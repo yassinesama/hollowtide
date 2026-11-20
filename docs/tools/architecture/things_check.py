@@ -89,7 +89,31 @@ def icon(kind, tid, row, spec, ctx):
         return (False, "the '?' placeholder, not its own picture (make icons)")
     if not os.path.exists(path + ".meta"):
         return (False, f"{rel} has no .meta file beside it: Unity would import it with default settings")
+    framed = framing(path)
+    if framed:
+        return (False, f"{rel}: {framed} (make icons frames on the drawn pixels)")
     return (True, rel)
+
+
+def framing(path):
+    """20 Nov (his review of the sheet: face portraits sat to the left, cut): the drawn pixels' box is centred across (within 6 percent
+    of the picture's width) and touches neither the left nor the right edge. None when well framed, else what is wrong."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    im = Image.open(path).convert("RGBA")
+    box = im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+    if not box:
+        return "nothing drawn"
+    w = im.width
+    left, right = box[0], box[2]
+    if left <= 1 or right >= w - 1:
+        return "the drawing touches the " + ("left" if left <= 1 else "right") + " edge (cut)"
+    off = ((left + right) / 2 - w / 2) / w
+    if abs(off) > 0.06:
+        return f"the drawing sits {abs(off) * 100:.0f} percent to the {'left' if off < 0 else 'right'} of the middle"
+    return None
 
 
 @need("look")

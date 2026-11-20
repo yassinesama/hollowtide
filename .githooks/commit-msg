@@ -1,4 +1,9 @@
 #!/bin/bash
+# 20 Nov: the hooks run their COMMITTED version: an edit in progress to this file affects nobody until it is committed (twice an
+# unfinished hook in the shared tree refused every session). HOOK_FROM_HEAD=1 runs the file as it is on disk, for testing it.
+if [ -z "${HOOK_FROM_HEAD:-}" ] && ! git diff --quiet HEAD -- .githooks/commit-msg 2>/dev/null; then
+  HOOK_FROM_HEAD=1 exec bash <(git show HEAD:.githooks/commit-msg) "$@"
+fi
 # A test first for each new behaviour (guard 5, his yes on 20 Nov, shift-audit).
 #
 # A commit that changes the rules' code (sim/**/*.cs) must change a test in the same commit (sim-tests/), so a new or changed

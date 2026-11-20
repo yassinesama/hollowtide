@@ -90,7 +90,7 @@ unity/Assets/Hollowtide/World/Game/WorldGame.Exploder.cs: laugh x1, prop x1
 unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs: attack x1, attackPose x1, by x1, crossbow x1, die x1, fenced_tent x1, fire x1, glow x1, hub x1, model x1, oak_hub x1, oak_unloader x1, saw_bench x1, side_arrows x1, stump x1, tint x1, unload_bench x1, walk x1, wheel_bench x1
 unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, forearm_l x1, forearm_r x1, mace x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
 unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, holy x1, rock x1, spark x1
-unity/Assets/Hollowtide/World/Editor/IconRender.cs: color x1, cycle x2, portrait x1, poses x2, retired x2, walls x1, watcher x1
+unity/Assets/Hollowtide/World/Editor/IconRender.cs: color x1, cycle x2, material x1, model x1, portrait x1, poses x2, retired x2, tiers x1, walls x1, watcher x1
 
 ## Models the game can find (art table)
 alert_air_spotted_1.ogg
@@ -571,8 +571,12 @@ skeleton_catapult.glb
 
 ## Icons
 Buildings/arrow_tower.png
+Buildings/arrow_tower_plank.png
 Buildings/ballista_mast.png
+Buildings/ballista_mast_iron.png
+Buildings/ballista_mast_stone.png
 Buildings/barracks.png
+Buildings/barracks_stone.png
 Buildings/belt.png
 Buildings/belt_bridge.png
 Buildings/belt_filter.png
@@ -582,10 +586,14 @@ Buildings/belt_merge.png
 Buildings/belt_overflow.png
 Buildings/belt_water.png
 Buildings/catapult.png
+Buildings/catapult_iron.png
+Buildings/catapult_stone.png
 Buildings/combiner.png
+Buildings/combiner_stone.png
 Buildings/flame_tower.png
 Buildings/fletcher.png
 Buildings/forge.png
+Buildings/forge_stone.png
 Buildings/frost_tower.png
 Buildings/gate.png
 Buildings/gate_plank.png
@@ -595,24 +603,36 @@ Buildings/hearthfire.png
 Buildings/holy_tower.png
 Buildings/kiln.png
 Buildings/lumber_camp.png
+Buildings/lumber_camp_stone.png
 Buildings/mason.png
+Buildings/mason_stone.png
 Buildings/mine.png
+Buildings/mine_stone.png
 Buildings/outpost.png
+Buildings/outpost_stone.png
 Buildings/palisade.png
 Buildings/plank.png
 Buildings/point_maker.png
+Buildings/point_maker_stone.png
 Buildings/pot_maker.png
 Buildings/reinforced.png
 Buildings/ruin.png
 Buildings/sawmill.png
+Buildings/sawmill_stone.png
 Buildings/splitter.png
 Buildings/stake_trap.png
 Buildings/stick_maker.png
+Buildings/stick_maker_stone.png
 Buildings/stone.png
 Buildings/storehouse.png
+Buildings/storehouse_stone.png
 Buildings/tesla_tower.png
+Buildings/tesla_tower_iron.png
+Buildings/tesla_tower_stone.png
 Buildings/unloader.png
 Buildings/volley_tower.png
+Buildings/volley_tower_iron.png
+Buildings/volley_tower_stone.png
 Buildings/watcher.png
 Controls/call.png
 Controls/circle.png

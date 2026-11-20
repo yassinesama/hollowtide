@@ -32,7 +32,9 @@ namespace Hollowtide.World
         // 20 Nov (side build of acffeef9: the cap sat on 0.25 m, the stones 9.7 cm deeper): what lines up on Thickness / 2 is the wall's
         // surface where bodies meet it, its points from BodyLow to BodyHigh over the piece's foot; a cap or a ledge may overhang.
         public const float BodyLow = 0.5f, BodyHigh = 1.8f;
-        static void FitAcross(Transform spot, Vector3 mid, Vector3 dir)
+        // The one fitting of a wall piece to its line, every look (20 Nov, the push reviewer: one mechanism per job): its depth to
+        // Thickness, its middle on the line across, and along too when centreAlong (an art piece off its own centre).
+        static void FitAcross(Transform spot, Vector3 mid, Vector3 dir, bool centreAlong = false)
         {
             var right = Vector3.Cross(Vector3.up, dir);
             float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
@@ -51,6 +53,7 @@ namespace Hollowtide.World
                     if (w.y < foot + BodyLow || w.y > foot + BodyHigh) continue;
                     float a = Vector3.Dot(w - mid, right); lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a);
                 }
+                if (!(hi > lo)) foreach (var w in pts) { float a = Vector3.Dot(w - mid, right); lo = Mathf.Min(lo, a); hi = Mathf.Max(hi, a); }   // a piece lower than the band: its whole face
             }
             Measure();
             if (!(hi - lo > 0.01f)) return;
@@ -59,6 +62,7 @@ namespace Hollowtide.World
             spot.localScale = sc;
             Measure();
             spot.position -= right * ((lo + hi) * 0.5f);
+            if (centreAlong) { var bb = WorldKit.Bounds(spot); float off = Vector3.Dot(mid - bb.center, dir); spot.position += dir * off; }
         }
         int version = -1;
         Transform root;
@@ -379,26 +383,17 @@ namespace Hollowtide.World
                     { var d = FindEnd(spot, end); if (d != null) leaves.Add((d, d.localRotation, turn)); }
                     if (leaves.Count > 0) GateDoors[bar] = leaves;
                 }
-                if (look.Exact) { FitAcross(spot, mid, dir); continue; }
-                // The art's pieces lie along different axes and some sit off their own centre
-                // (the KayKit fence is long along z and 1 m to the side): measure, turn it to lie
-                // along the line if it lies across, then put its middle on the line.
-                var bb = WorldKit.Bounds(spot);
-                var right = Vector3.Cross(Vector3.up, dir);
-                float along = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(dir.x), 0, Mathf.Abs(dir.z))));
-                float across = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
-                if (across > along * 1.2f) { spot.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0); bb = WorldKit.Bounds(spot); }
-                // Every wall is 0.5 m thick, as the sim blocks it: squeeze the piece across the line.
-                float acr = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
-                if (acr > 0.01f)
+                if (!look.Exact)
                 {
-                    var sc = spot.localScale;
-                    if (Mathf.Abs(Vector3.Dot(spot.right, right)) > 0.7f) sc.x *= Thickness / acr; else sc.z *= Thickness / acr;
-                    spot.localScale = sc;
-                    bb = WorldKit.Bounds(spot);
+                    // The art's pieces lie along different axes and some sit off their own centre (the KayKit fence is long along z and
+                    // 1 m to the side): turned to lie along the line if it lies across; FitAcross then fits its depth and puts it on the line.
+                    var bb = WorldKit.Bounds(spot);
+                    var right = Vector3.Cross(Vector3.up, dir);
+                    float along = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(dir.x), 0, Mathf.Abs(dir.z))));
+                    float across = Mathf.Abs(Vector3.Dot(bb.size, new Vector3(Mathf.Abs(right.x), 0, Mathf.Abs(right.z))));
+                    if (across > along * 1.2f) spot.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0);
                 }
-                var off = mid - new Vector3(bb.center.x, mid.y, bb.center.z);
-                spot.position += off;
+                FitAcross(spot, mid, dir, !look.Exact);   // every look: one fitting of the depth to Thickness (an exact one keeps its place along)
             }
             // 19 Nov (design: the iron doors read as a wall in the dark): a small lit lantern over each face of a gate, so a gate shows
             // as a gate at night. Not on the placing ghost (no bars list there).

@@ -6,6 +6,7 @@
 - Trees and stone he drew on top of his raised ground on the abbey are raised ground now (they were pits; the grove on the east ground was a 4 m slot through its rim). Raised building tiles on the abbey 766 to 888.
 - The map picture draws each ramp's slope (tan fading to green, down from the pale bar).
 - Every road's dirt trace runs down the middle of its corridor (his words of 19 Nov: "the trace of the path should be right in the middle of the path"). The maker centres each trace, measured the way world's groundmatch proof measures it, and content/check.py fails a map with more than one point in ten over 1.5 m off. Abbey 15 points off (worst 3.8 m) to 0 (worst 0.2 m); valley, first and mountain hold remade the same way, only their traces changed.
+- Belts lie flat on any slope, with no step between pieces (his words: "also fix so it works in whatever slopes"). The build ghost follows the same way. The ram's iron head now meets the wall when it strikes (it stopped 0.31 m short). Side build proof pending (beltramp, ram).
 
 **Next**
 - shift-audit: look at both abbey ramps in a side build (ground drawn matching the rules, a belt up the ramp, ghosts on the slope), then refresh the content freeze.
@@ -17,7 +18,8 @@
 - safe_map.py swapped in counters that had lost every measured pair (its copy could not reach tools/headless/counters-sim.json). Fixed; the counters in the repo were never committed wrong.
 - make sim-on-live-content: 1113 pass, 9 fail, none on these maps: 6 read maps set aside (equilibrium, barracks), 1 the junction's new price (895 expected, 896), 2 start time limits that pass when run alone.
 - The map picture shows the monsters' route (red dashes), not the dirt trace, so the trace was checked by numbers and by shift-audit's groundmatch scene, not by eye.
-- A 2 by 2 pocket of low ground in the mountain by the abbey's east stone bay (x 28 to 30, y 6 to 8) is left: a tower fits and is fed from its open side.
+- Why belts stepped on ramps: each piece was tilted onto the slope but kept its flat length, so it rose by the sine of the slope while the ground rises by the tangent. Each join stepped a tile times (tan minus sin), worse the steeper. The old proof measured the same wrong way and passed. Each piece is now built from the ground's own rise over its tile.
+- Why the ram fell short: its reach was a typed 2.6 m, while its own pose table puts the head 2.92 m ahead in the hit pose, and the gap was read one pose too early. The distance now comes from the pose table. in the mountain by the abbey's east stone bay (x 28 to 30, y 6 to 8) is left: a tower fits and is fed from its open side.
 
 ## 2026-11-19
 

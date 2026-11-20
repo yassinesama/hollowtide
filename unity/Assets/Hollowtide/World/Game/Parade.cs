@@ -4421,7 +4421,7 @@ namespace Hollowtide.World
             Send(new DebugBuildRadius { tiles = 120f }, "radius");
             Send(new DebugRevealAll { on = true }, "reveal");
             Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // core c67de2c5: building on a slope needs stone, open from level 2
-            foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
+            foreach (var it in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = it, count = 2000 }, it);   // block: the stone wall laid beside a tower
             yield return new WaitForSeconds(0.5f);
             int gw = map.GridWidth, gh = map.GridHeight; float gc = map.GridCell;
             var rampSpots = new List<Vector2>();
@@ -4588,9 +4588,17 @@ namespace Hollowtide.World
                     }
                     string Say(Color c) => c.a < 0.5f ? "not found" : $"rgb {c.r * 255f:0} {c.g * 255f:0} {c.b * 255f:0}";
                     bool Stone(Color c) => c.a > 0.5f && Mathf.Abs(c.r * 255f - 191f) < 30f && Mathf.Abs(c.g * 255f - 183f) < 30f && Mathf.Abs(c.b * 255f - 171f) < 30f;
-                    Color FirstStone(IEnumerable<Vector3> candidates)
+                    string tried = "";
+                    Color FirstStone(string what, IEnumerable<Vector3> candidates)
                     {
-                        foreach (var at in candidates) if (Stone(Read(paintedShot, at))) return Read(shot, at);
+                        int n = 0;
+                        foreach (var at in candidates)
+                        {
+                            var painted = Read(paintedShot, at);
+                            if (Stone(painted)) return Read(shot, at);
+                            if (n++ < 3) tried += $"{what} at ({at.x:0.0}, {at.y:0.0}, {at.z:0.0}) painted {Say(painted)}; ";
+                        }
+                        if (n == 0) tried += $"{what}: no face turned to the camera; ";
                         return new Color(0f, 0f, 0f, 0f);
                     }
                     IEnumerable<Vector3> BaseSpots()
@@ -4619,8 +4627,9 @@ namespace Hollowtide.World
                                     yield return new Vector3(lastX + 3f, Ground.At(lastX + 3f, lastY + dy) + up, lastY + dy) + faceOut * (WallRenderer.Thickness * 0.5f + 0.02f);
                         }
                     }
-                    var baseCol = FirstStone(BaseSpots());
-                    var wallCol = FirstStone(WallSpots());
+                    var baseCol = FirstStone("base", BaseSpots());
+                    var wallCol = FirstStone("wall", WallSpots());
+                    if (tried.Length > 0) Debug.Log($"parade {scene}: {name}: no stone found at: {tried}");
                     Object.Destroy(paintedShot);
                     Debug.Log($"parade {scene}: {name}: base {Say(baseCol)}, stone wall {Say(wallCol)}");
                     if (phase == "Day" && baseCol.a > 0.5f && wallCol.a > 0.5f)

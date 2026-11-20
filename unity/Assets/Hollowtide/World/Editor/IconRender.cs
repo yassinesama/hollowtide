@@ -122,85 +122,23 @@ namespace Hollowtide.World.Editor
                 made += Shoot(cam, stage, Path.Combine(items, item + ".png"), r => Item(r, item, c, hexTex), true);
             }
 
-            // Enemies for the dusk preview and the spawn sliders: the same bodies and tints as the crowd.
+            // Every enemy of the content, ONE loop (19 Nov, shift-audit: three hand written name lists before, and a new monster got no
+            // picture until someone added its name). Its body is made the way the game draws it (EnemyPicture) and photographed as a
+            // PORTRAIT: from the front, a bit to the side, like the hero and the units (Yassine: "the icon by default should be a photo
+            // from the front a bit on the side"). A kind nothing can draw is the "?" tile, which `make things` refuses.
             var enemiesDir = Path.Combine(Root, "Enemies");
             Directory.CreateDirectory(enemiesDir);
             var skel = Resources.Load<Texture2D>("Characters/skeleton_texture");
             if (content.TryGetValue("enemies", out var et))
                 foreach (var p in JObject.Parse(et).Properties())
                 {
-                    // A kind with its own creature model (CreatureLook: necromancer, husk, archer, kite...) is drawn as the game draws it.
-                    string kindName = p.Name;
-                    if (System.Array.IndexOf(CreatureLook.Names, kindName) >= 0 && ArtTable.Model(kindName) != null)
-                    {
-                        made += Shoot(cam, stage, Path.Combine(enemiesDir, kindName + ".png"), r => CreatureLook.Picture(r, kindName), true);
-                        continue;
-                    }
-                    // The bosses as BossLook draws them (16 Nov, ui: the four came out as the runner stand-in), the ember drake
-                    // as the bone dragon at 0.6 in its ember colours.
-                    if (BossLook.Picture(stage, kindName) is GameObject probe)
-                    {
-                        UnityEngine.Object.DestroyImmediate(probe);
-                        made += Shoot(cam, stage, Path.Combine(enemiesDir, kindName + ".png"), r => BossLook.Picture(r, kindName), true);
-                        continue;
-                    }
-                    // A kind nobody drew yet is a clear "?" tile (Yassine, 16 Nov: "placeholder should be ?"), never another kind's picture.
-                    // 19 Nov (content dd674423): the exploder, the bat's body on the ground with feel's TNT belt on it.
-                    if (kindName == "exploder")
-                    {
-                        made += Shoot(cam, stage, Path.Combine(enemiesDir, "exploder.png"), r =>
-                        {
-                            var body = WorldKit.Model(r, "Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), 2f, true);
-                            var tnt = ArtTable.Model("exploder_tnt");
-                            if (body != null && tnt != null)
-                            {
-                                var b = WorldKit.Bounds(body.transform);
-                                var t = UnityEngine.Object.Instantiate(tnt, r, false);
-                                // The prop is made in the rig's unscaled root space, hood top at 2.31: scaled to the drawn body's height.
-                                t.transform.localScale = Vector3.one * (b.size.y / 2.31f);
-                                t.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
-                                t.transform.rotation = body.transform.rotation;
-                                foreach (var rr in t.GetComponentsInChildren<Renderer>(true))
-                                {
-                                    var mats = new Material[rr.sharedMaterials.Length];
-                                    for (int i = 0; i < mats.Length; i++) mats[i] = rr.name.EndsWith("_glow") ? WorldKit.Toon(new Color(1f, 0.8f, 0.3f), null, 0f, new Color(2f, 1.3f, 0.4f)) : CreatureLook.FlippedPalette();
-                                    rr.sharedMaterials = mats;
-                                }
-                            }
-                            return body;
-                        }, true);
-                        continue;
-                    }
-                    var (model, tint) = EnemyBody(p.Name);
-                    if (model == null) { made += Unknown(Path.Combine(enemiesDir, p.Name + ".png")); Debug.Log("icons: no look for enemy " + p.Name + ", drawn as ?"); continue; }
-                    made += Shoot(cam, stage, Path.Combine(enemiesDir, p.Name + ".png"), r => WorldKit.Model(r, model, skel, tint, 2f, true), true);
+                    string kind = p.Name, path = Path.Combine(enemiesDir, kind + ".png");
+                    if (kind.StartsWith("_") || !(p.Value is JObject)) continue;
+                    var make = EnemyPicture(stage, kind, skel);
+                    if (make == null) { made += Unknown(path); Debug.Log("icons: no look for enemy " + kind + ", drawn as ?"); continue; }
+                    made += ShootPortrait(cam, stage, path, make, (string)p.Value["portrait"] == "face");
                 }
 
-            // 19 Nov (ui and content: the new monsters need their icon before a map may send them): feel's models drawn as the game
-            // draws a creature, whether or not content has the row yet.
-            foreach (var k in new[] { "ram_carrier", "skeleton_catapult", "shield_husk" })   // shield_husk: feel's bone giant, 19 Nov night
-            {
-                string kind = k, path = Path.Combine(enemiesDir, k + ".png");
-                if (ShotThisRun.Contains(path)) continue;
-                if (ArtTable.Model(kind) != null) made += Shoot(cam, stage, path, r => CreatureLook.Picture(r, kind), true);
-                else Debug.LogWarning("icons: no model " + kind + " in the art table yet");
-            }
-
-            // 19 Nov (ui and content, sim ae1e51d4): the posed monsters from feel's pose tables, standing in their first walk or flight
-            // pose, as the game draws them (glow parts lit blue); the bat too.
-            foreach (var k in new[] { "bone_clogger", "bone_drakeling", "bat" })
-            {
-                string kind = k, path = Path.Combine(enemiesDir, k + ".png");
-                var look = PosedLook.Load(kind);
-                if (look == null) { Debug.LogWarning("icons: no pose table for " + kind); continue; }
-                string first = null;
-                foreach (var pose in look.Poses) if (pose.StartsWith("walk_0") || pose.StartsWith("fly_0")) { if (first == null || string.CompareOrdinal(pose, first) < 0) first = pose; }
-                if (first == null) foreach (var pose in look.Poses) { first = pose; break; }
-                var bodyMat = new Material(CreatureLook.FlippedPalette());
-                var glowMat = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
-                string f0 = first;
-                made += Shoot(cam, stage, path, r => { var b = look.Make(r, bodyMat, glowMat); look.Pose(b, f0, f0, 0f); return b.Root; }, true);
-            }
             // The skull junk item (feel's item_skull), its own model: ui's belt and card picture of it.
             if (Oak.Has("item_skull")) made += Shoot(cam, stage, Path.Combine(items, "skull.png"), r => Oak.Make(r, "item_skull"));
             else Debug.LogWarning("icons: no model item_skull");
@@ -230,6 +168,71 @@ namespace Hollowtide.World.Editor
             AssetDatabase.Refresh();
             Debug.Log($"icons: {made} pictures written under {Root}");
         }
+
+        // How the game draws an enemy kind, for its picture; null when nothing draws it. In the game's own order: a posed kind (its
+        // pose table has a present block) in the first pose of its move cycle; a creature model; a boss; the crowd's body.
+        static Func<Transform, GameObject> EnemyPicture(Transform stage, string kind, Texture2D skel)
+        {
+            if (PosedLook.HasPresent(kind))
+            {
+                var look = PosedLook.Load(kind);
+                string prefix = look?.Present?["cycle"]?["poses"] != null ? (string)look.Present["cycle"]["poses"] : null;
+                if (look != null && prefix != null)
+                {
+                    string first = null;
+                    foreach (var pose in look.Poses) if (pose.StartsWith(prefix) && (first == null || string.CompareOrdinal(pose, first) < 0)) first = pose;
+                    if (first != null)
+                    {
+                        var bodyMat = new Material(CreatureLook.FlippedPalette());
+                        var glowMat = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
+                        return r => { var b = look.Make(r, bodyMat, glowMat); look.Pose(b, first, first, 0f); return b.Root; };
+                    }
+                }
+            }
+            if (System.Array.IndexOf(CreatureLook.Names, kind) >= 0 && ArtTable.Model(kind) != null) return r => CreatureLook.Picture(r, kind);
+            if (BossLook.Picture(stage, kind) is GameObject probe) { UnityEngine.Object.DestroyImmediate(probe); return r => BossLook.Picture(r, kind); }
+            if (kind == "exploder") return r => ExploderPicture(r, skel);   // a crowd body with a prop on it: its own code until props are data
+            var (model, tint) = EnemyBody(kind);
+            if (model != null) return r => Idle(WorldKit.Model(r, model, skel, tint, 2f, true));
+            if (ArtTable.Model(kind) != null) return r => CreatureLook.Picture(r, kind);
+            return null;
+        }
+
+        // 19 Nov (content dd674423): the exploder, the bat's body on the ground with feel's TNT belt on it.
+        static GameObject ExploderPicture(Transform r, Texture2D skel)
+        {
+            var body = WorldKit.Model(r, "Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), 2f, true);
+            var tnt = ArtTable.Model("exploder_tnt");
+            if (body != null && tnt != null)
+            {
+                var b = WorldKit.Bounds(body.transform);
+                var t = UnityEngine.Object.Instantiate(tnt, r, false);
+                // The prop is made in the rig's unscaled root space, hood top at 2.31: scaled to the drawn body's height.
+                t.transform.localScale = Vector3.one * (b.size.y / 2.31f);
+                t.transform.position = new Vector3(b.center.x, b.min.y, b.center.z);
+                t.transform.rotation = body.transform.rotation;
+                foreach (var rr in t.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = new Material[rr.sharedMaterials.Length];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = rr.name.EndsWith("_glow") ? WorldKit.Toon(new Color(1f, 0.8f, 0.3f), null, 0f, new Color(2f, 1.3f, 0.4f)) : CreatureLook.FlippedPalette();
+                    rr.sharedMaterials = mats;
+                }
+            }
+            return Idle(body);
+        }
+
+        // A portrait: the camera at the model's front, a slight three-quarter turn, about eye height. The row says how it is framed:
+        // "portrait": "face" is the head and shoulders, like the units (a humanoid); anything else is the whole body (a catapult, a
+        // dragon, two carriers and a ram). Guessing it from the body's shape was tried and cut bats down to their wing tips.
+        static int ShootPortrait(Camera cam, Transform stage, string path, Func<Transform, GameObject> make, bool face)
+        {
+            var was = cam.transform.rotation;
+            cam.transform.rotation = Quaternion.Euler(8f, FaceYaw, 0f);
+            portraitShot = true; portraitFace = face;
+            try { return Shoot(cam, stage, path, make, true); }
+            finally { portraitShot = false; portraitFace = false; cam.transform.rotation = was; }
+        }
+        static bool portraitShot, portraitFace;
 
         static Camera MakeCamera()
         {
@@ -269,7 +272,11 @@ namespace Hollowtide.World.Editor
             make(root);
             var b = WorldKit.Bounds(root);
             if (b.size == Vector3.zero) { UnityEngine.Object.DestroyImmediate(root.gameObject); Debug.LogWarning("icons: nothing drawn for " + path); return 0; }
-            if (faceShot)
+            // A portrait: a "face" one frames the head and shoulders; a whole one that is flat and wide (wings spread: a dragon, a kite)
+            // is taken from higher up, or it is a thin line seen from the front.
+            float wide = Mathf.Max(b.size.x, b.size.z);
+            if (portraitShot && !portraitFace && b.size.y < 0.4f * wide) cam.transform.rotation = Quaternion.Euler(35f, FaceYaw, 0f);
+            if (faceShot || (portraitShot && portraitFace))
             {
                 // The head and shoulders: the top 55 percent of its height (these heads are big), as wide as tall. 38 percent cut the
                 // chins off (00:11 run).

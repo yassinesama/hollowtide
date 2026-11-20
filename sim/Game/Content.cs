@@ -804,6 +804,8 @@ namespace Hollowtide.Game
             var itemAllowed = new bool[t.Items.Count];
             foreach (var p in c.Items.Properties()) itemAllowed[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "ring", 1) <= maxRing;
             g.ItemAllowed = itemAllowed;
+            t.ItemRing = new int[t.Items.Count];
+            foreach (var p in c.Items.Properties()) t.ItemRing[t.Items.Find(p.Name)] = J.I((JObject)p.Value, "ring", 1);
             t.ItemLevel = new int[t.Items.Count];
             t.ItemRaw = new bool[t.Items.Count];
             foreach (var p in c.Items.Properties())
@@ -954,6 +956,7 @@ namespace Hollowtide.Game
                 k.SummonEverySeconds = J.F(e, "summonEverySeconds", 0);
                 k.HoldsPhase = J.B(e, "holdsNight", false);
                 if (e["immune"] is JArray imm) foreach (var i in imm) k.DamageMultiplier[(int)Damage((string)i, p.Name)] = 0f;
+                k.Ring = J.I(e, "ring", 1);
                 t.Enemies.Add(k);
             }
         }
@@ -1031,6 +1034,7 @@ namespace Hollowtide.Game
                 if (u["weakTo"] is JObject uw) foreach (var w in uw.Properties()) uk.DamageMultiplier[(int)Damage(w.Name, p.Name)] *= (float)w.Value;
                 if (u["resist"] is JObject ur) foreach (var r in ur.Properties()) uk.DamageMultiplier[(int)Damage(r.Name, p.Name)] *= Math.Max(0f, 1f - (float)r.Value);
                 t.Units.Add(uk);
+                t.UnitRing.Add(J.I(u, "ring", 1));
             }
         }
 
@@ -1060,6 +1064,7 @@ namespace Hollowtide.Game
             g.SwordShot.Vs = Vs(t, h["swordVs"], g.BowShot.Vs);      // 19 Nov night (content: the axe kills a catapult in two blows, the bow does not): the sword's own, else "vs"
             g.HeroUnitKind = t.Units.Count;
             t.Units.Add(new UnitKind { Name = "hero", Hp = g.Hero.Hp, Speed = g.Hero.Speed, Range = g.Hero.BowRange, HitsAir = true, Shot = g.BowShot });
+            t.UnitRing.Add(1);
         }
 
         /// <summary>buildings.json: the belt rows, the walls, the traps and every building of the ring.</summary>
@@ -1081,11 +1086,14 @@ namespace Hollowtide.Game
         }
 
         /// <summary>The belt's own rows (belt, belt_water, belt_bridge, splitter). True: the row was one of them.</summary>
+        static GameBeltRow BeltRowOf(JObject b) => new GameBeltRow { Ring = J.I(b, "ring", 1), Level = J.I(b, "level", 1), Retired = J.B(b, "retired", false) };
+
         static bool ReadBeltRow(GameContent g, GameTables t, string name, JObject b, int maxRing)
         {
             if (name == "belt")
             {
                 g.BeltAllowed = J.I(b, "ring", 1) <= maxRing;
+                t.BeltRow = BeltRowOf(b);
                 t.Belt.CostPerTile = CostOf(t, b["costPerTile"] ?? b["costPerMetre"]);
                 t.Belt.Speed = Len(b, "speed", 1.5f);
                 t.Belt.Spacing = Len(b, "spacing", 0.75f);
@@ -1093,8 +1101,8 @@ namespace Hollowtide.Game
                 t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
                 return true;
             }
-            if (name == "belt_water") { t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); return true; }
-            if (name == "belt_bridge") { t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = J.F(b, "hp", 60); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); return true; }
+            if (name == "belt_water") { t.BeltWaterRow = BeltRowOf(b); t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); return true; }
+            if (name == "belt_bridge") { t.BeltBridgeRow = BeltRowOf(b); t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = J.F(b, "hp", 60); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); return true; }
             if (name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; return true; }
             return false;
         }
@@ -1116,6 +1124,7 @@ namespace Hollowtide.Game
                 });
                 // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                 var wk = t.Walls[t.Walls.Count - 1];
+                ((GameWallKind)wk).Ring = J.I(wo, "ring", 1);
                 wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerTile.Items.Length > 0 ? wk.CostPerTile.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
             }
             // Each wall's own gate, of its material: the row's "gate" key, else the row named gate_<wall> (gate_plank, gate_stone).
@@ -1150,6 +1159,7 @@ namespace Hollowtide.Game
             var itemAllowed = g.ItemAllowed;
             var bk = new GameBuildingKind
             {
+                Ring = J.I(b, "ring", 1), ContentKind = kind,
                 Name = name, Cost = CostOf(t, b["cost"]), Hp = J.F(b, "hp", 100), Size = J.F(b, "tiles", 1) * TileSize,
                 HopperMax = J.I(b, "hopperMax", 10), Range = Len(b, "range", 8), MinRange = Len(b, "minRange", 0),
                 HitsAir = J.B(b, "hitsAir", false), HitsGround = J.B(b, "hitsGround", true), PiercesDome = J.B(b, "piercesDome", false), ShorePlacement = J.S(b, "placement") == "shore", HitsWaterOnly = J.B(b, "hitsWaterOnly", false), WallRepairPerSecond = J.F(b, "wallRepairPerSecond", 0),
@@ -1553,6 +1563,7 @@ namespace Hollowtide.Game
             string proj = J.S(f, "projectile");
             var s = new GameShotKind
             {
+                WritesShotsPerItem = f["shotsPerItem"] != null, WritesDamage = f["damage"] != null,
                 Projectile = proj == null ? -1 : t.Projectiles.Add(proj),
                 Damage = J.F(f, "damage", 1), ShotsPerSecond = J.F(f, "shotsPerSecond", 1),
                 DamageKind = Damage(J.S(f, "damageKind") ?? "physical", where),

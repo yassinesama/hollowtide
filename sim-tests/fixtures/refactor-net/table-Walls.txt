@@ -25,6 +25,7 @@
 [0].RepairPerItem = 300
 [0].Retired = False
 [0].RetiredAs = -1
+[0].Ring = 0
 [0].RuinCost.Counts.count = 1
 [0].RuinCost.Counts[0] = 5
 [0].RuinCost.Items.count = 1
@@ -59,6 +60,7 @@
 [1].RepairPerItem = 450
 [1].Retired = False
 [1].RetiredAs = -1
+[1].Ring = 0
 [1].RuinCost.Counts.count = 2
 [1].RuinCost.Counts[0] = 5
 [1].RuinCost.Counts[1] = 3
@@ -100,6 +102,7 @@
 [2].RepairPerItem = 1200
 [2].Retired = False
 [2].RetiredAs = -1
+[2].Ring = 0
 [2].RuinCost.Counts.count = 3
 [2].RuinCost.Counts[0] = 5
 [2].RuinCost.Counts[1] = 3
@@ -145,6 +148,7 @@
 [3].RepairPerItem = 2000
 [3].Retired = False
 [3].RetiredAs = -1
+[3].Ring = 0
 [3].RuinCost.Counts.count = 4
 [3].RuinCost.Counts[0] = 5
 [3].RuinCost.Counts[1] = 3
@@ -190,6 +194,7 @@
 [4].RepairPerItem = 300
 [4].Retired = False
 [4].RetiredAs = -1
+[4].Ring = 0
 [4].RuinCost.Counts.count = 1
 [4].RuinCost.Counts[0] = 27
 [4].RuinCost.Items.count = 1
@@ -224,6 +229,7 @@
 [5].RepairPerItem = 450
 [5].Retired = False
 [5].RetiredAs = -1
+[5].Ring = 0
 [5].RuinCost.Counts.count = 2
 [5].RuinCost.Counts[0] = 27
 [5].RuinCost.Counts[1] = 15
@@ -265,6 +271,7 @@
 [6].RepairPerItem = 800
 [6].Retired = False
 [6].RetiredAs = -1
+[6].Ring = 0
 [6].RuinCost.Counts.count = 3
 [6].RuinCost.Counts[0] = 27
 [6].RuinCost.Counts[1] = 15
@@ -310,6 +317,7 @@
 [7].RepairPerItem = 700
 [7].Retired = False
 [7].RetiredAs = -1
+[7].Ring = 0
 [7].RuinCost.Counts.count = 4
 [7].RuinCost.Counts[0] = 27
 [7].RuinCost.Counts[1] = 15

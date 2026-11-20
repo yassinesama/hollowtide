@@ -4,6 +4,7 @@
 [0].BeltFilter = False
 [0].BeltGate = False
 [0].BuildSeconds = 4
+[0].ContentKind = "tower"
 [0].Cost.Counts.count = 1
 [0].Cost.Counts[0] = 40
 [0].Cost.Items.count = 1
@@ -43,6 +44,8 @@
 [0].FeedByItem[0].Vs[5] = 0.25
 [0].FeedByItem[0].Vs[6] = 2
 [0].FeedByItem[0].Vs[7] = 1
+[0].FeedByItem[0].WritesDamage = True
+[0].FeedByItem[0].WritesShotsPerItem = True
 [0].FeedByItem[1] = null
 [0].FeedByItem[2] = null
 [0].FeedByItem[3] = null
@@ -82,6 +85,8 @@
 [0].FeedByItem[9].Vs[5] = 0.25
 [0].FeedByItem[9].Vs[6] = 2
 [0].FeedByItem[9].Vs[7] = 1
+[0].FeedByItem[9].WritesDamage = True
+[0].FeedByItem[9].WritesShotsPerItem = False
 [0].FeedByItem[10] = null
 [0].FeedByItem[11].ArmorPierce = False
 [0].FeedByItem[11].Chain = 0
@@ -114,6 +119,8 @@
 [0].FeedByItem[11].Vs[5] = 0.25
 [0].FeedByItem[11].Vs[6] = 2
 [0].FeedByItem[11].Vs[7] = 1
+[0].FeedByItem[11].WritesDamage = True
+[0].FeedByItem[11].WritesShotsPerItem = True
 [0].FeedByItem[12].ArmorPierce = True
 [0].FeedByItem[12].Chain = 0
 [0].FeedByItem[12].ChainRange = 3
@@ -145,6 +152,8 @@
 [0].FeedByItem[12].Vs[5] = 0.5
 [0].FeedByItem[12].Vs[6] = 2
 [0].FeedByItem[12].Vs[7] = 1
+[0].FeedByItem[12].WritesDamage = True
+[0].FeedByItem[12].WritesShotsPerItem = True
 [0].FeedByItem[13] = null
 [0].FeedByItem[14] = null
 [0].FeedByItem[15].ArmorPierce = False
@@ -178,6 +187,8 @@
 [0].FeedByItem[15].Vs[5] = 0.25
 [0].FeedByItem[15].Vs[6] = 2
 [0].FeedByItem[15].Vs[7] = 1
+[0].FeedByItem[15].WritesDamage = True
+[0].FeedByItem[15].WritesShotsPerItem = True
 [0].FeedPriority.count = 5
 [0].FeedPriority[0] = 12
 [0].FeedPriority[1] = 15
@@ -226,6 +237,7 @@
 [0].RepairShare = 0.5
 [0].Retired = False
 [0].RevealRadius = 27
+[0].Ring = 0
 [0].Role = Tower
 [0].SecondsPerItem = 1
 [0].ShorePlacement = False
@@ -251,6 +263,7 @@
 [1].BeltFilter = False
 [1].BeltGate = False
 [1].BuildSeconds = 4
+[1].ContentKind = "tower"
 [1].Cost.Counts.count = 4
 [1].Cost.Counts[0] = 10
 [1].Cost.Counts[1] = 3
@@ -300,6 +313,8 @@
 [1].FeedByItem[4].Vs[5] = 1.5
 [1].FeedByItem[4].Vs[6] = 1.5
 [1].FeedByItem[4].Vs[7] = 1
+[1].FeedByItem[4].WritesDamage = True
+[1].FeedByItem[4].WritesShotsPerItem = False
 [1].FeedByItem[5].ArmorPierce = False
 [1].FeedByItem[5].Chain = 6
 [1].FeedByItem[5].ChainRange = 3
@@ -331,6 +346,8 @@
 [1].FeedByItem[5].Vs[5] = 1.5
 [1].FeedByItem[5].Vs[6] = 1.5
 [1].FeedByItem[5].Vs[7] = 1
+[1].FeedByItem[5].WritesDamage = True
+[1].FeedByItem[5].WritesShotsPerItem = False
 [1].FeedByItem[6] = null
 [1].FeedByItem[7] = null
 [1].FeedByItem[8] = null
@@ -391,6 +408,7 @@
 [1].RepairShare = 0.5
 [1].Retired = False
 [1].RevealRadius = 24
+[1].Ring = 2
 [1].Role = Tower
 [1].SecondsPerItem = 1
 [1].ShorePlacement = False
@@ -412,6 +430,7 @@
 [2].BeltFilter = False
 [2].BeltGate = False
 [2].BuildSeconds = 4
+[2].ContentKind = "tower"
 [2].Cost.Counts.count = 2
 [2].Cost.Counts[0] = 60
 [2].Cost.Counts[1] = 12
@@ -454,6 +473,8 @@
 [2].FeedByItem[1].Vs[5] = 1
 [2].FeedByItem[1].Vs[6] = 1
 [2].FeedByItem[1].Vs[7] = 2
+[2].FeedByItem[1].WritesDamage = True
+[2].FeedByItem[1].WritesShotsPerItem = True
 [2].FeedByItem[2] = null
 [2].FeedByItem[3] = null
 [2].FeedByItem[4] = null
@@ -517,6 +538,7 @@
 [2].RepairShare = 0.5
 [2].Retired = False
 [2].RevealRadius = 48
+[2].Ring = 2
 [2].Role = Tower
 [2].SecondsPerItem = 1
 [2].ShorePlacement = False
@@ -538,6 +560,7 @@
 [3].BeltFilter = False
 [3].BeltGate = False
 [3].BuildSeconds = 4
+[3].ContentKind = "tower"
 [3].Cost.Counts.count = 2
 [3].Cost.Counts[0] = 30
 [3].Cost.Counts[1] = 6
@@ -579,6 +602,8 @@
 [3].FeedByItem[0].Vs[5] = 2
 [3].FeedByItem[0].Vs[6] = 0.3
 [3].FeedByItem[0].Vs[7] = 2
+[3].FeedByItem[0].WritesDamage = True
+[3].FeedByItem[0].WritesShotsPerItem = True
 [3].FeedByItem[1] = null
 [3].FeedByItem[2] = null
 [3].FeedByItem[3] = null
@@ -620,6 +645,8 @@
 [3].FeedByItem[11].Vs[5] = 2
 [3].FeedByItem[11].Vs[6] = 0.3
 [3].FeedByItem[11].Vs[7] = 2
+[3].FeedByItem[11].WritesDamage = True
+[3].FeedByItem[11].WritesShotsPerItem = True
 [3].FeedByItem[12].ArmorPierce = True
 [3].FeedByItem[12].Chain = 0
 [3].FeedByItem[12].ChainRange = 3
@@ -651,6 +678,8 @@
 [3].FeedByItem[12].Vs[5] = 2
 [3].FeedByItem[12].Vs[6] = 0.3
 [3].FeedByItem[12].Vs[7] = 2
+[3].FeedByItem[12].WritesDamage = True
+[3].FeedByItem[12].WritesShotsPerItem = True
 [3].FeedByItem[13] = null
 [3].FeedByItem[14] = null
 [3].FeedByItem[15].ArmorPierce = True
@@ -684,6 +713,8 @@
 [3].FeedByItem[15].Vs[5] = 2
 [3].FeedByItem[15].Vs[6] = 0.3
 [3].FeedByItem[15].Vs[7] = 2
+[3].FeedByItem[15].WritesDamage = True
+[3].FeedByItem[15].WritesShotsPerItem = True
 [3].FeedPriority.count = 4
 [3].FeedPriority[0] = 12
 [3].FeedPriority[1] = 15
@@ -736,6 +767,7 @@
 [3].RepairShare = 0.5
 [3].Retired = False
 [3].RevealRadius = 27
+[3].Ring = 1
 [3].Role = Tower
 [3].SecondsPerItem = 1
 [3].ShorePlacement = False
@@ -757,6 +789,7 @@
 [4].BeltFilter = False
 [4].BeltGate = False
 [4].BuildSeconds = 4
+[4].ContentKind = "tower"
 [4].Cost.Counts.count = 2
 [4].Cost.Counts[0] = 30
 [4].Cost.Counts[1] = 6
@@ -798,6 +831,8 @@
 [4].FeedByItem[0].Vs[5] = 0.5
 [4].FeedByItem[0].Vs[6] = 1.5
 [4].FeedByItem[0].Vs[7] = 1
+[4].FeedByItem[0].WritesDamage = True
+[4].FeedByItem[0].WritesShotsPerItem = True
 [4].FeedByItem[1] = null
 [4].FeedByItem[2] = null
 [4].FeedByItem[3] = null
@@ -839,6 +874,8 @@
 [4].FeedByItem[11].Vs[5] = 0.5
 [4].FeedByItem[11].Vs[6] = 1.5
 [4].FeedByItem[11].Vs[7] = 1
+[4].FeedByItem[11].WritesDamage = True
+[4].FeedByItem[11].WritesShotsPerItem = True
 [4].FeedByItem[12].ArmorPierce = True
 [4].FeedByItem[12].Chain = 0
 [4].FeedByItem[12].ChainRange = 3
@@ -870,6 +907,8 @@
 [4].FeedByItem[12].Vs[5] = 0.5
 [4].FeedByItem[12].Vs[6] = 1.5
 [4].FeedByItem[12].Vs[7] = 1
+[4].FeedByItem[12].WritesDamage = True
+[4].FeedByItem[12].WritesShotsPerItem = True
 [4].FeedByItem[13] = null
 [4].FeedByItem[14] = null
 [4].FeedByItem[15].ArmorPierce = False
@@ -903,6 +942,8 @@
 [4].FeedByItem[15].Vs[5] = 0.5
 [4].FeedByItem[15].Vs[6] = 1.5
 [4].FeedByItem[15].Vs[7] = 1
+[4].FeedByItem[15].WritesDamage = True
+[4].FeedByItem[15].WritesShotsPerItem = True
 [4].FeedPriority.count = 4
 [4].FeedPriority[0] = 12
 [4].FeedPriority[1] = 15
@@ -955,6 +996,7 @@
 [4].RepairShare = 0.5
 [4].Retired = False
 [4].RevealRadius = 21
+[4].Ring = 0
 [4].Role = Tower
 [4].SecondsPerItem = 1
 [4].ShorePlacement = False
@@ -976,6 +1018,7 @@
 [5].BeltFilter = False
 [5].BeltGate = False
 [5].BuildSeconds = 4
+[5].ContentKind = "extractor"
 [5].Cost.Counts.count = 1
 [5].Cost.Counts[0] = 45
 [5].Cost.Items.count = 1
@@ -1035,6 +1078,7 @@
 [5].RepairShare = 0.5
 [5].Retired = False
 [5].RevealRadius = 8
+[5].Ring = 0
 [5].Role = Extractor
 [5].SecondsPerItem = 1
 [5].ShorePlacement = False
@@ -1054,6 +1098,7 @@
 [6].BeltFilter = False
 [6].BeltGate = False
 [6].BuildSeconds = 4
+[6].ContentKind = "extractor"
 [6].Cost.Counts.count = 2
 [6].Cost.Counts[0] = 35
 [6].Cost.Counts[1] = 5
@@ -1119,6 +1164,7 @@
 [6].RepairShare = 0.5
 [6].Retired = False
 [6].RevealRadius = 8
+[6].Ring = 0
 [6].Role = Extractor
 [6].SecondsPerItem = 6
 [6].ShorePlacement = False
@@ -1138,6 +1184,7 @@
 [7].BeltFilter = False
 [7].BeltGate = False
 [7].BuildSeconds = 4
+[7].ContentKind = "refiner"
 [7].Cost.Counts.count = 1
 [7].Cost.Counts[0] = 60
 [7].Cost.Items.count = 1
@@ -1206,6 +1253,7 @@
 [7].RepairShare = 0.5
 [7].Retired = False
 [7].RevealRadius = 8
+[7].Ring = 0
 [7].Role = Refiner
 [7].SecondsPerItem = 1
 [7].ShorePlacement = False
@@ -1225,6 +1273,7 @@
 [8].BeltFilter = False
 [8].BeltGate = False
 [8].BuildSeconds = 4
+[8].ContentKind = "refiner"
 [8].Cost.Counts.count = 2
 [8].Cost.Counts[0] = 60
 [8].Cost.Counts[1] = 5
@@ -1295,6 +1344,7 @@
 [8].RepairShare = 0.5
 [8].Retired = False
 [8].RevealRadius = 8
+[8].Ring = 0
 [8].Role = Refiner
 [8].SecondsPerItem = 1
 [8].ShorePlacement = False
@@ -1314,6 +1364,7 @@
 [9].BeltFilter = False
 [9].BeltGate = False
 [9].BuildSeconds = 4
+[9].ContentKind = "refiner"
 [9].Cost.Counts.count = 2
 [9].Cost.Counts[0] = 12
 [9].Cost.Counts[1] = 35
@@ -1386,6 +1437,7 @@
 [9].RepairShare = 0.5
 [9].Retired = False
 [9].RevealRadius = 8
+[9].Ring = 1
 [9].Role = Refiner
 [9].SecondsPerItem = 1
 [9].ShorePlacement = False
@@ -1405,6 +1457,7 @@
 [10].BeltFilter = False
 [10].BeltGate = False
 [10].BuildSeconds = 4
+[10].ContentKind = "refiner"
 [10].Cost.Counts.count = 2
 [10].Cost.Counts[0] = 50
 [10].Cost.Counts[1] = 3
@@ -1475,6 +1528,7 @@
 [10].RepairShare = 0.5
 [10].Retired = False
 [10].RevealRadius = 8
+[10].Ring = 0
 [10].Role = Refiner
 [10].SecondsPerItem = 1
 [10].ShorePlacement = False
@@ -1494,6 +1548,7 @@
 [11].BeltFilter = False
 [11].BeltGate = False
 [11].BuildSeconds = 4
+[11].ContentKind = "refiner"
 [11].Cost.Counts.count = 2
 [11].Cost.Counts[0] = 50
 [11].Cost.Counts[1] = 3
@@ -1564,6 +1619,7 @@
 [11].RepairShare = 0.5
 [11].Retired = False
 [11].RevealRadius = 8
+[11].Ring = 0
 [11].Role = Refiner
 [11].SecondsPerItem = 1
 [11].ShorePlacement = False
@@ -1583,6 +1639,7 @@
 [12].BeltFilter = False
 [12].BeltGate = False
 [12].BuildSeconds = 4
+[12].ContentKind = "refiner"
 [12].Cost.Counts.count = 2
 [12].Cost.Counts[0] = 60
 [12].Cost.Counts[1] = 4
@@ -1679,6 +1736,7 @@
 [12].RepairShare = 0.5
 [12].Retired = False
 [12].RevealRadius = 8
+[12].Ring = 0
 [12].Role = Refiner
 [12].SecondsPerItem = 1
 [12].ShorePlacement = False
@@ -1698,6 +1756,7 @@
 [13].BeltFilter = False
 [13].BeltGate = False
 [13].BuildSeconds = 3
+[13].ContentKind = "storehouse"
 [13].Cost.Counts.count = 2
 [13].Cost.Counts[0] = 80
 [13].Cost.Counts[1] = 20
@@ -1758,6 +1817,7 @@
 [13].RepairShare = 0.5
 [13].Retired = False
 [13].RevealRadius = 8
+[13].Ring = 0
 [13].Role = Storehouse
 [13].SecondsPerItem = 1
 [13].ShorePlacement = False
@@ -1777,6 +1837,7 @@
 [14].BeltFilter = False
 [14].BeltGate = False
 [14].BuildSeconds = 3
+[14].ContentKind = "unloader"
 [14].Cost.Counts.count = 2
 [14].Cost.Counts[0] = 20
 [14].Cost.Counts[1] = 5
@@ -1837,6 +1898,7 @@
 [14].RepairShare = 0.5
 [14].Retired = False
 [14].RevealRadius = 4
+[14].Ring = 0
 [14].Role = Unloader
 [14].SecondsPerItem = 1
 [14].ShorePlacement = False
@@ -1853,6 +1915,7 @@
 [15].BeltFilter = False
 [15].BeltGate = False
 [15].BuildSeconds = 5
+[15].ContentKind = "barracks"
 [15].Cost.Counts.count = 3
 [15].Cost.Counts[0] = 70
 [15].Cost.Counts[1] = 18
@@ -1959,6 +2022,7 @@
 [15].RepairShare = 0.5
 [15].Retired = False
 [15].RevealRadius = 8
+[15].Ring = 2
 [15].Role = Barracks
 [15].SecondsPerItem = 1
 [15].ShorePlacement = False
@@ -1978,6 +2042,7 @@
 [16].BeltFilter = False
 [16].BeltGate = False
 [16].BuildSeconds = 0
+[16].ContentKind = "hearthfire"
 [16].Cost.Counts.count = 0
 [16].Cost.Items.count = 0
 [16].DoorTiles.count = 3
@@ -2037,6 +2102,7 @@
 [16].RepairShare = 0.5
 [16].Retired = False
 [16].RevealRadius = 6
+[16].Ring = 0
 [16].Role = Storehouse
 [16].SecondsPerItem = 1
 [16].ShorePlacement = False
@@ -2053,6 +2119,7 @@
 [17].BeltFilter = False
 [17].BeltGate = False
 [17].BuildSeconds = 6
+[17].ContentKind = "outpost"
 [17].Cost.Counts.count = 3
 [17].Cost.Counts[0] = 60
 [17].Cost.Counts[1] = 12
@@ -2115,6 +2182,7 @@
 [17].RepairShare = 0.5
 [17].Retired = False
 [17].RevealRadius = 14
+[17].Ring = 2
 [17].Role = Storehouse
 [17].SecondsPerItem = 1
 [17].ShorePlacement = False
@@ -2134,6 +2202,7 @@
 [18].BeltFilter = False
 [18].BeltGate = False
 [18].BuildSeconds = 1
+[18].ContentKind = "merge"
 [18].Cost.Counts.count = 2
 [18].Cost.Counts[0] = 1
 [18].Cost.Counts[1] = 1
@@ -2194,6 +2263,7 @@
 [18].RepairShare = 0.5
 [18].Retired = False
 [18].RevealRadius = 6
+[18].Ring = 0
 [18].Role = Merge
 [18].SecondsPerItem = 1
 [18].ShorePlacement = False
@@ -2210,6 +2280,7 @@
 [19].BeltFilter = False
 [19].BeltGate = False
 [19].BuildSeconds = 1
+[19].ContentKind = "merge"
 [19].Cost.Counts.count = 2
 [19].Cost.Counts[0] = 1
 [19].Cost.Counts[1] = 1
@@ -2270,6 +2341,7 @@
 [19].RepairShare = 0.5
 [19].Retired = False
 [19].RevealRadius = 6
+[19].Ring = 0
 [19].Role = Merge
 [19].SecondsPerItem = 1
 [19].ShorePlacement = False
@@ -2286,6 +2358,7 @@
 [20].BeltFilter = False
 [20].BeltGate = True
 [20].BuildSeconds = 1
+[20].ContentKind = "merge"
 [20].Cost.Counts.count = 2
 [20].Cost.Counts[0] = 2
 [20].Cost.Counts[1] = 1
@@ -2346,6 +2419,7 @@
 [20].RepairShare = 0.5
 [20].Retired = False
 [20].RevealRadius = 6
+[20].Ring = 0
 [20].Role = Merge
 [20].SecondsPerItem = 1
 [20].ShorePlacement = False
@@ -2362,6 +2436,7 @@
 [21].BeltFilter = True
 [21].BeltGate = False
 [21].BuildSeconds = 1
+[21].ContentKind = "merge"
 [21].Cost.Counts.count = 2
 [21].Cost.Counts[0] = 3
 [21].Cost.Counts[1] = 1
@@ -2422,6 +2497,7 @@
 [21].RepairShare = 0.5
 [21].Retired = False
 [21].RevealRadius = 6
+[21].Ring = 0
 [21].Role = Merge
 [21].SecondsPerItem = 1
 [21].ShorePlacement = False
@@ -2438,6 +2514,7 @@
 [22].BeltFilter = False
 [22].BeltGate = False
 [22].BuildSeconds = 1
+[22].ContentKind = null
 [22].Cost.Counts.count = 2
 [22].Cost.Counts[0] = 3
 [22].Cost.Counts[1] = 1
@@ -2498,6 +2575,7 @@
 [22].RepairShare = 0.5
 [22].Retired = False
 [22].RevealRadius = 6
+[22].Ring = 0
 [22].Role = Plain
 [22].SecondsPerItem = 1
 [22].ShorePlacement = False

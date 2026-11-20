@@ -78,6 +78,7 @@
 [0].RaiseEverySeconds = 0
 [0].RaiseRadius = 6
 [0].Rank = -1
+[0].Ring = 0
 [0].SeeksWeakSpot = False
 [0].ShieldArcDegrees = 0
 [0].ShieldBackTakes = 1
@@ -190,6 +191,7 @@
 [1].RaiseEverySeconds = 0
 [1].RaiseRadius = 6
 [1].Rank = -1
+[1].Ring = 1
 [1].SeeksWeakSpot = False
 [1].ShieldArcDegrees = 0
 [1].ShieldBackTakes = 1
@@ -302,6 +304,7 @@
 [2].RaiseEverySeconds = 0
 [2].RaiseRadius = 6
 [2].Rank = -1
+[2].Ring = 2
 [2].SeeksWeakSpot = False
 [2].ShieldArcDegrees = 0
 [2].ShieldBackTakes = 1
@@ -414,6 +417,7 @@
 [3].RaiseEverySeconds = 0
 [3].RaiseRadius = 6
 [3].Rank = -1
+[3].Ring = 3
 [3].SeeksWeakSpot = False
 [3].ShieldArcDegrees = 0
 [3].ShieldBackTakes = 1
@@ -526,6 +530,7 @@
 [4].RaiseEverySeconds = 0
 [4].RaiseRadius = 6
 [4].Rank = -1
+[4].Ring = 1
 [4].SeeksWeakSpot = False
 [4].ShieldArcDegrees = 0
 [4].ShieldBackTakes = 1
@@ -638,6 +643,7 @@
 [5].RaiseEverySeconds = 0
 [5].RaiseRadius = 6
 [5].Rank = -1
+[5].Ring = 0
 [5].SeeksWeakSpot = False
 [5].ShieldArcDegrees = 0
 [5].ShieldBackTakes = 1
@@ -750,6 +756,7 @@
 [6].RaiseEverySeconds = 0
 [6].RaiseRadius = 6
 [6].Rank = -1
+[6].Ring = 0
 [6].SeeksWeakSpot = False
 [6].ShieldArcDegrees = 0
 [6].ShieldBackTakes = 1
@@ -862,6 +869,7 @@
 [7].RaiseEverySeconds = 0
 [7].RaiseRadius = 6
 [7].Rank = -1
+[7].Ring = 0
 [7].SeeksWeakSpot = False
 [7].ShieldArcDegrees = 0
 [7].ShieldBackTakes = 1
@@ -974,6 +982,7 @@
 [8].RaiseEverySeconds = 0
 [8].RaiseRadius = 6
 [8].Rank = -1
+[8].Ring = 0
 [8].SeeksWeakSpot = False
 [8].ShieldArcDegrees = 0
 [8].ShieldBackTakes = 1
@@ -1086,6 +1095,7 @@
 [9].RaiseEverySeconds = 0
 [9].RaiseRadius = 6
 [9].Rank = -1
+[9].Ring = 0
 [9].SeeksWeakSpot = False
 [9].ShieldArcDegrees = 0
 [9].ShieldBackTakes = 1
@@ -1198,6 +1208,7 @@
 [10].RaiseEverySeconds = 15
 [10].RaiseRadius = 20
 [10].Rank = -1
+[10].Ring = 0
 [10].SeeksWeakSpot = False
 [10].ShieldArcDegrees = 0
 [10].ShieldBackTakes = 1
@@ -1315,6 +1326,7 @@
 [11].RaiseEverySeconds = 0
 [11].RaiseRadius = 6
 [11].Rank = -1
+[11].Ring = 1
 [11].SeeksWeakSpot = False
 [11].ShieldArcDegrees = 0
 [11].ShieldBackTakes = 1
@@ -1427,6 +1439,7 @@
 [12].RaiseEverySeconds = 0
 [12].RaiseRadius = 6
 [12].Rank = -1
+[12].Ring = 2
 [12].SeeksWeakSpot = False
 [12].ShieldArcDegrees = 0
 [12].ShieldBackTakes = 1
@@ -1539,6 +1552,7 @@
 [13].RaiseEverySeconds = 0
 [13].RaiseRadius = 6
 [13].Rank = -1
+[13].Ring = 1
 [13].SeeksWeakSpot = False
 [13].ShieldArcDegrees = 0
 [13].ShieldBackTakes = 1
@@ -1651,6 +1665,7 @@
 [14].RaiseEverySeconds = 0
 [14].RaiseRadius = 6
 [14].Rank = -1
+[14].Ring = 2
 [14].SeeksWeakSpot = False
 [14].ShieldArcDegrees = 0
 [14].ShieldBackTakes = 1
@@ -1768,6 +1783,7 @@
 [15].RaiseEverySeconds = 0
 [15].RaiseRadius = 6
 [15].Rank = -1
+[15].Ring = 1
 [15].SeeksWeakSpot = False
 [15].ShieldArcDegrees = 0
 [15].ShieldBackTakes = 1
@@ -1797,6 +1813,8 @@
 [15].Shot.StoreMax = 0
 [15].Shot.Swing = False
 [15].Shot.Vs = null
+[15].Shot.WritesDamage = False
+[15].Shot.WritesShotsPerItem = False
 [15].SiegeHoldSeconds = 25
 [15].SiegeStep = 6
 [15].SiegeWalls = False
@@ -1902,6 +1920,7 @@
 [16].RaiseEverySeconds = 0
 [16].RaiseRadius = 6
 [16].Rank = -1
+[16].Ring = 2
 [16].SeeksWeakSpot = False
 [16].ShieldArcDegrees = 180
 [16].ShieldBackTakes = 1.5
@@ -2017,6 +2036,7 @@
 [17].RaiseEverySeconds = 0
 [17].RaiseRadius = 6
 [17].Rank = -1
+[17].Ring = 2
 [17].SeeksWeakSpot = False
 [17].ShieldArcDegrees = 0
 [17].ShieldBackTakes = 1
@@ -2137,6 +2157,7 @@
 [18].RaiseEverySeconds = 0
 [18].RaiseRadius = 6
 [18].Rank = -1
+[18].Ring = 1
 [18].SeeksWeakSpot = False
 [18].ShieldArcDegrees = 0
 [18].ShieldBackTakes = 1
@@ -2249,6 +2270,7 @@
 [19].RaiseEverySeconds = 0
 [19].RaiseRadius = 6
 [19].Rank = -1
+[19].Ring = 1
 [19].SeeksWeakSpot = False
 [19].ShieldArcDegrees = 0
 [19].ShieldBackTakes = 1
@@ -2361,6 +2383,7 @@
 [20].RaiseEverySeconds = 0
 [20].RaiseRadius = 6
 [20].Rank = -1
+[20].Ring = 2
 [20].SeeksWeakSpot = False
 [20].ShieldArcDegrees = 0
 [20].ShieldBackTakes = 1
@@ -2390,6 +2413,8 @@
 [20].Shot.StoreMax = 0
 [20].Shot.Swing = False
 [20].Shot.Vs = null
+[20].Shot.WritesDamage = False
+[20].Shot.WritesShotsPerItem = False
 [20].SiegeHoldSeconds = 25
 [20].SiegeStep = 6
 [20].SiegeWalls = True

@@ -30,6 +30,8 @@ namespace Hollowtide.Game
         [SaveAdded(26)] public float DomeCrackSeconds = 3f;
         [SaveAdded(23)] public int DomeCapacity;
 
+        /// <summary>The ring this row opens at (content "ring", 1 when not written). Kept for the catalog: the loader itself only drops rows above the run's ring.</summary>
+        public int Ring = 1;
         /// <summary>A boss (content "boss"): the core's "great" enemy; the game announces it, counts it, and gives "focus first: boss".</summary>
         public bool Boss;
 
@@ -43,6 +45,8 @@ namespace Hollowtide.Game
     {
         /// <summary>19 Nov night, rules 90 (him: "it cracks it for like 3 seconds"): where this shot's splash touches a dome (its holder or its circle), the dome is down for the holder's DomeCrackSeconds (content "cracksDome").</summary>
         [SaveAdded(26)] public bool CracksDome;
+        /// <summary>A tower feed: whether the row writes "shotsPerItem" and "damage" (the loader fills 1 when it does not; a card shows the number only when written).</summary>
+        public bool WritesShotsPerItem, WritesDamage;
     }
 
     /// <summary>A wall row of this game.</summary>
@@ -50,6 +54,8 @@ namespace Hollowtide.Game
     {
         /// <summary>18 Nov: the share of a boss's hurt this kind takes (content "bossTakes", 1 by default): an ox's charge, a boss's own blow and its wide hit.</summary>
         [SaveAdded(20)] public float BossTakes = 1f;
+        /// <summary>The ring this row opens at (content "ring", 1 when not written).</summary>
+        public int Ring = 1;
 
         public override float GreatTakes => BossTakes;
     }
@@ -59,6 +65,17 @@ namespace Hollowtide.Game
     {
         /// <summary>19 Nov, rules 49: its shots go through a dome and hurt those sheltering in it ("piercesDome"; the ballista mast).</summary>
         [SaveAdded(23)] public bool PiercesDome;
+        /// <summary>The ring this row opens at (content "ring", 1 when not written).</summary>
+        public int Ring = 1;
+        /// <summary>The row's kind word as the loader took it (content "kind": tower, refiner, barracks, extractor, unloader, merge, storehouse, outpost, hearthfire; null: a plain building). Its Role is what the rules use.</summary>
+        public string ContentKind;
+    }
+
+    /// <summary>What a belt row of buildings.json says of itself beside its prices (those are in Tables.Belt): belt, belt_water, belt_bridge have no kind of their own.</summary>
+    public sealed class GameBeltRow
+    {
+        public int Ring = 1, Level = 1;
+        public bool Retired;
     }
 
     /// <summary>The kind tables of this game.</summary>
@@ -66,6 +83,13 @@ namespace Hollowtide.Game
     {
         /// <summary>19 Nov night, rules 86: per item, junk (content "junk": true): no building takes it; at a belt's open end it falls off. Null: none.</summary>
         [SaveAdded(26)] public bool[] ItemJunk;
+
+        /// <summary>Per item, the ring it opens at (content "ring", 1 when not written).</summary>
+        public int[] ItemRing = new int[0];
+        /// <summary>Per unit kind (Units index), the ring it opens at; the hero's is 1.</summary>
+        public readonly System.Collections.Generic.List<int> UnitRing = new System.Collections.Generic.List<int>();
+        /// <summary>The belt rows of buildings.json (null: the content has none): the belt, the belt over water, the belt bridge.</summary>
+        public GameBeltRow BeltRow, BeltWaterRow, BeltBridgeRow;
 
         /// <summary>This game's row of an enemy kind.</summary>
         public GameEnemyKind Enemy(int kind) => (GameEnemyKind)Enemies[kind];

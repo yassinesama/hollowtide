@@ -1090,34 +1090,7 @@ namespace Hollowtide.Core
                 var k = Tables.Enemies[e.kind[s]];
                 if (flights != null && flights.Count > 0 && StepFlight(s, k, events)) continue;   // rules 68: in the air, thrown
 
-                // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
-                byte fx = 0;
-                if (Daylight && (Rules < RulesMoons || DawnBurns) && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s])) && !(e.gatherer[s] && Rules >= RulesGroups)) // 10 Nov: the dead soil shelters it by day (level 12: and one sheltering until the dark, pushed off its edge)
-                {
-                    e.doomed[s] = true;
-                    e.doomLeft[s] = LightKillSeconds;
-                    events.Add(CoreEvents.LightBurnStarted, e.IdOf(s), e.kind[s], 0, LightKillSeconds, new Vec2(e.x[s], e.y[s]));
-                }
-                if (e.doomLeft[s] > 0)
-                {
-                    e.doomLeft[s] -= dt;
-                    e.hp[s] -= e.maxHp[s] / LightKillSeconds * dt; // ignores resistances and the benchmark's immortality: the light always wins
-                    if (e.doomLeft[s] <= 0) e.hp[s] = 0;
-                    fx |= (byte)Effects.Burning;
-                    if (e.hp[s] <= 0) { e.effects[s] = fx; continue; }
-                }
-                if (e.burnLeft[s] > 0)
-                {
-                    e.burnLeft[s] -= dt;
-                    if (!EnemiesImmortal) e.hp[s] -= e.burnDps[s] * (Rules >= RulesVsAll ? 1f : k.DamageMultiplier[(int)DamageKind.Fire]) * dt;   // rules 60: the burn took its class share when it was lit
-                    fx |= (byte)Effects.Burning;
-                    if (e.burnLeft[s] <= 0) e.burnDps[s] = 0;
-                }
-                if (e.slowLeft[s] > 0) { e.slowLeft[s] -= dt; fx |= (byte)Effects.Slowed; }
-                if (e.freezeLeft[s] > 0) { e.freezeLeft[s] -= dt; fx |= (byte)Effects.Frozen; }
-                if (e.stunLeft[s] > 0) { e.stunLeft[s] -= dt; fx |= (byte)Effects.Stunned; }
-                e.effects[s] = fx;
-                if ((fx & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
+                if (WearEffects(s, k, events, out byte fx)) continue;
 
                 // 19 Nov night (him, in the Range: "the enemy shouldn't attack the turret, just run past"): on a lanePassive map one of a lane
                 // only walks its lane: no shot, blow, breath, throw, fuse or charge. It still takes hits, slows, burns and dies.
@@ -1131,19 +1104,7 @@ namespace Hollowtide.Core
 
                 if (e.attackCooldown[s] > 0) e.attackCooldown[s] -= dt;
                 if (e.fireArrowIn[s] > 0) e.fireArrowIn[s] -= dt;
-                if (e.drawLeft[s] > 0)
-                {
-                    // The fire arrow's draw (11 Nov evening): it stands still with the bow drawn, then the arrow flies at what it aimed at.
-                    e.state[s] = (byte)EnemyState.Attacking;
-                    e.drawLeft[s] -= dt;
-                    if (e.drawLeft[s] <= 0)
-                    {
-                        e.drawLeft[s] = 0;
-                        if (Buildings.TryResolve(e.drawTarget[s], out int dbs) && !Buildings.items[dbs].Wrecked && !(Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(new Vec2(e.x[s], e.y[s]))) && ShotClear(k, new Vec2(e.x[s], e.y[s]), Buildings.items[dbs].Pos)) {   // rules 31: not from its dead soil, not through the ridge
-                            loosing = true; AttackBuilding(s, k, ref Buildings.items[dbs], events); loosing = false; }
-                    }
-                    continue;
-                }
+                if (e.drawLeft[s] > 0) { StepDraw(s, k, events); continue; }
                 if (e.gatherer[s] && Releasing)
                 {
                     e.releaseIn[s] -= dt;
@@ -1214,33 +1175,7 @@ namespace Hollowtide.Core
                 if (acted) continue;
                 bool lobFirst = !rolling && Rules >= RulesStuckLob && k.Lobs(Rules) && LobHasMark(s, k, pos, reach);
                 int victim = k.AttacksNothing || onSoil || lobFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
-                if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
-                if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
-                if (victim >= 0 && !k.Great && !k.Flies && k.AttackRange <= MeleeRange)
-                {
-                    // A wall shields whoever stands behind it (8 Nov night): a plain melee blow at someone on the far side of a standing wall piece lands on the wall.
-                    int shield = WallOnLine(pos, new Vec2(Units.x[victim], Units.y[victim]));
-                    if (shield != 0) { AttackBlocker(s, k, shield, events); continue; }
-                }
-                if (victim >= 0)
-                {
-                    // Three seconds of hitting something it cannot hurt (an invulnerable unit, or no damage at all): give up on it.
-                    if (Units.invulnerable[victim] || k.Damage <= 0)
-                    {
-                        e.futile[s] += dt;
-                        if (e.futile[s] >= 3f) { e.ignoreUnit[s] = Units.IdOf(victim); e.futile[s] = 0; }
-                    }
-                    else e.futile[s] = 0;
-                    e.state[s] = (byte)EnemyState.Attacking;
-                    e.targetId[s] = Units.IdOf(victim);
-                    FaceEnemy(s, new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y));
-                    if (ReadyToStrike(s, k, new Vec2(Units.x[victim], Units.y[victim]), events))
-                    {
-                        HurtUnitBy(s, k, victim, events);
-                        e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
-                    }
-                    continue;
-                }
+                if (FightUnit(s, k, pos, victim, events)) continue;
                 if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }
 
                 float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
@@ -1249,51 +1184,7 @@ namespace Hollowtide.Core
                 if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) continue;
 
                 // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
-                if (k.Breaker && !k.Flies && !k.Ethereal && !onSoil)
-                {
-                    if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = FindSmash(pos, BreakerSight, k);
-                    int sid = e.smashId[s];
-                    if (sid != 0)
-                    {
-                        Vec2 at;
-                        float gap;
-                        if (Buildings.TryResolve(sid, out int sb))
-                        {
-                            ref Building tb = ref Buildings.items[sb];
-                            gap = RectGap(pos, tb);
-                            at = tb.Pos;
-                            if (gap <= reach) { AttackBuilding(s, k, ref tb, events); continue; }
-                        }
-                        else if (Walls.TryResolve(sid, out int ws))
-                        {
-                            ref readonly Wall tw = ref Walls.items[ws];
-                            at = ClosestOnSegment(pos, tw.From, tw.To);
-                            gap = Vec2.Dist(pos, at);
-                            if (gap <= reach + 0.3f) { AttackBlocker(s, k, sid, events); continue; }
-                        }
-                        else if (BeltPieces.TryResolve(sid, out int bp))
-                        {
-                            ref BeltPiece tp = ref BeltPieces.items[bp];
-                            at = ClosestOnSegment(pos, tp.From, tp.To);
-                            gap = Vec2.Dist(pos, at);
-                            if (gap <= reach + 0.3f) { HitBeltThing(s, k, ref tp.Hp, sid, at, events); continue; }
-                        }
-                        else
-                        {
-                            Splitters.TryResolve(sid, out int sp);
-                            ref Splitter ts = ref Splitters.items[sp];
-                            at = ts.Pos;
-                            gap = Vec2.Dist(pos, at);
-                            if (gap <= reach + 0.3f) { HitBeltThing(s, k, ref ts.Hp, sid, at, events); continue; }
-                        }
-                        var sdir = (at - pos).Normalized;
-                        int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius + AheadExtra));
-                        int abl = ThingAhead(k, Grid.CellOf(pos), ahead);
-                        if (abl != 0 && abl != GoalId && abl != sid) { AttackBlocker(s, k, abl, events); continue; }
-                        MoveEnemy(s, k, pos, sdir, step, events);
-                        continue;
-                    }
-                }
+                if (k.Breaker && !k.Flies && !k.Ethereal && !onSoil && BreakerStep(s, k, pos, reach, step, events)) continue;
 
                 // 19 Nov night (the Range): one of a lane walks its lane to the end, where it leaves; what it does to towers in reach is its kind's own (above).
                 if (laneOf != null && laneOf.Count > 0 && laneOf.TryGetValue(e.IdOf(s), out int lane) && LaneWalk(s, k, pos, lane, step, events)) continue;
@@ -1306,135 +1197,13 @@ namespace Hollowtide.Core
                 }
 
                 // 2. Where to? The goal, or the nearest thing of the kind it hunts (looked up again once a second).
-                Vec2 dest = GoalPos;
-                int destBuilding = goalSlot;
-                float destHalf = goalHalf;
-                bool chasing = false;
-                var targets = k.Targets;
-                if (k.DiveEverySeconds > 0 && targets == EnemyTarget.Goal) targets = EnemyTarget.Refiners;
-                if (k.Swims == 2)
-                {
-                    // The eel swims to its landing tile, comes ashore there and goes for the nearest building from then on.
-                    if (!e.landed[s] && LandingCell >= 0 && Vec2.Dist(pos, Grid.CellCentre(LandingCell)) <= cell * 1.5f + k.Radius) e.landed[s] = true;
-                    targets = e.landed[s] ? EnemyTarget.AnyBuilding : EnemyTarget.Goal; // in the water it follows its own road to the landing tile
-                }
-                if (k.DiveEverySeconds > 0 && e.abilityIn[s] <= 0 && DiveSpot(k, pos, EnemyKind.DiveSight, out var loot))
-                {
-                    // The carrion kite (8 Nov): belts and makers holding items first when its dive is ready; between dives (10 Nov: it hovered
-                    // over the belts the whole night and hurt nothing) it goes for buildings like any hunter.
-                    dest = loot; destBuilding = -1; destHalf = 0; chasing = true;
-                }
-                else if (Tramples(k))
-                {
-                    // A big boss walks the road to the core; it only turns aside for what its stall guard picked.
-                    int cid = e.chaseId[s];
-                    if (cid != 0 && Buildings.TryResolve(cid, out int cb) && Working(cb)) { destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = true; }
-                    else e.chaseId[s] = 0; // what it went for is down: back on the road
-                }
-                else if (targets != EnemyTarget.Goal && targets != EnemyTarget.Nothing)
-                {
-                    e.retargetIn[s] -= dt;
-                    if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
-                    {
-                        // The archer (tower_or_refiner) only turns to one within its range; till then it walks the road to the core like a runner.
-                        e.chaseId[s] = FindChase(targets, pos, targets == EnemyTarget.TowerOrRefiner ? k.AttackRange + k.Radius : float.MaxValue, k);
-                        e.retargetIn[s] = 1f;
-                    }
-                    int cid = e.chaseId[s];
-                    if (cid != 0 && Buildings.TryResolve(cid, out int cb))
-                    {
-                        destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = cb != goalSlot;
-                    }
-                    else if (cid != 0 && Units.TryResolve(cid, out int cu))
-                    {
-                        destBuilding = -1; dest = new Vec2(Units.x[cu], Units.y[cu]); destHalf = 0; chasing = true;
-                    }
-                }
+                PickDestination(s, k, pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing);
 
                 // 3. Close enough to the destination building: hit it.
-                if (destBuilding >= 0 && Working(destBuilding))
-                {
-                    ref Building db = ref Buildings.items[destBuilding];
-                    bool near = k.Damage <= 0 && k.SmashRadius > 0
-                        ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
-                        : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
-                    if (near && rolling) near = false;   // rules 79: sent on, it comes on till the game layer stops it close
-                    if (near && !onSoil && MeleeReaches(k, pos, db.Pos) && ShotClear(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
-                    {
-                        AttackBuilding(s, k, ref db, events);
-                        continue;
-                    }
-                }
+                if (StrikesDestination(s, k, pos, reach, destBuilding, destHalf, rolling, onSoil, events)) continue;
 
                 // 4. Walk.
-                Vec2 dir;
-                if (k.Flies || goalSlot < 0 || chasing)
-                {
-                    dir = (dest - pos).Normalized;
-                    // A hunter on foot whose straight line crosses water, rock or woods (a hound after a unit over the river, his 23:05 game):
-                    // the shortest walk round within ChaseSearch tiles, till the line is clear again. None found: the straight line as before.
-                    if (chasing && !k.Flies && !LineWalkable(k, pos, dest))
-                    {
-                        int round = ChaseNextCell(k, Grid.CellOf(pos), dest, destHalf);
-                        if (round >= 0) dir = (Grid.CellCentre(round) - pos).Normalized;
-                    }
-                    e.goalDistance[s] = Vec2.Dist(pos, GoalPos) * (FlowField.StraightCost / cell);
-                    if (chasing && !k.Flies && !k.Ethereal)
-                    {
-                        // A walker off the main road still cannot pass through walls: break what is right ahead.
-                        int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius + AheadExtra));
-                        int bl = ThingAhead(k, Grid.CellOf(pos), ahead);
-                        if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); continue; }
-                    }
-                }
-                else
-                {
-                    // The quickest road in time for this kind: going round costs walking, a wall or building in the way costs the time to break it.
-                    int c = Grid.CellOf(pos);
-                    var field = FieldAt(e.kind[s], c);
-                    int distHere = field.dist[c];
-                    int next = field.NextCell(c);
-                    e.goalDistance[s] = distHere == FlowField.Unreachable ? float.MaxValue : distHere;
-                    Vec2 laneDir = default;
-                    bool inLane = next >= 0 && (Rules >= RulesGroups ? CorridorStep(s, k, field, pos, ref next, out laneDir) : LaneStep(s, k, field, pos, ref next, out laneDir));
-                    if (next < 0)
-                    {
-                        dir = (dest - pos).Normalized; // no path known: head straight for it
-                    }
-                    else
-                    {
-                        // 17 Nov, rules 21 (Yassine: archers should shoot the walls too): one that shoots, with a wall on its road within its range and
-                        // nothing nearer to shoot (a unit or a building it hunts in range came first above), shoots the wall from where it stands.
-                        if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange && !k.Ethereal && !k.AttacksNothing && !onSoil)
-                        {
-                            int far = WallOnRoad(k, field, c, next, pos, k.AttackRange + k.Radius);
-                            // 18 Nov, rules 46 (his abbey run 23:06: archers shot a stone gate all night from ten metres): a wall it cannot burn
-                            // is not shot from afar. It walks up to it, so the towers and buildings behind come into reach (ShooterPick above);
-                            // only standing at it with nothing else to shoot does it fall back to the wall (the blocker below).
-                            if (far != 0 && Rules >= RulesArcherBurnOnly && Shooter(k) && !WallBurns(far) && !k.Lobs(Rules)) far = 0;
-                            if (far != 0 && far != e.ignoreUnit[s] && CanHurt(s, k, far)) { AttackBlocker(s, k, far, events); continue; }
-                        }
-                        int bl = ThingAhead(k, c, next);
-                        if (bl != 0 && bl != GoalId && !k.Ethereal && bl != e.ignoreUnit[s])
-                        {
-                            // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
-                            var nc = Grid.CellCentre(next);
-                            float reachIn = 0.3f + AheadExtra + Club(k);   // level 11: the body stops 0.4 m off the line, so it strikes from there
-                            if (Math.Abs(nc.x - pos.x) <= cell * 0.5f + k.Radius + reachIn && Math.Abs(nc.y - pos.y) <= cell * 0.5f + k.Radius + reachIn)
-                            {
-                                AttackBlocker(s, k, bl, events);
-                                continue;
-                            }
-                            dir = (nc - pos).Normalized;
-                        }
-                        else
-                        {
-                            dir = inLane ? laneDir : BlendedDirection(field, pos, c);
-                            // The blend of the four cells around can point into a tree or rock beside the road: then the road's own next cell.
-                            if (!k.Flies && !CanStep(k, pos, pos + dir * (cell * 0.5f))) dir = (Grid.CellCentre(next) - pos).Normalized;
-                        }
-                    }
-                }
+                if (PicksWay(s, k, pos, dest, destBuilding, destHalf, chasing, onSoil, events, out Vec2 dir)) continue;
                 // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
                 int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
                 if (holder != 0 && Rules >= RulesPilersGoRound && k.PileClimbs && !WallBlocksRoad(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on
@@ -1442,6 +1211,282 @@ namespace Hollowtide.Core
                 if (Hooks.HoldsStep(this, s, k, pos, ref dir, step, events)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; continue; }   // rules 49: the game layer holds it
                 MoveEnemy(s, k, pos, dir, step, events);
             }
+        }
+
+        /// <summary>The start of an enemy's turn: the light and its burns hurt it, its status effects wear off (fx: the ones on it now). True: it does nothing more this tick (dead, frozen or stunned).</summary>
+        bool WearEffects(int s, EnemyKind k, EventBuffer events, out byte fx)
+        {
+            float dt = SimTime.Dt; var e = Enemies;
+            // Status effects wear off; burning hurts every tick (fire damage, no hit event to keep events few).
+            fx = 0;
+            if (Daylight && (Rules < RulesMoons || DawnBurns) && !e.doomed[s] && !k.Stationary && !OnDeadSoil(new Vec2(e.x[s], e.y[s])) && !(e.gatherer[s] && Rules >= RulesGroups)) // 10 Nov: the dead soil shelters it by day (level 12: and one sheltering until the dark, pushed off its edge)
+            {
+                e.doomed[s] = true;
+                e.doomLeft[s] = LightKillSeconds;
+                events.Add(CoreEvents.LightBurnStarted, e.IdOf(s), e.kind[s], 0, LightKillSeconds, new Vec2(e.x[s], e.y[s]));
+            }
+            if (e.doomLeft[s] > 0)
+            {
+                e.doomLeft[s] -= dt;
+                e.hp[s] -= e.maxHp[s] / LightKillSeconds * dt; // ignores resistances and the benchmark's immortality: the light always wins
+                if (e.doomLeft[s] <= 0) e.hp[s] = 0;
+                fx |= (byte)Effects.Burning;
+                if (e.hp[s] <= 0) { e.effects[s] = fx; return true; }
+            }
+            if (e.burnLeft[s] > 0)
+            {
+                e.burnLeft[s] -= dt;
+                if (!EnemiesImmortal) e.hp[s] -= e.burnDps[s] * (Rules >= RulesVsAll ? 1f : k.DamageMultiplier[(int)DamageKind.Fire]) * dt;   // rules 60: the burn took its class share when it was lit
+                fx |= (byte)Effects.Burning;
+                if (e.burnLeft[s] <= 0) e.burnDps[s] = 0;
+            }
+            if (e.slowLeft[s] > 0) { e.slowLeft[s] -= dt; fx |= (byte)Effects.Slowed; }
+            if (e.freezeLeft[s] > 0) { e.freezeLeft[s] -= dt; fx |= (byte)Effects.Frozen; }
+            if (e.stunLeft[s] > 0) { e.stunLeft[s] -= dt; fx |= (byte)Effects.Stunned; }
+            e.effects[s] = fx;
+            return (fx & (byte)(Effects.Frozen | Effects.Stunned)) != 0;
+        }
+
+        /// <summary>The fire arrow's draw (11 Nov evening): it stands still with the bow drawn, then the arrow flies at what it aimed at.</summary>
+        void StepDraw(int s, EnemyKind k, EventBuffer events)
+        {
+            float dt = SimTime.Dt; var e = Enemies;
+            // The fire arrow's draw (11 Nov evening): it stands still with the bow drawn, then the arrow flies at what it aimed at.
+            e.state[s] = (byte)EnemyState.Attacking;
+            e.drawLeft[s] -= dt;
+            if (e.drawLeft[s] <= 0)
+            {
+                e.drawLeft[s] = 0;
+                if (Buildings.TryResolve(e.drawTarget[s], out int dbs) && !Buildings.items[dbs].Wrecked && !(Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(new Vec2(e.x[s], e.y[s]))) && ShotClear(k, new Vec2(e.x[s], e.y[s]), Buildings.items[dbs].Pos)) {   // rules 31: not from its dead soil, not through the ridge
+                    loosing = true; AttackBuilding(s, k, ref Buildings.items[dbs], events); loosing = false; }
+            }
+        }
+
+        /// <summary>Part 1 of an enemy's turn: a unit within reach (the one found, -1 none), it fights it, or the wall that shields it. True: it did.</summary>
+        bool FightUnit(int s, EnemyKind k, Vec2 pos, int victim, EventBuffer events)
+        {
+            float dt = SimTime.Dt; var e = Enemies;
+            if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
+            if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
+            if (victim >= 0 && !k.Great && !k.Flies && k.AttackRange <= MeleeRange)
+            {
+                // A wall shields whoever stands behind it (8 Nov night): a plain melee blow at someone on the far side of a standing wall piece lands on the wall.
+                int shield = WallOnLine(pos, new Vec2(Units.x[victim], Units.y[victim]));
+                if (shield != 0) { AttackBlocker(s, k, shield, events); return true; }
+            }
+            if (victim >= 0)
+            {
+                // Three seconds of hitting something it cannot hurt (an invulnerable unit, or no damage at all): give up on it.
+                if (Units.invulnerable[victim] || k.Damage <= 0)
+                {
+                    e.futile[s] += dt;
+                    if (e.futile[s] >= 3f) { e.ignoreUnit[s] = Units.IdOf(victim); e.futile[s] = 0; }
+                }
+                else e.futile[s] = 0;
+                e.state[s] = (byte)EnemyState.Attacking;
+                e.targetId[s] = Units.IdOf(victim);
+                FaceEnemy(s, new Vec2(Units.x[victim] - pos.x, Units.y[victim] - pos.y));
+                if (ReadyToStrike(s, k, new Vec2(Units.x[victim], Units.y[victim]), events))
+                {
+                    HurtUnitBy(s, k, victim, events);
+                    e.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Part 2a of an enemy's turn: a breaker smashes the nearest wall or building it sees on its way (looked up again once a second). True: it struck or walked to it.</summary>
+        bool BreakerStep(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
+        {
+            var e = Enemies; float cell = Grid.CellSize;
+            if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = FindSmash(pos, BreakerSight, k);
+            int sid = e.smashId[s];
+            if (sid != 0)
+            {
+                Vec2 at;
+                float gap;
+                if (Buildings.TryResolve(sid, out int sb))
+                {
+                    ref Building tb = ref Buildings.items[sb];
+                    gap = RectGap(pos, tb);
+                    at = tb.Pos;
+                    if (gap <= reach) { AttackBuilding(s, k, ref tb, events); return true; }
+                }
+                else if (Walls.TryResolve(sid, out int ws))
+                {
+                    ref readonly Wall tw = ref Walls.items[ws];
+                    at = ClosestOnSegment(pos, tw.From, tw.To);
+                    gap = Vec2.Dist(pos, at);
+                    if (gap <= reach + 0.3f) { AttackBlocker(s, k, sid, events); return true; }
+                }
+                else if (BeltPieces.TryResolve(sid, out int bp))
+                {
+                    ref BeltPiece tp = ref BeltPieces.items[bp];
+                    at = ClosestOnSegment(pos, tp.From, tp.To);
+                    gap = Vec2.Dist(pos, at);
+                    if (gap <= reach + 0.3f) { HitBeltThing(s, k, ref tp.Hp, sid, at, events); return true; }
+                }
+                else
+                {
+                    Splitters.TryResolve(sid, out int sp);
+                    ref Splitter ts = ref Splitters.items[sp];
+                    at = ts.Pos;
+                    gap = Vec2.Dist(pos, at);
+                    if (gap <= reach + 0.3f) { HitBeltThing(s, k, ref ts.Hp, sid, at, events); return true; }
+                }
+                var sdir = (at - pos).Normalized;
+                int ahead = Grid.CellOf(pos + sdir * (cell * 0.5f + k.Radius + AheadExtra));
+                int abl = ThingAhead(k, Grid.CellOf(pos), ahead);
+                if (abl != 0 && abl != GoalId && abl != sid) { AttackBlocker(s, k, abl, events); return true; }
+                MoveEnemy(s, k, pos, sdir, step, events);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Part 2 of an enemy's turn: where to. The goal, or the nearest thing of the kind it hunts (looked up again once a second).</summary>
+        void PickDestination(int s, EnemyKind k, Vec2 pos, out Vec2 dest, out int destBuilding, out float destHalf, out bool chasing)
+        {
+            float dt = SimTime.Dt; var e = Enemies; float cell = Grid.CellSize;
+            dest = GoalPos;
+            destBuilding = goalSlot;
+            destHalf = goalHalf;
+            chasing = false;
+            var targets = k.Targets;
+            if (k.DiveEverySeconds > 0 && targets == EnemyTarget.Goal) targets = EnemyTarget.Refiners;
+            if (k.Swims == 2)
+            {
+                // The eel swims to its landing tile, comes ashore there and goes for the nearest building from then on.
+                if (!e.landed[s] && LandingCell >= 0 && Vec2.Dist(pos, Grid.CellCentre(LandingCell)) <= cell * 1.5f + k.Radius) e.landed[s] = true;
+                targets = e.landed[s] ? EnemyTarget.AnyBuilding : EnemyTarget.Goal; // in the water it follows its own road to the landing tile
+            }
+            if (k.DiveEverySeconds > 0 && e.abilityIn[s] <= 0 && DiveSpot(k, pos, EnemyKind.DiveSight, out var loot))
+            {
+                // The carrion kite (8 Nov): belts and makers holding items first when its dive is ready; between dives (10 Nov: it hovered
+                // over the belts the whole night and hurt nothing) it goes for buildings like any hunter.
+                dest = loot; destBuilding = -1; destHalf = 0; chasing = true;
+            }
+            else if (Tramples(k))
+            {
+                // A big boss walks the road to the core; it only turns aside for what its stall guard picked.
+                int cid = e.chaseId[s];
+                if (cid != 0 && Buildings.TryResolve(cid, out int cb) && Working(cb)) { destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = true; }
+                else e.chaseId[s] = 0; // what it went for is down: back on the road
+            }
+            else if (targets != EnemyTarget.Goal && targets != EnemyTarget.Nothing)
+            {
+                e.retargetIn[s] -= dt;
+                if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))
+                {
+                    // The archer (tower_or_refiner) only turns to one within its range; till then it walks the road to the core like a runner.
+                    e.chaseId[s] = FindChase(targets, pos, targets == EnemyTarget.TowerOrRefiner ? k.AttackRange + k.Radius : float.MaxValue, k);
+                    e.retargetIn[s] = 1f;
+                }
+                int cid = e.chaseId[s];
+                if (cid != 0 && Buildings.TryResolve(cid, out int cb))
+                {
+                    destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = cb != goalSlot;
+                }
+                else if (cid != 0 && Units.TryResolve(cid, out int cu))
+                {
+                    destBuilding = -1; dest = new Vec2(Units.x[cu], Units.y[cu]); destHalf = 0; chasing = true;
+                }
+            }
+        }
+
+        /// <summary>Part 3 of an enemy's turn: close enough to the building it goes for, it hits it. True: it did.</summary>
+        bool StrikesDestination(int s, EnemyKind k, Vec2 pos, float reach, int destBuilding, float destHalf, bool rolling, bool onSoil, EventBuffer events)
+        {
+            if (destBuilding >= 0 && Working(destBuilding))
+            {
+                ref Building db = ref Buildings.items[destBuilding];
+                bool near = k.Damage <= 0 && k.SmashRadius > 0
+                    ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
+                    : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
+                if (near && rolling) near = false;   // rules 79: sent on, it comes on till the game layer stops it close
+                if (near && !onSoil && MeleeReaches(k, pos, db.Pos) && ShotClear(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
+                {
+                    AttackBuilding(s, k, ref db, events);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Part 4 of an enemy's turn, the walk: which way it goes (straight for a flyer or a hunter, else its road). True: something stood in the way and it struck that instead (its turn is done).</summary>
+        bool PicksWay(int s, EnemyKind k, Vec2 pos, Vec2 dest, int destBuilding, float destHalf, bool chasing, bool onSoil, EventBuffer events, out Vec2 dir)
+        {
+            var e = Enemies; float cell = Grid.CellSize;
+            dir = default;
+            if (k.Flies || goalSlot < 0 || chasing)
+            {
+                dir = (dest - pos).Normalized;
+                // A hunter on foot whose straight line crosses water, rock or woods (a hound after a unit over the river, his 23:05 game):
+                // the shortest walk round within ChaseSearch tiles, till the line is clear again. None found: the straight line as before.
+                if (chasing && !k.Flies && !LineWalkable(k, pos, dest))
+                {
+                    int round = ChaseNextCell(k, Grid.CellOf(pos), dest, destHalf);
+                    if (round >= 0) dir = (Grid.CellCentre(round) - pos).Normalized;
+                }
+                e.goalDistance[s] = Vec2.Dist(pos, GoalPos) * (FlowField.StraightCost / cell);
+                if (chasing && !k.Flies && !k.Ethereal)
+                {
+                    // A walker off the main road still cannot pass through walls: break what is right ahead.
+                    int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius + AheadExtra));
+                    int bl = ThingAhead(k, Grid.CellOf(pos), ahead);
+                    if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); return true; }
+                }
+            }
+            else
+            {
+                // The quickest road in time for this kind: going round costs walking, a wall or building in the way costs the time to break it.
+                int c = Grid.CellOf(pos);
+                var field = FieldAt(e.kind[s], c);
+                int distHere = field.dist[c];
+                int next = field.NextCell(c);
+                e.goalDistance[s] = distHere == FlowField.Unreachable ? float.MaxValue : distHere;
+                Vec2 laneDir = default;
+                bool inLane = next >= 0 && (Rules >= RulesGroups ? CorridorStep(s, k, field, pos, ref next, out laneDir) : LaneStep(s, k, field, pos, ref next, out laneDir));
+                if (next < 0)
+                {
+                    dir = (dest - pos).Normalized; // no path known: head straight for it
+                }
+                else
+                {
+                    // 17 Nov, rules 21 (Yassine: archers should shoot the walls too): one that shoots, with a wall on its road within its range and
+                    // nothing nearer to shoot (a unit or a building it hunts in range came first above), shoots the wall from where it stands.
+                    if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange && !k.Ethereal && !k.AttacksNothing && !onSoil)
+                    {
+                        int far = WallOnRoad(k, field, c, next, pos, k.AttackRange + k.Radius);
+                        // 18 Nov, rules 46 (his abbey run 23:06: archers shot a stone gate all night from ten metres): a wall it cannot burn
+                        // is not shot from afar. It walks up to it, so the towers and buildings behind come into reach (ShooterPick above);
+                        // only standing at it with nothing else to shoot does it fall back to the wall (the blocker below).
+                        if (far != 0 && Rules >= RulesArcherBurnOnly && Shooter(k) && !WallBurns(far) && !k.Lobs(Rules)) far = 0;
+                        if (far != 0 && far != e.ignoreUnit[s] && CanHurt(s, k, far)) { AttackBlocker(s, k, far, events); return true; }
+                    }
+                    int bl = ThingAhead(k, c, next);
+                    if (bl != 0 && bl != GoalId && !k.Ethereal && bl != e.ignoreUnit[s])
+                    {
+                        // Something stands in the way. Walk up to it, then break it (a ghost just passes through).
+                        var nc = Grid.CellCentre(next);
+                        float reachIn = 0.3f + AheadExtra + Club(k);   // level 11: the body stops 0.4 m off the line, so it strikes from there
+                        if (Math.Abs(nc.x - pos.x) <= cell * 0.5f + k.Radius + reachIn && Math.Abs(nc.y - pos.y) <= cell * 0.5f + k.Radius + reachIn)
+                        {
+                            AttackBlocker(s, k, bl, events);
+                            return true;
+                        }
+                        dir = (nc - pos).Normalized;
+                    }
+                    else
+                    {
+                        dir = inLane ? laneDir : BlendedDirection(field, pos, c);
+                        // The blend of the four cells around can point into a tree or rock beside the road: then the road's own next cell.
+                        if (!k.Flies && !CanStep(k, pos, pos + dir * (cell * 0.5f))) dir = (Grid.CellCentre(next) - pos).Normalized;
+                    }
+                }
+            }
+            return false;
         }
 
         /// <summary>This wall or gate piece burns (wood, plank); false for stone, Ironbound, or one already gone.</summary>

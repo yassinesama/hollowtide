@@ -105,7 +105,8 @@ namespace Hollowtide.Game
     public record RepairWall(int Id) : Command;
     /// <summary>
     /// 18 Nov (Yassine: "I can't repair buildings"): mends a hurt building (a tower, maker, gatherer, store, belt block or the base) whole at once,
-    /// for its kind's repairShare of its build price times the share of health it lacks. Cost and Pays say the price. Refused: no_target,
+    /// for the share of health it lacks times what it cost in all (rules 93: World.Worth, its price and every ladder step it took; before,
+    /// its kind's repairShare of its build price). Cost and Pays say the price. Refused: no_target,
     /// not_damaged, wrecked (a ruin is rebuilt instead), busy, too_far words, not_enough_*.
     /// </summary>
     public record RepairBuilding(int Id) : Command;

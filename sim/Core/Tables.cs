@@ -406,7 +406,7 @@ namespace Hollowtide.Core
         [SaveAdded(13)] public bool BeltGate;
         /// <summary>18 Nov: a tower's family for the ember tree's boosts (content "family": arrows, siege, lightning), or null.</summary>
         [SaveAdded(15)] public string Family;
-        /// <summary>18 Nov (Yassine: "I can't repair buildings"): the share of its build price a repair from no health at all costs (content "repairShare", 0.5); less hurt, less.</summary>
+        /// <summary>18 Nov (Yassine: "I can't repair buildings"): the share of its build price a repair from no health at all costs (content "repairShare", 0.5); less hurt, less. Rules below 93 only: from 93 a repair costs the missing share of all it cost (World.Worth).</summary>
         [SaveAdded(21)] public float RepairShare = 0.5f;
         /// <summary>18 Nov (Yassine: the base has doors): the tiles of each side a belt links on, counted from 0 clockwise along the side
         /// (north side west to east, east side north to south, south side east to west, west side south to north); null: every tile.</summary>

@@ -10,7 +10,9 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_tower_at_half_health_is_mended_for_a_quarter_of_its_price()
         {
-            var sim = G.Rich();
+            // 20 Nov: the rule of 18 Nov (repairShare 0.5 of the build price), kept for games begun before rules 93; from 93 a repair costs the
+            // missing share of all it cost (RepairWorthTests).
+            var sim = G.Rich(rules: World.RulesRepairWorth - 1);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire));
             var placed = sim.Apply(new PlaceBuilding("arrow_tower", h + new Vec2(6.5f, 6.5f), 0));

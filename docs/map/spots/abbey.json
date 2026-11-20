@@ -1,4 +1,26 @@
 {
-  "west-road-after-gate": {"at": [-14, 6], "size": 26, "label": "west road after its gate: the dirt road (brown) and the monsters (red)"},
-  "south-road-bends": {"at": [12, -36], "size": 40, "label": "south road round the pad: down the middle of each bend"}
+  "west-road-after-gate": {
+    "at": [
+      -14,
+      6
+    ],
+    "size": 26,
+    "label": "west road after its gate: the dirt road (brown) and the monsters (red)"
+  },
+  "south-road-bends": {
+    "at": [
+      12,
+      -36
+    ],
+    "size": 40,
+    "label": "south road round the pad: down the middle of each bend"
+  },
+  "start-tower": {
+    "at": [
+      -1,
+      -14
+    ],
+    "size": 34,
+    "label": "start tower on the west ground by the south wall, fed up the west ramp"
+  }
 }

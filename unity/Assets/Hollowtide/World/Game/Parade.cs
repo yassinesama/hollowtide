@@ -4431,7 +4431,7 @@ namespace Hollowtide.World
                 if (!sameRamp) rampSpots.Add(cc);
             }
             var B = WorldGame.Current.Buildings;
-            int placedOnRamps = 0, plinths = 0, k = 0, unfinished = 0; float worstTop = 0f, worstGap = 0f, worstUnder = 0f; string refused = "";
+            int placedOnRamps = 0, plinths = 0, k = 0, unfinished = 0, baseSamples = 0; float worstSpread = 0f; var baseColours = new List<string>(); float worstTop = 0f, worstGap = 0f, worstUnder = 0f; string refused = "";
             foreach (var spot in rampSpots)
             {
                 k++;
@@ -4470,6 +4470,47 @@ namespace Hollowtide.World
                 // 20 Nov (his review: show it from every side): one close picture side on, square to the slope, then the four sides.
                 var towerAt = WorldKit.ToWorld(bx, by, 1f);
                 yield return Shot($"{5 + k}-tower-on-ramp-{k}-close-side-on", towerAt, 6f, map.GridRampUpX.Length > 0 ? SideOnYaw(bx, by) : 300f);
+                // 20 Nov (his words: "It still looks brown, it should be grey at least"): the base's colour read on the picture, from two
+                // opposite sides (one in the sun, one in the shade), as lit in the game and as painted (the colour only view).
+                if (pl != null)
+                {
+                    float yaw0 = map.GridRampUpX.Length > 0 ? SideOnYaw(bx, by) : 300f;
+                    foreach (float yaw in new[] { yaw0, yaw0 + 180f })
+                    {
+                        rig.Yaw = yaw; rig.Jump(towerAt, 6f);
+                        for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
+                        foreach (bool painted in new[] { false, true })
+                        {
+                            float viewWas = Shader.GetGlobalFloat("_HollowtideView");
+                            if (painted) Shader.SetGlobalFloat("_HollowtideView", 4f);
+                            FrameCap.Stir(); yield return null;
+                            yield return new WaitForEndOfFrame();
+                            var shot = ScreenCapture.CaptureScreenshotAsTexture();
+                            Shader.SetGlobalFloat("_HollowtideView", viewWas);
+                            var cam = Camera.main;
+                            for (int sd = 0; sd < 4 && cam != null; sd++)
+                            {
+                                Vector2 ea = pl.Corners[sd], eb = pl.Corners[(sd + 1) % 4], em = (ea + eb) * 0.5f;
+                                var faceOut = new Vector3(eb.y - ea.y, 0f, -(eb.x - ea.x)).normalized;
+                                if (Vector3.Dot(faceOut, new Vector3(em.x - bx, 0f, em.y - by)) < 0f) faceOut = -faceOut;
+                                float groundMid = Ground.At(em.x, em.y);
+                                if (pl.Floor - groundMid < 0.15f || Vector3.Dot(faceOut, cam.transform.forward) > -0.2f) continue;   // too low to read, or turned away
+                                var sp = cam.WorldToScreenPoint(new Vector3(em.x, (pl.Floor + groundMid) * 0.5f, em.y) + faceOut * 0.02f);
+                                float sx = sp.x * shot.width / Screen.width, sy = sp.y * shot.height / Screen.height;
+                                if (sp.z <= 0f || sx < 3 || sy < 3 || sx > shot.width - 4 || sy > shot.height - 4) continue;
+                                Color sum = Color.black;
+                                for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) sum += shot.GetPixel((int)sx + dx, (int)sy + dy);
+                                var col = sum / 25f;
+                                float hi = Mathf.Max(col.r, Mathf.Max(col.g, col.b)), lo = Mathf.Min(col.r, Mathf.Min(col.g, col.b)), spread = hi > 0.01f ? (hi - lo) / hi : 0f;
+                                string line = $"tower {k} side {sd} seen from {yaw % 360f:0} {(painted ? "painted" : "lit")}: rgb {col.r * 255f:0} {col.g * 255f:0} {col.b * 255f:0}, spread {spread * 100f:0} percent";
+                                Debug.Log($"parade {scene}: base colour {line}");
+                                baseColours.Add(line);
+                                if (!painted) { baseSamples++; worstSpread = Mathf.Max(worstSpread, spread); }
+                            }
+                            Object.Destroy(shot);
+                        }
+                    }
+                }
                 yield return PhotoAround(dir, $"{5 + k}-tower-on-ramp-{k}", towerAt, 10f);
             }
             // Any slope: the same plinth shape (BuildingRenderer.PlanPlinth) on made up ramps (flat, a slope, flat) at 1 in 3, 2 in 3 and
@@ -4501,6 +4542,8 @@ namespace Hollowtide.World
                 madeLine += $"grade {grade:0.00}: worst gap {Mathf.Max(0f, gradeGap) * 100f:0.0} cm; ";
                 madeGap = Mathf.Max(madeGap, gradeGap);
             }
+            Check("the base under a tower on a ramp reads grey on the picture, in the sun and in the shade (red, green and blue within 12 percent)",
+                  baseSamples > 0 && worstSpread <= 0.12f, $"{baseSamples} faces read; worst spread {worstSpread * 100f:0} percent; " + string.Join("; ", baseColours));
             Check("the plinth closes on any slope: made up ramps at 1 in 3, 2 in 3 and 1 in 1, its bottom edge never above the ground", madePlinths > 0 && madeGap <= 0.001f, $"{madePlinths} plinths; {madeLine}");
             Check("a building on each ramp stands on a plinth from its floor to the slope: top at the floor, no gap, no floating corner",
                   rampSpots.Count > 0 && placedOnRamps == rampSpots.Count && plinths == placedOnRamps && unfinished == 0 && worstTop <= 0.01f && worstGap <= 0.001f && worstUnder <= Hollowtide.World.BuildingRenderer.PlinthSink + 0.02f,

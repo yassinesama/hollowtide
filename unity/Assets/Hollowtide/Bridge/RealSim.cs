@@ -100,7 +100,7 @@ namespace Hollowtide.Bridge
         }
 
         // 19 Nov (the dragon to content's size): a kind's body radius in metres (content "size" / 2), 0 for an unknown kind.
-        public bool ThrowsJunk(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count && sim.Content.Tables.Enemies[kind].JunkItem >= 0;   // rules 86
+        public bool ThrowsJunk(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count && sim.Content.Tables.Enemy(kind).JunkItem >= 0;   // rules 86
         public float EnemyRadius(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count ? sim.Content.Tables.Enemies[kind].Radius : 0f;
 
         public EnemyAnswer EnemyKindCardOf(int kind)
@@ -434,26 +434,16 @@ namespace Hollowtide.Bridge
             // Each rift's portal width, in the order of Map.Rifts (15 Nov, sim bbbebb3: ranks walk out as wide as it; the world draws the arch that wide).
             // 17 Nov (content 2914a4a, Yassine: "lower and gentler"): each plateau's drawn height, the map's plateau "height" in
             // metres (6 when absent); the sim has no height, only floors, so it is read here off the map's own text.
+            // The catalog's row of this map (sim/Game/Catalog.cs): the two things only the drawing reads, a plateau's height and a node's tree.
+            var mapRow = G.MapRow.Of(mapData);
             PlateauHeights.Clear();
-            try
-            {
-                var pls = Newtonsoft.Json.Linq.JObject.Parse(mapText)["plateaus"] as Newtonsoft.Json.Linq.JArray;
-                if (pls != null) foreach (var pl in pls) PlateauHeights.Add(pl["height"] != null ? (float)pl["height"] : 6f);
-            }
-            catch (Exception) { PlateauHeights.Clear(); }
+            PlateauHeights.AddRange(mapRow.PlateauHeights);
             PineNodeIds = null;
-            try
+            if (mapRow.NodeTree != null)
             {
-                if (Newtonsoft.Json.Linq.JObject.Parse(mapText)["nodes"] is Newtonsoft.Json.Linq.JArray nds)
-                    foreach (var nd in nds)
-                    {
-                        var tree = (string)nd["tree"];
-                        if (tree == null) continue;
-                        PineNodeIds ??= new HashSet<string>();
-                        if (tree == "pine" && (string)nd["id"] != null) PineNodeIds.Add((string)nd["id"]);
-                    }
+                PineNodeIds = new HashSet<string>();
+                foreach (var kv in mapRow.NodeTree) if (kv.Value == "pine") PineNodeIds.Add(kv.Key);
             }
-            catch (Exception) { PineNodeIds = null; }
             PlateauRuns.Clear();
             foreach (var pl in mapData.Plateaus) PlateauRuns.Add(pl.SlopeRun > 0 ? pl.SlopeRun : Hollowtide.Core.Grid.RampRunMetres);
             RiftWidths.Clear();
@@ -662,9 +652,12 @@ namespace Hollowtide.Bridge
 
         // A lumber camp or mine: how many trees or rocks of its kind lie inside its circle (the sim's
         // count); null for anything else.
-        static int? InReachOf(object command, G.Result r) => command is U.PlaceBuilding pb && (pb.kind == "lumber_camp" || pb.kind == "mine") ? r.InReach : (int?)null;
-        // How many trees a camp needs so they grow back before all are cut (sim ffb616d, Result.Needed); a camp only, null otherwise.
-        static int? NeededOf(object command, G.Result r) => command is U.PlaceBuilding pb && pb.kind == "lumber_camp" ? r.Needed : (int?)null;
+        int? InReachOf(object command, G.Result r) => command is U.PlaceBuilding pb && IsExtractor(pb.kind) ? r.InReach : (int?)null;
+        // A kind that sits among nodes and pulls their item out (the rules' own role of the kind).
+        bool IsExtractor(string kind) { var t = sim?.Content.Tables; int k = t != null && kind != null ? t.FindBuilding(kind) : -1; return k >= 0 && t.Buildings[k].Role == BuildingRole.Extractor; }
+        // How many trees a camp needs so they grow back before all are cut (sim ffb616d, Result.Needed); the rules say 0 for a kind whose
+        // nodes do not grow back (a mine), and that is null here.
+        static int? NeededOf(object command, G.Result r) => command is U.PlaceBuilding && r.Needed > 0 ? r.Needed : (int?)null;
 
         // A belt piece's tiles from a Check or Apply answer, copied (the sim reuses its list).
         static List<U.UiTile> TilesOf(G.Result r)

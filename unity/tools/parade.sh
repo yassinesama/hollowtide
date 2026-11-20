@@ -109,7 +109,8 @@ for scene in $scenes; do
   map="$(map_of "$scene")"
   # 20 Nov: a scene the proof script has but this list does not name runs on the flat test arena (a new scene needed a second
   # listing here, which its author could not know). A name the proof script does not have is still refused.
-  if [ -z "$map" ] && grep -q "\"$scene\" =>" "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs"; then map=maps/test-flat-arena; fi
+  newscene=0
+  if [ -z "$map" ] && grep -q "\"$scene\" =>" "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs"; then map=maps/test-flat-arena; newscene=1; fi
   [ -z "$map" ] && { echo "parade: no scene $scene"; bad=1; continue; }
   # The replay scene needs a game recorded on this very build (older recordings are greyed): a short one first, 2400 ticks.
   if [ "$scene" = replay ]; then BOTRUN_APP="$APP" BOTRUN_STOPAT=2400 bash "$ROOT/unity/tools/botrun.sh" yassine 1 maps/valley parade-replay-valley-1 | grep "^botrun: parade" | cut -c1-120; fi
@@ -156,6 +157,9 @@ for scene in $scenes; do
   { [ "$scene" = gates ] || [ "$scene" = firewall ] || [ "$scene" = towerlevels ] || [ "$scene" = uiscreens ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = riftwake ] || [ "$scene" = oxcharge ] || [ "$scene" = oxopen ] || [ "$scene" = dome ] || [ "$scene" = enemyselect ] || [ "$scene" = rockcells ] || [ "$scene" = gap ] || [ "$scene" = drakewood ] || [ "$scene" = holeopen ] || [ "$scene" = abbeyse ] || [ "$scene" = pile ] || [ "$scene" = pileiron ] || [ "$scene" = ram ] || [ "$scene" = exploder ] || [ "$scene" = giant ] || [ "$scene" = catapultthrow ] || [ "$scene" = catapultstall ] || [ "$scene" = pilespread ] || [ "$scene" = airalert ] || [ "$scene" = ghostslope ] || [ "$scene" = bossalert ] || [ "$scene" = menubackdrop ] || [ "$scene" = abbeyground ] || [ "$scene" = enemykinds ] || [ "$scene" = ghostground ] || [ "$scene" = beltramp ] || [ "$scene" = range ] || [ "$scene" = groundmatch ] || [ "$scene" = lookaround ] || [ "$scene" = menuquiet ] || [ "$scene" = litternight ] || [ "$scene" = siegepush ] || [ "$scene" = dragon ] || [ "$scene" = refinersides ] || [ "$scene" = refinersides ] || [ "$scene" = dragon ] || [ "$scene" = bloodmoon ] || [ "$scene" = catapult ] || [ "$scene" = fullmoon ] || [ "$scene" = gatelevels ] || [ "$scene" = southgate ] || [ "$scene" = wavepanel ] || [ "$scene" = emberdrake ] || [ "$scene" = easyrift ] || [ "$scene" = baselevels ] || [ "$scene" = looks ] || [ "$scene" = seasons ] || [ "$scene" = easyrift ]; } && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})   # 18 Nov: at the default 640 x 480 their pictures came out black
   [ "$scene" = walkbuild ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   [ "$scene" = daywave ] && { look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}); extra=(-repomaps); }   # 16 Nov: the map's "day" rows as his start reads them   # his maps from the repo, as his own start reads them
+  # A scene this file does not list also gets the standard proof window (20 Nov: wallheights ran at his own window size, where a
+  # doubled picture is too big to render).
+  [ "$newscene" = 1 ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).
   [ -n "${PARADE_SWITCH:-}" ] && extra+=(-switch "$PARADE_SWITCH")
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" ${extra[@]+"${extra[@]}"}

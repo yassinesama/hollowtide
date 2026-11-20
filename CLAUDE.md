@@ -89,4 +89,14 @@ Plain words, as to someone who has never opened Unity. Short. No em dashes. Full
 
 ## Who does what
 
-shift-game-design logs his decisions, routes work, writes grants. shift-audit owns the engine shape, the checks in docs/tools/architecture and this file. Other sessions are opened per area by shift-game-design, which tells each one the folders it owns. If you need a file outside your area, ask its owner through shift-game-design.
+The team since 20 Nov (the old shift-* workers are closed):
+
+- shift-game-design: logs his decisions, routes work, writes grants, keeps the board.
+- shift-audit: the engine's shape, the checks (docs/tools/architecture), this file, every Unity build, proof run and swap into his game, the pushes.
+- feed-the-towers-core: the rules (sim/, sim-tests/).
+- feed-the-towers-map: the maps and content rows (content/, the map makers).
+- feed-the-towers-world: the drawing (unity/Assets/Hollowtide/World).
+- feed-the-towers-screens: the screens (unity/Assets/Hollowtide/UI).
+- An art session opens when the hero model starts.
+
+A session names the files it will write before writing them, never builds Unity itself (it asks shift-audit for a side build with the scenes that prove its change), and saves nothing under unity/ while a build is compiling. If you need a file outside your area, ask its owner.

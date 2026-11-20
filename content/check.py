@@ -430,6 +430,8 @@ GUIDED_TEXT_MAX = 100
 # The quest line's title (ui, 12 Nov): every guided step has a "mission"; a run of steps with the same one is one mission,
 # its "missionCounts" steps make the count shown beside it ("Build 3 towers 1/3"). The docked line is narrow.
 MISSION_MAX = 40
+# A guided step that only waits for goods (pileReached) passes once this many arrived: the rest follow while he plays on.
+WAIT_STEP_MAX = 3
 LIGHTS = {"green", "amber", "red"}
 GUIDED_ALLOW = re.compile(r"^(bar:\w+|place:\w+|wall:\w+|belt|select:\w+|card:(pause|reinforce|target|makegate|repair)|core:grow|hero:(gather|unload|load|move|weapon|recall)|units:(call|release)|unit:move|focus|none)$")
 TUTORIAL_HELPERS = {"arrowToHurt", "coverRoad", "arrowToPlace", "arrowToCore", "arrowToBar", "greenRoad", "arrowToEnemy", "arrowToWall",
@@ -852,6 +854,12 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
             errors.append(f"{where}: the sentence must be short, {GUIDED_TEXT_MAX} letters at most")
         if not 0 < len(s.get("mission", "")) <= MISSION_MAX:
             errors.append(f"{where}: needs a mission title, {MISSION_MAX} letters at most")
+        # 20 Nov (his words: "If the player has nothing else to do than waiting for planks, then it should only have 3 planks
+        # passing, cause the rest will follow"): a step whose only ask is to wait for goods passes at WAIT_STEP_MAX items
+        if s["pass"]["trigger"] == "pileReached":
+            for item, n in s["pass"]["items"].items():
+                if n > WAIT_STEP_MAX:
+                    errors.append(f"{where}: a wait step passes at {WAIT_STEP_MAX} {item} at most, not {n}")
         if "missionCounts" in s and s["missionCounts"] is not True:
             errors.append(f"{where}: missionCounts is true or left out")
         if s["pass"]["trigger"] == "buildingLight" and s["pass"].get("light") not in LIGHTS:

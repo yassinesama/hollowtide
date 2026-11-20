@@ -743,7 +743,7 @@
           "pass": {
             "trigger": "pileReached",
             "items": {
-              "plank": 80
+              "plank": 3
             }
           },
           "then": {

@@ -6,7 +6,7 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WAIT = 80   # planks: a gate (4), a volley (30), a ballista (40) and a junction (1), with a little over
+WAIT = 3   # 20 Nov (his words): "it should only have 3 planks passing, cause the rest will follow" (was 80, then 20)
 p = os.path.join(HERE, "tutorial.json")
 d = json.load(open(p))
 g = [g for g in d["games"] if g["id"] == "guided-wood"][0]
@@ -22,5 +22,6 @@ if "planksWait" not in ids:
         "pass": {"trigger": "pileReached", "items": {"plank": WAIT}}, "then": {"do": "next"}, "mission": "Make planks",
         "helper": {"kind": "arrowToBuilding", "building": "sawmill", "text": "The sawmill turns {wood} into {plank} by itself."},
         "allow": allow})
+[s for s in g["steps"] if s["id"] == "planksWait"][0]["pass"]["items"]["plank"] = WAIT
 open(p, "w").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
 print("guided-wood: no planks at the start, a planks step after plankFire")

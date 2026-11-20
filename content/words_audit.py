@@ -348,11 +348,14 @@ def check_guided_pay(tutorial, buildings, fail):
         for b in ((m.get("prebuilt") or {}).get("buildings") or []):
             have[b["kind"]] = have.get(b["kind"], 0) + 1
         level = 1
+        flowing = set()   # items a wait step started: they keep coming, so a later price in them is only a short wait
 
         def spend(cost, why, where):
             for item, n in cost.items():
                 pile[item] = pile.get(item, 0) - n
-                if pile[item] < 0:
+                if pile[item] < 0 and item in flowing:
+                    pile[item] = 0
+                elif pile[item] < 0:
                     fail("guided_pay", f"{where}: the pile is {-pile[item]:g} {item} short for {why} on the costliest path")
                     pile[item] = 0
 
@@ -387,8 +390,9 @@ def check_guided_pay(tutorial, buildings, fail):
                 spend(cost_of(buildings, "belt_junction"), "a junction", where)
                 belts(1, where)
             elif t == "pileReached":   # 19 Nov: the step waits for the camps, so it promises this much
-                for item, n in p["items"].items():
+                for item, n in p["items"].items():   # 20 Nov (his words): "3 planks passing, cause the rest will follow"
                     pile[item] = max(pile.get(item, 0), n)
+                    flowing.add(item)
             elif t == "towerCovers":
                 build(kind, p.get("count", 1) - have.get(kind, 0), where)
             elif t in ("towerFed", "towerHolding", "towerLinked"):

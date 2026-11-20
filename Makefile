@@ -302,12 +302,12 @@ thing:
 
 # A monster as ONE folder (its row, look, pose table, icon, model): take it out, or put a folder in. No code change either way.
 # make thing-export ID=bone_clogger   writes packs/hollowtide/things/enemies/bone_clogger
-# make thing-import DIR=<folder>      writes each part to its home; then make thing ID=<id> says what is still missing
+# make thing-import DIR=<folder> [AS=<new id>]   writes each part to its home (under a new id with AS); then make thing ID=<id> says what is still missing
 DIR ?=
 thing-export:
 	@python3 -I docs/tools/architecture/pack.py export $(ID)
 thing-import:
-	@python3 -I docs/tools/architecture/pack.py import $(DIR)
+	@python3 -I docs/tools/architecture/pack.py import $(DIR) $(if $(AS),--as $(AS))
 
 # The details behind a short health report: every count with its top files.
 health-why:

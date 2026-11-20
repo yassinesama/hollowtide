@@ -30,6 +30,7 @@ map_of() {
     abbeydecor) echo maps/abbey ;;
     forms) echo maps/abbey ;;
     rampcheck) echo maps/abbey ;;
+    rampall) echo maps/abbey ;;
     menubackdrop) echo maps/abbey ;;
     abbeyground) echo maps/abbey ;;
     enemykinds) echo maps/abbey ;;

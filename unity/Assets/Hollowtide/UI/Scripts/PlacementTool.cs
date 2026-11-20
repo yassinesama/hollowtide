@@ -1213,11 +1213,21 @@ namespace Hollowtide.UI
                 }
                 return;
             }
-            // Unity's positive turn is clockwise from above, the same as the sim's rotation.
-            ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
-            // Towers are drawn at 70 percent in the world, so their ghost body matches.
-            float k = Row.isTower ? 0.7f : 1f;
-            ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);
+            // Unity's positive turn is clockwise from above, the same as the sim's rotation. The building's own model in its own
+            // colours when the world has one (20 Nov, his ask), red only on a no; the plain boxes otherwise. One model a frame:
+            // a row's spots keep the boxes.
+            bool refused = col == RedGhost;
+            if (!inRow && WallLooks.Building(Row.kind, Ghost.Ground(p), Rot, refused))
+            {
+                if (refused) ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
+            }
+            else
+            {
+                ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
+                // Towers are drawn at 70 percent in the world, so their ghost body matches.
+                float k = Row.isTower ? 0.7f : 1f;
+                ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);
+            }
             // A maker shows its axis always, turned with R: red in at its back, blue out at its front,
             // bigger on a 3 by 3 so it reads at normal zoom (8 Nov, Yassine).
             if (GhostArrows.HasAxis(Row.inSides, Row.outSides))

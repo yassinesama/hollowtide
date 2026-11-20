@@ -170,6 +170,7 @@ namespace Hollowtide.UI
             {
                 Placement.WallLooks.Make = MakeWallLook;
                 Placement.WallLooks.Refit = RefitWallLook;
+                Placement.WallLooks.MakeBuilding = MakeBuildingLook;
                 Placement.Update(input, ground, Game);
                 cursorText = Placement.CursorText; cursorColor = Placement.CursorColor;
                 if (Placement.ShowsArrows && !string.IsNullOrEmpty(cursorText)) cursorText += "\n" + PlacementTool.ArrowKey;

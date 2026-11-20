@@ -615,9 +615,6 @@ namespace Hollowtide.Core
             return -1;
         }
 
-        /// <summary>The side of a junction one of its ways out leaves by (Building.LastOutSide holds the side its last item left by).</summary>
-        public int WaySide(in Building m, int way) => SideToward(m.Pos, WayPoint(m.OutWays[way]));
-
         Vec2 WayPoint(OutWay way)
         {
             switch (way.Kind)

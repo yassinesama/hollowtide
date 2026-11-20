@@ -10,7 +10,8 @@ namespace Hollowtide.Sim.Tests.Game
     /// "a junction on the volley's belt, then a belt to the ballista mast". The plain move puts the junction on the belt's last tile,
     /// right beside the volley tower: one way out goes straight into the tower, the other is one tile of belt into the ballista, which
     /// takes each item the tick it comes. The step's test counted only belts that held an item when looked at, so it passed only once
-    /// a tower was full, some 156 s later. This replays the bot's own orders up to that move (the fixture is its recorded game).
+    /// a tower was full, some 156 s later. This replays the bot's own orders up to that move (the fixture is its recorded game): the
+    /// step must pass as soon as the junction and its belt stand.
     /// </summary>
     public class GuidedJunctionTests
     {
@@ -26,12 +27,13 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Hollowtide.Game.Sim.Resume(map, ContentSet.FromDirectory(content), log, new SimOptions { CrowdSpacingScale = 1f });
             Assert.True(sim.State.Tutorial.Active, "the guided game is on");
             Assert.Equal("junction", sim.State.Tutorial.Id);   // his orders end on the junction and the belt to the ballista
-            // The wood reaches the junction 48 s on (the ballista beside the belt takes from it first, rule 23), goes east, and 6 s later south.
+            // 20 Nov (Yassine via design): the step passes when what it asks is built and connected, not when goods have flowed. (The wood
+            // only reaches the junction 48 s on: the ballista beside the belt takes from it first. A new player must not wait for that.)
             int ticks = 0;
             for (; ticks < 20 * 90 && sim.State.Tutorial.Id == "junction"; ticks++) sim.Tick();
-            output.WriteLine($"the step after {ticks / 20} s: {sim.State.Tutorial.Id}");
+            output.WriteLine($"the step after {ticks / 20f:0.0} s: {sim.State.Tutorial.Id}");
             Assert.NotEqual("junction", sim.State.Tutorial.Id);
-            Assert.True(ticks < 20 * 70, $"the step passed only after {ticks / 20} s: it should pass once each way has carried (about a minute)");
+            Assert.True(ticks <= 20 * 5, $"the step passed only after {ticks / 20} s: built and connected is enough");
         }
     }
 }

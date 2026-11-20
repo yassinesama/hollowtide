@@ -899,13 +899,11 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>19 Nov night (the tutorial, design): junctionSplit (a junction giving onto two belts, both carrying), ammoChanged (a tower now shoots another ammo), a belt demo to a named building.</summary>
-        [Theory]
-        [InlineData(World.RulesSplitCarried - 1, false)]
-        [InlineData(World.RulesSplitCarried, true)]
-        public void A_junction_step_passes_once_each_way_has_carried_even_never_both_at_once(int rules, bool passes)
+        [Fact]
+        public void A_junction_step_passes_when_the_junction_is_built_and_gives_two_ways_before_any_item_comes()
         {
-            // rules 85 (content, ui's bench seed 7): each way out ends in a tower that takes what comes, and the items come one at a time,
-            // so the two ways never carry at the same moment; from 85 each counts once it has carried.
+            // 20 Nov (Yassine via design, after the guided play bot stood stuck on this step): a step passes when what it asks is built
+            // and connected, not when goods have flowed. Before (rules 85): each way out counted once it had carried an item.
             const string json = @"{""games"": [{
   ""name"": ""Tutorial"", ""map"": ""first"", ""ring"": 0, ""startPile"": {""wood"": 2000, ""plank"": 2000, ""iron"": 2000}, ""rules"": {""coreCanDie"": false},
   ""steps"": [
@@ -916,7 +914,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Tutorial = JObject.Parse(json);
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var sim = Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 3, new SimOptions { Tutorial = true, IgnoreFog = true, CrowdSpacingScale = 1f, StartLevel = 5 });
             sim.Tick();
             Assert.True(sim.Apply(new PlaceBuilding("belt_junction", G.T(6, 4), 0)).Ok);
             var west = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(new Vec2(2f, 5f), 2), 0));
@@ -925,19 +923,15 @@ namespace Hollowtide.Sim.Tests.Game
             var input = sim.Apply(new PlaceBelt(L(6.5f, 9.5f, 6.5f, 5.5f)));
             Assert.True(input.Ok, input.ToString());
             var wb = sim.Apply(new PlaceBelt(L(5.5f, 4.5f, 3.5f, 4.5f)));
+            Assert.True(wb.Ok, wb.ToString());
+            G.Run(sim, 20 * 3);
+            Assert.Equal("split", sim.State.Tutorial.Id);                                   // one way out: not a split yet
             var eb = sim.Apply(new PlaceBelt(L(7.5f, 4.5f, 9.5f, 4.5f)));
-            Assert.True(wb.Ok && eb.Ok, $"{wb} {eb}");
-            G.Run(sim, 20);
-            int wood = sim.State.ItemIndex("wood");
-            for (int i = 0; i < 6 && sim.State.Tutorial.Id == "split"; i++)
-            {
-                Assert.True(sim.World.BeltPieces.TryResolve(input.Id, out int ip)); sim.World.AppendItem(ip, wood, 0f);
-                G.Run(sim, 20 * 6);   // one item at a time: it is in a tower before the next comes out
-            }
+            Assert.True(eb.Ok, eb.ToString());
+            G.Run(sim, 20 * 6);   // the step's own short pause between passed and the next step
             int took(int id) { sim.World.Buildings.TryResolve(id, out int s0); var b = sim.World.Buildings.items[s0]; return b.StockTotal + b.Shots.Sum(); }
-            output.WriteLine($"rules {rules}: step {sim.State.Tutorial.Id}, west took {took(west.Id)}, east took {took(east.Id)}");
-            Assert.True(took(west.Id) > 0 && took(east.Id) > 0, "both towers were fed");
-            Assert.Equal(passes, sim.State.Tutorial.Id != "split");
+            Assert.True(took(west.Id) == 0 && took(east.Id) == 0, "no item has come yet");
+            Assert.NotEqual("split", sim.State.Tutorial.Id);                                // two ways out, each running into a tower: passed
         }
 
         [Fact]

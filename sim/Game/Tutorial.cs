@@ -599,20 +599,14 @@ namespace Hollowtide.Game
         }
 
         /// <summary>The "towerHolding" case of Passed.</summary>
-        bool PassedTowerHolding(TutorialStep s, TutorialPlace place)
-        {
-            int item = Content.Tables.Items.Find(s.Item), held = 0;
-            var b = World.Buildings;
-            for (int i = 0; i < b.High; i++)
-            {
-                if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind || !BuiltOn(s, b.items[i].Id)) continue;
-                ref readonly Building t = ref b.items[i];
-                if (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0)) held++;
-            }
-            return held >= s.Count;
-        }
+        bool PassedTowerHolding(TutorialStep s, TutorialPlace place) => CountNow(s) >= s.Count;   // one count for the step and for its mission line
 
-        /// <summary>The "junctionSplit" case of Passed. 19 Nov night (the tutorial): a junction giving onto two belts, each carrying now</summary>
+        /// <summary>
+        /// The "junctionSplit" case of Passed (19 Nov night, the tutorial): a junction of the step's kind with two ways out that lead
+        /// somewhere. 20 Nov (Yassine via design, after the guided play bot stood stuck here): the step passes when what it asks is BUILT
+        /// and connected, not when goods have flowed: a way out counts when it gives straight into a building, or onto a belt that runs
+        /// into a building or a junction, or that carries an item now.
+        /// </summary>
         bool PassedJunctionSplit(TutorialStep s, TutorialPlace place)
         {
             var b = World.Buildings;
@@ -620,29 +614,44 @@ namespace Hollowtide.Game
             {
                 if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Role != BuildingRole.Merge || b.items[i].OutWays == null) continue;
                 if (s.Kind != null && Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;   // "kind": only that kind (a start set's overflow already splits)
-                // rules 85 (content, ui's bench seed 7: a full tower backs its side up, so both never carried at the same moment):
-                // each way out counts once it has carried since the step began.
-                int carrying = 0, id = b.items[i].Id, seen = 0;
-                bool since = World.Rules >= World.RulesSplitCarried;
-                if (since) { tutAmmoAtStart ??= new Dictionary<int, int>(); tutAmmoAtStart.TryGetValue(-id, out seen); }
+                int ways = 0;
                 for (int o = 0; o < b.items[i].OutWayCount; o++)
                 {
                     var way = b.items[i].OutWays[o];
-                    // 20 Nov (the guided play bot, stuck on this step for three minutes): a junction on the belt's last tile gives one way
-                    // straight into the tower beside it, and the other onto a one tile belt whose tower takes each item the tick it comes,
-                    // so that belt never held an item when looked at. A way out carries once the junction's last item left by its side
-                    // (looked at every tick), a belt also while it holds an item.
-                    if (way.Kind != OutWayKind.BeltStart && way.Kind != OutWayKind.Building) continue;
-                    bool carries = (way.Kind == OutWayKind.BeltStart && LineCarries(way.Slot)) || (since && b.items[i].LastOutSide == World.WaySide(b.items[i], o));
-                    if (carries) { carrying++; seen |= 1 << Math.Min(o, 30); }
+                    if (way.Kind == OutWayKind.Building || (way.Kind == OutWayKind.BeltStart && (LineArrives(way.Slot) || LineCarries(way.Slot)))) ways++;
                 }
-                if (since)
-                {
-                    tutAmmoAtStart[-id] = seen;   // kept beside the ammo step's marks (negative keys: junction ids), cleared with them at each step
-                    int ways = 0; for (int v = seen; v != 0; v &= v - 1) ways++;
-                    carrying = ways;
-                }
-                if (carrying >= 2) return true;
+                if (ways >= 2) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A belt's last tile or a junction gives into this building: it is connected, whatever has come yet.</summary>
+        bool GivenInto(int buildingSlot)
+        {
+            var pieces = World.BeltPieces;
+            for (int p = 0; p < pieces.High; p++)
+                if (pieces.IsAlive(p) && pieces.items[p].NextType == BeltNext.Building && pieces.items[p].NextSlot == buildingSlot) return true;
+            var b = World.Buildings;
+            for (int j = 0; j < b.High; j++)
+            {
+                if (!World.Working(j) || b.items[j].OutWays == null) continue;
+                for (int o = 0; o < b.items[j].OutWayCount; o++)
+                    if (b.items[j].OutWays[o].Kind == OutWayKind.Building && b.items[j].OutWays[o].Slot == buildingSlot) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The belt line that starts on this piece runs into a building or a junction (it is connected, whatever is on it).</summary>
+        bool LineArrives(int slot)
+        {
+            for (int hop = 0; hop < 400 && slot >= 0 && World.BeltPieces.IsAlive(slot); hop++)
+            {
+                ref readonly BeltPiece p = ref World.BeltPieces.items[slot];
+                if (p.NextType == BeltNext.Building || p.NextType == BeltNext.Splitter) return true;
+                int n = World.Neighbour(p.Cell, p.Out);
+                int next = n >= 0 ? World.BeltOn(n) : -1;
+                if (next < 0 || World.BeltPieces.items[next].In != World.Opposite(p.Out)) return false;
+                slot = next;
             }
             return false;
         }
@@ -915,7 +924,9 @@ namespace Hollowtide.Game
                 {
                     case "buildingPlaced": n++; break;
                     case "towerFed": if (t.Ammo >= 0) n++; break;
-                    case "towerHolding": if (World.Working(i) && (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0))) n++; break;
+                    // 20 Nov (Yassine via design: a step passes when what it asks is built and connected, not when goods have flowed): a
+                    // tower counts when it holds the item, or as soon as a belt or a junction gives into it.
+                    case "towerHolding": if (World.Working(i) && (GivenInto(i) || (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0)))) n++; break;
                     case "towerCovers": if (World.Working(i)) { if (CoversDefence(t)) n++; else tutWhy = "too_far_from_road"; } break;
                     case "towerLinked": if (World.Working(i) && t.InFromCount > 0) n++; break;
                 }
@@ -964,6 +975,16 @@ namespace Hollowtide.Game
         {
             v.Active = tutorial != null && !(opening && tutFinished);   // an opening leaves the screen once done
             if (tutorial == null) return;
+            var s = TutStep;
+            FillStepView(v, s);
+            var h = s?.Helper;
+            v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.TouchHelperText = h?.TouchText ?? ""; v.BarKind = h?.Building; v.HelperKey = h?.Key; v.HelperUi = h?.Ui;
+            FillHelperSpot(v, h);
+        }
+
+        /// <summary>The step itself for the screen: its words, its buttons, what it shows and allows.</summary>
+        void FillStepView(TutorialView v, TutorialStep s)
+        {
             v.Finished = tutFinished;
             v.WantsRealGame = tutWantsGame;
             v.Steps = tutorial.Steps.Count;
@@ -971,7 +992,6 @@ namespace Hollowtide.Game
             v.Done = tutDoneTicks > 0;
             v.Say = tutSay;
             v.Stalled = tutStallTicks > tutorial.StallSeconds * SimTime.TicksPerSecond;
-            var s = TutStep;
             v.Id = s?.Id; v.Text = tutMetAtStart && s?.SkippedText != null ? s.SkippedText : s?.Text; v.Icon = s?.Icon; v.TouchText = s?.TouchText ?? "";
             v.Bar = s?.Bar ?? v.Bar;
             v.Game = tutGame; v.Games = Math.Max(1, Content.Guided.Count);
@@ -993,8 +1013,11 @@ namespace Hollowtide.Game
             v.BeltLine = s?.Helper?.Path != null ? s.Helper.Path.ToArray() : new Vec2[0];
             v.Allow = s?.Allow == null ? new string[0] : Concat(s.Allow, tutorial.AlwaysAllow);
             v.LookAt = s?.Look != null ? LookAtId(s.Look) : 0;
-            var h = s?.Helper;
-            v.HelperKind = h?.Kind; v.HelperText = h?.Text; v.TouchHelperText = h?.TouchText ?? ""; v.BarKind = h?.Building; v.HelperKey = h?.Key; v.HelperUi = h?.Ui;
+        }
+
+        /// <summary>Where the step's helper points: a line between two places, a place, one of ours, an enemy, or a ghost's spot.</summary>
+        void FillHelperSpot(TutorialView v, TutorialHelper h)
+        {
             if (h?.From != null && h.To != null && tutorial.Places.ContainsKey(h.From) && tutorial.Places.ContainsKey(h.To))
             {
                 v.HasSpot = v.IsLine = true;
@@ -1004,46 +1027,48 @@ namespace Hollowtide.Game
             }
             v.HasPlace = h?.Place != null && tutorial.Places.ContainsKey(h.Place);
             if (v.HasPlace) v.Place = PlacePos(h.Place);
-            if (h?.Kind == "arrowToUnit" || h?.Kind == "arrowToBuilding")
-            {
-                // 16 Nov (ui: the mage, the gate): the spot is the nearest unit of the helper's "unit" kind, or building or wall of its "building" kind.
-                v.HasSpot = v.IsLine = false;
-                float best = float.MaxValue;
-                void Take(Vec2 at) { float d = Vec2.DistSq(at, Map.Hearthfire); if (d < best) { best = d; v.Spot = at; v.HasSpot = true; } }
-                if (h.Kind == "arrowToUnit")
-                {
-                    var u = World.Units;
-                    for (int i = 0; i < u.High; i++) if (u.IsAlive(i) && Content.Tables.Units[u.Kind[i]].Name == h.Unit) Take(new Vec2(u.x[i], u.y[i]));
-                }
-                else
-                {
-                    var b = World.Buildings;
-                    for (int i = 0; i < b.High; i++) if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == h.Building) Take(b.items[i].Pos);
-                    var w = World.Walls;
-                    for (int i = 0; i < w.High; i++) if (w.IsAlive(i) && Content.Tables.Walls[w.items[i].Kind].Name == h.Building) Take((w.items[i].From + w.items[i].To) * 0.5f);
-                }
-                return;
-            }
-            if (h?.Kind == "arrowToEnemy")
-            {
-                // 16 Nov (ui, the hero tutorial's "clump" step): the spot is the live enemy nearest the hero, kept fresh; none while none is out.
-                var e = World.Enemies;
-                float best = float.MaxValue;
-                v.HasSpot = v.IsLine = false;
-                for (int i = 0; i < e.High; i++)
-                {
-                    if (!e.IsAlive(i) || e.hp[i] <= 0) continue;
-                    var at = new Vec2(e.x[i], e.y[i]);
-                    float d = Vec2.DistSq(at, heroPos);
-                    if (d < best) { best = d; v.Spot = at; v.HasSpot = true; }
-                }
-                return;
-            }
+            if (h?.Kind == "arrowToUnit" || h?.Kind == "arrowToBuilding") { HelperSpotOnOurs(v, h); return; }
+            if (h?.Kind == "arrowToEnemy") { HelperSpotOnEnemy(v); return; }
             string name = h?.GhostLine ?? h?.GhostAt ?? h?.Place ?? h?.To;
             v.HasSpot = name != null && tutorial.Places.ContainsKey(name);
             if (!v.HasSpot) return;
             var p = tutorial.Places[name];
             v.Spot = PlacePos(name); v.IsLine = p.IsLine; v.From = p.From; v.To = p.To;
+        }
+
+        void HelperSpotOnOurs(TutorialView v, TutorialHelper h)
+        {
+            // 16 Nov (ui: the mage, the gate): the spot is the nearest unit of the helper's "unit" kind, or building or wall of its "building" kind.
+            v.HasSpot = v.IsLine = false;
+            float best = float.MaxValue;
+            void Take(Vec2 at) { float d = Vec2.DistSq(at, Map.Hearthfire); if (d < best) { best = d; v.Spot = at; v.HasSpot = true; } }
+            if (h.Kind == "arrowToUnit")
+            {
+                var u = World.Units;
+                for (int i = 0; i < u.High; i++) if (u.IsAlive(i) && Content.Tables.Units[u.Kind[i]].Name == h.Unit) Take(new Vec2(u.x[i], u.y[i]));
+            }
+            else
+            {
+                var b = World.Buildings;
+                for (int i = 0; i < b.High; i++) if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == h.Building) Take(b.items[i].Pos);
+                var w = World.Walls;
+                for (int i = 0; i < w.High; i++) if (w.IsAlive(i) && Content.Tables.Walls[w.items[i].Kind].Name == h.Building) Take((w.items[i].From + w.items[i].To) * 0.5f);
+            }
+        }
+
+        void HelperSpotOnEnemy(TutorialView v)
+        {
+            // 16 Nov (ui, the hero tutorial's "clump" step): the spot is the live enemy nearest the hero, kept fresh; none while none is out.
+            var e = World.Enemies;
+            float best = float.MaxValue;
+            v.HasSpot = v.IsLine = false;
+            for (int i = 0; i < e.High; i++)
+            {
+                if (!e.IsAlive(i) || e.hp[i] <= 0) continue;
+                var at = new Vec2(e.x[i], e.y[i]);
+                float d = Vec2.DistSq(at, heroPos);
+                if (d < best) { best = d; v.Spot = at; v.HasSpot = true; }
+            }
         }
 
         static string[] Concat(string[] a, string[] b)
@@ -1123,32 +1148,48 @@ namespace Hollowtide.Game
                 {
                     int colon = token.IndexOf(':');
                     string head = colon < 0 ? token : token.Substring(0, colon), arg = colon < 0 ? null : token.Substring(colon + 1);
-                    switch (head)
-                    {
-                        case "place":
-                            if (c is PlaceBuilding pb && pb.Kind == arg) return null;
-                            if (c is MoveBuilding tm && TurnsInPlace(tm, arg)) return null;   // 19 Nov night (rules 78): what may be placed may be turned where it stands
-                            break;
-                        case "belt": if (c is PlaceBelt || c is PlaceBeltPiece) return null; break;
-                        case "core": if (arg == "grow" && c is GrowHearthfire) return null; break;
-                        case "hero":
-                            if ((arg == "gather" && c is HeroGather) || (arg == "unload" && c is HeroUnload) || (arg == "load" && c is HeroLoad)
-                                || (arg == "move" && (c is HeroMove || c is HeroSteer)) || (arg == "weapon" && c is HeroToggleWeapon) || (arg == "recall" && c is RecallHero)) return null;
-                            break;
-                        case "card":
-                            if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return null;
-                            if (arg == "makegate" && c is MakeGate) return null;   // 19 Nov night: the card's Make gate button (ui's token)
-                            if (arg == "turn" && c is MoveBuilding mt && TurnsInPlace(mt, null)) return null;   // 19 Nov night: the card's turn (rules 78)
-                            break;
-                        // 16 Nov, the hero tutorial (T0, T1): walls by kind, the hero's weapon and recall, calling and releasing units, focus.
-                        case "wall": if ((c is PlaceWall pw && pw.Kind == arg) || (arg == "repair" && c is RepairWall) || (arg != null && arg.StartsWith("gate") && c is MakeGate)) return null; break;   // 17 Nov: "wall:repair", the Y tool; 19 Nov night: "wall:gate" now makes a gate from a wall (rules 62)
-                        case "gate": if (c is MakeGate || c is GateToWall) return null; break;   // 19 Nov night: "gate", make a gate of a wall part (or back)
-                        case "units": if ((arg == "call" && (c is HeroCallUnits || c is CallUnits)) || (arg == "release" && c is HeroReleaseUnits)) return null; break;
-                        case "unit": if (arg == "move" && (c is MoveUnits || c is AttackMove)) return null; break;   // 16 Nov: select a unit, then click where it goes
-                        case "focus": if (c is SetFocus) return null; break;
-                    }
+                    if (GuidedAllows(c, head, arg) || GuidedAllowsOrder(c, head, arg)) return null;
                 }
             return Reasons.GuidedStep;
+        }
+
+        /// <summary>One token of a step's allow list against a command: placing, belts, the fire, the hero, a card's buttons.</summary>
+        bool GuidedAllows(Command c, string head, string arg)
+        {
+            switch (head)
+            {
+                case "place":
+                    if (c is PlaceBuilding pb && pb.Kind == arg) return true;
+                    if (c is MoveBuilding tm && TurnsInPlace(tm, arg)) return true;   // 19 Nov night (rules 78): what may be placed may be turned where it stands
+                    break;
+                case "belt": if (c is PlaceBelt || c is PlaceBeltPiece) return true; break;
+                case "core": if (arg == "grow" && c is GrowHearthfire) return true; break;
+                case "hero":
+                    if ((arg == "gather" && c is HeroGather) || (arg == "unload" && c is HeroUnload) || (arg == "load" && c is HeroLoad)
+                        || (arg == "move" && (c is HeroMove || c is HeroSteer)) || (arg == "weapon" && c is HeroToggleWeapon) || (arg == "recall" && c is RecallHero)) return true;
+                    break;
+                case "card":
+                    if ((arg == "pause" && c is SetPaused) || (arg == "reinforce" && c is UpgradeBuilding) || (arg == "target" && c is SetTargetRule)) return true;
+                    if (arg == "makegate" && c is MakeGate) return true;   // 19 Nov night: the card's Make gate button (ui's token)
+                    if (arg == "turn" && c is MoveBuilding mt && TurnsInPlace(mt, null)) return true;   // 19 Nov night: the card's turn (rules 78)
+                    break;
+            }
+            return false;
+        }
+
+        /// <summary>The same for walls, gates and orders to units.</summary>
+        static bool GuidedAllowsOrder(Command c, string head, string arg)
+        {
+            switch (head)
+            {
+                // 16 Nov, the hero tutorial (T0, T1): walls by kind, the hero's weapon and recall, calling and releasing units, focus.
+                case "wall": if ((c is PlaceWall pw && pw.Kind == arg) || (arg == "repair" && c is RepairWall) || (arg != null && arg.StartsWith("gate") && c is MakeGate)) return true; break;   // 17 Nov: "wall:repair", the Y tool; 19 Nov night: "wall:gate" now makes a gate from a wall (rules 62)
+                case "gate": if (c is MakeGate || c is GateToWall) return true; break;   // 19 Nov night: "gate", make a gate of a wall part (or back)
+                case "units": if ((arg == "call" && (c is HeroCallUnits || c is CallUnits)) || (arg == "release" && c is HeroReleaseUnits)) return true; break;
+                case "unit": if (arg == "move" && (c is MoveUnits || c is AttackMove)) return true; break;   // 16 Nov: select a unit, then click where it goes
+                case "focus": if (c is SetFocus) return true; break;
+            }
+            return false;
         }
 
         const string TowerPlace = "towerSpot", TowerKind = "arrow_tower";

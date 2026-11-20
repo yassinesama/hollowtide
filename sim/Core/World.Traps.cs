@@ -198,9 +198,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < n && Traps.IsAlive(slot); i++)
             {
                 int e = queryBuffer[i];
-                if (!Enemies.IsAlive(e) || Enemies.hp[e] <= 0) continue;
-                var ek = Tables.Enemies[Enemies.kind[e]];
-                if (ek.Flies || Aloft(e) || ek.Ethereal || ek.Stationary || Enemies.trapHit[e] == t.Id) continue;
+                if (!StandingEnemy(e, out var ek) || ek.Flies || Aloft(e) || ek.Ethereal || ek.Stationary || Enemies.trapHit[e] == t.Id) continue;
                 var at = new Vec2(Enemies.x[e], Enemies.y[e]);
                 if (DistToStrip(at, t) > Grid.CellSize * 0.5f) continue;
                 if (Grid.level[Grid.CellOf(at)] != floor) continue;                         // under it or over it on another floor
@@ -272,6 +270,13 @@ namespace Hollowtide.Core
             return false;
         }
 
+        /// <summary>The enemy in this slot is alive with hit points left; ek is its kind (null otherwise).</summary>
+        bool StandingEnemy(int e, out EnemyKind ek)
+        {
+            ek = Enemies.IsAlive(e) && Enemies.hp[e] > 0 ? Tables.Enemies[Enemies.kind[e]] : null;
+            return ek != null;
+        }
+
         /// <summary>An archer with a fire arrow ready and the trap within its reach lets it fly at the trap: it burns BurnSeconds and is gone.</summary>
         void CatchFireArrow(int slot, ref Trap t, EventBuffer events)
         {
@@ -280,9 +285,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < n; i++)
             {
                 int e = queryBuffer[i];
-                if (!Enemies.IsAlive(e) || Enemies.hp[e] <= 0) continue;
-                var ek = Tables.Enemies[Enemies.kind[e]];
-                if (ek.FireArrowEverySeconds <= 0 || Enemies.fireArrowIn[e] > 0 || Enemies.drawLeft[e] > 0) continue;
+                if (!StandingEnemy(e, out var ek) || ek.FireArrowEverySeconds <= 0 || Enemies.fireArrowIn[e] > 0 || Enemies.drawLeft[e] > 0) continue;
                 if (Vec2.Dist(new Vec2(Enemies.x[e], Enemies.y[e]), mid) > Math.Max(ek.AttackRange, 1f)) continue;
                 var k = Tables.Traps[t.Kind];
                 t.BurnLeft = Math.Max(0.05f, k.BurnSeconds);

@@ -164,13 +164,7 @@ namespace Hollowtide.Core
         public void MarkWater(Vec2[] polygon, bool freezes, bool isRiver = false)
         {
             byte t = freezes ? FreezingWater : Water;
-            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
-            for (int cy = by0; cy <= by1; cy++)
-                for (int cx = bx0; cx <= bx1; cx++)
-                {
-                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    if (PointInPolygon(c, polygon)) { terrain[cy * Width + cx] = t; river[cy * Width + cx] |= isRiver; }
-                }
+            foreach (int c in CellsInside(polygon)) { terrain[c] = t; river[c] |= isRiver; }
         }
 
         /// <summary>A ford: the river tile at p becomes ground everyone walks, and stays river for swimmers.</summary>
@@ -184,25 +178,13 @@ namespace Hollowtide.Core
         /// <summary>Marks every cell whose centre is inside the polygon as thick forest.</summary>
         public void MarkForest(Vec2[] polygon)
         {
-            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
-            for (int cy = by0; cy <= by1; cy++)
-                for (int cx = bx0; cx <= bx1; cx++)
-                {
-                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = Forest;
-                }
+            foreach (int c in CellsInside(polygon)) terrain[c] = Forest;
         }
 
         /// <summary>Raises every cell whose centre is inside the polygon to this plateau (1 to 255).</summary>
         public void MarkPlateau(Vec2[] polygon, byte id)
         {
-            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
-            for (int cy = by0; cy <= by1; cy++)
-                for (int cx = bx0; cx <= bx1; cx++)
-                {
-                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    if (PointInPolygon(c, polygon)) level[cy * Width + cx] = id;
-                }
+            foreach (int c in CellsInside(polygon)) level[c] = id;
         }
 
         /// <summary>A ramp: the cells on both sides of this stretch of cliff (centres within 1.5 m of it) can be walked up and down.</summary>
@@ -259,37 +241,31 @@ namespace Hollowtide.Core
         /// <summary>Marks every cell whose centre is inside the polygon as dead soil.</summary>
         public void MarkDeadSoil(Vec2[] polygon)
         {
-            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
-            for (int cy = by0; cy <= by1; cy++)
-                for (int cx = bx0; cx <= bx1; cx++)
-                {
-                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    if (PointInPolygon(c, polygon)) deadSoil[cy * Width + cx] = true;
-                }
+            foreach (int c in CellsInside(polygon)) deadSoil[c] = true;
         }
 
         /// <summary>Marks every cell whose centre is inside the polygon as belt only (the map's "beltOnly" zones).</summary>
         public void MarkBeltOnly(Vec2[] polygon)
         {
-            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
-            for (int cy = by0; cy <= by1; cy++)
-                for (int cx = bx0; cx <= bx1; cx++)
-                {
-                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    if (PointInPolygon(c, polygon)) beltOnly[cy * Width + cx] = true;
-                }
+            foreach (int c in CellsInside(polygon)) beltOnly[c] = true;
         }
 
         /// <summary>Marks every cell whose centre is inside the polygon as mountain.</summary>
         public void MarkMountain(Vec2[] polygon)
         {
-            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);   // 19 Nov night (world: the Range took 2.5 s to start): only the cells under its outline
+            foreach (int c in CellsInside(polygon)) terrain[c] = Mountain;
+        }
+
+        /// <summary>
+        /// The cells whose centre lies inside the polygon, in rows from the bottom. Only the cells under its outline are tested
+        /// (19 Nov night, world: the Range took 2.5 s to start when every outline tested every cell).
+        /// </summary>
+        IEnumerable<int> CellsInside(Vec2[] polygon)
+        {
+            Box(polygon, out int bx0, out int bx1, out int by0, out int by1);
             for (int cy = by0; cy <= by1; cy++)
                 for (int cx = bx0; cx <= bx1; cx++)
-                {
-                    var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);
-                    if (PointInPolygon(c, polygon)) terrain[cy * Width + cx] = Mountain;
-                }
+                    if (PointInPolygon(new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize), polygon)) yield return cy * Width + cx;
         }
 
         /// <summary>The cells a polygon's bounding box covers, clipped to the grid (an empty range when it lies off it).</summary>
@@ -648,7 +624,7 @@ namespace Hollowtide.Core
         /// <summary>Build: the cheapest cost from every cell to the goal, spread outward from it (cheapest first).</summary>
         void Spread(int ignoreBlockerId)
         {
-            int w = grid.Width, h = grid.Height;
+            int w = grid.Width;
             int[] blk = grid.blocker;
             int[] blkCost = grid.blockerCost;
             while (heapCount > 0)
@@ -659,10 +635,8 @@ namespace Hollowtide.Core
                 bool cliffs = levelEdge[cell];
                 for (int d = 0; d < 8; d++)
                 {
-                    int nx = cx + DX[d], ny = cy + DY[d];
-                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-                    int nc = ny * w + nx;
-                    if (!open[nc]) continue;
+                    int nc = Step8(cx, cy, d);
+                    if (nc < 0 || !open[nc]) continue;
                     if (cliffs && Cliff(cell, nc)) continue;
                     int wallHp = walled[nc] || walled[cell] ? grid.StepWallCost(nc, cell, solidMode) : 0;
                     if (wallHp < 0) continue;
@@ -670,10 +644,9 @@ namespace Hollowtide.Core
                     if (diagonal)
                     {
                         // No cutting corners: both side cells must be free plain ground, on the same level.
-                        int s1 = cy * w + nx, s2 = ny * w + cx;
+                        int s1 = cy * w + cx + DX[d], s2 = (cy + DY[d]) * w + cx;
                         if (!open[s1] || !open[s2]) continue;
-                        if (cliffs && (Cliff(cell, s1) || Cliff(cell, s2) || Cliff(s1, nc) || Cliff(s2, nc))) continue;
-                        if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
+                        if (CornerCut(cell, s1, s2, nc, ignoreBlockerId)) continue;
                     }
                     int step = diagonal ? DiagonalCost : StraightCost;
                     if (Swim == 2 && !grid.Swimmable(nc)) step *= LandStepScale; // an eel keeps to the water
@@ -690,11 +663,28 @@ namespace Hollowtide.Core
             }
         }
 
+        /// <summary>The cell one step d (of the eight) from cell (cx, cy), or -1 off the map.</summary>
+        int Step8(int cx, int cy, int d)
+        {
+            int nx = cx + DX[d], ny = cy + DY[d];
+            return nx < 0 || ny < 0 || nx >= grid.Width || ny >= grid.Height ? -1 : ny * grid.Width + nx;
+        }
+
+        /// <summary>
+        /// No cutting corners: a diagonal step from cell to nc past its side cells s1 and s2 is refused across a level edge, or (outside
+        /// solid mode) past a blocker other than the goal's.
+        /// </summary>
+        bool CornerCut(int cell, int s1, int s2, int nc, int ignoreBlockerId)
+        {
+            if (levelEdge[cell] && (Cliff(cell, s1) || Cliff(cell, s2) || Cliff(s1, nc) || Cliff(s2, nc))) return true;
+            int[] blk = grid.blocker;
+            return !solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId));
+        }
+
         /// <summary>Build, last: each cell points at its cheapest neighbour.</summary>
         void PointCells(int ignoreBlockerId)
         {
             int w = grid.Width, h = grid.Height;
-            int[] blk = grid.blocker;
             for (int cy = 0; cy < h; cy++)
                 for (int cx = 0; cx < w; cx++)
                 {
@@ -704,10 +694,8 @@ namespace Hollowtide.Core
                     byte bestDir = NoDirection;
                     for (int d = 0; d < 8; d++)
                     {
-                        int nx = cx + DX[d], ny = cy + DY[d];
-                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-                        int nc = ny * w + nx;
-                        if (dist[nc] == Unreachable) continue;
+                        int nc = Step8(cx, cy, d);
+                        if (nc < 0 || dist[nc] == Unreachable) continue;
                         int wallHp = walled[c] || walled[nc] ? grid.StepWallCost(c, nc, solidMode) : 0;
                         if (wallHp < 0) continue;
                         int via = dist[nc] + WallStep(c, nc, wallHp); // for a kind that weighs walls, one on the way counts as the time to break it
@@ -715,10 +703,9 @@ namespace Hollowtide.Core
                         if (levelEdge[c] && Cliff(c, nc)) continue;
                         if ((d & 1) == 1)
                         {
-                            int s1 = cy * w + nx, s2 = ny * w + cx;
+                            int s1 = cy * w + cx + DX[d], s2 = (cy + DY[d]) * w + cx;
                             if (dist[s1] == Unreachable || dist[s2] == Unreachable) continue;
-                            if (levelEdge[c] && (Cliff(c, s1) || Cliff(c, s2) || Cliff(s1, nc) || Cliff(s2, nc))) continue;
-                            if (!solidMode && ((blk[s1] != 0 && blk[s1] != ignoreBlockerId) || (blk[s2] != 0 && blk[s2] != ignoreBlockerId))) continue;
+                            if (CornerCut(c, s1, s2, nc, ignoreBlockerId)) continue;
                         }
                         best = via;
                         bestDir = (byte)d;
@@ -828,7 +815,13 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Writes into result up to max slots really inside the circle, from every square it touches, and returns how many. A pile stops the search early, so it stays cheap.</summary>
-        public int QueryNear(Vec2 centre, float radius, float[] xs, float[] ys, int[] result, int max)
+        public int QueryNear(Vec2 centre, float radius, float[] xs, float[] ys, int[] result, int max) => Collect(centre, radius, xs, ys, result, max);
+
+        /// <summary>Writes into result every slot in the squares the circle touches (a few extra, so check the distance) and returns how many.</summary>
+        public int Query(Vec2 centre, float radius, int[] result) => Collect(centre, radius, null, null, result, result.Length);
+
+        /// <summary>The two queries' one walk: the squares the circle touches, in rows; with positions (xs, ys) only the slots really inside it. Stops at max or a full result.</summary>
+        int Collect(Vec2 centre, float radius, float[] xs, float[] ys, int[] result, int max)
         {
             int x0 = Cx(centre.x - radius), x1 = Cx(centre.x + radius);
             int y0 = Cy(centre.y - radius), y1 = Cy(centre.y + radius);
@@ -841,28 +834,15 @@ namespace Hollowtide.Core
                     int s = start[c], e = s + count[c];
                     for (int i = s; i < e; i++)
                     {
-                        int slot = sorted[i];
-                        float dx = xs[slot] - centre.x, dy = ys[slot] - centre.y;
-                        if (dx * dx + dy * dy > r2) continue;
-                        result[n++] = slot;
                         if (n >= max || n >= result.Length) return n;
+                        int slot = sorted[i];
+                        if (xs != null)
+                        {
+                            float dx = xs[slot] - centre.x, dy = ys[slot] - centre.y;
+                            if (dx * dx + dy * dy > r2) continue;
+                        }
+                        result[n++] = slot;
                     }
-                }
-            return n;
-        }
-
-                /// <summary>Writes into result every slot in the squares the circle touches (a few extra, so check the distance) and returns how many.</summary>
-        public int Query(Vec2 centre, float radius, int[] result)
-        {
-            int x0 = Cx(centre.x - radius), x1 = Cx(centre.x + radius);
-            int y0 = Cy(centre.y - radius), y1 = Cy(centre.y + radius);
-            int n = 0;
-            for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
-                {
-                    int c = y * w + x;
-                    int s = start[c], e = s + count[c];
-                    for (int i = s; i < e && n < result.Length; i++) result[n++] = sorted[i];
                 }
             return n;
         }

@@ -9,9 +9,24 @@ namespace Hollowtide.Core
     public enum EnemyState : byte { Walking = 0, Attacking = 1, Dying = 2, Idle = 3 }
     public enum UnitState : byte { Idle = 0, Walking = 1, Attacking = 2 }
 
-    public sealed class EnemyStore
+    /// <summary>
+    /// 20 Nov: what every store of slotted things shares (the five stores repeated it): its slots, and the questions asked of them.
+    /// </summary>
+    public abstract class SlotStore
     {
         internal readonly SlotAllocator slots;
+        protected SlotStore(int kind, int capacity) { slots = new SlotAllocator(kind, capacity); }
+
+        public int High => slots.High;
+        public int Count => slots.Count;
+        public int Capacity => slots.Capacity;
+        public bool IsAlive(int slot) => slots.IsAlive(slot);
+        public int IdOf(int slot) => slots.IdOf(slot);
+        public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
+    }
+
+    public sealed class EnemyStore : SlotStore
+    {
         internal readonly int[] kind;
         internal readonly float[] x, y, hp, maxHp, facing;
         /// <summary>What its hits are multiplied by: the strength of the night it came out on (nightly strength, 8 Nov night); 1 by default.</summary>
@@ -91,9 +106,8 @@ namespace Hollowtide.Core
         /// <summary>Seconds left to back off before a charge's run (0: not backing off).</summary>
         internal readonly float[] backLeft;
 
-        public EnemyStore(int capacity)
+        public EnemyStore(int capacity) : base(Ids.KindEnemy, capacity)
         {
-            slots = new SlotAllocator(Ids.KindEnemy, capacity);
             kind = new int[capacity];
             x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity]; strength = new float[capacity];
             attackCooldown = new float[capacity]; spawnCooldown = new float[capacity];
@@ -127,12 +141,6 @@ namespace Hollowtide.Core
             chargeLeft = new float[capacity]; chargeWall = new int[capacity]; trampledUntil = new int[capacity]; trapHit = new int[capacity]; backLeft = new float[capacity]; headX = new float[capacity]; headY = new float[capacity];
         }
 
-        public int High => slots.High;
-        public int Count => slots.Count;
-        public int Capacity => slots.Capacity;
-        public bool IsAlive(int slot) => slots.IsAlive(slot);
-        public int IdOf(int slot) => slots.IdOf(slot);
-        public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
 
         public ReadOnlySpan<int> Kind => kind;
         public ReadOnlySpan<float> X => x;
@@ -166,9 +174,8 @@ namespace Hollowtide.Core
         public ReadOnlySpan<bool> InWater => inWater;
     }
 
-    public sealed class ProjectileStore
+    public sealed class ProjectileStore : SlotStore
     {
-        internal readonly SlotAllocator slots;
         internal readonly int[] kind;      // projectile kind (for drawing)
         internal readonly int[] shot;      // index into World.shots, how it hits
         internal readonly float[] x, y, vx, vy;
@@ -181,9 +188,8 @@ namespace Hollowtide.Core
         /// <summary>What this projectile counts on its target's pending damage (0 for splash shots).</summary>
         internal readonly float[] pending;
 
-        public ProjectileStore(int capacity)
+        public ProjectileStore(int capacity) : base(Ids.KindProjectile, capacity)
         {
-            slots = new SlotAllocator(Ids.KindProjectile, capacity);
             kind = new int[capacity]; shot = new int[capacity];
             x = new float[capacity]; y = new float[capacity]; vx = new float[capacity]; vy = new float[capacity];
             targetX = new float[capacity]; targetY = new float[capacity];
@@ -194,11 +200,6 @@ namespace Hollowtide.Core
             pending = new float[capacity];
         }
 
-        public int High => slots.High;
-        public int Count => slots.Count;
-        public int Capacity => slots.Capacity;
-        public bool IsAlive(int slot) => slots.IsAlive(slot);
-        public int IdOf(int slot) => slots.IdOf(slot);
 
         /// <summary>Where it was fired from, and seconds since (for drawing an arc).</summary>
         public ReadOnlySpan<float> StartX => startX;
@@ -226,9 +227,8 @@ namespace Hollowtide.Core
         public float SecondsLeft;
     }
 
-    public sealed class UnitStore
+    public sealed class UnitStore : SlotStore
     {
-        internal readonly SlotAllocator slots;
         internal readonly int[] kind;
         internal readonly float[] x, y, hp, maxHp, facing;
         internal readonly float[] orderX, orderY, cooldown;
@@ -265,9 +265,8 @@ namespace Hollowtide.Core
         internal readonly float[] moveX, moveY;
         internal readonly float[] stepFromX, stepFromY;
 
-        public UnitStore(int capacity)
+        public UnitStore(int capacity) : base(Ids.KindUnit, capacity)
         {
-            slots = new SlotAllocator(Ids.KindUnit, capacity);
             kind = new int[capacity];
             x = new float[capacity]; y = new float[capacity]; hp = new float[capacity]; maxHp = new float[capacity]; facing = new float[capacity];
             orderX = new float[capacity]; orderY = new float[capacity]; cooldown = new float[capacity];
@@ -290,12 +289,6 @@ namespace Hollowtide.Core
             aimId = new int[capacity]; moveX = new float[capacity]; moveY = new float[capacity]; stepFromX = new float[capacity]; stepFromY = new float[capacity];
         }
 
-        public int High => slots.High;
-        public int Count => slots.Count;
-        public int Capacity => slots.Capacity;
-        public bool IsAlive(int slot) => slots.IsAlive(slot);
-        public int IdOf(int slot) => slots.IdOf(slot);
-        public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
 
         /// <summary>The enemy each unit was ordered to attack (AttackTarget, or the one an attack-move engaged), 0 none.</summary>
         public ReadOnlySpan<int> Focus => focus;
@@ -330,24 +323,18 @@ namespace Hollowtide.Core
     /// Every item riding on any belt. Each belt piece keeps a queue of its items through a linked "next" int:
     /// the head is the item closest to the end of the piece, next points at the item behind it.
     /// </summary>
-    public sealed class BeltItemStore
+    public sealed class BeltItemStore : SlotStore
     {
-        internal readonly SlotAllocator slots;
         internal readonly int[] item;
         internal readonly int[] piece;   // slot of the belt piece it rides on
         internal readonly float[] dist;  // metres from the start of the piece
         internal readonly int[] next;    // the item behind it on the same piece, or -1
 
-        public BeltItemStore(int capacity)
+        public BeltItemStore(int capacity) : base(Ids.KindStatic, capacity)
         {
-            slots = new SlotAllocator(Ids.KindStatic, capacity);
             item = new int[capacity]; piece = new int[capacity]; dist = new float[capacity]; next = new int[capacity];
         }
 
-        public int High => slots.High;
-        public int Count => slots.Count;
-        public int Capacity => slots.Capacity;
-        public bool IsAlive(int slot) => slots.IsAlive(slot);
         public ReadOnlySpan<int> Item => item;
         /// <summary>The slot of the belt piece in World.BeltPieces.</summary>
         public ReadOnlySpan<int> Piece => piece;
@@ -712,23 +699,15 @@ namespace Hollowtide.Core
     }
 
     /// <summary>A small fixed store for the few structs above.</summary>
-    public sealed class StructStore<T> where T : struct
+    public sealed class StructStore<T> : SlotStore where T : struct
     {
-        internal readonly SlotAllocator slots;
         internal readonly T[] items;
 
-        public StructStore(int kind, int capacity)
+        public StructStore(int kind, int capacity) : base(kind, capacity)
         {
-            slots = new SlotAllocator(kind, capacity);
             items = new T[capacity];
         }
 
-        public int High => slots.High;
-        public int Count => slots.Count;
-        public int Capacity => slots.Capacity;
-        public bool IsAlive(int slot) => slots.IsAlive(slot);
-        public int IdOf(int slot) => slots.IdOf(slot);
-        public bool TryResolve(int id, out int slot) => slots.Resolve(id, out slot);
         public ReadOnlySpan<T> Items => items;
         public ref readonly T Get(int slot) => ref items[slot];
     }

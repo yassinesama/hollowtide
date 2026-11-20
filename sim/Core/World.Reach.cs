@@ -16,40 +16,57 @@ namespace Hollowtide.Core
         /// </summary>
         public Vec2 ClosestReachable(Vec2 from, Vec2 to)
         {
+            int start = Grid.CellOf(from), goal = Grid.CellOf(to);
+            int best = start;
+            float bestD = Vec2.DistSq(Grid.CellCentre(start), to);
+            bool there = Flood8(start, WalkStep, c =>
+            {
+                if (c == goal) return true;
+                float d = Vec2.DistSq(Grid.CellCentre(c), to);
+                if (d < bestD) { bestD = d; best = c; }
+                return false;
+            });
+            if (there) return to;
+            return best == start ? from : Grid.CellCentre(best);
+        }
+
+        /// <summary>A new search from start: the queue holds start alone, seen. Gives the queue's tail (1).</summary>
+        int BeginSearch(int start)
+        {
             int n = Grid.CellCount;
             if (reachQueue == null || reachQueue.Length != n) { reachQueue = new int[n]; reachSeen = new int[n]; reachStamp = 0; }
             if (++reachStamp == int.MaxValue) { Array.Clear(reachSeen, 0, n); reachStamp = 1; }
-            int w = Grid.Width, h = Grid.Height;
-            int start = Grid.CellOf(from), goal = Grid.CellOf(to);
-            int head = 0, tail = 0;
-            reachQueue[tail++] = start;
+            reachQueue[0] = start;
             reachSeen[start] = reachStamp;
-            int best = start;
-            float bestD = Vec2.DistSq(Grid.CellCentre(start), to);
+            return 1;
+        }
+
+        /// <summary>
+        /// Visits the cells reached from start, nearest steps first, over the eight steps step allows; no cutting corners: a diagonal step
+        /// needs both side steps allowed too. visit (may be null) is called on each cell as it is taken; true stops the search and the
+        /// answer is true. The cells reached are those with reachSeen at reachStamp.
+        /// </summary>
+        bool Flood8(int start, Func<int, int, bool> step, Func<int, bool> visit)
+        {
+            int w = Grid.Width, h = Grid.Height;
+            int head = 0, tail = BeginSearch(start);
             while (head < tail)
             {
                 int c = reachQueue[head++];
-                if (c == goal) return to;
-                float d = Vec2.DistSq(Grid.CellCentre(c), to);
-                if (d < bestD) { bestD = d; best = c; }
+                if (visit != null && visit(c)) return true;
                 int cx = c % w, cy = c / w;
                 for (int k = 0; k < 8; k++)
                 {
                     int nx = cx + FlowField.DX[k], ny = cy + FlowField.DY[k];
                     if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
                     int nc = ny * w + nx;
-                    if (reachSeen[nc] == reachStamp || !WalkStep(c, nc)) continue;
-                    if ((k & 1) == 1)
-                    {
-                        // No cutting corners between two blocked cells.
-                        int s1 = cy * w + nx, s2 = ny * w + cx;
-                        if (!WalkStep(c, s1) || !WalkStep(c, s2)) continue;
-                    }
+                    if (reachSeen[nc] == reachStamp || !step(c, nc)) continue;
+                    if ((k & 1) == 1 && (!step(c, cy * w + nx) || !step(c, ny * w + cx))) continue; // no cutting corners between two blocked cells
                     reachSeen[nc] = reachStamp;
                     reachQueue[tail++] = nc;
                 }
             }
-            return best == start ? from : Grid.CellCentre(best);
+            return false;
         }
 
         /// <summary>
@@ -78,12 +95,7 @@ namespace Hollowtide.Core
         /// <summary>The nearest cell a unit can stand on, walking out over any cells but never across a cliff; -1 for none.</summary>
         int NearestOpenCell(int start)
         {
-            int n = Grid.CellCount;
-            if (reachQueue == null || reachQueue.Length != n) { reachQueue = new int[n]; reachSeen = new int[n]; reachStamp = 0; }
-            if (++reachStamp == int.MaxValue) { Array.Clear(reachSeen, 0, n); reachStamp = 1; }
-            int head = 0, tail = 0;
-            reachQueue[tail++] = start;
-            reachSeen[start] = reachStamp;
+            int head = 0, tail = BeginSearch(start);
             while (head < tail)
             {
                 int c = reachQueue[head++];
@@ -127,26 +139,8 @@ namespace Hollowtide.Core
 
         ulong Reached(int shut)
         {
-            int n = Grid.CellCount, w = Grid.Width, h = Grid.Height;
-            if (reachQueue == null || reachQueue.Length != n) { reachQueue = new int[n]; reachSeen = new int[n]; reachStamp = 0; }
-            if (++reachStamp == int.MaxValue) { Array.Clear(reachSeen, 0, n); reachStamp = 1; }
-            int head = 0, tail = 0, start = Grid.CellOf(GoalPos);
-            reachQueue[tail++] = start;
-            reachSeen[start] = reachStamp;
-            while (head < tail)
-            {
-                int c = reachQueue[head++], cx = c % w, cy = c / w;
-                for (int k = 0; k < 8; k++)
-                {
-                    int nx = cx + FlowField.DX[k], ny = cy + FlowField.DY[k];
-                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-                    int nc = ny * w + nx;
-                    if (reachSeen[nc] == reachStamp || !RoadStep(c, nc, shut)) continue;
-                    if ((k & 1) == 1 && (!RoadStep(c, cy * w + nx, shut) || !RoadStep(c, ny * w + cx, shut))) continue; // no cutting corners
-                    reachSeen[nc] = reachStamp;
-                    reachQueue[tail++] = nc;
-                }
-            }
+            int w = Grid.Width, h = Grid.Height;
+            Flood8(Grid.CellOf(GoalPos), (a, b) => RoadStep(a, b, shut), null);
             ulong reached = 0;
             for (int i = 0; i < RoadEnds.Count && i < 64; i++)
             {

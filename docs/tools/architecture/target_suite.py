@@ -175,13 +175,13 @@ def t_wrong_way_references():
 
 
 def t_files_without_null_checks():
-    """Rules files that do not opt in to null checks (#nullable enable at the top). Not a goal of zero by the deadline: the count must
-    not rise, so every new file carries it, and a file that is touched for long may take it on."""
+    """Lines of rules code in files without null checks (#nullable enable at the top). Lines, not files (20 Nov, core's split of
+    Content.cs): moving types into a new file must not raise it, new code in such a file does. No goal of zero by the deadline: the
+    count must not rise, so new code goes in files that carry it."""
     n = 0
     for p in cs_files("sim"):
-        head = open(p, errors="ignore").read(2000)
-        if "#nullable enable" not in head:
-            n += 1
+        if "#nullable enable" not in open(p, errors="ignore").read(2000):
+            n += sum(1 for _ in code_lines(p))
     return n, []
 
 
@@ -444,7 +444,7 @@ TARGETS = [
     ("B13", "Code files over 1500 lines", t_giant_files, 0, "jam"),
     ("B14", "Code name Hollowtide shown to the player", t_code_name_shown_to_player, 0, "jam"),
     ("B15", "References that point the wrong way (rules, bridge, drawing, screens)", t_wrong_way_references, 0, "jam"),
-    ("B16", "Rules files without null checks (#nullable enable; must not rise)", t_files_without_null_checks, None, "hold"),
+    ("B16", "Lines of rules code without null checks (#nullable enable; must not rise)", t_files_without_null_checks, None, "hold"),
 ]
 
 # Measured by outside tools (jscpd through npx, lizard): a few seconds more, so only with --tools. `make health` runs them.

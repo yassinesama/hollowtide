@@ -17,4 +17,10 @@ if ! out=$(caffeinate -i python3 -I "$root/docs/tools/architecture/health.py" --
   exit 1
 fi
 echo "$out"
+# The reviewer (guard 3): Codex reads the code being pushed against CLAUDE.md and may refuse it (docs/tools/architecture/review_push.sh).
+while read -r lref lsha rref rsha; do
+  [ -z "$lsha" ] && continue
+  base="$rsha"; echo "$base" | grep -q '^0*$' && base=$(git merge-base origin/main "$lsha" 2>/dev/null || echo "$lsha~1")
+  bash "$root/docs/tools/architecture/review_push.sh" "$base" "$lsha" || exit 1
+done
 exit 0

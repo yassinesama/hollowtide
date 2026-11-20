@@ -39,7 +39,7 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 - docs/data-model.md is the data model drawn in Mermaid from the schema and the shape of the tables (not their numbers). When you add a field to a table, a kind of thing, a look section or a need, run `make data-model`; the commit gate refuses a stale drawing.
 
 - Every commit runs `make health` in its quick form (.githooks/pre-commit). It refuses a commit that makes a structure count go UP (a kind name typed in code, a hand parse of a content file, a copied block, a harder function) or leaves a thing incomplete. The counts only go down. Their ceiling is docs/architecture-target-counts.json; the list of counts is docs/tools/architecture/target_suite.py.
-- Every push runs the whole check with the safety net tests (.githooks/pre-push).
+- Every push runs the whole check with the safety net tests (.githooks/pre-push), then a reviewer: Codex, read only, free on his login, reads the code being pushed against these rules and answers one verdict line; it refuses only on an explicit break of a rule here (docs/tools/architecture/review_push.sh; each review is kept in unity/Logs/review/). If it is wrong, say so to shift-audit; do not push around it.
 - The push check tests a copy of the last COMMIT, not the working tree: another session's half done edit cannot block your push, and your own uncommitted fix does not count.
 - When your count went down, lower its ceiling and only its: `python3 -I docs/tools/architecture/target_suite.py --record <your ids>` (for example `--record B1d T1`). Never a bare `--record`: the tree holds other sessions' unfinished work.
 - `make health-why` shows the details. Do not edit a ceiling or a check to get past it. If a check is wrong, say so to shift-game-design and change it with the reason written down.
@@ -48,7 +48,7 @@ docs/tools/architecture/things.schema.json lists what a monster, building, unit 
 ## Tests
 
 - A test first for each new behaviour: a commit that changes sim/ code must change a test under sim-tests/ in the same commit (.githooks/commit-msg refuses it otherwise). A commit where nothing behaves differently (lines moved, a split, a rename) writes "no behaviour change" in its message; the safety net's golden files are its proof. The push refuses any drop in the share of rules lines the safety net runs.
-- The rules (sim/) build with every compiler warning as an error, at the highest warning level (sim/Directory.Build.props). A new rules file starts with `#nullable enable`; check B16 counts the files without it and the count only goes down.
+- The rules (sim/) build with every compiler warning as an error, at the highest warning level (sim/Directory.Build.props). A new rules file starts with `#nullable enable`; check B16 counts the lines of rules code in files without it, and the count only goes down (moving code between files leaves it as it is).
 
 - Rules tests: `/Users/yassineboujida/.dotnet/dotnet test sim-tests -c Release` (about two minutes). They read a FROZEN copy of the content (sim-tests/fixtures/content-freeze), so a price edit cannot break them. `make sim-on-live-content` runs them on the live content: content runs it before landing a change.
 - The safety net (`--filter "Suite=Regression"`) compares with golden files in sim-tests/fixtures/refactor-net. A golden file that changes is a behaviour change: a mistake, or meant, and then it is written again on purpose (HT_NET_WRITE=1) and its diff is read.

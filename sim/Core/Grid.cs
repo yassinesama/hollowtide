@@ -231,8 +231,14 @@ namespace Hollowtide.Core
             // Uphill: the segment's normal that points into the plateau (tested a little inside from the middle).
             var n = len < 1e-3f ? new Vec2(0, 0) : new Vec2(-ab.y / len, ab.x / len);
             if (polygon != null && len >= 1e-3f && !PointInPolygon((a + b) * 0.5f + n * 0.5f, polygon)) n = new Vec2(-n.x, -n.y);
-            for (int cy = 0; cy < Height; cy++)
-                for (int cx = 0; cx < Width; cx++)
+            // 20 Nov (the Range took 2.2 s to start in the app: 60 ramps, each walking all 463,000 cells): only the cells a ramp can
+            // mark are walked. A marked cell's centre lies within 1.5 m of the stretch, or within the slope's run of it on the low side,
+            // or within a cell of it on the top: so inside the stretch's box grown by the largest of those (and one cell more).
+            float grow = Math.Max(1.5f, Math.Max(run, CellSize));
+            int x0 = Math.Max(0, (int)Math.Floor((Math.Min(a.x, b.x) - grow - Origin.x) / CellSize) - 1), x1 = Math.Min(Width - 1, (int)Math.Ceiling((Math.Max(a.x, b.x) + grow - Origin.x) / CellSize) + 1);
+            int y0 = Math.Max(0, (int)Math.Floor((Math.Min(a.y, b.y) - grow - Origin.y) / CellSize) - 1), y1 = Math.Min(Height - 1, (int)Math.Ceiling((Math.Max(a.y, b.y) + grow - Origin.y) / CellSize) + 1);
+            for (int cy = y0; cy <= y1; cy++)
+                for (int cx = x0; cx <= x1; cx++)
                 {
                     int cell = cy * Width + cx;
                     var c = new Vec2(Origin.x + (cx + 0.5f) * CellSize, Origin.y + (cy + 0.5f) * CellSize);

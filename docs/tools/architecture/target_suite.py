@@ -367,7 +367,7 @@ def t_drop_a_folder():
     each under a new id into a copy of the game's data, and the things check must find the copy complete (but for what a map gives it)."""
     import pack
     try:
-        problems = pack.roundtrip(quiet=True)
+        problems = pack.roundtrip(quiet=True) + pack.recipe(quiet=True)   # recipe: a throwaway monster and building, by the checklist
     except (Exception, SystemExit) as e:   # a broken tool is a red target, said in one line
         problems = [f"pack.py failed: {e}"]
     return len(problems), problems[:5]
@@ -388,7 +388,7 @@ TARGETS = [
     ("B5b", "JSON parsed by hand in drawing code", t_json_reads_world, 0, "jam"),
     ("B6a", "Things missing what the schema asks (icon, values, look, cast)", t_thing_completeness, 0, "jam"),
     ("B6b", "Pose tables whose two copies differ", t_pose_copies_differ, 0, "jam"),
-    ("B7", "Add a monster by dropping one folder", t_drop_a_folder, 0, "jam"),
+    ("B7", "Add a monster or a building with no code (folder, checklist)", t_drop_a_folder, 0, "jam"),
     ("B8", "Statements in the hand written new run cleanup", t_new_run_hand_list, 3, "jam"),
     ("B9", "This game's words inside the rules core", t_core_game_words, 0, "jam"),
     ("B10", "Rules tests reading the live content folder", t_tests_on_live_content, 0, "jam"),

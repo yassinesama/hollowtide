@@ -309,6 +309,11 @@ thing-export:
 thing-import:
 	@python3 -I docs/tools/architecture/pack.py import $(DIR) $(if $(AS),--as $(AS))
 
+# The add-to-game recipe proven on a copy of the data (the game is not touched): a throwaway monster comes in as a folder, a throwaway
+# building as a row; prints each checklist before and after what it asked for is filled.
+recipe:
+	@python3 -I docs/tools/architecture/pack.py recipe
+
 # The moving pieces drawing (docs/flow.d2 -> docs/flow.html). Edit the .d2 in the same pass as any change to a tool, a check, a
 # data file or a part of the game; then run this and open the page.
 flow:

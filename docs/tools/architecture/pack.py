@@ -2,6 +2,8 @@
 
     python3 -I docs/tools/architecture/pack.py export <enemy id> [<folder>]     default folder: packs/hollowtide/things/enemies/<id>
     python3 -I docs/tools/architecture/pack.py import <folder> [--as <new id>]  writes each part to its home, then runs the things check
+    python3 -I docs/tools/architecture/pack.py recipe                           the add-to-game recipe proven on a copy: a throwaway
+                                                                                monster and building, their checklists before and after.
     python3 -I docs/tools/architecture/pack.py roundtrip                        the proof: export one, import it under another id into a
                                                                                 copy of the game's data, check the copy. Exit 1 if it fails.
 
@@ -186,6 +188,56 @@ def roundtrip(quiet=False):
     return problems
 
 
+def recipe(quiet=False):
+    """The proof that the add-to-game recipe works, on a COPY of the data (the game is not touched): a throwaway monster comes in as
+    a folder, a throwaway building is added the way a worker would (a row, then what `make thing` lists), and each ends complete.
+    Returns the problems; prints the two checklists (before and after) unless quiet."""
+    problems = []
+    def say(text):
+        if not quiet:
+            print(text)
+    def lines(root, tid):
+        return [(need, ok, detail) for need, ok, detail in check_copy(root, tid)]
+    with tempfile.TemporaryDirectory(prefix="ht-recipe-") as tmp:
+        root, folder = os.path.join(tmp, "game"), os.path.join(tmp, "thing")
+        copy_of_the_data(root)
+        # 1. a monster: copied from an existing one as a folder
+        looks = load(REPO, LOOKS).get("enemies", {})
+        source = sorted(k for k, v in looks.items() if v.get("by") == "crowd")[0]
+        export(REPO, source, folder)
+        import_folder(root, folder, "throwaway_monster")
+        say(f"a throwaway monster, copied from {source} as a folder:")
+        for need, ok, detail in lines(root, "throwaway_monster"):
+            say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
+            if not ok and need not in ("cast", "wave", "model"):   # a map sends it; the art table is refilled by a build
+                problems.append(f"monster: {need}: {detail}")
+        # 2. a building: only its row first, as a worker would start
+        rows = load(REPO, "content/buildings.json")
+        model = "sawmill" if "sawmill" in rows else sorted(k for k, v in rows.items() if isinstance(v, dict) and v.get("group"))[0]
+        insert_row(os.path.join(root, "content/buildings.json"), None, "throwaway_building", rows[model])
+        before = lines(root, "throwaway_building")
+        say(f"a throwaway building, its row only (copied from {model}):")
+        for need, ok, detail in before:
+            say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
+        missing = {need for need, ok, _ in before if not ok}
+        if not {"icon", "look"} <= missing:
+            problems.append(f"building: the checklist did not ask for an icon and a look on a bare row (it asked for: {sorted(missing)})")
+        # ... then what the checklist asked for: an icon and a look row
+        icons = os.path.join(root, "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings")
+        shutil.copy(os.path.join(icons, model + ".png"), os.path.join(icons, "throwaway_building.png"))
+        # (in the real game the picture is drawn by Hollowtide > Render icons and Unity writes its .meta; here both are copies)
+        if os.path.exists(os.path.join(icons, model + ".png.meta")):
+            shutil.copy(os.path.join(icons, model + ".png.meta"), os.path.join(icons, "throwaway_building.png.meta"))
+        look_row = load(REPO, LOOKS).get("buildings", {}).get(model) or {"made": "saw_bench"}
+        insert_row(os.path.join(root, LOOKS), "buildings", "throwaway_building", look_row)
+        say("the same building after filling what the checklist asked for (an icon, a look row):")
+        for need, ok, detail in lines(root, "throwaway_building"):
+            say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
+            if not ok:
+                problems.append(f"building: {need}: {detail}")
+    return problems
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -204,6 +256,12 @@ def main():
         print(f"{tid} imported: " + "; ".join(wrote))
         print("now: make thing ID=" + tid)
         return 0
+    if verb == "recipe":
+        problems = recipe()
+        for p in problems:
+            print("  " + p)
+        print("recipe ok: a new monster and a new building end complete with no code" if not problems else f"recipe: {len(problems)} problems")
+        return 1 if problems else 0
     if verb == "roundtrip":
         problems = roundtrip()
         for p in problems:

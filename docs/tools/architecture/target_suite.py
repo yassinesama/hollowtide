@@ -447,7 +447,13 @@ def main():
                 print(f"             {ex}")
     print(f"\n{total - red} green, {red} red of {total} targets")
     if record:
-        json.dump(now, open(COUNTS, "w"), indent=1)
+        # The file is read AGAIN just before the write and only the lowered ids go into that fresh copy: the measure takes a minute,
+        # and another session's commit may have lowered other ceilings meanwhile (20 Nov: a record put four old ceilings back).
+        fresh = json.load(open(COUNTS)) if os.path.exists(COUNTS) else {}
+        for tid, count in now.items():
+            if (not only or tid in only) and (tid not in fresh or count < fresh[tid]):
+                fresh[tid] = count
+        json.dump(fresh, open(COUNTS, "w"), indent=1)
         open(COUNTS, "a").write("\n")
         print("ceiling written to", short(COUNTS))
         return 0

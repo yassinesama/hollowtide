@@ -53,15 +53,33 @@ namespace Hollowtide.Core
             if (!Grid.InMap(min) || !Grid.InMap(max)) return "blocked";
             if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(pos)) return "out_of_fog";
             if (k.Role != BuildingRole.Merge && OnBeltOnly(min, max)) return BeltOnlyReason;
+            if (BuildingInTheWay(min, max)) return "blocked";
+            if (!NodeUnder(k, pos, ref nodeSlot)) return "blocked";
+            int x0 = Grid.CellX(min.x + 0.01f), x1 = Grid.CellX(max.x - 0.01f), y0 = Grid.CellY(min.y + 0.01f), y1 = Grid.CellY(max.y - 0.01f);
+            if (NodeInTheWay(nodeSlot, x0, x1, y0, y1)) return "blocked";
+            string why = ExtractorNodeWhy(k, pos, half, ref nodeSlot) ?? FootprintGroundWhy(k, x0, x1, y0, y1);
+            if (why != null) return why;
+            if (FootprintHeld(x0, x1, y0, y1)) return "blocked";
+            if (k.Role == BuildingRole.Unloader && !TouchesStore(x0, x1, y0, y1)) return "no_store";
+            return null;
+        }
 
+        /// <summary>CheckBuilding: a building stands on the footprint (BlockedAt says which). One being moved does not stand in its own way.</summary>
+        bool BuildingInTheWay(Vec2 min, Vec2 max)
+        {
             for (int s = 0; s < Buildings.High; s++)
             {
                 if (!Buildings.IsAlive(s)) continue;
                 ref readonly Building b = ref Buildings.items[s];
                 if (Lifted(b.Id)) continue; // the building being moved (or a moved group) does not stand in its own way
-                if (RectsOverlap(min, max, b.Min, b.Max)) { BlockedAt = b.Pos; return "blocked"; }
+                if (RectsOverlap(min, max, b.Min, b.Max)) { BlockedAt = b.Pos; return true; }
             }
+            return false;
+        }
 
+        /// <summary>CheckBuilding: the node an extractor placed on it would work (nodeSlot). False when another building already works it.</summary>
+        bool NodeUnder(BuildingKind k, Vec2 pos, ref int nodeSlot)
+        {
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s)) continue;
@@ -69,15 +87,20 @@ namespace Hollowtide.Core
                 if (n.Kind < 0) continue;
                 if (k.Role == BuildingRole.Extractor && k.Works(n.Kind) && Vec2.DistSq(pos, n.Pos) <= n.Radius * n.Radius)
                 {
-                    if (n.OccupiedBy != 0 && !Lifted(n.OccupiedBy)) { BlockedAt = n.Pos; return "blocked"; }
+                    if (n.OccupiedBy != 0 && !Lifted(n.OccupiedBy)) { BlockedAt = n.Pos; return false; }
                     nodeSlot = s;
                 }
             }
-            int fx0 = Grid.CellX(min.x + 0.01f), fx1 = Grid.CellX(max.x - 0.01f), fy0 = Grid.CellY(min.y + 0.01f), fy1 = Grid.CellY(max.y - 0.01f);
+            return true;
+        }
+
+        /// <summary>CheckBuilding: a tree, rock or ore (other than the one worked, and its kind) holds a tile of the footprint.</summary>
+        bool NodeInTheWay(int nodeSlot, int fx0, int fx1, int fy0, int fy1)
+        {
+            if (onBeltTile >= 0) return false;                                                   // 13 Nov evening ("I can't build the router"): a junction dropped on a belt tile stands where the belt already lies, deposit or not
             for (int s = 0; s < Nodes.High; s++)
             {
                 if (!Nodes.IsAlive(s) || s == nodeSlot) continue;
-                if (onBeltTile >= 0) break;                                                      // 13 Nov evening ("I can't build the router"): a junction dropped on a belt tile stands where the belt already lies, deposit or not
                 ref readonly Node n = ref Nodes.items[s];
                 if (n.Kind < 0) continue;
                 // A camp in a dense grove may stand on the trees of its own kind: that is how a cluster is cut down.
@@ -89,24 +112,31 @@ namespace Hollowtide.Core
                 for (int y = Math.Max(ny0, fy0); y <= Math.Min(ny1, fy1) && !hit; y++)
                     for (int x = Math.Max(nx0, fx0); x <= Math.Min(nx1, fx1) && !hit; x++)
                         hit = NodeHolds(n.Pos, n.Radius, y * Grid.Width + x);
-                if (hit) { BlockedAt = n.Pos; return "blocked"; }
+                if (hit) { BlockedAt = n.Pos; return true; }
             }
-            if (k.Role == BuildingRole.Extractor && k.WorkRadius > 0)
-            {
-                // Working a circle: the nearest node to its centre fixes the kind; it needs one of that kind with something left in reach.
-                nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach, k);
-                if (lastInReach == 0) return LockedInReach(pos, k, out LockedItem) is int level ? "locked_" + level : "no_node"; // 11 Nov: an ore in reach not open yet says its level, not "nothing in reach"
-                // 14 Nov (Yassine): at most Tables.MinesPerDeposit on one deposit; the nearest other in reach with room, else deposit_full.
-                if (nodeSlot >= 0 && Tables.MinesPerDeposit > 0 && !OldDeposits && IsDeposit(Nodes.items[nodeSlot].Kind) && MinesOn(nodeSlot) >= Tables.MinesPerDeposit)
-                {
-                    nodeSlot = DepositWithRoom(pos, half, k.WorkRadius, Nodes.items[nodeSlot].Kind);
-                    if (nodeSlot < 0) return "deposit_full";
-                }
-            }
-            else if (k.Role == BuildingRole.Extractor && nodeSlot < 0) return "not_a_node";
+            return false;
+        }
 
-            // Water and walls under the footprint.
-            int x0 = Grid.CellX(min.x + 0.01f), x1 = Grid.CellX(max.x - 0.01f), y0 = Grid.CellY(min.y + 0.01f), y1 = Grid.CellY(max.y - 0.01f);
+        /// <summary>CheckBuilding, an extractor: why it has nothing to work there, or null (nodeSlot is then the node it works).</summary>
+        string ExtractorNodeWhy(BuildingKind k, Vec2 pos, float half, ref int nodeSlot)
+        {
+            if (k.Role != BuildingRole.Extractor) return null;
+            if (k.WorkRadius <= 0) return nodeSlot < 0 ? "not_a_node" : null;
+            // Working a circle: the nearest node to its centre fixes the kind; it needs one of that kind with something left in reach.
+            nodeSlot = CircleNode(pos, half, k.WorkRadius, -1, out int circleKind, out lastInReach, k);
+            if (lastInReach == 0) return LockedInReach(pos, k, out LockedItem) is int level ? "locked_" + level : "no_node"; // 11 Nov: an ore in reach not open yet says its level, not "nothing in reach"
+            // 14 Nov (Yassine): at most Tables.MinesPerDeposit on one deposit; the nearest other in reach with room, else deposit_full.
+            if (nodeSlot >= 0 && Tables.MinesPerDeposit > 0 && !OldDeposits && IsDeposit(Nodes.items[nodeSlot].Kind) && MinesOn(nodeSlot) >= Tables.MinesPerDeposit)
+            {
+                nodeSlot = DepositWithRoom(pos, half, k.WorkRadius, Nodes.items[nodeSlot].Kind);
+                if (nodeSlot < 0) return "deposit_full";
+            }
+            return null;
+        }
+
+        /// <summary>CheckBuilding: why the ground under the footprint takes no building (water, unbuildable, astride a cliff, a pier not on the shore), or null.</summary>
+        string FootprintGroundWhy(BuildingKind k, int x0, int x1, int y0, int y1)
+        {
             int footLevel = Grid.level[y0 * Grid.Width + x0];
             int land = 0, wet = 0;
             for (int y = y0; y <= y1; y++)
@@ -119,22 +149,27 @@ namespace Hollowtide.Core
                     if (Grid.level[c] != footLevel) return "cliff"; // astride a cliff edge
                 }
             if (k.ShorePlacement && (land == 0 || wet == 0)) return "not_shore"; // the harpoon pier: some of it on land, some on water
+            return null;
+        }
+
+        /// <summary>CheckBuilding: a wall crosses the footprint, or a belt or fork holds one of its tiles (BlockedAt says where).</summary>
+        bool FootprintHeld(int x0, int x1, int y0, int y1)
+        {
             // A wall across the footprint (an edge between two of its tiles) stands in the way; one along its rim does not.
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if ((x < x1 && Grid.WallBetween(c, c + 1) != 0) || (y < y1 && Grid.WallBetween(c, c + Grid.Width) != 0)) { BlockedAt = Grid.CellCentre(c); return "blocked"; }
+                    if ((x < x1 && Grid.WallBetween(c, c + 1) != 0) || (y < y1 && Grid.WallBetween(c, c + Grid.Width) != 0)) { BlockedAt = Grid.CellCentre(c); return true; }
                 }
             // Belts and forks hold their tiles.
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)
                 {
                     int c = y * Grid.Width + x;
-                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile && !beltsGiveWay && !LiftedBelt(c))) { BlockedAt = Grid.CellCentre(c); return "blocked"; }
+                    if (forkAt[c] > 0 || (beltAt[c] > 0 && c != onBeltTile && !beltsGiveWay && !LiftedBelt(c))) { BlockedAt = Grid.CellCentre(c); return true; }
                 }
-            if (k.Role == BuildingRole.Unloader && !TouchesStore(x0, x1, y0, y1)) return "no_store";
-            return null;
+            return false;
         }
 
         /// <summary>A tile edge of this footprint touches a working building that holds the pile (a storehouse or the core). A corner does not count.</summary>

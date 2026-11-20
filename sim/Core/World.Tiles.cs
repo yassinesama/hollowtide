@@ -900,67 +900,102 @@ namespace Hollowtide.Core
                 RefusedCell = c;                                                                // a refusal below is on this tile
                 inRow = 0;
                 bool first = i == 0, last = i == walkCells.Count - 1;
-                var p = Grid.CellCentre(c);
-                if (!Grid.InMap(p)) return "blocked";
-                if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
-                string wet = BeltWaterWhy(c, water, first || last);
-                if (wet != null) return wet;
-                if (!water && !BeltGround(c)) return Unbuildable(c);
-                if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return Rules >= RulesBeltSteps ? "too_steep" : "cliff"; // a belt crosses a cliff only at a ramp
-                if (i > 0 && BeltBars(walkCells[i - 1], c)) return "blocked";
+                string why = BeltGroundWhy(i, water, first || last);
+                if (why != null) return why;
                 int arriving = i > 0 ? walkOuts[i - 1] : -1;
-                if (buildingAt[c] > 0 && !first && !last && Buildings.items[buildingAt[c] - 1].Wrecked)
-                {
-                    // A ruin on the way (9 Nov, his wrecked forward base): a ruined junction comes back as part of the line; any other ruin is in the way, named.
-                    if (!IsJunction(buildingAt[c] - 1)) return "ruin_in_the_way_" + Tables.Buildings[Buildings.items[buildingAt[c] - 1].Kind].Name;
-                    ruinCells.Add(c);
-                    continue;
-                }
                 if (buildingAt[c] > 0)
                 {
-                    if (!first && !last)
-                    {
-                        if (!Tables.Belt.BridgeAllowed) return "blocked";
-                        CrossRefused = c;
-                        return "no_cross";
-                    }
-                    if (last && !TakesOn(buildingAt[c] - 1, Opposite(arriving)))
-                        return Rules >= RulesMakerSides && GivesOn(buildingAt[c] - 1, Opposite(arriving)) ? "into_out_side" : "no_input";   // rules 78: brought into the side it gives on
-                    // A maker gives only at its front (8 Nov). One that gives nothing may still start a belt, simply not linked (4 Nov).
-                    if (first && !last && GivesOutput(Buildings.items[buildingAt[c] - 1].Kind) && !GivesOn(buildingAt[c] - 1, walkOuts[0]))
-                        return Rules >= RulesMakerSides && Tables.Buildings[Buildings.items[buildingAt[c] - 1].Kind].Role == BuildingRole.Refiner && TakesOn(buildingAt[c] - 1, walkOuts[0]) ? "out_of_in_side" : "no_output";   // rules 78 (ui): led out of a side that takes
+                    why = BeltOnBuildingWhy(c, first, last, arriving);
+                    if (why != null) return why;
                     continue;
                 }
                 if (forkAt[c] > 0) continue;
-                int o = TileOut(c);
-                if (o >= 0)
+                if (TileOut(c) >= 0)
                 {
-                    if (last && drawn && Rules >= RulesTakeOver && !LegacyBeltJoins && !Pinned(c) && bridgeAt[c] == 0) { replaced++; continue; }   // 18: the last tile is taken over, straight on
-                    if (last) { if (OutOn(c, Opposite(arriving)) == Opposite(arriving)) return "belt_crossing"; continue; }
-                    if (first)
-                    {
-                        // 13 Nov evening (Yassine: "starting on an existing belt is always fine"): from any belt tile, which turns to follow the
-                        // line; only a tile pinned under or over a bridge keeps its way.
-                        int leaving = OutOn(c, walkOuts[0]);
-                        if (!drawn && TileHasNext(c, leaving)) return "belt_crossing";
-                        if (Pinned(c) && leaving != walkOuts[0]) return "no_cross";
-                        if (leaving != walkOuts[0]) replaced++;
-                        continue;
-                    }
-                    if (arriving == walkOuts[i] && GoesUnder(c, arriving)) { newTiles++; continue; }
-                    if (drawn && ReplacesBeltAt(i)) { replaced++; continue; }
-                    string cross = CrossWhy(c, arriving, walkOuts[i]);
-                    if (cross == null && row == MaxBridgesInRow) cross = "no_cross";
-                    if (cross == null) { bridgeCells.Add(c); inRow = row + 1; continue; }
-                    // 13 Nov evening ("a belt drawn over existing belt tiles always replaces them, direction and bends as newly drawn"): along it
-                    // or bending on it, the line takes the tile's place. Straight across it rides over (a bridge, above); a bridge tile refuses.
-                    if (cross == "no_cross") CrossRefused = c;                                    // cut across: a crossing, as before
-                    return cross;
+                    why = BeltOnBeltWhy(i, first, last, arriving, drawn, row, ref newTiles, ref inRow, ref replaced);
+                    if (why != null) return why;
+                    continue;
                 }
                 if (Grid.tree[c]) return "forest";
                 newTiles++;
             }
             RefusedCell = -1;
+            return BeltEndsWhy(newTiles > 0 || bridgeCells.Count > 0 || replaced > 0);
+        }
+
+        /// <summary>CheckBelt, the line's tile i: why the ground there takes no belt (off the map, in the fog, wet, unbuildable, up a cliff, barred), or null.</summary>
+        string BeltGroundWhy(int i, bool water, bool end)
+        {
+            int c = walkCells[i];
+            var p = Grid.CellCentre(c);
+            if (!Grid.InMap(p)) return "blocked";
+            if (Options.PlaceOnlyInRevealed && !Fog.IsRevealed(p)) return "out_of_fog";
+            string wet = BeltWaterWhy(c, water, end);
+            if (wet != null) return wet;
+            if (!water && !BeltGround(c)) return Unbuildable(c);
+            if (i > 0 && Grid.CliffBetween(walkCells[i - 1], c)) return Rules >= RulesBeltSteps ? "too_steep" : "cliff"; // a belt crosses a cliff only at a ramp
+            if (i > 0 && BeltBars(walkCells[i - 1], c)) return "blocked";
+            return null;
+        }
+
+        /// <summary>CheckBelt, a tile holding a building: null when the line may leave it (first), arrive at it (last) or take a ruined junction back on its way.</summary>
+        string BeltOnBuildingWhy(int c, bool first, bool last, int arriving)
+        {
+            int b = buildingAt[c] - 1;
+            if (!first && !last && Buildings.items[b].Wrecked)
+            {
+                // A ruin on the way (9 Nov, his wrecked forward base): a ruined junction comes back as part of the line; any other ruin is in the way, named.
+                if (!IsJunction(b)) return "ruin_in_the_way_" + Tables.Buildings[Buildings.items[b].Kind].Name;
+                ruinCells.Add(c);
+                return null;
+            }
+            if (!first && !last)
+            {
+                if (!Tables.Belt.BridgeAllowed) return "blocked";
+                CrossRefused = c;
+                return "no_cross";
+            }
+            if (last && !TakesOn(b, Opposite(arriving)))
+                return Rules >= RulesMakerSides && GivesOn(b, Opposite(arriving)) ? "into_out_side" : "no_input";   // rules 78: brought into the side it gives on
+            // A maker gives only at its front (8 Nov). One that gives nothing may still start a belt, simply not linked (4 Nov).
+            if (first && !last && GivesOutput(Buildings.items[b].Kind) && !GivesOn(b, walkOuts[0]))
+                return Rules >= RulesMakerSides && Tables.Buildings[Buildings.items[b].Kind].Role == BuildingRole.Refiner && TakesOn(b, walkOuts[0]) ? "out_of_in_side" : "no_output";   // rules 78 (ui): led out of a side that takes
+            return null;
+        }
+
+        /// <summary>
+        /// CheckBelt, the line's tile i holding a belt: null when the line takes it over, starts or ends on it, goes under it or bridges it
+        /// (counted in newTiles, replaced, bridgeCells and the bridges in a row), otherwise why not.
+        /// </summary>
+        string BeltOnBeltWhy(int i, bool first, bool last, int arriving, bool drawn, int row, ref float newTiles, ref int inRow, ref int replaced)
+        {
+            int c = walkCells[i];
+            if (last && drawn && Rules >= RulesTakeOver && !LegacyBeltJoins && !Pinned(c) && bridgeAt[c] == 0) { replaced++; return null; }   // 18: the last tile is taken over, straight on
+            if (last) return OutOn(c, Opposite(arriving)) == Opposite(arriving) ? "belt_crossing" : null;
+            if (first)
+            {
+                // 13 Nov evening (Yassine: "starting on an existing belt is always fine"): from any belt tile, which turns to follow the
+                // line; only a tile pinned under or over a bridge keeps its way.
+                int leaving = OutOn(c, walkOuts[0]);
+                if (!drawn && TileHasNext(c, leaving)) return "belt_crossing";
+                if (Pinned(c) && leaving != walkOuts[0]) return "no_cross";
+                if (leaving != walkOuts[0]) replaced++;
+                return null;
+            }
+            if (arriving == walkOuts[i] && GoesUnder(c, arriving)) { newTiles++; return null; }
+            if (drawn && ReplacesBeltAt(i)) { replaced++; return null; }
+            string cross = CrossWhy(c, arriving, walkOuts[i]);
+            if (cross == null && row == MaxBridgesInRow) cross = "no_cross";
+            if (cross == null) { bridgeCells.Add(c); inRow = row + 1; return null; }
+            // 13 Nov evening ("a belt drawn over existing belt tiles always replaces them, direction and bends as newly drawn"): along it
+            // or bending on it, the line takes the tile's place. Straight across it rides over (a bridge, above); a bridge tile refuses.
+            if (cross == "no_cross") CrossRefused = c;                                    // cut across: a crossing, as before
+            return cross;
+        }
+
+        /// <summary>CheckBelt, after every tile passed: the line's two ends. laysSomething: it adds, bridges or replaces a tile.</summary>
+        string BeltEndsWhy(bool laysSomething)
+        {
             bool turnsEnd = walkCells.Count == 2 && TileOut(walkCells[0]) >= 0 && TileOut(walkCells[0]) != walkOuts[0];
             // A cut belt rejoined (9 Nov, his 09:27 game): its open end dragged onto the belt or building right after it lays no tile, it links them.
             int head = walkCells[0], tail = walkCells[walkCells.Count - 1];
@@ -973,7 +1008,7 @@ namespace Hollowtide.Core
                 int ahead = Neighbour(tail, walkOuts[walkCells.Count - 2]);
                 if (ahead >= 0 && buildingAt[ahead] > 0 && Tables.Buildings[Buildings.items[buildingAt[ahead] - 1].Kind].DoorTiles != null && !DoorAt(buildingAt[ahead] - 1, ahead, Opposite(walkOuts[walkCells.Count - 2]))) { RefusedCell = tail; return "no_door"; }
             }
-            if (newTiles > 0 || bridgeCells.Count > 0 || turnsEnd || rejoins || replaced > 0) return null;
+            if (laysSomething || turnsEnd || rejoins) return null;
             // 13 Nov evening (his mason joined to the belt in front of it, refused bad_shape three times): a building drawn straight onto the
             // flank of a belt touching it joins it there; nothing crosses, nothing is laid.
             if (SideJoin(walkCells, walkOuts)) return null;

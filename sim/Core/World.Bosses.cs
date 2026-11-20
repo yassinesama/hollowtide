@@ -816,143 +816,203 @@ namespace Hollowtide.Core
             return (dx * dir.x + dy * dir.y) / len >= cosHalf;
         }
 
+        /// <summary>One breath's numbers, worked out once and handed to each part of it.</summary>
+        struct Flame
+        {
+            public int Id; public Vec2 Mouth, Dir; public float Len, CosHalf;
+            /// <summary>Rules 35: the flame ends on the first stone wall or gate on its line.</summary>
+            public bool StoneStops;
+            /// <summary>The kind's own burn (seconds, per second) and what stone takes at once.</summary>
+            public float Secs, Dps, Stone;
+            /// <summary>Rules 64: anything of wood burns down in WoodSecs, whatever its size.</summary>
+            public bool WoodBurnsDown; public float WoodSecs;
+            /// <summary>Rules 64: the kind sweeps its flame.</summary>
+            public bool Sweeps;
+        }
+
+        bool InFlame(in Flame f, Vec2 p, float extra) => InCone(f.Mouth, f.Dir, f.Len, f.CosHalf, p, extra);
+        /// <summary>Rules 64, a sweeping flame: it reaches what stands in front of it within its length, not only the cone.</summary>
+        static bool Swept(in Flame f, Vec2 p) => Vec2.Dist(f.Mouth, p) <= f.Len + 0.5f && (p.x - f.Mouth.x) * f.Dir.x + (p.y - f.Mouth.y) * f.Dir.y >= -0.5f;
+        bool StoneHides(in Flame f, Vec2 p, int but) => f.StoneStops && BehindStone(f.Mouth, p, but);
+
         /// <summary>
         /// The breath: a cone from its mouth along its facing. Wooden things in it catch fire (walls that burn, wood buildings, belt tiles);
         /// stone takes BreathStoneScale of the fire at once. False (and no breath) while nothing stands in the cone.
         /// </summary>
         bool Breathe(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
-            var dir = Facing(s);
-            var mouth = pos + dir * k.Radius;
-            float len = k.BreathLength;
+            var f = new Flame { Dir = Facing(s), Len = k.BreathLength };
+            f.Mouth = pos + f.Dir * k.Radius;
             float half = (k.BreathHalfAngle + (Rules >= RulesMaterials ? k.BreathSweepDegrees * 0.5f : 0f)) * 3.14159265f / 180f;   // rules 64: a sweep widens the flame
-            float cosHalf = DetMath.Cos(half);
-            bool any = false;
-            for (int w = 0; w < Walls.High && !any; w++)
-                if (Walls.IsAlive(w) && InCone(mouth, dir, len, cosHalf, (Walls.items[w].From + Walls.items[w].To) * 0.5f, 0.5f)) any = true;
-            for (int b = 0; b < Buildings.High && !any; b++)
-                if (Working(b) && b != goalSlot && InCone(mouth, dir, len, cosHalf, Buildings.items[b].Pos, Buildings.items[b].Half)) any = true;
-            for (int p = 0; p < BeltPieces.High && !any; p++)
-                if (BeltPieces.IsAlive(p) && InCone(mouth, dir, len, cosHalf, BeltPieces.items[p].Pos, 0.5f)) any = true;
-            // The core and units in the cone call the breath too (it shows). Units burn when the kind says so; the core never does.
-            if (!any && goalSlot >= 0 && InCone(mouth, dir, len, cosHalf, Buildings.items[goalSlot].Pos, Buildings.items[goalSlot].Half)) any = true;
-            for (int u = 0; u < Units.High && !any; u++)
-                if (Units.IsAlive(u) && InCone(mouth, dir, len, cosHalf, new Vec2(Units.x[u], Units.y[u]), 0.5f)) any = true;
-            if (!any) return false;
+            f.CosHalf = DetMath.Cos(half);
+            if (!FlameFindsSomething(f)) return false;
 
-            int id = Enemies.IdOf(s);
+            f.Id = Enemies.IdOf(s);
             // 18 Nov, rules 35 (Yassine: a stone wall stops the flame): the flame ends on the first stone wall or gate on its line and
             // hurts nothing behind one; wooden walls do not stop it.
-            bool stoneStops = Rules >= RulesStoneStopsFire;
-            float drawn = stoneStops ? StoneAlong(mouth, dir, len) : len;
-            events.Add(CoreEvents.FireBreath, id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), drawn, mouth);
-            float secs = k.BreathBurnSeconds, dps = EnemyDamage(s, k.BreathBurnPerSecond), stone = secs * dps * k.BreathStoneScale;
+            f.StoneStops = Rules >= RulesStoneStopsFire;
+            float drawn = f.StoneStops ? StoneAlong(f.Mouth, f.Dir, f.Len) : f.Len;
+            events.Add(CoreEvents.FireBreath, f.Id, ((int)Math.Round(Enemies.facing[s]) % 360 + 360) % 360, (int)Math.Round(k.BreathHalfAngle), drawn, f.Mouth);
+            f.Secs = k.BreathBurnSeconds; f.Dps = EnemyDamage(s, k.BreathBurnPerSecond); f.Stone = f.Secs * f.Dps * k.BreathStoneScale;
             // 19 Nov night, rules 64 (Yassine: "it should really easily burn all wooden walls in 10 sec and also the trap, anything made of
             // wood"): anything of wood the flame catches burns down in BurnSecondsWood, whatever its size; stone and iron do not burn.
-            bool woodBurnsDown = Rules >= RulesMaterials;
-            float woodSecs = Math.Max(0.5f, Tables.BurnSecondsWood);
-            List<int> litNow = woodBurnsDown && Rules >= RulesFlameAlong && k.BreathSweepDegrees > 0 ? new List<int>() : null;
+            f.WoodBurnsDown = Rules >= RulesMaterials;
+            f.WoodSecs = Math.Max(0.5f, Tables.BurnSecondsWood);
+            f.Sweeps = k.BreathSweepDegrees > 0;
+            var litNow = FlameOnWalls(f, events);
+            if (litNow != null && litNow.Count > 0) FlameAlongWalls(f, litNow, events);
+            FlameOnBuildings(f, events);
+            FlameOnBelts(f, events);
+            if (f.WoodBurnsDown) FlameOnTraps(f, events);
+            if (k.BreathUnitBurnPerSecond > 0 && k.BreathUnitBurnSeconds > 0) FlameOnUnits(f, k.BreathUnitBurnSeconds, EnemyDamage(s, k.BreathUnitBurnPerSecond), events);
+            return true;
+        }
+
+        /// <summary>Something stands in the cone: a wall, a building, a belt tile, the core or a unit (the core and units call the breath too; it shows).</summary>
+        bool FlameFindsSomething(in Flame f)
+        {
+            for (int w = 0; w < Walls.High; w++)
+                if (Walls.IsAlive(w) && InFlame(f, (Walls.items[w].From + Walls.items[w].To) * 0.5f, 0.5f)) return true;
+            for (int b = 0; b < Buildings.High; b++)
+                if (Working(b) && b != goalSlot && InFlame(f, Buildings.items[b].Pos, Buildings.items[b].Half)) return true;
+            for (int p = 0; p < BeltPieces.High; p++)
+                if (BeltPieces.IsAlive(p) && InFlame(f, BeltPieces.items[p].Pos, 0.5f)) return true;
+            // Units burn when the kind says so; the core never does.
+            if (goalSlot >= 0 && InFlame(f, Buildings.items[goalSlot].Pos, Buildings.items[goalSlot].Half)) return true;
+            for (int u = 0; u < Units.High; u++)
+                if (Units.IsAlive(u) && InFlame(f, new Vec2(Units.x[u], Units.y[u]), 0.5f)) return true;
+            return false;
+        }
+
+        /// <summary>A wooden wall piece catches (or keeps) fire for secs.</summary>
+        void LightWall(in Flame f, ref Wall tw, Vec2 m, float secs, float dps, EventBuffer events)
+        {
+            if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, f.Id, secs, m);
+            tw.BurnLeft = Math.Max(tw.BurnLeft, secs);
+            tw.BurnDps = Math.Max(tw.BurnDps, dps);
+        }
+
+        /// <summary>Rules 64: the burn per second that takes a wooden piece down in the flame's wood seconds (its burn rate is applied as it burns).</summary>
+        float WoodWallDps(in Flame f, in Wall tw) => Math.Max(f.Dps, tw.MaxHp / f.WoodSecs / Math.Max(0.01f, Tables.Walls[tw.Kind].BurnRate));
+
+        /// <summary>The walls in the flame: wood catches fire, stone takes its share at once. Gives the pieces lit, for a sweeping flame of rules 67 (null otherwise).</summary>
+        List<int> FlameOnWalls(in Flame f, EventBuffer events)
+        {
+            List<int> litNow = f.WoodBurnsDown && Rules >= RulesFlameAlong && f.Sweeps ? new List<int>() : null;
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
                 ref Wall tw = ref Walls.items[w];
                 var m = (tw.From + tw.To) * 0.5f;
                 // Rules 64, a sweeping flame: along a wall it reaches every piece in front of it within its length, not only the cone.
-                bool swept = woodBurnsDown && k.BreathSweepDegrees > 0 && Vec2.Dist(mouth, m) <= len + 0.5f && (m.x - mouth.x) * dir.x + (m.y - mouth.y) * dir.y >= -0.5f;
-                if (!swept && !InCone(mouth, dir, len, cosHalf, m, 0.5f)) continue;
-                if (stoneStops && BehindStone(mouth, m, tw.Id)) continue;
-                bool wood = woodBurnsDown ? Tables.Walls[tw.Kind].Material == Materials.Wood : Tables.Walls[tw.Kind].Burns;
-                if (!wood) { tw.Hp -= stone; continue; }
-                float wsecs = woodBurnsDown ? woodSecs : secs;
-                float wdps = woodBurnsDown ? Math.Max(dps, tw.MaxHp / woodSecs / Math.Max(0.01f, Tables.Walls[tw.Kind].BurnRate)) : dps;   // the burn rate is applied as it burns
-                if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, wsecs, m);
-                tw.BurnLeft = Math.Max(tw.BurnLeft, wsecs);
-                tw.BurnDps = Math.Max(tw.BurnDps, wdps);
+                bool swept = f.WoodBurnsDown && f.Sweeps && Swept(f, m);
+                if (!swept && !InFlame(f, m, 0.5f)) continue;
+                if (StoneHides(f, m, tw.Id)) continue;
+                bool wood = f.WoodBurnsDown ? Tables.Walls[tw.Kind].Material == Materials.Wood : Tables.Walls[tw.Kind].Burns;
+                if (!wood) { tw.Hp -= f.Stone; continue; }
+                LightWall(f, ref tw, m, f.WoodBurnsDown ? f.WoodSecs : f.Secs, f.WoodBurnsDown ? WoodWallDps(f, tw) : f.Dps, events);
                 litNow?.Add(w);
             }
-            // 19 Nov night, rules 67 (world's scene: a drake facing the middle of a 10 piece wooden wall lit 1 to 3 pieces): a sweeping flame runs
-            // along the wooden face it hits, so every wooden piece on the same straight line within its flame length of a piece it lit catches too.
-            if (litNow != null && litNow.Count > 0)
+            return litNow;
+        }
+
+        /// <summary>
+        /// 19 Nov night, rules 67 (world's scene: a drake facing the middle of a 10 piece wooden wall lit 1 to 3 pieces): a sweeping flame runs
+        /// along the wooden face it hits, so every wooden piece on the same straight line within its flame length of a piece it lit catches too.
+        /// </summary>
+        void FlameAlongWalls(in Flame f, List<int> litNow, EventBuffer events)
+        {
+            for (int w = 0; w < Walls.High; w++)
             {
-                int first = litNow.Count;
-                for (int w = 0; w < Walls.High; w++)
-                {
-                    if (!Walls.IsAlive(w) || litNow.Contains(w)) continue;
-                    ref Wall tw = ref Walls.items[w];
-                    if (Tables.Walls[tw.Kind].Material != Materials.Wood) continue;
-                    var m = (tw.From + tw.To) * 0.5f;
-                    bool along = false;
-                    for (int i = 0; i < first && !along; i++)
-                    {
-                        ref readonly Wall lw = ref Walls.items[litNow[i]];
-                        var d = lw.To - lw.From;
-                        float l2 = d.LengthSq;
-                        if (l2 < 1e-6f) continue;
-                        var lm = (lw.From + lw.To) * 0.5f;
-                        float cross = Math.Abs(d.x * (m.y - lm.y) - d.y * (m.x - lm.x)) / (float)Math.Sqrt(l2);   // off its line
-                        var e2 = tw.To - tw.From;
-                        float par = Math.Abs(d.x * e2.y - d.y * e2.x);
-                        if (cross < 0.05f && par < 0.05f * l2 && Vec2.Dist(m, lm) <= len + 0.5f) along = true;
-                    }
-                    if (!along) continue;
-                    float wdps = Math.Max(dps, tw.MaxHp / woodSecs / Math.Max(0.01f, Tables.Walls[tw.Kind].BurnRate));
-                    if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, id, woodSecs, m);
-                    tw.BurnLeft = Math.Max(tw.BurnLeft, woodSecs);
-                    tw.BurnDps = Math.Max(tw.BurnDps, wdps);
-                }
+                if (!Walls.IsAlive(w) || litNow.Contains(w)) continue;
+                ref Wall tw = ref Walls.items[w];
+                if (Tables.Walls[tw.Kind].Material != Materials.Wood) continue;
+                var m = (tw.From + tw.To) * 0.5f;
+                if (!OnALitLine(f, litNow, tw, m)) continue;
+                LightWall(f, ref tw, m, f.WoodSecs, WoodWallDps(f, tw), events);
             }
+        }
+
+        /// <summary>The piece lies on the straight line of a piece the flame lit, within the flame's length of it.</summary>
+        bool OnALitLine(in Flame f, List<int> litNow, in Wall tw, Vec2 m)
+        {
+            for (int i = 0; i < litNow.Count; i++)
+            {
+                ref readonly Wall lw = ref Walls.items[litNow[i]];
+                var d = lw.To - lw.From;
+                float l2 = d.LengthSq;
+                if (l2 < 1e-6f) continue;
+                var lm = (lw.From + lw.To) * 0.5f;
+                float cross = Math.Abs(d.x * (m.y - lm.y) - d.y * (m.x - lm.x)) / (float)Math.Sqrt(l2);   // off its line
+                var e2 = tw.To - tw.From;
+                float par = Math.Abs(d.x * e2.y - d.y * e2.x);
+                if (cross < 0.05f && par < 0.05f * l2 && Vec2.Dist(m, lm) <= f.Len + 0.5f) return true;
+            }
+            return false;
+        }
+
+        void FlameOnBuildings(in Flame f, EventBuffer events)
+        {
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Working(b) || b == goalSlot) continue;
                 ref Building tb = ref Buildings.items[b];
-                if (!InCone(mouth, dir, len, cosHalf, tb.Pos, tb.Half)) continue;
-                if (stoneStops && BehindStone(mouth, tb.Pos, 0)) continue;
-                if (tb.Material != 0) { HurtBuilding(ref tb, stone); continue; }
-                float bsecs = woodBurnsDown ? woodSecs : secs, bdps = woodBurnsDown ? Math.Max(dps, tb.MaxHp / woodSecs) : dps;
-                if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, id, bsecs, tb.Pos);
+                if (!InFlame(f, tb.Pos, tb.Half)) continue;
+                if (StoneHides(f, tb.Pos, 0)) continue;
+                if (tb.Material != 0) { HurtBuilding(ref tb, f.Stone); continue; }
+                float bsecs = f.WoodBurnsDown ? f.WoodSecs : f.Secs, bdps = f.WoodBurnsDown ? Math.Max(f.Dps, tb.MaxHp / f.WoodSecs) : f.Dps;
+                if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, f.Id, bsecs, tb.Pos);
                 tb.BurnLeft = Math.Max(tb.BurnLeft, bsecs);
                 tb.BurnDps = Math.Max(tb.BurnDps, bdps);
             }
+        }
+
+        void FlameOnBelts(in Flame f, EventBuffer events)
+        {
             for (int p = 0; p < BeltPieces.High; p++)
             {
                 if (!BeltPieces.IsAlive(p)) continue;
                 ref BeltPiece q = ref BeltPieces.items[p];
-                if (!InCone(mouth, dir, len, cosHalf, q.Pos, 0.5f)) continue;
-                if (stoneStops && BehindStone(mouth, q.Pos, 0)) continue;
-                float qsecs = woodBurnsDown ? woodSecs : secs, qdps = woodBurnsDown ? Math.Max(dps, q.MaxHp / woodSecs) : dps;
-                if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, id, qsecs, q.Pos);
+                if (!InFlame(f, q.Pos, 0.5f)) continue;
+                if (StoneHides(f, q.Pos, 0)) continue;
+                float qsecs = f.WoodBurnsDown ? f.WoodSecs : f.Secs, qdps = f.WoodBurnsDown ? Math.Max(f.Dps, q.MaxHp / f.WoodSecs) : f.Dps;
+                if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, f.Id, qsecs, q.Pos);
                 q.BurnLeft = Math.Max(q.BurnLeft, qsecs);
                 q.BurnDps = Math.Max(q.BurnDps, qdps);
             }
-            // Rules 64: wooden traps in the flame catch fire too, and are gone when they have burnt.
-            if (woodBurnsDown)
-                for (int r = 0; r < Traps.High; r++)
-                {
-                    if (!Traps.IsAlive(r)) continue;
-                    ref Trap tt = ref Traps.items[r];
-                    if (Tables.Traps[tt.Kind].Material != Materials.Wood) continue;
-                    // rules 67: a sweeping flame reaches every wooden trap in front of it within its length, as it does walls
-                    bool sweptTrap = Rules >= RulesFlameAlong && k.BreathSweepDegrees > 0 && Vec2.Dist(mouth, tt.Mid) <= len + 0.5f && (tt.Mid.x - mouth.x) * dir.x + (tt.Mid.y - mouth.y) * dir.y >= -0.5f;
-                    if (!sweptTrap && !InCone(mouth, dir, len, cosHalf, tt.Mid, 0.5f)) continue;
-                    if (stoneStops && BehindStone(mouth, tt.Mid, 0)) continue;
-                    if (tt.BurnLeft <= 0) events.Add(CoreEvents.TrapBurning, tt.Id, tt.Kind, id, woodSecs, tt.Mid);
-                    tt.BurnLeft = tt.BurnLeft > 0 ? Math.Min(tt.BurnLeft, woodSecs) : woodSecs;
-                }
-            if (k.BreathUnitBurnPerSecond > 0 && k.BreathUnitBurnSeconds > 0)
+        }
+
+        /// <summary>Rules 64: wooden traps in the flame catch fire too, and are gone when they have burnt.</summary>
+        void FlameOnTraps(in Flame f, EventBuffer events)
+        {
+            for (int r = 0; r < Traps.High; r++)
             {
-                var u = Units;
-                for (int i = 0; i < u.High; i++)
-                {
-                    if (!u.IsAlive(i) || u.hp[i] <= 0 || u.invulnerable[i]) continue;
-                    var at = new Vec2(u.x[i], u.y[i]);
-                    if (!InCone(mouth, dir, len, cosHalf, at, 0.5f)) continue;
-                    if (stoneStops && BehindStone(mouth, at, 0)) continue;
-                    if (u.burnLeft[i] <= 0) events.Add(CoreEvents.CaughtFire, u.IdOf(i), 3, id, k.BreathUnitBurnSeconds, at);
-                    u.burnLeft[i] = Math.Max(u.burnLeft[i], k.BreathUnitBurnSeconds);
-                    u.burnDps[i] = Math.Max(u.burnDps[i], EnemyDamage(s, k.BreathUnitBurnPerSecond));
-                }
+                if (!Traps.IsAlive(r)) continue;
+                ref Trap tt = ref Traps.items[r];
+                if (Tables.Traps[tt.Kind].Material != Materials.Wood) continue;
+                // rules 67: a sweeping flame reaches every wooden trap in front of it within its length, as it does walls
+                bool sweptTrap = Rules >= RulesFlameAlong && f.Sweeps && Swept(f, tt.Mid);
+                if (!sweptTrap && !InFlame(f, tt.Mid, 0.5f)) continue;
+                if (StoneHides(f, tt.Mid, 0)) continue;
+                if (tt.BurnLeft <= 0) events.Add(CoreEvents.TrapBurning, tt.Id, tt.Kind, f.Id, f.WoodSecs, tt.Mid);
+                tt.BurnLeft = tt.BurnLeft > 0 ? Math.Min(tt.BurnLeft, f.WoodSecs) : f.WoodSecs;
             }
-            return true;
+        }
+
+        /// <summary>Units in the flame burn for the kind's unit burn (when the kind has one).</summary>
+        void FlameOnUnits(in Flame f, float seconds, float perSecond, EventBuffer events)
+        {
+            var u = Units;
+            for (int i = 0; i < u.High; i++)
+            {
+                if (!u.IsAlive(i) || u.hp[i] <= 0 || u.invulnerable[i]) continue;
+                var at = new Vec2(u.x[i], u.y[i]);
+                if (!InFlame(f, at, 0.5f)) continue;
+                if (StoneHides(f, at, 0)) continue;
+                if (u.burnLeft[i] <= 0) events.Add(CoreEvents.CaughtFire, u.IdOf(i), 3, f.Id, seconds, at);
+                u.burnLeft[i] = Math.Max(u.burnLeft[i], seconds);
+                u.burnDps[i] = Math.Max(u.burnDps[i], perSecond);
+            }
         }
 
         /// <summary>Rules 35: a stone wall or gate piece (one that does not burn), other than but, stands across the line from a to b.</summary>

@@ -591,10 +591,21 @@ namespace Hollowtide.Core
             Refreshes++;
             ignoreId = ignoreBlockerId;
             if (ClearRadius >= 1f && !solidMode) MarkWide(lakesFrozen);
-            int w = grid.Width, h = grid.Height;
             for (int i = 0; i < dist.Length; i++) { dist[i] = Unreachable; dir[i] = NoDirection; }
             heapCount = 0;
-            // 12 Nov, speed: what each cell is, worked out once per build instead of at every one of its eight steps (same answers).
+            MarkCells(lakesFrozen);
+            SeedGoal(goalMin, goalMax);
+            Spread(ignoreBlockerId);
+            PointCells(ignoreBlockerId);
+        }
+
+        /// <summary>
+        /// Build, first: what each cell is (open, beside a wall, beside another level), worked out once per build instead of at every one
+        /// of its eight steps (12 Nov, speed; same answers).
+        /// </summary>
+        void MarkCells(bool lakesFrozen)
+        {
+            int w = grid.Width, h = grid.Height;
             int[] eEast = grid.edgeEast, eNorth = grid.edgeNorth;
             for (int c = 0; c < open.Length; c++)
             {
@@ -617,7 +628,12 @@ namespace Hollowtide.Core
                 }
                 levelEdge[c] = edge;
             }
+        }
 
+        /// <summary>Build: every cell of the goal rectangle costs 0 and starts the spread.</summary>
+        void SeedGoal(Vec2 goalMin, Vec2 goalMax)
+        {
+            int w = grid.Width;
             int gx0 = grid.CellX(goalMin.x + 0.01f), gx1 = grid.CellX(goalMax.x - 0.01f);
             int gy0 = grid.CellY(goalMin.y + 0.01f), gy1 = grid.CellY(goalMax.y - 0.01f);
             for (int y = gy0; y <= gy1; y++)
@@ -627,7 +643,12 @@ namespace Hollowtide.Core
                     dist[c] = 0;
                     Push(0, c);
                 }
+        }
 
+        /// <summary>Build: the cheapest cost from every cell to the goal, spread outward from it (cheapest first).</summary>
+        void Spread(int ignoreBlockerId)
+        {
+            int w = grid.Width, h = grid.Height;
             int[] blk = grid.blocker;
             int[] blkCost = grid.blockerCost;
             while (heapCount > 0)
@@ -667,8 +688,13 @@ namespace Hollowtide.Core
                     }
                 }
             }
+        }
 
-            // Each cell points at its cheapest neighbour.
+        /// <summary>Build, last: each cell points at its cheapest neighbour.</summary>
+        void PointCells(int ignoreBlockerId)
+        {
+            int w = grid.Width, h = grid.Height;
+            int[] blk = grid.blocker;
             for (int cy = 0; cy < h; cy++)
                 for (int cx = 0; cx < w; cx++)
                 {

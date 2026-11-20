@@ -8,6 +8,14 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed partial class GameHooks : WorldHooks
     {
+        /// <summary>"Focus first: the boss" (SetFocus), this game's own focus code beside the core's World.Focus* ones.</summary>
+        public const int FocusBoss = 2;
+
+        public override bool FocusMatches(World w, int focus, EnemyKind k) => focus == FocusBoss && k is GameEnemyKind g && g.Boss;
+
+        /// <summary>The necromancer's call: Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss.</summary>
+        public override void Raised(World w, int slot, int count, float radius, Vec2 pos, EventBuffer events) => events.Add((int)EventType.BossSpecial, w.Enemies.IdOf(slot), w.Enemies.kind[slot], count, radius, pos);
+
         public override void EnemyActs(World w, int slot, EnemyKind kind, Vec2 pos, EventBuffer events)
         {
             if (!(kind is GameEnemyKind k)) return;

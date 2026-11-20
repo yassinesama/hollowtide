@@ -184,7 +184,7 @@ namespace Hollowtide.Game
                 {
                     if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
                     var k = w.Tables.Enemies[e.kind[s]];
-                    if (k.Flies || k.Ethereal || k.Boss || k.Stationary || (k is GameEnemyKind own && own.DomeRadius > 0) || e.homeR[s] > 0) continue;
+                    if (k.Flies || k.Ethereal || k.Stationary || (k is GameEnemyKind own && (own.Boss || own.DomeRadius > 0)) || e.homeR[s] > 0) continue;
                     int id = e.IdOf(s);
                     if (shelterOf != null && shelterOf.ContainsKey(id)) continue;
                     int follows = followOf != null && followOf.TryGetValue(id, out int fk) ? fk : -1;

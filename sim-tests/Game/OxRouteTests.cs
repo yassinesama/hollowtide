@@ -38,7 +38,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 foreach (var ev in G.Run(sim, 20)) if (ev.Type == CoreEvents.ChargeStarted) charges++;
                 if (k % 5 != 0) continue;
-                for (int q = 0; q < e.High; q++) if (e.IsAlive(q) && sim.Content.Tables.Enemies[e.kind[q]].Boss) output.WriteLine($"  {k}s ox ({e.x[q] - h.x:0.0},{e.y[q] - h.y:0.0}) {(EnemyState)e.state[q]} target {e.targetId[q]} charge {e.chargeLeft[q]:0.0}");
+                for (int q = 0; q < e.High; q++) if (e.IsAlive(q) && sim.Content.Tables.Enemy(e.kind[q]).Boss) output.WriteLine($"  {k}s ox ({e.x[q] - h.x:0.0},{e.y[q] - h.y:0.0}) {(EnemyState)e.state[q]} target {e.targetId[q]} charge {e.chargeLeft[q]:0.0}");
             }
             float lost = before - Total() + (pieces - sim.World.Walls.Count) * 600f;
             output.WriteLine($"rules {rules}: walls lost {lost:0} hp");

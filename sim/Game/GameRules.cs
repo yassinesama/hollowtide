@@ -14,6 +14,10 @@ namespace Hollowtide.Game
         public const int RulesLaneDomes = 89;
         /// <summary>19 Nov night: the holder is under its own dome; towers do not aim into a dome; a rock cracks it.</summary>
         public const int RulesDomeHolder = 90;
+        /// <summary>19 Nov: the exploder lights a fuse at its target and blows up (the core's Blasts trait).</summary>
+        public const int RulesExploder = 54;
+        /// <summary>19 Nov night: "a boss is coming" from the dusk before its night (Sim.BossAlert.cs).</summary>
+        public const int RulesBossAlert = 75;
         /// <summary>19 Nov: the siege engines, shooters that lobs at walls (GameEnemyKind.SiegeWalls, the core's Lobs trait).</summary>
         public const int RulesSiege = 55;
         /// <summary>19 Nov night: a siege engine pushes the fight forward (GameHooks.SiegePush.cs).</summary>

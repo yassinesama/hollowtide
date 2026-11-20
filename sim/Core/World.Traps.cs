@@ -215,7 +215,7 @@ namespace Hollowtide.Core
                 float dealt = DamageEnemy(e, k.Damage, k.Shot, events);
                 hitSource = 0;
                 if (k.StopSeconds > 0) Enemies.stunLeft[e] = Math.Max(Enemies.stunLeft[e], k.StopSeconds);
-                bool big = ek.Boss || ek.Radius >= k.BigRadius;
+                bool big = ek.Great || ek.Radius >= k.BigRadius;
                 t.Charges -= big ? k.BigCharges : 1;
                 events.Add(CoreEvents.TrapSprung, t.Id, Math.Max(0, t.Charges), Enemies.IdOf(e), dealt, at);
                 if (big) events.Add(CoreEvents.TrapSprungBig, t.Id, Math.Max(0, t.Charges), Enemies.IdOf(e), dealt, at);   // 18 Nov (sound): its heavier sound

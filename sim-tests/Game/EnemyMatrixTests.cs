@@ -189,11 +189,11 @@ namespace Hollowtide.Sim.Tests.Game
                 case "raises the dead":
                     {
                         var sim = plain.Sim; var w = sim.World;
-                        if (!w.Enemies.TryResolve(plain.Enemy, out int es)) return plain.Events.Any(e => e.Type == CoreEvents.BossSpecial && e.Id == plain.Enemy);
+                        if (!w.Enemies.TryResolve(plain.Enemy, out int es)) return plain.Events.Any(e => e.Type == (int)EventType.BossSpecial && e.Id == plain.Enemy);
                         var at = new Vec2(w.Enemies.x[es], w.Enemies.y[es]);
                         for (int i = 0; i < 4; i++) { int r = w.SpawnEnemy(t.FindEnemy("runner"), at + new Vec2(i - 1.5f, -2f), -1); if (w.Enemies.TryResolve(r, out int rs)) w.Enemies.hp[rs] = 0; }   // bodies at its feet
                         var evs = G.Run(sim, 20 * (int)Math.Ceiling(row["raiseEverySeconds"].Value<float>() + 2));
-                        return evs.Any(e => e.Type == CoreEvents.BossSpecial && e.Id == plain.Enemy) || plain.Events.Any(e => e.Type == CoreEvents.BossSpecial && e.Id == plain.Enemy);
+                        return evs.Any(e => e.Type == (int)EventType.BossSpecial && e.Id == plain.Enemy) || plain.Events.Any(e => e.Type == (int)EventType.BossSpecial && e.Id == plain.Enemy);
                     }
                 case "summons": return By(plain, CoreEvents.Summoned) || plain.Died;
                 case "holds the night":

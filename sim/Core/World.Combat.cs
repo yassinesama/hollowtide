@@ -14,7 +14,7 @@ namespace Hollowtide.Core
         // ----- picking a target -----
 
         /// <summary>"Focus first" codes (SetFocus, 11 Nov): none set (the holder's own rule), nearest, the boss, flyers, ranged enemies, the lowest health; FocusKindBase plus an enemy kind index for one kind.</summary>
-        public const int FocusNone = 0, FocusNearest = 1, FocusBoss = 2, FocusFlyers = 3, FocusRanged = 4, FocusLowestHp = 5, FocusStrongest = 6, FocusFurthest = 7, FocusKindBase = 100;   // 19 Nov night: strongest (most life left), furthest (furthest along its road, nearest the fire)
+        public const int FocusNone = 0, FocusNearest = 1, FocusFlyers = 3, FocusRanged = 4, FocusLowestHp = 5, FocusStrongest = 6, FocusFurthest = 7, FocusKindBase = 100;   // 19 Nov night: strongest (most life left), furthest (furthest along its road, nearest the fire)
         /// <summary>An enemy that shoots from at least this far (metres) counts as ranged for "Focus first".</summary>
         public const float RangedFrom = 3f;
         /// <summary>Set only while FindFocused looks for a match: FindTarget then skips every enemy the focus does not name.</summary>
@@ -28,10 +28,9 @@ namespace Hollowtide.Core
             var k = Tables.Enemies[enemyKind];
             switch (focus)
             {
-                case FocusBoss: return k.Boss;
                 case FocusFlyers: return k.Flies;
                 case FocusRanged: return k.AttackRange >= RangedFrom || k.FireArrowEverySeconds > 0;
-                default: return focus >= FocusKindBase && focus - FocusKindBase == enemyKind;
+                default: return (focus >= FocusKindBase && focus - FocusKindBase == enemyKind) || Hooks.FocusMatches(this, focus, k);   // a game's own focus codes
             }
         }
 
@@ -583,7 +582,7 @@ namespace Hollowtide.Core
             if (SwordStaggerSeconds <= 0 || !Enemies.IsAlive(s) || Enemies.hp[s] <= 0) return;
             if (!Units.TryResolve(hitSource, out int us) || !Units.special[us]) return;
             var k = Tables.Enemies[Enemies.kind[s]];
-            if (k.Boss || k.NoStagger) return;
+            if (k.Great || k.NoStagger) return;
             Enemies.windup[s] = 0;
             Enemies.attackCooldown[s] = Math.Max(Enemies.attackCooldown[s], SwordStaggerSeconds);
             events.Add(CoreEvents.Staggered, Enemies.IdOf(s), Enemies.kind[s], hitSource, SwordStaggerSeconds, new Vec2(Enemies.x[s], Enemies.y[s]));
@@ -1217,7 +1216,7 @@ namespace Hollowtide.Core
                 int victim = k.AttacksNothing || onSoil || lobFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
                 if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
                 if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
-                if (victim >= 0 && !k.Boss && !k.Flies && k.AttackRange <= MeleeRange)
+                if (victim >= 0 && !k.Great && !k.Flies && k.AttackRange <= MeleeRange)
                 {
                     // A wall shields whoever stands behind it (8 Nov night): a plain melee blow at someone on the far side of a standing wall piece lands on the wall.
                     int shield = WallOnLine(pos, new Vec2(Units.x[victim], Units.y[victim]));
@@ -1991,7 +1990,7 @@ namespace Hollowtide.Core
         bool HoldsGround(int s, EnemyKind k) => k.Stationary || (Enemies.effects[s] & (byte)(Effects.Frozen | Effects.Stunned)) != 0 || Enemies.state[s] == (byte)EnemyState.Attacking;
 
         /// <summary>17 Nov, right of way: content's "rank" when given, else 2 a boss, 1 the front line (a shield), 0 the rest.</summary>
-        static int RankOf(EnemyKind k) => k.Rank >= 0 ? k.Rank : k.Boss ? 2 : k.ShieldArcDegrees > 0 ? 1 : 0;
+        static int RankOf(EnemyKind k) => k.Rank >= 0 ? k.Rank : k.Great ? 2 : k.ShieldArcDegrees > 0 ? 1 : 0;
 
         void SpaceOutEnemies()
         {
@@ -2656,7 +2655,7 @@ namespace Hollowtide.Core
                 // rules 68: a live one in the sling, aimed two tiles past the wall so it comes down beyond it
                 { var me = new Vec2(Enemies.x[s], Enemies.y[s]); var on = ClosestOnSegment(me, w.From, w.To); if (TryThrow(s, k, on + (on - me).Normalized * (2f * Grid.CellSize), events)) return; }
                 float wallHit = WallHit(s, k, w.Kind);
-                w.Hp -= k.Boss ? wallHit * Tables.Walls[w.Kind].BossTakes : wallHit;   // 18 Nov: bossTakes
+                w.Hp -= k.Great ? wallHit * Tables.Walls[w.Kind].GreatTakes : wallHit;   // 18 Nov: the wall kind's own share
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
                 if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
@@ -2993,7 +2992,7 @@ namespace Hollowtide.Core
         void LeaveCorpse(int s)
         {
             var k = Tables.Enemies[Enemies.kind[s]];
-            if (k.Boss || k.Flies || Enemies.raised[s]) return;
+            if (k.Great || k.Flies || Enemies.raised[s]) return;
             if (corpses.Count >= MaxCorpses) corpses.RemoveAt(0);
             corpses.Add(new Corpse { Kind = Enemies.kind[s], Pos = new Vec2(Enemies.x[s], Enemies.y[s]), SecondsLeft = EnemyKind.CorpseSeconds });
         }
@@ -3033,7 +3032,7 @@ namespace Hollowtide.Core
                 count++;
             }
             if (keep < corpses.Count) corpses.RemoveRange(keep, corpses.Count - keep);
-            if (count > 0) events.Add(CoreEvents.BossSpecial, e.IdOf(s), e.kind[s], count, k.RaiseRadius, pos);
+            if (count > 0) Hooks.Raised(this, s, count, k.RaiseRadius, pos, events);
         }
 
         /// <summary>

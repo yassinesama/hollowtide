@@ -14,13 +14,13 @@ namespace Hollowtide.Game
         void TellBossesAtDusk()
         {
             bossTonight = -1;
-            if (World.Rules < World.RulesBossAlert || Guided) return;
+            if (World.Rules < GameRules.RulesBossAlert || Guided) return;
             int night = ComingNight();
             if (night <= 0) return;
             var rows = ComingWave(night, out int boss);
             var told = new List<int>(2);
             if (boss >= 0) TellBoss(boss, night, told);
-            foreach (var r in rows) if (r.Count > 0 && r.Enemy >= 0 && r.Enemy < Content.Tables.Enemies.Count && Content.Tables.Enemies[r.Enemy].Boss) TellBoss(r.Enemy, night, told);   // a boss kind in the night's own rows (DebugSetNextNight, a map's rows)
+            foreach (var r in rows) if (r.Count > 0 && r.Enemy >= 0 && r.Enemy < Content.Tables.Enemies.Count && Content.Tables.Enemy(r.Enemy).Boss) TellBoss(r.Enemy, night, told);   // a boss kind in the night's own rows (DebugSetNextNight, a map's rows)
             BossesOf(night, BossScratch);
             foreach (var (enemy, _, _) in BossScratch) TellBoss(enemy, night, told);
         }
@@ -39,14 +39,14 @@ namespace Hollowtide.Game
         /// <summary>After the world's step: a boss that came onto the map is told (BossArrived, with where), and kept for the clock if none was.</summary>
         void WatchBossArrivals(int from)
         {
-            if (World.Rules < World.RulesBossAlert || phase == Phase.Day && World.Enemies.Count == 0) return;
+            if (World.Rules < GameRules.RulesBossAlert || phase == Phase.Day && World.Enemies.Count == 0) return;
             var t = Content.Tables;
             var e = World.Enemies;
             for (int s = 0; s < e.High; s++)
             {
                 if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
                 int k = e.kind[s];
-                if (!t.Enemies[k].Boss) continue;
+                if (!t.Enemy(k).Boss) continue;
                 int id = e.IdOf(s);
                 if (!(bossesTold ??= new HashSet<int>()).Add(id)) continue;
                 if (bossTonight < 0) bossTonight = k;

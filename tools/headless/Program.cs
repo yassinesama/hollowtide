@@ -266,7 +266,7 @@ namespace Hollowtide.Headless
             var t = sim.Content.Tables;
             for (int s = 0; s < e.High; s++)
             {
-                if (!e.IsAlive(s) || !t.Enemies[e.Kind[s]].Boss) continue;
+                if (!e.IsAlive(s) || !t.Enemy(e.Kind[s]).Boss) continue;
                 var pos = new Vec2(e.X[s], e.Y[s]);
                 Console.WriteLine($"t={st.Clock.Tick / 20,4}s day {st.Clock.Day} boss {st.EnemyKindName(e.Kind[s])} hp {e.Hp[s]:0} of {e.MaxHp[s]:0} at {pos}, {Vec2.Dist(pos, st.Hearthfire.Pos):0} m from the fire, towers in reach {TowersReaching(st, pos)}");
             }

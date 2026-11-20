@@ -43,7 +43,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void The_boss_is_told_at_dusk_and_when_it_appears()
         {
-            var (old, _, _, _) = RunToBossNight(World.RulesBossAlert - 1);
+            var (old, _, _, _) = RunToBossNight(GameRules.RulesBossAlert - 1);
             Assert.DoesNotContain(old, e => e.Type == (int)EventType.BossComing || e.Type == (int)EventType.BossArrived);
 
             var (ev, sim, night, boss) = RunToBossNight(World.RulesNow);

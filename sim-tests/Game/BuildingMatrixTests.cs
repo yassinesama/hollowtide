@@ -296,7 +296,7 @@ namespace Hollowtide.Sim.Tests.Game
             for (int e = 0; e < t.Enemies.Count; e++)
             {
                 var ek = t.Enemies[e];
-                if (ek.Class < 0 || ek.Boss) continue;
+                if (ek.Class < 0 || ((GameEnemyKind)ek).Boss) continue;
                 if (!byClass.ContainsKey(ek.Class)) byClass[ek.Class] = e;
             }
             for (int item = 0; item < k.FeedByItem.Length; item++)
@@ -361,7 +361,7 @@ namespace Hollowtide.Sim.Tests.Game
                 for (int i = 0; i < sim.World.Lanes.Count; i++)
                 {
                     var ek = t.Enemies[sim.World.Lanes[i].Kind];
-                    if (ek.Boss || (ek.Flies ? !k.HitsAir : !k.HitsGround)) continue;
+                    if (((GameEnemyKind)ek).Boss || (ek.Flies ? !k.HitsAir : !k.HitsGround)) continue;
                     float v = shot0?.Vs != null && ek.Class >= 0 && ek.Class < shot0.Vs.Length ? shot0.Vs[ek.Class] : 1f;
                     if (v > best) { best = v; li = i; }
                 }

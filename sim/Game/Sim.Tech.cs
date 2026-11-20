@@ -44,7 +44,7 @@ namespace Hollowtide.Game
         {
             var span = events.Span;
             for (int i = from; i < span.Length; i++)
-                if (span[i].Type == CoreEvents.Died && span[i].Other == 1 && span[i].Kind >= 0 && span[i].Kind < Content.Tables.Enemies.Count && Content.Tables.Enemies[span[i].Kind].Boss) { firstBossDown = true; return; }
+                if (span[i].Type == CoreEvents.Died && span[i].Other == 1 && span[i].Kind >= 0 && span[i].Kind < Content.Tables.Enemies.Count && Content.Tables.Enemy(span[i].Kind).Boss) { firstBossDown = true; return; }
         }
 
         internal TechKind FindTech(string id)

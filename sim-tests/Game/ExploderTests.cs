@@ -60,7 +60,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void At_a_wall_it_lights_its_fuse_then_blows_up_once()
         {
-            var before = Scene(World.RulesExploder - 1, "plain");
+            var before = Scene(GameRules.RulesExploder - 1, "plain");
             Assert.Equal(0, before.Blasts);
             var now = Scene(World.RulesNow, "plain");
             Assert.Equal(1, now.Fuses);

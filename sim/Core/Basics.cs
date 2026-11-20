@@ -275,7 +275,7 @@ namespace Hollowtide.Core
         public const int UnitThrown = 39;        // Id the unit, Kind its unit kind, Other the ox, Amount metres it flew, Pos where it lands (the charge's line hit)
         public const int FireArrow = 43;         // Id the archer, Kind its kind, Other the building, Amount the damage, Pos the building: a fire arrow flies (the damage lands with it)
         public const int ShieldBurnt = 44;       // Id the enemy, Kind its kind, Other the shooter whose fire did it, Pos the enemy: its shield is gone for good
-        public const int BossSpecial = 46;       // Id the boss, Kind its kind, Other how many it raised, Amount the radius in metres, Pos the boss: the necromancer's call (each raised one: EnemySpawned, Other the boss, Amount 1)
+        // 46 is the game layer's: what it raises when an enemy has raised the fallen (WorldHooks.Raised).
         public const int TowerDry = 47;          // Id the tower, Kind its building kind, Other the enemy in range it could not shoot, Pos the tower: empty with a target in range (at most one per 3 s per tower)
         public const int FireArrowDraw = 50;     // Id the archer, Kind its kind, Other the building it aims at, Amount the seconds of the draw, Pos the building: the bow drawn with a burning arrow, FireArrow follows at release (none if it dies first)
         public const int Pierced = 55;           // 17 Nov (world, the ballista bolt): Id the enemy, Kind its place in the chain (0 the first target), Other the shooter, Amount the damage, Pos where it stood

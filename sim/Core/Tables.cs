@@ -133,7 +133,14 @@ namespace Hollowtide.Core
         public float FreezesTowerSeconds;
         /// <summary>One enemy freezes a given tower only once (it remembers the last few towers it froze).</summary>
         public bool FreezeOncePerTower;
-        public bool Boss;
+        /// <summary>
+        /// A general trait: one of a game's few great enemies. It turns to what it hits, never staggers, outranks the crowd, is not stopped
+        /// by a wall between it and a unit, leaves no body, counts as big for a trap, and its blows land on a wall by that wall kind's
+        /// own share (WallKind.GreatTakes). False for a plain kind; a game's row says which of its kinds are.
+        /// </summary>
+        public virtual bool Great => false;
+        /// <summary>A general trait: under this rules level, this kind blows up at its target (its Blast numbers). A game's row may gate it by a level.</summary>
+        public virtual bool Blasts(int rules) => BlastRadius > 0;
         /// <summary>13 Nov: a sword hit does not stop its blow (heavy kinds: content sets it; bosses never stagger either).</summary>
         public bool NoStagger;
         /// <summary>Leaps any wall piece whose kind is at or below this level instead of breaking it (0: never), taking LeapSeconds in the air.</summary>
@@ -514,7 +521,7 @@ namespace Hollowtide.Core
         public bool Free;
     }
 
-    public sealed class WallKind
+    public class WallKind
     {
         public string Name;
         /// <summary>The unlock level this kind needs (see World.UnlockLevel).</summary>
@@ -547,8 +554,8 @@ namespace Hollowtide.Core
         [SaveAdded(20)] public float BurnRate = 1f;
         /// <summary>18 Nov, rules 40: what restoring its ruin costs (content "ruinCostPerTile", a gate's "ruinCost"); null: its build price.</summary>
         [SaveAdded(20)] public Cost RuinCost;
-        /// <summary>18 Nov: the share of a boss's hurt this kind takes (content "bossTakes", 1 by default): an ox's charge, a boss's own blow and its wide hit.</summary>
-        [SaveAdded(20)] public float BossTakes = 1f;
+        /// <summary>A general trait: the share this wall kind takes of a great enemy's hurt (EnemyKind.Great) and of a charge; 1 for a plain kind. A game's row gives its own.</summary>
+        public virtual float GreatTakes => 1f;
         /// <summary>19 Nov, rules 51: how many pressing on a piece of this kind let the next one of a piling kind climb over ("pileToClimb"); 0 never.</summary>
         [SaveAdded(23)] public int PileToClimb;
         /// <summary>

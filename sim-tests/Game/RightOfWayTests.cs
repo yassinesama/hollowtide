@@ -44,7 +44,7 @@ namespace Hollowtide.Sim.Tests.Game
                 if (k % (20 * 5) != 0) continue;
                 for (int s = 0; s < e.High; s++)
                 {
-                    if (!e.IsAlive(s) || !t.Enemies[e.kind[s]].Boss) continue;
+                    if (!e.IsAlive(s) || !t.Enemy(e.kind[s]).Boss) continue;
                     int near = 0;
                     for (int j = 0; j < e.High; j++) if (j != s && e.IsAlive(j) && (e.x[j] - e.x[s]) * (e.x[j] - e.x[s]) + (e.y[j] - e.y[s]) * (e.y[j] - e.y[s]) < 9) near++;
                     output.WriteLine($"t+{k / 20}s {sim.State.Clock.Phase} {t.Enemies[e.kind[s]].Name} hp {e.hp[s]:0} at ({e.x[s]:0.0},{e.y[s]:0.0}) state {(EnemyState)e.state[s]} target {e.targetId[s]} still {e.stillFor[s]:0.0} nopath {sim.World.NoPath(s)} within3m {near} charge {e.chargeLeft[s]:0.0}");

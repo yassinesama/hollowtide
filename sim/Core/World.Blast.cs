@@ -21,7 +21,7 @@ namespace Hollowtide.Core
         /// <summary>At its target: the fuse is lit instead of a blow. True for a kind with a blast (the caller strikes nothing).</summary>
         bool LightFuse(int s, EnemyKind k, EventBuffer events)
         {
-            if (Rules < RulesExploder || k.BlastRadius <= 0) return false;
+            if (!k.Blasts(Rules)) return false;
             int id = Enemies.IdOf(s);
             if (fuses != null && fuses.ContainsKey(id)) return true;
             (fuses ??= new Dictionary<int, float>())[id] = Math.Max(SimTime.Dt, k.FuseSeconds);

@@ -186,7 +186,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 1);
             Assert.Equal(3, sim.World.Corpses.Count);
             var ev = G.Run(sim, 20 * 16);
-            var call = ev.Where(e => e.Type == CoreEvents.BossSpecial && e.Id == necro).ToList();
+            var call = ev.Where(e => e.Type == (int)EventType.BossSpecial && e.Id == necro).ToList();
             Assert.Single(call);
             Assert.Equal(2, call[0].Other);
             var risen = ev.Where(e => e.Type == CoreEvents.EnemySpawned && e.Other == necro).ToList();
@@ -216,7 +216,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Enemies.hp[ns] = 0;
             G.Run(sim, 1);
             Assert.Single(sim.World.Corpses, c => Vec2.Dist(c.Pos, at + new Vec2(1, 1)) < 0.5f);                // the night's wave dies elsewhere
-            Assert.DoesNotContain(G.Run(sim, 20 * 16), e => e.Type == CoreEvents.BossSpecial || (e.Type == CoreEvents.EnemySpawned && e.Amount == 1f));
+            Assert.DoesNotContain(G.Run(sim, 20 * 16), e => e.Type == (int)EventType.BossSpecial || (e.Type == CoreEvents.EnemySpawned && e.Amount == 1f));
             Assert.Single(sim.World.Corpses, c => Vec2.Dist(c.Pos, at + new Vec2(1, 1)) < 0.5f);
         }
 
@@ -274,7 +274,7 @@ namespace Hollowtide.Sim.Tests.Game
                 foreach (var e in sim.Tick().ToArray())
                 {
                     if (e.Type == CoreEvents.Summoned && e.Id == necro) { called.Add(e); ticks.Add(sim.TickCount); sim.World.Enemies.TryResolve(necro, out int nw); gap.Add(Vec2.Dist(e.Pos, new Vec2(sim.World.Enemies.X[nw], sim.World.Enemies.Y[nw]))); }
-                    if (e.Type == CoreEvents.EnemySpawned && e.Other == necro && t.Enemies[e.Kind].Boss) spawned.Add(e);
+                    if (e.Type == CoreEvents.EnemySpawned && e.Other == necro && t.Enemy(e.Kind).Boss) spawned.Add(e);
                 }
             Assert.Equal(k.Summons, called.Select(e => e.Kind));                                   // in order, once each, nothing after the last
             Assert.Equal(new[] { 1f, 2f, 3f, 4f, 5f }, called.Select(e => e.Amount));

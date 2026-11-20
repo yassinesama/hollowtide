@@ -113,8 +113,8 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 var ek = rowKind[row];
                 string cls = ClassOf(ek);
-                bool tank = ek.Boss || cls == "armoured" || cls == "giant" || cls == "shielded" || cls == "siege";
-                bool single = ek.Boss || rowCount[row] == 1;
+                bool tank = ((GameEnemyKind)ek).Boss || cls == "armoured" || cls == "giant" || cls == "shielded" || cls == "siege";
+                bool single = ((GameEnemyKind)ek).Boss || rowCount[row] == 1;
                 bool dense = row == HeldRow;
                 float a = D(row, "arrow_tower"), v = D(row, "volley_tower"), b = D(row, "ballista_mast");
                 // (5) every tower deals damage on every row it should be able to hurt
@@ -123,10 +123,10 @@ namespace Hollowtide.Sim.Tests.Game
                 var hurtable = Towers.Where(tw => CanHurt(tw, ek) && D(row, tw) >= 0).ToList();
                 if (hurtable.Count > 0) wins[hurtable.OrderByDescending(tw => D(row, tw)).First()]++;
                 // (1) the ballista deals the most to every boss and tank
-                if (tank && CanHurt("ballista_mast", ek) && hurtable.Any(tw => tw != "ballista_mast" && D(row, tw) > b)) broke.Add($"(1) on {row} ({cls}{(ek.Boss ? ", boss" : "")}) the ballista ({b:0}) is not the best");
+                if (tank && CanHurt("ballista_mast", ek) && hurtable.Any(tw => tw != "ballista_mast" && D(row, tw) > b)) broke.Add($"(1) on {row} ({cls}{(((GameEnemyKind)ek).Boss ? ", boss" : "")}) the ballista ({b:0}) is not the best");
                 // (2) the arrow tower beats the volley on single targets and bosses, and is second to the ballista on bosses
-                if (single && CanHurt("arrow_tower", ek) && CanHurt("volley_tower", ek) && a <= v) broke.Add($"(2) on {row} (single{(ek.Boss ? ", boss" : "")}) the arrow tower ({a:0}) does not beat the volley ({v:0})");
-                if (ek.Boss && CanHurt("arrow_tower", ek) && CanHurt("ballista_mast", ek) && !(b > a && a > v)) broke.Add($"(2) on {row} (boss) not ballista > arrow > volley ({b:0}, {a:0}, {v:0})");
+                if (single && CanHurt("arrow_tower", ek) && CanHurt("volley_tower", ek) && a <= v) broke.Add($"(2) on {row} (single{(((GameEnemyKind)ek).Boss ? ", boss" : "")}) the arrow tower ({a:0}) does not beat the volley ({v:0})");
+                if (((GameEnemyKind)ek).Boss && CanHurt("arrow_tower", ek) && CanHurt("ballista_mast", ek) && !(b > a && a > v)) broke.Add($"(2) on {row} (boss) not ballista > arrow > volley ({b:0}, {a:0}, {v:0})");
                 // (3) "Volley is terrible unless there is a big group": the worst on every single target or boss row, the best on the held crowd.
                 // A row of 10 walking free is a group too: there it may beat one or both (measured 19 Nov on runners, archers, exploders and
                 // siege skeletons), so no claim is made on those rows; the baseline file keeps their numbers.
@@ -134,7 +134,7 @@ namespace Hollowtide.Sim.Tests.Game
                 {
                     bool worst = v <= a && v <= b, best = v >= a && v >= b;
                     if (dense && !best) broke.Add($"(3) on {row} (the held crowd) the volley ({v:0}) is not the best ({a:0} arrow, {b:0} ballista)");
-                    if (single && !dense && !worst) broke.Add($"(3) on {row} (single{(ek.Boss ? ", boss" : "")}) the volley ({v:0}) is not the worst ({a:0} arrow, {b:0} ballista)");
+                    if (single && !dense && !worst) broke.Add($"(3) on {row} (single{(((GameEnemyKind)ek).Boss ? ", boss" : "")}) the volley ({v:0}) is not the worst ({a:0} arrow, {b:0} ballista)");
                 }
             }
             // (4) no tower is best on every row

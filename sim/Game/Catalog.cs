@@ -176,7 +176,7 @@ namespace Hollowtide.Game
         public float Damage => Kind.Damage;
         public float AttacksPerSecond => Kind.AttacksPerSecond;
         public bool Flies => Kind.Flies;
-        public bool Boss => Kind.Boss;
+        public bool Boss => ((GameEnemyKind)Kind).Boss;
         public int Ring;
         /// <summary>Words: its name, what it is, what is special about it (null when content has not written them).</summary>
         public string DisplayName, What, Special;

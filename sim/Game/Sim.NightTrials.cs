@@ -130,7 +130,7 @@ namespace Hollowtide.Game
                 if (!e.IsAlive(s) || t.Enemies[e.kind[s]].Stationary || (e.HomeRadius[s] > 0 && !e.Gathering[s])) continue;
                 string state = ((EnemyState)e.state[s]).ToString().ToLowerInvariant();
                 if (World.NoPath(s)) state = "no_path";
-                else if (t.Enemies[e.kind[s]].Boss && e.stillFor[s] >= 3f && Crowded(s)) state = "blocked_by_crowd";   // 17 Nov (design): a boss held by a pack
+                else if (t.Enemy(e.kind[s]).Boss && e.stillFor[s] >= 3f && Crowded(s)) state = "blocked_by_crowd";   // 17 Nov (design): a boss held by a pack
                 else if (World.Shooter(t.Enemies[e.kind[s]]) && e.stillFor[s] >= 3f && e.state[s] != (byte)EnemyState.Attacking) state = "shooter_stuck";   // 17 Nov (design): an archer with nothing it can hurt
                 list.Add(new CapSurvivor { Id = e.IdOf(s), Kind = t.Enemies[e.kind[s]].Name, Pos = new Vec2(e.x[s], e.y[s]), State = state, StillSeconds = e.stillFor[s] });
                 Bump(left, t.Enemies[e.kind[s]].Name);
@@ -286,7 +286,7 @@ namespace Hollowtide.Game
                 int id = e.IdOf(s);
                 if (!nightRiftOf.TryGetValue(id, out int ri)) continue;
                 Bump(r.Left, RiftName(ri), t.Enemies[e.kind[s]].Name);
-                if (t.Enemies[e.kind[s]].Boss) r.BossHpLeft[t.Enemies[e.kind[s]].Name] = (int)Math.Ceiling(e.hp[s]);
+                if (t.Enemy(e.kind[s]).Boss) r.BossHpLeft[t.Enemies[e.kind[s]].Name] = (int)Math.Ceiling(e.hp[s]);
             }
             foreach (var kv in nightKindOf)
             {
@@ -299,7 +299,7 @@ namespace Hollowtide.Game
                 foreach (var k in kv.Value)
                 {
                     int ek = t.FindEnemy(k.Key);
-                    if (ek >= 0 && t.Enemies[ek].Boss && !r.BossHpLeft.ContainsKey(k.Key)) r.BossHpLeft[k.Key] = 0;
+                    if (ek >= 0 && t.Enemy(ek).Boss && !r.BossHpLeft.ContainsKey(k.Key)) r.BossHpLeft[k.Key] = 0;
                 }
             var ammo = new List<string>(r.AmmoSpent.Keys);
             foreach (var k in ammo) r.AmmoSpent[k] = (float)Math.Ceiling(r.AmmoSpent[k] - 0.001f);

@@ -35,7 +35,7 @@ namespace Hollowtide.Core
             }
             if (e.backLeft[s] > 0) { StepBackOff(s, k, pos, events); return true; }
             if (e.chargeLeft[s] > 0) { StepCharge(s, k, pos, events); return true; }
-            if (k.Boss) FaceTarget(s, pos); // a boss turns to what it hits, so its breath or charge goes that way
+            if (k.Great) FaceTarget(s, pos); // a great one turns to what it hits, so its breath or charge goes that way
             if (e.abilityIn[s] > 0) { e.abilityIn[s] -= dt; return false; }
             if (k.BreathLength > 0 && k.BreathEverySeconds > 0 && (e.state[s] != (byte)EnemyState.Walking || Rules >= RulesMaterials) && Breathe(s, k, pos, events)) e.abilityIn[s] = k.BreathEverySeconds; // it breathes standing (hitting or held), never mid run; rules 64: on the move too
             if (k.SmashRadius > 0 && k.SmashEverySeconds > 0 && Crush(s, k, pos, events)) e.abilityIn[s] = k.SmashEverySeconds;
@@ -384,14 +384,14 @@ namespace Hollowtide.Core
         /// </summary>
         void WideHit(EnemyKind k, Vec2 at, float damage, int exceptId)
         {
-            if (!k.Boss || damage <= 0) return;
+            if (!k.Great || damage <= 0) return;
             float r = k.Radius;
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;
                 ref Wall tw = ref Walls.items[w];
                 if (tw.Id == exceptId || tw.Hp <= 0) continue;
-                if (DistPointSegment(at, tw.From, tw.To) <= r && Joined(at, WallSpot(at, tw.From, tw.To))) tw.Hp -= damage * Tables.Walls[tw.Kind].BossTakes; // 11 Nov night: same floor only; 18 Nov: bossTakes
+                if (DistPointSegment(at, tw.From, tw.To) <= r && Joined(at, WallSpot(at, tw.From, tw.To))) tw.Hp -= damage * Tables.Walls[tw.Kind].GreatTakes; // 11 Nov night: same floor only; 18 Nov: the wall kind's own share
             }
             for (int b = 0; b < Buildings.High; b++)
             {
@@ -698,7 +698,7 @@ namespace Hollowtide.Core
                     return;
                 }
                 ref Wall w = ref Walls.items[ws];
-                float charge = EnemyDamage(s, k.ChargeDamage) * Tables.Walls[w.Kind].BossTakes;   // 18 Nov: bossTakes per wall kind (1 by default)
+                float charge = EnemyDamage(s, k.ChargeDamage) * Tables.Walls[w.Kind].GreatTakes;   // 18 Nov: the wall kind's own share (1 by default)
                 w.Hp -= charge;
                 bool broke = w.Hp <= 0;
                 WideHit(k, at, charge, w.Id);

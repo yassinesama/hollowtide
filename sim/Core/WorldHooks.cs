@@ -36,6 +36,12 @@ namespace Hollowtide.Core
         /// <summary>A live enemy was picked up by a thrower: it is in the sling now, off the ground.</summary>
         public virtual void PickedUp(World w, int enemyId, int kind, Vec2 from, EventBuffer events) { }
 
+        /// <summary>A "focus first" code the core does not know: whether it names this kind of enemy.</summary>
+        public virtual bool FocusMatches(World w, int focus, EnemyKind k) => false;
+
+        /// <summary>An enemy that raises the fallen has just raised some (count, within radius of pos).</summary>
+        public virtual void Raised(World w, int slot, int count, float radius, Vec2 pos, EventBuffer events) { }
+
         /// <summary>Each tick, for each live enemy that acts: after its own abilities, before it looks for something to fight.</summary>
         public virtual void EnemyActs(World w, int slot, EnemyKind k, Vec2 pos, EventBuffer events) { }
 

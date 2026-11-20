@@ -1039,7 +1039,7 @@ namespace Hollowtide.Game
                         var wo = (JObject)w.Value;
                         if (J.I(wo, "ring", 1) > maxRing) continue;
                         bool gate = w.Name == "gate" || J.B(wo, "beltsCross", false) || w.Name.EndsWith("_gate");
-                        t.Walls.Add(new WallKind
+                        t.Walls.Add(new GameWallKind
                         {
                             Name = w.Name, Level = J.I(wo, "level", 1), Hp = J.F(wo, "hp", 100), CostPerTile = CostOf(t, wo["costPerTile"] ?? wo["costPerMetre"]), FixedCost = CostOf(t, wo["cost"]),
                             Burns = J.B(wo, "burns", false), BeltsCross = gate || J.B(wo, "beltsCross", false), FixedLength = gate ? J.F(wo, "width", 3) : J.F(wo, "width", 0),

@@ -142,7 +142,7 @@ namespace Hollowtide.Headless
             }
 
             // The swarm: a block 1.25 m apart (content's crowd spacing), its front this far south of the defender.
-            r.Count = kind.Boss ? 1 : 10;
+            r.Count = ((GameEnemyKind)kind).Boss ? 1 : 10;
             float front = Math.Min(40f, Math.Max(reach + 8f, 20f));
             var ids = new List<int>();
             for (int i = 0; i < r.Count; i++)

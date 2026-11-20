@@ -30,7 +30,12 @@ namespace Hollowtide.Game
         [SaveAdded(26)] public float DomeCrackSeconds = 3f;
         [SaveAdded(23)] public int DomeCapacity;
 
+        /// <summary>A boss (content "boss"): the core's "great" enemy; the game announces it, counts it, and gives "focus first: boss".</summary>
+        public bool Boss;
+
         public override bool Lobs(int rules) => SiegeWalls && rules >= GameRules.RulesSiege;
+        public override bool Great => Boss;
+        public override bool Blasts(int rules) => BlastRadius > 0 && rules >= GameRules.RulesExploder;   // rules 54: the exploder
     }
 
     /// <summary>A way of shooting of this game.</summary>
@@ -38,6 +43,15 @@ namespace Hollowtide.Game
     {
         /// <summary>19 Nov night, rules 90 (him: "it cracks it for like 3 seconds"): where this shot's splash touches a dome (its holder or its circle), the dome is down for the holder's DomeCrackSeconds (content "cracksDome").</summary>
         [SaveAdded(26)] public bool CracksDome;
+    }
+
+    /// <summary>A wall row of this game.</summary>
+    public sealed class GameWallKind : WallKind
+    {
+        /// <summary>18 Nov: the share of a boss's hurt this kind takes (content "bossTakes", 1 by default): an ox's charge, a boss's own blow and its wide hit.</summary>
+        [SaveAdded(20)] public float BossTakes = 1f;
+
+        public override float GreatTakes => BossTakes;
     }
 
     /// <summary>A building row of this game.</summary>

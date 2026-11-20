@@ -152,7 +152,7 @@ namespace Hollowtide.Sim.Tests.Game
             sim.ComingWave(drakeNight, out int boss);
             Assert.Equal(sim.Content.Tables.FindEnemy("ember_drake"), boss);
             var k = sim.Content.Tables.Enemies[boss];
-            Assert.True(k.Boss, "a boss");
+            Assert.True(((GameEnemyKind)k).Boss, "a boss");
 
             var flat = G.New(o: new SimOptions { IgnoreFog = true });
             var wood = flat.Apply(new PlaceWall(new Vec2(5, 12), new Vec2(9, 12), "palisade"));

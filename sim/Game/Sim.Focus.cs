@@ -19,7 +19,7 @@ namespace Hollowtide.Game
             switch (rule)
             {
                 case "nearest": return World.FocusNearest;
-                case "boss": return World.FocusBoss;
+                case "boss": return GameHooks.FocusBoss;
                 case "flyers": return World.FocusFlyers;
                 case "ranged": return World.FocusRanged;
                 case "lowest_hp": return World.FocusLowestHp;

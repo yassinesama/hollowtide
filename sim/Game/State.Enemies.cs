@@ -92,7 +92,7 @@ namespace Hollowtide.Game
             {
                 Kind = kind, Name = k.Name,
                 Damage = k.Damage * strength, AttacksPerSecond = k.AttacksPerSecond, Speed = k.Speed, Armor = k.Armor, AttackRange = k.AttackRange,
-                Flies = k.Flies, Boss = k.Boss, OnlyTowersHurt = k.OnlyTowersHurt,
+                Flies = k.Flies, Boss = ((GameEnemyKind)k).Boss, OnlyTowersHurt = k.OnlyTowersHurt,
                 Special = special, SpecialEverySeconds = every,
             };
         }

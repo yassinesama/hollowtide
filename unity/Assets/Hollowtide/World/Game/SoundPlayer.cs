@@ -220,8 +220,8 @@ namespace Hollowtide.World
             foreach (var l in loops)
             {
                 float want;
-                if (l.Near == "hearthfire") want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
-                else if (l.Near == "belt") want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
+                if (l.Near == Hollowtide.Game.SoundNear.Fire) want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
+                else if (l.Near == Hollowtide.Game.SoundNear.Belts) want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
                 else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
                 else if (l.Near == "junk_thrower") want = l.Volume * NearestJunkThrower(s, sim);   // the Bone Clogger's chatter (sound 19 Nov)
                 else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;

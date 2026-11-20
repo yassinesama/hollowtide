@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Hollowtide.Bridge;
 using Hollowtide.UI;
-using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace Hollowtide.World
@@ -683,12 +682,13 @@ namespace Hollowtide.World
                 };
             }
             foreach (var (_, x, y) in sim.Map.Rifts) enemyRoad.Rifts.Add(new Vector2(x, y));
-            var b = content.TryGetValue("buildings", out var bt) ? JObject.Parse(bt) : new JObject();
-            if (b["belt"]?["speed"] != null) belts.Speed = (float)b["belt"]["speed"];
-            var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
+            // The typed catalog of the content just read (sim/Game/Catalog.cs): this file parses no content. Null only when the rules refuse the content.
+            Hollowtide.Game.Catalog cat = null;
+            try { cat = ContentSource.Read(content); } catch (System.Exception e) { Debug.LogWarning("world: the content catalog was not read: " + e.Message); }
+            if (cat != null) belts.Speed = cat.Tables.Belt.Speed;
             foreach (var name in sim.ItemNames)
             {
-                var c = Hex((string)colors[name]?["color"], Color.grey);
+                var c = Hex(cat?.Item(name)?.Color, Color.grey);
                 belts.Looks.Add(OakItem(name, c) ?? ItemLook(name, c, hexTex));
             }
 
@@ -697,7 +697,7 @@ namespace Hollowtide.World
             buildings.KindNames = sim.BuildingNames;
             // Every building fills its tiles exactly (Yassine, 2026-11-04 second batch: ten towers in a
             // row read as a wall, touching, no gap): the model's widest part is the tiles plus 5 percent.
-            float Size(string kind) => (b[kind]?["tiles"] != null ? (float)b[kind]["tiles"] : LookTable.F(LookTable.Building(kind), "tiles", 1f)) * RenderSnapshot.TileSize * 1.05f;
+            float Size(string kind) => (cat?.Building(kind)?.Kind != null ? cat.Building(kind).Tiles : LookTable.F(LookTable.Building(kind), "tiles", 1f)) * RenderSnapshot.TileSize * 1.05f;
             // Which model each kind is made from is its row of the look table (Looks.json "buildings"), read in this one loop: the kit
             // model, or a look built by code (Made, by name), then content's oak model when its file exists (fitted by OakMade, by name).
             // No kind is named here: a new building is a row, or nothing at all when its model file carries its own name.
@@ -865,11 +865,11 @@ namespace Hollowtide.World
             var itemNames = sim.ItemNames;
             towers.SecondsPerShot = (kind, item) =>
             {
-                var feeds = b[kind]?["feeds"] as JObject;
-                if (feeds == null) return 0f;
-                var feed = item >= 0 && item < itemNames.Count ? feeds[itemNames[item]] : null;
-                float rate = (float?)feed?["shotsPerSecond"] ?? 0f;
-                if (rate <= 0f) foreach (var f in feeds.Properties()) { rate = (float?)f.Value["shotsPerSecond"] ?? 0f; if (rate > 0f) break; }
+                var feeds = cat?.Building(kind)?.Feeds;
+                if (feeds == null || feeds.Count == 0) return 0f;
+                float rate = 0f;
+                if (item >= 0 && item < itemNames.Count) foreach (var f in feeds) if (f.Item == itemNames[item]) rate = f.ShotsPerSecond ?? 0f;
+                if (rate <= 0f) foreach (var f in feeds) { rate = f.ShotsPerSecond ?? 0f; if (rate > 0f) break; }
                 return rate > 0f ? 1f / rate : 0f;
             };
             FeelHooks.secondsPerShot = towers.SecondsPerShot;   // feel's draws in step with the shots
@@ -921,9 +921,9 @@ namespace Hollowtide.World
             FeelHooks.storeKinds = new HashSet<string>();
             foreach (var name in sim.BuildingNames)
             {
-                var role = (string)b[name]?["kind"];
+                var role = cat?.Building(name)?.ContentKind;
                 if (role is "extractor" or "refiner") FeelHooks.worksiteKinds.Add(name);
-                if (role is "tower" or "storehouse") FeelHooks.storeKinds.Add(name);
+                if (role is "tower" or ContentWords.RoleStore) FeelHooks.storeKinds.Add(name);
             }
             FeelHooks.towerRoof = id => towers != null ? towers.RoofOf(id) : 0f;
             FeelHooks.makerSides = (kind, rotation) => runner.Sim is RealSim real ? real.MakerSides(kind, rotation) : null;

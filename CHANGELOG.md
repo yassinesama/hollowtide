@@ -21,12 +21,18 @@
 - Taking a building down gives back its upgrade steps too (his pick, rules 94): a braced arrow tower returns 40 wood and 20 planks, a ruin half of that. Before the change only the build price came back.
 - Rules code cleanup, no behaviour change: the four longest files and the longest and hardest functions split into named parts (files over 1500 lines 4 to 0, functions over 150 lines and over 60 branches to 0), copied blocks in the rules written once (repo count 30 to 1, the last one in Unity). The Range starts 10 times faster in the app (2.2 s to 0.23 s): a ramp now checks only the tiles near it. Four stale proof scenes fixed (pile, riftwake, towerstep, beltlab). The Range roles test compares with its baseline instead of rewriting it.
 
+- The refactor is done (checked by shift-game-design): 26 of 26 code checks green, every old red proof scene green, the safety net accounted for; six new guards (data model drawn from the schema, one way layers, Codex reviewer on every push, warnings as errors, test first, why notes); guided games now play in the push gate. The six old shift-* workers are closed; the team is shift-audit, feed-the-towers-core, -map, -world, -screens.
+- His review board for every project, http://127.0.0.1:8796/ (~/workspace/shared/board, command `board`): cards as tickets, voice answers, review before done (look or play), workers report start, ping and stop.
+- Walls drawn 30 percent taller (iron still the tallest); stone walls drawn at the rules' thickness. Build ghost in the building's own colours with its price above it. Building cards: ammo icons with the next shot highlighted, one Upgrade button with the next step's icon and the gains on hover, repair always shown. Every upgrade step has an icon. Face icons centred, checked.
+
 **Next**
-- shift-audit: look at both abbey ramps in a side build (ground drawn matching the rules, a belt up the ramp, ghosts on the slope), then refresh the content freeze.
-- shift-audit: side build with abbeyground, rampcheck, beltramp, ghostslope for the moved west ramp and the longer ramps; refresh the content freeze so the rules tests read trackStepPct.
-- Buildings on ramps: world draws the plinth and the slope highlight from MapView.HeightUnder; screens show the slope price (Result.OnSlope, Pays) and its words.
+- His answer on tower-sight (walls block low shots, high ground helps: my pick A).
+- Nice to have: the ramp base in the wall's small bricks; own models for four upgrade steps.
+- The hero model (stocky concept) when an art session opens.
 
 **Notes**
+- Two workers sat idle for 3 hours with full queues: they had hit the Fable usage limit and stopped silently. Workers now run on Opus, report on the board, and the coordinator subscribes to every worker's idle notice.
+- Several proof pictures misled: taken from behind, a split second before the hit, or measuring points the eye does not see. Proof pictures now come from four sides plus one square to any contact, at the exact frame, measured on the drawn shapes.
 - Why the west ramp is not on the top rim: the 11 m in front of that rim holds the start camp, its grove and the belt feeding the start tower (and his saved bases stand on them); east is the monsters' road, south and west are rock. The quarry pocket is the only side with 11 m free.
 - The valley's maker no longer deals its woods and props the way they stand in the game (later tools changed them), so the valley is written with its ground from the maker and its nodes, props and tracks kept from the game's file (KEEP_FROM_GAME in content/hand_maps.py).
 - safe_map.py swapped in counters that had lost every measured pair (its copy could not reach tools/headless/counters-sim.json). Fixed; the counters in the repo were never committed wrong.

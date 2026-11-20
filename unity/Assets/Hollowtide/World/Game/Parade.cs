@@ -7314,24 +7314,30 @@ namespace Hollowtide.World
                             var corners = new[] { c + new Vector2(-hs, -hs), c + new Vector2(hs, -hs), c + new Vector2(hs, hs), c + new Vector2(-hs, hs) };
                             for (int k = 0; k < 4; k++)
                             {
+                                // 20 Nov (screens 54ec9501): each side laid as ui lays it now, tile long pieces (TilePlan.BarPieces); each
+                                // piece's ends and middle are judged.
                                 Vector2 a = corners[k], b = corners[(k + 1) % 4], d = b - a; float len = d.magnitude;
-                                var size = new Vector3(len + width, height, width);
-                                var m = WorldKit.GhostTile(Slope, (a + b) / 2f, -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, size, height / 2f);
-                                float u = 0.5f * len / (len + width);
-                                foreach (float t in new[] { -u, u })
+                                var along = d / len; float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                                foreach (var (from, to) in TilePlan.BarPieces(len, width, PlacementTool.Tile))
                                 {
-                                    var p = m.MultiplyPoint3x4(new Vector3(t, -0.5f, 0f));
-                                    float off = p.y - Slope(p.x, p.z);
-                                    if (Mathf.Abs(off) > Mathf.Abs(worstCorner)) { worstCorner = off; at = $"grade {grade:0.00}, square {side} m at y {cy}"; }
+                                    float plen = to - from;
+                                    var m = WorldKit.GhostTile(Slope, a + along * ((from + to) / 2f), yaw, new Vector3(plen, height, width), height / 2f);
+                                    float u = 0.5f * Mathf.Max(0f, plen - width) / plen;
+                                    foreach (float t in new[] { -u, u })
+                                    {
+                                        var p = m.MultiplyPoint3x4(new Vector3(t, -0.5f, 0f));
+                                        float off = p.y - Slope(p.x, p.z);
+                                        if (Mathf.Abs(off) > Mathf.Abs(worstCorner)) { worstCorner = off; at = $"grade {grade:0.00}, square {side} m at y {cy}"; }
+                                    }
+                                    var mp = m.MultiplyPoint3x4(new Vector3(0f, -0.5f, 0f));
+                                    float moff = mp.y - Slope(mp.x, mp.z);
+                                    if (Mathf.Abs(moff) > Mathf.Abs(worstMiddle)) worstMiddle = moff;
                                 }
-                                var mp = m.MultiplyPoint3x4(new Vector3(0f, -0.5f, 0f));
-                                float moff = mp.y - Slope(mp.x, mp.z);
-                                if (Mathf.Abs(moff) > Mathf.Abs(worstMiddle)) worstMiddle = moff;
                             }
                         }
                 }
-                Check("a selection or ghost square on a slope has its corners on the ground (made up ramps, 3 cm)", Mathf.Abs(worstCorner) <= 0.03f,
-                      $"worst corner {worstCorner * 100f:+0.0;-0.0} cm ({at}); worst side middle {worstMiddle * 100f:+0;-0} cm (a side over a ramp's foot or top, not judged)");
+                Check("a selection or ghost square on a slope lies on the ground, its pieces' ends and middles (made up ramps, 3 cm)", Mathf.Abs(worstCorner) <= 0.03f && Mathf.Abs(worstMiddle) <= 0.03f,
+                      $"worst piece end {worstCorner * 100f:+0.0;-0.0} cm ({at}); worst piece middle {worstMiddle * 100f:+0.0;-0.0} cm");
             }
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);

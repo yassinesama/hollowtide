@@ -23,7 +23,8 @@ git -C "$root" diff "$base" "$head" -- $files | head -n 1500 > "$diff_file"
 prompt="You review a push to a Unity game repo. The repo's rules are in CLAUDE.md at the repo root: read it first. The diff is on stdin.
 Look ONLY for a clear break of one of these rules in the ADDED lines: a kind name (a monster, building, unit id) typed in drawing,
 bridge or screen code instead of a word on its row; a second mechanism for a job one already does (a second reader of a content
-file, a second upgrade ladder, a second ground height); a copied block of code; a reference that points the wrong way (the rules
+file, a second upgrade ladder, a second place that works out the ground's height in metres; the rules asking the grid whether a cell is on a plateau
+is not one, and the rules may not call MapView, which sits above them); a copied block of code; a reference that points the wrong way (the rules
 using Unity, the screens reaching into the bridge or the drawing); a test written into a tracked folder; a new shared mechanism
 with no why note in docs/why (a shared mechanism is a C# class under sim/ or unity/ that other game code calls or plugs into; a part
 file of an existing class, a moved type, a test, and a tool under docs/tools are not). Ignore style, naming and anything you are unsure of.

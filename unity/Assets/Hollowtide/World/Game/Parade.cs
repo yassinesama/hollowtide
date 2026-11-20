@@ -776,10 +776,23 @@ namespace Hollowtide.World
             Send(new DebugRevealAll { on = true }, "reveal");
             WorldGame.LookAt = wood.pos; WorldGame.LookDistance = 16f;
             yield return new WaitForSeconds(0.5f);
+            // Held the way the placing tool holds it (ui calls WorkReach.Hold through the bridge each frame, and never Drop).
             for (int f = 0; f < 4; f++) { WorkReach.Hold(at, 8f, true); yield return null; }
             int lit = WorldGame.TreesBlinking;
+            // 20 Nov: when none blinks, say why, from what the world's own test asks of a tree: in the camp's reach, known under
+            // the fog, inside the camera's ground, and drawn by the world (a tree the cut tree layer draws is skipped by it).
+            int inReach = 0, known = 0, inView = 0, byFeel = 0;
+            var ground = WorldKit.GroundRect(Camera.main, 8f);
+            foreach (var n in ui.State.nodes)
+            {
+                if (n.kind != "woods" || n.remaining <= 0 || (n.pos - at).magnitude - n.radius > 8f) continue;
+                inReach++;
+                if (FogRenderer.Off || FogRenderer.Known(Cur, n.pos.x, n.pos.y)) known++;
+                if (ground.Contains(n.pos)) inView++;
+                if (FeelHooks.NodesDrawnByFeel.Contains(n.id)) byFeel++;
+            }
             WorkReach.Drop(); yield return null; yield return null;
-            Check("guided blink", lit > 0 && WorldGame.TreesBlinking == 0, $"{lit} trees blinking while a camp is held 3 m from trees, {WorldGame.TreesBlinking} after it is put down");
+            Check("guided blink", lit > 0 && WorldGame.TreesBlinking == 0, $"{lit} trees blinking while a camp is held 3 m from trees, {WorldGame.TreesBlinking} after it is put down; of {inReach} trees in its reach: {known} known under the fog, {inView} inside the camera's ground, {byFeel} drawn by the cut tree layer");
             foreach (var item in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = item, count = 200 }, "give");
             string reason = null; bool answered = false;
             ui.Send(new PlaceBuilding { kind = "lumber_camp", pos = at }, r => { answered = true; reason = r.ok ? "accepted" : r.reason; });
@@ -3568,7 +3581,7 @@ namespace Hollowtide.World
                 Send(new DebugSetCoreLevel { level = 3 }, "level 3");   // content reinforceLevel 3
                 foreach (var it in new[] { "block", "plank", "iron" }) Send(new DebugGive { item = it, count = 300 }, it);
                 UiBuilding Tower() { foreach (var b in hud.Game.State.buildings) if (b.id == ballista) return b; return null; }
-                string Card() { var b = Tower(); if (b == null) return "gone"; int l = TowerLevelPlan.Level(b.level, b.stone); return l >= 3 ? $"level {l}, no button" : $"level {l}, {TowerLevelPlan.UpLabel(l)} ({string.Join(" ", b.upgradeCost.Select(kv => kv.Value + " " + kv.Key))})"; }
+                string Card() { var b = Tower(); if (b == null) return "gone"; int l = TowerLevelPlan.Level(b.level, b.stone); return l >= 3 ? $"level {l}, no button" : $"level {l}, {TowerLevelPlan.UpLabel(l)} ({string.Join(" ", (hud.Catalog?.Row(b.kind)?.NextStep(l, b.tier)?.price ?? new Dictionary<string, int>()).Select(kv => kv.Value + " " + kv.Key))})"; }   // the next step's price from the ladder on its bar row, as the card reads it
                 for (int f = 0; f < 10; f++) yield return null;
                 string c1 = Card();
                 // An upgrade is a building site for a while (busy): wait for the level to change, up to 20 s each.

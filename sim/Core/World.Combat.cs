@@ -1072,7 +1072,7 @@ namespace Hollowtide.Core
             if (beltAt[ahead] > 0) return BeltPieces.items[beltAt[ahead] - 1].Id;
             if (forkAt[ahead] > 0) return Splitters.items[forkAt[ahead] - 1].Id;
             if (buildingAt[ahead] <= 0 || !Working(buildingAt[ahead] - 1)) return 0;
-            if (k.IgnoresTowers && Tables.Buildings[Buildings.items[buildingAt[ahead] - 1].Kind].Role == BuildingRole.Tower) return 0; // the hound walks round towers
+            if (k.IgnoresTowers && Tables.Buildings[Buildings.items[buildingAt[ahead] - 1].Kind].Role == BuildingRole.Tower) return 0; // a kind that ignores towers walks round them
             return Buildings.items[buildingAt[ahead] - 1].Id;
         }
 
@@ -1164,7 +1164,7 @@ namespace Hollowtide.Core
                 // A leap in the air, a breath, a smash (World.Bosses.cs).
                 if (StepAbilities(s, k, pos, events)) continue;
                 pos = new Vec2(e.x[s], e.y[s]);
-                if (Tramples(k)) Trample(s, k, pos, events); // a big boss treads down the trees under it
+                if (Tramples(k)) Trample(s, k, pos, events); // a trampler treads down the trees under it
 
                 if (k.RaiseEverySeconds > 0) Raise(s, k, pos, events);
                 if (k.SummonEverySeconds > 0 && e.summonNext[s] < k.Summons.Length) Summon(s, k, pos, events);
@@ -1935,7 +1935,7 @@ namespace Hollowtide.Core
         bool ReadyToStrike(int s, EnemyKind k, Vec2 target, EventBuffer events)
         {
             if (Enemies.attackCooldown[s] > 0) return false;
-            if (LightFuse(s, k, events)) return false;   // rules 54: the exploder lights its fuse instead of striking
+            if (LightFuse(s, k, events)) return false;   // rules 54: a kind with a blast lights its fuse instead of striking
             if (k.WindupSeconds <= 0) return true;
             if (Enemies.windup[s] <= 0)
             {
@@ -2026,7 +2026,7 @@ namespace Hollowtide.Core
                     if (rankDiff > 0) continue;
                     if (rankDiff == 0 && holds && !otherHolds) continue;        // the other one steps aside
                     bool big = Tramples(k), otherBig = Tramples(ko);
-                    if (big && !otherBig) continue;                             // a big boss never gives way to the small ones (it always has a way)
+                    if (big && !otherBig) continue;                             // a trampler never gives way to the small ones (it always has a way)
                     float d = (float)Math.Sqrt(d2);
                     float push = (min + SpacingSlop - d) / d * (rankDiff < 0 || (otherHolds && !holds) || (otherBig && !big) ? 1f : 0.5f);
                     px += dx * push; py += dy * push;
@@ -2231,7 +2231,7 @@ namespace Hollowtide.Core
             held = 0;
             int c0 = Grid.CellOf(b);
             float half = Grid.CellSize * 0.5f, need = k.Radius + WallStandOff;
-            int reachCells = (int)Math.Ceiling(need / Grid.CellSize);   // a big body (a golem) reaches a wall a tile or two beyond its own
+            int reachCells = (int)Math.Ceiling(need / Grid.CellSize);   // a big body reaches a wall a tile or two beyond its own
             for (int side = 0; side < 4; side++)
             {
                 int c = c0;

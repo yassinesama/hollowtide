@@ -263,7 +263,7 @@ namespace Hollowtide.Core
         public const int WallRepaired = 21;      // Id wall, Other who mended it (a building, a unit, or 0), Amount hit points
         public const int Bounced = 18;           // Id target, Kind projectile kind, Other the shooter, Pos: a hit that did no damage (immune or armoured)
         public const int EnemyLeapt = 31;        // Id enemy, Kind its kind, Other the wall it leaps, Amount seconds in the air, Pos where it lands
-        public const int FireBreath = 32;        // Id the dragon, Kind facing in whole degrees (0 east, counter-clockwise), Other half angle in whole degrees, Amount cone length in metres, Pos the mouth
+        public const int FireBreath = 32;        // Id the one breathing, Kind facing in whole degrees (0 east, counter-clockwise), Other half angle in whole degrees, Amount cone length in metres, Pos the mouth
         // 33 was Smashed (the old colossus smash): unused.
         public const int CaughtFire = 34;        // Id the wall piece, building, belt tile or unit, Kind 0 wall piece, 1 building, 2 belt tile, 3 unit, Other the enemy that lit it, Amount burn seconds, Pos its centre
         public const int ChargeStarted = 35;     // Id the ox, Kind its enemy kind, Other the wall piece it runs at, Amount seconds the run takes, Pos the point it aims for
@@ -303,12 +303,12 @@ namespace Hollowtide.Core
         /// <summary>ShotFired's Kind for a thrown live enemy (rules 68): Other is the thrown one's id, Amount the flight in seconds.</summary>
         public const int ThrownBody = -2;
         public const int ClimbBlocked = 79;      // Id the climber, Kind its kind, Other the wall piece (a kind that blocks climbers), Pos the top: it bumps and slides back to the rear
-        public const int FuseLit = 73;           // 19 Nov, rules 54: Id the exploder, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target (its laugh)
-        public const int Exploded = 74;          // Id the exploder, Kind its kind, Amount the blast radius in metres, Pos the blast: it blew up and is gone this tick (no body)
+        public const int FuseLit = 73;           // 19 Nov, rules 54: Id the enemy with a fuse, Kind its kind, Amount the fuse in seconds, Pos where it stands: it reached its target (its laugh)
+        public const int Exploded = 74;          // Id the enemy, Kind its kind, Amount the blast radius in metres, Pos the blast: it blew up and is gone this tick (no body)
         public const int PileFormed = 72;        // 19 Nov, rules 51: Id the wall piece, Kind its wall kind, Other the first to climb, Amount how many press on it, Pos the spot on the piece: the pile is high enough, the next ones climb over (each raises EnemyLeapt)
         public const int RuinCleared = 67;     // 18 Nov, rules 40: Id the ruin (the fallen piece's id), Kind its wall kind, Pos its middle: taken down
         public const int RuinRestored = 66;      // 18 Nov, rules 40: Id the new piece, Kind its wall kind, Other the ruin's id, Pos its middle: built up again
-        public const int TrapSprungBig = 65;     // 18 Nov: the same fields as the TrapSprung of the same tick, raised only when the one impaled is big (a boss, or as wide as the trap's bigRadius)
+        public const int TrapSprungBig = 65;     // 18 Nov: the same fields as the TrapSprung of the same tick, raised only when the one impaled is big (a kind marked big, or as wide as the trap's bigRadius)
         public const int SignalChanged = 64;     // 17 Nov: Id the signal block (a watcher), Kind 1 now on, 0 now off, Pos the block
         public const int EnemyStruck = 63;       // Id the enemy, Kind its kind, Other the building or wall it struck, Amount the damage, Pos where: every blow (17 Nov, for its strike to be drawn; a building's Hit stays once a second)
         public const int ShotLanding = 57;       // 17 Nov: Id the shooter, Kind the projectile, Other the flight in ms, Amount the splash radius, Pos where it lands (a splash shot, after the lead)
@@ -316,9 +316,9 @@ namespace Hollowtide.Core
         public const int Staggered = 53;         // Id the enemy, Kind its kind, Other who hit it (the player's own), Amount seconds it cannot strike, Pos: a sword hit stopped its blow (13 Nov)
         public const int ShotAimed = 52;         // Id the shooter, Other the aimed enemy, Pos where that enemy stood when the shot left (12 Nov: the shot is drawn there even when it died this tick); right after ShotFired
         public const int MeleeSwing = 51;        // Id the swinger, Kind the arc in degrees, Other the aim in whole degrees (0 east, 90 north), Amount the reach in metres, Pos the swinger: a swing that hits every enemy on its floor inside that arc
-        public const int Summoned = 49;          // Id the caller, Kind the kind called, Other the called one's id, Amount its place in the caller's list (1 the first), Pos where it stands: the necromancer's summons (the called one also raises EnemySpawned, Other the caller, Amount 2: summoned, not raised from a body)
+        public const int Summoned = 49;          // Id the caller, Kind the kind called, Other the called one's id, Amount its place in the caller's list (1 the first), Pos where it stands: a caller's summons (the called one also raises EnemySpawned, Other the caller, Amount 2: summoned, not raised from a body)
         public const int ItemOut = 48;          // Id the building, Kind the item, Other where it went (a belt piece, a fork or a building), Pos there: an item really left a maker's or extractor's out stock (ItemProduced is when it was made)
-        public const int GroundCrushed = 37;     // Id the colossus, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
+        public const int GroundCrushed = 37;     // Id the one that crushed, Kind how many units it killed, Amount the full reach in metres, Pos its centre (each dead unit raises Died this tick)
     }
 
     /// <summary>A fixed size list of events. When it is full, extra events are dropped: they are only for sound and effects.</summary>

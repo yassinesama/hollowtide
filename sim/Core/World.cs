@@ -689,7 +689,7 @@ namespace Hollowtide.Core
                 if (k.Flies || k.Stationary || k.Swims != 0) continue;
                 float r = k.Radius / Grid.CellSize;
                 if (r < 1f) continue;
-                if (Tramples(k)) r = 0f; // a big boss always has a way (Yassine, 8 Nov): it paths as a one tile walker, treading trees down, and breaks what it meets
+                if (Tramples(k)) r = 0f; // a trampler always has a way (Yassine, 8 Nov): it paths as a one tile walker, treading trees down, and breaks what it meets
                 int point = kindClass[i], found = -1;
                 for (int j = 0; j < classFields.Count; j++)
                     if (classFields[j].Fallback == classFields[point] && classFields[j].ClearRadius == r && classFields[j].IgnoreTrees == Tramples(k)) { found = j; break; }

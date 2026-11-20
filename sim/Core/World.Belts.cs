@@ -305,7 +305,7 @@ namespace Hollowtide.Core
                 if (piece.BurnLeft > 0)
                 {
                     piece.BurnLeft -= dt;
-                    piece.Hp -= piece.BurnDps * dt; // a dragon's fire eats the tile; a walker's only stops it
+                    piece.Hp -= piece.BurnDps * dt; // a breath's fire eats the tile; a walker's only stops it
                     if (piece.BurnLeft <= 0) piece.BurnDps = 0;
                     piece.Stopped = piece.ItemCount > 0;
                     continue;

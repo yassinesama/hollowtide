@@ -107,6 +107,9 @@ start=$SECONDS
 for scene in $scenes; do
   if ! bash "$ROOT/tools/one-game.sh"; then echo "parade held (a game is open)"; exit 2; fi
   map="$(map_of "$scene")"
+  # 20 Nov: a scene the proof script has but this list does not name runs on the flat test arena (a new scene needed a second
+  # listing here, which its author could not know). A name the proof script does not have is still refused.
+  if [ -z "$map" ] && grep -q "\"$scene\" =>" "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs"; then map=maps/test-flat-arena; fi
   [ -z "$map" ] && { echo "parade: no scene $scene"; bad=1; continue; }
   # The replay scene needs a game recorded on this very build (older recordings are greyed): a short one first, 2400 ticks.
   if [ "$scene" = replay ]; then BOTRUN_APP="$APP" BOTRUN_STOPAT=2400 bash "$ROOT/unity/tools/botrun.sh" yassine 1 maps/valley parade-replay-valley-1 | grep "^botrun: parade" | cut -c1-120; fi

@@ -1,0 +1,42 @@
+arrow_tower as built: hp 200 of 200; material 0; damage x1; reach 20; rate x1; picture: stone False, level 1, tier 0 of 1, model "", next x1.4 rate x1.25 damage 250 hp
+arrow_tower step 1: costs 20 plank; at fire level 1: open; hp 250 of 250; material 0; damage x1.25; reach 20; rate x1.4; picture: stone False, level 1, tier 1 of 1, model "arrow_tower_plank", next x1 rate x1 damage 0 hp
+tesla_tower as built: hp 200 of 200; material 0; damage x1; reach 16; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+tesla_tower step 1: costs 70 block, 40 plank; at fire level 1: locked_2; hp 400 of 400; material 1; damage x1.25; reach 17.6; rate x1.1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+tesla_tower step 2: costs 40 copper, 80 iron; at fire level 1: locked_3; hp 600 of 600; material 2; damage x1.6; reach 19.2; rate x1.25; picture: stone True, level 3, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+catapult as built: hp 250 of 250; material 0; damage x1; reach 32; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+catapult step 1: costs 130 block, 60 plank; at fire level 1: locked_2; hp 500 of 500; material 1; damage x1.25; reach 35.2; rate x1.1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+catapult step 2: costs 60 block, 100 iron; at fire level 1: locked_3; hp 750 of 750; material 2; damage x1.6; reach 38.4; rate x1.25; picture: stone True, level 3, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+ballista_mast as built: hp 200 of 200; material 0; damage x1; reach 10; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+ballista_mast step 1: costs 80 block, 50 plank; at fire level 1: locked_2; hp 400 of 400; material 1; damage x1.25; reach 11; rate x1.1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+ballista_mast step 2: costs 80 iron, 40 plank; at fire level 1: locked_3; hp 600 of 600; material 2; damage x1.6; reach 12; rate x1.25; picture: stone True, level 3, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+volley_tower as built: hp 200 of 200; material 0; damage x1; reach 11; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+volley_tower step 1: costs 60 block, 40 plank; at fire level 1: locked_2; hp 400 of 400; material 1; damage x1.25; reach 12.1; rate x1.1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+volley_tower step 2: costs 30 block, 60 iron; at fire level 1: locked_3; hp 600 of 600; material 2; damage x1.6; reach 13.2; rate x1.25; picture: stone True, level 3, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+lumber_camp as built: hp 400 of 400; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+lumber_camp step 1: costs 8 block; at fire level 1: locked_2; hp 800 of 800; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+mine as built: hp 400 of 400; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+mine step 1: costs 8 block; at fire level 1: locked_2; hp 800 of 800; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+sawmill as built: hp 150 of 150; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+sawmill step 1: costs 8 block; at fire level 1: locked_2; hp 300 of 300; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+mason as built: hp 150 of 150; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+mason step 1: costs 8 block; at fire level 1: locked_2; hp 300 of 300; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+forge as built: hp 150 of 150; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+forge step 1: costs 8 block; at fire level 1: locked_2; hp 300 of 300; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+stick_maker as built: hp 150 of 150; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+stick_maker step 1: costs 8 block; at fire level 1: locked_2; hp 300 of 300; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+point_maker as built: hp 150 of 150; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+point_maker step 1: costs 8 block; at fire level 1: locked_2; hp 300 of 300; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+combiner as built: hp 150 of 150; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+combiner step 1: costs 8 block; at fire level 1: locked_2; hp 300 of 300; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+storehouse as built: hp 1200 of 1200; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+storehouse step 1: costs 10 block; at fire level 1: locked_2; hp 2400 of 2400; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+unloader as built: hp 200 of 200; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+barracks as built: hp 300 of 300; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+barracks step 1: costs 25 block; at fire level 1: locked_2; hp 600 of 600; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+outpost as built: hp 250 of 250; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+outpost step 1: costs 25 block; at fire level 1: locked_2; hp 500 of 500; material 1; damage x1; reach 8; rate x1; picture: stone True, level 2, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+belt_junction as built: hp 60 of 60; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+belt_overflow as built: hp 60 of 60; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+belt_gate as built: hp 60 of 60; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+belt_filter as built: hp 60 of 60; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp
+watcher as built: hp 60 of 60; material 0; damage x1; reach 8; rate x1; picture: stone False, level 1, tier 0 of 0, model "", next x1 rate x1 damage 0 hp

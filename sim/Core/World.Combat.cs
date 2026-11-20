@@ -142,6 +142,11 @@ namespace Hollowtide.Core
 
         // ----- towers -----
 
+        /// <summary>What a tower's damage is multiplied by where it stands on its upgrade ladder (1 as built).</summary>
+        public float TowerDamageScale(in Building b) { var k = Tables.Buildings[b.Kind]; return BuildingKind.AtLevel(k.LevelDamage, b.Material) * TierDamage(b, k); }
+        /// <summary>What a tower's rate of fire is multiplied by where it stands on its upgrade ladder (1 as built).</summary>
+        public float TowerRateScale(in Building b) { var k = Tables.Buildings[b.Kind]; return BuildingKind.AtLevel(k.LevelRate, b.Material) * TierRate(b, k); }
+
         /// <summary>A tower's reach at its level (17 Nov: content "levelRange" scales the row's range), plus the reach every tower gets.</summary>
         public float TowerReach(in Building b)
         {
@@ -208,7 +213,7 @@ namespace Hollowtide.Core
                     else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; CountRate(ref b, 1, ammo, 1); }
                 }
                 float damage = shot.Projectile >= 0 && shot.Projectile < ScaledProjectiles.Length && ScaledProjectiles[shot.Projectile] ? shot.Damage * ShotDamageScale : shot.Damage;
-                damage *= BuildingKind.AtLevel(k.LevelDamage, b.Material) * KindScale(KindDamageScale, b.Kind) * TierDamage(b, k);   // 17 Nov: levels 2 and 3; 18 Nov: its family's boosts; 19 Nov night: its tier
+                damage *= TowerDamageScale(b) * KindScale(KindDamageScale, b.Kind);   // 17 Nov: where it stands on its ladder; 18 Nov: its family's boosts
                 Fire(shot, damage, b.Id, b.Pos, target, k.HitsAir, range, events);
                 CountRate(ref b, 2, -1, 1);
                 if (!k.HitsGround)
@@ -218,7 +223,7 @@ namespace Hollowtide.Core
                         int next = FindFocused(b.FocusFirst, b.Pos, range, k.MinRange, k.HitsAir, b.Rule, s, true, k.HitsGround, k.HitsWaterOnly);
                         Fire(shot, damage, b.Id, b.Pos, next >= 0 ? next : target, k.HitsAir, range, events);
                     }
-                b.Cooldown += ReloadScale * KindScale(KindReloadScale, b.Kind) / Math.Max(0.01f, shot.ShotsPerSecond * BuildingKind.AtLevel(k.LevelRate, b.Material) * TierRate(b, k));
+                b.Cooldown += ReloadScale * KindScale(KindReloadScale, b.Kind) / Math.Max(0.01f, shot.ShotsPerSecond * TowerRateScale(b));
                 b.ReloadSeconds = b.Cooldown;
             }
         }

@@ -972,54 +972,10 @@ namespace Hollowtide.UI
             FitSafeArea();
             PortraitSign();
             ErrandFrame(s);
-            if (Catalog.maxRing != builtRing || Catalog.loadedVersion != builtLoaded) { builtLoaded = Catalog.loadedVersion; RebuildForRing(); }
-            // The bar lists what the core has unlocked: a level up adds rows and keeps the tool in hand.
-            // First Night: each step says what the bar shows, and the sim asks for the real game at the end.
-            var tut = Game.State.tutorial;
-            // A guided step (12 Nov) names its bar in its allow list: bar:<kind>, and the belt for a belt step.
-            var stepKinds = tut.Guided ? Spotlight.BarOf(tut, Catalog.IsBarKind) : tut.bar;
-            // A step limits the bar only when it names one (19 Nov, world's quick smoke: the first day's opening names none and
-            // the whole bar went empty); the opening never limits it.
-            bool limits = tut.active && !tut.opening && (tut.Guided || tut.bar.Count > 0);
-            string stepBar = limits ? "step:" + string.Join(",", stepKinds) : "";
-            if (stepBar != builtStepBar)
-            {
-                builtStepBar = stepBar;
-                Catalog.stepBar = limits ? stepKinds : null;
-                RebuildForRing(true);
-            }
-            int coreLevel = Game.State.hearthfire.level;
-            if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
-            // A save from an older version came back: ask once, before anything else.
-            if (!Game.State.resumedOld) resumeAsked = false;
-            else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
-            // The game opens on the start menu, before any real map (11 Nov).
-            if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
-            if (menu != null && menu.Open) { replayView?.Show(false); hints.Hide(); HideHud(true); menu.SetProblem(Game.MapLoadProblem); menu.Keys(); return; }
-            // A replay plays: the world and the transport bar, no tools and no commands (13 Nov).
-            if (Game.ReplayOn && replayView != null)
-            {
-                hints.Hide(); HideHud(true); replayView.Show(true);
-                replayView.Frame(Game.Replay, ScriptedInput == null, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
-                return;
-            }
-            replayView?.Show(false);
-            HideHud(false);
-            // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
-            if (pause.Open)
-            {
-                hints.Hide(); hoverCard?.Hide();
-                if (ScriptedInput == null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space))) { if (pause.Asking) pause.CancelAsk(); else ClosePause(); }
-                return;
-            }
+            BarFollowsTheGame();
+            if (ScreenTakesTheFrame()) return;
             var input = ScriptedInput ?? UiInput.FromMouse();
-            // The end of night panel takes R for Replay this night while it shows.
-            if (nightPanel != null && nightPanel.Showing && input.rotate) { input.rotate = false; ReplayNight(); }
-            // The ember tree is open: Escape closes it and does nothing else.
-            if (tech.Open && input.cancel) { tech.Hide(); input.cancel = false; }
-            if (book.Open && input.cancel) { book.Hide(); input.cancel = false; }
-            // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
-            if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
+            EscapeCloses(ref input);
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
             bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !nodeCard.Open && !group.Active && !attackArmed && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
             if (touch != null && ScriptedInput == null)
@@ -1039,6 +995,90 @@ namespace Hollowtide.UI
                 && CardKeyPlan.Wins("A", selection.SelectedId != 0 || GroupHasBuildings || GroupHasWalls) && CardKeys.Fire();
             if (cardKeyUsed) { input.edit = false; input.rotate = false; input.attackKey = false; }
 
+            GlobalKeys(ref input, s, ended, cardKeyUsed, escapeToMenu);
+
+            if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
+
+            string cursorText = null; Color cursorColor = UiKit.Text;
+            ToolFrame(input, ground, s, ended, ref cursorText, ref cursorColor);
+            HudFrame(s);
+            CardsFrame(s, ended);
+            PanelsFrame(s, input, ended);
+            // A finger does not hover: on touch, hints under the finger only while placing.
+            if (IsTouch && !Placement.Active) cursorText = null;
+            // Before every early return below (17 Nov, world's shot: the sawmill's hover card stayed up long after the pointer left,
+            // because a tip or a refusal returned before it was refreshed).
+            HoverCard(s, input);
+            lastPointer = IsTouch && Input.touchCount > 0 ? (Vector2)Input.GetTouch(0).position : input.mouse;
+            PointerWords(s, input, ended, cursorText, cursorColor);
+        }
+
+        // The bar follows the game: the ring, what the tutorial step shows, the core's level.
+        void BarFollowsTheGame()
+        {
+            if (Catalog.maxRing != builtRing || Catalog.loadedVersion != builtLoaded) { builtLoaded = Catalog.loadedVersion; RebuildForRing(); }
+            // The bar lists what the core has unlocked: a level up adds rows and keeps the tool in hand.
+            // First Night: each step says what the bar shows, and the sim asks for the real game at the end.
+            var tut = Game.State.tutorial;
+            // A guided step (12 Nov) names its bar in its allow list: bar:<kind>, and the belt for a belt step.
+            var stepKinds = tut.Guided ? Spotlight.BarOf(tut, Catalog.IsBarKind) : tut.bar;
+            // A step limits the bar only when it names one (19 Nov, world's quick smoke: the first day's opening names none and
+            // the whole bar went empty); the opening never limits it.
+            bool limits = tut.active && !tut.opening && (tut.Guided || tut.bar.Count > 0);
+            string stepBar = limits ? "step:" + string.Join(",", stepKinds) : "";
+            if (stepBar != builtStepBar)
+            {
+                builtStepBar = stepBar;
+                Catalog.stepBar = limits ? stepKinds : null;
+                RebuildForRing(true);
+            }
+            int coreLevel = Game.State.hearthfire.level;
+            if (coreLevel != Catalog.coreLevel) { bool up = coreLevel > Catalog.coreLevel; Catalog.coreLevel = coreLevel; RebuildForRing(up); }
+        }
+
+        // The start menu, a replay or the pause menu owns this frame: true when the game's own frame must not run.
+        bool ScreenTakesTheFrame()
+        {
+            // A save from an older version came back: ask once, before anything else.
+            if (!Game.State.resumedOld) resumeAsked = false;
+            else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
+            // The game opens on the start menu, before any real map (11 Nov).
+            if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
+            if (menu != null && menu.Open) { replayView?.Show(false); hints.Hide(); HideHud(true); menu.SetProblem(Game.MapLoadProblem); menu.Keys(); return true; }
+            // A replay plays: the world and the transport bar, no tools and no commands (13 Nov).
+            if (Game.ReplayOn && replayView != null)
+            {
+                hints.Hide(); HideHud(true); replayView.Show(true);
+                replayView.Frame(Game.Replay, ScriptedInput == null, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
+                return true;
+            }
+            replayView?.Show(false);
+            HideHud(false);
+            // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
+            if (pause.Open)
+            {
+                hints.Hide(); hoverCard?.Hide();
+                if (ScriptedInput == null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space))) { if (pause.Asking) pause.CancelAsk(); else ClosePause(); }
+                return true;
+            }
+            return false;
+        }
+
+        // Escape and R go first to what is open over the game: the night panel, the ember tree, the Book, a bar list.
+        void EscapeCloses(ref UiInput input)
+        {
+            // The end of night panel takes R for Replay this night while it shows.
+            if (nightPanel != null && nightPanel.Showing && input.rotate) { input.rotate = false; ReplayNight(); }
+            // The ember tree is open: Escape closes it and does nothing else.
+            if (tech.Open && input.cancel) { tech.Hide(); input.cancel = false; }
+            if (book.Open && input.cancel) { book.Hide(); input.cancel = false; }
+            // Escape closes an open bar list; with a tool in hand it goes on to drop the tool too.
+            if (input.cancel && bar.ListOpen) { bar.CloseList(); if (!Placement.Active) input.cancel = false; }
+        }
+
+        // The keys that work anywhere in the game: pause and speeds, unit groups, undo, the hero, copy, the bar's keys, the admin panel.
+        void GlobalKeys(ref UiInput input, UiState s, bool ended, bool cardKeyUsed, bool escapeToMenu)
+        {
             // Space pauses and comes back to the speed before; F1, F2, F3 pick a speed.
             if (!ended && input.pause) Send(new SetSpeed { speed = s.clock.speed > 0 ? 0 : Mathf.Max(1, speedBeforePause) });
             if (s.clock.speed > 0) speedBeforePause = s.clock.speed;
@@ -1073,10 +1113,11 @@ namespace Hollowtide.UI
             if (Input.GetKeyDown(KeyCode.F12)) SaveScreenshot();
             ToastFrame();
             if (input.admin) admin.Toggle();
+        }
 
-            if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
-
-            string cursorText = null; Color cursorColor = UiKit.Text;
+        // The tool in hand, or clicks on the world with none; what the pointer says comes back in cursorText.
+        void ToolFrame(UiInput input, Vector2? ground, UiState s, bool ended, ref string cursorText, ref Color cursorColor)
+        {
             hoverBuilding = null;
             swordWanted = 0;
             if (!ended && Placement.Active)
@@ -1094,6 +1135,11 @@ namespace Hollowtide.UI
             hero.AllowWalkClick = !IsTouch && !BuildMode && Input.touchCount == 0 && !(CameraPanning != null && CameraPanning());
             // Escape leaves build mode: drops the tool, or closes the drawer.
             if (input.cancel && touch != null && touch.DrawerOpen && !Placement.Active) touch.Close();
+        }
+
+        // Everything that only shows the state: marks, the top strip, the wave panel, advice, the bar, the selection.
+        void HudFrame(UiState s)
+        {
             WatchUnload(s);
             WatchTakenDown(s);
             WatchHoppers(s);
@@ -1146,6 +1192,11 @@ namespace Hollowtide.UI
             selection.Refresh(s);
             group.Refresh(s);
             EnemyGroupFrame(s);
+        }
+
+        // The one card: the selected building, wall, trap or unit, the resource card, the hero when nothing is selected.
+        void CardsFrame(UiState s, bool ended)
+        {
             // The building card beside the selected building.
             var cardFor = selection.SelectedId != 0 && !selection.SelectedIsUnit && !tech.Open && !pause.Open && selection.SelectedId != s.hearthfire.id ? s.buildings.Find(x => x.id == selection.SelectedId) : null;   // the base has its own card
             if (cardFor != null)
@@ -1207,6 +1258,11 @@ namespace Hollowtide.UI
                 statsCard.Card.OnHero = hero.Press;
                 statsCard.Card.ShowHero(s.hero, hw.status, hw.color, hw.col0, hw.col1, Catalog.heroBoostRadius);
             }
+        }
+
+        // The admin panel, minimap, overlay, banners, orders, focus, the spotlight and the alerts.
+        void PanelsFrame(UiState s, UiInput input, bool ended)
+        {
             admin.Refresh(s, s.hearthfire.pos);
             // The admin panel uses the same corner: the minimap steps aside while it is open.
             minimap.Root.gameObject.SetActive(!admin.Open);
@@ -1238,12 +1294,11 @@ namespace Hollowtide.UI
             AlertsFrame(s, input);
             EdgeAlertsFrame(s);
             HolderFrame(s);
-            // A finger does not hover: on touch, hints under the finger only while placing.
-            if (IsTouch && !Placement.Active) cursorText = null;
-            // Before every early return below (17 Nov, world's shot: the sawmill's hover card stayed up long after the pointer left,
-            // because a tip or a refusal returned before it was refreshed).
-            HoverCard(s, input);
-            lastPointer = IsTouch && Input.touchCount > 0 ? (Vector2)Input.GetTouch(0).position : input.mouse;
+        }
+
+        // The words beside the pointer: a refusal first, then what the pointer is over, then the tool's own line.
+        void PointerWords(UiState s, UiInput input, bool ended, string cursorText, Color cursorColor)
+        {
             if (PointerNoWords != null) { SocketArrows(s); cursor.Show(pointerNo, UiKit.Bad, pointerNoAt); return; }
             SocketArrows(s);   // before the hover returns below: skipped, its arrows stayed up (14 Nov, world's perf file)
             if (input.overUi && top.RedHovered && !IsTouch) { cursor.Show(redIds.Count == 1 ? "1 building stopped. Click to go there" : redIds.Count + " buildings stopped. Click for the next", UiKit.Text, input.mouse); return; }

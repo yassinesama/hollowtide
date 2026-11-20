@@ -103,7 +103,16 @@ namespace Hollowtide.World.Editor
                         string name = model ?? (material != null ? p.Name + "_" + material : null);
                         string file = model ?? (material != null ? WorldGame.LevelFile(p.Name, "_" + material) : null);
                         if (name == null) continue;
-                        if (file == null || !Oak.Has(file)) { Debug.LogWarning("icons: ladder step " + name + " has no model of its own (drawn as the level before, tinted)"); continue; }
+                        if (file == null || !Oak.Has(file))
+                        {
+                            // 20 Nov (design): a step with no model of its own shows what the game draws for it: the level before (an
+                            // iron step: the stone model when there is one; else the building's own look), so the button matches the game.
+                            string before = material == "iron" && WorldGame.LevelFile(p.Name, "_stone") is string sf ? p.Name + "_stone" : p.Name;
+                            string from = Path.Combine(buildings, before + ".png"), to = Path.Combine(buildings, name + ".png");
+                            if (File.Exists(from)) { File.Copy(from, to, true); made++; Debug.Log("icons: ladder step " + name + " has no model of its own: the icon of " + before + ", as the game draws it"); }
+                            else Debug.LogWarning("icons: ladder step " + name + ": no model and no icon of " + before + " to show");
+                            continue;
+                        }
                         string f = file;
                         made += Shoot(cam, stage, Path.Combine(buildings, name + ".png"), r => ShutState(Oak.Make(r, f)));
                     }

@@ -134,7 +134,7 @@ def steps(kind, tid, row, spec, ctx):
         drawn = model in ctx["art"] if model else (f"{tid}_{material}" in ctx["art"] or (oak and f"{oak}_{material}" in ctx["art"]))
         if not drawn:
             own_none.append(name)
-        elif not os.path.exists(os.path.join(icons, name + ".png")):
+        if not os.path.exists(os.path.join(icons, name + ".png")):   # 20 Nov (design): every step has its icon, own model or not
             missing.append(name)
     if missing:
         return (False, "no icon for the step " + ", ".join(missing) + " (make icons draws it)")

@@ -220,6 +220,20 @@ namespace Hollowtide.Game
         public string Note;
     }
 
+    /// <summary>One step of a building's upgrade ladder: the rules' typed tier, with its price as item names.</summary>
+    public sealed class StepRow
+    {
+        public TowerTier Tier;
+        public string Name => Tier.Name;
+        /// <summary>The model the drawing shows it with from this step on, or null.</summary>
+        public string Model => Tier.Model;
+        /// <summary>What it is made of from this step on (Materials.Stone, Materials.Iron); 0: as before the step.</summary>
+        public byte Material => Tier.Material;
+        /// <summary>The base level the step needs.</summary>
+        public int UnlockLevel => Tier.UnlockLevel;
+        public Dictionary<string, float> Price;
+    }
+
     /// <summary>One building, several buttons ("barEntries"): each its own words and what it makes.</summary>
     public sealed class BarEntryRow { public string DisplayName, What; public List<string> Makes; }
 
@@ -259,8 +273,13 @@ namespace Hollowtide.Game
         public readonly List<FeedRow> Feeds = new List<FeedRow>();
         /// <summary>A tower's ammo, the one it shoots first at the head.</summary>
         public readonly List<string> FeedPriority = new List<string>();
-        /// <summary>What the stone upgrade costs; empty when it has none.</summary>
-        public Dictionary<string, float> StoneUpgradePrice = new Dictionary<string, float>();
+        /// <summary>The steps of its upgrade ladder above the building as built, in order (the rules' own BuildingKind.Tiers); empty when it has none.</summary>
+        public readonly List<StepRow> Steps = new List<StepRow>();
+        /// <summary>The first step that makes it of this material (Materials.Stone, Materials.Iron), or null.</summary>
+        public StepRow StepTo(byte material) { foreach (var step in Steps) if (step.Material == material) return step; return null; }
+        /// <summary>What the step to stone costs; empty when the ladder has none.</summary>
+        public Dictionary<string, float> StoneUpgradePrice => StepTo(Materials.Stone)?.Price ?? NoPrice;
+        static readonly Dictionary<string, float> NoPrice = new Dictionary<string, float>();
         /// <summary>An extractor: the items of the node kinds it works, each once.</summary>
         public readonly List<string> Makes = new List<string>();
 
@@ -297,7 +316,8 @@ namespace Hollowtide.Game
             Ring = ((GameBuildingKind)b).Ring; ContentKind = ((GameBuildingKind)b).ContentKind;
             Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize;
             TakesAnything = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
-            if (b.Tiers != null) foreach (var tier in b.Tiers) if (tier.Material == Materials.Stone && StoneUpgradePrice == null) StoneUpgradePrice = c.Price(tier.Cost);   // the ladder's stone step
+            if (b.Tiers != null)
+                foreach (var tier in b.Tiers) Steps.Add(new StepRow { Tier = tier, Price = c.Price(tier.Cost) });
             foreach (var rec in b.Recipes)
             {
                 var rr = new RecipeRow { Unit = rec.UnitKind >= 0 ? t.Units[rec.UnitKind].Name : null };

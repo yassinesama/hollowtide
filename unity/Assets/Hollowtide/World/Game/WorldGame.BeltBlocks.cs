@@ -20,6 +20,16 @@ namespace Hollowtide.World
         readonly Dictionary<int, BlockLook> blockLooks = new Dictionary<int, BlockLook>();
         readonly HashSet<int> blockSeen = new HashSet<int>();
         Material barShut, barOpen, arrowMat, lampOn, lampOff;
+        // The picture of the item a filter block lets through, its icon on a small board; made again only when the item changes.
+        static void ShowItemPicture(BlockLook look, string name)
+        {
+            if (name == look.Item) return;
+            look.Item = name;
+            var tex = name != null ? Resources.Load<Texture2D>("Icons/Items/" + name) : null;
+            look.Picture.gameObject.SetActive(tex != null);
+            if (tex != null) look.Picture.GetComponent<Renderer>().sharedMaterial = WorldKit.Toon(Color.white, tex, 1f, new Color(0.6f, 0.6f, 0.6f));
+        }
+
         int gateKind => BuildingKindWith("block", "gate"); int filterKind => BuildingKindWith("block", "filter"); int watcherKind => BuildingKindWith("block", "lamp");   // WorldGame.RunKinds
         public int GatesOpenDrawn, GatesShutDrawn, FiltersDrawn, WatchersLitDrawn, WatchersDarkDrawn;
 
@@ -112,13 +122,7 @@ namespace Hollowtide.World
                             Show(look.ChuteR, rel == 90); Show(look.ChuteL, rel == 270);
                         }
                         string name = item >= 0 && item < runner.Sim.ItemNames.Count ? runner.Sim.ItemNames[item] : null;
-                        if (name != look.Item && look.Picture != null)
-                        {
-                            look.Item = name;
-                            var tex = name != null ? Resources.Load<Texture2D>("Icons/Items/" + name) : null;
-                            look.Picture.gameObject.SetActive(tex != null);
-                            if (tex != null) look.Picture.GetComponent<Renderer>().sharedMaterial = WorldKit.Toon(Color.white, tex, 1f, new Color(0.6f, 0.6f, 0.6f));
-                        }
+                        if (look.Picture != null) ShowItemPicture(look, name);
                         FiltersDrawn++;
                     }
                     else
@@ -145,13 +149,7 @@ namespace Hollowtide.World
                     int item = cur.BuildingFilterItem[i];
                     look.Arrow.rotation = Quaternion.Euler(0f, cur.BuildingFilterSide[i] * 90f, 0f);   // absolute side, not the block's turn
                     string name = item >= 0 && item < runner.Sim.ItemNames.Count ? runner.Sim.ItemNames[item] : null;
-                    if (name != look.Item)
-                    {
-                        look.Item = name;
-                        var tex = name != null ? Resources.Load<Texture2D>("Icons/Items/" + name) : null;
-                        look.Picture.gameObject.SetActive(tex != null);
-                        if (tex != null) look.Picture.GetComponent<Renderer>().sharedMaterial = WorldKit.Toon(Color.white, tex, 1f, new Color(0.6f, 0.6f, 0.6f));
-                    }
+                    ShowItemPicture(look, name);
                     var cam = Camera.main;
                     if (cam != null && look.Picture.gameObject.activeSelf) look.Picture.rotation = Quaternion.LookRotation(look.Picture.position - cam.transform.position);
                     FiltersDrawn++;

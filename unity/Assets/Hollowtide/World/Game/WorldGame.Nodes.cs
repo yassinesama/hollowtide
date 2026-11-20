@@ -188,6 +188,15 @@ namespace Hollowtide.World
             else treeStamps[want == 0 ? 3 : 3 - want].Add(Matrix4x4.TRS(look.Pos, look.Rot, Vector3.one * look.Scale));
         }
 
+        // The old kit's trees, one stamp per look: big tree, smaller, sapling, stump. Drawn plain, and again lit for the blink.
+        ModelStamp[] KitTrees() => new[]
+        {
+            new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 3.6f, true),
+            new ModelStamp("Hex/tree_single_B", hexTex, Color.white, 2.8f, true),
+            new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 2.0f, true),
+            new ModelStamp("World/Hex/trees_A_cut", hexTex, Color.white, 1.6f),
+        };
+
         void ShowNodes(RenderSnapshot s)
         {
             SyncNodes(s);
@@ -195,13 +204,7 @@ namespace Hollowtide.World
             KnownNodes(s);
             // Trees: drawn instanced, one stamp per look (big tree, smaller, sapling, stump).
             if (treeStamps == null)
-                treeStamps = new[]
-                {
-                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 3.6f, true),
-                    new ModelStamp("Hex/tree_single_B", hexTex, Color.white, 2.8f, true),
-                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 2.0f, true),
-                    new ModelStamp("World/Hex/trees_A_cut", hexTex, Color.white, 1.6f),
-                };
+                treeStamps = KitTrees();
             if (treeAutumnShown < 0f) foreach (var st in treeStamps) st.Tint(Color.Lerp(Color.white, AutumnTint, autumn));
             foreach (var st in treeStamps) st.Clear();
             // 18 Nov (feel 928bb145): about half the gatherable trees are feel's leafy ones, turning clump by clump with the season.
@@ -232,13 +235,7 @@ namespace Hollowtide.World
             bool blink = Hollowtide.Bridge.WorkReach.Now && Hollowtide.Bridge.WorkReach.Trees;
             if (blink)
             {
-                litStamps ??= new[]
-                {
-                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 3.6f, true),
-                    new ModelStamp("Hex/tree_single_B", hexTex, Color.white, 2.8f, true),
-                    new ModelStamp("Hex/tree_single_A", hexTex, Color.white, 2.0f, true),
-                    new ModelStamp("World/Hex/trees_A_cut", hexTex, Color.white, 1.6f),
-                };
+                litStamps ??= KitTrees();
                 float pulse = 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 2f);
                 var lit = Color.Lerp(Color.white, AutumnTint, autumn) * Mathf.Lerp(1f, BlinkBright, pulse);
                 foreach (var st in litStamps) { st.Tint(lit); st.Clear(); }

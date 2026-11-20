@@ -497,153 +497,192 @@ namespace Hollowtide.Game
             switch (s.Trigger)
             {
                 case "heroNear": return place != null && place.Holds(heroPos);
-                case "heroCarrying":
-                    {
-                        int item = Content.Tables.Items.Find(s.Item), slot = SlotHolding(item);
-                        return slot >= 0 && slotCount[slot] >= s.Count;
-                    }
+                case "heroCarrying": return PassedHeroCarrying(s, place);
                 case "handedToCore": return tutHanded >= s.Count;
-                case "buildingPlaced":                                                          // pass.count of the kind standing (12 Nov: camp2 is count 2)
-                    {
-                        var b = World.Buildings;
-                        int n = 0;
-                        for (int i = 0; i < b.High; i++)
-                            if (b.IsAlive(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) n++;
-                        return n >= Math.Max(1, s.Count);
-                    }
-                case "towerFed":
-                    {
-                        int fed = 0;
-                        var b = World.Buildings;
-                        for (int i = 0; i < b.High; i++)
-                            if (b.IsAlive(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && b.items[i].Ammo >= 0) fed++;
-                        return fed >= s.Count;
-                    }
+                case "buildingPlaced": return PassedBuildingPlaced(s, place);   // pass.count of the kind standing (12 Nov: camp2 is count 2)
+                case "towerFed": return PassedTowerFed(s, place);
                 case "enemiesDead": return World.PendingSpawns == 0 && WalkingEnemies() == 0;
-                case "wallEdges":
-                    {
-                        int edges = 0;
-                        var w = World.Walls;
-                        for (int i = 0; i < w.High; i++)
-                            if (w.IsAlive(i) && Content.Tables.Walls[w.items[i].Kind].Name == s.Kind && (place == null || place.Holds((w.items[i].From + w.items[i].To) * 0.5f))) edges++;
-                        return edges >= s.Count;
-                    }
-                case "wallMended":
-                    {
-                        var w = World.Walls;
-                        for (int i = 0; i < w.High; i++)
-                            if (w.IsAlive(i) && w.items[i].Hp < w.items[i].MaxHp && (place == null || place.Holds((w.items[i].From + w.items[i].To) * 0.5f))) return false;
-                        return true;
-                    }
+                case "wallEdges": return PassedWallEdges(s, place);
+                case "wallMended": return PassedWallMended(s, place);
                 case "buttonPressed": return tutButton;
                 // 16 Nov, the hero tutorial: each after the player's own command since the step began.
                 case "heroWeapon": return tutToggled && (s.Weapon == null || string.Equals(s.Weapon, weapon == Weapon.Sword ? "sword" : "bow", StringComparison.OrdinalIgnoreCase));
                 case "heroRecalled": return tutRecalled;
-                case "unitNear":   // 16 Nov (the mage step): a unit of that kind stands in the place
-                    {
-                        var u = World.Units;
-                        for (int i = 0; i < u.High; i++)
-                            if (u.IsAlive(i) && i != HeroSlotOrMinus() && Content.Tables.Units[u.Kind[i]].Name == s.Kind && (place == null || place.Holds(new Vec2(u.x[i], u.y[i])))) return true;
-                        return false;
-                    }
+                case "unitNear": return PassedUnitNear(s, place);   // 16 Nov (the mage step): a unit of that kind stands in the place
                 case "unitsCalled": return tutCalled;
                 case "unitsReleased": return tutReleased;
                 case "focusSet": return tutFocus != null && (s.Focus == null || string.Equals(s.Focus, tutFocus, StringComparison.OrdinalIgnoreCase));
                 // 12 Nov, the guided start.
-                case "buildingStalled":
-                    {
-                        var b = World.Buildings;
-                        for (int i = 0; i < b.High; i++)
-                            if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && StallWord(b.items[i].Stall) == s.Stall && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) return true;
-                        return false;
-                    }
+                case "buildingStalled": return PassedBuildingStalled(s, place);
                 case "itemsArrived":
                 case "itemsMade":
                 case "itemsOut": return tutCounted >= s.Count;
-                case "towerHolding":
-                    {
-                        int item = Content.Tables.Items.Find(s.Item), held = 0;
-                        var b = World.Buildings;
-                        for (int i = 0; i < b.High; i++)
-                        {
-                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind || !BuiltOn(s, b.items[i].Id)) continue;
-                            ref readonly Building t = ref b.items[i];
-                            if (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0)) held++;
-                        }
-                        return held >= s.Count;
-                    }
+                case "towerHolding": return PassedTowerHolding(s, place);
                 case "coreLevel": return hearthfireLevel >= s.Count;
                 // 19 Nov night (design's guided opening): the pile holds these items; a tower of the kind covers the defence; one is fed by a belt.
                 case "nothingHurt": return !SomethingHurt();   // 19 Nov night: every wall, gate, tower and building whole, no ruin
-                case "junctionSplit":   // 19 Nov night (the tutorial): a junction giving onto two belts, each carrying now
-                    {
-                        var b = World.Buildings;
-                        for (int i = 0; i < b.High; i++)
-                        {
-                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Role != BuildingRole.Merge || b.items[i].OutWays == null) continue;
-                            if (s.Kind != null && Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;   // "kind": only that kind (a start set's overflow already splits)
-                            // rules 85 (content, ui's bench seed 7: a full tower backs its side up, so both never carried at the same moment):
-                            // each way out counts once it has carried since the step began.
-                            int carrying = 0, id = b.items[i].Id, seen = 0;
-                            bool since = World.Rules >= World.RulesSplitCarried;
-                            if (since) { tutAmmoAtStart ??= new Dictionary<int, int>(); tutAmmoAtStart.TryGetValue(-id, out seen); }
-                            for (int o = 0; o < b.items[i].OutWayCount; o++)
-                            {
-                                var way = b.items[i].OutWays[o];
-                                if (way.Kind != OutWayKind.BeltStart) continue;
-                                if (LineCarries(way.Slot)) { carrying++; seen |= 1 << Math.Min(o, 30); }
-                            }
-                            if (since)
-                            {
-                                tutAmmoAtStart[-id] = seen;   // kept beside the ammo step's marks (negative keys: junction ids), cleared with them at each step
-                                int ways = 0; for (int v = seen; v != 0; v &= v - 1) ways++;
-                                carrying = ways;
-                            }
-                            if (carrying >= 2) return true;
-                        }
-                        return false;
-                    }
-                case "ammoChanged":     // 19 Nov night (the tutorial): a tower of the kind now shoots another ammo than when the step began
-                    {
-                        var b = World.Buildings;
-                        tutAmmoAtStart ??= new Dictionary<int, int>();
-                        bool first = tutAmmoAtStart.Count == 0 && tutLooks <= 1;
-                        bool changed = false;
-                        for (int i = 0; i < b.High; i++)
-                        {
-                            if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;
-                            int id = b.items[i].Id, ammo = b.items[i].Ammo;
-                            if (!tutAmmoAtStart.TryGetValue(id, out int was)) { tutAmmoAtStart[id] = ammo; continue; }
-                            if (ammo >= 0 && ammo != was) changed = true;
-                        }
-                        return !first && changed;
-                    }
-                case "beltBridge":   // 19 Nov night (the opening: belts crossing): this many bridge tiles, one belt over another
-                    {
-                        int n = 0;
-                        for (int i = 0; i < World.BeltPieces.High; i++) if (World.BeltPieces.IsAlive(i) && World.BeltPieces.items[i].Bridge) n++;
-                        return n >= Math.Max(1, s.Count);
-                    }
-                case "pileReached":
-                    {
-                        if (s.Need == null) return false;
-                        foreach (var (item, count) in s.Need) { int i = Content.Tables.Items.Find(item); if (i < 0 || World.PileOf(i) < count) return false; }
-                        return true;
-                    }
+                case "junctionSplit": return PassedJunctionSplit(s, place);   // 19 Nov night (the tutorial): a junction giving onto two belts, each carrying now
+                case "ammoChanged": return PassedAmmoChanged(s, place);   // 19 Nov night (the tutorial): a tower of the kind now shoots another ammo than when the step began
+                case "beltBridge": return PassedBeltBridge(s, place);   // 19 Nov night (the opening: belts crossing): this many bridge tiles, one belt over another
+                case "pileReached": return PassedPileReached(s, place);
                 case "towerCovers": { tutWhy = null; int n = CountNow(s); if (n > 0) tutWhy = null; return n >= Math.Max(1, s.Count); }
                 case "towerLinked": return CountNow(s) >= Math.Max(1, s.Count);
                 case "selected": return tutSelected;
-                case "buildingLight":
-                    {
-                        var b = World.Buildings;
-                        for (int i = 0; i < b.High; i++)
-                            if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && string.Equals(b.items[i].Light.ToString(), s.Light, StringComparison.OrdinalIgnoreCase)
-                                && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) return true;
-                        return false;
-                    }
+                case "buildingLight": return PassedBuildingLight(s, place);
                 case "nightOver": return tutNightSeen && phase == Phase.Day;
                 default: return false;
             }
+        }
+
+        /// <summary>The "heroCarrying" case of Passed.</summary>
+        bool PassedHeroCarrying(TutorialStep s, TutorialPlace place)
+        {
+            int item = Content.Tables.Items.Find(s.Item), slot = SlotHolding(item);
+            return slot >= 0 && slotCount[slot] >= s.Count;
+        }
+
+        /// <summary>The "buildingPlaced" case of Passed. pass.count of the kind standing (12 Nov: camp2 is count 2)</summary>
+        bool PassedBuildingPlaced(TutorialStep s, TutorialPlace place)
+        {
+            var b = World.Buildings;
+            int n = 0;
+            for (int i = 0; i < b.High; i++)
+                if (b.IsAlive(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) n++;
+            return n >= Math.Max(1, s.Count);
+        }
+
+        /// <summary>The "towerFed" case of Passed.</summary>
+        bool PassedTowerFed(TutorialStep s, TutorialPlace place)
+        {
+            int fed = 0;
+            var b = World.Buildings;
+            for (int i = 0; i < b.High; i++)
+                if (b.IsAlive(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && b.items[i].Ammo >= 0) fed++;
+            return fed >= s.Count;
+        }
+
+        /// <summary>The "wallEdges" case of Passed.</summary>
+        bool PassedWallEdges(TutorialStep s, TutorialPlace place)
+        {
+            int edges = 0;
+            var w = World.Walls;
+            for (int i = 0; i < w.High; i++)
+                if (w.IsAlive(i) && Content.Tables.Walls[w.items[i].Kind].Name == s.Kind && (place == null || place.Holds((w.items[i].From + w.items[i].To) * 0.5f))) edges++;
+            return edges >= s.Count;
+        }
+
+        /// <summary>The "wallMended" case of Passed.</summary>
+        bool PassedWallMended(TutorialStep s, TutorialPlace place)
+        {
+            var w = World.Walls;
+            for (int i = 0; i < w.High; i++)
+                if (w.IsAlive(i) && w.items[i].Hp < w.items[i].MaxHp && (place == null || place.Holds((w.items[i].From + w.items[i].To) * 0.5f))) return false;
+            return true;
+        }
+
+        /// <summary>The "unitNear" case of Passed. 16 Nov (the mage step): a unit of that kind stands in the place</summary>
+        bool PassedUnitNear(TutorialStep s, TutorialPlace place)
+        {
+            var u = World.Units;
+            for (int i = 0; i < u.High; i++)
+                if (u.IsAlive(i) && i != HeroSlotOrMinus() && Content.Tables.Units[u.Kind[i]].Name == s.Kind && (place == null || place.Holds(new Vec2(u.x[i], u.y[i])))) return true;
+            return false;
+        }
+
+        /// <summary>The "buildingStalled" case of Passed.</summary>
+        bool PassedBuildingStalled(TutorialStep s, TutorialPlace place)
+        {
+            var b = World.Buildings;
+            for (int i = 0; i < b.High; i++)
+                if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && StallWord(b.items[i].Stall) == s.Stall && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) return true;
+            return false;
+        }
+
+        /// <summary>The "towerHolding" case of Passed.</summary>
+        bool PassedTowerHolding(TutorialStep s, TutorialPlace place)
+        {
+            int item = Content.Tables.Items.Find(s.Item), held = 0;
+            var b = World.Buildings;
+            for (int i = 0; i < b.High; i++)
+            {
+                if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind || !BuiltOn(s, b.items[i].Id)) continue;
+                ref readonly Building t = ref b.items[i];
+                if (item < 0 ? t.Ammo >= 0 : (t.Stock != null && t.Stock[item] > 0) || (t.Shots != null && t.Shots[item] > 0)) held++;
+            }
+            return held >= s.Count;
+        }
+
+        /// <summary>The "junctionSplit" case of Passed. 19 Nov night (the tutorial): a junction giving onto two belts, each carrying now</summary>
+        bool PassedJunctionSplit(TutorialStep s, TutorialPlace place)
+        {
+            var b = World.Buildings;
+            for (int i = 0; i < b.High; i++)
+            {
+                if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Role != BuildingRole.Merge || b.items[i].OutWays == null) continue;
+                if (s.Kind != null && Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;   // "kind": only that kind (a start set's overflow already splits)
+                // rules 85 (content, ui's bench seed 7: a full tower backs its side up, so both never carried at the same moment):
+                // each way out counts once it has carried since the step began.
+                int carrying = 0, id = b.items[i].Id, seen = 0;
+                bool since = World.Rules >= World.RulesSplitCarried;
+                if (since) { tutAmmoAtStart ??= new Dictionary<int, int>(); tutAmmoAtStart.TryGetValue(-id, out seen); }
+                for (int o = 0; o < b.items[i].OutWayCount; o++)
+                {
+                    var way = b.items[i].OutWays[o];
+                    if (way.Kind != OutWayKind.BeltStart) continue;
+                    if (LineCarries(way.Slot)) { carrying++; seen |= 1 << Math.Min(o, 30); }
+                }
+                if (since)
+                {
+                    tutAmmoAtStart[-id] = seen;   // kept beside the ammo step's marks (negative keys: junction ids), cleared with them at each step
+                    int ways = 0; for (int v = seen; v != 0; v &= v - 1) ways++;
+                    carrying = ways;
+                }
+                if (carrying >= 2) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The "ammoChanged" case of Passed. 19 Nov night (the tutorial): a tower of the kind now shoots another ammo than when the step began</summary>
+        bool PassedAmmoChanged(TutorialStep s, TutorialPlace place)
+        {
+            var b = World.Buildings;
+            tutAmmoAtStart ??= new Dictionary<int, int>();
+            bool first = tutAmmoAtStart.Count == 0 && tutLooks <= 1;
+            bool changed = false;
+            for (int i = 0; i < b.High; i++)
+            {
+                if (!World.Working(i) || Content.Tables.Buildings[b.items[i].Kind].Name != s.Kind) continue;
+                int id = b.items[i].Id, ammo = b.items[i].Ammo;
+                if (!tutAmmoAtStart.TryGetValue(id, out int was)) { tutAmmoAtStart[id] = ammo; continue; }
+                if (ammo >= 0 && ammo != was) changed = true;
+            }
+            return !first && changed;
+        }
+
+        /// <summary>The "beltBridge" case of Passed. 19 Nov night (the opening: belts crossing): this many bridge tiles, one belt over another</summary>
+        bool PassedBeltBridge(TutorialStep s, TutorialPlace place)
+        {
+            int n = 0;
+            for (int i = 0; i < World.BeltPieces.High; i++) if (World.BeltPieces.IsAlive(i) && World.BeltPieces.items[i].Bridge) n++;
+            return n >= Math.Max(1, s.Count);
+        }
+
+        /// <summary>The "pileReached" case of Passed.</summary>
+        bool PassedPileReached(TutorialStep s, TutorialPlace place)
+        {
+            if (s.Need == null) return false;
+            foreach (var (item, count) in s.Need) { int i = Content.Tables.Items.Find(item); if (i < 0 || World.PileOf(i) < count) return false; }
+            return true;
+        }
+
+        /// <summary>The "buildingLight" case of Passed.</summary>
+        bool PassedBuildingLight(TutorialStep s, TutorialPlace place)
+        {
+            var b = World.Buildings;
+            for (int i = 0; i < b.High; i++)
+                if (World.Working(i) && Content.Tables.Buildings[b.items[i].Kind].Name == s.Kind && string.Equals(b.items[i].Light.ToString(), s.Light, StringComparison.OrdinalIgnoreCase)
+                    && (place == null || place.Holds(b.items[i].Pos)) && BuiltOn(s, b.items[i].Id)) return true;
+            return false;
         }
 
         /// <summary>The words content uses for a stall: output_full, no_input, node_empty, frozen, no_recipe, nothing_picked, pile_empty, unit_cap, paused.</summary>

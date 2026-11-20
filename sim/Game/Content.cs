@@ -310,6 +310,47 @@ namespace Hollowtide.Game
                 RiftsAlwaysVisible = J.B(j, "riftsAlwaysVisible", false),
                 MaxRing = J.I(j, "maxRing", -1),
             };
+            ReadMapGround(j, m, tile);
+            if (j["rifts"] is JArray rifts)
+                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f, OpensNight = J.I(r, "opensNight", 0), Side = (string)r["side"] });
+            if (j["ruins"] is JArray ruins)
+                foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
+            if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
+            m.StartLevel = J.I(j, "startLevel", 1);
+            m.OpensAtNight = J.B(j, "opensAtNight", false);
+            m.LastNight = J.I(j, "lastNight", 0);
+            m.NoWin = J.B(j, "noWin", false);
+            if (j["moons"] is JObject mo)
+            {
+                m.FullMoonEvery = J.I(mo, "fullEvery", 0); m.BloodMoonEvery = J.I(mo, "bloodEvery", 0);
+                if (mo["full"] is JArray fl) { var l = new List<int>(); foreach (var x in fl) l.Add((int)x); m.FullMoons = l.ToArray(); }
+                if (mo["blood"] is JArray bl) { var l = new List<int>(); foreach (var x in bl) l.Add((int)x); m.BloodMoons = l.ToArray(); }
+            }
+            if (j["prebuilt"] is JObject pb) m.Prebuilt = ReadPrebuilt(pb, tile);
+            ReadMapSwitches(j, m, tile);
+            if (j["endless"] is JObject en)
+            {
+                var e = new EndlessWaves { PerMinute = J.F(en, "perMinute", 30), BreakerShare = J.F(en, "breakerShare", 0), FromMinute = J.F(en, "fromMinute", 0) };
+                if (en["mix"] is JObject mix) foreach (var kv in mix.Properties()) e.Mix.Add((kv.Name, (float)kv.Value));
+                m.Endless = e;
+            }
+            return m;
+        }
+
+        /// <summary>A row's polygon, in metres; what names the row when it has fewer than three points.</summary>
+        static Vec2[] MapPolygon(JObject row, float tile, string what)
+        {
+            var poly = (JArray)row["polygon"];
+            if (poly == null || poly.Count < 3) throw new ContentException($"{what}: a polygon needs at least three points");
+            var pts = new Vec2[poly.Count];
+            for (int i = 0; i < pts.Length; i++) pts[i] = J.V(poly[i]) * tile;
+            return pts;
+        }
+
+        /// <summary>What the ground of a map is made of: nodes, water, mountains, the rifts' dead soil, belt only ground, forest, plateaus and their ramps.</summary>
+        static void ReadMapGround(JObject j, MapData m, float tile)
+        {
+            Vec2 V(JToken t) => J.V(t) * tile;
             if (j["nodes"] is JArray nodes)
                 foreach (JObject n in nodes)
                     m.Nodes.Add(new MapNode
@@ -331,47 +372,32 @@ namespace Hollowtide.Game
                 foreach (JObject mt in mountains)
                 {
                     if (J.B(mt, "passable", false)) continue; // drawn only: the sim treats it as ground
-                    var poly = (JArray)mt["polygon"];
-                    if (poly == null || poly.Count < 3) throw new ContentException($"mountain {(string)mt["id"]}: a polygon needs at least three points");
-                    var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
+                    var pts = MapPolygon(mt, tile, $"mountain {(string)mt["id"]}");
                     m.Mountains.Add(new MapMountain { Name = (string)mt["id"], Polygon = pts });
                 }
             if (j["groundZones"] is JArray zones)
                 foreach (JObject z in zones)
                 {
                     if (J.S(z, "zone") != "rift") continue; // the other zones are the ground's look only
-                    var poly = (JArray)z["polygon"];
-                    if (poly == null || poly.Count < 3) throw new ContentException("groundZones rift: a polygon needs at least three points");
-                    var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
+                    var pts = MapPolygon(z, tile, "groundZones rift");
                     m.DeadSoil.Add(new MapMountain { Name = "rift", Polygon = pts });
                 }
             if (j["beltOnly"] is JArray beltOnly)
                 foreach (JObject bo in beltOnly)
                 {
-                    var poly = (JArray)bo["polygon"];
-                    if (poly == null || poly.Count < 3) throw new ContentException($"beltOnly {(string)bo["id"]}: a polygon needs at least three points");
-                    var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
+                    var pts = MapPolygon(bo, tile, $"beltOnly {(string)bo["id"]}");
                     m.BeltOnly.Add(new MapMountain { Name = (string)bo["id"], Polygon = pts });
                 }
             if (j["forest"] is JArray forest)
                 foreach (JObject fo in forest)
                 {
-                    var poly = (JArray)fo["polygon"];
-                    if (poly == null || poly.Count < 3) throw new ContentException($"forest {(string)fo["id"]}: a polygon needs at least three points");
-                    var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
+                    var pts = MapPolygon(fo, tile, $"forest {(string)fo["id"]}");
                     m.Forest.Add(new MapMountain { Name = (string)fo["id"], Polygon = pts });
                 }
             if (j["plateaus"] is JArray plateaus)
                 foreach (JObject pl in plateaus)
                 {
-                    var poly = (JArray)pl["polygon"];
-                    if (poly == null || poly.Count < 3) throw new ContentException($"plateau {(string)pl["id"]}: a polygon needs at least three points");
-                    var pts = new Vec2[poly.Count];
-                    for (int i = 0; i < pts.Length; i++) pts[i] = V(poly[i]);
+                    var pts = MapPolygon(pl, tile, $"plateau {(string)pl["id"]}");
                     var p = new MapPlateau { Name = (string)pl["id"], Polygon = pts };
                     if (pl["slope"] is JObject sl && sl["foot"] != null && sl["top"] != null) p.SlopeRun = Vec2.Dist(V(sl["foot"]), V(sl["top"]));
                     p.Height = J.F(pl, "height", MapRow.DefaultPlateauHeight);
@@ -384,52 +410,46 @@ namespace Hollowtide.Game
                     m.Plateaus.Add(p);
                 }
             if (m.Plateaus.Count > 255) throw new ContentException("at most 255 plateaus on a map");
-            if (j["rifts"] is JArray rifts)
-                foreach (JObject r in rifts) m.Rifts.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), WidthTiles = r["widthTiles"] != null ? (float)r["widthTiles"] : 0f, OpensNight = J.I(r, "opensNight", 0), Side = (string)r["side"] });
-            if (j["ruins"] is JArray ruins)
-                foreach (JObject r in ruins) m.Ruins.Add(new MapMarker { Name = (string)r["id"], Pos = V(r["pos"]), Reward = J.ItemMap(r["reward"]) });
-            if (j["startPile"] is JObject sp) m.StartPile = J.ItemMap(sp);
-            m.StartLevel = J.I(j, "startLevel", 1);
-            m.OpensAtNight = J.B(j, "opensAtNight", false);
-            m.LastNight = J.I(j, "lastNight", 0);
-            m.NoWin = J.B(j, "noWin", false);
-            if (j["moons"] is JObject mo)
-            {
-                m.FullMoonEvery = J.I(mo, "fullEvery", 0); m.BloodMoonEvery = J.I(mo, "bloodEvery", 0);
-                if (mo["full"] is JArray fl) { var l = new List<int>(); foreach (var x in fl) l.Add((int)x); m.FullMoons = l.ToArray(); }
-                if (mo["blood"] is JArray bl) { var l = new List<int>(); foreach (var x in bl) l.Add((int)x); m.BloodMoons = l.ToArray(); }
-            }
-            if (j["prebuilt"] is JObject pb)
-            {
-                var p = new Prebuilt();
-                if (pb["buildings"] is JArray bs)
-                    foreach (JObject b in bs)
-                    {
-                        if (b["fill"] != null) p.Fill[p.Buildings.Count] = J.F(b, "fill", 0f);
-                        if (b["rally"] != null) p.Rally[p.Buildings.Count] = V(b["rally"]);
-                        if (J.S(b, "item") is string pick) p.Item[p.Buildings.Count] = pick;
-                        int bi = p.Buildings.Count;
-                        if (b["level"] != null) (p.Level ??= new Dictionary<int, int>())[bi] = J.I(b, "level", 1);
-                        if (J.S(b, "focus") is string fo) (p.Focus ??= new Dictionary<int, string>())[bi] = fo;
-                        if (J.S(b, "rule") is string ru) (p.Rule ??= new Dictionary<int, string>())[bi] = ru;
-                        if (J.S(b, "filter") is string fi) (p.Filter ??= new Dictionary<int, string>())[bi] = fi;
-                        if (J.S(b, "ammo") is string am) (p.Ammo ??= new Dictionary<int, string>())[bi] = am;
-                        if (b["paused"] != null) (p.Paused ??= new Dictionary<int, bool>())[bi] = J.B(b, "paused", false);
-                        p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
-                    }
-                if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((V(sx["pos"]), J.I(sx, "rotation", 0)));
-                if (pb["belts"] is JArray bl)
-                    foreach (var line in bl)
-                    {
-                        var pts = new List<Vec2>();
-                        var arr = line is JObject lo ? lo["points"] as JArray : line as JArray;
-                        if (arr != null) foreach (var pt in arr) pts.Add(V(pt));
-                        p.Belts.Add(pts);
-                    }
-                if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.F(w, "hp", 0f)));
-                if (pb["units"] is JArray us) { p.Units = new List<(string, Vec2)>(); foreach (JObject u in us) p.Units.Add((J.S(u, "kind"), V(u["pos"]))); }
-                m.Prebuilt = p;
-            }
+        }
+
+        /// <summary>What a map starts with already built: buildings (and how each is set), junctions, belts, walls, units.</summary>
+        static Prebuilt ReadPrebuilt(JObject pb, float tile)
+        {
+            Vec2 V(JToken t) => J.V(t) * tile;
+            var p = new Prebuilt();
+            if (pb["buildings"] is JArray bs)
+                foreach (JObject b in bs)
+                {
+                    if (b["fill"] != null) p.Fill[p.Buildings.Count] = J.F(b, "fill", 0f);
+                    if (b["rally"] != null) p.Rally[p.Buildings.Count] = V(b["rally"]);
+                    if (J.S(b, "item") is string pick) p.Item[p.Buildings.Count] = pick;
+                    int bi = p.Buildings.Count;
+                    if (b["level"] != null) (p.Level ??= new Dictionary<int, int>())[bi] = J.I(b, "level", 1);
+                    if (J.S(b, "focus") is string fo) (p.Focus ??= new Dictionary<int, string>())[bi] = fo;
+                    if (J.S(b, "rule") is string ru) (p.Rule ??= new Dictionary<int, string>())[bi] = ru;
+                    if (J.S(b, "filter") is string fi) (p.Filter ??= new Dictionary<int, string>())[bi] = fi;
+                    if (J.S(b, "ammo") is string am) (p.Ammo ??= new Dictionary<int, string>())[bi] = am;
+                    if (b["paused"] != null) (p.Paused ??= new Dictionary<int, bool>())[bi] = J.B(b, "paused", false);
+                    p.Buildings.Add((J.S(b, "kind"), V(b["pos"]), J.I(b, "rotation", 0)));
+                }
+            if (pb["splitters"] is JArray ss) foreach (JObject sx in ss) p.Splitters.Add((V(sx["pos"]), J.I(sx, "rotation", 0)));
+            if (pb["belts"] is JArray bl)
+                foreach (var line in bl)
+                {
+                    var pts = new List<Vec2>();
+                    var arr = line is JObject lo ? lo["points"] as JArray : line as JArray;
+                    if (arr != null) foreach (var pt in arr) pts.Add(V(pt));
+                    p.Belts.Add(pts);
+                }
+            if (pb["walls"] is JArray ws) foreach (JObject w in ws) p.Walls.Add((V(w["from"]), V(w["to"]), J.S(w, "kind"), J.F(w, "hp", 0f)));
+            if (pb["units"] is JArray us) { p.Units = new List<(string, Vec2)>(); foreach (JObject u in us) p.Units.Add((J.S(u, "kind"), V(u["pos"]))); }
+            return p;
+        }
+
+        /// <summary>A map's switches (day only, endless pile, bare...), its "range" block, and its lanes.</summary>
+        static void ReadMapSwitches(JObject j, MapData m, float tile)
+        {
+            Vec2 V(JToken t) => J.V(t) * tile;
             m.DayOnly = J.B(j, "dayOnly", false);
             m.EndlessPile = J.B(j, "endlessPile", false); m.FireCannotGoOut = J.B(j, "fireCannotGoOut", false); m.RevealAll = J.B(j, "revealAll", false); m.TowerCounters = J.B(j, "towerCounters", false); m.Bare = J.B(j, "bare", false); m.EndlessAmmo = J.B(j, "endlessAmmo", false);
             // 19 Nov night (content's shape): a "range" block holds the same, with noNight, noLose, allUnlocked and buildAnywhere; it turns on the counters and lifts the fog.
@@ -447,13 +467,6 @@ namespace Hollowtide.Game
                 foreach (JObject l in lanesJ)
                     m.Lanes.Add(new RangeLane { Id = J.S(l, "id") ?? ("lane_" + m.Lanes.Count), Enemy = J.S(l, "enemy"), Count = J.I(l, "count", 10), Every = J.F(l, "everySeconds", 20f), From = V(l["from"]), To = V(l["to"]), Width = l["width"] != null ? (float)l["width"] * tile : 0f });
             }
-            if (j["endless"] is JObject en)
-            {
-                var e = new EndlessWaves { PerMinute = J.F(en, "perMinute", 30), BreakerShare = J.F(en, "breakerShare", 0), FromMinute = J.F(en, "fromMinute", 0) };
-                if (en["mix"] is JObject mix) foreach (var kv in mix.Properties()) e.Mix.Add((kv.Name, (float)kv.Value));
-                m.Endless = e;
-            }
-            return m;
         }
     }
 

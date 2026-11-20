@@ -1,0 +1,9 @@
+// cut from sim-tests/Game/EquilibriumTests.cs
+        [Fact]
+        public void The_real_equilibrium_map_loads_with_every_prebuilt_piece()
+        {
+            string text = File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "equilibrium.json"));
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(text, "maps/equilibrium"), G.Content(), 1);
+            Assert.True(sim.State.Belts.Count > 0, "its prebuilt belts stand");
+        }
+

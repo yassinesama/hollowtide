@@ -778,7 +778,10 @@ def check_tutorial(folder, items, buildings, enemies, errors):
     openings = {json.load(open(f)).get("opening") for f in glob.glob(os.path.join(folder, "maps", "*.json")) if not f.endswith("-waves-design.json")}
     for k, g in enumerate(games):
         gm = load(folder, os.path.join("maps", g["map"] + ".json"))
-        check_flat_start(gm, f"tutorial {ids[k]}", g.get("prebuilt", {}), g.get("places", {}), buildings, errors)
+        # 20 Nov: a place only a wave comes from (a step's then.from) is where monsters appear, not where he builds or walks
+        spawns = {(s.get("then") or {}).get("from") for s in g.get("steps", [])}
+        walked = {n: p for n, p in g.get("places", {}).items() if n not in spawns or any(n in json.dumps(s.get("pass", {})) + json.dumps(s.get("helper", {})) for s in g.get("steps", []))}
+        check_flat_start(gm, f"tutorial {ids[k]}", g.get("prebuilt", {}), walked, buildings, errors)
         if ids[k] in openings:
             check_opening(folder, g, ids[k], items, buildings, errors)
         elif "allow" in g["steps"][0]:
@@ -867,6 +870,8 @@ def check_guided(folder, g, gid, next_guided, items, buildings, enemies, errors)
                 errors.append(f"tutorial {gid}: pileFloor names {item}, not an item")
         # 19 Nov night: an item a step waits for (pileReached) is earned in the game, not floored (the wood chapter's planks)
         earned = {i for st in g["steps"] if st["pass"]["trigger"] == "pileReached" for i in st["pass"]["items"]}
+        # 20 Nov: or a step waits for it to arrive at the fire (the wood chapter's planks: "3 planks passing, the rest will follow")
+        earned |= {st["pass"]["item"] for st in g["steps"] if st["pass"]["trigger"] == "itemsArrived" and st["pass"].get("kind") == "hearthfire"}
         for item, n in need.items():
             if floor.get(item, 0) < n and item not in earned:
                 errors.append(f"tutorial {gid}: pileFloor {item} {floor.get(item, 0)} is below the costliest allowed action ({n:g})")

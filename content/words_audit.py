@@ -386,6 +386,7 @@ def check_guided_pay(tutorial, buildings, fail):
                 belts(1, where)
                 if t == "itemsArrived" and kind == "hearthfire":
                     pile[p["item"]] = pile.get(p["item"], 0) + p["count"]   # the step itself promises this much in
+                    flowing.add(p["item"])   # 20 Nov: and a belt now brings more while he plays on
             elif t == "buildingLight":
                 spend(cost_of(buildings, "belt_junction"), "a junction", where)
                 belts(1, where)

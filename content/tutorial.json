@@ -741,10 +741,10 @@
           "icon": "Items/plank",
           "text": "Gates and big towers need {plank}: greyed buttons light up once you have them. Let the sawmill work.",
           "pass": {
-            "trigger": "pileReached",
-            "items": {
-              "plank": 3
-            }
+            "trigger": "itemsArrived",
+            "kind": "hearthfire",
+            "item": "plank",
+            "count": 3
           },
           "then": {
             "do": "next"
@@ -1308,7 +1308,7 @@
         {
           "id": "towers",
           "icon": "Buildings/arrow_tower",
-          "text": "Two more {arrow_tower}, fed {stone_arrow}: a {belt_junction} on the arrow belt feeds each.",
+          "text": "Two more {arrow_tower}, fed {stone_arrow}. Walls block shots from towers on the ground; build up high to shoot over.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "arrow_tower",

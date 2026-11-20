@@ -151,7 +151,20 @@ def guided_stone():
     clear(m, tiles_of(BELTS, BASE_PIECES) | wall_tiles, keep)
     # The base stands in the map too, so the map checks (walls on tiles, the wall hole check) read it.
     m["prebuilt"] = {"buildings": base_buildings(), "splitters": [], "belts": BELTS, "walls": walls}
+    # 20 Nov (rules 95: walls block a ground tower's sight; the night "Hold until dawn" took the bench 64 s, its towers blind behind
+    # the palisade): the base stands on high ground, so every tower in it sees over the wall below and the chapter teaches it
+    # ("Walls block shots from towers on the ground; build up high to shoot over"). The road climbs a ramp from the gate.
+    m["plateaus"] = [{"id": "base_hill", "polygon": [list(p) for p in BASE_HILL], "height": BASE_HILL_HEIGHT,
+                      "ramps": [[[BASE_HILL_RIM, -3.0], [BASE_HILL_RIM, 3.0]]],
+                      "slope": {"foot": [float(BARRIER_X), 0.0], "top": [BASE_HILL_RIM, 0.0]}}]
     return "guided-stone", m, say
+
+
+# The stone chapter's high ground (metres): everything the base needs (fire, camps, groves, the quarry, the spare rocks), its east
+# rim BASE_HILL_RIM, a 6 m ramp down east to the gate at BARRIER_X (1.5 m up: 25 percent).
+BASE_HILL_RIM = 14.0
+BASE_HILL_HEIGHT = 1.5
+BASE_HILL = [(-26.0, -24.0), (BASE_HILL_RIM, -24.0), (BASE_HILL_RIM, 22.0), (-26.0, 22.0)]
 
 
 def base_buildings():

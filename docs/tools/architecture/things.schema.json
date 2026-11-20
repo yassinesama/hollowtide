@@ -16,14 +16,14 @@
     "skip": ["walls"],
     "values": ["displayName", "what", "group", "level", "ring", "buildSeconds"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings/{id}.png",
-    "needs": ["values", "icon", "vs", "cost"]
+    "needs": ["values", "icon", "look", "vs", "cost"]
   },
 
   "unit": {
     "table": "units.json",
     "values": ["displayName", "plural", "hp", "speed", "size", "range", "damage", "damageKind", "attacksPerSecond", "hitsAir", "projectile", "blocks", "ring", "vs"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Units/{id}.png",
-    "needs": ["values", "icon", "vs"]
+    "needs": ["values", "icon", "look", "vs"]
   },
 
   "item": {

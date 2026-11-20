@@ -50,13 +50,17 @@ def context():
     """Every fact the rules read, once."""
     unknown = os.path.join(UNITY, "UI", "Resources", "Icons", "unknown.png")
     looks_file = os.path.join(UNITY, "World", "Resources", "World", "Looks.json")
-    look_rows = json.load(open(looks_file)).get("enemies", {}) if os.path.exists(looks_file) else {}
+    looks_all = json.load(open(looks_file)) if os.path.exists(looks_file) else {}
+    look_rows = looks_all.get("enemies", {})
     posed = {f[:-5]: json.load(open(os.path.join(POSES_GAME, f))) for f in os.listdir(POSES_GAME) if f.endswith(".json")} if os.path.isdir(POSES_GAME) else {}
     enemies = {k: v for k, v in table("enemies.json").items() if isinstance(v, dict) and not k.startswith("_")}
     cast = table("cast.json")
     return {
         "unknown": open(unknown, "rb").read() if os.path.exists(unknown) else None,
         "look_rows": look_rows,
+        "building_looks": looks_all.get("buildings", {}),
+        "unit_looks": looks_all.get("units", {}),
+        "belt_shapes": looks_all.get("beltShapes", []),
         "posed": posed,
         "art": set(re.findall(r"^  - (\S+)$", read(os.path.join(UNITY, "World", "Resources", "World", "ArtTable.asset")), re.M)),
         "cast": cast,
@@ -90,6 +94,22 @@ def icon(kind, tid, row, spec, ctx):
 
 @need("look")
 def look(kind, tid, row, spec, ctx):
+    if kind == "unit":
+        u = ctx["unit_looks"].get(tid)
+        ok = bool(u and u.get("model") and u.get("attack"))
+        return (ok, "its row in the look table (units): model and attack clip" if ok else "not drawn: give it a row with a model and an attack clip in Looks.json \"units\"")
+    if kind == "building":
+        b = ctx["building_looks"].get(tid) or {}
+        if b.get("hex") or b.get("made") or b.get("oak") in ctx["art"]:
+            return (True, "its row in the look table (buildings)")
+        if tid in ctx["art"]:
+            return (True, "the model file of its own name in the art table")
+        if "shape" in row:   # a belt: laid piece by piece by the belt renderer, from the table's beltShapes
+            ok = bool(ctx["belt_shapes"])
+            return (ok, "a belt: drawn by the belt renderer from Looks.json beltShapes" if ok else "a belt, but Looks.json has no beltShapes list")
+        if row.get("group") is None or row.get("retired"):
+            return None
+        return (False, f"drawn as a plain block: give it a model file called {tid} in the art table, or a row in Looks.json \"buildings\" (hex, made or oak)")
     if tid in ctx["posed"] and "present" in ctx["posed"][tid]:
         return (True, "a pose table with a present block")
     row = ctx["look_rows"].get(tid)

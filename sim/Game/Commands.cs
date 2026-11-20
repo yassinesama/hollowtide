@@ -334,6 +334,11 @@ namespace Hollowtide.Game
         public int Replaced { get; internal set; }
         /// <summary>PlaceWall (Check and Apply): the pieces of the line that upgrade a weaker wall in place (Status Upgrade); Cost covers them. 0 otherwise.</summary>
         public int Upgraded { get; internal set; }
+        /// <summary>
+        /// PlaceBuilding (20 Nov, rules 92; Check and Apply, also when refused for the pile): the footprint covers a ramp tile, so Pays and
+        /// Missing are at the slope price (Sim.PriceScale: the content's surcharge, each material rounded up). False on flat ground.
+        /// </summary>
+        public bool OnSlope { get; internal set; }
         /// <summary>GrowHearthfire and PlaceBuilding (12 Nov) refused for the pile: what it lacks, item name to count. Null otherwise.</summary>
         public IReadOnlyDictionary<string, int> Missing { get; internal set; }
         /// <summary>PlaceBelt: laid, but it ends against a running belt's flank and stops there: it needs a merge on that tile.</summary>

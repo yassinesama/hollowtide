@@ -162,15 +162,26 @@ namespace Hollowtide.Core
         /// 11 Nov night, walking distance target choice: the walk, in cells, from cell from to every cell this kind can reach within ChaseSearch cells
         /// (four ways, the same ground rule as ChaseNextCell: walls open, cliffs closed unless it climbs). Read with WalkCells; a fresh stamp each call.
         /// </summary>
-        int WalkFill(EnemyKind k, int from)
+        int WalkFill(EnemyKind k, int from) => ChaseFlood(k, from, true, default, -1f, out _, out _);
+
+        /// <summary>
+        /// The chase searches' one flood from cell from, four ways, over the cells ChaseStepOpen lets this kind step on. dist: each new cell
+        /// keeps its walk in cells (chaseDist, for WalkFill); otherwise the cell it was reached from (chaseFrom, for ChaseNextCell). With a
+        /// reach (reach2, its square, 0 or more) it stops on the first cell within it of dest (found) and keeps the cell nearest dest so far
+        /// (closest, from to begin with). No delegate: a chase runs every tick and allocates nothing. Gives the search's stamp.
+        /// </summary>
+        int ChaseFlood(EnemyKind k, int from, bool dist, Vec2 dest, float reach2, out int found, out int closest)
         {
             int n = Grid.Width * Grid.Height;
             if (chaseSeen == null || chaseSeen.Length != n) { chaseSeen = new int[n]; chaseFrom = new int[n]; chaseQueue = new int[n]; chaseStamp = 0; }
-            if (chaseDist == null || chaseDist.Length != n) chaseDist = new int[n];
+            if (dist && (chaseDist == null || chaseDist.Length != n)) chaseDist = new int[n];
             int stamp = ++chaseStamp;
             int fx = from % Grid.Width, fy = from / Grid.Width;
             int head = 0, tail = 0;
-            chaseSeen[from] = stamp; chaseDist[from] = 0; chaseQueue[tail++] = from;
+            found = -1; closest = from;
+            float closestD = reach2 >= 0f ? Vec2.DistSq(Grid.CellCentre(from), dest) : 0f;
+            chaseSeen[from] = stamp; if (dist) chaseDist[from] = 0; else chaseFrom[from] = -1;
+            chaseQueue[tail++] = from;
             while (head < tail)
             {
                 int c = chaseQueue[head++];
@@ -178,7 +189,12 @@ namespace Hollowtide.Core
                 {
                     int nb = Neighbour(c, d);
                     if (!ChaseStepOpen(k, c, nb, fx, fy, stamp)) continue;
-                    chaseSeen[nb] = stamp; chaseDist[nb] = chaseDist[c] + 1; chaseQueue[tail++] = nb;
+                    chaseSeen[nb] = stamp; if (dist) chaseDist[nb] = chaseDist[c] + 1; else chaseFrom[nb] = c;
+                    chaseQueue[tail++] = nb;
+                    if (reach2 < 0f) continue;
+                    float dd = Vec2.DistSq(Grid.CellCentre(nb), dest);
+                    if (dd <= reach2) { found = nb; return stamp; }
+                    if (dd < closestD) { closestD = dd; closest = nb; }
                 }
             }
             return stamp;
@@ -205,27 +221,8 @@ namespace Hollowtide.Core
 
         int ChaseNextCell(EnemyKind k, int from, Vec2 dest, float half)
         {
-            int n = Grid.Width * Grid.Height;
-            if (chaseSeen == null || chaseSeen.Length != n) { chaseSeen = new int[n]; chaseFrom = new int[n]; chaseQueue = new int[n]; chaseStamp = 0; }
-            int stamp = ++chaseStamp;
-            int fx = from % Grid.Width, fy = from / Grid.Width;
             float reach = half + Grid.CellSize * 1.5f;
-            int head = 0, tail = 0, found = -1, closest = from;
-            float closestD = Vec2.DistSq(Grid.CellCentre(from), dest);
-            chaseSeen[from] = stamp; chaseFrom[from] = -1; chaseQueue[tail++] = from;
-            while (head < tail && found < 0)
-            {
-                int c = chaseQueue[head++];
-                for (int d = 0; d < 4; d++)
-                {
-                    int nb = Neighbour(c, d);
-                    if (!ChaseStepOpen(k, c, nb, fx, fy, stamp)) continue;
-                    chaseSeen[nb] = stamp; chaseFrom[nb] = c; chaseQueue[tail++] = nb;
-                    float dd = Vec2.DistSq(Grid.CellCentre(nb), dest);
-                    if (dd <= reach * reach) { found = nb; break; }
-                    if (dd < closestD) { closestD = dd; closest = nb; }
-                }
-            }
+            ChaseFlood(k, from, false, dest, reach * reach, out int found, out int closest);
             if (found < 0) found = closest;                                   // the quarry is beyond the search: the reachable cell nearest it
             if (found == from) return -1;
             while (chaseFrom[found] != from && chaseFrom[found] >= 0) found = chaseFrom[found];

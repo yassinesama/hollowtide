@@ -9,9 +9,8 @@ namespace Hollowtide.Core
         void StepProduction(EventBuffer events)
         {
             float dt = SimTime.Dt;
-            for (int s = 0; s < Buildings.High; s++)
+            foreach (int s in ReadySlots())
             {
-                if (!Ready(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
                 switch (k.Role)

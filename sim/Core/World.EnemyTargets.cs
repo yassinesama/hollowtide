@@ -121,38 +121,47 @@ namespace Hollowtide.Core
         /// <summary>Tests only: FindSmash as it was, every structure of the map scanned; the tile scan must give the same answer.</summary>
         internal int FindSmashEverywhere(Vec2 pos, float sight, EnemyKind by = null)
         {
-            int best = 0, bestClass = int.MaxValue;
-            float bestD = float.MaxValue;
-            void Consider(int id, int cls, float d, Vec2 at) => ConsiderSmash(ref best, ref bestClass, ref bestD, pos, sight, by, id, cls, d, at);
+            var pick = new SmashPick(this, pos, sight, by);
             for (int w = 0; w < Walls.High; w++)
-                if (Walls.IsAlive(w)) Consider(Walls.items[w].Id, 0, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To), WallSpot(pos, Walls.items[w].From, Walls.items[w].To));
+                if (Walls.IsAlive(w)) pick.Consider(Walls.items[w].Id, 0, DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To), WallSpot(pos, Walls.items[w].From, Walls.items[w].To));
             for (int b = 0; b < Buildings.High; b++)
-                if (Working(b)) Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]), Buildings.items[b].Pos);
+                if (Working(b)) pick.Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]), Buildings.items[b].Pos);
             for (int p = 0; p < BeltPieces.High; p++)
-                if (BeltPieces.IsAlive(p)) Consider(BeltPieces.items[p].Id, 2, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To), BeltPieces.items[p].Pos);
+                if (BeltPieces.IsAlive(p)) pick.Consider(BeltPieces.items[p].Id, 2, DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To), BeltPieces.items[p].Pos);
             for (int p = 0; p < Splitters.High; p++)
-                if (Splitters.IsAlive(p)) Consider(Splitters.items[p].Id, 2, Vec2.Dist(pos, Splitters.items[p].Pos), Splitters.items[p].Pos);
-            return best;
+                if (Splitters.IsAlive(p)) pick.Consider(Splitters.items[p].Id, 2, Vec2.Dist(pos, Splitters.items[p].Pos), Splitters.items[p].Pos);
+            return pick.Best;
         }
 
         internal int FindSmashNear(Vec2 pos, float sight, EnemyKind by = null) => FindSmash(pos, sight, by);
 
         /// <summary>
-        /// The one rule of both smash searches: within sight, reachable by its blow (11 Nov night: on another floor, it cannot hit it from
-        /// here), the lowest class first (walls, buildings, belts), then the nearest, then the smaller id.
+        /// The smash searches' running choice: within sight, reachable by its blow (11 Nov night: on another floor, it cannot hit it from
+        /// here), the lowest class first (walls, buildings, belts), then the nearest, then the smaller id. Best is 0 until one is found.
         /// </summary>
-        void ConsiderSmash(ref int best, ref int bestClass, ref float bestD, Vec2 pos, float sight, EnemyKind by, int id, int cls, float d, Vec2 at)
+        struct SmashPick
         {
-            if (d > sight) return;
-            if (by != null && !MeleeReaches(by, pos, at)) return;
-            if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < best)))) { best = id; bestClass = cls; bestD = d; }
+            readonly World world; readonly Vec2 pos; readonly float sight; readonly EnemyKind by;
+            int bestClass; float bestD;
+            public int Best;
+
+            public SmashPick(World world, Vec2 pos, float sight, EnemyKind by)
+            {
+                this.world = world; this.pos = pos; this.sight = sight; this.by = by;
+                Best = 0; bestClass = int.MaxValue; bestD = float.MaxValue;
+            }
+
+            public void Consider(int id, int cls, float d, Vec2 at)
+            {
+                if (d > sight) return;
+                if (by != null && !world.MeleeReaches(by, pos, at)) return;
+                if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < Best)))) { Best = id; bestClass = cls; bestD = d; }
+            }
         }
 
         int FindSmash(Vec2 pos, float sight, EnemyKind by = null)
         {
-            int best = 0, bestClass = int.MaxValue;
-            float bestD = float.MaxValue;
-            void Consider(int id, int cls, float d, Vec2 at) => ConsiderSmash(ref best, ref bestClass, ref bestD, pos, sight, by, id, cls, d, at);
+            var pick = new SmashPick(this, pos, sight, by);
             // 14 Nov evening (Yassine: "don't we have that map built ... Can't we reuse something like that?"): only the tiles within sight are
             // asked, through the tile maps the world keeps (buildings, belt tiles, bridges, forks, wall edges), not every structure of the map.
             // Anything within sight touches a tile whose centre is within sight plus half a tile's diagonal, so the answer is the same as the
@@ -168,18 +177,18 @@ namespace Hollowtide.Core
                     if (!structureBlocks[y / BlockTiles * bw + x / BlockTiles]) { x = (x / BlockTiles + 1) * BlockTiles - 1; continue; }   // an empty block: on to the next one
                     int c = y * Grid.Width + x;
                     int en = Grid.edgeNorth[c], ee = Grid.edgeEast[c];
-                    if (en != 0 && Walls.TryResolve(en, out int wn)) Consider(en, 0, DistPointSegment(pos, Walls.items[wn].From, Walls.items[wn].To), WallSpot(pos, Walls.items[wn].From, Walls.items[wn].To));
-                    if (ee != 0 && Walls.TryResolve(ee, out int we)) Consider(ee, 0, DistPointSegment(pos, Walls.items[we].From, Walls.items[we].To), WallSpot(pos, Walls.items[we].From, Walls.items[we].To));
+                    if (en != 0 && Walls.TryResolve(en, out int wn)) pick.Consider(en, 0, DistPointSegment(pos, Walls.items[wn].From, Walls.items[wn].To), WallSpot(pos, Walls.items[wn].From, Walls.items[wn].To));
+                    if (ee != 0 && Walls.TryResolve(ee, out int we)) pick.Consider(ee, 0, DistPointSegment(pos, Walls.items[we].From, Walls.items[we].To), WallSpot(pos, Walls.items[we].From, Walls.items[we].To));
                     int b = buildingAt[c] - 1;
-                    if (b >= 0 && Working(b)) Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]), Buildings.items[b].Pos);
+                    if (b >= 0 && Working(b)) pick.Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]), Buildings.items[b].Pos);
                     int bp = beltAt[c] - 1;
-                    if (bp >= 0 && BeltPieces.IsAlive(bp)) Consider(BeltPieces.items[bp].Id, 2, DistPointSegment(pos, BeltPieces.items[bp].From, BeltPieces.items[bp].To), BeltPieces.items[bp].Pos);
+                    if (bp >= 0 && BeltPieces.IsAlive(bp)) pick.Consider(BeltPieces.items[bp].Id, 2, DistPointSegment(pos, BeltPieces.items[bp].From, BeltPieces.items[bp].To), BeltPieces.items[bp].Pos);
                     int up = bridgeAt[c] - 1;
-                    if (up >= 0 && BeltPieces.IsAlive(up)) Consider(BeltPieces.items[up].Id, 2, DistPointSegment(pos, BeltPieces.items[up].From, BeltPieces.items[up].To), BeltPieces.items[up].Pos);
+                    if (up >= 0 && BeltPieces.IsAlive(up)) pick.Consider(BeltPieces.items[up].Id, 2, DistPointSegment(pos, BeltPieces.items[up].From, BeltPieces.items[up].To), BeltPieces.items[up].Pos);
                     int fk = forkAt[c] - 1;
-                    if (fk >= 0 && Splitters.IsAlive(fk)) Consider(Splitters.items[fk].Id, 2, Vec2.Dist(pos, Splitters.items[fk].Pos), Splitters.items[fk].Pos);
+                    if (fk >= 0 && Splitters.IsAlive(fk)) pick.Consider(Splitters.items[fk].Id, 2, Vec2.Dist(pos, Splitters.items[fk].Pos), Splitters.items[fk].Pos);
                 }
-            return best;
+            return pick.Best;
         }
 
         /// <summary>
@@ -254,8 +263,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < Tables.Enemies.Count; i++) widest = Math.Max(widest, Tables.Enemies[i].Radius);
             for (int s = 0; s < e.High; s++)
             {
-                if (!e.IsAlive(s) || e.hp[s] <= 0) continue;
-                var k = Tables.Enemies[e.kind[s]];
+                if (!StandingEnemy(s, out var k)) continue;
                 if (k.Stationary || (e.effects[s] & (byte)(Effects.Frozen | Effects.Stunned)) != 0) continue;
                 if (k.PileClimbs && Climbing(e.IdOf(s))) continue;   // rules 61: a climber is not jostled off its line
                 var pos = new Vec2(e.x[s], e.y[s]);

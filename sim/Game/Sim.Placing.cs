@@ -65,48 +65,72 @@ namespace Hollowtide.Game
                 if (splice != null) return Result.Fail(splice);
             }
             string? warning = notTaken >= 0 ? "belt_item_not_taken_" + t.Items[notTaken] : null;
+            float scale = PriceScale(kind, c.Pos);   // rules 92: on a ramp it costs the slope surcharge more
+            bool slope = scale > 1f;
             // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
-            why = World.MissingReason(k.Cost);
-            if (why != null) return new Result(false, why) { Missing = World.MissingOf(k.Cost), Pays = PaysFor(k.Cost) };   // how many it lacks, for the ghost
+            why = World.MissingReason(k.Cost, scale);
+            if (why != null) return new Result(false, why) { Missing = World.MissingOf(k.Cost, scale), Pays = PaysFor(k.Cost, scale), OnSlope = slope };   // how many it lacks, for the ghost
             if (!apply)
             {
-                if (replaced == 0) return new Result(true, null) { Pays = PaysFor(k.Cost) };
+                if (replaced == 0) return new Result(true, null) { Pays = PaysFor(k.Cost, scale), OnSlope = slope };
                 var back = new int[Content.Tables.Items.Count]; // the ghost's "M wood back"
                 World.BeltsUnderRefund(kind, c.Pos, back);
                 var preview = new Dictionary<string, int>();
                 for (int i = 0; i < back.Length; i++) if (back[i] > 0) preview[Content.Tables.Items[i]] = back[i];
-                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(k.Cost), Warning = warning };
+                return new Result(true, null, preview) { Replaced = replaced, Pays = PaysFor(k.Cost, scale), Warning = warning, OnSlope = slope };
             }
             Dictionary<string, int>? refund = null;
             if (replaced > 0)
             {
                 var before = World.Pile.ToArray();
                 World.ClearBeltsUnder(kind, c.Pos, events);
-                refund = new Dictionary<string, int>();
-                var after = World.Pile;
-                for (int i = 0; i < after.Length; i++)
-                    if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+                refund = PileChange(before);
             }
             int id = World.AddBuilding(kind, c.Pos, Rotation(c.Rotation), nodeSlot);
             if (c.ByPlayer == true) World.MarkPlayerBuilt(id);                                        // 14 Nov: a hand drawn belt leaving it is fed
             if (c.ByPlayer == true && k.Role == BuildingRole.Merge) World.JoinLooseEndsAround(id);  // 13 Nov evening: the loose ends touching it join it
-            World.Pay(k.Cost, 1f, id, c.Pos);
+            World.Pay(k.Cost, scale, id, c.Pos);
             events.Add((int)EventType.BuildingPlaced, id, kind, 0, 0, c.Pos);
             World.StartFrame(id, events);
             UpdateSight();
-            return new Result(true, null, refund, id) { Replaced = replaced, Warning = warning };
+            return new Result(true, null, refund, id) { Replaced = replaced, Warning = warning, OnSlope = slope };
         }
+
+        /// <summary>20 Nov: what the pile gained or lost since before (a copy of it taken before the order), by item name; the order's refund.</summary>
+        Dictionary<string, int> PileChange(int[] before)
+        {
+            var refund = new Dictionary<string, int>();
+            var after = World.Pile;
+            for (int i = 0; i < after.Length; i++)
+                if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            return refund;
+        }
+
+        /// <summary>20 Nov: why a belt of this kind (null plain, or the water belt) cannot be laid now, or null; water says which it is.</summary>
+        string? BeltKindWhy(string? kind, out bool water)
+        {
+            water = kind == Reasons.WaterBelt;
+            if (!Content.BeltAllowed) return Reasons.UnknownKind;
+            if (kind != null && !water) return Reasons.UnknownKind;
+            if (water && !Content.Tables.Belt.WaterAllowed) return Reasons.UnknownKind;
+            if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Reasons.LockedAt(Content.Tables.Belt.WaterLevel);
+            return null;
+        }
+
+        /// <summary>
+        /// 20 Nov, rules 92 (Yassine: a building may stand on ramp tiles, like a villa on a slope, at a price): what a building of this kind
+        /// at pos pays, times its price. 1 on flat ground; 1 plus the content's slope surcharge (RampSurchargePct, 20 percent) when its footprint
+        /// covers a ramp tile. World.Pay and Cost.Charge round each material up.
+        /// </summary>
+        public float PriceScale(int kind, Vec2 pos) => World.Rules >= World.RulesRampBuild && World.FootprintOnRamp(kind, pos) ? 1f + Content.RampSurchargePct / 100f : 1f;
 
         static List<Vec2> Backwards(IReadOnlyList<Vec2> points) { var r = new List<Vec2>(points); r.Reverse(); return r; }
 
         Result DoPlaceBelt(PlaceBelt c, bool apply)
         {
-            if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
-            bool water = c.Kind == Reasons.WaterBelt;
-            if (c.Kind != null && !water) return Result.Fail(Reasons.UnknownKind);
-            if (water && !Content.Tables.Belt.WaterAllowed) return Result.Fail(Reasons.UnknownKind);
-            if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Result.Fail(Reasons.LockedAt(Content.Tables.Belt.WaterLevel));
+            string? kindWhy = BeltKindWhy(c.Kind, out bool water);
+            if (kindWhy != null) return Result.Fail(kindWhy);
             var points = InsideCircle(c.Points, out bool cut);
             if (points == null) return Result.Fail(FarWhy(c.Points[0]));
             bool drawnByHand = c.PressedOn.HasValue && c.ReleasedOn.HasValue;   // 13 Nov evening: a line drawn with the mouse gets belt over belt and is laid up to a blocked tile
@@ -416,10 +440,7 @@ namespace Hollowtide.Game
             var before = World.Pile.ToArray();
             int id = World.SwapWall(c.Id, w.UpgradedFrom);
             World.Refund(paid, scale, id, at);
-            var refund = new Dictionary<string, int>();
-            var after = World.Pile;
-            for (int i = 0; i < after.Length; i++)
-                if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            var refund = PileChange(before);
             return new Result(true, null, refund, id);
         }
 
@@ -446,10 +467,7 @@ namespace Hollowtide.Game
             // 12 Nov: a run already all coming down is refused (already_coming_down); on a run partly coming down it takes the rest too.
             if (ids.Count > 0 && allComingDown) return Result.Fail(Reasons.AlreadyComingDown);
             foreach (int id in ids) if (!World.ComingDown(id)) TakeDown(id);
-            var refund = new Dictionary<string, int>();
-            var after = World.Pile;
-            for (int i = 0; i < after.Length; i++)
-                if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            var refund = PileChange(before);
             return new Result(true, null, refund);
         }
     }

@@ -190,6 +190,8 @@ namespace Hollowtide.Game
         public float PortalWidth = 10f, PortalSpawnSeconds = 2f;
         /// <summary>15 Nov, level 12: how many of a night's leftovers shelter on the dead soil at dawn, per rift (limits.shelterPerRift); the rest burn.</summary>
         [SaveAdded(2)] public int ShelterPerRift = 100;
+        /// <summary>20 Nov, rules 92 (limits.json "rampSurchargePct"): a building whose footprint covers a ramp tile costs this many percent more, each material rounded up.</summary>
+        [SaveAdded(27)] public float RampSurchargePct = 20f;
         /// <summary>16 Nov, rules 19: the longest a night lasts (limits.json "nightCapSeconds"); it ends sooner when cleared. Reaching it is a finding.</summary>
         [SaveAdded(8)] public float NightCapSeconds = 300f;
         /// <summary>
@@ -338,6 +340,7 @@ namespace Hollowtide.Game
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
             g.ShelterPerRift = J.I(c.Limits, "shelterPerRift", 100);
+            g.RampSurchargePct = J.F(c.Limits, "rampSurchargePct", 20f);   // 20 Nov, rules 92: building on a slope
             g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
             if (c.Limits[profile] is JObject lp)
             {

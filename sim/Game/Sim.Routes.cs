@@ -323,15 +323,22 @@ namespace Hollowtide.Game
             }
         }
 
+        /// <summary>The line's last tile is a tile of its own (not the one before) and empty; travel is the way its last leg runs.</summary>
+        bool EndsOnOpenTile(List<Vec2> pts, out int last, out int travel)
+        {
+            last = -1; travel = 0;
+            if (pts.Count < 2) return false;
+            last = World.Grid.CellOf(pts[pts.Count - 1]);
+            int before = World.Grid.CellOf(pts[pts.Count - 2]);
+            if (last == before || !World.TileEmpty(last)) return false;
+            travel = BeltShapes.SideOf(pts[pts.Count - 1] - pts[pts.Count - 2]);
+            return true;
+        }
+
         /// <summary>A belt ending on an empty tile beside a free taking side or a fork, not aimed at it: its last tile turns to feed it.</summary>
         void TurnEndIntoTaker(List<Vec2> pts)
         {
-            if (pts.Count < 2) return;
-            int last = World.Grid.CellOf(pts[pts.Count - 1]), before = World.Grid.CellOf(pts[pts.Count - 2]);
-            if (last == before || !World.TileEmpty(last)) return;
-            var d = pts[pts.Count - 1] - pts[pts.Count - 2];
-            int travel = BeltShapes.SideOf(d);
-            if (World.TileHasNext(last, travel)) return;
+            if (!EndsOnOpenTile(pts, out int last, out int travel) || World.TileHasNext(last, travel)) return;
             for (int s = 0; s < 4; s++)
             {
                 int n = World.Neighbour(last, s);
@@ -362,10 +369,7 @@ namespace Hollowtide.Game
         /// </summary>
         void RunOnIntoBelt(List<Vec2> pts)
         {
-            if (pts.Count < 2) return;
-            int last = World.Grid.CellOf(pts[pts.Count - 1]), before = World.Grid.CellOf(pts[pts.Count - 2]);
-            if (last == before || !World.TileEmpty(last)) return;
-            int travel = BeltShapes.SideOf(pts[pts.Count - 1] - pts[pts.Count - 2]);
+            if (!EndsOnOpenTile(pts, out int last, out int travel)) return;
             for (int k = 0; k < 4; k++)
             {
                 int s = (travel + k) % 4;

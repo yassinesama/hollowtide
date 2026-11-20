@@ -3107,6 +3107,7 @@ OutpostReveal = 14
 OutpostSeesRiftWithin = 14
 PortalSpawnSeconds = 2
 PortalWidth = 10
+RampSurchargePct = 20
 ReinforceLevel = 2
 RiftGuardKind = -1
 RingPatch = json 207199789130798151

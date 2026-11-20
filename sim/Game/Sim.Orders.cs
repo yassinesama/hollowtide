@@ -55,10 +55,7 @@ namespace Hollowtide.Game
             if (!apply) return Result.Success;
             var before = World.Pile.ToArray();
             TakeDown(c.Id);
-            var refund = new Dictionary<string, int>();
-            var after = World.Pile;
-            for (int i = 0; i < after.Length; i++)
-                if (after[i] != before[i]) refund[Content.Tables.Items[i]] = after[i] - before[i];
+            var refund = PileChange(before);
             return new Result(true, null, refund);
         }
 

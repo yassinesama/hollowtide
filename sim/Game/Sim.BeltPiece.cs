@@ -11,11 +11,8 @@ namespace Hollowtide.Game
 
         Result DoPlaceBeltPiece(PlaceBeltPiece c, bool apply)
         {
-            if (!Content.BeltAllowed) return Result.Fail(Reasons.UnknownKind);
-            bool water = c.Kind == Reasons.WaterBelt;
-            if (c.Kind != null && !water) return Result.Fail(Reasons.UnknownKind);
-            if (water && !Content.Tables.Belt.WaterAllowed) return Result.Fail(Reasons.UnknownKind);
-            if (water && !LevelReached(Content.Tables.Belt.WaterLevel)) return Result.Fail(Reasons.LockedAt(Content.Tables.Belt.WaterLevel));
+            string kindWhy = BeltKindWhy(c.Kind, out bool water);
+            if (kindWhy != null) return Result.Fail(kindWhy);
             var at = SnapTile(c.Pos);
             if (!InBuildCircle(at)) return Result.Fail(FarWhy(at));
             int cell = World.Grid.CellOf(at);

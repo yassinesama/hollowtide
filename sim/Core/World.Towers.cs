@@ -23,9 +23,8 @@ namespace Hollowtide.Core
         void StepTowers(EventBuffer events)
         {
             float dt = SimTime.Dt;
-            for (int s = 0; s < Buildings.High; s++)
+            foreach (int s in ReadySlots())
             {
-                if (!Ready(s)) continue;
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
                 if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond * dt, b.Id, k.WallRepairPerSecond, events);
@@ -108,10 +107,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
-                if (!StandingEnemy(s, out var ek)) continue;
-                if (!AimsAt(k, ek, s)) continue;
-                float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y, d2 = dx * dx + dy * dy;
-                if (d2 > r2 || d2 < min2 || !CanHurt(b, Enemies.kind[s])) continue;
+                if (!TowerSees(b, k, s, out float d2) || d2 > r2 || d2 < min2 || !CanHurt(b, Enemies.kind[s])) continue;
                 near.Add(s);
             }
             int best = -1, bestCount = -1, bestId = 0;
@@ -134,6 +130,14 @@ namespace Hollowtide.Core
 
         [NotSaved] List<int> densestScratch;
 
+        /// <summary>A tower of kind k could aim at this enemy (standing, air or ground or water as it hits); d2 is the square of its distance.</summary>
+        bool TowerSees(in Building b, BuildingKind k, int s, out float d2)
+        {
+            float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y;
+            d2 = dx * dx + dy * dy;
+            return StandingEnemy(s, out var ek) && AimsAt(k, ek, s);
+        }
+
         /// <summary>
         /// Why a tower with ammo found no target (11 Nov evening): of the enemies in its range it could aim at (air, ground, water as its kind allows),
         /// one it could hurt inside its minimum range gives TooClose; otherwise any it cannot hurt gives OnlyImmune; none at all gives None.
@@ -147,11 +151,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < n; i++)
             {
                 int s = queryBuffer[i];
-                if (!StandingEnemy(s, out var ek)) continue;
-                if (!AimsAt(k, ek, s)) continue;
-                float dx = Enemies.x[s] - b.Pos.x, dy = Enemies.y[s] - b.Pos.y;
-                float d2 = dx * dx + dy * dy;
-                if (d2 > r2) continue;
+                if (!TowerSees(b, k, s, out float d2) || d2 > r2) continue;
                 if (!CanHurt(b, Enemies.kind[s])) { immune = true; continue; }
                 if (d2 < min2) return HoldFire.TooClose;
             }

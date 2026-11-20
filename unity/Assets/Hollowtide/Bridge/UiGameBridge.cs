@@ -550,7 +550,7 @@ namespace Hollowtide.Bridge
             if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; SaveSlot.ResumedOther = false; Saved = null; }   // a new game takes the slot
             string map = test ? mode.Substring(4)
                 : guided ? GuidedMap(GuidedRunId)
-                : GameMaps.Id(mode == "sandbox" || mode == "endless" ? GameMaps.Sandbox : mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
+                : GameMaps.Id(mode == "tutorial" ? GameMaps.Tutorial : GameMaps.Play);
             mapFailedNow = false; MapCannotLoad = null;
             try { RestartOnMap(map, null); }
             catch (Exception e) { Debug.LogError("start game failed: " + e.Message); }
@@ -1023,11 +1023,10 @@ namespace Hollowtide.Bridge
         static List<string> ReqList(JToken t) { var l = new List<string>(); if (t is JArray a) foreach (var x in a) { var id = (string)x; if (!string.IsNullOrEmpty(id)) l.Add(id); } return l; }
 
         // The menu's Tests row.
-        static readonly string[] TestMapIds = { "mountain-hold", "first", "equilibrium", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
+        static readonly string[] TestMapIds = { "mountain-hold", "first", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
         static readonly Dictionary<string, string> TestMapLines = new Dictionary<string, string>
         {
             { "mountain-hold", "The first map: one hold in the hills." }, { "first", "First light, the small starter map." },
-            { "equilibrium", "The endless world." },
             { "test-belt-lab", "Try belts: deposits on one side, a storehouse on the other, free building, no enemies." },
         };
         List<UiMenuMap> testMaps;

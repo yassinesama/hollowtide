@@ -20,7 +20,7 @@ namespace Hollowtide.Headless
     /// </summary>
     public static class Difficulty
     {
-        static readonly string[] AllMaps = { "first", "mountain-hold", "equilibrium", "gen-1", "gen-2", "gen-3", "gen-4", "gen-5" };
+        static readonly string[] AllMaps = { "first", "mountain-hold" }   /* 19 Nov: the equilibrium and generated maps were set aside (retired/maps) */;
 
         public static int Run(string contentDir) => Run(contentDir, new string[0]);
 

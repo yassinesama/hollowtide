@@ -26,7 +26,6 @@ namespace Hollowtide.UI.Check
         public void Play_and_the_tutorial_and_the_normal_games_are_always_there(bool done)
         {
             var e = MenuPlan.Entries(done);
-            Assert.Contains(e, x => x.mode == "endless");
             Assert.Contains(e, x => x.mode == "guided:" && x.label == "Tutorial");
             Assert.DoesNotContain(e, x => x.mode.StartsWith("guided:") && x.mode != "guided:");   // one tutorial flow, no guided replays
             Assert.Contains(e, x => x.mode == "exit" && x.label == "Exit game");

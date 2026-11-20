@@ -399,7 +399,7 @@ namespace Hollowtide.Bridge
             }
             if (!resumed) sim = G.Sim.Create(mapData, ContentSet.FromJson(files), seed, options);
             filler = new Hollowtide.View.SnapshotFiller(sim);   // what the screen reads (sim/View, shared with the headless film recorder)
-            savesRun = SaveSlot.Enabled && !UiGameBridge.TutorialRun && !UiGameBridge.TestMapRun && map != GameMaps.Sandbox && Replay == null;
+            savesRun = SaveSlot.Enabled && !UiGameBridge.TutorialRun && !UiGameBridge.TestMapRun && Replay == null;
             runSeed = ready != null ? SaveResume.Seed : seed;
             lastPhase = -1;
             // A new run: the old run's state file must never be paired with this run's log.

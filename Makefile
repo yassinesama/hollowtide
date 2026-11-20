@@ -184,7 +184,6 @@ play-accepted:
 web-deploy: main-web-build
 	$(LOCK_ONLY) python3 -I game/tools/web_deploy.py
 
-# The equilibrium world: prebuilt, endless, for watching the machine run.
 # Live balance page from content: docs/balance.html. Rerun after any content change.
 balance:
 	python3 -I -B content/balance_page.py
@@ -202,10 +201,6 @@ watch:
 	test -f "$(REPLAY)" || { echo "no replay at $(REPLAY); run make sim-check first or pass REPLAY=<file>"; exit 1; }
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac/Hollowtide.app --args -replay "$(REPLAY)" -ApplePersistenceIgnoreState YES
-
-play-equilibrium:
-	bash tools/one-game.sh
-	open -n $(UPROJ)/build/mac/Hollowtide.app --args -map maps/equilibrium.json -ApplePersistenceIgnoreState YES
 
 # Build the web version into unity/build/web.
 unity-web-build: quiet

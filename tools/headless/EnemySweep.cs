@@ -14,7 +14,7 @@ namespace Hollowtide.Headless
     /// </summary>
     public static class EnemySweep
     {
-        static readonly string[] Maps = { "first", "mountain-hold", "equilibrium", "gen-1", "gen-2", "gen-3", "gen-4", "gen-5" };
+        static readonly string[] Maps = { "first", "mountain-hold" }   /* 19 Nov: the equilibrium and generated maps were set aside (retired/maps) */;
         const int CapSeconds = 360;
         const float StallSeconds = 3f, ReachedMetres = 8f;
 

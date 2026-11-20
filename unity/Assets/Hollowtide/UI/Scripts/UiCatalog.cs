@@ -298,7 +298,6 @@ namespace Hollowtide.UI
                 }
             }
             c.maps.Add(("first", "First light (the game)"));   // the bridge names every map from its "name" in content
-            c.maps.Add(("equilibrium", "Equilibrium world"));
             c.maps.Add(("abbey", "The abbey"));
 
             c.groups.Add("Tools");   // the rest from content/bar.json (LoadBar)

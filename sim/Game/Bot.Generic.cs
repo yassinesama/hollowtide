@@ -227,9 +227,7 @@ namespace Hollowtide.Game
                 else
                 {
                     var sp = Shaped && P.Planner ? ProtectedSpot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f) : Spot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f);
-                    int c2 = Step(g, Drill("woods", w2.Value, sp));
-                    int saw = Step(g, new PlaceBuilding("sawmill", sp, 0));
-                    RouteStep(g, c2, saw);
+                    int saw = SawmillChain(g, w2.Value, sp);
                     g.Steps.Add(new PlanStep { RouteFrom = (g.Name, saw), RouteTo = core });
                     if (Shaped && P.Planner) PlannerSecondCamp(g, saw, sp);
                 }
@@ -254,15 +252,12 @@ namespace Hollowtide.Game
                 else
                 {
                     var sp2 = Shaped && P.Planner ? ProtectedSpot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f) : Spot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f);
-                    int c3 = Step(g, Drill("woods", w3.Value, sp2));
-                    int saw2 = Step(g, new PlaceBuilding("sawmill", sp2, 0));
-                    RouteStep(g, c3, saw2);
+                    int saw2 = SawmillChain(g, w3.Value, sp2);
                     if (Shaped && P.Planner) PlannerSecondCamp(g, saw2, sp2);
                     comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
                     RouteStep(g, saw2, comb);
                 }
-                int m1 = Step(g, Drill("quarry", q1.Value, combPos));
-                RouteStep(g, m1, comb);
+                QuarryInto(g, q1.Value, combPos, comb);
                 foreach (var (_, to) in towers) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, comb), RouteTo = to });
             }
 

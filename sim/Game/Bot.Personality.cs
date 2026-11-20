@@ -185,48 +185,13 @@ namespace Hollowtide.Game
         /// </summary>
         void BuildPersonalityGroups(Vec2 fire, List<Vec2> lanes, List<List<Vec2>> roads, List<(Vec2 at, (string, int) to)> feed)
         {
-            Vec2 Lane(int i) => lanes[Math.Min(i, lanes.Count - 1)];
-            List<Vec2> Road(int i) => roads.Count == 0 ? null : roads[Math.Min(i, roads.Count - 1)];
             var core = ("#" + sim.State.Hearthfire.Id, 0);
             var works = new List<Action>();
             var defence = new List<Action>();
 
-            works.Add(() =>
-            {
-                var w1 = NearestNode("woods", fire);
-                if (w1 == null) return;
-                var g = NewGroup("fire wood");
-                int c1 = Step(g, Drill("woods", w1.Value, fire));
-                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, c1), RouteTo = core });
-            });
-            works.Add(() =>
-            {
-                var w2 = NearestNode("woods", fire);
-                if (w2 == null) return;
-                var g = NewGroup("planks");
-                if (!Sawmills)
-                {
-                    int cw = Step(g, Drill("woods", w2.Value, fire));                          // one wood (15 Nov): another camp straight into the core
-                    g.Steps.Add(new PlanStep { RouteFrom = (g.Name, cw), RouteTo = core });
-                    return;
-                }
-                var sp = Spot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f);
-                int c2 = Step(g, Drill("woods", w2.Value, sp));
-                int saw = Step(g, new PlaceBuilding("sawmill", sp, 0));
-                RouteStep(g, c2, saw);
-                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, saw), RouteTo = core });
-            });
-            works.Add(() =>
-            {
-                var q = NearestNode("quarry", fire);
-                if (q == null) return;
-                var g = NewGroup("blocks");
-                var mp = Spot("mason", q.Value + (fire - q.Value).Normalized * 4f);
-                int m = Step(g, Drill("quarry", q.Value, mp));
-                int mason = Step(g, new PlaceBuilding("mason", mp, 0));
-                RouteStep(g, m, mason);
-                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, mason), RouteTo = core });
-            });
+            works.Add(() => PlanFireWood(fire, core));
+            works.Add(() => PlanPlanks(fire, core));
+            works.Add(() => PlanBlocks(fire, core));
 
             if (P.Columns > 0)
             {
@@ -238,113 +203,28 @@ namespace Hollowtide.Game
 
             // More plain towers: two more on each lane, each with its own camp when woods are near (else the hero feeds it).
             if (P.Towers == Personality.TowerDial.Many)
-                defence.Add(() =>
-                {
-                    var g = NewGroup("more towers");
-                    for (int i = 0; i < lanes.Count; i++)
-                        for (int n = 0; n < 2; n++)
-                        {
-                            var tp = TowerSpot("arrow_tower", Lane(i), Road(i), 3 + n);
-                            int tw = Step(g, new PlaceBuilding("arrow_tower", tp, 0));
-                            feed.Add((tp, (g.Name, tw)));
-                            var wn = NearestNode("woods", tp, take: false);
-                            if (wn == null || Vec2.Dist(wn.Value, tp) > 14f) continue;
-                            wn = NearestNode("woods", tp);
-                            int camp = Step(g, Drill("woods", wn.Value, tp));
-                            RouteStep(g, camp, tw);
-                        }
-                });
+                defence.Add(() => PlanMoreTowers(lanes, roads, feed));
 
             // Stone arrows: a sawmill and a mine into a combiner behind the fire, its arrows belted to every tower fed so far.
             Action stoneArrows = null;
             if (P.Ammo != Personality.AmmoDial.Wood)
-                defence.Add(stoneArrows = () =>
-                {
-                    var away = (fire - Lane(0)).Normalized;
-                    var combPos = Spot("combiner", fire + away * 6f);
-                    var w3 = NearestNode("woods", combPos);
-                    var q1 = NearestNode("quarry", combPos);
-                    if (w3 == null || q1 == null) return;
-                    var g = NewGroup("stone arrows");
-                    int comb;
-                    if (!Sawmills)
-                    {
-                        int cw = Step(g, Drill("woods", w3.Value, combPos));                   // one wood (15 Nov): the camp straight into the combiner
-                        comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
-                        RouteStep(g, cw, comb);
-                    }
-                    else
-                    {
-                        var sp2 = Spot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f);
-                        int c3 = Step(g, Drill("woods", w3.Value, sp2));
-                        int saw2 = Step(g, new PlaceBuilding("sawmill", sp2, 0));
-                        RouteStep(g, c3, saw2);
-                        comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
-                        RouteStep(g, saw2, comb);
-                    }
-                    int m1 = Step(g, Drill("quarry", q1.Value, combPos));
-                    RouteStep(g, m1, comb);
-                    if (P.Columns > 0) return;                                                     // the columns' trunk takes the arrows
-                    foreach (var (_, to) in feed.ToArray()) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, comb), RouteTo = to });
-                });
+                defence.Add(stoneArrows = () => PlanStoneArrows(fire, lanes, feed));
 
             Action columns = null;
             if (P.Columns > 0)
-                defence.Add(columns = () => { for (int i = 0; i < lanes.Count; i++) ColumnsOn(i, Lane(i), core); });
+                defence.Add(columns = () => { for (int i = 0; i < lanes.Count; i++) ColumnsOn(i, LaneAt(lanes, i), core); });
 
             if (P.Mix != Personality.MixDial.ArrowOnly)
-                defence.Add(() =>
-                {
-                    var g = NewGroup("catapult");
-                    var cp = TowerSpot("catapult", Lane(0), Road(0), 5);
-                    int cat = Step(g, new PlaceBuilding("catapult", cp, 0));
-                    var q3 = NearestNode("quarry", cp);
-                    if (q3 != null) { int m3 = Step(g, Drill("quarry", q3.Value, cp)); RouteStep(g, m3, cat); }
-                });
+                defence.Add(() => PlanCatapult(lanes, roads));
 
             if (P.Mix == Personality.MixDial.All)
-                defence.Add(() =>
-                {
-                    var lapis = NearestNode("lapis", fire);
-                    if (lapis != null)
-                    {
-                        var g = NewGroup("frost");
-                        var fp = TowerSpot("frost_tower", Lane(1), Road(1), 6);
-                        int frost = Step(g, new PlaceBuilding("frost_tower", fp, 0));
-                        int d = Step(g, Drill("lapis", lapis.Value, fp));
-                        RouteStep(g, d, frost);
-                    }
-                    var coal = NearestNode("coal", fire);
-                    if (coal != null)
-                    {
-                        var g = NewGroup("flame");
-                        var fp = TowerSpot("flame_tower", Lane(0), Road(0), 7);
-                        int flame = Step(g, new PlaceBuilding("flame_tower", fp, 0));
-                        int d = Step(g, Drill("coal", coal.Value, fp));
-                        RouteStep(g, d, flame);
-                    }
-                });
+                defence.Add(() => PlanFrostAndFlame(fire, lanes, roads));
 
             if (P.Units != Personality.UnitDial.None)
-                defence.Add(() =>
-                {
-                    var g = NewGroup("barracks");
-                    var bp = Spot("barracks", fire + (fire - Lane(0)).Normalized * 7f);
-                    barracksStep = (g.Name, Step(g, new PlaceBuilding("barracks", bp, 0)));
-                });
+                defence.Add(() => PlanBarracks(fire, lanes));
 
             if (P.Walls == Personality.WallDial.Lot)
-                defence.Add(() =>
-                {
-                    var g = NewGroup("more walls");
-                    g.MinWood = 60;
-                    for (int i = 0; i < lanes.Count; i++)
-                    {
-                        // Round 7 (runners broke every wall themselves, 14 to 25 m out): layers close in front of the towers, where they all reach.
-                        if (AcrossRoad(Road(i), Lane(i), 5f) is (Vec2 a, Vec2 b)) Step(g, new PlaceWall(a, b, "palisade"));
-                        if (AcrossRoad(Road(i), Lane(i), 8f) is (Vec2 c, Vec2 d)) Step(g, new PlaceWall(c, d, "palisade"));
-                    }
-                });
+                defence.Add(() => PlanMoreWalls(lanes, roads));
 
             planLanes = lanes; planRoads = roads;
             if (P.Columns > 0 && stoneArrows != null && columns != null)
@@ -361,6 +241,167 @@ namespace Hollowtide.Game
             }
             foreach (var a in P.EconomyFirst ? works : defence) a();
             foreach (var a in P.EconomyFirst ? defence : works) a();
+        }
+
+        /// <summary>A camp on these woods feeding a sawmill on this spot, belted: the sawmill's step.</summary>
+        int SawmillChain(Group g, Vec2 woods, Vec2 spot)
+        {
+            int camp = Step(g, Drill("woods", woods, spot));
+            int saw = Step(g, new PlaceBuilding("sawmill", spot, 0));
+            RouteStep(g, camp, saw);
+            return saw;
+        }
+
+        /// <summary>A mine on this quarry, belted into a step already planned.</summary>
+        void QuarryInto(Group g, Vec2 quarry, Vec2 near, int into)
+        {
+            int mine = Step(g, Drill("quarry", quarry, near));
+            RouteStep(g, mine, into);
+        }
+
+        // The parts of the personality's plan, one group each, as BuildPersonalityGroups orders them.
+        static Vec2 LaneAt(List<Vec2> lanes, int i) => lanes[Math.Min(i, lanes.Count - 1)];
+        static List<Vec2> RoadAt(List<List<Vec2>> roads, int i) => roads.Count == 0 ? null : roads[Math.Min(i, roads.Count - 1)];
+
+        void PlanFireWood(Vec2 fire, (string, int) core)
+        {
+            var w1 = NearestNode("woods", fire);
+            if (w1 == null) return;
+            var g = NewGroup("fire wood");
+            int c1 = Step(g, Drill("woods", w1.Value, fire));
+            g.Steps.Add(new PlanStep { RouteFrom = (g.Name, c1), RouteTo = core });
+        }
+
+        void PlanPlanks(Vec2 fire, (string, int) core)
+        {
+            var w2 = NearestNode("woods", fire);
+            if (w2 == null) return;
+            var g = NewGroup("planks");
+            if (!Sawmills)
+            {
+                int cw = Step(g, Drill("woods", w2.Value, fire));                          // one wood (15 Nov): another camp straight into the core
+                g.Steps.Add(new PlanStep { RouteFrom = (g.Name, cw), RouteTo = core });
+                return;
+            }
+            var sp = Spot("sawmill", w2.Value + (fire - w2.Value).Normalized * 4f);
+            int saw = SawmillChain(g, w2.Value, sp);
+            g.Steps.Add(new PlanStep { RouteFrom = (g.Name, saw), RouteTo = core });
+        }
+
+        void PlanBlocks(Vec2 fire, (string, int) core)
+        {
+            var q = NearestNode("quarry", fire);
+            if (q == null) return;
+            var g = NewGroup("blocks");
+            var mp = Spot("mason", q.Value + (fire - q.Value).Normalized * 4f);
+            int m = Step(g, Drill("quarry", q.Value, mp));
+            int mason = Step(g, new PlaceBuilding("mason", mp, 0));
+            RouteStep(g, m, mason);
+            g.Steps.Add(new PlanStep { RouteFrom = (g.Name, mason), RouteTo = core });
+        }
+
+        void PlanMoreTowers(List<Vec2> lanes, List<List<Vec2>> roads, List<(Vec2 at, (string, int) to)> feed)
+        {
+            Vec2 Lane(int i) => LaneAt(lanes, i);
+            List<Vec2> Road(int i) => RoadAt(roads, i);
+            var g = NewGroup("more towers");
+            for (int i = 0; i < lanes.Count; i++)
+                for (int n = 0; n < 2; n++)
+                {
+                    var tp = TowerSpot("arrow_tower", Lane(i), Road(i), 3 + n);
+                    int tw = Step(g, new PlaceBuilding("arrow_tower", tp, 0));
+                    feed.Add((tp, (g.Name, tw)));
+                    var wn = NearestNode("woods", tp, take: false);
+                    if (wn == null || Vec2.Dist(wn.Value, tp) > 14f) continue;
+                    wn = NearestNode("woods", tp);
+                    int camp = Step(g, Drill("woods", wn.Value, tp));
+                    RouteStep(g, camp, tw);
+                }
+        }
+
+        void PlanStoneArrows(Vec2 fire, List<Vec2> lanes, List<(Vec2 at, (string, int) to)> feed)
+        {
+            Vec2 Lane(int i) => LaneAt(lanes, i);
+            var away = (fire - Lane(0)).Normalized;
+            var combPos = Spot("combiner", fire + away * 6f);
+            var w3 = NearestNode("woods", combPos);
+            var q1 = NearestNode("quarry", combPos);
+            if (w3 == null || q1 == null) return;
+            var g = NewGroup("stone arrows");
+            int comb;
+            if (!Sawmills)
+            {
+                int cw = Step(g, Drill("woods", w3.Value, combPos));                   // one wood (15 Nov): the camp straight into the combiner
+                comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
+                RouteStep(g, cw, comb);
+            }
+            else
+            {
+                var sp2 = Spot("sawmill", w3.Value + (combPos - w3.Value).Normalized * 4f);
+                int saw2 = SawmillChain(g, w3.Value, sp2);
+                comb = Step(g, new PlaceBuilding("combiner", combPos, 0));
+                RouteStep(g, saw2, comb);
+            }
+            QuarryInto(g, q1.Value, combPos, comb);
+            if (P.Columns > 0) return;                                                     // the columns' trunk takes the arrows
+            foreach (var (_, to) in feed.ToArray()) g.Steps.Add(new PlanStep { RouteFrom = (g.Name, comb), RouteTo = to });
+        }
+
+        void PlanCatapult(List<Vec2> lanes, List<List<Vec2>> roads)
+        {
+            Vec2 Lane(int i) => LaneAt(lanes, i);
+            List<Vec2> Road(int i) => RoadAt(roads, i);
+            var g = NewGroup("catapult");
+            var cp = TowerSpot("catapult", Lane(0), Road(0), 5);
+            int cat = Step(g, new PlaceBuilding("catapult", cp, 0));
+            var q3 = NearestNode("quarry", cp);
+            if (q3 != null) { int m3 = Step(g, Drill("quarry", q3.Value, cp)); RouteStep(g, m3, cat); }
+        }
+
+        void PlanFrostAndFlame(Vec2 fire, List<Vec2> lanes, List<List<Vec2>> roads)
+        {
+            Vec2 Lane(int i) => LaneAt(lanes, i);
+            List<Vec2> Road(int i) => RoadAt(roads, i);
+            var lapis = NearestNode("lapis", fire);
+            if (lapis != null)
+            {
+                var g = NewGroup("frost");
+                var fp = TowerSpot("frost_tower", Lane(1), Road(1), 6);
+                int frost = Step(g, new PlaceBuilding("frost_tower", fp, 0));
+                int d = Step(g, Drill("lapis", lapis.Value, fp));
+                RouteStep(g, d, frost);
+            }
+            var coal = NearestNode("coal", fire);
+            if (coal != null)
+            {
+                var g = NewGroup("flame");
+                var fp = TowerSpot("flame_tower", Lane(0), Road(0), 7);
+                int flame = Step(g, new PlaceBuilding("flame_tower", fp, 0));
+                int d = Step(g, Drill("coal", coal.Value, fp));
+                RouteStep(g, d, flame);
+            }
+        }
+
+        void PlanBarracks(Vec2 fire, List<Vec2> lanes)
+        {
+            Vec2 Lane(int i) => LaneAt(lanes, i);
+            var g = NewGroup("barracks");
+            var bp = Spot("barracks", fire + (fire - Lane(0)).Normalized * 7f);
+            barracksStep = (g.Name, Step(g, new PlaceBuilding("barracks", bp, 0)));
+        }
+
+        void PlanMoreWalls(List<Vec2> lanes, List<List<Vec2>> roads)
+        {
+            Vec2 Lane(int i) => LaneAt(lanes, i);
+            List<Vec2> Road(int i) => RoadAt(roads, i);
+            var g = NewGroup("more walls");
+            g.MinWood = 60;
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                // Round 7 (runners broke every wall themselves, 14 to 25 m out): layers close in front of the towers, where they all reach.
+                if (AcrossRoad(Road(i), Lane(i), 5f) is (Vec2 a, Vec2 b)) Step(g, new PlaceWall(a, b, "palisade"));
+                if (AcrossRoad(Road(i), Lane(i), 8f) is (Vec2 c, Vec2 d)) Step(g, new PlaceWall(c, d, "palisade"));
+            }
         }
 
         (string group, int index) barracksStep;
@@ -598,11 +639,8 @@ namespace Hollowtide.Game
             bool stone = groups.Exists(g => g.Name == "stone arrows" && g.Steps.Count > 3 && g.Steps[3].Done);
             int stoneItem = st.ItemIndex("stone_arrow"), wood = st.ItemIndex("wood");
             float dps = 0;
-            for (int s = 0; s < st.Buildings.High; s++)
+            foreach (var b in StandingTowers())
             {
-                if (!st.Buildings.IsAlive(s)) continue;
-                var b = st.Buildings.Items[s];
-                if (b.Wrecked || !st.IsTower(b)) continue;
                 var feeds = t.Buildings[b.Kind].FeedByItem;
                 if (feeds == null) continue;
                 ShotKind best = null;
@@ -716,11 +754,8 @@ namespace Hollowtide.Game
             // (Round 5 tried growing the fire to level 2 at once for the combiner; round 6 showed it took day 1's wood from the towers: removed.)
             // Reinforce: one tower a second to stone, while the pile keeps 10 blocks for walls and rebuilding.
             if (P.Reinforce && st.PileByItem[st.ItemIndex("block")] > 15)
-                for (int s = 0; s < st.Buildings.High; s++)
+                foreach (var b in StandingTowers())
                 {
-                    if (!st.Buildings.IsAlive(s)) continue;
-                    var b = st.Buildings.Items[s];
-                    if (b.Wrecked || !st.IsTower(b)) continue;
                     if (!(sim.World.NextTier(b)?.Material > 0)) continue;   // the step that reinforces only (stone, iron), as before the ladders were one
                     if (sim.Check(new UpgradeBuilding(b.Id)).Ok) { sim.Apply(new UpgradeBuilding(b.Id)); Log.Add($"t={st.Clock.Tick / 20,4}s reinforced the {st.BuildingKindName(b.Kind)} at {b.Pos}"); break; }
                 }

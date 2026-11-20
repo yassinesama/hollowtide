@@ -61,12 +61,9 @@ namespace Hollowtide.Game
             var count = new float[grid.CellCount];
             int limit = copy.TickCount + 2 * 20 * 60 * 20;
             bool sawNight = false;
-            while (copy.TickCount < limit && copy.Outcome == Outcome.Running)
+            while (TickToDawn(copy, limit, ref sawNight))
             {
-                copy.Tick();
                 var cs = copy.State;
-                if (cs.Clock.Phase != Phase.Day) sawNight = true;
-                else if (sawNight) break;
                 if (copy.TickCount % SimTime.TicksPerSecond != 0) continue;
                 for (int s = 0; s < cs.Enemies.High; s++)
                 {
@@ -433,12 +430,9 @@ namespace Hollowtide.Game
             // Crossings, not standing time: each enemy adds one to a tile when it steps onto it (an enemy beating on the fire all night
             // would otherwise outweigh the whole road). Looked at every 4 ticks, faster than any enemy crosses a tile.
             var lastCell = new Dictionary<int, int>();
-            while (copy.TickCount < limit && copy.Outcome == Outcome.Running)
+            while (TickToDawn(copy, limit, ref sawNight))
             {
-                copy.Tick();
                 var cs = copy.State;
-                if (cs.Clock.Phase != Phase.Day) sawNight = true;
-                else if (sawNight) break;
                 if (copy.TickCount % 4 != 0) continue;
                 for (int s = 0; s < cs.Enemies.High; s++)
                 {
@@ -604,8 +598,7 @@ namespace Hollowtide.Game
                 {
                     if (!(AcrossRoad(roads[i], lanes[i], beyond) is (Vec2 a, Vec2 b))) continue;
                     float len = Vec2.Dist(a, b), crossed = 0;
-                    int steps = Math.Max(1, (int)Math.Ceiling(len));
-                    for (int s = 0; s <= steps; s++) { var p = a + (b - a) * (s / (float)steps); if (grid.InMap(p)) crossed += traffic[grid.CellOf(p)]; }
+                    crossed = TrafficAlong(grid, a, b, Math.Max(1, (int)Math.Ceiling(len)));
                     if (crossed > 0 && len >= 1f && len < bestLen - 0.5f) { bestLen = len; best = beyond; }
                 }
                 if (best < 0 || !(AcrossRoad(roads[i], lanes[i], best) is (Vec2 wa, Vec2 wb))) continue;
@@ -706,13 +699,7 @@ namespace Hollowtide.Game
                 float len = Vec2.Dist(a, b);
                 if (len < 1f) continue;
                 // Enemies crossed this cut: some tile along it has traffic.
-                float crossed = 0;
-                int steps = (int)Math.Ceiling(len);
-                for (int s = 0; s <= steps; s++)
-                {
-                    var p = a + (b - a) * (s / (float)steps);
-                    if (grid.InMap(p)) crossed += traffic[grid.CellOf(p)];
-                }
+                float crossed = TrafficAlong(grid, a, b, (int)Math.Ceiling(len));
                 if (crossed <= 0) continue;
                 if (len < bestLen - 0.5f) { bestLen = len; bestBeyond = beyond; }
             }
@@ -720,6 +707,28 @@ namespace Hollowtide.Game
             if (bestLen == float.MaxValue) { Log.Add("planner: no enemy crosses this lane's road tonight: no wall"); return -1f; }
             Log.Add($"planner: lane wall {bestBeyond:0} m out, {bestLen:0} m long");
             return bestBeyond;
+        }
+
+        /// <summary>One tick of a copy watched to the next dawn; false when the watch is over (its tick limit, the run ended, or the day after its night began).</summary>
+        static bool TickToDawn(Sim copy, int limit, ref bool sawNight)
+        {
+            if (!(copy.TickCount < limit && copy.Outcome == Outcome.Running)) return false;
+            copy.Tick();
+            if (copy.State.Clock.Phase != Phase.Day) sawNight = true;
+            else if (sawNight) return false;
+            return true;
+        }
+
+        /// <summary>The traffic counted on the tiles along a cut from a to b, looked at on steps + 1 points.</summary>
+        float TrafficAlong(Grid grid, Vec2 a, Vec2 b, int steps)
+        {
+            float crossed = 0;
+            for (int s = 0; s <= steps; s++)
+            {
+                var p = a + (b - a) * (s / (float)steps);
+                if (grid.InMap(p)) crossed += traffic[grid.CellOf(p)];
+            }
+            return crossed;
         }
     }
 }

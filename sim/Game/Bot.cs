@@ -800,16 +800,34 @@ namespace Hollowtide.Game
             if (nodeId != 0) sim.Apply(new HeroGather(nodeId));
         }
 
+        /// <summary>Every live node with its slot, in slot order.</summary>
+        IEnumerable<(int slot, Node node)> LiveNodes()
+        {
+            var st = sim.State;
+            for (int s = 0; s < st.Nodes.High; s++) if (st.Nodes.IsAlive(s)) yield return (s, st.Nodes.Items[s]);
+        }
+
+        /// <summary>Every tower that stands (not a wreck), in slot order.</summary>
+        IEnumerable<Building> StandingTowers()
+        {
+            var st = sim.State;
+            for (int s = 0; s < st.Buildings.High; s++)
+            {
+                if (!st.Buildings.IsAlive(s)) continue;
+                var b = st.Buildings.Items[s];
+                if (b.Wrecked || !st.IsTower(b)) continue;
+                yield return b;
+            }
+        }
+
         /// <summary>The nearest node of a kind with at least 1 left, or 0. Fog does not matter: the hero reveals it as he walks there.</summary>
         int NearestNodeOf(string kind)
         {
             var st = sim.State;
             int best = 0;
             float bestD = float.MaxValue;
-            for (int s = 0; s < st.Nodes.High; s++)
+            foreach (var (s, n) in LiveNodes())
             {
-                if (!st.Nodes.IsAlive(s)) continue;
-                var n = st.Nodes.Items[s];
                 if (n.Kind < 0 || n.Remaining < 1 || st.NodeKindName(n.Kind) != kind) continue;
                 if (Shaped && P.Planner && InExtractorReach(n.Pos)) continue;                   // Yassine: the hero cut the trees his own lumberjacks worked
                 float d = Vec2.DistSq(n.Pos, st.Hero.Pos);

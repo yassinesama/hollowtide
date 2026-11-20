@@ -54,10 +54,8 @@ namespace Hollowtide.Game
 
             // Nodes of the same kind with enough left that nobody sits on, nearest first.
             var candidates = new List<int>();
-            for (int s = 0; s < st.Nodes.High; s++)
+            foreach (var (s, n) in LiveNodes())
             {
-                if (!st.Nodes.IsAlive(s)) continue;
-                var n = st.Nodes.Items[s];
                 if (n.Kind == dry.Kind && n.Id != dry.Id && n.Remaining >= WorthMoving && n.OccupiedBy == 0) candidates.Add(s);
             }
             if (candidates.Count == 0) return false;
@@ -254,10 +252,8 @@ namespace Hollowtide.Game
             if (camps >= 3) { thirdCampDone = true; return; }
             int best = -1;
             float bestD = float.MaxValue;
-            for (int s = 0; s < st.Nodes.High; s++)
+            foreach (var (s, n) in LiveNodes())
             {
-                if (!st.Nodes.IsAlive(s)) continue;
-                var n = st.Nodes.Items[s];
                 if (n.Kind != woodsKind || n.OccupiedBy != 0 || n.Remaining < WorthMoving || !st.Fog.IsRevealed(n.Pos)) continue;
                 float d = Vec2.DistSq(n.Pos, st.Hearthfire.Pos);
                 if (d < bestD) { bestD = d; best = s; }

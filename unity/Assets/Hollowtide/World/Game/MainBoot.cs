@@ -28,13 +28,85 @@ namespace Hollowtide.World
             runner = gameObject.AddComponent<SimRunner>();
             runner.Threaded = Threaded;
             runner.Seed = Seed;
+            var cmd = System.Environment.GetCommandLineArgs();
+            var (playtest, map, space, swarm, replay) = ReadLaunch(cmd);
+            bool useBot = playtest == "bot";
+            if (RanACheck(cmd)) return;
+            // A plain launch is the normal game; -tutorial starts First Night, for scripts.
+            UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
+            if (replay != null && replay.Tutorial && replay.GuidedId != null) UiGameBridge.GuidedRunId = replay.GuidedId;   // a guided run's replay plays that guided game
+            if (UiGameBridge.TutorialRun && map == null) runner.MapName = GameMaps.Tutorial;   // First Night stays on its own map
+            var allContent = ContentSource.LoadAll();
+            // A plain launch opens on the start menu (design, 11 Nov): nothing resumes by itself, since replaying a
+            // long save took three minutes before the first frame. Behind the menu a paused stand-in run on the
+            // play map, which never writes the save (SaveSlot.Held); Continue or a new game replaces it.
+            // 16 Nov (design, make play-abbey): a -map launch of a playable map saves like a plain launch, so his abbey has a Continue.
+            // It skips the menu (design: fewest clicks into the abbey): the save of that map is continued when there is one, behind the
+            // menu's load panel; with none, a new game on it starts and saves. Test beds (test-*, testbed, barracks, equilibrium) never save; test runs never save (TestRun.Muted).
+            SaveSlot.Init(replay == null && (map == null || PlayableMap(runner.MapName)));
+            UiGameBridge.Saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
+            bool mapLaunch = map != null && replay == null && SaveSlot.Enabled;
+            bool resumeMap = mapLaunch && UiGameBridge.Saved != null && GameMaps.Id(UiGameBridge.Saved.MapName) == GameMaps.Id(runner.MapName);
+            bool menuFirst = SaveSlot.Enabled && !UiGameBridge.TutorialRun && (!mapLaunch || resumeMap);
+            if (mapLaunch) Debug.Log(resumeMap ? $"save: {runner.MapName} launch, continuing its save"
+                : UiGameBridge.Saved != null ? $"save: {runner.MapName} launch, a new game: its first save replaces the saved game on {UiGameBridge.Saved.MapName} (one slot)"
+                : $"save: {runner.MapName} launch, no save of it: a new game");
+            UiGameBridge.MenuUp = menuFirst;
+            SaveSlot.Held = menuFirst;
+            if (menuFirst && map == null) runner.MapName = GameMaps.MenuStandIn;   // 19 Nov: no mountain hold (2885 rocks) behind the menu
+            MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
+            // -ring 2: a test run (muted, never the player's game) may open later rings, for units in a look check.
+            int ringAt = Array.IndexOf(cmd, "-ring");
+            if (TestRun.Muted && replay == null && ringAt >= 0 && ringAt + 1 < cmd.Length && int.TryParse(cmd[ringAt + 1], out var testRing)) MaxRing = testRing;
+            runner.MaxRing = MaxRing;
+            if (replay != null)
+            {
+                gameObject.AddComponent<ReplayBanner>().File = replay;
+                if (replay.HasBox) { WorldGame.LookAt = replay.Centre; WorldGame.LookDistance = replay.Distance; }
+            }
+            ISimSource Make() => FilmSource.NextFilm != null ? new FilmSource() : new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay };   // a film plays from FilmSource (13 Nov)
+            BeginRun(Make, menuFirst, useBot);
+            if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
+            ui = new UiGameBridge(runner);
+            if (resumeMap) ui.ContinueSave(null);   // the menu's load panel shows the progress, then the game runs
+            UiGameBridge.GroundAt = Ground.At;   // box selection boxes things on hills where they are drawn
+            // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
+            gameObject.AddComponent<FrameCap>();
+            FrameCap.Menu = () => UiGameBridge.MenuUp;
+            FrameCap.Paused = () => runner.Speed == 0;   // the runner's pace: the snapshot's speed cannot change while paused
+            var hud = FindAnyObjectByType<HollowtideUI>();
+            if (hud != null)
+            {
+                WireGroundAndGhost(hud);
+                WireCameraAndLooks(hud, allContent);
+            }
+            else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");
+            // After the UI bridge exists: the admin playtest sends its commands through it.
+            if (playtest == "admin") admin = new AdminScript(ui);
+            if (swarm >= 0 && swarm + 1 < cmd.Length)
+            {
+                var shots = gameObject.AddComponent<SwarmShot>();
+                shots.Runner = runner; shots.Ui = ui; shots.Folder = cmd[swarm + 1]; shots.Space = space;
+                if (swarm + 2 < cmd.Length && int.TryParse(cmd[swarm + 2], out var tick)) shots.Tick = tick;
+            }
+            looks = new LookChecks(runner, ui, this);
+            looks.Read();
+            // -parade <scene>: the headless check plays its scene and quits with its verdict (12 Nov, make parade).
+            var paradeScene = Parade.SceneArg();
+            if (paradeScene != null) new Parade(runner, ui, this, paradeScene);
+            gameObject.AddComponent<PerfLog>();   // frame, sim step and memory into Player.log (14 Nov: his slow day 7, measured next time)
+            UiGameBridge.StartWatch = () => new Parade(runner, ui, this, "watchbuilds", quitAtEnd: false);   // the test menu's "Test: his builds"
+            Hollowtide.UI.StartMenu.StartWatch = UiGameBridge.StartWatch;   // ui's start menu shows the entry while this is set (ui ff6ec17)
+        }
+
+        // How this launch was asked for, from the page address and the command line: a playtest, which map, the crowd spacing, a swarm shot, a replay file.
+        (string playtest, string map, string space, int swarm, ReplayFile replay) ReadLaunch(string[] cmd)
+        {
             // playtest=bot: shift-sim's bot plays; playtest=admin: a short admin sequence. Both log
             // "playtest:" lines (read by game/tools/playtest.py) and the camera follows the action.
             string playtest = null;
             foreach (var (k, v) in LookChecks.Address()) if (k == "playtest") playtest = v;
-            var cmd = System.Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < cmd.Length; i++) if (cmd[i] == "-playtest") playtest = cmd[i + 1];
-            bool useBot = playtest == "bot";
             // Which world: map=equilibrium in the page address, or -map maps/equilibrium.json on the
             // command line. The map sets its own ring (its "maxRing"), read from the map file.
             string map = null;
@@ -69,6 +141,12 @@ namespace Hollowtide.World
                 if (!map.StartsWith("maps/")) map = "maps/" + map;
                 runner.MapName = map;
             }
+            return (playtest, map, space, swarm, replay);
+        }
+
+        // The check modes that run one check with no window and quit (save, resume, slot copy, state, a bot run): true when one ran.
+        bool RanACheck(string[] cmd)
+        {
             // -botrun <personality> -seed <n> -map <map> [-out <id>] [-why "<line>"] (13 Nov): one bot game for the replay viewer,
             // played and written with no window, then the app quits (Bridge/Replays.cs). Never the player's save.
             // -savecheck (13 Nov): the game state written and read back in this very app (Bridge/Replays.cs SaveCheck), then quit.
@@ -78,7 +156,7 @@ namespace Hollowtide.World
                 try { SaveCheck.Run(); }
                 catch (Exception e) { Debug.Log("savecheck: FAIL " + e); }
                 Application.Quit();
-                return;
+                return true;
             }
             // -resumecheck (14 Nov): a save written, offered, continued and drawn, and a save of another sim deleted, on a file of its own.
             if (Array.IndexOf(cmd, "-resumecheck") >= 0)
@@ -86,7 +164,7 @@ namespace Hollowtide.World
                 try { ResumeCheck.Run(); }
                 catch (Exception e) { Debug.Log("resumecheck: FAIL " + e); }
                 Application.Quit();
-                return;
+                return true;
             }
             // -slotcheck <copy of save-2.txt> (15 Nov): his slot's copy read and continued as the launch and the menu do (Bridge/Replays.cs).
             int slotcheck = Array.IndexOf(cmd, "-slotcheck");
@@ -95,7 +173,7 @@ namespace Hollowtide.World
                 try { ResumeCheck.RunSlotCopy(cmd[slotcheck + 1]); }
                 catch (Exception e) { Debug.Log("resumecheck: FAIL " + e); }
                 Application.Quit();
-                return;
+                return true;
             }
             int statecheck = Array.IndexOf(cmd, "-statecheck");
             if (statecheck >= 0 && statecheck + 1 < cmd.Length)
@@ -104,7 +182,7 @@ namespace Hollowtide.World
                 try { StateCheck.Run(cmd[statecheck + 1], runner.MapName); }
                 catch (Exception e) { Debug.LogError("statecheck failed: " + e); }
                 Application.Quit();
-                return;
+                return true;
             }
             int botrun = Array.IndexOf(cmd, "-botrun");
             if (botrun >= 0 && botrun + 1 < cmd.Length)
@@ -123,41 +201,14 @@ namespace Hollowtide.World
                 try { BotRecord.Run(cmd[botrun + 1], botSeed, botMap, outId, why, 3, stopAt); }   // ring 3: the tournament's SimOptions default, so the game matches its hash
                 catch (Exception e) { Debug.LogError("botrun failed: " + e); }
                 Application.Quit();
-                return;
+                return true;
             }
-            // A plain launch is the normal game; -tutorial starts First Night, for scripts.
-            UiGameBridge.TutorialRun = Array.IndexOf(cmd, "-tutorial") >= 0 || (replay != null && replay.Tutorial);
-            if (replay != null && replay.Tutorial && replay.GuidedId != null) UiGameBridge.GuidedRunId = replay.GuidedId;   // a guided run's replay plays that guided game
-            if (UiGameBridge.TutorialRun && map == null) runner.MapName = GameMaps.Tutorial;   // First Night stays on its own map
-            var allContent = ContentSource.LoadAll();
-            // A plain launch opens on the start menu (design, 11 Nov): nothing resumes by itself, since replaying a
-            // long save took three minutes before the first frame. Behind the menu a paused stand-in run on the
-            // play map, which never writes the save (SaveSlot.Held); Continue or a new game replaces it.
-            // 16 Nov (design, make play-abbey): a -map launch of a playable map saves like a plain launch, so his abbey has a Continue.
-            // It skips the menu (design: fewest clicks into the abbey): the save of that map is continued when there is one, behind the
-            // menu's load panel; with none, a new game on it starts and saves. Test beds (test-*, testbed, barracks, equilibrium) never save; test runs never save (TestRun.Muted).
-            SaveSlot.Init(replay == null && (map == null || PlayableMap(runner.MapName)));
-            UiGameBridge.Saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
-            bool mapLaunch = map != null && replay == null && SaveSlot.Enabled;
-            bool resumeMap = mapLaunch && UiGameBridge.Saved != null && GameMaps.Id(UiGameBridge.Saved.MapName) == GameMaps.Id(runner.MapName);
-            bool menuFirst = SaveSlot.Enabled && !UiGameBridge.TutorialRun && (!mapLaunch || resumeMap);
-            if (mapLaunch) Debug.Log(resumeMap ? $"save: {runner.MapName} launch, continuing its save"
-                : UiGameBridge.Saved != null ? $"save: {runner.MapName} launch, a new game: its first save replaces the saved game on {UiGameBridge.Saved.MapName} (one slot)"
-                : $"save: {runner.MapName} launch, no save of it: a new game");
-            UiGameBridge.MenuUp = menuFirst;
-            SaveSlot.Held = menuFirst;
-            if (menuFirst && map == null) runner.MapName = GameMaps.MenuStandIn;   // 19 Nov: no mountain hold (2885 rocks) behind the menu
-            MaxRing = replay != null ? replay.Ring : UiGameBridge.MapRing(runner.MapName, MaxRing);
-            // -ring 2: a test run (muted, never the player's game) may open later rings, for units in a look check.
-            int ringAt = Array.IndexOf(cmd, "-ring");
-            if (TestRun.Muted && replay == null && ringAt >= 0 && ringAt + 1 < cmd.Length && int.TryParse(cmd[ringAt + 1], out var testRing)) MaxRing = testRing;
-            runner.MaxRing = MaxRing;
-            if (replay != null)
-            {
-                gameObject.AddComponent<ReplayBanner>().File = replay;
-                if (replay.HasBox) { WorldGame.LookAt = replay.Centre; WorldGame.LookDistance = replay.Distance; }
-            }
-            ISimSource Make() => FilmSource.NextFilm != null ? new FilmSource() : new RealSim { MaxRing = MaxRing, UseBot = useBot, Replay = replay };   // a film plays from FilmSource (13 Nov)
+            return false;
+        }
+
+        // The run starts; a map that fails to load leaves the menu up over the empty stand-in, saying why.
+        void BeginRun(System.Func<ISimSource> Make, bool menuFirst, bool useBot)
+        {
             try { runner.Begin(Make); if (menuFirst) runner.SetSpeed(0); }
             catch (Exception e)
             {
@@ -172,90 +223,71 @@ namespace Hollowtide.World
                 runner.MaxRing = MaxRing;
                 runner.Begin(() => FilmSource.NextFilm != null ? new FilmSource() : new RealSim { MaxRing = MaxRing, UseBot = useBot });
             }
-            if (playtest != null) { log = new PlaytestLog(runner); WorldGame.Follow = true; CameraRig.ExternalControl = true; }
-            ui = new UiGameBridge(runner);
-            if (resumeMap) ui.ContinueSave(null);   // the menu's load panel shows the progress, then the game runs
-            UiGameBridge.GroundAt = Ground.At;   // box selection boxes things on hills where they are drawn
-            // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
-            gameObject.AddComponent<FrameCap>();
-            FrameCap.Menu = () => UiGameBridge.MenuUp;
-            FrameCap.Paused = () => runner.Speed == 0;   // the runner's pace: the snapshot's speed cannot change while paused
-            var hud = FindAnyObjectByType<HollowtideUI>();
-            if (hud != null)
+        }
+
+        // What the screens ask the world: is a spot seen, the ground under the pointer, heights for ghosts, snapping, a building's drawn size.
+        void WireGroundAndGhost(HollowtideUI hud)
+        {
+            // One test for "is this spot seen", shared by the world renderers and every UI sign.
+            hud.IsSeen = p => runner.Cur.Visible(p.x, p.y);
+            CameraRig.EditKeyTaken = () => hud != null && hud.EditKeyTaken;
+            // The faint build grid: the ground under the pointer while a tool is in hand.
+            WorldGame.GridAt = () =>
             {
-                // One test for "is this spot seen", shared by the world renderers and every UI sign.
-                hud.IsSeen = p => runner.Cur.Visible(p.x, p.y);
-                CameraRig.EditKeyTaken = () => hud != null && hud.EditKeyTaken;
-                // The faint build grid: the ground under the pointer while a tool is in hand.
-                WorldGame.GridAt = () =>
-                {
-                    var cam = Camera.main;
-                    if (cam == null || !hud.Placement.Active) return null;
-                    var mouse = hud.ScriptedInput.HasValue ? hud.ScriptedInput.Value.mouse : (Vector2)Input.mousePosition;
-                    return WorldKit.PickGround(cam.ScreenPointToRay(mouse));   // plateaus included (11 Nov)
-                };
-                hud.PickGround = WorldKit.PickGround;   // clicks, ghosts and placements on the plateaus land where pointed (11 Nov)
-                Ghost.HeightAt = p => Ground.At(p.x, p.y);   // what ui draws on the ground stands on the plateaus too (a grid read)
-                Ghost.FootAt = (p, half) => Ground.Footprint(p.x, p.y, half);
-                SoundPlayer.JunkKind = k => (runner?.Sim as RealSim)?.ThrowsJunk(k) ?? false;
-                BossLook.KindRadius = k => (runner?.Sim as RealSim)?.EnemyRadius(k) ?? 0f;
-                UiGameBridge.Pose = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; return r == null ? null : $"focus x {r.Focus.x:0.0} z {r.Focus.z:0.0}, yaw {r.Yaw:0}, distance {r.Distance:0.0}"; };
-                UiGameBridge.LookAt = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r != null) r.Jump(WorldKit.ToWorld(p.x, p.y), r.Distance); };
-                Ghost.GroundTile = (p, yaw, scale, lift) => WorldKit.GroundTile(p, yaw, scale, lift);   // 19 Nov (ui a469e44e): the ghost's belt pieces on the slope, as built   // 19 Nov: a placing ghost stands where its building will (ui 3be73a70)
-                hud.SnapPoint = RealSim.SnapTile;
-                hud.SnapBuilding = RealSim.SnapBuilding;
-                HeroLook.RingOn = () => hud.HeroRingOn;
-                // 17 Nov (Yassine: "why doesn't it automatically use the size of the building?"): each building's drawn footprint,
-                // measured from its model, for ui's selection square and its click (ui 432c752); 0 when the world has none.
-                hud.DrawnSize = id =>
-                {
-                    var b = WorldGame.Current != null ? WorldGame.Current.Buildings : null;
-                    if (b == null) return (0f, Vector2.zero);
-                    float size = b.Footprint(id, out var mid);
-                    return (size, new Vector2(mid.x, mid.z));
-                };
-                this.hud = hud;
-                // One finger pans unless the UI owns that finger (dragging the ghost, drawing a belt).
-                CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.UsingPointer;
-                hud.CameraPanning = () => CameraRig.Panning;
-                hud.OnSound = (name, at) => WorldGame.Sounds?.PlayUi(name, at);
-                WorldGame.Shrugged = hud.HitShrugged;   // immune and resisted hits (14 Nov)
-                // The ghost of a building placed reinforced: the world's own look, in stone.
-                hud.MakeBuildingLook = (kind, stone, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeLook(kind, stone, parent) : null; };
-                // The wall ghost and the wall upgrade preview: the world's own pieces for that wall or gate kind.
-                hud.MakeWallLook = (kind, a, b, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeWallLook(kind, a, b, parent) : null; };
-                hud.RefitWallLook = (look, kind, a, b) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null && wg.RefitWallLook(look, kind, a, b); };   // ui's pooled wall ghost (14 Nov)
-                // Build mode: the camera lets go of the hero; the Find hero button locks it again.
-                CameraRig.InBuildMode = () => hud.BuildMode;
-                // The belt tool in hand: every building on screen shows its ins and outs.
-                WorldGame.AllSockets = () => hud.Placement.Active && hud.Placement.Row != null && hud.Placement.Row.mode == PlaceMode.Belt;
-                hud.OnFindHero = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; r?.FindHero(); };   // jump to him and follow (14 Nov)
-                // A tap on the minimap: the camera goes there and lets go of the hero.
-                hud.OnMinimapGo = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r == null) return; r.Locked = false; r.Focus = WorldKit.ToWorld(p.x, p.y); };
-                WorldGame.SelectedAt = hud.SelectedAt;
-                WorldGame.EnemySelected = () => hud.EnemyCardId;   // 19 Nov night (ui): the enemy whose card is open, 0 none
-                WorldGame.EnemyHovered = () => hud.EnemyHoverId;   // ui 358a2d55: the enemy under the mouse, 0 none (its reach ring)   // 18 Nov (ui f6ae0ebb): the see-through base knows what is selected
-                ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
-                hud.Bind(ui, ui.Catalog);
-                CameraRig.NoEdgePan = hud.IsTouch;   // known only after Bind
-            }
-            else Debug.Log("MainBoot: no HollowtideUI prefab in the scene, running without the UI");
-            // After the UI bridge exists: the admin playtest sends its commands through it.
-            if (playtest == "admin") admin = new AdminScript(ui);
-            if (swarm >= 0 && swarm + 1 < cmd.Length)
+                var cam = Camera.main;
+                if (cam == null || !hud.Placement.Active) return null;
+                var mouse = hud.ScriptedInput.HasValue ? hud.ScriptedInput.Value.mouse : (Vector2)Input.mousePosition;
+                return WorldKit.PickGround(cam.ScreenPointToRay(mouse));   // plateaus included (11 Nov)
+            };
+            hud.PickGround = WorldKit.PickGround;   // clicks, ghosts and placements on the plateaus land where pointed (11 Nov)
+            Ghost.HeightAt = p => Ground.At(p.x, p.y);   // what ui draws on the ground stands on the plateaus too (a grid read)
+            Ghost.FootAt = (p, half) => Ground.Footprint(p.x, p.y, half);
+            SoundPlayer.JunkKind = k => (runner?.Sim as RealSim)?.ThrowsJunk(k) ?? false;
+            BossLook.KindRadius = k => (runner?.Sim as RealSim)?.EnemyRadius(k) ?? 0f;
+            UiGameBridge.Pose = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; return r == null ? null : $"focus x {r.Focus.x:0.0} z {r.Focus.z:0.0}, yaw {r.Yaw:0}, distance {r.Distance:0.0}"; };
+            UiGameBridge.LookAt = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r != null) r.Jump(WorldKit.ToWorld(p.x, p.y), r.Distance); };
+            Ghost.GroundTile = (p, yaw, scale, lift) => WorldKit.GroundTile(p, yaw, scale, lift);   // 19 Nov (ui a469e44e): the ghost's belt pieces on the slope, as built   // 19 Nov: a placing ghost stands where its building will (ui 3be73a70)
+            hud.SnapPoint = RealSim.SnapTile;
+            hud.SnapBuilding = RealSim.SnapBuilding;
+            HeroLook.RingOn = () => hud.HeroRingOn;
+            // 17 Nov (Yassine: "why doesn't it automatically use the size of the building?"): each building's drawn footprint,
+            // measured from its model, for ui's selection square and its click (ui 432c752); 0 when the world has none.
+            hud.DrawnSize = id =>
             {
-                var shots = gameObject.AddComponent<SwarmShot>();
-                shots.Runner = runner; shots.Ui = ui; shots.Folder = cmd[swarm + 1]; shots.Space = space;
-                if (swarm + 2 < cmd.Length && int.TryParse(cmd[swarm + 2], out var tick)) shots.Tick = tick;
-            }
-            looks = new LookChecks(runner, ui, this);
-            looks.Read();
-            // -parade <scene>: the headless check plays its scene and quits with its verdict (12 Nov, make parade).
-            var paradeScene = Parade.SceneArg();
-            if (paradeScene != null) new Parade(runner, ui, this, paradeScene);
-            gameObject.AddComponent<PerfLog>();   // frame, sim step and memory into Player.log (14 Nov: his slow day 7, measured next time)
-            UiGameBridge.StartWatch = () => new Parade(runner, ui, this, "watchbuilds", quitAtEnd: false);   // the test menu's "Test: his builds"
-            Hollowtide.UI.StartMenu.StartWatch = UiGameBridge.StartWatch;   // ui's start menu shows the entry while this is set (ui ff6ec17)
+                var b = WorldGame.Current != null ? WorldGame.Current.Buildings : null;
+                if (b == null) return (0f, Vector2.zero);
+                float size = b.Footprint(id, out var mid);
+                return (size, new Vector2(mid.x, mid.z));
+            };
+        }
+
+        // The camera and the screens: panning, sounds, the world's own looks for ghosts, build mode, find hero, the minimap, what is selected; then the screens are bound.
+        void WireCameraAndLooks(HollowtideUI hud, System.Collections.Generic.Dictionary<string, string> allContent)
+        {
+            this.hud = hud;
+            // One finger pans unless the UI owns that finger (dragging the ghost, drawing a belt).
+            CameraRig.OneFingerPanAllowed = () => hud.IsTouch && !hud.UsingPointer;
+            hud.CameraPanning = () => CameraRig.Panning;
+            hud.OnSound = (name, at) => WorldGame.Sounds?.PlayUi(name, at);
+            WorldGame.Shrugged = hud.HitShrugged;   // immune and resisted hits (14 Nov)
+            // The ghost of a building placed reinforced: the world's own look, in stone.
+            hud.MakeBuildingLook = (kind, stone, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeLook(kind, stone, parent) : null; };
+            // The wall ghost and the wall upgrade preview: the world's own pieces for that wall or gate kind.
+            hud.MakeWallLook = (kind, a, b, parent) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null ? wg.MakeWallLook(kind, a, b, parent) : null; };
+            hud.RefitWallLook = (look, kind, a, b) => { var wg = FindAnyObjectByType<WorldGame>(); return wg != null && wg.RefitWallLook(look, kind, a, b); };   // ui's pooled wall ghost (14 Nov)
+            // Build mode: the camera lets go of the hero; the Find hero button locks it again.
+            CameraRig.InBuildMode = () => hud.BuildMode;
+            // The belt tool in hand: every building on screen shows its ins and outs.
+            WorldGame.AllSockets = () => hud.Placement.Active && hud.Placement.Row != null && hud.Placement.Row.mode == PlaceMode.Belt;
+            hud.OnFindHero = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; r?.FindHero(); };   // jump to him and follow (14 Nov)
+            // A tap on the minimap: the camera goes there and lets go of the hero.
+            hud.OnMinimapGo = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r == null) return; r.Locked = false; r.Focus = WorldKit.ToWorld(p.x, p.y); };
+            WorldGame.SelectedAt = hud.SelectedAt;
+            WorldGame.EnemySelected = () => hud.EnemyCardId;   // 19 Nov night (ui): the enemy whose card is open, 0 none
+            WorldGame.EnemyHovered = () => hud.EnemyHoverId;   // ui 358a2d55: the enemy under the mouse, 0 none (its reach ring)   // 18 Nov (ui f6ae0ebb): the see-through base knows what is selected
+            ui.Catalog = UiGameBridge.MakeCatalog(allContent, MaxRing);
+            hud.Bind(ui, ui.Catalog);
+            CameraRig.NoEdgePan = hud.IsTouch;   // known only after Bind
         }
 
         HollowtideUI hud;

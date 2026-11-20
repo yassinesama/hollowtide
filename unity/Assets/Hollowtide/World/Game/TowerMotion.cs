@@ -407,6 +407,22 @@ namespace Hollowtide.World
             float draw = !loaded ? 0f : u < DrawEnd ? Smooth((u - LoadAt) / (DrawEnd - LoadAt)) : u < HoldEnd ? 1f : 1f - Smooth((u - HoldEnd) * I / 0.4f);
             p.Kick = Mathf.MoveTowards(p.Kick, 0f, dt / KickSeconds);
 
+            OakBow(p, dt, loaded, draw);
+
+            OakCatapult(p, dt, since, I, loaded);
+
+            OakFlame(p, t, dt, fed, since, draw);
+
+            OakFrost(p, t, dt, loaded, draw);
+
+            OakCoil(p, t, loaded, draw);
+
+            OakLight(p, t, since, loaded, draw);
+        }
+
+        // The bow: turned to its aim and kicked up on the shot, the cord drawn back as a V with the limbs bending, the bolt shown while loaded.
+        void OakBow(Part p, float dt, bool loaded, float draw)
+        {
             if (p.Bow != null)
             {
                 p.BowAim = Quaternion.Slerp(p.BowAim, Quaternion.LookRotation(p.Aim), 1f - Mathf.Exp(-12f * dt));
@@ -425,7 +441,11 @@ namespace Hollowtide.World
             }
             // The old one piece cord cannot bend: it stays where it is tied (sliding it would pull it off the bow).
             Show(p.Bolt, loaded);
+        }
 
+        // The catapult: turned toward its target, the arm thrown to the top of its swing on the shot and wound back down with the winch, the stone in the spoon.
+        void OakCatapult(Part p, float dt, float since, float I, bool loaded)
+        {
             if (p.CatTurn != null)
             {
                 // Turned toward the target the whole time there is one, at a steady pace, so it already faces it when
@@ -463,7 +483,11 @@ namespace Hollowtide.World
                 if (p.Winch != null && up < was && since < down) p.Winch.localRotation *= Quaternion.AngleAxis(-(was - up) * WinchTurns * 360f, Vector3.right);
             }
             Show(p.Stone, loaded && (p.Arm == null || since >= catDown || since >= I));
+        }
 
+        // The flame tower: its fire leaning on the shot, the ball that swells as it charges, the cone at the mouth and the jet of puffs to the target.
+        void OakFlame(Part p, float t, float dt, bool fed, float since, float draw)
+        {
             if (p.Fire != null)
             {
                 float flare = since < 0.4f ? 1f - since / 0.4f : 0f;
@@ -532,7 +556,11 @@ namespace Hollowtide.World
                     }
                 }
             }
+        }
 
+        // The frost tower's crystal and motes turning with the charge, and the shard inside pointed at its target.
+        void OakFrost(Part p, float t, float dt, bool loaded, float draw)
+        {
             if (p.Crystal != null)
             {
                 p.Crystal.localRotation = p.CrystalRot * Quaternion.Euler(0f, t * (40f + 140f * draw), 0f);
@@ -547,7 +575,11 @@ namespace Hollowtide.World
                 var dir = p.TargetPos - p.Shard.position;
                 if (dir.sqrMagnitude > 0.01f) p.Shard.rotation = Quaternion.LookRotation(dir);
             }
+        }
 
+        // The lightning tower's coil: it spins faster as the charge builds, and its sparks light in turn.
+        void OakCoil(Part p, float t, bool loaded, float draw)
+        {
             if (p.Coil != null)
             {
                 p.Coil.localRotation = p.CoilRot * Quaternion.Euler(0f, t * (30f + 400f * draw), 0f);
@@ -561,7 +593,11 @@ namespace Hollowtide.World
                 Show(sp, on);
                 if (on) sp.localRotation = Quaternion.Euler(0f, k * 120f + Random.Range(-25f, 25f), 0f);
             }
+        }
 
+        // The holy tower's light: it gathers through the draw, flares on the shot, then fades.
+        void OakLight(Part p, float t, float since, bool loaded, float draw)
+        {
             if (p.Light != null)
             {
                 // Gathers through the draw, flares on the shot, then fades to nothing.

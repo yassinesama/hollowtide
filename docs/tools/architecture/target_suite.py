@@ -116,6 +116,20 @@ def t_kind_names_bridge():
     return literal_count(BRIDGE, rows("enemies.json") + rows("buildings.json") + rows("units.json"))
 
 
+def t_node_names():
+    """Node kinds (content/nodes.json: woods, quarry, the ores) typed in drawing, screen or bridge code. 21 Nov (shift-game-design):
+    HeroLook and RockCuts compared node.kind == "woods" and no count saw it; only the push reviewer did. An id that is also an item
+    (coal, iron, copper, silver: the deposit and what it gives) is counted by B1g, not twice."""
+    items = set(rows("items.json"))
+    return literal_count(WORLD + UI + BRIDGE, [k for k in rows("nodes.json") if k not in items])
+
+
+def t_item_names():
+    """Item ids (content/items.json: wood, stone, plank, the ores and bars) typed in drawing, screen or bridge code (21 Nov,
+    shift-game-design: world is moving them into the look table)."""
+    return literal_count(WORLD + UI + BRIDGE, rows("items.json"))
+
+
 def t_hand_kind_caches():
     """A drawer that keeps its own copy of a kind number (int giantKind = -2). One per hand made drawer."""
     pat = re.compile(r"\bint\s+(\w+Kind(?:\s*=\s*-2)?(?:\s*,\s*\w+\s*=\s*-2)*)\s*=\s*-2\s*;|\bint\s+\w*[kK]ind\w*\s*=\s*-2\b")
@@ -430,6 +444,8 @@ TARGETS = [
     ("B1c", "Soldier names typed in drawing code", t_unit_names_world, 0, "jam"),
     ("B1d", "Kind names typed in screen code", t_kind_names_ui, 0, "jam"),
     ("B1e", "Kind names typed in the bridge", t_kind_names_bridge, 0, "jam"),
+    ("B1f", "Node kinds (woods, quarry, ores) typed in drawing, screen or bridge code", t_node_names, 0, "jam"),
+    ("B1g", "Item names typed in drawing, screen or bridge code", t_item_names, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),

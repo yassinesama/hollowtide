@@ -496,6 +496,10 @@ namespace Hollowtide.World
                 var la = looks.Looks[cur.HeroStackItemA].Size;
                 behind = Mathf.Max(la.x, Mathf.Max(la.y, la.z)) * 0.75f + 0.06f;
             }
+            // The second column stands behind the first, and clear of his body too (21 Nov, build 20:16: his right forearm, drawn back
+            // for the bow shot, went 15 cm into it; only the first column was measured against him).
+            if (behind > 0f && cur.HeroStackCountB > 0 && cur.HeroStackItemB >= 0 && cur.HeroStackItemB < looks.Looks.Count)
+                behind = Mathf.Max(behind, BackClear(looks.Looks[cur.HeroStackItemB], OnBack(cur.HeroStackItemB, cur.HeroStackCountB)) - columnOff);
             Column(cur.HeroStackItemB, cur.HeroStackCountB, behind, looks, 0.7f);
 
             float dt = Time.deltaTime / FlightSeconds;
@@ -547,7 +551,7 @@ namespace Hollowtide.World
         // a fixed 0.215 of his height pressed the logs 16 cm into his fur collar and hood while he walked, and left 6 cm of air at
         // the start of the chop). Measured on his body as drawn this frame: every point of it level with the column (its height
         // along the column, within the item's width across) that sticks out furthest behind, plus the item's own depth in front
-        // of its middle. Any item, any body, any clip; his weapons (in the hand slots) are left out.
+        // of its middle. Any item, any body, any clip; only his skinned body counts (not his weapons or the crossbow).
         readonly List<Vector3> backPoints = new List<Vector3>();
         Mesh backBake;
         Renderer[] bodyParts;
@@ -578,11 +582,6 @@ namespace Hollowtide.World
                     sk.BakeMesh(backBake, true);
                     backBake.GetVertices(backPoints);
                     place = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
-                }
-                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null && mf.sharedMesh.isReadable)
-                {
-                    mf.sharedMesh.GetVertices(backPoints);
-                    place = r.transform.localToWorldMatrix;
                 }
                 else continue;
                 foreach (var v in backPoints)

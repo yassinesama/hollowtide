@@ -52,10 +52,23 @@ namespace Hollowtide.Bridge
                     // The resource card (sim df9d383): the most it holds, a deposit that never runs out, and the mines digging it of the
                     // most allowed (a tree takes no mine: 0, as State.NodeInfo says).
                     maxRemaining = Mathf.RoundToInt(s.NodeMaxAmount[i]), unlimited = s.NodeUnlimited[i], mines = s.NodeMines[i],
-                    mineCap = s.NodeKind[i] == "woods" ? 0 : s.NodeMineCap });
+                    mineCap = content != null && s.NodeKind[i] != null && content.NodeCutSeconds.ContainsKey(s.NodeKind[i]) ? 0 : s.NodeMineCap });   // trees: cut down, never mined
             }
         }
         int nodeLevel = -1;
+
+        // 21 Nov (check B1g): which refined item pays for which raw one is the rules' (World.RawItems, RefinedItems); the screens'
+        // price words get the pairs once a run, by item name.
+        int standInRun = -1;
+        void FillStandIns()
+        {
+            if (standInRun == runner.RunNumber || !(runner.Sim is RealSim real) || real.Sim == null) return;
+            standInRun = runner.RunNumber;
+            var w = real.Sim.World; var names = real.Sim.State;
+            var pairs = new List<(string, string)>();
+            for (int i = 0; i < w.RawItems.Length && i < w.RefinedItems.Length; i++) pairs.Add((names.ItemName(w.RawItems[i]), names.ItemName(w.RefinedItems[i])));
+            Hollowtide.UI.WoodPay.StandIns(pairs);
+        }
 
         // Id to row of the snapshot's site rows, this frame.
         readonly Dictionary<int, int> siteRow = new Dictionary<int, int>();
@@ -190,6 +203,7 @@ namespace Hollowtide.Bridge
             if (Catalog != null && runner.Cur != null) Catalog.heroBoostRadius = runner.Cur.HeroAuraRadius;
             FillLaid();
             FillAdvice();
+            FillStandIns();
             var s = runner.Cur;
             if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
             if (s != null && s.NodeSig != 0 && (s.NodeSig != nodeSig || s.HearthLevel != nodeLevel)) FillNodes(s);

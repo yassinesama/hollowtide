@@ -9,7 +9,7 @@ namespace Hollowtide.Bridge
     public sealed partial class UiGameBridge
     {
         // The building card's facts, from the catalog's row: recipes (what goes in, what comes out, or a unit), what a tower eats in
-        // its own order (not the plain "arrow", which is a belt item only), shots per item and damage where the row writes them,
+        // its own order (every item it feeds on; 21 Nov: plain arrows feed the arrow tower now, so they are no longer left out), shots per item and damage where the row writes them,
         // and "takes anything" for the store and the fire.
         static void CardFields(BarRow row, Hollowtide.Game.BuildingRow spec)
         {
@@ -24,10 +24,10 @@ namespace Hollowtide.Bridge
             row.eats.Clear(); row.shotsPerItem.Clear();
             row.damage ??= new Dictionary<string, float>();
             row.damage.Clear();
-            foreach (var it in spec.FeedPriority) if (it != "arrow" && !row.eats.Contains(it)) row.eats.Add(it);
+            foreach (var it in spec.FeedPriority) if (!row.eats.Contains(it)) row.eats.Add(it);
             foreach (var f in spec.Feeds)
             {
-                if (f.Item != "arrow" && !row.eats.Contains(f.Item)) row.eats.Add(f.Item);
+                if (!row.eats.Contains(f.Item)) row.eats.Add(f.Item);
                 if (f.ShotsPerItem != null) row.shotsPerItem[f.Item] = f.ShotsPerItem.Value;
                 // The building card's damage a shot, per ammo item (content's "damage" on the feed).
                 if (f.Damage != null) row.damage[f.Item] = f.Damage.Value;

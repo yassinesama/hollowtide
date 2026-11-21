@@ -1,5 +1,5 @@
 {
-  "arrow_tower": { "overWalls": true, "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
+  "arrow_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
     "displayName": "Arrow tower", "what": "Cheap and quick, and hungry: eats wood, 1 = 3 arrows. Stone arrows hit harder, 1 = 3. Arrow bundles, 1 = 10. Iron arrows, 1 = 3, hit hardest, husks most.", 
     "kind": "tower", "vs": {"swarm": 0.75, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 0.25, "shielded": 0.25}, "counter": "The marksman: the longest reach, quick and precise; twice as hard on archers, exploders and flyers, weak on crowds.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Braced", "price": {"plank": 20}, "rateScale": 1.4, "damageScale": 1.25, "hp": 250, "model": "arrow_tower_plank"}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "arrow", "wood"],
@@ -11,7 +11,7 @@
       "iron_arrow": {"projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 22, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 100}
     }
   },
-  "tesla_tower": { "overWalls": true, "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
+  "tesla_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
     "kind": "tower", "vs": {"flyer": 1.5, "swarm": 1.5, "sapper": 1.5, "shielded": 1.5, "armoured": 0.5, "giant": 0.5}, "counter": "Lightning for flyers and tight groups; poor on armour and lone giants.", "family": "lightning", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 70, "plank": 40}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "copper": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "piercesDome": true, "feedPriority": ["silver", "copper"],
@@ -20,7 +20,7 @@
       "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
-  "catapult": { "overWalls": true, "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",
+  "catapult": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",
     "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, 1 = 2 rocks.", 
     "kind": "tower", "vs": {"siege": 2, "archer": 2, "armoured": 2, "swarm": 1, "sapper": 1}, "counter": "Rocks that outrange everything: skeleton catapults, rams, piles. Cannot hit flyers.", "family": "siege", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 60, "block": 12}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 130, "plank": 60}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 100, "block": 60}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false,
@@ -29,7 +29,7 @@
     }
   },
 
-  "ballista_mast": { "overWalls": true, "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes; goes for shield giants first"}],"group": "towers",
+  "ballista_mast": { "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes; goes for shield giants first"}],"group": "towers",
     "displayName": "Ballista mast", "what": "Hits air and ground, slowly. On the ground a bolt hits one monster, through a shield dome: the only tower that pierces one. At flyers it impales up to 5 in its line (iron arrow 7). 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest.", 
     "kind": "tower", "vs": {"swarm": 0.7, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 30, "plank": 6}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 80, "plank": 50}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "plank": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 10, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
@@ -40,7 +40,7 @@
       "iron_arrow": {"projectile": "ironBolt", "vs": {"swarm": 0.6, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 165, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7}
     }
   },
-  "volley_tower": { "overWalls": true, "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
+  "volley_tower": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
     "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder, 1 = 2. Arrow bundles, 1 = 7. Iron arrows, 1 = 2, hit hardest. Weak against one big enemy, blind to flyers.",
     "kind": "tower", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 30, "plank": 6}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 60, "plank": 40}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 60, "block": 30}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 11, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],

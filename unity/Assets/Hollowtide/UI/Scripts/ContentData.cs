@@ -3,12 +3,15 @@ using UnityEngine;
 
 namespace Hollowtide.UI
 {
-    // Content's own files, read once from Resources/Content (19 Nov, Yassine: content JSON is the one source of every value and every
-    // strong or weak line; the UI shows them, never types them). enemies.json, buildings.json, items.json and focus.json, as shift-content
-    // writes them. A missing or broken file reads as empty.
+    // Content as the screens see it (19 Nov, Yassine: content JSON is the one source of every value and every strong or weak line; the UI
+    // shows them, never types them). 21 Nov (check B5c, one reader per content file): the screens read no content file the rules also
+    // read. The bridge hands in what they need from the rules' one reading: words.json (HandWords), the kind traits (HandTraits), and
+    // the enemies and buildings texts it loaded for the rules (HandRows) for the words only the screens use (displayName, specialName,
+    // beats, counter lines, passives, plural, colour). A fact the rules know (a class, a "vs", flies, belt flags, recipes) never comes
+    // from those rows: it comes from the rules' Catalog through UiCatalog or KindTraits. focus.json has no other reader and stays here.
     public static class ContentData
     {
-        static Dictionary<string, object> enemies, buildings, focus;
+        static Dictionary<string, object> enemies = new Dictionary<string, object>(), buildings = new Dictionary<string, object>(), focus;
         static readonly Dictionary<string, object> None = new Dictionary<string, object>();
 
         static Dictionary<string, object> Load(string name)
@@ -17,9 +20,15 @@ namespace Hollowtide.UI
             return (t != null ? MiniJson.Obj(MiniJson.Parse(t.text)) : null) ?? None;
         }
 
-        public static Dictionary<string, object> Enemies => enemies ??= Load("enemies");
-        public static Dictionary<string, object> Buildings => buildings ??= Load("buildings");
         public static Dictionary<string, object> Focus => focus ??= Load("focus");
+
+        // The enemies.json and buildings.json texts the bridge loaded for the rules (one load), for the screens' own words.
+        public static void HandRows(string enemiesText, string buildingsText)
+        {
+            enemies = (enemiesText != null ? MiniJson.Obj(MiniJson.Parse(enemiesText)) : null) ?? new Dictionary<string, object>();
+            buildings = (buildingsText != null ? MiniJson.Obj(MiniJson.Parse(buildingsText)) : null) ?? new Dictionary<string, object>();
+        }
+
         // words.json, as the rules read it (21 Nov, check B5c: one reader per content file): the bridge hands every section's string
         // lines in with HandWords, sections in file order. The screens ask Word(section, key); null when content has none.
         static readonly Dictionary<string, Dictionary<string, string>> words = new Dictionary<string, Dictionary<string, string>>();
@@ -45,19 +54,20 @@ namespace Hollowtide.UI
         public static string ChecklistLine(string id) => Word("checklist", id);
         public static string AlertLine(string kind) => Word("alerts", kind);
 
-        public static Dictionary<string, object> Enemy(string id) => id != null ? MiniJson.Obj(Enemies, id) : null;
-        public static Dictionary<string, object> Building(string id) => id != null ? MiniJson.Obj(Buildings, id) : null;
+        // A row, for its words only (see the header).
+        public static Dictionary<string, object> Enemy(string id) => id != null ? MiniJson.Obj(enemies, id) : null;
+        public static Dictionary<string, object> Building(string id) => id != null ? MiniJson.Obj(buildings, id) : null;
         // Any building or wall row: walls and gates sit under buildings.json "walls".
-        public static Dictionary<string, object> Row(string id) => Building(id) ?? (id != null ? MiniJson.Obj(MiniJson.Obj(Buildings, ContentWords.WallsSection), id) : null);
+        public static Dictionary<string, object> Row(string id) => Building(id) ?? (id != null ? MiniJson.Obj(MiniJson.Obj(buildings, ContentWords.WallsSection), id) : null);
 
-        // What the screens ask about a kind (KindTraits), read from its row once and kept. A kind content does not have answers no.
+        // What the screens ask about a kind (KindTraits), built by the bridge from the rules' Catalog. A kind it did not hand in answers no.
         static readonly Dictionary<string, KindTraits> traits = new Dictionary<string, KindTraits>();
-        public static KindTraits Traits(string id)
+        public static void HandTraits(IEnumerable<KeyValuePair<string, KindTraits>> all)
         {
-            if (id == null) return KindTraits.None;
-            if (!traits.TryGetValue(id, out var t)) traits[id] = t = KindTraits.From(Row(id));
-            return t;
+            traits.Clear();
+            if (all != null) foreach (var kv in all) if (kv.Key != null && kv.Value != null) traits[kv.Key] = kv.Value;
         }
+        public static KindTraits Traits(string id) => id != null && traits.TryGetValue(id, out var t) ? t : KindTraits.None;
 
         // A row's passives (19 Nov, Yassine: "a new passive in its card saying that it blocks runners"): content's "passives" list,
         // each a picture ("icon": "Controls/climb") and one short line. Empty when the row has none.
@@ -74,19 +84,6 @@ namespace Hollowtide.UI
                 }
             return l;
         }
-
-        // Enemy ids in content's order, notes left out.
-        public static List<string> EnemyIds()
-        {
-            var l = new List<string>();
-            foreach (var k in Enemies.Keys) if (!k.StartsWith("_")) l.Add(k);
-            return l;
-        }
-
-        // The kind that stands for its family where a screen needs one picture and no thing is in hand: content's first
-        // monster, its first monster that flies. Null when content has none. (The first unit: UiCatalog.unitKinds, from the bridge.)
-        public static string FirstEnemy() { var l = EnemyIds(); return l.Count > 0 ? l[0] : null; }
-        public static string FirstFlyer() => EnemyIds().Find(id => MiniJson.Bool(Enemy(id), "flies"));
 
         public static Color Colour(string hex, Color or) => !string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString(hex, out var c) ? c : or;
     }

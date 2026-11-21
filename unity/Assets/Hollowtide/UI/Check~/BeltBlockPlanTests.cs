@@ -24,14 +24,17 @@ namespace Hollowtide.UI.Check
         public void R_turns_the_filter_and_the_watcher_but_the_gate_has_no_side()
         {
             // Rows in content's shape: what each block is comes from its flags, not from its name.
-            Assert.True(Row("{\"shape\":\"junction\",\"kind\":\"merge\",\"beltFilter\":true,\"front\":\"south\"}").TurnsWithR);
-            Assert.True(Row("{\"watcher\":true,\"front\":\"south\"}").TurnsWithR);
-            Assert.True(Row("{\"shape\":\"junction\",\"kind\":\"merge\",\"overflow\":true,\"front\":\"south\"}").TurnsWithR);
-            Assert.False(Row("{\"shape\":\"junction\",\"kind\":\"merge\",\"beltGate\":true,\"front\":\"south\"}").TurnsWithR);
-            Assert.False(KindTraits.From(null).TurnsWithR);
+            Assert.True(T(role: "merge", shape: "junction", front: true, filter: true).TurnsWithR);
+            Assert.True(T(front: true, watcher: true).TurnsWithR);
+            Assert.True(T(role: "merge", shape: "junction", front: true, overflow: true).TurnsWithR);
+            Assert.False(T(role: "merge", shape: "junction", front: true, gate: true).TurnsWithR);
+            Assert.False(KindTraits.None.TurnsWithR);
         }
 
-        static KindTraits Row(string json) => KindTraits.From(MiniJson.Obj(MiniJson.Parse(json)));
+        // Traits as the bridge builds them from the rules' facts (21 Nov, check B5c).
+        static KindTraits T(string role = null, string shape = null, string placement = null, bool front = false, bool gate = false, bool filter = false,
+            bool overflow = false, bool watcher = false, bool makesUnits = false, string[] nodeKinds = null)
+            => KindTraits.Of(role, shape, placement, front, gate, filter, overflow, watcher, makesUnits, nodeKinds);
 
         [Fact]
         public void The_one_upgrade_button_names_the_next_step_of_the_ladder()
@@ -71,19 +74,19 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_row_says_what_its_kind_is_for_the_screens()
         {
-            Assert.True(Row("{\"shape\":\"junction\"}").FreeJunction);
-            Assert.False(Row("{\"shape\":\"junction\",\"front\":\"south\"}").FreeJunction);
-            Assert.True(Row("{\"shape\":\"belt\"}").PlainBelt);
-            Assert.False(Row("{\"shape\":\"belt\",\"placement\":\"water\"}").PlainBelt);
-            Assert.True(Row("{\"recipes\":[{\"in\":{\"wood\":5},\"unit\":\"archer\"}]}").makesUnits);
-            Assert.False(Row("{\"recipes\":[{\"in\":{\"wood\":2},\"out\":{\"plank\":1}}]}").makesUnits);
+            Assert.True(T(shape: "junction").FreeJunction);
+            Assert.False(T(shape: "junction", front: true).FreeJunction);
+            Assert.True(T(shape: "belt").PlainBelt);
+            Assert.False(T(shape: "belt", placement: "water").PlainBelt);
+            Assert.True(T(makesUnits: true).makesUnits);
+            Assert.False(T().makesUnits);
             // 21 Nov (check B1f): which node kinds are trees comes from their rows, handed in.
             NodePlan.Hand(new[] { "woods" }, new[] { new KeyValuePair<string, string>("woods", "wood"), new KeyValuePair<string, string>("quarry", "stone") });
-            var camp = Row("{\"nodeKinds\":[\"woods\"]}"); Assert.True(camp.worksTrees); Assert.False(camp.digsDeposits);
-            var mine = Row("{\"nodeKinds\":[\"quarry\",\"iron\"]}"); Assert.False(mine.worksTrees); Assert.True(mine.digsDeposits);
-            Assert.True(Row("{\"kind\":\"unloader\"}").PicksItem); Assert.True(Row("{\"kind\":\"unloader\"}").GivesPick);
-            Assert.True(Row("{\"beltFilter\":true}").PicksItem); Assert.False(Row("{\"beltFilter\":true}").GivesPick);
-            Assert.True(Row("{\"kind\":\"storehouse\"}").IsStore); Assert.True(Row("{\"kind\":\"outpost\"}").SightIsJob);
+            var camp = T(nodeKinds: new[] { "woods" }); Assert.True(camp.worksTrees); Assert.False(camp.digsDeposits);
+            var mine = T(nodeKinds: new[] { "quarry", "iron" }); Assert.False(mine.worksTrees); Assert.True(mine.digsDeposits);
+            Assert.True(T(role: "unloader").PicksItem); Assert.True(T(role: "unloader").GivesPick);
+            Assert.True(T(filter: true).PicksItem); Assert.False(T(filter: true).GivesPick);
+            Assert.True(T(role: "storehouse").IsStore); Assert.True(T(role: "outpost").SightIsJob);
         }
     }
 }

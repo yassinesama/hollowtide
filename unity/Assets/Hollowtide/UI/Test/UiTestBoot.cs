@@ -35,6 +35,39 @@ namespace Hollowtide.UI.Test
             NodePlan.Hand(new[] { "woods" }, new[] { new System.Collections.Generic.KeyValuePair<string, string>("woods", "wood"), new System.Collections.Generic.KeyValuePair<string, string>("quarry", "stone") });
             WoodPay.StandIns(new[] { ("stone", "block") });
             LoadingCover.HandTips(new[] { "Towers eat what the belt brings them." });
+            // Monsters: their words (as the enemies text the bridge hands in) and their class and flying (as the rules' Catalog).
+            ContentData.HandRows(
+                "{\"runner\":{\"displayName\":\"Runner\",\"plural\":\"runners\",\"colour\":\"#b04040\"},\"bone_archer\":{\"displayName\":\"Bone archer\",\"plural\":\"bone archers\",\"colour\":\"#d0c8a0\"}," +
+                "\"golem\":{\"displayName\":\"Golem\",\"plural\":\"golems\",\"colour\":\"#707a80\",\"counter\":\"Slow and hard: stone arrows\"},\"carrion_kite\":{\"displayName\":\"Carrion kite\",\"plural\":\"carrion kites\",\"colour\":\"#5a4a6a\"}," +
+                "\"necromancer\":{\"displayName\":\"Necromancer\",\"plural\":\"necromancers\",\"colour\":\"#402a50\"},\"dragon\":{\"displayName\":\"Dragon\",\"plural\":\"dragons\",\"colour\":\"#c04020\",\"specialName\":\"Fire breath\"}}",
+                "{\"arrow_tower\":{\"displayName\":\"Arrow tower\",\"counter\":\"Fast arrows for swarms and flyers\"},\"ballista_mast\":{\"displayName\":\"Ballista mast\"}," +
+                "\"palisade\":{\"passives\":[{\"icon\":\"Controls/climb\",\"line\":\"Runners cannot climb it\"}]}}");
+            foreach (var (id, cls, flies) in new[] { ("runner", "swarm", false), ("bone_archer", "swarm", false), ("golem", "armoured", false), ("carrion_kite", "flyer", true), ("necromancer", "caster", false), ("dragon", "flyer", true) })
+            {
+                catalog.AddEnemy(id, cls);
+                catalog.bookEnemies[id] = new UiBookEnemy { kind = id, name = id, flies = flies, boss = id == "dragon" };
+                if (id == "dragon") catalog.bosses.Add(id);
+            }
+            catalog.towerVs["arrow_tower"] = new System.Collections.Generic.Dictionary<string, double> { ["swarm"] = 1.5, ["flyer"] = 2, ["armoured"] = 0.25, ["caster"] = 1 };
+            catalog.towerVs["ballista_mast"] = new System.Collections.Generic.Dictionary<string, double> { ["swarm"] = 0.5, ["flyer"] = 1, ["armoured"] = 2, ["caster"] = 1 };
+            catalog.piercesDome.Add("ballista_mast");
+            catalog.feedVs["arrow_tower"] = new System.Collections.Generic.List<(string, System.Collections.Generic.Dictionary<string, double>)>
+            {
+                ("arrow", null), ("stone_arrow", new System.Collections.Generic.Dictionary<string, double> { ["swarm"] = 1.5, ["flyer"] = 2, ["armoured"] = 1.5, ["caster"] = 1 }),
+            };
+            // The kind traits, as the bridge builds them from the rules' Catalog.
+            KindTraits T(string role = null, string shape = null, string placement = null, bool front = false, bool gate = false, bool overflow = false, bool makesUnits = false, string node = null)
+                => KindTraits.Of(role, shape, placement, front, gate, false, overflow, false, makesUnits, node != null ? new[] { node } : null);
+            ContentData.HandTraits(new System.Collections.Generic.Dictionary<string, KindTraits>
+            {
+                ["belt"] = T(shape: "belt"), ["belt_water"] = T(shape: "belt", placement: "water"), ["belt_junction"] = T(role: "merge", shape: "junction"),
+                ["belt_overflow"] = T(role: "merge", shape: "junction", front: true, overflow: true), ["unloader"] = T(role: "unloader"),
+                ["storehouse"] = T(role: "storehouse"), ["barracks"] = T(role: "barracks", makesUnits: true),
+                ["lumber_camp"] = T(role: "extractor", node: "woods"), ["mine"] = T(role: "extractor", node: "quarry"),
+                ["arrow_tower"] = T(role: "tower"), ["ballista_mast"] = T(role: "tower"), ["catapult"] = T(role: "tower"), ["tesla_tower"] = T(role: "tower"),
+                ["sawmill"] = T(role: "refiner"), ["mason"] = T(role: "refiner"), ["forge"] = T(role: "refiner"), ["combiner"] = T(role: "refiner"),
+                ["stake_trap"] = T(role: "trap", shape: "trap"),
+            });
         }
 
         void Awake()
@@ -2055,7 +2088,7 @@ namespace Hollowtide.UI.Test
             // 10a3. A boss coming (19 Nov, Yassine: "an alert of which boss, and tell the player to be ready"): a strong chip with its
             // picture and name, the wave panel says it too; again when it appears.
             {
-                string bossKind = ContentData.EnemyIds().Find(k => ui.Catalog.IsBoss(k));
+                string bossKind = ui.Catalog.enemyOrder.Find(k => ui.Catalog.IsBoss(k));
                 var bossWrong = new System.Text.StringBuilder();
                 if (bossKind == null) bossWrong.Append("ui-10a3 boss alert: no boss kind in content\n");
                 else

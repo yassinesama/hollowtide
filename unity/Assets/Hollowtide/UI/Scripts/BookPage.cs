@@ -147,7 +147,7 @@ namespace Hollowtide.UI
             if (!string.IsNullOrEmpty(beats)) l.Add("Beats: " + beats);
             if (!string.IsNullOrEmpty(answer)) l.Add("Answer with: " + answer);
             body.text = string.Join("\n\n", l);
-            Strip(0, "Answer with", UiIcons.Group.Buildings, CounterPlan.TowersStrongAgainst(ContentData.Buildings, MiniJson.Str(c, "class")), UiKit.Good, k => catalog.Row(k)?.label ?? k);
+            Strip(0, "Answer with", UiIcons.Group.Buildings, CounterPlan.TowersStrongAgainst(catalog.towerVs, catalog.EnemyClass(kind)), UiKit.Good, k => catalog.Row(k)?.label ?? k);
             Strip(1, null, UiIcons.Group.Buildings, null, UiKit.Good, null);
         }
 
@@ -207,15 +207,15 @@ namespace Hollowtide.UI
             var toStone = r.StepTo(ContentWords.MaterialStone);   // the ladder's first step to stone, from the catalog
             if (toStone != null && toStone.price.Count > 0) l.Add("Levels: wood, then stone (" + BookPlan.Bill(toStone.price, catalog.ItemName) + "), then iron where the game allows");
             // Strong and weak against (19 Nov): content's "vs" and counter line, the monsters as pictures under the portrait.
-            var row = ContentData.Building(r.kind);
-            var vs = MiniJson.Obj(row, "vs");
-            var strong = CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs));
-            var weak = CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs));
+            var row = ContentData.Building(r.kind);   // its words only: the "counter" line
+            var vs = catalog.TowerVs(r.kind);           // the rules' multipliers (21 Nov, check B5c)
+            var strong = CounterPlan.MonstersOf(catalog.enemyOrder, catalog.EnemyClass, CounterPlan.Strong(vs));
+            var weak = CounterPlan.MonstersOf(catalog.enemyOrder, catalog.EnemyClass, CounterPlan.Weak(vs));
             if (strong.Count > 0) l.Add("Strong against: " + string.Join(", ", strong.ConvertAll(catalog.EnemyName)));
             if (weak.Count > 0) l.Add("Weak against: " + string.Join(", ", weak.ConvertAll(catalog.EnemyName)));
             string counter = MiniJson.Str(row, "counter");
             if (!string.IsNullOrEmpty(counter)) l.Add(counter);
-            if (CounterPlan.WeakUnderDome(row)) l.Add("Weak under a dome.");
+            if (CounterPlan.WeakUnderDome(vs != null, catalog.piercesDome.Contains(r.kind))) l.Add("Weak under a dome.");
             body.text = string.Join("\n\n", l);
             Strip(0, "Strong against", UiIcons.Group.Enemies, strong, UiKit.Good, catalog.EnemyName);
             Strip(1, "Weak against", UiIcons.Group.Enemies, weak, UiKit.Bad, catalog.EnemyName);

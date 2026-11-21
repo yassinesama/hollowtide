@@ -52,7 +52,7 @@ namespace Hollowtide.UI
         }
 
         // The picture on each target button.
-        public static void RulePicture(Transform t, UiTargetRule rule)
+        public static void RulePicture(Transform t, UiTargetRule rule, string flyer)
         {
             // Nearest, Weakest and Flyers first wear the focus row's pictures, the same as a group's (18 Nov).
             string same = rule == UiTargetRule.Weakest ? "lowest_hp" : rule == UiTargetRule.FlyersFirst ? "flyers"
@@ -85,7 +85,7 @@ namespace Hollowtide.UI
                 {
                     var bat = UiKit.Image("flyer", t, Color.white);
                     bat.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24, 24));
-                    UiIcons.Apply(bat, UiIcons.Group.Enemies, ContentData.FirstFlyer(), new Color(0.5f, 0.4f, 0.6f));
+                    UiIcons.Apply(bat, UiIcons.Group.Enemies, flyer, new Color(0.5f, 0.4f, 0.6f));
                     bat.raycastTarget = false;
                     break;
                 }

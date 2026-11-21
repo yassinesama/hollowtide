@@ -647,7 +647,7 @@ namespace Hollowtide.UI
                 var n = new TowerNumbers(this, d.rect); Add(n, n.rect);
                 if (RangeOn) { var rc = new RangeSection(this, d.rect); Add(rc, rc.rect); }
                 if (row.hasTargetRule) { var fs = new FocusSection(this, d.rect); Add(fs, fs.rect); }
-                if (MiniJson.Obj(ContentData.Building(b.kind), "vs") != null) { var cs = new CounterSection(this, d.rect, b.kind); Add(cs, cs.rect); }
+                if (catalog.TowerVs(b.kind) != null) { var cs = new CounterSection(this, d.rect, b.kind); Add(cs, cs.rect); }
             }
             var passives = ContentData.Passives(b.kind);
             if (passives.Count > 0) { var ps = new PassiveSection(d.rect); ps.Set(passives); Add(ps, ps.rect); }

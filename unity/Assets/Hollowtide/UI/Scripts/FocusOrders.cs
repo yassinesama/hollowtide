@@ -30,7 +30,7 @@ namespace Hollowtide.UI
         void MakeFocusParts()
         {
             if (focusRow != null) return;
-            focusRow = new FocusRow(safeRoot, slot =>
+            focusRow = new FocusRow(safeRoot, Catalog.FirstFlyer, slot =>
             {
                 // A slot means the same for everyone it fits (19 Nov): a target rule for towers and units (it clears their focus word,
                 // as on the card), the word of the same meaning for the hero; a focus word for all. The lit word clears.
@@ -135,10 +135,10 @@ namespace Hollowtide.UI
     public static class FocusSlots
     {
         public static int Count => FocusPlan.TowerRow.Length;
-        public static void Picture(Transform t, int slot)
+        public static void Picture(Transform t, int slot, string flyer)   // flyer: the monster the "flyers first" picture shows (UiCatalog.FirstFlyer)
         {
             var (ri, word) = FocusPlan.TowerRow[slot];
-            if (ri >= 0) StatsCard.RulePicture(t, (UiTargetRule)ri); else StatsCard.FocusPicture(t, word);
+            if (ri >= 0) StatsCard.RulePicture(t, (UiTargetRule)ri, flyer); else StatsCard.FocusPicture(t, word);
         }
         public static string Tip(int slot)
         {
@@ -185,7 +185,7 @@ namespace Hollowtide.UI
         }
 
         const float S = 26f;
-        public FocusRow(Transform parent, System.Action<int> onSlot)
+        public FocusRow(Transform parent, string flyer, System.Action<int> onSlot)
         {
             var panel = UiKit.Framed("FocusRow", parent, UiKit.Panel);
             panel.raycastTarget = true;
@@ -205,7 +205,7 @@ namespace Hollowtide.UI
                 b.targetGraphic = tile.fill;
                 tile.fill.raycastTarget = true;
                 b.onClick.AddListener(() => onSlot(slot));
-                FocusSlots.Picture(tile.rect, i);   // the tower card's own picture for this slot
+                FocusSlots.Picture(tile.rect, i, flyer);   // the tower card's own picture for this slot
                 frames[i] = tile.ring;
                 slotRects[i] = tile.rect;
                 UiKit.OnHover(b.gameObject, () => HoverTip = FocusSlots.Tip(slot) + (LitSlot == slot ? ". Click again to clear" : ""), () => HoverTip = null);

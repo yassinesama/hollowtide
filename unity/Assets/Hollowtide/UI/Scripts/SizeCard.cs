@@ -38,7 +38,7 @@ namespace Hollowtide.UI
             bool show = t.active && !t.done && t.helperKind == "sizes";
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
-            string kind = string.IsNullOrEmpty(t.helperUnit) ? ContentData.FirstEnemy() : t.helperUnit;
+            string kind = string.IsNullOrEmpty(t.helperUnit) ? catalog.FirstEnemy : t.helperUnit;
             var (d, n) = NightLeftPlan.SizePictures(s.daySize, s.nightSize, DaySide);
             n = Mathf.Min(n, 100f);
             UiIcons.Apply(dayIcon, UiIcons.Group.Enemies, kind, catalog.EnemyColor(kind));

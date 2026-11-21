@@ -273,6 +273,33 @@ namespace Hollowtide.UI
             itemColors[id] = ContentData.Colour(colorHex, new Color(0.6f, 0.6f, 0.6f));
             itemGroups[id] = PileList.GroupFor(raw, junk, fed);
         }
+        // One monster (21 Nov, check B5c), handed in by the bridge in the rules' order: its class is the rules' (the strong and weak
+        // lines go by it); its plural, colour and counter line are words only the screens use (ContentData.Enemy, the text the bridge
+        // handed in).
+        public void AddEnemy(string id, string cls)
+        {
+            if (id == null) return;
+            if (!enemyOrder.Contains(id)) enemyOrder.Add(id);
+            if (cls != null) enemyClass[id] = cls;
+            var e = ContentData.Enemy(id);
+            enemyNames[id] = MiniJson.Str(e, "plural") ?? MiniJson.Str(e, "displayName") ?? id.Replace('_', ' ');
+            enemyColors[id] = ContentData.Colour(MiniJson.Str(e, "colour"), new Color(0.7f, 0.3f, 0.3f));
+            string counter = MiniJson.Str(e, "counter");
+            if (!string.IsNullOrEmpty(counter)) enemyNotes[id] = counter;
+        }
+        public Dictionary<string, string> enemyClass = new Dictionary<string, string>();
+        public string EnemyClass(string kind) => kind != null && enemyClass.TryGetValue(kind, out var c) ? c : null;
+        public bool IsEnemy(string kind) => kind != null && enemyNames.ContainsKey(kind);
+        // The monster that stands for its family where a screen needs one picture: the rules' first, their first that flies.
+        public string FirstEnemy => enemyOrder.Count > 0 ? enemyOrder[0] : null;
+        public string FirstFlyer => enemyOrder.Find(k => bookEnemies.TryGetValue(k, out var e) && e.flies);
+        // A tower's multiplier per monster class (the rules' "vs", every class listed, 1 where the row writes none); only towers that
+        // fight are here. Each ammo's own where it differs from the tower's (null where it is the tower's), in the order the row lists
+        // them. Towers that pierce domes. All from the rules (21 Nov, B5c).
+        public Dictionary<string, Dictionary<string, double>> towerVs = new Dictionary<string, Dictionary<string, double>>();
+        public Dictionary<string, List<(string item, Dictionary<string, double> vs)>> feedVs = new Dictionary<string, List<(string, Dictionary<string, double>)>>();
+        public HashSet<string> piercesDome = new HashSet<string>();
+        public Dictionary<string, double> TowerVs(string kind) => kind != null && towerVs.TryGetValue(kind, out var v) ? v : null;
         public bool IsItem(string id) => id != null && itemNames.ContainsKey(id);
         public string FirstItem => pileOrder.Count > 0 ? pileOrder[0] : null;
 
@@ -298,28 +325,7 @@ namespace Hollowtide.UI
         {
             var c = new UiCatalog();
             // Items, monsters, their counter lines and ammo come from content's files (19 Nov, one source rule): nothing typed here.
-            // The items come from the bridge (AddItem), from the rules' one reading of items.json (21 Nov, check B5c).
-            foreach (var id in ContentData.EnemyIds())
-            {
-                var e = ContentData.Enemy(id);
-                c.enemyNames[id] = MiniJson.Str(e, "plural") ?? MiniJson.Str(e, "displayName") ?? id.Replace('_', ' ');
-                c.enemyColors[id] = ContentData.Colour(MiniJson.Str(e, "colour"), new Color(0.7f, 0.3f, 0.3f));
-                c.enemyOrder.Add(id);
-                string counter = MiniJson.Str(e, "counter");
-                if (!string.IsNullOrEmpty(counter)) c.enemyNotes[id] = counter;
-                if (MiniJson.Bool(e, "boss")) c.bosses.Add(id);
-            }
-            // What one item makes inside a tower: content's feeds, shotsPerItem.
-            foreach (var kv in ContentData.Buildings)
-            {
-                var feeds = MiniJson.Obj(kv.Value as Dictionary<string, object>, "feeds");
-                if (feeds == null) continue;
-                foreach (var f in feeds)
-                {
-                    int per = (int)MiniJson.Num(f.Value as Dictionary<string, object>, "shotsPerItem");
-                    if (per > 0) c.ammoPer[(kv.Key, f.Key)] = ("shots", per);
-                }
-            }
+            // 21 Nov (check B5c): the bridge hands them all in from the rules' one reading of content (AddItem, AddEnemy, ammoPer).
             c.maps.Add(("first", "First light (the game)"));   // the bridge names every map from its "name" in content
             c.maps.Add(("abbey", "The abbey"));
 

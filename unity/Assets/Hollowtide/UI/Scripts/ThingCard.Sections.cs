@@ -597,30 +597,30 @@ namespace Hollowtide.UI
 
             public CounterSection(ThingCard card, RectTransform parent, string kind)
             {
-                var row = ContentData.Building(kind);
-                var vs = MiniJson.Obj(row, "vs");
+                var row = ContentData.Building(kind);   // its words only: the "counter" line
+                var cat = card.catalog;
+                var vs = cat.TowerVs(kind);   // the rules' multipliers (21 Nov, check B5c)
                 rect = UiKit.Rect("against", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 10));
                 UiLook.Section(rect, "Against", -4, W - 40);
                 var words = new List<string>();
                 string counter = MiniJson.Str(row, "counter");
                 if (!string.IsNullOrEmpty(counter)) words.Add(counter);
-                if (CounterPlan.WeakUnderDome(row)) words.Add("Weak under a dome.");
-                var feeds = MiniJson.Obj(row, "feeds");
-                if (feeds != null)
-                    foreach (var f in feeds)
+                if (CounterPlan.WeakUnderDome(vs != null, cat.piercesDome.Contains(kind))) words.Add("Weak under a dome.");
+                if (cat.feedVs.TryGetValue(kind, out var feeds))
+                    foreach (var (item, feedVs) in feeds)
                     {
-                        var up = CounterPlan.Strong(MiniJson.Obj(f.Value as Dictionary<string, object>, "vs"));
-                        if (up.Count > 0) words.Add("With " + card.catalog.ItemName(f.Key) + ": strong against " + string.Join(", ", CounterPlan.MonstersOf(ContentData.Enemies, up).ConvertAll(card.catalog.EnemyName)) + ".");
+                        var up = CounterPlan.Strong(feedVs);
+                        if (up.Count > 0) words.Add("With " + cat.ItemName(item) + ": strong against " + string.Join(", ", CounterPlan.MonstersOf(cat.enemyOrder, cat.EnemyClass, up).ConvertAll(cat.EnemyName)) + ".");
                     }
                 string tip = words.Count > 0 ? string.Join("\n", words) : null;
                 float y = 32f;
-                y = Row(card, "Strong", vs, CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Strong(vs)), UiKit.Good, tip, y);
-                y = Row(card, "Weak", vs, CounterPlan.MonstersOf(ContentData.Enemies, CounterPlan.Weak(vs)), UiKit.Bad, tip, y);
+                y = Row(card, "Strong", vs, CounterPlan.MonstersOf(cat.enemyOrder, cat.EnemyClass, CounterPlan.Strong(vs)), UiKit.Good, tip, y);
+                y = Row(card, "Weak", vs, CounterPlan.MonstersOf(cat.enemyOrder, cat.EnemyClass, CounterPlan.Weak(vs)), UiKit.Bad, tip, y);
                 height = y + 6f;
                 rect.sizeDelta = new Vector2(0, height);
             }
 
-            float Row(ThingCard card, string word, Dictionary<string, object> vs, List<string> kinds, Color tint, string tip, float y)
+            float Row(ThingCard card, string word, Dictionary<string, double> vs, List<string> kinds, Color tint, string tip, float y)
             {
                 if (kinds.Count == 0) return y;
                 var l = UiLook.Label(word, rect, word, 16, tint, TextAnchor.MiddleLeft, true);
@@ -636,7 +636,7 @@ namespace Hollowtide.UI
                     tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26 + LabelW + col * (S + 4f), -y - lines * (S + 4f)), new Vector2(S, S));
                     UiIcons.Apply(tile.pic, UiIcons.Group.Enemies, k, card.catalog.EnemyColor(k));
                     tile.fill.raycastTarget = true;
-                    double factor = CounterPlan.Factor(vs, ContentData.Enemies, k);
+                    double factor = CounterPlan.Factor(vs, card.catalog.EnemyClass(k));
                     UiKit.AddTip(tile.rect.gameObject, () => CounterPlan.Tip(card.catalog.EnemyName(k), factor));
                 }
                 return y + (lines + 1) * (S + 4f);
@@ -676,14 +676,14 @@ namespace Hollowtide.UI
                         var rule = (UiTargetRule)ri;
                         // A rule clears a focus the tower had, so one slot is lit at a time.
                         btn.onClick.AddListener(() => { if (!string.IsNullOrEmpty(shownFocus)) card.OnFocus?.Invoke(card.shownId, null); card.OnRule?.Invoke(card.shownId, rule); });
-                        FocusSlots.Picture(tile.rect, i);
+                        FocusSlots.Picture(tile.rect, i, card.catalog.FirstFlyer);
                         int slot = i;
                         UiKit.AddTip(tile.rect.gameObject, () => FocusSlots.Tip(slot));
                     }
                     else
                     {
                         btn.onClick.AddListener(() => card.OnFocus?.Invoke(card.shownId, FocusPlan.Click(shownFocus, word)));
-                        FocusSlots.Picture(tile.rect, i);
+                        FocusSlots.Picture(tile.rect, i, card.catalog.FirstFlyer);
                         int slot = i;
                         UiKit.AddTip(tile.rect.gameObject, () => FocusSlots.Tip(slot) + ". Click again to clear");
                     }

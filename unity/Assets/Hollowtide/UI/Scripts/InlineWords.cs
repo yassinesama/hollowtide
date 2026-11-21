@@ -73,7 +73,7 @@ namespace Hollowtide.UI
                     var t = icons[usedI];
                     iconNames[usedI] = Name(p.text);
                     usedI++;
-                    UiIcons.Apply(t.pic, IsItem(p.text) ? UiIcons.Group.Items : ContentData.Enemy(p.text) != null ? UiIcons.Group.Enemies : UiIcons.Group.Buildings, p.text, UiKit.Gold);
+                    UiIcons.Apply(t.pic, IsItem(p.text) ? UiIcons.Group.Items : catalog.IsEnemy(p.text) ? UiIcons.Group.Enemies : UiIcons.Group.Buildings, p.text, UiKit.Gold);
                     t.rect.gameObject.SetActive(true);
                     rt = t.rect; w = IconS;
                 }

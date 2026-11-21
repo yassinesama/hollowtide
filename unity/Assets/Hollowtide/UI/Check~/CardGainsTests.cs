@@ -49,10 +49,9 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("Bat: 2x damage", CounterPlan.Tip("Bat", 2.0));
             Assert.Equal("Knight: 0.25x damage", CounterPlan.Tip("Knight", 0.25));
-            var vs = new Dictionary<string, object> { ["flyer"] = 2.0, ["armoured"] = 0.25 };
-            var enemies = new Dictionary<string, object> { ["bat"] = new Dictionary<string, object> { ["class"] = "flyer" } };
-            Assert.Equal(2.0, CounterPlan.Factor(vs, enemies, "bat"));
-            Assert.Equal(1.0, CounterPlan.Factor(vs, enemies, "nobody"));
+            var vs = new Dictionary<string, double> { ["flyer"] = 2.0, ["armoured"] = 0.25 };
+            Assert.Equal(2.0, CounterPlan.Factor(vs, "flyer"));
+            Assert.Equal(1.0, CounterPlan.Factor(vs, null));   // a monster with no class
         }
 
         [Fact]

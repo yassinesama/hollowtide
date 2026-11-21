@@ -39,20 +39,17 @@ namespace Hollowtide.UI
         public bool IsStore => role == ContentWords.RoleStore;
         public bool SightIsJob => role == ContentWords.RoleOutpost;
 
-        public static KindTraits From(Dictionary<string, object> row)
+        // 21 Nov (check B5c): built by the bridge from the rules' Catalog row and typed kind (ContentData.HandTraits), never from a
+        // parse of buildings.json here.
+        public static KindTraits Of(string role, string shape, string placement, bool front, bool gate, bool filter, bool overflow, bool watcher,
+            bool makesUnits, IEnumerable<string> nodeKinds)
         {
-            if (row == null) return None;
             var t = new KindTraits
             {
-                role = MiniJson.Str(row, "kind"), shape = MiniJson.Str(row, "shape"), placement = MiniJson.Str(row, "placement"),
-                front = MiniJson.Str(row, "front") != null,
-                gate = MiniJson.Bool(row, "beltGate"), filter = MiniJson.Bool(row, "beltFilter"), overflow = MiniJson.Bool(row, "overflow"),
-                watcher = MiniJson.Bool(row, ContentWords.FlagWatcher),
+                role = role, shape = shape, placement = placement, front = front,
+                gate = gate, filter = filter, overflow = overflow, watcher = watcher, makesUnits = makesUnits,
             };
-            if (row.TryGetValue("recipes", out var rv) && rv is List<object> recipes)
-                foreach (var r in recipes) if (MiniJson.Str(r as Dictionary<string, object>, "unit") != null) t.makesUnits = true;
-            if (row.TryGetValue("nodeKinds", out var nv) && nv is List<object> nodes)
-                foreach (var n in nodes) if (n is string k) t.nodeKinds.Add(k);
+            if (nodeKinds != null) foreach (var k in nodeKinds) if (k != null) t.nodeKinds.Add(k);
             return t;
         }
     }

@@ -78,6 +78,8 @@ namespace Hollowtide.World
             public float SlamDue, GoneSeenAt = -1f;   // when a boss's blow lands (its wind-up's end), for the shake
         }
 
+        // Model part names (not projectiles): the arrow on a bow's nock, and the bolt or harpoon lying on a launcher.
+        const string NockedPart = "arrow", BoltPart = "bolt", HarpoonPart = "harpoon";
         sealed class Launcher
         {
             public int Id;
@@ -615,7 +617,7 @@ namespace Hollowtide.World
             }
             DrawBow(r.Bow, pull);
             // The arrow on the nock leaves at the loose (world draws it in flight) and a new one is nocked 0.6 s on.
-            Show(Get(r, "arrow")?.T, now - r.ShotAt > 0.6f || r.ShotAt < r.WindStart);
+            Show(Get(r, NockedPart)?.T, now - r.ShotAt > 0.6f || r.ShotAt < r.WindStart);
             if (reachTable == null || reachW <= 0f) return;
             float f = pull / MaxPull * (Steps - 1);
             int k = Mathf.Min(Steps - 2, Mathf.FloorToInt(f));
@@ -752,7 +754,7 @@ namespace Hollowtide.World
             Part F(string n) { var t = Oak.Find(root, kind + "_" + n); return t == null ? null : new Part { T = t, R0 = t.localRotation, P0 = t.localPosition, S0 = t.localScale }; }
             bool ballista = FeelKinds.Is(kind, "crew", "ballista");
             var l = new Launcher { Id = id, Kind = kind, Ballista = ballista, Root = root,
-                Turn = F(ballista ? "swivel" : "launcher"), Tilt = F(ballista ? "cradle" : "gun"), Shot = F(ballista ? "bolt" : "harpoon"),
+                Turn = F(ballista ? "swivel" : "launcher"), Tilt = F(ballista ? "cradle" : "gun"), Shot = F(ballista ? BoltPart : HarpoonPart),
                 Line = ballista ? null : F("line"), Reel = ballista ? null : F("reel") };
             l.Bow = MakeBow(F("limb_l"), F("limb_r"), F("cord_l"), F("cord_r"), F("nock"), Vector3.up);
             l.Winch = ballista ? F("winch") : null;

@@ -378,7 +378,7 @@ namespace Hollowtide.World
             foreach (var e in runner.Events)
             {
                 // Lightning has no travel time: the sim sends ShotFired (at the tower) then the Hits.
-                if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < names.Count && names[e.Kind] == "arc")
+                if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < names.Count && LookTable.ShotIs(names[e.Kind], "lightning"))
                 {
                     if (chain.Count >= 2) bolts.Fire(chain);
                     chain.Clear();
@@ -514,50 +514,40 @@ namespace Hollowtide.World
             Flash(mouth, new Color(1f, 0.55f, 0.2f), 0.2f);
         }
 
+        // How a projectile is drawn: its "shots" row in the look table (21 Nov: this was a table typed here by name).
         static ProjectileRenderer.Look ShotLook(string name, Mesh arrow)
         {
-            Color c = name switch
-            {
-                "arrow" => new Color(0.85f, 0.7f, 0.45f), "ironArrow" => new Color(0.55f, 0.6f, 0.7f), "stoneArrow" => new Color(0.6f, 0.6f, 0.62f), "fireArrow" => new Color(1f, 0.45f, 0.1f),
-                "flame" => new Color(1f, 0.5f, 0.1f), "frost" => new Color(0.6f, 0.9f, 1f), "arc" => new Color(1f, 0.95f, 0.4f),
-                "holyPulse" => new Color(1f, 1f, 0.8f), "rock" => new Color(0.55f, 0.53f, 0.5f), "skullRock" => new Color(0.9f, 0.87f, 0.78f), "firePot" => new Color(0.8f, 0.2f, 0.1f),
-                "icePot" => new Color(0.2f, 0.6f, 0.75f), _ => Color.white,
-            };
+            Color c = LookTable.ShotColour(name);
+            string heat = LookTable.ShotWord(name, "heat");
+            bool hot = heat == "hot", cold = heat == "cold";
             // Trails and lights for the hot, cold and heavy shots; plain arrows fly clean.
-            bool hot = name == "flame" || name == "fireArrow" || name == "firePot";
-            bool cold = name == "frost" || name == "icePot";
-            var trail = hot || cold || (name == "rock" || name == "skullRock") ? WorldKit.Flat(new Color(c.r, c.g, c.b, 0.55f)) : null;
-            var light = hot ? new Color(1f, 0.55f, 0.2f, 1f) : cold ? new Color(0.5f, 0.8f, 1f, 1f) : name == "arc" || name == "holyPulse" ? new Color(1f, 0.95f, 0.6f, 1f) : new Color(0, 0, 0, 0);
+            var trail = (hot || cold || LookTable.ShotIs(name, "trail")) && !LookTable.ShotIs(name, "noTrail") ? WorldKit.Flat(new Color(c.r, c.g, c.b, 0.55f)) : null;
+            var light = hot ? new Color(1f, 0.55f, 0.2f, 1f) : cold ? new Color(0.5f, 0.8f, 1f, 1f) : heat == "glow" ? new Color(1f, 0.95f, 0.6f, 1f) : new Color(0, 0, 0, 0);
             // How high it arcs: arrows a little, pots and rocks a lot, bolts of flame and frost almost flat.
-            float arc = (name == "rock" || name == "skullRock") ? 5f : name.Contains("Pot") ? 4f : name.Contains("rrow") ? 2.5f : 0.6f;
-            // 18 Nov (feel 46e8e0b2): a projectile with a model file of its own name (Art/Feel/missiles: arrow, stoneArrow, ironArrow,
-            // bolt, stoneBolt, ironBolt) is drawn from it, tip at its origin, flying point first. Volleys draw their own twelve arrows.
-            // feel 2beeebdc: the catapult's rock from its own file, tumbling, keeping its high throw and its dust trail.
-            // 19 Nov night (Yassine: a real skull in flight; feel 384aac6f skull_rock, the runner's own head): same flight as our rock.
-            if ((name == "rock" || name == "skullRock") && ModelShot(name == "skullRock" && ArtTable.Model("skull_rock") != null ? "skull_rock" : "rock", 14f, arc) is ProjectileRenderer.Look rk) { rk.ArcOfThrow = 0.25f; rk.Trail = trail; rk.Spin = 1.3f; return rk; }
-            if (!name.Contains("olley") && name != "fireArrow" && name != "rock" && ModelShot(name, name.Contains("olt") ? 30f : 18f, name.Contains("olt") ? 1f : arc) is ProjectileRenderer.Look own) return own;
-            if (name.Contains("rrow") && arrow != null)
-                return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = name == "fireArrow" ? null : trail, Light = light, Fireball = name == "fireArrow" ? 0.35f : 0f };
-            // 17 Nov (Yassine's new ballista, feel's ballista_bolt.glb): the bolt is its own wooden model, tip at its origin and the
-            // shaft back along -z, so it flies point first along the arc; one mesh, its own palette material made instanced. A gentle
-            // drop (1 m at the middle of a long shot). The sphere stays as the fallback while the model is not in the art table.
-            if (name == "bolt")
+            float arc = LookTable.ShotF(name, "arcHeight", 0.6f), size = LookTable.ShotF(name, "size", 0.35f), throwShare = LookTable.ShotF(name, "throw", 0f);
+            // 18 Nov (feel 46e8e0b2): a projectile with a model file is drawn from it, tip at its origin, flying point first: the first
+            // of its row's "models" that exists, else a file of its own name (unless noModel). 17 Nov: the ballista's bolt is its own
+            // wooden model; feel 2beeebdc: the catapult's rock tumbling, keeping its high throw and its dust trail; 19 Nov night: the
+            // skull rock, the runner's own head, the same flight as our rock.
+            if (!LookTable.ShotIs(name, "noModel"))
             {
-                var bp = ArtTable.Model("ballista_bolt");
-                var mf = bp != null ? bp.GetComponentInChildren<MeshFilter>() : null;
-                var mr = mf != null ? mf.GetComponent<MeshRenderer>() : null;
-                if (mf != null && mr != null && mr.sharedMaterial != null)
-                    return new ProjectileRenderer.Look { Mesh = mf.sharedMesh, Material = new Material(mr.sharedMaterial) { name = "ballista bolt", enableInstancing = true }, Scale = mf.transform.lossyScale, Turn = mf.transform.rotation, Speed = 30f, Arc = 1f };
+                foreach (var file in LookTable.ShotModels(name))
+                    if (ModelShot(file, LookTable.ShotF(name, "modelSpeed", 18f), LookTable.ShotF(name, "modelArcHeight", arc)) is ProjectileRenderer.Look own)
+                    {
+                        own.ArcOfThrow = throwShare; own.Spin = LookTable.ShotF(name, "spin", 0f);
+                        if (LookTable.ShotIs(name, "trail")) own.Trail = trail;
+                        return own;
+                    }
             }
-            float size = (name == "rock" || name == "skullRock") ? 0.6f : name.Contains("Pot") ? 0.5f : 0.35f;   // the rock 0.6 m across (design, 9 Nov)
-            // The fire pot is the fireball picture (0.7 m) in place of a ball; the flame shot is drawn as
-            // a cone from the tower (FlameCone), so its own ball is hidden.
-            if (name == "firePot") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Fireball = 0.7f, Hidden = true };
-            if (name.Contains("olley")) return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // twelve arrows of its own (WorldGame.Volley)
-            if (name == "arc") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Hidden = true };   // drawn as a bolt on landing
-            if (name == "flame") return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = light, Hidden = true };
-            if (!((name == "rock" || name == "skullRock") || name.Contains("Pot") || name == "frost" || name == "holyPulse")) StandIns.Add("projectile " + name + " (a plain ball)");
-            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = (name == "rock" || name == "skullRock") ? 0.25f : 0f };
+            float fireball = LookTable.ShotF(name, "fireball", 0f);
+            if (LookTable.ShotIs(name, "arrowMesh") && arrow != null)
+                return new ProjectileRenderer.Look { Mesh = arrow, Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * 1.4f, Turn = Quaternion.Euler(90, 0, 0), Speed = 18f, Arc = arc, Trail = trail, Light = light, Fireball = fireball };
+            // A hidden ball: drawn another way (the flame's cone, the volley's twelve arrows, the arc's bolt on landing, the fire pot's
+            // fireball picture).
+            if (LookTable.ShotIs(name, "hidden"))
+                return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f), Scale = Vector3.one * size, Arc = arc, Light = hot ? light : new Color(0, 0, 0, 0), Fireball = fireball, Hidden = true };
+            if (!LookTable.ShotIs(name, "plain")) StandIns.Add("projectile " + name + " (a plain ball)");
+            return new ProjectileRenderer.Look { Mesh = WorldKit.Primitive(PrimitiveType.Sphere), Material = WorldKit.Toon(c, null, 2f, c * 0.6f), Scale = Vector3.one * size, Speed = 14f, Arc = arc, Trail = trail, Light = light, ArcOfThrow = throwShare };
         }
 
         static ProjectileRenderer.Look ModelShot(string file, float speed, float arc)

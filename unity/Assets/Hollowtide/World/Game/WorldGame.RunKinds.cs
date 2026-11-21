@@ -28,12 +28,5 @@ namespace Hollowtide.World
             for (int i = 0; i < names.Count; i++) if (LookTable.Row(names[i])?[block] != null) k = i;
             return kindNumbers[('e', block, null)] = k;
         }
-
-        /// <summary>The number of a projectile by the rules' own name for it; -1 when none.</summary>
-        int ProjectileNumber(string name)
-        {
-            if (!kindNumbers.TryGetValue(('p', name, null), out int k)) kindNumbers[('p', name, null)] = k = IndexOf(runner.Sim.ProjectileNames, name);
-            return k;
-        }
     }
 }

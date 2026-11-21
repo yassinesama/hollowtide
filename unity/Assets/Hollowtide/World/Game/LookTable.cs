@@ -66,6 +66,14 @@ namespace Hollowtide.World
         public static Vector3 Vec(JToken t, Vector3 or) => t is JArray a && a.Count >= 3 ? new Vector3((float)a[0], (float)a[1], (float)a[2]) : or;
 
         /// <summary>The row of a wall kind ("walls"), null when it has none.</summary>
+        /// <summary>The row of a projectile ("shots", by the rules' name for it), null when it has none.</summary>
+        public static JObject Shot(string name) { var _ = Enemies; return name != null ? table["shots"]?[name] as JObject : null; }
+        public static bool ShotIs(string name, string key) => Flag(Shot(name), key);
+        public static string ShotWord(string name, string key) => S(Shot(name), key);
+        public static float ShotF(string name, string key, float or) => F(Shot(name), key, or);
+        public static Color ShotColour(string name) => Colour(Shot(name)?["colour"], Color.white);
+        /// <summary>The model files a projectile is drawn from, in order: its row's "models", else a file of its own name.</summary>
+        public static string[] ShotModels(string name) => Shot(name)?["models"] is JArray a ? a.Select(x => (string)x).ToArray() : new[] { name };
         public static JObject Wall(string kind) { var _ = Enemies; return kind != null ? table["walls"]?[kind] as JObject : null; }
         /// <summary>The kinds of a section of the table, in the table's order.</summary>
         public static string[] KindsOf(string section) { var _ = Enemies; return table[section] is JObject o ? o.Properties().Select(x => x.Name).ToArray() : new string[0]; }

@@ -44,7 +44,7 @@ namespace Hollowtide.World
 
         void Landed(int shooter, string projectile, Vector3 at, float splash, float effectSeconds)
         {
-            if (projectile != "rock" || !FeelHooks.InSight(at.x, at.z)) return;
+            if (LookTable.ShotF(projectile, "shake", 0f) <= 0f || !FeelHooks.InSight(at.x, at.z)) return;   // a heavy landing ("shake" on its shots row)
             FeelHooks.Shake(0.06f);
             float radius = Mathf.Max(0.8f, splash);
             for (int n = 0; n < 10; n++)

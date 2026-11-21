@@ -818,9 +818,8 @@ namespace Hollowtide.World
         // the same tick, so it carries its aim in Amount, in degrees (0 east, 90 north, sim 0274759): it goes FlameReach
         // metres from where it was fired along that angle, no enemy looked up. Any other shot goes to the enemy it names.
         const float FlameReach = 4.5f;
-        static string[] coneShots;
-        /// <summary>A shot that is a cone hitting at once, its aim carried in degrees (the look table's "coneShots").</summary>
-        public static bool ConeShot(string kind) => kind != null && System.Array.IndexOf(coneShots ??= LookTable.List("coneShots"), kind) >= 0;
+        /// <summary>A shot that is a cone hitting at once, its aim carried in degrees ("cone" on its shots row).</summary>
+        public static bool ConeShot(string kind) => LookTable.ShotIs(kind, "cone");
         static readonly System.Collections.Generic.Dictionary<int, Vector3> aimedAt = new System.Collections.Generic.Dictionary<int, Vector3>();
         static Vector3 ShotAimAt(RenderSnapshot s, string kind, in WorldEvent e, Vector3 fallback)
         {

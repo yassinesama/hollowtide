@@ -46,7 +46,7 @@ namespace Hollowtide.World
             if (enemyArrowBatch == null)
             {
                 // The tower arrow's own look (mesh, material, turn and size), so both read as the same kind of arrow.
-                int ai = IndexOf(runner.Sim.ProjectileNames, "arrow");
+                int ai = -1; for (int k = 0; k < runner.Sim.ProjectileNames.Count && ai < 0; k++) if (LookTable.ShotIs(runner.Sim.ProjectileNames[k], "plainArrow")) ai = k;
                 var look = ai >= 0 && ai < shots.Looks.Count ? shots.Looks[ai] : null;
                 if (look == null || look.Mesh == null) { enemyLoosed.Clear(); fireThisFrame.Clear(); return; }
                 enemyArrowBatch = new InstancedBatch(look.Mesh, look.Material, false);

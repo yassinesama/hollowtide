@@ -30,7 +30,8 @@ namespace Hollowtide.World
         readonly HashSet<int> volleySeen = new HashSet<int>();
         readonly List<int> volleyGone = new List<int>();
         Transform volleyBox;
-        int volleyKind => BuildingKindWith("crew", "volley"); int volleyProjectile => ProjectileNumber("volley"); int stoneVolleyProjectile => ProjectileNumber("stoneVolley");   // WorldGame.RunKinds
+        int volleyKind => BuildingKindWith("crew", "volley");   // WorldGame.RunKinds
+        bool VolleyShot(int k) => k >= 0 && k < runner.Sim.ProjectileNames.Count && LookTable.ShotIs(runner.Sim.ProjectileNames[k], "twelveArrows");
         public int VolleysLoosed { get; private set; }   // for the parade's check
         public int VolleyArrowsFlying => volleyFlying.Count;
 
@@ -59,7 +60,7 @@ namespace Hollowtide.World
             // A volley leaves: twelve arrows from the rack to the landing circle.
             foreach (var e in runner.Events)
             {
-                if (e.Type != Hollowtide.Core.CoreEvents.ShotLanding || e.Kind < 0 || (e.Kind != volleyProjectile && e.Kind != stoneVolleyProjectile)) continue;
+                if (e.Type != Hollowtide.Core.CoreEvents.ShotLanding || !VolleyShot(e.Kind)) continue;
                 if (!volleyTowers.TryGetValue(e.Id, out var v)) continue;
                 var land = WorldKit.ToWorld(e.X, e.Y);
                 float flight = Mathf.Max(0.3f, e.Other / 1000f);

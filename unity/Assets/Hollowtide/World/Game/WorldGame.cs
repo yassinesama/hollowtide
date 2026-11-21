@@ -119,7 +119,7 @@ namespace Hollowtide.World
             {
                 // 19 Nov (design: the stuck arrows read as scattered logs): the arrow in flight's own model, material, scale and turn.
                 var names = runner.Sim.ProjectileNames;
-                for (int k = 0; k < names.Count && k < shots.Looks.Count; k++) if (names[k] == "arrow") stuckLook = shots.Looks[k];
+                for (int k = 0; k < names.Count && k < shots.Looks.Count; k++) if (LookTable.ShotIs(names[k], "plainArrow")) stuckLook = shots.Looks[k];
                 if (stuckLook == null || stuckLook.Mesh == null) return;
                 var b = stuckLook.Mesh.bounds.size;
                 stuckLength = Mathf.Max(b.x * stuckLook.Scale.x, b.y * stuckLook.Scale.y, b.z * stuckLook.Scale.z);
@@ -766,7 +766,7 @@ namespace Hollowtide.World
             shots.ShooterMuzzle = ShooterMuzzle;
             var arrowMesh = MeshOf("Props/arrow");
             foreach (var name in sim.ProjectileNames) shots.Looks.Add(ShotLook(name, arrowMesh));
-            shots.BoltLook = -1; for (int i = 0; i < sim.ProjectileNames.Count; i++) if (sim.ProjectileNames[i] == "bolt") shots.BoltLook = i;
+            shots.BoltLook = -1; for (int i = 0; i < sim.ProjectileNames.Count; i++) if (LookTable.ShotIs(sim.ProjectileNames[i], "pierceLook")) shots.BoltLook = i;
 
             bars = Add<BarLayer>("health bars");
             bars.Kinds = EnemyBars(sim.EnemyNames);

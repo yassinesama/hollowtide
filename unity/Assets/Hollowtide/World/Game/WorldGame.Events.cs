@@ -269,14 +269,21 @@ namespace Hollowtide.World
                 string shot = e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : "";
                 var ground = WorldKit.ToWorld(e.X, e.Y);
                 float radius = e.Amount, seconds = e.Other / 1000f;
-                if ((shot == "arrow" || shot == "ironArrow" || shot == "stoneArrow") && !ResistedNear(e.X, e.Y)) StickArrow(e.X, e.Y);   // stays stuck a moment; a resisted one broke off
-                if (shot == "flame") radius = Mathf.Min(radius, 0.8f);   // the cone's reach is not a splash: a small scorch per tongue
-                if (shot == "fireArrow" || shot == "flame" || shot == "firePot") Landing.Fire(marks, ground, this, radius);
-                else if (shot == "frost" || shot == "icePot") Landing.Frost(marks, ground, this, radius, seconds);
-                else if (shot == "rock") { Landing.Rock(marks, ground, this, radius); rig.Shake(0.35f); }
-                // 19 Nov night (Yassine: "reuse the catapult animation we have"): the bone catapult's skull rock lands as our catapult's
-                // rock does, its dust and its shake (by where it falls in the view).
-                else if (shot == "skullRock") { Landing.Rock(marks, ground, this, radius); ShakeAt(ground, 0.3f, 0.3f); }
+                // What it leaves is its shots row's "landing" (21 Nov: the names were typed here): an arrow stays stuck a moment (a
+                // resisted one broke off), fire burns (a cone's reach is not a splash: its "scorch" caps the mark), frost chills, a rock
+                // leaves its crater and shakes the view ("shake"), or by where it falls in the view ("shakeNear", the skull rock).
+                var row = LookTable.Shot(shot);
+                string landing = LookTable.S(row, "landing");
+                if (landing == "stuck" && !ResistedNear(e.X, e.Y)) StickArrow(e.X, e.Y);
+                radius = Mathf.Min(radius, LookTable.F(row, "scorch", radius));
+                if (landing == "burn") Landing.Fire(marks, ground, this, radius);
+                else if (landing == "chill") Landing.Frost(marks, ground, this, radius, seconds);
+                else if (landing == "crater")
+                {
+                    Landing.Rock(marks, ground, this, radius);
+                    if (LookTable.F(row, "shake", 0f) is float sh && sh > 0f) rig.Shake(sh);
+                    if (LookTable.F(row, "shakeNear", 0f) is float near && near > 0f) ShakeAt(ground, near, near);
+                }
             }
             // The rift mother drops a runner: a purple burst where it climbs out.
             if (e.Type == EventTypes.EnemySpawned) Landing.Spawn(marks, WorldKit.ToWorld(e.X, e.Y), this);
@@ -301,10 +308,9 @@ namespace Hollowtide.World
             }
             // The hero's sword swing (sim MeleeSwing): one slice toward the aim; feel draws the arc it hits (SwingArc).
             if (e.Type == EventTypes.MeleeSwing && e.Id == cur.HeroId && cur.HeroId != 0) hero?.Swung(e.Other);
-            if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "flame")
-                FlameCone(cur, e, SimIds.IsUnit(e.Id) ? 4f : 5f, SimIds.IsUnit(e.Id) ? 4 : 8);
-            if (e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count && runner.Sim.ProjectileNames[e.Kind] == "holyPulse")
-                Landing.Holy(marks, WorldKit.ToWorld(e.X, e.Y), this);
+            string fired = e.Type == EventTypes.ShotFired && e.Kind >= 0 && e.Kind < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[e.Kind] : null;
+            if (FeelHooks.ConeShot(fired)) FlameCone(cur, e, SimIds.IsUnit(e.Id) ? 4f : 5f, SimIds.IsUnit(e.Id) ? 4 : 8);
+            if (LookTable.ShotIs(fired, "pulse")) Landing.Holy(marks, WorldKit.ToWorld(e.X, e.Y), this);
         }
 
         // A tink, a building shaken or broken, a belt broken, a sunburn.

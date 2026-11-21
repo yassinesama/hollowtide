@@ -71,7 +71,9 @@ namespace Hollowtide.World
             // The pack's crossbow in his right hand (design, 11 Nov: Barbarian.fbx has no "2H_Crossbow" node, so no bow showed).
             UnitLook.AttachCrossbow(go.transform);
             anim = go.GetComponentInChildren<Animation>();
-            if (anim != null) foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
+            // 21 Nov: his own model came in imported with no animation at all, and he stood still with no word in the log.
+            if (anim == null) Debug.LogError($"hero model {row?.Model} has no Animation: import it as Legacy with its animations (animationType 1, importAnimation 1 in its .fbx.meta)");
+            else foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
             foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA, Clips.Interact })
                 if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
             foreach (var t in go.GetComponentsInChildren<Transform>(true))

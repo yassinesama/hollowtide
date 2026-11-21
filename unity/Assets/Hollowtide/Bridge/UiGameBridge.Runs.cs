@@ -118,6 +118,16 @@ namespace Hollowtide.Bridge
         // A test map from the menu's Tests row: its run never writes the save.
         public static bool TestMapRun;
         public bool MenuFirst => MenuUp;
+        // The leaderboard's store (21 Nov, docs/why/RunBoard.md): the file on this device. A hosted store replaces it here only.
+        // A muted check run (TestRun.Muted, the proof scenes and smokes) keeps its runs in a folder of its own, never on his board.
+        static IRunBoard runBoard;
+        public static string RunBoardFolder => TestRun.Muted ? System.IO.Path.Combine(DataDir.Data, "check-board") : DataDir.Data;
+        public IRunBoard RunBoard => runBoard ??= new LocalRunBoard(RunBoardFolder);
+        // Proof scenes: read the file again, as a closed and reopened game would.
+        public static void ReopenRunBoard() => runBoard = null;
+        // A test map from the Tests row (TestMapRun) never counts on the board.
+        public bool RunCounts => !TestMapRun;
+
         public bool HasSave => Saved != null;
         public string SaveSummary
         {

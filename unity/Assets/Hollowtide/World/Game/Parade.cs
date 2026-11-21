@@ -7942,10 +7942,10 @@ namespace Hollowtide.World
             Check("every building kind the bar places can be placed on a ramp", refused.Length == 0, refused.Length == 0 ? $"all {kinds.Count}" : "refused: " + refused);
         }
 
-        // towersight (21 Nov, his rule: towers shoot over walls, "the tower is normally high enough ... if not, the turret should be
-        // higher"): every tower kind on the bar (the catalog's tower rows, no name list) in a row 3 m behind an ironbound wall, the
+        // towersight (21 Nov; first asked as "towers shoot over walls", then his call: tower heights are fixed and shots pass through
+        // walls, so it is now a picture and a record): every tower kind on the bar (the catalog's tower rows, no name list) in a row 3 m behind an ironbound wall, the
         // tallest wall, runners piled at its far side; each tower's shots are seen where they are first drawn (their muzzle, or the start
-        // of their path), and that point must stand over the wall's drawn top. Each tower pictured side on beside the wall.
+        // of their path), logged against the wall's drawn top. Each tower pictured from four sides beside the wall.
         IEnumerator TowerSightScene()
         {
             // parade limit: 240 (the towers rise, 20 s of shooting, a picture each)
@@ -7984,6 +7984,7 @@ namespace Hollowtide.World
             Spawn("runner", hx - 6f, wallY - 6f, 30, 1f);
             Spawn("runner", hx + 6f, wallY - 6f, 30, 1f);
             Spawn("husk", hx, wallY - 8f, 6, 1f);
+            Spawn("runner", hx + 12f, wallY - 3f, 20, 1f);   // close to the wall too: a tower with a short reach (the tesla) has a target
             var starts = new List<Vector3>();
             System.Action<int, bool, Vector3, Vector3, float> launch = (source, has, tip, pos, done) => starts.Add(has ? tip : pos);
             ProjectileRenderer.Launched += launch;
@@ -8003,16 +8004,14 @@ namespace Hollowtide.World
                 line += $"{kv.Key}: shots leave at {lowest - Ground.At(kv.Value.x, kv.Value.y):0.00} m ({n} shots){(over ? "" : " UNDER the wall")}; ";
             }
             Debug.Log($"parade {scene}: ironbound wall top {wallDrawn:0.00} m; {line}");
-            if (rig != null)
-                foreach (var kv in placedAt)
-                {
-                    rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(kv.Value.x, (kv.Value.y + wallY) * 0.5f, 1.5f), 9f);
-                    for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
-                    Photo(System.IO.Path.Combine(dir, $"{kv.Key}-beside-ironbound.png"));
-                    yield return new WaitForEndOfFrame(); yield return null;
-                }
-            Check("every tower shoots from over the tallest wall (its shots first drawn above the ironbound wall's drawn top)",
-                  wallSaid == "ok" && placedAt.Count == kinds.Count && silent == 0 && low == 0,
+            // 21 Nov (shift-audit: the single shot was the play camera from above, the wall seen from its top): four sides each, east and
+            // west square to the wall, so the eye sees the shooting height against the wall's top.
+            foreach (var kv in placedAt)
+                yield return PhotoAround(dir, $"{kv.Key}-beside-ironbound", WorldKit.ToWorld(kv.Value.x, (kv.Value.y + wallY) * 0.5f, 1.5f), 9f);
+            // 21 Nov, his call: "the tower's height is fixed", shots go through walls ("don't make it too realistic"); only cliffs block a
+            // tower's shots. So this is a record of where each tower's shots leave against the tallest wall, not a judgement.
+            Check("record: where each tower's shots leave, against the ironbound wall's top (heights fixed, shots pass through walls)",
+                  wallSaid == "ok" && placedAt.Count == kinds.Count,
                   $"wall {wallSaid}; ironbound top {wallDrawn:0.00} m; {placedAt.Count} of {kinds.Count} towers placed{(refused.Length > 0 ? " (refused: " + refused + ")" : "")}; {line}");
         }
 

@@ -42,7 +42,8 @@ until mkdir "$LOCK" 2>/dev/null; do
     find "$LOCK" -delete
     continue
   fi
-  if [ -d "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then
+  # 21 Nov: only a lock with no live owner is taken by age (a bot run may hold it for an hour; its owner is alive, so it waits).
+  if [ -z "$owner_pid" ] && [ -d "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then
     say "lock older than 30 minutes, taking it over ($(cat "$LOCK/owner" 2>/dev/null))"
     find "$LOCK" -delete
     continue

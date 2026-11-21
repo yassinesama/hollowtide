@@ -159,6 +159,24 @@ def t_item_names():
     return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
 
 
+KIND_COMPARED = re.compile(r'(\b[Kk]ind\b|\.Kind\b)\s*(==|!=)\s*"[^"]*"|"[^"]*"\s*(==|!=)\s*[\w.]*\b[Kk]ind\b')
+
+
+def t_kind_compared_words():
+    """A kind field compared with a typed word, whatever the word (site.Kind != "drill"). The name counts B1a to B1g only know the
+    ids in content today, so a retired or misspelt kind went past them and only the push reviewer saw it (21 Nov, WorkLayer's
+    "drill"). Also counted: other kind words compared this way (wall kinds, alert and shot kinds), which belong in a look row word
+    or ContentWords; the ceiling holds today's lines so no new one comes in."""
+    per = collections.Counter()
+    for rel in WORLD + UI + BRIDGE:
+        for p in cs_files(rel):
+            for _, line in code_lines(p):
+                n = len(KIND_COMPARED.findall(line.split("//")[0]))
+                if n:
+                    per[short(p)] += n
+    return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
+
+
 def t_hand_kind_caches():
     """A drawer that keeps its own copy of a kind number (int giantKind = -2). One per hand made drawer."""
     pat = re.compile(r"\bint\s+(\w+Kind(?:\s*=\s*-2)?(?:\s*,\s*\w+\s*=\s*-2)*)\s*=\s*-2\s*;|\bint\s+\w*[kK]ind\w*\s*=\s*-2\b")
@@ -535,6 +553,7 @@ TARGETS = [
     ("B1e", "Kind names typed in the bridge", t_kind_names_bridge, 0, "jam"),
     ("B1f", "Node kinds (woods, quarry, ores) typed in drawing, screen or bridge code", t_node_names, 0, "jam"),
     ("B1g", "Lines looking an item up by its name in drawing, screen or bridge code", t_item_names, 0, "jam"),
+    ("B1h", "A kind compared with a typed word in drawing, screen or bridge code (any word, retired ones too)", t_kind_compared_words, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),

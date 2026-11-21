@@ -39,6 +39,7 @@ data: "THE DATA: one home per thing (files, no code)" {
     class: data
     things: "enemies, buildings, units, items\nOne row per thing: its numbers, its name and sentences,\nits price, its upgrade steps (one ladder, 'tiers')" {class: file}
     maps: "maps\nWritten by their maker script, never by hand:\nabbey, valley, range, mountain hold, the guided maps.\nEach rift's dirt road is laid down the middle of its path;\nmonsters walk it (a step on it costs trackStepPct in limits)" {class: file}
+    nights: "nights (the abbey's wave design file)\nWho comes each night. Each night about 1.3 times the last,\none new monster kind a night (slow_nights.py shapes it);\nthe audit refuses a night over 1.6 times the one before\nor two new kinds at once. night_bars.py draws the bars" {class: file}
     shots: "map shots (make map-shot)\nThe whole map to zoom into, and close-ups of each ramp,\nrift, gate and the start camp: pictures he checks by eye" {class: file}
     words: "words, sounds, advice, limits\nThe game's title, each sound per event, advice lines" {class: file}
   }

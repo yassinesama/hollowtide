@@ -7,13 +7,19 @@
 - make bots-films: the three bots' games as films in his Replays menu (films play on his build; recorded games do not), and each bot's base at each dusk as a map picture (on the bots card).
 - How to see tower sight (his ask "how can I see that tower sight works"): make sight MAP=abbey BASE=content/his-bases/n1.json prints, from the rules themselves, every tower with its reach and every point of the monsters' roads, seen or hidden. The map session draws its pictures from it.
 - Tower sight, his final word ("towers shoot always, except when a cliff in front of them prevents them; they shoot through trees, players' walls and other turrets. Don't make it too realistic"): only a cliff hides a monster from a tower. A tower standing below a plateau cannot hit what stands on it or beyond it; walls, gates, trees and buildings never hide anything; flyers are always seen; a tower on a plateau still reaches 10 percent further down. The "overWalls" option is gone from the rules and the content (no dead switch left).
+- Abbey nights grow slowly (his words on night6-jump: "that delta from day 5 and 6 isn't normal ... reduce so it grows slowly in difficulty and combination"). Monsters per night 91, 108, 110, 127, 161, 172, 229, 294, 389, 520, 732, 1007 (were 91, 108, 106, 41, 111, 1058, 1089, 1516, 1376, 1624, 1624, 1624). Nights 1 to 3 keep their size; from night 4 each night carries 1.3 times the monster life of the one before. One new kind a night: archers 2, exploders 3, domes 4, husks 5, cloggers 6 (were 3), rams 7 (were 6), kites 8, catapults 9 (were 6), drakelings 10 (were 7); each one's day scout moved with it. Bosses and moons unchanged. content/slow_nights.py does it; content/night_bars.py draws the before and after bars.
+- The wave check (content/audit.py) is strict again on the abbey: the six "decided" jumps of 19 Nov are gone. It also weighs each night by its monsters' life (so a night of a few husks cannot hide a jump) and fails a night that brings two new kinds. The shared nights of the side maps (first, guided, range, test maps) were 1.67 and 1.82 by weight at nights 4 and 6: husks on night 4 10 to 6, golems on nights 6 and 7 8 to 4 and 12 to 9.
 
 **Next**
+- feed-the-towers-bots: replay the strong bot on the new abbey nights and put how far it gets on the night6-jump card (a check, not tuning).
 - feed-the-towers-bots: longer searches to get the strong bot past night 4 (the bone dragon).
 - feed-the-towers-map: the sight pictures on the tower-sight card (a ground tower behind a wall on the abbey, a tower on high ground in the stone chapter).
 - His answer on the tower-sight card: should the range ring grey out where a wall blocks?
 
 **Notes**
+- Why night 6 was 1058: the 12 Nov rule (no night over about 1.5 times the last) was in the audit all along, but the abbey carried six "decided" exceptions written on 19 Nov, so the audit printed the 9.5 jump as a note, never a failure.
+- The late abbey nights are about two thirds smaller than before (night 12: 1007 monsters, was 1624). Past night 12 the design file's own growth (1.2 more monsters and 1.1 stronger a night) carries on as before.
+- Valley and mountain hold still bring four water kinds together on night 5; noted as decided in the audit since they are not the jam's map.
 - His own 19 Nov abbey game, replayed move by move on today's game, falls on night 2 with 33 of 350 moves refused. It starts with one change: his first belt no longer finds the start camp (the camp moved with the west ramp). After that, wood and planks run short, the fire cannot grow, and 16 level 2 buildings stay locked.
 - On the abbey, seeds 1 to 3 play almost the same game, so trying "several seeds" proves little.
 - All 11 old bots place buildings from anywhere without walking the hero; the new ones walk.

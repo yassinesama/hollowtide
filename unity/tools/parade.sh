@@ -126,7 +126,8 @@ for scene in $scenes; do
   # 20 Nov: a scene whose function in Parade.cs takes pictures (Photo, PhotoAround, CaptureScreenshot) gets the standard proof window
   # whatever the lists above say; with no graphics every picture fails (wallheights and rampall did).
   fn=$(grep -o "\"$scene\" => [A-Za-z0-9_]*" "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs" | head -1 | sed 's/.*=> //')
-  if [ -n "$fn" ] && awk -v f="IEnumerator $fn(" 'index($0, f) { on = 1; next } on && /^        IEnumerator / { exit } on && /Photo\(|PhotoAround\(|CaptureScreenshot\(/ { found = 1; exit } END { exit !found }' "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs"; then
+  # 21 Nov: also through the coroutines it starts or waits on (sinking took its pictures in its watcher and ran with no graphics).
+  if [ -n "$fn" ] && python3 -I "$ROOT/unity/tools/takes_pictures.py" "$ROOT/unity/Assets/Hollowtide/World/Game/Parade.cs" "$fn"; then
     case " ${look[*]} " in *" -nographics "*) look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30}) ;; esac
   fi
   # HEADLESS=1 (he is away: no game window on his screen): every scene without a window; the picture checks are skipped inside.

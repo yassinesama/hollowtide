@@ -220,10 +220,20 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             var t = sim.Content.Tables;
             int overflow = t.FindBuilding("belt_overflow"), tower = t.FindBuilding("arrow_tower"), wood = sim.State.ItemIndex("wood");
-            int os = -1, ts = -1;
+            // 21 Nov (feed-the-towers-map: the start tower went up the west ramp and the overflow moved with it): the start set's overflow is the
+            // one nearest the fire, wherever the maker puts it; none at all is a failure, never a silent pass.
+            int os = -1, ts = -1, fire = t.FindBuilding("hearthfire"), fs = -1;
             for (int b = 0; b < sim.World.Buildings.High; b++)
-                if (sim.World.Buildings.IsAlive(b) && sim.World.Buildings.items[b].Kind == overflow && Vec2.Dist(sim.World.Buildings.items[b].Pos, new Vec2(-6.5f, -3.5f)) < 1f) os = b;
-            if (os < 0) return;   // content's start set without the overflow: nothing to prove
+                if (sim.World.Buildings.IsAlive(b) && sim.World.Buildings.items[b].Kind == fire) fs = b;
+            Assert.True(fs >= 0, "the abbey's fire");
+            float nearFire = float.MaxValue;
+            for (int b = 0; b < sim.World.Buildings.High; b++)
+            {
+                if (!sim.World.Buildings.IsAlive(b) || sim.World.Buildings.items[b].Kind != overflow) continue;
+                float d = Vec2.Dist(sim.World.Buildings.items[b].Pos, sim.World.Buildings.items[fs].Pos);
+                if (d < nearFire) { nearFire = d; os = b; }
+            }
+            Assert.True(os >= 0, "the start set's overflow junction");
             // 20 Nov (the map maker moved the start tower west of the moved west ramp, (-1, -12) to (-9, -12)): the start set's arrow tower is the
             // one nearest the overflow, wherever the maker puts it.
             float near = float.MaxValue;

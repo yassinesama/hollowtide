@@ -34,7 +34,7 @@ namespace Hollowtide.UI
 
         static string Name(string kind)
         {
-            string n = ContentData.Enemy(kind)?.displayName;
+            string n = ContentData.Traits(kind).displayName;
             return !string.IsNullOrEmpty(n) ? n : (kind ?? "?").Replace('_', ' ');
         }
 

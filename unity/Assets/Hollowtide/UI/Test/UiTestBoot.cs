@@ -35,27 +35,6 @@ namespace Hollowtide.UI.Test
             NodePlan.Hand(new[] { "woods" }, new[] { new System.Collections.Generic.KeyValuePair<string, string>("woods", "wood"), new System.Collections.Generic.KeyValuePair<string, string>("quarry", "stone") });
             WoodPay.StandIns(new[] { ("stone", "block") });
             LoadingCover.HandTips(new[] { "Towers eat what the belt brings them." });
-            // Monsters and buildings: their words (as the bridge hands them from the rules' rows) and their class and flying (as the rules' Catalog).
-            ContentData.Words W(string name, string plural = null, string colour = null, string counter = null, string special = null) =>
-                new ContentData.Words { displayName = name, plural = plural, colour = colour, counter = counter, specialName = special };
-            ContentData.HandEnemyWords(new System.Collections.Generic.Dictionary<string, ContentData.Words>
-            {
-                ["runner"] = W("Runner", "runners", "#b04040"), ["bone_archer"] = W("Bone archer", "bone archers", "#d0c8a0"),
-                ["golem"] = W("Golem", "golems", "#707a80", "Slow and hard: stone arrows"), ["carrion_kite"] = W("Carrion kite", "carrion kites", "#5a4a6a"),
-                ["necromancer"] = W("Necromancer", "necromancers", "#402a50"), ["dragon"] = W("Dragon", "dragons", "#c04020", special: "Fire breath"),
-            });
-            var palisade = W(null);
-            palisade.passives.Add(("Controls/climb", "Runners cannot climb it"));
-            ContentData.HandRowWords(new System.Collections.Generic.Dictionary<string, ContentData.Words>
-            {
-                ["arrow_tower"] = W("Arrow tower", counter: "Fast arrows for swarms and flyers"), ["ballista_mast"] = W("Ballista mast"), ["palisade"] = palisade,
-            });
-            foreach (var (id, cls, flies) in new[] { ("runner", "swarm", false), ("bone_archer", "swarm", false), ("golem", "armoured", false), ("carrion_kite", "flyer", true), ("necromancer", "caster", false), ("dragon", "flyer", true) })
-            {
-                catalog.AddEnemy(id, cls);
-                catalog.bookEnemies[id] = new UiBookEnemy { kind = id, name = id, flies = flies, boss = id == "dragon" };
-                if (id == "dragon") catalog.bosses.Add(id);
-            }
             catalog.towerVs["arrow_tower"] = new System.Collections.Generic.Dictionary<string, double> { ["swarm"] = 1.5, ["flyer"] = 2, ["armoured"] = 0.25, ["caster"] = 1 };
             catalog.towerVs["ballista_mast"] = new System.Collections.Generic.Dictionary<string, double> { ["swarm"] = 0.5, ["flyer"] = 1, ["armoured"] = 2, ["caster"] = 1 };
             catalog.piercesDome.Add("ballista_mast");
@@ -63,19 +42,38 @@ namespace Hollowtide.UI.Test
             {
                 ("arrow", null), ("stone_arrow", new System.Collections.Generic.Dictionary<string, double> { ["swarm"] = 1.5, ["flyer"] = 2, ["armoured"] = 1.5, ["caster"] = 1 }),
             };
-            // The kind traits, as the bridge builds them from the rules' Catalog.
+            // The kind traits, as the bridge builds them from the rules' Catalog, with each monster's and building's words from its row.
             KindTraits T(string role = null, string shape = null, string placement = null, bool front = false, bool gate = false, bool overflow = false, bool makesUnits = false, string node = null)
                 => KindTraits.Of(role, shape, placement, front, gate, false, overflow, false, makesUnits, node != null ? new[] { node } : null);
-            ContentData.HandTraits(new System.Collections.Generic.Dictionary<string, KindTraits>
+            KindTraits W(KindTraits t, string name, string plural = null, string colour = null, string counter = null, string special = null)
             {
+                t.displayName = name; t.plural = plural; t.colour = colour; t.counter = counter; t.specialName = special;
+                return t;
+            }
+            var palisade = T();
+            palisade.passives.Add(("Controls/climb", "Runners cannot climb it"));
+            var traits = new System.Collections.Generic.Dictionary<string, KindTraits>
+            {
+                ["runner"] = W(T(), "Runner", "runners", "#b04040"), ["bone_archer"] = W(T(), "Bone archer", "bone archers", "#d0c8a0"),
+                ["golem"] = W(T(), "Golem", "golems", "#707a80", "Slow and hard: stone arrows"), ["carrion_kite"] = W(T(), "Carrion kite", "carrion kites", "#5a4a6a"),
+                ["necromancer"] = W(T(), "Necromancer", "necromancers", "#402a50"), ["dragon"] = W(T(), "Dragon", "dragons", "#c04020", special: "Fire breath"),
+                ["palisade"] = palisade,
                 ["belt"] = T(shape: "belt"), ["belt_water"] = T(shape: "belt", placement: "water"), ["belt_junction"] = T(role: "merge", shape: "junction"),
                 ["belt_overflow"] = T(role: "merge", shape: "junction", front: true, overflow: true), ["unloader"] = T(role: "unloader"),
                 ["storehouse"] = T(role: "storehouse"), ["barracks"] = T(role: "barracks", makesUnits: true),
                 ["lumber_camp"] = T(role: "extractor", node: "woods"), ["mine"] = T(role: "extractor", node: "quarry"),
-                ["arrow_tower"] = T(role: "tower"), ["ballista_mast"] = T(role: "tower"), ["catapult"] = T(role: "tower"), ["tesla_tower"] = T(role: "tower"),
+                ["arrow_tower"] = W(T(role: "tower"), "Arrow tower", counter: "Fast arrows for swarms and flyers"), ["ballista_mast"] = W(T(role: "tower"), "Ballista mast"), ["catapult"] = T(role: "tower"), ["tesla_tower"] = T(role: "tower"),
                 ["sawmill"] = T(role: "refiner"), ["mason"] = T(role: "refiner"), ["forge"] = T(role: "refiner"), ["combiner"] = T(role: "refiner"),
                 ["stake_trap"] = T(role: "trap", shape: "trap"),
-            });
+            };
+            ContentData.HandTraits(traits);
+            // Monsters: their class and flying (as the rules' Catalog), after their words are in (AddEnemy reads the plural and colour).
+            foreach (var (id, cls, flies) in new[] { ("runner", "swarm", false), ("bone_archer", "swarm", false), ("golem", "armoured", false), ("carrion_kite", "flyer", true), ("necromancer", "caster", false), ("dragon", "flyer", true) })
+            {
+                catalog.AddEnemy(id, cls);
+                catalog.bookEnemies[id] = new UiBookEnemy { kind = id, name = id, flies = flies, boss = id == "dragon" };
+                if (id == "dragon") catalog.bosses.Add(id);
+            }
         }
 
         void Awake()
@@ -2106,7 +2104,7 @@ namespace Hollowtide.UI.Test
                     string coming = ui.AlertWords, waveLine = ui.WaveBossLine;
                     Debug.Log("ui shot: boss coming '" + coming + "', wave '" + waveLine + "'");
                     yield return Shot(dir, "ui-10a3-boss-coming.png");
-                    string name = ContentData.Enemy(bossKind)?.displayName ?? ui.Catalog.EnemyName(bossKind);
+                    string name = ContentData.Traits(bossKind).displayName ?? ui.Catalog.EnemyName(bossKind);
                     if (!coming.Contains(name + " is coming")) bossWrong.Append("ui-10a3 boss alert: chip reads '" + coming + "'\n");
                     if (waveLine == null || !waveLine.Contains(name)) bossWrong.Append("ui-10a3 boss alert: wave panel reads '" + waveLine + "'\n");
                     game.BossHere = true;

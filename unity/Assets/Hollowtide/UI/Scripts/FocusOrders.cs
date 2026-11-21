@@ -264,7 +264,7 @@ namespace Hollowtide.UI
             sb.Append("   Speed ").Append(card.speed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
             if (card.armor > 0f) sb.Append("   Armour ").Append(Mathf.RoundToInt(card.armor));
             if (card.attackRange > 2f) sb.Append("   Range ").Append(Mathf.RoundToInt(card.attackRange));
-            var sp = EnemyCardPlan.SpecialLine(card.special, card.specialEverySeconds, card.specialIn, ContentData.Enemy(kind)?.specialName);
+            var sp = EnemyCardPlan.SpecialLine(card.special, card.specialEverySeconds, card.specialIn, ContentData.Traits(kind).specialName);
             if (sp != null) sb.Append('\n').Append(sp);
             var resists = EnemyCardPlan.Chips(card.resists, false);
             var weak = EnemyCardPlan.Chips(card.weakTo, true);

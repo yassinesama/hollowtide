@@ -139,11 +139,11 @@ namespace Hollowtide.UI
         void ShowEnemy(string kind)
         {
             Portrait(kind);
-            var c = ContentData.Enemy(kind);
-            heading.text = c?.displayName ?? catalog.EnemyName(kind);
+            var c = ContentData.Traits(kind);
+            heading.text = c.displayName ?? catalog.EnemyName(kind);
             var l = catalog.bookEnemies.TryGetValue(kind, out var e) ? BookPlan.EnemyLines(e) : new List<string>();
             // Beats and Answer with (19 Nov): content's own sentences, never typed here.
-            string beats = c?.beats, answer = c?.counter;
+            string beats = c.beats, answer = c.counter;
             if (!string.IsNullOrEmpty(beats)) l.Add("Beats: " + beats);
             if (!string.IsNullOrEmpty(answer)) l.Add("Answer with: " + answer);
             body.text = string.Join("\n\n", l);
@@ -212,7 +212,7 @@ namespace Hollowtide.UI
             var weak = CounterPlan.MonstersOf(catalog.enemyOrder, catalog.EnemyClass, CounterPlan.Weak(vs));
             if (strong.Count > 0) l.Add("Strong against: " + string.Join(", ", strong.ConvertAll(catalog.EnemyName)));
             if (weak.Count > 0) l.Add("Weak against: " + string.Join(", ", weak.ConvertAll(catalog.EnemyName)));
-            string counter = ContentData.Row(r.kind)?.counter;   // its words only: the "counter" line
+            string counter = ContentData.Traits(r.kind).counter;   // its words only: the "counter" line
             if (!string.IsNullOrEmpty(counter)) l.Add(counter);
             if (CounterPlan.WeakUnderDome(vs != null, catalog.piercesDome.Contains(r.kind))) l.Add("Weak under a dome.");
             body.text = string.Join("\n\n", l);

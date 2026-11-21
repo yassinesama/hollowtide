@@ -35,12 +35,11 @@ namespace Hollowtide.UI
         string Name(string id)
         {
             if (IsItem(id)) return catalog.ItemName(id);
-            string e = ContentData.Enemy(id)?.displayName;
-            if (!string.IsNullOrEmpty(e)) return e;
+            string shown = ContentData.Traits(id).displayName;   // a monster's, building's, wall's or gate's shown name
+            if (catalog.IsEnemy(id) && !string.IsNullOrEmpty(shown)) return shown;
             var r = catalog.Row(id);
             if (r != null && !string.IsNullOrEmpty(r.label)) return r.label;
-            string n = ContentData.Row(id)?.displayName;
-            return !string.IsNullOrEmpty(n) ? n : id.Replace('_', ' ');
+            return !string.IsNullOrEmpty(shown) ? shown : id.Replace('_', ' ');
         }
 
         public float Layout(string text, float width, bool done)

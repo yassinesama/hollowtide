@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Hollowtide.UI
 {
-    // What the screens need to know about a building kind, read in ONE place from its content row (19 Nov, the refactor's
+    // What the screens need to know about a kind (a building, or a monster's words), read in ONE place from its content row (19 Nov, the refactor's
     // rule: no kind's name typed in screen code). A screen asks a question ("does R turn it?", "does it make units?") and the
     // answer is a value of the row. A kind with no row answers no to everything. No Unity in here (make ui-check).
     public class KindTraits
@@ -20,6 +20,11 @@ namespace Hollowtide.UI
         public bool filter;        // "beltFilter": turns one picked item out to its side
         public bool overflow;      // "overflow": sends on what its front cannot take
         public bool watcher;       // the watcher flag (ContentWords.FlagWatcher): on while the belt in front of it is empty
+
+        // Its words, as the rules' content reader kept them on its EnemyRow or BuildingRow (null where the row writes none).
+        // Monsters are handed in here too (their ids never meet a building's), so a monster answers no to every building question.
+        public string displayName, plural, colour, counter, beats, specialName;
+        public readonly List<(string icon, string line)> passives = new List<(string, string)>();   // content's "passives"
 
         public bool makesUnits;    // one of its "recipes" makes a "unit"
         readonly List<string> nodeKinds = new List<string>();   // its "nodeKinds"

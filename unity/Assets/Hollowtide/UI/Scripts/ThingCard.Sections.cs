@@ -507,7 +507,7 @@ namespace Hollowtide.UI
                     t.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -58 - i * RowH), new Vector2(28, 28));
                     t.fill.raycastTarget = true;
                     int k = i;
-                    UiKit.AddTip(t.rect.gameObject, () => kinds[k] != null ? ContentData.Enemy(kinds[k])?.displayName ?? kinds[k] : "a shot whose target was gone");
+                    UiKit.AddTip(t.rect.gameObject, () => kinds[k] != null ? ContentData.Traits(kinds[k]).displayName ?? kinds[k] : "a shot whose target was gone");
                     var w = UiLook.Label("counts", rect, "", 13, UiKit.Text, TextAnchor.MiddleLeft);
                     w.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(62, -58 - i * RowH - 4), new Vector2(-88, 20));
                     rows.Add((t, w));
@@ -602,7 +602,7 @@ namespace Hollowtide.UI
                 rect = UiKit.Rect("against", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 10));
                 UiLook.Section(rect, "Against", -4, W - 40);
                 var words = new List<string>();
-                string counter = ContentData.Row(kind)?.counter;   // its words only: the "counter" line
+                string counter = ContentData.Traits(kind).counter;   // its words only: the "counter" line
                 if (!string.IsNullOrEmpty(counter)) words.Add(counter);
                 if (CounterPlan.WeakUnderDome(vs != null, cat.piercesDome.Contains(kind))) words.Add("Weak under a dome.");
                 if (cat.feedVs.TryGetValue(kind, out var feeds))

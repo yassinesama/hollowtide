@@ -274,17 +274,17 @@ namespace Hollowtide.UI
             itemGroups[id] = PileList.GroupFor(raw, junk, fed);
         }
         // One monster (21 Nov, check B5c), handed in by the bridge in the rules' order: its class is the rules' (the strong and weak
-        // lines go by it); its plural, colour and counter line are words only the screens use (ContentData.Enemy, the text the bridge
-        // handed in).
+        // lines go by it); its plural, colour and counter line are words only the screens use (its KindTraits, which the bridge
+        // hands in first).
         public void AddEnemy(string id, string cls)
         {
             if (id == null) return;
             if (!enemyOrder.Contains(id)) enemyOrder.Add(id);
             if (cls != null) enemyClass[id] = cls;
-            var e = ContentData.Enemy(id);
-            enemyNames[id] = e?.plural ?? e?.displayName ?? id.Replace('_', ' ');
-            enemyColors[id] = ContentData.Colour(e?.colour, new Color(0.7f, 0.3f, 0.3f));
-            string counter = e?.counter;
+            var e = ContentData.Traits(id);
+            enemyNames[id] = e.plural ?? e.displayName ?? id.Replace('_', ' ');
+            enemyColors[id] = ContentData.Colour(e.colour, new Color(0.7f, 0.3f, 0.3f));
+            string counter = e.counter;
             if (!string.IsNullOrEmpty(counter)) enemyNotes[id] = counter;
         }
         public Dictionary<string, string> enemyClass = new Dictionary<string, string>();

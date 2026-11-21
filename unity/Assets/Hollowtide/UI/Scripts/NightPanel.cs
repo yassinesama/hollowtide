@@ -26,6 +26,8 @@ namespace Hollowtide.UI
         string takenTip = "";
 
         public System.Action OnReplay, OnRestart;
+        // Set each frame: this run's loss goes on the leaderboard, so the second button leads to the score, not a restart.
+        public bool ScoreNext;
         // The game can go back to this night's dusk (sim CanRetryNight): else Replay looks unavailable, its tooltip says why.
         public bool CanReplay = true;
         Button replayButton;
@@ -125,6 +127,8 @@ namespace Hollowtide.UI
 
         void Second()
         {
+            // A lost run that goes on the leaderboard (21 Nov): the panel steps aside for the end of run screen (RunEnd).
+            if (lostShown && ScoreNext) { dismissedKey = shownKey; lostShown = false; root.gameObject.SetActive(false); return; }
             if (lostShown) { OnRestart?.Invoke(); return; }
             dismissedKey = shownKey;   // Go on to the day: this night's panel stays closed
             root.gameObject.SetActive(false);
@@ -193,7 +197,7 @@ namespace Hollowtide.UI
             nothingThrough.text = NightResultPlan.NothingThroughWords(r);
             nothingThrough.color = NightResultPlan.FireHit(r) ? UiKit.Flame : UiKit.Good;
             losses.text = string.Join(".   ", NightResultPlan.Losses(r));
-            secondText.text = r.lost ? "Restart the game" : "Go on to the day";
+            secondText.text = r.lost ? (ScoreNext ? "See your score" : "Restart the game") : "Go on to the day";
         }
 
         void Fill(List<(Image icon, Text count)> slots, List<(string kind, int count)> list, System.Func<string, (UiIcons.Group, string)> picture)

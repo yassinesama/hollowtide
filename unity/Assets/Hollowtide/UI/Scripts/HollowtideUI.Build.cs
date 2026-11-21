@@ -205,6 +205,13 @@ namespace Hollowtide.UI
             bool web = Application.platform == RuntimePlatform.WebGLPlayer;
             banners.QuitWords = web ? "Main menu" : "Quit";
             banners.OnQuit = () => { if (web) BackToMenu(); else Application.Quit(); };
+            // The leaderboard (21 Nov): the end of a run with its name box, and the board the menu opens.
+            runEnd = new RunEnd(safeRoot);
+            runEnd.OnRetry = PlayAgain;
+            runEnd.OnMenu = BackToMenu;
+            runEnd.EnemyName = k => Catalog.EnemyName(k);
+            boardPanel = new BoardPanel(safeRoot);
+            menu.OnBoard = () => boardPanel.Show(Game.RunBoard);
         }
 
         // The one card carries the selection panel's buttons: what each does, and how an upgrade is sent.

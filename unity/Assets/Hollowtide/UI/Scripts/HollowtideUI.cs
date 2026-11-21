@@ -917,6 +917,11 @@ namespace Hollowtide.UI
 
         // Night replay (16 Nov): back to this night's dusk; the panel opens again on the next result.
         NightPanel nightPanel;
+        RunEnd runEnd;            // the end of a run on the leaderboard (21 Nov)
+        BoardPanel boardPanel;    // the menu's Leaderboard
+        public RunEnd RunEndScreen => runEnd;        // proof scenes
+        public BoardPanel BoardScreen => boardPanel;
+        public void OpenBoard() => menu?.OnBoard?.Invoke();
         public NightPanel Night => nightPanel;   // shots
         // The panel closes only when the game takes it; a refusal stays on the panel with its words (17 Nov).
         void ReplayNight() => Game.Send(new RetryNight(), r => { if (r.ok) nightPanel?.Reset(); else { SayAtPointer(Catalog.ReasonText(r.reason, Game.State, 0)); Refused(r.reason, null); } });

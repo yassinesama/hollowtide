@@ -208,7 +208,7 @@ namespace Hollowtide.UI
     // First Night, from the sim's State.Tutorial. active is false outside it.
     // How a run without a last night went (sim State.Score, 16 Nov): nights held, how long the last night lasted, the fire's
     // health at the last dawn, and whether it was won.
-    public class UiRunScore { public int nightsSurvived, fireHpAtLastDawn; public float secondsInLastNight; public bool won; }
+    // UiRunScore, the run's result from the rules, lives with the leaderboard in RunBoard.cs (21 Nov).
 
     public class UiTutorial
     {
@@ -835,6 +835,10 @@ namespace Hollowtide.UI
         string BuildKind => null;
         string SimCommit => null;
         string ContentCommit => null;   // world, 13 Nov: the content commit, shown beside the sim's
+        // The leaderboard's store (21 Nov, docs/why/RunBoard.md): the game's file today, a hosted one later. Null: no board.
+        IRunBoard RunBoard => null;
+        // False for a run that never goes on the board (a test map from the Tests row).
+        bool RunCounts => true;
         bool MenuFirst => false;
         bool HasSave => false;
         string SaveSummary => null;

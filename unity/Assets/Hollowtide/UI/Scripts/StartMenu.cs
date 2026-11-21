@@ -28,6 +28,7 @@ namespace Hollowtide.UI
         readonly RectTransform root, choices, question, resume, credits, loading, testsRow, replays, replayRows, replayContent;
         readonly Text replayEmpty;
         readonly System.Collections.Generic.List<GameObject> replayLines = new System.Collections.Generic.List<GameObject>();
+        public System.Action OnBoard;   // the Leaderboard button (21 Nov)
         public System.Action<string> OnReplay;   // start this replay (the game loads it, then the menu closes)
         readonly Image shade, loadFill;
         // The still picture behind the start menu (19 Nov, Yassine: "it should just be an image, a screen static", no map under
@@ -122,14 +123,18 @@ namespace Hollowtide.UI
             testsRow = UiKit.Rect("tests", choices);
             testsRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0, -172), new Vector2(760, 40));
             var cb = UiKit.Button("credits", choices, "Credits", 16, ShowCredits);
-            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-180, -250), new Vector2(160, 40));
+            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-270, -250), new Vector2(160, 40));
+            // The leaderboard (21 Nov): the top 20 runs, this device's best lit (LeaderboardScreens.cs).
+            var boardEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Board);
+            var bb = UiKit.Button("leaderboard", choices, boardEntry.label, 16, () => OnBoard?.Invoke());
+            bb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -250), new Vector2(160, 40));
             // Replays (13 Nov, Yassine): the bots' games, watched with a transport bar.
             var replayEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Replays);
             var rb = UiKit.Button("replays", choices, replayEntry.label, 16, ShowReplays);
-            rb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -250), new Vector2(160, 40));
+            rb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -250), new Vector2(160, 40));
             var exitEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Exit);
             var xb = UiKit.Button("exit", choices, exitEntry.label, 16, () => OnExit?.Invoke());
-            xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(180, -250), new Vector2(160, 40));
+            xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(270, -250), new Vector2(160, 40));
 
             // After a pick: the words and a bar that follows the game's LoadProgress.
             loading = UiKit.Rect("loading", root).Fill();
@@ -579,7 +584,7 @@ namespace Hollowtide.UI
         }
 
         // For the screenshot log: what the choices show.
-        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + "Play (big), Tutorial, Replays, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
+        public string Words => (continueButton.gameObject.activeSelf ? "Continue (" + continueLine.text + "), " : "") + "Play (big), Tutorial, Leaderboard, Replays, Exit game" + (testButtons.Count > 0 ? ", tests " + testButtons.Count : "") + (loading.gameObject.activeSelf ? ", loading" : "");
 
         // While open the keyboard belongs to the menu; the loading bar follows the game.
         public void Keys()

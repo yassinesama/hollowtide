@@ -21,6 +21,8 @@ namespace Hollowtide.UI
             BarFollowsTheGame();
             if (ScreenTakesTheFrame()) return;
             var input = ScriptedInput ?? UiInput.FromMouse();
+            // The end of run screen is up (21 Nov): letters go to the name box, not to the game (the rest is off once a run ended).
+            if (runEnd != null && runEnd.Showing) { input.cancel = false; input.admin = false; input.rotate = false; }
             EscapeCloses(ref input);
             // Escape with nothing to let go of: leave for the menu. Read now, before the tools let go.
             bool escapeToMenu = input.cancel && !Placement.Active && selection.SelectedId == 0 && !nodeCard.Open && !group.Active && !attackArmed && !hero.LoadMenuOpen && !admin.Open && !(touch != null && touch.DrawerOpen);
@@ -336,8 +338,10 @@ namespace Hollowtide.UI
             float coverUnits = CoverUnits();
             banners.Under(Mathf.Max(coverUnits, wave.Bottom - 8f));   // under the wave panel
             nightPanel.CanReplay = s.canRetryNight;
+            nightPanel.ScoreNext = RunBoardPlan.Counts(s.score, s.clock.nightCount, s.tutorial.active, Game.RunCounts) && Game.RunBoard != null;
             nightPanel.Refresh(s.nightResult, s.clock.phase);
-            banners.HideEnd = nightPanel.CoversDefeat;
+            if (!nightPanel.CoversDefeat) runEnd.Refresh(s, Game);
+            banners.HideEnd = nightPanel.CoversDefeat || nightPanel.ScoreNext;   // a run on the board ends on RunEnd, never the old game over
             banners.HideAll = nightPanel.Showing;   // the dawn banner said the same; it sat on the panel's top edge (16 Nov)
             banners.Refresh(s);
             OrdersFrame(s, input);

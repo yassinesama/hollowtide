@@ -23,6 +23,22 @@ namespace Hollowtide.UI
         public static double Num(Dictionary<string, object> o, string key, double or = 0) => o != null && o.TryGetValue(key, out var v) && v is double d ? d : or;
         public static bool Bool(Dictionary<string, object> o, string key) => o != null && o.TryGetValue(key, out var v) && v is bool b && b;
 
+        // The one writer piece (21 Nov, the leaderboard file): a string as a JSON value, null as null.
+        public static string Quote(string s)
+        {
+            if (s == null) return "null";
+            var sb = new StringBuilder("\"");
+            foreach (var ch in s)
+            {
+                if (ch == '"') sb.Append("\\\"");
+                else if (ch == '\\') sb.Append("\\\\");
+                else if (ch == '\n') sb.Append("\\n");
+                else if (ch < ' ') sb.Append("\\u").Append(((int)ch).ToString("x4", CultureInfo.InvariantCulture));
+                else sb.Append(ch);
+            }
+            return sb.Append('"').ToString();
+        }
+
         static void Skip(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
 
         static object Value(string s, ref int i)

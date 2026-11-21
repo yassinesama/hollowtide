@@ -51,11 +51,66 @@ namespace Hollowtide.Bridge
         /// <summary>15 Nov: items content marks "retired" (plank): kept by the sim so old saves load, never shown in the pile.</summary>
         public static readonly HashSet<string> RetiredItems = new HashSet<string>();
 
+        // 21 Nov (check B5c): what the screens ask of a building, wall or belt row, from the rules' Catalog row and typed kind, never from
+        // a parse of buildings.json: its traits (role, shape, placement, belt flags, recipes making units, node kinds), its multipliers
+        // per monster class and its ammo's own, piercesDome, and the shots one ammo item gives.
+        static void HandBuildingFacts(Hollowtide.Game.Catalog cat, UiCatalog c)
+        {
+            var t = cat.Tables;
+            var traits = new List<KeyValuePair<string, KindTraits>>();
+            c.towerVs.Clear(); c.feedVs.Clear(); c.piercesDome.Clear();
+            foreach (var r in cat.Buildings)
+            {
+                var k = r.Kind;
+                bool gate = k != null && k.BeltGate, filter = k != null && k.BeltFilter, overflow = k != null && k.Overflow, watcher = k != null && k.Watcher;
+                var nodeKinds = new List<string>();
+                if (k?.NodeKinds != null) foreach (int nk in k.NodeKinds) nodeKinds.Add(t.NodeKinds[nk]);
+                // A facing: the rules turn a block by its front only when it overflows, gates, filters or watches (every row content
+                // gives a "front" is one of those); a plain junction has free sides.
+                bool front = gate || filter || overflow || watcher;
+                traits.Add(new KeyValuePair<string, KindTraits>(r.Id, KindTraits.Of(r.ContentKind, r.Shape, r.Placement, front, gate, filter, overflow, watcher,
+                    r.Recipes.Exists(x => x.Unit != null), nodeKinds)));
+                var vs = Doubles(r.Vs);
+                if (vs != null) c.towerVs[r.Id] = vs;
+                if (k is Hollowtide.Game.GameBuildingKind g && g.PiercesDome) c.piercesDome.Add(r.Id);
+                if (r.Feeds.Count > 0)
+                {
+                    var feeds = new List<(string, Dictionary<string, double>)>();
+                    foreach (var f in r.Feeds)
+                    {
+                        var fv = Doubles(f.Vs);
+                        feeds.Add((f.Item, Same(fv, vs) ? null : fv));
+                        if (f.ShotsPerItem is int per && per > 0) c.ammoPer[(r.Id, f.Item)] = ("shots", per);
+                    }
+                    c.feedVs[r.Id] = feeds;
+                }
+            }
+            ContentData.HandTraits(traits);
+        }
+
+        static Dictionary<string, double> Doubles(Dictionary<string, float> d)
+        {
+            if (d == null) return null;
+            var o = new Dictionary<string, double>();
+            foreach (var kv in d) o[kv.Key] = kv.Value;
+            return o;
+        }
+
+        static bool Same(Dictionary<string, double> a, Dictionary<string, double> b)
+        {
+            if (a == null || b == null) return a == b;
+            if (a.Count != b.Count) return false;
+            foreach (var kv in a) if (!b.TryGetValue(kv.Key, out var v) || Math.Abs(v - kv.Value) > 1e-6) return false;
+            return true;
+        }
+
         // The screens' catalog, filled from the ONE typed catalog of the content (sim/Game/Catalog.cs): this file parses nothing.
         public static UiCatalog MakeCatalog(IReadOnlyDictionary<string, string> content, int maxRing = int.MaxValue)
         {
             // The UI cannot see the sim: give it the sim's tile size before any row is sized in tiles.
             PlacementTool.Tile = Hollowtide.Game.GameContent.TileSize;
+            // 21 Nov (check B5c): the enemies and buildings texts loaded once for the rules, for the words only the screens use.
+            ContentData.HandRows(content.TryGetValue("enemies", out var enemiesText) ? enemiesText : null, content.TryGetValue("buildings", out var buildingsText) ? buildingsText : null);
             var c = HollowtideCatalog.Create();
             c.maxRing = maxRing;
             Hollowtide.Game.Catalog cat;
@@ -98,7 +153,7 @@ namespace Hollowtide.Bridge
             c.bookEnemies.Clear();
             foreach (var e in cat.Enemies)
             {
-                c.enemyOrder.Add(e.Id);
+                c.AddEnemy(e.Id, e.Class);   // 21 Nov (check B5c): the class is the rules'
                 if (e.Kind == null) continue;
                 if (e.Boss) c.bosses.Add(e.Id);
                 c.bookEnemies[e.Id] = new UiBookEnemy
@@ -112,6 +167,7 @@ namespace Hollowtide.Bridge
             }
             c.unitKinds.Clear();
             foreach (var u in cat.Units) c.unitKinds.Add(u.Id);
+            HandBuildingFacts(cat, c);
             // Every map in content/maps, named by the map's "name".
             var maps = new List<(string, string)>();
             foreach (var id in cat.MapIds) maps.Add((id, cat.Map(id).Name ?? id));

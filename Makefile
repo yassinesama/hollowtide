@@ -351,9 +351,10 @@ data-model:
 # The moving pieces drawing (docs/flow.d2 -> docs/flow.html). Edit the .d2 in the same pass as any change to a tool, a check, a
 # data file or a part of the game; then run this and open the page.
 # The bots that play the nights (21 Nov, his ask): the strong, average and lazy plan bots play the abbey once each with the film on,
+# make bots-films BEST_WORST=10: each bot plays seeds 1 to 10 and only its best and worst game are filmed.
 # their films go into his app's Replays menu (films play on any build), their bases at each dusk into tools/headless/out/bots-films/bases.
 bots-films: quiet
-	$(HEADLESS) -- plan-films --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json --seed 1
+	$(HEADLESS) -- plan-films --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json $(if $(BEST_WORST),--seeds 1-$(BEST_WORST),--seed 1)
 	bash unity/tools/install_films.sh tools/headless/out/bots-films/films
 
 # The strong bot's base search (21 Nov): make bots-search RESUME=<run> OUT=<run> [MINUTES=9]; its best plan is out/<run>/best.json.

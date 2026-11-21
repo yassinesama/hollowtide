@@ -594,7 +594,9 @@ namespace Hollowtide.UI
     // One link a fork or merge will make (the sim's PieceLink): what is at the other end ("belt",
     // "fork" or a building kind), whether this piece feeds it (outFlow) and on which side of this
     // piece (0 north, 1 east, 2 south, 3 west).
-    public struct UiPieceLink { public int otherId; public string otherKind; public bool outFlow; public int side; }
+    public struct UiPieceLink { public int otherId; public string otherKind; public bool outFlow; public int side;
+        // otherKind for a fork (21 Nov, check B1h): the bridge turns the rules' PieceLink.ForkKind into this word.
+        public const string Fork = "fork"; }
 
     // The enemy holding the night: where he is, his health, seconds to his next boss and its kind (may be null).
     public class UiNightHolder { public int enemyId; public string kind; public Vector2 pos; public float hp, maxHp; public float nextSummonIn; public string nextSummonKind; }
@@ -618,7 +620,9 @@ namespace Hollowtide.UI
         public Dictionary<string, float> weakTo = new Dictionary<string, float>();
     }
 
-    public struct UiPing { public Vector2 pos; public float age; public string kind; }   // kind: an enemy kind for "Runners spotted", may be null
+    public struct UiPing { public Vector2 pos; public float age; public string kind;
+        // What an attack ping says was hit, besides the belt word (21 Nov, check B1h: typed once here, the bridge sets them).
+        public const string Unit = "unit", Wall = "wall", Building = "building"; }   // kind: an enemy kind for "Runners spotted", may be null
 
     public struct UiIdAnswer { public int id; public string reason; }   // reason null: done
 

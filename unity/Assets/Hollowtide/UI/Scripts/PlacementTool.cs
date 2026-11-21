@@ -1125,7 +1125,7 @@ namespace Hollowtide.UI
             string where = side == 0 ? " above" : side == 2 ? " below" : side == 1 ? " to the right" : " to the left";
             var row = catalog.Row(kind);
             if (row != null && row.Traits.PlainBelt) return "the belt";
-            if (kind == "fork" || (row != null && row.Traits.FreeJunction)) return "the junction" + where;
+            if (kind == UiPieceLink.Fork || (row != null && row.Traits.FreeJunction)) return "the junction" + where;
             return "the " + (row != null ? row.label.ToLower() : kind.Replace('_', ' '));
         }
 

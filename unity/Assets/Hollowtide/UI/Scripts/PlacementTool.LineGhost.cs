@@ -138,8 +138,9 @@ namespace Hollowtide.UI
         // A level 1 core has no stone wall button at all, so the wooden wall tool says when it comes.
         string StoneSoon()
         {
-            if (Row.kind != "palisade") return "";
-            var stone = catalog.Row("stone");
+            var to = GroupPlan.ReinforcedKind(Row.kind);   // the stone wall up this wall's chain (the rules', 21 Nov)
+            if (to == null) return "";
+            var stone = catalog.Row(to);
             return stone != null && catalog.InRun(stone) && stone.level > catalog.coreLevel ? ". " + stone.label + " opens at main base level " + stone.level : "";
         }
 

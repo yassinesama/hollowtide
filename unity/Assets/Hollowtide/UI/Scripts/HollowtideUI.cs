@@ -284,7 +284,7 @@ namespace Hollowtide.UI
             yield return new WaitForSecondsRealtime(2f);
             var far = Game.State.hearthfire.pos + new Vector2(5000f, 5000f);
             var asks = new System.Collections.Generic.List<BarRow>();
-            foreach (var r in Catalog.rows) if (r.mode == PlaceMode.Point && r.kind != "dismantle" && Catalog.Shows(r)) asks.Add(r);
+            foreach (var r in Catalog.rows) if (r.mode == PlaceMode.Point && Catalog.Shows(r)) asks.Add(r);
             int bad = 0;
             foreach (var r in asks)
             {

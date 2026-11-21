@@ -2058,7 +2058,7 @@ namespace Hollowtide.UI.Test
 
             // 10a. Under attack and enemy spotted (10 Nov): rings on the minimap, two chips above it;
             // Home jumps to the newest alert.
-            game.State.attackPings.Add(new UiPing { pos = new Vector2(-6, 20), age = 0.4f, kind = "wall" });
+            game.State.attackPings.Add(new UiPing { pos = new Vector2(-6, 20), age = 0.4f, kind = UiPing.Wall });
             game.State.spottedPings.Add(new UiPing { pos = new Vector2(14, 30), age = 1.2f, kind = "runner" });
             yield return Frames(4);
             var jumpTo = ui.LastAlert(game.State);

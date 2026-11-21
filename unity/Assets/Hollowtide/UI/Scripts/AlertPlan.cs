@@ -33,13 +33,16 @@ namespace Hollowtide.UI
         // One chip per alert the game says is on (audit, 12 Nov: alerts are states, no timers here). attack and
         // march have their own words; any later kind shows its own name, so a new alert is never silent.
         // detail: what was hit for an attack, the plural enemy name for a march.
+        // The alert words the bridge raises (21 Nov, check B1h: typed once here, the bridge and the screens compare with these).
+        public const string AttackAlert = "attack", MarchAlert = "march", AirAlert = "air";
+
         public static string Words(string alert, string detail)
         {
             switch (alert)
             {
-                case "attack": return UnderAttack(detail);
-                case "march": return Spotted(detail);
-                case "air": return Air(detail);
+                case AttackAlert: return UnderAttack(detail);
+                case MarchAlert: return Spotted(detail);
+                case AirAlert: return Air(detail);
                 case "boss_coming": case "boss_here": return Boss(null, detail);
                 default:
                     if (string.IsNullOrEmpty(alert)) return "Alert";
@@ -62,7 +65,7 @@ namespace Hollowtide.UI
         public static bool IsBoss(string alert) => alert == "boss_coming" || alert == "boss_here";
 
         // Red for an attack, amber for the rest (a boss has its own strong look).
-        public static bool IsRed(string alert) => alert == "attack";
+        public static bool IsRed(string alert) => alert == AttackAlert;
 
         // "Runners spotted" from the kind's plural name, "Enemy spotted" without one.
         public static string Spotted(string pluralName)

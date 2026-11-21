@@ -41,7 +41,8 @@ namespace Hollowtide.UI
         }
 
         // A mark's colour group, so night marks and moment marks read apart on the line.
-        public static bool IsNight(string kind) => kind == "night";
+        public const string Night = "night";   // a night mark's kind; the bridge writes it (21 Nov, check B1h)
+        public static bool IsNight(string kind) => kind == Night;
 
         // One game of the index, as the list needs it (the menu copies UiReplayEntry into it, so the check runs without Unity).
         public class Game

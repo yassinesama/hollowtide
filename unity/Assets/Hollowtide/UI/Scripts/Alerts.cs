@@ -33,11 +33,11 @@ namespace Hollowtide.UI
             if (Game == null) return;
             var listed = Game.ActiveAlerts;
             if (listed != null) { foreach (var a in listed) alertsNow.Add(a); return; }
-            if (Game.AttackAlertOn) { var p = Newest(s.attackPings); alertsNow.Add(("attack", p != null ? p.Value.pos : s.hearthfire.pos)); }
+            if (Game.AttackAlertOn) { var p = Newest(s.attackPings); alertsNow.Add((AlertPlan.AttackAlert, p != null ? p.Value.pos : s.hearthfire.pos)); }
             if (Game.MarchAlertOn)
             {
                 var p = Newest(s.spottedPings);
-                alertsNow.Add(("march", s.holder != null ? s.holder.pos : p != null ? p.Value.pos : s.hearthfire.pos));
+                alertsNow.Add((AlertPlan.MarchAlert, s.holder != null ? s.holder.pos : p != null ? p.Value.pos : s.hearthfire.pos));
             }
         }
 
@@ -53,8 +53,8 @@ namespace Hollowtide.UI
         // The detail an alert's words need: what was hit for an attack, the enemy's plural for a march.
         string AlertDetail(UiState s, string kind)
         {
-            if (kind == "attack") { var p = Newest(s.attackPings); return p != null ? p.Value.kind : null; }
-            if (kind == "march") { var p = Newest(s.spottedPings); return p != null && p.Value.kind != null ? Catalog.EnemyName(p.Value.kind) : null; }
+            if (kind == AlertPlan.AttackAlert) { var p = Newest(s.attackPings); return p != null ? p.Value.kind : null; }
+            if (kind == AlertPlan.MarchAlert) { var p = Newest(s.spottedPings); return p != null && p.Value.kind != null ? Catalog.EnemyName(p.Value.kind) : null; }
             return null;
         }
 
@@ -80,9 +80,9 @@ namespace Hollowtide.UI
                 var bk = BossKind(s, at);
                 return AlertPlan.Boss(ContentData.AlertLine(kind) ?? ContentData.AlertLine("boss_coming"), bk != null ? BossName(bk) : null);
             }
-            if (kind == "air") return AlertPlan.Air(ContentData.AlertLine("air"));
+            if (kind == AlertPlan.AirAlert) return AlertPlan.Air(ContentData.AlertLine(AlertPlan.AirAlert));
             // Any later alert with a line in content's words.json "alerts" shows it (19 Nov: "blood_moon": "Blood moon tonight").
-            if (kind != "attack" && kind != "march") { var line = ContentData.AlertLine(kind); if (!string.IsNullOrEmpty(line)) return line; }
+            if (kind != AlertPlan.AttackAlert && kind != AlertPlan.MarchAlert) { var line = ContentData.AlertLine(kind); if (!string.IsNullOrEmpty(line)) return line; }
             return AlertPlan.Words(kind, AlertDetail(s, kind));
         }
 

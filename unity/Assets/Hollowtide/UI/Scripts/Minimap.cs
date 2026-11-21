@@ -86,7 +86,7 @@ namespace Hollowtide.UI
             float ring = Bounds.width / Px * 8f;
             foreach (var p in state.attackPings) if (p.age < AlertPlan.AttackSeconds && (sim - p.pos).magnitude < ring) { OnGo?.Invoke(p.pos); return; }
             foreach (var p in state.spottedPings) if (p.age < AlertPlan.SpottedSeconds && (sim - p.pos).magnitude < ring) { OnGo?.Invoke(p.pos); return; }
-            if (Marks != null) foreach (var m in Marks) if (m.kind == "air" && (sim - m.at).magnitude < ring) { OnGo?.Invoke(m.at); return; }
+            if (Marks != null) foreach (var m in Marks) if (m.kind == AlertPlan.AirAlert && (sim - m.at).magnitude < ring) { OnGo?.Invoke(m.at); return; }
             // A tap close to the hero dot re-locks the camera on him.
             float near = Bounds.width / Px * 5f;
             if (!state.hero.dead && (sim - state.hero.pos).magnitude < near) { OnFindHero?.Invoke(); return; }
@@ -276,7 +276,7 @@ namespace Hollowtide.UI
             // Flyers coming: an amber double ring where the game places them, growing again and again while the alert is on.
             if (Marks != null)
                 foreach (var m in Marks)
-                    if (m.kind == "air")
+                    if (m.kind == AlertPlan.AirAlert)
                     {
                         float r = AlertPlan.RingPixels(Time.unscaledTime);
                         Ring(m.at, onePx * r, Wake); Ring(m.at, onePx * (r + 0.6f), Wake);

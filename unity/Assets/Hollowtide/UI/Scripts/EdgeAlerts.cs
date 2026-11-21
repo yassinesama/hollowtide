@@ -49,12 +49,12 @@ namespace Hollowtide.UI
         {
             UiWall wall = null; float wd = 9f;
             foreach (var w in s.walls) { float d = (((w.from + w.to) / 2f) - p.pos).sqrMagnitude; if (d < wd) { wd = d; wall = w; } }
-            if (p.kind == "wall" && wall != null)
+            if (p.kind == UiPing.Wall && wall != null)
                 return (Catalog.Row(wall.kind)?.label?.ToLower() ?? "wall", (UiIcons.Group.Buildings, wall.kind), CompassPlan.Breach(wall.hp, wall.maxHp));
             UiBuilding b = null; float bd = 16f;
             foreach (var x in s.buildings) { float d = (x.pos - p.pos).sqrMagnitude; if (d < bd) { bd = d; b = x; } }
             if (b != null) return (Catalog.Row(b.kind)?.label?.ToLower() ?? b.kind.Replace('_', ' '), (UiIcons.Group.Buildings, b.kind), false);
-            if (p.kind == "unit") return ("unit", (UiIcons.Group.Units, ContentData.Picture("hurtUnit")), false);
+            if (p.kind == UiPing.Unit) return ("unit", (UiIcons.Group.Units, ContentData.Picture("hurtUnit")), false);
             // No thing found near it: the belt's picture when the ping names the belt, else the bar's first wall.
             bool belt = p.kind != null && p.kind == Catalog.PlainBelt?.kind;
             return (p.kind ?? "something", (UiIcons.Group.Buildings, belt ? p.kind : Catalog.FirstWall?.kind), false);

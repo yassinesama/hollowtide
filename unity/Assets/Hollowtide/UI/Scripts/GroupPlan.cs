@@ -45,15 +45,16 @@ namespace Hollowtide.UI
         // Every "the hero is too far" reason: by day, at night and in winter (sim, 13 and 14 Nov).
         public static bool IsFar(string reason) => reason == TooFar || reason == "too_far_at_night" || reason == "too_far_in_winter";
 
-        // What a wall piece or gate becomes when reinforced, or null at the top (8 Nov):
-        // a wall piece goes to stone; a gate goes to a stone gate.
-        public static string ReinforcedKind(string kind)
+        // What a wall piece or gate becomes when reinforced, or null at the top (8 Nov): a wall piece goes to stone; a gate goes to a
+        // stone gate. 21 Nov (check B1h): no wall name typed here; the bridge hands in, once a run, the first kind up each kind's chain
+        // that is made of stone, from the rules' chain and materials.
+        static readonly Dictionary<string, string> stoneStep = new Dictionary<string, string>();
+        public static void StoneSteps(IEnumerable<(string kind, string to)> pairs)
         {
-            if (kind == null) return null;
-            if (kind == "gate") return "gate_stone";
-            if (kind.StartsWith("gate")) return null;
-            return kind == "stone" ? null : "stone";
+            stoneStep.Clear();
+            if (pairs != null) foreach (var (kind, to) in pairs) if (kind != null && to != null) stoneStep[kind] = to;
         }
+        public static string ReinforcedKind(string kind) => kind != null && stoneStep.TryGetValue(kind, out var to) ? to : null;
 
         // The rows, biggest group first, ties in the order they came.
         public static List<GroupRow> Rows(IList<GroupMember> members)

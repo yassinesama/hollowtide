@@ -55,6 +55,8 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_gate_steps_up_one_kind_and_a_wall_goes_to_stone()
         {
+            // The first stone kind up each chain, as the bridge hands it in from the rules (21 Nov, check B1h).
+            GroupPlan.StoneSteps(new[] { ("palisade", "stone"), ("plank", "stone"), ("gate", "gate_stone"), ("gate_plank", "gate_stone") });
             Assert.Equal("gate_stone", GroupPlan.ReinforcedKind("gate"));
             Assert.Null(GroupPlan.ReinforcedKind("gate_stone"));
             Assert.Equal("stone", GroupPlan.ReinforcedKind("palisade"));

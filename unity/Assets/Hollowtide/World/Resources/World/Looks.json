@@ -79,7 +79,7 @@
   "_hero": "The hero's body, the same shape as a soldier's row: his model and its palette picture (both in Resources/Hero, built by docs/art/hero/build_hero.py on the KayKit shared skeleton, so every pack clip plays on him), and the pack props he never shows (hide). The axes in his hands are the pack's 1H_Axe and 2H_Axe, kept in the file and recoloured to his palette. bowOnlyInUse: the crossbow in his hand is put away while he walks, runs or carries, and shown only when he shoots, aims or reloads (21 Nov: at its size it reached the ground while he ran). Since 21 Nov this replaces the Barbarian typed in HeroLook.cs.",
   "hero": {"model": "Hero/Hero", "texture": "Hero/hero_texture", "attack": "Shoot2H", "bow": true, "bowOnlyInUse": true, "hide": []},
 
-  "_buildings": "Which model each building kind is made from. hex: the old kit model (World/Hex). made: a look built by code, by its name in WorldGame's Made list. oak: content's own model, which wins when the file exists (oakMade: how it is fitted, by its name in the OakMade list). wooden: a stone kit model tinted as wood at level 1. plain: no stone or iron version. A kind with no row is drawn from the model file of its own name. The other words are what the moving and feel code asks for, never a kind by name: tower (how a kit tower moves: bow, arm, coil, frost, flame, holy), interval, still (does not turn), flash (its muzzle flash look), ammoPart (the ammo shown on it), crew (who works a feel tower: ballista, harpoon, volley), maker (how a workshop works its item: saw, wheel, smith, kiln, joiner), smoke, fireGlow, gather (wood, ore), store (pile, crates), unloads, fire (the hearth), tiles (its width when content gives none), hub (merge, junction), block (gate, filter, lamp). For the icon maker: iconModel (the model file its icon is drawn from when it has none of its own name), iconBadge (the model shot small in its icon corner, a maker's product).",
+  "_buildings": "Which model each building kind is made from. hex: the old kit model (World/Hex). made: a look built by code, by its name in WorldGame's Made list. oak: content's own model, which wins when the file exists (oakMade: how it is fitted, by its name in the OakMade list). wooden: a stone kit model tinted as wood at level 1. plain: no stone or iron version. A kind with no row is drawn from the model file of its own name. The other words are what the moving and feel code asks for, never a kind by name: tower (how a kit tower moves: bow, arm, coil, frost, flame, holy), interval, still (does not turn), flash (its muzzle flash look), ammoPart (the ammo shown on it), crew (who works a feel tower: ballista, harpoon, volley), maker (how a workshop works its item: saw, wheel, smith, kiln, joiner), smoke, fireGlow, gather (wood, ore), store (pile, crates), unloads, fire (the hearth), tiles (its width when content gives none), hub (merge, junction), block (gate, filter, lamp). For the icon maker: iconModel (the model file its icon is drawn from when it has none of its own name), iconBadge (the model shot small in its icon corner, a maker's product), icon (its icon drawn by code, by that word in the icon maker; else its made word), iconTight (its icon framed tighter, 0.72 = 72 percent).",
   "buildings": {
     "arrow_tower":   {"hex": "building_tower_base_blue", "oak": "arrow_tower", "wooden": true, "tower": "bow", "ammoPart": "arrow", "flash": "arrow", "store": "pile"},
     "catapult":      {"hex": "building_tower_catapult_blue", "oak": "catapult", "wooden": true, "tower": "arm", "interval": 2, "flash": "rock"},
@@ -105,13 +105,14 @@
     "belt_overflow": {"oak": "belt_overflow", "oakMade": "side_arrows", "arrow": "belt_overflow_arrow_s_out", "hub": "junction"},
     "ballista_mast": {"oak": "ballista_mast", "crew": "ballista", "ammoPart": "bolt"},
     "stick_maker":   {"iconBadge": "item_stick"},
+    "belt":          {"icon": "belt"},
     "point_maker":   {"iconBadge": "item_stone_point"},
     "belt_water":    {"iconModel": "belt_water_straight"},
     "harpoon_pier":  {"oak": "harpoon_pier", "crew": "harpoon"},
     "volley_tower":  {"crew": "volley", "ammoPart": "volley"},
     "belt_gate":     {"block": "gate"},
     "belt_filter":   {"block": "filter"},
-    "watcher":       {"block": "lamp"},
+    "watcher":       {"block": "lamp", "iconTight": 0.72},
     "stake_trap":    {"trap": true, "oak": "stake_trap"}
   },
 
@@ -151,15 +152,15 @@
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",
   "beltShapes": ["belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left"],
 
-  "_walls": "Which piece each wall kind is laid with. post: what its corner posts are made of (stone, plank; else wood). wood: a wooden piece (its rebuild throws wood chips). hex and length: the old kit piece. made: a piece built by code. oak: content's piece, which wins when the file exists (gate: made a gate long, else a tile long; unnamed: the look does not carry the file name). else: the wall kind whose look it takes until its own file exists.",
+  "_walls": "Which piece each wall kind is laid with. masonry: a stone piece (a boss blow on it throws stone). post: what its corner posts are made of (stone, plank; else wood). wood: a wooden piece (its rebuild throws wood chips). hex and length: the old kit piece. made: a piece built by code. oak: content's piece, which wins when the file exists (gate: made a gate long, else a tile long; unnamed: the look does not carry the file name). else: the wall kind whose look it takes until its own file exists.",
   "walls": {
     "palisade":        {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade", "wood": true},
-    "stone":           {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true, "post": "stone"},
+    "stone":           {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true, "post": "stone", "masonry": true},
     "gate":            {"hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "gate": true, "unnamed": true, "wood": true},
     "plank":           {"made": "plank_fence", "oak": "wall_plank", "post": "plank", "wood": true},
     "reinforced":      {"oak": "wall_reinforced"},
     "gate_plank":      {"oak": "gate_plank", "gate": true, "else": "gate", "wood": true},
-    "gate_stone":      {"oak": "gate_stone", "gate": true, "else": "gate"},
+    "gate_stone":      {"oak": "gate_stone", "gate": true, "else": "gate", "masonry": true},
     "gate_reinforced": {"oak": "gate_reinforced", "gate": true, "else": "gate"}
   }
 }

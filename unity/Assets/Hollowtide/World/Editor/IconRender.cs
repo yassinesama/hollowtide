@@ -60,15 +60,20 @@ namespace Hollowtide.World.Editor
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WorldKit.Model(r, "World/Hex/" + file, hexTex, tint, 2.4f));
             foreach (var (kind, file, _) in WorldGame.WallModels())
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WallRow(r, file, hexTex));
-            made += Shoot(cam, stage, Path.Combine(buildings, "belt.png"), Belt);
-            made += Shoot(cam, stage, Path.Combine(buildings, "splitter.png"), Splitter);
-            made += Shoot(cam, stage, Path.Combine(buildings, "lumber_camp.png"), r => WorldGame.CampLook(r, hexTex, 2.4f, true));
-            made += Shoot(cam, stage, Path.Combine(buildings, "mine.png"), r => WorldKit.Model(r, "World/Hex/building_mine_blue", hexTex, Color.white, 2.4f));
-            made += Shoot(cam, stage, Path.Combine(buildings, "belt_merge.png"), r => WorldGame.MergeLook(r, hexTex, 1.1f));
-            made += Shoot(cam, stage, Path.Combine(buildings, "sawmill.png"), r => WorkBenches.Sawmill(r, 2.4f));
-            made += Shoot(cam, stage, Path.Combine(buildings, "mason.png"), r => WorkBenches.Mason(r, 2.4f));
-            made += Shoot(cam, stage, Path.Combine(buildings, "unloader.png"), r => WorkBenches.Unloader(r, 2.4f));
-            made += Shoot(cam, stage, Path.Combine(buildings, "plank.png"), PlankRow);
+            // 21 Nov: the looks built by code, by the word on the kind's look row ("icon", else its "made" look), never by its name.
+            var byCode = new Dictionary<string, Func<Transform, GameObject>>
+            {
+                ["belt"] = Belt, ["stump"] = r => WorldGame.CampLook(r, hexTex, 2.4f, true), ["hub"] = r => WorldGame.MergeLook(r, hexTex, 1.1f),
+                ["saw_bench"] = r => WorkBenches.Sawmill(r, 2.4f), ["wheel_bench"] = r => WorkBenches.Mason(r, 2.4f),
+                ["unload_bench"] = r => WorkBenches.Unloader(r, 2.4f), ["plank_fence"] = PlankRow,
+            };
+            foreach (var section in new[] { "buildings", "walls" })
+                foreach (var k in LookTable.KindsOf(section))
+                {
+                    var row = section == "walls" ? LookTable.Wall(k) : LookTable.Building(k);
+                    if (Retired.Contains(k) || !((LookTable.S(row, "icon") ?? LookTable.S(row, "made")) is string how) || !byCode.TryGetValue(how, out var draw)) continue;
+                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => draw(r));
+                }
             // 21 Nov: the lists of oak pieces typed here by name (the overflow, the mast, the hearthfire, the trap, the bridge) are gone:
             // every content building with its own model file is shot by the loop below, a belt piece with the treads; the gates by
             // the walls' loop; a building drawn from another file says so with "iconModel" on its look row.
@@ -174,14 +179,12 @@ namespace Hollowtide.World.Editor
             // Our units for ui's cooking ring (content and design, 9 Nov): the same bodies and tints as WorldGame's unit look.
             var unitsDir = Path.Combine(Root, "Units");
             Directory.CreateDirectory(unitsDir);
-            foreach (var (name, model, texName, tint) in new[]
+            foreach (var name in LookTable.KindsOf("units"))
             {
-                ("archer", "Characters/RogueHooded", "Characters/rogue_texture", Color.white),
-                ("knight", "Characters/Knight", "Characters/knight_texture", Color.white),
-                ("pyromancer", "Characters/Mage", "Characters/mage_texture", new Color(1.4f, 0.5f, 0.25f)),
-            })
-            {
-                var unitTex = Resources.Load<Texture2D>(texName);
+                var u = LookTable.Unit(name);
+                if (u == null) continue;
+                string model = u.Model; var tint = u.Tint;
+                var unitTex = u.Texture != null ? Resources.Load<Texture2D>(u.Texture) : null;
                 made += ShootFace(cam, stage, Path.Combine(unitsDir, name + ".png"), r => WorldKit.Model(r, model, unitTex, tint, 2f, true));
             }
             // The hero for the multi selection panel (content, 13 Nov): as HeroLook draws him, same camera and size as the units.
@@ -219,18 +222,21 @@ namespace Hollowtide.World.Editor
             }
             if (System.Array.IndexOf(CreatureLook.Names, kind) >= 0 && ArtTable.Model(kind) != null) return r => CreatureLook.Picture(r, kind);
             if (BossLook.Picture(stage, kind) is GameObject probe) { UnityEngine.Object.DestroyImmediate(probe); return r => BossLook.Picture(r, kind); }
-            if (kind == "exploder") return r => ExploderPicture(r, skel);   // a crowd body with a prop on it: its own code until props are data
-            var (model, tint) = EnemyBody(kind);
+            // A crowd body from its look row (model, tint), with its prop on it when the row names one (the exploder's TNT belt).
+            var erow = LookTable.Row(kind);
+            string model = LookTable.S(erow, "model"), prop = LookTable.S(erow, "prop");
+            var tint = LookTable.Colour(erow?["tint"], Color.white);
+            if (model != null && prop != null) return r => PropPicture(r, skel, model, tint, prop);
             if (model != null) return r => Idle(WorldKit.Model(r, model, skel, tint, 2f, true));
             if (ArtTable.Model(kind) != null) return r => CreatureLook.Picture(r, kind);
             return null;
         }
 
-        // 19 Nov (content dd674423): the exploder, the bat's body on the ground with feel's TNT belt on it.
-        static GameObject ExploderPicture(Transform r, Texture2D skel)
+        // 19 Nov (content dd674423): a crowd body with feel's prop on it (the exploder's TNT belt), from its look row.
+        static GameObject PropPicture(Transform r, Texture2D skel, string model, Color tint, string prop)
         {
-            var body = WorldKit.Model(r, "Characters/Skeleton_Rogue", skel, new Color(0.45f, 0.35f, 0.6f), 2f, true);
-            var tnt = ArtTable.Model("exploder_tnt");
+            var body = WorldKit.Model(r, model, skel, tint, 2f, true);
+            var tnt = ArtTable.Model(prop);
             if (body != null && tnt != null)
             {
                 var b = WorldKit.Bounds(body.transform);
@@ -323,7 +329,8 @@ namespace Hollowtide.World.Editor
                 halfW = Mathf.Max(halfW, Mathf.Abs(local.x)); halfH = Mathf.Max(halfH, Mathf.Abs(local.y));
             }
             cam.orthographicSize = Mathf.Max(halfW, halfH) / 0.9f;
-            if (Tighter.TryGetValue(Path.GetFileNameWithoutExtension(path), out var tight)) cam.orthographicSize *= tight;
+            // 19 Nov (design: the watcher small on its base): a building framed tighter than its whole box ("iconTight" on its row).
+            cam.orthographicSize *= LookTable.F(LookTable.Building(Path.GetFileNameWithoutExtension(path)), "iconTight", 1f);
             cam.transform.position = b.center - cam.transform.forward * (radius * 4f + 5f);
 
             int px = Size * Supersample;
@@ -564,21 +571,7 @@ namespace Hollowtide.World.Editor
             return go;
         }
 
-        static (string model, Color tint) EnemyBody(string kind) => kind switch
-        {
-            "husk" => ("Characters/Skeleton_Warrior", Color.white),
-            "fire_elemental" => ("Characters/Skeleton_Mage", new Color(1f, 0.45f, 0.3f)),
-            "ice_elemental" => ("Characters/Skeleton_Mage", new Color(0.5f, 0.75f, 1f)),
-            "ghost" => ("Characters/Skeleton_Rogue", new Color(0.8f, 0.95f, 1f)),
-            "bat" => ("Characters/Skeleton_Rogue", new Color(0.45f, 0.35f, 0.6f)),
-            "golem" => ("Characters/Skeleton_Warrior", new Color(0.6f, 0.58f, 0.55f)),
-            "rift_mother" => ("Characters/Skeleton_Warrior", new Color(0.75f, 0.35f, 0.75f)),
-            "runner" => ("Characters/Skeleton_Minion", Color.white),
-            _ => (null, Color.white),   // no look: Unknown draws a "?"
-        };
 
-        // 19 Nov (design: the watcher small on its base): kinds framed tighter than the whole bounding box.
-        static readonly Dictionary<string, float> Tighter = new Dictionary<string, float> { ["watcher"] = 0.72f };
 
         // Only the shut or lit state of a part switched in the game: every part ending _open or _off hidden.
         static GameObject ShutState(GameObject go)

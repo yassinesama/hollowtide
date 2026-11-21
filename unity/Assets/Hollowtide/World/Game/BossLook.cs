@@ -294,7 +294,7 @@ namespace Hollowtide.World
             for (int i = 0; i < c.WallCount; i++)
             {
                 int k = c.WallKind[i]; string n = k >= 0 && k < WallNames.Count ? WallNames[k] : null;
-                if (n == null || !n.Contains("stone")) continue;
+                if (!LookTable.Is(LookTable.Wall(n), "masonry")) continue;   // a stone piece ("masonry" on its walls row)
                 var a = new Vector2(c.WallFromX[i], c.WallFromY[i]); var e = new Vector2(c.WallToX[i], c.WallToY[i]);
                 var ab = e - a; float u = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude) : 0f;
                 if (Vector2.Distance(q, a + ab * u) < 1.3f) return true;

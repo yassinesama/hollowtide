@@ -35,7 +35,7 @@ namespace Hollowtide.World
             for (int i = 0; i < s.WallCount; i++)
             {
                 string kind = WallNames != null && s.WallKind[i] >= 0 && s.WallKind[i] < WallNames.Count ? WallNames[s.WallKind[i]] : "";
-                bool gate = kind.StartsWith("gate");
+                bool gate = WallRenderer.IsGate(kind);
                 if (!gate && s.WallId[i] % TorchEvery != 0) continue;
                 if (s.WallHp01[i] <= 0f) continue;
                 var a = new Vector2(s.WallFromX[i], s.WallFromY[i]);

@@ -47,6 +47,11 @@ quiet:
 # Every Unity run, build, playtest and launch holds the build lock (CONTRACT.md section 7b2).
 LOCKED := $(CURDIR)/unity/tools/with-lock.sh
 LOCK_ONLY := $(LOCKED) --no-grant
+# 21 Nov (bots): no dotnet helper process outlives the command that started it (MSBuild nodes, the build server, the compiler
+# server): they held pipes open, so `make x | tail` never ended, and make quiet saw them as a run still going.
+export MSBUILDDISABLENODEREUSE := 1
+export DOTNET_CLI_USE_MSBUILD_SERVER := 0
+export UseSharedCompilation := false
 # 21 Nov (design): a bot run (tournament, sweeps, plan films) is a heavy CPU job: it holds the same lock as a Unity build, so the push
 # gate's guided games and a build wait for it instead of failing beside it. Start bot runs through these targets, never a bare dotnet run.
 comma := ,

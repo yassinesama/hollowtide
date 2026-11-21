@@ -93,7 +93,7 @@ namespace Hollowtide.Bridge
             GuidedRunId = guided && mode.Length > 7 ? mode.Substring(7) : null;
             TutorialRun = mode == "tutorial" || guided;
             bool test = mode != null && mode.StartsWith("map:");
-            TestMapRun = test;
+            TestMapRun = test && !GameMaps.Playable(mode.Substring(4));   // the abbey from Play saves; Range and test-* do not
             SaveSlot.Held = false;
             bool fresh = mode == "play";
             if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; SaveSlot.ResumedOther = false; Saved = null; }   // a new game takes the slot

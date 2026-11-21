@@ -527,7 +527,11 @@ namespace Hollowtide.World
             var at = h != 0f || s.Flies ? WorldKit.ToWorld(x, y, h) : WorldKit.ToWorld(x, y);
             if (s.Flies)
             {
-                float lift = EnemyPresence.FlightLift(slot, at, facing);   // the one flight rule, the crowd's flyers use it too
+                // Its parts as drawn last frame (21 Nov: a bat's wing went into a cliff face beside it), measured from the root, which
+                // stands the table's offset away from at.
+                var (below, across) = EnemyPresence.Reach(root);
+                float offY = s.Offset == "world" || s.Offset == "turned" ? kind.Look.TableOffset.y : 0f;
+                float lift = EnemyPresence.FlightLift(slot, at, facing, below - offY, across + new Vector2(kind.Look.TableOffset.x, kind.Look.TableOffset.z).magnitude);   // the one flight rule, the crowd's flyers use it too
                 at.y += lift; if (lift > MostRockLift) MostRockLift = lift;
             }
             if (d.Pull != 0f) at -= facing * Vector3.forward * d.Pull;

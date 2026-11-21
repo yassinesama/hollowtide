@@ -27,19 +27,94 @@ namespace Hollowtide.World
         static readonly int[] liftFrame = new int[8192];
         public static float MostRockLift; public static int FramesInRock;   // checks
 
-        // How much a flyer at pos, facing that way, rises over the drawn rock this frame.
-        public static float FlightLift(int slot, Vector3 pos, Quaternion facing)
+        // How much a flyer at pos, facing that way, rises this frame: its anchor AboveRock over the drawn rock under it and LookAhead
+        // ahead, and (21 Nov, the sinking scene: a bat's wing 1.34 m into a raised ground's cliff face, a kite 0.39 m into the ground)
+        // its lowest drawn point GroundRoom over the ground and rock under its whole spread, here and ahead. below and across are the
+        // body's reach around the anchor as drawn (Reach): how far its lowest part hangs under it and how far its parts spread.
+        public const float GroundRoom = 0.1f;
+        public static float FlightLift(int slot, Vector3 pos, Quaternion facing, float below = 0f, float across = 0f)
         {
-            if (RockTop == null || slot < 0 || slot >= lift.Length) return 0f;
+            if (slot < 0 || slot >= lift.Length) return 0f;
             var ahead = facing * Vector3.forward * LookAhead;
-            float top = Mathf.Max(RockTop(pos.x, pos.z), RockTop(pos.x + ahead.x, pos.z + ahead.z));
-            float want = Mathf.Max(0f, top + AboveRock - pos.y);
+            float top = RockTop != null ? Mathf.Max(RockTop(pos.x, pos.z), RockTop(pos.x + ahead.x, pos.z + ahead.z)) : 0f;
+            float floor = Mathf.Max(Spread(pos.x, pos.z, across), Spread(pos.x + ahead.x, pos.z + ahead.z, across));
+            float want = Mathf.Max(0f, Mathf.Max(top + AboveRock - pos.y, floor + GroundRoom - (pos.y - below)));
             bool fresh = liftFrame[slot] < Time.frameCount - 1;   // not drawn last frame: no easing from 0
             lift[slot] = fresh ? want : Mathf.Lerp(lift[slot], want, 1f - Mathf.Exp(-(want > lift[slot] ? 12f : 3f) * Time.deltaTime));
             liftFrame[slot] = Time.frameCount;
             if (lift[slot] > MostRockLift) MostRockLift = lift[slot];
             if (top > 0f && pos.y + lift[slot] < top) FramesInRock++;
             return lift[slot];
+        }
+        // The highest ground or rock under a round spread: its middle and eight points on its rim.
+        static float Spread(float x, float z, float across)
+        {
+            float g = GroundUnder(x, z);
+            if (across <= 0f) return g;
+            for (int k = 0; k < 8; k++) { float a = k * Mathf.PI / 4f; g = Mathf.Max(g, GroundUnder(x + Mathf.Cos(a) * across, z + Mathf.Sin(a) * across)); }
+            return g;
+        }
+
+        // 21 Nov (the sinking scene: dead drakeling 0.98 m, bat 0.63 m, kite 0.35 m under the ground): a body laid with its anchor on
+        // the ground still reaches under it where its parts hang below the anchor or tip over in the fall. Every drawer lifts a lying
+        // body by this, measured on its drawn points (a mesh it cannot read: its box's corners): how far the lowest one is under the
+        // ground beneath that point; 0 when none is.
+        public static float UnderGround(Transform root)
+        {
+            if (root == null) return 0f;
+            ownParts.Clear(); ownBaked = 0;
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled) continue;
+                if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null)
+                {
+                    if (ownBaked == ownBakes.Count) ownBakes.Add(new Mesh { name = "lying body bake" });
+                    var m = ownBakes[ownBaked++];
+                    sk.BakeMesh(m, true);
+                    ownParts.Add((m, Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one)));
+                }
+                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) ownParts.Add((mf.sharedMesh, r.transform.localToWorldMatrix));
+            }
+            float worst = 0f;
+            foreach (var (mesh, place) in ownParts) worst = Mathf.Max(worst, UnderGround(mesh, place));
+            return worst;
+        }
+        public static float UnderGround(Mesh mesh, Matrix4x4 place)
+        {
+            if (mesh == null) return 0f;
+            float worst = 0f;
+            if (mesh.isReadable) { mesh.GetVertices(groundPoints); foreach (var v in groundPoints) worst = Mathf.Max(worst, Below(place.MultiplyPoint3x4(v))); }
+            else foreach (var c in Corners(mesh.bounds)) worst = Mathf.Max(worst, Below(place.MultiplyPoint3x4(c)));
+            return worst;
+        }
+        static float Below(Vector3 w) => Ground.At(w.x, w.z) - w.y;
+        static readonly List<(Mesh mesh, Matrix4x4 place)> ownParts = new List<(Mesh, Matrix4x4)>();
+        static readonly List<Mesh> ownBakes = new List<Mesh>();
+        static int ownBaked;
+        static readonly List<Vector3> groundPoints = new List<Vector3>();
+
+        /// <summary>A drawn body's reach around its anchor, from its renderers as drawn last frame: how far its lowest part hangs
+        /// under the anchor and how far its parts spread across from it.</summary>
+        public static (float below, float across) Reach(Transform root)
+        {
+            if (root == null) return (0f, 0f);
+            root.GetComponentsInChildren(false, reachParts);
+            bool any = false; Bounds b = default;
+            foreach (var r in reachParts)
+            {
+                if (!r.enabled || !(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+                if (any) b.Encapsulate(r.bounds); else { b = r.bounds; any = true; }
+            }
+            if (!any) return (0f, 0f);
+            var p = root.position;
+            return (p.y - b.min.y, Mathf.Max(Mathf.Max(p.x - b.min.x, b.max.x - p.x), Mathf.Max(p.z - b.min.z, b.max.z - p.z)));
+        }
+        static readonly List<Renderer> reachParts = new List<Renderer>();
+        /// <summary>The same from a mesh drawn at its anchor with that size (the crowd), turned any way about the vertical.</summary>
+        public static (float below, float across) Reach(Bounds mesh, Vector3 size)
+        {
+            float x = Mathf.Max(Mathf.Abs(mesh.min.x), Mathf.Abs(mesh.max.x)) * size.x, z = Mathf.Max(Mathf.Abs(mesh.min.z), Mathf.Abs(mesh.max.z)) * size.z;
+            return (-mesh.min.y * size.y, Mathf.Sqrt(x * x + z * z));
         }
 
         // The posed bodies shown this frame, by enemy slot, for the one click pick.
@@ -55,7 +130,7 @@ namespace Hollowtide.World
         static readonly Dictionary<int, float> diedAt = new Dictionary<int, float>();
         public static void Died(int slot) => diedAt[slot] = Time.time;
 
-        sealed class Left { public GameObject Root; public float Born, Dawn = -1f, FromY; public Vector3 Scale; public Quaternion Turn; }
+        sealed class Left { public GameObject Root; public float Born, Dawn = -1f, FromY, Raise; public bool Laid; public Vector3 Scale; public Quaternion Turn; }
         static readonly List<Left> left = new List<Left>();
         public static int LeftCount => left.Count;
 
@@ -103,7 +178,11 @@ namespace Hollowtide.World
                 p.y = Mathf.Lerp(Mathf.Max(l.FromY, ground), ground, fall) - sink;
                 l.Root.transform.SetPositionAndRotation(p, l.Turn * Quaternion.Euler(70f * fall, 0f, 25f * fall));
                 l.Root.transform.localScale = new Vector3(l.Scale.x, l.Scale.y * (1f - 0.75f * flat), l.Scale.z);
-                if (since > FallSeconds + 0.1f && sink == 0f) Rested(p.y, p.x, p.z);
+                // Lifted by its lowest drawn point (UnderGround), measured while it tips and flattens, then kept as it lies.
+                if (!l.Laid) { l.Root.transform.position = p + Vector3.up * sink; l.Raise = UnderGround(l.Root.transform); l.Laid = flat >= 1f; }
+                p.y += l.Raise;
+                l.Root.transform.position = p;
+                if (since > FallSeconds + 0.1f && sink == 0f) Rested(p.y - l.Raise, p.x, p.z);   // its anchor's fall, before the lift
                 DeadBody(l.Root.name, l.Root.transform, sink > 0f);   // the posed body's root is named after its kind
             }
         }
@@ -170,6 +249,8 @@ namespace Hollowtide.World
             foreach (var s in partSources) if (s(slot, into)) return;
         }
 
+        /// <summary>One model's parts as drawn, on their own (the baked meshes reused from the start, like EnemyParts).</summary>
+        public static void PartsOf(Transform root, List<(Mesh mesh, Matrix4x4 place)> into) { into.Clear(); baked = 0; RendererParts(root, into); }
         /// <summary>Every renderer under a model as drawn: a plain mesh with its world placing, a skinned one baked as posed now.</summary>
         public static void RendererParts(Transform root, List<(Mesh mesh, Matrix4x4 place)> into)
         {

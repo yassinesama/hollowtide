@@ -250,7 +250,7 @@ namespace Hollowtide.World
             // stands behind his chest bone, along his facing, in metres. Only with a column on his back (with none, the first
             // freezes logged 0.00).
             if (chest != null && !float.IsNaN(columnBack))
-                Debug.Log($"hero: clip {playing}, column base {columnBack:0.00} m behind his chest bone (wanted {ColumnBehind * Height * scale:0.00})");
+                Debug.Log($"hero: clip {playing}, column base {columnBack:0.00} m behind his chest bone (his back measured at {columnOff:0.00})");
         }
 
         public void Unfreeze()
@@ -468,6 +468,9 @@ namespace Hollowtide.World
                 columnTurn = Quaternion.Slerp(columnTurn, chest.rotation * Quaternion.Inverse(root.rotation * chestRestTurn), 1f - Mathf.Exp(-10f * Time.deltaTime));
             // Two kinds: the second column stands behind the first (along his facing), same item
             // size, ten high each (Yassine: the first must not shrink to make room).
+            // How far behind his chest the columns stand: measured on his body as drawn this frame (see BackClear).
+            int first = cur.HeroStackCountA > 0 ? cur.HeroStackItemA : cur.HeroStackItemB;
+            columnOff = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], Mathf.Max(cur.HeroStackCountA, cur.HeroStackCountB)) : ColumnBehind * Height * scale;
             Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
             float behind = 0f;
             if (cur.HeroStackCountA > 0 && cur.HeroStackItemA >= 0 && cur.HeroStackItemA < looks.Looks.Count)
@@ -501,25 +504,17 @@ namespace Hollowtide.World
         public void StackParts(List<(Matrix4x4 place, Mesh mesh)> into) { into.Clear(); into.AddRange(stackDrawn); }
         public void StackParts(List<(Matrix4x4 place, Bounds mesh)> into) { into.Clear(); foreach (var (p, m) in stackDrawn) into.Add((p, m.bounds)); }
         /// <summary>His body as posed now, every renderer (skinned ones baked), for measuring the stack against it.</summary>
-        public void BodyParts(List<(Mesh mesh, Matrix4x4 place)> into) { into.Clear(); EnemyPresence.RendererParts(root, into); }
+        public void BodyParts(List<(Mesh mesh, Matrix4x4 place)> into) => EnemyPresence.PartsOf(root, into);
 
         public const float ColumnUp = 0.7f, ColumnBehind = 0.215f;
-        void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
+        const float ColumnShrink = 0.75f;
+        float columnOff;
+
+        // The column's line: where its base would stand with no gap, its up and his facing (the frame Column and BackClear share).
+        (Vector3 origin, Vector3 up) ColumnLine()
         {
-            if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
-            var look = looks.Looks[k];
-            var b = stackBatches[k];
-            var fwd = root.forward;
-            var right = root.right;
-            // Strapped to his chest bone (21 Nov): the base is ColumnBehind of his drawn height behind the bone, along his facing,
-            // and ColumnUp of his height above his feet as he stands (his shoulder blades). It moves with the bone, so the same
-            // numbers hold standing and running; only the column's direction takes the chest's turn (eased, so the run's bob does
-            // not whip a tall column). 0.215 = his back (the capelet, 0.258 behind the bone in the 1.745 m file, art) plus half a
-            // log: the logs just touch it. Measured from his middle instead, the chest bone's own place in front of it doubled the
-            // gap (the log said 0.67 m standing where 0.32 was meant). No chest bone: the same numbers from his feet.
-            float h = Height * scale;
             var anchor = root.position;
-            float lift = ColumnUp * h;
+            float lift = ColumnUp * Height * scale;
             var up = Vector3.up;
             if (chest != null)
             {
@@ -527,11 +522,113 @@ namespace Hollowtide.World
                 lift -= root.TransformPoint(chestRest).y - root.position.y;   // the bone's standing height above his feet
                 up = columnTurn * Vector3.up;
             }
-            var basePos = anchor + Vector3.up * lift - fwd * (ColumnBehind * h + behind);
-            if (behind == 0f) columnBack = Vector3.Dot(anchor - basePos, fwd);
+            return (anchor + Vector3.up * lift, up);
+        }
+
+        // How far behind the column's line its items must stand to touch his back and not go into it (21 Nov, the sinking scene:
+        // a fixed 0.215 of his height pressed the logs 16 cm into his fur collar and hood while he walked, and left 6 cm of air at
+        // the start of the chop). Measured on his body as drawn this frame: every point of it level with the column (its height
+        // along the column, within the item's width across) that sticks out furthest behind, plus the item's own depth in front
+        // of its middle. Any item, any body, any clip; his weapons (in the hand slots) are left out.
+        readonly List<Vector3> backPoints = new List<Vector3>();
+        Mesh backBake;
+        Renderer[] bodyParts;
+        float BackClear(BeltRenderer.ItemLook look, int count)
+        {
+            float fallback = ColumnBehind * Height * scale;
+            if (look.Mesh == null || model == null) return fallback;
+            // The item as it lies on his back, in his own frame (x across, y up the column, z his facing): its front (towards his
+            // back) at each height, in 1 cm rows, from its points (its box's corners when its mesh cannot be read).
+            var shape = FrontOf(look);
+            float step = Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * ColumnShrink + 0.03f;
+            int n = Mathf.Max(1, count);
+            var (origin, up) = ColumnLine();
+            var fwd = root.forward;
+            var right = Vector3.Cross(up, fwd).normalized;
+            if (bodyParts == null) bodyParts = model.GetComponentsInChildren<Renderer>(true);
+            float deepest = float.MinValue;
+            foreach (var r in bodyParts)
+            {
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || UnderHandSlot(r.transform)) continue;
+                Matrix4x4 place;
+                if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null)
+                {
+                    if (backBake == null) backBake = new Mesh { name = "hero back" };
+                    sk.BakeMesh(backBake, true);
+                    backBake.GetVertices(backPoints);
+                    place = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
+                }
+                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null && mf.sharedMesh.isReadable)
+                {
+                    mf.sharedMesh.GetVertices(backPoints);
+                    place = r.transform.localToWorldMatrix;
+                }
+                else continue;
+                foreach (var v in backPoints)
+                {
+                    var d = place.MultiplyPoint3x4(v) - origin;
+                    if (Mathf.Abs(Vector3.Dot(d, right)) > shape.across) continue;
+                    float along = Vector3.Dot(d, up), behind = -Vector3.Dot(d, fwd);
+                    // Each item level with this point: the item's front at that height must stand behind it.
+                    int first = Mathf.Max(0, Mathf.CeilToInt((along - shape.high) / step)), last = Mathf.Min(n - 1, Mathf.FloorToInt((along - shape.low) / step));
+                    for (int i = first; i <= last; i++)
+                    {
+                        int row = Mathf.FloorToInt((along - i * step - shape.low) / FrontRow);
+                        if (row >= 0 && row < shape.front.Length && shape.front[row] > float.MinValue) deepest = Mathf.Max(deepest, behind + shape.front[row]);
+                    }
+                }
+            }
+            return deepest == float.MinValue ? fallback : deepest;
+        }
+        const float FrontRow = 0.01f;
+        readonly Dictionary<(Mesh, Quaternion, Vector3), (float[] front, float low, float high, float across)> fronts = new Dictionary<(Mesh, Quaternion, Vector3), (float[], float, float, float)>();
+        (float[] front, float low, float high, float across) FrontOf(BeltRenderer.ItemLook look)
+        {
+            var key = (look.Mesh, look.Turn, look.Scale);
+            if (fronts.TryGetValue(key, out var got)) return got;
+            var turn = Quaternion.Euler(0, 90, 0) * look.Turn;
+            var size = look.Scale * ColumnShrink;
+            var pts = new List<Vector3>();
+            if (look.Mesh.isReadable) { look.Mesh.GetVertices(pts); for (int i = 0; i < pts.Count; i++) pts[i] = turn * Vector3.Scale(size, pts[i]); }
+            else { var b = look.Mesh.bounds; for (int c = 0; c < 8; c++) pts.Add(turn * Vector3.Scale(size, new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z))); }
+            float low = float.MaxValue, high = float.MinValue, across = 0f;
+            foreach (var q in pts) { low = Mathf.Min(low, q.y); high = Mathf.Max(high, q.y); across = Mathf.Max(across, Mathf.Abs(q.x)); }
+            var front = new float[Mathf.FloorToInt((high - low) / FrontRow) + 1];
+            for (int i = 0; i < front.Length; i++) front[i] = float.MinValue;
+            foreach (var q in pts) { int row = Mathf.FloorToInt((q.y - low) / FrontRow); front[row] = Mathf.Max(front[row], q.z); }
+            if (!look.Mesh.isReadable) for (int i = 0; i < front.Length; i++) front[i] = Mathf.Max(front[i], front[0], front[front.Length - 1]);   // a box: its front at every height
+            // Rows between two points (a low poly log has a ring of points every few centimetres): a straight line between them.
+            for (int i = 0, prev = -1; i < front.Length; i++)
+            {
+                if (front[i] == float.MinValue) continue;
+                if (prev >= 0) for (int j = prev + 1; j < i; j++) front[j] = Mathf.Lerp(front[prev], front[i], (j - prev) / (float)(i - prev));
+                prev = i;
+            }
+            return fronts[key] = (front, low, high, across);
+        }
+        bool UnderHandSlot(Transform t)
+        {
+            for (; t != null && t != model; t = t.parent) if (t.name.StartsWith(HandSlot)) return true;
+            return false;
+        }
+
+        void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
+        {
+            if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
+            var look = looks.Looks[k];
+            var b = stackBatches[k];
+            var fwd = root.forward;
+            var right = root.right;
+            // Strapped to his chest bone (21 Nov): the base is ColumnUp of his height above his feet as he stands (his shoulder
+            // blades) and stands behind the bone, along his facing, by what BackClear measured on his body this frame. It moves with
+            // the bone; only the column's direction takes the chest's turn (eased, so the run's bob does not whip a tall column).
+            // No chest bone: the same from his feet. ColumnBehind (0.215 of his height) is only the fallback with no body to measure.
+            var (origin, up) = ColumnLine();
+            var basePos = origin - fwd * (columnOff + behind);
+            if (behind == 0f) columnBack = Vector3.Dot((chest != null ? chest.position : root.position) - basePos, fwd);
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.
-            const float shrink = 0.75f;
+            const float shrink = ColumnShrink;
             float step = Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * shrink + 0.03f;
             // The ones still flying in are not on his back yet.
             int inAir = 0;

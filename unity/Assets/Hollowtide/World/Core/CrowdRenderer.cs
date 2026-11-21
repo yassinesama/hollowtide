@@ -74,7 +74,7 @@ namespace Hollowtide.World
         readonly Vector2[] hitFrom = new Vector2[8192];
         // The dead: the sim frees a slot the tick it dies, so the death is played here, from the Died
         // event: the dying frames once, then the last frame held a moment, then gone.
-        struct Corpse { public int Kind; public float X, Y, Face, Born, Dawn; }
+        struct Corpse { public int Kind; public float X, Y, Face, Born, Dawn, Raise; public bool Laid; }   // Raise, Laid: see ShowCorpses
         // 19 Nov (Yassine: dead bodies left "so that it becomes a battlefield"): an enemy's body lies on its last frame until dawn, at
         // most MaxBodies (the oldest goes first), then sinks out over DawnSink. Off: the old 3 s bodies (units always keep those).
         public static bool Battlefield = true;
@@ -483,9 +483,15 @@ namespace Hollowtide.World
                 // 17 Nov (design: flyers never inside rock; the 22:25 pass found bats are drawn here, not by CreatureLook): a flyer
                 // (a look lifted over 1 m) rises over the drawn rock under it and 3 m ahead, eased, as CreatureLook does.
                 // 19 Nov: the one flight rule every flyer shares (EnemyPresence.FlightLift), posed or crowd.
-                if (look.Lift > 1f && !UseUnits && st != 2) { pos.y += EnemyPresence.FlightLift(slot, pos, WorldKit.Facing(face)); MostRockLift = EnemyPresence.MostRockLift; FramesInRock = EnemyPresence.FramesInRock; }
                 Vector3 size; Quaternion pileTilt; int form; float formScale;
                 (pos, size, pileTilt, form, formScale) = Shaped(look, c, slot, x, y, st, since, pos);
+                // 21 Nov: with the reach of this frame's mesh at its size, so the wings clear the ground under them too.
+                if (look.Lift > 1f && !UseUnits && st != 2)
+                {
+                    var poseMesh = look.Meshes[st * Frames + frame] ?? look.VatMesh;
+                    var (below, across) = poseMesh != null ? EnemyPresence.Reach(poseMesh.bounds, size) : (0f, 0f);
+                    pos.y += EnemyPresence.FlightLift(slot, pos, WorldKit.Facing(face), below, across); MostRockLift = EnemyPresence.MostRockLift; FramesInRock = EnemyPresence.FramesInRock;
+                }
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face) * pileTilt, size);   // the climb's lean is about the body's own axes
                 bool asVat = vat && look.VatMesh != null;
                 if (asVat) vatBatches[kind].Add(m, st * Frames + frame + form * 1000, TintColors[tint]);
@@ -668,8 +674,19 @@ namespace Hollowtide.World
                 float under = EnemyPresence.GroundUnder(bodyAt.x, bodyAt.z);
                 bodyAt.y = under + look.Lift * (1f - EnemyPresence.FallK(age));
                 if (look.Lift > 1f && age > EnemyPresence.FallSeconds + 0.1f && sink == 0f) EnemyPresence.Rested(bodyAt.y, bodyAt.x, bodyAt.z);
-                var m = Matrix4x4.TRS(bodyAt + Vector3.down * sink, WorldKit.Facing(d.Face), new Vector3(look.Scale, look.Scale * (1f - 0.75f * flat), look.Scale));
+                var turn = WorldKit.Facing(d.Face);
+                var bodySize = new Vector3(look.Scale, look.Scale * (1f - 0.75f * flat), look.Scale);
                 var frameMesh = look.Meshes[2 * Frames + frame] ?? look.VatMesh;
+                // 21 Nov: lifted by its lowest drawn point (EnemyPresence.UnderGround), the rule every lying body shares, measured while
+                // its death plays, it falls and flattens, then kept (hundreds lie until dawn).
+                if (!d.Laid)
+                {
+                    d.Raise = EnemyPresence.UnderGround(frameMesh, Matrix4x4.TRS(bodyAt, turn, bodySize));
+                    d.Laid = age > Mathf.Max(playTime + 0.4f, EnemyPresence.FallSeconds);
+                    corpses[i] = d;
+                }
+                bodyAt.y += d.Raise;
+                var m = Matrix4x4.TRS(bodyAt + Vector3.down * sink, turn, bodySize);
                 if (frameMesh != null) EnemyPresence.DeadBody(KindNames != null && d.Kind < KindNames.Count ? KindNames[d.Kind] : null, m, frameMesh, sink > 0f);
                 if (vat && look.VatMesh != null) vatBatches[d.Kind].Add(m, 2 * Frames + frame, Color.white);
                 else batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);

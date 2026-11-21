@@ -31,7 +31,7 @@ namespace Hollowtide.World
             public float HitAt = -9f, DiedAt = -1f;
             // Raised from a corpse (feel, 10 Nov: the necromancer): when it stood up, -1 for one that came out of a
             // rift. Feel plays the death clip backwards over RiseSeconds from then.
-            public float RaisedAt = -1f, Sunk;
+            public float RaisedAt = -1f, Sunk, Raise;   // Raise: the lift of a lying body off its lowest drawn point (EnemyPresence.UnderGround)
             // 17 Nov (Yassine: "when the shield ones die, they stay still where they die like they are still here"): its standing height
             // when it died and its turn then; a body still standing tall after its death clip had time to play is tipped over here.
             public float AliveHeight = -1f, Tip;
@@ -311,7 +311,8 @@ namespace Hollowtide.World
                     // before a ridge and sinks after it. FlownHeight is the flight height feel draws (FlyHeight or its own lift).
                     // 19 Nov (enemykinds: the kite 2.6 m inside a 7.8 m rock; a third copy of the flight rule): the one shared rule, measured
                     // from the anchor itself, so a kite whose parts hang under its anchor still clears the rock.
-                    b.RockLift = EnemyPresence.FlightLift(s, at, WorldKit.Facing(face));
+                    var (below, across) = EnemyPresence.Reach(b.Anchor);   // 21 Nov: its parts as drawn, so the wings clear the ground too
+                    b.RockLift = EnemyPresence.FlightLift(s, at, WorldKit.Facing(face), below, across);
                     at.y += b.RockLift;
                     if (b.RockLift > MostLift) MostLift = b.RockLift;
                 }
@@ -342,8 +343,17 @@ namespace Hollowtide.World
                     var fp = b.Anchor.position;
                     if (float.IsNaN(b.FallFrom)) b.FallFrom = fp.y;
                     float under = EnemyPresence.GroundUnder(fp.x, fp.z);
-                    b.Anchor.position = new Vector3(fp.x, Mathf.Lerp(b.FallFrom, under, EnemyPresence.FallK(dead)) - b.Sunk, fp.z);
-                    if (dead > EnemyPresence.FallSeconds + 0.1f && b.Sunk == 0f) EnemyPresence.Rested(b.Anchor.position.y, fp.x, fp.z);
+                    b.Anchor.position = new Vector3(fp.x, Mathf.Lerp(b.FallFrom, under, EnemyPresence.FallK(dead)) - b.Sunk + b.Raise, fp.z);
+                    if (dead > EnemyPresence.FallSeconds + 0.1f && b.Sunk == 0f) EnemyPresence.Rested(b.Anchor.position.y - b.Raise, fp.x, fp.z);
+                }
+                // 21 Nov: lifted by its lowest drawn point (EnemyPresence.UnderGround), the same rule as every lying body, measured each
+                // frame as it falls, tips and plays its death, kept once it starts sinking.
+                if (b.Anchor != null && b.Sunk == 0f)
+                {
+                    var ap = b.Anchor.position;
+                    float lifted = b.Raise;
+                    b.Anchor.position = new Vector3(ap.x, ap.y - lifted, ap.z);   // where it lies without the lift
+                    b.Anchor.position = new Vector3(ap.x, ap.y - lifted + (b.Raise = EnemyPresence.UnderGround(b.Anchor)), ap.z);
                 }
                 // Sinking into the ground over the last SinkSeconds (the toon look has no see-through fade).
                 float left = Mathf.Max(DeathSeconds, CorpseSeconds) - dead;

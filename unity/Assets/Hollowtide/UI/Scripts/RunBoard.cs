@@ -88,7 +88,8 @@ namespace Hollowtide.UI
             sb.Append(r.killed).Append(r.killed == 1 ? " monster" : " monsters").Append(" killed, ");
             sb.Append(r.built).Append(r.built == 1 ? " building" : " buildings").Append(" built, ");
             int m = (int)Math.Round(r.minutes);
-            sb.Append(m).Append(m == 1 ? " minute" : " minutes").Append(" played.");
+            if (m < 1) sb.Append("under a minute played.");
+            else sb.Append(m).Append(m == 1 ? " minute" : " minutes").Append(" played.");
             return sb.ToString();
         }
 

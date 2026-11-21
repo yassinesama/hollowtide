@@ -105,6 +105,9 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Put out by a ram. 142 monsters killed, 23 buildings built, 41 minutes played.", RunBoardPlan.Summary(l, k => "a " + k));
             l.cause = null; l.killed = 1; l.built = 1; l.minutes = 1;
             Assert.Equal("1 monster killed, 1 building built, 1 minute played.", RunBoardPlan.Summary(l, null));
+            // 21 Nov, the proof run lost in 21 s and read "0 minutes played".
+            l.minutes = 0.35f;
+            Assert.Equal("1 monster killed, 1 building built, under a minute played.", RunBoardPlan.Summary(l, null));
         }
     }
 }

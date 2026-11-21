@@ -544,7 +544,11 @@ namespace Hollowtide.World
             int n = Mathf.Max(1, count);
             var (origin, up) = ColumnLine();
             var fwd = root.forward;
-            var right = Vector3.Cross(up, fwd).normalized;
+            // Measured in the items' own frame: they turn with his chest (columnTurn), so when he twists to aim or leans into a chop
+            // their length is no longer square to his facing (21 Nov rerun: 16 cm into his back on the bow shot, 20 cm off it in the
+            // chop, measured square to his feet's facing). The base still moves along his facing, which is fz of a metre in that frame.
+            var toItem = Quaternion.Inverse(columnTurn * root.rotation);
+            float fz = Mathf.Max(0.2f, (toItem * fwd).z);
             if (bodyParts == null) bodyParts = model.GetComponentsInChildren<Renderer>(true);
             float deepest = float.MinValue;
             foreach (var r in bodyParts)
@@ -567,14 +571,15 @@ namespace Hollowtide.World
                 foreach (var v in backPoints)
                 {
                     var d = place.MultiplyPoint3x4(v) - origin;
-                    if (Mathf.Abs(Vector3.Dot(d, right)) > shape.across) continue;
-                    float along = Vector3.Dot(d, up), behind = -Vector3.Dot(d, fwd);
+                    var dl = toItem * d;
+                    if (Mathf.Abs(dl.x) > shape.across) continue;
+                    float along = dl.y;
                     // Each item level with this point: the item's front at that height must stand behind it.
                     int first = Mathf.Max(0, Mathf.CeilToInt((along - shape.high) / step)), last = Mathf.Min(n - 1, Mathf.FloorToInt((along - shape.low) / step));
                     for (int i = first; i <= last; i++)
                     {
                         int row = Mathf.FloorToInt((along - i * step - shape.low) / FrontRow);
-                        if (row >= 0 && row < shape.front.Length && shape.front[row] > float.MinValue) deepest = Mathf.Max(deepest, behind + shape.front[row]);
+                        if (row >= 0 && row < shape.front.Length && shape.front[row] > float.MinValue) deepest = Mathf.Max(deepest, (shape.front[row] - dl.z) / fz);
                     }
                 }
             }

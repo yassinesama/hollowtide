@@ -321,7 +321,7 @@ namespace Hollowtide.World
             // node's tool for the first seconds at a new one; the parade once saw him mine stone with the axe beside a tree).
             int nodeId = cur.HeroTaskNode != 0 ? cur.HeroTaskNode : WorkNode;
             var node = nodeId != 0 ? NodeById?.Invoke(nodeId) : null;
-            chop = node == null || node.Value.kind == "woods";
+            chop = node == null || LookTable.NodeTool(node.Value.kind) == "chop";
             if (node != null) Face(node.Value.pos.x - cur.HeroX, node.Value.pos.y - cur.HeroY);
             return chop ? Clips.Chop2H : Clips.Chop1H;
         }

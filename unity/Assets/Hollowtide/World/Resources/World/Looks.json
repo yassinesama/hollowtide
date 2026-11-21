@@ -112,6 +112,11 @@
     "stake_trap":    {"trap": true, "oak": "stake_trap"}
   },
 
+  "_nodes": "The map's gathering spots (trees, rocks, ores), by content's node kind. tool: what the hero swings at it: chop (the double axe, and no rock cuts fly off). A kind with no row gets the pick. Since 21 Nov this replaces \"woods\" typed in HeroLook.cs and RockCuts.cs.",
+  "nodes": {
+    "woods": {"tool": "chop"}
+  },
+
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",
   "beltShapes": ["belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left"],
 

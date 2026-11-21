@@ -26,7 +26,7 @@ namespace Hollowtide.World
         {
             if (rocks.ContainsKey(node)) return;
             string kind = FeelHooks.NodeKind(node);
-            if (kind == null || kind == "woods") return;
+            if (kind == null || LookTable.NodeTool(kind) == "chop") return;   // chopped, not cut: no rock chips
             var root = FeelHooks.Node(node);
             if (root == null) return;
             var toward = Vector3.ProjectOnPlane(from - root.position, Vector3.up);

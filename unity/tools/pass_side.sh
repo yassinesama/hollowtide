@@ -22,8 +22,11 @@ fi
 # 21 Nov (world saved nine files 2 s after this run took the lock; the build may have held half a change): the run marks its start,
 # and after Unity's build it fails loudly if a code or look file under unity/Assets is newer than that mark. Left out: what the run
 # itself writes (the synced rules in Bridge/Sim, the content copy in Resources/Content, the build stamp).
-mkdir -p "$SIDE"; SAVED_MARK="$SIDE/.run-start"; touch "$SAVED_MARK"
+# The mark lives beside the side folder, not in it: Unity empties the side folder when it builds (21 Nov 19:58, the first mark was
+# wiped, find compared against nothing and three files saved mid build went unseen). A missing mark fails the run.
+SAVED_MARK="$ROOT/unity/build/.run-start-${SIDE_DIR:-mac-side}"; touch "$SAVED_MARK"
 saved_during_run() {
+  [ -f "$SAVED_MARK" ] || { echo "the run's start mark $SAVED_MARK is gone, cannot tell what was saved during the build"; return; }
   find "$ROOT/unity/Assets" -type f \( -name "*.cs" -o -name "*.json" -o -name "*.shader" -o -name "*.asmdef" \) -newer "$SAVED_MARK" \
     -not -path "*/Bridge/Sim/*" -not -path "*/Resources/Content/*" -not -name "BuildStamp.txt" | sed "s|$ROOT/||"
 }

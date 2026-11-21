@@ -109,8 +109,6 @@ namespace Hollowtide.Bridge
         {
             // The UI cannot see the sim: give it the sim's tile size before any row is sized in tiles.
             PlacementTool.Tile = Hollowtide.Game.GameContent.TileSize;
-            // 21 Nov (check B5c): the enemies and buildings texts loaded once for the rules, for the words only the screens use.
-            ContentData.HandRows(content.TryGetValue("enemies", out var enemiesText) ? enemiesText : null, content.TryGetValue("buildings", out var buildingsText) ? buildingsText : null);
             var c = HollowtideCatalog.Create();
             c.maxRing = maxRing;
             Hollowtide.Game.Catalog cat;
@@ -118,6 +116,21 @@ namespace Hollowtide.Bridge
             catch (Exception e) { Debug.LogWarning("catalog: the content was not read, the screens keep their defaults: " + e.Message); return c; }
             // 21 Nov (check B5c): words.json from the rules' one reading of it, every section in file order.
             ContentData.HandWords(cat.Words, cat.WordSections);
+            // 21 Nov (check B5c, one parser per file): each monster's and building's words, as the rules' content reader kept them.
+            {
+                var enemyWords = new Dictionary<string, ContentData.Words>();
+                foreach (var e in cat.Enemies)
+                    enemyWords[e.Id] = new ContentData.Words { displayName = e.DisplayName, plural = e.Plural, colour = e.Colour, counter = e.CounterLine, beats = e.Beats, specialName = e.SpecialName };
+                ContentData.HandEnemyWords(enemyWords);
+                var rowWords = new Dictionary<string, ContentData.Words>();
+                foreach (var r in cat.Buildings)
+                {
+                    var w = new ContentData.Words { displayName = r.DisplayName, counter = r.CounterLine };
+                    w.passives.AddRange(r.Passives);
+                    rowWords[r.Id] = w;
+                }
+                ContentData.HandRowWords(rowWords);
+            }
             // The loading screen's tips: advice.json's lines, from the rules' one reading of it.
             var tipLines = new List<string>();
             foreach (var a in cat.Advice.Values) tipLines.Add(a.Line);

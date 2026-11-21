@@ -128,6 +128,23 @@ def stale():
 
 
 def main():
+    # 21 Nov (map: the drawing took other sessions' uncommitted files): make data-model draws from what is STAGED, in a copy, and
+    # writes only the drawing back. --tree draws from the working tree as before (used inside that copy).
+    if "--check" not in sys.argv and "--tree" not in sys.argv and not os.environ.get("HEALTH_TREE"):
+        import shutil, subprocess
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import health
+        tmp = health.head_copy(["content", "docs/data-model.md", "docs/tools/architecture", "unity/Assets/Hollowtide/World/Resources/World/Looks.json"], "index")
+        if not tmp:
+            print("data model: could not copy the staged files"); return 1
+        try:
+            run = subprocess.run([sys.executable, "-I", "docs/tools/architecture/data_model.py", "--tree"], cwd=tmp, capture_output=True, text=True)
+            print((run.stdout.strip() + " (from the staged files; stage your content change first)").strip())
+            if run.returncode == 0:
+                shutil.copy(os.path.join(tmp, "docs", "data-model.md"), OUT)
+            return run.returncode
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
     s = shape()
     d = digest(s)
     if "--check" in sys.argv:

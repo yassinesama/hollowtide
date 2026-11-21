@@ -36,5 +36,15 @@ namespace Hollowtide.UI.Check
         public void The_pause_menu_ends_with_exit_game() =>
             Assert.Equal(new[] { "Resume", "Restart", "Back to menu", "Exit game" }, MenuPlan.Pause);
 
+        // 21 Nov, the web on an iPhone held sideways (about 561 menu units tall): the menu shrinks to fit, never grows on a big screen.
+        [Theory]
+        [InlineData(900f, 1f)]
+        [InlineData(600f, 1f)]
+        [InlineData(561f, 0.935f)]
+        [InlineData(300f, 0.5f)]
+        [InlineData(0f, 1f)]
+        public void The_start_menu_fits_a_short_screen(float tall, float scale) =>
+            Assert.Equal(scale, MenuPlan.FitScale(tall), 3);
+
     }
 }

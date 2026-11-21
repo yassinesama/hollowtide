@@ -139,7 +139,19 @@ namespace Hollowtide.UI
         readonly Text empty;
         readonly List<GameObject> made = new List<GameObject>();
         public bool Open => root.gameObject.activeSelf;
+        public Transform Root => root;   // opened from the menu, so the menu's HUD fade leaves it alone (HollowtideUI.HideHud)
         public int RowCount { get; private set; }   // shots
+        // Shots: open AND drawn (21 Nov: the first proof counted six rows on a board the menu's fade had at alpha 0).
+        public bool Visible
+        {
+            get
+            {
+                if (!Open) return false;
+                float a = 1f;
+                for (var t = root; t != null; t = t.parent as RectTransform) { var g = t.GetComponent<CanvasGroup>(); if (g != null) a *= g.alpha; }
+                return a > 0.5f;
+            }
+        }
 
         public BoardPanel(Transform canvas)
         {

@@ -37,5 +37,10 @@ namespace Hollowtide.UI
         }
 
         public static string BigMode(bool bothGuidedDone) => Entries(bothGuidedDone).Find(e => e.big).mode;
+
+        // 21 Nov (web check on an iPhone, 852 x 393): the start menu's choices stand about 567 units tall, the title's top (+297)
+        // to the bottom row's foot (-270), so ChoicesTall keeps a small margin. A shorter screen shrinks them to fit; never grows them.
+        public const float ChoicesTall = 600f;
+        public static float FitScale(float screenTall) => screenTall <= 0f ? 1f : System.Math.Min(1f, screenTall / ChoicesTall);
     }
 }

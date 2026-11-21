@@ -430,7 +430,8 @@ namespace Hollowtide.UI
             hudHidden = hide;
             foreach (Transform t in transform)
             {
-                if (t == safeRoot) { foreach (Transform c in safeRoot) if (c != menu.Root && (replayView == null || c != replayView.Root)) Fade(c, hide); }
+                // The menu and what opens from it (the replay view, the leaderboard) stay drawn; the rest of the HUD fades.
+                if (t == safeRoot) { foreach (Transform c in safeRoot) if (c != menu.Root && (replayView == null || c != replayView.Root) && (boardPanel == null || c != boardPanel.Root)) Fade(c, hide); }
                 else Fade(t, hide);
             }
         }

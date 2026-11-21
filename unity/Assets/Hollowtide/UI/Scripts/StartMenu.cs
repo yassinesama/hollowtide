@@ -589,6 +589,8 @@ namespace Hollowtide.UI
         // While open the keyboard belongs to the menu; the loading bar follows the game.
         public void Keys()
         {
+            float fit = MenuPlan.FitScale(root.rect.height);   // a phone held sideways is shorter than the menu (21 Nov)
+            choices.localScale = new Vector3(fit, fit, 1f);
             if (loading.gameObject.activeSelf)
             {
                 var g = Game?.Invoke();

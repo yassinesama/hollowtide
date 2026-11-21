@@ -358,7 +358,7 @@ bots-films: quiet
 
 # The strong bot's base search (21 Nov): make bots-search RESUME=<run> OUT=<run> [MINUTES=9]; its best plan is out/<run>/best.json.
 bots-search: quiet
-	$(HEADLESS) -- plan-search --resume $(RESUME) --out $(OUT) --minutes $(or $(MINUTES),9) --generations 500 --children 24 --keep 8 --seeds 1-2 $(if $(RNG),--rng $(RNG),)
+	$(HEADLESS) -- plan-search --resume $(RESUME) --out $(OUT) --minutes $(or $(MINUTES),9) --generations 500 --children 24 --keep 8 --seeds 1-2 $(if $(RNG),--rng $(RNG),) $(if $(STONE),--stone-seeds $(STONE),)
 
 # The sense rules at each dusk for the three plan bots and any old bot named in OLD (make bots-sense OLD=newcomer,planner).
 bots-sense: quiet

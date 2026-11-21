@@ -78,7 +78,7 @@ def main():
         def taps(page, n, list_):
             for i, at in enumerate(list_):
                 page.screenshot(path=os.path.join(out, f"{n}-{i}-before-tap.png"))
-                page.mouse.click(size["width"] * at[0], size["height"] * at[1])
+                page.touchscreen.tap(size["width"] * at[0], size["height"] * at[1])   # a finger, as on the phone
                 say(f"visit {n}: tapped {at[0]:.2f},{at[1]:.2f}")
                 page.wait_for_timeout(3000)
 

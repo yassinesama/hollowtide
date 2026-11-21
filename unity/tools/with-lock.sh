@@ -66,7 +66,9 @@ bash "$(dirname "$0")/machine-recorder.sh" "$*" &
 say "machine record: $HOME/Library/Logs/hollowtide/machine/$(date +%Y-%m-%d).log"
 # 18 Nov (his Mac froze at 23:29 under a build plus test games): the run's peak memory, the biggest single program it started
 # (Unity's build, usually), printed by time -l as "maximum resident set size" in bytes, then said in MB.
-/usr/bin/time -l "$@" 2> >(tee "$LOCK/time.txt" >&2)
+# 21 Nov (bots: a stray bash and tee stayed alive after a run): no tee. The command's own errors go to the terminal through fd 3,
+# time's report alone goes to the file; dotnet's helper processes that outlive the run held tee's pipe open, so tee never ended.
+/usr/bin/time -l bash -c '"$@" 2>&3' with-lock "$@" 3>&2 2> "$LOCK/time.txt"
 status=$?
 sleep 1
 peak=$(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$LOCK/time.txt" 2>/dev/null)

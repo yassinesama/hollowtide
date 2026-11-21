@@ -3,18 +3,16 @@ using System;
 
 namespace Hollowtide.Core
 {
-    // 20 Nov, rules 95 (his pick A, board hollowtide/tower-sight): what a tower sees. A wall standing between a ground tower and a ground
-    // target hides it; a tower on higher ground sees over the walls below it and reaches further down; flyers are always seen.
+    // 20 Nov, rules 95 (board hollowtide/tower-sight; 21 Nov, his final word: "towers shoot always, except when a cliff in front of them
+    // prevents them; they shoot through trees, players' walls and other turrets. Don't make it too realistic"): what a tower sees. Only a
+    // cliff hides: a tower below a plateau cannot hit what stands on it or beyond it. Walls, gates, trees and buildings never hide anything;
+    // flyers are always seen; a tower on a plateau reaches further down.
     public sealed partial class World
     {
         /// <summary>How high a cell's ground stands, in steps: 1 on a plateau, 0 on the low ground.</summary>
         int GroundTier(int cell) => Grid.level[cell] > 0 ? 1 : 0;
 
-        /// <summary>
-        /// The tower sees this enemy: one in the air always; one on the ground unless a standing wall crosses the line between them whose base
-        /// stands as high as the tower's ground or higher (a tower on a plateau sees over the walls below it). A kind that sees over walls
-        /// (BuildingKind.OverWalls) sees every enemy. Below rules 95, every one.
-        /// </summary>
+        /// <summary>The tower sees this enemy: one in the air always, one on the ground unless a cliff stands in the way (InSightAt).</summary>
         public bool InSight(in Building b, int enemySlot)
         {
             var ek = Tables.Enemies[Enemies.kind[enemySlot]];
@@ -22,14 +20,26 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// The tower sees a point on the ground (InSight's rule for any spot, for tools and drawings that ask about the map): no standing wall or
-        /// gate crosses the line to it whose base stands as high as the tower's ground or higher; a kind with OverWalls sees every spot. Below
-        /// rules 95, every spot.
+        /// The tower sees a point on the ground (InSight's rule for any spot, for tools and drawings that ask about the map): no ground higher
+        /// than the tower's own lies on the straight line to it, the point included (a cliff in front of a tower below a plateau hides what
+        /// stands on the plateau or beyond it). Below rules 95, every spot.
         /// </summary>
         public bool InSightAt(in Building b, Vec2 at)
         {
-            if (Rules < RulesTowerSight || Tables.Buildings[b.Kind].OverWalls) return true;
-            return WallOnLine(b.Pos, at, GroundTier(Grid.CellOf(b.Pos))) == 0;
+            if (Rules < RulesTowerSight) return true;
+            int own = GroundTier(Grid.CellOf(b.Pos));
+            if (own > 0) return true;   // nothing stands higher than a plateau
+            float len = Vec2.Dist(b.Pos, at);
+            int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
+            int last = -1;
+            for (int i = 1; i <= steps; i++)
+            {
+                int c = Grid.CellOf(b.Pos + (at - b.Pos) * (i / (float)steps));
+                if (c == last) continue;
+                last = c;
+                if (GroundTier(c) > own) return false;
+            }
+            return true;
         }
 
         /// <summary>

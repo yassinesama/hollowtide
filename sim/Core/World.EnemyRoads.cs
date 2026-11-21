@@ -249,12 +249,8 @@ namespace Hollowtide.Core
             return true;
         }
 
-        /// <summary>
-        /// The first standing wall piece (not a gate it could break any more easily than a wall: gates count too) crossed by the straight line from
-        /// a to b, or 0. fromTier 0 or more (20 Nov, rules 95, a tower's sight): only a piece whose base stands as high as that or higher counts
-        /// (GroundTier: 1 on a plateau, 0 below), so a tower on a plateau sees over walls standing below it.
-        /// </summary>
-        int WallOnLine(Vec2 a, Vec2 b, int fromTier = -1)
+        /// <summary>The first standing wall piece (not a gate it could break any more easily than a wall: gates count too) crossed by the straight line from a to b, or 0.</summary>
+        int WallOnLine(Vec2 a, Vec2 b)
         {
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
@@ -273,7 +269,7 @@ namespace Hollowtide.Core
                     int w2 = Grid.WallBetween(prev, s2) != 0 ? Grid.WallBetween(prev, s2) : Grid.WallBetween(s2, c);
                     w = w1 != 0 && w2 != 0 ? w1 : 0;
                 }
-                if (w != 0 && Walls.TryResolve(w, out int ws) && Walls.items[ws].Hp > 0 && (fromTier < 0 || Math.Min(GroundTier(prev), GroundTier(c)) >= fromTier)) return w;
+                if (w != 0 && Walls.TryResolve(w, out int ws) && Walls.items[ws].Hp > 0) return w;
                 prev = c;
             }
             return 0;

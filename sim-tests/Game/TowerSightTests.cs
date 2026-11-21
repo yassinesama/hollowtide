@@ -9,9 +9,10 @@ using Xunit.Abstractions;
 namespace Hollowtide.Sim.Tests.Game
 {
     /// <summary>
-    /// 20 Nov, rules 95 (his pick A, board hollowtide/tower-sight): a wall standing between a ground tower and a ground enemy hides it; a tower on a
-    /// plateau sees over the walls below it (not one standing on the plateau too) and reaches HighGroundReachPct (10) percent further down;
-    /// flyers are always seen; a tower with nothing in sight holds its ammo. Below rules 95, the walls hide nothing.
+    /// 20 Nov, rules 95 (board hollowtide/tower-sight); 21 Nov, his final word: "towers shoot always, except when a cliff in front of them
+    /// prevents them; they shoot through trees, players' walls and other turrets. Don't make it too realistic". A tower behind its own wall
+    /// hits the monster beyond; a tower below a plateau does not see what stands on it or beyond it; a tower on a plateau sees down and reaches
+    /// HighGroundReachPct (10) percent further; flyers are always seen. Below rules 95, everything is seen at the plain reach.
     /// </summary>
     public class TowerSightTests
     {
@@ -54,69 +55,65 @@ namespace Hollowtide.Sim.Tests.Game
 
         static ref Building B(Hollowtide.Game.Sim sim, int id) { Assert.True(sim.World.Buildings.TryResolve(id, out int s)); return ref sim.World.Buildings.items[s]; }
 
-        [Fact]
-        public void A_wall_between_a_ground_tower_and_a_ground_enemy_hides_it_and_a_flyer_stays_seen()
+        static int ShotsIn3s(Hollowtide.Game.Sim sim, int tower)
         {
-            var sim = Make("test-flat-arena");
-            int tower = Tower(sim, new Vec2(8, 0));
-            var behind = new Vec2(16.5f, 0.5f);
-            int before = Post(sim, "test_post", behind);
-            Assert.True(sim.World.InSight(B(sim, tower), before), "with no wall the enemy is seen");
-            Wall(sim, new Vec2(12, -4), new Vec2(12, 5));
-            int hidden = Post(sim, "test_post", behind), beside = Post(sim, "test_post", new Vec2(8.5f, 7.5f)), bat = Post(sim, "bat", behind);
-            Assert.False(sim.World.InSight(B(sim, tower), hidden), "behind the wall the enemy is hidden");
-            Assert.True(sim.World.InSight(B(sim, tower), beside), "one not behind the wall is seen");
-            Assert.True(sim.World.InSight(B(sim, tower), bat), "a flyer is always seen");
-            // the point form (tools and drawings) gives the same answers on the ground
-            Assert.False(sim.World.InSightAt(B(sim, tower), behind));
-            Assert.True(sim.World.InSightAt(B(sim, tower), new Vec2(8.5f, 7.5f)));
-            Assert.Equal(sim.World.ReachTo(B(sim, tower), 10f, hidden), sim.World.ReachAt(B(sim, tower), 10f, behind));
+            Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
+            int shots = 0;
+            for (int t = 0; t < 20 * 3; t++) foreach (var e in sim.Tick()) if (e.Type == CoreEvents.ShotFired && e.Id == tower) shots++;
+            return shots;
         }
 
         [Fact]
-        public void A_tower_with_its_only_enemy_behind_a_wall_holds_its_ammo()
+        public void A_tower_behind_its_own_wall_hits_the_monster_beyond()
         {
             var sim = Make("test-flat-arena");
             int tower = Tower(sim, new Vec2(8, 0));
             Wall(sim, new Vec2(12, -4), new Vec2(12, 5));
-            Post(sim, "test_post", new Vec2(16.5f, 0.5f));
-            Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
-            int shots = 0;
-            for (int t = 0; t < 20 * 3; t++) foreach (var e in sim.Tick()) if (e.Type == CoreEvents.ShotFired && e.Id == tower) shots++;
-            output.WriteLine($"shots at the hidden enemy: {shots}");
-            Assert.Equal(0, shots);
+            var beyond = new Vec2(16.5f, 0.5f);
+            Assert.True(sim.World.InSight(B(sim, tower), Post(sim, "test_post", beyond)), "a wall never hides");
+            Assert.True(sim.World.InSightAt(B(sim, tower), beyond));
+            int shots = ShotsIn3s(sim, tower);
+            output.WriteLine($"shots over its own wall: {shots}");
+            Assert.True(shots > 0, "the tower should shoot the monster beyond its wall");
         }
 
         [Fact]
-        public void Before_rules_95_walls_hide_nothing()
+        public void A_tower_below_a_plateau_does_not_see_what_stands_on_it_and_holds_its_ammo()
         {
-            var sim = Make("test-flat-arena", World.RulesTowerSight - 1);
-            int tower = Tower(sim, new Vec2(8, 0));
-            Wall(sim, new Vec2(12, -4), new Vec2(12, 5));
-            Assert.True(sim.World.InSight(B(sim, tower), Post(sim, "test_post", new Vec2(16.5f, 0.5f))));
-            // the same scene as A_tower_with_its_only_enemy_behind_a_wall_holds_its_ammo: here it shoots, so the 0 there is the wall's doing
-            Assert.True(sim.Apply(new DebugFillHoppers()).Ok);
-            int shots = 0;
-            for (int t = 0; t < 20 * 3; t++) foreach (var e in sim.Tick()) if (e.Type == CoreEvents.ShotFired && e.Id == tower) shots++;
-            Assert.True(shots > 0, "before rules 95 the tower shoots through the wall");
-        }
-
-        [Fact]
-        public void A_tower_on_a_plateau_sees_over_walls_below_it_not_on_it_and_reaches_ten_percent_further_down()
-        {
-            // test-cliff-ramp: the plateau is y 0 to 30, the fire at (0, -20) below it.
+            // test-cliff-ramp: the plateau is y 0 to 30 (its ramp at x -3 to 3), the fire at (0, -20) below it.
             var sim = Make("test-cliff-ramp");
             var w = sim.World;
-            int tower = Tower(sim, new Vec2(10, 8));
+            int tower = Tower(sim, new Vec2(12, -6));
+            Assert.Equal(0, w.Grid.level[w.Grid.CellOf(B(sim, tower).Pos)]);
+            int onTop = Post(sim, "test_post", new Vec2(12.5f, 6.5f));
+            Assert.False(w.InSight(B(sim, tower), onTop), "the cliff in front hides what stands on the plateau");
+            Assert.Equal(0, ShotsIn3s(sim, tower));   // its only enemy is hidden: it holds its ammo
+            Assert.True(w.InSightAt(B(sim, tower), new Vec2(22.5f, -6.5f)), "what stands on the low ground beside it is seen");
+            Assert.True(w.InSight(B(sim, tower), Post(sim, "bat", new Vec2(12.5f, 6.5f))), "a flyer over the plateau is seen");
+        }
+
+        [Fact]
+        public void A_tower_on_a_plateau_sees_down_and_reaches_ten_percent_further()
+        {
+            var sim = Make("test-cliff-ramp");
+            var w = sim.World;
+            int tower = Tower(sim, new Vec2(12, 8));
             Assert.True(w.Grid.level[w.Grid.CellOf(B(sim, tower).Pos)] > 0, "the tower stands on the plateau");
-            Wall(sim, new Vec2(6, -4), new Vec2(15, -4));   // on the low ground below the cliff
-            int below = Post(sim, "test_post", new Vec2(10.5f, -8.5f));
-            Assert.True(w.InSight(B(sim, tower), below), "from the plateau the tower sees over a wall below it");
+            int below = Post(sim, "test_post", new Vec2(12.5f, -8.5f));
+            Assert.True(w.InSight(B(sim, tower), below), "from the plateau it sees down");
             Assert.Equal(11f, w.ReachTo(B(sim, tower), 10f, below), 3);
-            int onTop = Post(sim, "test_post", new Vec2(20.5f, 8.5f));
+            Assert.Equal(10f, w.ReachTo(B(sim, tower), 10f, Post(sim, "test_post", new Vec2(22.5f, 8.5f))), 3);
+        }
+
+        [Fact]
+        public void Before_rules_95_the_cliff_hides_nothing_and_reach_is_plain()
+        {
+            var sim = Make("test-cliff-ramp", World.RulesTowerSight - 1);
+            var w = sim.World;
+            int tower = Tower(sim, new Vec2(12, -6));
+            int onTop = Post(sim, "test_post", new Vec2(12.5f, 6.5f));
+            Assert.True(w.InSight(B(sim, tower), onTop));
             Assert.Equal(10f, w.ReachTo(B(sim, tower), 10f, onTop), 3);
-            Wall(sim, new Vec2(6, 4), new Vec2(15, 4));     // on the plateau, between the tower and the cliff edge
-            Assert.False(w.InSight(B(sim, tower), below), "a wall on the plateau itself hides what is below");
         }
     }
 }

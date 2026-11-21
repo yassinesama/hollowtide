@@ -741,10 +741,10 @@
           "icon": "Items/plank",
           "text": "Gates and big towers need {plank}: greyed buttons light up once you have them. Let the sawmill work.",
           "pass": {
-            "trigger": "pileReached",
-            "items": {
-              "plank": 3
-            }
+            "trigger": "itemsArrived",
+            "kind": "hearthfire",
+            "item": "plank",
+            "count": 3
           },
           "then": {
             "do": "next"

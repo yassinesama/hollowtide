@@ -1,5 +1,5 @@
-end hash 1729338376070725522
-events 883, order hash 3658360363754528626
+end hash 17820515206880476055
+events 885, order hash 9908710536530785270
 buildings 7, enemies 188
 event AdviceFired 5
 event AttackWindup 19
@@ -25,7 +25,7 @@ event PileSpent 10
 event ProjectileLanded 13
 event Resisted 13
 event RiftChosen 1
-event ShotAimed 13
-event ShotFired 13
+event ShotAimed 14
+event ShotFired 14
 event TowerDry 4
 event WaveStarted 1

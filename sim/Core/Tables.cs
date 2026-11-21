@@ -443,8 +443,6 @@ namespace Hollowtide.Core
         public bool ShorePlacement;
         /// <summary>Aims only at swimmers while they are in the water (the harpoon pier, "hitsWaterOnly").</summary>
         public bool HitsWaterOnly;
-        /// <summary>20 Nov, rules 95 (buildings.json "overWalls"): a tower that sees over walls, whatever ground it stands on (World.InSight).</summary>
-        [SaveAdded(27)] public bool OverWalls;
         /// <summary>Walls within range get this many hit points back per second.</summary>
         public float WallRepairPerSecond;
         /// <summary>Indexed by item: what this tower shoots when fed that item, or null.</summary>

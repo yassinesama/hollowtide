@@ -54,7 +54,7 @@ namespace Hollowtide.Headless
                 {
                     ["id"] = b.Id, ["kind"] = k.Name, ["pos"] = new JArray(b.Pos.x, b.Pos.y),
                     ["tier"] = w.Grid.level[w.Grid.CellOf(b.Pos)] > 0 ? 1 : 0, ["reach"] = reach, ["reachHigh"] = w.HighestReach(b, reach),
-                    ["hitsGround"] = k.HitsGround, ["overWalls"] = k.OverWalls,
+                    ["hitsGround"] = k.HitsGround,
                 });
             }
             var walls = new JArray();

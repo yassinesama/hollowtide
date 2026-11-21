@@ -214,7 +214,6 @@
 [0].NodeKinds = null
 [0].OutSides = -1
 [0].OutputCap = 10
-[0].OverWalls = False
 [0].Overflow = False
 [0].PiercesDome = False
 [0].PullSeconds = 1
@@ -371,7 +370,6 @@
 [1].NodeKinds = null
 [1].OutSides = -1
 [1].OutputCap = 10
-[1].OverWalls = False
 [1].Overflow = False
 [1].PiercesDome = True
 [1].PullSeconds = 1
@@ -508,7 +506,6 @@
 [2].NodeKinds = null
 [2].OutSides = -1
 [2].OutputCap = 10
-[2].OverWalls = False
 [2].Overflow = False
 [2].PiercesDome = False
 [2].PullSeconds = 1
@@ -744,7 +741,6 @@
 [3].NodeKinds = null
 [3].OutSides = -1
 [3].OutputCap = 10
-[3].OverWalls = False
 [3].Overflow = False
 [3].PiercesDome = True
 [3].PullSeconds = 1
@@ -980,7 +976,6 @@
 [4].NodeKinds = null
 [4].OutSides = -1
 [4].OutputCap = 10
-[4].OverWalls = False
 [4].Overflow = False
 [4].PiercesDome = False
 [4].PullSeconds = 1
@@ -1083,7 +1078,6 @@
 [5].NodeKinds[0] = 0
 [5].OutSides = -1
 [5].OutputCap = 1
-[5].OverWalls = False
 [5].Overflow = False
 [5].PiercesDome = False
 [5].PullSeconds = 1
@@ -1175,7 +1169,6 @@
 [6].NodeKinds[4] = 5
 [6].OutSides = -1
 [6].OutputCap = 1
-[6].OverWalls = False
 [6].Overflow = False
 [6].PiercesDome = False
 [6].PullSeconds = 1
@@ -1260,7 +1253,6 @@
 [7].NodeKinds = null
 [7].OutSides = 4
 [7].OutputCap = 10
-[7].OverWalls = False
 [7].Overflow = False
 [7].PiercesDome = False
 [7].PullSeconds = 1
@@ -1357,7 +1349,6 @@
 [8].NodeKinds = null
 [8].OutSides = 4
 [8].OutputCap = 10
-[8].OverWalls = False
 [8].Overflow = False
 [8].PiercesDome = False
 [8].PullSeconds = 1
@@ -1454,7 +1445,6 @@
 [9].NodeKinds = null
 [9].OutSides = 4
 [9].OutputCap = 10
-[9].OverWalls = False
 [9].Overflow = False
 [9].PiercesDome = False
 [9].PullSeconds = 1
@@ -1553,7 +1543,6 @@
 [10].NodeKinds = null
 [10].OutSides = 4
 [10].OutputCap = 10
-[10].OverWalls = False
 [10].Overflow = False
 [10].PiercesDome = False
 [10].PullSeconds = 1
@@ -1650,7 +1639,6 @@
 [11].NodeKinds = null
 [11].OutSides = 4
 [11].OutputCap = 10
-[11].OverWalls = False
 [11].Overflow = False
 [11].PiercesDome = False
 [11].PullSeconds = 1
@@ -1747,7 +1735,6 @@
 [12].NodeKinds = null
 [12].OutSides = 4
 [12].OutputCap = 20
-[12].OverWalls = False
 [12].Overflow = False
 [12].PiercesDome = False
 [12].PullSeconds = 1
@@ -1870,7 +1857,6 @@
 [13].NodeKinds = null
 [13].OutSides = -1
 [13].OutputCap = 10
-[13].OverWalls = False
 [13].Overflow = False
 [13].PiercesDome = False
 [13].PullSeconds = 1
@@ -1957,7 +1943,6 @@
 [14].NodeKinds = null
 [14].OutSides = -1
 [14].OutputCap = 1
-[14].OverWalls = False
 [14].Overflow = False
 [14].PiercesDome = False
 [14].PullSeconds = 1
@@ -2049,7 +2034,6 @@
 [15].NodeKinds = null
 [15].OutSides = -1
 [15].OutputCap = 10
-[15].OverWalls = False
 [15].Overflow = False
 [15].PiercesDome = False
 [15].PullSeconds = 1
@@ -2163,7 +2147,6 @@
 [16].NodeKinds = null
 [16].OutSides = -1
 [16].OutputCap = 10
-[16].OverWalls = False
 [16].Overflow = False
 [16].PiercesDome = False
 [16].PullSeconds = 1
@@ -2239,7 +2222,6 @@
 [17].NodeKinds = null
 [17].OutSides = -1
 [17].OutputCap = 10
-[17].OverWalls = False
 [17].Overflow = False
 [17].PiercesDome = False
 [17].PullSeconds = 1
@@ -2324,7 +2306,6 @@
 [18].NodeKinds = null
 [18].OutSides = -1
 [18].OutputCap = 10
-[18].OverWalls = False
 [18].Overflow = False
 [18].PiercesDome = False
 [18].PullSeconds = 1
@@ -2398,7 +2379,6 @@
 [19].NodeKinds = null
 [19].OutSides = -1
 [19].OutputCap = 10
-[19].OverWalls = False
 [19].Overflow = True
 [19].PiercesDome = False
 [19].PullSeconds = 1
@@ -2472,7 +2452,6 @@
 [20].NodeKinds = null
 [20].OutSides = -1
 [20].OutputCap = 10
-[20].OverWalls = False
 [20].Overflow = False
 [20].PiercesDome = False
 [20].PullSeconds = 1
@@ -2546,7 +2525,6 @@
 [21].NodeKinds = null
 [21].OutSides = -1
 [21].OutputCap = 10
-[21].OverWalls = False
 [21].Overflow = False
 [21].PiercesDome = False
 [21].PullSeconds = 1
@@ -2620,7 +2598,6 @@
 [22].NodeKinds = null
 [22].OutSides = -1
 [22].OutputCap = 10
-[22].OverWalls = False
 [22].Overflow = False
 [22].PiercesDome = False
 [22].PullSeconds = 1

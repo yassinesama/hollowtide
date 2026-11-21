@@ -1940,10 +1940,13 @@ namespace Hollowtide.World
                 {
                     stackNow.Clear();
                     foreach (var (place, mesh) in stackMeshes) stackNow.Add(chestBone.InverseTransformPoint(place.MultiplyPoint3x4(mesh.bounds.center)));
+                    // Each item against the nearest item of the frame before (the hook's order is not the same every frame: paired by
+                    // position in the list, the first run read a 1.56 m "jump" that was two items trading places).
                     if (stackPrevFrame == sinkFrames - 1 && stackPrev.Count == stackNow.Count)
-                        for (int i = 0; i < stackNow.Count; i++)
+                        foreach (var a in stackNow)
                         {
-                            float jump = chestBone.TransformVector(stackNow[i] - stackPrev[i]).magnitude;
+                            float jump = float.MaxValue;
+                            foreach (var b in stackPrev) jump = Mathf.Min(jump, chestBone.TransformVector(a - b).magnitude);
                             if (jump > stackJump) { stackJump = jump; stackJumpClip = hero.Playing; }
                         }
                     if (hero.Playing == "2H_Ranged_Shoot" && shotLogged < 2)

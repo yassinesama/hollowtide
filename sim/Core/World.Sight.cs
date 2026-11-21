@@ -17,25 +17,37 @@ namespace Hollowtide.Core
         /// </summary>
         public bool InSight(in Building b, int enemySlot)
         {
-            if (Rules < RulesTowerSight || Tables.Buildings[b.Kind].OverWalls) return true;
             var ek = Tables.Enemies[Enemies.kind[enemySlot]];
-            if (ek.Flies || Aloft(enemySlot)) return true;
-            return WallOnLine(b.Pos, new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]), GroundTier(Grid.CellOf(b.Pos))) == 0;
+            return ek.Flies || Aloft(enemySlot) || InSightAt(b, new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]));
+        }
+
+        /// <summary>
+        /// The tower sees a point on the ground (InSight's rule for any spot, for tools and drawings that ask about the map): no standing wall or
+        /// gate crosses the line to it whose base stands as high as the tower's ground or higher; a kind with OverWalls sees every spot. Below
+        /// rules 95, every spot.
+        /// </summary>
+        public bool InSightAt(in Building b, Vec2 at)
+        {
+            if (Rules < RulesTowerSight || Tables.Buildings[b.Kind].OverWalls) return true;
+            return WallOnLine(b.Pos, at, GroundTier(Grid.CellOf(b.Pos))) == 0;
         }
 
         /// <summary>
         /// How far this tower reaches this enemy: its reach, plus Tables.HighGroundReachPct percent per step of ground it stands above the
         /// ground under the enemy (limits.json "highGroundReachPct"). Below rules 95, its reach.
         /// </summary>
-        public float ReachTo(in Building b, float reach, int enemySlot)
+        public float ReachTo(in Building b, float reach, int enemySlot) => ReachAt(b, reach, new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]));
+
+        /// <summary>The same for any spot on the map (the ground under it): ReachTo's rule, for tools and drawings that ask about the map.</summary>
+        public float ReachAt(in Building b, float reach, Vec2 at)
         {
             if (Rules < RulesTowerSight) return reach;
-            int above = GroundTier(Grid.CellOf(b.Pos)) - GroundTier(Grid.CellOf(Enemies.x[enemySlot], Enemies.y[enemySlot]));
+            int above = GroundTier(Grid.CellOf(b.Pos)) - GroundTier(Grid.CellOf(at));
             return above > 0 ? reach * (1f + above * Tables.HighGroundReachPct / 100f) : reach;
         }
 
         /// <summary>The farthest this tower can reach anything: its reach over the lowest ground it could look down on.</summary>
-        float HighestReach(in Building b, float reach) => GroundTier(Grid.CellOf(b.Pos)) > 0 ? reach * (1f + Tables.HighGroundReachPct / 100f) : reach;
+        public float HighestReach(in Building b, float reach) => GroundTier(Grid.CellOf(b.Pos)) > 0 ? reach * (1f + Tables.HighGroundReachPct / 100f) : reach;
 
         /// <summary>
         /// Every tower's pick (FindTarget, the volley's crowd, the reasons it holds fire, the player's focus) asks this: the enemy (d2: the

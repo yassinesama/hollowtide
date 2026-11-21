@@ -67,6 +67,10 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(sim.World.InSight(B(sim, tower), hidden), "behind the wall the enemy is hidden");
             Assert.True(sim.World.InSight(B(sim, tower), beside), "one not behind the wall is seen");
             Assert.True(sim.World.InSight(B(sim, tower), bat), "a flyer is always seen");
+            // the point form (tools and drawings) gives the same answers on the ground
+            Assert.False(sim.World.InSightAt(B(sim, tower), behind));
+            Assert.True(sim.World.InSightAt(B(sim, tower), new Vec2(8.5f, 7.5f)));
+            Assert.Equal(sim.World.ReachTo(B(sim, tower), 10f, hidden), sim.World.ReachAt(B(sim, tower), 10f, behind));
         }
 
         [Fact]

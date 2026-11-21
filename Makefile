@@ -359,15 +359,15 @@ bots-films: quiet
 
 # The strong bot's base search (21 Nov): make bots-search RESUME=<run> OUT=<run> [MINUTES=9]; its best plan is out/<run>/best.json.
 bots-search: quiet
-	$(HEADLESS) -- plan-search --resume $(RESUME) --out $(OUT) --minutes $(or $(MINUTES),9) --generations 500 --children 24 --keep 8 --seeds 1-$(or $(SEEDS),2) $(if $(RNG),--rng $(RNG),) $(if $(STONE),--stone-seeds $(STONE),)
+	$(HEADLESS) -- plan-search --resume $(RESUME) --out $(OUT) --minutes $(or $(MINUTES),9) --generations 500 --children 24 --keep 8 --seeds 1-$(or $(SEEDS),2) $(if $(RNG),--rng $(RNG),) $(if $(STONE),--stone-seeds $(STONE),) $(if $(NIGHTS),--nights $(NIGHTS),)
 
 # The sense rules at each dusk for the three plan bots and any old bot named in OLD (make bots-sense OLD=newcomer,planner).
 bots-sense: quiet
 	$(HEADLESS) -- sense --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json$(if $(OLD),$(comma)$(OLD),) --seeds 1-2
 
-# One plan bot's games, night by night: make bots-play PLAN=tools/headless/bots/strong.json [LOG=1]
+# One plan bot's games, night by night: make bots-play PLAN=tools/headless/bots/strong.json [LOG=1] [WHY=1: sense, empty towers, hero, breaches] [SEED=1 TRACE=4: every 5 s of nights 1 to 4] [SEED=1 MOMENTS=<dir> NIGHT=4: the board every 5 s of that night, for bot_why_shots.py]
 bots-play: quiet
-	$(HEADLESS) -- plan-play --plan $(PLAN) --seeds 1-$(or $(SEEDS),2) $(if $(LOG),--log --skips,)
+	$(HEADLESS) -- plan-play --plan $(PLAN) --seeds $(or $(SEED),1-$(or $(SEEDS),2)) $(if $(LOG),--log --skips,) $(if $(WHY),--why,) $(if $(TRACE),--trace $(TRACE),) $(if $(MOMENTS),--moments $(MOMENTS) --moment-night $(or $(NIGHT),4),) $(if $(NIGHTS),--nights $(NIGHTS),)
 
 flow:
 	@python3 -I docs/tools/flow.py

@@ -1859,7 +1859,8 @@ namespace Hollowtide.World
                 }
                 // Dead bodies as they fall and lie, every drawer: the bottom of the drawn box against the ground (35 cm allowed, a box
                 // is looser than a body) and out of the drawn rock.
-                EnemyPresence.DeadBodies(deadBodies);
+                // A body going away sinks into the ground on purpose (the toon look cannot fade it): each drawer leaves those out (b3e46b11).
+                EnemyPresence.DeadBodies(deadBodies, leaveOutSinking: true);
                 foreach (var (kind, b) in deadBodies)
                 {
                     var bottom = new Vector3(b.center.x, b.min.y, b.center.z);

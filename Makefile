@@ -58,9 +58,9 @@ content-check:
 	$(MAKE) --no-print-directory ui-newcomer-guided   # 16 Nov: both guided games played to the end, a step that cannot pass fails here
 
 # Map shots (20 Nov, his ask): the whole map large enough to zoom to a tile, plus labelled close-ups, into docs/map/shots/<map>/.
-# make map-shot MAP=abbey [SPOT=ramp-plateau_2]
+# make map-shot MAP=abbey [SPOT=ramp-plateau_2]; tower sight from the rules: make map-shot MAP=abbey SIGHT=content/his-bases/n3.json (or SIGHT=start)
 map-shot:
-	python3 docs/map/map_shot.py $(MAP) $(SPOT)
+	python3 docs/map/map_shot.py $(MAP) $(if $(SIGHT),--sight $(filter-out start,$(SIGHT)),$(SPOT))
 
 # Build the Mac app into unity/build/mac.
 unity-mac: quiet
@@ -290,6 +290,16 @@ replay:
 FOLDER ?=
 sieve:
 	$(DOTNET) run -c Release --project tools/headless -- sieve $(FOLDER)
+
+# Tower sight (rules 95), one JSON object on stdout: every tower (place, reach, reach from high ground), every wall, and for each point of the
+# monsters' roads (or POINTS=<json of [[x,y],...]>) the towers that see it and those that have it in reach behind a wall. MAP=abbey, BASE=
+# content/his-bases/n1.json to lay one of his saved bases on it. Example: make sight MAP=abbey BASE=content/his-bases/n1.json > sight.json
+MAP ?= abbey
+BASE ?=
+POINTS ?=
+sight:
+	@$(DOTNET) build -c Release tools/headless -v q > /dev/null   # built first and quietly: stdout carries the JSON only
+	@$(DOTNET) run --no-build -c Release --project tools/headless -- sight --map $(MAP) $(if $(BASE),--base $(BASE),) $(if $(POINTS),--points $(POINTS),)
 
 # Code health, before every commit (19 Nov, shift-audit; no Unity, no dotnet, about 15 s). Prints one line when all is well, else one
 # line per problem, 12 at most: a structure count that ROSE (kind names typed in code, copied blocks, hard functions: these only go down),

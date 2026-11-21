@@ -15,11 +15,34 @@ namespace Hollowtide.UI.Test
         Vector3 focus = new Vector3(0, 0, 6);
         float distance = 52f;
 
+        // Stand-in content for the shot run (21 Nov, check B5c): in the game the bridge hands the screens items, words, node facts and
+        // tips from the rules' one reading of content; this scene has no bridge, so it hands in a small fixed set of its own.
+        static void HandTestContent(UiCatalog catalog)
+        {
+            foreach (var (id, name, hex, raw, fed) in new[]
+            {
+                ("wood", "wood", "#8b5a2b", true, false), ("stone", "stone", "#9a9a9a", true, false), ("iron_ore", "iron ore", "#7a5a4a", true, false),
+                ("coal", "coal", "#2b2b2b", true, false), ("copper", "copper", "#c87533", true, false), ("plank", "planks", "#c8a165", false, false),
+                ("block", "blocks", "#b0b0b0", false, false), ("iron", "iron", "#8c9aa8", false, false), ("arrow", "arrows", "#d8c27a", false, true),
+                ("stone_arrow", "stone arrows", "#a8a8a8", false, true), ("iron_arrow", "iron arrows", "#7f8fa0", false, true),
+                ("sharp_arrow", "sharp arrows", "#e0d090", false, true), ("fire_arrow", "fire arrows", "#e05020", false, true),
+            })
+                catalog.AddItem(id, name, hex, raw, false, fed);
+            ContentData.HandWords(new System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, string>>
+            {
+                ["game"] = new System.Collections.Generic.Dictionary<string, string> { ["title"] = "Feed the Towers" },
+            }, new[] { "game" });
+            NodePlan.Hand(new[] { "woods" }, new[] { new System.Collections.Generic.KeyValuePair<string, string>("woods", "wood"), new System.Collections.Generic.KeyValuePair<string, string>("quarry", "stone") });
+            WoodPay.StandIns(new[] { ("stone", "block") });
+            LoadingCover.HandTips(new[] { "Towers eat what the belt brings them." });
+        }
+
         void Awake()
         {
             var catalog = HollowtideCatalog.Create();
             catalog.LoadBar(TestBar.Entries(), TestBar.Groups());   // the game's bar comes from content through the bridge (17 Nov)
             catalog.techs = TestTech.Rows();   // the game's techs come from content/tech.json through the bridge
+            HandTestContent(catalog);
             // The fake rows carry no price or words: give each a small one, so the hover card shows its real shape (19 Nov).
             foreach (var r in catalog.rows)
             {

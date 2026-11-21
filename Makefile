@@ -50,7 +50,7 @@ LOCK_ONLY := $(LOCKED) --no-grant
 # 21 Nov (design): a bot run (tournament, sweeps, plan films) is a heavy CPU job: it holds the same lock as a Unity build, so the push
 # gate's guided games and a build wait for it instead of failing beside it. Start bot runs through these targets, never a bare dotnet run.
 comma := ,
-HEADLESS := $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
+HEADLESS = $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
 
 # Open the Unity project in the Unity editor.
 unity-open:

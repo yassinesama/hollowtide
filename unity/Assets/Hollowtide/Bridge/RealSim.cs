@@ -162,10 +162,13 @@ namespace Hollowtide.Bridge
         }
 
         // The belts connected to a standing building, copied out of the sim's reused list. Call on the sim thread.
+        // One link for the screens; a fork is named by the screens' own word (21 Nov, check B1h).
+        static U.UiPieceLink UiLink(Hollowtide.Game.PieceLink l) => new U.UiPieceLink { otherId = l.OtherId, otherKind = l.OtherKind == Hollowtide.Game.PieceLink.ForkKind ? U.UiPieceLink.Fork : l.OtherKind, outFlow = l.Out, side = l.Side };
+
         public List<U.UiPieceLink> LinksOf(int buildingId)
         {
             var list = new List<U.UiPieceLink>();
-            foreach (var l in sim.BuildingLinks(buildingId)) list.Add(new U.UiPieceLink { otherId = l.OtherId, otherKind = l.OtherKind, outFlow = l.Out, side = l.Side });
+            foreach (var l in sim.BuildingLinks(buildingId)) list.Add(UiLink(l));
             return list;
         }
 
@@ -639,7 +642,7 @@ namespace Hollowtide.Bridge
         {
             if (r.Links == null) return null;
             var list = new List<U.UiPieceLink>(r.Links.Count);
-            foreach (var l in r.Links) list.Add(new U.UiPieceLink { otherId = l.OtherId, otherKind = l.OtherKind, outFlow = l.Out, side = l.Side });
+            foreach (var l in r.Links) list.Add(UiLink(l));
             return list;
         }
 

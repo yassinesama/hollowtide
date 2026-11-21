@@ -186,9 +186,9 @@ namespace Hollowtide.Bridge
             if (bossComingOn) activeAlerts.Add(("boss_coming", bossComingAt));
             if (bloodMoonOn) activeAlerts.Add(("blood_moon", bloodMoonAt));
             if (bossHere) activeAlerts.Add(("boss_here", bossAt));
-            if (airNow.Count > 0) activeAlerts.Add(("air", airAtLast));
-            if (attackSaid) activeAlerts.Add(("attack", attackAtLast));
-            if (marchSaid) activeAlerts.Add(("march", marchAtLast));
+            if (airNow.Count > 0) activeAlerts.Add((Hollowtide.UI.AlertPlan.AirAlert, airAtLast));
+            if (attackSaid) activeAlerts.Add((Hollowtide.UI.AlertPlan.AttackAlert, attackAtLast));
+            if (marchSaid) activeAlerts.Add((Hollowtide.UI.AlertPlan.MarchAlert, marchAtLast));
             Ages(attackPingsAt, State.attackPings, AttackPingSeconds, now, attackSaid);   // the last one stays while the attack lasts (ui's Home jump)
             Ages(spottedPingsAt, State.spottedPings, SpottedPingSeconds, now);
         }
@@ -254,11 +254,11 @@ namespace Hollowtide.Bridge
             foreach (var ev in runner.Events)
             {
                 string what = null;
-                if (ev.Type == EventTypes.BuildingDamaged) what = "building";
+                if (ev.Type == EventTypes.BuildingDamaged) what = Hollowtide.UI.UiPing.Building;
                 else if (ev.Type == EventTypes.Hit)
                 {
                     int k = Hollowtide.Core.Ids.Kind(ev.Id);
-                    what = k == Hollowtide.Core.Ids.KindUnit ? "unit" : k == Hollowtide.Core.Ids.KindWall ? "wall" : k == Hollowtide.Core.Ids.KindBelt ? Hollowtide.Game.Catalog.BeltId : k == Hollowtide.Core.Ids.KindBuilding ? "building" : null;
+                    what = k == Hollowtide.Core.Ids.KindUnit ? Hollowtide.UI.UiPing.Unit : k == Hollowtide.Core.Ids.KindWall ? Hollowtide.UI.UiPing.Wall : k == Hollowtide.Core.Ids.KindBelt ? Hollowtide.Game.Catalog.BeltId : k == Hollowtide.Core.Ids.KindBuilding ? Hollowtide.UI.UiPing.Building : null;
                 }
                 if (what == null) continue;
                 lastHitOnUsAt = now;
@@ -275,7 +275,7 @@ namespace Hollowtide.Bridge
             foreach (var kv in attackersAt) if (now - kv.Value > AttackersSeconds) attackersGone.Add(kv.Key);
             foreach (var id in attackersGone) attackersAt.Remove(id);
             if (attackSaid && now - lastHitOnUsAt >= CalmSeconds) attackSaid = false;
-            if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alert("attack"); }
+            if (attackersAt.Count >= VoiceAttackers && !attackSaid) { attackSaid = true; Alert(Hollowtide.UI.AlertPlan.AttackAlert); }
         }
 
         void AlertAir(ISimSource sim, Movers e, float now)
@@ -299,7 +299,7 @@ namespace Hollowtide.Bridge
             airBefore.Clear();
             foreach (var id in airNow) airBefore.Add(id);
             if (airNow.Count > 0) airAtLast = airSum / airNow.Count;
-            if (airFresh && now - airSaidAt >= AirEvery) { airSaidAt = now; Alert("air"); }
+            if (airFresh && now - airSaidAt >= AirEvery) { airSaidAt = now; Alert(Hollowtide.UI.AlertPlan.AirAlert); }
         }
 
         void AlertBossAndMoon(RenderSnapshot s, ISimSource sim, Movers e, out bool bossHere, out Vector2 bossAt)

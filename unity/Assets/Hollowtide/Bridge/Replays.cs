@@ -535,7 +535,7 @@ namespace Hollowtide.Bridge
                 if (phase != lastPhase)
                 {
                     int day = sim.State.Clock.Day;
-                    if (phase == (int)Phase.Night) marks.Add(new ReplayStore.Mark { tick = sim.TickCount, kind = "night", label = "Night " + day });
+                    if (phase == (int)Phase.Night) marks.Add(new ReplayStore.Mark { tick = sim.TickCount, kind = Hollowtide.UI.ReplayPlan.Night, label = "Night " + day });
                     if (phase == (int)Phase.Dusk) { marks.Add(new ReplayStore.Mark { tick = sim.TickCount, kind = "dusk", label = "Dusk " + day }); Keyframe(); }
                     if (phase == (int)Phase.Day) Keyframe();
                     lastPhase = phase;

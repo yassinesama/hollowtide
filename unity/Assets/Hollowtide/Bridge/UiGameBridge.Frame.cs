@@ -73,6 +73,17 @@ namespace Hollowtide.Bridge
             var gives = new List<KeyValuePair<string, string>>();
             foreach (var kv in c.NodeItem) gives.Add(new KeyValuePair<string, string>(kv.Key, c.Tables.Items[kv.Value]));
             Hollowtide.UI.NodePlan.Hand(c.NodeCutSeconds.Keys, gives);
+            // 21 Nov (check B1h): what each wall or gate becomes when reinforced: the first kind up its chain (the rules' UpgradeTo) made of
+            // stone (the rules' WallMaterial); none for a kind already of stone or whose chain never reaches it.
+            var walls = c.Tables.Walls;
+            var steps = new List<(string, string)>();
+            for (int k = 0; k < walls.Count; k++)
+            {
+                if (names.WallMaterial(walls[k].Name) == Hollowtide.UI.ContentWords.MaterialStone) continue;
+                for (int cur = walls[k].UpgradeTo, guard = 0; cur >= 0 && cur < walls.Count && guard < 16; cur = walls[cur].UpgradeTo, guard++)
+                    if (names.WallMaterial(walls[cur].Name) == Hollowtide.UI.ContentWords.MaterialStone) { steps.Add((walls[k].Name, walls[cur].Name)); break; }
+            }
+            Hollowtide.UI.GroupPlan.StoneSteps(steps);
         }
 
         // Id to row of the snapshot's site rows, this frame.

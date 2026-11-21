@@ -1701,7 +1701,7 @@ namespace Hollowtide.World
         // pictured from four sides (one square to the ground contact), up to 8 pictures a run. Also (design, 21 Nov): the stack on his
         // back against the ground and against his body (HeroLook.StackParts), and every dead body as it falls and lies
         // (EnemyPresence.DeadBodies).
-        sealed class Sink { public string What, Under, Clip, Picture; public float Deep, X, Y; public int Frames; }
+        sealed class Sink { public string What, Under, Clip, FirstClip, Picture; public float Deep, X, Y, FirstDeep; public int Frames; }
         readonly Dictionary<string, Sink> sinks = new Dictionary<string, Sink>();
         bool sinkWatch; int sinkFrames, sinkPictures;
         Mesh baked;
@@ -1854,7 +1854,7 @@ namespace Hollowtide.World
             foreach (var kv in sinks)
             {
                 var s = kv.Value;
-                string line = $"{s.What} {s.Deep:0.00} m into the {s.Under} at ({s.X:0.0}, {s.Y:0.0}){(s.Clip != null ? ", clip " + s.Clip : "")}, {s.Frames} frames{(s.Picture != null ? ", " + s.Picture : "")}";
+                string line = $"{s.What} {s.Deep:0.00} m into the {s.Under} at ({s.X:0.0}, {s.Y:0.0}){(s.Clip != null ? ", clip " + s.Clip : "")}, {s.Frames} frames{(s.Picture != null ? $", pictured the first time ({s.FirstDeep:0.00} m{(s.FirstClip != null ? ", clip " + s.FirstClip : "")}): " + s.Picture : "")}";
                 Debug.Log($"parade {scene} in: {line}");
                 (s.What.StartsWith("hero") ? heroIn : kv.Key.StartsWith("dead ") ? deadIn : s.Under == "rock" || kv.Key.StartsWith("fly ") ? flyIn : walkIn).Add(line);
             }
@@ -2017,7 +2017,7 @@ namespace Hollowtide.World
         Sink Note(string key, string what, string under, float deep, Vector3 at, string clip)
         {
             bool first = !sinks.TryGetValue(key, out var s);
-            if (first) sinks[key] = s = new Sink { What = what, Under = under };
+            if (first) sinks[key] = s = new Sink { What = what, Under = under, FirstClip = clip, FirstDeep = deep };
             s.Frames++;
             if (deep > s.Deep) { s.Deep = deep; s.Under = under; s.X = at.x; s.Y = at.z; s.Clip = clip; }
             return first ? s : null;

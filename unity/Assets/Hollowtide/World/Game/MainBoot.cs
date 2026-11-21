@@ -327,6 +327,7 @@ namespace Hollowtide.World
 
         void LateUpdate()
         {
+            HeroLook.AfterPoses();   // the stack on his back, after the clips posed him this frame
             if (runner == null || runner.Sim == null) return;
             long r0 = refreshClock.ElapsedTicks;
             ui.Refresh();

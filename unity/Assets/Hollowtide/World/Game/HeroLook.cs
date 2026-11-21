@@ -279,7 +279,7 @@ namespace Hollowtide.World
             root.gameObject.SetActive(!dead);
             if (dead) return;
             PlaceOnGround(x, y);
-            if (frozen) { DrawStack(cur, looks); return; }
+            if (frozen) { StackLater(cur, looks); return; }
             var (walking, aiming, legsClip) = Legs(prev, cur, alpha);
             bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
             // Each state its clip and what is in his hand (VFX brief 4): the overhead axe chop at a
@@ -309,7 +309,7 @@ namespace Hollowtide.World
             model.localRotation = Quaternion.Euler(lean, 0, 0);
             sway = Mathf.Lerp(sway, walking ? 1f : 0.15f, 1f - Mathf.Exp(-5f * dt));
             phase += dt * (walking ? 9f : 2f);
-            DrawStack(cur, looks);
+            StackLater(cur, looks);
 
             AuraRing(cur, dt);
         }
@@ -455,6 +455,24 @@ namespace Hollowtide.World
         // hands keep up with the arrows (design, 11 Nov). Never slower than the clip as made.
         const float ShootCycle = 0.6f;
         float ShootSpeed() => anim != null && anim[Clips.Shoot2H] != null ? Mathf.Max(1f, anim[Clips.Shoot2H].length / ShootCycle) : 1f;
+
+        // The stack is placed after the clips have posed him this frame (MainBoot's LateUpdate calls AfterPoses): placed here, in
+        // the frame's first step, it followed the pose of the frame before, a frame late on every quick move (21 Nov rerun: 16 cm
+        // into his back after the 2H chop, 12 cm off it in the 1H slice, at the end of frame, where the sinking scene measures).
+        RenderSnapshot stackCur; BeltRenderer stackLooks;
+        void StackLater(RenderSnapshot cur, BeltRenderer looks)
+        {
+            if (current != this) Hook();
+            if (stackCur != null) DrawStack(stackCur, stackLooks);   // no LateUpdate ran since the last frame (no MainBoot): drawn here, as before
+            stackCur = cur; stackLooks = looks;
+        }
+        public static void AfterPoses()
+        {
+            var h = current;
+            if (h == null || h.stackCur == null || h.root == null || !h.root.gameObject.activeInHierarchy) return;
+            h.DrawStack(h.stackCur, h.stackLooks);
+            h.stackCur = null;
+        }
 
         void DrawStack(RenderSnapshot cur, BeltRenderer looks)
         {

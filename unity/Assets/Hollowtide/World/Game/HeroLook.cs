@@ -140,7 +140,7 @@ namespace Hollowtide.World
             model = go.transform;
             BodyPicks.Hero = () => model != null && model.gameObject.activeInHierarchy ? BodyPicks.Of(model) : null;   // a click on his body selects him (11 Nov)
             // The pack's crossbow in his right hand (design, 11 Nov: Barbarian.fbx has no "2H_Crossbow" node, so no bow showed).
-            UnitLook.AttachCrossbow(go.transform);
+            UnitLook.AttachCrossbow(go.transform, Height * scale);
             anim = go.GetComponentInChildren<Animation>();
             SetUpClips(go, row?.Model);
             FindParts(go, row);
@@ -413,7 +413,7 @@ namespace Hollowtide.World
             foreach (var b in stackBatches) b.Draw();
         }
 
-        public const float ColumnUp = 0.7f, ColumnBehind = 0.3f;
+        public const float ColumnUp = 0.7f, ColumnBehind = 0.23f;
         void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
         {
             if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
@@ -423,7 +423,7 @@ namespace Hollowtide.World
             var right = root.right;
             // From his shoulder blades (0.7 of his height), past the capelet (it reaches 0.17 of his height behind his back, the
             // hood 0.12): 21 Nov, his own model; the Barbarian's column began at 84% of his height, above this hood. ColumnBehind
-            // is measured from his middle, not his back: 0.3 of 1.49 is 0.45, a little further back than the Barbarian's 0.4.
+            // is measured from his middle: 0.23 = the capelet (0.17) plus half a log (0.06), so the logs just touch it (art, 21 Nov).
             var basePos = root.position + Vector3.up * (ColumnUp * Height * scale) - fwd * (ColumnBehind * Height * scale + behind);
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.

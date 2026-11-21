@@ -272,8 +272,13 @@ namespace Hollowtide.World
         // a second. A model that already has one keeps it. Null when the model has no hand slot or the pack has no crossbow.
         static GameObject crossbowSource;
         static Material crossbowMat;
+        // drawnHeight (metres, 0 = keep the hand's own scale): the copy is sized as a share of the body's drawn height, the share
+        // it had on the KayKit Barbarian (21 Nov, the hero's own model: his file is shorter than the Barbarian's 2.40 with the
+        // hat, so he is drawn at a bigger scale and a bow at the hand's scale came out 1.2 times too big, reaching the ground).
+        // KitBodyHeight is that Barbarian file's height: a bow at scale 1 in its hand looked right on him.
+        const float KitBodyHeight = 2.40f;
 
-        public static GameObject AttachCrossbow(Transform model)
+        public static GameObject AttachCrossbow(Transform model, float drawnHeight = 0f)
         {
             var hand = Find(model, "handslot.r");
             var have = Find(model, "2H_Crossbow");
@@ -295,6 +300,8 @@ namespace Hollowtide.World
             var copy = Instantiate(crossbowSource, hand, false);
             copy.name = "2H_Crossbow";
             copy.transform.localPosition = Vector3.zero; copy.transform.localRotation = Quaternion.identity;
+            if (drawnHeight > 0f && copy.transform.lossyScale.x > 1e-6f)
+                copy.transform.localScale *= crossbowSource.transform.localScale.x * drawnHeight / KitBodyHeight / copy.transform.lossyScale.x;
             copy.SetActive(true);
             Show(copy);
             if (crossbowMat == null) { crossbowMat = WorldKit.NoSnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>("Characters/rogue_texture"), 3f)); crossbowMat.renderQueue = WorldKit.BodyQueue; }

@@ -68,8 +68,10 @@ namespace Hollowtide.Bridge
                 // A facing: the rules turn a block by its front only when it overflows, gates, filters or watches (every row content
                 // gives a "front" is one of those); a plain junction has free sides.
                 bool front = gate || filter || overflow || watcher;
-                traits.Add(new KeyValuePair<string, KindTraits>(r.Id, KindTraits.Of(r.ContentKind, r.Shape, r.Placement, front, gate, filter, overflow, watcher,
-                    r.Recipes.Exists(x => x.Unit != null), nodeKinds)));
+                var tr = KindTraits.Of(r.ContentKind, r.Shape, r.Placement, front, gate, filter, overflow, watcher, r.Recipes.Exists(x => x.Unit != null), nodeKinds);
+                tr.displayName = r.DisplayName; tr.counter = r.CounterLine;   // its words, as the rules' content reader kept them
+                tr.passives.AddRange(r.Passives);
+                traits.Add(new KeyValuePair<string, KindTraits>(r.Id, tr));
                 var vs = Doubles(r.Vs);
                 if (vs != null) c.towerVs[r.Id] = vs;
                 if (k is Hollowtide.Game.GameBuildingKind g && g.PiercesDome) c.piercesDome.Add(r.Id);
@@ -85,6 +87,10 @@ namespace Hollowtide.Bridge
                     c.feedVs[r.Id] = feeds;
                 }
             }
+            // 21 Nov (check B5c, one parser per file): each monster's words ride on the same traits, from its EnemyRow (ids never meet a building's).
+            foreach (var e in cat.Enemies)
+                traits.Add(new KeyValuePair<string, KindTraits>(e.Id, new KindTraits
+                    { displayName = e.DisplayName, plural = e.Plural, colour = e.Colour, counter = e.CounterLine, beats = e.Beats, specialName = e.SpecialName }));
             ContentData.HandTraits(traits);
         }
 
@@ -116,21 +122,8 @@ namespace Hollowtide.Bridge
             catch (Exception e) { Debug.LogWarning("catalog: the content was not read, the screens keep their defaults: " + e.Message); return c; }
             // 21 Nov (check B5c): words.json from the rules' one reading of it, every section in file order.
             ContentData.HandWords(cat.Words, cat.WordSections);
-            // 21 Nov (check B5c, one parser per file): each monster's and building's words, as the rules' content reader kept them.
-            {
-                var enemyWords = new Dictionary<string, ContentData.Words>();
-                foreach (var e in cat.Enemies)
-                    enemyWords[e.Id] = new ContentData.Words { displayName = e.DisplayName, plural = e.Plural, colour = e.Colour, counter = e.CounterLine, beats = e.Beats, specialName = e.SpecialName };
-                ContentData.HandEnemyWords(enemyWords);
-                var rowWords = new Dictionary<string, ContentData.Words>();
-                foreach (var r in cat.Buildings)
-                {
-                    var w = new ContentData.Words { displayName = r.DisplayName, counter = r.CounterLine };
-                    w.passives.AddRange(r.Passives);
-                    rowWords[r.Id] = w;
-                }
-                ContentData.HandRowWords(rowWords);
-            }
+            // Every kind's traits and words, before AddEnemy below reads a monster's plural, colour and counter line.
+            HandBuildingFacts(cat, c);
             // The loading screen's tips: advice.json's lines, from the rules' one reading of it.
             var tipLines = new List<string>();
             foreach (var a in cat.Advice.Values) tipLines.Add(a.Line);
@@ -180,7 +173,6 @@ namespace Hollowtide.Bridge
             }
             c.unitKinds.Clear();
             foreach (var u in cat.Units) c.unitKinds.Add(u.Id);
-            HandBuildingFacts(cat, c);
             // Every map in content/maps, named by the map's "name".
             var maps = new List<(string, string)>();
             foreach (var id in cat.MapIds) maps.Add((id, cat.Map(id).Name ?? id));

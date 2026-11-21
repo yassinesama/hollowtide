@@ -290,7 +290,7 @@ namespace Hollowtide.Headless
                 if (ids.ContainsKey(key)) continue;
                 int xk = T.FindBuilding(kind);
                 for (int s = 0; s < St.Buildings.High; s++)
-                    if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == xk && Vec2.Dist(St.Buildings.Items[s].Pos, at) < 0.6f) { ids[key] = St.Buildings.Items[s].Id; break; }
+                    if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == xk && Vec2.Dist(St.Buildings.Items[s].Pos, at) < 1.2f) { ids[key] = St.Buildings.Items[s].Id; break; }   // a wide building's spot is its middle
             }
             for (int i = 0; i < plan.Moves.Count; i++)
             {
@@ -310,8 +310,22 @@ namespace Hollowtide.Headless
         readonly List<Vec2> pendingGates = new List<Vec2>();
 
         /// <summary>By day: ruins of the plan rebuilt, gates made on their standing lines, broken wall lines laid again over the gaps.</summary>
-        static readonly Dictionary<string, string> FocusOf = new Dictionary<string, string> { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp", ["ballista_mast"] = "strongest", ["catapult"] = "boss" };
-        readonly HashSet<int> focused = new HashSet<int>();
+        static readonly Dictionary<string, string> FocusOf = new Dictionary<string, string> { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp" };
+        readonly Dictionary<int, string> focusRule = new Dictionary<int, string>();
+
+        /// <summary>The kinds the coming night sends (the game's own preview, as the player reads it by day).</summary>
+        HashSet<string> Coming() => new HashSet<string>(St.NextNight.Where(g => g.Count > 0).Select(g => g.Kind));
+
+        /// <summary>
+        /// 21 Nov (night6-jump: night 8 was lost to shield husks and the rift mother): what a ballista or catapult shoots first, by the coming
+        /// night and the game's counters. Ballista: shield husks (it alone pierces their dome), then rams, then any boss. Catapult: bosses.
+        /// </summary>
+        string CounterFocus(string kind)
+        {
+            if (kind == "catapult") return "boss";
+            var c = Coming();
+            return c.Contains("shield_husk") ? "shield_husk" : c.Contains("ram_carrier") ? "ram_carrier" : "boss";
+        }
 
         readonly Dictionary<int, int> relinkedOnDay = new Dictionary<int, int>();
         readonly Dictionary<int, int> standingSince = new Dictionary<int, int>();
@@ -338,10 +352,11 @@ namespace Hollowtide.Headless
                 sim.World.LightOfId(id, out var why);
                 var role = T.Buildings[b.Kind].Role;
                 if (role == BuildingRole.Tower && (why == LightReason.EmptyShots || why == LightReason.NoBelt)) hungry.Add((id, b.Pos));
-                if ((role == BuildingRole.Extractor || role == BuildingRole.Refiner) && (why == LightReason.NoBelt || (why == LightReason.OutputFull && b.OutWayCount == 0))) stuck.Add((id, b.Pos));
+                if ((role == BuildingRole.Extractor || role == BuildingRole.Refiner || role == BuildingRole.Unloader) && (why == LightReason.NoBelt || (why == LightReason.OutputFull && b.OutWayCount == 0))) stuck.Add((id, b.Pos));
             }
             // A hungry tower with no stuck camp near to give it wood: a new camp on the nearest trees within 15 m (once per tower); the
             // belt follows by the rule above once the camp stands.
+            DepotFeed(hungry, stuck);
             foreach (var (tid, tat) in hungry)
             {
                 if (campFor.Contains(tid) || stuck.Any(c => Vec2.Dist(c.at, tat) <= 20)) continue;
@@ -365,7 +380,9 @@ namespace Hollowtide.Headless
                     if (sim.Apply(new Remove(id)).Ok) { TakenDown++; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a camp or maker at ({at.x:0},{at.y:0}) has no belt anywhere: taken down"); }
                     continue;
                 }
-                foreach (var to in hungry.Where(h => Vec2.Dist(h.at, at) <= 20).OrderBy(h => Vec2.Dist(h.at, at)).Select(h => h.id).Append(St.Hearthfire.Id))
+                bool unloader = St.Buildings.TryResolve(id, out int us) && T.Buildings[St.Buildings.Items[us].Kind].Role == BuildingRole.Unloader;
+                var targets = hungry.Where(h => Vec2.Dist(h.at, at) <= (unloader ? 30 : 20)).OrderBy(h => Vec2.Dist(h.at, at)).Select(h => h.id);
+                foreach (var to in unloader ? targets : targets.Append(St.Hearthfire.Id))   // wood from the pile back into the fire is no use
                 {
                     var r = sim.RouteBelt(id, to);
                     if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
@@ -387,6 +404,97 @@ namespace Hollowtide.Headless
             if (k < 0 || T.Buildings[k].Role != BuildingRole.Tower) return false;
             return !SenseRules.SeesRoad(sim, new Building { Kind = k, Pos = at }, Live);
         }
+
+        int depotId, depotTick = -100000;
+        Vec2 depotAt;
+
+        /// <summary>
+        /// 21 Nov (night6-jump: night 7 lost with 3311 tower-seconds of empty towers and thousands of wood in the pile): by day every tower
+        /// fills up and looks fed, then in a fight it shoots faster than one lumber camp brings wood, and runs dry. A player feeds his towers
+        /// from the pile: one storehouse by the towers (the free spot 5 to 16 m from the fire, 5 m or more off the road, nearest the towers), then unloaders against it set to
+        /// wood, one each 10 s until there is one for every two towers (12 at most), each belted straight to the nearest tower no unloader
+        /// feeds yet. Needs 150 wood in the pile; nothing new late in the day.
+        /// </summary>
+        void DepotFeed(List<(int id, Vec2 at)> hungry, List<(int id, Vec2 at)> stuck)
+        {
+            foreach (var kv in ids)   // an unloader placed by a walk gets its wood once it stands
+                if (kv.Key.StartsWith("unloader") && unloaderSet.Add(kv.Value) && !sim.Apply(new SetUnloaderItem(kv.Value, St.ItemIndex("wood"))).Ok) unloaderSet.Remove(kv.Value);
+            if (ids.TryGetValue("depot", out int placed)) depotId = placed;
+            var towers = new List<(int id, Vec2 at)>();
+            foreach (var id in ids.Values.Distinct())
+                if (St.Buildings.TryResolve(id, out int ts) && !St.Buildings.Items[ts].Wrecked && St.IsTower(St.Buildings.Items[ts])) towers.Add((id, St.Buildings.Items[ts].Pos));
+            // each standing unloader with no belt out: a belt to the nearest tower no unloader feeds yet
+            foreach (var kv in ids.Where(k => k.Key.StartsWith("unloader")).ToList())
+            {
+                if (!St.Buildings.TryResolve(kv.Value, out int us)) continue;
+                var u = St.Buildings.Items[us];
+                if (u.Rising || u.Wrecked || u.OutWayCount > 0) continue;
+                foreach (var t in towers.Where(t => !fedByUnloader.Contains(t.id)).OrderBy(t => Vec2.Dist(t.at, u.Pos)))
+                {
+                    var r = sim.RouteBelt(kv.Value, t.id);
+                    if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
+                    fedByUnloader.Add(t.id);
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s unloader at ({u.Pos.x:0.#},{u.Pos.y:0.#}) belted to the tower at ({t.at.x:0},{t.at.y:0})");
+                    break;
+                }
+            }
+            depotWants = towers.Count > 2 * Unloaders && Unloaders < 12 && depotId > 0 && St.Buildings.TryResolve(depotId, out int dws) && !St.Buildings.Items[dws].Rising;
+            if (LateDay || St.Clock.Phase != Phase.Day || sim.TickCount - depotTick < 10 * SimTime.TicksPerSecond) return;
+            if (towers.Count <= 2 * Unloaders || Unloaders >= 12 || St.PileByItem[St.ItemIndex("wood")] < 150) return;
+            depotTick = sim.TickCount;
+            if (depotId == -1) return;   // walking there to build it
+            if (depotId == 0 || !St.Buildings.TryResolve(depotId, out int ds) || St.Buildings.Items[ds].Wrecked)
+            {
+                if (depotId != 0) { extras.RemoveAll(x => x.key == "depot"); ids.Remove("depot"); }
+                depotId = 0;
+                var fire = St.Hearthfire.Pos;
+                var mid = new Vec2(towers.Average(h => h.at.x), towers.Average(h => h.at.y));
+                var road = new List<Vec2>();
+                foreach (var r in St.EnemyRoad) if (Live == null || Live.Contains(r.RiftId)) road.AddRange(r.Points);
+                var spots = new List<Vec2>();
+                for (int x = -16; x <= 16; x++)
+                    for (int y = -16; y <= 16; y++)
+                    {
+                        var at = new Vec2((float)Math.Round(fire.x) + x, (float)Math.Round(fire.y) + y);
+                        float d = Vec2.Dist(at, fire);
+                        if (d < 5 || d > 16 || road.Any(q => Vec2.DistSq(q, at) < 25)) continue;
+                        spots.Add(at);
+                    }
+                foreach (var at in spots.OrderBy(p => Vec2.Dist(p, mid)))
+                {
+                    var c = sim.Check(new PlaceBuilding("storehouse", at, 0));
+                    if (!c.Ok && c.Reason != Reasons.WalkToBuild) { refused[c.Reason] = refused.GetValueOrDefault(c.Reason) + 1; continue; }
+                    var r = sim.Apply(new PlaceBuilding("storehouse", at, 0));
+                    if (!r.Ok) { refused[r.Reason] = refused.GetValueOrDefault(r.Reason) + 1; continue; }
+                    extras.Add(("depot", "storehouse", at));
+                    depotAt = at;
+                    if (r.Reason != Reasons.WalkToBuild && r.Id != 0) { depotId = r.Id; ids["depot"] = r.Id; } else depotId = -1;
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s towers to feed: a storehouse at ({at.x:0},{at.y:0}) to feed them from the pile");
+                    break;
+                }
+                if (depotId == 0 && refused.Count > 0) { Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s no spot for a storehouse: " + string.Join(", ", refused.Select(kv => $"{kv.Key} {kv.Value}"))); refused.Clear(); }
+                return;
+            }
+            if (St.Buildings.Items[ds].Rising) return;
+            foreach (var off in Around(4))
+                foreach (int rot in new[] { 0, 90 })
+                {
+                    var at = depotAt + off;
+                    var r = sim.Apply(new PlaceBuilding("unloader", at, rot));
+                    if (!r.Ok) continue;
+                    string key = "unloader" + Unloaders++;
+                    extras.Add((key, "unloader", at));
+                    if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s towers to feed: an unloader of wood at ({at.x:0.#},{at.y:0.#})");
+                    return;
+                }
+        }
+        readonly HashSet<int> fedByUnloader = new HashSet<int>();
+        /// <summary>The depot still wants unloaders: planks go to it before tower upgrades.</summary>
+        bool depotWants;
+        readonly Dictionary<string, int> refused = new Dictionary<string, int>();
+        public int Unloaders;
+        readonly HashSet<int> unloaderSet = new HashSet<int>();
 
         /// <summary>A lumber camp on the nearest trees within 15 m of a tower, for it; the stuck camp rule belts it to the tower once it stands.</summary>
         bool NewCampNear(Vec2 tat, string why)
@@ -452,7 +560,7 @@ namespace Hollowtide.Headless
         void SpendWhileWaiting()
         {
             SpareWoodTower();
-            if (waitSince < 0 || lastWait.Contains("plank")) return;
+            if (waitSince < 0 || lastWait.Contains("plank") || depotWants) return;
             int pi = St.ItemIndex("plank");
             if (pi < 0 || St.PileByItem[pi] < 60) return;
             foreach (var id in ids.Values.OrderBy(i => St.Buildings.TryResolve(i, out int s) ? sim.World.TierCount(i) : 99))
@@ -479,6 +587,9 @@ namespace Hollowtide.Headless
             if (St.PileByItem[St.ItemIndex("wood")] < 300) return;
             // every other one a volley tower (a crowd of runners is its job) when 30 planks are spare
             string kind = SpareTowers % 2 == 1 && St.PileByItem[St.ItemIndex("plank")] >= 30 ? "volley_tower" : "arrow_tower";
+            // the coming night's counters first: husks and rams want ballistas (one per two of them, at least two)
+            var coming = St.NextNight.Where(g => g.Kind == "shield_husk" || g.Kind == "ram_carrier").Sum(g => g.Count);
+            if (coming > 0 && St.PileByItem[St.ItemIndex("plank")] >= 10 && Standing("ballista_mast") < Math.Max(2, (coming + 1) / 2)) kind = "ballista_mast";
             int k = T.FindBuilding(kind);
             var fire = St.Hearthfire.Pos;
             var spots = new List<(Vec2 at, bool high, float d)>();
@@ -513,6 +624,12 @@ namespace Hollowtide.Headless
             }
         }
         public int SpareTowers;
+        int Standing(string kind)
+        {
+            int k = T.FindBuilding(kind), n = 0;
+            for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == k && !St.Buildings.Items[s].Wrecked) n++;
+            return n;
+        }
         /// <summary>The rifts that send monsters on this map (SenseRules.LiveRifts); null: every road counts.</summary>
         public ICollection<int>? Live;
 
@@ -521,13 +638,15 @@ namespace Hollowtide.Headless
             SpendSpare();
             BlindTowers();
             if (Relinking) Relink();
-            // His focus habits on each new tower (19 Nov, StyleBase): ballista the strongest, volley the weakest, arrow towers the archers.
+            // His focus habits on each new tower (19 Nov, StyleBase): volley the weakest, arrow towers the archers; 21 Nov (night6-jump): the
+            // ballista's word was "strongest", which the rules refuse, so it never had one; now it reads the coming night (CounterFocus).
             foreach (var id in ids.Values)
             {
-                if (focused.Contains(id) || !St.Buildings.TryResolve(id, out int fs)) continue;
+                if (!St.Buildings.TryResolve(id, out int fs)) continue;
                 string k = T.Buildings[St.Buildings.Items[fs].Kind].Name;
-                if (!FocusOf.TryGetValue(k, out var rule)) { focused.Add(id); continue; }
-                if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) focused.Add(id);
+                string? rule = k == "ballista_mast" || k == "catapult" ? CounterFocus(k) : FocusOf.GetValueOrDefault(k);
+                if (rule == null || (focusRule.TryGetValue(id, out var had) && had == rule)) continue;
+                if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) focusRule[id] = rule;
             }
             foreach (var id in ids.Values)
             {

@@ -21,10 +21,10 @@ namespace Hollowtide.Headless
     {
         public sealed class Score : IComparable<Score>
         {
-            public int Held, Kills, SenseBreaks, NightOneHurt; public long Lasted; public float EarlyHurt; public float FireLeft, Leaks, Spent;
+            public int Held, Kills, SenseBreaks, NightOneHurt, MinHeld = int.MaxValue; public long Lasted; public float EarlyHurt; public float FireLeft, Leaks, Spent;
             public int CompareTo(Score o) =>
-                NightOneHurt != o.NightOneHurt ? -NightOneHurt.CompareTo(o.NightOneHurt) : Held != o.Held ? Held.CompareTo(o.Held) : EarlyHurt != o.EarlyHurt ? -EarlyHurt.CompareTo(o.EarlyHurt) : SenseBreaks != o.SenseBreaks ? -SenseBreaks.CompareTo(o.SenseBreaks) : Lasted / 100 != o.Lasted / 100 ? Lasted.CompareTo(o.Lasted) : Kills != o.Kills ? Kills.CompareTo(o.Kills) : FireLeft != o.FireLeft ? FireLeft.CompareTo(o.FireLeft) : Leaks != o.Leaks ? -Leaks.CompareTo(o.Leaks) : -Spent.CompareTo(o.Spent);
-            public override string ToString() => $"night 1 hurt on {NightOneHurt} seeds, held {Held} nights, early hurt {EarlyHurt:0}, sense breaks {SenseBreaks}, lasted {Lasted / 20} s, kills {Kills}, fire left {FireLeft:0}, leaks {Leaks:0}, spent {Spent:0}";
+                NightOneHurt != o.NightOneHurt ? -NightOneHurt.CompareTo(o.NightOneHurt) : MinHeld != o.MinHeld ? MinHeld.CompareTo(o.MinHeld) : Held != o.Held ? Held.CompareTo(o.Held) : EarlyHurt != o.EarlyHurt ? -EarlyHurt.CompareTo(o.EarlyHurt) : SenseBreaks != o.SenseBreaks ? -SenseBreaks.CompareTo(o.SenseBreaks) : Lasted / 100 != o.Lasted / 100 ? Lasted.CompareTo(o.Lasted) : Kills != o.Kills ? Kills.CompareTo(o.Kills) : FireLeft != o.FireLeft ? FireLeft.CompareTo(o.FireLeft) : Leaks != o.Leaks ? -Leaks.CompareTo(o.Leaks) : -Spent.CompareTo(o.Spent);
+            public override string ToString() => $"nights 1 to 3 hurt {NightOneHurt} times, worst seed held {MinHeld}, held {Held} nights, early hurt {EarlyHurt:0}, sense breaks {SenseBreaks}, lasted {Lasted / 20} s, kills {Kills}, fire left {FireLeft:0}, leaks {Leaks:0}, spent {Spent:0}";
         }
 
         /// <summary>Nights held (to the last one played, or the one before the fire fell), fire life left, leaks and spending, summed over games.</summary>
@@ -34,13 +34,14 @@ namespace Hollowtide.Headless
             foreach (var g in games)
             {
                 int held = g.LostNight > 0 ? g.LostNight - 1 : g.LastNight;
-                s.Held += held; s.Lasted += g.Ticks;
+                s.Held += held; s.Lasted += g.Ticks; s.MinHeld = Math.Min(s.MinHeld, held);
                 foreach (var n in g.Nights)
                 {
                     s.Kills += n.KillsBy.Values.Sum();
-                    // 21 Nov (his bar: "shouldn't even lose fire heart hp in the first night"): any fire life lost on night 1 counts first,
-                    // then the life lost on each night weighted toward the earliest (night 1 eight times, night 7 twice).
-                    if (n.Night == 1 && n.LowestCorePct < 99.95f) s.NightOneHurt++;
+                    // 21 Nov (his bar: "shouldn't even lose fire heart hp in the first night", then "no fire life lost on nights 1 to 3" and
+                    // "I don't want luck": every seed): each of nights 1 to 3 that lost any fire life counts first, then the night the worst
+                    // seed held to, then nights held in all, then the life lost on each night weighted toward the earliest.
+                    if (n.Night <= 3 && n.LowestCorePct < 99.95f) s.NightOneHurt++;
                     if (n.Night <= held + 1) s.EarlyHurt += (100f - Math.Max(0, n.LowestCorePct)) * Math.Max(1, 9 - n.Night);
                     if (n.Sense != null) s.SenseBreaks += n.Sense.Count;
                     if (n.Night > held) continue;

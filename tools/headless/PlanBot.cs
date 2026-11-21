@@ -107,8 +107,9 @@ namespace Hollowtide.Headless
         State St => sim.State;
         /// <summary>Building time: the day and the dusk before the night (a player builds through dusk too).</summary>
         bool Day => St.Clock.Phase == Phase.Day || St.Clock.Phase == Phase.Dusk;
-        /// <summary>21 Nov (sense at the cause): no new building in the last 25 s of the day, so what stands at dusk has had time to be belted and fed.</summary>
-        bool LateDay => St.Clock.Phase == Phase.Day && St.Clock.SecondsLeftInPhase < 25;
+        /// <summary>21 Nov (sense at the cause): no new building in the last 25 s of the day, so what stands at dusk has had time to be belted and fed;
+        /// none at dusk either (night6-jump: three towers put up at dusk 4 met the night with no shots and burnt first).</summary>
+        bool LateDay => (St.Clock.Phase == Phase.Day && St.Clock.SecondsLeftInPhase < 25) || St.Clock.Phase == Phase.Dusk;
 
         /// <summary>One decision step. Call once per tick, before sim.Tick(); it acts once a second.</summary>
         public void Step()
@@ -137,7 +138,8 @@ namespace Hollowtide.Headless
                 int last = Math.Max(BuildIndex(m.From), BuildIndex(m.To));
                 if (last > next && !early.Contains(plan.Moves[last])) { plan.Moves.RemoveAt(next); plan.Moves.Insert(last, m); waitSince = -1; return false; }
             }
-            if (m.Do == "build" && LateDay) return false;   // waits for dusk; the wait clock does not run
+            if (m.Do == "build" && LateDay) return false;   // waits for the next day; the wait clock does not run
+            if (m.Do == "build" && Blind(m.Kind, m.At)) return Settle(m, "skipped: a tower there would see no road");
             var c = CommandFor(m, out string? wait, out string? skip);
             if (skip != null) return Settle(m, "skipped: " + skip);
             if (m.Do == "stand") return Settle(m, null);
@@ -170,6 +172,7 @@ namespace Hollowtide.Headless
                 foreach (var off in Around(4))
                 {
                     var at = m.At + off;
+                    if (Blind(m.Kind, at)) continue;
                     var r2 = sim.Apply(new PlaceBuilding(m.Kind, at, m.Rot));
                     if (!r2.Ok) continue;
                     Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)} taken, moved to ({at.x:0.#},{at.y:0.#})");
@@ -192,7 +195,7 @@ namespace Hollowtide.Headless
             {
                 var m = plan.Moves[i];
                 if (early.Contains(m) || m.Do == "upgrade" || m.Do == "grow" || m.Do == "stand") continue;
-                if (m.Do == "build" && LateDay) continue;
+                if (m.Do == "build" && (LateDay || Blind(m.Kind, m.At))) continue;
                 var c = CommandFor(m, out _, out _);
                 if (c == null) continue;
                 var r = sim.Apply(c);
@@ -282,6 +285,13 @@ namespace Hollowtide.Headless
                 for (int s = 0; s < St.Buildings.High; s++)
                     if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == ck && Vec2.Dist(St.Buildings.Items[s].Pos, extraCamps[e]) < 0.6f) { ids["extra" + e] = St.Buildings.Items[s].Id; break; }
             }
+            foreach (var (key, kind, at) in extras)
+            {
+                if (ids.ContainsKey(key)) continue;
+                int xk = T.FindBuilding(kind);
+                for (int s = 0; s < St.Buildings.High; s++)
+                    if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == xk && Vec2.Dist(St.Buildings.Items[s].Pos, at) < 0.6f) { ids[key] = St.Buildings.Items[s].Id; break; }
+            }
             for (int i = 0; i < plan.Moves.Count; i++)
             {
                 if (i >= next && !early.Contains(plan.Moves[i])) continue;
@@ -336,22 +346,7 @@ namespace Hollowtide.Headless
             {
                 if (campFor.Contains(tid) || stuck.Any(c => Vec2.Dist(c.at, tat) <= 20)) continue;
                 campFor.Add(tid);
-                var spots = new List<Vec2>();
-                for (int s = 0; s < St.Nodes.High; s++)
-                {
-                    if (!St.Nodes.IsAlive(s)) continue;
-                    var n = St.Nodes.Items[s];
-                    if (n.Kind < 0 || n.Remaining < 1 || St.NodeKindName(n.Kind) != "woods" || Vec2.Dist(n.Pos, tat) > 15) continue;
-                    spots.Add(new Vec2((float)Math.Round(n.Pos.x), (float)Math.Round(n.Pos.y)));
-                }
-                foreach (var p in spots.OrderBy(p => Vec2.Dist(p, tat)))
-                {
-                    var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));
-                    if (!r.Ok) continue;
-                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a hungry tower at ({tat.x:0},{tat.y:0}): new camp at ({p.x:0},{p.y:0})");
-                    extraCamps.Add(p);
-                    break;
-                }
+                NewCampNear(tat, "a hungry tower");
             }
             // A tower empty for three minutes of daylight, after its camp was tried, is taken down: a sensible player stops paying for it.
             foreach (var (tid, tat) in hungry)
@@ -382,6 +377,39 @@ namespace Hollowtide.Headless
             }
         }
 
+        /// <summary>
+        /// 21 Nov (night6-jump: a ballista put up on day 2 saw no road and was taken down 7 s later): a tower of this kind at this spot would
+        /// reach and see no road point (the rules' own reach and sight, asked of a tower that is not built). Not a tower: false.
+        /// </summary>
+        bool Blind(string kind, Vec2 at)
+        {
+            int k = T.FindBuilding(kind);
+            if (k < 0 || T.Buildings[k].Role != BuildingRole.Tower) return false;
+            return !SenseRules.SeesRoad(sim, new Building { Kind = k, Pos = at }, Live);
+        }
+
+        /// <summary>A lumber camp on the nearest trees within 15 m of a tower, for it; the stuck camp rule belts it to the tower once it stands.</summary>
+        bool NewCampNear(Vec2 tat, string why)
+        {
+            var spots = new List<Vec2>();
+            for (int s = 0; s < St.Nodes.High; s++)
+            {
+                if (!St.Nodes.IsAlive(s)) continue;
+                var n = St.Nodes.Items[s];
+                if (n.Kind < 0 || n.Remaining < 1 || St.NodeKindName(n.Kind) != "woods" || Vec2.Dist(n.Pos, tat) > 15) continue;
+                spots.Add(new Vec2((float)Math.Round(n.Pos.x), (float)Math.Round(n.Pos.y)));
+            }
+            foreach (var p in spots.OrderBy(p => Vec2.Dist(p, tat)))
+            {
+                var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));
+                if (!r.Ok) continue;
+                Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {why} at ({tat.x:0},{tat.y:0}): new camp at ({p.x:0},{p.y:0})");
+                extraCamps.Add(p);
+                return true;
+            }
+            return false;
+        }
+
         readonly HashSet<int> sightChecked = new HashSet<int>();
         public int TakenDown;
 
@@ -394,7 +422,7 @@ namespace Hollowtide.Headless
                 var b = St.Buildings.Items[s];
                 if (b.Wrecked || b.Rising || !St.IsTower(b)) continue;
                 sightChecked.Add(kv.Value);
-                if (SenseRules.SeesRoad(sim, b)) continue;
+                if (SenseRules.SeesRoad(sim, b, Live)) continue;
                 if (sim.Apply(new Remove(kv.Value)).Ok) { TakenDown++; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {T.Buildings[b.Kind].Name} at ({b.Pos.x:0},{b.Pos.y:0}) sees no road: taken down"); }
             }
         }
@@ -405,7 +433,8 @@ namespace Hollowtide.Headless
         /// </summary>
         void SpendSpare()
         {
-            if (!plan.SpendSpare || next < plan.Moves.Count || St.Clock.Phase != Phase.Day) return;
+            if (!plan.SpendSpare || St.Clock.Phase != Phase.Day) return;
+            if (next < plan.Moves.Count) { SpendWhileWaiting(); return; }
             int wood = St.PileByItem[St.ItemIndex("wood")];
             if (wood < 300) return;
             if (sim.Apply(new GrowHearthfire()).Ok) { Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s spare wood: the fire grows to level {St.Hearthfire.Level}"); return; }
@@ -416,6 +445,76 @@ namespace Hollowtide.Headless
             }
         }
 
+        /// <summary>
+        /// 21 Nov (night6-jump: dusk 4 with 1109 wood and 220 planks in the pile while the plan waited on stone for the fire): while the next
+        /// move waits on anything but planks, planks over 60 go into the next step of a standing tower, lowest first (one per 5 s round).
+        /// </summary>
+        void SpendWhileWaiting()
+        {
+            SpareWoodTower();
+            if (waitSince < 0 || lastWait.Contains("plank")) return;
+            int pi = St.ItemIndex("plank");
+            if (pi < 0 || St.PileByItem[pi] < 60) return;
+            foreach (var id in ids.Values.OrderBy(i => St.Buildings.TryResolve(i, out int s) ? sim.World.TierCount(i) : 99))
+            {
+                if (!St.Buildings.TryResolve(id, out int s) || St.Buildings.Items[s].Wrecked || St.Buildings.Items[s].Rising || !St.IsTower(St.Buildings.Items[s])) continue;
+                if (sim.Apply(new UpgradeBuilding(id)).Ok) { Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s spare planks while waiting: tower at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) upgraded"); return; }
+            }
+        }
+
+        readonly List<(string key, string kind, Vec2 at)> extras = new List<(string, string, Vec2)>();
+        int spareTowerTick = -100000;
+
+        /// <summary>
+        /// 21 Nov (night6-jump: towers cost wood only and eat wood, yet the bot met night 4 with 7 towers and over 1000 wood): by day, with
+        /// 300 wood or more in the pile and the next move not waiting for wood, one more tower every 10 s (every other one a volley tower when
+        /// 30 planks are spare, else an arrow tower), on a spot 3 to 7 m from a
+        /// standing tower of ours where it sees the road; high ground first (the dragon walks the low road and burns what is beside it), then
+        /// nearest the fire. The hungry tower rule then gives it a camp and a belt.
+        /// </summary>
+        void SpareWoodTower()
+        {
+            if (LateDay || St.Clock.Phase != Phase.Day || sim.TickCount - spareTowerTick < 10 * SimTime.TicksPerSecond) return;
+            if (waitSince >= 0 && lastWait.Contains("wood")) return;
+            if (St.PileByItem[St.ItemIndex("wood")] < 300) return;
+            // every other one a volley tower (a crowd of runners is its job) when 30 planks are spare
+            string kind = SpareTowers % 2 == 1 && St.PileByItem[St.ItemIndex("plank")] >= 30 ? "volley_tower" : "arrow_tower";
+            int k = T.FindBuilding(kind);
+            var fire = St.Hearthfire.Pos;
+            var spots = new List<(Vec2 at, bool high, float d)>();
+            foreach (var id in ids.Values)
+            {
+                if (!St.Buildings.TryResolve(id, out int s) || St.Buildings.Items[s].Wrecked || !St.IsTower(St.Buildings.Items[s])) continue;
+                var c = St.Buildings.Items[s].Pos;
+                for (int x = -7; x <= 7; x++)
+                    for (int y = -7; y <= 7; y++)
+                    {
+                        float r = (float)Math.Sqrt(x * x + y * y);
+                        if (r < 3 || r > 7) continue;
+                        var at = new Vec2((float)Math.Round(c.x) + x, (float)Math.Round(c.y) + y);
+                        float d = Vec2.Dist(at, fire);
+                        if (d < 5 || d > 30 || Blind(kind, at)) continue;
+                        var probe = new Building { Kind = k, Pos = at };
+                        float reach = sim.World.TowerReach(probe);
+                        spots.Add((at, sim.World.HighestReach(probe, reach) > reach, d));
+                    }
+            }
+            spareTowerTick = sim.TickCount;
+            foreach (var sp in spots.OrderByDescending(v => v.high).ThenBy(v => v.d))
+            {
+                var r = sim.Apply(new PlaceBuilding(kind, sp.at, 0));
+                if (!r.Ok) continue;
+                string key = "spare" + extras.Count;
+                extras.Add((key, kind, sp.at));
+                if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
+                SpareTowers++;
+                Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s spare wood: {kind.Replace('_', ' ')} at ({sp.at.x:0},{sp.at.y:0}){(sp.high ? " on high ground" : "")}");
+                return;
+            }
+        }
+        public int SpareTowers;
+        /// <summary>The rifts that send monsters on this map (SenseRules.LiveRifts); null: every road counts.</summary>
+        public ICollection<int>? Live;
 
         void Mend()
         {
@@ -460,7 +559,7 @@ namespace Hollowtide.Headless
             if (goStand)
             {
                 if (heroStandDay == St.Clock.Day) return;
-                if (sim.Apply(new HeroMove(standSpot ?? Stand())).Ok) heroStandDay = St.Clock.Day;
+                if (sim.Apply(new HeroMove(standSpot is Vec2 ss ? OffTheRoad(ss) : Stand())).Ok) heroStandDay = St.Clock.Day;
                 return;
             }
             // Stuck (the same chore in the same spot for 15 s): back to the fire, so the next order starts afresh.
@@ -487,7 +586,24 @@ namespace Hollowtide.Headless
             if (n == 0) return fire + new Vec2(0, -4);
             var mid = new Vec2(sx / n, sy / n);
             float d = Vec2.Dist(mid, fire);
-            return d <= 12 ? mid : fire + (mid - fire) * (12f / d);
+            return OffTheRoad(d <= 12 ? mid : fire + (mid - fire) * (12f / d));
+        }
+
+        /// <summary>
+        /// 21 Nov (night6-jump: the hero stood 4 m from the runners' lane on night 4 and died there): the nearest spot within 8 m that is 7 m
+        /// or more from every point of a road monsters walk, so he shoots into the crowd from beside it; the spot itself when none is.
+        /// </summary>
+        Vec2 OffTheRoad(Vec2 at)
+        {
+            var road = new List<Vec2>();
+            foreach (var r in St.EnemyRoad) if (Live == null || Live.Contains(r.RiftId)) road.AddRange(r.Points);
+            if (road.Count == 0) return at;
+            foreach (var off in Around(8).Prepend(new Vec2(0, 0)))
+            {
+                var p = at + off;
+                if (road.All(q => Vec2.DistSq(q, p) >= 49) && sim.Check(new HeroMove(p)).Ok) return p;
+            }
+            return at;
         }
 
         int NearestWoods(Vec2 from)

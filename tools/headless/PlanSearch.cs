@@ -57,18 +57,69 @@ namespace Hollowtide.Headless
             string map = Arg("--map", "abbey");
             int nights = int.Parse(Arg("--nights", "7"));
             var seeds = Tournament.Seeds(Arg("--seeds", "1-3"));
+            // 21 Nov (night6-jump, why the strong bot falls): --trace N prints every 5 s of nights 1 to N (fire, hero, each tower's ammo and
+            // enemies in reach); one seed at a time, the games run side by side. --why adds each night's sense breaks, empty tower seconds,
+            // hero deaths, breaches and the first hit on the fire.
+            Tournament.trace = int.Parse(Arg("--trace", "0"));
+            bool why = Array.IndexOf(args, "--why") >= 0;
+            // --moments <dir>: the board every 5 s from the dusk of night --moment-night on, and every 30 s by day before it (base in the
+            // his-bases format, monsters, hero, fire, pile, each tower's shots), as <dir>/t<seconds>.json for bot_why_shots.py.
+            string? momentDir = Arg("--moments", null);
+            int momentNight = int.Parse(Arg("--moment-night", "4"));
+            if (momentDir != null)
+            {
+                Directory.CreateDirectory(momentDir);
+                Tournament.OnTick = sim => Moment(sim, momentDir, momentNight);
+            }
             var watch = Stopwatch.StartNew();
-            var games = Games(contentDir, plan, map, seeds, nights);
+            var games = Games(contentDir, plan, map, seeds, nights, Tournament.trace > 0 ? 1 : 0);
             foreach (var g in games)
             {
                 Console.WriteLine($"seed {g.Seed}: {(g.LostNight > 0 ? $"fire out on night {g.LostNight}" : $"held to night {g.LastNight}")}; {g.PlanDone} moves made, {g.PlanSkipped.Count} skipped; " +
                                   "fire lowest per night " + string.Join(" ", g.Nights.Select(n => $"{n.LowestCorePct:0}%")));
-                foreach (var n in g.Nights) Console.WriteLine($"    night {n.Night}: kills " + string.Join(", ", n.KillsBy.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value}")) + $"; fire hurt by " + string.Join(", ", n.CoreDamageBy.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value:0}")) + $"; standing at dusk " + string.Join(", ", n.StandingAtDusk.Select(k => $"{k.Key} {k.Value}")));
+                foreach (var n in g.Nights)
+                {
+                    Console.WriteLine($"    night {n.Night}: kills " + string.Join(", ", n.KillsBy.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value}")) + $"; fire hurt by " + string.Join(", ", n.CoreDamageBy.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value:0}")) + $"; standing at dusk " + string.Join(", ", n.StandingAtDusk.Select(k => $"{k.Key} {k.Value}")));
+                    if (!why) continue;
+                    Console.WriteLine($"        why: planks at dusk {n.PlanksAtDusk}, not connected at dusk {n.NotConnectedAtDusk}, tower empty seconds {n.TowerEmptySeconds}, hero deaths {n.HeroDeaths} (dead {n.HeroDeadSeconds} s, took {n.HeroDamageTaken:0}), peak enemies {n.PeakEnemies}, first fire hit tick {n.FirstFireHitTick}, walls lost {n.WallsLost}, buildings lost {string.Join(", ", n.BuildingsLostBy.Select(k => $"{k.Key} {k.Value}"))}");
+                    if (n.Breaches.Count > 0) Console.WriteLine("        breaches: " + string.Join(", ", n.Breaches.Select(b => $"tick {b.tick} by {b.by} {b.dist:0} m from the fire, {b.alive} alive")));
+                    if (n.Sense != null) foreach (var s in n.Sense) Console.WriteLine("        sense: " + s);
+                }
                 if (Array.IndexOf(args, "--skips") >= 0) foreach (var s in g.PlanSkipped) Console.WriteLine("    " + s);
                 if (Array.IndexOf(args, "--log") >= 0) foreach (var s in g.PlanLog) Console.WriteLine("    " + s);
             }
             Console.WriteLine($"score {ScoreOf(games)}; {games.Length} games in {watch.Elapsed.TotalSeconds:0.0} s");
             return 0;
+        }
+
+        static void Moment(Hollowtide.Game.Sim sim, string dir, int night)
+        {
+            var st = sim.State;
+            if (st.Clock.Tick % 20 != 0 || st.Clock.Day > night) return;
+            bool fight = st.Clock.Day == night && st.Clock.Phase != Phase.Day;
+            if (!(fight ? st.Clock.Tick % 100 == 0 : st.Clock.Tick % 600 == 0)) return;
+            var t = sim.Content.Tables; var w = sim.World;
+            var mons = new Newtonsoft.Json.Linq.JArray();
+            for (int s = 0; s < st.Enemies.High; s++)
+                if (st.Enemies.IsAlive(s)) mons.Add(new Newtonsoft.Json.Linq.JArray(Math.Round(st.Enemies.X[s], 1), Math.Round(st.Enemies.Y[s], 1), st.EnemyKindName(w.Enemies.kind[s])));
+            var towers = new Newtonsoft.Json.Linq.JArray();
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.Items[s];
+                if (t.Buildings[b.Kind].Role != BuildingRole.Tower) continue;
+                towers.Add(new Newtonsoft.Json.Linq.JObject { ["kind"] = t.Buildings[b.Kind].Name, ["x"] = b.Pos.x, ["y"] = b.Pos.y, ["wrecked"] = b.Wrecked, ["shots"] = b.StockTotal + (b.Shots == null ? 0 : b.Shots.Sum()) });
+            }
+            var pile = new Newtonsoft.Json.Linq.JObject();
+            foreach (var kv in st.Pile) if (kv.Value > 0) pile[kv.Key] = kv.Value;
+            var o = new Newtonsoft.Json.Linq.JObject
+            {
+                ["seconds"] = st.Clock.Tick / 20, ["day"] = st.Clock.Day, ["phase"] = st.Clock.Phase.ToString(),
+                ["fire"] = Math.Round(st.Hearthfire.Hp), ["fireMax"] = Math.Round(st.Hearthfire.MaxHp), ["firePos"] = new Newtonsoft.Json.Linq.JArray(st.Hearthfire.Pos.x, st.Hearthfire.Pos.y),
+                ["hero"] = new Newtonsoft.Json.Linq.JArray(Math.Round(st.Hero.Pos.x, 1), Math.Round(st.Hero.Pos.y, 1)), ["heroState"] = st.Hero.State.ToString(), ["heroHp"] = Math.Round(st.Hero.Hp),
+                ["pile"] = pile, ["monsters"] = mons, ["towers"] = towers, ["base"] = StyleBase.LayoutOf(sim),
+            };
+            File.WriteAllText(Path.Combine(dir, $"t{st.Clock.Tick / 20:00000}.json"), o.ToString(Newtonsoft.Json.Formatting.None));
         }
 
         /// <summary>
@@ -111,8 +162,10 @@ namespace Hollowtide.Headless
                     }
                 // 21 Nov (sense at the cause): only spots where an arrow tower would reach and see a road point (placed on this throwaway game, asked, taken away)
                 for (int i = 0; i < 40; i++) sim.Tick();   // the roads are traced on the first ticks
+                var live = SenseRules.LiveRifts(sim, Path.Combine(contentDir, "maps", map + ".json"));   // only roads monsters walk
                 foreach (var road in sim.State.EnemyRoad)
                 {
+                    if (live != null && !live.Contains(road.RiftId)) continue;
                     var pts = road.Points;
                     for (int i = 1; i < pts.Count; i++)
                     {
@@ -129,14 +182,14 @@ namespace Hollowtide.Headless
                 {
                     var r = sim.Apply(new PlaceBuilding("catapult", p, 0));
                     if (!r.Ok) continue;
-                    if (sim.World.Buildings.TryResolve(r.Id, out int bs) && SenseRules.SeesRoad(sim, sim.World.Buildings.items[bs])) s.Catapults.Add(p);
+                    if (sim.World.Buildings.TryResolve(r.Id, out int bs) && SenseRules.SeesRoad(sim, sim.World.Buildings.items[bs], live)) s.Catapults.Add(p);
                     sim.Apply(new Remove(r.Id));
                 }
                 foreach (var p in towerTry)
                 {
                     var r = sim.Apply(new PlaceBuilding("arrow_tower", p, 0));
                     if (!r.Ok) continue;
-                    if (sim.World.Buildings.TryResolve(r.Id, out int bs) && SenseRules.SeesRoad(sim, sim.World.Buildings.items[bs])) s.Towers.Add(p);
+                    if (sim.World.Buildings.TryResolve(r.Id, out int bs) && SenseRules.SeesRoad(sim, sim.World.Buildings.items[bs], live)) s.Towers.Add(p);
                     sim.Apply(new Remove(r.Id));
                 }
                 return s;

@@ -22,17 +22,42 @@ namespace Hollowtide.Headless
         public static readonly string[] Names = { "near", "fed", "belts", "faces", "spends" };
 
         /// <summary>The tower reaches and sees at least one point of the monsters' road (the rules' own reach and sight).</summary>
-        public static bool SeesRoad(Sim sim, in Building b)
+        public static bool SeesRoad(Sim sim, in Building b, ICollection<int>? live = null)
         {
             var w = sim.World;
             float reach = w.TowerReach(b);
             foreach (var r in sim.State.EnemyRoad)
+            {
+                if (live != null && !live.Contains(r.RiftId)) continue;
                 foreach (var p in r.Points)
                     if (Vec2.Dist(p, b.Pos) <= w.ReachAt(b, reach, p) && w.InSightAt(b, p)) return true;
+            }
             return false;
         }
 
-        public static List<string> Check(Sim sim, int pileAdded, int pileSpent)
+        /// <summary>
+        /// 21 Nov (night6-jump: the abbey's rift a sends nobody on any night, yet the bot stood a volley tower and three walls on its road):
+        /// the ids of the rifts that send at least one monster, night or day, by the map's waves. Null when the map has no waves block.
+        /// </summary>
+        public static HashSet<int>? LiveRifts(Sim sim, string mapFile)
+        {
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(mapFile));
+            if (j["waves"]?["nights"] is not Newtonsoft.Json.Linq.JArray nights) return null;
+            var names = new HashSet<string>();
+            foreach (var n in nights)
+                foreach (var block in new[] { n["byRift"], n["day"]?["byRift"] })
+                    if (block is Newtonsoft.Json.Linq.JObject br)
+                        foreach (var kv in br)
+                            if (kv.Value is Newtonsoft.Json.Linq.JArray rows && rows.Any(r => ((int?)r["count"] ?? 0) > 0)) names.Add(kv.Key);
+            foreach (var n in nights)
+                if (n["bosses"] is Newtonsoft.Json.Linq.JArray bosses)
+                    foreach (var b in bosses) if ((string?)b["rift"] is string rn) names.Add(rn);
+            var ids = new HashSet<int>();
+            foreach (var r in sim.State.Rifts) if (names.Contains(r.Name)) ids.Add(r.Id);
+            return ids.Count > 0 ? ids : null;
+        }
+
+        public static List<string> Check(Sim sim, int pileAdded, int pileSpent, ICollection<int>? live = null)
         {
             var bad = new List<string>();
             var st = sim.State; var w = sim.World; var t = sim.Content.Tables;
@@ -53,7 +78,7 @@ namespace Hollowtide.Headless
                 if (k.Role == BuildingRole.Tower)
                 {
                     if (why == LightReason.EmptyShots || why == LightReason.NoBelt) bad.Add($"fed: {at} has no shots ({why})");
-                    if (!SeesRoad(sim, b)) bad.Add($"faces: {at} reaches no road point it can see");
+                    if (!SeesRoad(sim, b, live)) bad.Add($"faces: {at} reaches no road point it can see");
                 }
                 // Full with a way out is fine (the tower it feeds is full); full with no way out, or no belt at all, is a belt to nowhere.
                 else if ((k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Refiner) && ((why == LightReason.OutputFull && b.OutWayCount == 0) || why == LightReason.NoBelt))

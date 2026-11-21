@@ -107,7 +107,9 @@ namespace Hollowtide.Headless
         /// <summary>1: the personalities as named; 2: each scaled to the wave (Personality.Scaled).</summary>
         static int family = 1;
         /// <summary>Above 0: print what happens every 5 s of nights up to this one (run it with one game: one personality, map and seed).</summary>
-        static int trace;
+        internal static int trace;
+        /// <summary>21 Nov (night6-jump): called after every tick of a game, for plan-play's moments (one game at a time).</summary>
+        internal static Action<Hollowtide.Game.Sim> OnTick;
         /// <summary>Above 0: print the sim's hash every this many ticks (world compares the app's run tick by tick; run one game).</summary>
         static int hashEvery;
         /// <summary>Print the tick's cost per night (average and worst ms, and the sim's own parts, the bot's step apart). Run one game: timing is per process.</summary>
@@ -384,6 +386,8 @@ namespace Hollowtide.Headless
                 sim.Recorder = (tick, cmd) => commandLog.WriteLine(CommandLog.Line(tick, cmd));
             }
             var planBot = plan != null ? new PlanBot(sim, plan) : null;   // 21 Nov: the base plan bot, player commands only
+            var liveRifts = SenseRules.LiveRifts(sim, Path.Combine(contentDir, "maps", mapName + ".json"));   // 21 Nov: roads monsters walk
+            if (planBot != null) planBot.Live = liveRifts;
             var bot = human != null || plan != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
             var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? (plan != null ? "plan " + plan.Name : "human"), Version = human != null ? "human" : plan != null ? "plan-1" : bot.Version, Ring = sim.State.Ring };
             int nextCommand = 0;
@@ -580,7 +584,7 @@ namespace Hollowtide.Headless
                     // connection: nothing coming in (NoInput, a tower's NoAmmo) or their output with no way out (OutputFull, no belt out).
                     int plank = st.ItemIndex("plank");
                     cur.PlanksAtDusk = plank >= 0 ? st.PileByItem[plank] : 0;
-                    cur.Sense = SenseRules.Check(sim, cur.PileAdded, cur.PileSpent);
+                    cur.Sense = SenseRules.Check(sim, cur.PileAdded, cur.PileSpent, liveRifts);
                     if (KeepBasesAtDusk) r.BasesAtDusk.Add(StyleBase.LayoutOf(sim));
                     if (bot != null) { cur.WallLayersAtDusk = bot.WallLayersStanding(); cur.ShareOutsideAtDusk = bot.ShareOutsideWalls(); }
                     var wb = sim.World.Buildings;
@@ -632,6 +636,7 @@ namespace Hollowtide.Headless
                         }
                 }
                 if (trace > 0 && day <= trace && st.Clock.Phase != Phase.Day && st.Clock.Tick % 100 == 0) TraceLine(sim, bot);
+                OnTick?.Invoke(sim);
                 if (sim.Outcome == Outcome.Lost) r.LostNight = day;
             }
             if (commandLog != null)

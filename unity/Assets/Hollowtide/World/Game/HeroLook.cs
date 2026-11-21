@@ -470,7 +470,7 @@ namespace Hollowtide.World
             // size, ten high each (Yassine: the first must not shrink to make room).
             // How far behind his chest the columns stand: measured on his body as drawn this frame (see BackClear).
             int first = cur.HeroStackCountA > 0 ? cur.HeroStackItemA : cur.HeroStackItemB;
-            columnOff = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], Mathf.Max(cur.HeroStackCountA, cur.HeroStackCountB)) : ColumnBehind * Height * scale;
+            columnOff = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, cur.HeroStackCountA > 0 ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
             Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
             float behind = 0f;
             if (cur.HeroStackCountA > 0 && cur.HeroStackItemA >= 0 && cur.HeroStackItemA < looks.Looks.Count)
@@ -543,12 +543,11 @@ namespace Hollowtide.World
             float step = Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * ColumnShrink + 0.03f;
             int n = Mathf.Max(1, count);
             var (origin, up) = ColumnLine();
-            var fwd = root.forward;
-            // Measured in the items' own frame: they turn with his chest (columnTurn), so when he twists to aim or leans into a chop
-            // their length is no longer square to his facing (21 Nov rerun: 16 cm into his back on the bow shot, 20 cm off it in the
-            // chop, measured square to his feet's facing). The base still moves along his facing, which is fz of a metre in that frame.
+            // Measured in the items' own frame: they turn with his chest (columnTurn), and the column stands off along his chest's
+            // facing too (Column), so a twist to aim or a lean into a chop keeps them square to his back (21 Nov reruns: measured
+            // square to his feet's facing, the bow shot put a log 16 cm into him and then, pushed along a facing his back no longer
+            // had, 58 cm off him).
             var toItem = Quaternion.Inverse(columnTurn * root.rotation);
-            float fz = Mathf.Max(0.2f, (toItem * fwd).z);
             if (bodyParts == null) bodyParts = model.GetComponentsInChildren<Renderer>(true);
             float deepest = float.MinValue;
             foreach (var r in bodyParts)
@@ -579,7 +578,7 @@ namespace Hollowtide.World
                     for (int i = first; i <= last; i++)
                     {
                         int row = Mathf.FloorToInt((along - i * step - shape.low) / FrontRow);
-                        if (row >= 0 && row < shape.front.Length && shape.front[row] > float.MinValue) deepest = Mathf.Max(deepest, (shape.front[row] - dl.z) / fz);
+                        if (row >= 0 && row < shape.front.Length && shape.front[row] > float.MinValue) deepest = Mathf.Max(deepest, shape.front[row] - dl.z);
                     }
                 }
             }
@@ -617,16 +616,25 @@ namespace Hollowtide.World
             return false;
         }
 
+        // How many of an item are on his back now: the ones still flying in are not yet (and do not count when measuring his back:
+        // 21 Nov, one high up by his hood held the landed ones off his capelet).
+        int OnBack(int k, int count)
+        {
+            int inAir = 0;
+            foreach (var f in flyers) if (f.Item == k && f.Incoming) inAir++;
+            return Mathf.Max(0, count - inAir);
+        }
+
         void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
         {
             if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
             var look = looks.Looks[k];
             var b = stackBatches[k];
-            var fwd = root.forward;
-            var right = root.right;
+            var fwd = columnTurn * root.forward;
+            var right = columnTurn * root.right;
             // Strapped to his chest bone (21 Nov): the base is ColumnUp of his height above his feet as he stands (his shoulder
-            // blades) and stands behind the bone, along his facing, by what BackClear measured on his body this frame. It moves with
-            // the bone; only the column's direction takes the chest's turn (eased, so the run's bob does not whip a tall column).
+            // blades) and stands behind the bone, along his chest's facing, by what BackClear measured on his body this frame. It
+            // moves with the bone and takes the chest's turn (eased, so the run's bob does not whip a tall column).
             // No chest bone: the same from his feet. ColumnBehind (0.215 of his height) is only the fallback with no body to measure.
             var (origin, up) = ColumnLine();
             var basePos = origin - fwd * (columnOff + behind);
@@ -635,10 +643,7 @@ namespace Hollowtide.World
             // about his own height.
             const float shrink = ColumnShrink;
             float step = Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * shrink + 0.03f;
-            // The ones still flying in are not on his back yet.
-            int inAir = 0;
-            foreach (var f in flyers) if (f.Item == k && f.Incoming) inAir++;
-            int shown = Mathf.Max(0, count - inAir);
+            int shown = OnBack(k, count);
             if (k < landing.Length)
             {
                 landing[k] = basePos + up * (shown * step);

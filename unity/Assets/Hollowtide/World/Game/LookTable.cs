@@ -160,7 +160,7 @@ namespace Hollowtide.World
             public string Model, Texture, Attack;
             public Color Tint = Color.white, Glow = Color.black;
             public string[] Hide = new string[0];
-            public bool Bow, Shield, HandFlame;
+            public bool Bow, Shield, HandFlame, BowOnlyInUse;
         }
         static readonly Dictionary<string, UnitRow> unitRows = new Dictionary<string, UnitRow>();
 
@@ -201,7 +201,7 @@ namespace Hollowtide.World
                 Model = (string)o["model"], Texture = (string)o["texture"], Attack = Clip((string)o["attack"]),
                 Tint = Colour(o["tint"], Color.white), Glow = Colour(o["glow"], Color.black),
                 Hide = o["hide"] is JArray h ? h.Select(x => (string)x).ToArray() : new string[0],
-                Bow = Flag(o, "bow"), Shield = Flag(o, "shield"), HandFlame = Flag(o, "handFlame"),
+                Bow = Flag(o, "bow"), Shield = Flag(o, "shield"), HandFlame = Flag(o, "handFlame"), BowOnlyInUse = Flag(o, "bowOnlyInUse"),
             };
             if (u.Model == null || u.Attack == null) { Debug.LogError($"look table: {who} needs a model and an attack clip in Looks.json {section}; it is not drawn"); return null; }
             return u;

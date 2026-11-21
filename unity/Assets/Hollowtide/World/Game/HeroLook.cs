@@ -32,7 +32,7 @@ namespace Hollowtide.World
         readonly TextMesh fullSign;
         float cheerUntil, signUntil;
         AnimationState upper;
-        bool upperOn;
+        bool upperOn, bowOnlyInUse;
         int swing;
         // A sword swing from the sim (MeleeSwing, 11 Nov night): one slice played whole, turned to the aim, the sword in hand.
         float swungUntil = -9f, swungAim; bool swungDown;
@@ -143,6 +143,7 @@ namespace Hollowtide.World
             root = new GameObject("hero").transform;
             root.SetParent(parent, false);
             var row = LookTable.Hero;
+            bowOnlyInUse = row != null && row.BowOnlyInUse;
             var tex = row?.Texture != null ? Resources.Load<Texture2D>(row.Texture) : null;
             // Measured on his body only: the weapons in the hand slots (the double axe is 1.65 long) stay out of the height.
             var go = WorldKit.Model(root, row?.Model ?? "hero with no look row", tex, row?.Tint ?? Color.white, Height * scale, true, skipUnder: HandSlot);
@@ -300,7 +301,7 @@ namespace Hollowtide.World
             else if (st == 5) { shoot = true; clip = FightClip(cur, aiming, out speed); }
             else clip = Clips.Idle;
             Play(clip, speed);
-            HandsAndSign(cur, walking, swinging, chop, mine, shoot);
+            HandsAndSign(cur, walking, swinging, chop, mine, shoot || aiming);
 
             // Lean forward under a load, and sway the column with the steps.
             float dt = Time.deltaTime;
@@ -392,7 +393,9 @@ namespace Hollowtide.World
             // The bow is out whenever it is his weapon (design, 11 Nov: he wants to see the hero carrying it), not only while shooting.
             // Barbarian.fbx has no bow node, so this is null today and feel's SharedBow (on FeelHooks.HeroMade) draws it.
             // Put away while he chops or mines (Yassine, 11 Nov: "He is mining with the bow now").
-            if (bow != null) bow.SetActive(cur.HeroWeapon != 1 && !chop && !mine && !swinging);
+            // A row with "bowOnlyInUse" keeps it put away unless he shoots, aims or reloads (21 Nov, the art session: his big
+            // crossbow hanging from his hand reached the ground while he ran).
+            if (bow != null) bow.SetActive(cur.HeroWeapon != 1 && !chop && !mine && !swinging && (shoot || !bowOnlyInUse));
             if (fullSign != null)
             {
                 bool showSign = Time.time < signUntil;

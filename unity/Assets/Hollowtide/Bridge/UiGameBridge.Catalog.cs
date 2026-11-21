@@ -61,6 +61,22 @@ namespace Hollowtide.Bridge
             Hollowtide.Game.Catalog cat;
             try { cat = ContentSource.Read(content); }
             catch (Exception e) { Debug.LogWarning("catalog: the content was not read, the screens keep their defaults: " + e.Message); return c; }
+            // 21 Nov (check B5c): every item, from the rules' one reading of items.json: its shown name, colour, and picker group (raw,
+            // junk, fed to a building) in content's order. The screens read no items.json.
+            {
+                var t = cat.Tables;
+                var fed = new bool[t.Items.Count];
+                foreach (var bk in t.Buildings)
+                    if (bk.FeedByItem is var feeds && feeds != null)
+                        for (int i = 0; i < feeds.Length && i < fed.Length; i++) if (feeds[i] != null) fed[i] = true;
+                foreach (var i in cat.Items)
+                {
+                    int k = t.Items.Find(i.Id);
+                    bool raw = k >= 0 && t.ItemRaw != null && k < t.ItemRaw.Length && t.ItemRaw[k];
+                    bool junk = k >= 0 && t.ItemJunk != null && k < t.ItemJunk.Length && t.ItemJunk[k];
+                    c.AddItem(i.Id, i.Plural ?? i.Name, i.Color, raw, junk, k >= 0 && fed[k]);
+                }
+            }
             // Rings for the admin panel: every item, enemy and unit kind, from content (missing means 0).
             foreach (var i in cat.Items) c.rings[i.Id] = i.Ring;
             foreach (var e in cat.Enemies) c.rings[e.Id] = e.Ring;

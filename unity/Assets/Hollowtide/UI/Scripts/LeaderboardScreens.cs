@@ -156,7 +156,11 @@ namespace Hollowtide.UI
         public BoardPanel(Transform canvas)
         {
             root = UiKit.Rect("leaderboard", canvas).Fill();
-            var card = UiKit.Image("card", root, new Color(0.07f, 0.06f, 0.05f, 0.97f));
+            // A shade over the whole menu, then a solid card (21 Nov: the menu's question showed through the card).
+            var dim = UiKit.Image("dim", root, new Color(0.02f, 0.02f, 0.04f, 0.75f));
+            dim.rectTransform.Fill();
+            dim.raycastTarget = true;
+            var card = UiKit.Image("card", root, new Color(0.07f, 0.06f, 0.05f, 1f));
             card.raycastTarget = true;
             card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720, 760));
             var head = UiKit.Label("head", root, "Leaderboard", 32, UiKit.Gold, TextAnchor.MiddleCenter, true);
@@ -196,15 +200,15 @@ namespace Hollowtide.UI
             {
                 var r = top[i];
                 bool mine = r == best;
-                var bg = UiKit.Image("row " + (i + 1), rows, mine ? new Color(0.55f, 0.4f, 0.1f, 0.85f) : (i % 2 == 0 ? new Color(1, 1, 1, 0.04f) : new Color(0, 0, 0, 0)));
+                var bg = UiKit.Image("row " + (i + 1), rows, mine ? new Color(0.85f, 0.65f, 0.25f, 1f) : (i % 2 == 0 ? new Color(1, 1, 1, 0.04f) : new Color(0, 0, 0, 0)));
                 bg.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -i * h), new Vector2(0, h - 2));
                 made.Add(bg.gameObject);
-                var c = mine ? UiKit.Gold : UiKit.Text;
+                var c = mine ? new Color(0.08f, 0.06f, 0.03f, 1f) : UiKit.Text;   // dark on the gold bar (21 Nov: gold on gold could not be read)
                 Cell(bg.transform, (i + 1) + ".", 16, 50, TextAnchor.MiddleRight, c, true);
                 Cell(bg.transform, r.name, 76, 260, TextAnchor.MiddleLeft, c, mine);
                 Cell(bg.transform, r.nights + (r.nights == 1 ? " night" : " nights"), 350, 120, TextAnchor.MiddleRight, c, true);
                 Cell(bg.transform, NightResultPlan.Clock(r.seconds), 480, 70, TextAnchor.MiddleRight, c, false);
-                Cell(bg.transform, RunBoardPlan.Day(r.date), 570, 80, TextAnchor.MiddleRight, UiKit.TextDim, false);
+                Cell(bg.transform, RunBoardPlan.Day(r.date), 570, 80, TextAnchor.MiddleRight, mine ? c : UiKit.TextDim, false);
             }
             UiLook.Fonts(rows);
         }

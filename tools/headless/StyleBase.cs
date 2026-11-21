@@ -61,13 +61,14 @@ namespace Hollowtide.Headless
 
         static Vec2 V(JToken a) => new Vec2((float)a[0], (float)a[1]);
 
-        public static int Night(string content, string mapFile, string layoutFile, string waveFile)
+        /// <summary>
+        /// Lays a base layout (his-bases format: "level", "walls" with gates, "traps", "towers" with x, y or "near", "others") on the
+        /// game: build anywhere, the core's level, a full pile, by day; each wall stepped up one material at a time; towers, others, the
+        /// frames risen, the towers' upgrades, then the gates. What was refused goes into notes. Night and the sight mode use it.
+        /// </summary>
+        public static List<(int id, string kind, int level)> BuildLayout(Hollowtide.Game.Sim sim, JObject L, List<string> notes)
         {
-            var map = MapData.FromFile(mapFile);
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true });
-            var L = JObject.Parse(File.ReadAllText(layoutFile));
             var t = sim.Content.Tables; var w = sim.World;
-            var notes = new List<string>();
             void Do(Command c, string what) { var r = sim.Apply(c); if (!r.Ok) notes.Add($"{what}: {r}"); }
             Do(new DebugBuildRadius(0), "build anywhere");
             Do(new DebugSetCoreLevel((int)L["level"]), "core level");
@@ -126,6 +127,18 @@ namespace Hollowtide.Headless
                 if (best >= 0) { Do(new MakeGate(w.Walls.IdOf(best)), "gate"); madeNear.Add(mid); }
             }
             for (int i = 0; i < 20 * 10; i++) sim.Tick();
+            return towerIds;
+        }
+
+        public static int Night(string content, string mapFile, string layoutFile, string waveFile)
+        {
+            var map = MapData.FromFile(mapFile);
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true });
+            var L = JObject.Parse(File.ReadAllText(layoutFile));
+            var t = sim.Content.Tables; var w = sim.World;
+            var notes = new List<string>();
+            void Do(Command c, string what) { var r = sim.Apply(c); if (!r.Ok) notes.Add($"{what}: {r}"); }
+            var towerIds = BuildLayout(sim, L, notes);
             foreach (var g in towerIds.GroupBy(x => x.kind))
                 if (FocusOf.TryGetValue(g.Key, out var rule)) Do(new SetFocus(g.Select(x => x.id).ToList(), rule), "focus " + g.Key);
             Do(new DebugKeepHoppers(Environment.GetEnvironmentVariable("STYLE_AMMO") ?? "stone_arrow"), "keep the towers full");   // 19 Nov: STYLE_AMMO=wood judges an opening fed wood   // sim 4fd386b5: every tower that takes stone arrows topped up each second

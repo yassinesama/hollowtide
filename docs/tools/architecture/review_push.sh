@@ -27,7 +27,8 @@ file, a second upgrade ladder, a second place that works out the ground's height
 is not one, and the rules may not call MapView, which sits above them); a copied block of code; a reference that points the wrong way (the rules
 using Unity, the screens reaching into the bridge or the drawing); a test written into a tracked folder; a new shared mechanism
 with no why note in docs/why (a shared mechanism is a C# class under sim/ or unity/ that other game code calls or plugs into; a part
-file of an existing class, a moved type, a test, and a tool under docs/tools are not). Ignore style, naming and anything you are unsure of.
+file of an existing class, a moved type, a test, a tool under docs/tools, and a screen or panel built on UiKit that the screens
+only open and fill, like NightPanel or StartMenu, are not). Ignore style, naming and anything you are unsure of.
 Answer with exactly one line first: either 'VERDICT: PASS' or 'VERDICT: BLOCK: <the rule> at <file>:<line>: <what to do instead>'.
 Then at most five short lines of notes."
 start=$(date +%s)

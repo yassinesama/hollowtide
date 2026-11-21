@@ -290,6 +290,66 @@ def t_json_reads_world():
     return json_reads(WORLD)
 
 
+# A content file has ONE reader. The rules count as one place (sim/Game/Content.cs and Catalog.cs both read the files the loader
+# was handed). ContentSource.cs only gathers every file's TEXT (Resources/Content on a build, the content folder in the editor) and
+# hands it to the rules unread; it is the loader's door, not a reader. A file only the screens read (focus.json) has one reader and
+# is fine. (21 Nov, asked by shift-game-design.)
+CONTENT_DOOR = ("unity/Assets/Hollowtide/Bridge/ContentSource.cs",)
+
+
+def content_tables():
+    """The content files the rules load: content/*.json, by name without .json."""
+    return sorted(f[:-5] for f in os.listdir(CONTENT) if f.endswith(".json"))
+
+
+def content_reads(path, tables):
+    """The content files one code file opens itself: Resources.Load of "Content/<name>", a helper fed "Content/" + name and called
+    with a table's name, or a file read of "<name>.json". Comment lines and end of line comments left out."""
+    names = "|".join(re.escape(t) for t in sorted(tables, key=len, reverse=True))
+    direct = re.compile(r'"Content/(' + names + r')"')
+    by_helper = re.compile(r'\w+\(\s*"(' + names + r')"\s*\)')
+    by_file = re.compile(r'"(' + names + r')\.json"')
+    code = [line.split("//")[0] for _, line in code_lines(path)]
+    helper = any('"Content/" +' in c for c in code)
+    seen = set()
+    for c in code:
+        seen.update(direct.findall(c))
+        if helper:
+            seen.update(by_helper.findall(c))
+        if "Read" in c:
+            seen.update(by_file.findall(c))
+    return seen
+
+
+def rules_content_reads(tables):
+    """The content files the rules read from the files they were handed: Get("items", ...), files.TryGetValue("words", ...),
+    Section(files, "words", ...)."""
+    names = "|".join(re.escape(t) for t in sorted(tables, key=len, reverse=True))
+    pat = re.compile(r'\b(?:Get|TryGetValue|Section)\(\s*(?:files\s*,\s*)?"(' + names + r')"')
+    seen = set()
+    for p in cs_files("sim/Game"):
+        for _, line in code_lines(p):
+            seen.update(pat.findall(line.split("//")[0]))
+    return seen
+
+
+def t_second_content_readers():
+    """Second readers of a content file: for each content file, the places that read it beyond the first (the rules are one place,
+    each other code file one). ContentData reading items.json, which the rules read too, is one. A second reader drifts from the first."""
+    tables = content_tables()
+    places = collections.defaultdict(list)
+    for t in rules_content_reads(tables):
+        places[t].append("rules")
+    for rel in WORLD + UI + BRIDGE:
+        for p in cs_files(rel):
+            if short(p) in CONTENT_DOOR:
+                continue
+            for t in content_reads(p, tables):
+                places[t].append(short(p))
+    extra = {t: ps for t, ps in places.items() if len(ps) > 1}
+    return sum(len(ps) - 1 for ps in extra.values()), [f"{t}.json: {', '.join(ps)}" for t, ps in sorted(extra.items())][:8]
+
+
 def t_new_run_hand_list():
     """Statements in the hand written 'new run' cleanup of WorldGame.cs. Goal: 3 (drop the models, reset the run scope, not ready)."""
     text = open(os.path.join(UNITY, "World", "Game", "WorldGame.cs"), errors="ignore").read()
@@ -481,6 +541,7 @@ TARGETS = [
     ("B4", "Ground height worked out outside the rules", t_height_side_door, 0, "jam"),
     ("B5a", "JSON parsed by hand in the bridge", t_json_reads_bridge, 0, "jam"),
     ("B5b", "JSON parsed by hand in drawing code", t_json_reads_world, 0, "jam"),
+    ("B5c", "Second readers of a content file (rules and screens both reading it)", t_second_content_readers, 0, "jam"),
     ("B6a", "Things missing what the schema asks (icon, values, look, cast)", t_thing_completeness, 0, "jam"),
     ("B6b", "Pose tables whose two copies differ", t_pose_copies_differ, 0, "jam"),
     ("B7", "Add a monster or a building with no code (folder, checklist)", t_drop_a_folder, 0, "jam"),

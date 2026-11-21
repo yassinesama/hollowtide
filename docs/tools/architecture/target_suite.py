@@ -177,6 +177,55 @@ def t_kind_compared_words():
     return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
 
 
+def projectile_ids():
+    """Every projectile the content names: the values of "projectile" in any content table, at any depth."""
+    found = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k == "projectile" and isinstance(x, str):
+                    found.add(x)
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    for f in os.listdir(CONTENT):
+        if f.endswith(".json"):
+            walk(json.load(open(os.path.join(CONTENT, f))))
+    return found
+
+
+PROJECTILE_ASK = re.compile(r'(?i)shot|projectile|\bname\s*(==|!=)\s*"|names\[\w+\]\s*(==|!=)\s*"')
+
+
+def projectile_lookups(path, ids):
+    """Lines that look a projectile up by its name. The ids are also everyday words (rock, arrow, bolt, flame, arc), so a line counts
+    only when, its end comment and look row questions left out, it says "shot" or "projectile", compares a name with the word
+    (name == "bolt", names[k] == "arrow"), or holds three or more different projectile words (a hand table)."""
+    pat = re.compile(r'"(' + "|".join(re.escape(k) for k in sorted(ids, key=len, reverse=True)) + r')"')
+    trait = re.compile(r'\bLookTable\.(?:Is|Word|BuildingIs|BuildingWord|S)\((?:[^()]|\([^()]*\))*\)')
+    for n, line in code_lines(path):
+        code = trait.sub("", line.split("//")[0])
+        words = set(pat.findall(code))
+        if words and (PROJECTILE_ASK.search(code) or len(words) >= 3):
+            yield n, line
+
+
+def t_projectile_names():
+    """Lines in drawing, screen or bridge code that look a projectile up by its name (shot == "ironArrow", IndexOf(names, "arrow"));
+    B1h misses them, they are compared as a shot or a name, not a kind (21 Nov, asked by world and shift-game-design). Their look
+    belongs in a look row."""
+    ids = projectile_ids()
+    per = collections.Counter()
+    for rel in WORLD + UI + BRIDGE:
+        for p in cs_files(rel):
+            hits = sum(1 for _ in projectile_lookups(p, ids))
+            if hits:
+                per[short(p)] += hits
+    return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
+
+
 def t_hand_kind_caches():
     """A drawer that keeps its own copy of a kind number (int giantKind = -2). One per hand made drawer."""
     pat = re.compile(r"\bint\s+(\w+Kind(?:\s*=\s*-2)?(?:\s*,\s*\w+\s*=\s*-2)*)\s*=\s*-2\s*;|\bint\s+\w*[kK]ind\w*\s*=\s*-2\b")
@@ -554,6 +603,7 @@ TARGETS = [
     ("B1f", "Node kinds (woods, quarry, ores) typed in drawing, screen or bridge code", t_node_names, 0, "jam"),
     ("B1g", "Lines looking an item up by its name in drawing, screen or bridge code", t_item_names, 0, "jam"),
     ("B1h", "A kind compared with a typed word in drawing, screen or bridge code (any word, retired ones too)", t_kind_compared_words, 0, "jam"),
+    ("B1i", "Lines typing a projectile's name in drawing, screen or bridge code", t_projectile_names, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),

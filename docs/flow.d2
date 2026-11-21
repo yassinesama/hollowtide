@@ -74,6 +74,8 @@ game: "THE GAME on his Mac (the app he plays)" {
     catalog: "Catalog\nThe typed rows the screens read.\nParses no content file itself" {class: bridge_fn}
     answers: "UiGameBridge\nAnswers the screens' questions once a frame,\nsends their orders to the rules" {class: bridge_fn}
     files: "Its own files\nReplays, run logs, errors inbox,\nthe link to the wave designer page" {class: bridge_fn}
+    board: "LocalRunBoard (the leaderboard's store)\nKeeps every finished run in leaderboard.json on the device\n(the browser's database on the web): submit a run, top 20" {class: bridge_fn}
+    run -> board: "the run's score from the rules"
   }
 
   draw: "The drawing (World): shows the picture, decides nothing" {
@@ -93,8 +95,14 @@ game: "THE GAME on his Mac (the app he plays)" {
     bar: "Build bar and placing\nGroups and keys from content;\ngreys what the pile cannot pay" {class: screen_fn}
     cards: "Cards and panels\nNumbers and sentences from the catalog;\nUpgrade and Reinforce send the one order" {class: screen_fn}
     words: "ContentWords, KindTraits\nThe content's vocabulary typed once" {class: screen_fn}
-    menu: "Menu\nContinue, Play, Tutorial, Range, Replays, Exit" {class: screen_fn}
+    menu: "Menu\nContinue, Play, Tutorial, Range, Leaderboard, Replays, Exit" {class: screen_fn}
+    runend: "End of run (RunEnd)\nWhen the fire goes out: nights held, time into the last night,\nrank, a name box; saved at once, then Retry or Menu" {class: screen_fn}
   }
+
+  online: "Hosted leaderboard (later, not built)\nThe same two calls over the network, a public top 20;\ncontract in docs/leaderboard-server.md" {class: planned}
+  bridge.board -> online: "replaced by, later" {style.stroke-dash: 5}
+  screens.runend -> bridge.board: "submit the run, its name"
+  bridge.board -> screens.menu: "top 20, this device's best lit"
 
   rules.picture -> bridge.run: "the picture, each step"
   bridge.run -> draw.events: "picture and events"

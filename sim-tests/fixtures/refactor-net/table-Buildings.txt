@@ -245,6 +245,15 @@
 [0].Tiers[0].RateScale = 1.4
 [0].Tiers[0].UnlockLevel = 0
 [0].VolleyArrows = 0
+[0].Vs.count = 8
+[0].Vs[0] = 0.75
+[0].Vs[1] = 2
+[0].Vs[2] = 0.25
+[0].Vs[3] = 1
+[0].Vs[4] = 2
+[0].Vs[5] = 0.25
+[0].Vs[6] = 2
+[0].Vs[7] = 1
 [0].WallRepairPerSecond = 0
 [0].Watcher = False
 [0].WorkRadius = 0
@@ -418,6 +427,15 @@
 [1].Tiers[1].RateScale = 1.25
 [1].Tiers[1].UnlockLevel = 3
 [1].VolleyArrows = 0
+[1].Vs.count = 8
+[1].Vs[0] = 1.5
+[1].Vs[1] = 1.5
+[1].Vs[2] = 0.5
+[1].Vs[3] = 0.5
+[1].Vs[4] = 1
+[1].Vs[5] = 1.5
+[1].Vs[6] = 1.5
+[1].Vs[7] = 1
 [1].WallRepairPerSecond = 0
 [1].Watcher = False
 [1].WorkRadius = 0
@@ -554,6 +572,15 @@
 [2].Tiers[1].RateScale = 1.25
 [2].Tiers[1].UnlockLevel = 3
 [2].VolleyArrows = 0
+[2].Vs.count = 8
+[2].Vs[0] = 1
+[2].Vs[1] = 1
+[2].Vs[2] = 2
+[2].Vs[3] = 1
+[2].Vs[4] = 2
+[2].Vs[5] = 1
+[2].Vs[6] = 1
+[2].Vs[7] = 2
 [2].WallRepairPerSecond = 0
 [2].Watcher = False
 [2].WorkRadius = 0
@@ -789,6 +816,15 @@
 [3].Tiers[1].RateScale = 1.25
 [3].Tiers[1].UnlockLevel = 3
 [3].VolleyArrows = 0
+[3].Vs.count = 8
+[3].Vs[0] = 0.7
+[3].Vs[1] = 1.5
+[3].Vs[2] = 2
+[3].Vs[3] = 1.5
+[3].Vs[4] = 0.3
+[3].Vs[5] = 2
+[3].Vs[6] = 0.3
+[3].Vs[7] = 2
 [3].WallRepairPerSecond = 0
 [3].Watcher = False
 [3].WorkRadius = 0
@@ -1024,6 +1060,15 @@
 [4].Tiers[1].RateScale = 1.25
 [4].Tiers[1].UnlockLevel = 3
 [4].VolleyArrows = 12
+[4].Vs.count = 8
+[4].Vs[0] = 1.5
+[4].Vs[1] = 1
+[4].Vs[2] = 0.5
+[4].Vs[3] = 0.5
+[4].Vs[4] = 1
+[4].Vs[5] = 0.5
+[4].Vs[6] = 1.5
+[4].Vs[7] = 1
 [4].WallRepairPerSecond = 0
 [4].Watcher = False
 [4].WorkRadius = 0
@@ -1109,6 +1154,7 @@
 [5].Tiers[0].RateScale = 1
 [5].Tiers[0].UnlockLevel = 2
 [5].VolleyArrows = 0
+[5].Vs = null
 [5].WallRepairPerSecond = 0
 [5].Watcher = False
 [5].WorkRadius = 8
@@ -1200,6 +1246,7 @@
 [6].Tiers[0].RateScale = 1
 [6].Tiers[0].UnlockLevel = 2
 [6].VolleyArrows = 0
+[6].Vs = null
 [6].WallRepairPerSecond = 0
 [6].Watcher = False
 [6].WorkRadius = 8
@@ -1294,6 +1341,7 @@
 [7].Tiers[0].RateScale = 1
 [7].Tiers[0].UnlockLevel = 2
 [7].VolleyArrows = 0
+[7].Vs = null
 [7].WallRepairPerSecond = 0
 [7].Watcher = False
 [7].WorkRadius = 0
@@ -1390,6 +1438,7 @@
 [8].Tiers[0].RateScale = 1
 [8].Tiers[0].UnlockLevel = 2
 [8].VolleyArrows = 0
+[8].Vs = null
 [8].WallRepairPerSecond = 0
 [8].Watcher = False
 [8].WorkRadius = 0
@@ -1488,6 +1537,7 @@
 [9].Tiers[0].RateScale = 1
 [9].Tiers[0].UnlockLevel = 2
 [9].VolleyArrows = 0
+[9].Vs = null
 [9].WallRepairPerSecond = 0
 [9].Watcher = False
 [9].WorkRadius = 0
@@ -1584,6 +1634,7 @@
 [10].Tiers[0].RateScale = 1
 [10].Tiers[0].UnlockLevel = 2
 [10].VolleyArrows = 0
+[10].Vs = null
 [10].WallRepairPerSecond = 0
 [10].Watcher = False
 [10].WorkRadius = 0
@@ -1680,6 +1731,7 @@
 [11].Tiers[0].RateScale = 1
 [11].Tiers[0].UnlockLevel = 2
 [11].VolleyArrows = 0
+[11].Vs = null
 [11].WallRepairPerSecond = 0
 [11].Watcher = False
 [11].WorkRadius = 0
@@ -1802,6 +1854,7 @@
 [12].Tiers[0].RateScale = 1
 [12].Tiers[0].UnlockLevel = 2
 [12].VolleyArrows = 0
+[12].Vs = null
 [12].WallRepairPerSecond = 0
 [12].Watcher = False
 [12].WorkRadius = 0
@@ -1888,6 +1941,7 @@
 [13].Tiers[0].RateScale = 1
 [13].Tiers[0].UnlockLevel = 2
 [13].VolleyArrows = 0
+[13].Vs = null
 [13].WallRepairPerSecond = 0
 [13].Watcher = False
 [13].WorkRadius = 0
@@ -1961,6 +2015,7 @@
 [14].Switch = False
 [14].Tiers = null
 [14].VolleyArrows = 0
+[14].Vs = null
 [14].WallRepairPerSecond = 0
 [14].Watcher = False
 [14].WorkRadius = 0
@@ -2093,6 +2148,7 @@
 [15].Tiers[0].RateScale = 1
 [15].Tiers[0].UnlockLevel = 2
 [15].VolleyArrows = 0
+[15].Vs = null
 [15].WallRepairPerSecond = 0
 [15].Watcher = False
 [15].WorkRadius = 0
@@ -2165,6 +2221,7 @@
 [16].Switch = False
 [16].Tiers = null
 [16].VolleyArrows = 0
+[16].Vs = null
 [16].WallRepairPerSecond = 0
 [16].Watcher = False
 [16].WorkRadius = 0
@@ -2253,6 +2310,7 @@
 [17].Tiers[0].RateScale = 1
 [17].Tiers[0].UnlockLevel = 2
 [17].VolleyArrows = 0
+[17].Vs = null
 [17].WallRepairPerSecond = 0
 [17].Watcher = False
 [17].WorkRadius = 0
@@ -2324,6 +2382,7 @@
 [18].Switch = False
 [18].Tiers = null
 [18].VolleyArrows = 0
+[18].Vs = null
 [18].WallRepairPerSecond = 0
 [18].Watcher = False
 [18].WorkRadius = 0
@@ -2397,6 +2456,7 @@
 [19].Switch = False
 [19].Tiers = null
 [19].VolleyArrows = 0
+[19].Vs = null
 [19].WallRepairPerSecond = 0
 [19].Watcher = False
 [19].WorkRadius = 0
@@ -2470,6 +2530,7 @@
 [20].Switch = False
 [20].Tiers = null
 [20].VolleyArrows = 0
+[20].Vs = null
 [20].WallRepairPerSecond = 0
 [20].Watcher = False
 [20].WorkRadius = 0
@@ -2543,6 +2604,7 @@
 [21].Switch = False
 [21].Tiers = null
 [21].VolleyArrows = 0
+[21].Vs = null
 [21].WallRepairPerSecond = 0
 [21].Watcher = False
 [21].WorkRadius = 0
@@ -2616,6 +2678,7 @@
 [22].Switch = False
 [22].Tiers = null
 [22].VolleyArrows = 0
+[22].Vs = null
 [22].WallRepairPerSecond = 0
 [22].Watcher = True
 [22].WorkRadius = 0

@@ -69,6 +69,8 @@ namespace Hollowtide.Game
         public int Ring = 1;
         /// <summary>The row's kind word as the loader took it (content "kind": tower, refiner, barracks, extractor, unloader, merge, storehouse, outpost, hearthfire; null: a plain building). Its Role is what the rules use.</summary>
         public string ContentKind;
+        /// <summary>21 Nov: the tower's own "vs" (rules 58), a multiplier per monster class (Tables.EnemyClasses index), the fallback of each feed that writes none. Null: the row writes none.</summary>
+        [NotSaved] public float[] Vs;   // rebuilt from content at every start, as ShotKind.Vs
     }
 
     /// <summary>What a belt row of buildings.json says of itself beside its prices (those are in Tables.Belt): belt, belt_water, belt_bridge have no kind of their own.</summary>

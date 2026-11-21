@@ -64,6 +64,56 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_monster_carries_its_class_name()
+        {
+            var files = Files();
+            var c = Catalog.From(files);
+            var enemies = JObject.Parse(files["enemies"]);
+            foreach (var e in c.Enemies) Assert.Equal((string)enemies[e.Id]["class"], e.Class);   // null where the row writes none
+            Assert.Equal("swarm", c.Enemy("runner").Class);
+        }
+
+        [Fact]
+        public void Vs_reaches_the_rows_and_feeds_as_the_rules_read_it()
+        {
+            var files = Files();
+            var c = Catalog.From(files);
+            var buildings = JObject.Parse(files["buildings"]);
+
+            var arrow = c.Building("arrow_tower");
+            Assert.Equal(0.25f, arrow.Vs["armoured"]);
+            Assert.Equal(1f, arrow.Vs["giant"]);                                         // a class the row does not list: 1
+            Assert.Equal(c.Tables.EnemyClasses.Count, arrow.Vs.Count);                   // every class listed
+            Assert.Equal(1.5f, arrow.Feeds.Find(f => f.Item == "iron_arrow").Vs["armoured"]);   // the feed's own
+            Assert.Equal(0.25f, arrow.Feeds.Find(f => f.Item == "arrow").Vs["armoured"]);       // else the tower's
+
+            Assert.Equal(0.5f, c.Building("stake_trap").Vs["giant"]);                    // a trap's, from its shot
+
+            foreach (var b in c.Buildings)
+                if (!b.IsWall && !(((JObject)buildings[b.Id])["vs"] is JObject))
+                {
+                    Assert.Null(b.Vs);
+                    foreach (var f in b.Feeds) Assert.Equal(((JObject)buildings[b.Id]["feeds"][f.Item])["vs"] is JObject, f.Vs != null);
+                }
+        }
+
+        [Fact]
+        public void Placement_is_kept_as_written_belt_rows_too()
+        {
+            var files = Files();
+            var c = Catalog.From(files);
+            Assert.Equal("water", c.Building("belt_water").Placement);
+            Assert.Null(c.Building("arrow_tower").Placement);
+
+            var buildings = JObject.Parse(files["buildings"]);
+            ((JObject)buildings["arrow_tower"])["placement"] = "shore";
+            files["buildings"] = buildings.ToString();
+            var shore = Catalog.From(files).Building("arrow_tower");
+            Assert.Equal("shore", shore.Placement);
+            Assert.True(shore.Kind.ShorePlacement);                                      // the same word the rules read
+        }
+
+        [Fact]
         public void No_words_file_gives_no_words()
         {
             var files = Files();

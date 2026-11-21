@@ -779,6 +779,7 @@ namespace Hollowtide.Game
         static void ReadTowerFeeds(GameTables t, GameBuildingKind bk, string name, JObject b, bool[] itemAllowed)
         {
             bk.FeedByItem = new ShotKind[t.Items.Count];
+            bk.Vs = Vs(t, b["vs"], null);   // rules 58: the tower's own, kept for the readers outside the rules (Catalog)
             var priority = new List<int>();
             if (b["feedPriority"] is JArray fp)
                 foreach (var x in fp) { int it = t.Items.Find((string)x); if (it >= 0) priority.Add(it); }
@@ -789,7 +790,7 @@ namespace Hollowtide.Game
                     if (item < 0) throw new ContentException($"{name} feeds on unknown item {f.Name}");
                     if (!itemAllowed[item]) continue;
                     bk.FeedByItem[item] = Feed(t, (JObject)f.Value, name);
-                    bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], Vs(t, b["vs"], null));   // rules 58: the feed's own, else the tower's
+                    bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], bk.Vs);   // rules 58: the feed's own, else the tower's
                 }
             // feedPriority from content, best first; without it, the feeds in the order they are written (the last is the best,
             // since content lists plain arrows, then iron, then fire).

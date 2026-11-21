@@ -15,7 +15,7 @@ namespace Hollowtide.Game
     ///   - A key the rules do not read (words and presentation: displayName, what, special, group, key, shape, barOrder, the bar's groups,
     ///     advice lines, counters labels, a plateau's drawn height, a node's tree) is parsed here, once, into a field of its row class.
     ///   - Known doubles, because Content.cs keeps no value under the row's own name: a trap's and a belt row's "ring", "kind", and a belt
-    ///     row's level and price (the belt rows have no typed kind of their own); whether a feed writes "shotsPerSecond"; the order a
+    ///     row's level and price (the belt rows have no typed kind of their own); whether a feed writes "shotsPerSecond"; a row's "placement" word (the rules keep only whether it is "shore"); the order a
     ///     tower's feeds are written in. Everything else the rules read comes from their tables (ring, the kind word, whether a feed writes
     ///     shotsPerItem and damage: GameKinds.cs since core 150cede4).
     ///
@@ -106,7 +106,7 @@ namespace Hollowtide.Game
             {
                 if (!(p.Value is JObject row)) continue;
                 int k = t.FindEnemy(p.Name);
-                var e = new EnemyRow { Id = p.Name, Kind = k >= 0 ? t.Enemies[k] : null, Ring = k >= 0 ? t.Enemy(k).Ring : 0, DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Special = J.S(row, "special") };
+                var e = new EnemyRow { Id = p.Name, Kind = k >= 0 ? t.Enemies[k] : null, Ring = k >= 0 ? t.Enemy(k).Ring : 0, Class = k >= 0 && t.Enemies[k].Class >= 0 ? t.EnemyClasses[t.Enemies[k].Class] : null, DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Special = J.S(row, "special") };
                 if (counters?[p.Name] is JObject co)
                     e.Counter = new CounterRow { Flies = (bool?)co["flies"], Boss = (bool?)co["boss"], BestTowerLabel = co["bestTower"] is JObject best ? J.S(best, "label") : null };
                 c.Enemies.Add(e);
@@ -187,6 +187,15 @@ namespace Hollowtide.Game
             return d;
         }
 
+        /// <summary>A rules "vs" table (a multiplier per Tables.EnemyClasses index) as class name to factor, every class listed; null for none.</summary>
+        internal Dictionary<string, float> VsByClass(float[] vs)
+        {
+            if (vs == null) return null;
+            var d = new Dictionary<string, float>();
+            for (int i = 0; i < vs.Length && i < Tables.EnemyClasses.Count; i++) d[Tables.EnemyClasses[i]] = vs[i];
+            return d;
+        }
+
         /// <summary>The item a node kind gives (woods: wood), from the rules' own table; null for a node kind the rules do not know.</summary>
         public string NodeItem(string nodeKind) => nodeKind != null && Rules.NodeItem.TryGetValue(nodeKind, out int item) ? Tables.Items[item] : null;
     }
@@ -217,6 +226,8 @@ namespace Hollowtide.Game
         public bool Flies => Kind.Flies;
         public bool Boss => ((GameEnemyKind)Kind).Boss;
         public int Ring;
+        /// <summary>Its class name ("swarm", "giant"...), from the rules' table; null when it has none.</summary>
+        public string Class;
         /// <summary>Words: its name, what it is, what is special about it (null when content has not written them).</summary>
         public string DisplayName, What, Special;
         public CounterRow Counter;
@@ -244,6 +255,8 @@ namespace Hollowtide.Game
         public float? ShotsPerSecond;
         /// <summary>Words after the item on the card ("note"), or null.</summary>
         public string Note;
+        /// <summary>Its damage factor by monster class, from the rules' typed shot (its own "vs", else the tower's), every class listed (1 where not written); null when neither writes one.</summary>
+        public Dictionary<string, float> Vs;
     }
 
     /// <summary>One step of a building's upgrade ladder: the rules' typed tier, with its price as item names.</summary>
@@ -275,6 +288,10 @@ namespace Hollowtide.Game
 
         // Words and presentation (the rules do not read them).
         public string DisplayName, What, Group, Shape, Key;
+        /// <summary>Where it may be laid ("placement": "water", "shore"), as written, for every row; null when not written.</summary>
+        public string Placement;
+        /// <summary>The row's own damage factor by monster class (a tower's or a trap's "vs"), from the rules' typed kind, every class listed (1 where not written); null when the row writes none.</summary>
+        public Dictionary<string, float> Vs;
         /// <summary>The row's "kind" word (tower, refiner, storehouse...), as written.</summary>
         public string ContentKind;
         /// <summary>Its place inside its group ("barOrder"); NaN when not written.</summary>
@@ -315,13 +332,13 @@ namespace Hollowtide.Game
             var r = new BuildingRow
             {
                 Id = id, IsWall = wall,
-                DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Group = J.S(row, "group"), Shape = J.S(row, "shape"), Key = J.S(row, "key"),
+                DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Group = J.S(row, "group"), Shape = J.S(row, "shape"), Key = J.S(row, "key"), Placement = J.S(row, "placement"),
                 BarOrder = J.F(row, "barOrder", float.NaN),
             };
             int k;
             if (wall && (k = t.FindWall(id)) >= 0) r.FromWall(c, t.Walls[k]);
             else if (!wall && (k = t.FindBuilding(id)) >= 0) r.FromBuilding(c, t.Buildings[k], k, row);
-            else if (!wall && (k = t.FindTrap(id)) >= 0) { r.Trap = t.Traps[k]; r.Level = r.Trap.Level; r.Price = c.Price(r.Trap.Cost); r.RingAndKindAsWritten(row); }
+            else if (!wall && (k = t.FindTrap(id)) >= 0) { r.Trap = t.Traps[k]; r.Vs = c.VsByClass(r.Trap.Shot?.Vs); r.Level = r.Trap.Level; r.Price = c.Price(r.Trap.Cost); r.RingAndKindAsWritten(row); }
             else r.AsWritten(row);
             r.BarEntries = EntriesOf(c, row);
             return r;
@@ -339,7 +356,7 @@ namespace Hollowtide.Game
         {
             var t = c.Tables;
             Kind = b;
-            Ring = ((GameBuildingKind)b).Ring; ContentKind = ((GameBuildingKind)b).ContentKind;
+            Ring = ((GameBuildingKind)b).Ring; ContentKind = ((GameBuildingKind)b).ContentKind; Vs = c.VsByClass(((GameBuildingKind)b).Vs);
             Level = b.Level; Retired = b.Retired; Price = c.Price(b.Cost); Tiles = b.Size / GameContent.TileSize;
             TakesAnything = b.Role == BuildingRole.Storehouse && index != c.Rules.OutpostKind;
             if (b.Tiers != null)
@@ -352,21 +369,22 @@ namespace Hollowtide.Game
                 Recipes.Add(rr);
             }
             foreach (int item in b.FeedPriority) FeedPriority.Add(t.Items[item]);
-            if (b.FeedByItem != null) FeedsOf(t, b, row["feeds"] as JObject);
+            if (b.FeedByItem != null) FeedsOf(c, b, row["feeds"] as JObject);
             if (b.NodeKinds != null)
                 foreach (int nk in b.NodeKinds) { var item = c.NodeItem(t.NodeKinds[nk]); if (item != null && !Makes.Contains(item)) Makes.Add(item); }
         }
 
         /// <summary>A tower's ammo in the order the row writes it. The numbers are the rules'; whether the row writes them decides only if the card shows them.</summary>
-        void FeedsOf(Tables t, BuildingKind b, JObject feeds)
+        void FeedsOf(Catalog c, BuildingKind b, JObject feeds)
         {
             if (feeds == null) return;
+            var t = c.Tables;
             foreach (var f in feeds.Properties())
             {
                 int item = t.Items.Find(f.Name);
                 var shot = item >= 0 && item < b.FeedByItem.Length ? b.FeedByItem[item] as GameShotKind : null;
                 if (shot == null || !(f.Value is JObject fo)) continue;
-                Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = shot.WritesShotsPerItem ? shot.ShotsPerItem : (int?)null, Damage = shot.WritesDamage ? shot.Damage : (float?)null, ShotsPerSecond = fo["shotsPerSecond"] != null ? shot.ShotsPerSecond : (float?)null, Note = J.S(fo, "note") });
+                Feeds.Add(new FeedRow { Item = f.Name, ShotsPerItem = shot.WritesShotsPerItem ? shot.ShotsPerItem : (int?)null, Damage = shot.WritesDamage ? shot.Damage : (float?)null, ShotsPerSecond = fo["shotsPerSecond"] != null ? shot.ShotsPerSecond : (float?)null, Note = J.S(fo, "note"), Vs = c.VsByClass(shot.Vs) });
             }
         }
 

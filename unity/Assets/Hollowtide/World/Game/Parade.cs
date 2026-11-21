@@ -315,7 +315,9 @@ namespace Hollowtide.World
             Send(new DebugSetCoreLevel { level = 3 }, "core");   // the quarry opens at level 2 (first run: locked_2)
             Send(new SetSpeed { speed = 2 }, "speed");
             yield return new WaitForSeconds(1f);
-            HandCheck("standing", "2H_Crossbow", hero.Playing == Clips.Idle);
+            // 21 Nov (world 171a5078, the hero row word bowOnlyInUse): his crossbow is put away unless he shoots, aims or reloads, so
+            // standing, walking and carrying hold nothing (the scene was stale: it still wanted the crossbow there).
+            HandCheck("standing", null, hero.Playing == Clips.Idle);
             // His own model (21 Nov, the art session's ask): pictures from four sides of each pose, for the hero card.
             string dir = ShotDir("hero");
             yield return HeroAround(dir, "1-standing", hero);
@@ -323,7 +325,7 @@ namespace Hollowtide.World
             var st = ui.State;
             Send(new HeroMove { pos = st.hero.pos + new Vector2(6f, 0f) }, "walk");
             yield return WaitFor(() => Cur.HeroState == RenderSnapshot.HeroWalking && hero.Playing != Clips.Idle, 5f);
-            HandCheck("walking", "2H_Crossbow", Cur.HeroState == RenderSnapshot.HeroWalking);
+            HandCheck("walking", null, Cur.HeroState == RenderSnapshot.HeroWalking);
             for (int k = 0; k < 3; k++)   // several frames of the walk, a quarter second apart
             {
                 yield return HeroAround(dir, $"2-walking-{k}", hero);
@@ -339,8 +341,8 @@ namespace Hollowtide.World
                 yield return HeroAround(dir, "3-chop", hero, true);
                 yield return WaitFor(() => Cur.HeroStackCountA + Cur.HeroStackCountB > 0 && Cur.HeroState == RenderSnapshot.HeroWalking, 30f);
                 var loaded = Held(hero.Model);
-                // The carrying rule (hand table, 12 Nov): the load goes on his back, the crossbow stays in his hand.
-                Check("hand carrying", new HashSet<string>(loaded).SetEquals(new[] { "2H_Crossbow" }), $"clip {hero.Playing}, holds {(loaded.Count == 0 ? "nothing" : string.Join(", ", loaded))}, wants 2H_Crossbow");
+                // The carrying rule (hand table, 12 Nov; the crossbow put away since 171a5078): the load goes on his back, his hands are empty.
+                Check("hand carrying", loaded.Count == 0, $"clip {hero.Playing}, holds {(loaded.Count == 0 ? "nothing" : string.Join(", ", loaded))}, wants nothing");
                 // The column on his back while he walks loaded: it must clear the hood and the capelet (east and west are square to it).
                 yield return HeroAround(dir, "3-stack-running", hero);
             }

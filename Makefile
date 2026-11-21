@@ -341,6 +341,12 @@ data-model:
 
 # The moving pieces drawing (docs/flow.d2 -> docs/flow.html). Edit the .d2 in the same pass as any change to a tool, a check, a
 # data file or a part of the game; then run this and open the page.
+# The bots that play the nights (21 Nov, his ask): the strong, average and lazy plan bots play the abbey once each with the film on,
+# their films go into his app's Replays menu (films play on any build), their bases at each dusk into tools/headless/out/bots-films/bases.
+bots-films: quiet
+	$(DOTNET) run -c Release --project tools/headless -- plan-films --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json --seed 1
+	bash unity/tools/install_films.sh tools/headless/out/bots-films/films
+
 flow:
 	@python3 -I docs/tools/flow.py
 	@echo file:///Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/flow.html

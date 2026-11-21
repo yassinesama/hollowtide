@@ -144,6 +144,17 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     side -> scenes -> swap
   }
 
+  bots: "Bots (tools/headless)\nmake bots-films: plays the three bots and puts their films in his Replays menu" {
+    class: check
+    plan: "Plan bot (PlanBot.cs)\nIn: a plan, an ordered list of player moves (bots/*.json)\nOut: a real game from day 1, the hero walks to build and pays for all" {class: tool}
+    search: "Base search (plan-search)\nIn: his game, his bases, random plans\nOut: the strong plan; plays, keeps the best, nudges, repeats" {class: tool}
+    sense: "Sense check (sense)\nIn: any bot's games\nOut: at each dusk, five plain rules kept or broken, and where" {class: tool}
+    films: "Films (plan-films)\nIn: the strong, average and lazy plans\nOut: one film per bot, and each base at each dusk for map shots" {class: tool}
+    search -> plan: "plans to try"
+    plan -> sense
+    plan -> films
+  }
+
   thing.all -> commit
   health.counts -> commit
   health.facts -> push
@@ -168,7 +179,7 @@ people: "PEOPLE AND SESSIONS" {
   him: "Yassine\nPlays, looks, decides" {class: human}
   design: "shift-game-design\nLogs his decisions, routes work,\nwrites the build grants" {class: human}
   audit: "shift-audit\nOwns the engine shape, the checks,\nthe builds and the swap" {class: human}
-  helpers: "One session per area\ncore (rules), map (maps, content),\nworld (drawing), screens" {class: human}
+  helpers: "One session per area\ncore (rules), map (maps, content),\nworld (drawing), screens, bots" {class: human}
   him -> design: "his words"
   design -> audit
   design -> helpers
@@ -188,3 +199,4 @@ checks.review -> repo.main: "a push that passes"
 checks.proof.swap -> people.him: "the build he plays"
 people.audit -> checks.proof.side
 people.helpers -> checks.commit: "their commits"
+checks.bots.films -> people.him: "films he watches in Replays"

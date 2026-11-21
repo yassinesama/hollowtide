@@ -2031,6 +2031,9 @@ namespace Hollowtide.World
                     if (back) yield return PhotoAround(dir, name, where, 1.2f, 0f, hero.Yaw);
                     else yield return PhotoAround(dir, name, where + Vector3.up * 0.1f, 2.5f, 3f);
                     if (isHero) hero.Unfreeze();
+                    // The frames on either side of a picture are not two frames of play (he was frozen and the game paused between
+                    // them): the stack's frame to frame move starts again after it.
+                    stackPrevFrame = -10;
                 }
             }
         }

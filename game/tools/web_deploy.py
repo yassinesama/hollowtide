@@ -63,6 +63,56 @@ FILMS = os.path.expanduser("~/Library/Application Support/hollowtide/Hollowtide/
 PART = 20 * 1024 * 1024
 
 
+def write_cut(data, path):
+    """Writes data at path, or, over PART, in parts path.0, path.1, ... The number of parts (1 when whole)."""
+    if len(data) <= PART:
+        open(path, "wb").write(data)
+        return 1
+    parts = (len(data) + PART - 1) // PART
+    for i in range(parts):
+        open(path + "." + str(i), "wb").write(data[i * PART:(i + 1) * PART])
+    return parts
+
+
+# The game's own files over Cloudflare's 25 MiB (21 Nov: the data file grew to 52 MB with the art) go up in parts too. A small
+# script in the page answers the loader's fetch of such a file by fetching its parts and joining them, so Unity's loader, its
+# brotli unpacking and its cache see one whole file. The name carries a hash of the content, so it is its own ETag.
+JOIN_PARTS = """<script>
+  (function () {
+    const parts = %s;
+    const realFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : input.url;
+      const name = Object.keys(parts).find(k => url.split("?")[0].endsWith(k));
+      if (!name) return realFetch(input, init);
+      const headers = { "Content-Type": "application/octet-stream", "ETag": '"' + name + '"', "Last-Modified": "Sat, 21 Nov 2026 00:00:00 GMT" };
+      if (init && init.method === "HEAD") return Promise.resolve(new Response(null, { status: 200, headers }));
+      const base = url.split("?")[0];
+      return Promise.all(Array.from({ length: parts[name] }, (_, i) => realFetch(base + "." + i).then(r => {
+        if (!r.ok) throw new Error("part " + i + " of " + name + ": " + r.status);
+        return r.arrayBuffer();
+      }))).then(bufs => new Response(new Blob(bufs), { status: 200, headers }));
+    };
+  })();
+</script>
+"""
+
+
+def cut_big_build_files():
+    """Cuts every file in Build/ over PART into parts; {"Build/<name>": parts} for the page's join script."""
+    cut = {}
+    build = os.path.join(OUT, "Build")
+    for name in os.listdir(build):
+        path = os.path.join(build, name)
+        if os.path.getsize(path) <= PART:
+            continue
+        data = open(path, "rb").read()
+        os.remove(path)
+        cut["Build/" + name] = write_cut(data, path)
+        say(f"cut {name} ({len(data) / 1e6:.0f} MB) in {cut['Build/' + name]} parts")
+    return cut
+
+
 def ship_films():
     import json
     index = os.path.join(FILMS, "index.json")
@@ -76,13 +126,9 @@ def ship_films():
     for row in rows:
         data = open(os.path.join(FILMS, row["file"]), "rb").read()
         total += len(data)
-        if len(data) <= PART:
-            open(os.path.join(out, row["file"]), "wb").write(data)
-            continue
-        parts = (len(data) + PART - 1) // PART
-        for i in range(parts):
-            open(os.path.join(out, row["file"] + "." + str(i)), "wb").write(data[i * PART:(i + 1) * PART])
-        row["parts"] = parts
+        parts = write_cut(data, os.path.join(out, row["file"]))
+        if parts > 1:
+            row["parts"] = parts
     json.dump(rows, open(os.path.join(out, "index.json"), "w"), indent=1)
     say(f"films: {len(rows)} shipped, {total / 1e6:.0f} MB, {sum(1 for r in rows if r.get('parts'))} cut in parts")
 
@@ -169,6 +215,10 @@ def main():
   })();
 </script>
 """
+    import json
+    cut = cut_big_build_files()
+    if cut:
+        head_extra += JOIN_PARTS % json.dumps(cut)
     page = page.replace("</head>", head_extra + "</head>", 1)
     # Unity's mobile viewport, plus viewport-fit=cover so the page may use the space round the notch.
     page = page.replace("user-scalable=no, shrink-to-fit=yes'", "user-scalable=no, shrink-to-fit=yes, viewport-fit=cover'")

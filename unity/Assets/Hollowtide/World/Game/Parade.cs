@@ -366,9 +366,11 @@ namespace Hollowtide.World
             yield return HeroAround(dir, "5-swing", hero);
         }
 
-        // The hero from four sides, framed on his middle, close enough that he fills the picture.
+        // The hero from four sides, framed on his middle, close and low (the art session, 21 Nov: he fills about half the picture,
+        // the camera near his own height, east and west square to his back for the column). 3.5 m at 12 degrees down with the
+        // 40 degree lens: a 1.5 m hero is about 58% of the picture's height.
         IEnumerator HeroAround(string dir, string name, HeroLook hero)
-            => PhotoAround(dir, name, hero.Position + Vector3.up * (HeroLook.Height * WorldGame.Current.HeroScale * 0.5f), 5f);
+            => PhotoAround(dir, name, hero.Position + Vector3.up * (HeroLook.Height * WorldGame.Current.HeroScale * 0.5f), 3.5f, 12f);
 
         bool Nearest(string kind, out int id)
         {
@@ -2434,7 +2436,8 @@ namespace Hollowtide.World
             return dir;
         }
         static void Photo(string path) => ScreenCapture.CaptureScreenshot(path, Screen.width * 2 <= 4096 && Screen.height * 2 <= 4096 ? 2 : 1);
-        IEnumerator PhotoAround(string dir, string name, Vector3 at, float distance)
+        // pitch: the camera's angle down for these four, when the distance's own angle is too high (a close, low shot of a body).
+        IEnumerator PhotoAround(string dir, string name, Vector3 at, float distance, float? pitch = null)
         {
             var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null;
             if (rig == null) yield break;
@@ -2442,6 +2445,7 @@ namespace Hollowtide.World
             Pause();
             float yawWas = rig.Yaw; bool lockedWas = rig.Locked;
             rig.Locked = false;
+            rig.PitchOverride = pitch;
             foreach (var (side, yaw) in new[] { ("north", 180f), ("east", 270f), ("south", 0f), ("west", 90f) })
             {
                 rig.Yaw = yaw; rig.Jump(at, distance);
@@ -2449,7 +2453,7 @@ namespace Hollowtide.World
                 Photo(System.IO.Path.Combine(dir, name + "-" + side + ".png"));
                 yield return new WaitForEndOfFrame(); yield return null;
             }
-            rig.Yaw = yawWas; rig.Locked = lockedWas;
+            rig.Yaw = yawWas; rig.Locked = lockedWas; rig.PitchOverride = null;
             ui.Send(new SetSpeed { speed = Mathf.Max(1, speedWas) }, _ => { }); runner.SetSpeed(Mathf.Max(1, speedWas));
         }
 

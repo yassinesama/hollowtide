@@ -126,6 +126,9 @@ namespace Hollowtide.World
             var row = LookTable.Hero;
             var tex = row?.Texture != null ? Resources.Load<Texture2D>(row.Texture) : null;
             var go = WorldKit.Model(root, row?.Model ?? "hero with no look row", tex, row?.Tint ?? Color.white, Height * scale, true);
+            // 21 Nov: his own model first came in 6 times too small (the file said centimetres). One line says how big he came
+            // out and how much he was scaled to get there, so a model with the wrong units shows in the log, not only in pictures.
+            Debug.Log($"hero: model {row?.Model} drawn {WorldKit.Bounds(go.transform).size.y:0.00} m tall (asked {Height * scale:0.00}), scaled by {go.transform.localScale.x:0.####}");
             foreach (var r in go.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) WorldKit.BodySnow(m);   // winter: snow patches on his shoulders and head (13 Nov)
             // Behind a cliff he stays seen (11 Nov): each part drawn once more as a flat gold silhouette where terrain hides it.
             var seen = WorldKit.SilhouetteFirst(WorldKit.HeroSeen);

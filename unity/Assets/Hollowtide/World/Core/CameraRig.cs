@@ -17,6 +17,8 @@ namespace Hollowtide.World
         public static System.Func<bool> EditKeyTaken;
         public Vector3 Focus;
         public float Distance = 40f, Yaw, MinDistance = 8f, MaxDistance = 110f, PanSpeed = 30f;
+        // Set only by proof scenes (Parade.PhotoAround): the camera's angle down, in degrees, instead of the one its distance gives.
+        public float? PitchOverride;
         // The middle of the screen stops at Bounds, so past a map edge the player sees half a screen of
         // black at most, at every zoom and turn (Yassine, 2026-11-05: the top strip and the bottom bar
         // cover the picture, so a camera stopped sooner hides the edge).
@@ -113,8 +115,8 @@ namespace Hollowtide.World
         void Place()
         {
             float close = Mathf.InverseLerp(MaxDistance, MinDistance, Distance);
-            // Top down when far, more from the side when close.
-            float pitch = Mathf.Lerp(68f, 34f, close);
+            // Top down when far, more from the side when close. A proof picture may ask for its own (PitchOverride, never in his game).
+            float pitch = PitchOverride ?? Mathf.Lerp(68f, 34f, close);
             var rot = Quaternion.Euler(pitch, Yaw, 0);
             transform.SetPositionAndRotation(Focus - rot * Vector3.forward * Distance, rot);
         }

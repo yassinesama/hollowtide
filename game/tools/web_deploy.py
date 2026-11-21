@@ -8,8 +8,9 @@ Steps, each one logged:
    "tap to play full screen" cover on other phones. No passphrase: the address is not guessable
    and the pages are noindex (Yassine, 2026-11-04).
 3. The manifest and its two icons, for the home screen app.
-4. A _headers file: noindex, and the game files as plain bytes that the game's loader unpacks.
-5. wrangler pages deploy, creating the project first if it does not exist.
+4. The Mac's installed films in films/ (big ones in parts), downloaded by the game only when played.
+5. A _headers file: noindex, and the game files as plain bytes that the game's loader unpacks.
+6. wrangler pages deploy, creating the project first if it does not exist.
 
 Usage: python3 -I game/tools/web_deploy.py [--no-upload]
 """
@@ -53,6 +54,37 @@ def draw_icon(path, size):
 
 def say(text):
     print(time.strftime("%H:%M:%S") + " web deploy: " + text, flush=True)
+
+
+# The films the Mac's Replays lists (unity/tools/install_films.sh puts them there), shipped beside the page in films/ (21 Nov).
+# The game reads films/index.json at launch and downloads one film when it is played (ReplayStore.Ready). Cloudflare Pages
+# refuses a file over 25 MiB, so a bigger film goes up in parts (<file>.0, .1, ...) and its index row says how many.
+FILMS = os.path.expanduser("~/Library/Application Support/hollowtide/Hollowtide/films")
+PART = 20 * 1024 * 1024
+
+
+def ship_films():
+    import json
+    index = os.path.join(FILMS, "index.json")
+    if not os.path.exists(index):
+        say("no films installed on this Mac (" + FILMS + "), Replays on the web will list none")
+        return
+    out = os.path.join(OUT, "films")
+    os.makedirs(out, exist_ok=True)
+    rows = json.load(open(index))
+    total = 0
+    for row in rows:
+        data = open(os.path.join(FILMS, row["file"]), "rb").read()
+        total += len(data)
+        if len(data) <= PART:
+            open(os.path.join(out, row["file"]), "wb").write(data)
+            continue
+        parts = (len(data) + PART - 1) // PART
+        for i in range(parts):
+            open(os.path.join(out, row["file"] + "." + str(i)), "wb").write(data[i * PART:(i + 1) * PART])
+        row["parts"] = parts
+    json.dump(rows, open(os.path.join(out, "index.json"), "w"), indent=1)
+    say(f"films: {len(rows)} shipped, {total / 1e6:.0f} MB, {sum(1 for r in rows if r.get('parts'))} cut in parts")
 
 
 def main():
@@ -158,6 +190,8 @@ def main():
     draw_icon(os.path.join(OUT, "icon-180.png"), 180)
     draw_icon(os.path.join(OUT, "icon-512.png"), 512)
 
+    ship_films()
+
     say("writing _headers")
     # No Content-Encoding header: Cloudflare then gzipped the gzip again (measured 2026-11-03).
     # Served as plain bytes, the game's loader unpacks them itself (the build's decompression fallback).
@@ -176,6 +210,8 @@ def main():
 /icon-*
   Cache-Control: no-cache
 /TemplateData/*
+  Cache-Control: no-cache
+/films/*
   Cache-Control: no-cache
 /Build/*
   Cache-Control: public, max-age=31536000, immutable

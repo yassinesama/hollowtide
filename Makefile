@@ -199,8 +199,8 @@ play-accepted:
 	bash tools/one-game.sh
 	open -n $(UPROJ)/build/mac-accepted/Hollowtide.app
 
-# The game on a phone: web build, then the door page and upload to Cloudflare Pages (project hollowtide).
-# The passphrase lives in ~/.config/hollowtide/door. Check before upload: game/tools/phone_shot.py.
+# The game on a phone: web build, then the phone page, the films and the upload to Cloudflare Pages (project hollowtide).
+# No passphrase since 4 Nov (his call: the address is not guessable and the page is noindex). Check: game/tools/phone_shot.py.
 web-deploy: main-web-build
 	$(LOCK_ONLY) python3 -I game/tools/web_deploy.py
 

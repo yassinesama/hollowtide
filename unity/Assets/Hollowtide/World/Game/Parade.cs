@@ -5966,7 +5966,8 @@ namespace Hollowtide.World
             for (int f = 0; f < 20; f++) yield return null;
             hud.OpenBoard();
             for (int f = 0; f < 20; f++) yield return null;
-            Check("the menu's board lists every run", hud.BoardScreen.Open && hud.BoardScreen.RowCount == seed.Length + 1, $"open {hud.BoardScreen.Open}, {hud.BoardScreen.RowCount} rows");
+            // Visible, not only open (21 Nov: the menu's HUD fade had the open board at alpha 0 and the rows still counted).
+            Check("the menu's board lists every run, drawn", hud.BoardScreen.Visible && hud.BoardScreen.RowCount == seed.Length + 1, $"open {hud.BoardScreen.Open}, visible {hud.BoardScreen.Visible}, {hud.BoardScreen.RowCount} rows");
             yield return Picture("3-menu-leaderboard.png");
             // Closed and reopened: the file read again from nothing.
             hud.BoardScreen.Hide();
@@ -5975,7 +5976,7 @@ namespace Hollowtide.World
             for (int f = 0; f < 20; f++) yield return null;
             int found = -1;
             ui.RunBoard.Top(RunBoardPlan.BoardSize, top => found = top.FindIndex(r => r.name == "Proof keeper"));
-            Check("after a reopen the run is still on the board", hud.BoardScreen.RowCount == seed.Length + 1 && found >= 0, $"{hud.BoardScreen.RowCount} rows, the new run at place {found + 1}");
+            Check("after a reopen the run is still on the board", hud.BoardScreen.Visible && hud.BoardScreen.RowCount == seed.Length + 1 && found >= 0, $"visible {hud.BoardScreen.Visible}, {hud.BoardScreen.RowCount} rows, the new run at place {found + 1}");
             yield return Picture("4-menu-leaderboard-reopened.png");
             hud.BoardScreen.Hide();
         }

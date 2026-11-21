@@ -280,10 +280,16 @@ def check_claims(said, buildings, tech, hero, words, fail):
                          for s in g["steps"] if s["pass"].get("kind") == "lumber_camp" and s["pass"]["trigger"] == "buildingPlaced"] or [0])
             ok(m, camps == int(m.group(1)), f"{m.group(0)}, the guided opening asks for {camps}")
         # Rules with no number: taking down gives the whole cost back (sim World.Remove refunds 1, a ruin 0.5).
+        # 21 Nov: since rules 94 (his 20 Nov call, refund-upgrades) the refund is the building's worth, its upgrades included.
         if owner == ("words", "dismantle"):
             sim = read(os.path.join(SIM, "Core", "World.Structures.cs"))
-            if "everything it cost back" in low and "Refund(Tables.Buildings[b.Kind].Cost, b.Wrecked ? 0.5f : 1f" not in sim:
+            refund = "Refund(Rules >= RulesRefundWorth ? Worth(b) : PriceAt(b.Kind, b.Pos), b.Wrecked ? 0.5f : 1f"
+            if "everything it cost" in low and refund not in sim:
                 fail("claims", f"{where}: says everything comes back, the sim's Remove no longer refunds the whole cost")
+            if "everything it cost" in low and "upgrades" not in low:
+                fail("claims", f"{where}: taking down refunds the upgrades too (rules 94); say so")
+            for m in re.finditer(r"\bhalf\b", low):
+                ok(m, "0.5f" in refund and refund in sim, f"{m.group(0)}, a wrecked building refunds {refund.split('?')[-1]}")
 
         # Any number no rule looked at.
         for m in re.finditer(r"\b(\d+(?:\.\d+)?|twice|half)\b", low):

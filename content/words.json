@@ -1,7 +1,7 @@
 {
   "game": {"title": "Feed the Towers", "tagline": "Feed the towers. Hold the night."},
   "pictures": {"hurtUnit": "knight", "base": "hearthfire"},
-  "dismantle": {"displayName": "Take down", "what": "Removes a building. You get everything it cost back."},
+  "dismantle": {"displayName": "Take down", "what": "Removes a building. You get back everything it cost, upgrades included (half if it was wrecked)."},
   "heroAura": {"displayName": "The hero's aura", "what": "Towers within 12 m of the hero fire 50 percent faster."},
   "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one."},
   "targetRule": {

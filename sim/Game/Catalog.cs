@@ -96,7 +96,7 @@ namespace Hollowtide.Game
             foreach (var p in set.Items.Properties())
                 if (p.Value is JObject row)
                 {
-                    var item = new ItemRow { Id = p.Name, Ring = t.ItemRing[t.Items.Find(p.Name)], Retired = t.RetiredItem >= 0 && t.RetiredItem == t.Items.Find(p.Name), Color = J.S(row, "color") };
+                    var item = new ItemRow { Id = p.Name, Ring = t.ItemRing[t.Items.Find(p.Name)], Retired = t.RetiredItem >= 0 && t.RetiredItem == t.Items.Find(p.Name), Color = J.S(row, "color"), Name = J.S(row, "name"), Plural = J.S(row, "plural") };
                     c.Items.Add(item);
                     c.itemById[item.Id] = item;
                 }
@@ -132,7 +132,31 @@ namespace Hollowtide.Game
                     if (a is JObject ao && J.S(ao, "id") is string id) c.Advice[id] = new AdviceRow { Id = id, Line = J.S(ao, "line"), Icon = J.S(ao, "icon"), Warning = J.B(ao, "warning", false) };
 
             c.HeroAuraWhat = Section(files, "words", "heroAura") is JObject aura ? J.S(aura, "what") : null;
+            c.ReadWords(files);
             return c;
+        }
+
+        /// <summary>words.json: every top level section that is an object, as key to line, its string values only (game, pictures, checklist, alerts...). A section or key not written is absent.</summary>
+        public readonly Dictionary<string, Dictionary<string, string>> Words = new Dictionary<string, Dictionary<string, string>>();
+        /// <summary>The names of the sections of Words, in file order (the rules book shows them in that order).</summary>
+        public readonly List<string> WordSections = new List<string>();
+
+        /// <summary>One line of words.json (section, key); null when it is not written.</summary>
+        public string Word(string section, string key) => section != null && key != null && Words.TryGetValue(section, out var s) && s.TryGetValue(key, out var line) ? line : null;
+
+        void ReadWords(IReadOnlyDictionary<string, string> files)
+        {
+            if (!files.TryGetValue("words", out var text)) return;
+            JObject words;
+            try { words = JObject.Parse(text); } catch (Exception) { return; }
+            foreach (var section in words.Properties())
+            {
+                if (!(section.Value is JObject so)) continue;
+                var lines = new Dictionary<string, string>();
+                foreach (var p in so.Properties()) if (p.Value.Type == JTokenType.String) lines[p.Name] = (string)p.Value;
+                Words[section.Name] = lines;
+                WordSections.Add(section.Name);
+            }
         }
 
         /// <summary>The section of buildings.json that holds the wall kinds (the rules' loader reads it under the same name).</summary>
@@ -172,6 +196,8 @@ namespace Hollowtide.Game
         public string Id; public int Ring; public bool Retired;
         /// <summary>Its colour as written ("color", a hex word), or null: the drawing code turns it into a colour.</summary>
         public string Color;
+        /// <summary>Words: its shown name ("name", "iron ore") and its plural ("plural", "planks"); null when the row does not write them.</summary>
+        public string Name, Plural;
     }
 
     public sealed class UnitRow { public string Id; public int Ring; }

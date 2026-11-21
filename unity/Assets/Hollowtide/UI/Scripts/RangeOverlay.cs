@@ -34,8 +34,7 @@ namespace Hollowtide.UI
 
         static string Name(string kind)
         {
-            var e = ContentData.Enemy(kind);
-            string n = e != null ? MiniJson.Str(e, "displayName") : null;
+            string n = ContentData.Enemy(kind)?.displayName;
             return !string.IsNullOrEmpty(n) ? n : (kind ?? "?").Replace('_', ' ');
         }
 

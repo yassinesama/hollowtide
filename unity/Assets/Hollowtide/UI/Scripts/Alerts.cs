@@ -122,7 +122,7 @@ namespace Hollowtide.UI
         }
 
         // One boss, so its one name (content's displayName, "Bone hound"), not the plural the wave lists use.
-        string BossName(string kind) => MiniJson.Str(ContentData.Enemy(kind), "displayName") ?? Catalog.EnemyName(kind);
+        string BossName(string kind) => ContentData.Enemy(kind)?.displayName ?? Catalog.EnemyName(kind);
         public string WaveBossLine => BossLine();   // shots
     }
 

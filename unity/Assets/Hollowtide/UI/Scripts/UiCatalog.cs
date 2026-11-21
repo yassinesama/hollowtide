@@ -282,9 +282,9 @@ namespace Hollowtide.UI
             if (!enemyOrder.Contains(id)) enemyOrder.Add(id);
             if (cls != null) enemyClass[id] = cls;
             var e = ContentData.Enemy(id);
-            enemyNames[id] = MiniJson.Str(e, "plural") ?? MiniJson.Str(e, "displayName") ?? id.Replace('_', ' ');
-            enemyColors[id] = ContentData.Colour(MiniJson.Str(e, "colour"), new Color(0.7f, 0.3f, 0.3f));
-            string counter = MiniJson.Str(e, "counter");
+            enemyNames[id] = e?.plural ?? e?.displayName ?? id.Replace('_', ' ');
+            enemyColors[id] = ContentData.Colour(e?.colour, new Color(0.7f, 0.3f, 0.3f));
+            string counter = e?.counter;
             if (!string.IsNullOrEmpty(counter)) enemyNotes[id] = counter;
         }
         public Dictionary<string, string> enemyClass = new Dictionary<string, string>();

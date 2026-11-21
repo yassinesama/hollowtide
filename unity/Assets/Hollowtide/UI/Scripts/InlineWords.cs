@@ -35,12 +35,11 @@ namespace Hollowtide.UI
         string Name(string id)
         {
             if (IsItem(id)) return catalog.ItemName(id);
-            var e = ContentData.Enemy(id);
-            if (e != null && !string.IsNullOrEmpty(MiniJson.Str(e, "displayName"))) return MiniJson.Str(e, "displayName");
+            string e = ContentData.Enemy(id)?.displayName;
+            if (!string.IsNullOrEmpty(e)) return e;
             var r = catalog.Row(id);
             if (r != null && !string.IsNullOrEmpty(r.label)) return r.label;
-            var c = ContentData.Row(id);
-            string n = c != null ? MiniJson.Str(c, "displayName") : null;
+            string n = ContentData.Row(id)?.displayName;
             return !string.IsNullOrEmpty(n) ? n : id.Replace('_', ' ');
         }
 

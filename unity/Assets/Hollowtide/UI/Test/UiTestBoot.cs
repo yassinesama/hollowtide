@@ -35,13 +35,21 @@ namespace Hollowtide.UI.Test
             NodePlan.Hand(new[] { "woods" }, new[] { new System.Collections.Generic.KeyValuePair<string, string>("woods", "wood"), new System.Collections.Generic.KeyValuePair<string, string>("quarry", "stone") });
             WoodPay.StandIns(new[] { ("stone", "block") });
             LoadingCover.HandTips(new[] { "Towers eat what the belt brings them." });
-            // Monsters: their words (as the enemies text the bridge hands in) and their class and flying (as the rules' Catalog).
-            ContentData.HandRows(
-                "{\"runner\":{\"displayName\":\"Runner\",\"plural\":\"runners\",\"colour\":\"#b04040\"},\"bone_archer\":{\"displayName\":\"Bone archer\",\"plural\":\"bone archers\",\"colour\":\"#d0c8a0\"}," +
-                "\"golem\":{\"displayName\":\"Golem\",\"plural\":\"golems\",\"colour\":\"#707a80\",\"counter\":\"Slow and hard: stone arrows\"},\"carrion_kite\":{\"displayName\":\"Carrion kite\",\"plural\":\"carrion kites\",\"colour\":\"#5a4a6a\"}," +
-                "\"necromancer\":{\"displayName\":\"Necromancer\",\"plural\":\"necromancers\",\"colour\":\"#402a50\"},\"dragon\":{\"displayName\":\"Dragon\",\"plural\":\"dragons\",\"colour\":\"#c04020\",\"specialName\":\"Fire breath\"}}",
-                "{\"arrow_tower\":{\"displayName\":\"Arrow tower\",\"counter\":\"Fast arrows for swarms and flyers\"},\"ballista_mast\":{\"displayName\":\"Ballista mast\"}," +
-                "\"palisade\":{\"passives\":[{\"icon\":\"Controls/climb\",\"line\":\"Runners cannot climb it\"}]}}");
+            // Monsters and buildings: their words (as the bridge hands them from the rules' rows) and their class and flying (as the rules' Catalog).
+            ContentData.Words W(string name, string plural = null, string colour = null, string counter = null, string special = null) =>
+                new ContentData.Words { displayName = name, plural = plural, colour = colour, counter = counter, specialName = special };
+            ContentData.HandEnemyWords(new System.Collections.Generic.Dictionary<string, ContentData.Words>
+            {
+                ["runner"] = W("Runner", "runners", "#b04040"), ["bone_archer"] = W("Bone archer", "bone archers", "#d0c8a0"),
+                ["golem"] = W("Golem", "golems", "#707a80", "Slow and hard: stone arrows"), ["carrion_kite"] = W("Carrion kite", "carrion kites", "#5a4a6a"),
+                ["necromancer"] = W("Necromancer", "necromancers", "#402a50"), ["dragon"] = W("Dragon", "dragons", "#c04020", special: "Fire breath"),
+            });
+            var palisade = W(null);
+            palisade.passives.Add(("Controls/climb", "Runners cannot climb it"));
+            ContentData.HandRowWords(new System.Collections.Generic.Dictionary<string, ContentData.Words>
+            {
+                ["arrow_tower"] = W("Arrow tower", counter: "Fast arrows for swarms and flyers"), ["ballista_mast"] = W("Ballista mast"), ["palisade"] = palisade,
+            });
             foreach (var (id, cls, flies) in new[] { ("runner", "swarm", false), ("bone_archer", "swarm", false), ("golem", "armoured", false), ("carrion_kite", "flyer", true), ("necromancer", "caster", false), ("dragon", "flyer", true) })
             {
                 catalog.AddEnemy(id, cls);
@@ -2098,7 +2106,7 @@ namespace Hollowtide.UI.Test
                     string coming = ui.AlertWords, waveLine = ui.WaveBossLine;
                     Debug.Log("ui shot: boss coming '" + coming + "', wave '" + waveLine + "'");
                     yield return Shot(dir, "ui-10a3-boss-coming.png");
-                    string name = MiniJson.Str(ContentData.Enemy(bossKind), "displayName") ?? ui.Catalog.EnemyName(bossKind);
+                    string name = ContentData.Enemy(bossKind)?.displayName ?? ui.Catalog.EnemyName(bossKind);
                     if (!coming.Contains(name + " is coming")) bossWrong.Append("ui-10a3 boss alert: chip reads '" + coming + "'\n");
                     if (waveLine == null || !waveLine.Contains(name)) bossWrong.Append("ui-10a3 boss alert: wave panel reads '" + waveLine + "'\n");
                     game.BossHere = true;

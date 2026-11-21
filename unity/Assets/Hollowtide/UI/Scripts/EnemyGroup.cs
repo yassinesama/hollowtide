@@ -63,8 +63,7 @@ namespace Hollowtide.UI
                 if (last.enemies[i].id == tileIds[slot])
                 {
                     var e = last.enemies[i];
-                    var row = ContentData.Enemy(e.kind);
-                    string n = row != null ? MiniJson.Str(row, "displayName") : null;
+                    string n = ContentData.Enemy(e.kind)?.displayName;
                     return (string.IsNullOrEmpty(n) ? e.kind : n) + ": " + Mathf.CeilToInt(e.hp) + " / " + Mathf.CeilToInt(e.maxHp);
                 }
             return "";

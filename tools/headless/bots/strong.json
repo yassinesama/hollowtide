@@ -1,5 +1,5 @@
 {
-  "name": "g15k0",
+  "name": "g6k21",
   "wait": 120,
   "growWait": 120,
   "ahead": 4,
@@ -388,6 +388,18 @@
       "rot": 0
     },
     {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -2.0,
+        -14.0
+      ],
+      "b": [
+        6.0,
+        -14.0
+      ]
+    },
+    {
       "do": "build",
       "id": "saw52803",
       "kind": "sawmill",
@@ -607,6 +619,10 @@
       "do": "link",
       "from": "comb88829",
       "to": "tower88832"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower88832"
     },
     {
       "do": "build",
@@ -839,8 +855,8 @@
       "do": "build",
       "id": "camp18777",
       "kind": "lumber_camp",
-      "x": 18.0,
-      "y": -14.0,
+      "x": 14.0,
+      "y": -13.0,
       "rot": 0
     },
     {
@@ -937,29 +953,12 @@
       "of": "tower69896"
     },
     {
-      "do": "upgrade",
-      "of": "tower12654"
-    },
-    {
       "do": "build",
       "id": "camp12655",
       "kind": "lumber_camp",
       "x": -12.0,
       "y": -19.0,
       "rot": 0
-    },
-    {
-      "do": "build",
-      "id": "tower12654",
-      "kind": "volley_tower",
-      "x": -8.0,
-      "y": -12.0,
-      "rot": 0
-    },
-    {
-      "do": "link",
-      "from": "camp12655",
-      "to": "tower12654"
     },
     {
       "do": "grow"
@@ -1022,10 +1021,6 @@
       "do": "link",
       "from": "comb18336",
       "to": "tower18339"
-    },
-    {
-      "do": "upgrade",
-      "of": "tower12654"
     },
     {
       "do": "wall",
@@ -1149,6 +1144,18 @@
       "rot": 0
     },
     {
+      "do": "wall",
+      "kind": "reinforced",
+      "a": [
+        -2.0,
+        -18.0
+      ],
+      "b": [
+        6.0,
+        -18.0
+      ]
+    },
+    {
       "do": "link",
       "from": "camp40841",
       "to": "tower40840"
@@ -1269,10 +1276,6 @@
       "do": "link",
       "from": "camp13629",
       "to": "saw13630"
-    },
-    {
-      "do": "upgrade",
-      "of": "tower12654"
     },
     {
       "do": "upgrade",

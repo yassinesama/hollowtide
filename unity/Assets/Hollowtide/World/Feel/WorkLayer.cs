@@ -227,7 +227,7 @@ namespace Hollowtide.World
                 var site = sites[i];
                 if (!HasWorker(site))
                 {
-                    if (!site.Wrecked && !FeelKinds.Has(site.Kind, "gather") && site.Kind != "drill") Shop(site);
+                    if (!site.Wrecked && !FeelKinds.Has(site.Kind, "gather")) Shop(site);
                     continue;
                 }
                 seen.Add(site.BuildingId);

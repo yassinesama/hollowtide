@@ -69,13 +69,9 @@ namespace Hollowtide.World.Editor
             made += Shoot(cam, stage, Path.Combine(buildings, "mason.png"), r => WorkBenches.Mason(r, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "unloader.png"), r => WorkBenches.Unloader(r, 2.4f));
             made += Shoot(cam, stage, Path.Combine(buildings, "plank.png"), PlankRow);
-            // Content's oak pieces with no hex look (design, 9 Nov): the overflow junction and a water belt piece, as built.
-            if (Oak.Has("belt_overflow")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_overflow.png"), r => Oak.Make(r, "belt_overflow", Oak.Tread()));   // the treads take the slats, not the palette (content, 9 Nov)
-            // The owed building icons (content's audit, 13 Nov): content's oak models as the game builds them, each only when its
-            // file is in. The gates as one piece of their wall (made GateMade long), the bridge with the belt treads.
-            foreach (var kind in new[] { "ballista_mast", "harpoon_pier", "hearthfire", "gate_plank", "gate_stone" })
-                if (Oak.Has(kind)) { string k = kind; made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => Oak.Make(r, k)); }
-                else Debug.LogWarning("icons: no oak model for " + kind + ", icon still owed");
+            // 21 Nov: the lists of oak pieces typed here by name (the overflow, the mast, the hearthfire, the trap, the bridge) are gone:
+            // every content building with its own model file is shot by the loop below, a belt piece with the treads; the gates by
+            // the walls' loop; a building drawn from another file says so with "iconModel" on its look row.
             // 17 Nov (the volley tower's "?" on the bar): every content building with a model file of its own name and no icon yet gets
             // one from that file, as the game draws it. A new row and its file need no line here.
             if (content.TryGetValue("buildings", out var btext))
@@ -90,6 +86,13 @@ namespace Hollowtide.World.Editor
                     // belts' tread as in the game, and only its shut or lit state shows (its _open and _off parts hidden).
                     bool belt = k.StartsWith("belt_");
                     made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(belt ? Oak.Make(r, k, Oak.Tread()) : Oak.Make(r, k)));
+                }
+                // A building whose icon is drawn from another model file ("iconModel" on its look row, the water belt's straight piece).
+                foreach (var k in LookTable.BuildingsWith("iconModel"))
+                {
+                    string file = LookTable.BuildingWord(k, "iconModel"), kk = k;
+                    if (Retired.Contains(k) || !Oak.Has(file)) { Debug.LogWarning("icons: no model " + file + " for " + k); continue; }
+                    made += Shoot(cam, stage, Path.Combine(buildings, kk + ".png"), r => kk.StartsWith("belt_") ? Oak.Make(r, file, Oak.Tread()) : Oak.Make(r, file));
                 }
                 // 20 Nov (design: the Upgrade button shows the next step's picture): one icon per ladder step, named as the screens read
                 // it: the step's own model name, or <kind>_<material> for a stone or iron step; drawn from the model the world draws
@@ -119,26 +122,25 @@ namespace Hollowtide.World.Editor
                 }
                 // 19 Nov (design: the stick and point makers looked the same at button size): their product in the corner.
                 // The product's own model (feel's item_<name>), shot alone into a scratch picture: the item icons are plain discs (00:21 run).
-                foreach (var (maker, product) in new[] { ("stick_maker", "item_stick"), ("point_maker", "item_stone_point") })
+                // Which makers and which model: "iconBadge" on the maker's look row.
+                foreach (var maker in LookTable.BuildingsWith("iconBadge"))
                 {
+                    string product = LookTable.BuildingWord(maker, "iconBadge");
                     string tmp = Path.Combine(Path.GetTempPath(), "hollowtide-badge-" + product + ".png"), f = product;
                     if (Oak.Has(f) && Shoot(cam, stage, tmp, r => Oak.Make(r, f)) > 0) Badge(Path.Combine(buildings, maker + ".png"), tmp);
                     else Debug.LogWarning("icons: no model " + f + " for the " + maker + " badge");
                 }
             // 18 Nov (feel d7aaf6fe, ca479056; design): feel's walls by the sim's wall kinds, each file showing only its whole look (a
             // segment's _fresh part; a gate's frame, closed doors and bar, no _hurt or _ruin). Last, so they win over the older shots above.
-            foreach (var (kind, file, gate) in new[] { ("palisade", "palisade", false), ("plank", "wall_plank", false), ("stone", "wall_stone", false), ("reinforced", "wall_reinforced", false),
-                                                       ("gate", "gate", true), ("gate_plank", "gate_plank", true), ("gate_stone", "gate_stone", true), ("gate_reinforced", "gate_reinforced", true) })
+            // The kinds, their files and which are gates: the look table's "walls" rows (oak, gate).
+            foreach (var kind in LookTable.KindsOf("walls"))
             {
-                if (Retired.Contains(kind) || !Oak.Has(file)) continue;
+                var wrow = LookTable.Wall(kind);
+                string file = LookTable.S(wrow, "oak"); bool gate = LookTable.Is(wrow, "gate");
+                if (Retired.Contains(kind) || file == null || !Oak.Has(file)) continue;
                 string f = file; bool g = gate;
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => FeelWall(r, f, g));
             }
-            // 19 Nov (ui): the stake trap's picture was a flat drawing; its model as the game lays it.
-            if (Oak.Has("stake_trap")) made += Shoot(cam, stage, Path.Combine(buildings, "stake_trap.png"), r => Oak.Make(r, "stake_trap"));
-            if (Oak.Has("belt_bridge")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_bridge.png"), r => Oak.Make(r, "belt_bridge", Oak.Tread()));
-            else Debug.LogWarning("icons: no oak model for belt_bridge, icon still owed");
-            if (Oak.Has("belt_water_straight")) made += Shoot(cam, stage, Path.Combine(buildings, "belt_water.png"), r => Oak.Make(r, "belt_water_straight", Oak.Tread()));
 
             var colors = content.TryGetValue("items", out var it) ? JObject.Parse(it) : new JObject();
             foreach (var p in colors.Properties())

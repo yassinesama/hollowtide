@@ -24,7 +24,11 @@ namespace Hollowtide.World
         readonly Animation anim;
         // Found or made by the constructor's helpers (FindParts, MakePick, MakeFullSign), so not readonly.
         GameObject axe, bigAxe, sword, bow, pick;
-        Transform hand;
+        Transform hand, chest;
+        Vector3 chestRest;
+        Quaternion chestRestTurn = Quaternion.identity, columnTurn = Quaternion.identity;
+        // Frozen for the proof pictures (Freeze): the clip held still, his turn and lean kept, until Unfreeze.
+        bool frozen; float frozenSpeed;
         readonly TextMesh fullSign;
         float cheerUntil, signUntil;
         AnimationState upper;
@@ -52,6 +56,8 @@ namespace Hollowtide.World
 
         // Where the hero is drawn this frame (blended between ticks). Anything attached to him reads this.
         public Vector3 Position => root.position;
+        // The way he faces (degrees around the vertical).
+        public float Yaw => root.eulerAngles.y;
 
         // The clips: the check that they are there, which loop, and the upper body copy of the bow clip.
         void SetUpClips(GameObject go, string modelName)
@@ -88,7 +94,18 @@ namespace Hollowtide.World
                 if (t.name == "1H_Sword") sword = t.gameObject;
                 if (t.name == "2H_Crossbow") bow = t.gameObject;
                 if (t.name == "handslot.r") hand = t;
+                if (t.name == "chest") chest = t;
             }
+        }
+
+        // Where his chest sits standing (the idle clip's first frame), in his own frame: the column follows the chest's move and
+        // turn away from it (21 Nov, art: placed from his feet, the run's forward lean opened a third of a metre at his shoulders).
+        void RecordChestRest()
+        {
+            if (chest == null || anim == null || anim[Clips.Idle] == null) return;
+            anim[Clips.Idle].clip.SampleAnimation(anim.gameObject, 0f);
+            chestRest = root.InverseTransformPoint(chest.position);
+            chestRestTurn = Quaternion.Inverse(root.rotation) * chest.rotation;
         }
 
         // No pick in the rig: a stick with a bent head, made here, in the right hand (kept, design 11 Nov: an axe on a rock reads wrong).
@@ -148,6 +165,7 @@ namespace Hollowtide.World
             anim = go.GetComponentInChildren<Animation>();
             SetUpClips(go, row?.Model);
             FindParts(go, row);
+            RecordChestRest();
             if (hand != null) pick = MakePick(hand);
             // The 2H axe and the sword are the pack's own (Yassine, 11 Nov: "he should have an axe or sword"); the fbx imports its
             // spare weapons with the renderer off, so they are switched on here.
@@ -202,6 +220,47 @@ namespace Hollowtide.World
             anim.CrossFade(clip, 0.2f);
         }
 
+        // For proof pictures (Parade's HeroAround): his pose held still, so the four sides show one moment, not four. The paused
+        // game alone does not do it: clips run on, and after a short still spell he stops walking and drops his lean.
+        // atWeaponTop: held instead at the moment of the clip when the weapon in his hand is highest (21 Nov, art: the swing
+        // pictures caught the axe hanging at his side).
+        public void Freeze(bool atWeaponTop = false)
+        {
+            if (frozen || anim == null || playing == null || anim[playing] == null) return;
+            var state = anim[playing];
+            float at = state.normalizedTime % 1f;
+            anim.Play(playing);   // no cross fade left: one clip, one pose
+            frozenSpeed = state.speed; state.speed = 0f;
+            if (upperOn) upper.speed = 0f;
+            var weapon = atWeaponTop ? InHand() : null;
+            if (weapon != null)
+            {
+                float best = float.MinValue;
+                for (int i = 0; i < 40; i++)
+                {
+                    state.normalizedTime = i / 40f; anim.Sample();
+                    float top = WorldKit.Bounds(weapon.transform).max.y;
+                    if (top > best) { best = top; at = i / 40f; }
+                }
+            }
+            state.normalizedTime = at; anim.Sample();
+            frozen = true;
+        }
+
+        public void Unfreeze()
+        {
+            if (!frozen) return;
+            frozen = false;
+            if (playing != null && anim[playing] != null) anim[playing].speed = frozenSpeed;
+            if (upperOn) upper.speed = ShootSpeed();
+        }
+
+        GameObject InHand()
+        {
+            foreach (var w in new[] { bigAxe, sword, axe, pick, bow }) if (w != null && w.activeInHierarchy) return w;
+            return null;
+        }
+
         // Set by MainBoot to shift-ui's HeroRingOn: the ring shows while nothing else is selected.
         public static System.Func<bool> RingOn;
 
@@ -214,6 +273,7 @@ namespace Hollowtide.World
             root.gameObject.SetActive(!dead);
             if (dead) return;
             PlaceOnGround(x, y);
+            if (frozen) { DrawStack(cur, looks); return; }
             var (walking, aiming, legsClip) = Legs(prev, cur, alpha);
             bool loaded = cur.HeroStackCountA + cur.HeroStackCountB > 0;
             // Each state its clip and what is in his hand (VFX brief 4): the overhead axe chop at a
@@ -388,6 +448,9 @@ namespace Hollowtide.World
             if (current != this) Hook();
             while (stackBatches.Count < looks.Looks.Count) { var l = looks.Looks[stackBatches.Count]; stackBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
             foreach (var b in stackBatches) b.Clear();
+            // The chest's turn away from standing, eased (see Column).
+            if (chest != null && !frozen)
+                columnTurn = Quaternion.Slerp(columnTurn, chest.rotation * Quaternion.Inverse(root.rotation * chestRestTurn), 1f - Mathf.Exp(-10f * Time.deltaTime));
             // Two kinds: the second column stands behind the first (along his facing), same item
             // size, ten high each (Yassine: the first must not shrink to make room).
             Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
@@ -429,6 +492,14 @@ namespace Hollowtide.World
             // hood 0.12): 21 Nov, his own model; the Barbarian's column began at 84% of his height, above this hood. ColumnBehind
             // is measured from his middle: 0.23 = the capelet (0.17) plus half a log (0.06), so the logs just touch it (art, 21 Nov).
             var basePos = root.position + Vector3.up * (ColumnUp * Height * scale) - fwd * (ColumnBehind * Height * scale + behind);
+            // Strapped to his chest: that spot moves and turns with the chest away from its standing place, so the same numbers
+            // hold standing and running (21 Nov). The turn is eased so the run's bob does not whip the top of a tall column.
+            var up = Vector3.up;
+            if (chest != null)
+            {
+                basePos = chest.position + columnTurn * (basePos - root.TransformPoint(chestRest));
+                up = columnTurn * Vector3.up;
+            }
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.
             const float shrink = 0.75f;
@@ -439,13 +510,14 @@ namespace Hollowtide.World
             int shown = Mathf.Max(0, count - inAir);
             if (k < landing.Length)
             {
-                landing[k] = basePos + Vector3.up * (shown * step);
-                top[k] = basePos + Vector3.up * (Mathf.Max(0, count - 1) * step);
+                landing[k] = basePos + up * (shown * step);
+                top[k] = basePos + up * (Mathf.Max(0, count - 1) * step);
             }
+            // His lean comes in through the chest's turn now (it was added here by hand before 21 Nov); the sway stays.
             for (int i = 0; i < shown; i++)
             {
-                var p = basePos + Vector3.up * (i * step) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i) - fwd * (lean * 0.004f * i);
-                b.Add(Matrix4x4.TRS(p, root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink));
+                var p = basePos + up * (i * step) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i);
+                b.Add(Matrix4x4.TRS(p, columnTurn * root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink));
             }
         }
     }

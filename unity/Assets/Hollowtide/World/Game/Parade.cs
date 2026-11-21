@@ -276,7 +276,13 @@ namespace Hollowtide.World
             {
                 if (!r.enabled || r is SkinnedMeshRenderer) continue;
                 for (var p = r.transform.parent; p != null && p != model; p = p.parent)
-                    if (p.name.ToLowerInvariant().Contains("hand")) { held.Add(Top(r.transform, p)); break; }
+                    if (p.name.ToLowerInvariant().Contains("hand"))
+                    {
+                        // Each tool once, however many mesh parts it has (21 Nov: the crossbow's three parts read as three bows).
+                        var tool = Top(r.transform, p);
+                        if (!held.Contains(tool)) held.Add(tool);
+                        break;
+                    }
             }
             return held;
         }
@@ -328,6 +334,8 @@ namespace Hollowtide.World
                 Send(new HeroGather { nodeId = wood }, "gather wood");
                 yield return WaitFor(() => hero.Playing == Clips.Chop2H, 30f);
                 HandCheck("chopping", "2H_Axe", hero.Playing == Clips.Chop2H);
+                // The double axe at the top of its chop (his ask: the double axe above all).
+                yield return HeroAround(dir, "3-chop", hero, true);
                 yield return WaitFor(() => Cur.HeroStackCountA + Cur.HeroStackCountB > 0 && Cur.HeroState == RenderSnapshot.HeroWalking, 30f);
                 var loaded = Held(hero.Model);
                 // The carrying rule (hand table, 12 Nov): the load goes on his back, the crossbow stays in his hand.
@@ -362,15 +370,21 @@ namespace Hollowtide.World
             Spawn("runner", at.x - 2f, at.y, 1, 1f);
             yield return WaitFor(() => Cur.HeroWeapon == 1 && (hero.Playing == Clips.SliceAcross || hero.Playing == Clips.SliceDown), 10f);
             HandCheck("sword", "1H_Axe", Cur.HeroWeapon == 1 && (hero.Playing == Clips.SliceAcross || hero.Playing == Clips.SliceDown));
-            yield return new WaitForSeconds(0.2f);   // into the slice, the arm out
-            yield return HeroAround(dir, "5-swing", hero);
+            yield return HeroAround(dir, "5-swing", hero, true);   // the axe at the top of the slice (21 Nov: 0.2 s in caught it at his side)
         }
 
         // The hero from four sides, framed on his middle, close and low (the art session, 21 Nov: he fills about half the picture,
         // the camera near his own height, east and west square to his back for the column). 3.5 m at 12 degrees down with the
         // 40 degree lens: a 1.5 m hero is about 58% of the picture's height.
-        IEnumerator HeroAround(string dir, string name, HeroLook hero)
-            => PhotoAround(dir, name, hero.Position + Vector3.up * (HeroLook.Height * WorldGame.Current.HeroScale * 0.5f), 3.5f, 12f);
+        // His pose held still while the four are taken (HeroLook.Freeze), the sides around his own facing (front, right, back,
+        // left: right and left are square side on to his back, 21 Nov). atWeaponTop: held where the weapon in his hand is
+        // highest, the full swing.
+        IEnumerator HeroAround(string dir, string name, HeroLook hero, bool atWeaponTop = false)
+        {
+            hero.Freeze(atWeaponTop);
+            yield return PhotoAround(dir, name, hero.Position + Vector3.up * (HeroLook.Height * WorldGame.Current.HeroScale * 0.5f), 3.5f, 12f, hero.Yaw);
+            hero.Unfreeze();
+        }
 
         bool Nearest(string kind, out int id)
         {
@@ -2437,7 +2451,9 @@ namespace Hollowtide.World
         }
         static void Photo(string path) => ScreenCapture.CaptureScreenshot(path, Screen.width * 2 <= 4096 && Screen.height * 2 <= 4096 ? 2 : 1);
         // pitch: the camera's angle down for these four, when the distance's own angle is too high (a close, low shot of a body).
-        IEnumerator PhotoAround(string dir, string name, Vector3 at, float distance, float? pitch = null)
+        // faceYaw (the subject's facing, degrees): the four sides are taken around the subject instead of the compass, named
+        // front, right, back and left, so two are square side on to whatever he carries (21 Nov, the hero's column).
+        IEnumerator PhotoAround(string dir, string name, Vector3 at, float distance, float? pitch = null, float? faceYaw = null)
         {
             var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null;
             if (rig == null) yield break;
@@ -2446,7 +2462,11 @@ namespace Hollowtide.World
             float yawWas = rig.Yaw; bool lockedWas = rig.Locked;
             rig.Locked = false;
             rig.PitchOverride = pitch;
-            foreach (var (side, yaw) in new[] { ("north", 180f), ("east", 270f), ("south", 0f), ("west", 90f) })
+            // The camera's yaw is the way it looks: 0 stands south of the subject looking north.
+            var sides = faceYaw is float face
+                ? new[] { ("front", face + 180f), ("right", face + 270f), ("back", face), ("left", face + 90f) }
+                : new[] { ("north", 180f), ("east", 270f), ("south", 0f), ("west", 90f) };
+            foreach (var (side, yaw) in sides)
             {
                 rig.Yaw = yaw; rig.Jump(at, distance);
                 for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }

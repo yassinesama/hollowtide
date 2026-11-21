@@ -24,9 +24,14 @@ namespace Hollowtide.UI
         public bool Blocking => on;
         public bool Visible => alpha > 0f;
 
-        // content/advice.json, read straight from content so the tip is never typed here.
-        [System.Serializable] class AdviceRow { public string id, line; }
-        [System.Serializable] class AdviceFile { public AdviceRow[] advice; }
+        // The advice lines of content/advice.json as the rules read them (21 Nov, check B5c: one reader per content file): the bridge
+        // hands them in with HandTips; lines that wait for a side or a name ("{") are left out. The tip is never typed here.
+        static readonly System.Collections.Generic.List<string> tips = new System.Collections.Generic.List<string>();
+        public static void HandTips(System.Collections.Generic.IEnumerable<string> lines)
+        {
+            tips.Clear();
+            if (lines != null) foreach (var l in lines) if (!string.IsNullOrEmpty(l) && l.IndexOf('{') < 0) tips.Add(l);
+        }
 
         public LoadingCover(Transform canvas)
         {
@@ -85,17 +90,7 @@ namespace Hollowtide.UI
         }
 
         // One tip from content, chosen when the cover appears; lines that wait for a side or a name are left out.
-        static string PickTip()
-        {
-            var text = Resources.Load<TextAsset>("Content/advice");
-            if (text == null) return "";
-            AdviceFile file = null;
-            try { file = JsonUtility.FromJson<AdviceFile>(text.text); } catch { return ""; }
-            if (file?.advice == null) return "";
-            var lines = new System.Collections.Generic.List<string>();
-            foreach (var r in file.advice) if (!string.IsNullOrEmpty(r.line) && r.line.IndexOf('{') < 0) lines.Add(r.line);
-            return lines.Count == 0 ? "" : "Tip: " + lines[Random.Range(0, lines.Count)];
-        }
+        static string PickTip() => tips.Count == 0 ? "" : "Tip: " + tips[Random.Range(0, tips.Count)];
 
         // progress 0 to 1 fills the bar; below 0 shows the turning dots instead.
         public void Show(float progress) => Show(progress, "Loading your game", null);

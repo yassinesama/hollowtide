@@ -246,8 +246,10 @@ namespace Hollowtide.World
             state.normalizedTime = at; anim.Sample();
             frozen = true;
             // The proof's measure of the column (21 Nov, art: the pictures read 0.8 m where 0.34 was meant): how far its base
-            // stands behind his chest bone, along his facing, in metres.
-            if (chest != null) Debug.Log($"hero: clip {playing}, column base {columnBack:0.00} m behind his chest (standing {Vector3.Dot(root.TransformPoint(chestRest) - (root.position - root.forward * (ColumnBehind * Height * scale)), root.forward):0.00})");
+            // stands behind his chest bone, along his facing, in metres. Only with a column on his back (with none, the first
+            // freezes logged 0.00).
+            if (chest != null && !float.IsNaN(columnBack))
+                Debug.Log($"hero: clip {playing}, column base {columnBack:0.00} m behind his chest bone (wanted {ColumnBehind * Height * scale:0.00})");
         }
 
         public void Unfreeze()
@@ -456,6 +458,7 @@ namespace Hollowtide.World
             if (current != this) Hook();
             while (stackBatches.Count < looks.Looks.Count) { var l = looks.Looks[stackBatches.Count]; stackBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
             foreach (var b in stackBatches) b.Clear();
+            columnBack = float.NaN;   // set again by Column when a column is drawn this frame
             // The chest's turn away from standing, eased (see Column).
             if (chest != null && !frozen)
                 columnTurn = Quaternion.Slerp(columnTurn, chest.rotation * Quaternion.Inverse(root.rotation * chestRestTurn), 1f - Mathf.Exp(-10f * Time.deltaTime));
@@ -488,7 +491,7 @@ namespace Hollowtide.World
             foreach (var b in stackBatches) b.Draw();
         }
 
-        public const float ColumnUp = 0.7f, ColumnBehind = 0.23f;
+        public const float ColumnUp = 0.7f, ColumnBehind = 0.215f;
         void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
         {
             if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
@@ -496,20 +499,24 @@ namespace Hollowtide.World
             var b = stackBatches[k];
             var fwd = root.forward;
             var right = root.right;
-            // From his shoulder blades (0.7 of his height), past the capelet (it reaches 0.17 of his height behind his back, the
-            // hood 0.12): 21 Nov, his own model; the Barbarian's column began at 84% of his height, above this hood. ColumnBehind
-            // is measured from his middle: 0.23 = the capelet (0.17) plus half a log (0.06), so the logs just touch it (art, 21 Nov).
-            var basePos = root.position + Vector3.up * (ColumnUp * Height * scale) - fwd * (ColumnBehind * Height * scale + behind);
-            // Strapped to his chest: the base moves with the chest away from its standing place, so the same numbers hold standing
-            // and running (21 Nov). Only the column's direction takes the chest's turn (eased, so the run's bob does not whip a tall
-            // column): turning the base's offset too swung it out behind him, 0.5 m off his back in the run (art, second rerun).
+            // Strapped to his chest bone (21 Nov): the base is ColumnBehind of his drawn height behind the bone, along his facing,
+            // and ColumnUp of his height above his feet as he stands (his shoulder blades). It moves with the bone, so the same
+            // numbers hold standing and running; only the column's direction takes the chest's turn (eased, so the run's bob does
+            // not whip a tall column). 0.215 = his back (the capelet, 0.258 behind the bone in the 1.745 m file, art) plus half a
+            // log: the logs just touch it. Measured from his middle instead, the chest bone's own place in front of it doubled the
+            // gap (the log said 0.67 m standing where 0.32 was meant). No chest bone: the same numbers from his feet.
+            float h = Height * scale;
+            var anchor = root.position;
+            float lift = ColumnUp * h;
             var up = Vector3.up;
             if (chest != null)
             {
-                basePos = chest.position + (basePos - root.TransformPoint(chestRest));
+                anchor = chest.position;
+                lift -= root.TransformPoint(chestRest).y - root.position.y;   // the bone's standing height above his feet
                 up = columnTurn * Vector3.up;
-                if (behind == 0f) columnBack = Vector3.Dot(chest.position - basePos, fwd);
             }
+            var basePos = anchor + Vector3.up * lift - fwd * (ColumnBehind * h + behind);
+            if (behind == 0f) columnBack = Vector3.Dot(anchor - basePos, fwd);
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.
             const float shrink = 0.75f;

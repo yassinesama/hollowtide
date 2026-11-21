@@ -38,6 +38,15 @@ if [ "${ICONS:-0}" = 1 ]; then
 fi
 # 19 Nov (design: he may reopen his game at any moment): the build runs watched; his game (build/mac-mono) opening stops it at once.
 his_game() { games | grep -q "build/mac-mono/Hollowtide.app/Contents/MacOS/Hollowtide$"; }
+# 21 Nov 18:31 (the hero build on 171a5078: Unity stopped on compile errors in a screen file saved after the compile check, and this
+# script then smoked and paraded the OLD app from 18:27 and said "passed"): the last app is moved aside to Hollowtide.previous.app
+# before Unity starts, and the run fails unless Unity's log is free of compiler errors and a NEW app stands where it built.
+PREV="$SIDE/Hollowtide.previous.app"
+if [ -d "$APP" ]; then
+  if [ -d "$PREV" ]; then find "$PREV" -delete; fi
+  mv "$APP" "$PREV"
+fi
+START="$SIDE/.build-start"; mkdir -p "$SIDE"; touch "$START"
 HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt" &
 build_pid=$!
 while kill -0 $build_pid 2> /dev/null; do
@@ -48,7 +57,12 @@ wait $build_pid
 if grep -q "content folder not found" "$ROOT/unity/Logs/build-mac-side.log"; then echo "content copy failed (the folder was gone): no build"; exit 1; fi
 grep -h "content copied" "$ROOT/unity/Logs/build-mac-side.log" | head -1
 echo "unity build peak memory: $(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$ROOT/unity/Logs/build-mac-side.time.txt") MB"
+if grep -q "Scripts have compiler errors" "$ROOT/unity/Logs/build-mac-side.log"; then
+  echo "unity build failed: scripts have compiler errors (the working tree changed after the compile check?), no app:"
+  grep -h "error CS" "$ROOT/unity/Logs/build-mac-side.log" | sort -u | head -10; exit 1
+fi
 [ -f "$APP/Contents/MacOS/Hollowtide" ] || { echo "no app built, see unity/Logs/build-mac-side.log"; exit 1; }
+[ "$APP/Contents/MacOS/Hollowtide" -nt "$START" ] || { echo "the app is older than this run: not built by it, see unity/Logs/build-mac-side.log"; exit 1; }
 echo "built: $APP"
 if his_game; then echo "pass side: his game is open: built, not proven (no smoke, no scenes until it is closed)"; [ -n "${ALLOW_BESIDE_GAME:-}" ] && exit 76; exit 75; fi
 python3 -I "$ROOT/unity/tools/mac_smoke.py" --quick "$APP"; smoke=$?

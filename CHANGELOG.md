@@ -1,13 +1,22 @@
 ## 2026-11-21
 
 **Shipped**
+- Bots that play the nights (his ask: "have some bots that play the game well enough, that you can see go through the nights. And also some others but verify they make sense"). No game number changed. The plan bot plays a real game from day 1 with player moves only: the hero walks to build and everything is paid from the pile. A plan is an ordered list of moves (build, belt, wall, upgrade, grow the fire, where the hero stands at night).
+- The strong bot was found by a search: play every plan, keep the best 8, nudge them (move a tower, swap its kind, add a camp, change the order), repeat. It started from his own 19 Nov game and his 12 saved bases. It went from losing night 1 to holding nights 1 to 4; it falls on night 5. The average bot (half its towers) falls on night 3, the lazy bot (stops building after its first 12 moves) on night 2.
+- A sense check at every dusk, for any bot: everything near the fire, every tower has shots, no belt leads nowhere, every tower sees the monsters' road, it spends what came in. Where each bot breaks a rule, it says which building and where.
+- make bots-films: the three bots' games as films in his Replays menu (films play on his build; recorded games do not), and each bot's base at each dusk as a map picture (on the bots card).
 - How to see tower sight (his ask "how can I see that tower sight works"): make sight MAP=abbey BASE=content/his-bases/n1.json prints, from the rules themselves, every tower with its reach and every point of the monsters' roads, seen or hidden behind a wall. The map session draws its pictures from it.
 
 **Next**
+- feed-the-towers-bots: longer searches to get the strong bot past night 4 (the bone dragon).
 - feed-the-towers-map: the sight pictures on the tower-sight card (a ground tower behind a wall on the abbey, a tower on high ground in the stone chapter).
 - His answer on the tower-sight card: should the range ring grey out where a wall blocks?
 
 **Notes**
+- His own 19 Nov abbey game, replayed move by move on today's game, falls on night 2 with 33 of 350 moves refused. It starts with one change: his first belt no longer finds the start camp (the camp moved with the west ramp). After that, wood and planks run short, the fire cannot grow, and 16 level 2 buildings stay locked.
+- On the abbey, seeds 1 to 3 play almost the same game, so trying "several seeds" proves little.
+- All 11 old bots place buildings from anywhere without walking the hero; the new ones walk.
+- A saved plan once lost the hero's night spot: the search scored plans with it, the file did not keep it. The search now reads its best plan back and plays it again, and stops if the score differs.
 - The sight command and the rules answer with one function each, for a monster and for any map point alike, so the pictures show exactly what the game does.
 
 ## 2026-11-20

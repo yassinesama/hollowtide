@@ -28,7 +28,7 @@ namespace Hollowtide.World
         Vector3 chestRest;
         Quaternion chestRestTurn = Quaternion.identity, columnTurn = Quaternion.identity;
         // Frozen for the proof pictures (Freeze): the clip held still, his turn and lean kept, until Unfreeze.
-        bool frozen; float frozenSpeed;
+        bool frozen; float frozenSpeed, columnBack;
         readonly TextMesh fullSign;
         float cheerUntil, signUntil;
         AnimationState upper;
@@ -245,6 +245,9 @@ namespace Hollowtide.World
             }
             state.normalizedTime = at; anim.Sample();
             frozen = true;
+            // The proof's measure of the column (21 Nov, art: the pictures read 0.8 m where 0.34 was meant): how far its base
+            // stands behind his chest bone, along his facing, in metres.
+            if (chest != null) Debug.Log($"hero: clip {playing}, column base {columnBack:0.00} m behind his chest (standing {Vector3.Dot(root.TransformPoint(chestRest) - (root.position - root.forward * (ColumnBehind * Height * scale)), root.forward):0.00})");
         }
 
         public void Unfreeze()
@@ -290,26 +293,9 @@ namespace Hollowtide.World
             }
             else if (Time.time < cheerUntil && !walking) clip = Clips.Cheer;
             else if (walking) { clip = legsClip ?? (loaded ? Clips.WalkA : Clips.RunA); speed = legsClip != null ? 1f : loaded ? 1.3f : 1f; }
-            else if (st == 2)
-            {
-                // The node the sim says he is sent to gather (State.Hero.TaskNode, sim a08df40, from the order on), else the one he
-                // last took an item from (HeroGathered). No nearest-node guess any more (the sweep of 12 Nov: he swung the previous
-                // node's tool for the first seconds at a new one; the parade once saw him mine stone with the axe beside a tree).
-                int nodeId = cur.HeroTaskNode != 0 ? cur.HeroTaskNode : WorkNode;
-                var node = nodeId != 0 ? NodeById?.Invoke(nodeId) : null;
-                chop = node == null || node.Value.kind == "woods";
-                mine = !chop;
-                clip = chop ? Clips.Chop2H : Clips.Chop1H;
-                if (node != null) Face(node.Value.pos.x - cur.HeroX, node.Value.pos.y - cur.HeroY);
-            }
+            else if (st == 2) { clip = GatherClip(cur, out chop); mine = !chop; }
             else if (st == 3 || st == 4) clip = Clips.Interact;
-            else if (st == 5)
-            {
-                shoot = true;
-                if (!aiming) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(cur.HeroFacing), 0.3f);
-                if (cur.HeroWeapon == 1) { clip = (swing / 60) % 2 == 0 ? Clips.SliceAcross : Clips.SliceDown; speed = 1.2f; swing++; }
-                else { clip = Clips.Shoot2H; speed = ShootSpeed(); }
-            }
+            else if (st == 5) { shoot = true; clip = FightClip(cur, aiming, out speed); }
             else clip = Clips.Idle;
             Play(clip, speed);
             HandsAndSign(cur, walking, swinging, chop, mine, shoot);
@@ -323,6 +309,28 @@ namespace Hollowtide.World
             DrawStack(cur, looks);
 
             AuraRing(cur, dt);
+        }
+
+        // Gathering: the axe chop at a tree, else the pick at a rock, turned to the node.
+        string GatherClip(RenderSnapshot cur, out bool chop)
+        {
+            // The node the sim says he is sent to gather (State.Hero.TaskNode, sim a08df40, from the order on), else the one he
+            // last took an item from (HeroGathered). No nearest-node guess any more (the sweep of 12 Nov: he swung the previous
+            // node's tool for the first seconds at a new one; the parade once saw him mine stone with the axe beside a tree).
+            int nodeId = cur.HeroTaskNode != 0 ? cur.HeroTaskNode : WorkNode;
+            var node = nodeId != 0 ? NodeById?.Invoke(nodeId) : null;
+            chop = node == null || node.Value.kind == "woods";
+            if (node != null) Face(node.Value.pos.x - cur.HeroX, node.Value.pos.y - cur.HeroY);
+            return chop ? Clips.Chop2H : Clips.Chop1H;
+        }
+
+        // Fighting: the slices with the axe out, else the bow, turned to his facing when he has no target.
+        string FightClip(RenderSnapshot cur, bool aiming, out float speed)
+        {
+            if (!aiming) root.rotation = Quaternion.Slerp(root.rotation, WorldKit.Facing(cur.HeroFacing), 0.3f);
+            if (cur.HeroWeapon != 1) { speed = ShootSpeed(); return Clips.Shoot2H; }
+            speed = 1.2f;
+            return (swing++ / 60) % 2 == 0 ? Clips.SliceAcross : Clips.SliceDown;
         }
 
         // Where he stands, with his ring and aura lying on the ground's slope.
@@ -492,13 +500,15 @@ namespace Hollowtide.World
             // hood 0.12): 21 Nov, his own model; the Barbarian's column began at 84% of his height, above this hood. ColumnBehind
             // is measured from his middle: 0.23 = the capelet (0.17) plus half a log (0.06), so the logs just touch it (art, 21 Nov).
             var basePos = root.position + Vector3.up * (ColumnUp * Height * scale) - fwd * (ColumnBehind * Height * scale + behind);
-            // Strapped to his chest: that spot moves and turns with the chest away from its standing place, so the same numbers
-            // hold standing and running (21 Nov). The turn is eased so the run's bob does not whip the top of a tall column.
+            // Strapped to his chest: the base moves with the chest away from its standing place, so the same numbers hold standing
+            // and running (21 Nov). Only the column's direction takes the chest's turn (eased, so the run's bob does not whip a tall
+            // column): turning the base's offset too swung it out behind him, 0.5 m off his back in the run (art, second rerun).
             var up = Vector3.up;
             if (chest != null)
             {
-                basePos = chest.position + columnTurn * (basePos - root.TransformPoint(chestRest));
+                basePos = chest.position + (basePos - root.TransformPoint(chestRest));
                 up = columnTurn * Vector3.up;
+                if (behind == 0f) columnBack = Vector3.Dot(chest.position - basePos, fwd);
             }
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.

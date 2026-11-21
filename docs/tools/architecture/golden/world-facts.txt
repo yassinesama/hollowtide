@@ -76,13 +76,13 @@ unity/Assets/Hollowtide/Bridge/LiveLink.cs: ammoSpent x1, attempt x2, attempts x
 unity/Assets/Hollowtide/Bridge/NightTrialsView.cs: day x1, id x1, kind x1, state x1, stillSeconds x1, survivors x1, time x1, x x1, y x1
 unity/Assets/Hollowtide/Bridge/RefusedLog.cs: Points x1, args x2, at x1, from x1, kind x1, reason x1, tick x1, tried x1, words x1, x x6, y x5
 unity/Assets/Hollowtide/Bridge/ReplayFile.cs: args x1, assert x1, assertions x1, cmd x2, hash x2, tick x2, words x1, x x2, y x2
-unity/Assets/Hollowtide/Bridge/Replays.cs: content x1, end_tick x1, file x2, hash x1, id x3, kind x1, label x1, last_night x2, map x2, marks x2, personality x2, result x2, seed x2, sim x1, tick x1, ticks x2, why x2
+unity/Assets/Hollowtide/Bridge/Replays.cs: content x1, end_tick x1, file x2, hash x1, id x3, kind x1, label x1, last_night x2, map x2, marks x2, parts x1, personality x2, result x2, seed x2, sim x1, tick x1, ticks x2, why x2
 unity/Assets/Hollowtide/Bridge/RunLog.cs: build x1
 unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadows x1
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: baked x1, glowColour x2, glowLight x1, held x1, model x3, skinned x2, slot x1, texture x2
 unity/Assets/Hollowtide/World/Game/HeroLook.cs: upper_shoot x1
-unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, buildings x1, by x2, clips x1, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hide x1, hit x1, model x2, motion x1, poses x1, prop x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, walk x1, walls x1
+unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, buildings x1, by x2, clips x1, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, model x2, motion x1, poses x1, prop x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, walk x1, walls x1
 unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, present x1, strike_point x1
 unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, down x1, dust x2, flies x2, from x2, glow x1, glowPart x1, hide x1, hidePart x1, hideWhen x1, impact x1, keys x1, layer x1, mesh x1, needsWindup x2, off x1, offset x1, on x2, part x3, parts x2, poses x1, reach x1, shake x1, shakeThere x2, smooth x1, spark x1, strike x1, up x1, wheels x1, wholeBody x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1

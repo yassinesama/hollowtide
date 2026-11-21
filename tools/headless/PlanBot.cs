@@ -320,11 +320,18 @@ namespace Hollowtide.Headless
         /// 21 Nov (night6-jump: night 8 was lost to shield husks and the rift mother): what a ballista or catapult shoots first, by the coming
         /// night and the game's counters. Ballista: shield husks (it alone pierces their dome), then rams, then any boss. Catapult: bosses.
         /// </summary>
-        string CounterFocus(string kind)
+        string CounterFocus(string kind, int id)
         {
             if (kind == "catapult") return "boss";
             var c = Coming();
-            return c.Contains("shield_husk") ? "shield_husk" : c.Contains("ram_carrier") ? "ram_carrier" : "boss";
+            // night 9 (skeleton catapults throw runners over the walls and break towers from 22 m; arrow towers cannot reach them): the
+            // ballistas share the coming threats in turn, the boss among them when one comes, so none is left unanswered.
+            var threats = new[] { "shield_husk", "skeleton_catapult", "ram_carrier" }.Where(c.Contains).ToList();
+            if (threats.Count == 0) return "boss";
+            if (St.NextNight.Any(g => g.Boss && g.Count > 0)) threats.Add("boss");
+            var mine = ids.Values.Distinct().Where(i => St.Buildings.TryResolve(i, out int s) && T.Buildings[St.Buildings.Items[s].Kind].Name == "ballista_mast").OrderBy(i => i).ToList();
+            int at = Math.Max(0, mine.IndexOf(id));
+            return threats[at % threats.Count];
         }
 
         readonly Dictionary<int, int> relinkedOnDay = new Dictionary<int, int>();
@@ -412,7 +419,7 @@ namespace Hollowtide.Headless
         /// 21 Nov (night6-jump: night 7 lost with 3311 tower-seconds of empty towers and thousands of wood in the pile): by day every tower
         /// fills up and looks fed, then in a fight it shoots faster than one lumber camp brings wood, and runs dry. A player feeds his towers
         /// from the pile: one storehouse by the towers (the free spot 5 to 16 m from the fire, 5 m or more off the road, nearest the towers), then unloaders against it set to
-        /// wood, one each 10 s until there is one for every two towers (12 at most), each belted straight to the nearest tower no unloader
+        /// wood, one each 10 s until there is one for every two towers (16 at most; another storehouse when one has no room left), each belted straight to the nearest tower no unloader
         /// feeds yet. Needs 150 wood in the pile; nothing new late in the day.
         /// </summary>
         void DepotFeed(List<(int id, Vec2 at)> hungry, List<(int id, Vec2 at)> stuck)
@@ -438,14 +445,15 @@ namespace Hollowtide.Headless
                     break;
                 }
             }
-            depotWants = towers.Count > 2 * Unloaders && Unloaders < 12 && depotId > 0 && St.Buildings.TryResolve(depotId, out int dws) && !St.Buildings.Items[dws].Rising;
+            depotWants = towers.Count > 2 * Unloaders && Unloaders < 16 && depotId > 0 && St.Buildings.TryResolve(depotId, out int dws) && !St.Buildings.Items[dws].Rising;
             if (LateDay || St.Clock.Phase != Phase.Day || sim.TickCount - depotTick < 10 * SimTime.TicksPerSecond) return;
-            if (towers.Count <= 2 * Unloaders || Unloaders >= 12 || St.PileByItem[St.ItemIndex("wood")] < 150) return;
+            if (towers.Count <= 2 * Unloaders || Unloaders >= 16 || St.PileByItem[St.ItemIndex("wood")] < 150) return;
             depotTick = sim.TickCount;
             if (depotId == -1) return;   // walking there to build it
             if (depotId == 0 || !St.Buildings.TryResolve(depotId, out int ds) || St.Buildings.Items[ds].Wrecked)
             {
                 if (depotId != 0) { extras.RemoveAll(x => x.key == "depot"); ids.Remove("depot"); }
+                if (depotFull) { extras.RemoveAll(x => x.key == "depot"); ids.Remove("depot"); depotFull = false; }
                 depotId = 0;
                 var fire = St.Hearthfire.Pos;
                 var mid = new Vec2(towers.Average(h => h.at.x), towers.Average(h => h.at.y));
@@ -476,6 +484,7 @@ namespace Hollowtide.Headless
                 return;
             }
             if (St.Buildings.Items[ds].Rising) return;
+            bool placedOne = false;
             foreach (var off in Around(4))
                 foreach (int rot in new[] { 0, 90 })
                 {
@@ -486,9 +495,13 @@ namespace Hollowtide.Headless
                     extras.Add((key, "unloader", at));
                     if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
                     Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s towers to feed: an unloader of wood at ({at.x:0.#},{at.y:0.#})");
+                    placedOne = true;
                     return;
                 }
+            // no room left around this storehouse (and not short of planks): the next round puts up another one
+            if (!placedOne && St.PileByItem[St.ItemIndex("plank")] >= 25) { depotFull = true; depotId = 0; extras.RemoveAll(x => x.key == "depot"); ids.Remove("depot"); Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s towers to feed: no room for an unloader by the storehouse, another storehouse next"); }
         }
+        bool depotFull;
         readonly HashSet<int> fedByUnloader = new HashSet<int>();
         /// <summary>The depot still wants unloaders: planks go to it before tower upgrades.</summary>
         bool depotWants;
@@ -587,8 +600,8 @@ namespace Hollowtide.Headless
             if (St.PileByItem[St.ItemIndex("wood")] < 300) return;
             // every other one a volley tower (a crowd of runners is its job) when 30 planks are spare
             string kind = SpareTowers % 2 == 1 && St.PileByItem[St.ItemIndex("plank")] >= 30 ? "volley_tower" : "arrow_tower";
-            // the coming night's counters first: husks and rams want ballistas (one per two of them, at least two)
-            var coming = St.NextNight.Where(g => g.Kind == "shield_husk" || g.Kind == "ram_carrier").Sum(g => g.Count);
+            // the coming night's counters first: husks, rams and skeleton catapults want ballistas (one per two of them, at least two)
+            var coming = St.NextNight.Where(g => g.Kind == "shield_husk" || g.Kind == "ram_carrier" || g.Kind == "skeleton_catapult").Sum(g => g.Count);
             if (coming > 0 && St.PileByItem[St.ItemIndex("plank")] >= 10 && Standing("ballista_mast") < Math.Max(2, (coming + 1) / 2)) kind = "ballista_mast";
             int k = T.FindBuilding(kind);
             var fire = St.Hearthfire.Pos;
@@ -644,7 +657,7 @@ namespace Hollowtide.Headless
             {
                 if (!St.Buildings.TryResolve(id, out int fs)) continue;
                 string k = T.Buildings[St.Buildings.Items[fs].Kind].Name;
-                string? rule = k == "ballista_mast" || k == "catapult" ? CounterFocus(k) : FocusOf.GetValueOrDefault(k);
+                string? rule = k == "ballista_mast" || k == "catapult" ? CounterFocus(k, id) : FocusOf.GetValueOrDefault(k);
                 if (rule == null || (focusRule.TryGetValue(id, out var had) && had == rule)) continue;
                 if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) focusRule[id] = rule;
             }

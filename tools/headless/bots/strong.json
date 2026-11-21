@@ -1,16 +1,16 @@
 {
-  "name": "g6k21",
-  "wait": 120,
-  "growWait": 120,
+  "name": "g8k11",
+  "wait": 40,
+  "growWait": 40,
   "ahead": 4,
-  "growFrom": 2,
+  "growFrom": 1,
   "relink": true,
   "spendSpare": true,
   "moves": [
     {
       "do": "stand",
-      "x": 7.0,
-      "y": -9.0
+      "x": 3.0,
+      "y": -11.0
     },
     {
       "do": "build",
@@ -90,6 +90,27 @@
     },
     {
       "do": "build",
+      "id": "camp66779",
+      "kind": "lumber_camp",
+      "x": -10.0,
+      "y": 13.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower66778",
+      "kind": "volley_tower",
+      "x": -28.0,
+      "y": 9.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp66779",
+      "to": "tower66778"
+    },
+    {
+      "do": "build",
       "id": "camp52798",
       "kind": "lumber_camp",
       "x": 20.0,
@@ -123,8 +144,8 @@
       "do": "build",
       "id": "tower34010",
       "kind": "arrow_tower",
-      "x": -4.0,
-      "y": -24.0,
+      "x": -6.0,
+      "y": -21.0,
       "rot": 0
     },
     {
@@ -153,9 +174,134 @@
       "to": "fire"
     },
     {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -18.0,
+        4.0
+      ],
+      "b": [
+        -18.0,
+        12.0
+      ]
+    },
+    {
+      "do": "build",
+      "id": "camp50956",
+      "kind": "lumber_camp",
+      "x": 21.0,
+      "y": 6.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine50957",
+      "kind": "mine",
+      "x": 19.0,
+      "y": -8.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb50955",
+      "kind": "combiner",
+      "x": 17.5,
+      "y": -2.5,
+      "rot": 0
+    },
+    {
       "do": "link",
-      "from": "camp72596",
-      "to": "saw72597"
+      "from": "camp50956",
+      "to": "comb50955"
+    },
+    {
+      "do": "link",
+      "from": "mine50957",
+      "to": "comb50955"
+    },
+    {
+      "do": "build",
+      "id": "tower50958",
+      "kind": "arrow_tower",
+      "x": 19.0,
+      "y": 0.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb50955",
+      "to": "tower50958"
+    },
+    {
+      "do": "build",
+      "id": "camp50886",
+      "kind": "lumber_camp",
+      "x": 26.0,
+      "y": -13.0,
+      "rot": 0
+    },
+    {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -2.0,
+        -22.0
+      ],
+      "b": [
+        6.0,
+        -22.0
+      ]
+    },
+    {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -2.0,
+        -12.0
+      ],
+      "b": [
+        6.0,
+        -12.0
+      ]
+    },
+    {
+      "do": "build",
+      "id": "mine50887",
+      "kind": "mine",
+      "x": 19.0,
+      "y": -12.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb50885",
+      "kind": "combiner",
+      "x": 17.5,
+      "y": -11.5,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw7234",
+      "kind": "sawmill",
+      "x": 15.5,
+      "y": 25.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw7234",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp50886",
+      "to": "comb50885"
+    },
+    {
+      "do": "link",
+      "from": "mine50887",
+      "to": "comb50885"
     },
     {
       "do": "build",
@@ -164,6 +310,24 @@
       "x": 1.0,
       "y": -25.0,
       "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower50888",
+      "kind": "arrow_tower",
+      "x": 21.0,
+      "y": -18.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb50885",
+      "to": "tower50888"
+    },
+    {
+      "do": "link",
+      "from": "camp72596",
+      "to": "saw72597"
     },
     {
       "do": "link",
@@ -180,24 +344,24 @@
     },
     {
       "do": "build",
-      "id": "camp4594",
-      "kind": "lumber_camp",
-      "x": 26.0,
-      "y": -13.0,
+      "id": "tower4593",
+      "kind": "ballista_mast",
+      "x": 29.0,
+      "y": -7.0,
       "rot": 0
     },
     {
       "do": "build",
-      "id": "tower4593",
-      "kind": "ballista_mast",
-      "x": 29.0,
-      "y": -8.0,
+      "id": "mine22125",
+      "kind": "mine",
+      "x": 21.0,
+      "y": 3.0,
       "rot": 0
     },
     {
       "do": "link",
-      "from": "camp4594",
-      "to": "tower4593"
+      "from": "mason22126",
+      "to": "fire"
     },
     {
       "do": "link",
@@ -218,24 +382,11 @@
     },
     {
       "do": "build",
-      "id": "mine22125",
-      "kind": "mine",
-      "x": 21.0,
-      "y": 3.0,
-      "rot": 0
-    },
-    {
-      "do": "build",
       "id": "mason22126",
       "kind": "mason",
       "x": 24.5,
       "y": 1.5,
       "rot": 0
-    },
-    {
-      "do": "link",
-      "from": "mason22126",
-      "to": "fire"
     },
     {
       "do": "link",
@@ -271,13 +422,38 @@
       "id": "tower52800",
       "kind": "arrow_tower",
       "x": -16.0,
-      "y": -13.0,
+      "y": -15.0,
       "rot": 0
     },
     {
       "do": "link",
       "from": "camp52801",
       "to": "tower52800"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower52800"
+    },
+    {
+      "do": "build",
+      "id": "mine93018",
+      "kind": "mine",
+      "x": 21.0,
+      "y": -10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "cat93017",
+      "kind": "catapult",
+      "x": 10.5,
+      "y": -12.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine93018",
+      "to": "cat93017"
     },
     {
       "do": "build",
@@ -288,10 +464,6 @@
       "rot": 0
     },
     {
-      "do": "upgrade",
-      "of": "tower52800"
-    },
-    {
       "do": "build",
       "id": "camp49205",
       "kind": "lumber_camp",
@@ -300,35 +472,71 @@
       "rot": 0
     },
     {
+      "do": "build",
+      "id": "camp68443",
+      "kind": "lumber_camp",
+      "x": -9.0,
+      "y": 0.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower5913",
+      "kind": "arrow_tower",
+      "x": 24.0,
+      "y": -10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower68442",
+      "kind": "volley_tower",
+      "x": -16.0,
+      "y": 7.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp5914",
+      "kind": "lumber_camp",
+      "x": 17.0,
+      "y": 1.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp5914",
+      "to": "tower5913"
+    },
+    {
+      "do": "link",
+      "from": "camp68443",
+      "to": "tower68442"
+    },
+    {
+      "do": "grow"
+    },
+    {
       "do": "link",
       "from": "camp49205",
       "to": "fire"
     },
     {
-      "do": "build",
-      "id": "camp72598",
-      "kind": "lumber_camp",
-      "x": -14.0,
-      "y": -24.0,
-      "rot": 0
+      "do": "upgrade",
+      "of": "tower68442"
     },
     {
       "do": "build",
       "id": "saw72599",
       "kind": "sawmill",
-      "x": -10.5,
-      "y": -21.5,
+      "x": -8.5,
+      "y": -22.5,
       "rot": 0
     },
     {
       "do": "link",
       "from": "saw72599",
       "to": "fire"
-    },
-    {
-      "do": "link",
-      "from": "camp72598",
-      "to": "saw72599"
     },
     {
       "do": "upgrade",
@@ -341,27 +549,6 @@
     },
     {
       "do": "build",
-      "id": "camp12908",
-      "kind": "lumber_camp",
-      "x": 18.0,
-      "y": -17.0,
-      "rot": 0
-    },
-    {
-      "do": "build",
-      "id": "tower12907",
-      "kind": "arrow_tower",
-      "x": 10.0,
-      "y": -25.0,
-      "rot": 0
-    },
-    {
-      "do": "link",
-      "from": "camp12908",
-      "to": "tower12907"
-    },
-    {
-      "do": "build",
       "id": "camp52802",
       "kind": "lumber_camp",
       "x": -11.0,
@@ -371,10 +558,60 @@
     {
       "do": "build",
       "id": "tower4754",
-      "kind": "ballista_mast",
+      "kind": "arrow_tower",
       "x": 0.0,
       "y": -20.0,
       "rot": 0
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "build",
+      "id": "mine18269",
+      "kind": "mine",
+      "x": 19.0,
+      "y": 10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine55004",
+      "kind": "mine",
+      "x": 21.0,
+      "y": 0.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mason55005",
+      "kind": "mason",
+      "x": 17.5,
+      "y": -4.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mason55005",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "mine55004",
+      "to": "mason55005"
+    },
+    {
+      "do": "build",
+      "id": "cat18268",
+      "kind": "catapult",
+      "x": 0.5,
+      "y": -22.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine18269",
+      "to": "cat18268"
     },
     {
       "do": "grow"
@@ -408,6 +645,27 @@
       "rot": 0
     },
     {
+      "do": "build",
+      "id": "camp5912",
+      "kind": "lumber_camp",
+      "x": 16.0,
+      "y": -15.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower5911",
+      "kind": "arrow_tower",
+      "x": 20.0,
+      "y": -13.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp5912",
+      "to": "tower5911"
+    },
+    {
       "do": "link",
       "from": "saw52803",
       "to": "fire"
@@ -422,6 +680,155 @@
       "x": 20.0,
       "y": -15.0,
       "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine35297",
+      "kind": "mine",
+      "x": -15.0,
+      "y": -10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp69330",
+      "kind": "lumber_camp",
+      "x": 16.0,
+      "y": -17.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp56040",
+      "kind": "lumber_camp",
+      "x": 19.0,
+      "y": -20.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower56039",
+      "kind": "arrow_tower",
+      "x": 13.0,
+      "y": -20.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp56040",
+      "to": "tower56039"
+    },
+    {
+      "do": "build",
+      "id": "mine69331",
+      "kind": "mine",
+      "x": -22.0,
+      "y": -8.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb69329",
+      "kind": "combiner",
+      "x": 4.5,
+      "y": -19.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp69330",
+      "to": "comb69329"
+    },
+    {
+      "do": "link",
+      "from": "mine69331",
+      "to": "comb69329"
+    },
+    {
+      "do": "build",
+      "id": "mine18545",
+      "kind": "mine",
+      "x": -14.0,
+      "y": -10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp76402",
+      "kind": "lumber_camp",
+      "x": 3.0,
+      "y": 17.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine76403",
+      "kind": "mine",
+      "x": 19.0,
+      "y": 9.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb76401",
+      "kind": "combiner",
+      "x": 5.5,
+      "y": 8.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp76402",
+      "to": "comb76401"
+    },
+    {
+      "do": "link",
+      "from": "mine76403",
+      "to": "comb76401"
+    },
+    {
+      "do": "build",
+      "id": "tower76404",
+      "kind": "arrow_tower",
+      "x": 8.0,
+      "y": 14.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb76401",
+      "to": "tower76404"
+    },
+    {
+      "do": "build",
+      "id": "cat18544",
+      "kind": "catapult",
+      "x": 0.5,
+      "y": -11.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine18545",
+      "to": "cat18544"
+    },
+    {
+      "do": "build",
+      "id": "tower69332",
+      "kind": "ballista_mast",
+      "x": 10.0,
+      "y": -19.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb69329",
+      "to": "tower69332"
+    },
+    {
+      "do": "link",
+      "from": "mine35297",
+      "to": "fire"
     },
     {
       "do": "build",
@@ -453,9 +860,59 @@
       "rot": 0
     },
     {
+      "do": "build",
+      "id": "camp6165",
+      "kind": "lumber_camp",
+      "x": 19.0,
+      "y": 5.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower6164",
+      "kind": "arrow_tower",
+      "x": 21.0,
+      "y": -5.0,
+      "rot": 0
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "link",
+      "from": "camp6165",
+      "to": "tower6164"
+    },
+    {
       "do": "link",
       "from": "camp96293",
       "to": "tower96292"
+    },
+    {
+      "do": "build",
+      "id": "mine69327",
+      "kind": "mine",
+      "x": 20.0,
+      "y": -10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mason69328",
+      "kind": "mason",
+      "x": 25.5,
+      "y": -10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mason69328",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "mine69327",
+      "to": "mason69328"
     },
     {
       "do": "link",
@@ -472,16 +929,50 @@
     },
     {
       "do": "build",
-      "id": "tower57108",
-      "kind": "arrow_tower",
-      "x": 3.0,
-      "y": -15.0,
+      "id": "camp24275",
+      "kind": "lumber_camp",
+      "x": 13.0,
+      "y": 9.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine24276",
+      "kind": "mine",
+      "x": 17.0,
+      "y": 26.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb24274",
+      "kind": "combiner",
+      "x": 12.5,
+      "y": 15.5,
       "rot": 0
     },
     {
       "do": "link",
-      "from": "camp57109",
-      "to": "tower57108"
+      "from": "camp24275",
+      "to": "comb24274"
+    },
+    {
+      "do": "link",
+      "from": "mine24276",
+      "to": "comb24274"
+    },
+    {
+      "do": "build",
+      "id": "tower24277",
+      "kind": "arrow_tower",
+      "x": 18.0,
+      "y": 12.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb24274",
+      "to": "tower24277"
     },
     {
       "do": "build",
@@ -490,6 +981,74 @@
       "x": 24.0,
       "y": 7.0,
       "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp6533",
+      "kind": "lumber_camp",
+      "x": 20.0,
+      "y": -17.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower6532",
+      "kind": "arrow_tower",
+      "x": 22.0,
+      "y": -21.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp6533",
+      "to": "tower6532"
+    },
+    {
+      "do": "build",
+      "id": "camp61932",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -21.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine61933",
+      "kind": "mine",
+      "x": -19.0,
+      "y": -15.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb61931",
+      "kind": "combiner",
+      "x": -7.5,
+      "y": -23.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp61932",
+      "to": "comb61931"
+    },
+    {
+      "do": "link",
+      "from": "mine61933",
+      "to": "comb61931"
+    },
+    {
+      "do": "build",
+      "id": "tower61934",
+      "kind": "arrow_tower",
+      "x": -10.0,
+      "y": -22.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb61931",
+      "to": "tower61934"
     },
     {
       "do": "build",
@@ -506,10 +1065,36 @@
     },
     {
       "do": "build",
+      "id": "camp95315",
+      "kind": "lumber_camp",
+      "x": 3.0,
+      "y": 11.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw95316",
+      "kind": "sawmill",
+      "x": 5.5,
+      "y": 8.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw95316",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp95315",
+      "to": "saw95316"
+    },
+    {
+      "do": "build",
       "id": "camp98094",
       "kind": "lumber_camp",
       "x": 15.0,
-      "y": 6.0,
+      "y": 9.0,
       "rot": 0
     },
     {
@@ -529,6 +1114,9 @@
       "rot": 0
     },
     {
+      "do": "grow"
+    },
+    {
       "do": "build",
       "id": "comb88825",
       "kind": "combiner",
@@ -537,9 +1125,47 @@
       "rot": 0
     },
     {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -2.0,
+        -6.0
+      ],
+      "b": [
+        6.0,
+        -6.0
+      ]
+    },
+    {
+      "do": "link",
+      "from": "comb88825",
+      "to": "tower88828"
+    },
+    {
       "do": "link",
       "from": "camp88826",
       "to": "comb88825"
+    },
+    {
+      "do": "build",
+      "id": "mine50954",
+      "kind": "mine",
+      "x": 19.0,
+      "y": 26.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "cat50953",
+      "kind": "catapult",
+      "x": 10.5,
+      "y": 19.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine50954",
+      "to": "cat50953"
     },
     {
       "do": "build",
@@ -550,22 +1176,33 @@
       "rot": 0
     },
     {
+      "do": "build",
+      "id": "mine50439",
+      "kind": "mine",
+      "x": 22.0,
+      "y": 4.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "cat50438",
+      "kind": "catapult",
+      "x": 23.5,
+      "y": -7.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine50439",
+      "to": "cat50438"
+    },
+    {
       "do": "link",
       "from": "mine88827",
       "to": "comb88825"
     },
     {
-      "do": "link",
-      "from": "comb88825",
-      "to": "tower88828"
-    },
-    {
-      "do": "build",
-      "id": "mine88831",
-      "kind": "mine",
-      "x": -22.0,
-      "y": -15.0,
-      "rot": 0
+      "do": "grow"
     },
     {
       "do": "build",
@@ -587,17 +1224,33 @@
       "rot": 0
     },
     {
+      "do": "build",
+      "id": "cat50883",
+      "kind": "catapult",
+      "x": 10.5,
+      "y": 16.5,
+      "rot": 0
+    },
+    {
       "do": "link",
       "from": "camp88830",
       "to": "comb88829"
     },
     {
-      "do": "grow"
+      "do": "build",
+      "id": "mine50884",
+      "kind": "mine",
+      "x": 20.0,
+      "y": 9.0,
+      "rot": 0
     },
     {
       "do": "link",
-      "from": "mine88831",
-      "to": "comb88829"
+      "from": "mine50884",
+      "to": "cat50883"
+    },
+    {
+      "do": "grow"
     },
     {
       "do": "build",
@@ -626,6 +1279,32 @@
     },
     {
       "do": "build",
+      "id": "camp94652",
+      "kind": "lumber_camp",
+      "x": 14.0,
+      "y": -18.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw94653",
+      "kind": "sawmill",
+      "x": 9.5,
+      "y": -15.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw94653",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp94652",
+      "to": "saw94653"
+    },
+    {
+      "do": "build",
       "id": "mine97264",
       "kind": "mine",
       "x": -18.0,
@@ -647,6 +1326,19 @@
     },
     {
       "do": "build",
+      "id": "mine18543",
+      "kind": "mine",
+      "x": 21.0,
+      "y": 11.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine18543",
+      "to": "fire"
+    },
+    {
+      "do": "build",
       "id": "cat97263",
       "kind": "catapult",
       "x": -5.5,
@@ -657,6 +1349,32 @@
       "do": "link",
       "from": "mine97264",
       "to": "cat97263"
+    },
+    {
+      "do": "build",
+      "id": "mine18267",
+      "kind": "mine",
+      "x": 21.0,
+      "y": 11.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine18267",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "saw37429",
+      "kind": "sawmill",
+      "x": -18.5,
+      "y": -8.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw37429",
+      "to": "fire"
     },
     {
       "do": "link",
@@ -699,6 +1417,32 @@
     },
     {
       "do": "build",
+      "id": "camp36797",
+      "kind": "lumber_camp",
+      "x": -24.0,
+      "y": -9.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw36798",
+      "kind": "sawmill",
+      "x": -21.5,
+      "y": -10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw36798",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp36797",
+      "to": "saw36798"
+    },
+    {
+      "do": "build",
       "id": "camp77208",
       "kind": "lumber_camp",
       "x": -8.0,
@@ -716,12 +1460,41 @@
       "to": "fire"
     },
     {
+      "do": "grow"
+    },
+    {
       "do": "build",
       "id": "mine4628",
       "kind": "mine",
       "x": 20.0,
       "y": -10.0,
       "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp87010",
+      "kind": "lumber_camp",
+      "x": -1.0,
+      "y": -26.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower87009",
+      "kind": "arrow_tower",
+      "x": 9.0,
+      "y": -28.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp87010",
+      "to": "tower87009"
+    },
+    {
+      "do": "link",
+      "from": "camp65849",
+      "to": "fire"
     },
     {
       "do": "build",
@@ -737,6 +1510,27 @@
       "to": "fire"
     },
     {
+      "do": "build",
+      "id": "mine72206",
+      "kind": "mine",
+      "x": 18.0,
+      "y": -11.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "cat72205",
+      "kind": "catapult",
+      "x": 28.5,
+      "y": -6.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine72206",
+      "to": "cat72205"
+    },
+    {
       "do": "link",
       "from": "mine4628",
       "to": "mason4629"
@@ -750,9 +1544,51 @@
       "rot": 0
     },
     {
+      "do": "build",
+      "id": "camp47322",
+      "kind": "lumber_camp",
+      "x": 27.0,
+      "y": -14.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine47323",
+      "kind": "mine",
+      "x": 22.0,
+      "y": 4.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb47321",
+      "kind": "combiner",
+      "x": 17.5,
+      "y": -9.5,
+      "rot": 0
+    },
+    {
       "do": "link",
-      "from": "camp65849",
-      "to": "fire"
+      "from": "camp47322",
+      "to": "comb47321"
+    },
+    {
+      "do": "link",
+      "from": "mine47323",
+      "to": "comb47321"
+    },
+    {
+      "do": "build",
+      "id": "tower47324",
+      "kind": "volley_tower",
+      "x": 21.0,
+      "y": -15.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb47321",
+      "to": "tower47324"
     },
     {
       "do": "build",
@@ -761,6 +1597,9 @@
       "x": -9.0,
       "y": 12.0,
       "rot": 0
+    },
+    {
+      "do": "grow"
     },
     {
       "do": "link",
@@ -774,6 +1613,45 @@
       "x": 12.0,
       "y": 3.0,
       "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp94654",
+      "kind": "lumber_camp",
+      "x": 24.0,
+      "y": -15.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp94654",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "mine37424",
+      "kind": "mine",
+      "x": 23.0,
+      "y": 2.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mason37425",
+      "kind": "mason",
+      "x": 21.5,
+      "y": -1.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mason37425",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "mine37424",
+      "to": "mason37425"
     },
     {
       "do": "build",
@@ -805,25 +1683,36 @@
       "to": "fire"
     },
     {
+      "do": "grow"
+    },
+    {
       "do": "build",
-      "id": "camp11650",
-      "kind": "lumber_camp",
-      "x": 1.0,
-      "y": 12.0,
+      "id": "cat76974",
+      "kind": "catapult",
+      "x": 10.5,
+      "y": 19.5,
       "rot": 0
     },
     {
       "do": "build",
-      "id": "tower11649",
-      "kind": "volley_tower",
-      "x": 9.0,
-      "y": 11.0,
+      "id": "mine76975",
+      "kind": "mine",
+      "x": 19.0,
+      "y": 24.0,
       "rot": 0
     },
     {
       "do": "link",
-      "from": "camp11650",
-      "to": "tower11649"
+      "from": "mine76975",
+      "to": "cat76974"
+    },
+    {
+      "do": "build",
+      "id": "tower11649",
+      "kind": "arrow_tower",
+      "x": 9.0,
+      "y": 11.0,
+      "rot": 0
     },
     {
       "do": "build",
@@ -832,6 +1721,10 @@
       "x": -12.0,
       "y": -15.0,
       "rot": 0
+    },
+    {
+      "do": "upgrade",
+      "of": "tower11649"
     },
     {
       "do": "build",
@@ -850,6 +1743,27 @@
       "do": "link",
       "from": "camp71692",
       "to": "saw71693"
+    },
+    {
+      "do": "build",
+      "id": "mine37427",
+      "kind": "mine",
+      "x": 19.0,
+      "y": 1.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "cat37426",
+      "kind": "catapult",
+      "x": 24.5,
+      "y": 1.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine37427",
+      "to": "cat37426"
     },
     {
       "do": "build",
@@ -895,6 +1809,19 @@
     },
     {
       "do": "build",
+      "id": "camp35296",
+      "kind": "lumber_camp",
+      "x": 20.0,
+      "y": -17.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp35296",
+      "to": "fire"
+    },
+    {
+      "do": "build",
       "id": "saw18778",
       "kind": "sawmill",
       "x": 17.5,
@@ -914,6 +1841,11 @@
       "rot": 0
     },
     {
+      "do": "link",
+      "from": "camp95379",
+      "to": "tower95378"
+    },
+    {
       "do": "build",
       "id": "tower95378",
       "kind": "volley_tower",
@@ -923,13 +1855,12 @@
     },
     {
       "do": "link",
-      "from": "camp95379",
-      "to": "tower95378"
-    },
-    {
-      "do": "link",
       "from": "saw18778",
       "to": "fire"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower95378"
     },
     {
       "do": "upgrade",
@@ -951,6 +1882,142 @@
     {
       "do": "upgrade",
       "of": "tower69896"
+    },
+    {
+      "do": "build",
+      "id": "camp3065",
+      "kind": "lumber_camp",
+      "x": -7.0,
+      "y": -16.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine3066",
+      "kind": "mine",
+      "x": 20.0,
+      "y": 8.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp60683",
+      "kind": "lumber_camp",
+      "x": -10.0,
+      "y": -5.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower60682",
+      "kind": "ballista_mast",
+      "x": -2.0,
+      "y": -13.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp60683",
+      "to": "tower60682"
+    },
+    {
+      "do": "build",
+      "id": "comb3064",
+      "kind": "combiner",
+      "x": 1.5,
+      "y": -21.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp3065",
+      "to": "comb3064"
+    },
+    {
+      "do": "link",
+      "from": "mine3066",
+      "to": "comb3064"
+    },
+    {
+      "do": "build",
+      "id": "camp66781",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -15.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower66780",
+      "kind": "ballista_mast",
+      "x": -4.0,
+      "y": -19.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp66781",
+      "to": "tower66780"
+    },
+    {
+      "do": "build",
+      "id": "tower3067",
+      "kind": "arrow_tower",
+      "x": 1.0,
+      "y": -25.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb3064",
+      "to": "tower3067"
+    },
+    {
+      "do": "build",
+      "id": "camp79230",
+      "kind": "lumber_camp",
+      "x": 1.0,
+      "y": -26.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine79231",
+      "kind": "mine",
+      "x": -19.0,
+      "y": -10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb79229",
+      "kind": "combiner",
+      "x": 7.5,
+      "y": -25.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp79230",
+      "to": "comb79229"
+    },
+    {
+      "do": "link",
+      "from": "mine79231",
+      "to": "comb79229"
+    },
+    {
+      "do": "build",
+      "id": "tower79232",
+      "kind": "arrow_tower",
+      "x": 4.0,
+      "y": -25.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb79229",
+      "to": "tower79232"
     },
     {
       "do": "build",
@@ -996,6 +2063,32 @@
       "do": "link",
       "from": "mine18338",
       "to": "comb18336"
+    },
+    {
+      "do": "build",
+      "id": "mine51262",
+      "kind": "mine",
+      "x": 23.0,
+      "y": 5.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mason51263",
+      "kind": "mason",
+      "x": 23.5,
+      "y": 10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mason51263",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "mine51262",
+      "to": "mason51263"
     },
     {
       "do": "wall",
@@ -1044,17 +2137,42 @@
       "rot": 0
     },
     {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -2.0,
+        -24.0
+      ],
+      "b": [
+        6.0,
+        -24.0
+      ]
+    },
+    {
       "do": "build",
-      "id": "tower55731",
-      "kind": "arrow_tower",
-      "x": 4.0,
-      "y": 5.0,
+      "id": "camp6596",
+      "kind": "lumber_camp",
+      "x": 10.0,
+      "y": 21.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw6597",
+      "kind": "sawmill",
+      "x": 10.5,
+      "y": 20.5,
       "rot": 0
     },
     {
       "do": "link",
-      "from": "camp55732",
-      "to": "tower55731"
+      "from": "saw6597",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp6596",
+      "to": "saw6597"
     },
     {
       "do": "build",
@@ -1066,11 +2184,197 @@
     },
     {
       "do": "build",
+      "id": "camp3069",
+      "kind": "lumber_camp",
+      "x": 12.0,
+      "y": 21.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine3070",
+      "kind": "mine",
+      "x": 22.0,
+      "y": 10.0,
+      "rot": 0
+    },
+    {
+      "do": "wall",
+      "kind": "plank",
+      "a": [
+        -2.0,
+        -22.0
+      ],
+      "b": [
+        6.0,
+        -22.0
+      ]
+    },
+    {
+      "do": "build",
+      "id": "mine35295",
+      "kind": "mine",
+      "x": 21.0,
+      "y": -10.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp77549",
+      "kind": "lumber_camp",
+      "x": 13.0,
+      "y": 5.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp77549",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "cat35294",
+      "kind": "catapult",
+      "x": 13.5,
+      "y": -19.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine35295",
+      "to": "cat35294"
+    },
+    {
+      "do": "build",
+      "id": "comb3068",
+      "kind": "combiner",
+      "x": 8.5,
+      "y": 12.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp3069",
+      "to": "comb3068"
+    },
+    {
+      "do": "link",
+      "from": "mine3070",
+      "to": "comb3068"
+    },
+    {
+      "do": "build",
+      "id": "mine36796",
+      "kind": "mine",
+      "x": 20.0,
+      "y": 11.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "cat36795",
+      "kind": "catapult",
+      "x": 15.5,
+      "y": 0.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine36796",
+      "to": "cat36795"
+    },
+    {
+      "do": "build",
+      "id": "mine84079",
+      "kind": "mine",
+      "x": -20.0,
+      "y": -7.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mason84080",
+      "kind": "mason",
+      "x": -24.5,
+      "y": -7.5,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp6884",
+      "kind": "lumber_camp",
+      "x": 10.0,
+      "y": 21.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw6885",
+      "kind": "sawmill",
+      "x": 10.5,
+      "y": 20.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw6885",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp6884",
+      "to": "saw6885"
+    },
+    {
+      "do": "link",
+      "from": "mason84080",
+      "to": "fire"
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "link",
+      "from": "mine84079",
+      "to": "mason84080"
+    },
+    {
+      "do": "build",
+      "id": "tower3071",
+      "kind": "arrow_tower",
+      "x": 9.0,
+      "y": 13.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb3068",
+      "to": "tower3071"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower3071"
+    },
+    {
+      "do": "build",
       "id": "mine93816",
       "kind": "mine",
       "x": 23.0,
       "y": 4.0,
       "rot": 0
+    },
+    {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -2.0,
+        -18.0
+      ],
+      "b": [
+        6.0,
+        -18.0
+      ],
+      "gate": true
     },
     {
       "do": "build",
@@ -1103,6 +2407,53 @@
       ]
     },
     {
+      "do": "build",
+      "id": "camp66463",
+      "kind": "lumber_camp",
+      "x": 1.0,
+      "y": 18.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "mine66464",
+      "kind": "mine",
+      "x": -21.0,
+      "y": -12.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "comb66462",
+      "kind": "combiner",
+      "x": 0.5,
+      "y": 10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp66463",
+      "to": "comb66462"
+    },
+    {
+      "do": "link",
+      "from": "mine66464",
+      "to": "comb66462"
+    },
+    {
+      "do": "build",
+      "id": "tower66465",
+      "kind": "arrow_tower",
+      "x": 7.0,
+      "y": 14.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "comb66462",
+      "to": "tower66465"
+    },
+    {
       "do": "wall",
       "kind": "stone",
       "a": [
@@ -1119,13 +2470,37 @@
       "id": "tower93817",
       "kind": "ballista_mast",
       "x": 11.0,
-      "y": 8.0,
+      "y": 10.0,
       "rot": 0
+    },
+    {
+      "do": "wall",
+      "kind": "palisade",
+      "a": [
+        -2.0,
+        -18.0
+      ],
+      "b": [
+        6.0,
+        -18.0
+      ]
     },
     {
       "do": "link",
       "from": "comb93814",
       "to": "tower93817"
+    },
+    {
+      "do": "wall",
+      "kind": "stone",
+      "a": [
+        -2.0,
+        -18.0
+      ],
+      "b": [
+        6.0,
+        -18.0
+      ]
     },
     {
       "do": "build",
@@ -1174,10 +2549,10 @@
     },
     {
       "do": "build",
-      "id": "camp88123",
+      "id": "camp4006",
       "kind": "lumber_camp",
-      "x": 3.0,
-      "y": 19.0,
+      "x": 11.0,
+      "y": 6.0,
       "rot": 0
     },
     {
@@ -1201,14 +2576,39 @@
       ]
     },
     {
-      "do": "link",
-      "from": "saw88124",
-      "to": "fire"
+      "do": "build",
+      "id": "saw4007",
+      "kind": "sawmill",
+      "x": 7.5,
+      "y": 9.5,
+      "rot": 0
     },
     {
       "do": "link",
-      "from": "camp88123",
-      "to": "saw88124"
+      "from": "saw4007",
+      "to": "fire"
+    },
+    {
+      "do": "wall",
+      "kind": "stone",
+      "a": [
+        -16.0,
+        4.0
+      ],
+      "b": [
+        -16.0,
+        12.0
+      ]
+    },
+    {
+      "do": "link",
+      "from": "camp4006",
+      "to": "saw4007"
+    },
+    {
+      "do": "link",
+      "from": "saw88124",
+      "to": "fire"
     },
     {
       "do": "build",
@@ -1217,6 +2617,96 @@
       "x": -9.0,
       "y": -6.0,
       "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp38425",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -5.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw38426",
+      "kind": "sawmill",
+      "x": -11.5,
+      "y": -10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw38426",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp38425",
+      "to": "saw38426"
+    },
+    {
+      "do": "build",
+      "id": "camp38459",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -5.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw38460",
+      "kind": "sawmill",
+      "x": -11.5,
+      "y": -10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw38460",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp38527",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -5.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw38528",
+      "kind": "sawmill",
+      "x": -11.5,
+      "y": -10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw38528",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp38527",
+      "to": "saw38528"
+    },
+    {
+      "do": "wall",
+      "kind": "plank",
+      "a": [
+        -2.0,
+        -12.0
+      ],
+      "b": [
+        6.0,
+        -12.0
+      ]
+    },
+    {
+      "do": "link",
+      "from": "camp38459",
+      "to": "saw38460"
     },
     {
       "do": "grow"
@@ -1228,6 +2718,18 @@
       "x": -4.5,
       "y": -2.5,
       "rot": 0
+    },
+    {
+      "do": "wall",
+      "kind": "reinforced",
+      "a": [
+        -2.0,
+        -18.0
+      ],
+      "b": [
+        6.0,
+        -18.0
+      ]
     },
     {
       "do": "link",
@@ -1253,6 +2755,27 @@
         -16.0,
         12.0
       ]
+    },
+    {
+      "do": "build",
+      "id": "mine84089",
+      "kind": "mine",
+      "x": 21.0,
+      "y": 2.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "cat84088",
+      "kind": "catapult",
+      "x": 7.5,
+      "y": 7.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "mine84089",
+      "to": "cat84088"
     },
     {
       "do": "link",

@@ -11,6 +11,8 @@ namespace Hollowtide.World
     public sealed class WorkLayer : MonoBehaviour
     {
         static WorkLayer me;
+        // Whether this layer poses bodies this frame (the hero's stack is placed after it, HeroLook.AfterPoses).
+        public static bool On => me != null && me.isActiveAndEnabled;
         readonly Dictionary<int, Worker> workers = new Dictionary<int, Worker>();
         readonly HashSet<int> seen = new HashSet<int>();
         readonly List<int> gone = new List<int>();
@@ -260,6 +262,9 @@ namespace Hollowtide.World
             seasons.Show(view, Time.deltaTime * FeelHooks.GameSpeed);
             flashes.Show();
             BannerSway.Tick();
+            // Last: the stack on the hero's back, after the bow's twist and aim above turned his chest and arms (21 Nov: placed
+            // before them, his aimed upper arm went 14 cm into a log).
+            HeroLook.AfterPoses();
         }
 
         // One hammer per refiner, made once the building is in sight and at full height (its size can

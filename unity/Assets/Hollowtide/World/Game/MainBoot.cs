@@ -327,7 +327,7 @@ namespace Hollowtide.World
 
         void LateUpdate()
         {
-            HeroLook.AfterPoses();   // the stack on his back, after the clips posed him this frame
+            if (!WorkLayer.On) HeroLook.AfterPoses();   // the stack on his back, after the clips posed him; with feel on, after feel's pose (WorkLayer)
             if (runner == null || runner.Sim == null) return;
             long r0 = refreshClock.ElapsedTicks;
             ui.Refresh();

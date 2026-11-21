@@ -74,6 +74,8 @@ namespace Hollowtide.Headless
         public sealed class Spots
         {
             public List<Vec2> Camps = new List<Vec2>(), Towers = new List<Vec2>(), Mills = new List<Vec2>();
+            /// <summary>Wall lines across the monsters' road, 8 to 26 m from the fire: (one end, other end), on tile edges.</summary>
+            public List<(Vec2 a, Vec2 b)> RoadWalls = new List<(Vec2, Vec2)>();
             public Vec2 Fire;
             public static Spots Find(string contentDir, string map)
             {
@@ -95,6 +97,20 @@ namespace Hollowtide.Headless
                         var m = new Vec2(p.x + 0.5f, p.y + 0.5f);
                         if (sim.Check(new PlaceBuilding("sawmill", m, 0)).Ok) s.Mills.Add(m);
                     }
+                foreach (var road in sim.State.EnemyRoad)
+                {
+                    var pts = road.Points;
+                    for (int i = 1; i < pts.Count; i++)
+                    {
+                        var p = pts[i]; float d = Vec2.Dist(p, s.Fire);
+                        if (d < 8 || d > 26) continue;
+                        var dir = pts[i] - pts[i - 1];
+                        float cx = (float)Math.Round(p.x), cy = (float)Math.Round(p.y);
+                        // across the road: a row when the road runs more up and down, a column otherwise; 8 tiles long
+                        var w = Math.Abs(dir.y) >= Math.Abs(dir.x) ? (new Vec2(cx - 4, cy), new Vec2(cx + 4, cy)) : (new Vec2(cx, cy - 4), new Vec2(cx, cy + 4));
+                        if (sim.Check(new PlaceWall(w.Item1, w.Item2, "palisade")).Ok && !s.RoadWalls.Contains(w)) s.RoadWalls.Add(w);
+                    }
+                }
                 // 21 Nov (sense at the cause): only spots where an arrow tower would reach and see a road point (placed on this throwaway game, asked, taken away)
                 for (int i = 0; i < 40; i++) sim.Tick();   // the roads are traced on the first ticks
                 foreach (var p in towerTry)
@@ -144,7 +160,7 @@ namespace Hollowtide.Headless
             public void Nudge(PlanBot.Plan p)
             {
                 var m = p.Moves;
-                int kind = rnd.Next(12);
+                int kind = rnd.Next(13);
                 var builds = Enumerable.Range(0, m.Count).Where(i => m[i].Do == "build").ToList();
                 var towers = builds.Where(i => TowerKinds.Contains(m[i].Kind)).ToList();
                 switch (kind)
@@ -178,6 +194,12 @@ namespace Hollowtide.Headless
                     {
                         int[] w = { 20, 40, 60, 120 }, g = { 40, 120, 240, 480 };
                         switch (rnd.Next(4)) { case 3: p.GrowFrom = rnd.Next(6); break; case 0: p.Wait = w[rnd.Next(w.Length)]; break; case 1: p.GrowWait = g[rnd.Next(g.Length)]; break; default: p.Ahead = 1 + rnd.Next(6); break; }
+                        break;
+                    }
+                    case 12 when sp.RoadWalls.Count > 0:   // a palisade across the monsters' road (a crowd piles up at it), sometimes with a gate
+                    {
+                        var w = sp.RoadWalls[rnd.Next(sp.RoadWalls.Count)];
+                        m.Insert(rnd.Next(m.Count + 1), new PlanBot.Move { Do = "wall", Kind = "palisade", A = w.a, B = w.b, Gate = rnd.Next(2) == 0 });
                         break;
                     }
                     default: { var u = Tower(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }

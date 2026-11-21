@@ -129,9 +129,16 @@ namespace Hollowtide.World
         static void WatchQuit() { Application.quitting += () => quitting = true; }
         int settle, learnedW = -1, learnedH = -1;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The web has no mainWindowDisplayInfo (it throws NotSupportedException every frame, 21 Nov web deploy): the page's display only.
+        static int DisplayW => Display.main.systemWidth;
+        static int DisplayH => Display.main.systemHeight;
+        static int UsableH => DisplayH;
+#else
         static int DisplayW { get { var d = Screen.mainWindowDisplayInfo; return d.width > 0 ? d.width : Display.main.systemWidth; } }
         static int DisplayH { get { var d = Screen.mainWindowDisplayInfo; return d.height > 0 ? d.height : Display.main.systemHeight; } }
         static int UsableH { get { var d = Screen.mainWindowDisplayInfo; return d.workArea.height > 0 ? d.workArea.height : DisplayH; } }
+#endif
 
         // The player's own choice of mode (13 Nov night, Yassine: "I usually can't get out of the full screen"). Two faults, both from
         // today's guard: every launch was forced fullscreen ("boot"), so a window was never remembered; and while macOS animates out

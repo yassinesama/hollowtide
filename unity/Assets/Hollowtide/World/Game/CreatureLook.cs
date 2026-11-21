@@ -239,6 +239,14 @@ namespace Hollowtide.World
         // The click pick (BodyPicks, 11 Nov): a living creature's box from its switched-on renderers, so a flyer up high
         // or a golem's chest picks it; null for a dying one or one hidden in the fog.
         System.Func<int, Bounds?> picks;
+        // A live one's drawn parts for the sinking check (EnemyPresence.EnemyParts).
+        System.Func<int, List<(Mesh mesh, Matrix4x4 place)>, bool> parts;
+        bool Parts(int slot, List<(Mesh mesh, Matrix4x4 place)> into)
+        {
+            if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Anchor == null) return false;
+            EnemyPresence.RendererParts(b.Anchor, into);
+            return true;
+        }
         Bounds? Body(int slot)
         {
             if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Renderers == null) return null;
@@ -250,12 +258,13 @@ namespace Hollowtide.World
             }
             return all;
         }
-        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); }
+        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); if (parts != null) EnemyPresence.NoPartsFrom(parts); }
 
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             float t = Time.time;
             if (picks == null) { picks = Body; BodyPicks.Enemy.Add(picks); }
+            if (parts == null) { parts = Parts; EnemyPresence.PartsFrom(parts); }
             var p = prev.Enemies; var c = cur.Enemies;
             if (!pooled)
             {
@@ -340,7 +349,7 @@ namespace Hollowtide.World
                 float left = Mathf.Max(DeathSeconds, CorpseSeconds) - dead;
                 float sinkNow = left < SinkSeconds ? SinkDepth * (1f - left / SinkSeconds) : 0f;
                 if (b.Anchor != null) { var ap = b.Anchor.position; b.Anchor.position = new Vector3(ap.x, ap.y - (sinkNow - b.Sunk), ap.z); b.Sunk = sinkNow; }
-                if (b.Anchor != null) EnemyPresence.DeadBody(KindNames != null && b.Kind < KindNames.Count ? KindNames[b.Kind] : b.Name, WorldKit.Bounds(b.Anchor), sinkNow > 0f);
+                if (b.Anchor != null) EnemyPresence.DeadBody(KindNames != null && b.Kind < KindNames.Count ? KindNames[b.Kind] : b.Name, b.Anchor, sinkNow > 0f);
                 All.Add(b);
             }
         }

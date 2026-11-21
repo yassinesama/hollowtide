@@ -119,13 +119,22 @@ namespace Hollowtide.World
 
         // The click pick (BodyPicks, 11 Nov): a living boss's box from its model, so a click on its body picks it.
         System.Func<int, Bounds?> picks;
+        // A live one's drawn parts for the sinking check (EnemyPresence.EnemyParts).
+        System.Func<int, List<(Mesh mesh, Matrix4x4 place)>, bool> parts;
+        bool Parts(int slot, List<(Mesh mesh, Matrix4x4 place)> into)
+        {
+            if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Go == null) return false;
+            EnemyPresence.RendererParts(b.Go.transform, into);
+            return true;
+        }
         Bounds? Body(int slot) => bySlot.TryGetValue(slot, out var b) && b.Go != null && b.DiedAt < 0f ? BodyPicks.Of(b.Go.transform) : null;
-        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); }
+        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); if (parts != null) EnemyPresence.NoPartsFrom(parts); }
 
         public void Show(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             float t = Time.time, dt = Mathf.Max(0.0001f, Time.deltaTime);
             if (picks == null) { picks = Body; BodyPicks.Enemy.Add(picks); }
+            if (parts == null) { parts = Parts; EnemyPresence.PartsFrom(parts); }
             var p = prev.Enemies; var c = cur.Enemies;
             gone.Clear();
             foreach (var kv in bySlot)
@@ -195,7 +204,7 @@ namespace Hollowtide.World
                 // 17 Nov (every body gone within 3 s): the last DeathSink seconds it sinks into the ground instead of vanishing upright.
                 float left = DeathSeconds - (t - b.DiedAt);
                 if (left < DeathSink && b.Go != null) b.Go.transform.position += Vector3.down * (DeathSinkDepth * Time.deltaTime / DeathSink);
-                if (b.Go != null) EnemyPresence.DeadBody(b.KindName, WorldKit.Bounds(b.Go.transform), left < DeathSink);
+                if (b.Go != null) EnemyPresence.DeadBody(b.KindName, b.Go.transform, left < DeathSink);
             }
         }
 

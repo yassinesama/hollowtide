@@ -497,8 +497,11 @@ namespace Hollowtide.World
 
         // The items on his back this frame (not the ones flying to or from it), each with its placing and its mesh's own box:
         // read only, for the parade's sinking scene (21 Nov, shift-audit: the stack must touch his back, not sink in or float).
-        readonly List<(Matrix4x4 place, Bounds mesh)> stackDrawn = new List<(Matrix4x4, Bounds)>();
-        public void StackParts(List<(Matrix4x4 place, Bounds mesh)> into) { into.Clear(); into.AddRange(stackDrawn); }
+        readonly List<(Matrix4x4 place, Mesh mesh)> stackDrawn = new List<(Matrix4x4, Mesh)>();
+        public void StackParts(List<(Matrix4x4 place, Mesh mesh)> into) { into.Clear(); into.AddRange(stackDrawn); }
+        public void StackParts(List<(Matrix4x4 place, Bounds mesh)> into) { into.Clear(); foreach (var (p, m) in stackDrawn) into.Add((p, m.bounds)); }
+        /// <summary>His body as posed now, every renderer (skinned ones baked), for measuring the stack against it.</summary>
+        public void BodyParts(List<(Mesh mesh, Matrix4x4 place)> into) { into.Clear(); EnemyPresence.RendererParts(root, into); }
 
         public const float ColumnUp = 0.7f, ColumnBehind = 0.215f;
         void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
@@ -545,7 +548,7 @@ namespace Hollowtide.World
                 var p = basePos + up * (i * step) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i);
                 var place = Matrix4x4.TRS(p, columnTurn * root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink);
                 b.Add(place);
-                if (look.Mesh != null) stackDrawn.Add((place, look.Mesh.bounds));
+                if (look.Mesh != null) stackDrawn.Add((place, look.Mesh));
             }
         }
     }

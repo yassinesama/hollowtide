@@ -104,35 +104,91 @@ namespace Hollowtide.World
                 l.Root.transform.SetPositionAndRotation(p, l.Turn * Quaternion.Euler(70f * fall, 0f, 25f * fall));
                 l.Root.transform.localScale = new Vector3(l.Scale.x, l.Scale.y * (1f - 0.75f * flat), l.Scale.z);
                 if (since > FallSeconds + 0.1f && sink == 0f) Rested(p.y, p.x, p.z);
-                DeadBody(l.Root.name, WorldKit.Bounds(l.Root.transform), sink > 0f);   // the posed body's root is named after its kind
+                DeadBody(l.Root.name, l.Root.transform, sink > 0f);   // the posed body's root is named after its kind
             }
         }
 
         // The dead bodies drawn this frame, falling or lying, from every drawer (the crowd, the posed bodies left here, the creatures,
-        // the bosses): each body's kind and its world box as drawn. Read only, for the parade's sinking scene (21 Nov, shift-audit).
-        // sinking: the body is in its going away, sunk into the ground on purpose (the toon look cannot fade it out), each drawer's own
-        // timing; a measure of bodies against the ground leaves those out.
-        static readonly List<(string kind, Bounds box, bool sinking)> deadNow = new List<(string, Bounds, bool)>();
+        // the bosses), and every live enemy's drawn parts: read only, for the parade's sinking scene (21 Nov, shift-audit), which
+        // measures the real mesh points against the ground. sinking: the body is in its going away, sunk into the ground on purpose
+        // (the toon look cannot fade it out), each drawer's own timing; a measure against the ground leaves those out.
+        static readonly List<(string kind, Transform root, Mesh mesh, Matrix4x4 place, bool sinking)> deadNow = new List<(string, Transform, Mesh, Matrix4x4, bool)>();
         static int deadFrame = -1;
-        public static void DeadBody(string kind, Bounds box, bool sinking)
+        static void Dead((string, Transform, Mesh, Matrix4x4, bool) d)
         {
             if (deadFrame != Time.frameCount) { deadNow.Clear(); deadFrame = Time.frameCount; }
-            deadNow.Add((kind, box, sinking));
+            deadNow.Add(d);
         }
-        public static void DeadBody(string kind, Matrix4x4 place, Bounds mesh, bool sinking) => DeadBody(kind, GeometryUtility.CalculateBounds(Corners(mesh), place), sinking);
+        /// <summary>A dead body drawn by its own renderers (a posed, creature or boss model).</summary>
+        public static void DeadBody(string kind, Transform root, bool sinking) => Dead((kind, root, null, Matrix4x4.identity, sinking));
+        /// <summary>A dead body drawn instanced: its frame mesh and its placing (the crowd).</summary>
+        public static void DeadBody(string kind, Matrix4x4 place, Mesh mesh, bool sinking) => Dead((kind, null, mesh, place, sinking));
+
+        /// <summary>The dead bodies drawn this frame (or the last one, when asked before the drawers ran), each mesh as drawn with its
+        /// placing: one entry per renderer of a model (a skinned one baked as posed now). Empty when none.</summary>
+        public static void DeadBodies(List<(string kind, Mesh mesh, Matrix4x4 place)> into, bool leaveOutSinking = false)
+        {
+            into.Clear(); baked = 0;
+            if (Time.frameCount - deadFrame > 1) return;
+            foreach (var d in deadNow)
+            {
+                if (leaveOutSinking && d.sinking) continue;
+                if (d.mesh != null) { into.Add((d.kind, d.mesh, d.place)); continue; }
+                if (d.root == null) continue;
+                parts.Clear(); RendererParts(d.root, parts);
+                foreach (var p in parts) into.Add((d.kind, p.mesh, p.place));
+            }
+        }
+        /// <summary>The same bodies as world boxes (the first form of the hook).</summary>
+        public static void DeadBodies(List<(string kind, Bounds box)> into, bool leaveOutSinking = false)
+        {
+            into.Clear();
+            if (Time.frameCount - deadFrame > 1) return;
+            foreach (var d in deadNow)
+            {
+                if (leaveOutSinking && d.sinking) continue;
+                if (d.mesh != null) into.Add((d.kind, GeometryUtility.CalculateBounds(Corners(d.mesh.bounds), d.place)));
+                else if (d.root != null) into.Add((d.kind, WorldKit.Bounds(d.root)));
+            }
+        }
         static readonly Vector3[] corners = new Vector3[8];   // reused: up to 300 bodies a frame
         static Vector3[] Corners(Bounds b)
         {
             for (int i = 0; i < 8; i++) corners[i] = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
             return corners;
         }
-        /// <summary>The dead bodies drawn this frame (or the last one, when asked before the drawers ran); empty when none.</summary>
-        public static void DeadBodies(List<(string kind, Bounds box)> into, bool leaveOutSinking = false)
+
+        // Each drawer of live enemies says how to find one enemy's drawn parts (the crowd's frame mesh, a model's renderers).
+        static readonly List<System.Func<int, List<(Mesh mesh, Matrix4x4 place)>, bool>> partSources = new List<System.Func<int, List<(Mesh, Matrix4x4)>, bool>>();
+        public static void PartsFrom(System.Func<int, List<(Mesh mesh, Matrix4x4 place)>, bool> source) { if (!partSources.Contains(source)) partSources.Add(source); }
+        public static void NoPartsFrom(System.Func<int, List<(Mesh mesh, Matrix4x4 place)>, bool> source) => partSources.Remove(source);
+        /// <summary>A live enemy's mesh parts as drawn this frame, by its slot, from whichever drawer draws it; empty when none does.</summary>
+        public static void EnemyParts(int slot, List<(Mesh mesh, Matrix4x4 place)> into)
         {
-            into.Clear();
-            if (Time.frameCount - deadFrame > 1) return;
-            foreach (var d in deadNow) if (!(leaveOutSinking && d.sinking)) into.Add((d.kind, d.box));
+            into.Clear(); baked = 0;
+            if (shown.TryGetValue(slot, out var posed) && posed != null && posed.activeInHierarchy) { RendererParts(posed.transform, into); return; }
+            foreach (var s in partSources) if (s(slot, into)) return;
         }
+
+        /// <summary>Every renderer under a model as drawn: a plain mesh with its world placing, a skinned one baked as posed now.</summary>
+        public static void RendererParts(Transform root, List<(Mesh mesh, Matrix4x4 place)> into)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled) continue;
+                if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null)
+                {
+                    if (baked == bakes.Count) bakes.Add(new Mesh { name = "sinking check bake" });
+                    var m = bakes[baked++];
+                    sk.BakeMesh(m, true);
+                    into.Add((m, Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one)));
+                }
+                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) into.Add((mf.sharedMesh, r.transform.localToWorldMatrix));
+            }
+        }
+        static readonly List<Mesh> bakes = new List<Mesh>();   // reused each call: a baked mesh stays good until the next call
+        static int baked;
+        static readonly List<(Mesh mesh, Matrix4x4 place)> parts = new List<(Mesh, Matrix4x4)>();
 
         public static void Dawn() { float t = Time.time; foreach (var l in left) if (l.Dawn < 0f) l.Dawn = t; }
 

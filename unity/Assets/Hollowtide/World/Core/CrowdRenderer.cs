@@ -175,6 +175,19 @@ namespace Hollowtide.World
         // Where each enemy was drawn last frame, for the click pick (BodyPicks, 11 Nov): its feet and size, stamped
         // with the frame so a slot not drawn (out of view, in fog, gone) answers nothing.
         readonly Vector3[] drawnAt = new Vector3[8192];
+        // Each slot's placing and pose index (state * Frames + frame) as drawn, for its parts (EnemyPresence.EnemyParts).
+        readonly Matrix4x4[] drawnPlace = new Matrix4x4[8192];
+        readonly int[] drawnPose = new int[8192];
+        System.Func<int, List<(Mesh mesh, Matrix4x4 place)>, bool> parts;
+        bool Parts(int slot, List<(Mesh mesh, Matrix4x4 place)> into)
+        {
+            if (slot < 0 || slot >= drawnFrame.Length || Time.frameCount - drawnFrame[slot] > 1) return false;
+            var look = Looks[drawnKind[slot]];
+            var mesh = look.Meshes[drawnPose[slot]] ?? look.VatMesh;   // the vertex animated mesh is its rest shape
+            if (mesh == null) return false;
+            into.Add((mesh, drawnPlace[slot]));
+            return true;
+        }
         readonly float[] drawnScale = new float[8192];
         readonly int[] drawnFrame = new int[8192], drawnKind = new int[8192], drawnState = new int[8192], drawnStateFrame = new int[8192];
         System.Func<int, Bounds?> picks;
@@ -205,7 +218,7 @@ namespace Hollowtide.World
         public void StartFireDraw(int slot, float seconds) { if (slot >= 0 && slot < drawFrom.Length) { drawFrom[slot] = Time.time; drawUntil[slot] = Time.time + Mathf.Max(0.1f, seconds); } }
         // Slots drawn elsewhere this frame (the near skinned set, CreatureLook): skipped here, alive or not.
         public System.Func<int, bool> SkipSlot;
-        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); }
+        void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); if (parts != null) EnemyPresence.NoPartsFrom(parts); }
         // A swing timed by the sim (design, 10 Nov: the small monsters hurt only at the end of a wind-up). The
         // AttackWindup event starts the attack clip at its first frame and plays it so its middle frame, where the
         // weapon comes down, lands when the wind-up ends (that is when the sim deals the damage); then the rest of the
@@ -445,6 +458,7 @@ namespace Hollowtide.World
             float t = Time.time;
             int drawn = 0;
             if (!UseUnits && picks == null) { picks = Body; BodyPicks.Enemy.Add(picks); }
+            if (!UseUnits && parts == null) { parts = Parts; EnemyPresence.PartsFrom(parts); }
             for (int slot = 0; slot < c.High; slot++)
             {
                 if (!c.Alive[slot]) continue;
@@ -480,7 +494,7 @@ namespace Hollowtide.World
                 if (form >= 2 && st != 2 && Marks != null) Marks.Now(form == 3 ? GroundMarks.Kind.BloodGlow : GroundMarks.Kind.MoonGlow, new Vector3(pos.x, pos.y - look.Lift, pos.z), 1.6f * look.Scale * formScale, form == 3 ? 0.95f : 0.85f);
                 else batches[((kind * States + st) * Frames + frame) * Tints + tint].Add(m);
                 SeenBehindCliff(anyCliff, eye, look, kind, slot, st, frame, pos, m, asVat);
-                if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale * formScale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; }
+                if (st != 2 && slot < drawnFrame.Length) { drawnAt[slot] = pos; drawnScale[slot] = look.Scale * formScale; drawnFrame[slot] = Time.frameCount; drawnKind[slot] = kind; drawnPlace[slot] = m; drawnPose[slot] = st * Frames + frame; }
                 if (slot < drawnState.Length) { drawnState[slot] = st; drawnStateFrame[slot] = Time.frameCount; drawnHand[slot] = m.MultiplyPoint3x4(look.Hands[st * Frames + frame]); }
                 drawn++;
                 BodyMarks(look, kind, slot, st, frame, pos, m, face, t, fx, sunburnt, drawing);
@@ -656,7 +670,7 @@ namespace Hollowtide.World
                 if (look.Lift > 1f && age > EnemyPresence.FallSeconds + 0.1f && sink == 0f) EnemyPresence.Rested(bodyAt.y, bodyAt.x, bodyAt.z);
                 var m = Matrix4x4.TRS(bodyAt + Vector3.down * sink, WorldKit.Facing(d.Face), new Vector3(look.Scale, look.Scale * (1f - 0.75f * flat), look.Scale));
                 var frameMesh = look.Meshes[2 * Frames + frame] ?? look.VatMesh;
-                if (frameMesh != null) EnemyPresence.DeadBody(KindNames != null && d.Kind < KindNames.Count ? KindNames[d.Kind] : null, m, frameMesh.bounds, sink > 0f);
+                if (frameMesh != null) EnemyPresence.DeadBody(KindNames != null && d.Kind < KindNames.Count ? KindNames[d.Kind] : null, m, frameMesh, sink > 0f);
                 if (vat && look.VatMesh != null) vatBatches[d.Kind].Add(m, 2 * Frames + frame, Color.white);
                 else batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }

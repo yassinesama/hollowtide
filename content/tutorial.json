@@ -1308,7 +1308,7 @@
         {
           "id": "towers",
           "icon": "Buildings/arrow_tower",
-          "text": "Two more {arrow_tower}, fed {stone_arrow}. Walls block shots from towers on the ground; build up high to shoot over.",
+          "text": "Two more {arrow_tower}, fed {stone_arrow}: a {belt_junction} on the arrow belt feeds each.",
           "pass": {
             "trigger": "towerHolding",
             "kind": "arrow_tower",

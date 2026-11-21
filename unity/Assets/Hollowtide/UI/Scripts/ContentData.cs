@@ -83,20 +83,10 @@ namespace Hollowtide.UI
             return l;
         }
 
-        // Unit ids in content's order (units.json), notes left out.
-        static Dictionary<string, object> units;
-        public static List<string> UnitIds()
-        {
-            var l = new List<string>();
-            foreach (var k in (units ??= Load("units")).Keys) if (!k.StartsWith("_")) l.Add(k);
-            return l;
-        }
-
         // The kind that stands for its family where a screen needs one picture and no thing is in hand: content's first
-        // monster, its first monster that flies, its first unit. Null when content has none.
+        // monster, its first monster that flies. Null when content has none. (The first unit: UiCatalog.unitKinds, from the bridge.)
         public static string FirstEnemy() { var l = EnemyIds(); return l.Count > 0 ? l[0] : null; }
         public static string FirstFlyer() => EnemyIds().Find(id => MiniJson.Bool(Enemy(id), "flies"));
-        public static string FirstUnit() { var l = UnitIds(); return l.Count > 0 ? l[0] : null; }
 
         public static Color Colour(string hex, Color or) => !string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString(hex, out var c) ? c : or;
     }

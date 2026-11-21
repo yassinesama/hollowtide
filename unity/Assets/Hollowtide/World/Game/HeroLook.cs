@@ -462,6 +462,7 @@ namespace Hollowtide.World
             while (stackBatches.Count < looks.Looks.Count) { var l = looks.Looks[stackBatches.Count]; stackBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
             foreach (var b in stackBatches) b.Clear();
             columnBack = float.NaN;   // set again by Column when a column is drawn this frame
+            stackDrawn.Clear();
             // The chest's turn away from standing, eased (see Column).
             if (chest != null && !frozen)
                 columnTurn = Quaternion.Slerp(columnTurn, chest.rotation * Quaternion.Inverse(root.rotation * chestRestTurn), 1f - Mathf.Exp(-10f * Time.deltaTime));
@@ -493,6 +494,11 @@ namespace Hollowtide.World
             }
             foreach (var b in stackBatches) b.Draw();
         }
+
+        // The items on his back this frame (not the ones flying to or from it), each with its placing and its mesh's own box:
+        // read only, for the parade's sinking scene (21 Nov, shift-audit: the stack must touch his back, not sink in or float).
+        readonly List<(Matrix4x4 place, Bounds mesh)> stackDrawn = new List<(Matrix4x4, Bounds)>();
+        public void StackParts(List<(Matrix4x4 place, Bounds mesh)> into) { into.Clear(); into.AddRange(stackDrawn); }
 
         public const float ColumnUp = 0.7f, ColumnBehind = 0.215f;
         void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
@@ -537,7 +543,9 @@ namespace Hollowtide.World
             for (int i = 0; i < shown; i++)
             {
                 var p = basePos + up * (i * step) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i);
-                b.Add(Matrix4x4.TRS(p, columnTurn * root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink));
+                var place = Matrix4x4.TRS(p, columnTurn * root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink);
+                b.Add(place);
+                if (look.Mesh != null) stackDrawn.Add((place, look.Mesh.bounds));
             }
         }
     }

@@ -340,6 +340,7 @@ namespace Hollowtide.World
                 float left = Mathf.Max(DeathSeconds, CorpseSeconds) - dead;
                 float sinkNow = left < SinkSeconds ? SinkDepth * (1f - left / SinkSeconds) : 0f;
                 if (b.Anchor != null) { var ap = b.Anchor.position; b.Anchor.position = new Vector3(ap.x, ap.y - (sinkNow - b.Sunk), ap.z); b.Sunk = sinkNow; }
+                if (b.Anchor != null) EnemyPresence.DeadBody(KindNames != null && b.Kind < KindNames.Count ? KindNames[b.Kind] : b.Name, WorldKit.Bounds(b.Anchor));
                 All.Add(b);
             }
         }

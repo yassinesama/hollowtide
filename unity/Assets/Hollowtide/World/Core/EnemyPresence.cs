@@ -104,7 +104,31 @@ namespace Hollowtide.World
                 l.Root.transform.SetPositionAndRotation(p, l.Turn * Quaternion.Euler(70f * fall, 0f, 25f * fall));
                 l.Root.transform.localScale = new Vector3(l.Scale.x, l.Scale.y * (1f - 0.75f * flat), l.Scale.z);
                 if (since > FallSeconds + 0.1f && sink == 0f) Rested(p.y, p.x, p.z);
+                DeadBody(l.Root.name, WorldKit.Bounds(l.Root.transform));   // the posed body's root is named after its kind
             }
+        }
+
+        // The dead bodies drawn this frame, falling or lying, from every drawer (the crowd, the posed bodies left here, the creatures,
+        // the bosses): each body's kind and its world box as drawn. Read only, for the parade's sinking scene (21 Nov, shift-audit).
+        static readonly List<(string kind, Bounds box)> deadNow = new List<(string, Bounds)>();
+        static int deadFrame = -1;
+        public static void DeadBody(string kind, Bounds box)
+        {
+            if (deadFrame != Time.frameCount) { deadNow.Clear(); deadFrame = Time.frameCount; }
+            deadNow.Add((kind, box));
+        }
+        public static void DeadBody(string kind, Matrix4x4 place, Bounds mesh) => DeadBody(kind, GeometryUtility.CalculateBounds(Corners(mesh), place));
+        static readonly Vector3[] corners = new Vector3[8];   // reused: up to 300 bodies a frame
+        static Vector3[] Corners(Bounds b)
+        {
+            for (int i = 0; i < 8; i++) corners[i] = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+            return corners;
+        }
+        /// <summary>The dead bodies drawn this frame (or the last one, when asked before the drawers ran); empty when none.</summary>
+        public static void DeadBodies(List<(string kind, Bounds box)> into)
+        {
+            into.Clear();
+            if (Time.frameCount - deadFrame <= 1) into.AddRange(deadNow);
         }
 
         public static void Dawn() { float t = Time.time; foreach (var l in left) if (l.Dawn < 0f) l.Dawn = t; }

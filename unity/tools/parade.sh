@@ -34,6 +34,7 @@ map_of() {
     menubackdrop) echo maps/abbey ;;
     abbeyground) echo maps/abbey ;;
     enemykinds) echo maps/abbey ;;
+    sinking) echo maps/abbey ;;
     ghostground) echo maps/abbey ;;
     beltramp) echo maps/abbey ;;
     range) echo maps/abbey ;;

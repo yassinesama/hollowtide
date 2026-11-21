@@ -67,7 +67,11 @@ echo "built: $APP"
 if his_game; then echo "pass side: his game is open: built, not proven (no smoke, no scenes until it is closed)"; [ -n "${ALLOW_BESIDE_GAME:-}" ] && exit 76; exit 75; fi
 python3 -I "$ROOT/unity/tools/mac_smoke.py" --quick "$APP"; smoke=$?
 echo "smoke exit $smoke"
-for scene in "$@"; do
+# 21 Nov (his ask on the hero card: "The crossbow is entering the floor ... Like the bat passing inside the mountains?"): every side
+# build also runs the sinking scene (nothing drawn goes into the ground or the rock), after the scenes asked for. SINKING=0 leaves it out.
+scenes=("$@")
+if [ "${SINKING:-1}" = 1 ] && [[ " ${scenes[*]} " != *" sinking "* ]]; then scenes+=(sinking); fi
+for scene in "${scenes[@]}"; do
   if his_game; then echo "pass side: his game opened: the scenes from $scene on are skipped"; exit 75; fi
   PARADE_APP="$APP" bash "$ROOT/unity/tools/parade.sh" "$scene"
 done

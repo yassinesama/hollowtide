@@ -120,6 +120,7 @@ namespace Hollowtide.World
                 "menubackdrop" => MenuBackdropScene(),
                 "abbeyground" => AbbeyGroundScene(),
                 "enemykinds" => EnemyKindsScene(),
+                "sinking" => SinkingScene(),
                 "ghostground" => GhostGroundScene(),
                 "beltramp" => BeltRampScene(),
                 "pausequiet" => PauseQuietScene(),
@@ -1683,6 +1684,206 @@ namespace Hollowtide.World
             int leftAtDawn = (wg.Crowd != null ? wg.Crowd.CorpseCount : 0) + EnemyPresence.LeftCount;
             Check("every enemy kind: clickable, bar over its head, circle at its feet, over the rock in flight, a body where it fell", tried > 0 && misses.Count == 0, misses.Count == 0 ? $"{tried} kinds, all through" : $"{tried} kinds; " + string.Join("; ", misses));
             Check("every left body is gone at dawn", leftAtDawn == 0, $"{leftAtDawn} still lying 2.5 s after dawn");
+        }
+
+        // sinking -map maps/abbey (21 Nov, his ask on the hero card: "The crossbow is entering the floor. Can we have some physics like
+        // that checked? Like the bat passing inside the mountains?"). A stretch of a real game: the hero walks, chops, carries, mines,
+        // shoots and swings; every flying kind is sent over the tallest ridge near him; then a night comes in. On every drawn frame,
+        // everything drawn is measured against the ground (MapView.HeightAt, through Ground.At, so cliffs and raised ground count) and
+        // flyers against the drawn rock too (WorldGame.RockCoveredExact, the rocks' real shapes):
+        //   the hero: every vertex of his body as drawn this frame (BakeMesh) and of each tool in his hands, 5 cm allowed;
+        //   monsters and soldiers: the bottom of their drawn body box (BodyPicks), 35 cm allowed (a box is looser than a body), the
+        //   colossus's stomp dip (BossLook.StompSink) more;
+        //   flyers: the bottom of their box over the ground and out of the rock, 20 cm allowed.
+        // Each thing that goes in is said once per frame worst: what, where, how deep, the clip; the first time a thing goes in it is
+        // pictured from four sides (one square to the ground contact), up to 8 pictures a run. Not measured: the hero's carried column
+        // (instanced, checked against his back by the hero scene) and corpses.
+        sealed class Sink { public string What, Under, Clip, Picture; public float Deep, X, Y; public int Frames; }
+        readonly Dictionary<string, Sink> sinks = new Dictionary<string, Sink>();
+        bool sinkWatch; int sinkFrames, sinkPictures;
+        Mesh baked;
+        readonly Dictionary<Mesh, Vector3[]> toolVerts = new Dictionary<Mesh, Vector3[]>();
+        readonly List<Vector3> bakedVerts = new List<Vector3>();
+
+        IEnumerator SinkingScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugSetCoreLevel { level = 3 }, "core");
+            Send(new SetSpeed { speed = 2 }, "speed");
+            yield return new WaitForSeconds(1f);
+            var wg = WorldGame.Current; var hero = wg.Hero; string dir = ShotDir("sinking");
+            var home = new Vector2(Cur.HeroX, Cur.HeroY);
+            Vector2 ridge = home; float best = 0f;
+            for (float dx = -40f; dx <= 40f; dx += 2f) for (float dy = -40f; dy <= 40f; dy += 2f) { float top = WorldGame.RockTopAt(home.x + dx, home.y + dy); if (top > best) { best = top; ridge = home + new Vector2(dx, dy); } }
+            Debug.Log($"parade {scene}: ridge {best:0.0} m at ({ridge.x:0}, {ridge.y:0})");
+            sinkWatch = true;
+            host.StartCoroutine(SinkWatch(dir));
+
+            // The hero's day: walk, chop and carry, mine, shoot, swing.
+            Send(new HeroMove { pos = home + new Vector2(6f, 0f) }, "walk");
+            yield return new WaitForSeconds(2f);
+            if (Nearest("woods", out var wood))
+            {
+                Send(new HeroGather { nodeId = wood }, "gather wood");
+                yield return WaitFor(() => hero.Playing == Clips.Chop2H, 30f);
+                yield return WaitFor(() => Cur.HeroStackCountA + Cur.HeroStackCountB > 0 && Cur.HeroState == RenderSnapshot.HeroWalking, 30f);
+                yield return new WaitForSeconds(3f);
+            }
+            string rock = null;
+            foreach (var n in ui.State.nodes) if (n.kind != "woods") { rock = n.kind; break; }
+            if (rock != null && Nearest(rock, out var stone))
+            {
+                Send(new HeroGather { nodeId = stone }, "gather " + rock);
+                yield return WaitFor(() => hero.Playing == Clips.Chop1H, 60f);
+                yield return new WaitForSeconds(2f);
+            }
+            var at = ui.State.hero.pos;
+            Send(new HeroMove { pos = at }, "stop");
+            Spawn("runner", at.x + 4f, at.y, 2, 1f);
+            yield return WaitFor(() => Cur.HeroState == 5, 15f);
+            yield return new WaitForSeconds(2f);
+            Send(new HeroToggleWeapon(), "sword");
+            Spawn("runner", at.x - 2f, at.y, 2, 1f);
+            yield return new WaitForSeconds(3f);
+            Send(new HeroToggleWeapon(), "bow");
+
+            // Every flying kind over the ridge, two at a time, 4 s each.
+            var names = runner.Sim.EnemyNames; var flying = runner.Sim.EnemyFlying; int flyers = 0;
+            for (int k = 0; k < names.Count; k++)
+            {
+                if (flying == null || k >= flying.Count || !flying[k] || best <= 1f) continue;
+                flyers++;
+                Spawn(names[k], ridge.x, ridge.y, 2, 1f);
+                yield return new WaitForSeconds(4f);
+            }
+            if (best <= 1f) Debug.Log($"parade {scene}: no ridge within 40 m of the hero, flyers not sent over one");
+
+            // A night of the map's own monsters, 25 s at double speed.
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return new WaitForSeconds(25f);
+            sinkWatch = false;
+            yield return null;
+
+            var heroIn = new List<string>(); var walkIn = new List<string>(); var flyIn = new List<string>();
+            foreach (var kv in sinks)
+            {
+                var s = kv.Value;
+                string line = $"{s.What} {s.Deep:0.00} m into the {s.Under} at ({s.X:0.0}, {s.Y:0.0}){(s.Clip != null ? ", clip " + s.Clip : "")}, {s.Frames} frames{(s.Picture != null ? ", " + s.Picture : "")}";
+                Debug.Log($"parade {scene} in: {line}");
+                (s.What.StartsWith("hero") ? heroIn : s.Under == "rock" || kv.Key.StartsWith("fly ") ? flyIn : walkIn).Add(line);
+            }
+            bool measured = sinkFrames > 200;
+            Check("the hero stays out of the ground (body and tools)", measured && heroIn.Count == 0, heroIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", heroIn));
+            Check("monsters and soldiers stay out of the ground", measured && walkIn.Count == 0, walkIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", walkIn));
+            Check("flyers stay over the ground and out of the rock", measured && flyers > 0 && flyIn.Count == 0, flyIn.Count == 0 ? $"{flyers} flying kinds over a {best:0.0} m ridge" : string.Join("; ", flyIn));
+        }
+
+        IEnumerator SinkWatch(string dir)
+        {
+            var wg = WorldGame.Current; var hero = wg.Hero;
+            while (sinkWatch)
+            {
+                yield return new WaitForEndOfFrame();
+                if (!sinkWatch || runner.Speed == 0) continue;   // a paused game draws the same frame (and pictures are being taken)
+                sinkFrames++;
+                Sink found = null; Vector3 where = default; float distance = 4f; bool isHero = false;
+                // The hero, vertex by vertex: his skinned body as posed now, and each tool as placed now.
+                foreach (var r in hero.Model.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (!r.enabled) continue;
+                    string part = PartName(r, hero.Model);
+                    if (part == null) continue;
+                    float deep = float.MinValue; Vector3 low = default;
+                    if (r is SkinnedMeshRenderer skin)
+                    {
+                        if (skin.sharedMesh == null) continue;
+                        baked ??= new Mesh();
+                        skin.BakeMesh(baked, true);
+                        baked.GetVertices(bakedVerts);
+                        var tr = skin.transform;
+                        foreach (var v in bakedVerts) Deepest(tr.position + tr.rotation * v, ref deep, ref low);
+                    }
+                    else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null)
+                    {
+                        if (!toolVerts.TryGetValue(mf.sharedMesh, out var vs)) toolVerts[mf.sharedMesh] = vs = mf.sharedMesh.isReadable ? mf.sharedMesh.vertices : null;
+                        var m = r.localToWorldMatrix;
+                        if (vs != null) foreach (var v in vs) Deepest(m.MultiplyPoint3x4(v), ref deep, ref low);
+                        else { var b = mf.sharedMesh.bounds; for (int c = 0; c < 8; c++) Deepest(m.MultiplyPoint3x4(new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z)), ref deep, ref low); }
+                    }
+                    if (deep > 0.05f) { var s = Note("hero " + part, "hero " + part, "ground", deep, low, hero.Playing); if (s != null) { found = s; where = low; isHero = true; } }
+                }
+                // Monsters: the bottom of the drawn body box; flyers also against the drawn rock.
+                var c0 = Cur; var e = c0.Enemies; var names = runner.Sim.EnemyNames; var flying = runner.Sim.EnemyFlying;
+                for (int s = 0; s < e.High; s++)
+                {
+                    if (!e.Alive[s] || e.Kind[s] < 0 || e.Kind[s] >= names.Count) continue;
+                    var box = BodyPicks.EnemyBox(s);
+                    if (!box.HasValue) continue;
+                    var b = box.Value; string kind = names[e.Kind[s]];
+                    bool flies = flying != null && e.Kind[s] < flying.Count && flying[e.Kind[s]];
+                    var bottom = new Vector3(b.center.x, b.min.y, b.center.z);
+                    float under = Ground.At(b.center.x, b.center.z) - b.min.y;
+                    float allowed = flies ? 0.2f : 0.35f + (kind == "skull_colossus" ? 0.45f : 0f);
+                    Sink n = null;
+                    if (under > allowed) n = Note((flies ? "fly " : "walk ") + kind, kind, "ground", under, bottom, null);
+                    else if (flies && wg.RockCoveredExact(b.center.x, b.center.z, b.min.y + 0.2f))
+                        n = Note("fly " + kind, kind, "rock", Mathf.Max(0f, WorldGame.RockTopAt(b.center.x, b.center.z) - b.min.y), bottom, null);
+                    if (n != null && found == null) { found = n; where = bottom; distance = Mathf.Max(6f, b.size.y * 3f); }
+                }
+                // Soldiers: the bottom of their drawn body box.
+                var u = c0.Units; var unames = runner.Sim.UnitNames;
+                for (int s = 0; s < u.High; s++)
+                {
+                    if (!u.Alive[s]) continue;
+                    var box = BodyPicks.UnitBox(s);
+                    if (!box.HasValue) continue;
+                    var b = box.Value; string kind = u.Kind[s] >= 0 && u.Kind[s] < unames.Count ? unames[u.Kind[s]] : "soldier";
+                    float under = Ground.At(b.center.x, b.center.z) - b.min.y;
+                    if (under <= 0.35f) continue;
+                    var bottom = new Vector3(b.center.x, b.min.y, b.center.z);
+                    var n = Note("unit " + kind, kind, "ground", under, bottom, null);
+                    if (n != null && found == null) { found = n; where = bottom; distance = 6f; }
+                }
+                // The first time a thing goes in: pictured from four sides, the game paused and his pose held while they are taken.
+                if (found != null && found.Picture == null && sinkPictures < 8)
+                {
+                    sinkPictures++;
+                    string name = $"{sinkPictures}-{found.What.Replace(' ', '-')}";
+                    found.Picture = name + "-*.png";
+                    if (isHero) hero.Freeze();
+                    yield return PhotoAround(dir, name, where + Vector3.up * 0.3f, distance, 10f);
+                    if (isHero) hero.Unfreeze();
+                }
+            }
+        }
+
+        // The tool's name for a renderer under one of his hand bones, "body" for his skinned body, null for anything else under his model
+        // (his marks and rings are flat on the ground on purpose).
+        static string PartName(Renderer r, Transform model)
+        {
+            if (r is SkinnedMeshRenderer) return "body";
+            for (var p = r.transform.parent; p != null && p != model; p = p.parent)
+                if (p.name.ToLowerInvariant().Contains("hand")) return Top(r.transform, p);
+            return null;
+        }
+
+        static void Deepest(Vector3 p, ref float deep, ref Vector3 low)
+        {
+            float d = Ground.At(p.x, p.z) - p.y;
+            if (d > deep) { deep = d; low = p; }
+        }
+
+        // One frame's finding: kept as the thing's worst. Returns the thing when this is the first frame it went in (for its picture).
+        Sink Note(string key, string what, string under, float deep, Vector3 at, string clip)
+        {
+            bool first = !sinks.TryGetValue(key, out var s);
+            if (first) sinks[key] = s = new Sink { What = what, Under = under };
+            s.Frames++;
+            if (deep > s.Deep) { s.Deep = deep; s.Under = under; s.X = at.x; s.Y = at.z; s.Clip = clip; }
+            return first ? s : null;
         }
 
         // abbeyground -map maps/abbey (19 Nov, content 9c524696: his drawing's raised ground west of the first south wall and east of the

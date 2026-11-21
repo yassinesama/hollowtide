@@ -124,10 +124,39 @@ def t_node_names():
     return literal_count(WORLD + UI + BRIDGE, [k for k in rows("nodes.json") if k not in items])
 
 
+def item_lookups(path, ids):
+    """(line number, text) of the lines of a file that look an item up by its name. Item words are also wall kinds (plank, stone),
+    projectile names (arrow), bone and part names (arrow, block, stick), sound materials and words on look rows, so a bare quoted
+    word proves nothing (21 Nov, world: of 52 lines, most were those). A line counts when, its end comment left out, it says
+    "item" (FeelHooks.Item("wood"), p.Item = "plank", repairItem = "wood", new DebugGive { item = "wood" }) or holds three or more
+    different item words (a hand table of items: a set, a colour list, a switch). A word asked of a look row
+    (LookTable.Is(row, "arrow")) is the row's own word, the way the rules want it, and is left out."""
+    pat = re.compile(r'"(' + "|".join(re.escape(k) for k in sorted(ids, key=len, reverse=True)) + r')"')
+    trait = re.compile(r'\bLookTable\.(?:Is|Word|BuildingIs|BuildingWord)\((?:[^()]|\([^()]*\))*\)')
+    for n, line in code_lines(path):
+        code = trait.sub("", line.split("//")[0])
+        words = set(pat.findall(code))
+        if words and ("item" in code.lower() or len(words) >= 3):
+            yield n, line
+
+
+# Scripted scenes that hand the hero a pile to film a moment; they name what they give on purpose, like the proof scenes.
+ITEM_SCENES = ("SwarmShot",)
+
+
 def t_item_names():
-    """Item ids (content/items.json: wood, stone, plank, the ores and bars) typed in drawing, screen or bridge code (21 Nov,
-    shift-game-design: world is moving them into the look table)."""
-    return literal_count(WORLD + UI + BRIDGE, rows("items.json"))
+    """Item ids (content/items.json: wood, stone, plank, the ores and bars) looked up by name in drawing, screen or bridge code
+    (21 Nov, shift-game-design: world moved the item looks into the look table's "items" rows; what is left goes there too)."""
+    ids = rows("items.json")
+    per = collections.Counter()
+    for rel in WORLD + UI + BRIDGE:
+        for p in cs_files(rel):
+            if os.path.basename(p).startswith(ITEM_SCENES):
+                continue
+            hits = sum(1 for _ in item_lookups(p, ids))
+            if hits:
+                per[short(p)] += hits
+    return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
 
 
 def t_hand_kind_caches():
@@ -445,7 +474,7 @@ TARGETS = [
     ("B1d", "Kind names typed in screen code", t_kind_names_ui, 0, "jam"),
     ("B1e", "Kind names typed in the bridge", t_kind_names_bridge, 0, "jam"),
     ("B1f", "Node kinds (woods, quarry, ores) typed in drawing, screen or bridge code", t_node_names, 0, "jam"),
-    ("B1g", "Item names typed in drawing, screen or bridge code", t_item_names, 0, "jam"),
+    ("B1g", "Lines looking an item up by its name in drawing, screen or bridge code", t_item_names, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),

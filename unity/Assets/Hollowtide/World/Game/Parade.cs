@@ -1919,14 +1919,14 @@ namespace Hollowtide.World
                         foreach (var p in bodyPoints)
                         {
                             float d = solid.Depth(p);   // above 0 inside, below 0 the gap outside
-                            if (d > inside) { inside = d; nearAt = p; inItem = mesh.name; inCenter = place.MultiplyPoint3x4(mesh.bounds.center); }
+                            if (d > inside) { inside = d; nearAt = p; inItem = mesh.name + (mesh.isReadable ? " (read by its vertices)" : " (read by its box corners)"); inCenter = place.MultiplyPoint3x4(mesh.bounds.center); }
                             if (-d < gap) { gap = Mathf.Max(0f, -d); if (inside == 0f) nearAt = p; }
                         }
                     }
                     Sink n = null, m = null;
                     if (deep > 0.05f) n = Note("hero stack ground", "hero stack", "ground", deep, low, hero.Playing);
                     // Which part of him it is (the bone nearest the body point): an elbow drawn back through the logs is not his back.
-                    string part = hero.Playing + ", near his " + NearestBone(hero.Model, nearAt);
+                    string part = hero.Playing + ClipTime(hero.Model) + ", near his " + NearestBone(hero.Model, nearAt);
                     // For world (21 Nov): the contact and the item it is in, in his chest's frame, and the item's mesh (wood or stone).
                     var chestNow = chestBone ??= FindBone(hero.Model, "chest");
                     if (inItem != null && chestNow != null)
@@ -2056,6 +2056,17 @@ namespace Hollowtide.World
             foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.ToLowerInvariant() == part) return t;
             foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.ToLowerInvariant().Contains(part)) return t;
             return null;
+        }
+
+        // How far into his clips he is (0 to 1 a round), from his legacy Animation, every clip playing with weight: world asked for it
+        // to find a contact's moment (21 Nov).
+        static string ClipTime(Transform model)
+        {
+            var anim = model != null ? model.GetComponentInChildren<Animation>() : null;
+            if (anim == null) return "";
+            var parts = new List<string>();
+            foreach (AnimationState st in anim) if (st.enabled && st.weight > 0.01f) parts.Add($"{st.name} {st.normalizedTime % 1f:0.00} (weight {st.weight:0.00})");
+            return parts.Count == 0 ? "" : " at " + string.Join(", ", parts);
         }
 
         static string NearestBone(Transform model, Vector3 p)

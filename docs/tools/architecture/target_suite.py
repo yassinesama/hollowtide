@@ -360,7 +360,9 @@ def hard(over):
     f = sorted((x for x in lizard_rows() if x[0] > over), reverse=True)
     if not lizard_rows():
         return -1, ["lizard did not run (pipx install lizard)"]
-    return len(f), [f"{name} in {file}: score {score}" for score, _, file, name in f[:5]]
+    # Every one, hardest first (21 Nov): a refusal names the one that is NEW against the last pushed commit (health.py), and the
+    # printer shows five. With only the top five here, a refusal named the hardest function instead of the one that rose.
+    return len(f), [f"{name} in {file}: score {score}" for score, _, file, name in f]
 
 
 def t_very_hard_functions():
@@ -501,7 +503,7 @@ def main():
             note = f"   down from {top}"
         print(f"{state} {tid:4} {count:5} (goal {'-' if goal is None else goal}, {when:5})  {name}{note}")
         if verbose or note.startswith("   ROSE"):
-            for ex in examples:
+            for ex in examples[:5]:
                 print(f"             {ex}")
     print(f"\n{total - red} green, {red} red of {total} targets")
     if record:

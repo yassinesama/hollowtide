@@ -32,7 +32,7 @@ COVER = os.path.join(ROOT, "docs", "architecture-coverage.json")
 MAX_LINES = 12
 
 
-def head_counts(tools, tree="HEAD"):
+def head_counts(tools, tree="HEAD", checks=None):
     """The counts of the last COMMIT (the push sends commits): the checks folder run on a copy of HEAD. Ceilings stay the tree's file.
     20 Nov: a ceiling recorded from the working tree had taken in another session's uncommitted merges, and the push then refused
     the commit that did not hold them."""
@@ -40,6 +40,11 @@ def head_counts(tools, tree="HEAD"):
     tmp = head_copy(["sim", "sim-tests", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide", "docs/architecture-target-counts.json"], tree)
     if not tmp:
         raise SystemExit("health: could not copy the last commit to measure it (git archive failed); nothing measured")
+    if checks:
+        # Another commit's code measured by these checks (new_against_pushed: the same rules on both sides of a comparison).
+        shutil.rmtree(os.path.join(tmp, "docs", "tools"), ignore_errors=True)
+        arch = subprocess.run(["git", "-C", ROOT, "archive", checks, "--", "docs/tools"], capture_output=True)
+        subprocess.run(["tar", "-x", "-C", tmp], input=arch.stdout)
     try:
         run = subprocess.run([sys.executable, "-I", "-c",
                               "import sys, json; sys.path.insert(0, 'docs/tools/architecture'); import target_suite as T;"
@@ -74,6 +79,8 @@ def structure(tools=True, of_head=False, of_index=False):
         rows = [r if r[2] > before.get(r[0], r[2]) else (r[0], r[1], r[2], r[3], r[4], None, r[6]) for r in head_counts(tools, "index")]
     else:
         rows = head_counts(tools) if of_head else target_suite.measure(tools=tools)
+    rose = [r[0] for r in rows if r[5] is not None and r[2] >= 0 and r[2] > r[5]]
+    before = new_against_pushed(tools, rose) if rose and (of_head or of_index) else {}
     for tid, name, count, goal, when, top, examples in rows:
         total += 1
         if count < 0:
@@ -82,11 +89,29 @@ def structure(tools=True, of_head=False, of_index=False):
         if goal is not None and count > goal:
             red += 1
         if top is not None and count > top:
-            where = examples[0] if examples else ""
+            # The ones not there at the last pushed commit (21 Nov: T4 rose on HeroLook's constructor, and the line named
+            # StepMerges, the hardest function, which nobody had touched); the first example when that cannot be told.
+            new = [e for e in examples if key_of(e) not in before.get(tid, set())] if tid in before else []
+            where = "new: " + "; ".join(new[:3]) if new else (examples[0] if examples else "")
             problems.append(f"ROSE   {tid} {name}: {top} -> {count}  ({where})")
     if unmeasured:
         problems.append(f"TOOLS  not measured: {', '.join(unmeasured)} (needs npx and lizard)")
     return problems, f"targets {total - red}/{total} green"
+
+
+def key_of(example):
+    """An example without its score, so a function that only got harder is not taken for a new one."""
+    return example.rsplit(": score", 1)[0]
+
+
+def new_against_pushed(tools, tids):
+    """{target id: the keys of its examples at origin/main}, measured only when a count rose; empty when there is no origin."""
+    if subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "-q", "origin/main"], capture_output=True).returncode != 0:
+        return {}
+    try:
+        return {r[0]: {key_of(e) for e in r[6]} for r in head_counts(tools, "origin/main", checks="HEAD") if r[0] in tids}
+    except SystemExit:
+        return {}
 
 
 def data_model(of_index=False):

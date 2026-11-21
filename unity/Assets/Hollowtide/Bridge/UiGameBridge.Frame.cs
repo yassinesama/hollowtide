@@ -323,7 +323,8 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < nt.ToCome.Count; i++) { var j = nt.ToCome[i]; var cm = st.toCome[i]; cm.rift = j.rift; cm.kind = j.kind; cm.count = j.count; cm.seconds = j.seconds; }
             if (!nt.HasScore) st.score = null;
             else if (st.score == null || st.score.nightsSurvived != nt.ScoreNights || st.score.won != nt.ScoreWon)
-                st.score = new UiRunScore { nightsSurvived = nt.ScoreNights, secondsInLastNight = nt.ScoreSeconds, fireHpAtLastDawn = nt.ScoreFireHp, won = nt.ScoreWon };
+                st.score = new UiRunScore { nightsSurvived = nt.ScoreNights, secondsInLastNight = nt.ScoreSeconds, fireHpAtLastDawn = nt.ScoreFireHp, won = nt.ScoreWon,
+                    cause = nt.ScoreCause, killed = nt.ScoreKilled, built = nt.ScoreBuilt, secondsPlayed = nt.ScorePlayed };
             if (nt.ResultNight < 0) st.nightResult = null;
             else if (st.nightResult == null || st.nightResult.night != nt.ResultNight || st.nightResult.attempt != nt.ResultAttempt || st.nightResult.lost != nt.ResultLost)
                 st.nightResult = new UiNightResult

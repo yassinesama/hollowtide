@@ -44,6 +44,10 @@ namespace Hollowtide.Bridge
             public bool HasScore, ScoreWon;
             public int ScoreNights, ScoreFireHp;
             public float ScoreSeconds;
+            // 21 Nov, card leaderboard (sim ee6e9dec): the run summary, copied as the rules hand it.
+            public string ScoreCause;
+            public int ScoreKilled, ScoreBuilt;
+            public float ScorePlayed;
         }
 
         public static Copy Now = new Copy();
@@ -82,7 +86,7 @@ namespace Hollowtide.Bridge
             var st = real.Sim.State;
             var c = new Copy { On = st.NightTrialsOn, CanRetry = st.CanRetryNight, Waiting = st.WaitingRetry, Attempt = st.NightAttempt, NextNight = st.NextNightNumber, NightsSurvived = st.NightsSurvived };
             var sc = st.Score;
-            if (sc != null) { c.HasScore = true; c.ScoreWon = sc.Won; c.ScoreNights = sc.NightsSurvived; c.ScoreFireHp = sc.FireHpAtLastDawn; c.ScoreSeconds = sc.SecondsInLastNight; }
+            if (sc != null) { c.HasScore = true; c.ScoreWon = sc.Won; c.ScoreNights = sc.NightsSurvived; c.ScoreFireHp = sc.FireHpAtLastDawn; c.ScoreSeconds = sc.SecondsInLastNight; c.ScoreCause = sc.CauseKind; c.ScoreKilled = sc.EnemiesKilled; c.ScoreBuilt = sc.BuildingsBuilt; c.ScorePlayed = sc.SecondsPlayed; }
             // The live extras each on their own: one that throws is said and skipped, never the whole copy.
             void Part(string name, System.Action f) { try { f(); } catch (System.Exception e) { if (saidThrows.Add(name + e.Message)) UnityEngine.Debug.LogError($"night trials view: {name} threw: {e}"); } }
             Part("enemies left", () => { c.EnemiesLeft = st.NightEnemiesLeft; c.DayAttackLeft = st.DayAttackLeft; c.CapSecondsLeft = st.NightCapSecondsLeft; });

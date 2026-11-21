@@ -1864,7 +1864,7 @@ namespace Hollowtide.World
                 foreach (var (kind, b) in deadBodies)
                 {
                     var bottom = new Vector3(b.center.x, b.min.y, b.center.z);
-                    float under = Ground.At(b.center.x, b.center.z) - b.min.y;
+                    float under = UnderBox(b);
                     Sink n = null;
                     if (under > 0.35f) n = Note("dead " + kind, "dead " + kind, "ground", under, bottom, null);
                     else if (wg.RockCoveredExact(b.center.x, b.center.z, b.min.y + 0.35f))
@@ -1881,7 +1881,7 @@ namespace Hollowtide.World
                     var b = box.Value; string kind = names[e.Kind[s]];
                     bool flies = flying != null && e.Kind[s] < flying.Count && flying[e.Kind[s]];
                     var bottom = new Vector3(b.center.x, b.min.y, b.center.z);
-                    float under = Ground.At(b.center.x, b.center.z) - b.min.y;
+                    float under = UnderBox(b);
                     float allowed = flies ? 0.2f : 0.35f + (kind == "skull_colossus" ? 0.45f : 0f);
                     Sink n = null;
                     if (under > allowed) n = Note((flies ? "fly " : "walk ") + kind, kind, "ground", under, bottom, null);
@@ -1897,7 +1897,7 @@ namespace Hollowtide.World
                     var box = BodyPicks.UnitBox(s);
                     if (!box.HasValue) continue;
                     var b = box.Value; string kind = u.Kind[s] >= 0 && u.Kind[s] < unames.Count ? unames[u.Kind[s]] : "soldier";
-                    float under = Ground.At(b.center.x, b.center.z) - b.min.y;
+                    float under = UnderBox(b);
                     if (under <= 0.35f) continue;
                     var bottom = new Vector3(b.center.x, b.min.y, b.center.z);
                     var n = Note("unit " + kind, kind, "ground", under, bottom, null);
@@ -1910,7 +1910,9 @@ namespace Hollowtide.World
                     string name = $"{sinkPictures}-{found.What.Replace(' ', '-')}";
                     found.Picture = name + "-*.png";
                     if (isHero) hero.Freeze();
-                    yield return PhotoAround(dir, name, where + Vector3.up * 0.3f, distance, 10f);
+                    // The hero close and low (3.5 m at 10 degrees: the contact on his body); anything else from higher up (8 m at 35
+                    // degrees), so the hero and his stack nearby do not fill the frame (first run: the drakeling's picture was all logs).
+                    yield return PhotoAround(dir, name, where + Vector3.up * 0.3f, isHero ? 3.5f : Mathf.Max(8f, distance), isHero ? 10f : 35f);
                     if (isHero) hero.Unfreeze();
                 }
             }
@@ -1924,6 +1926,15 @@ namespace Hollowtide.World
             for (var p = r.transform.parent; p != null && p != model; p = p.parent)
                 if (p.name.ToLowerInvariant().Contains("hand")) return Top(r.transform, p);
             return null;
+        }
+
+        // How far a drawn box's bottom is under the LOWEST ground beneath it (its middle and four bottom corners). A body lying on a
+        // slope has its low edge over lower ground: measured at its middle it read 0.35 m into a slope it only lay on (first runs, 21 Nov).
+        static float UnderBox(Bounds b)
+        {
+            float g = Ground.At(b.center.x, b.center.z);
+            for (int c = 0; c < 4; c++) g = Mathf.Min(g, Ground.At((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.z : b.max.z));
+            return g - b.min.y;
         }
 
         static void Deepest(Vector3 p, ref float deep, ref Vector3 low)

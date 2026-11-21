@@ -2,11 +2,11 @@
 WorldGame.Exploder.cs
 
 ## Enemy kinds typed by name, per code file
-runner: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-bat: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-husk: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-golem: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-rift_mother: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+runner: typed nowhere
+bat: typed nowhere
+husk: typed nowhere
+golem: typed nowhere
+rift_mother: typed nowhere
 bone_hound: typed nowhere
 rift_ox: typed nowhere
 bone_dragon: typed nowhere
@@ -21,7 +21,7 @@ bone_archer: typed nowhere
 shield_husk: typed nowhere
 ram_carrier: typed nowhere
 bone_clogger: typed nowhere
-exploder: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+exploder: typed nowhere
 skeleton_catapult: typed nowhere
 
 ## Building kinds typed by name, per code file
@@ -45,6 +45,7 @@ barracks: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 hearthfire: typed nowhere
 outpost: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 belt: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
+belt: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 belt_bridge: typed nowhere
 belt_water: typed nowhere
 belt_junction: typed nowhere
@@ -52,20 +53,19 @@ belt_overflow: typed nowhere
 belt_gate: typed nowhere
 belt_filter: typed nowhere
 watcher: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
-watcher: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
 walls: unity/Assets/Hollowtide/Bridge/LiveLink.cs x1
 walls: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x1
 walls: unity/Assets/Hollowtide/World/Core/BuildingRenderer.cs x1
 walls: unity/Assets/Hollowtide/World/Core/WallRenderer.cs x1
-walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x4
 walls: unity/Assets/Hollowtide/World/Game/LookTable.cs x1
 walls: unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs x2
 walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
 
 ## Soldier kinds typed by name, per code file
-archer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-knight: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-pyromancer: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+archer: typed nowhere
+knight: typed nowhere
+pyromancer: typed nowhere
 
 ## JSON keys read by hand outside the rules loader
 unity/Assets/Hollowtide/Bridge/ContentSource.cs: limits x1
@@ -82,7 +82,7 @@ unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadow
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: baked x1, glowColour x2, glowLight x1, held x1, model x3, skinned x2, slot x1, texture x2
 unity/Assets/Hollowtide/World/Game/HeroLook.cs: upper_shoot x1
-unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, buildings x1, by x2, clips x1, colour x1, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, items x1, model x2, motion x1, nodes x1, poses x1, prop x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, waitsLeft x1, walk x1, walls x1
+unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, buildings x1, by x2, clips x1, colour x2, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, items x1, model x2, models x1, motion x1, nodes x1, poses x1, prop x1, shots x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, waitsLeft x1, walk x1, walls x1
 unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, present x1, strike_point x1
 unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, down x1, dust x2, flies x2, from x2, glow x1, glowPart x1, hide x1, hidePart x1, hideWhen x1, impact x1, keys x1, layer x1, mesh x1, needsWindup x2, off x1, offset x1, on x2, part x3, parts x2, poses x1, reach x1, shake x1, shakeThere x2, smooth x1, spark x1, strike x1, up x1, wheels x1, wholeBody x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
@@ -91,7 +91,7 @@ unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs: attack x1, attackPose x1,
 unity/Assets/Hollowtide/World/Feel/CreatureMotion.cs: arm_l x3, arm_r x4, forearm_l x1, forearm_r x1, mace x1, shin_l x2, shin_r x2, staff x1, thigh_l x2, thigh_r x2, torso x5
 unity/Assets/Hollowtide/World/Feel/StoreLooks.cs: shaft x1, tip x1, tub x3
 unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, holy x1, rock x1, spark x1
-unity/Assets/Hollowtide/World/Editor/IconRender.cs: color x1, cycle x2, iconStack x1, material x1, model x1, portrait x1, poses x2, retired x2, tiers x1, walls x1, watcher x1
+unity/Assets/Hollowtide/World/Editor/IconRender.cs: belt x1, color x1, cycle x2, hub x1, iconStack x1, material x1, model x1, plank_fence x1, portrait x1, poses x2, retired x2, saw_bench x1, stump x1, tiers x1, tint x1, unload_bench x1, walls x1, wheel_bench x1
 
 ## Models the game can find (art table)
 alert_air_spotted_1.ogg
@@ -801,6 +801,7 @@ units pyromancer: {"attack": "Spellcast", "glow": [0.45, 0.12, 0.02], "handFlame
 buildings arrow_tower: {"ammoPart": "arrow", "flash": "arrow", "hex": "building_tower_base_blue", "oak": "arrow_tower", "store": "pile", "tower": "bow", "wooden": true}
 buildings ballista_mast: {"ammoPart": "bolt", "crew": "ballista", "oak": "ballista_mast"}
 buildings barracks: {"hex": "building_barracks_blue", "oak": "barracks", "wooden": true}
+buildings belt: {"icon": "belt"}
 buildings belt_filter: {"block": "filter"}
 buildings belt_gate: {"block": "gate"}
 buildings belt_junction: {"hub": "junction", "made": "hub", "oak": "belt_junction", "oakMade": "side_arrows"}
@@ -829,15 +830,15 @@ buildings storehouse: {"hex": "building_market_blue", "oak": "storehouse_rack", 
 buildings tesla_tower: {"flash": "spark", "hex": "building_tower_A_yellow", "oak": "tesla_tower", "still": true, "tower": "coil", "wooden": true}
 buildings unloader: {"made": "unload_bench", "oak": "unloader", "oakMade": "oak_unloader", "plain": true, "unloads": true}
 buildings volley_tower: {"ammoPart": "volley", "crew": "volley"}
-buildings watcher: {"block": "lamp"}
+buildings watcher: {"block": "lamp", "iconTight": 0.72}
 walls gate: {"gate": true, "hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "unnamed": true, "wood": true}
 walls gate_plank: {"else": "gate", "gate": true, "oak": "gate_plank", "wood": true}
 walls gate_reinforced: {"else": "gate", "gate": true, "oak": "gate_reinforced"}
-walls gate_stone: {"else": "gate", "gate": true, "oak": "gate_stone"}
+walls gate_stone: {"else": "gate", "gate": true, "masonry": true, "oak": "gate_stone"}
 walls palisade: {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade", "wood": true}
 walls plank: {"made": "plank_fence", "oak": "wall_plank", "post": "plank", "wood": true}
 walls reinforced: {"oak": "wall_reinforced"}
-walls stone: {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true, "post": "stone"}
+walls stone: {"hex": "wall_straight", "length": 1.6, "masonry": true, "oak": "wall_stone", "plinth": true, "post": "stone"}
 effects bat: {"death": "puff"}
 effects husk: {"death": "bones"}
 effects necromancer: {"special": "raise"}

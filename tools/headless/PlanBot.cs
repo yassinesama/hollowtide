@@ -71,13 +71,15 @@ namespace Hollowtide.Headless
             public int GrowFrom;
             /// <summary>Belts a stuck camp or maker again by day (the sense fix).</summary>
             public bool Relink = true;
-            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Relink = Relink };
-            public string Json() => new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom, ["relink"] = Relink, ["moves"] = new JArray(Moves.Select(m => m.Json())) }.ToString(Newtonsoft.Json.Formatting.Indented);
+            /// <summary>Once its plan is done, spends what is spare: grows the fire, else upgrades its towers (the lazy bot does not).</summary>
+            public bool SpendSpare = true;
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Relink = Relink, SpendSpare = SpendSpare };
+            public string Json() => new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom, ["relink"] = Relink, ["spendSpare"] = SpendSpare, ["moves"] = new JArray(Moves.Select(m => m.Json())) }.ToString(Newtonsoft.Json.Formatting.Indented);
             public static Plan Read(string file)
             {
                 var j = JObject.Parse(File.ReadAllText(file));
                 return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = j["moves"]!.Select(Move.Parse).ToList(),
-                                  Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Relink = (bool?)j["relink"] ?? true };
+                                  Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Relink = (bool?)j["relink"] ?? true, SpendSpare = (bool?)j["spendSpare"] ?? true };
             }
         }
 
@@ -105,6 +107,8 @@ namespace Hollowtide.Headless
         State St => sim.State;
         /// <summary>Building time: the day and the dusk before the night (a player builds through dusk too).</summary>
         bool Day => St.Clock.Phase == Phase.Day || St.Clock.Phase == Phase.Dusk;
+        /// <summary>21 Nov (sense at the cause): no new building in the last 25 s of the day, so what stands at dusk has had time to be belted and fed.</summary>
+        bool LateDay => St.Clock.Phase == Phase.Day && St.Clock.SecondsLeftInPhase < 25;
 
         /// <summary>One decision step. Call once per tick, before sim.Tick(); it acts once a second.</summary>
         public void Step()
@@ -127,6 +131,7 @@ namespace Hollowtide.Headless
         {
             var m = plan.Moves[next];
             if (early.Contains(next)) return Settle(m, null);
+            if (m.Do == "build" && LateDay) return false;   // waits for dusk; the wait clock does not run
             var c = CommandFor(m, out string? wait, out string? skip);
             if (skip != null) return Settle(m, "skipped: " + skip);
             if (m.Do == "stand") return Settle(m, null);
@@ -161,6 +166,7 @@ namespace Hollowtide.Headless
             {
                 var m = plan.Moves[i];
                 if (early.Contains(i) || m.Do == "upgrade" || m.Do == "grow" || m.Do == "stand") continue;
+                if (m.Do == "build" && LateDay) continue;
                 var c = CommandFor(m, out _, out _);
                 if (c == null) continue;
                 var r = sim.Apply(c);
@@ -262,6 +268,7 @@ namespace Hollowtide.Headless
         readonly Dictionary<int, int> relinkedOnDay = new Dictionary<int, int>();
         readonly Dictionary<int, int> standingSince = new Dictionary<int, int>();
         readonly HashSet<int> campFor = new HashSet<int>();
+        readonly Dictionary<int, int> relinkTries = new Dictionary<int, int>(), hungrySeconds = new Dictionary<int, int>();
         readonly List<Vec2> extraCamps = new List<Vec2>();
         public int Relinks;
 
@@ -308,15 +315,28 @@ namespace Hollowtide.Headless
                     break;
                 }
             }
+            // A tower empty for three minutes of daylight, after its camp was tried, is taken down: a sensible player stops paying for it.
+            foreach (var (tid, tat) in hungry)
+            {
+                hungrySeconds[tid] = hungrySeconds.GetValueOrDefault(tid) + 5;
+                if (hungrySeconds[tid] >= 180 && sim.Apply(new Remove(tid)).Ok) { TakenDown++; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a tower at ({tat.x:0},{tat.y:0}) empty for 3 minutes of day: taken down"); }
+            }
+            foreach (var k in hungrySeconds.Keys.ToList()) if (!hungry.Any(h => h.id == k)) hungrySeconds.Remove(k);
             foreach (var (id, at) in stuck)
             {
                 if (relinkedOnDay.TryGetValue(id, out int d) && sim.TickCount - d < 30 * SimTime.TicksPerSecond) continue;
                 relinkedOnDay[id] = sim.TickCount;
+                relinkTries[id] = relinkTries.GetValueOrDefault(id) + 1;
+                if (relinkTries[id] > 3)
+                {   // three tries, no belt anywhere: taken down
+                    if (sim.Apply(new Remove(id)).Ok) { TakenDown++; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a camp or maker at ({at.x:0},{at.y:0}) has no belt anywhere: taken down"); }
+                    continue;
+                }
                 foreach (var to in hungry.Where(h => Vec2.Dist(h.at, at) <= 20).OrderBy(h => Vec2.Dist(h.at, at)).Select(h => h.id).Append(St.Hearthfire.Id))
                 {
                     var r = sim.RouteBelt(id, to);
                     if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
-                    Relinks++;
+                    Relinks++; relinkTries.Remove(id);
                     Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a stuck {T.Buildings[St.Buildings.Items[St.Buildings.TryResolve(id, out int ss) ? ss : 0].Kind].Name} at ({at.x:0},{at.y:0}) belted to {(to == St.Hearthfire.Id ? "the fire" : "a hungry tower")}");
                     hungry.RemoveAll(h => h.id == to);
                     break;
@@ -324,8 +344,45 @@ namespace Hollowtide.Headless
             }
         }
 
+        readonly HashSet<int> sightChecked = new HashSet<int>();
+        public int TakenDown;
+
+        /// <summary>A planned tower that stands and reaches no road point it can see is taken down (its price partly back), once.</summary>
+        void BlindTowers()
+        {
+            foreach (var kv in ids.ToList())
+            {
+                if (sightChecked.Contains(kv.Value) || !St.Buildings.TryResolve(kv.Value, out int s)) continue;
+                var b = St.Buildings.Items[s];
+                if (b.Wrecked || b.Rising || !St.IsTower(b)) continue;
+                sightChecked.Add(kv.Value);
+                if (SenseRules.SeesRoad(sim, b)) continue;
+                if (sim.Apply(new Remove(kv.Value)).Ok) { TakenDown++; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {T.Buildings[b.Kind].Name} at ({b.Pos.x:0},{b.Pos.y:0}) sees no road: taken down"); }
+            }
+        }
+
+        /// <summary>
+        /// 21 Nov (sense: spends what it gathers): the plan done and over 300 wood in the pile by day, it grows the fire, else upgrades the
+        /// standing tower on its lowest tier (one try per tower per 5 s round).
+        /// </summary>
+        void SpendSpare()
+        {
+            if (!plan.SpendSpare || next < plan.Moves.Count || St.Clock.Phase != Phase.Day) return;
+            int wood = St.PileByItem[St.ItemIndex("wood")];
+            if (wood < 300) return;
+            if (sim.Apply(new GrowHearthfire()).Ok) { Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s spare wood: the fire grows to level {St.Hearthfire.Level}"); return; }
+            foreach (var id in ids.Values.OrderBy(i => St.Buildings.TryResolve(i, out int s) ? St.Buildings.Items[s].Material : 99))
+            {
+                if (!St.Buildings.TryResolve(id, out int s) || St.Buildings.Items[s].Wrecked || !St.IsTower(St.Buildings.Items[s])) continue;
+                if (sim.Apply(new UpgradeBuilding(id)).Ok) { Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s spare wood: tower at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) upgraded"); return; }
+            }
+        }
+
+
         void Mend()
         {
+            SpendSpare();
+            BlindTowers();
             if (Relinking) Relink();
             // His focus habits on each new tower (19 Nov, StyleBase): ballista the strongest, volley the weakest, arrow towers the archers.
             foreach (var id in ids.Values)

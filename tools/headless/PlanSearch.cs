@@ -21,10 +21,10 @@ namespace Hollowtide.Headless
     {
         public sealed class Score : IComparable<Score>
         {
-            public int Held, Kills; public long Lasted; public float FireLeft, Leaks, Spent;
+            public int Held, Kills, SenseBreaks; public long Lasted; public float FireLeft, Leaks, Spent;
             public int CompareTo(Score o) =>
-                Held != o.Held ? Held.CompareTo(o.Held) : Lasted / 100 != o.Lasted / 100 ? Lasted.CompareTo(o.Lasted) : Kills != o.Kills ? Kills.CompareTo(o.Kills) : FireLeft != o.FireLeft ? FireLeft.CompareTo(o.FireLeft) : Leaks != o.Leaks ? -Leaks.CompareTo(o.Leaks) : -Spent.CompareTo(o.Spent);
-            public override string ToString() => $"held {Held} nights, lasted {Lasted / 20} s, kills {Kills}, fire left {FireLeft:0}, leaks {Leaks:0}, spent {Spent:0}";
+                Held != o.Held ? Held.CompareTo(o.Held) : SenseBreaks != o.SenseBreaks ? -SenseBreaks.CompareTo(o.SenseBreaks) : Lasted / 100 != o.Lasted / 100 ? Lasted.CompareTo(o.Lasted) : Kills != o.Kills ? Kills.CompareTo(o.Kills) : FireLeft != o.FireLeft ? FireLeft.CompareTo(o.FireLeft) : Leaks != o.Leaks ? -Leaks.CompareTo(o.Leaks) : -Spent.CompareTo(o.Spent);
+            public override string ToString() => $"held {Held} nights, sense breaks {SenseBreaks}, lasted {Lasted / 20} s, kills {Kills}, fire left {FireLeft:0}, leaks {Leaks:0}, spent {Spent:0}";
         }
 
         /// <summary>Nights held (to the last one played, or the one before the fire fell), fire life left, leaks and spending, summed over games.</summary>
@@ -38,6 +38,7 @@ namespace Hollowtide.Headless
                 foreach (var n in g.Nights)
                 {
                     s.Kills += n.KillsBy.Values.Sum();
+                    if (n.Sense != null) s.SenseBreaks += n.Sense.Count;
                     if (n.Night > held) continue;
                     s.FireLeft += n.LowestCorePct; s.Leaks += n.CoreDamage; s.Spent += n.PileSpent;
                 }
@@ -80,6 +81,7 @@ namespace Hollowtide.Headless
                 sim.Apply(new DebugBuildRadius(0));
                 foreach (var item in new[] { "wood", "plank", "stone", "block" }) sim.Apply(new DebugGive(item, 100000));
                 var s = new Spots { Fire = sim.State.Hearthfire.Pos };
+                var towerTry = new List<Vec2>();
                 var st = sim.State; var woods = new List<Vec2>();
                 for (int i = 0; i < st.Nodes.High; i++)
                     if (st.Nodes.IsAlive(i) && st.Nodes.Items[i].Kind >= 0 && st.Nodes.Items[i].Remaining >= 1 && st.NodeKindName(st.Nodes.Items[i].Kind) == "woods") woods.Add(st.Nodes.Items[i].Pos);
@@ -89,10 +91,19 @@ namespace Hollowtide.Headless
                         var p = new Vec2(s.Fire.x + x, s.Fire.y + y);
                         if (Vec2.Dist(p, s.Fire) > 32) continue;
                         if (woods.Any(w => Vec2.Dist(w, p) <= 2.5f) && sim.Check(new PlaceBuilding("lumber_camp", p, 0)).Ok) s.Camps.Add(p);   // on trees, or it cuts nothing
-                        if (Vec2.Dist(p, s.Fire) >= 5 && sim.Check(new PlaceBuilding("arrow_tower", p, 0)).Ok) s.Towers.Add(p);
+                        if (Vec2.Dist(p, s.Fire) >= 5 && sim.Check(new PlaceBuilding("arrow_tower", p, 0)).Ok) towerTry.Add(p);
                         var m = new Vec2(p.x + 0.5f, p.y + 0.5f);
                         if (sim.Check(new PlaceBuilding("sawmill", m, 0)).Ok) s.Mills.Add(m);
                     }
+                // 21 Nov (sense at the cause): only spots where an arrow tower would reach and see a road point (placed on this throwaway game, asked, taken away)
+                for (int i = 0; i < 40; i++) sim.Tick();   // the roads are traced on the first ticks
+                foreach (var p in towerTry)
+                {
+                    var r = sim.Apply(new PlaceBuilding("arrow_tower", p, 0));
+                    if (!r.Ok) continue;
+                    if (sim.World.Buildings.TryResolve(r.Id, out int bs) && SenseRules.SeesRoad(sim, sim.World.Buildings.items[bs])) s.Towers.Add(p);
+                    sim.Apply(new Remove(r.Id));
+                }
                 return s;
             }
         }

@@ -1,607 +1,701 @@
 {
- "name": "strong",
- "wait": 40,
- "growWait": 120,
- "ahead": 3,
- "growFrom": 1,
- "relink": true,
- "moves": [
-  {
-   "do": "stand",
-   "x": 7.0,
-   "y": -4.0
-  },
-  {
-   "do": "build",
-   "id": "camp52794",
-   "kind": "lumber_camp",
-   "x": -1.0,
-   "y": -24.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp62495",
-   "kind": "lumber_camp",
-   "x": 7.0,
-   "y": 17.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "saw62496",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "saw62496",
-   "kind": "sawmill",
-   "x": 12.5,
-   "y": 15.5,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp62495",
-   "to": "saw62496"
-  },
-  {
-   "do": "build",
-   "id": "tower52793",
-   "kind": "ballista_mast",
-   "x": 7.0,
-   "y": -24.0,
-   "rot": 0
-  },
-  {
-   "do": "grow"
-  },
-  {
-   "do": "link",
-   "from": "camp52794",
-   "to": "tower52793"
-  },
-  {
-   "do": "build",
-   "id": "camp52796",
-   "kind": "lumber_camp",
-   "x": 15.0,
-   "y": 8.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower52795",
-   "kind": "ballista_mast",
-   "x": 6.0,
-   "y": -1.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp52798",
-   "to": "tower52797"
-  },
-  {
-   "do": "link",
-   "from": "camp52796",
-   "to": "tower52795"
-  },
-  {
-   "do": "build",
-   "id": "camp52798",
-   "kind": "lumber_camp",
-   "x": 20.0,
-   "y": -17.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower52797",
-   "kind": "arrow_tower",
-   "x": 18.0,
-   "y": -2.0,
-   "rot": 0
-  },
-  {
-   "do": "grow"
-  },
-  {
-   "do": "build",
-   "id": "camp34011",
-   "kind": "lumber_camp",
-   "x": 1.0,
-   "y": -25.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower34010",
-   "kind": "arrow_tower",
-   "x": -4.0,
-   "y": -24.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp34011",
-   "to": "tower34010"
-  },
-  {
-   "do": "build",
-   "id": "camp52799",
-   "kind": "lumber_camp",
-   "x": 20.0,
-   "y": 5.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp4594",
-   "kind": "lumber_camp",
-   "x": 26.0,
-   "y": -13.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower4593",
-   "kind": "ballista_mast",
-   "x": 29.0,
-   "y": -8.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp4594",
-   "to": "tower4593"
-  },
-  {
-   "do": "link",
-   "from": "camp52799",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp99483",
-   "kind": "lumber_camp",
-   "x": -13.0,
-   "y": 14.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp52801",
-   "kind": "lumber_camp",
-   "x": -10.0,
-   "y": -18.0,
-   "rot": 0
-  },
-  {
-   "do": "upgrade",
-   "of": "tower52797"
-  },
-  {
-   "do": "build",
-   "id": "tower52800",
-   "kind": "arrow_tower",
-   "x": -16.0,
-   "y": -13.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp52801",
-   "to": "tower52800"
-  },
-  {
-   "do": "build",
-   "id": "camp47227",
-   "kind": "lumber_camp",
-   "x": 2.0,
-   "y": 15.0,
-   "rot": 0
-  },
-  {
-   "do": "upgrade",
-   "of": "tower52800"
-  },
-  {
-   "do": "upgrade",
-   "of": "tower52800"
-  },
-  {
-   "do": "link",
-   "from": "camp47227",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp52802",
-   "kind": "lumber_camp",
-   "x": -11.0,
-   "y": 11.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower4754",
-   "kind": "ballista_mast",
-   "x": 0.0,
-   "y": -20.0,
-   "rot": 0
-  },
-  {
-   "do": "grow"
-  },
-  {
-   "do": "build",
-   "id": "saw52803",
-   "kind": "sawmill",
-   "x": -13.5,
-   "y": 12.5,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "saw52803",
-   "to": "fire"
-  },
-  {
-   "do": "grow"
-  },
-  {
-   "do": "build",
-   "id": "camp52804",
-   "kind": "lumber_camp",
-   "x": 25.0,
-   "y": -11.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp4755",
-   "kind": "lumber_camp",
-   "x": -7.0,
-   "y": -24.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp57915",
-   "kind": "lumber_camp",
-   "x": -14.0,
-   "y": -17.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp51964",
-   "kind": "lumber_camp",
-   "x": 19.0,
-   "y": -20.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp51964",
-   "to": "fire"
-  },
-  {
-   "do": "link",
-   "from": "camp52802",
-   "to": "saw52803"
-  },
-  {
-   "do": "build",
-   "id": "camp57109",
-   "kind": "lumber_camp",
-   "x": -12.0,
-   "y": -22.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower57108",
-   "kind": "arrow_tower",
-   "x": 2.0,
-   "y": -17.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp57109",
-   "to": "tower57108"
-  },
-  {
-   "do": "build",
-   "id": "camp98094",
-   "kind": "lumber_camp",
-   "x": 17.0,
-   "y": 5.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp82602",
-   "kind": "lumber_camp",
-   "x": -3.0,
-   "y": -25.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp82602",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "saw98095",
-   "kind": "sawmill",
-   "x": 14.5,
-   "y": 9.5,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "saw98095",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp74664",
-   "kind": "lumber_camp",
-   "x": -8.0,
-   "y": -16.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp74664",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp65849",
-   "kind": "lumber_camp",
-   "x": -13.0,
-   "y": 0.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp65849",
-   "to": "fire"
-  },
-  {
-   "do": "link",
-   "from": "camp98094",
-   "to": "saw98095"
-  },
-  {
-   "do": "link",
-   "from": "camp4755",
-   "to": "tower4754"
-  },
-  {
-   "do": "link",
-   "from": "camp52804",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp7992",
-   "kind": "lumber_camp",
-   "x": 11.0,
-   "y": 27.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp7992",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp52806",
-   "kind": "lumber_camp",
-   "x": -13.0,
-   "y": -4.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower52805",
-   "kind": "ballista_mast",
-   "x": -18.0,
-   "y": -6.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp52806",
-   "to": "tower52805"
-  },
-  {
-   "do": "build",
-   "id": "camp52808",
-   "kind": "lumber_camp",
-   "x": -13.0,
-   "y": -16.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp52810",
-   "kind": "lumber_camp",
-   "x": 12.0,
-   "y": 3.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp69898",
-   "kind": "lumber_camp",
-   "x": 15.0,
-   "y": -14.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp4753",
-   "kind": "lumber_camp",
-   "x": 15.0,
-   "y": 3.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp69898",
-   "to": "fire"
-  },
-  {
-   "do": "upgrade",
-   "of": "tower52805"
-  },
-  {
-   "do": "link",
-   "from": "camp4753",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp97652",
-   "kind": "lumber_camp",
-   "x": -13.0,
-   "y": 0.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp97652",
-   "to": "fire"
-  },
-  {
-   "do": "build",
-   "id": "camp71692",
-   "kind": "lumber_camp",
-   "x": -12.0,
-   "y": -15.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "saw71693",
-   "kind": "sawmill",
-   "x": -10.5,
-   "y": -21.5,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "saw71693",
-   "to": "fire"
-  },
-  {
-   "do": "link",
-   "from": "camp71692",
-   "to": "saw71693"
-  },
-  {
-   "do": "build",
-   "id": "camp18777",
-   "kind": "lumber_camp",
-   "x": 18.0,
-   "y": -14.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp69897",
-   "kind": "lumber_camp",
-   "x": 21.0,
-   "y": 4.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "camp51963",
-   "kind": "lumber_camp",
-   "x": 13.0,
-   "y": 7.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower51962",
-   "kind": "arrow_tower",
-   "x": 21.0,
-   "y": 13.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp51963",
-   "to": "tower51962"
-  },
-  {
-   "do": "build",
-   "id": "tower69896",
-   "kind": "arrow_tower",
-   "x": 28.0,
-   "y": -4.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp69897",
-   "to": "tower69896"
-  },
-  {
-   "do": "build",
-   "id": "saw18778",
-   "kind": "sawmill",
-   "x": 17.5,
-   "y": -10.5,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "saw18778",
-   "to": "fire"
-  },
-  {
-   "do": "link",
-   "from": "camp18777",
-   "to": "saw18778"
-  },
-  {
-   "do": "build",
-   "id": "camp12655",
-   "kind": "lumber_camp",
-   "x": -12.0,
-   "y": -19.0,
-   "rot": 0
-  },
-  {
-   "do": "build",
-   "id": "tower12654",
-   "kind": "ballista_mast",
-   "x": -8.0,
-   "y": -12.0,
-   "rot": 0
-  },
-  {
-   "do": "link",
-   "from": "camp12655",
-   "to": "tower12654"
-  },
-  {
-   "do": "grow"
-  },
-  {
-   "do": "upgrade",
-   "of": "tower12654"
-  }
- ]
+  "name": "g19k1",
+  "wait": 40,
+  "growWait": 120,
+  "ahead": 4,
+  "growFrom": 2,
+  "relink": true,
+  "moves": [
+    {
+      "do": "stand",
+      "x": 4.0,
+      "y": -4.0
+    },
+    {
+      "do": "build",
+      "id": "camp52794",
+      "kind": "lumber_camp",
+      "x": -1.0,
+      "y": -24.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp62495",
+      "kind": "lumber_camp",
+      "x": 7.0,
+      "y": 17.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw62496",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "saw62496",
+      "kind": "sawmill",
+      "x": 12.5,
+      "y": 15.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp62495",
+      "to": "saw62496"
+    },
+    {
+      "do": "build",
+      "id": "tower52793",
+      "kind": "ballista_mast",
+      "x": 7.0,
+      "y": -24.0,
+      "rot": 0
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "link",
+      "from": "camp52794",
+      "to": "tower52793"
+    },
+    {
+      "do": "build",
+      "id": "camp52796",
+      "kind": "lumber_camp",
+      "x": 15.0,
+      "y": 8.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower52795",
+      "kind": "ballista_mast",
+      "x": 6.0,
+      "y": -1.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp52798",
+      "to": "tower52797"
+    },
+    {
+      "do": "link",
+      "from": "camp52796",
+      "to": "tower52795"
+    },
+    {
+      "do": "build",
+      "id": "camp52798",
+      "kind": "lumber_camp",
+      "x": 20.0,
+      "y": -17.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower52797",
+      "kind": "arrow_tower",
+      "x": 18.0,
+      "y": -2.0,
+      "rot": 0
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "build",
+      "id": "camp72596",
+      "kind": "lumber_camp",
+      "x": -4.0,
+      "y": -29.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower34010",
+      "kind": "arrow_tower",
+      "x": -4.0,
+      "y": -24.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw72597",
+      "kind": "sawmill",
+      "x": -3.5,
+      "y": -27.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw72597",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp72596",
+      "to": "saw72597"
+    },
+    {
+      "do": "build",
+      "id": "camp34011",
+      "kind": "lumber_camp",
+      "x": 1.0,
+      "y": -25.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp34011",
+      "to": "tower34010"
+    },
+    {
+      "do": "build",
+      "id": "camp52799",
+      "kind": "lumber_camp",
+      "x": 20.0,
+      "y": 5.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp4594",
+      "kind": "lumber_camp",
+      "x": 26.0,
+      "y": -13.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower4593",
+      "kind": "ballista_mast",
+      "x": 29.0,
+      "y": -8.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp4594",
+      "to": "tower4593"
+    },
+    {
+      "do": "link",
+      "from": "camp52799",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp99483",
+      "kind": "lumber_camp",
+      "x": -13.0,
+      "y": 14.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp52801",
+      "kind": "lumber_camp",
+      "x": -10.0,
+      "y": -18.0,
+      "rot": 0
+    },
+    {
+      "do": "upgrade",
+      "of": "tower52797"
+    },
+    {
+      "do": "build",
+      "id": "tower52800",
+      "kind": "arrow_tower",
+      "x": -16.0,
+      "y": -13.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp52801",
+      "to": "tower52800"
+    },
+    {
+      "do": "build",
+      "id": "camp47227",
+      "kind": "lumber_camp",
+      "x": 2.0,
+      "y": 15.0,
+      "rot": 0
+    },
+    {
+      "do": "upgrade",
+      "of": "tower52800"
+    },
+    {
+      "do": "build",
+      "id": "camp49205",
+      "kind": "lumber_camp",
+      "x": -8.0,
+      "y": 11.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp49205",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp72598",
+      "kind": "lumber_camp",
+      "x": -14.0,
+      "y": -24.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw72599",
+      "kind": "sawmill",
+      "x": -10.5,
+      "y": -21.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw72599",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp72598",
+      "to": "saw72599"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower52800"
+    },
+    {
+      "do": "link",
+      "from": "camp47227",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp52802",
+      "kind": "lumber_camp",
+      "x": -11.0,
+      "y": 11.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower4754",
+      "kind": "ballista_mast",
+      "x": 0.0,
+      "y": -20.0,
+      "rot": 0
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "build",
+      "id": "camp4755",
+      "kind": "lumber_camp",
+      "x": -7.0,
+      "y": -24.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw52803",
+      "kind": "sawmill",
+      "x": -13.5,
+      "y": 12.5,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp57915",
+      "kind": "lumber_camp",
+      "x": -14.0,
+      "y": -17.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw52803",
+      "to": "fire"
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "build",
+      "id": "camp52804",
+      "kind": "lumber_camp",
+      "x": 25.0,
+      "y": -14.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp51964",
+      "kind": "lumber_camp",
+      "x": 19.0,
+      "y": -20.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp51964",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp52802",
+      "to": "saw52803"
+    },
+    {
+      "do": "build",
+      "id": "camp57109",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -22.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower57108",
+      "kind": "arrow_tower",
+      "x": 2.0,
+      "y": -17.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp57109",
+      "to": "tower57108"
+    },
+    {
+      "do": "build",
+      "id": "camp98094",
+      "kind": "lumber_camp",
+      "x": 19.0,
+      "y": 9.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp82602",
+      "kind": "lumber_camp",
+      "x": 0.0,
+      "y": -23.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp82602",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp74664",
+      "kind": "lumber_camp",
+      "x": -8.0,
+      "y": -16.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp74664",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp77208",
+      "kind": "lumber_camp",
+      "x": -8.0,
+      "y": -17.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp77208",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp65849",
+      "kind": "lumber_camp",
+      "x": -13.0,
+      "y": 0.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp65849",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp4755",
+      "to": "tower4754"
+    },
+    {
+      "do": "build",
+      "id": "camp38096",
+      "kind": "lumber_camp",
+      "x": -9.0,
+      "y": 12.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw38097",
+      "kind": "sawmill",
+      "x": -6.5,
+      "y": 8.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw38097",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp38096",
+      "to": "saw38097"
+    },
+    {
+      "do": "link",
+      "from": "camp52804",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp52806",
+      "kind": "lumber_camp",
+      "x": -10.0,
+      "y": -9.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower52805",
+      "kind": "ballista_mast",
+      "x": -19.0,
+      "y": -5.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp52806",
+      "to": "tower52805"
+    },
+    {
+      "do": "build",
+      "id": "camp52808",
+      "kind": "lumber_camp",
+      "x": -13.0,
+      "y": -16.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp52810",
+      "kind": "lumber_camp",
+      "x": 12.0,
+      "y": 3.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp69898",
+      "kind": "lumber_camp",
+      "x": 15.0,
+      "y": -14.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp4753",
+      "kind": "lumber_camp",
+      "x": 15.0,
+      "y": 3.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp69898",
+      "to": "fire"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower52805"
+    },
+    {
+      "do": "link",
+      "from": "camp4753",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp97652",
+      "kind": "lumber_camp",
+      "x": -13.0,
+      "y": 0.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp49203",
+      "kind": "lumber_camp",
+      "x": 2.0,
+      "y": 13.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw49204",
+      "kind": "sawmill",
+      "x": 1.5,
+      "y": 8.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw49204",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp49203",
+      "to": "saw49204"
+    },
+    {
+      "do": "link",
+      "from": "camp97652",
+      "to": "fire"
+    },
+    {
+      "do": "build",
+      "id": "camp71692",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -15.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "saw71693",
+      "kind": "sawmill",
+      "x": -10.5,
+      "y": -21.5,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp69897",
+      "kind": "lumber_camp",
+      "x": 21.0,
+      "y": 4.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw71693",
+      "to": "fire"
+    },
+    {
+      "do": "link",
+      "from": "camp71692",
+      "to": "saw71693"
+    },
+    {
+      "do": "build",
+      "id": "camp18777",
+      "kind": "lumber_camp",
+      "x": 18.0,
+      "y": -14.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "camp51963",
+      "kind": "lumber_camp",
+      "x": 13.0,
+      "y": 7.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower69896",
+      "kind": "volley_tower",
+      "x": 28.0,
+      "y": -4.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp69897",
+      "to": "tower69896"
+    },
+    {
+      "do": "build",
+      "id": "saw18778",
+      "kind": "sawmill",
+      "x": 17.5,
+      "y": -10.5,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "saw18778",
+      "to": "fire"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower69896"
+    },
+    {
+      "do": "link",
+      "from": "camp18777",
+      "to": "saw18778"
+    },
+    {
+      "do": "build",
+      "id": "camp12655",
+      "kind": "lumber_camp",
+      "x": -12.0,
+      "y": -19.0,
+      "rot": 0
+    },
+    {
+      "do": "build",
+      "id": "tower12654",
+      "kind": "ballista_mast",
+      "x": -8.0,
+      "y": -12.0,
+      "rot": 0
+    },
+    {
+      "do": "link",
+      "from": "camp12655",
+      "to": "tower12654"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower12654"
+    },
+    {
+      "do": "grow"
+    },
+    {
+      "do": "upgrade",
+      "of": "tower12654"
+    }
+  ]
 }

@@ -22,7 +22,7 @@ def main():
     drop |= feeders
     avg = [m for m in moves if m.get("id") not in drop and m.get("from") not in drop and m.get("to") not in drop]
     json.dump(dict(strong, name="average", moves=avg, wait=60, ahead=2, growFrom=2), open(os.path.join(out, "average.json"), "w"), indent=1)
-    json.dump(dict(strong, name="lazy", moves=moves[:12], wait=60, ahead=1, growFrom=0), open(os.path.join(out, "lazy.json"), "w"), indent=1)
+    json.dump(dict(strong, name="lazy", moves=moves[:12], wait=60, ahead=1, growFrom=0, spendSpare=False), open(os.path.join(out, "lazy.json"), "w"), indent=1)
     json.dump(dict(strong, name="strong"), open(os.path.join(out, "strong.json"), "w"), indent=1)
     print(f"strong {len(moves)} moves, {len(towers)} towers; average {len(avg)} moves; lazy 12 moves")
 

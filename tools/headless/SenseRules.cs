@@ -21,6 +21,17 @@ namespace Hollowtide.Headless
     {
         public static readonly string[] Names = { "near", "fed", "belts", "faces", "spends" };
 
+        /// <summary>The tower reaches and sees at least one point of the monsters' road (the rules' own reach and sight).</summary>
+        public static bool SeesRoad(Sim sim, in Building b)
+        {
+            var w = sim.World;
+            float reach = w.TowerReach(b);
+            foreach (var r in sim.State.EnemyRoad)
+                foreach (var p in r.Points)
+                    if (Vec2.Dist(p, b.Pos) <= w.ReachAt(b, reach, p) && w.InSightAt(b, p)) return true;
+            return false;
+        }
+
         public static List<string> Check(Sim sim, int pileAdded, int pileSpent)
         {
             var bad = new List<string>();
@@ -42,11 +53,7 @@ namespace Hollowtide.Headless
                 if (k.Role == BuildingRole.Tower)
                 {
                     if (why == LightReason.EmptyShots || why == LightReason.NoBelt) bad.Add($"fed: {at} has no shots ({why})");
-                    float reach = w.TowerReach(b);
-                    bool sees = false;
-                    foreach (var p in road)
-                        if (Vec2.Dist(p, b.Pos) <= w.ReachAt(b, reach, p) && w.InSightAt(b, p)) { sees = true; break; }
-                    if (!sees) bad.Add($"faces: {at} reaches no road point it can see");
+                    if (!SeesRoad(sim, b)) bad.Add($"faces: {at} reaches no road point it can see");
                 }
                 // Full with a way out is fine (the tower it feeds is full); full with no way out, or no belt at all, is a belt to nowhere.
                 else if ((k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Refiner) && ((why == LightReason.OutputFull && b.OutWayCount == 0) || why == LightReason.NoBelt))

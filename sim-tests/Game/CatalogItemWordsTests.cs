@@ -114,6 +114,42 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void A_monsters_words_come_through_as_written()
+        {
+            var files = Files();
+            var c = Catalog.From(files);
+            var enemies = JObject.Parse(files["enemies"]);
+            foreach (var e in c.Enemies)
+            {
+                var row = (JObject)enemies[e.Id];
+                Assert.Equal((string)row["plural"], e.Plural);
+                Assert.Equal((string)row["colour"], e.Colour);
+                Assert.Equal((string)row["counter"], e.CounterLine);
+                Assert.Equal((string)row["beats"], e.Beats);
+                Assert.Equal((string)row["specialName"], e.SpecialName);
+            }
+            Assert.Equal("Skull throw", c.Enemy("bone_clogger").SpecialName);
+        }
+
+        [Fact]
+        public void A_buildings_counter_and_passives_come_through_walls_too()
+        {
+            var files = Files();
+            var c = Catalog.From(files);
+            var tesla = c.Building("tesla_tower");
+            Assert.StartsWith("Lightning for flyers", tesla.CounterLine);
+            Assert.Equal(new[] { ("Enemies/bat", "Hits flyers"), ("Enemies/shield_husk", "Lightning ignores shield domes") }, tesla.Passives);
+            Assert.Equal(4, c.Building("reinforced").Passives.Count);                  // a wall row
+            Assert.Empty(c.Building("belt_water").Passives);                           // none written: empty
+            Assert.Null(c.Building("belt_water").CounterLine);
+
+            var buildings = JObject.Parse(files["buildings"]);
+            ((JArray)buildings["arrow_tower"]["passives"]).Add(JObject.Parse("{\"icon\": \"Enemies/bat\", \"line\": \"\"}"));
+            files["buildings"] = buildings.ToString();
+            Assert.Single(Catalog.From(files).Building("arrow_tower").Passives);      // an empty line is skipped
+        }
+
+        [Fact]
         public void No_words_file_gives_no_words()
         {
             var files = Files();

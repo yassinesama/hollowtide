@@ -106,7 +106,8 @@ namespace Hollowtide.Game
             {
                 if (!(p.Value is JObject row)) continue;
                 int k = t.FindEnemy(p.Name);
-                var e = new EnemyRow { Id = p.Name, Kind = k >= 0 ? t.Enemies[k] : null, Ring = k >= 0 ? t.Enemy(k).Ring : 0, Class = k >= 0 && t.Enemies[k].Class >= 0 ? t.EnemyClasses[t.Enemies[k].Class] : null, DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Special = J.S(row, "special") };
+                var e = new EnemyRow { Id = p.Name, Kind = k >= 0 ? t.Enemies[k] : null, Ring = k >= 0 ? t.Enemy(k).Ring : 0, Class = k >= 0 && t.Enemies[k].Class >= 0 ? t.EnemyClasses[t.Enemies[k].Class] : null, DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Special = J.S(row, "special"),
+                    Plural = J.S(row, "plural"), Colour = J.S(row, "colour"), CounterLine = J.S(row, "counter"), Beats = J.S(row, "beats"), SpecialName = J.S(row, "specialName") };
                 if (counters?[p.Name] is JObject co)
                     e.Counter = new CounterRow { Flies = (bool?)co["flies"], Boss = (bool?)co["boss"], BestTowerLabel = co["bestTower"] is JObject best ? J.S(best, "label") : null };
                 c.Enemies.Add(e);
@@ -230,6 +231,8 @@ namespace Hollowtide.Game
         public string Class;
         /// <summary>Words: its name, what it is, what is special about it (null when content has not written them).</summary>
         public string DisplayName, What, Special;
+        /// <summary>More words for the screens, null when not written: its plural ("plural"), its colour as a hex word ("colour"), the sentence on what beats it ("counter"), what it beats ("beats"), the name of its special ("specialName").</summary>
+        public string Plural, Colour, CounterLine, Beats, SpecialName;
         public CounterRow Counter;
     }
 
@@ -288,6 +291,10 @@ namespace Hollowtide.Game
 
         // Words and presentation (the rules do not read them).
         public string DisplayName, What, Group, Shape, Key;
+        /// <summary>The sentence on what it is good against ("counter"); null when not written.</summary>
+        public string CounterLine;
+        /// <summary>Its card's passive lines ("passives": icon and line), in order, an entry with no line skipped; empty when none.</summary>
+        public readonly List<(string icon, string line)> Passives = new List<(string, string)>();
         /// <summary>Where it may be laid ("placement": "water", "shore"), as written, for every row; null when not written.</summary>
         public string Placement;
         /// <summary>The row's own damage factor by monster class (a tower's or a trap's "vs"), from the rules' typed kind, every class listed (1 where not written); null when the row writes none.</summary>
@@ -332,9 +339,12 @@ namespace Hollowtide.Game
             var r = new BuildingRow
             {
                 Id = id, IsWall = wall,
-                DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Group = J.S(row, "group"), Shape = J.S(row, "shape"), Key = J.S(row, "key"), Placement = J.S(row, "placement"),
+                DisplayName = J.S(row, "displayName"), What = J.S(row, "what"), Group = J.S(row, "group"), Shape = J.S(row, "shape"), Key = J.S(row, "key"), Placement = J.S(row, "placement"), CounterLine = J.S(row, "counter"),
                 BarOrder = J.F(row, "barOrder", float.NaN),
             };
+            if (row["passives"] is JArray passives)
+                foreach (var p in passives)
+                    if (p is JObject po && J.S(po, "line") is string line && line.Length > 0) r.Passives.Add((J.S(po, "icon"), line));
             int k;
             if (wall && (k = t.FindWall(id)) >= 0) r.FromWall(c, t.Walls[k]);
             else if (!wall && (k = t.FindBuilding(id)) >= 0) r.FromBuilding(c, t.Buildings[k], k, row);

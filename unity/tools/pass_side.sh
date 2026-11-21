@@ -69,9 +69,10 @@ python3 -I "$ROOT/unity/tools/mac_smoke.py" --quick "$APP"; smoke=$?
 echo "smoke exit $smoke"
 # 21 Nov (his ask on the hero card: "The crossbow is entering the floor ... Like the bat passing inside the mountains?"): every side
 # build also runs the sinking scene (nothing drawn goes into the ground or the rock), after the scenes asked for. SINKING=0 leaves it out.
-scenes=("$@")
-if [ "${SINKING:-1}" = 1 ] && [[ " ${scenes[*]} " != *" sinking "* ]]; then scenes+=(sinking); fi
-for scene in "${scenes[@]}"; do
+# (Plain words, not an array: bash 3.2 with set -u calls an empty array unbound, which stopped a run with no scenes named.)
+scenes="$*"
+if [ "${SINKING:-1}" = 1 ] && [[ " $scenes " != *" sinking "* ]]; then scenes="$scenes sinking"; fi
+for scene in $scenes; do
   if his_game; then echo "pass side: his game opened: the scenes from $scene on are skipped"; exit 75; fi
   PARADE_APP="$APP" bash "$ROOT/unity/tools/parade.sh" "$scene"
 done

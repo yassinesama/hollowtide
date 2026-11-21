@@ -540,13 +540,14 @@ namespace Hollowtide.World
         }
 
         readonly Dictionary<long, string> keyCache = new Dictionary<long, string>();
+        static string[] materials;
         string ShotKey(string name, string projectile)
         {
             if (projectile != null)
             {
                 if (shots.ContainsKey(name + "." + projectile)) return name + "." + projectile;
                 string b = projectile;
-                foreach (var m in new[] { "stone", "iron", "wood", "fire", "holy" })
+                foreach (var m in materials ??= LookTable.List("projectileMaterials"))   // Looks.json (21 Nov: typed here)
                     if (b.StartsWith(m) && b.Length > m.Length && char.IsUpper(b[m.Length])) { b = char.ToLower(b[m.Length]) + b.Substring(m.Length + 1); break; }
                 if (shots.ContainsKey(name + "." + b)) return name + "." + b;
             }

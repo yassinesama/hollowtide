@@ -140,6 +140,9 @@
     "arrow_bundle": {"arrow": true, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08}
   },
 
+  "_projectileMaterials": "The material words a projectile's name may start with (stoneArrow, ironBolt, fireVolley): a shot sound with no row of its own plays the row of the name without it (stoneArrow plays the arrow's). Since 21 Nov this replaces the list typed in SoundPlayer.cs.",
+  "projectileMaterials": ["stone", "iron", "wood", "fire", "holy"],
+
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",
   "beltShapes": ["belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left"],
 

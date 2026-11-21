@@ -30,6 +30,8 @@ namespace Hollowtide.World
         {
             public Transform A, B;
             public string Item;
+            // What it was before the saw made it (the log a plank stack was cut from): its width parts the two stacks.
+            public string From;
             public float Along, OutSpeed, MadeAt, Work, Side;
             public bool Made, Split;   // Split: a bundle the saw has cut in two, its half logs A and B
             public bool Held;          // made, waiting at the working part until the sim says it really left (ItemOut)
@@ -251,7 +253,7 @@ namespace Hollowtide.World
                 // until half a log width parts them. Their mesh runs along local z, so they take the path's own turn.
                 float opened = Mathf.Clamp01((m.Progress - CutAt) / OpenOver);
                 var halves = Quaternion.LookRotation(way, Vector3.up);
-                var gap = across * (LogWidth() / 4f * opened);
+                var gap = across * (LogWidth(p.Item) / 4f * opened);
                 Set(p.A, at - gap, halves, 1f);
                 Set(p.B, at + gap, halves, 1f);
             }
@@ -259,7 +261,7 @@ namespace Hollowtide.World
             {
                 // Made: two plank stacks riding out half a log width apart, popping up a hand's breadth as the half
                 // logs turn into them. One made without being seen cut parts in its first 0.15 m out.
-                float w = LogWidth(), opened = p.Split ? 1f : Mathf.Clamp01((p.Along - p.MadeAt) / 0.15f);
+                float w = LogWidth(p.From ?? p.Item), opened = p.Split ? 1f : Mathf.Clamp01((p.Along - p.MadeAt) / 0.15f);
                 float pop = p.PoppedAt < 0f ? 0f : Mathf.Sin(Mathf.Clamp01((Time.time - p.PoppedAt) / 0.25f) * Mathf.PI) * 0.12f;
                 var apart = across * (w / 4f + w / 4f * opened);
                 Set(p.A, at - apart + Vector3.up * pop, turn, size);
@@ -325,7 +327,7 @@ namespace Hollowtide.World
         void Produced(int building, string item, Vector3 at)
         {
             if (!makers.TryGetValue(building, out var m) || !m.InView) return;
-            if (m.How == "saw") { Saw(m); return; }
+            if (m.How == "saw") { Saw(m, item); return; }
             // The leading item of each lane goes in (the one at the working part, or the next on its way),
             // the mason takes its two stones. Items still in the hopper are not shown, so fewer may go.
             room[0] = 1; room[1] = 1; room[2] = m.How == "wheel" ? 2 : 1;
@@ -413,7 +415,7 @@ namespace Hollowtide.World
             foreach (var p in m.Pieces)
             {
                 if (p.Made || p.Split || spot - p.Along > 0.05f) continue;
-                var a = HalfLog(false); var b = HalfLog(true);
+                var a = HalfLog(p.Item, false); var b = HalfLog(p.Item, true);
                 if (a == null || b == null) { Give(a); Give(b); return; }   // the pool is full: the bundle stays whole
                 Give(p.A);
                 p.A = a; p.B = b; p.Split = true;
@@ -423,21 +425,25 @@ namespace Hollowtide.World
 
         // A half log: a half round of bark along local z, its flat split face at x = 0 facing -x (right) or +x
         // (left), standing on y = 0. As wide together as the wood bundle, as long as it.
-        static Mesh halfRight, halfLeft;
+        // Made once per item the saw cuts (its input, from the piece at the blade; 21 Nov: "wood" was typed here).
+        static readonly Dictionary<string, (Mesh right, Mesh left)> halves = new Dictionary<string, (Mesh, Mesh)>();
         static Material bark, cutFace;
-        Transform HalfLog(bool right)
+        Transform HalfLog(string item, bool right)
         {
-            if (halfRight == null)
+            if (!halves.TryGetValue(item, out var pair))
             {
-                var look = FeelHooks.Item("wood");
+                var look = FeelHooks.Item(item);
                 var size = look.HasValue && look.Value.Mesh != null ? Vector3.Scale(look.Value.Mesh.bounds.size, look.Value.Scale) : new Vector3(0.4f, 0.3f, 0.6f);
-                float r = Mathf.Max(0.05f, LogWidth() / 2f), length = Mathf.Max(0.2f, size.z);
-                halfRight = HalfLogMesh(r, length, 1f);
-                halfLeft = HalfLogMesh(r, length, -1f);
+                float r = Mathf.Max(0.05f, LogWidth(item) / 2f), length = Mathf.Max(0.2f, size.z);
+                pair = (HalfLogMesh(r, length, 1f), HalfLogMesh(r, length, -1f));
+                halves[item] = pair;
+            }
+            if (bark == null)
+            {
                 bark = WorldKit.Toon(new Color(0.45f, 0.29f, 0.16f), null, 2f);
                 cutFace = WorldKit.Toon(new Color(0.93f, 0.79f, 0.55f), null, 2f);
             }
-            return Take(right ? halfRight : halfLeft, bark, cutFace, Vector3.one);
+            return Take(right ? pair.right : pair.left, bark, cutFace, Vector3.one);
         }
 
         // side 1: the round side toward +x; -1: toward -x. Submesh 0 the bark, 1 the split face and the two ends.
@@ -494,20 +500,21 @@ namespace Hollowtide.World
             return mesh;
         }
 
-        // The width of one log bundle across the belt, from the wood item's own mesh (0.4 when it has none).
-        static float logWidth = -1f;
-        static float LogWidth()
+        // The width of one bundle of an item across the belt, from its own mesh (0.4 when it has none).
+        static readonly Dictionary<string, float> logWidths = new Dictionary<string, float>();
+        static float LogWidth(string item)
         {
-            if (logWidth > 0f) return logWidth;
-            var look = FeelHooks.Item("wood");
-            logWidth = look.HasValue && look.Value.Mesh != null ? look.Value.Mesh.bounds.size.x * look.Value.Scale.x : 0.4f;
-            if (logWidth <= 0.01f) logWidth = 0.4f;
-            return logWidth;
+            if (item != null && logWidths.TryGetValue(item, out var w)) return w;
+            var look = item != null ? FeelHooks.Item(item) : null;
+            w = look.HasValue && look.Value.Mesh != null ? look.Value.Mesh.bounds.size.x * look.Value.Scale.x : 0.4f;
+            if (w <= 0.01f) w = 0.4f;
+            if (item != null) logWidths[item] = w;
+            return w;
         }
 
-        // The saw as world drew it: the bundles at the blade (two wood make one plank) leave as two plank stacks,
-        // the halves of a cut bundle turning into planks where they are.
-        void Saw(Maker m)
+        // The saw as world drew it: the bundles at the blade leave as two stacks of what it made (made: the sim's item,
+        // planks today), the halves of a cut bundle turning into them where they are.
+        void Saw(Maker m, string made)
         {
             int cut = 0;
             foreach (var p in m.Pieces)
@@ -523,7 +530,7 @@ namespace Hollowtide.World
                     var exitTile = m.Root.position + m.OutDir * (m.Half + 0.5f);
                     BeltRenderer.Hide(new Vector2(exitTile.x, exitTile.z), 0.75f, OutSeconds);
                 }
-                var plank = Make("plank", 1f);
+                var plank = Make(made, 1f);
                 if (p.Split)
                 {
                     // Bam: the half logs pop into plank stacks with a puff of sawdust at the blade.
@@ -534,9 +541,9 @@ namespace Hollowtide.World
                 if (plank != null)
                 {
                     Give(p.A); Give(p.B);
-                    p.A = plank; p.Item = "plank"; p.B = Make("plank", 1f);
+                    p.From = p.Item; p.A = plank; p.Item = made; p.B = Make(made, 1f);
                 }
-                else if (p.B == null) p.B = Make("wood", 0.5f);
+                else if (p.B == null) p.B = Make(p.Item, 0.5f);
                 cut++;
             }
         }

@@ -1864,6 +1864,8 @@ namespace Hollowtide.World
             Check("the hero stays out of the ground (body, tools, the stack touching his back)", measured && heroIn.Count == 0, heroIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", heroIn));
             Check("monsters and soldiers stay out of the ground", measured && walkIn.Count == 0, walkIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", walkIn));
             Check("flyers stay over the ground and out of the rock", measured && flyers > 0 && flyIn.Count == 0, flyIn.Count == 0 ? $"{flyers} flying kinds over a {best:0.0} m ridge" : string.Join("; ", flyIn));
+            Check("the stack moves smoothly on his back (no jump between two frames)", chestBone != null && shotLogged > 0 && stackJump <= 0.06f,
+                chestBone == null ? "no chest bone found on him" : shotLogged == 0 ? "he never shot while carrying, nothing to follow" : $"largest move of one item between two frames {stackJump:0.000} m{(stackJumpClip != null ? ", clip " + stackJumpClip : "")} (6 cm allowed)");
         }
 
         IEnumerator SinkWatch(string dir)
@@ -1929,6 +1931,30 @@ namespace Hollowtide.World
                     else if (gap > 0.03f) m = Note("hero stack off", "hero stack", "air off his back", gap, nearAt, part);
                     n ??= m;
                     if (n != null && found == null) { found = n; where = nearAt; isHero = true; }
+                }
+                // The stack moves smoothly on his back (21 Nov, art on f1d8db92: in the bow shot the stone column steps back and comes
+                // back, with no jump or flicker): each item's middle is followed in his chest bone's frame, and a move of more than 6 cm
+                // between two drawn frames with the same items on his back is a jump. During the first bow shot carried, each frame says
+                // how far the farthest item stands behind his chest.
+                if (stackMeshes.Count > 0 && (chestBone ??= FindBone(hero.Model, "chest")) != null)
+                {
+                    stackNow.Clear();
+                    foreach (var (place, mesh) in stackMeshes) stackNow.Add(chestBone.InverseTransformPoint(place.MultiplyPoint3x4(mesh.bounds.center)));
+                    if (stackPrevFrame == sinkFrames - 1 && stackPrev.Count == stackNow.Count)
+                        for (int i = 0; i < stackNow.Count; i++)
+                        {
+                            float jump = chestBone.TransformVector(stackNow[i] - stackPrev[i]).magnitude;
+                            if (jump > stackJump) { stackJump = jump; stackJumpClip = hero.Playing; }
+                        }
+                    if (hero.Playing == "2H_Ranged_Shoot" && shotLogged < 2)
+                    {
+                        float behind = 0f; var face = hero.Root.forward;
+                        foreach (var (place, mesh) in stackMeshes) behind = Mathf.Max(behind, Vector3.Dot(chestBone.position - place.MultiplyPoint3x4(mesh.bounds.center), face));
+                        Debug.Log($"parade {scene} stack in the bow shot: frame {sinkFrames}, farthest item {behind:0.000} m behind his chest");
+                        shotLogged = 1;
+                    }
+                    else if (shotLogged == 1) shotLogged = 2;   // one shot only
+                    (stackPrev, stackNow) = (stackNow, stackPrev); stackPrevFrame = sinkFrames;
                 }
                 // Dead bodies as they fall and lie, every drawer, by their real mesh points (EnemyPresence.DeadBodies, 61fef3da): the
                 // deepest point under the ground (8 cm allowed), and the lowest point out of the drawn rock.
@@ -2007,6 +2033,16 @@ namespace Hollowtide.World
             float g = Ground.At(b.center.x, b.center.z);
             for (int c = 0; c < 4; c++) g = Mathf.Min(g, Ground.At((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.z : b.max.z));
             return g - b.min.y;
+        }
+
+        Transform chestBone; int stackPrevFrame = -10, shotLogged; float stackJump; string stackJumpClip;
+        List<Vector3> stackNow = new List<Vector3>(), stackPrev = new List<Vector3>();
+
+        static Transform FindBone(Transform model, string part)
+        {
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.ToLowerInvariant() == part) return t;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.ToLowerInvariant().Contains(part)) return t;
+            return null;
         }
 
         static string NearestBone(Transform model, Vector3 p)

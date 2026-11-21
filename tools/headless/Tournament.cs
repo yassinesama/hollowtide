@@ -314,11 +314,12 @@ namespace Hollowtide.Headless
         /// <param name="record">13 Nov (Yassine's record of a game: commands plus checkpoints): instead of a film, a folder per game with the command
         /// log, a portable state at each dusk and dawn, the marks and the night lines with the breach account; the viewer simulates from the nearest
         /// checkpoint on an app that plays the same game as .NET (IL2CPP).</param>
-        internal static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads, bool record, Dictionary<string, PlanBot.Plan> plans = null)
+        internal static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads, bool record, Dictionary<string, PlanBot.Plan> plans = null, List<(GameResult r, string why)> givenPicks = null, Func<GameResult, string> shownAs = null)
         {
             var dir = Path.Combine(outDir, record ? "records" : "films");
             Directory.CreateDirectory(dir);
-            var picks = new List<(GameResult r, string why)>();
+            var picks = givenPicks ?? new List<(GameResult r, string why)>();   // 21 Nov: the caller may name the games and the line Replays shows
+            if (givenPicks == null)
             foreach (var who in names)
                 foreach (var map in maps)
                 {
@@ -334,7 +335,7 @@ namespace Hollowtide.Headless
             Parallel.For(0, picks.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
             {
                 var (r, why) = picks[i];
-                string id = $"{r.Who}-{r.Map}-{r.Seed}";
+                string id = givenPicks != null ? $"{r.Who}-{(why.StartsWith("best") ? "best" : "worst")}-{r.Map}-{r.Seed}" : $"{r.Who}-{r.Map}-{r.Seed}";
                 string path = record ? Path.Combine(dir, id) : Path.Combine(dir, id + ".film");
                 var plan = plans != null && plans.TryGetValue(r.Who, out var pl) ? pl.Copy() : null;   // 21 Nov: a plan bot's film plays its plan again
                 var again = record ? Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, null, path, plan) : Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, path, plan: plan);
@@ -348,9 +349,9 @@ namespace Hollowtide.Headless
                 else sizes[i] = new FileInfo(path).Length;
                 string cause = r.LostNight > 0 ? $"lost on night {r.LostNight}" : r.Won ? "won" : $"reached night {r.LastNight}";
                 var j = new Json();
-                j.S("id", id).S("file", record ? id : id + ".film").S("personality", r.Who).S("map", r.Map).N("seed", r.Seed).S("dials", r.Dials).S("bot_version", r.Version)
+                j.S("id", id).S("file", record ? id : id + ".film").S("personality", shownAs != null ? shownAs(r) : r.Who).S("map", r.Map).N("seed", r.Seed).S("dials", r.Dials).S("bot_version", r.Version)
                  .S("result", r.Won ? "won" : r.LostNight > 0 ? "lost" : "cut").N("last_night", r.LastNight).F("lowest_core_pct", r.LowestCorePct)
-                 .S("why", $"{why}: {cause}").N("ticks", r.Ticks).N("end_tick", r.Ticks).S("hash", r.SimHash.ToString("x16")).S("sim", simStamp).S("content", contentStamp)
+                 .S("why", givenPicks != null ? why : $"{why}: {cause}").N("ticks", r.Ticks).N("end_tick", r.Ticks).S("hash", r.SimHash.ToString("x16")).S("sim", simStamp).S("content", contentStamp)
                  .N("bytes", sizes[i]).Arr("marks", again.Marks);
                 entries[i] = j.Done();
             });

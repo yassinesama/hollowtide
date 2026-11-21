@@ -396,22 +396,45 @@ namespace Hollowtide.Headless
             foreach (var who in Arg("--bots", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var eq = who.IndexOf('='); plans[who.Substring(0, eq)] = PlanBot.Plan.Read(who.Substring(eq + 1)); }
             var names = plans.Keys.ToArray();
             Tournament.KeepBasesAtDusk = true;
-            var results = new Tournament.GameResult[names.Length];
-            Parallel.For(0, names.Length, i =>
+            // 21 Nov (his "best game played and worst by that bot"): --seeds a-b plays each bot on every seed and films its best and worst only
+            var seeds = Arg("--seeds", null) is string ss ? Tournament.Seeds(ss) : new List<ulong> { seed };
+            var jobs = names.SelectMany(n => seeds.Select(sd => (n, sd))).ToArray();
+            var results = new Tournament.GameResult[jobs.Length];
+            Parallel.For(0, jobs.Length, i =>
             {
                 Sets.Value ??= ContentSet.FromDirectory(contentDir);
-                results[i] = Tournament.Play(contentDir, Sets.Value, names[i], map, seed, nights, plan: plans[names[i]].Copy());
+                results[i] = Tournament.Play(contentDir, Sets.Value, jobs[i].n, map, jobs[i].sd, nights, plan: plans[jobs[i].n].Copy());
             });
+            List<(Tournament.GameResult r, string why)> picks = null;
+            if (seeds.Count > 1)
+            {
+                picks = new List<(Tournament.GameResult, string)>();
+                foreach (var n in names)
+                {
+                    var mine = results.Where(r => r.Who == n).OrderByDescending(Held).ThenByDescending(FireLow).ThenBy(r => r.Seed).ToList();
+                    Console.WriteLine($"{n}: " + string.Join("; ", mine.Select(r => $"seed {r.Seed} held {Held(r)}, fire never under {FireLow(r):0}%")));
+                    picks.Add((mine[0], $"best of {mine.Count}: {Line(mine[0])}"));
+                    picks.Add((mine[mine.Count - 1], $"worst of {mine.Count}: {Line(mine[mine.Count - 1])}"));
+                }
+                results = picks.Select(p => p.Item1).ToArray();
+            }
             string outDir = Path.Combine(Tournament.HeadlessDir(), "out", Arg("--out", "bots-films"));
             Directory.CreateDirectory(outDir);
             // each bot's base at each dusk, in the his-bases format, for make map-shot (bases/<bot>-n<night>.json)
             Directory.CreateDirectory(Path.Combine(outDir, "bases"));
             foreach (var r in results)
                 for (int k = 0; k < r.BasesAtDusk.Count; k++)
-                    File.WriteAllText(Path.Combine(outDir, "bases", $"{r.Who}-n{(int)r.BasesAtDusk[k]["night"]}.json"), r.BasesAtDusk[k].ToString(Newtonsoft.Json.Formatting.None));
-            Console.WriteLine(Tournament.Films(contentDir, outDir, results, names, new[] { map }, 1, nights, Math.Max(1, Environment.ProcessorCount - 2), false, plans));
+                    File.WriteAllText(Path.Combine(outDir, "bases", $"{r.Who}-s{r.Seed}-n{(int)r.BasesAtDusk[k]["night"]}.json"), r.BasesAtDusk[k].ToString(Newtonsoft.Json.Formatting.None));
+            Console.WriteLine(Tournament.Films(contentDir, outDir, results, names, new[] { map }, 1, nights, Math.Max(1, Environment.ProcessorCount - 2), false, plans, picks,
+                                               r => char.ToUpper(r.Who[0]) + r.Who.Substring(1) + " bot"));
             return 0;
         }
+
+        /// <summary>Nights held: the last night played, or the one before the fire fell.</summary>
+        static int Held(Tournament.GameResult r) => r.LostNight > 0 ? r.LostNight - 1 : r.LastNight;
+        /// <summary>The fire's lowest life, in percent, over the nights it held (100 when it held none).</summary>
+        static float FireLow(Tournament.GameResult r) => r.Nights.Where(n => n.Night <= Held(r)).Select(n => n.LowestCorePct).DefaultIfEmpty(100f).Min();
+        static string Line(Tournament.GameResult r) => (Held(r) == 0 ? "falls on night 1" : $"holds night {Held(r)}") + (r.LostNight > 0 ? $", falls on night {r.LostNight}" : "") + $", fire never under {FireLow(r):0}%";
 
         static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>(() => null);
 

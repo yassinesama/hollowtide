@@ -20,8 +20,9 @@ namespace Hollowtide.World
         // The ring under him goes right after the ground and before his body, so it never paints over his legs (11 Nov).
         const int RingQueue = 2001, BodyQueue = WorldKit.BodyQueue;
         readonly Animation anim;
-        readonly GameObject axe, bigAxe, sword, bow, pick;
-        readonly Transform hand;
+        // Found or made by the constructor's helpers (FindParts, MakePick, MakeFullSign), so not readonly.
+        GameObject axe, bigAxe, sword, bow, pick;
+        Transform hand;
         readonly TextMesh fullSign;
         float cheerUntil, signUntil;
         AnimationState upper;
@@ -50,6 +51,73 @@ namespace Hollowtide.World
         // Where the hero is drawn this frame (blended between ticks). Anything attached to him reads this.
         public Vector3 Position => root.position;
 
+        // The clips: the check that they are there, which loop, and the upper body copy of the bow clip.
+        void SetUpClips(GameObject go, string modelName)
+        {
+            // 21 Nov: his own model came in imported with no animation at all, and he stood still with no word in the log.
+            if (anim == null) { Debug.LogError($"hero model {modelName} has no Animation: import it as Legacy with its animations (animationType 1, importAnimation 1 in its .fbx.meta)"); return; }
+            foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
+            // The walks loop, and every action loops while it lasts, except the cheer.
+            foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA, Clips.Interact, Clips.Chop2H, Clips.Chop1H, Clips.Shoot2H, Clips.SliceAcross, Clips.SliceDown })
+                if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
+            // Shooting while walking: a copy of the bow clip on a second layer, limited to the upper
+            // body (the spine and everything under it), so the legs keep walking while the arms shoot.
+            if (anim[Clips.Shoot2H] == null) return;
+            Transform spine = null;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                if (spine == null && t.name.ToLowerInvariant().Contains("spine")) spine = t;
+            if (spine == null) return;
+            anim.AddClip(anim[Clips.Shoot2H].clip, "upper_shoot");
+            upper = anim["upper_shoot"];
+            upper.layer = 1;
+            upper.wrapMode = WrapMode.Loop;
+            upper.AddMixingTransform(spine, true);
+            upper.speed = ShootSpeed();
+        }
+
+        // The parts the hand table names, found by node name; the row's hide list switched off.
+        void FindParts(GameObject go, LookTable.UnitRow row)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (row != null && System.Array.IndexOf(row.Hide, t.name) >= 0) t.gameObject.SetActive(false);
+                if (t.name == "1H_Axe") axe = t.gameObject;
+                if (t.name == "2H_Axe") bigAxe = t.gameObject;
+                if (t.name == "1H_Sword") sword = t.gameObject;
+                if (t.name == "2H_Crossbow") bow = t.gameObject;
+                if (t.name == "handslot.r") hand = t;
+            }
+        }
+
+        // No pick in the rig: a stick with a bent head, made here, in the right hand (kept, design 11 Nov: an axe on a rock reads wrong).
+        static GameObject MakePick(Transform hand)
+        {
+            var pick = new GameObject("pick");
+            pick.transform.SetParent(hand, false);
+            var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f));
+            var iron = WorldKit.Toon(new Color(0.55f, 0.56f, 0.6f));
+            WorldKit.Box(pick.transform, hand.position, hand.rotation, new Vector3(0.05f, 0.5f, 0.05f), wood);
+            WorldKit.Box(pick.transform, hand.position + hand.up * 0.25f, hand.rotation, new Vector3(0.32f, 0.06f, 0.06f), iron);
+            pick.SetActive(false);
+            return pick;
+        }
+
+        // The "full" sign over his head when a column fills.
+        static TextMesh MakeFullSign(Transform root)
+        {
+            var signGo = new GameObject("full sign");
+            signGo.transform.SetParent(root, false);
+            signGo.transform.localPosition = Vector3.up * 3.4f;
+            var sign = signGo.AddComponent<TextMesh>();
+            sign.text = "FULL";
+            sign.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            signGo.GetComponent<MeshRenderer>().sharedMaterial = sign.font.material;
+            sign.fontSize = 48; sign.characterSize = 0.06f; sign.anchor = TextAnchor.MiddleCenter;
+            sign.color = new Color(1f, 0.85f, 0.3f);
+            signGo.SetActive(false);
+            return sign;
+        }
+
         public HeroLook(Transform parent, float scale)
         {
             this.scale = scale;
@@ -71,68 +139,16 @@ namespace Hollowtide.World
             // The pack's crossbow in his right hand (design, 11 Nov: Barbarian.fbx has no "2H_Crossbow" node, so no bow showed).
             UnitLook.AttachCrossbow(go.transform);
             anim = go.GetComponentInChildren<Animation>();
-            // 21 Nov: his own model came in imported with no animation at all, and he stood still with no word in the log.
-            if (anim == null) Debug.LogError($"hero model {row?.Model} has no Animation: import it as Legacy with its animations (animationType 1, importAnimation 1 in its .fbx.meta)");
-            else foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
-            foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA, Clips.Interact })
-                if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
-            foreach (var t in go.GetComponentsInChildren<Transform>(true))
-            {
-                if (row != null && System.Array.IndexOf(row.Hide, t.name) >= 0) t.gameObject.SetActive(false);
-                if (t.name == "1H_Axe") axe = t.gameObject;
-                if (t.name == "2H_Axe") bigAxe = t.gameObject;
-                if (t.name == "1H_Sword") sword = t.gameObject;
-                if (t.name == "2H_Crossbow") bow = t.gameObject;
-                if (t.name == "handslot.r") hand = t;
-            }
-            // Shooting while walking: a copy of the bow clip on a second layer, limited to the upper
-            // body (the spine and everything under it), so the legs keep walking while the arms shoot.
-            if (anim != null && anim[Clips.Shoot2H] != null)
-            {
-                Transform spine = null;
-                foreach (var t in go.GetComponentsInChildren<Transform>(true))
-                    if (spine == null && t.name.ToLowerInvariant().Contains("spine")) spine = t;
-                if (spine != null)
-                {
-                    anim.AddClip(anim[Clips.Shoot2H].clip, "upper_shoot");
-                    upper = anim["upper_shoot"];
-                    upper.layer = 1;
-                    upper.wrapMode = WrapMode.Loop;
-                    upper.AddMixingTransform(spine, true);
-                    upper.speed = ShootSpeed();
-                }
-            }
-            // Every action loops while it lasts, except the cheer.
-            foreach (var n in new[] { Clips.Chop2H, Clips.Chop1H, Clips.Shoot2H, Clips.SliceAcross, Clips.SliceDown })
-                if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
-            // No pick in the rig: a stick with a bent head, made here, in the right hand (kept, design 11 Nov: an axe on a rock reads wrong).
-            if (hand != null)
-            {
-                pick = new GameObject("pick");
-                pick.transform.SetParent(hand, false);
-                var wood = WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f));
-                var iron = WorldKit.Toon(new Color(0.55f, 0.56f, 0.6f));
-                WorldKit.Box(pick.transform, hand.position, hand.rotation, new Vector3(0.05f, 0.5f, 0.05f), wood);
-                WorldKit.Box(pick.transform, hand.position + hand.up * 0.25f, hand.rotation, new Vector3(0.32f, 0.06f, 0.06f), iron);
-                pick.SetActive(false);
-            }
+            SetUpClips(go, row?.Model);
+            FindParts(go, row);
+            if (hand != null) pick = MakePick(hand);
             // The 2H axe and the sword are the pack's own (Yassine, 11 Nov: "he should have an axe or sword"); the fbx imports its
             // spare weapons with the renderer off, so they are switched on here.
             // Barbarian.fbx has no sword (12 Nov, "hands empty" in sword mode): his melee weapon is the pack's 1H axe.
             if (sword == null) sword = axe;
             foreach (var part in new[] { bigAxe, sword })
                 if (part != null) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
-            // The "full" sign over his head when a column fills.
-            var signGo = new GameObject("full sign");
-            signGo.transform.SetParent(root, false);
-            signGo.transform.localPosition = Vector3.up * 3.4f;
-            fullSign = signGo.AddComponent<TextMesh>();
-            fullSign.text = "FULL";
-            fullSign.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            signGo.GetComponent<MeshRenderer>().sharedMaterial = fullSign.font.material;
-            fullSign.fontSize = 48; fullSign.characterSize = 0.06f; fullSign.anchor = TextAnchor.MiddleCenter;
-            fullSign.color = new Color(1f, 0.85f, 0.3f);
-            signGo.SetActive(false);
+            fullSign = MakeFullSign(root);
             // Normal depth test (11 Nov evening: drawn over everything it tinted the enemies standing in it yellow); lifted a
             // little so the ground does not cut it on a slope.
             auraMat = WorldKit.Flat(new Color(1f, 0.85f, 0.35f, 0f));

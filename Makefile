@@ -49,6 +49,7 @@ LOCKED := $(CURDIR)/unity/tools/with-lock.sh
 LOCK_ONLY := $(LOCKED) --no-grant
 # 21 Nov (design): a bot run (tournament, sweeps, plan films) is a heavy CPU job: it holds the same lock as a Unity build, so the push
 # gate's guided games and a build wait for it instead of failing beside it. Start bot runs through these targets, never a bare dotnet run.
+comma := ,
 HEADLESS := $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
 
 # Open the Unity project in the Unity editor.
@@ -349,6 +350,18 @@ data-model:
 bots-films: quiet
 	$(HEADLESS) -- plan-films --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json --seed 1
 	bash unity/tools/install_films.sh tools/headless/out/bots-films/films
+
+# The strong bot's base search (21 Nov): make bots-search RESUME=<run> OUT=<run> [MINUTES=9]; its best plan is out/<run>/best.json.
+bots-search: quiet
+	$(HEADLESS) -- plan-search --resume $(RESUME) --out $(OUT) --minutes $(or $(MINUTES),9) --generations 500 --children 24 --keep 8 --seeds 1-2 $(if $(RNG),--rng $(RNG),)
+
+# The sense rules at each dusk for the three plan bots and any old bot named in OLD (make bots-sense OLD=newcomer,planner).
+bots-sense: quiet
+	$(HEADLESS) -- sense --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json$(if $(OLD),$(comma)$(OLD),) --seeds 1-2
+
+# One plan bot's games, night by night: make bots-play PLAN=tools/headless/bots/strong.json [LOG=1]
+bots-play: quiet
+	$(HEADLESS) -- plan-play --plan $(PLAN) --seeds 1-2 $(if $(LOG),--log --skips,)
 
 flow:
 	@python3 -I docs/tools/flow.py

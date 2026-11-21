@@ -130,7 +130,13 @@ namespace Hollowtide.Headless
         bool TryNext()
         {
             var m = plan.Moves[next];
-            if (early.Contains(next)) return Settle(m, null);
+            if (early.Contains(m)) return Settle(m, null);
+            // A belt whose end is still a move further down (it stepped back for the fire's level) follows that move.
+            if (m.Do == "link")
+            {
+                int last = Math.Max(BuildIndex(m.From), BuildIndex(m.To));
+                if (last > next && !early.Contains(plan.Moves[last])) { plan.Moves.RemoveAt(next); plan.Moves.Insert(last, m); waitSince = -1; return false; }
+            }
             if (m.Do == "build" && LateDay) return false;   // waits for dusk; the wait clock does not run
             var c = CommandFor(m, out string? wait, out string? skip);
             if (skip != null) return Settle(m, "skipped: " + skip);
@@ -149,9 +155,29 @@ namespace Hollowtide.Headless
             if (r.Reason.StartsWith("locked_"))
             {
                 var g = sim.Apply(new GrowHearthfire());
-                return g.Ok || Wait(m, r.Reason + " (fire " + g.Reason + ")");
+                if (g.Ok) return false;
+                // 21 Nov (the bigger bot): a move for a later fire level steps 6 places back instead of holding up the plan (20 times at most)
+                deferred[m] = deferred.GetValueOrDefault(m) + 1;
+                if (deferred[m] > 20) return Settle(m, $"skipped: {r.Reason}, the fire never grew (fire {g.Reason})");
+                plan.Moves.RemoveAt(next);
+                plan.Moves.Insert(Math.Min(plan.Moves.Count, next + 6), m);
+                waitSince = -1;
+                return false;
             }
             if (r.Reason == "busy" || r.Reason.StartsWith("too_far")) return Wait(m, r.Reason);
+            // Its spot taken (a belt or a building laid since): the nearest free spot within 4 m, as a player would shift it.
+            if (m.Do == "build" && (r.Reason == "blocked" || r.Reason.StartsWith("belt_crosses")))
+                foreach (var off in Around(4))
+                {
+                    var at = m.At + off;
+                    var r2 = sim.Apply(new PlaceBuilding(m.Kind, at, m.Rot));
+                    if (!r2.Ok) continue;
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)} taken, moved to ({at.x:0.#},{at.y:0.#})");
+                    m.At = at;
+                    if (r2.Reason != Reasons.WalkToBuild && r2.Id != 0) ids[m.Id] = r2.Id;
+                    Done++;
+                    return Settle(m, null);
+                }
             return Settle(m, "skipped: " + r.Reason);
         }
 
@@ -165,13 +191,13 @@ namespace Hollowtide.Headless
             for (int i = next + 1; i < Math.Min(plan.Moves.Count, next + 1 + Ahead); i++)
             {
                 var m = plan.Moves[i];
-                if (early.Contains(i) || m.Do == "upgrade" || m.Do == "grow" || m.Do == "stand") continue;
+                if (early.Contains(m) || m.Do == "upgrade" || m.Do == "grow" || m.Do == "stand") continue;
                 if (m.Do == "build" && LateDay) continue;
                 var c = CommandFor(m, out _, out _);
                 if (c == null) continue;
                 var r = sim.Apply(c);
                 if (!r.Ok) continue;
-                early.Add(i);
+                early.Add(m);
                 if (m.Do == "build" && r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[m.Id] = r.Id;
                 if (m.Do == "wall" && m.Gate) pendingGates.Add((m.A + m.B) * 0.5f);
                 Done++;
@@ -186,7 +212,8 @@ namespace Hollowtide.Headless
         public bool Relinking = true;
         /// <summary>PLAN_TRACE=1: a line every 10 s (phase, fire, hero, pile).</summary>
         static readonly bool Trace = Environment.GetEnvironmentVariable("PLAN_TRACE") == "1";
-        readonly HashSet<int> early = new HashSet<int>();
+        readonly HashSet<Move> early = new HashSet<Move>();
+        readonly Dictionary<Move, int> deferred = new Dictionary<Move, int>();
 
         bool Wait(Move m, string why)
         {
@@ -232,6 +259,17 @@ namespace Hollowtide.Headless
             }
         }
 
+        /// <summary>Whole metre steps around a spot, nearest first, up to r metres (the spot itself left out).</summary>
+        static IEnumerable<Vec2> Around(int r)
+        {
+            var l = new List<Vec2>();
+            for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) if (x != 0 || y != 0) l.Add(new Vec2(x, y));
+            return l.OrderBy(v => v.x * v.x + v.y * v.y);
+        }
+
+        /// <summary>Where the build move of a planned id stands in the queue (-1: none, or the fire).</summary>
+        int BuildIndex(string id) => id == "fire" ? -1 : plan.Moves.FindIndex(x => x.Do == "build" && x.Id == id);
+
         int End(string id) => id == "fire" ? St.Hearthfire.Id : ids.TryGetValue(id, out int v) ? v : 0;
 
         /// <summary>A move placed by walking: its building is found by kind and spot once it stands.</summary>
@@ -246,7 +284,7 @@ namespace Hollowtide.Headless
             }
             for (int i = 0; i < plan.Moves.Count; i++)
             {
-                if (i >= next && !early.Contains(i)) continue;
+                if (i >= next && !early.Contains(plan.Moves[i])) continue;
                 var m = plan.Moves[i];
                 if (m.Do != "build" || m.Id == "" || ids.ContainsKey(m.Id) || skippedIds.Contains(m.Id)) continue;
                 int k = T.FindBuilding(m.Kind);

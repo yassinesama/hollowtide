@@ -76,17 +76,24 @@ namespace Hollowtide.Headless
             public List<Vec2> Camps = new List<Vec2>(), Towers = new List<Vec2>(), Mills = new List<Vec2>();
             /// <summary>Wall lines across the monsters' road, 8 to 26 m from the fire: (one end, other end), on tile edges.</summary>
             public List<(Vec2 a, Vec2 b)> RoadWalls = new List<(Vec2, Vec2)>();
+            /// <summary>Mine spots on stone (quarry), and 3 by 3 spots where a catapult would see the road (level 2 things, checked at level 3).</summary>
+            public List<Vec2> Mines = new List<Vec2>(), Catapults = new List<Vec2>();
             public Vec2 Fire;
             public static Spots Find(string contentDir, string map)
             {
                 var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(contentDir, "maps", map + ".json")), ContentSet.FromDirectory(contentDir), 1);
                 sim.Apply(new DebugBuildRadius(0));
                 foreach (var item in new[] { "wood", "plank", "stone", "block" }) sim.Apply(new DebugGive(item, 100000));
+                sim.Apply(new DebugSetCoreLevel(3));   // so level 2 and 3 buildings can be checked on this throwaway game
                 var s = new Spots { Fire = sim.State.Hearthfire.Pos };
                 var towerTry = new List<Vec2>();
                 var st = sim.State; var woods = new List<Vec2>();
                 for (int i = 0; i < st.Nodes.High; i++)
                     if (st.Nodes.IsAlive(i) && st.Nodes.Items[i].Kind >= 0 && st.Nodes.Items[i].Remaining >= 1 && st.NodeKindName(st.Nodes.Items[i].Kind) == "woods") woods.Add(st.Nodes.Items[i].Pos);
+                var stone = new List<Vec2>();
+                for (int i = 0; i < st.Nodes.High; i++)
+                    if (st.Nodes.IsAlive(i) && st.Nodes.Items[i].Kind >= 0 && st.Nodes.Items[i].Remaining >= 1 && st.NodeKindName(st.Nodes.Items[i].Kind) == "quarry") stone.Add(st.Nodes.Items[i].Pos);
+                var catTry = new List<Vec2>();
                 for (int x = -32; x <= 32; x++)
                     for (int y = -32; y <= 32; y++)
                     {
@@ -95,8 +102,11 @@ namespace Hollowtide.Headless
                         if (woods.Any(w => Vec2.Dist(w, p) <= 2.5f) && sim.Check(new PlaceBuilding("lumber_camp", p, 0)).Ok) s.Camps.Add(p);   // on trees, or it cuts nothing
                         if (Vec2.Dist(p, s.Fire) >= 5 && sim.Check(new PlaceBuilding("arrow_tower", p, 0)).Ok) towerTry.Add(p);
                         var m = new Vec2(p.x + 0.5f, p.y + 0.5f);
-                        if (sim.Check(new PlaceBuilding("sawmill", m, 0)).Ok) s.Mills.Add(m);
+                        if (sim.Check(new PlaceBuilding("sawmill", m, 0)).Ok) { s.Mills.Add(m); if (Vec2.Dist(m, s.Fire) >= 6) catTry.Add(m); }
+                        if (stone.Any(q => Vec2.Dist(q, p) <= 2.5f) && sim.Check(new PlaceBuilding("mine", p, 0)).Ok) s.Mines.Add(p);
                     }
+                // 21 Nov (sense at the cause): only spots where an arrow tower would reach and see a road point (placed on this throwaway game, asked, taken away)
+                for (int i = 0; i < 40; i++) sim.Tick();   // the roads are traced on the first ticks
                 foreach (var road in sim.State.EnemyRoad)
                 {
                     var pts = road.Points;
@@ -111,8 +121,13 @@ namespace Hollowtide.Headless
                         if (sim.Check(new PlaceWall(w.Item1, w.Item2, "palisade")).Ok && !s.RoadWalls.Contains(w)) s.RoadWalls.Add(w);
                     }
                 }
-                // 21 Nov (sense at the cause): only spots where an arrow tower would reach and see a road point (placed on this throwaway game, asked, taken away)
-                for (int i = 0; i < 40; i++) sim.Tick();   // the roads are traced on the first ticks
+                foreach (var p in catTry)
+                {
+                    var r = sim.Apply(new PlaceBuilding("catapult", p, 0));
+                    if (!r.Ok) continue;
+                    if (sim.World.Buildings.TryResolve(r.Id, out int bs) && SenseRules.SeesRoad(sim, sim.World.Buildings.items[bs])) s.Catapults.Add(p);
+                    sim.Apply(new Remove(r.Id));
+                }
                 foreach (var p in towerTry)
                 {
                     var r = sim.Apply(new PlaceBuilding("arrow_tower", p, 0));
@@ -157,10 +172,38 @@ namespace Hollowtide.Headless
                 return new List<PlanBot.Move> { B(c, "lumber_camp", Near(sp.Camps, at, 12)), B(t, TowerKinds[rnd.Next(TowerKinds.Length)], at), L(c, t) };
             }
 
+            /// <summary>Stone into the fire (a mine on the quarry), or blocks (the mine into a mason beside it, the mason into the fire).</summary>
+            public List<PlanBot.Move> Stone()
+            {
+                if (sp.Mines.Count == 0) return Economy();
+                var mi = Id("mine"); var at = Pick(sp.Mines);
+                if (rnd.Next(2) == 0) return new List<PlanBot.Move> { B(mi, "mine", at), L(mi, "fire") };
+                var ma = Id("mason");
+                return new List<PlanBot.Move> { B(mi, "mine", at), B(ma, "mason", Near(sp.Mills, at, 6)), L(ma, "fire"), L(mi, ma) };
+            }
+
+            /// <summary>A catapult where it sees the road, fed stone by its own mine.</summary>
+            public List<PlanBot.Move> Catapult()
+            {
+                if (sp.Catapults.Count == 0 || sp.Mines.Count == 0) return Tower();
+                var c = Id("cat"); var mi = Id("mine"); var at = Pick(sp.Catapults);
+                return new List<PlanBot.Move> { B(mi, "mine", Near(sp.Mines, at, 15)), B(c, "catapult", at), L(mi, c) };
+            }
+
+            /// <summary>Stone arrows: a camp and a mine into a combiner, the combiner into a tower near it.</summary>
+            public List<PlanBot.Move> StoneArrows()
+            {
+                if (sp.Mines.Count == 0) return Tower();
+                var co = Id("comb"); var ca = Id("camp"); var mi = Id("mine"); var t = Id("tower");
+                var tat = Pick(sp.Towers); var cat = Near(sp.Mills, tat, 8);
+                return new List<PlanBot.Move> { B(ca, "lumber_camp", Near(sp.Camps, cat, 12)), B(mi, "mine", Near(sp.Mines, cat, 15)), B(co, "combiner", cat),
+                                                L(ca, co), L(mi, co), B(t, TowerKinds[rnd.Next(TowerKinds.Length)], tat), L(co, t) };
+            }
+
             public void Nudge(PlanBot.Plan p)
             {
                 var m = p.Moves;
-                int kind = rnd.Next(13);
+                int kind = rnd.Next(17);
                 var builds = Enumerable.Range(0, m.Count).Where(i => m[i].Do == "build").ToList();
                 var towers = builds.Where(i => TowerKinds.Contains(m[i].Kind)).ToList();
                 switch (kind)
@@ -202,6 +245,20 @@ namespace Hollowtide.Headless
                         m.Insert(rnd.Next(m.Count + 1), new PlanBot.Move { Do = "wall", Kind = "palisade", A = w.a, B = w.b, Gate = rnd.Next(2) == 0 });
                         break;
                     }
+                    case 13: { var u = Stone(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }
+                    case 14: { var u = Catapult(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }
+                    case 15: { var u = StoneArrows(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }
+                    case 16:                          // a wall line of the plan one material up (palisade, plank, stone, reinforced), later in the order
+                    {
+                        var walls = Enumerable.Range(0, m.Count).Where(i => m[i].Do == "wall").ToList();
+                        if (walls.Count == 0) break;
+                        int i = walls[rnd.Next(walls.Count)];
+                        string[] up = { "palisade", "plank", "stone", "reinforced" };
+                        int k = Array.IndexOf(up, m[i].Kind);
+                        if (k < 0 || k + 1 >= up.Length) break;
+                        m.Insert(Math.Min(m.Count, i + 1 + rnd.Next(m.Count - i)), new PlanBot.Move { Do = "wall", Kind = up[k + 1], A = m[i].A, B = m[i].B });
+                        break;
+                    }
                     default: { var u = Tower(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }
                 }
             }
@@ -229,12 +286,26 @@ namespace Hollowtide.Headless
             Directory.CreateDirectory(outDir);
             var rnd = new Random(int.Parse(Arg("--rng", "1")));
             var sp = Spots.Find(contentDir, map);
-            Console.WriteLine($"spots: {sp.Camps.Count} camp, {sp.Towers.Count} tower, {sp.Mills.Count} sawmill");
+            Console.WriteLine($"spots: {sp.Camps.Count} camp, {sp.Towers.Count} tower, {sp.Mills.Count} sawmill, {sp.Mines.Count} stone mine, {sp.Catapults.Count} catapult, {sp.RoadWalls.Count} road wall");
             var pool = new List<PlanBot.Plan>();
             foreach (var f in (Arg("--start", "") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) pool.Add(PlanBot.Plan.Read(f));
             string resume = Arg("--resume", null);   // a run's folder: its kept plans start this one
             if (resume != null) foreach (var f in Directory.GetFiles(Path.Combine(Tournament.HeadlessDir(), "out", resume), "kept-*.json")) pool.Add(PlanBot.Plan.Read(f));
             var maker0 = new Maker(sp, rnd, new PlanBot.Plan());
+            // 21 Nov (the bigger bot): --stone-seeds N adds N variants of each starting plan with 3 to 6 stone pieces (mines, masons,
+            // catapults, stone arrow chains) 30 to 60 percent into the plan, and growth from day 2 on: a long bet a single nudge never makes.
+            int stoneSeeds = int.Parse(Arg("--stone-seeds", "0"));
+            foreach (var basePlan in pool.ToList())
+                for (int k = 0; k < stoneSeeds; k++)
+                {
+                    var v = basePlan.Copy(); v.Name = basePlan.Name + $"-stone{k}"; v.GrowFrom = 2;
+                    var mk = new Maker(sp, rnd, v);
+                    int at = v.Moves.Count * (3 + rnd.Next(4)) / 10;   // 30 to 60 percent into the plan
+                    var add = new List<PlanBot.Move>();
+                    for (int j = 3 + rnd.Next(4); j > 0; j--) add.AddRange(rnd.Next(3) switch { 0 => mk.Stone(), 1 => mk.Catapult(), _ => mk.StoneArrows() });
+                    v.Moves.InsertRange(Math.Min(at, v.Moves.Count), add);
+                    pool.Add(v);
+                }
             while (pool.Count < keep * 2) pool.Add(maker0.Random(4 + rnd.Next(8)));
             var scored = new List<(PlanBot.Plan plan, Score score)>();
             var lines = new List<string>();

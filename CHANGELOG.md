@@ -1,3 +1,15 @@
+## 2026-11-21
+
+**Shipped**
+- How to see tower sight (his ask "how can I see that tower sight works"): make sight MAP=abbey BASE=content/his-bases/n1.json prints, from the rules themselves, every tower with its reach and every point of the monsters' roads, seen or hidden behind a wall. The map session draws its pictures from it.
+
+**Next**
+- feed-the-towers-map: the sight pictures on the tower-sight card (a ground tower behind a wall on the abbey, a tower on high ground in the stone chapter).
+- His answer on the tower-sight card: should the range ring grey out where a wall blocks?
+
+**Notes**
+- The sight command and the rules answer with one function each, for a monster and for any map point alike, so the pictures show exactly what the game does.
+
 ## 2026-11-20
 
 **Shipped**

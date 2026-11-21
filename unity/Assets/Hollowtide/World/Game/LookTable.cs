@@ -150,19 +150,38 @@ namespace Hollowtide.World
             if (kind == null) return null;
             if (unitRows.TryGetValue(kind, out var u)) return u;
             var _ = Enemies;
-            if (table["units"]?[kind] is JObject o)
+            return unitRows[kind] = ReadUnit(table["units"]?[kind], $"the soldier {kind}", "units");
+        }
+
+        /// <summary>
+        /// The hero's body, from the top level "hero" section: the same shape as a soldier's row (model, texture, attack clip,
+        /// hide, traits), read by the same reader (21 Nov, his own model replaced the Barbarian). Null and one error line when missing.
+        /// </summary>
+        public static UnitRow Hero
+        {
+            get
             {
-                u = new UnitRow
-                {
-                    Model = (string)o["model"], Texture = (string)o["texture"], Attack = Clip((string)o["attack"]),
-                    Tint = Colour(o["tint"], Color.white), Glow = Colour(o["glow"], Color.black),
-                    Hide = o["hide"] is JArray h ? h.Select(x => (string)x).ToArray() : new string[0],
-                    Bow = Flag(o, "bow"), Shield = Flag(o, "shield"), HandFlame = Flag(o, "handFlame"),
-                };
-                if (u.Model == null || u.Attack == null) { Debug.LogError($"look table: the soldier {kind} needs a model and an attack clip in Looks.json units; it is not drawn"); u = null; }
+                if (heroRead) return heroRow;
+                var _ = Enemies;
+                heroRead = true;
+                return heroRow = ReadUnit(table["hero"], "the hero", "hero");
             }
-            else Debug.LogError($"look table: no row for the soldier {kind} in Looks.json units; it is not drawn");
-            return unitRows[kind] = u;
+        }
+        static UnitRow heroRow;
+        static bool heroRead;
+
+        static UnitRow ReadUnit(JToken row, string who, string section)
+        {
+            if (!(row is JObject o)) { Debug.LogError($"look table: no row for {who} in Looks.json {section}; it is not drawn"); return null; }
+            var u = new UnitRow
+            {
+                Model = (string)o["model"], Texture = (string)o["texture"], Attack = Clip((string)o["attack"]),
+                Tint = Colour(o["tint"], Color.white), Glow = Colour(o["glow"], Color.black),
+                Hide = o["hide"] is JArray h ? h.Select(x => (string)x).ToArray() : new string[0],
+                Bow = Flag(o, "bow"), Shield = Flag(o, "shield"), HandFlame = Flag(o, "handFlame"),
+            };
+            if (u.Model == null || u.Attack == null) { Debug.LogError($"look table: {who} needs a model and an attack clip in Looks.json {section}; it is not drawn"); return null; }
+            return u;
         }
 
         /// <summary>The sound clip a moment of a kind is recorded under, and how far before the still it starts ("clips": kind: moment); null when none.</summary>

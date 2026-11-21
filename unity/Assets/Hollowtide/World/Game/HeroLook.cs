@@ -4,13 +4,14 @@ using UnityEngine;
 
 namespace Hollowtide.World
 {
-    // The hero on screen (pick H2, the Barbarian): one real animated model, placed between the last
-    // two ticks, walking or standing as the snapshot says, the axe out with the sword and away with
+    // The hero on screen: one real animated model (his own since 21 Nov, the look table's "hero" row; the Barbarian before),
+    // placed between the last two ticks, walking or standing as the snapshot says, the axe out with the sword and away with
     // the bow, a column of carried items on his back that sways as he walks, and the aura ring on
     // the ground at night (towers inside fire faster).
     public sealed class HeroLook
     {
-        static readonly string[] Extras = { "Barbarian_Round_Shield", "1H_Axe_Offhand", "2H_Axe", "Mug" };
+        // His height on screen, in units of the hero scale; the column on his back is placed in shares of it.
+        public const float Height = 2.4f;
         readonly Transform root, model;
         public Transform Root => root;
         public Transform Model => model;
@@ -54,8 +55,9 @@ namespace Hollowtide.World
             this.scale = scale;
             root = new GameObject("hero").transform;
             root.SetParent(parent, false);
-            var tex = Resources.Load<Texture2D>("Characters/barbarian_texture");
-            var go = WorldKit.Model(root, "Characters/Barbarian", tex, Color.white, 2.4f * scale, true);
+            var row = LookTable.Hero;
+            var tex = row?.Texture != null ? Resources.Load<Texture2D>(row.Texture) : null;
+            var go = WorldKit.Model(root, row?.Model ?? "hero with no look row", tex, row?.Tint ?? Color.white, Height * scale, true);
             foreach (var r in go.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) WorldKit.BodySnow(m);   // winter: snow patches on his shoulders and head (13 Nov)
             // Behind a cliff he stays seen (11 Nov): each part drawn once more as a flat gold silhouette where terrain hides it.
             var seen = WorldKit.SilhouetteFirst(WorldKit.HeroSeen);
@@ -74,7 +76,7 @@ namespace Hollowtide.World
                 if (anim != null && anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
-                foreach (var e in Extras) if (t.name == e) t.gameObject.SetActive(false);
+                if (row != null && System.Array.IndexOf(row.Hide, t.name) >= 0) t.gameObject.SetActive(false);
                 if (t.name == "1H_Axe") axe = t.gameObject;
                 if (t.name == "2H_Axe") bigAxe = t.gameObject;
                 if (t.name == "1H_Sword") sword = t.gameObject;
@@ -390,6 +392,7 @@ namespace Hollowtide.World
             foreach (var b in stackBatches) b.Draw();
         }
 
+        public const float ColumnUp = 0.7f, ColumnBehind = 0.3f;
         void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
         {
             if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
@@ -397,7 +400,10 @@ namespace Hollowtide.World
             var b = stackBatches[k];
             var fwd = root.forward;
             var right = root.right;
-            var basePos = root.position + Vector3.up * (1.25f * scale / 0.62f) - fwd * (0.4f + behind);
+            // From his shoulder blades (0.7 of his height), past the capelet (it reaches 0.17 of his height behind his back, the
+            // hood 0.12): 21 Nov, his own model; the Barbarian's column began at 84% of his height, above this hood. ColumnBehind
+            // is measured from his middle, not his back: 0.3 of 1.49 is 0.45, a little further back than the Barbarian's 0.4.
+            var basePos = root.position + Vector3.up * (ColumnUp * Height * scale) - fwd * (ColumnBehind * Height * scale + behind);
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
             // about his own height.
             const float shrink = 0.75f;

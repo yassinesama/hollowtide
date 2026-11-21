@@ -535,25 +535,28 @@ namespace Hollowtide.World.Editor
         }
 
         // Body and tint per enemy kind, as WorldGame.EnemyLook draws them in the crowd.
-        // The hero as the game draws him (HeroLook): the Barbarian, his shield, big axe, offhand axe and mug hidden, the 1H axe in hand.
+        // The hero as the game draws him (HeroLook): the look table's "hero" row (his own model since 21 Nov), its hide list
+        // hidden, the big axe away (the game shows it only while he chops), the 1H axe in hand.
         static GameObject HeroBody(Transform r)
         {
-            var tex = Resources.Load<Texture2D>("Characters/barbarian_texture");
-            var go = WorldKit.Model(r, "Characters/Barbarian", tex, Color.white, 2f, true);
+            var row = LookTable.Hero;
+            if (row == null) return null;   // no row: LookTable logged it, Shoot says nothing was drawn
+            var tex = row.Texture != null ? Resources.Load<Texture2D>(row.Texture) : null;
+            var go = WorldKit.Model(r, row.Model, tex, row.Tint, 2f, true);
             if (go == null) return null;   // no model: Shoot says nothing was drawn
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
-                if (t.name == "Barbarian_Round_Shield" || t.name == "1H_Axe_Offhand" || t.name == "2H_Axe" || t.name == "Mug") t.gameObject.SetActive(false);
+                if (Array.IndexOf(row.Hide, t.name) >= 0 || t.name == "2H_Axe") t.gameObject.SetActive(false);
             return go;
         }
 
-        // The Barbarian with every renderer off but the one-handed axe's, so the icon frames the axe alone.
+        // The hero with every renderer off but the one-handed axe's, so the icon frames the axe alone.
         static GameObject HeroAxe(Transform r)
         {
             var go = HeroBody(r);
             if (go == null) return null;
             Transform axe = null;
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "1H_Axe") { axe = t; break; }
-            if (axe == null) { Debug.LogWarning("icons: no 1H_Axe on the Barbarian"); return go; }
+            if (axe == null) { Debug.LogWarning("icons: no 1H_Axe on the hero model"); return go; }
             // Off as objects, not just hidden (WorldKit.Bounds frames every renderer found, hidden or not); never an ancestor of the axe.
             foreach (var rend in go.GetComponentsInChildren<Renderer>(true)) if (!rend.transform.IsChildOf(axe) && !axe.IsChildOf(rend.transform)) rend.gameObject.SetActive(false);
             return go;

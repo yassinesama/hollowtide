@@ -29,7 +29,7 @@ namespace Hollowtide.World
         {
             var r = new List<Result>();
             Legs(r);
-            Shooter(r, "hero", "Characters/Barbarian", Clips.Idle, 0.6f);
+            Shooter(r, "hero", LookTable.Hero?.Model ?? "hero with no look row", Clips.Idle, 0.6f);   // his body, from the look table's "hero" row
             Shooter(r, "archer unit", "Characters/RogueHooded", Clips.Idle, 1f);
             BoneArcher(r);
             Bake(r);

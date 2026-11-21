@@ -309,11 +309,19 @@ namespace Hollowtide.World
             Send(new SetSpeed { speed = 2 }, "speed");
             yield return new WaitForSeconds(1f);
             HandCheck("standing", "2H_Crossbow", hero.Playing == Clips.Idle);
+            // His own model (21 Nov, the art session's ask): pictures from four sides of each pose, for the hero card.
+            string dir = ShotDir("hero");
+            yield return HeroAround(dir, "1-standing", hero);
 
             var st = ui.State;
             Send(new HeroMove { pos = st.hero.pos + new Vector2(6f, 0f) }, "walk");
             yield return WaitFor(() => Cur.HeroState == RenderSnapshot.HeroWalking && hero.Playing != Clips.Idle, 5f);
             HandCheck("walking", "2H_Crossbow", Cur.HeroState == RenderSnapshot.HeroWalking);
+            for (int k = 0; k < 3; k++)   // several frames of the walk, a quarter second apart
+            {
+                yield return HeroAround(dir, $"2-walking-{k}", hero);
+                yield return new WaitForSeconds(0.25f);
+            }
 
             if (Nearest("woods", out var wood))
             {
@@ -324,6 +332,8 @@ namespace Hollowtide.World
                 var loaded = Held(hero.Model);
                 // The carrying rule (hand table, 12 Nov): the load goes on his back, the crossbow stays in his hand.
                 Check("hand carrying", new HashSet<string>(loaded).SetEquals(new[] { "2H_Crossbow" }), $"clip {hero.Playing}, holds {(loaded.Count == 0 ? "nothing" : string.Join(", ", loaded))}, wants 2H_Crossbow");
+                // The column on his back while he walks loaded: it must clear the hood and the capelet (east and west are square to it).
+                yield return HeroAround(dir, "3-stack-running", hero);
             }
             else Check("hand chopping", false, "no woods node on the map");
 
@@ -346,12 +356,19 @@ namespace Hollowtide.World
             // The look follows the state a frame later (fourth run: read on the frame the state turned, still the mining clip).
             yield return new WaitForSeconds(0.3f);
             HandCheck("bow", "2H_Crossbow", Cur.HeroState == 5);
+            yield return HeroAround(dir, "4-bow-shot", hero);
 
             Send(new HeroToggleWeapon(), "sword");
             Spawn("runner", at.x - 2f, at.y, 1, 1f);
             yield return WaitFor(() => Cur.HeroWeapon == 1 && (hero.Playing == Clips.SliceAcross || hero.Playing == Clips.SliceDown), 10f);
             HandCheck("sword", "1H_Axe", Cur.HeroWeapon == 1 && (hero.Playing == Clips.SliceAcross || hero.Playing == Clips.SliceDown));
+            yield return new WaitForSeconds(0.2f);   // into the slice, the arm out
+            yield return HeroAround(dir, "5-swing", hero);
         }
+
+        // The hero from four sides, framed on his middle, close enough that he fills the picture.
+        IEnumerator HeroAround(string dir, string name, HeroLook hero)
+            => PhotoAround(dir, name, hero.Position + Vector3.up * (HeroLook.Height * WorldGame.Current.HeroScale * 0.5f), 5f);
 
         bool Nearest(string kind, out int id)
         {
@@ -2409,6 +2426,13 @@ namespace Hollowtide.World
         // four sides, north, east, south and west, at the same distance, nothing in between (WorldKit.ClearView), then plays on: when a
         // contact or a gap is the point, at least one of the four is square to it. Files: <name>-north.png and so on.
         // Twice the window's size, unless that passes 4096 pixels (a big window: the render target would fail).
+        // The folder a scene's pictures go to: unity/Logs/<name> from the editor and from a built game alike, made if missing.
+        static string ShotDir(string name)
+        {
+            string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/" + name : "../../../../Logs/" + name);
+            System.IO.Directory.CreateDirectory(dir);
+            return dir;
+        }
         static void Photo(string path) => ScreenCapture.CaptureScreenshot(path, Screen.width * 2 <= 4096 && Screen.height * 2 <= 4096 ? 2 : 1);
         IEnumerator PhotoAround(string dir, string name, Vector3 at, float distance)
         {
@@ -3008,7 +3032,7 @@ namespace Hollowtide.World
             {
                 Go();
                 for (int t = 0; t < 3 && Cur.HeroWeapon != weapon; t++) { Send(new HeroToggleWeapon(), "weapon"); yield return new WaitForSeconds(0.6f); }
-                var row = new Newtonsoft.Json.Linq.JObject { ["kind"] = label, ["side"] = "ours", ["drawn"] = "the Barbarian pack model (HeroLook)", ["animation"] = "the pack's own clips" };
+                var row = new Newtonsoft.Json.Linq.JObject { ["kind"] = label, ["side"] = "ours", ["drawn"] = "his own model, the look table's hero row (HeroLook)", ["animation"] = "the pack's own clips" };
                 var off = new List<string>();
                 if (Cur.HeroWeapon != weapon) off.Add($"the weapon did not switch (still {Cur.HeroWeapon})");
                 Vector3 Where() => WorldKit.ToWorld(Cur.HeroX, Cur.HeroY);

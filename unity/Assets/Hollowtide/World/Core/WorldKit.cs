@@ -218,7 +218,9 @@ namespace Hollowtide.World
         // Instantiates a model from Resources, retextured with the toon look, scaled so its ground
         // footprint is "footprint" metres (or its height when byHeight), sitting on the parent's origin.
         // shared: the material is SharedToon's (buildings and walls, batched); never on a model whose material is changed later (season tints, queues).
-        public static GameObject Model(Transform parent, string path, Texture tex, Color tint, float size, bool byHeight = false, float outline = 3f, bool shared = false)
+        // skipUnder: renderers below a node whose name starts with it are left out of the measure and the grounding (21 Nov,
+        // the hero's bigger weapons in "handslot" nodes would otherwise make the box taller and draw his body smaller).
+        public static GameObject Model(Transform parent, string path, Texture tex, Color tint, float size, bool byHeight = false, float outline = 3f, bool shared = false, string skipUnder = null)
         {
             // shift-content's picked art first (by file name), then anything in a Resources folder.
             // Last, the proof scene's full hexagon set (Resources/HexFull), where the proof's tower lives.
@@ -233,22 +235,31 @@ namespace Hollowtide.World
                 for (int i = 0; i < mats.Length; i++) mats[i] = mat;
                 r.sharedMaterials = mats;
             }
-            var b = Bounds(go.transform);
+            var b = Bounds(go.transform, skipUnder);
             float measure = byHeight ? b.size.y : Mathf.Max(b.size.x, b.size.z);
             if (measure > 0.0001f) go.transform.localScale *= size / measure;
-            b = Bounds(go.transform);
+            b = Bounds(go.transform, skipUnder);
             var p = parent != null ? parent.position : Vector3.zero;
             go.transform.position += new Vector3(p.x - b.center.x, p.y - b.min.y, p.z - b.center.z);
             return go;
         }
 
-        public static Bounds Bounds(Transform t)
+        public static Bounds Bounds(Transform t, string skipUnder = null)
         {
-            var rs = t.GetComponentsInChildren<Renderer>();
-            if (rs.Length == 0) return new Bounds(t.position, Vector3.zero);
-            var b = rs[0].bounds;
-            foreach (var r in rs) b.Encapsulate(r.bounds);
-            return b;
+            Bounds? b = null;
+            foreach (var r in t.GetComponentsInChildren<Renderer>())
+            {
+                if (skipUnder != null && Under(r.transform, t, skipUnder)) continue;
+                if (b == null) b = r.bounds; else { var e = b.Value; e.Encapsulate(r.bounds); b = e; }
+            }
+            return b ?? new Bounds(t.position, Vector3.zero);
+        }
+
+        // True when "from" or a node above it, up to "top" (not included), has a name starting with "prefix".
+        static bool Under(Transform from, Transform top, string prefix)
+        {
+            for (var p = from; p != null && p != top; p = p.parent) if (p.name.StartsWith(prefix)) return true;
+            return false;
         }
 
         // The ground point under a screen ray, plateaus and ramps included (11 Nov: on the valley's high ground every

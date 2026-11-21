@@ -12,6 +12,8 @@ namespace Hollowtide.World
     {
         // His height on screen, in units of the hero scale; the column on his back is placed in shares of it.
         public const float Height = 2.4f;
+        // The rig's hand slot nodes (handslot.r, handslot.l): what hangs there is a weapon, not his body.
+        const string HandSlot = "handslot";
         readonly Transform root, model;
         public Transform Root => root;
         public Transform Model => model;
@@ -125,10 +127,11 @@ namespace Hollowtide.World
             root.SetParent(parent, false);
             var row = LookTable.Hero;
             var tex = row?.Texture != null ? Resources.Load<Texture2D>(row.Texture) : null;
-            var go = WorldKit.Model(root, row?.Model ?? "hero with no look row", tex, row?.Tint ?? Color.white, Height * scale, true);
+            // Measured on his body only: the weapons in the hand slots (the double axe is 1.65 long) stay out of the height.
+            var go = WorldKit.Model(root, row?.Model ?? "hero with no look row", tex, row?.Tint ?? Color.white, Height * scale, true, skipUnder: HandSlot);
             // 21 Nov: his own model first came in 6 times too small (the file said centimetres). One line says how big he came
             // out and how much he was scaled to get there, so a model with the wrong units shows in the log, not only in pictures.
-            Debug.Log($"hero: model {row?.Model} drawn {WorldKit.Bounds(go.transform).size.y:0.00} m tall (asked {Height * scale:0.00}), scaled by {go.transform.localScale.x:0.####}");
+            Debug.Log($"hero: model {row?.Model} drawn {WorldKit.Bounds(go.transform, HandSlot).size.y:0.00} m tall (asked {Height * scale:0.00}), scaled by {go.transform.localScale.x:0.####}");
             foreach (var r in go.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) WorldKit.BodySnow(m);   // winter: snow patches on his shoulders and head (13 Nov)
             // Behind a cliff he stays seen (11 Nov): each part drawn once more as a flat gold silhouette where terrain hides it.
             var seen = WorldKit.SilhouetteFirst(WorldKit.HeroSeen);
@@ -139,7 +142,8 @@ namespace Hollowtide.World
             }
             model = go.transform;
             BodyPicks.Hero = () => model != null && model.gameObject.activeInHierarchy ? BodyPicks.Of(model) : null;   // a click on his body selects him (11 Nov)
-            // The pack's crossbow in his right hand (design, 11 Nov: Barbarian.fbx has no "2H_Crossbow" node, so no bow showed).
+            // His crossbow: the model's own "2H_Crossbow" as drawn when it has one (21 Nov, the art session's), else a copy of
+            // the pack's, sized to his height.
             UnitLook.AttachCrossbow(go.transform, Height * scale);
             anim = go.GetComponentInChildren<Animation>();
             SetUpClips(go, row?.Model);

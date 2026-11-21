@@ -1,0 +1,423 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// 21 Nov (his ask: bots that play well enough to watch them go through the nights; design: a base plan bot, player commands only).
+    /// A plan is an ordered list of player moves; the bot plays a real game from day 1 and tries the next move each second by day.
+    /// Nothing is free: no build anywhere switch, no gift. A move out of the hero's reach is taken by the rules as a walk to build.
+    ///   build   a building of a kind at a spot (a camp, a tower, a sawmill, a mine)
+    ///   link    a belt from one planned building to another or to the fire, its path asked of the rules (World.RouteBelt)
+    ///   wall    a wall line of a kind; gate: true makes its middle a gate once it stands
+    ///   upgrade the next tier of a planned building
+    ///   grow    the fire's next level
+    /// A move the pile cannot pay waits (a day at most, then it is skipped); a move refused for any other reason is skipped, with the reason
+    /// kept in Skipped. A locked move (locked_2: the fire's level) tries to grow the fire first. By day the hero unloads, gathers wood, and
+    /// the ruins and broken wall lines of the plan are put back; at dusk he stands among the towers.
+    /// </summary>
+    public sealed class PlanBot
+    {
+        public sealed class Move
+        {
+            public string Do = "build", Kind = "", Id = "", From = "", To = "";
+            public Vec2 At, A, B;
+            public int Rot;
+            public bool Gate;
+            /// <summary>A belt laid along these points as they are (from a player's log).</summary>
+            public List<Vec2>? Points;
+            public JObject Json()
+            {
+                var o = new JObject { ["do"] = Do };
+                if (Id != "") o["id"] = Id;
+                if (Kind != "") o["kind"] = Kind;
+                if (Do == "build" || Do == "stand") { o["x"] = At.x; o["y"] = At.y; }
+                if (Do == "build") o["rot"] = Rot;
+                if (Do == "link") { o["from"] = From; o["to"] = To; }
+                if (Do == "upgrade") o["of"] = From;
+                if (Do == "belt" && Points != null) o["points"] = new JArray(Points.Select(p => new JArray(p.x, p.y)));
+                if (Do == "wall") { o["a"] = new JArray(A.x, A.y); o["b"] = new JArray(B.x, B.y); if (Gate) o["gate"] = true; }
+                return o;
+            }
+            public static Move Parse(JToken j)
+            {
+                Vec2 P(JToken? a) => a == null ? default : new Vec2((float)a[0]!, (float)a[1]!);
+                return new Move
+                {
+                    Do = (string?)j["do"] ?? "build", Kind = (string?)j["kind"] ?? "", Id = (string?)j["id"] ?? "",
+                    From = (string?)j["from"] ?? (string?)j["of"] ?? "", To = (string?)j["to"] ?? "",
+                    At = new Vec2((float?)j["x"] ?? 0, (float?)j["y"] ?? 0), Rot = (int?)j["rot"] ?? 0,
+                    A = P(j["a"]), B = P(j["b"]), Gate = (bool?)j["gate"] ?? false,
+                    Points = j["points"] is JArray pts ? pts.Select(P).ToList() : null,
+                };
+            }
+            public Move Copy() { var c = (Move)MemberwiseClone(); if (Points != null) c.Points = new List<Vec2>(Points); return c; }
+        }
+
+        public sealed class Plan
+        {
+            public string Name = "plan";
+            public List<Move> Moves = new List<Move>();
+            /// <summary>How the bot waits, part of what the search tunes: seconds a move waits for its price, seconds the fire's growth
+            /// waits, how many later moves may go first meanwhile.</summary>
+            public int Wait = 40, GrowWait = 40, Ahead = 3;
+            /// <summary>From this day on the bot grows the fire whenever the pile can pay it (0: only the plan's grow moves).</summary>
+            public int GrowFrom;
+            /// <summary>Belts a stuck camp or maker again by day (the sense fix).</summary>
+            public bool Relink = true;
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Relink = Relink };
+            public string Json() => new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom, ["relink"] = Relink, ["moves"] = new JArray(Moves.Select(m => m.Json())) }.ToString(Newtonsoft.Json.Formatting.Indented);
+            public static Plan Read(string file)
+            {
+                var j = JObject.Parse(File.ReadAllText(file));
+                return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = j["moves"]!.Select(Move.Parse).ToList(),
+                                  Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Relink = (bool?)j["relink"] ?? true };
+            }
+        }
+
+        readonly Sim sim;
+        readonly Plan plan;
+        int next;
+        int waitSince = -1;
+        int heroStandDay = -1;
+        HeroState stuckState; Vec2 stuckAt; int stuckSeconds;
+        /// <summary>Where the hero stands at night, from the plan's last "stand" move; among the towers when none.</summary>
+        Vec2? standSpot;
+        /// <summary>Planned building id to its building id in the game, once it stands (or stood).</summary>
+        readonly Dictionary<string, int> ids = new Dictionary<string, int>();
+        readonly HashSet<string> skippedIds = new HashSet<string>();
+        public readonly List<string> Skipped = new List<string>();
+        public readonly List<string> Log = new List<string>();
+        public int Done;
+        public int WoodSpentRebuilding;
+
+        public PlanBot(Sim sim, Plan plan) { this.sim = sim; this.plan = plan; WaitLimit = plan.Wait * 20; Ahead = plan.Ahead; Relinking = plan.Relink; }
+
+        Tables T => sim.Content.Tables;
+        /// <summary>The longest a move waits for its price before the bot gives it up (two minutes of game; the moves behind it go on meanwhile).</summary>
+        public int WaitLimit = 40 * 20;
+        State St => sim.State;
+        /// <summary>Building time: the day and the dusk before the night (a player builds through dusk too).</summary>
+        bool Day => St.Clock.Phase == Phase.Day || St.Clock.Phase == Phase.Dusk;
+
+        /// <summary>One decision step. Call once per tick, before sim.Tick(); it acts once a second.</summary>
+        public void Step()
+        {
+            if (sim.TickCount % SimTime.TicksPerSecond != 0) return;
+            ResolveIds();
+            if (Trace && sim.TickCount % (10 * SimTime.TicksPerSecond) == 0)
+                Log.Add($"day {St.Clock.Day} {St.Clock.Phase} t={St.Clock.Tick / 20}s fire {St.Hearthfire.Hp:0}/{St.Hearthfire.MaxHp:0} hero {St.Hero.State} at ({St.Hero.Pos.x:0},{St.Hero.Pos.y:0}) carrying {St.Hero.StackCount}, queue {St.BuildQueue.Count}, pile " + string.Join(" ", St.Pile.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}")));
+            Hero();
+            if (!Day) return;
+            if (sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) Mend();
+            if (plan.GrowFrom > 0 && St.Clock.Day >= plan.GrowFrom && sim.TickCount % (5 * SimTime.TicksPerSecond) == 0 && sim.Apply(new GrowHearthfire()).Ok)
+                Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s the fire grows to level {St.Hearthfire.Level}");
+            for (int guard = 0; guard < 4 && next < plan.Moves.Count; guard++)
+                if (!TryNext()) { TryAhead(); break; }
+        }
+
+        /// <summary>Tries the next move. True when it is settled (done or skipped) so the one after may go in the same second.</summary>
+        bool TryNext()
+        {
+            var m = plan.Moves[next];
+            if (early.Contains(next)) return Settle(m, null);
+            var c = CommandFor(m, out string? wait, out string? skip);
+            if (skip != null) return Settle(m, "skipped: " + skip);
+            if (m.Do == "stand") return Settle(m, null);
+            if (c == null) return Wait(m, wait ?? "waiting");
+            var r = sim.Apply(c);
+            if (r.Ok)
+            {
+                if (m.Do == "build" && r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[m.Id] = r.Id;
+                if (m.Do == "wall" && m.Gate) pendingGates.Add((m.A + m.B) * 0.5f);
+                Done++;
+                Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)}{(r.Reason == Reasons.WalkToBuild ? " (walks there)" : "")}");
+                return Settle(m, null);
+            }
+            if (r.Reason.StartsWith("not_enough_") || r.Reason == Reasons.WalkToBuild) return Wait(m, r.Reason);
+            if (r.Reason.StartsWith("locked_"))
+            {
+                var g = sim.Apply(new GrowHearthfire());
+                return g.Ok || Wait(m, r.Reason + " (fire " + g.Reason + ")");
+            }
+            if (r.Reason == "busy" || r.Reason.StartsWith("too_far")) return Wait(m, r.Reason);
+            return Settle(m, "skipped: " + r.Reason);
+        }
+
+        string lastWait = "";
+        /// <summary>
+        /// While the next move waits for its price, the following few build moves that the pile can pay now go first (a player builds what
+        /// he can afford), with their belts and walls. Upgrades and the fire's growth keep their turn.
+        /// </summary>
+        void TryAhead()
+        {
+            for (int i = next + 1; i < Math.Min(plan.Moves.Count, next + 1 + Ahead); i++)
+            {
+                var m = plan.Moves[i];
+                if (early.Contains(i) || m.Do == "upgrade" || m.Do == "grow" || m.Do == "stand") continue;
+                var c = CommandFor(m, out _, out _);
+                if (c == null) continue;
+                var r = sim.Apply(c);
+                if (!r.Ok) continue;
+                early.Add(i);
+                if (m.Do == "build" && r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[m.Id] = r.Id;
+                if (m.Do == "wall" && m.Gate) pendingGates.Add((m.A + m.B) * 0.5f);
+                Done++;
+                Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)} (ahead of its turn)");
+                return;
+            }
+        }
+
+        /// <summary>How many moves past a waiting one may go first.</summary>
+        public int Ahead = 3;
+        /// <summary>Belts a stuck camp or maker again (the sense fix); the plan's "relink" switch, on by default.</summary>
+        public bool Relinking = true;
+        /// <summary>PLAN_TRACE=1: a line every 10 s (phase, fire, hero, pile).</summary>
+        static readonly bool Trace = Environment.GetEnvironmentVariable("PLAN_TRACE") == "1";
+        readonly HashSet<int> early = new HashSet<int>();
+
+        bool Wait(Move m, string why)
+        {
+            if (why != lastWait) { lastWait = why; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)} waits: {why}; pile " + string.Join(" ", St.Pile.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}"))); }
+            if (waitSince < 0) waitSince = sim.TickCount;
+            int limit = m.Do == "grow" || why.StartsWith("locked_") ? plan.GrowWait * 20 : WaitLimit;
+            if (sim.TickCount - waitSince > limit) return Settle(m, $"skipped after {limit / 20} s waiting: " + why);
+            return false;
+        }
+
+        bool Settle(Move m, string? skipped)
+        {
+            if (skipped != null) { Skipped.Add($"day {St.Clock.Day} {Describe(m)}: {skipped}"); if (m.Id != "") skippedIds.Add(m.Id); }
+            next++;
+            waitSince = -1;
+            return true;
+        }
+
+        Command? CommandFor(Move m, out string? wait, out string? skip)
+        {
+            wait = null; skip = null;
+            switch (m.Do)
+            {
+                case "build": return new PlaceBuilding(m.Kind, m.At, m.Rot);
+                case "stand": standSpot = m.At; return null;
+                case "grow": return new GrowHearthfire();
+                case "belt": return new PlaceBelt(new List<Vec2>(m.Points ?? new List<Vec2>()));
+                case "wall": return new PlaceWall(m.A, m.B, m.Kind);
+                case "upgrade":
+                    if (skippedIds.Contains(m.From)) { skip = m.From + " was never built"; return null; }
+                    if (!ids.TryGetValue(m.From, out int uid)) { wait = m.From + " not standing yet"; return null; }
+                    return new UpgradeBuilding(uid);
+                case "link":
+                    if (skippedIds.Contains(m.From) || skippedIds.Contains(m.To)) { skip = "an end was never built"; return null; }
+                    int a = End(m.From), b = End(m.To);
+                    if (a == 0 || b == 0) { wait = "an end is not standing yet"; return null; }
+                    var r = sim.RouteBelt(a, b);   // the rules' own route, as the screen's belt tool and the old bots ask it
+                    if (!r.Ok && r.Reason == "no_output" && r.FromJunction) r = sim.RouteBelt(r.OutputTo, b);
+                    if (!r.Ok && r.Reason != null && r.Reason.StartsWith("not_enough_")) { wait = r.Reason; return null; }
+                    if (!r.Ok) { skip = "no belt path: " + r.Reason; return null; }
+                    return new PlaceBelt(new List<Vec2>(r.Points));
+                default: skip = "unknown move " + m.Do; return null;
+            }
+        }
+
+        int End(string id) => id == "fire" ? St.Hearthfire.Id : ids.TryGetValue(id, out int v) ? v : 0;
+
+        /// <summary>A move placed by walking: its building is found by kind and spot once it stands.</summary>
+        void ResolveIds()
+        {
+            for (int e = 0; e < extraCamps.Count; e++)
+            {
+                if (ids.ContainsKey("extra" + e)) continue;
+                int ck = T.FindBuilding("lumber_camp");
+                for (int s = 0; s < St.Buildings.High; s++)
+                    if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == ck && Vec2.Dist(St.Buildings.Items[s].Pos, extraCamps[e]) < 0.6f) { ids["extra" + e] = St.Buildings.Items[s].Id; break; }
+            }
+            for (int i = 0; i < plan.Moves.Count; i++)
+            {
+                if (i >= next && !early.Contains(i)) continue;
+                var m = plan.Moves[i];
+                if (m.Do != "build" || m.Id == "" || ids.ContainsKey(m.Id) || skippedIds.Contains(m.Id)) continue;
+                int k = T.FindBuilding(m.Kind);
+                for (int s = 0; s < St.Buildings.High; s++)
+                {
+                    if (!St.Buildings.IsAlive(s)) continue;
+                    var x = St.Buildings.Items[s];
+                    if (x.Kind == k && Vec2.Dist(x.Pos, m.At) < 0.6f) { ids[m.Id] = x.Id; break; }
+                }
+            }
+        }
+
+        readonly List<Vec2> pendingGates = new List<Vec2>();
+
+        /// <summary>By day: ruins of the plan rebuilt, gates made on their standing lines, broken wall lines laid again over the gaps.</summary>
+        static readonly Dictionary<string, string> FocusOf = new Dictionary<string, string> { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp", ["ballista_mast"] = "strongest", ["catapult"] = "boss" };
+        readonly HashSet<int> focused = new HashSet<int>();
+
+        readonly Dictionary<int, int> relinkedOnDay = new Dictionary<int, int>();
+        readonly Dictionary<int, int> standingSince = new Dictionary<int, int>();
+        readonly HashSet<int> campFor = new HashSet<int>();
+        readonly List<Vec2> extraCamps = new List<Vec2>();
+        public int Relinks;
+
+        /// <summary>
+        /// A sensible player's fix (21 Nov, the sense rules): a camp or maker of ours with nowhere to send its goods gets a belt to a hungry
+        /// tower within 20 m, else to the fire; 15 s after it stands (its own planned belt first), then every 30 s, the path asked of the rules.
+        /// </summary>
+        void Relink()
+        {
+            var hungry = new List<(int id, Vec2 at)>();
+            var stuck = new List<(int id, Vec2 at)>();
+            foreach (var id in ids.Values)
+            {
+                if (!St.Buildings.TryResolve(id, out int s)) continue;
+                var b = St.Buildings.Items[s];
+                if (b.Wrecked || b.Rising) continue;   // a frame still rising has no belt yet by right
+                if (!standingSince.TryGetValue(id, out int since)) { standingSince[id] = sim.TickCount; continue; }
+                if (sim.TickCount - since < 15 * SimTime.TicksPerSecond) continue;   // its own planned belt may still be coming
+                sim.World.LightOfId(id, out var why);
+                var role = T.Buildings[b.Kind].Role;
+                if (role == BuildingRole.Tower && (why == LightReason.EmptyShots || why == LightReason.NoBelt)) hungry.Add((id, b.Pos));
+                if ((role == BuildingRole.Extractor || role == BuildingRole.Refiner) && (why == LightReason.NoBelt || (why == LightReason.OutputFull && b.OutWayCount == 0))) stuck.Add((id, b.Pos));
+            }
+            // A hungry tower with no stuck camp near to give it wood: a new camp on the nearest trees within 15 m (once per tower); the
+            // belt follows by the rule above once the camp stands.
+            foreach (var (tid, tat) in hungry)
+            {
+                if (campFor.Contains(tid) || stuck.Any(c => Vec2.Dist(c.at, tat) <= 20)) continue;
+                campFor.Add(tid);
+                var spots = new List<Vec2>();
+                for (int s = 0; s < St.Nodes.High; s++)
+                {
+                    if (!St.Nodes.IsAlive(s)) continue;
+                    var n = St.Nodes.Items[s];
+                    if (n.Kind < 0 || n.Remaining < 1 || St.NodeKindName(n.Kind) != "woods" || Vec2.Dist(n.Pos, tat) > 15) continue;
+                    spots.Add(new Vec2((float)Math.Round(n.Pos.x), (float)Math.Round(n.Pos.y)));
+                }
+                foreach (var p in spots.OrderBy(p => Vec2.Dist(p, tat)))
+                {
+                    var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));
+                    if (!r.Ok) continue;
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a hungry tower at ({tat.x:0},{tat.y:0}): new camp at ({p.x:0},{p.y:0})");
+                    extraCamps.Add(p);
+                    break;
+                }
+            }
+            foreach (var (id, at) in stuck)
+            {
+                if (relinkedOnDay.TryGetValue(id, out int d) && sim.TickCount - d < 30 * SimTime.TicksPerSecond) continue;
+                relinkedOnDay[id] = sim.TickCount;
+                foreach (var to in hungry.Where(h => Vec2.Dist(h.at, at) <= 20).OrderBy(h => Vec2.Dist(h.at, at)).Select(h => h.id).Append(St.Hearthfire.Id))
+                {
+                    var r = sim.RouteBelt(id, to);
+                    if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
+                    Relinks++;
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a stuck {T.Buildings[St.Buildings.Items[St.Buildings.TryResolve(id, out int ss) ? ss : 0].Kind].Name} at ({at.x:0},{at.y:0}) belted to {(to == St.Hearthfire.Id ? "the fire" : "a hungry tower")}");
+                    hungry.RemoveAll(h => h.id == to);
+                    break;
+                }
+            }
+        }
+
+        void Mend()
+        {
+            if (Relinking) Relink();
+            // His focus habits on each new tower (19 Nov, StyleBase): ballista the strongest, volley the weakest, arrow towers the archers.
+            foreach (var id in ids.Values)
+            {
+                if (focused.Contains(id) || !St.Buildings.TryResolve(id, out int fs)) continue;
+                string k = T.Buildings[St.Buildings.Items[fs].Kind].Name;
+                if (!FocusOf.TryGetValue(k, out var rule)) { focused.Add(id); continue; }
+                if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) focused.Add(id);
+            }
+            foreach (var id in ids.Values)
+            {
+                if (!St.Buildings.TryResolve(id, out int s) || !St.Buildings.Items[s].Wrecked) continue;
+                var before = St.PileByItem[St.ItemIndex("wood")];
+                if (sim.Apply(new Rebuild(id)).Ok) WoodSpentRebuilding += Math.Max(0, before - St.PileByItem[St.ItemIndex("wood")]);
+            }
+            var w = sim.World;
+            for (int i = pendingGates.Count - 1; i >= 0; i--)
+            {
+                int best = -1; float bd = 1.6f;
+                for (int s = 0; s < w.Walls.High; s++)
+                    if (w.Walls.IsAlive(s)) { float d = Vec2.Dist((w.Walls.items[s].From + w.Walls.items[s].To) * 0.5f, pendingGates[i]); if (d < bd) { bd = d; best = s; } }
+                if (best < 0) continue;
+                var r = sim.Apply(new MakeGate(w.Walls.IdOf(best)));
+                if (r.Ok || r.Reason == "already_a_gate") pendingGates.RemoveAt(i);
+            }
+            if (St.Clock.Tick % (60 * SimTime.TicksPerSecond) == 0)
+                for (int i = 0; i < next; i++)
+                    if (plan.Moves[i].Do == "wall") sim.Apply(new PlaceWall(plan.Moves[i].A, plan.Moves[i].B, plan.Moves[i].Kind));
+        }
+
+        /// <summary>By day: unload, then gather wood, never while he walks to build. At dusk: stand among the towers, once a night.</summary>
+        void Hero()
+        {
+            var h = St.Hero;
+            if (h.Hp <= 0 || St.BuildQueue.Count > 0) return;
+            bool goStand = St.Clock.Phase == Phase.Night || (St.Clock.Phase == Phase.Dusk && St.Clock.SecondsLeftInPhase < 12);
+            if (goStand)
+            {
+                if (heroStandDay == St.Clock.Day) return;
+                if (sim.Apply(new HeroMove(standSpot ?? Stand())).Ok) heroStandDay = St.Clock.Day;
+                return;
+            }
+            // Stuck (the same chore in the same spot for 15 s): back to the fire, so the next order starts afresh.
+            if (h.State == stuckState && Vec2.Dist(h.Pos, stuckAt) < 0.3f && h.State != HeroState.Idle) { if (++stuckSeconds >= 15) { sim.Apply(new HeroMove(St.Hearthfire.Pos + new Vec2(0, -4))); stuckSeconds = 0; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s hero stuck {h.State}, sent to the fire"); } }
+            else { stuckState = h.State; stuckAt = h.Pos; stuckSeconds = 0; }
+            if (h.State == HeroState.Gathering || h.State == HeroState.Unloading || h.State == HeroState.Loading || h.State == HeroState.Walking) return;
+            if (h.StackCount > 0 && sim.Apply(new HeroUnload(St.Hearthfire.Id)).Ok) return;
+            int node = NearestWoods(h.Pos);
+            if (node != 0) sim.Apply(new HeroGather(node));
+        }
+
+        /// <summary>The middle of the planned towers that stand, pulled to within 12 m of the fire; the fire when none stands.</summary>
+        Vec2 Stand()
+        {
+            var fire = St.Hearthfire.Pos;
+            float sx = 0, sy = 0; int n = 0;
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s)) continue;
+                var b = St.Buildings.Items[s];
+                if (b.Wrecked || !St.IsTower(b)) continue;
+                sx += b.Pos.x; sy += b.Pos.y; n++;
+            }
+            if (n == 0) return fire + new Vec2(0, -4);
+            var mid = new Vec2(sx / n, sy / n);
+            float d = Vec2.Dist(mid, fire);
+            return d <= 12 ? mid : fire + (mid - fire) * (12f / d);
+        }
+
+        int NearestWoods(Vec2 from)
+        {
+            int best = 0; float bd = float.MaxValue;
+            for (int s = 0; s < St.Nodes.High; s++)
+            {
+                if (!St.Nodes.IsAlive(s)) continue;
+                var n = St.Nodes.Items[s];
+                if (n.Kind < 0 || n.Remaining < 1 || St.NodeKindName(n.Kind) != "woods") continue;
+                float d = Vec2.DistSq(n.Pos, from);
+                if (d < bd) { bd = d; best = n.Id; }
+            }
+            return best;
+        }
+
+        public static string Describe(Move m) => m.Do switch
+        {
+            "build" => $"{m.Kind} {m.Id} at ({m.At.x:0.#},{m.At.y:0.#})",
+            "link" => $"belt {m.From} to {m.To}",
+            "wall" => $"{m.Kind}{(m.Gate ? " with gate" : "")} ({m.A.x:0},{m.A.y:0}) to ({m.B.x:0},{m.B.y:0})",
+            "upgrade" => $"upgrade {m.From}",
+            "stand" => $"hero stands at night at ({m.At.x:0},{m.At.y:0})",
+            "belt" => $"belt of {m.Points?.Count} points from ({m.Points?[0].x:0.#},{m.Points?[0].y:0.#})",
+            _ => m.Do,
+        };
+    }
+}

@@ -21,7 +21,15 @@ namespace Hollowtide.Headless
     {
         public static int Layout(string content, string state)
         {
-            var sim = HisNights.Load(content, state);
+            var o = LayoutOf(HisNights.Load(content, state));
+            o.AddFirst(new JProperty("state", Path.GetFileName(state)));
+            Console.WriteLine(o.ToString(Newtonsoft.Json.Formatting.None));
+            return 0;
+        }
+
+        /// <summary>The base standing in a game, in the his-bases format (21 Nov: also each bot's base at each dusk, for map-shot).</summary>
+        public static JObject LayoutOf(Hollowtide.Game.Sim sim)
+        {
             var w = sim.World; var t = sim.Content.Tables;
             var towers = new JArray(); var walls = new JArray(); var traps = new JArray(); var others = new JArray();
             for (int b = 0; b < w.Buildings.High; b++)
@@ -49,11 +57,9 @@ namespace Hollowtide.Headless
             float hx = 0, hy = 0;
             for (int s = 0; s < w.Units.High; s++)
                 if (w.Units.IsAlive(s) && t.Units[w.Units.Kind[s]].Name == "hero") { hx = w.Units.X[s]; hy = w.Units.Y[s]; }
-            var o = new JObject { ["state"] = Path.GetFileName(state), ["night"] = sim.State.Clock.Day, ["level"] = sim.State.Hearthfire.Level,
-                                  ["fire"] = new JArray(sim.State.Hearthfire.Pos.x, sim.State.Hearthfire.Pos.y), ["hero"] = new JArray(hx, hy),
-                                  ["towers"] = towers, ["walls"] = walls, ["traps"] = traps, ["others"] = others };
-            Console.WriteLine(o.ToString(Newtonsoft.Json.Formatting.None));
-            return 0;
+            return new JObject { ["night"] = sim.State.Clock.Day, ["level"] = sim.State.Hearthfire.Level,
+                                 ["fire"] = new JArray(sim.State.Hearthfire.Pos.x, sim.State.Hearthfire.Pos.y), ["hero"] = new JArray(hx, hy),
+                                 ["towers"] = towers, ["walls"] = walls, ["traps"] = traps, ["others"] = others };
         }
 
         static readonly Dictionary<string, string> Ammo = new() { ["arrow_tower"] = "stone_arrow", ["volley_tower"] = "arrow_bundle", ["ballista_mast"] = "arrow_bundle" };

@@ -90,7 +90,7 @@ namespace Hollowtide.Headless
                 int errors = mine.Count(r => r.Error != null);
                 int won = mine.Count(r => r.Won);
                 double meanSeconds = mine.Where(r => r.Error == null).Select(r => r.RunSeconds).DefaultIfEmpty(0).Average();
-                string dials = who == "human" ? $"his command log {humanFile}, {human.Commands.Count} commands, replayed to night {mine[0].ReplayedToNight}, {mine[0].CommandsRefused} refused by today's sim" : mine.Count > 0 && mine[0].Dials != null ? mine[0].Dials : Personality.Named(who).Dials();   // the dials the games played (family-2 included)
+                string dials = who == "human" ? $"his command log {humanFile}, {human.Commands.Count} commands, replayed to night {mine[0].ReplayedToNight}, {mine[0].CommandsRefused} refused by today's sim" + (mine[0].Refusals.Count > 0 ? "\n  refused, grouped: " + string.Join("; ", mine[0].Refusals.Select(x => x.Substring(x.IndexOf(' ', 4) + 1)).GroupBy(x => x).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} x{g.Count()}")) + "\n  in order: " + string.Join("; ", mine[0].Refusals) : "") : mine.Count > 0 && mine[0].Dials != null ? mine[0].Dials : Personality.Named(who).Dials();   // the dials the games played (family-2 included)
                 runs.AppendLine($"{who}: {mine.Count} games ran ({errors} errors), {won} won, {meanSeconds:0.0} s of computer time per game on average; {dials}");
             }
             runs.AppendLine($"tournament hash {hash:x16}");
@@ -159,7 +159,7 @@ namespace Hollowtide.Headless
             catch { return "unknown"; }
         }
 
-        static List<ulong> Seeds(string s)
+        internal static List<ulong> Seeds(string s)
         {
             var list = new List<ulong>();
             foreach (var part in s.Split(','))
@@ -171,7 +171,10 @@ namespace Hollowtide.Headless
             return list;
         }
 
-        static string HeadlessDir()
+        /// <summary>21 Nov (bots): keep each game's base at each dusk (GameResult.BasesAtDusk).</summary>
+        internal static bool KeepBasesAtDusk;
+
+        internal static string HeadlessDir()
         {
             var dir = AppContext.BaseDirectory;
             for (int i = 0; i < 8 && dir != null; i++, dir = Path.GetDirectoryName(dir))
@@ -205,6 +208,8 @@ namespace Hollowtide.Headless
             public readonly SortedDictionary<string, int> ArcherKillsBy = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public readonly SortedDictionary<string, int> StandingAtDusk = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public int PlanksAtDusk, NotConnectedAtDusk, PlanksDelivered, WallLayersAtDusk;
+            /// <summary>21 Nov: the sense rules broken at this dusk (SenseRules), one line each.</summary>
+            public List<string> Sense;
             public float ShareOutsideAtDusk;
             /// <summary>Seconds of the day each producer stood idle, by the game's idle reason.</summary>
             public readonly SortedDictionary<string, int> IdleProducerSeconds = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -214,6 +219,14 @@ namespace Hollowtide.Headless
         {
             public string Who, Map, Error, Dials, Version;
             public int ReplayedToNight, CommandsRefused;
+            /// <summary>21 Nov: the plan bot's moves it could not make, with why.</summary>
+            public List<string> PlanSkipped = new List<string>();
+            public int PlanDone, WoodSpentRebuildingPlan;
+            public List<string> PlanLog = new List<string>();
+            /// <summary>21 Nov: the base at each dusk in the his-bases format (only with KeepBasesAtDusk), for map-shot pictures.</summary>
+            public List<Newtonsoft.Json.Linq.JObject> BasesAtDusk = new List<Newtonsoft.Json.Linq.JObject>();
+            /// <summary>21 Nov (bots): each refused command of a replayed log, "day N cmd: reason", so a changed rule shows by name.</summary>
+            public readonly List<string> Refusals = new List<string>();
             /// <summary>The film's marks, "tick:kind:label": each dusk, the fire's lowest, the first breach, the end.</summary>
             public readonly List<string> Marks = new List<string>();
             public ulong Seed, SimHash;
@@ -301,7 +314,7 @@ namespace Hollowtide.Headless
         /// <param name="record">13 Nov (Yassine's record of a game: commands plus checkpoints): instead of a film, a folder per game with the command
         /// log, a portable state at each dusk and dawn, the marks and the night lines with the breach account; the viewer simulates from the nearest
         /// checkpoint on an app that plays the same game as .NET (IL2CPP).</param>
-        static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads, bool record)
+        internal static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads, bool record, Dictionary<string, PlanBot.Plan> plans = null)
         {
             var dir = Path.Combine(outDir, record ? "records" : "films");
             Directory.CreateDirectory(dir);
@@ -323,7 +336,8 @@ namespace Hollowtide.Headless
                 var (r, why) = picks[i];
                 string id = $"{r.Who}-{r.Map}-{r.Seed}";
                 string path = record ? Path.Combine(dir, id) : Path.Combine(dir, id + ".film");
-                var again = record ? Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, null, path) : Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, path);
+                var plan = plans != null && plans.TryGetValue(r.Who, out var pl) ? pl.Copy() : null;   // 21 Nov: a plan bot's film plays its plan again
+                var again = record ? Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, null, path, plan) : Play(contentDir, content.Value, r.Who, r.Map, r.Seed, nights, null, path, plan: plan);
                 if (again.SimHash != r.SimHash) throw new InvalidOperationException($"the {(record ? "record" : "film")} of {id} played another game ({again.SimHash:x16} against {r.SimHash:x16})");
                 if (record)
                 {
@@ -345,7 +359,7 @@ namespace Hollowtide.Headless
             return $"{(record ? "records" : "films")}: {picks.Count} written to {dir}, {sizes.Sum() / 1048576.0:0.0} MB in all, the biggest {biggest / 1048576.0:0.0} MB";
         }
 
-        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null, string filmPath = null, string recordDir = null)
+        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null, string filmPath = null, string recordDir = null, PlanBot.Plan plan = null)
         {
             var watch = Stopwatch.StartNew();
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", mapName + ".json"));
@@ -356,7 +370,7 @@ namespace Hollowtide.Headless
             if (human != null) { options.MaxRing = human.Ring; options.Tutorial = human.Tutorial; options.GuidedGame = human.GuidedGame; options.GuidedId = human.GuidedId; }
             var sim = Hollowtide.Game.Sim.Create(map, set, seed, options);
             if (human != null) { sim.World.LegacyBeltJoins = human.LegacyBelts; human.RulesOn(sim); }   // his log plays by the rules it was begun under
-            var p = human != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
+            var p = human != null || plan != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
             StreamWriter commandLog = null;
             string logPath = recordDir != null ? Path.Combine(recordDir, "log.txt") : logCommands;
             if (recordDir != null) Directory.CreateDirectory(Path.Combine(recordDir, "keys"));
@@ -368,8 +382,9 @@ namespace Hollowtide.Headless
                 commandLog.WriteLine(header.ToString(Newtonsoft.Json.Formatting.None));
                 sim.Recorder = (tick, cmd) => commandLog.WriteLine(CommandLog.Line(tick, cmd));
             }
-            var bot = human != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
-            var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? "human", Version = human != null ? "human" : bot.Version, Ring = sim.State.Ring };
+            var planBot = plan != null ? new PlanBot(sim, plan) : null;   // 21 Nov: the base plan bot, player commands only
+            var bot = human != null || plan != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
+            var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? (plan != null ? "plan " + plan.Name : "human"), Version = human != null ? "human" : plan != null ? "plan-1" : bot.Version, Ring = sim.State.Ring };
             int nextCommand = 0;
             var lastPhase = sim.State.Clock.Phase;
             Hollowtide.View.FilmWriter filmWriter = null;
@@ -455,12 +470,14 @@ namespace Hollowtide.Headless
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
                 if (bot != null) { tickClock.Restart(); bot.Step(); botTicks += tickClock.ElapsedTicks; }
+                else if (planBot != null) { tickClock.Restart(); planBot.Step(); botTicks += tickClock.ElapsedTicks; }
                 else
                 {
                     if (nextCommand >= human.Commands.Count) break;                                // his log ends here: the row says how far it went
                     while (nextCommand < human.Commands.Count && human.Commands[nextCommand].tick <= sim.TickCount)
                     {
-                        if (!sim.Apply(human.Commands[nextCommand].cmd).Ok) r.CommandsRefused++;
+                        var hr = sim.Apply(human.Commands[nextCommand].cmd);
+                        if (!hr.Ok) { r.CommandsRefused++; r.Refusals.Add($"day {sim.State.Clock.Day} {human.Commands[nextCommand].cmd.GetType().Name}: {hr.Reason}"); }
                         nextCommand++;
                     }
                     r.ReplayedToNight = sim.State.Clock.Day;
@@ -562,6 +579,8 @@ namespace Hollowtide.Headless
                     // connection: nothing coming in (NoInput, a tower's NoAmmo) or their output with no way out (OutputFull, no belt out).
                     int plank = st.ItemIndex("plank");
                     cur.PlanksAtDusk = plank >= 0 ? st.PileByItem[plank] : 0;
+                    cur.Sense = SenseRules.Check(sim, cur.PileAdded, cur.PileSpent);
+                    if (KeepBasesAtDusk) r.BasesAtDusk.Add(StyleBase.LayoutOf(sim));
                     if (bot != null) { cur.WallLayersAtDusk = bot.WallLayersStanding(); cur.ShareOutsideAtDusk = bot.ShareOutsideWalls(); }
                     var wb = sim.World.Buildings;
                     for (int s = 0; s < wb.High; s++)
@@ -637,6 +656,7 @@ namespace Hollowtide.Headless
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
             r.WallsBuilt = wallsSeen.Count;
             foreach (int id in wallsSeen) if (!wallsTouched.Contains(id)) r.WallsNeverTouched++;
+            if (planBot != null) { r.PlanSkipped = planBot.Skipped; r.PlanLog = planBot.Log; r.PlanDone = planBot.Done; r.WoodSpentRebuildingPlan = planBot.WoodSpentRebuilding; }
             if (bot != null) { r.PlannerSeconds = bot.PlannerMilliseconds / 1000f; r.PlannerCopies = bot.PlannerCopies; r.PlannerRepairs = bot.PlannerRepairs; r.BlocksBuilt = bot.BlocksBuilt; r.LookAheads = bot.LookAheads; r.LookAheadChanges = bot.LookAheadChanges; r.BlocksDeliveringDusk1 = bot.BlocksDeliveringDusk1; r.PlanksPerMinute = bot.PlanksPerMinuteMeasured; r.PlanksPerMinuteForecast = bot.PlanksPerMinuteForecast; foreach (var c in bot.Relinks) r.RelinkCases[c] = r.RelinkCases.TryGetValue(c, out int rc) ? rc + 1 : 1; }
             return r;
         }

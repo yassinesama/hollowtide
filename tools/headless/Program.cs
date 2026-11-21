@@ -49,6 +49,10 @@ namespace Hollowtide.Headless
                 if (mode == "counters") return CounterBench.Run(content, args.Length > 1 && !args[1].StartsWith("--") ? args[1] : null);
                 if (mode == "difficulty") return Difficulty.Run(content, args);
                 if (mode == "tournament") return Tournament.Run(content, args);
+                if (mode == "plan-play") return PlanSearch.Play(content, args);
+                if (mode == "plan-search") return PlanSearch.Search(content, args);
+                if (mode == "sense") return PlanSearch.Sense(content, args);
+                if (mode == "plan-films") return PlanSearch.Films(content, args);   // 21 Nov: films of the plan bots for the Replays menu   // 21 Nov: the sense rules over any bots (SenseRules.cs)   // 21 Nov: the base plan bot (PlanBot.cs)
                 if (mode == "state-diff" && args.Length > 3) return StateDiff.Run(content, args[1], args[2], ulong.Parse(args[3]));
                 if (mode == "state-types" && args.Length > 1)
                 {

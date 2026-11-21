@@ -1,0 +1,86 @@
+{
+ "name": "lazy",
+ "wait": 60,
+ "growWait": 40,
+ "ahead": 1,
+ "growFrom": 0,
+ "relink": true,
+ "moves": [
+  {
+   "do": "stand",
+   "x": 6.0,
+   "y": -5.0
+  },
+  {
+   "do": "build",
+   "id": "camp52794",
+   "kind": "lumber_camp",
+   "x": -1.0,
+   "y": -24.0,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "camp62495",
+   "kind": "lumber_camp",
+   "x": 7.0,
+   "y": 17.0,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "saw62496",
+   "kind": "sawmill",
+   "x": 12.5,
+   "y": 15.5,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "saw62496",
+   "to": "fire"
+  },
+  {
+   "do": "link",
+   "from": "camp62495",
+   "to": "saw62496"
+  },
+  {
+   "do": "build",
+   "id": "tower52793",
+   "kind": "ballista_mast",
+   "x": 7.0,
+   "y": -24.0,
+   "rot": 0
+  },
+  {
+   "do": "grow"
+  },
+  {
+   "do": "link",
+   "from": "camp52794",
+   "to": "tower52793"
+  },
+  {
+   "do": "build",
+   "id": "camp52796",
+   "kind": "lumber_camp",
+   "x": 15.0,
+   "y": 8.0,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "tower52795",
+   "kind": "ballista_mast",
+   "x": 6.0,
+   "y": -1.0,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "camp52798",
+   "to": "tower52797"
+  }
+ ]
+}

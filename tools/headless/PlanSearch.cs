@@ -1,0 +1,325 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Hollowtide.Core;
+using Hollowtide.Game;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// 21 Nov (his ask: a strong bot found by base search). The plan bot's games, played through the tournament's own game loop (so the
+    /// counts, nights.jsonl and the Replays records are the same as for every bot).
+    ///   plan-play --plan p.json [--map abbey] [--seeds 1-3] [--nights 7]     each seed: the night it fell or "held", the fire's lowest per night, the moves skipped
+    /// The score of a plan over its seeds, best first: nights held, then the fire's life left (the lowest of each night, summed), then
+    /// leaks (fire damage taken), then what it spent.
+    /// </summary>
+    public static class PlanSearch
+    {
+        public sealed class Score : IComparable<Score>
+        {
+            public int Held, Kills; public long Lasted; public float FireLeft, Leaks, Spent;
+            public int CompareTo(Score o) =>
+                Held != o.Held ? Held.CompareTo(o.Held) : Lasted / 100 != o.Lasted / 100 ? Lasted.CompareTo(o.Lasted) : Kills != o.Kills ? Kills.CompareTo(o.Kills) : FireLeft != o.FireLeft ? FireLeft.CompareTo(o.FireLeft) : Leaks != o.Leaks ? -Leaks.CompareTo(o.Leaks) : -Spent.CompareTo(o.Spent);
+            public override string ToString() => $"held {Held} nights, lasted {Lasted / 20} s, kills {Kills}, fire left {FireLeft:0}, leaks {Leaks:0}, spent {Spent:0}";
+        }
+
+        /// <summary>Nights held (to the last one played, or the one before the fire fell), fire life left, leaks and spending, summed over games.</summary>
+        public static Score ScoreOf(IEnumerable<Tournament.GameResult> games)
+        {
+            var s = new Score();
+            foreach (var g in games)
+            {
+                int held = g.LostNight > 0 ? g.LostNight - 1 : g.LastNight;
+                s.Held += held; s.Lasted += g.Ticks;
+                foreach (var n in g.Nights)
+                {
+                    s.Kills += n.KillsBy.Values.Sum();
+                    if (n.Night > held) continue;
+                    s.FireLeft += n.LowestCorePct; s.Leaks += n.CoreDamage; s.Spent += n.PileSpent;
+                }
+            }
+            return s;
+        }
+
+        public static int Play(string contentDir, string[] args)
+        {
+            string Arg(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
+            var plan = PlanBot.Plan.Read(Arg("--plan", null) ?? throw new ArgumentException("--plan"));
+            string map = Arg("--map", "abbey");
+            int nights = int.Parse(Arg("--nights", "7"));
+            var seeds = Tournament.Seeds(Arg("--seeds", "1-3"));
+            var watch = Stopwatch.StartNew();
+            var games = Games(contentDir, plan, map, seeds, nights);
+            foreach (var g in games)
+            {
+                Console.WriteLine($"seed {g.Seed}: {(g.LostNight > 0 ? $"fire out on night {g.LostNight}" : $"held to night {g.LastNight}")}; {g.PlanDone} moves made, {g.PlanSkipped.Count} skipped; " +
+                                  "fire lowest per night " + string.Join(" ", g.Nights.Select(n => $"{n.LowestCorePct:0}%")));
+                foreach (var n in g.Nights) Console.WriteLine($"    night {n.Night}: kills " + string.Join(", ", n.KillsBy.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value}")) + $"; fire hurt by " + string.Join(", ", n.CoreDamageBy.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value:0}")) + $"; standing at dusk " + string.Join(", ", n.StandingAtDusk.Select(k => $"{k.Key} {k.Value}")));
+                if (Array.IndexOf(args, "--skips") >= 0) foreach (var s in g.PlanSkipped) Console.WriteLine("    " + s);
+                if (Array.IndexOf(args, "--log") >= 0) foreach (var s in g.PlanLog) Console.WriteLine("    " + s);
+            }
+            Console.WriteLine($"score {ScoreOf(games)}; {games.Length} games in {watch.Elapsed.TotalSeconds:0.0} s");
+            return 0;
+        }
+
+        /// <summary>
+        /// Spots a move may use on this map, found once on a throwaway game (free pile, build anywhere: a lookup, never the played game):
+        /// camp spots on woods, tower spots, both within 32 m of the fire, on whole metres.
+        /// </summary>
+        public sealed class Spots
+        {
+            public List<Vec2> Camps = new List<Vec2>(), Towers = new List<Vec2>(), Mills = new List<Vec2>();
+            public Vec2 Fire;
+            public static Spots Find(string contentDir, string map)
+            {
+                var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(Path.Combine(contentDir, "maps", map + ".json")), ContentSet.FromDirectory(contentDir), 1);
+                sim.Apply(new DebugBuildRadius(0));
+                foreach (var item in new[] { "wood", "plank", "stone", "block" }) sim.Apply(new DebugGive(item, 100000));
+                var s = new Spots { Fire = sim.State.Hearthfire.Pos };
+                var st = sim.State; var woods = new List<Vec2>();
+                for (int i = 0; i < st.Nodes.High; i++)
+                    if (st.Nodes.IsAlive(i) && st.Nodes.Items[i].Kind >= 0 && st.Nodes.Items[i].Remaining >= 1 && st.NodeKindName(st.Nodes.Items[i].Kind) == "woods") woods.Add(st.Nodes.Items[i].Pos);
+                for (int x = -32; x <= 32; x++)
+                    for (int y = -32; y <= 32; y++)
+                    {
+                        var p = new Vec2(s.Fire.x + x, s.Fire.y + y);
+                        if (Vec2.Dist(p, s.Fire) > 32) continue;
+                        if (woods.Any(w => Vec2.Dist(w, p) <= 2.5f) && sim.Check(new PlaceBuilding("lumber_camp", p, 0)).Ok) s.Camps.Add(p);   // on trees, or it cuts nothing
+                        if (Vec2.Dist(p, s.Fire) >= 5 && sim.Check(new PlaceBuilding("arrow_tower", p, 0)).Ok) s.Towers.Add(p);
+                        var m = new Vec2(p.x + 0.5f, p.y + 0.5f);
+                        if (sim.Check(new PlaceBuilding("sawmill", m, 0)).Ok) s.Mills.Add(m);
+                    }
+                return s;
+            }
+        }
+
+        static readonly string[] TowerKinds = { "arrow_tower", "arrow_tower", "volley_tower", "ballista_mast" };
+
+        /// <summary>The nudges and new pieces of a plan. Ids are new each time (n counts up per plan).</summary>
+        sealed class Maker
+        {
+            readonly Spots sp; readonly Random rnd; int n;
+            public Maker(Spots sp, Random rnd, PlanBot.Plan seedIds) { this.sp = sp; this.rnd = rnd; n = seedIds.Moves.Count * 2 + 1000 + rnd.Next(100000); }
+            string Id(string p) => p + (n++);
+            Vec2 Pick(List<Vec2> l) => l[rnd.Next(l.Count)];
+            Vec2 Near(List<Vec2> l, Vec2 at, float r)
+            {
+                var c = l.Where(p => Vec2.Dist(p, at) <= r).ToList();
+                return c.Count > 0 ? c[rnd.Next(c.Count)] : Pick(l);
+            }
+            PlanBot.Move B(string id, string kind, Vec2 at) => new PlanBot.Move { Do = "build", Id = id, Kind = kind, At = at };
+            PlanBot.Move L(string a, string b) => new PlanBot.Move { Do = "link", From = a, To = b };
+
+            /// <summary>A camp into the fire, or a camp into a sawmill into the fire.</summary>
+            public List<PlanBot.Move> Economy()
+            {
+                var c = Id("camp"); var at = Pick(sp.Camps);
+                if (rnd.Next(2) > 0) return new List<PlanBot.Move> { B(c, "lumber_camp", at), L(c, "fire") };
+                var m = Id("saw");
+                return new List<PlanBot.Move> { B(c, "lumber_camp", at), B(m, "sawmill", Near(sp.Mills, at, 6)), L(m, "fire"), L(c, m) };
+            }
+
+            /// <summary>A tower of a kind at a spot with its own camp on the nearest woods.</summary>
+            public List<PlanBot.Move> Tower()
+            {
+                var t = Id("tower"); var c = Id("camp"); var at = Pick(sp.Towers);
+                return new List<PlanBot.Move> { B(c, "lumber_camp", Near(sp.Camps, at, 12)), B(t, TowerKinds[rnd.Next(TowerKinds.Length)], at), L(c, t) };
+            }
+
+            public void Nudge(PlanBot.Plan p)
+            {
+                var m = p.Moves;
+                int kind = rnd.Next(12);
+                var builds = Enumerable.Range(0, m.Count).Where(i => m[i].Do == "build").ToList();
+                var towers = builds.Where(i => TowerKinds.Contains(m[i].Kind)).ToList();
+                switch (kind)
+                {
+                    case 0 when towers.Count > 0:   // move a tower a few metres
+                    { var t = m[towers[rnd.Next(towers.Count)]]; t.At = Near(sp.Towers, t.At, 4); break; }
+                    case 1 when towers.Count > 0:   // another tower kind
+                    { var t = m[towers[rnd.Next(towers.Count)]]; t.Kind = TowerKinds[rnd.Next(TowerKinds.Length)]; break; }
+                    case 2 when builds.Count > 0:   // move a camp or a mill
+                    { var b = m[builds[rnd.Next(builds.Count)]]; if (b.Kind == "lumber_camp") b.At = Near(sp.Camps, b.At, 6); else if (b.Kind == "sawmill") b.At = Near(sp.Mills, b.At, 4); break; }
+                    case 3:                          // a new tower somewhere in the order
+                    { var u = Tower(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }
+                    case 4:                          // a new economy piece
+                    { var u = Economy(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }
+                    case 5 when m.Count > 2:         // one move earlier (a whole piece moves when it is a build with its link after it)
+                    { int i = rnd.Next(1, m.Count); var x = m[i]; m.RemoveAt(i); m.Insert(Math.Max(0, i - 1 - rnd.Next(4)), x); break; }
+                    case 6 when builds.Count > 0:   // drop a building and what hangs on it
+                    { var id = m[builds[rnd.Next(builds.Count)]].Id; m.RemoveAll(x => x.Id == id || x.From == id || x.To == id); break; }
+                    case 7 when towers.Count > 0:   // a tower upgrade, right after the tower
+                    { int i = towers[rnd.Next(towers.Count)]; m.Insert(Math.Min(m.Count, i + 1 + rnd.Next(6)), new PlanBot.Move { Do = "upgrade", From = m[i].Id }); break; }
+                    case 8:
+                    { m.Insert(rnd.Next(m.Count + 1), new PlanBot.Move { Do = "grow" }); break; }
+                    case 9 or 10:                    // the hero's night spot: moved, or set when the plan has none
+                    {
+                        var st = m.FirstOrDefault(x => x.Do == "stand");
+                        if (st == null) m.Insert(0, new PlanBot.Move { Do = "stand", At = Pick(sp.Towers) });
+                        else st.At = Near(sp.Towers, st.At, 6);
+                        break;
+                    }
+                    case 11:                         // how it waits
+                    {
+                        int[] w = { 20, 40, 60, 120 }, g = { 40, 120, 240, 480 };
+                        switch (rnd.Next(4)) { case 3: p.GrowFrom = rnd.Next(6); break; case 0: p.Wait = w[rnd.Next(w.Length)]; break; case 1: p.GrowWait = g[rnd.Next(g.Length)]; break; default: p.Ahead = 1 + rnd.Next(6); break; }
+                        break;
+                    }
+                    default: { var u = Tower(); m.InsertRange(rnd.Next(m.Count + 1), u); break; }
+                }
+            }
+
+            public PlanBot.Plan Random(int pieces)
+            {
+                var p = new PlanBot.Plan { Name = "random" };
+                for (int i = 0; i < pieces; i++) p.Moves.AddRange(rnd.Next(5) < 2 ? Tower() : Economy());
+                return p;
+            }
+        }
+
+        /// <summary>
+        ///   plan-search [--map abbey] [--seeds 1-3] [--nights 7] [--generations 30] [--keep 6] [--children 18] [--start his.json,...] [--out name]
+        /// Keeps the best plans, makes children by one to three nudges each, plays them all on every seed, repeats. Writes the best plan of
+        /// each generation and a line per generation to out/name/.
+        /// </summary>
+        public static int Search(string contentDir, string[] args)
+        {
+            string Arg(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
+            string map = Arg("--map", "abbey");
+            int nights = int.Parse(Arg("--nights", "7")), gens = int.Parse(Arg("--generations", "30")), keep = int.Parse(Arg("--keep", "6")), kids = int.Parse(Arg("--children", "18"));
+            var seeds = Tournament.Seeds(Arg("--seeds", "1-3"));
+            string outDir = Path.Combine(Tournament.HeadlessDir(), "out", Arg("--out", "plan-search"));
+            Directory.CreateDirectory(outDir);
+            var rnd = new Random(int.Parse(Arg("--rng", "1")));
+            var sp = Spots.Find(contentDir, map);
+            Console.WriteLine($"spots: {sp.Camps.Count} camp, {sp.Towers.Count} tower, {sp.Mills.Count} sawmill");
+            var pool = new List<PlanBot.Plan>();
+            foreach (var f in (Arg("--start", "") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) pool.Add(PlanBot.Plan.Read(f));
+            string resume = Arg("--resume", null);   // a run's folder: its kept plans start this one
+            if (resume != null) foreach (var f in Directory.GetFiles(Path.Combine(Tournament.HeadlessDir(), "out", resume), "kept-*.json")) pool.Add(PlanBot.Plan.Read(f));
+            var maker0 = new Maker(sp, rnd, new PlanBot.Plan());
+            while (pool.Count < keep * 2) pool.Add(maker0.Random(4 + rnd.Next(8)));
+            var scored = new List<(PlanBot.Plan plan, Score score)>();
+            var lines = new List<string>();
+            var watch = Stopwatch.StartNew();
+            int minutes = int.Parse(Arg("--minutes", "0"));   // stop after this many minutes of computer time (0: no limit)
+            for (int g = 0; g <= gens; g++)
+            {
+                if (minutes > 0 && watch.Elapsed.TotalMinutes >= minutes) break;
+                var todo = g == 0 ? pool : new List<PlanBot.Plan>();
+                if (g > 0)
+                    for (int k = 0; k < kids; k++)
+                    {
+                        var parent = scored[Math.Min(scored.Count - 1, (int)(rnd.NextDouble() * rnd.NextDouble() * scored.Count))].plan;
+                        var child = parent.Copy(); child.Name = $"g{g}k{k}";
+                        var mk = new Maker(sp, rnd, child);
+                        for (int t = 1 + rnd.Next(3); t > 0; t--) mk.Nudge(child);
+                        todo.Add(child);
+                    }
+                var results = new (PlanBot.Plan, Score)[todo.Count];
+                var games = new Tournament.GameResult[todo.Count * seeds.Count];
+                Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, i =>
+                {
+                    Sets.Value ??= ContentSet.FromDirectory(contentDir);
+                    games[i] = Tournament.Play(contentDir, Sets.Value, "plan", map, seeds[i % seeds.Count], nights, plan: todo[i / seeds.Count].Copy());
+                });
+                for (int i = 0; i < todo.Count; i++) results[i] = (todo[i], ScoreOf(games.Skip(i * seeds.Count).Take(seeds.Count)));
+                scored.AddRange(results);
+                scored = scored.OrderByDescending(x => x.Item2).Take(keep).ToList();
+                var best = scored[0];
+                string line = $"generation {g}: best {best.plan.Name} {best.score}; {best.plan.Moves.Count} moves; {watch.Elapsed.TotalSeconds:0} s";
+                Console.WriteLine(line); lines.Add(line);
+                File.WriteAllText(Path.Combine(outDir, "best.json"), best.plan.Json());
+                if (g == 0 || best.plan.Name.StartsWith($"g{g}k"))
+                {   // the file must hold everything the plan plays by: read it back and play it again (a field left out of Json once lost the hero's spot)
+                    var again = ScoreOf(Games(contentDir, PlanBot.Plan.Read(Path.Combine(outDir, "best.json")), map, seeds, nights));
+                    if (again.CompareTo(best.score) != 0) throw new InvalidOperationException($"best.json plays {again}, the search scored {best.score}");
+                }
+                for (int k = 0; k < scored.Count; k++) File.WriteAllText(Path.Combine(outDir, $"kept-{k}.json"), scored[k].plan.Json());
+                File.WriteAllLines(Path.Combine(outDir, "generations.txt"), lines);
+            }
+            return 0;
+        }
+
+        /// <summary>
+        ///   sense --bots newcomer,optimiser,strong=plan.json,lazy=plan.json [--map abbey] [--seeds 1-2] [--nights 7]
+        /// Each bot (an old one by its personality name, a plan bot as name=plan file) plays its games; the sense rules are checked at
+        /// every dusk; one block per bot: how far it got, then each rule held or broken with its first break. Exit 1 when a plan bot
+        /// named "average" or "lazy" breaks a rule it must keep (near, fed, belts, faces).
+        /// </summary>
+        public static int Sense(string contentDir, string[] args)
+        {
+            string Arg(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
+            string map = Arg("--map", "abbey"); int nights = int.Parse(Arg("--nights", "7"));
+            var seeds = Tournament.Seeds(Arg("--seeds", "1-2"));
+            int bad = 0;
+            foreach (var who in Arg("--bots", "newcomer").Split(','))
+            {
+                var eq = who.IndexOf('=');
+                var plan = eq > 0 ? PlanBot.Plan.Read(who.Substring(eq + 1)) : null;
+                string name = eq > 0 ? who.Substring(0, eq) : who;
+                var games = new Tournament.GameResult[seeds.Count];
+                Parallel.For(0, seeds.Count, i =>
+                {
+                    Sets.Value ??= ContentSet.FromDirectory(contentDir);
+                    games[i] = Tournament.Play(contentDir, Sets.Value, plan != null ? "plan" : name, map, seeds[i], nights, plan: plan?.Copy());
+                });
+                Console.WriteLine($"{name}{(plan != null ? " (plan bot, walks to build)" : " (old bot, builds from anywhere)")}: " +
+                                  string.Join("; ", games.Select(g => $"seed {g.Seed} {(g.LostNight > 0 ? $"fire out night {g.LostNight}" : $"held to night {g.LastNight}")}")));
+                foreach (var line in SenseRules.Summary(games))
+                {
+                    Console.WriteLine("  " + line);
+                    if (plan != null && (name == "average" || name == "lazy") && line.StartsWith("FAIL") && !line.Contains(" spends ")) bad++;
+                }
+            }
+            return bad == 0 ? 0 : 1;
+        }
+
+        /// <summary>
+        ///   plan-films --bots strong=a.json,average=b.json,lazy=c.json [--map abbey] [--seed 1] [--nights 7] [--out bots-films]
+        /// One game per bot, played again with the film on (the tournament's own film writer, hash checked), into out/name/films/ with
+        /// index.json: the app's Replays menu plays films on any build. Copy with unity/tools/install_films.sh or make bots-films.
+        /// </summary>
+        public static int Films(string contentDir, string[] args)
+        {
+            string Arg(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
+            string map = Arg("--map", "abbey"); int nights = int.Parse(Arg("--nights", "7")); ulong seed = ulong.Parse(Arg("--seed", "1"));
+            var plans = new Dictionary<string, PlanBot.Plan>();
+            foreach (var who in Arg("--bots", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var eq = who.IndexOf('='); plans[who.Substring(0, eq)] = PlanBot.Plan.Read(who.Substring(eq + 1)); }
+            var names = plans.Keys.ToArray();
+            Tournament.KeepBasesAtDusk = true;
+            var results = new Tournament.GameResult[names.Length];
+            Parallel.For(0, names.Length, i =>
+            {
+                Sets.Value ??= ContentSet.FromDirectory(contentDir);
+                results[i] = Tournament.Play(contentDir, Sets.Value, names[i], map, seed, nights, plan: plans[names[i]].Copy());
+            });
+            string outDir = Path.Combine(Tournament.HeadlessDir(), "out", Arg("--out", "bots-films"));
+            Directory.CreateDirectory(outDir);
+            // each bot's base at each dusk, in the his-bases format, for make map-shot (bases/<bot>-n<night>.json)
+            Directory.CreateDirectory(Path.Combine(outDir, "bases"));
+            foreach (var r in results)
+                for (int k = 0; k < r.BasesAtDusk.Count; k++)
+                    File.WriteAllText(Path.Combine(outDir, "bases", $"{r.Who}-n{(int)r.BasesAtDusk[k]["night"]}.json"), r.BasesAtDusk[k].ToString(Newtonsoft.Json.Formatting.None));
+            Console.WriteLine(Tournament.Films(contentDir, outDir, results, names, new[] { map }, 1, nights, Math.Max(1, Environment.ProcessorCount - 2), false, plans));
+            return 0;
+        }
+
+        static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>(() => null);
+
+        public static Tournament.GameResult[] Games(string contentDir, PlanBot.Plan plan, string map, List<ulong> seeds, int nights, int threads = 0)
+        {
+            var results = new Tournament.GameResult[seeds.Count];
+            Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount - 2) }, i =>
+            {
+                Sets.Value ??= ContentSet.FromDirectory(contentDir);
+                results[i] = Tournament.Play(contentDir, Sets.Value, "plan", map, seeds[i], nights, plan: plan.Copy());
+            });
+            return results;
+        }
+    }
+}

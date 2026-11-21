@@ -65,9 +65,12 @@ namespace Hollowtide.World
             // 21 Nov: his own model came in imported with no animation at all, and he stood still with no word in the log.
             if (anim == null) { Debug.LogError($"hero model {modelName} has no Animation: import it as Legacy with its animations (animationType 1, importAnimation 1 in its .fbx.meta)"); return; }
             foreach (var n in Clips.Hero) if (anim[n] == null) Debug.LogError("hero model has no clip " + n);
-            // The walks loop, and every action loops while it lasts, except the cheer.
-            foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA, Clips.Interact, Clips.Chop2H, Clips.Chop1H, Clips.Shoot2H, Clips.SliceAcross, Clips.SliceDown })
+            // The walks loop. Every action repeats while it lasts, except the cheer, as two copies of itself played once each, the
+            // next blended in from its start as the last one ends (Seam).
+            foreach (var n in new[] { Clips.Idle, Clips.WalkA, Clips.RunA })
                 if (anim[n] != null) anim[n].wrapMode = WrapMode.Loop;
+            foreach (var n in Repeats)
+                if (anim[n] != null) { anim[n].wrapMode = WrapMode.ClampForever; anim.AddClip(anim[n].clip, n + Twin); anim[n + Twin].wrapMode = WrapMode.ClampForever; }
             // Shooting while walking: a copy of the bow clip on a second layer, limited to the upper
             // body (the spine and everything under it), so the legs keep walking while the arms shoot.
             if (anim[Clips.Shoot2H] == null) return;
@@ -75,12 +78,46 @@ namespace Hollowtide.World
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
                 if (spine == null && t.name.ToLowerInvariant().Contains("spine")) spine = t;
             if (spine == null) return;
-            anim.AddClip(anim[Clips.Shoot2H].clip, "upper_shoot");
-            upper = anim["upper_shoot"];
-            upper.layer = 1;
-            upper.wrapMode = WrapMode.Loop;
-            upper.AddMixingTransform(spine, true);
-            upper.speed = ShootSpeed();
+            foreach (var name in new[] { UpperShoot, UpperShoot + Twin })
+            {
+                anim.AddClip(anim[Clips.Shoot2H].clip, name);
+                var u = anim[name];
+                u.layer = 1;
+                u.wrapMode = WrapMode.ClampForever;
+                u.AddMixingTransform(spine, true);
+                u.speed = ShootSpeed();
+            }
+            upper = anim[UpperShoot];
+        }
+
+        // Repeats without a snap (21 Nov, the sinking scene: each new bow shot jumped from the clip's last pose to its first in one
+        // frame, his chest's twist with it, and the stack turning with his chest swung 1.5 m at the top of a 3.5 m column): an action
+        // that repeats is two copies of its clip, each played once; as one ends the other starts from its beginning, blended in over
+        // SeamSeconds, so his arm draws back as an arm would. The same for the upper body's shot while walking.
+        const string Twin = " again", UpperShoot = "upper_shoot";
+        const float SeamSeconds = 0.15f;
+        static readonly string[] Repeats = { Clips.Interact, Clips.Chop2H, Clips.Chop1H, Clips.Shoot2H, Clips.SliceAcross, Clips.SliceDown };
+        string live;   // the copy of the playing clip that plays now: playing, or playing + Twin
+        static bool Ending(AnimationState s) => s.length > 0f && s.time >= s.length - SeamSeconds * Mathf.Abs(s.speed);
+        void Seam()
+        {
+            if (anim == null || playing == null || live == null || anim[playing + Twin] == null) return;
+            var now = anim[live];
+            if (now != null && Ending(now))
+            {
+                var next = anim[live == playing ? playing + Twin : playing];
+                next.time = 0f; next.speed = now.speed;
+                anim.CrossFade(next.name, SeamSeconds);
+                live = next.name;
+            }
+            if (upperOn && Ending(upper))
+            {
+                var next = anim[upper.name == UpperShoot ? UpperShoot + Twin : UpperShoot];
+                next.time = 0f; next.speed = upper.speed;
+                anim.Blend(next.name, 1f, SeamSeconds);
+                anim.Blend(upper.name, 0f, SeamSeconds);
+                upper = next;
+            }
         }
 
         // The parts the hand table names, found by node name; the row's hide list switched off.
@@ -216,8 +253,9 @@ namespace Hollowtide.World
         void Play(string clip, float speed = 1f)
         {
             if (anim == null || clip == playing || anim[clip] == null) return;
-            playing = clip;
+            playing = clip; live = clip;
             anim[clip].speed = speed;
+            if (anim[clip].wrapMode == WrapMode.ClampForever) anim[clip].time = 0f;   // a repeated action starts from its beginning
             anim.CrossFade(clip, 0.2f);
         }
 
@@ -227,10 +265,10 @@ namespace Hollowtide.World
         // pictures caught the axe hanging at his side).
         public void Freeze(bool atWeaponTop = false)
         {
-            if (frozen || anim == null || playing == null || anim[playing] == null) return;
-            var state = anim[playing];
+            if (frozen || anim == null || playing == null || anim[live ?? playing] == null) return;
+            var state = anim[live ?? playing];
             float at = state.normalizedTime % 1f;
-            anim.Play(playing);   // no cross fade left: one clip, one pose
+            anim.Play(state.name);   // no cross fade left: one clip, one pose
             frozenSpeed = state.speed; state.speed = 0f;
             if (upperOn) upper.speed = 0f;
             var weapon = atWeaponTop ? InHand() : null;
@@ -257,7 +295,7 @@ namespace Hollowtide.World
         {
             if (!frozen) return;
             frozen = false;
-            if (playing != null && anim[playing] != null) anim[playing].speed = frozenSpeed;
+            if (playing != null && anim[live ?? playing] != null) anim[live ?? playing].speed = frozenSpeed;
             if (upperOn) upper.speed = ShootSpeed();
         }
 
@@ -301,6 +339,7 @@ namespace Hollowtide.World
             else if (st == 5) { shoot = true; clip = FightClip(cur, aiming, out speed); }
             else clip = Clips.Idle;
             Play(clip, speed);
+            Seam();
             HandsAndSign(cur, walking, swinging, chop, mine, shoot || aiming);
 
             // Lean forward under a load, and sway the column with the steps.
@@ -382,7 +421,8 @@ namespace Hollowtide.World
             if (walkShoot != upperOn)
             {
                 upperOn = walkShoot;
-                anim.Blend("upper_shoot", walkShoot ? 1f : 0f, walkShoot ? 0.1f : 0.15f);
+                if (walkShoot) { upper.time = 0f; anim.Blend(upper.name, 1f, 0.1f); }
+                else { anim.Blend(UpperShoot, 0f, 0.15f); anim.Blend(UpperShoot + Twin, 0f, 0.15f); }
             }
             if (walkShoot) shoot = true;
             bool swordOut = (cur.HeroWeapon == 1 || swinging) && !chop && !mine;
@@ -487,11 +527,14 @@ namespace Hollowtide.World
             // Two kinds: the second column stands behind the first (along his facing), same item
             // size, ten high each (Yassine: the first must not shrink to make room).
             // How far behind his chest the columns stand: measured on his body as drawn this frame (see BackClear).
-            int first = cur.HeroStackCountA > 0 ? cur.HeroStackItemA : cur.HeroStackItemB;
-            columnOff = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, cur.HeroStackCountA > 0 ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
+            // The first column is the first one with an item already on his back (21 Nov: with the wood all still flying in, the
+            // stone stood a log's width off his back, a 6 cm gap at his head).
+            bool aOn = cur.HeroStackItemA >= 0 && OnBack(cur.HeroStackItemA, cur.HeroStackCountA) > 0;
+            int first = aOn ? cur.HeroStackItemA : cur.HeroStackItemB;
+            columnOff = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, aOn ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
             Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
             float behind = 0f;
-            if (cur.HeroStackCountA > 0 && cur.HeroStackItemA >= 0 && cur.HeroStackItemA < looks.Looks.Count)
+            if (aOn && cur.HeroStackItemA < looks.Looks.Count)
             {
                 var la = looks.Looks[cur.HeroStackItemA].Size;
                 behind = Mathf.Max(la.x, Mathf.Max(la.y, la.z)) * 0.75f + 0.06f;
@@ -551,7 +594,7 @@ namespace Hollowtide.World
         // a fixed 0.215 of his height pressed the logs 16 cm into his fur collar and hood while he walked, and left 6 cm of air at
         // the start of the chop). Measured on his body as drawn this frame: every point of it level with the column (its height
         // along the column, within the item's width across) that sticks out furthest behind, plus the item's own depth in front
-        // of its middle. Any item, any body, any clip; only his skinned body counts (not his weapons or the crossbow).
+        // of its middle. Any item, any body, any clip; every skinned part of him counts (his body; a held model with no skin does not).
         readonly List<Vector3> backPoints = new List<Vector3>();
         Mesh backBake;
         Renderer[] bodyParts;
@@ -574,7 +617,7 @@ namespace Hollowtide.World
             float deepest = float.MinValue;
             foreach (var r in bodyParts)
             {
-                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || UnderHandSlot(r.transform)) continue;
+                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
                 Matrix4x4 place;
                 if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null)
                 {
@@ -626,11 +669,6 @@ namespace Hollowtide.World
                 prev = i;
             }
             return fronts[key] = (front, low, high, across);
-        }
-        bool UnderHandSlot(Transform t)
-        {
-            for (; t != null && t != model; t = t.parent) if (t.name.StartsWith(HandSlot)) return true;
-            return false;
         }
 
         // How many of an item are on his back now: the ones still flying in are not yet (and do not count when measuring his back:

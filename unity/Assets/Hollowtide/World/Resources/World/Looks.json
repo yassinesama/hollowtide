@@ -145,18 +145,20 @@
 
   "_projectileMaterials": "The material words a projectile's name may start with (stoneArrow, ironBolt, fireVolley): a shot sound with no row of its own plays the row of the name without it (stoneArrow plays the arrow's). Since 21 Nov this replaces the list typed in SoundPlayer.cs.",
   "projectileMaterials": ["stone", "iron", "wood", "fire", "holy"],
+  "_coneShots": "The shots that are a cone hitting at once (the flame): they carry their aim in degrees, so feel draws them toward that angle and the tower's jet follows them, with no enemy looked up.",
+  "coneShots": ["flame"],
 
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",
   "beltShapes": ["belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left"],
 
-  "_walls": "Which piece each wall kind is laid with. hex and length: the old kit piece. made: a piece built by code. oak: content's piece, which wins when the file exists (gate: made a gate long, else a tile long; unnamed: the look does not carry the file name). else: the wall kind whose look it takes until its own file exists.",
+  "_walls": "Which piece each wall kind is laid with. post: what its corner posts are made of (stone, plank; else wood). wood: a wooden piece (its rebuild throws wood chips). hex and length: the old kit piece. made: a piece built by code. oak: content's piece, which wins when the file exists (gate: made a gate long, else a tile long; unnamed: the look does not carry the file name). else: the wall kind whose look it takes until its own file exists.",
   "walls": {
-    "palisade":        {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade"},
-    "stone":           {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true},
-    "gate":            {"hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "gate": true, "unnamed": true},
-    "plank":           {"made": "plank_fence", "oak": "wall_plank"},
+    "palisade":        {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade", "wood": true},
+    "stone":           {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true, "post": "stone"},
+    "gate":            {"hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "gate": true, "unnamed": true, "wood": true},
+    "plank":           {"made": "plank_fence", "oak": "wall_plank", "post": "plank", "wood": true},
     "reinforced":      {"oak": "wall_reinforced"},
-    "gate_plank":      {"oak": "gate_plank", "gate": true, "else": "gate"},
+    "gate_plank":      {"oak": "gate_plank", "gate": true, "else": "gate", "wood": true},
     "gate_stone":      {"oak": "gate_stone", "gate": true, "else": "gate"},
     "gate_reinforced": {"oak": "gate_reinforced", "gate": true, "else": "gate"}
   }

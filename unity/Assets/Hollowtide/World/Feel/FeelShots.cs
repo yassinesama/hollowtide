@@ -25,6 +25,8 @@ namespace Hollowtide.World
     {
         const float CameraDistance = 14f, GiveUpAfter = 240f, WaitAfterDry = 2f, WaitAfterNext = 6f, WaitToQuit = 1.5f, WaitAfterRise = 6f;
 
+        const string PortalMode = "portal";
+        bool portal;
         string folder, kind;   // with no -feelkind: the kind that gathers wood (the look table), set in StartIfAsked
         int camp, tree, step;
         float dryAt = -1f, quitAt = -1f, started, stallSince = -1f;
@@ -82,7 +84,8 @@ namespace Hollowtide.World
                 shots.folder = args[i + 1];
                 for (int k = 0; k + 1 < args.Length; k++)
                 {
-                    if (args[k] == "-feelkind") shots.kind = args[k + 1];
+                    // "-feelkind portal" is a picture mode (the enemy portal), not a kind of the content.
+                    if (args[k] == "-feelkind") { shots.kind = args[k + 1]; shots.portal = args[k + 1] == PortalMode; }
                     if (args[k] == "-feelrise") shots.riseKind = args[k + 1];
                     if (args[k] == "-feelboss") shots.boss = true;
                 }
@@ -136,7 +139,7 @@ namespace Hollowtide.World
             if (boss) { WatchBoss(now); return; }
             if (riseKind != null) { WatchRise(now); return; }
             if (FeelKinds.Has(kind, "store")) { WatchStore(now); return; }
-            if (kind == "portal") { WatchPortal(now); return; }
+            if (portal) { WatchPortal(now); return; }
             if (step == 0 && !refiner) FindTree();
             if (camp == 0) FindRefiner();
             Watch(now);

@@ -22,7 +22,7 @@ namespace Hollowtide.World
             var marks = FeelHooks.Marks;
             if (marks == null) return;
             marks.Spawn(GroundMarks.Kind.DustRing, at + Vector3.up * 0.02f, 0.4f, 1.3f, 0.5f, 0f, 0.4f);
-            bool wood = kind == "palisade" || kind == "plank" || (kind != null && kind.StartsWith("gate") && kind != "gate_stone" && kind != "gate_reinforced");
+            bool wood = LookTable.Is(LookTable.Wall(kind), "wood");   // a wooden piece throws wood chips ("wood" on its walls row)
             for (int k = 0; k < 5; k++)
             {
                 float a = k * Mathf.PI * 2f / 5f + Random.Range(-0.3f, 0.3f);

@@ -338,9 +338,10 @@ namespace Hollowtide.World
                     continue;
                 }
                 if (!corner && !end) continue;
-                bool stone = kind == "stone";
+                string postOf = LookTable.S(LookTable.Wall(kind), "post");   // what its corner posts are made of: stone, plank, else wood
+                bool stone = postOf == "stone";
                 var mat = stone ? (stoneMat ??= WorldKit.Toon(new Color(0.62f, 0.6f, 0.57f)))
-                    : kind == "plank" ? (plankMat ??= WorldKit.Toon(WorkBenches.Planed)) : (woodMat ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f)));
+                    : postOf == "plank" ? (plankMat ??= WorldKit.Toon(WorkBenches.Planed)) : (woodMat ??= WorldKit.Toon(new Color(0.45f, 0.3f, 0.18f)));
                 var size = stone ? new Vector3(0.6f, 2.1f, 0.6f) : new Vector3(0.5f, 1.5f, 0.5f);
                 WorldKit.Box(root, at + Vector3.up * size.y / 2f, Quaternion.LookRotation(d0), size, mat);
                 if (stone) WorldKit.Box(root, at + Vector3.up * (size.y + 0.08f), Quaternion.LookRotation(d0), new Vector3(0.95f, 0.16f, 0.95f), mat);
@@ -355,8 +356,8 @@ namespace Hollowtide.World
             batcher.Take(root);
         }
 
-        // Any gate kind: the oak gate and each wall's own (gate_plank, gate_stone).
-        public static bool IsGate(string kind) => kind != null && (kind == "gate" || kind.StartsWith("gate_"));
+        // Any gate kind: "gate" on its walls row (the oak gate and each wall's own).
+        public static bool IsGate(string kind) => LookTable.Is(LookTable.Wall(kind), "gate");
 
         // One wall line of a kind from a to b, under parent, with the same pieces the world draws:
         // the placement ghost and the upgrade preview use it too. Gate bars found go in bars when given.

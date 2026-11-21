@@ -527,7 +527,7 @@ namespace Hollowtide.World
                 bool jetOut = p.LastShot > 0f && since < JetSeconds;
                 // Where this tower's own flame shot is going, while it flies: the jet and cone follow it, so they point
                 // where the hits land (9 Nov: aimed at the nearest husk, the hits went to the front group).
-                if (jetOut) foreach (var ls in FeelHooks.Shots) if (ls.SourceId == p.Id && ls.Kind == "flame") { p.ShotAt = ls.Target + Vector3.up; break; }
+                if (jetOut) foreach (var ls in FeelHooks.Shots) if (ls.SourceId == p.Id && FeelHooks.ConeShot(ls.Kind)) { p.ShotAt = ls.Target + Vector3.up; break; }
                 // The flame itself (design, 11 Nov: the old thin jet read as a brown pole): a wide cone of flame puffs
                 // streaming from the mouth to the aim point, yellow hot near the mouth, orange and wider toward the target,
                 // fading over JetSeconds. Unlit marks, so it burns as bright at night as by day.

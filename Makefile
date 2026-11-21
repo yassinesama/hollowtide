@@ -47,6 +47,9 @@ quiet:
 # Every Unity run, build, playtest and launch holds the build lock (CONTRACT.md section 7b2).
 LOCKED := $(CURDIR)/unity/tools/with-lock.sh
 LOCK_ONLY := $(LOCKED) --no-grant
+# 21 Nov (design): a bot run (tournament, sweeps, plan films) is a heavy CPU job: it holds the same lock as a Unity build, so the push
+# gate's guided games and a build wait for it instead of failing beside it. Start bot runs through these targets, never a bare dotnet run.
+HEADLESS := $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
 
 # Open the Unity project in the Unity editor.
 unity-open:
@@ -183,7 +186,7 @@ play-valley:
 # Golden belt test from a play log. Bless once: make belt-golden LOG=<log> NAME=<name> BLESS=1
 # Check later: make belt-golden LOG=<log> NAME=<name>  (fails naming the storehouse, item and minute that drift)
 belt-golden:
-	$(DOTNET) run -c Release --project tools/headless -- belt-golden $(LOG) $(NAME) $(if $(BLESS),--bless,)
+	$(HEADLESS) -- belt-golden $(LOG) $(NAME) $(if $(BLESS),--bless,)
 
 # The last version Yassine accepted (copied by shift-game-design when he says keep this one).
 play-accepted:
@@ -279,17 +282,17 @@ ui-compile:
 
 # Play the first map headless with the bot, twice, and compare the hashes. The sim without Unity.
 headless:
-	$(DOTNET) run -c Release --project tools/headless
+	$(HEADLESS)
 
 # Replay a run log from the Mac app (~/Library/Logs/hollowtide/runs/<date>-<map>.jsonl): every command at its tick, refusals,
 # belts with what each feeds, forks, buildings, hash. The way to reproduce a bug Yassine met in his own game.
 replay:
-	$(DOTNET) run -c Release --project tools/headless -- replay $(FILE)
+	$(HEADLESS) -- replay $(FILE)
 
 # Bug sieve: replays every run log in ~/Library/Logs/hollowtide/runs (or FOLDER=) on today's sim and prints the most common refusals and stuck belts.
 FOLDER ?=
 sieve:
-	$(DOTNET) run -c Release --project tools/headless -- sieve $(FOLDER)
+	$(HEADLESS) -- sieve $(FOLDER)
 
 # Tower sight (rules 95), one JSON object on stdout: every tower (place, reach, reach from high ground), every wall, and for each point of the
 # monsters' roads (or POINTS=<json of [[x,y],...]>) the towers that see it and those that have it in reach behind a wall. MAP=abbey, BASE=
@@ -344,7 +347,7 @@ data-model:
 # The bots that play the nights (21 Nov, his ask): the strong, average and lazy plan bots play the abbey once each with the film on,
 # their films go into his app's Replays menu (films play on any build), their bases at each dusk into tools/headless/out/bots-films/bases.
 bots-films: quiet
-	$(DOTNET) run -c Release --project tools/headless -- plan-films --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json --seed 1
+	$(HEADLESS) -- plan-films --bots strong=tools/headless/bots/strong.json,average=tools/headless/bots/average.json,lazy=tools/headless/bots/lazy.json --seed 1
 	bash unity/tools/install_films.sh tools/headless/out/bots-films/films
 
 flow:
@@ -362,22 +365,22 @@ owner-check:
 
 # The week one benchmark: 2000 runners, 3000 projectiles, 40 towers, prints ms per tick, p99, GC count, hash twice.
 bench:
-	$(DOTNET) run -c Release --project tools/headless -- bench
+	$(HEADLESS) -- bench
 
 # The boss bench: each boss alone against a basic base (wood palisade, two arrow towers) and a late base
 # (stone walls, frost and tesla towers), headless, prints time to the core broken or the boss dead. BOSS_TRACE=1 prints the boss every 10 s.
 bosses:
-	$(DOTNET) run -c Release --project tools/headless -- bosses
+	$(HEADLESS) -- bosses
 
 # The difficulty bench: the generic bot plays each map through night 9 and reports the core per night.
 enemy-sweep:
-	$(DOTNET) run -c Release --project tools/headless -- enemy-sweep
+	$(HEADLESS) -- enemy-sweep
 
 colossus-sweep:
-	$(DOTNET) run -c Release --project tools/headless -- colossus-sweep
+	$(HEADLESS) -- colossus-sweep
 
 difficulty:
-	$(DOTNET) run -c Release --project tools/headless -- difficulty
+	$(HEADLESS) -- difficulty
 
 # Headless proofs by numbers: plays the parade scenes on the test maps with no window and fails on any check.
 parade: quiet

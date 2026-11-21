@@ -34,7 +34,8 @@ while read -r lref lsha rref rsha; do
   echo "$lref $lsha $rref $rsha" >> "$root/unity/Logs/.push-refs"
 done
 if [ "$guided_needed" = 1 ] && [ -z "${HOLLOWTIDE_GUIDED_OVERRIDE:-}" ]; then
-  if ! g=$(make -C "$root" --no-print-directory ui-newcomer-guided 2>&1); then
+  # Under the build lock: a Unity build or a bot run going makes it wait its turn instead of refusing the push (21 Nov).
+  if ! g=$(bash "$root/unity/tools/with-lock.sh" --no-grant make -C "$root" --no-print-directory ui-newcomer-guided 2>&1); then
     # 21 Nov: when the bot never ran (another heavy run going), its own lines say why; never an empty reason.
     why=$(echo "$g" | grep -E '^guided:' | tail -1); [ -z "$why" ] && why=$(echo "$g" | grep -vE '^\s*[0-9]+ ' | tail -3 | tr '\n' ' ')
     echo "Refused by the guided games: $why" >&2

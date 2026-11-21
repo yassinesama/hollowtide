@@ -104,20 +104,22 @@ namespace Hollowtide.World
                 l.Root.transform.SetPositionAndRotation(p, l.Turn * Quaternion.Euler(70f * fall, 0f, 25f * fall));
                 l.Root.transform.localScale = new Vector3(l.Scale.x, l.Scale.y * (1f - 0.75f * flat), l.Scale.z);
                 if (since > FallSeconds + 0.1f && sink == 0f) Rested(p.y, p.x, p.z);
-                DeadBody(l.Root.name, WorldKit.Bounds(l.Root.transform));   // the posed body's root is named after its kind
+                DeadBody(l.Root.name, WorldKit.Bounds(l.Root.transform), sink > 0f);   // the posed body's root is named after its kind
             }
         }
 
         // The dead bodies drawn this frame, falling or lying, from every drawer (the crowd, the posed bodies left here, the creatures,
         // the bosses): each body's kind and its world box as drawn. Read only, for the parade's sinking scene (21 Nov, shift-audit).
-        static readonly List<(string kind, Bounds box)> deadNow = new List<(string, Bounds)>();
+        // sinking: the body is in its going away, sunk into the ground on purpose (the toon look cannot fade it out), each drawer's own
+        // timing; a measure of bodies against the ground leaves those out.
+        static readonly List<(string kind, Bounds box, bool sinking)> deadNow = new List<(string, Bounds, bool)>();
         static int deadFrame = -1;
-        public static void DeadBody(string kind, Bounds box)
+        public static void DeadBody(string kind, Bounds box, bool sinking)
         {
             if (deadFrame != Time.frameCount) { deadNow.Clear(); deadFrame = Time.frameCount; }
-            deadNow.Add((kind, box));
+            deadNow.Add((kind, box, sinking));
         }
-        public static void DeadBody(string kind, Matrix4x4 place, Bounds mesh) => DeadBody(kind, GeometryUtility.CalculateBounds(Corners(mesh), place));
+        public static void DeadBody(string kind, Matrix4x4 place, Bounds mesh, bool sinking) => DeadBody(kind, GeometryUtility.CalculateBounds(Corners(mesh), place), sinking);
         static readonly Vector3[] corners = new Vector3[8];   // reused: up to 300 bodies a frame
         static Vector3[] Corners(Bounds b)
         {
@@ -125,10 +127,11 @@ namespace Hollowtide.World
             return corners;
         }
         /// <summary>The dead bodies drawn this frame (or the last one, when asked before the drawers ran); empty when none.</summary>
-        public static void DeadBodies(List<(string kind, Bounds box)> into)
+        public static void DeadBodies(List<(string kind, Bounds box)> into, bool leaveOutSinking = false)
         {
             into.Clear();
-            if (Time.frameCount - deadFrame <= 1) into.AddRange(deadNow);
+            if (Time.frameCount - deadFrame > 1) return;
+            foreach (var d in deadNow) if (!(leaveOutSinking && d.sinking)) into.Add((d.kind, d.box));
         }
 
         public static void Dawn() { float t = Time.time; foreach (var l in left) if (l.Dawn < 0f) l.Dawn = t; }

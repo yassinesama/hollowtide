@@ -656,7 +656,7 @@ namespace Hollowtide.World
                 if (look.Lift > 1f && age > EnemyPresence.FallSeconds + 0.1f && sink == 0f) EnemyPresence.Rested(bodyAt.y, bodyAt.x, bodyAt.z);
                 var m = Matrix4x4.TRS(bodyAt + Vector3.down * sink, WorldKit.Facing(d.Face), new Vector3(look.Scale, look.Scale * (1f - 0.75f * flat), look.Scale));
                 var frameMesh = look.Meshes[2 * Frames + frame] ?? look.VatMesh;
-                if (frameMesh != null) EnemyPresence.DeadBody(KindNames != null && d.Kind < KindNames.Count ? KindNames[d.Kind] : null, m, frameMesh.bounds);
+                if (frameMesh != null) EnemyPresence.DeadBody(KindNames != null && d.Kind < KindNames.Count ? KindNames[d.Kind] : null, m, frameMesh.bounds, sink > 0f);
                 if (vat && look.VatMesh != null) vatBatches[d.Kind].Add(m, 2 * Frames + frame, Color.white);
                 else batches[((d.Kind * States + 2) * Frames + frame) * Tints].Add(m);
             }

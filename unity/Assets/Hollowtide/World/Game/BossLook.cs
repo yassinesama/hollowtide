@@ -195,7 +195,7 @@ namespace Hollowtide.World
                 // 17 Nov (every body gone within 3 s): the last DeathSink seconds it sinks into the ground instead of vanishing upright.
                 float left = DeathSeconds - (t - b.DiedAt);
                 if (left < DeathSink && b.Go != null) b.Go.transform.position += Vector3.down * (DeathSinkDepth * Time.deltaTime / DeathSink);
-                if (b.Go != null) EnemyPresence.DeadBody(b.KindName, WorldKit.Bounds(b.Go.transform));
+                if (b.Go != null) EnemyPresence.DeadBody(b.KindName, WorldKit.Bounds(b.Go.transform), left < DeathSink);
             }
         }
 

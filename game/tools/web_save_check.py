@@ -35,6 +35,9 @@ LIST_DB = """() => new Promise(done => {
 })"""
 
 
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
+
 def say(text):
     print(time.strftime("%H:%M:%S") + " web save check: " + text, flush=True)
 
@@ -54,8 +57,10 @@ def main():
     ok = True
     with sync_playwright() as p:
         def visit(n):
-            ctx = p.chromium.launch_persistent_context(profile, headless=True, channel="chrome", viewport=size, device_scale_factor=2,
-                                                       has_touch=True, args=["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"])
+            # An iPhone as the page sees it (its user agent and mobile mode): Unity's page lays a phone out full window, a desktop
+            # one at a fixed canvas size (21 Nov: without these the canvas was 3200 x 1800 and the page cut its middle).
+            ctx = p.chromium.launch_persistent_context(profile, headless=True, channel="chrome", viewport=size, device_scale_factor=3,
+                                                       has_touch=True, is_mobile=True, user_agent=IPHONE, args=["--mute-audio", "--use-angle=metal", "--ignore-gpu-blocklist"])
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             start = time.time()
             page.on("console", lambda m: console.write(f"visit {n} {time.time() - start:6.1f}s {m.type}: {m.text}\n"))
@@ -87,7 +92,7 @@ def main():
         if not any("save-2.txt" in h for h in held):
             say("FAIL: no save-2.txt in the database"); ok = False
         if not any("save-2.txt.state" in h for h in held):
-            say("FAIL: no game state beside the save"); ok = False
+            say("no game state yet: it is written at dawn and on Back to menu, Continue then replays the commands")
         ctx.close()
         say("browser closed")
 

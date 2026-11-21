@@ -9,8 +9,10 @@ namespace Hollowtide.Game
     {
         /// <summary>The building, fork or belt tile at the other end.</summary>
         public int OtherId;
-        /// <summary>"belt", "fork", or the building's kind name (arrow_tower, belt_junction...).</summary>
+        /// <summary>BeltKind, ForkKind, or the building's kind name (arrow_tower, belt_junction...); BuildingKind when that name is not known.</summary>
         public string OtherKind;
+        /// <summary>The words OtherKind uses for a belt tile, a fork and a building of unknown kind: readers outside the rules compare with these, never with a typed word.</summary>
+        public const string BeltKind = "belt", ForkKind = "fork", BuildingKind = "building";
         /// <summary>True when this piece feeds the other, false when the other feeds this piece.</summary>
         public bool Out;
         /// <summary>The side of this piece the link is on: 0 north, 1 east, 2 south, 3 west.</summary>
@@ -38,15 +40,15 @@ namespace Hollowtide.Game
                 if (fork >= 0)
                 {
                     bool otherFed = World.Splitters.Items[fork].Up != -1;
-                    pieceLinks.Add(new PieceLink { OtherId = World.Splitters.IdOf(fork), OtherKind = "fork", Out = !otherFed, Side = (byte)side });
+                    pieceLinks.Add(new PieceLink { OtherId = World.Splitters.IdOf(fork), OtherKind = PieceLink.ForkKind, Out = !otherFed, Side = (byte)side });
                     continue;
                 }
                 int o = World.OutOn(n, World.Opposite(side));
                 if (o >= 0)
                 {
                     int id = World.BeltPieces.IdOf(World.PieceTouching(n, World.Opposite(side)));
-                    if (o == World.Opposite(side) || World.EndTurnsInto(cell, side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
-                    else if (side == replaced || World.BeltTakesFrom(n, World.Opposite(side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
+                    if (o == World.Opposite(side) || World.EndTurnsInto(cell, side)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = PieceLink.BeltKind, Out = false, Side = (byte)side });
+                    else if (side == replaced || World.BeltTakesFrom(n, World.Opposite(side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = PieceLink.BeltKind, Out = true, Side = (byte)side });
                     continue;
                 }
                 BuildingLink(n, side, true, true);
@@ -69,7 +71,7 @@ namespace Hollowtide.Game
                 foreach (var (side, other, output) in mergeLinks)
                 {
                     int k = Ids.Kind(other);
-                    string kind = k == Ids.KindBelt ? "belt" : k == Ids.KindSplitter ? "fork" : World.Buildings.TryResolve(other, out int os) ? Content.Tables.Buildings[World.Buildings.Items[os].Kind].Name : "building";
+                    string kind = k == Ids.KindBelt ? PieceLink.BeltKind : k == Ids.KindSplitter ? PieceLink.ForkKind : World.Buildings.TryResolve(other, out int os) ? Content.Tables.Buildings[World.Buildings.Items[os].Kind].Name : PieceLink.BuildingKind;
                     pieceLinks.Add(new PieceLink { OtherId = other, OtherKind = kind, Out = output, Side = (byte)side });
                 }
                 return pieceLinks;
@@ -103,13 +105,13 @@ namespace Hollowtide.Game
                         if (nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1) continue;
                         // 13 Nov evening: a loose belt end beside a junction joins it (World.LooseEndJoin, the same rule the build applies).
                         int loose = junction && looseEndsJoin ? World.LooseEndJoin(cell, side) : 0;
-                        if (loose != 0) { pieceLinks.Add(new PieceLink { OtherId = World.BeltPieces.IdOf(World.PieceTouching(n, back)), OtherKind = "belt", Out = loose >= 2, Side = (byte)side }); continue; }
+                        if (loose != 0) { pieceLinks.Add(new PieceLink { OtherId = World.BeltPieces.IdOf(World.PieceTouching(n, back)), OtherKind = PieceLink.BeltKind, Out = loose >= 2, Side = (byte)side }); continue; }
                         int o = World.OutOn(n, back);
                         if (o < 0) { if (junction) JunctionBuildingLink(n, side); continue; }
                         int id = World.BeltPieces.IdOf(World.PieceTouching(n, back));
                         bool takes = (inBits & (1 << side)) != 0, gives = (outBits & (1 << side)) != 0;
-                        if (takes && (o == back || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = false, Side = (byte)side });
-                        else if (gives && (World.BuildingOn(cell) >= 0 ? World.BuildingFeeds(n, back) : World.InSide(n, o) == back || World.BeltTakesFrom(n, back))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "belt", Out = true, Side = (byte)side });
+                        if (takes && (o == back || World.EndTurnsInto(cell, side))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = PieceLink.BeltKind, Out = false, Side = (byte)side });
+                        else if (gives && (World.BuildingOn(cell) >= 0 ? World.BuildingFeeds(n, back) : World.InSide(n, o) == back || World.BeltTakesFrom(n, back))) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = PieceLink.BeltKind, Out = true, Side = (byte)side });
                     }
                 }
             return pieceLinks;
@@ -124,8 +126,8 @@ namespace Hollowtide.Game
             int b = World.BuildingOn(n);
             if (b < 0 || Content.Tables.Buildings[World.Buildings.Items[b].Kind].Role == BuildingRole.Merge) return;
             int back = World.Opposite(side), id = World.Buildings.IdOf(b);
-            if (World.GivesOn(b, back)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "building", Out = false, Side = (byte)side });
-            else if (World.TakesOn(b, back)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = "building", Out = true, Side = (byte)side });
+            if (World.GivesOn(b, back)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = PieceLink.BuildingKind, Out = false, Side = (byte)side });
+            else if (World.TakesOn(b, back)) pieceLinks.Add(new PieceLink { OtherId = id, OtherKind = PieceLink.BuildingKind, Out = true, Side = (byte)side });
         }
 
         void BuildingLink(int n, int side, bool mayFeed, bool mayTake)

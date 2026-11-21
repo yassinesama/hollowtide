@@ -451,7 +451,9 @@ def main():
         rig.animation_data.action = None
         bpy.ops.export_scene.fbx(
             filepath=os.path.join(EXPORT, "Hero.fbx"), object_types={"ARMATURE", "MESH"}, use_selection=False,
-            apply_scale_options="FBX_SCALE_NONE", axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE",
+            # FBX_SCALE_UNITS writes "1 unit = 1 metre" (UnitScaleFactor 100) like the KayKit files; FBX_SCALE_NONE wrote
+            # "centimetres" and Unity drew the hero about 6 times too small (21 Nov, check with fbx_units.py).
+            apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE",
             add_leaf_bones=False, primary_bone_axis="Y", secondary_bone_axis="X", use_armature_deform_only=False,
             bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=True,
             bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0, path_mode="STRIP")

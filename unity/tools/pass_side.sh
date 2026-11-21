@@ -19,6 +19,14 @@ games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide\.app\/Contents\/MacOS\/Hollo
 if [ -z "${ALLOW_BESIDE_GAME:-}" ] && [ -n "$(games)" ]; then
   echo "pass side: a Hollowtide game is running (his or a test): no build beside it"; games; exit 75
 fi
+# 21 Nov (world saved nine files 2 s after this run took the lock; the build may have held half a change): the run marks its start,
+# and after Unity's build it fails loudly if a code or look file under unity/Assets is newer than that mark. Left out: what the run
+# itself writes (the synced rules in Bridge/Sim, the content copy in Resources/Content, the build stamp).
+mkdir -p "$SIDE"; SAVED_MARK="$SIDE/.run-start"; touch "$SAVED_MARK"
+saved_during_run() {
+  find "$ROOT/unity/Assets" -type f \( -name "*.cs" -o -name "*.json" -o -name "*.shader" -o -name "*.asmdef" \) -newer "$SAVED_MARK" \
+    -not -path "*/Bridge/Sim/*" -not -path "*/Resources/Content/*" -not -name "BuildStamp.txt" | sed "s|$ROOT/||"
+}
 make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
 # 19 Nov (design: content's half-saved abbey.json went into a build and every abbey scene ran on maps/first): the build takes the
 # last COMMITTED content, exported, never the working tree, unless HOLLOWTIDE_CONTENT_DIR names one.
@@ -57,6 +65,11 @@ wait $build_pid
 if grep -q "content folder not found" "$ROOT/unity/Logs/build-mac-side.log"; then echo "content copy failed (the folder was gone): no build"; exit 1; fi
 grep -h "content copied" "$ROOT/unity/Logs/build-mac-side.log" | head -1
 echo "unity build peak memory: $(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$ROOT/unity/Logs/build-mac-side.time.txt") MB"
+late=$(saved_during_run)
+if [ -n "$late" ]; then
+  echo "pass side: FAILED, files under unity/Assets were saved while this run was building, so the app may hold half a change:"
+  echo "$late" | head -20; echo "pass side: rerun once their owner has committed"; exit 1
+fi
 if grep -q "Scripts have compiler errors" "$ROOT/unity/Logs/build-mac-side.log"; then
   echo "unity build failed: scripts have compiler errors (the working tree changed after the compile check?), no app:"
   grep -h "error CS" "$ROOT/unity/Logs/build-mac-side.log" | sort -u | head -10; exit 1

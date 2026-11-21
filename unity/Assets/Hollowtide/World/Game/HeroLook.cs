@@ -26,7 +26,7 @@ namespace Hollowtide.World
         GameObject axe, bigAxe, sword, bow, pick;
         Transform hand, chest;
         Vector3 chestRest;
-        Quaternion chestRestTurn = Quaternion.identity, columnTurn = Quaternion.identity, columnLocal = Quaternion.identity, columnTilt = Quaternion.identity;
+        Quaternion chestRestTurn = Quaternion.identity, columnTurn = Quaternion.identity, columnLocal = Quaternion.identity;
         // Frozen for the proof pictures (Freeze): the clip held still, his turn and lean kept, until Unfreeze.
         bool frozen; float frozenSpeed, columnBack;
         readonly TextMesh fullSign;
@@ -522,20 +522,11 @@ namespace Hollowtide.World
             foreach (var b in stackBatches) b.Clear();
             columnBack = float.NaN;   // set again by Column when a column is drawn this frame
             stackDrawn.Clear();
-            // The chest's turn away from standing, eased (see Column).
-            // Eased in his own frame (21 Nov: eased in the world's, a sharp turn of his whole body to a new target swung the column
-            // round his back, 1.45 m at the top of 18 items in one frame): columnLocal is the chest's turn from standing, as seen
-            // from his feet; columnTurn the same in the world's frame, which the column and BackClear use.
-            // Only its tilt is eased (the run's bob); its turn about the vertical is taken as it is (21 Nov, build 20:41: eased too, a
-            // new bow shot's quick turn of the chest left the column a quarter turn behind it at the top for a frame).
-            if (chest != null && !frozen)
-            {
-                var want = Quaternion.Inverse(root.rotation) * chest.rotation * Quaternion.Inverse(chestRestTurn);
-                var spin = new Quaternion(0f, want.y, 0f, want.w);
-                spin = spin.w == 0f && spin.y == 0f ? Quaternion.identity : Quaternion.Normalize(spin);
-                columnTilt = Quaternion.Slerp(columnTilt, want * Quaternion.Inverse(spin), 1f - Mathf.Exp(-10f * Time.deltaTime));
-                columnLocal = columnTilt * spin;
-            }
+            // The chest's turn away from standing (see Column).
+            // Strapped: the column turns and tilts with his chest as it is (21 Nov, the sinking scene's frame by frame log: eased, it
+            // trailed his chest on any quick move, and on a long frame, 0.2 s at a new bow shot, the lean caught up from 16 to 2
+            // degrees at once, 1.4 m at the top of 18 items). columnLocal is the chest's turn from standing, seen from his feet.
+            if (chest != null && !frozen) columnLocal = Quaternion.Inverse(root.rotation) * chest.rotation * Quaternion.Inverse(chestRestTurn);
             columnTurn = root.rotation * columnLocal * Quaternion.Inverse(root.rotation);
             // Two kinds: the second column stands behind the first (along his facing), same item
             // size, ten high each (Yassine: the first must not shrink to make room).
@@ -650,8 +641,12 @@ namespace Hollowtide.World
                     int first = Mathf.Max(0, Mathf.CeilToInt((along - shape.high) / step)), last = Mathf.Min(n - 1, Mathf.FloorToInt((along - shape.low) / step));
                     for (int i = first; i <= last; i++)
                     {
+                        // The front at this height: the further of the two 1 cm rows around it (21 Nov: the row below alone missed
+                        // 5 cm where the log's top curves away, his hood against the lowest log in the chop).
                         int row = Mathf.FloorToInt((along - i * step - shape.low) / FrontRow);
-                        if (row >= 0 && row < shape.front.Length && shape.front[row] > float.MinValue) deepest = Mathf.Max(deepest, shape.front[row] - dl.z);
+                        if (row < 0 || row >= shape.front.Length) continue;
+                        float f = Mathf.Max(shape.front[row], row + 1 < shape.front.Length ? shape.front[row + 1] : float.MinValue);
+                        if (f > float.MinValue) deepest = Mathf.Max(deepest, f - dl.z);
                     }
                 }
             }
@@ -702,7 +697,7 @@ namespace Hollowtide.World
             var right = columnTurn * root.right;
             // Strapped to his chest bone (21 Nov): the base is ColumnUp of his height above his feet as he stands (his shoulder
             // blades) and stands behind the bone, along his chest's facing, by what BackClear measured on his body this frame. It
-            // moves with the bone and takes the chest's turn (eased, so the run's bob does not whip a tall column).
+            // moves with the bone and takes the chest's turn as it is, strapped (DrawStack).
             // No chest bone: the same from his feet. ColumnBehind (0.215 of his height) is only the fallback with no body to measure.
             var (origin, up) = ColumnLine();
             var basePos = origin - fwd * (columnOff + behind);

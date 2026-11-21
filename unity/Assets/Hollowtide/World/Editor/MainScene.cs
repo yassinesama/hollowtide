@@ -115,9 +115,23 @@ namespace Hollowtide.World.Editor
             // served folder never holds a half or refused build.
             FileUtil.DeleteFileOrDirectory("build/web-staging");
             Build(BuildTarget.WebGL, "build/web-staging");
+            KeepWebFiles("build/web-staging/index.html");
             FileUtil.DeleteFileOrDirectory("build/web-main");
             Directory.Move("build/web-staging", "build/web-main");
             Debug.Log("web build: swapped in build/web-main");
+        }
+
+        // 21 Nov (web deploy): everything the game writes goes to DataDir.Data, which on the web is a folder kept in the browser's
+        // database (IndexedDB). Unity copies it there on each write only when the page asks (autoSyncPersistentDataPath); without
+        // it a save lived in memory and was gone when the tab closed. The page's config is Unity's own template, so the switch
+        // is written into it here, for every web build; a template that no longer has the line fails the build loudly.
+        static void KeepWebFiles(string page)
+        {
+            const string at = "var config = {";
+            string html = File.ReadAllText(page);
+            if (!html.Contains(at)) throw new System.Exception("web build: no '" + at + "' in " + page + ", the browser would not keep saves");
+            File.WriteAllText(page, html.Replace(at, at + "\n        autoSyncPersistentDataPath: true,"));
+            Debug.Log("web build: saves kept in the browser's database (autoSyncPersistentDataPath)");
         }
 
         // A development web build: full stack traces in the console, for playtest bug hunting.
@@ -128,6 +142,7 @@ namespace Hollowtide.World.Editor
             PlayerSettings.SetStackTraceLogType(LogType.Exception, StackTraceLogType.Full);
             PlayerSettings.SetStackTraceLogType(LogType.Error, StackTraceLogType.Full);
             Build(BuildTarget.WebGL, "build/web-main", BuildOptions.Development);
+            KeepWebFiles("build/web-main/index.html");
         }
 
         // Normal builds: only explicitly thrown exceptions and short log lines (the dev build changes these).

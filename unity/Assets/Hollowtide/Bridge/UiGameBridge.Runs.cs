@@ -173,6 +173,12 @@ namespace Hollowtide.Bridge
                     // kept; a new probe on its own thread at the lowest priority, so it can never take the frame's time.
                     string key = ProbeKey(save, content);
                     if (probeCache.TryGetValue(key, out var known)) { probeAnswer = known; probeDone = true; }
+                    else if (Application.platform == RuntimePlatform.WebGLPlayer)
+                    {
+                        // 21 Nov (web deploy): the web build has no threads (Thread.Start throws there); the probe runs here, once per save.
+                        var why = SaveResume.ProbeWhyNot(save, content);
+                        probeCache[key] = why; probeAnswer = why; probeDone = true;
+                    }
                     else
                     {
                         var th = new System.Threading.Thread(() =>
@@ -378,7 +384,17 @@ namespace Hollowtide.Bridge
         void StartFilm(string id, Action done)
         {
             var f = ReplayStore.Films().Find(x => x.id == id);
-            if (f == null || ReplayStore.FilmNotPlayable(f) != null) { Debug.LogWarning("film: cannot play " + id); done?.Invoke(); return; }
+            if (f == null) { Debug.LogWarning("film: cannot play " + id); done?.Invoke(); return; }
+            // On the web the film comes down first (ReplayStore.Ready); on the Mac it is already here and this goes on at once.
+            ReplayStore.Ready(f, here =>
+            {
+                if (!here || ReplayStore.FilmNotPlayable(f) != null) { Debug.LogWarning("film: cannot play " + id + (here ? ": " + ReplayStore.FilmNotPlayable(f) : ": not downloaded")); done?.Invoke(); return; }
+                PlayFilm(f, done);
+            });
+        }
+
+        void PlayFilm(ReplayStore.Film f, Action done)
+        {
             replayDir = null; replayKeys = new List<int>(); replayMarks = f.marks;
             replayMeta = new ReplayStore.Meta { id = "film:" + f.id, personality = f.personality, map = "maps/" + f.map, seed = f.seed, ring = 3, ticks = f.ticks };
             FilmSource.NextFilm = f.path;

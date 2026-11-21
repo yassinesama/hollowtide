@@ -75,7 +75,7 @@ namespace Hollowtide.Bridge
                 options = new SimOptions { MaxRing = log.Ring, Profile = web ? "web" : "desktop", Tutorial = log.Tutorial, CrowdSpacingScale = RealSim.CrowdSpacing };
                 mapData = MapData.FromJson(mapText, save.MapName);
                 contentSet = ContentSet.FromJson(files);
-                state = web ? null : SaveSlot.ReadState();
+                state = SaveSlot.ReadState();
                 Seed = log.Seed;
                 buildingMap = save.MapName;
                 stateOnly = save.Other;

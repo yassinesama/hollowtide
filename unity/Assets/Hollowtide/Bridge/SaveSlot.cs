@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.InteropServices;
 using Hollowtide.Game;
 using UnityEngine;
 
 namespace Hollowtide.Bridge
 {
-    // The one saved game: the sim's command log as text, replaced whole each time. On the Mac a file in
-    // the app's persistent data folder, written beside and moved in, so a crash mid write keeps the old
-    // save. On the web the browser's local storage (SaveSlot.jslib). Check runs never read or write it,
+    // The one saved game: the sim's command log as text, replaced whole each time, and the game state beside it. A file in
+    // DataDir.Data on every platform, written beside and moved in, so a crash mid write keeps the old save. On the web that
+    // folder is the browser's own database (IndexedDB): MainScene.Web turns on Unity's autoSyncPersistentDataPath, so each
+    // file written there is copied into the database by itself (21 Nov; it was local storage before, text only, no state,
+    // and Continue replayed the whole game). Check runs never read or write it,
     // so a shot or a smoke test cannot touch the player's game. A save format that cannot be used any
     // more gets a new name here and in the jslib; the old one is dropped at launch. Saves named
     // save.txt were made before 2026-11-05 evening and name the wrong map. The first line of a save
@@ -50,10 +51,8 @@ namespace Hollowtide.Bridge
             Enabled = enabled && !TestRun.Muted;
             path = Path.Combine(DataDir.Data, "save-2.txt");
             if (!Enabled) return;
-#if !(UNITY_WEBGL && !UNITY_EDITOR)
-            try { File.Delete(Path.Combine(DataDir.Data, "save.txt")); }
+            try { Directory.CreateDirectory(DataDir.Data); File.Delete(Path.Combine(DataDir.Data, "save.txt")); }
             catch (Exception e) { Debug.LogWarning("save: old one not dropped: " + e.Message); }
-#endif
         }
 
         // -resumecheck only (14 Nov): the slot on a file of the check's own, never the player's save, written and read as a game's.
@@ -103,43 +102,38 @@ namespace Hollowtide.Bridge
             if (!Enabled || Held) return;
             try
             {
-#if UNITY_WEBGL && !UNITY_EDITOR
-                HollowtideSaveWrite(text);
-#else
                 string aside = path + ".new";
                 File.WriteAllText(aside, text);
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(aside, path);
-#endif
+                DataDir.Flush();
+                if (!firstWrite) { firstWrite = true; Debug.Log($"save: first write this launch, {text.Length} characters in {path}"); }
             }
             catch (Exception e) { Debug.LogWarning("save: not written: " + e.Message); }
         }
+        static bool firstWrite;
 
         // The game state beside the text (sim f7ec370, SaveState): Continue loads it at once, then plays only the commands
-        // after it. Mac only (a few MB, too big for the browser's storage). The file starts with the run's seed, how many
+        // after it. A few MB: fine in the browser's database (local storage held only 5 MB). The file starts with the run's seed, how many
         // commands of the log it already holds, and its tick, so a state of another run is never paired with this log.
         public sealed class State { public byte[] Bytes; public ulong Seed; public int Commands, Tick; }
 
         public static void WriteState(byte[] state, ulong seed, int commands, int tick)
         {
             if (!Enabled || Held || state == null) return;
-#if !(UNITY_WEBGL && !UNITY_EDITOR)
             try
             {
                 string aside = StatePath + ".new";
                 using (var f = new BinaryWriter(File.Create(aside))) { f.Write(seed); f.Write(commands); f.Write(tick); f.Write(state.Length); f.Write(state); }
                 if (File.Exists(StatePath)) File.Delete(StatePath);
                 File.Move(aside, StatePath);
+                DataDir.Flush();
             }
             catch (Exception e) { Debug.LogWarning("save: state not written: " + e.Message); }
-#endif
         }
 
         public static State ReadState()
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            return null;
-#else
             try
             {
                 if (path == null || !File.Exists(StatePath)) return null;
@@ -152,17 +146,14 @@ namespace Hollowtide.Bridge
                 }
             }
             catch (Exception e) { Debug.LogWarning("save: state not read: " + e.Message); return null; }
-#endif
         }
 
         // A new run starts: the old run's state must not be paired with the new run's log.
         public static void ClearState()
         {
             if (!Enabled || Held) return;
-#if !(UNITY_WEBGL && !UNITY_EDITOR)
-            try { if (File.Exists(StatePath)) File.Delete(StatePath); }
+            try { if (File.Exists(StatePath)) { File.Delete(StatePath); DataDir.Flush(); } }
             catch (Exception e) { Debug.LogWarning("save: state not cleared: " + e.Message); }
-#endif
         }
 
         static string StatePath => path + ".state";
@@ -173,28 +164,11 @@ namespace Hollowtide.Bridge
             ClearState();
             try
             {
-#if UNITY_WEBGL && !UNITY_EDITOR
-                HollowtideSaveClear();
-#else
-                if (File.Exists(path)) File.Delete(path);
-#endif
+                if (File.Exists(path)) { File.Delete(path); DataDir.Flush(); }
             }
             catch (Exception e) { Debug.LogWarning("save: not cleared: " + e.Message); }
         }
 
-        static string Read()
-        {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            return HollowtideSaveRead();
-#else
-            return File.Exists(path) ? File.ReadAllText(path) : null;
-#endif
-        }
-
-#if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern void HollowtideSaveWrite(string text);
-        [DllImport("__Internal")] static extern string HollowtideSaveRead();
-        [DllImport("__Internal")] static extern void HollowtideSaveClear();
-#endif
+        static string Read() => File.Exists(path) ? File.ReadAllText(path) : null;
     }
 }

@@ -762,14 +762,13 @@ namespace Hollowtide.Bridge
 
         // The text and the game state together (sim f7ec370): at dawn, on Back to menu and on quit. The state lets Continue
         // load at once; the text stays the fallback when a newer build refuses the state. On the sim thread, or on the main
-        // thread once the sim thread has stopped (quit). Mac only for the state.
+        // thread once the sim thread has stopped (quit). The web too since 21 Nov (the browser's database holds it).
         void SaveWhole()
         {
             saveClock.Restart();
             saveDirty = false;
             string text = sim.SaveText();
             SaveSlot.Write(SaveSlot.Stamped(mapHash, text, sim.State.Clock.Day));
-            if (UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer) return;
             try
             {
                 var clock = System.Diagnostics.Stopwatch.StartNew();

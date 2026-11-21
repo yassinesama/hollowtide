@@ -85,8 +85,63 @@ namespace Hollowtide.Bridge
             : r.content != null && r.content != "dev" && r.content != SimBuild.ContentCommit ? $"made on content {r.content}, this app is content {SimBuild.ContentCommit}"
             : null;
 
-        public static string FilmsRoot => Path.Combine(DataDir.Data, "films");
-        public sealed class Film { public string id, path, personality, map, result, why; public int lastNight, ticks; public ulong seed; public List<Mark> marks = new List<Mark>(); }
+        // On the web (21 Nov) the films are files beside the page (web_deploy.py copies the Mac's installed set to films/, a big one
+        // cut in parts under Cloudflare's 25 MB a file). The index comes down at launch; a film comes down only when it is played,
+        // into the page's memory (temporaryCachePath, not the browser's database, which Unity loads whole at every launch), and
+        // the one played before it is dropped, so at most one film is held.
+        public static string FilmsRoot => Path.Combine(Web ? Application.temporaryCachePath : DataDir.Data, "films");
+        public sealed class Film { public string id, path, personality, map, result, why; public int lastNight, ticks, parts; public ulong seed; public List<Mark> marks = new List<Mark>(); }
+        static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void FetchFilmIndex()
+        {
+            if (!Web) return;
+            Fetch(new[] { "films/index.json" }, Path.Combine(FilmsRoot, "index.json"), ok => Debug.Log("films: index " + (ok ? "fetched, " + Films().Count + " films" : "not on this site")));
+        }
+
+        // The film's file, downloaded first on the web when it is not here yet. done(true) once it is on disk.
+        public static void Ready(Film f, Action<bool> done)
+        {
+            if (!Web || File.Exists(f.path)) { done(File.Exists(f.path)); return; }
+            if (Directory.Exists(FilmsRoot)) foreach (var old in Directory.GetFiles(FilmsRoot, "*.film")) File.Delete(old);
+            var urls = new List<string>();
+            string name = Path.GetFileName(f.path);
+            if (f.parts > 1) for (int i = 0; i < f.parts; i++) urls.Add("films/" + name + "." + i);
+            else urls.Add("films/" + name);
+            Debug.Log($"film: downloading {name} in {urls.Count} part(s)");
+            Fetch(urls.ToArray(), f.path, done);
+        }
+
+        // The URLs one after the other, relative to the page, joined into one file. done(false) on any failure, and no file left.
+        static void Fetch(string[] urls, string file, Action<bool> done)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            string page = Application.absoluteURL ?? "";
+            int q = page.IndexOfAny(new[] { '?', '#' });
+            if (q >= 0) page = page.Substring(0, q);
+            string baseUrl = page.Substring(0, page.LastIndexOf('/') + 1);
+            var parts = new List<byte[]>();
+            void Next(int i)
+            {
+                if (i == urls.Length)
+                {
+                    try { using (var s = File.Create(file)) foreach (var p in parts) s.Write(p, 0, p.Length); done(true); }
+                    catch (Exception e) { Debug.LogWarning("fetch: " + file + " not written: " + e.Message); done(false); }
+                    return;
+                }
+                var req = UnityEngine.Networking.UnityWebRequest.Get(baseUrl + urls[i]);
+                req.SendWebRequest().completed += _ =>
+                {
+                    bool ok = req.result == UnityEngine.Networking.UnityWebRequest.Result.Success;
+                    if (ok) parts.Add(req.downloadHandler.data);
+                    else Debug.LogWarning("fetch: " + urls[i] + ": " + req.error);
+                    req.Dispose();
+                    if (ok) Next(i + 1); else done(false);
+                };
+            }
+            Next(0);
+        }
 
         public static List<Film> Films()
         {
@@ -101,6 +156,7 @@ namespace Hollowtide.Bridge
                     {
                         id = (string)f["id"], path = Path.Combine(FilmsRoot, (string)f["file"]), personality = (string)f["personality"], map = (string)f["map"],
                         result = (string)f["result"], why = (string)f["why"], lastNight = (int?)f["last_night"] ?? 0, ticks = (int?)f["ticks"] ?? 0, seed = (ulong?)f["seed"] ?? 0,
+                        parts = (int?)f["parts"] ?? 1,
                     };
                     // Marks as sim writes them: "tick:kind:label".
                     if (f["marks"] is JArray marks)
@@ -109,7 +165,7 @@ namespace Hollowtide.Bridge
                             var parts = ((string)m).Split(new[] { ':' }, 3);
                             if (parts.Length == 3 && int.TryParse(parts[0], out int t)) film.marks.Add(new Mark { tick = t, kind = parts[1], label = parts[2] });
                         }
-                    if (File.Exists(film.path)) list.Add(film);
+                    if (Web || File.Exists(film.path)) list.Add(film);   // the web downloads it when played (Ready)
                 }
             }
             catch (Exception e) { Debug.LogWarning("films: index could not be read: " + e.Message); }
@@ -119,6 +175,7 @@ namespace Hollowtide.Bridge
         // Whether this app can play a film (its RenderSnapshot shape and format version): null when it can, else why not.
         public static string FilmNotPlayable(Film f)
         {
+            if (Web && !File.Exists(f.path)) return null;   // not downloaded yet: checked when played
             try { using (new Hollowtide.View.FilmReader(f.path)) return null; }
             catch (Exception e) { return e.Message; }
         }

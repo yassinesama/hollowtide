@@ -1923,8 +1923,10 @@ namespace Hollowtide.World
                     }
                     Sink n = null, m = null;
                     if (deep > 0.05f) n = Note("hero stack ground", "hero stack", "ground", deep, low, hero.Playing);
-                    if (inside > 0.02f) m = Note("hero stack in", "hero stack", "his back", inside, nearAt, hero.Playing);
-                    else if (gap > 0.03f) m = Note("hero stack off", "hero stack", "air off his back", gap, nearAt, hero.Playing);
+                    // Which part of him it is (the bone nearest the body point): an elbow drawn back through the logs is not his back.
+                    string part = hero.Playing + ", near his " + NearestBone(hero.Model, nearAt);
+                    if (inside > 0.02f) m = Note("hero stack in", "hero stack", "his back", inside, nearAt, part);
+                    else if (gap > 0.03f) m = Note("hero stack off", "hero stack", "air off his back", gap, nearAt, part);
                     n ??= m;
                     if (n != null && found == null) { found = n; where = nearAt; isHero = true; }
                 }
@@ -2005,6 +2007,14 @@ namespace Hollowtide.World
             float g = Ground.At(b.center.x, b.center.z);
             for (int c = 0; c < 4; c++) g = Mathf.Min(g, Ground.At((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.z : b.max.z));
             return g - b.min.y;
+        }
+
+        static string NearestBone(Transform model, Vector3 p)
+        {
+            string best = "?"; float bd = float.MaxValue;
+            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+                foreach (var b in skin.bones) { if (b == null) continue; float d = (b.position - p).sqrMagnitude; if (d < bd) { bd = d; best = b.name; } }
+            return best;
         }
 
         static void Deepest(Vector3 p, ref float deep, ref Vector3 low)

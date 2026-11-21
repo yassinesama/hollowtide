@@ -42,8 +42,9 @@ namespace Hollowtide.World
             // play map, which never writes the save (SaveSlot.Held); Continue or a new game replaces it.
             // 16 Nov (design, make play-abbey): a -map launch of a playable map saves like a plain launch, so his abbey has a Continue.
             // It skips the menu (design: fewest clicks into the abbey): the save of that map is continued when there is one, behind the
-            // menu's load panel; with none, a new game on it starts and saves. Test beds (test-*, testbed, barracks, equilibrium) never save; test runs never save (TestRun.Muted).
-            SaveSlot.Init(replay == null && (map == null || PlayableMap(runner.MapName)));
+            // menu's load panel; with none, a new game on it starts and saves. Which maps save is one rule, GameMaps.Playable (test beds and
+            // Range never save); test runs never save (TestRun.Muted).
+            SaveSlot.Init(replay == null && (map == null || GameMaps.Playable(runner.MapName)));
             UiGameBridge.Saved = UiGameBridge.TutorialRun ? null : SaveSlot.Load(allContent);
             bool mapLaunch = map != null && replay == null && SaveSlot.Enabled;
             bool resumeMap = mapLaunch && UiGameBridge.Saved != null && GameMaps.Id(UiGameBridge.Saved.MapName) == GameMaps.Id(runner.MapName);
@@ -336,13 +337,6 @@ namespace Hollowtide.World
             looks?.LateStep();
             log?.Step();
             admin?.Step();
-        }
-
-        // A map a player plays for real (16 Nov): not a test bed.
-        static bool PlayableMap(string mapName)
-        {
-            string id = GameMaps.Id(mapName ?? "");
-            return id.Length > 0 && !id.StartsWith("test");   // (the barracks and equilibrium test maps were retired 19 Nov)
         }
     }
 }

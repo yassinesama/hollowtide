@@ -60,7 +60,7 @@ namespace Hollowtide.Bridge
         // 21 Nov (check B1g): which refined item pays for which raw one is the rules' (World.RawItems, RefinedItems); the screens'
         // price words get the pairs once a run, by item name.
         int standInRun = -1;
-        void FillStandIns()
+        void FillRunFacts()
         {
             if (standInRun == runner.RunNumber || !(runner.Sim is RealSim real) || real.Sim == null) return;
             standInRun = runner.RunNumber;
@@ -68,6 +68,11 @@ namespace Hollowtide.Bridge
             var pairs = new List<(string, string)>();
             for (int i = 0; i < w.RawItems.Length && i < w.RefinedItems.Length; i++) pairs.Add((names.ItemName(w.RawItems[i]), names.ItemName(w.RefinedItems[i])));
             Hollowtide.UI.WoodPay.StandIns(pairs);
+            // The node facts the screens ask (trees or not, the item a node gives), from the rules' one reading of nodes.json.
+            var c = real.Sim.Content;
+            var gives = new List<KeyValuePair<string, string>>();
+            foreach (var kv in c.NodeItem) gives.Add(new KeyValuePair<string, string>(kv.Key, c.Tables.Items[kv.Value]));
+            Hollowtide.UI.NodePlan.Hand(c.NodeCutSeconds.Keys, gives);
         }
 
         // Id to row of the snapshot's site rows, this frame.
@@ -203,7 +208,7 @@ namespace Hollowtide.Bridge
             if (Catalog != null && runner.Cur != null) Catalog.heroBoostRadius = runner.Cur.HeroAuraRadius;
             FillLaid();
             FillAdvice();
-            FillStandIns();
+            FillRunFacts();
             var s = runner.Cur;
             if (s != null && TutorialRun && s.TutWantsRealGame) StartGame("play");
             if (s != null && s.NodeSig != 0 && (s.NodeSig != nodeSig || s.HearthLevel != nodeLevel)) FillNodes(s);

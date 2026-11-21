@@ -1865,7 +1865,7 @@ namespace Hollowtide.World
             Check("monsters and soldiers stay out of the ground", measured && walkIn.Count == 0, walkIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", walkIn));
             Check("flyers stay over the ground and out of the rock", measured && flyers > 0 && flyIn.Count == 0, flyIn.Count == 0 ? $"{flyers} flying kinds over a {best:0.0} m ridge" : string.Join("; ", flyIn));
             Check("the stack moves smoothly on his back (no jump between two frames)", chestBone != null && shotLogged > 0 && stackJump <= 0.06f,
-                chestBone == null ? "no chest bone found on him" : shotLogged == 0 ? "he never shot while carrying, nothing to follow" : $"largest move of one item between two frames {stackJump:0.000} m{(stackJumpClip != null ? ", clip " + stackJumpClip : "")} (6 cm allowed)");
+                chestBone == null ? "no chest bone found on him" : shotLogged == 0 ? "he never shot while carrying, nothing to follow" : $"largest move of one item between two frames {stackJump:0.000} m{(stackJumpClip != null ? ", clip " + stackJumpClip : "")} (6 cm allowed){(stackJumpWhere != null ? "; " + stackJumpWhere : "")}");
         }
 
         IEnumerator SinkWatch(string dir)
@@ -1945,9 +1945,15 @@ namespace Hollowtide.World
                     if (stackPrevFrame == sinkFrames - 1 && stackPrev.Count == stackNow.Count)
                         foreach (var a in stackNow)
                         {
-                            float jump = float.MaxValue;
-                            foreach (var b in stackPrev) jump = Mathf.Min(jump, chestBone.TransformVector(a - b).magnitude);
-                            if (jump > stackJump) { stackJump = jump; stackJumpClip = hero.Playing; }
+                            float jump = float.MaxValue; Vector3 from = default;
+                            foreach (var b in stackPrev) { float d = chestBone.TransformVector(a - b).magnitude; if (d < jump) { jump = d; from = b; } }
+                            if (jump > stackJump)
+                            {
+                                stackJump = jump; stackJumpClip = hero.Playing;
+                                // Where, in the world and from his chest, so the cause shows: an item drawn somewhere wrong for one frame,
+                                // or his chest snapping (the item steady in the world while his chest turned).
+                                stackJumpWhere = $"frame {sinkFrames}, {stackNow.Count} items, the item now at {chestBone.TransformPoint(a)} (from his chest {a}), nearest the frame before at {chestBone.TransformPoint(from)} (from his chest {from}), his chest at {chestBone.position}";
+                            }
                         }
                     if (hero.Playing == "2H_Ranged_Shoot" && shotLogged < 2)
                     {
@@ -2038,7 +2044,7 @@ namespace Hollowtide.World
             return g - b.min.y;
         }
 
-        Transform chestBone; int stackPrevFrame = -10, shotLogged; float stackJump; string stackJumpClip;
+        Transform chestBone; int stackPrevFrame = -10, shotLogged; float stackJump; string stackJumpClip, stackJumpWhere;
         List<Vector3> stackNow = new List<Vector3>(), stackPrev = new List<Vector3>();
 
         static Transform FindBone(Transform model, string part)

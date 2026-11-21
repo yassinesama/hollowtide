@@ -31,7 +31,7 @@ namespace Hollowtide.UI
         // Forget the last layout (a colour or alignment change).
         public void Dirty() => laidFor = null;
 
-        bool IsItem(string id) => MiniJson.Obj(ContentData.Items, id) != null;
+        bool IsItem(string id) => catalog.IsItem(id);
         string Name(string id)
         {
             if (IsItem(id)) return catalog.ItemName(id);

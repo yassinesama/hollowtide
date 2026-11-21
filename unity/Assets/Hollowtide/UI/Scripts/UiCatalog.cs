@@ -263,6 +263,19 @@ namespace Hollowtide.UI
             return null;
         }
 
+        // One item as the rules read it (21 Nov, check B5c: the bridge hands every item in, in content's order; the screens read no
+        // items.json). colorHex null: the grey every unknown item gets. Its picker group: raw, junk, fed to a building, else refined.
+        public void AddItem(string id, string name, string colorHex, bool raw, bool junk, bool fed)
+        {
+            if (id == null) return;
+            if (!itemNames.ContainsKey(id)) pileOrder.Add(id);
+            itemNames[id] = name ?? id.Replace('_', ' ');
+            itemColors[id] = ContentData.Colour(colorHex, new Color(0.6f, 0.6f, 0.6f));
+            itemGroups[id] = PileList.GroupFor(raw, junk, fed);
+        }
+        public bool IsItem(string id) => id != null && itemNames.ContainsKey(id);
+        public string FirstItem => pileOrder.Count > 0 ? pileOrder[0] : null;
+
         public Color ItemColor(string item) => item != null && itemColors.TryGetValue(item, out var c) ? c : new Color(0.6f, 0.6f, 0.6f);
         public string ItemName(string item) => item != null && itemNames.TryGetValue(item, out var n) ? n : (item ?? "").Replace('_', ' ');
         public Color EnemyColor(string kind) => kind != null && enemyColors.TryGetValue(kind, out var c) ? c : new Color(0.8f, 0.2f, 0.2f);
@@ -285,13 +298,7 @@ namespace Hollowtide.UI
         {
             var c = new UiCatalog();
             // Items, monsters, their counter lines and ammo come from content's files (19 Nov, one source rule): nothing typed here.
-            foreach (var kv in ContentData.Items)
-            {
-                if (kv.Key.StartsWith("_") || !(kv.Value is Dictionary<string, object> it)) continue;
-                c.itemNames[kv.Key] = MiniJson.Str(it, "plural") ?? MiniJson.Str(it, "name") ?? kv.Key.Replace('_', ' ');
-                c.itemColors[kv.Key] = ContentData.Colour(MiniJson.Str(it, "color") ?? MiniJson.Str(it, "colour"), new Color(0.6f, 0.6f, 0.6f));
-                c.pileOrder.Add(kv.Key);
-            }
+            // The items come from the bridge (AddItem), from the rules' one reading of items.json (21 Nov, check B5c).
             foreach (var id in ContentData.EnemyIds())
             {
                 var e = ContentData.Enemy(id);
@@ -313,17 +320,6 @@ namespace Hollowtide.UI
                     if (per > 0) c.ammoPer[(kv.Key, f.Key)] = ("shots", per);
                 }
             }
-            // Each item's picker group from its row: raw, junk, or fed to a building (21 Nov, check B1g).
-            var fed = new HashSet<string>();
-            foreach (var kv in ContentData.Buildings)
-            {
-                var b = kv.Value as Dictionary<string, object>;
-                var feeds = MiniJson.Obj(b, "feeds");
-                if (feeds != null) foreach (var f in feeds) fed.Add(f.Key);
-            }
-            foreach (var kv in ContentData.Items)
-                if (!kv.Key.StartsWith("_") && kv.Value is Dictionary<string, object> it)
-                    c.itemGroups[kv.Key] = PileList.GroupFor(MiniJson.Bool(it, "raw"), MiniJson.Bool(it, "junk"), fed.Contains(kv.Key));
             c.maps.Add(("first", "First light (the game)"));   // the bridge names every map from its "name" in content
             c.maps.Add(("abbey", "The abbey"));
 

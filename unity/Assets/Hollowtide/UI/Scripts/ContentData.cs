@@ -8,7 +8,7 @@ namespace Hollowtide.UI
     // writes them. A missing or broken file reads as empty.
     public static class ContentData
     {
-        static Dictionary<string, object> enemies, buildings, items, focus, words;
+        static Dictionary<string, object> enemies, buildings, focus, words;
         static readonly Dictionary<string, object> None = new Dictionary<string, object>();
 
         static Dictionary<string, object> Load(string name)
@@ -19,7 +19,6 @@ namespace Hollowtide.UI
 
         public static Dictionary<string, object> Enemies => enemies ??= Load("enemies");
         public static Dictionary<string, object> Buildings => buildings ??= Load("buildings");
-        public static Dictionary<string, object> Items => items ??= Load("items");
         public static Dictionary<string, object> Focus => focus ??= Load("focus");
         public static Dictionary<string, object> Words => words ??= Load("words");
         // An alert's line from words.json "alerts" (19 Nov: "air": "Aerial attack spotted"), null when content has none.
@@ -84,7 +83,6 @@ namespace Hollowtide.UI
 
         // The kind that stands for its family where a screen needs one picture and no thing is in hand: content's first
         // monster, its first monster that flies, its first unit. Null when content has none.
-        public static string FirstItem() { foreach (var kv in Items) if (!kv.Key.StartsWith("_")) return kv.Key; return null; }
         public static string FirstEnemy() { var l = EnemyIds(); return l.Count > 0 ? l[0] : null; }
         public static string FirstFlyer() => EnemyIds().Find(id => MiniJson.Bool(Enemy(id), "flies"));
         public static string FirstUnit() { var l = UnitIds(); return l.Count > 0 ? l[0] : null; }

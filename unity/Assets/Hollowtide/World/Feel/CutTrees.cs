@@ -45,7 +45,7 @@ namespace Hollowtide.World
         public void Hit(int node, Vector3 from)
         {
             if (cuts.TryGetValue(node, out var known)) { known.WorkedAt = Time.time; known.Dry = false; return; }
-            if (FeelHooks.NodeKind(node) != "woods") return;
+            if (!LookTable.NodeIs(FeelHooks.NodeKind(node), "trees")) return;
             var root = FeelHooks.Node(node);
             if (root == null) return;
             var away = root.position - from;

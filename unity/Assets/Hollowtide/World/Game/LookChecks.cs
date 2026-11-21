@@ -150,7 +150,7 @@ namespace Hollowtide.World
                 // Look checks: gather=1 sends the hero to the nearest node of woods (or gather=stone);
                 // unit=knight_4 drops units beside the fire; place=flame_tower_8_-6 gives what it costs and
                 // places it; fill=1 fills every tower; reveal=1 lifts the fog. All at three seconds.
-                if (k == "gather") gatherKind = v == "1" ? "woods" : v;
+                if (k == "gather") gatherKind = v == "1" ? System.Array.Find(LookTable.KindsOf("nodes"), n => LookTable.NodeIs(n, "trees")) : v;
                 if (k == "unit") { var u = v.Split('_'); if (u.Length == 2 && int.TryParse(u[1], out var uc)) toUnits.Add((u[0], uc)); }
                 // unitat=-1_12: the unit= units stand there instead of beside the fire (a boss's path, say).
                 if (k == "unitat") { var ua = v.Split('_'); if (ua.Length == 2 && float.TryParse(ua[0], out var ux) && float.TryParse(ua[1], out var uy)) unitAt = new Vector2(ux, uy); }

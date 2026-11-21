@@ -112,9 +112,15 @@
     "stake_trap":    {"trap": true, "oak": "stake_trap"}
   },
 
-  "_nodes": "The map's gathering spots (trees, rocks, ores), by content's node kind. tool: what the hero swings at it: chop (the double axe, and no rock cuts fly off). A kind with no row gets the pick. Since 21 Nov this replaces \"woods\" typed in HeroLook.cs and RockCuts.cs.",
+  "_nodes": "The map's gathering spots (trees, rocks, ores), by content's node kind. tool: what the hero swings at it: chop (the double axe, and no rock cuts fly off); a kind with no tool gets the pick. trees: drawn as trees (one big tree per node), else as a boulder. colour: its colour on the ground map and its boulder's tint (red, green, blue, 0 to 1). rock: its boulder model in World/Hex (rock_single_E when none). untinted: the boulder keeps its model's own colours. A kind with no row is a brown boulder, mined. Since 21 Nov this replaces the node kinds typed in HeroLook.cs, RockCuts.cs and WorldGame.Nodes.cs.",
   "nodes": {
-    "woods": {"tool": "chop"}
+    "woods":  {"tool": "chop", "trees": true, "colour": [0.24, 0.36, 0.16]},
+    "quarry": {"colour": [0.5, 0.5, 0.48], "rock": "rock_single_D", "untinted": true},
+    "iron":   {"colour": [0.48, 0.3, 0.2]},
+    "coal":   {"colour": [0.18, 0.18, 0.2]},
+    "copper": {"colour": [0.7, 0.42, 0.24]},
+    "lapis":  {"colour": [0.18, 0.32, 0.7]},
+    "silver": {"colour": [0.75, 0.77, 0.8]}
   },
 
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",

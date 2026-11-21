@@ -179,7 +179,7 @@ namespace Hollowtide.World
             var marks = FeelHooks.Marks;
             var root = FeelHooks.Node(node);
             if (marks == null || root == null || !FeelHooks.InSight(root.position.x, root.position.z)) return;
-            var kind = FeelHooks.NodeKind(node) == "woods" ? GroundMarks.Kind.Bone : GroundMarks.Kind.Chip;
+            var kind = LookTable.NodeIs(FeelHooks.NodeKind(node), "trees") ? GroundMarks.Kind.Bone : GroundMarks.Kind.Chip;
             for (int k = 0; k < 3; k++)
             {
                 float a = Random.Range(0f, Mathf.PI * 2f);
@@ -216,7 +216,7 @@ namespace Hollowtide.World
         static bool HasWorker(in FeelHooks.Worksite s) =>
             !s.Wrecked && !s.Rising && (FeelKinds.Has(s.Kind, "gather") || (s.Kind == "drill" && s.Node != 0));
 
-        static bool Mines(in FeelHooks.Worksite s) => FeelKinds.Is(s.Kind, "gather", "ore") || (s.Kind == "drill" && FeelHooks.NodeKind(s.Node) != "woods");
+        static bool Mines(in FeelHooks.Worksite s) => FeelKinds.Is(s.Kind, "gather", "ore") || (s.Kind == "drill" && !LookTable.NodeIs(FeelHooks.NodeKind(s.Node), "trees"));
 
         void LateUpdate()
         {

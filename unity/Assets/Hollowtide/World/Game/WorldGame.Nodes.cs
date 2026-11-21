@@ -10,17 +10,8 @@ namespace Hollowtide.World
     {
         public static Color Hex(string h, Color fallback) => h != null && ColorUtility.TryParseHtmlString(h, out var c) ? c : fallback;
 
-        static Color NodeColor(string kind) => kind switch
-        {
-            "woods" => new Color(0.24f, 0.36f, 0.16f),
-            "quarry" => new Color(0.5f, 0.5f, 0.48f),
-            "iron" => new Color(0.48f, 0.3f, 0.2f),
-            "coal" => new Color(0.18f, 0.18f, 0.2f),
-            "copper" => new Color(0.7f, 0.42f, 0.24f),
-            "lapis" => new Color(0.18f, 0.32f, 0.7f),
-            "silver" => new Color(0.75f, 0.77f, 0.8f),
-            _ => new Color(0.4f, 0.32f, 0.22f),
-        };
+        // A node kind's colour, its trees and its boulder are words on its "nodes" row in Looks.json (21 Nov: they were typed here by kind).
+        static Color NodeColor(string kind) => LookTable.NodeColour(kind);
 
         // A node is a small cluster inside its real radius: three trees or three rocks about 2.5 m
         // across, no disc. It thins as the node is used: 3 pieces above two thirds left, 2 above one
@@ -39,8 +30,8 @@ namespace Hollowtide.World
         ModelStamp BoulderStamp(string kind)
         {
             if (boulderStamps.TryGetValue(kind, out var st)) return st;
-            var tint = kind == "quarry" ? Color.white : Color.Lerp(NodeColor(kind), Color.white, 0.25f) * 1.4f;
-            st = new ModelStamp(kind == "quarry" ? "World/Hex/rock_single_D" : "World/Hex/rock_single_E", hexTex, tint, 1f);
+            var tint = LookTable.NodeIs(kind, "untinted") ? Color.white : Color.Lerp(NodeColor(kind), Color.white, 0.25f) * 1.4f;
+            st = new ModelStamp("World/Hex/" + (LookTable.S(LookTable.Node(kind), "rock") ?? "rock_single_E"), hexTex, tint, 1f);
             boulderStamps[kind] = st;
             return st;
         }
@@ -107,7 +98,7 @@ namespace Hollowtide.World
         void DecorateNode(NodeView n, Transform root)
         {
             var rng = new System.Random(n.Id.GetHashCode());
-            bool woods = n.Kind == "woods";
+            bool woods = LookTable.NodeIs(n.Kind, "trees");
             float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
             float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
             if (n.SimId != 0) nodeIndex[n.SimId] = nodeLooks.Count;

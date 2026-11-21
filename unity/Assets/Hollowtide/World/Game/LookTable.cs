@@ -42,8 +42,14 @@ namespace Hollowtide.World
         /// <summary>The first of them, null when none: "the kind that is the hearth", "the kind that gathers wood".</summary>
         public static string BuildingWith(string key, string value = null) => BuildingsWith(key, value).FirstOrDefault();
 
+        /// <summary>The row of a map node kind ("nodes": trees, rocks, ores), null when it has none: a brown boulder, mined.</summary>
+        public static JObject Node(string kind) { var _ = Enemies; return kind != null ? table["nodes"]?[kind] as JObject : null; }
         /// <summary>What the hero swings at a map node of this kind ("nodes" tool): "chop", or null (the pick) when the kind has no row.</summary>
-        public static string NodeTool(string kind) { var _ = Enemies; return S(kind != null ? table["nodes"]?[kind] : null, "tool"); }
+        public static string NodeTool(string kind) => S(Node(kind), "tool");
+        /// <summary>Whether a node kind's row has this word ("trees", "untinted").</summary>
+        public static bool NodeIs(string kind, string key) => Flag(Node(kind), key);
+        /// <summary>A node kind's colour on the ground map and on its boulder; brown when it has none.</summary>
+        public static Color NodeColour(string kind) => Colour(Node(kind)?["colour"], new Color(0.4f, 0.32f, 0.22f));
 
         /// <summary>The row of a wall kind ("walls"), null when it has none.</summary>
         public static JObject Wall(string kind) { var _ = Enemies; return kind != null ? table["walls"]?[kind] as JObject : null; }

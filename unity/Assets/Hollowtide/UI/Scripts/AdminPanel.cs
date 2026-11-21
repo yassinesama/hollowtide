@@ -307,7 +307,7 @@ namespace Hollowtide.UI
             if (title.StartsWith("Enemies") || title.StartsWith("Keep spawning")) return (UiIcons.Group.Enemies, ContentData.FirstEnemy());
             if (title.StartsWith("Build circle")) return (UiIcons.Group.Controls, "circle");
             if (title.StartsWith("Units")) return (UiIcons.Group.Units, ContentData.FirstUnit());
-            if (title.StartsWith("Pile")) return (UiIcons.Group.Items, "wood");
+            if (title.StartsWith("Pile")) return (UiIcons.Group.Items, ContentData.FirstItem());
             if (title.StartsWith("Time")) return (UiIcons.Group.Controls, "sun");
             if (title.StartsWith("Cheats")) return (UiIcons.Group.Controls, "star");
             if (title.StartsWith("Frame")) return (UiIcons.Group.Controls, "frames");

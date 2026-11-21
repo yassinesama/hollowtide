@@ -153,8 +153,8 @@ namespace Hollowtide.UI
             loadMenu = new PileMenu(parent, canvas, catalog);
         }
 
-        static readonly Dictionary<string, string> NodeItem = new Dictionary<string, string> { { "woods", "wood" }, { "quarry", "stone" }, { "iron", "iron ore" } };
-        static string Gives(UiNode n) => NodeItem.TryGetValue(n.kind, out var s) ? s : n.kind;
+        // The item a node gives, by name, from its content row (21 Nov, check B1f: no node kind typed here).
+        string Gives(UiNode n) => catalog.ItemName(ContentData.NodeItem(n.kind) ?? n.kind);
 
         Text recallText;
         Button recallButton;

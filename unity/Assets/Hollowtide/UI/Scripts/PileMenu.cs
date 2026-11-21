@@ -71,7 +71,7 @@ namespace Hollowtide.UI
             // refined, ammo, other, each group starting a new row; a 0 shows as a grey 0; an item not
             // unlocked yet leaves its slot empty. A count going from 0 to 1 moves nothing.
             foreach (var kv in s.pile) if (kv.Value > 0 && !catalog.pileOrder.Contains(kv.Key) && !extra.Contains(kv.Key)) extra.Add(kv.Key);
-            var slots = PileList.Slots(catalog.pileOrder, extra);
+            var slots = PileList.Slots(catalog.pileOrder, extra, catalog.itemGroups);
             int n = 0, row = 0, col = 0, any = 0;
             var lastGroup = (PileList.Group)(-1);
             foreach (var (item, group) in slots)

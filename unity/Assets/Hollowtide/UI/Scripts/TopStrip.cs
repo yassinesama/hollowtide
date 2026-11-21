@@ -650,7 +650,7 @@ namespace Hollowtide.UI
                 if (!pile.Exists(x => x.item == extra)) AddPileCell(extra);
             // Pickers never move (11 Nov): the row holds what is unlocked this game, grouped at the start,
             // anything unlocked later at the end; a 0 shows grey and keeps its place.
-            if (Known != null && PileList.Grow(stripRow, catalog.pileOrder, Known))
+            if (Known != null && PileList.Grow(stripRow, catalog.pileOrder, Known, catalog.itemGroups))
             {
                 foreach (var k in stripRow) if (!pile.Exists(x => x.item == k)) AddPileCell(k);
                 for (int i = 0; i < stripRow.Count; i++) { var cell = pile.Find(x => x.item == stripRow[i]).go; if (cell != null) cell.transform.SetSiblingIndex(i); }

@@ -8,6 +8,9 @@ namespace Hollowtide.UI.Check
     // Since 15 Nov wood has no refined form (wood and plank are one item): only blocks stand in, for stone.
     public class WoodPayTests
     {
+        // The rules' pair, as the bridge hands it in each run (21 Nov, check B1g).
+        public WoodPayTests() => WoodPay.StandIns(new[] { ("stone", "block") });
+
         static Func<string, int> Pile(int stone, int blocks, int wood = 0) => k => k == "stone" ? stone : k == "block" ? blocks : k == "wood" ? wood : 0;
         static Dictionary<string, double> C(params (string k, double v)[] parts) { var d = new Dictionary<string, double>(); foreach (var (k, v) in parts) d[k] = v; return d; }
         static string Name(string k) => k == "block" ? "blocks" : k;

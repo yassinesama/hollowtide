@@ -50,28 +50,38 @@ namespace Hollowtide.UI.Check
         // Pickers never move (11 Nov).
         static readonly List<string> Catalog = new List<string> { "wood", "stone", "block", "iron_ore", "iron", "coal", "arrow", "iron_arrow", "stone_arrow", "copper", "relic" };
 
+        // The groups as the catalog builds them from item rows (21 Nov, check B1g): raw, junk, fed to a building, else refined.
+        static readonly Dictionary<string, PileList.Group> Groups = new Dictionary<string, PileList.Group>
+        {
+            ["wood"] = PileList.GroupFor(true, false, true), ["stone"] = PileList.GroupFor(true, false, true), ["iron_ore"] = PileList.GroupFor(true, false, false),
+            ["coal"] = PileList.GroupFor(true, false, false), ["copper"] = PileList.GroupFor(true, false, true), ["block"] = PileList.GroupFor(false, false, false),
+            ["iron"] = PileList.GroupFor(false, false, false), ["arrow"] = PileList.GroupFor(false, false, true), ["iron_arrow"] = PileList.GroupFor(false, false, true),
+            ["stone_arrow"] = PileList.GroupFor(false, false, true), ["skull"] = PileList.GroupFor(false, true, false),
+        };
+
         [Fact]
         public void Items_group_by_resource_type()
         {
-            Assert.Equal(PileList.Group.Raw, PileList.GroupOf("iron_ore"));
-            Assert.Equal(PileList.Group.Raw, PileList.GroupOf("coal"));
-            Assert.Equal(PileList.Group.Refined, PileList.GroupOf("block"));
-            Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("iron_arrow"));
-            Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("stone_arrow"));
-            Assert.Equal(PileList.Group.Other, PileList.GroupOf("relic"));
+            Assert.Equal(PileList.Group.Raw, PileList.GroupOf("iron_ore", Groups));
+            Assert.Equal(PileList.Group.Raw, PileList.GroupOf("coal", Groups));
+            Assert.Equal(PileList.Group.Refined, PileList.GroupOf("block", Groups));
+            Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("iron_arrow", Groups));
+            Assert.Equal(PileList.Group.Ammo, PileList.GroupOf("stone_arrow", Groups));
+            Assert.Equal(PileList.Group.Other, PileList.GroupOf("skull", Groups));
+            Assert.Equal(PileList.Group.Other, PileList.GroupOf("relic", Groups));
         }
 
         [Fact]
         public void A_menu_slot_never_moves_when_a_count_goes_from_0_to_1()
         {
-            var before = PileList.Slots(Catalog, null);
+            var before = PileList.Slots(Catalog, null, Groups);
             // The pile changes, the slots do not even read it: the same list, item by item.
-            var after = PileList.Slots(Catalog, null);
+            var after = PileList.Slots(Catalog, null, Groups);
             Assert.Equal(before, after);
             // Raw first, then refined, ammo, other, each in catalog order.
             Assert.Equal(new[] { "wood", "stone", "iron_ore", "coal", "copper", "block", "iron", "arrow", "iron_arrow", "stone_arrow", "relic" }, before.ConvertAll(x => x.item));
             // An item content adds later takes a slot at the end: nothing before it moves.
-            var grown = PileList.Slots(Catalog, new List<string> { "zinc" });
+            var grown = PileList.Slots(Catalog, new List<string> { "zinc" }, Groups);
             for (int i = 0; i < before.Count; i++) Assert.Equal(before[i], grown[i]);
         }
 
@@ -79,12 +89,12 @@ namespace Hollowtide.UI.Check
         public void The_strip_row_only_grows_at_its_end()
         {
             var row = new List<string>();
-            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "block", "wood", "arrow", "stone" }));
+            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "block", "wood", "arrow", "stone" }, Groups));
             Assert.Equal(new[] { "wood", "stone", "block", "arrow" }, row);
             // Coal unlocked later: at the end, the others stay where they were.
-            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "block", "wood", "arrow", "stone", "coal" }));
+            Assert.True(PileList.Grow(row, Catalog, new HashSet<string> { "block", "wood", "arrow", "stone", "coal" }, Groups));
             Assert.Equal(new[] { "wood", "stone", "block", "arrow", "coal" }, row);
-            Assert.False(PileList.Grow(row, Catalog, new HashSet<string> { "wood", "coal" }));
+            Assert.False(PileList.Grow(row, Catalog, new HashSet<string> { "wood", "coal" }, Groups));
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Hollowtide.UI
 {
@@ -7,14 +8,15 @@ namespace Hollowtide.UI
     // No Unity in here, so make ui-check counts it.
     public static class NodePlan
     {
-        public static bool IsTrees(string kind) => kind == "woods";
+        // Trees are the nodes the hero cuts down: their content row (content/nodes.json) has "cutSeconds". 21 Nov (check B1f):
+        // no node name typed in screen code; ContentData.NodeIsTrees asks this of a node's row.
+        public static bool IsTrees(Dictionary<string, object> nodeRow) => nodeRow != null && nodeRow.ContainsKey(ContentWords.NodeCutSeconds);
 
-        // "Trees", or "Iron ore deposit" from the item's name.
-        public static string Title(string kind, Func<string, string> itemName)
+        // "Trees", or "Iron ore deposit" from the name of the item it gives.
+        public static string Title(bool trees, string itemName)
         {
-            if (IsTrees(kind)) return "Trees";
-            string n = itemName != null ? itemName(kind) : kind;
-            return string.IsNullOrEmpty(n) ? "Deposit" : char.ToUpperInvariant(n[0]) + n.Substring(1) + " deposit";
+            if (trees) return "Trees";
+            return string.IsNullOrEmpty(itemName) ? "Deposit" : char.ToUpperInvariant(itemName[0]) + itemName.Substring(1) + " deposit";
         }
 
         // How full the bar is, 0 to 1; -1 when there is no bar (unlimited, or the most is not known yet).
@@ -29,9 +31,9 @@ namespace Hollowtide.UI
         }
 
         // "Mines here: 2 of 4"; null for trees, or before the game sends the count.
-        public static string Mines(string kind, int mines, int cap)
+        public static string Mines(bool trees, int mines, int cap)
         {
-            if (IsTrees(kind) || cap <= 0) return null;
+            if (trees || cap <= 0) return null;
             return "Mines here: " + mines + " of " + cap;
         }
 

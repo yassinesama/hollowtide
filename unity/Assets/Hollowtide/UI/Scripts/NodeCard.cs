@@ -43,12 +43,13 @@ namespace Hollowtide.UI
             if (NodeId == 0) return;
             var n = s.nodes.Find(x => x.id == NodeId);
             if (n == null || screenAt == null) { Hide(); return; }
-            title.text = NodePlan.Title(n.kind, catalog.ItemName);
+            bool trees = ContentData.NodeIsTrees(n.kind);
+            title.text = NodePlan.Title(trees, catalog.ItemName(ContentData.NodeItem(n.kind) ?? n.kind));
             left.text = NodePlan.Left(n.remaining, n.maxRemaining, n.unlimited);
             float fill = NodePlan.Fill(n.remaining, n.maxRemaining, n.unlimited);
             barBack.gameObject.SetActive(fill >= 0f);
             if (fill >= 0f) { barFill.rectTransform.anchorMax = new Vector2(fill, 1); barFill.rectTransform.offsetMax = Vector2.zero; barFill.color = fill > 0.5f ? new Color(0.35f, 0.8f, 0.35f) : fill > 0.2f ? UiKit.Flame : UiKit.Bad; }
-            mines.text = NodePlan.Mines(n.kind, n.mines, n.mineCap) ?? "";
+            mines.text = NodePlan.Mines(trees, n.mines, n.mineCap) ?? "";
             var size = root.sizeDelta;
             size.y = mines.text.Length > 0 ? 92f : 72f;
             root.sizeDelta = size;

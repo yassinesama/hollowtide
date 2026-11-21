@@ -8,19 +8,19 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void Trees_show_a_bar_of_what_is_left()
         {
-            Assert.Equal("Trees", NodePlan.Title("woods", k => k));
+            Assert.Equal("Trees", NodePlan.Title(true, "wood"));
             Assert.Equal("34 of 50 left", NodePlan.Left(34, 50, false));
             Assert.Equal(0.68f, NodePlan.Fill(34, 50, false), 3);
-            Assert.Null(NodePlan.Mines("woods", 0, 4));
+            Assert.Null(NodePlan.Mines(true, 0, 4));
         }
 
         [Fact]
         public void A_deposit_that_never_runs_out_says_unlimited_and_counts_its_mines()
         {
-            Assert.Equal("Iron ore deposit", NodePlan.Title("iron", k => k == "iron" ? "iron ore" : k));
+            Assert.Equal("Iron ore deposit", NodePlan.Title(false, "iron ore"));
             Assert.Equal("Unlimited", NodePlan.Left(0, 0, true));
             Assert.Equal(-1f, NodePlan.Fill(5, 10, true));
-            Assert.Equal("Mines here: 2 of 4", NodePlan.Mines("iron", 2, 4));
+            Assert.Equal("Mines here: 2 of 4", NodePlan.Mines(false, 2, 4));
         }
 
         [Fact]
@@ -28,8 +28,18 @@ namespace Hollowtide.UI.Check
         {
             Assert.Equal("34 left", NodePlan.Left(34, 0, false));
             Assert.Equal(-1f, NodePlan.Fill(34, 0, false));
-            Assert.Null(NodePlan.Mines("stone", 1, 0));
+            Assert.Null(NodePlan.Mines(false, 1, 0));
             Assert.Equal("Nothing left", NodePlan.Left(0, 50, false));
+            Assert.Equal("Deposit", NodePlan.Title(false, null));
+        }
+
+        // 21 Nov (check B1f): trees are the nodes whose content row says the hero cuts them down; no node name in screen code.
+        [Fact]
+        public void Trees_are_the_nodes_cut_down()
+        {
+            Assert.True(NodePlan.IsTrees(MiniJson.Obj(MiniJson.Parse("{\"item\":\"wood\",\"cutSeconds\":1}"))));
+            Assert.False(NodePlan.IsTrees(MiniJson.Obj(MiniJson.Parse("{\"item\":\"stone\"}"))));
+            Assert.False(NodePlan.IsTrees(null));
         }
     }
 }

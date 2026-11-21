@@ -246,7 +246,7 @@ namespace Hollowtide.UI
                 case Picked.Kind.Belt: return "A belt is in the way: pick a free tile, or take that belt down first";
                 case Picked.Kind.Wall: return "A wall is in the way: pick a free tile, or take the wall down first";
                 case Picked.Kind.Node:
-                    return hit.node != null && hit.node.kind == "woods" ? catalog.ReasonText("forest") : "Rocks are in the way: pick a free tile";
+                    return hit.node != null && ContentData.NodeIsTrees(hit.node.kind) ? catalog.ReasonText("forest") : "Rocks are in the way: pick a free tile";
                 default: return "Something is in the way here: pick a free tile";
             }
         }

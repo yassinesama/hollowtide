@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Hollowtide.UI
@@ -36,7 +37,8 @@ namespace Hollowtide.UI
         public bool IsStore => role == ContentWords.RoleStore;
         public bool SightIsJob => role == ContentWords.RoleOutpost;
 
-        public static KindTraits From(Dictionary<string, object> row)
+        // nodeIsTrees: a node kind's row says trees (ContentData.NodeIsTrees); null knows no trees.
+        public static KindTraits From(Dictionary<string, object> row, Func<string, bool> nodeIsTrees = null)
         {
             if (row == null) return None;
             var t = new KindTraits
@@ -50,7 +52,7 @@ namespace Hollowtide.UI
                 foreach (var r in recipes) if (MiniJson.Str(r as Dictionary<string, object>, "unit") != null) t.makesUnits = true;
             if (row.TryGetValue("nodeKinds", out var nv) && nv is List<object> nodes && nodes.Count > 0)
             {
-                foreach (var n in nodes) if (NodePlan.IsTrees(n as string)) t.worksTrees = true;
+                foreach (var n in nodes) if (nodeIsTrees != null && nodeIsTrees(n as string)) t.worksTrees = true;
                 t.digsDeposits = !t.worksTrees;
             }
             return t;

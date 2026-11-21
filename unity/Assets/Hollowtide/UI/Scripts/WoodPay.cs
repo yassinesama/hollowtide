@@ -11,11 +11,16 @@ namespace Hollowtide.UI
     // (make ui-check). The name stays WoodPay: every caller already goes through it.
     public static class WoodPay
     {
-        public const string Wood = "wood", Stone = "stone", Block = "block";
         public const int PerRefined = 2;   // raw one refined pays for
 
-        // Raw item to the refined item that stands in for it.
-        public static readonly Dictionary<string, string> RefinedFor = new Dictionary<string, string> { [Stone] = Block };
+        // Raw item to the refined item that stands in for it. 21 Nov (check B1g): the rules own the pairs (World.RawItems and
+        // RefinedItems); the bridge hands them in with StandIns once a run, so no item name is typed here.
+        public static readonly Dictionary<string, string> RefinedFor = new Dictionary<string, string>();
+        public static void StandIns(IEnumerable<(string raw, string refined)> pairs)
+        {
+            RefinedFor.Clear();
+            foreach (var (raw, refined) in pairs) if (raw != null && refined != null) RefinedFor[raw] = refined;
+        }
 
         static double Get(IDictionary<string, double> d, string k) => d.TryGetValue(k, out var v) ? v : 0;
 

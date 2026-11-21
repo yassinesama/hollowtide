@@ -231,6 +231,8 @@ namespace Hollowtide.UI
         public List<string> pileOrder = new List<string>();
         public Dictionary<string, Color> itemColors = new Dictionary<string, Color>();
         public Dictionary<string, string> itemNames = new Dictionary<string, string>();
+        // Each item's group in the pickers (raw, refined, ammo, other), from its content row (PileList.GroupFor).
+        public Dictionary<string, PileList.Group> itemGroups = new Dictionary<string, PileList.Group>();
         public Dictionary<string, Color> enemyColors = new Dictionary<string, Color>();
         public Dictionary<string, string> enemyNames = new Dictionary<string, string>();
         ReasonWords words;
@@ -311,6 +313,17 @@ namespace Hollowtide.UI
                     if (per > 0) c.ammoPer[(kv.Key, f.Key)] = ("shots", per);
                 }
             }
+            // Each item's picker group from its row: raw, junk, or fed to a building (21 Nov, check B1g).
+            var fed = new HashSet<string>();
+            foreach (var kv in ContentData.Buildings)
+            {
+                var b = kv.Value as Dictionary<string, object>;
+                var feeds = MiniJson.Obj(b, "feeds");
+                if (feeds != null) foreach (var f in feeds) fed.Add(f.Key);
+            }
+            foreach (var kv in ContentData.Items)
+                if (!kv.Key.StartsWith("_") && kv.Value is Dictionary<string, object> it)
+                    c.itemGroups[kv.Key] = PileList.GroupFor(MiniJson.Bool(it, "raw"), MiniJson.Bool(it, "junk"), fed.Contains(kv.Key));
             c.maps.Add(("first", "First light (the game)"));   // the bridge names every map from its "name" in content
             c.maps.Add(("abbey", "The abbey"));
 

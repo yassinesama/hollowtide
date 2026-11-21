@@ -4,7 +4,7 @@ From shift-game-design, 21 Nov 2026. Board card: codex-bot. Read /Users/yassineb
 
 ## What he wants
 
-A bot that plays Feed the Towers well enough to reach winter on the abbey and get through it. Seasons are 3 nights each: summer 1 to 3, autumn 4 to 6, winter 7 to 9. The bar: no fire life lost on nights 1 to 3, reach night 7, hold to dawn after night 9. Do not stop before that bar is met or you have proven, with games, why a part cannot get there.
+A bot that plays Feed the Towers well enough to reach winter on the abbey and get through it. Seasons are 3 nights each: summer 1 to 3, autumn 4 to 6, winter 7 to 9. The bar: no fire life lost on nights 1 to 3, reach night 7, hold to dawn after night 9, in EVERY game, on at least 10 seeds including seeds your search never saw. He said "I don't want luck": 7 of 10 seeds is not done, the seeds that fall are what you fix next. Report as "N of N seeds" with the falling seeds named. Do not stop before that bar is met or you have proven, with games, why a part cannot get there.
 
 A Claude session (feed-the-towers-bots) is improving the strong bot at the same time. You build your own, on the side, starting from what exists that is best, and you may take a different path. Two bots competing is the point.
 

@@ -1,3 +1,3 @@
 {
-  "base-hill-ramp": {"at": [12, 0], "size": 30, "label": "stone chapter: the base on high ground, the road up the ramp from the gate"}
+  "base-and-gate": {"at": [12, 0], "size": 30, "label": "stone chapter: the base, its towers and the road through the gate (flat ground since 21 Nov)"}
 }

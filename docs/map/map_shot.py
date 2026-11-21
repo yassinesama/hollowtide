@@ -17,7 +17,7 @@ What is drawn, all read from the map file through content/terrain.py (the makers
 - a grid: a thin line every tile, a bold one every 10 tiles with its coordinate written on the edges.
 
 Tower sight: make map-shot MAP=abbey SIGHT=content/his-bases/n3.json (or SIGHT=start for the map's start set) draws each tower's
-reach ring and the road points in it, green where the rules say it sees them, red where a wall hides them; the answer comes from the
+reach ring and the road points in it, green where the rules say it sees them, red where a cliff hides them (21 Nov: only a cliff in front of a tower below a plateau hides; walls, trees and towers never do); the answer comes from the
 rules (Hollowtide.Headless sight), never from a copy of their sight rule. Into docs/map/shots/<map>/sight-<base>/.
 
 Spots: one per ramp (ramp-<plateau id>), rift (rift-<id>), gate (gate-<n>) and the start camp (start-camp), plus any written in
@@ -319,7 +319,7 @@ def ask_sight(name, base=None):
 
 def draw_sight(cv, data, tower_ids=None):
     """Each tower's reach ring (its reach on its own ground, dashed further where high ground looks down), its walls, and the road
-    points in its reach: green where the rules say it sees them, red where a wall hides them."""
+    points in its reach: green where the rules say it sees them, red where a cliff hides them."""
     px = cv.px
     for w in data.get("walls", []):
         cv.line([tuple(w["from"]), tuple(w["to"])], (240, 192, 64) if w["kind"] == "gate" else (70, 70, 70), max(4, px // 3))
@@ -354,7 +354,7 @@ def shoot_sight(name, base=None, out_dir=None):
     if base:
         m["prebuilt"] = {}   # his base replaces the start set; the rules' answer carries its towers and walls
     made = []
-    key = "green dot: a road point the tower sees   red dot: in its reach but a wall hides it   ring: its reach (thin: from high ground)"
+    key = "green dot: a road point the tower sees   red dot: in its reach but a cliff hides it   ring: its reach (thin: from high ground)"
     cv = draw(m, (-hw, -hh, hw, hh), WHOLE_PX, fine_grid=False)
     draw_sight(cv, data)
     _label(cv, [f"{m.get('name', name)}: tower sight ({tag})", key])
@@ -367,7 +367,7 @@ def shoot_sight(name, base=None, out_dir=None):
         draw_sight(cv, data, {t["id"]})
         n = sum(1 for p in data["points"] if t["id"] in p.get("seenBy", []))
         hid = sum(1 for p in data["points"] if t["id"] in p.get("hiddenFrom", []))
-        _label(cv, [f"{t['kind'].replace('_', ' ')} at x {c[0]:g}, y {c[1]:g} on {'high' if t.get('tier') else 'low'} ground: sees {n} road points, {hid} hidden by walls", key])
+        _label(cv, [f"{t['kind'].replace('_', ' ')} at x {c[0]:g}, y {c[1]:g} on {'high' if t.get('tier') else 'low'} ground: sees {n} road points, {hid} hidden by a cliff", key])
         made.append(save(cv.img, os.path.join(out_dir, f"tower-{c[0]:g}_{c[1]:g}.png")))
     return made
 

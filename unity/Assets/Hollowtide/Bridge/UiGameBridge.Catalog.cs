@@ -63,6 +63,10 @@ namespace Hollowtide.Bridge
             catch (Exception e) { Debug.LogWarning("catalog: the content was not read, the screens keep their defaults: " + e.Message); return c; }
             // 21 Nov (check B5c): words.json from the rules' one reading of it, every section in file order.
             ContentData.HandWords(cat.Words, cat.WordSections);
+            // The loading screen's tips: advice.json's lines, from the rules' one reading of it.
+            var tipLines = new List<string>();
+            foreach (var a in cat.Advice.Values) tipLines.Add(a.Line);
+            LoadingCover.HandTips(tipLines);
             // 21 Nov (check B5c): every item, from the rules' one reading of items.json: its shown name, colour, and picker group (raw,
             // junk, fed to a building) in content's order. The screens read no items.json.
             {

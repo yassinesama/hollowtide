@@ -661,20 +661,18 @@ namespace Hollowtide.World.Editor
         // An item: the art model where there is one, otherwise the belt look in the item's colour.
         static GameObject Item(Transform r, string item, Color c, Texture tex)
         {
-            switch (item)
+            // The item's "items" row in Looks.json (21 Nov: the names were typed here).
+            var row = LookTable.Item(item);
+            string path = LookTable.S(row, "model");
+            if (path != null && !LookTable.Is(row, "iconPlain"))
+                return WorldKit.Model(r, path, LookTable.Is(row, "kitTexture") ? tex : null, LookTable.ItemTint(item, c), LookTable.F(row, "iconSize", 1.2f));
+            var look = WorldGame.ItemLook(item, c, null, true);
+            if (row?["iconStack"] is JArray stack)
             {
-                case "wood": return WorldKit.Model(r, "World/Hex/resource_lumber", tex, Color.white, 1.2f);
-                case "stone": return WorldKit.Model(r, "World/Hex/resource_stone", tex, Color.white, 1.2f);
-                case "arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
-                case "iron_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
-                case "fire_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
-                case "stone_arrow": return WorldKit.Model(r, "Props/arrow_bundle", null, c, 1.2f);
+                var pieces = new (Vector3 at, float turn)[stack.Count];
+                for (int i = 0; i < stack.Count; i++) pieces[i] = (LookTable.Vec(stack[i], Vector3.zero), (float)stack[i][3]);
+                return Stack(r, look, pieces);
             }
-            if (item.EndsWith("_ore") || item == "coal" || item == "lapis" || item == "copper" || item == "silver")
-                return WorldKit.Model(r, "World/Hex/rock_single_E", tex, Color.Lerp(c, Color.white, 0.2f) * 1.3f, 1.0f);
-            var look = WorldGame.ItemLook(item, c, null, item == "iron");   // the iron bar keeps its plain icon
-            if (item == "plank") return Stack(r, look, new[] { (new Vector3(-0.27f, 0.07f, 0f), 0f), (new Vector3(0.27f, 0.07f, 0f), 0f), (new Vector3(0f, 0.21f, 0f), 12f) });
-            if (item == "block") return Stack(r, look, new[] { (new Vector3(-0.37f, 0.24f, 0f), 0f), (new Vector3(0.37f, 0.24f, 0f), 0f), (new Vector3(0f, 0.72f, 0f), 8f) });
             var go = new GameObject("item");
             go.transform.SetParent(r, false);
             go.transform.localRotation = look.Turn;

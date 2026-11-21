@@ -169,12 +169,13 @@ namespace Hollowtide.World
             var mesh = bundle ?? Oak.Mesh(file, file);
             if (mesh == null) return null;
             // feel 6cd78955: a packet carries its own colours (the three arrow kinds told apart): drawn with the plain palette, no tint.
-            bool tint = bundle == null && (name.Contains("arrow") || name.EndsWith("_pot"));
+            bool arrow = LookTable.Is(LookTable.Item(name), "arrow");   // its "items" row (21 Nov: the name was tested here)
+            bool tint = bundle == null && arrow;
             var b = mesh.bounds;
             var look = new BeltRenderer.ItemLook { Mesh = mesh, Material = ItemMaterial(tint ? c : Color.white), Scale = Vector3.one, Size = b.size, Lift = -b.min.y, Turn = Quaternion.identity };
             // An arrow made standing up (taller than it is long) is laid flat along the belt (Yassine liked them lying down): turned a
             // quarter about x, its old z is its new height.
-            if (name.Contains("arrow") && b.size.y > Mathf.Max(b.size.x, b.size.z))
+            if (arrow && b.size.y > Mathf.Max(b.size.x, b.size.z))
             {
                 look.Turn = Quaternion.Euler(90f, 0f, 0f);
                 look.Size = new Vector3(b.size.x, b.size.z, b.size.y);
@@ -244,28 +245,27 @@ namespace Hollowtide.World
 
         // Small models from the sets we have, the same ones as the item icons; one mesh each, so belts,
         // piles and the hero's back draw them instanced. tex is the hexagon set's texture.
+        // Each item's look is its "items" row in Looks.json (21 Nov: the names were typed here). plain: the plain shape even
+        // when the row has a model (an icon that wants it).
         public static BeltRenderer.ItemLook ItemLook(string name, Color c, Texture tex = null, bool plain = false)
         {
-            bool rock = name.EndsWith("_ore") || name == "coal" || name == "lapis" || name == "copper" || name == "silver";
-            var model = plain ? null : name == "wood" ? ModelItem("World/Hex/resource_lumber", Color.white, tex, 0.66f)
-                : name == "stone" ? ModelItem("World/Hex/resource_stone", Color.white, tex, 0.5f)
-                : name.Contains("arrow") ? ModelItem("Props/arrow_bundle", c, null, 0.62f)
-                : rock ? ModelItem("World/Hex/rock_single_E", Color.Lerp(c, Color.white, 0.2f) * 1.3f, tex, 0.46f)
-                : name == "iron" ? ModelItem("World/Hex/crate_long_A", c, null, 0.56f)
-                : name.EndsWith("_pot") ? ModelItem("World/Hex/barrel", c, null, 0.36f)
-                : (BeltRenderer.ItemLook?)null;
+            var row = LookTable.Item(name);
+            string path = LookTable.S(row, "model");
+            var model = plain || path == null ? null : ModelItem(path, LookTable.ItemTint(name, c), LookTable.Is(row, "kitTexture") ? tex : null, LookTable.F(row, "size", 0.5f));
             if (model.HasValue) return model.Value;
-            var look = new BeltRenderer.ItemLook { Material = NoSnowItem(WorldKit.Toon(c, null, 2.5f)), Turn = Quaternion.identity };
-            if (name == "plank") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.24f, 0.07f, 0.66f); look.Lift = 0.035f; }
-            else if (name == "block") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.34f, 0.24f, 0.34f); look.Lift = 0.12f; }
-            else if (name.Contains("arrow")) { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.28f, 0.16f, 0.62f); look.Lift = 0.08f; }
-            else if (name == "iron" || name == "silver") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.3f, 0.16f, 0.55f); look.Lift = 0.08f; }
-            else if (name == "wood") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cylinder); look.Scale = new Vector3(0.24f, 0.32f, 0.24f); look.Turn = Quaternion.Euler(0, 90, 90); look.Lift = 0.12f; }
-            else if (name.Contains("crystal") || name == "lapis") { look.Mesh = WorldKit.Primitive(PrimitiveType.Cube); look.Scale = new Vector3(0.24f, 0.4f, 0.24f); look.Turn = Quaternion.Euler(0, 45, 15); look.Lift = 0.2f; look.Material.SetColor("_EmissionColor", c * 0.25f); }
-            else { look.Mesh = WorldKit.Primitive(PrimitiveType.Sphere); look.Scale = new Vector3(0.42f, 0.34f, 0.42f); look.Lift = 0.17f; }
+            var shape = LookTable.S(row, "shape") switch { "cube" => PrimitiveType.Cube, "cylinder" => PrimitiveType.Cylinder, _ => PrimitiveType.Sphere };
+            var look = new BeltRenderer.ItemLook
+            {
+                Material = NoSnowItem(WorldKit.Toon(c, null, 2.5f)),
+                Mesh = WorldKit.Primitive(shape),
+                Scale = LookTable.Vec(row?["scale"], new Vector3(0.42f, 0.34f, 0.42f)),
+                Turn = Quaternion.Euler(LookTable.Vec(row?["turn"], Vector3.zero)),
+                Lift = LookTable.F(row, "lift", 0.17f),
+            };
             look.Size = look.Scale;
             return look;
         }
+
 
         // One model as an item: its widest side "size" long, its bottom on the belt. Null when the model
         // or its mesh is missing; the caller then falls back to a plain shape.

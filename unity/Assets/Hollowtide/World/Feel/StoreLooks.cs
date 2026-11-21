@@ -18,7 +18,9 @@ namespace Hollowtide.World
         const int ArrowsPerShown = 5;
 
         // The arrows a storehouse can hold, in the order their tubs stand along its front edge.
-        static readonly string[] ArrowKinds = { "arrow", "stone_arrow", "iron_arrow", "fire_arrow" };
+        // The items with a "tub" in Looks.json items, in the table's order (21 Nov: the names were typed here).
+        static string[] ArrowKinds => arrowKinds ??= System.Array.FindAll(LookTable.KindsOf("items"), k => LookTable.Item(k)?["tub"] != null);
+        static string[] arrowKinds;
         // A tub's spot on the front edge, for a storehouse of half width 1 (a bigger one spreads them):
         // between the two front crates, a little inside the edge.
         static readonly Vector2[] FrontTubs = { new Vector2(-0.38f, -0.72f), new Vector2(-0.13f, -0.72f), new Vector2(0.13f, -0.72f), new Vector2(0.38f, -0.72f) };
@@ -57,9 +59,8 @@ namespace Hollowtide.World
             var tubWood = new Color(0.45f, 0.3f, 0.18f);
             // A wood arrow is all wood, head included; the others carry their material on the head.
             Color tub = tubWood, shaft = new Color(0.82f, 0.66f, 0.42f), tip = new Color(0.6f, 0.43f, 0.24f);
-            if (item == "stone_arrow") { tub = new Color(0.55f, 0.56f, 0.6f); shaft = new Color(0.48f, 0.48f, 0.52f); tip = new Color(0.72f, 0.73f, 0.76f); }
-            else if (item == "iron_arrow") { shaft = new Color(0.4f, 0.42f, 0.5f); tip = new Color(0.6f, 0.72f, 0.9f); }
-            else if (item == "fire_arrow") { tip = new Color(1f, 0.45f, 0.1f); }
+            var colours = LookTable.Item(item)?["tub"];
+            tub = LookTable.Colour(colours?["tub"], tub); shaft = LookTable.Colour(colours?["shaft"], shaft); tip = LookTable.Colour(colours?["tip"], tip);
             var cube = WorldKit.Primitive(PrimitiveType.Cube);
             return new Bundle
             {

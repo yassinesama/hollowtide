@@ -272,7 +272,7 @@ namespace Hollowtide.World
             looksDone = true;
             var st = ui.State;
             if (coreLevel > 0) ui.Send(new DebugSetCoreLevel { level = coreLevel }, r => Debug.Log($"core level {coreLevel}: " + (r.ok ? "ok" : r.reason)));
-            if (toPlace.Count > 0 && giveForPlace) foreach (var item in new[] { "wood", "stone", "iron", "copper", "lapis", "silver", "crystal", "frost_crystal", "plank", "block" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
+            if (toPlace.Count > 0 && giveForPlace) foreach (var item in LookTable.KindsOf("items")) ui.Send(new DebugGive { item = item, count = 200 }, null);
             foreach (var (kind, pos, turn) in toPlace) ui.Send(new PlaceBuilding { kind = kind, pos = pos, rotation = turn }, r => Debug.Log($"place {kind} turn {turn}: " + (r.ok ? "ok" : r.reason)));
             foreach (var (item, count) in toStock) ui.Send(new DebugGive { item = item, count = count }, r => Debug.Log($"stock {item} {count}: " + (r.ok ? "ok" : r.reason)));
             foreach (var line in toLay) ui.Send(line, r => Debug.Log($"lay {line.GetType().Name}: {(r.ok ? "ok" : r.reason)}, {r.bridges?.Count ?? 0} bridges"));
@@ -543,7 +543,7 @@ namespace Hollowtide.World
             if (!lateDone && toPlaceLate.Count > 0 && Time.time > 4f)
             {
                 lateDone = true;
-                foreach (var item in new[] { "wood", "stone", "plank", "block", "iron" }) ui.Send(new DebugGive { item = item, count = 200 }, null);
+                foreach (var item in LookTable.KindsOf("items")) ui.Send(new DebugGive { item = item, count = 200 }, null);
                 foreach (var (kind, pos) in toPlaceLate)
                 {
                     var (k2, at2) = (kind, pos);

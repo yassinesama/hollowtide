@@ -123,6 +123,23 @@
     "silver": {"colour": [0.75, 0.77, 0.8]}
   },
 
+  "_items": "How each item of content/items.json is drawn on belts, piles, his back and its icon. model: a model file, sized so its widest side is size metres on a belt and iconSize (1.2 when none) on the icon; modelTint: own (the model's own colours) or pale (the item colour, lightened), else the item colour; kitTexture: drawn with the hexagon set's texture. shape, scale, lift, turn: the plain shape (cube, cylinder, sphere) when there is no model, or no model file; an item with no row is a sphere in its colour. iconPlain: its icon is the plain shape, not the model. iconStack: its icon is three of the plain shape, at x, y, z with a turn each. burns: shrinks while a smith works (the fuel). heats: warms to orange while a smith works it. arrow: an arrow kind (its art packet is tinted and laid flat on the belt). tub: it stands in a tub at a storehouse front, the tubs in this table's order (four at most), with its colours tub, shaft and tip (the plain wood ones when a colour is missing). waitsLeft: the makers (by their maker word) where it waits on the left of the table. Since 21 Nov this replaces item names typed in WorldGame.Looks.cs, IconRender.cs and MakerPass.cs.",
+  "items": {
+    "wood":         {"model": "World/Hex/resource_lumber", "modelTint": "own", "kitTexture": true, "size": 0.66, "shape": "cylinder", "scale": [0.24, 0.32, 0.24], "turn": [0, 90, 90], "lift": 0.12, "waitsLeft": ["joiner"]},
+    "stone":        {"model": "World/Hex/resource_stone", "modelTint": "own", "kitTexture": true, "size": 0.5},
+    "iron_ore":     {"heats": true, "model": "World/Hex/rock_single_E", "modelTint": "pale", "kitTexture": true, "size": 0.46, "iconSize": 1.0, "waitsLeft": ["smith"]},
+    "coal":         {"model": "World/Hex/rock_single_E", "modelTint": "pale", "kitTexture": true, "size": 0.46, "iconSize": 1.0, "burns": true},
+    "copper":       {"model": "World/Hex/rock_single_E", "modelTint": "pale", "kitTexture": true, "size": 0.46, "iconSize": 1.0},
+    "silver":       {"model": "World/Hex/rock_single_E", "modelTint": "pale", "kitTexture": true, "size": 0.46, "iconSize": 1.0, "shape": "cube", "scale": [0.3, 0.16, 0.55], "lift": 0.08},
+    "iron":         {"model": "World/Hex/crate_long_A", "size": 0.56, "shape": "cube", "scale": [0.3, 0.16, 0.55], "lift": 0.08, "iconPlain": true},
+    "plank":        {"shape": "cube", "scale": [0.24, 0.07, 0.66], "lift": 0.035, "iconStack": [[-0.27, 0.07, 0, 0], [0.27, 0.07, 0, 0], [0, 0.21, 0, 12]], "waitsLeft": ["joiner"]},
+    "block":        {"shape": "cube", "scale": [0.34, 0.24, 0.34], "lift": 0.12, "iconStack": [[-0.37, 0.24, 0, 0], [0.37, 0.24, 0, 0], [0, 0.72, 0, 8]]},
+    "arrow":        {"arrow": true, "tub": {}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
+    "stone_arrow":  {"arrow": true, "tub": {"tub": [0.55, 0.56, 0.6], "shaft": [0.48, 0.48, 0.52], "tip": [0.72, 0.73, 0.76]}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
+    "iron_arrow":   {"arrow": true, "tub": {"shaft": [0.4, 0.42, 0.5], "tip": [0.6, 0.72, 0.9]}, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08},
+    "arrow_bundle": {"arrow": true, "model": "Props/arrow_bundle", "size": 0.62, "shape": "cube", "scale": [0.28, 0.16, 0.62], "lift": 0.08}
+  },
+
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",
   "beltShapes": ["belt_straight", "belt_turn_from_right", "belt_turn_from_left", "belt_bridge", "belt_water_straight", "belt_water_turn_from_right", "belt_water_turn_from_left"],
 

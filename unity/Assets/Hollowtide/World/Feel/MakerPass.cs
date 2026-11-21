@@ -244,7 +244,7 @@ namespace Hollowtide.World
             float size = 1f;
             if (m.How == "kiln")
                 size = p.Made ? Mathf.Clamp01((p.Along - m.Half) / DomeReach) : Mathf.Clamp01((m.Half - p.Along) / DomeReach);
-            if (m.How == "smith" && !p.Made && p.Item == "coal") size = 1f - 0.5f * Mathf.Clamp01(p.Work / WorkSeconds);
+            if (m.How == "smith" && !p.Made && LookTable.Is(LookTable.Item(p.Item), "burns")) size = 1f - 0.5f * Mathf.Clamp01(p.Work / WorkSeconds);
             if (m.How == "saw" && p.Split && !p.Made)
             {
                 // Cut: two half logs, flat faces together at first (one log), sliding apart as the sim's work goes on
@@ -284,7 +284,7 @@ namespace Hollowtide.World
         // Ore warms to orange in the fire; the iron leaves glowing and cools by the front edge.
         void Glow(Piece p, Maker m)
         {
-            float heat = p.Made ? 1f - Mathf.Clamp01((p.Along - m.Half) / m.Half) : p.Item == "iron_ore" ? Mathf.Clamp01(p.Work / WorkSeconds) : 0f;
+            float heat = p.Made ? 1f - Mathf.Clamp01((p.Along - m.Half) / m.Half) : LookTable.Is(LookTable.Item(p.Item), "heats") ? Mathf.Clamp01(p.Work / WorkSeconds) : 0f;
             var r = p.A.GetComponent<MeshRenderer>();
             if (r == null) return;
             r.GetPropertyBlock(glow);
@@ -300,13 +300,9 @@ namespace Hollowtide.World
         // Which side of the table an item waits on: the first of a two kind recipe left, the other right.
         static float SideOf(string how, string item)
         {
-            switch (how)
-            {
-                case "smith": return item == "iron_ore" ? -Lane : Lane;
-                case "kiln": return item == "lapis" ? -Lane : Lane;
-                case "joiner": return item == "plank" || item == "wood" ? -Lane : Lane;   // planks since 8 Nov
-                default: return 0f;
-            }
+            // The two kind makers; which item waits left is its "waitsLeft" in Looks.json items (21 Nov: names were typed here).
+            if (how != "smith" && how != "kiln" && how != "joiner") return 0f;
+            return LookTable.ItemWaitsLeft(item, how) ? -Lane : Lane;
         }
 
         void Arrived(int building, string item, Vector3 at)

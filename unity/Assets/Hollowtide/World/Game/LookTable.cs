@@ -51,6 +51,20 @@ namespace Hollowtide.World
         /// <summary>A node kind's colour on the ground map and on its boulder; brown when it has none.</summary>
         public static Color NodeColour(string kind) => Colour(Node(kind)?["colour"], new Color(0.4f, 0.32f, 0.22f));
 
+        /// <summary>The look row of an item ("items"), null when it has none: a sphere in its colour.</summary>
+        public static JObject Item(string item) { var _ = Enemies; return item != null ? table["items"]?[item] as JObject : null; }
+        /// <summary>Whether an item waits on the left of a maker's table ("waitsLeft" lists the maker words).</summary>
+        public static bool ItemWaitsLeft(string item, string maker) => Item(item)?["waitsLeft"] is JArray a && a.Any(x => (string)x == maker);
+        /// <summary>The colour an item's model is drawn in: its own (modelTint own), the item colour lightened (pale), or the item colour.</summary>
+        public static Color ItemTint(string item, Color c) => S(Item(item), "modelTint") switch
+        {
+            "own" => Color.white,
+            "pale" => Color.Lerp(c, Color.white, 0.2f) * 1.3f,
+            _ => c,
+        };
+        /// <summary>Three numbers of a row as a vector, or the fallback.</summary>
+        public static Vector3 Vec(JToken t, Vector3 or) => t is JArray a && a.Count >= 3 ? new Vector3((float)a[0], (float)a[1], (float)a[2]) : or;
+
         /// <summary>The row of a wall kind ("walls"), null when it has none.</summary>
         public static JObject Wall(string kind) { var _ = Enemies; return kind != null ? table["walls"]?[kind] as JObject : null; }
         /// <summary>The kinds of a section of the table, in the table's order.</summary>

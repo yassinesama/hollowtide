@@ -1910,7 +1910,7 @@ namespace Hollowtide.World
                 hero.StackParts(stackMeshes);
                 if (stackMeshes.Count > 0 && bodyPoints.Count > 0)
                 {
-                    float deep = float.MinValue; Vector3 low = default, nearAt = default; float inside = 0f, gap = float.MaxValue;
+                    float deep = float.MinValue; Vector3 low = default, nearAt = default; float inside = 0f, gap = float.MaxValue; string inItem = null; Vector3 inCenter = default;
                     foreach (var (place, mesh) in stackMeshes)
                     {
                         PointsOf(mesh, place, partPoints);
@@ -1919,7 +1919,7 @@ namespace Hollowtide.World
                         foreach (var p in bodyPoints)
                         {
                             float d = solid.Depth(p);   // above 0 inside, below 0 the gap outside
-                            if (d > inside) { inside = d; nearAt = p; }
+                            if (d > inside) { inside = d; nearAt = p; inItem = mesh.name; inCenter = place.MultiplyPoint3x4(mesh.bounds.center); }
                             if (-d < gap) { gap = Mathf.Max(0f, -d); if (inside == 0f) nearAt = p; }
                         }
                     }
@@ -1927,6 +1927,10 @@ namespace Hollowtide.World
                     if (deep > 0.05f) n = Note("hero stack ground", "hero stack", "ground", deep, low, hero.Playing);
                     // Which part of him it is (the bone nearest the body point): an elbow drawn back through the logs is not his back.
                     string part = hero.Playing + ", near his " + NearestBone(hero.Model, nearAt);
+                    // For world (21 Nov): the contact and the item it is in, in his chest's frame, and the item's mesh (wood or stone).
+                    var chestNow = chestBone ??= FindBone(hero.Model, "chest");
+                    if (inItem != null && chestNow != null)
+                        part += $", contact {chestNow.InverseTransformPoint(nearAt)} from his chest, in item {inItem} whose middle is {chestNow.InverseTransformPoint(inCenter)} from his chest";
                     if (inside > 0.02f) m = Note("hero stack in", "hero stack", "his back", inside, nearAt, part);
                     else if (gap > 0.03f) m = Note("hero stack off", "hero stack", "air off his back", gap, nearAt, part);
                     n ??= m;

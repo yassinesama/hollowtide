@@ -1864,6 +1864,7 @@ namespace Hollowtide.World
             Check("the hero stays out of the ground (body, tools, the stack touching his back)", measured && heroIn.Count == 0, heroIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", heroIn));
             Check("monsters and soldiers stay out of the ground", measured && walkIn.Count == 0, walkIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", walkIn));
             Check("flyers stay over the ground and out of the rock", measured && flyers > 0 && flyIn.Count == 0, flyIn.Count == 0 ? $"{flyers} flying kinds over a {best:0.0} m ridge" : string.Join("; ", flyIn));
+            if (stackJumpItems != null) Debug.Log($"parade {scene} stack items around the largest move: {stackJumpItems}");
             Check("the stack moves smoothly on his back (no jump between two frames)", chestBone != null && shotLogged > 0 && stackJump <= 0.06f,
                 chestBone == null ? "no chest bone found on him" : shotLogged == 0 ? "he never shot while carrying, nothing to follow" : $"largest move of one item between two frames {stackJump:0.000} m{(stackJumpClip != null ? ", clip " + stackJumpClip : "")} (6 cm allowed){(stackJumpWhere != null ? "; " + stackJumpWhere : "")}");
         }
@@ -1957,6 +1958,11 @@ namespace Hollowtide.World
                                 // Where, in the world and from his chest, so the cause shows: an item drawn somewhere wrong for one frame,
                                 // or his chest snapping (the item steady in the world while his chest turned).
                                 stackJumpWhere = $"frame {sinkFrames}, {stackNow.Count} items, the item now at {chestBone.TransformPoint(a)} (from his chest {a}), nearest the frame before at {chestBone.TransformPoint(from)} (from his chest {from}), his chest at {chestBone.position}";
+                                // Every item of both frames, in the world, so the whole column's move shows (21 Nov: four fixes of its
+                                // turn left the same 1.4 m move, so the cause is elsewhere).
+                                var was = new List<string>(); foreach (var b in stackPrev) was.Add(Short(chestBone.TransformPoint(b)));
+                                var now = new List<string>(); foreach (var b in stackNow) now.Add(Short(chestBone.TransformPoint(b)));
+                                stackJumpItems = $"the frame before: {string.Join(" ", was)}; this frame: {string.Join(" ", now)}";
                             }
                         }
                     if (hero.Playing == "2H_Ranged_Shoot" && shotLogged < 2)
@@ -2048,7 +2054,7 @@ namespace Hollowtide.World
             return g - b.min.y;
         }
 
-        Transform chestBone; int stackPrevFrame = -10, shotLogged; float stackJump; string stackJumpClip, stackJumpWhere;
+        Transform chestBone; int stackPrevFrame = -10, shotLogged; float stackJump; string stackJumpClip, stackJumpWhere, stackJumpItems;
         List<Vector3> stackNow = new List<Vector3>(), stackPrev = new List<Vector3>();
 
         static Transform FindBone(Transform model, string part)
@@ -2068,6 +2074,8 @@ namespace Hollowtide.World
             foreach (AnimationState st in anim) if (st.enabled && st.weight > 0.01f) parts.Add($"{st.name} {st.normalizedTime % 1f:0.00} (weight {st.weight:0.00})");
             return parts.Count == 0 ? "" : " at " + string.Join(", ", parts);
         }
+
+        static string Short(Vector3 v) => $"({v.x:0.00},{v.y:0.00},{v.z:0.00})";
 
         static string NearestBone(Transform model, Vector3 p)
         {

@@ -102,16 +102,13 @@ namespace Hollowtide.UI
         {
             heading.text = "Rules";
             var lines = new List<string>();
-            var words = ContentData.Words;
-            if (words != null)
-                foreach (var kv in words)
-                {
-                    if (!(kv.Value is Dictionary<string, object> e)) continue;
-                    string name = MiniJson.Str(e, "displayName"), what = MiniJson.Str(e, "what");
-                    if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(what)) continue;
-                    string key = kv.Key == "arrows" ? PlacementTool.ArrowKey + "\n" : "";
-                    lines.Add("<b>" + name + "</b>\n" + key + what);
-                }
+            foreach (var section in ContentData.WordSections)
+            {
+                string name = ContentData.Word(section, "displayName"), what = ContentData.Word(section, "what");
+                if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(what)) continue;
+                string key = section == "arrows" ? PlacementTool.ArrowKey + "\n" : "";
+                lines.Add("<b>" + name + "</b>\n" + key + what);
+            }
             body.supportRichText = true;
             body.text = lines.Count > 0 ? string.Join("\n\n", lines) : "No rules written yet.";
             RulesWords = body.text;

@@ -128,7 +128,7 @@ namespace Hollowtide.UI
             else if (m == WavePlan.Mode.DayAttack)
             {
                 list = NightLeftPlan.Kinds(NoneAlive, NightLeftPlan.ByKind(s.toCome));   // by day the map's enemies include camp guards
-                title.text = WavePlan.DayTitle(s.clock.day, MiniJson.Str(MiniJson.Obj(ContentData.Words, "day_wave"), "displayName"));
+                title.text = WavePlan.DayTitle(s.clock.day, ContentData.Word("day_wave", "displayName"));
                 string dw = NightLeftPlan.DayWords(s.dayAttackLeft, s.toCome, r => r >= 0 && r < s.rifts.Count ? CompassPlan.SideWord(s.rifts[r].side) ?? CompassPlan.Side(s.hearthfire.pos.x, s.hearthfire.pos.y, s.rifts[r].pos.x, s.rifts[r].pos.y) : null);
                 words.text = dw.StartsWith("Day attack: ") ? dw.Substring(12) : dw;
                 dayRifts.AddRange(NightLeftPlan.Rifts(s.toCome));

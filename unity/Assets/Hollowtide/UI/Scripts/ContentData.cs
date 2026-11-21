@@ -8,7 +8,7 @@ namespace Hollowtide.UI
     // writes them. A missing or broken file reads as empty.
     public static class ContentData
     {
-        static Dictionary<string, object> enemies, buildings, focus, words;
+        static Dictionary<string, object> enemies, buildings, focus;
         static readonly Dictionary<string, object> None = new Dictionary<string, object>();
 
         static Dictionary<string, object> Load(string name)
@@ -20,19 +20,30 @@ namespace Hollowtide.UI
         public static Dictionary<string, object> Enemies => enemies ??= Load("enemies");
         public static Dictionary<string, object> Buildings => buildings ??= Load("buildings");
         public static Dictionary<string, object> Focus => focus ??= Load("focus");
-        public static Dictionary<string, object> Words => words ??= Load("words");
+        // words.json, as the rules read it (21 Nov, check B5c: one reader per content file): the bridge hands every section's string
+        // lines in with HandWords, sections in file order. The screens ask Word(section, key); null when content has none.
+        static readonly Dictionary<string, Dictionary<string, string>> words = new Dictionary<string, Dictionary<string, string>>();
+        static readonly List<string> wordSections = new List<string>();
+        public static void HandWords(IDictionary<string, Dictionary<string, string>> all, IEnumerable<string> order)
+        {
+            words.Clear(); wordSections.Clear();
+            if (all != null) foreach (var kv in all) if (kv.Key != null && kv.Value != null) words[kv.Key] = kv.Value;
+            if (order != null) foreach (var s in order) if (words.ContainsKey(s)) wordSections.Add(s);
+        }
+        public static string Word(string section, string key) => section != null && key != null && words.TryGetValue(section, out var s) && s.TryGetValue(key, out var line) ? line : null;
+        public static IReadOnlyList<string> WordSections => wordSections;
         // An alert's line from words.json "alerts" (19 Nov: "air": "Aerial attack spotted"), null when content has none.
         // A checklist row's words from words.json "checklist" (19 Nov), null when content has none.
         // The game's name as the player reads it (19 Nov, Yassine: "Feed the Towers"): words.json "game": {"title", "tagline"}, the ONE place
         // that holds it. The menu, the loading screen, the first question and the window title read it here; nothing else types the name.
         // "Hollowtide" is the code name only (folders, namespaces), never shown.
-        public static string GameTitle => MiniJson.Str(MiniJson.Obj(Words, "game"), "title") ?? "Feed the Towers";
-        public static string GameTagline => MiniJson.Str(MiniJson.Obj(Words, "game"), "tagline") ?? "";
+        public static string GameTitle => Word("game", "title") ?? "Feed the Towers";
+        public static string GameTagline => Word("game", "tagline") ?? "";
         // The kind whose picture stands for something that has no thing of its own (19 Nov): words.json "pictures", by use
         // ("hurtUnit", "base"). Null when content has none.
-        public static string Picture(string use) => MiniJson.Str(MiniJson.Obj(Words, "pictures"), use);
-        public static string ChecklistLine(string id) => id != null ? MiniJson.Str(MiniJson.Obj(Words, "checklist"), id) : null;
-        public static string AlertLine(string kind) => kind != null ? MiniJson.Str(MiniJson.Obj(Words, "alerts"), kind) : null;
+        public static string Picture(string use) => Word("pictures", use);
+        public static string ChecklistLine(string id) => Word("checklist", id);
+        public static string AlertLine(string kind) => Word("alerts", kind);
 
         public static Dictionary<string, object> Enemy(string id) => id != null ? MiniJson.Obj(Enemies, id) : null;
         public static Dictionary<string, object> Building(string id) => id != null ? MiniJson.Obj(Buildings, id) : null;

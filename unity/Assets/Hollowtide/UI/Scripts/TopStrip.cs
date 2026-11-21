@@ -579,7 +579,7 @@ namespace Hollowtide.UI
         public static string MoonWords(int moon)
         {
             string key = moon == 3 ? "blood" : "full";
-            string w = MiniJson.Str(MiniJson.Obj(ContentData.Words, "moons"), key);
+            string w = ContentData.Word("moons", key);
             return !string.IsNullOrEmpty(w) ? w : moon == 3 ? "Blood moon: the monsters are at their strongest tonight" : "Full moon: monsters are enraged tonight";
         }
         void MoonFrame()

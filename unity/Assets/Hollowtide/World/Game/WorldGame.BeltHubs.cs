@@ -120,7 +120,9 @@ namespace Hollowtide.World
             // Oak: an arm on each side of a merge or junction where a belt meets it, the one that runs
             // items in where a belt brings them, the one that runs them out where a belt takes them.
             // Their treads scroll with the belts. Forks are gone (7 Nov): the junction does both.
-            bool oakMerge = Oak.Has("belt_merge");
+            // The merge's model: the oak file of the building whose look row says hub merge (its arms are parts of that file).
+            string mergeOak = LookTable.BuildingWord(LookTable.BuildingWith("hub", "merge"), "oak");
+            bool oakMerge = mergeOak != null && Oak.Has(mergeOak);
             void OakArm(Vector3 at, int side, string file, string arm, Vector3 armDir)
             {
                 var frame = Oak.Mesh(file, arm);
@@ -158,8 +160,8 @@ namespace Hollowtide.World
                         if (Free(s.BuildingX[i], s.BuildingY[i], k)) continue;
                         bool giving = ins != 0 || outs != 0 ? (outs & (1 << k)) != 0 : (k - turn + 8) % 4 == 2;   // no links yet: a merge gives on its south side at rotation 0
                         bool taking = ins != 0 || outs != 0 ? (ins & (1 << k)) != 0 : !giving;
-                        if (giving) OakArm(at, k, "belt_merge", "belt_merge_arm_back", Vector3.back);
-                        else if (taking) OakArm(at, k, "belt_merge", "belt_merge_arm_ahead", Vector3.forward);
+                        if (giving) OakArm(at, k, mergeOak, mergeOak + "_arm_back", Vector3.back);
+                        else if (taking) OakArm(at, k, mergeOak, mergeOak + "_arm_ahead", Vector3.forward);
                     }
                 else Arms(s.BuildingX[i], s.BuildingY[i], at, BeltRenderer.Top - 0.04f);
                 if (isJunction) continue;

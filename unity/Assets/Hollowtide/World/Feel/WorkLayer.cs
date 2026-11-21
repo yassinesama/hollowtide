@@ -211,12 +211,11 @@ namespace Hollowtide.World
 
         static void Dry(int node, string item, Vector3 at, int emptiedBy) { if (me != null) me.trees.Dried(node); }
 
-        // Extractors have a worker, refiners do not. The old "drill" is a camp on trees, a mine elsewhere.
-        // He comes once the frame has risen; a camp coming down works on, so he stays.
-        static bool HasWorker(in FeelHooks.Worksite s) =>
-            !s.Wrecked && !s.Rising && (FeelKinds.Has(s.Kind, "gather") || (s.Kind == "drill" && s.Node != 0));
+        // Extractors (a "gather" word on their look row) have a worker, refiners do not. He comes once the frame has risen; a camp
+        // coming down works on, so he stays. 21 Nov: the retired drill's name check is gone (no such building in content).
+        static bool HasWorker(in FeelHooks.Worksite s) => !s.Wrecked && !s.Rising && FeelKinds.Has(s.Kind, "gather");
 
-        static bool Mines(in FeelHooks.Worksite s) => FeelKinds.Is(s.Kind, "gather", "ore") || (s.Kind == "drill" && !LookTable.NodeIs(FeelHooks.NodeKind(s.Node), "trees"));
+        static bool Mines(in FeelHooks.Worksite s) => FeelKinds.Is(s.Kind, "gather", "ore");
 
         void LateUpdate()
         {

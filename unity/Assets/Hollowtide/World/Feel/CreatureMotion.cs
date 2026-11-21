@@ -322,7 +322,7 @@ namespace Hollowtide.World
             if (!launchers.TryGetValue(tower, out var l)) return;
             l.ShotAt = now; l.Kick = 1f; l.TargetId = targetId; l.Target = target; l.HasTarget = true;
             // A harpoon trails its line; the powder barrel (the torpedo) does not.
-            l.Rope = l.Kind == "harpoon_pier" && projectile != null && projectile.Contains("harpoon");
+            l.Rope = FeelKinds.Is(l.Kind, "crew", "harpoon") && projectile != null && projectile.Contains("harpoon");
             if (l.Shot != null) Show(l.Shot.T, false);
             Snap(l, "loosed", 0.1f);
             if (l.Rope) Snap(l, "line-out", 0.45f);

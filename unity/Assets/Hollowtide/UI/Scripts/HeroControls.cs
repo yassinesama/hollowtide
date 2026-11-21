@@ -154,7 +154,7 @@ namespace Hollowtide.UI
         }
 
         // The item a node gives, by name, from its content row (21 Nov, check B1f: no node kind typed here).
-        string Gives(UiNode n) => catalog.ItemName(ContentData.NodeItem(n.kind) ?? n.kind);
+        string Gives(UiNode n) => catalog.ItemName(NodePlan.Gives(n.kind) ?? n.kind);
 
         Text recallText;
         Button recallButton;

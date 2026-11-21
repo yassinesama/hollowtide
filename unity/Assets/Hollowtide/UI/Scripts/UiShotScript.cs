@@ -56,7 +56,7 @@ namespace Hollowtide.UI
                     Send(new DebugGive { item = "wood", count = 100 }); Send(new DebugGive { item = "stone", count = 100 });
                     yield return new WaitForSecondsRealtime(0.5f);
                     var ls = Game.State; UiNode wood = null;
-                    foreach (var n in ls.nodes) if (ContentData.NodeIsTrees(n.kind) && (wood == null || (n.pos - ls.hearthfire.pos).sqrMagnitude < (wood.pos - ls.hearthfire.pos).sqrMagnitude)) wood = n;
+                    foreach (var n in ls.nodes) if (NodePlan.IsTrees(n.kind) && (wood == null || (n.pos - ls.hearthfire.pos).sqrMagnitude < (wood.pos - ls.hearthfire.pos).sqrMagnitude)) wood = n;
                     if (wood != null)
                     {
                         var camp = PlacementTool.SnapBuilding(wood.pos, 2f);
@@ -77,7 +77,7 @@ namespace Hollowtide.UI
                     Send(new DebugGive { item = "wood", count = 100 }); Send(new DebugGive { item = "stone", count = 100 });
                     yield return new WaitForSecondsRealtime(0.5f);
                     var rs = Game.State; UiNode near = null;
-                    foreach (var n in rs.nodes) if (ContentData.NodeIsTrees(n.kind) && (near == null || (n.pos - rs.hearthfire.pos).sqrMagnitude < (near.pos - rs.hearthfire.pos).sqrMagnitude)) near = n;
+                    foreach (var n in rs.nodes) if (NodePlan.IsTrees(n.kind) && (near == null || (n.pos - rs.hearthfire.pos).sqrMagnitude < (near.pos - rs.hearthfire.pos).sqrMagnitude)) near = n;
                     if (near != null)
                     {
                         var spot = PlacementTool.SnapBuilding(near.pos, 2f);

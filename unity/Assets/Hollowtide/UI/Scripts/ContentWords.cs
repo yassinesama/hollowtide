@@ -24,8 +24,6 @@ namespace Hollowtide.UI
         public const string MaterialIron = "iron";
 
         // Flag names: keys of a building row whose value is true or false.
-        public const string NodeCutSeconds = "cutSeconds";   // nodes.json: the hero cuts this node down (trees)
-        public const string NodeItem = "item";              // nodes.json: the item a node gives
         public const string FlagWatcher = "watcher";    // "watcher": true, on while the belt in front of it is empty
     }
 }

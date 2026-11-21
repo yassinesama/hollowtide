@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace Hollowtide.UI.Check
 {
     // Clicking a resource (13 Nov, Yassine): what is left like a health bar, "Unlimited", and the mines on a deposit.
+    [Collection("NodeFacts")]   // NodePlan.Hand is shared state: these classes run one after the other
     public class NodePlanTests
     {
         [Fact]
@@ -33,13 +35,16 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Deposit", NodePlan.Title(false, null));
         }
 
-        // 21 Nov (check B1f): trees are the nodes whose content row says the hero cuts them down; no node name in screen code.
+        // 21 Nov (check B1f, one reader of nodes.json): the bridge hands the rules' node facts in; no node name in screen code.
         [Fact]
-        public void Trees_are_the_nodes_cut_down()
+        public void Node_facts_are_the_ones_handed_in()
         {
-            Assert.True(NodePlan.IsTrees(MiniJson.Obj(MiniJson.Parse("{\"item\":\"wood\",\"cutSeconds\":1}"))));
-            Assert.False(NodePlan.IsTrees(MiniJson.Obj(MiniJson.Parse("{\"item\":\"stone\"}"))));
+            NodePlan.Hand(new[] { "woods" }, new[] { new KeyValuePair<string, string>("woods", "wood"), new KeyValuePair<string, string>("quarry", "stone") });
+            Assert.True(NodePlan.IsTrees("woods"));
+            Assert.False(NodePlan.IsTrees("quarry"));
             Assert.False(NodePlan.IsTrees(null));
+            Assert.Equal("stone", NodePlan.Gives("quarry"));
+            Assert.Null(NodePlan.Gives("unknown"));
         }
     }
 }

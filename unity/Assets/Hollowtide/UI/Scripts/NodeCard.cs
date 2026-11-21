@@ -43,8 +43,8 @@ namespace Hollowtide.UI
             if (NodeId == 0) return;
             var n = s.nodes.Find(x => x.id == NodeId);
             if (n == null || screenAt == null) { Hide(); return; }
-            bool trees = ContentData.NodeIsTrees(n.kind);
-            title.text = NodePlan.Title(trees, catalog.ItemName(ContentData.NodeItem(n.kind) ?? n.kind));
+            bool trees = NodePlan.IsTrees(n.kind);
+            title.text = NodePlan.Title(trees, catalog.ItemName(NodePlan.Gives(n.kind) ?? n.kind));
             left.text = NodePlan.Left(n.remaining, n.maxRemaining, n.unlimited);
             float fill = NodePlan.Fill(n.remaining, n.maxRemaining, n.unlimited);
             barBack.gameObject.SetActive(fill >= 0f);

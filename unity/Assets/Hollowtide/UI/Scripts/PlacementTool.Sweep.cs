@@ -111,7 +111,7 @@ namespace Hollowtide.UI
             if (!ConfirmMode && BeltHold(input, game)) return;
             var hit = Picked.At(state, g, catalog, false);
             TargetIsBelt = false;
-            bool tree = hit.kind == Picked.Kind.Node && ContentData.NodeIsTrees(hit.node.kind);
+            bool tree = hit.kind == Picked.Kind.Node && NodePlan.IsTrees(hit.node.kind);
             if (hit.kind == Picked.Kind.None || (hit.kind == Picked.Kind.Node && !tree) || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Gap)
             {
                 CursorText = ConfirmMode ? "Slide the map to a building, a belt, a wall or a tree" : "Click a building, a belt, a wall or a tree"; CursorColor = UiKit.Text;

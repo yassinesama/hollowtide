@@ -8,9 +8,19 @@ namespace Hollowtide.UI
     // No Unity in here, so make ui-check counts it.
     public static class NodePlan
     {
-        // Trees are the nodes the hero cuts down: their content row (content/nodes.json) has "cutSeconds". 21 Nov (check B1f):
-        // no node name typed in screen code; ContentData.NodeIsTrees asks this of a node's row.
-        public static bool IsTrees(Dictionary<string, object> nodeRow) => nodeRow != null && nodeRow.ContainsKey(ContentWords.NodeCutSeconds);
+        // What the rules know of each node kind (21 Nov, checks B1f and the one reader rule): which kinds are trees (cut down by
+        // the hero) and which item each gives. The rules read nodes.json; the bridge hands the facts in with Hand once a run, so
+        // the screens neither type a node name nor read that file a second time.
+        static readonly HashSet<string> treeKinds = new HashSet<string>();
+        static readonly Dictionary<string, string> gives = new Dictionary<string, string>();
+        public static void Hand(IEnumerable<string> trees, IEnumerable<KeyValuePair<string, string>> items)
+        {
+            treeKinds.Clear(); gives.Clear();
+            if (trees != null) foreach (var k in trees) if (k != null) treeKinds.Add(k);
+            if (items != null) foreach (var kv in items) if (kv.Key != null && kv.Value != null) gives[kv.Key] = kv.Value;
+        }
+        public static bool IsTrees(string kind) => kind != null && treeKinds.Contains(kind);
+        public static string Gives(string kind) => kind != null && gives.TryGetValue(kind, out var i) ? i : null;
 
         // "Trees", or "Iron ore deposit" from the name of the item it gives.
         public static string Title(bool trees, string itemName)

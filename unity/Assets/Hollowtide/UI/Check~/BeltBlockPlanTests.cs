@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using Hollowtide.UI;
 using Xunit;
 
 namespace Hollowtide.UI.Check
 {
+    [Collection("NodeFacts")]   // NodePlan.Hand is shared state: these classes run one after the other
     public class BeltBlockPlanTests
     {
         [Fact]
@@ -76,9 +78,9 @@ namespace Hollowtide.UI.Check
             Assert.True(Row("{\"recipes\":[{\"in\":{\"wood\":5},\"unit\":\"archer\"}]}").makesUnits);
             Assert.False(Row("{\"recipes\":[{\"in\":{\"wood\":2},\"out\":{\"plank\":1}}]}").makesUnits);
             // 21 Nov (check B1f): which node kinds are trees comes from their rows, handed in.
-            System.Func<string, bool> trees = k => k == "woods";
-            var camp = KindTraits.From(MiniJson.Obj(MiniJson.Parse("{\"nodeKinds\":[\"woods\"]}")), trees); Assert.True(camp.worksTrees); Assert.False(camp.digsDeposits);
-            var mine = KindTraits.From(MiniJson.Obj(MiniJson.Parse("{\"nodeKinds\":[\"quarry\",\"iron\"]}")), trees); Assert.False(mine.worksTrees); Assert.True(mine.digsDeposits);
+            NodePlan.Hand(new[] { "woods" }, new[] { new KeyValuePair<string, string>("woods", "wood"), new KeyValuePair<string, string>("quarry", "stone") });
+            var camp = Row("{\"nodeKinds\":[\"woods\"]}"); Assert.True(camp.worksTrees); Assert.False(camp.digsDeposits);
+            var mine = Row("{\"nodeKinds\":[\"quarry\",\"iron\"]}"); Assert.False(mine.worksTrees); Assert.True(mine.digsDeposits);
             Assert.True(Row("{\"kind\":\"unloader\"}").PicksItem); Assert.True(Row("{\"kind\":\"unloader\"}").GivesPick);
             Assert.True(Row("{\"beltFilter\":true}").PicksItem); Assert.False(Row("{\"beltFilter\":true}").GivesPick);
             Assert.True(Row("{\"kind\":\"storehouse\"}").IsStore); Assert.True(Row("{\"kind\":\"outpost\"}").SightIsJob);

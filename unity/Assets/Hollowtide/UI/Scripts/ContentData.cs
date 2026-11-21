@@ -8,7 +8,7 @@ namespace Hollowtide.UI
     // writes them. A missing or broken file reads as empty.
     public static class ContentData
     {
-        static Dictionary<string, object> enemies, buildings, items, focus, words, nodes;
+        static Dictionary<string, object> enemies, buildings, items, focus, words;
         static readonly Dictionary<string, object> None = new Dictionary<string, object>();
 
         static Dictionary<string, object> Load(string name)
@@ -22,10 +22,6 @@ namespace Hollowtide.UI
         public static Dictionary<string, object> Items => items ??= Load("items");
         public static Dictionary<string, object> Focus => focus ??= Load("focus");
         public static Dictionary<string, object> Words => words ??= Load("words");
-        public static Dictionary<string, object> Nodes => nodes ??= Load("nodes");
-        // A resource node by its row (21 Nov, check B1f): trees or not, and the item it gives. Screens never type a node kind.
-        public static bool NodeIsTrees(string kind) => kind != null && NodePlan.IsTrees(MiniJson.Obj(Nodes, kind));
-        public static string NodeItem(string kind) => kind != null ? MiniJson.Str(MiniJson.Obj(Nodes, kind), ContentWords.NodeItem) : null;
         // An alert's line from words.json "alerts" (19 Nov: "air": "Aerial attack spotted"), null when content has none.
         // A checklist row's words from words.json "checklist" (19 Nov), null when content has none.
         // The game's name as the player reads it (19 Nov, Yassine: "Feed the Towers"): words.json "game": {"title", "tagline"}, the ONE place
@@ -49,7 +45,7 @@ namespace Hollowtide.UI
         public static KindTraits Traits(string id)
         {
             if (id == null) return KindTraits.None;
-            if (!traits.TryGetValue(id, out var t)) traits[id] = t = KindTraits.From(Row(id), NodeIsTrees);
+            if (!traits.TryGetValue(id, out var t)) traits[id] = t = KindTraits.From(Row(id));
             return t;
         }
 

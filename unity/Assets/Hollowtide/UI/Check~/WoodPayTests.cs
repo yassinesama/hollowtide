@@ -6,6 +6,7 @@ using Xunit;
 namespace Hollowtide.UI.Check
 {
     // Since 15 Nov wood has no refined form (wood and plank are one item): only blocks stand in, for stone.
+    [Collection("StandIns")]   // WoodPay.StandIns is shared state: these classes run one after the other
     public class WoodPayTests
     {
         // The rules' pair, as the bridge hands it in each run (21 Nov, check B1g).

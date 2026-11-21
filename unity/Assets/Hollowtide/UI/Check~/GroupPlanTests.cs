@@ -4,8 +4,12 @@ using Xunit;
 
 namespace Hollowtide.UI.Check
 {
+    [Collection("StandIns")]   // WoodPay.StandIns is shared state: these classes run one after the other
     public class GroupPlanTests
     {
+        // The rules' pair, as the bridge hands it in each run (21 Nov, check B1g).
+        public GroupPlanTests() => WoodPay.StandIns(new[] { ("stone", "block") });
+
         [Fact]
         public void The_button_keeps_the_verb_and_count_when_the_price_shows_as_pictures()
         {

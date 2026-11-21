@@ -195,7 +195,7 @@ namespace Hollowtide.UI
                 {
                     float d = Mathf.Max(0f, (n.pos - h.pos).magnitude - n.radius);
                     int id = n.id; string kind = n.kind;
-                    Offer(d, "Gather " + catalog.ItemName(ContentData.NodeItem(kind) ?? kind), () => ui.SendHero(new HeroGather { nodeId = id }));
+                    Offer(d, "Gather " + catalog.ItemName(NodePlan.Gives(kind) ?? kind), () => ui.SendHero(new HeroGather { nodeId = id }));
                 }
                 // Nothing else to do here and a damaged wall beside him, without its material:
                 // Act stays lit and says what to bring. Whole walls never take the button.

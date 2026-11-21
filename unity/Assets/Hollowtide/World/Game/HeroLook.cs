@@ -526,7 +526,9 @@ namespace Hollowtide.World
             // Strapped: the column turns and tilts with his chest as it is (21 Nov, the sinking scene's frame by frame log: eased, it
             // trailed his chest on any quick move, and on a long frame, 0.2 s at a new bow shot, the lean caught up from 16 to 2
             // degrees at once, 1.4 m at the top of 18 items). columnLocal is the chest's turn from standing, seen from his feet.
-            if (chest != null && !frozen) columnLocal = Quaternion.Inverse(root.rotation) * chest.rotation * Quaternion.Inverse(chestRestTurn);
+            // Held for pictures too (Freeze): it swaps his blended pose for one clip's, and a column kept from before stood in the
+            // old pose for that frame (21 Nov, build 20:54: 11 cm at the top, the hood 4 cm into a log, each on one frame).
+            if (chest != null) columnLocal = Quaternion.Inverse(root.rotation) * chest.rotation * Quaternion.Inverse(chestRestTurn);
             columnTurn = root.rotation * columnLocal * Quaternion.Inverse(root.rotation);
             // Two kinds: the second column stands behind the first (along his facing), same item
             // size, ten high each (Yassine: the first must not shrink to make room).

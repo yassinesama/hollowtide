@@ -374,14 +374,14 @@ WAVE_STEP_MAX = 1.6   # 12 Nov (Yassine): no night more than about 1.5 times the
 # Keyed (map, night); map None means every table.
 DECIDED_STEPS = {
     (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, 480 since runners x3 on 14 Nov, 360 since a quarter fewer on 15 Nov, so the bow alone no longer carries it)",
-    ("abbey.json", 1): "the jam map opens on a handful at night 0, a show of the prebuilt base; night 1 is its first real night (15 Nov), 59 runners in rows, 80% of the 74 that break his night 1 base (19 Nov, pile in rows)",
-    ("abbey.json", 5): "19 Nov order of first appearances: two oxen and the first husks, sized at 85% of the 80% line after the full size hurt his fire (his night 5 base keeps 60 of 500)",
-    ("abbey.json", 8): "19 Nov order of first appearances: carrion kites and the rift mother on the full moon; his night 8 base holds every shape, so it is sized by walls lost (15 of 31)",
-    ("abbey.json", 3): "19 Nov order of first appearances: night 3 brings the exploders behind runners; his night 3 base breaks between 142 and 118 runners with 21 to 18 exploders, shipped at the 118 that holds",
-    ("abbey.json", 4): "19 Nov order of first appearances: the ember drake and the first domes over archers on the full moon, 80% of the 86 runners, 5 domes, 31 archers and 2 drakes that break his night 4 base",
-    ("abbey.json", 6): "19 Nov order of first appearances: ram carriers under domes and skeleton catapults, 80% of the 473 runners, 24 domes, 24 rams and 24 catapults that break his night 6 base (10 towers, stone)",
+    # 21 Nov (Yassine, night6-jump: "reduce so it grows slowly"): the abbey's decided steps of 19 Nov are gone; its nights
+    # follow content/slow_nights.py and must pass the plain rule like every other map.
     ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
+    # 21 Nov: valley and hold are not the jam's map (the abbey is); their night 5 brings the water kinds together as written
+    # 11 Nov. Spread them one a night if these maps come back into play.
+    ("valley.json", 5): "the water kinds (eels, drowned, kites, domes) come together on night 5 as written 11 Nov; not the jam's map",
+    ("mountain-hold.json", 5): "the water kinds (eels, drowned, kites, domes) come together on night 5 as written 11 Nov; not the jam's map",
 }
 rings_waves = (load("rings.json").get("0") or {}).get("waves")
 ring0 = [("rings.json ring 0", rings_waves)] if rings_waves else []
@@ -393,19 +393,31 @@ for map_name, waves in list(wave_sets()) + ring0:
         with open(path) as f:
             rifts = 1 if (waves.get("oneRiftPerNight")) else max(1, len(json.load(f).get("rifts", [])))
     s = waves.get("nightlyStrength", base_waves.get("nightlyStrength", 1.0))
-    cells, last = [], None
+    cells, last, last_life, seen = [], None, None, set()
     for night in waves.get("nights", []):
         n = night["night"]
-        # perRift counts come from each rift; total counts are the whole night, shared out between rifts
-        count = (sum(r.get("count", 0) for r in night.get("perRift", [])) * rifts + sum(r.get("count", 0) for r in night.get("total", []))
-                 + sum(r.get("count", 0) for rs in night.get("byRift", {}).values() for r in rs))   # byRift: each rift's own whole night
+        # perRift rows come from each rift; total rows are the whole night, shared out between rifts; byRift: each rift's own whole night
+        rows = ([(r["enemy"], r.get("count", 0) * rifts) for r in night.get("perRift", [])] + [(r["enemy"], r.get("count", 0)) for r in night.get("total", [])]
+                + [(r["enemy"], r.get("count", 0)) for rs in night.get("byRift", {}).values() for r in rs])
+        rows = [(e, c) for e, c in rows if c > 0 and not enemies.get(e, {}).get("boss")]
+        count = sum(c for _, c in rows)
         power = count * s ** (n - 1)
+        # 21 Nov (Yassine, night6-jump: "grows slowly in difficulty and combination"): the weight is the life of the night's
+        # monsters (a husk weighs 5 runners, so a night of a few big ones cannot hide a jump), and one new kind a night.
+        life = sum(enemies[e]["hp"] * c for e, c in rows) * s ** (n - 1)
+        new = sorted({e for e, _ in rows} - seen)
         jump = " jump" if last and power > 2 * last else ""
         why = DECIDED_STEPS.get((map_name, n)) or DECIDED_STEPS.get((None, n))
         if last and power > WAVE_STEP_MAX * last and why:
             notes.append(f"decided: {map_name} night {n} is {power / last:.2f} times night {n - 1}: {why}")
         elif last and power > WAVE_STEP_MAX * last:
             fail("waves", f"{map_name} night {n} is {power / last:.2f} times night {n - 1} (count x strength {last:.0f} to {power:.0f}); the most allowed is {WAVE_STEP_MAX}")
+        if last_life and life > WAVE_STEP_MAX * last_life and not why:
+            fail("waves", f"{map_name} night {n} weighs {life / last_life:.2f} times night {n - 1} (monster life {last_life:.0f} to {life:.0f}); the most allowed is {WAVE_STEP_MAX}")
+        if seen and len(new) > 1 and not why:
+            fail("waves", f"{map_name} night {n} brings {len(new)} new kinds ({', '.join(new)}); one new kind a night")
+        seen |= {e for e, _ in rows}
+        last_life = life
         boss = f" +{night['boss']}" if night.get("boss") else "".join(f" +{b['enemy']}" for b in night.get("bosses", []))
         cells.append(f"n{n} {count} x{s ** (n - 1):.2f}={power:.0f}{boss}{jump}")
         last = power

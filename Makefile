@@ -367,7 +367,7 @@ bots-sense: quiet
 
 # One plan bot's games, night by night: make bots-play PLAN=tools/headless/bots/strong.json [LOG=1]
 bots-play: quiet
-	$(HEADLESS) -- plan-play --plan $(PLAN) --seeds 1-2 $(if $(LOG),--log --skips,)
+	$(HEADLESS) -- plan-play --plan $(PLAN) --seeds 1-$(or $(SEEDS),2) $(if $(LOG),--log --skips,)
 
 flow:
 	@python3 -I docs/tools/flow.py

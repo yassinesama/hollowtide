@@ -28,27 +28,27 @@ skeleton_catapult: typed nowhere
 arrow_tower: typed nowhere
 tesla_tower: typed nowhere
 catapult: typed nowhere
-ballista_mast: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+ballista_mast: typed nowhere
 volley_tower: typed nowhere
-stake_trap: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+stake_trap: typed nowhere
 lumber_camp: typed nowhere
 mine: typed nowhere
 sawmill: typed nowhere
 mason: typed nowhere
 forge: typed nowhere
-stick_maker: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
-point_maker: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+stick_maker: typed nowhere
+point_maker: typed nowhere
 combiner: typed nowhere
 storehouse: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 unloader: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 barracks: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
-hearthfire: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+hearthfire: typed nowhere
 outpost: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 belt: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
-belt_bridge: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+belt_bridge: typed nowhere
 belt_water: typed nowhere
 belt_junction: typed nowhere
-belt_overflow: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
+belt_overflow: typed nowhere
 belt_gate: typed nowhere
 belt_filter: typed nowhere
 watcher: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
@@ -57,7 +57,7 @@ walls: unity/Assets/Hollowtide/Bridge/LiveLink.cs x1
 walls: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x1
 walls: unity/Assets/Hollowtide/World/Core/BuildingRenderer.cs x1
 walls: unity/Assets/Hollowtide/World/Core/WallRenderer.cs x1
-walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x1
+walls: unity/Assets/Hollowtide/World/Editor/IconRender.cs x2
 walls: unity/Assets/Hollowtide/World/Game/LookTable.cs x1
 walls: unity/Assets/Hollowtide/World/Game/WorldGame.Looks.cs x2
 walls: unity/Assets/Hollowtide/World/Game/WorldGame.cs x3
@@ -806,6 +806,7 @@ buildings belt_gate: {"block": "gate"}
 buildings belt_junction: {"hub": "junction", "made": "hub", "oak": "belt_junction", "oakMade": "side_arrows"}
 buildings belt_merge: {"hub": "merge", "made": "hub", "oak": "belt_merge", "oakMade": "oak_hub"}
 buildings belt_overflow: {"arrow": "belt_overflow_arrow_s_out", "hub": "junction", "oak": "belt_overflow", "oakMade": "side_arrows"}
+buildings belt_water: {"iconModel": "belt_water_straight"}
 buildings catapult: {"flash": "rock", "hex": "building_tower_catapult_blue", "interval": 2, "oak": "catapult", "tower": "arm", "wooden": true}
 buildings combiner: {"hex": "building_lumbermill_blue", "maker": "joiner", "oak": "combiner"}
 buildings flame_tower: {"flash": "flame", "hex": "building_tower_B_red", "oak": "flame_tower", "tower": "flame", "wooden": true}
@@ -819,22 +820,24 @@ buildings lumber_camp: {"gather": "wood", "made": "stump", "oak": "lumber_camp"}
 buildings mason: {"made": "wheel_bench", "maker": "wheel", "oak": "mason"}
 buildings mine: {"gather": "ore", "hex": "building_mine_blue", "oak": "mine"}
 buildings outpost: {"hex": "tent", "made": "fenced_tent", "oak": "outpost"}
+buildings point_maker: {"iconBadge": "item_stone_point"}
 buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke": true}
 buildings sawmill: {"made": "saw_bench", "maker": "saw", "oak": "saw_table"}
 buildings stake_trap: {"oak": "stake_trap", "trap": true}
+buildings stick_maker: {"iconBadge": "item_stick"}
 buildings storehouse: {"hex": "building_market_blue", "oak": "storehouse_rack", "store": "crates", "wooden": true}
 buildings tesla_tower: {"flash": "spark", "hex": "building_tower_A_yellow", "oak": "tesla_tower", "still": true, "tower": "coil", "wooden": true}
 buildings unloader: {"made": "unload_bench", "oak": "unloader", "oakMade": "oak_unloader", "plain": true, "unloads": true}
 buildings volley_tower: {"ammoPart": "volley", "crew": "volley"}
 buildings watcher: {"block": "lamp"}
-walls gate: {"gate": true, "hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "unnamed": true}
-walls gate_plank: {"else": "gate", "gate": true, "oak": "gate_plank"}
+walls gate: {"gate": true, "hex": "fence_wood_straight_gate", "length": 3.0, "oak": "gate", "unnamed": true, "wood": true}
+walls gate_plank: {"else": "gate", "gate": true, "oak": "gate_plank", "wood": true}
 walls gate_reinforced: {"else": "gate", "gate": true, "oak": "gate_reinforced"}
 walls gate_stone: {"else": "gate", "gate": true, "oak": "gate_stone"}
-walls palisade: {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade"}
-walls plank: {"made": "plank_fence", "oak": "wall_plank"}
+walls palisade: {"hex": "fence_wood_straight", "length": 1.2, "oak": "palisade", "wood": true}
+walls plank: {"made": "plank_fence", "oak": "wall_plank", "post": "plank", "wood": true}
 walls reinforced: {"oak": "wall_reinforced"}
-walls stone: {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true}
+walls stone: {"hex": "wall_straight", "length": 1.6, "oak": "wall_stone", "plinth": true, "post": "stone"}
 effects bat: {"death": "puff"}
 effects husk: {"death": "bones"}
 effects necromancer: {"special": "raise"}

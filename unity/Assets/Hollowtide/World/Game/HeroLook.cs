@@ -26,7 +26,7 @@ namespace Hollowtide.World
         GameObject axe, bigAxe, sword, bow, pick;
         Transform hand, chest;
         Vector3 chestRest;
-        Quaternion chestRestTurn = Quaternion.identity, columnTurn = Quaternion.identity, columnLocal = Quaternion.identity;
+        Quaternion chestRestTurn = Quaternion.identity, columnTurn = Quaternion.identity, columnLocal = Quaternion.identity, columnTilt = Quaternion.identity;
         // Frozen for the proof pictures (Freeze): the clip held still, his turn and lean kept, until Unfreeze.
         bool frozen; float frozenSpeed, columnBack;
         readonly TextMesh fullSign;
@@ -526,8 +526,16 @@ namespace Hollowtide.World
             // Eased in his own frame (21 Nov: eased in the world's, a sharp turn of his whole body to a new target swung the column
             // round his back, 1.45 m at the top of 18 items in one frame): columnLocal is the chest's turn from standing, as seen
             // from his feet; columnTurn the same in the world's frame, which the column and BackClear use.
+            // Only its tilt is eased (the run's bob); its turn about the vertical is taken as it is (21 Nov, build 20:41: eased too, a
+            // new bow shot's quick turn of the chest left the column a quarter turn behind it at the top for a frame).
             if (chest != null && !frozen)
-                columnLocal = Quaternion.Slerp(columnLocal, Quaternion.Inverse(root.rotation) * chest.rotation * Quaternion.Inverse(chestRestTurn), 1f - Mathf.Exp(-10f * Time.deltaTime));
+            {
+                var want = Quaternion.Inverse(root.rotation) * chest.rotation * Quaternion.Inverse(chestRestTurn);
+                var spin = new Quaternion(0f, want.y, 0f, want.w);
+                spin = spin.w == 0f && spin.y == 0f ? Quaternion.identity : Quaternion.Normalize(spin);
+                columnTilt = Quaternion.Slerp(columnTilt, want * Quaternion.Inverse(spin), 1f - Mathf.Exp(-10f * Time.deltaTime));
+                columnLocal = columnTilt * spin;
+            }
             columnTurn = root.rotation * columnLocal * Quaternion.Inverse(root.rotation);
             // Two kinds: the second column stands behind the first (along his facing), same item
             // size, ten high each (Yassine: the first must not shrink to make room).

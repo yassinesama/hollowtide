@@ -75,7 +75,9 @@ game: "THE GAME on his Mac (the app he plays)" {
     answers: "UiGameBridge\nAnswers the screens' questions once a frame,\nsends their orders to the rules" {class: bridge_fn}
     files: "Its own files\nReplays, run logs, errors inbox,\nthe link to the wave designer page" {class: bridge_fn}
     board: "LocalRunBoard (the leaderboard's store)\nKeeps every finished run in leaderboard.json on the device\n(the browser's database on the web): submit a run, top 20" {class: bridge_fn}
+    save: "SaveSlot (the one saved game)\nThe game as a file in the data folder every 10 s,\nits whole state at dawn; on the web DataDir.Flush pushes it\ninto the browser's database at once" {class: bridge_fn}
     run -> board: "the run's score from the rules"
+    run -> save: "the game so far"
   }
 
   draw: "The drawing (World): shows the picture, decides nothing" {
@@ -113,6 +115,19 @@ game: "THE GAME on his Mac (the app he plays)" {
   screens.bar -> bridge.answers: "orders"
   bridge.answers -> rules.orders: "orders"
 }
+
+web: "THE GAME ON HIS PHONE (Cloudflare Pages, https://hollowtide-4n8.pages.dev)" {
+  class: env
+  page: "The game page\nUnity's web build plus a phone layer: full screen, touch,\nhome screen icon; a small script joins files cut in parts" {class: bridge_fn}
+  films: "films/\nThe Mac's 6 bot films; the index comes at launch,\na film downloads only when played (big ones in parts)" {class: file}
+  db: "The browser's database (IndexedDB)\nThe save and the settings; still there after\nthe tab or the home screen app is closed" {class: file}
+  page -> db: "save, Continue"
+  films -> page: "when a film is played"
+}
+game.bridge.save -> web.db: "the same save code on the phone" {style.stroke-dash: 5}
+deploy: "make web-deploy\nBuilds the web game, then web_deploy.py: the phone page,\nthe films, files over 25 MB in parts, the upload.\nProof: web_save_check.py plays, closes, reopens, continues" {class: tool}
+game -> deploy: "the web build"
+deploy -> web.page: "upload"
 
 checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy" {
   class: env

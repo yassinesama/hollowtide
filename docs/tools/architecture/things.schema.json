@@ -7,7 +7,7 @@
     "table": "enemies.json",
     "values": ["displayName", "plural", "what", "counter", "special", "specialName", "class", "behaviour", "targets", "hp", "armor", "speed", "size", "damage", "attacksPerSecond", "range", "ring", "colour", "flies", "ethereal", "beats"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Enemies/{id}.png",
-    "needs": ["values", "icon", "look", "model", "poses", "cast", "wave", "counters", "class"],
+    "needs": ["values", "icon", "look", "model", "poses", "cast", "wave", "counters", "class", "shots"],
     "unused": {"ember_drake": "the jam map's small fire breather: no playable map sends it yet (19 Nov); his call whether a map should"}
   },
 
@@ -16,14 +16,14 @@
     "skip": ["walls"],
     "values": ["displayName", "what", "group", "level", "ring", "buildSeconds"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings/{id}.png",
-    "needs": ["values", "icon", "look", "steps", "vs", "cost"]
+    "needs": ["values", "icon", "look", "steps", "vs", "cost", "shots"]
   },
 
   "unit": {
     "table": "units.json",
     "values": ["displayName", "plural", "hp", "speed", "size", "range", "damage", "damageKind", "attacksPerSecond", "hitsAir", "projectile", "blocks", "ring", "vs"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Units/{id}.png",
-    "needs": ["values", "icon", "look", "vs"]
+    "needs": ["values", "icon", "look", "vs", "shots"]
   },
 
   "item": {

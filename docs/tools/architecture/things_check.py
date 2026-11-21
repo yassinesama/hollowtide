@@ -68,7 +68,22 @@ def context():
         "counters": table("counters.json").get("enemies", {}),
         "classes": {v.get("class") for v in enemies.values() if v.get("class")},
         "items": {k for k, v in table("items.json").items() if isinstance(v, dict)},
+        "shots": looks_all.get("shots", {}),
     }
+
+
+def projectiles_in(v):
+    """Every "projectile" value in a row, at any depth (a tower names one per feed)."""
+    out = set()
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k == "projectile" and isinstance(x, str):
+                out.add(x)
+            out |= projectiles_in(x)
+    elif isinstance(v, list):
+        for x in v:
+            out |= projectiles_in(x)
+    return out
 
 
 # ---- the rules ----
@@ -232,6 +247,17 @@ def cost(kind, tid, row, spec, ctx):
         return None
     wrong = [i for i in priced if i not in ctx["items"]]
     return (not wrong, "priced in items that exist" if not wrong else "its price names items that do not exist: " + ", ".join(wrong))
+
+
+@need("shots")
+def shots(kind, tid, row, spec, ctx):
+    """21 Nov (world, after moving projectile looks into Looks.json "shots", e1535394): a projectile with no shots row draws as a
+    plain ball and only says so in the stand-ins log. Every projectile a row names has its look row."""
+    named = projectiles_in(row)
+    if not named:
+        return None
+    missing = sorted(p for p in named if p not in ctx["shots"])
+    return (not missing, "its projectiles have a look row (Looks.json shots)" if not missing else "no row in unity/Assets/Hollowtide/World/Resources/World/Looks.json \"shots\" for: " + ", ".join(missing) + " (it would draw as a plain ball)")
 
 
 # ---- running them ----

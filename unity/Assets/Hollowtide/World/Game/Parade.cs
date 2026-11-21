@@ -5917,7 +5917,9 @@ namespace Hollowtide.World
             Send(new DebugSetPhase { phase = "Night" }, "night");
             foreach (var k in ui.Catalog.enemyNames.Keys) if (ui.Catalog.IsBoss(k)) Send(new DebugSpawnEnemy { kind = k, count = 6 }, "boss " + k);
             runner.SetSpeed(3);
-            yield return WaitFor(() => ui.State.result == UiRunResult.Lost, 240f);
+            // The score reaches the screens twice a second (NightTrialsView), a little after the loss itself: wait for both (21 Nov,
+            // the first run checked at the loss's frame and read "score none").
+            yield return WaitFor(() => ui.State.result == UiRunResult.Lost && ui.State.score != null, 240f);
             Check("the fire went out", ui.State.result == UiRunResult.Lost && ui.State.score != null, $"result {ui.State.result}, score {(ui.State.score != null ? ui.State.score.nightsSurvived + " nights" : "none")}");
             if (ui.State.result != UiRunResult.Lost) yield break;
             // The end of night panel comes first on a loss; its second button now leads to the score.

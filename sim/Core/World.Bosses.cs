@@ -405,9 +405,16 @@ namespace Hollowtide.Core
         /// <summary>Tools only (the difficulty bench): told each time the core is hurt, with the enemy kind that did it.</summary>
         public Action<int, float> OnCoreHurt;
 
+        /// <summary>21 Nov (the end screen's cause): the enemy kind whose blow or shot last hurt the goal, -1 while none has. A burn ticking on keeps the kind that struck before it.</summary>
+        [SaveAdded(20)] public int GoalLastHitKind = -1;
+
         void HurtBuilding(ref Building b, float damage, int byKind = -1)
         {
-            if (OnCoreHurt != null && byKind >= 0 && b.Id == Buildings.items[goalSlot].Id) OnCoreHurt(byKind, damage);
+            if (byKind >= 0 && b.Id == Buildings.items[goalSlot].Id)
+            {
+                GoalLastHitKind = byKind;
+                OnCoreHurt?.Invoke(byKind, damage);
+            }
             b.Hp -= damage;
             b.PendingDamage += damage;
             b.LastHitTick = Tick;

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -107,7 +108,8 @@ namespace Hollowtide.Core
         public void StartFrame(int id, EventBuffer events)
         {
             float seconds = BuildSecondsOf(id);
-            if (seconds <= 0 || !PlaceOf(id, out var pos)) return;
+            if (seconds <= 0) { CountBuilt(id); return; }
+            if (!PlaceOf(id, out var pos)) return;
             int ticks = ToTicks(seconds), kind = SiteKind(id);
             bool bridge = IsBridge(id);
             AddSite(new Site { Id = id, Kind = kind, Pos = pos, Bridge = bridge, TicksLeft = ticks, Ticks = ticks, Give = MakeFrame(id) });
@@ -137,6 +139,15 @@ namespace Hollowtide.Core
                 case Ids.KindSplitter: { Splitters.TryResolve(id, out int s); ref Splitter f = ref Splitters.items[s]; f.Hp = Math.Min(f.MaxHp, f.Hp + give); f.Rising = false; break; }
                 case Ids.KindWall: { Walls.TryResolve(id, out int s); ref Wall w = ref Walls.items[s]; w.Hp = Math.Min(w.MaxHp, w.Hp + give); w.Rising = false; break; }
             }
+            CountBuilt(id);
+        }
+
+        /// <summary>21 Nov: a building the player placed now stands finished (Stats.BuildingsBuilt); belt junctions are belt work and not counted.</summary>
+        void CountBuilt(int id)
+        {
+            if (Ids.Kind(id) != Ids.KindBuilding || !Buildings.TryResolve(id, out int s)) return;
+            if (Tables.Buildings[Buildings.items[s].Kind].Role == BuildingRole.Merge) return;
+            Stats.BuildingsBuilt++;
         }
 
         /// <summary>It goes after this many seconds and works on until then. The refund comes at the end.</summary>

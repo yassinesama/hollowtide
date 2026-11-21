@@ -29,6 +29,8 @@ namespace Hollowtide.Core
         public int SpawnsDelayed;
         public int ProjectilesSkipped;
         public int ShotsFired;
+        /// <summary>21 Nov (the end screen): buildings the player finished this run, when the frame stands up (or at once for a kind with no build time). Belt junctions, walls and belts are not counted; things standing at load are not either.</summary>
+        [SaveAdded(20)] public int BuildingsBuilt;
     }
 
     /// <summary>

@@ -67,6 +67,12 @@ namespace Hollowtide.Game
         public int NightsSurvived, FireHpAtLastDawn;
         public float SecondsInLastNight;
         public bool Won;
+        /// <summary>21 Nov, the end screen: the enemy kind whose hit last hurt the fire; null on a win or when no enemy ever hurt it.</summary>
+        [SaveAdded(20)] public string CauseKind;
+        /// <summary>21 Nov: World.Stats at the end (enemies killed, buildings the player finished; walls, belts and junctions not counted).</summary>
+        [SaveAdded(20)] public int EnemiesKilled, BuildingsBuilt;
+        /// <summary>21 Nov: rules seconds from the first tick to the end.</summary>
+        [SaveAdded(20)] public float SecondsPlayed;
     }
 
     public sealed class Ruin
@@ -484,7 +490,14 @@ namespace Hollowtide.Game
             if (outcome != Outcome.Running) return;
             outcome = o;
             // 16 Nov, the abbey without end: the score, with what a tie needs (seconds held in the night lost, the fire at the dawn before).
-            runScore = new RunScore { NightsSurvived = nightsSurvived, SecondsInLastNight = phase == Phase.Night ? (TickCount - nightStartTick) * SimTime.Dt : 0f, FireHpAtLastDawn = fireHpAtLastDawn, Won = o == Outcome.Won };
+            // 21 Nov: and the whole result the end screen shows, so the screens work nothing out.
+            int cause = o == Outcome.Won ? -1 : World.GoalLastHitKind;
+            runScore = new RunScore
+            {
+                NightsSurvived = nightsSurvived, SecondsInLastNight = phase == Phase.Night ? (TickCount - nightStartTick) * SimTime.Dt : 0f, FireHpAtLastDawn = fireHpAtLastDawn, Won = o == Outcome.Won,
+                CauseKind = cause >= 0 ? Content.Tables.Enemies[cause].Name : null,
+                EnemiesKilled = World.Stats.EnemiesKilled, BuildingsBuilt = World.Stats.BuildingsBuilt, SecondsPlayed = TickCount * SimTime.Dt,
+            };
             events.Add(o == Outcome.Won ? (int)EventType.RunWon : (int)EventType.RunLost, 0, 0, 0, 0, Map.Hearthfire);
         }
 

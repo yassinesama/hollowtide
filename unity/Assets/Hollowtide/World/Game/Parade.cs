@@ -1696,14 +1696,17 @@ namespace Hollowtide.World
         //   colossus's stomp dip (BossLook.StompSink) more;
         //   flyers: the bottom of their box over the ground and out of the rock, 20 cm allowed.
         // Each thing that goes in is said once per frame worst: what, where, how deep, the clip; the first time a thing goes in it is
-        // pictured from four sides (one square to the ground contact), up to 8 pictures a run. Not measured: the hero's carried column
-        // (instanced, checked against his back by the hero scene) and corpses.
+        // pictured from four sides (one square to the ground contact), up to 8 pictures a run. Also (design, 21 Nov): the stack on his
+        // back against the ground and against his body (HeroLook.StackParts), and every dead body as it falls and lies
+        // (EnemyPresence.DeadBodies).
         sealed class Sink { public string What, Under, Clip, Picture; public float Deep, X, Y; public int Frames; }
         readonly Dictionary<string, Sink> sinks = new Dictionary<string, Sink>();
         bool sinkWatch; int sinkFrames, sinkPictures;
         Mesh baked;
         readonly Dictionary<Mesh, Vector3[]> toolVerts = new Dictionary<Mesh, Vector3[]>();
-        readonly List<Vector3> bakedVerts = new List<Vector3>();
+        readonly List<Vector3> bakedVerts = new List<Vector3>(), bodyPoints = new List<Vector3>();
+        readonly List<(Matrix4x4 place, Bounds mesh)> stackParts = new List<(Matrix4x4 place, Bounds mesh)>();
+        readonly List<(string kind, Bounds box)> deadBodies = new List<(string kind, Bounds box)>();
 
         IEnumerator SinkingScene()
         {
@@ -1767,16 +1770,17 @@ namespace Hollowtide.World
             sinkWatch = false;
             yield return null;
 
-            var heroIn = new List<string>(); var walkIn = new List<string>(); var flyIn = new List<string>();
+            var heroIn = new List<string>(); var walkIn = new List<string>(); var flyIn = new List<string>(); var deadIn = new List<string>();
             foreach (var kv in sinks)
             {
                 var s = kv.Value;
                 string line = $"{s.What} {s.Deep:0.00} m into the {s.Under} at ({s.X:0.0}, {s.Y:0.0}){(s.Clip != null ? ", clip " + s.Clip : "")}, {s.Frames} frames{(s.Picture != null ? ", " + s.Picture : "")}";
                 Debug.Log($"parade {scene} in: {line}");
-                (s.What.StartsWith("hero") ? heroIn : s.Under == "rock" || kv.Key.StartsWith("fly ") ? flyIn : walkIn).Add(line);
+                (s.What.StartsWith("hero") ? heroIn : kv.Key.StartsWith("dead ") ? deadIn : s.Under == "rock" || kv.Key.StartsWith("fly ") ? flyIn : walkIn).Add(line);
             }
+            Check("dead bodies stay out of the ground and the rock as they fall and lie", sinkFrames > 200 && deadIn.Count == 0, deadIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", deadIn));
             bool measured = sinkFrames > 200;
-            Check("the hero stays out of the ground (body and tools)", measured && heroIn.Count == 0, heroIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", heroIn));
+            Check("the hero stays out of the ground (body, tools, the stack touching his back)", measured && heroIn.Count == 0, heroIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", heroIn));
             Check("monsters and soldiers stay out of the ground", measured && walkIn.Count == 0, walkIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", walkIn));
             Check("flyers stay over the ground and out of the rock", measured && flyers > 0 && flyIn.Count == 0, flyIn.Count == 0 ? $"{flyers} flying kinds over a {best:0.0} m ridge" : string.Join("; ", flyIn));
         }
@@ -1790,6 +1794,7 @@ namespace Hollowtide.World
                 if (!sinkWatch || runner.Speed == 0) continue;   // a paused game draws the same frame (and pictures are being taken)
                 sinkFrames++;
                 Sink found = null; Vector3 where = default; float distance = 4f; bool isHero = false;
+                bodyPoints.Clear();
                 // The hero, vertex by vertex: his skinned body as posed now, and each tool as placed now.
                 foreach (var r in hero.Model.GetComponentsInChildren<Renderer>(false))
                 {
@@ -1804,7 +1809,7 @@ namespace Hollowtide.World
                         skin.BakeMesh(baked, true);
                         baked.GetVertices(bakedVerts);
                         var tr = skin.transform;
-                        foreach (var v in bakedVerts) Deepest(tr.position + tr.rotation * v, ref deep, ref low);
+                        foreach (var v in bakedVerts) { var w = tr.position + tr.rotation * v; bodyPoints.Add(w); Deepest(w, ref deep, ref low); }
                     }
                     else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null)
                     {
@@ -1814,6 +1819,54 @@ namespace Hollowtide.World
                         else { var b = mf.sharedMesh.bounds; for (int c = 0; c < 8; c++) Deepest(m.MultiplyPoint3x4(new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z)), ref deep, ref low); }
                     }
                     if (deep > 0.05f) { var s = Note("hero " + part, "hero " + part, "ground", deep, low, hero.Playing); if (s != null) { found = s; where = low; isHero = true; } }
+                }
+                // The stack on his back (21 Nov, design: the logs touch his back, not sink into it or float): each item's box corners
+                // against the ground, and his body as posed now against the items: a body point inside an item is the stack sinking
+                // into him (2 cm allowed), and the nearest body point more than 3 cm from every item is the stack floating off him.
+                hero.StackParts(stackParts);
+                if (stackParts.Count > 0 && bodyPoints.Count > 0)
+                {
+                    float deep = float.MinValue; Vector3 low = default, nearAt = default; float inside = 0f, gap = float.MaxValue;
+                    foreach (var (place, mesh) in stackParts)
+                    {
+                        for (int c = 0; c < 8; c++) Deepest(place.MultiplyPoint3x4(new Vector3((c & 1) == 0 ? mesh.min.x : mesh.max.x, (c & 2) == 0 ? mesh.min.y : mesh.max.y, (c & 4) == 0 ? mesh.min.z : mesh.max.z)), ref deep, ref low);
+                        var back = place.inverse;
+                        var scale = new Vector3(place.GetColumn(0).magnitude, place.GetColumn(1).magnitude, place.GetColumn(2).magnitude);
+                        foreach (var p in bodyPoints)
+                        {
+                            var l = back.MultiplyPoint3x4(p);
+                            if (mesh.Contains(l))
+                            {
+                                float d = Mathf.Min(Mathf.Min((l.x - mesh.min.x) * scale.x, (mesh.max.x - l.x) * scale.x), Mathf.Min(Mathf.Min((l.y - mesh.min.y) * scale.y, (mesh.max.y - l.y) * scale.y), Mathf.Min((l.z - mesh.min.z) * scale.z, (mesh.max.z - l.z) * scale.z)));
+                                if (d > inside) { inside = d; nearAt = p; }
+                                gap = 0f;
+                            }
+                            else
+                            {
+                                float g = Vector3.Distance(place.MultiplyPoint3x4(mesh.ClosestPoint(l)), p);
+                                if (g < gap) { gap = g; if (inside == 0f) nearAt = p; }
+                            }
+                        }
+                    }
+                    Sink n = null, m = null;
+                    if (deep > 0.05f) n = Note("hero stack ground", "hero stack", "ground", deep, low, hero.Playing);
+                    if (inside > 0.02f) m = Note("hero stack in", "hero stack", "his back", inside, nearAt, hero.Playing);
+                    else if (gap > 0.03f) m = Note("hero stack off", "hero stack", "air off his back", gap, nearAt, hero.Playing);
+                    n ??= m;
+                    if (n != null && found == null) { found = n; where = nearAt; isHero = true; }
+                }
+                // Dead bodies as they fall and lie, every drawer: the bottom of the drawn box against the ground (35 cm allowed, a box
+                // is looser than a body) and out of the drawn rock.
+                EnemyPresence.DeadBodies(deadBodies);
+                foreach (var (kind, b) in deadBodies)
+                {
+                    var bottom = new Vector3(b.center.x, b.min.y, b.center.z);
+                    float under = Ground.At(b.center.x, b.center.z) - b.min.y;
+                    Sink n = null;
+                    if (under > 0.35f) n = Note("dead " + kind, "dead " + kind, "ground", under, bottom, null);
+                    else if (wg.RockCoveredExact(b.center.x, b.center.z, b.min.y + 0.35f))
+                        n = Note("dead " + kind, "dead " + kind, "rock", Mathf.Max(0f, WorldGame.RockTopAt(b.center.x, b.center.z) - b.min.y), bottom, null);
+                    if (n != null && found == null) { found = n; where = bottom; distance = 6f; }
                 }
                 // Monsters: the bottom of the drawn body box; flyers also against the drawn rock.
                 var c0 = Cur; var e = c0.Enemies; var names = runner.Sim.EnemyNames; var flying = runner.Sim.EnemyFlying;

@@ -1910,9 +1910,13 @@ namespace Hollowtide.World
                     string name = $"{sinkPictures}-{found.What.Replace(' ', '-')}";
                     found.Picture = name + "-*.png";
                     if (isHero) hero.Freeze();
-                    // The hero close and low (3.5 m at 10 degrees: the contact on his body); anything else from higher up (8 m at 35
-                    // degrees), so the hero and his stack nearby do not fill the frame (first run: the drakeling's picture was all logs).
-                    yield return PhotoAround(dir, name, where + Vector3.up * 0.3f, isHero ? 3.5f : Mathf.Max(8f, distance), isHero ? 10f : 35f);
+                    // Close and level with the contact, so the sink itself shows (design, 21 Nov: from 8 m up nothing could be judged).
+                    // The stack against his back: 1.2 m, level, around his facing (right and left are square to his back). Anything
+                    // against the ground: 2.5 m from the deepest point, 3 degrees down, from the four compass sides (at least one of them
+                    // is clear of the slope).
+                    bool back = found.Under == "his back" || found.Under == "air off his back";
+                    if (back) yield return PhotoAround(dir, name, where, 1.2f, 0f, hero.Yaw);
+                    else yield return PhotoAround(dir, name, where + Vector3.up * 0.1f, 2.5f, 3f);
                     if (isHero) hero.Unfreeze();
                 }
             }

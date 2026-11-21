@@ -59,10 +59,16 @@ namespace Hollowtide.Editor
         {
             if (!assetPath.Contains("/Hollowtide/Resources/")) return;
             var importer = (ModelImporter)assetImporter;
-            importer.animationType = assetPath.Contains("/Characters/") ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
-            importer.importAnimation = assetPath.Contains("/Characters/");
+            bool animated = Animated(assetPath);
+            importer.animationType = animated ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+            importer.importAnimation = animated;
             // The Main scene bakes character animation frames into combined meshes, which needs readable meshes.
-            importer.isReadable = assetPath.Contains("/Characters/") || assetPath.Contains("/Props/");
+            importer.isReadable = animated || assetPath.Contains("/Props/");
         }
+
+        // The folders whose models move by their own clips: the characters, and the hero's own model (21 Nov: Resources/Hero/Hero.fbx
+        // was imported with no animation, so the new hero stood still, every clip name empty in the hero scene).
+        static readonly string[] AnimatedFolders = { "/Characters/", "/Hero/" };
+        public static bool Animated(string path) => System.Array.Exists(AnimatedFolders, f => path.Contains(f));
     }
 }

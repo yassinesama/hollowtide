@@ -1,6 +1,6 @@
 # Builds the stocky hero (the concept in docs/art/hero-concept, approved 20 Nov 2026) on the KayKit shared skeleton.
 #
-# It opens the Barbarian, keeps his skeleton, his 76 clips and his two axes, removes his body, and builds the new body
+# It opens the Barbarian, keeps his skeleton and his clips, removes his body and props, and builds the new body and weapons
 # from chunky low-poly pieces. Each piece rides ONE bone, so it moves only the way that joint moves (a forearm turns at
 # the elbow, a boot at the ankle). The tunic halves are the only shared pieces: their hem follows the thigh a little.
 # Colours come from one small palette picture (hero_texture.png): each piece points at one square of it.
@@ -17,12 +17,11 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 SOURCE = os.path.join(REPO, "unity/Assets/Hollowtide/Resources/Characters/Barbarian.fbx")
-SOURCE_TEX = os.path.join(REPO, "unity/Assets/Hollowtide/Resources/Characters/barbarian_texture.png")
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 EXPORT = ARGS[ARGS.index("--export") + 1] if "--export" in ARGS else None
@@ -313,6 +312,106 @@ def hood(b):
         box(f"hood_brim{k}", "ochre", (x0, -0.225 + dy, 1.56), (x1, -0.08, 1.65), b, top_scale=(1.0, 0.85), bevel=0.012)
 
 
+# ---------- the weapons (docs/art/hero-concept/hero_weapons.png, his ask 21 Nov: "Make them bigger if necessary.
+# Especially the axe and a two edge axe.") ----------
+# Each weapon is its own object on the hand slot bone, drawn in that bone's frame like the pack weapons it replaces:
+# for an axe the handle runs along +Y from the grip (y = 0) and the blade points +X; for the crossbow the stock runs
+# along +X, the bow arms along Z and +Y is up. Sizes are bigger than life so they read from the game camera.
+
+def build_axe():
+    """1H_Axe, the felling axe: ash handle, one wide iron head, a short poll behind."""
+    up = Vector((1, 0, 0))
+    cyl("axe_handle", "ash", (0, -0.32, 0), (0, 1.0, 0), 0.05, 0.045, n=6, up=up)
+    cyl("axe_knob", "ash", (0, -0.4, 0), (0, -0.3, 0), 0.065, 0.06, n=6, up=up)
+    # the eye round the handle, then the blade flaring out to a long edge
+    slab("axe_eye", "iron", (0, 0.72, 0), (0, 1.02, 0), 0.24, 0.13, up=Vector((0, 0, 1)), bevel=0.01)
+    solid("axe_blade", "iron", [
+        box_ring(Vector((0.1, 0.87, 0)), Vector((1, 0, 0)), Vector((0, 1, 0)), 0.11, 0.3),
+        box_ring(Vector((0.42, 0.84, 0)), Vector((1, 0, 0)), Vector((0, 1, 0)), 0.07, 0.48),
+        box_ring(Vector((0.64, 0.82, 0)), Vector((1, 0, 0)), Vector((0, 1, 0)), 0.04, 0.68)], bevel=0.008)
+    slab("axe_edge", "steel", (0.62, 0.82, 0), (0.7, 0.82, 0), 0.04, 0.7, 0.02, 0.72, up=Vector((0, 1, 0)), bevel=0.0)
+    slab("axe_poll", "iron", (-0.1, 0.87, 0), (-0.22, 0.87, 0), 0.12, 0.17, 0.1, 0.14, up=Vector((0, 1, 0)), bevel=0.008)
+
+
+def build_double_axe():
+    """2H_Axe, the biggest: a long handle and a blade on both sides, with a spike on top."""
+    up = Vector((1, 0, 0))
+    cyl("daxe_handle", "ash", (0, -0.6, 0), (0, 1.5, 0), 0.06, 0.055, n=6, up=up)
+    cyl("daxe_knob", "ash", (0, -0.7, 0), (0, -0.58, 0), 0.08, 0.075, n=6, up=up)
+    cyl("daxe_grip", "leather", (0, -0.45, 0), (0, 0.1, 0), 0.068, 0.068, n=6, up=up)
+    slab("daxe_eye", "iron", (0, 1.03, 0), (0, 1.43, 0), 0.26, 0.16, up=Vector((0, 0, 1)), bevel=0.012)
+    for s in (-1, 1):
+        solid(f"daxe_blade{s}", "iron", [
+            box_ring(Vector((0.11 * s, 1.23, 0)), Vector((s, 0, 0)), Vector((0, 1, 0)), 0.12, 0.32),
+            box_ring(Vector((0.4 * s, 1.23, 0)), Vector((s, 0, 0)), Vector((0, 1, 0)), 0.075, 0.52),
+            box_ring(Vector((0.66 * s, 1.23, 0)), Vector((s, 0, 0)), Vector((0, 1, 0)), 0.045, 0.78)], bevel=0.01)
+        slab(f"daxe_edge{s}", "steel", (0.64 * s, 1.23, 0), (0.73 * s, 1.23, 0), 0.045, 0.8, 0.02, 0.82,
+             up=Vector((0, 1, 0)), bevel=0.0)
+    spike("daxe_spike", "steel", (0, 1.42, 0), (0, 1.65, 0), 0.07, n=4, up=Vector((0, 0, 1)))
+
+
+def build_crossbow():
+    """2H_Crossbow: wooden stock with a deep butt, curved wooden bow arms, a cream string, an iron stirrup, a bolt."""
+    fwd, up = Vector((1, 0, 0)), Vector((0, 1, 0))
+    slab("xb_butt", "wood", (-0.4, -0.06, 0), (0.05, -0.01, 0), 0.13, 0.3, 0.11, 0.18, up=up)
+    slab("xb_stock", "wood", (0.0, 0.0, 0), (1.3, 0.02, 0), 0.12, 0.15, 0.11, 0.13, up=up)
+    slab("xb_rail", "leather", (0.3, 0.085, 0), (1.25, 0.09, 0), 0.06, 0.03, up=up, bevel=0.005)
+    slab("xb_trigger", "iron", (0.12, -0.08, 0), (0.17, -0.2, 0), 0.03, 0.05, up=fwd, bevel=0.0)
+    # bow arms: from the stock's nose out to each side, swept back toward the tips
+    for s in (-1, 1):
+        solid(f"xb_arm{s}", "ochre_dark", [
+            box_ring(Vector((1.18, 0.03, 0.04 * s)), Vector((0, 0, s)), up, 0.12, 0.11),
+            box_ring(Vector((1.12, 0.03, 0.45 * s)), Vector((-0.2, 0, s)), up, 0.1, 0.09),
+            box_ring(Vector((0.9, 0.03, 0.82 * s)), Vector((-0.6, 0, s)), up, 0.08, 0.07)], bevel=0.008)
+        box_tip = Vector((0.88, 0.03, 0.84 * s))
+        cyl(f"xb_tipcap{s}", "iron", box_tip - Vector((0, 0, 0.03 * s)), box_tip + Vector((0, 0, 0.04 * s)), 0.05, 0.05, n=6, up=up)
+        slab(f"xb_string{s}", "cream", (0.88, 0.07, 0.8 * s), (0.5, 0.1, 0.0), 0.018, 0.018, up=up, bevel=0.0)
+    # the stirrup at the front, a loop of three iron bars
+    slab("xb_stir_l", "iron", (1.28, 0.02, 0.1), (1.48, 0.02, 0.12), 0.04, 0.04, up=up, bevel=0.0)
+    slab("xb_stir_r", "iron", (1.28, 0.02, -0.1), (1.48, 0.02, -0.12), 0.04, 0.04, up=up, bevel=0.0)
+    slab("xb_stir_f", "iron", (1.48, 0.02, -0.14), (1.48, 0.02, 0.14), 0.045, 0.045, up=up, bevel=0.0)
+    # a bolt laid on the rail, its iron tip past the nose
+    cyl("xb_bolt", "ash", (0.45, 0.12, 0), (1.3, 0.12, 0), 0.018, 0.018, n=4, up=up, bevel=0.0)
+    spike("xb_bolt_tip", "iron", (1.3, 0.12, 0), (1.42, 0.12, 0), 0.035, n=4, up=up)
+    slab("xb_fletch", "cream", (0.45, 0.12, 0), (0.6, 0.12, 0), 0.08, 0.008, 0.02, 0.008, up=up, bevel=0.0)
+
+
+# The weapons on the right hand slot: (object name, builder, where it sits on the bone, size). The two axes keep the place
+# the pack axes had; the crossbow takes the Rogue's (RogueHooded.fbx, same skeleton), where the game drew one until now.
+# The size shrinks the drawn shape round the grip: at 1 each was taller than he is. With these, next to his 1.74 height:
+# the axe is about 1.0 long, the double axe 1.65 long and 1.0 across (the biggest), the crossbow 1.45 long and 1.3 across.
+WEAPONS = [("1H_Axe", build_axe, (0.0, -0.079, 0.0), 0.65), ("2H_Axe", build_double_axe, (0.0, -0.079, 0.0), 0.7),
+           ("2H_Crossbow", build_crossbow, (-0.105, -0.122, 0.0), 0.75)]
+
+
+def build_weapons(rig, mat):
+    for name, builder, where, size in WEAPONS:
+        if name in bpy.data.objects:
+            bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)
+        start = len(PARTS)
+        builder()
+        obs = [build_part(p) for p in PARTS[start:]]
+        del PARTS[start:]
+        bpy.ops.object.select_all(action="DESELECT")
+        for ob in obs:
+            ob.vertex_groups.clear()
+            ob.select_set(True)
+        bpy.context.view_layer.objects.active = obs[0]
+        bpy.ops.object.join()
+        ob = bpy.context.view_layer.objects.active
+        ob.name = ob.data.name = name
+        ob.data.transform(Matrix.Scale(size, 4))
+        for poly in ob.data.polygons:
+            poly.use_smooth = False
+        ob.data.materials.clear()
+        ob.data.materials.append(mat)
+        ob.parent = rig
+        ob.parent_type = "BONE"
+        ob.parent_bone = "handslot.r"
+        ob.matrix_parent_inverse.identity()
+        ob.location = where
+
+
 # ---------- assembly ----------
 
 def build_part(part):
@@ -351,7 +450,7 @@ def build_part(part):
     groups = {}
     for v in me.vertices:
         for bone, w in part.weights(v.co).items():
-            if w <= 0:
+            if w <= 0 or bone is None:   # a weapon piece rides its object's bone, not a weight
                 continue
             g = groups.get(bone) or ob.vertex_groups.new(name=bone)
             groups[bone] = g
@@ -359,42 +458,14 @@ def build_part(part):
     return ob
 
 
-def recolor_weapon(ob, src):
-    """the pack weapons point into the Barbarian's picture; point each face at the nearest square of ours instead."""
-    w, h = src.size
-    px = list(src.pixels)
-    allowed = ["wood", "ash", "iron", "steel", "leather", "dark", "buckle", "leather_dark"]
-    uv = ob.data.uv_layers.active
-    for poly in ob.data.polygons:
-        u = sum((uv.data[li].uv for li in poly.loop_indices), Vector((0, 0))) / poly.loop_total
-        x = min(w - 1, max(0, int((u.x % 1.0) * w)))
-        y = min(h - 1, max(0, int((u.y % 1.0) * h)))
-        k = (y * w + x) * 4
-        c = Vector(px[k:k + 3])
-        # a grey in the pack picture is metal: iron when dark, steel when light (a plain nearest match picked the ash colour)
-        if max(c) - min(c) < 0.04:
-            best = "steel" if sum(c) / 3 > 0.12 else "iron"
-            for li in poly.loop_indices:
-                uv.data[li].uv = cell_uv(best)
-            continue
-        best = min(allowed, key=lambda name: (Vector(srgb_to_linear(rgb(PALETTE[name]))) - c).length)
-        cu = cell_uv(best)
-        for li in poly.loop_indices:
-            uv.data[li].uv = cu
-
-
-def srgb_to_linear(c):
-    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
-
-
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=SOURCE)
     rig = bpy.data.objects["Rig"]
 
-    # The Barbarian's body goes; his skeleton, clips and the two axes the game uses stay.
+    # The Barbarian's body and props go; his skeleton and clips stay. The hero's own weapons are built below.
     for name in [o.name for o in bpy.data.objects]:
-        if name.startswith("Barbarian_") or name in ("Mug", "1H_Axe_Offhand"):
+        if name.startswith("Barbarian_") or name in ("Mug", "1H_Axe_Offhand", "1H_Axe", "2H_Axe"):
             bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)
 
     tex_path = os.path.join(HERE, "hero_texture.png")
@@ -408,12 +479,7 @@ def main():
     tn.interpolation = "Closest"
     mat.node_tree.links.new(tn.outputs["Color"], bsdf.inputs["Base Color"])
 
-    src = bpy.data.images.load(SOURCE_TEX)
-    for name in ("1H_Axe", "2H_Axe"):
-        ob = bpy.data.objects[name]
-        recolor_weapon(ob, src)
-        ob.data.materials.clear()
-        ob.data.materials.append(mat)
+    build_weapons(rig, mat)
 
     build_body()
     obs = [build_part(p) for p in PARTS]

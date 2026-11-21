@@ -24,7 +24,12 @@ else:
 scene.frame_set(frame)
 
 # The weapon in hand for the clip (the game shows one at a time).
-show = {"1H_Axe": clip.startswith("1H_Melee_Attack_Slice"), "2H_Axe": clip.startswith("2H_Melee") or clip == "1H_Melee_Attack_Chop"}
+show = {"1H_Axe": clip.startswith("1H_Melee_Attack_Slice") or clip in ("Idle", "rest"),
+        "2H_Axe": clip.startswith("2H_Melee") or clip == "1H_Melee_Attack_Chop",
+        "2H_Crossbow": "Ranged" in clip}
+if "--weapon" in args:   # --weapon <name>: show only that one
+    only = args[args.index("--weapon") + 1]
+    show = {n: n == only for n in ("1H_Axe", "2H_Axe", "2H_Crossbow")}
 for name, on in show.items():
     if name in bpy.data.objects:
         bpy.data.objects[name].hide_render = not on

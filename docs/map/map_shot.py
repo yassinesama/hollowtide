@@ -16,6 +16,10 @@ What is drawn, all read from the map file through content/terrain.py (the makers
   of the rules' cheapest walk, rift to fire, a step on the dirt road at limits.json trackStepPct), the start set (buildings, belts, walls, gates), rifts and the fire;
 - a grid: a thin line every tile, a bold one every 10 tiles with its coordinate written on the edges.
 
+Tower sight: make map-shot MAP=abbey SIGHT=content/his-bases/n3.json (or SIGHT=start for the map's start set) draws each tower's
+reach ring and the road points in it, green where the rules say it sees them, red where a wall hides them; the answer comes from the
+rules (Hollowtide.Headless sight), never from a copy of their sight rule. Into docs/map/shots/<map>/sight-<base>/.
+
 Spots: one per ramp (ramp-<plateau id>), rift (rift-<id>), gate (gate-<n>) and the start camp (start-camp), plus any written in
 docs/map/spots/<map>.json as {"<name>": {"at": [x, y], "size": <tiles across>, "label": "<words>"}}.
 """
@@ -294,9 +298,98 @@ def shoot(name, only=None, out_dir=None):
     return made
 
 
+# ----- tower sight (20 Nov, his ask: "how can I see that tower sight works"): asked of the rules, never worked out here -----
+
+SEEN, HIDDEN = (40, 170, 60), (215, 35, 35)
+
+
+def ask_sight(name, base=None):
+    """The rules' answer (Hollowtide.Headless sight): every tower with its reach, the walls, and each road point seen or hidden."""
+    import subprocess
+    sys.path.insert(0, os.path.join(REPO, "content"))
+    import headless_tool
+    cmd = [headless_tool.tool(), "sight", "--content", os.path.join(REPO, "content"), "--map", name]
+    if base:
+        cmd += ["--base", base]
+    out = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, DOTNET_ROOT=os.path.expanduser("~/.dotnet")))
+    if out.returncode:
+        sys.exit("the rules' sight command failed:\n" + (out.stdout + out.stderr)[-1500:])
+    return json.loads(out.stdout)
+
+
+def draw_sight(cv, data, tower_ids=None):
+    """Each tower's reach ring (its reach on its own ground, dashed further where high ground looks down), its walls, and the road
+    points in its reach: green where the rules say it sees them, red where a wall hides them."""
+    px = cv.px
+    for w in data.get("walls", []):
+        cv.line([tuple(w["from"]), tuple(w["to"])], (240, 192, 64) if w["kind"] == "gate" else (70, 70, 70), max(4, px // 3))
+    towers = [t for t in data["towers"] if tower_ids is None or t["id"] in tower_ids]
+    ids = {t["id"] for t in towers}
+    for t in towers:
+        x, y = cv.at(*t["pos"])
+        rings = [(t["reach"], max(2, px // 8))] + ([(t["reachHigh"], max(1, px // 14))] if t.get("tier") and t.get("reachHigh") else [])
+        for r, width in rings:
+            rr = r * px
+            cv.d.ellipse([x - rr, y - rr, x + rr, y + rr], outline=(30, 60, 160), width=width)
+        h = 1.0
+        (ax, ay), (bx, by) = cv.at(t["pos"][0] - h, t["pos"][1] + h), cv.at(t["pos"][0] + h, t["pos"][1] - h)
+        cv.d.rectangle([ax, ay, bx, by], fill=(30, 60, 160) if t.get("tier") else (90, 60, 30), outline=(0, 0, 0), width=max(2, px // 10))
+        cv.text((t["pos"][0], t["pos"][1] + 1.8), f"{t['kind'].replace('_', ' ')} {'high' if t.get('tier') else 'ground'}", max(10, px // 3))
+    for p in data["points"]:
+        seen = set(p.get("seenBy", [])) & ids
+        hid = set(p.get("hiddenFrom", [])) & ids
+        if seen or hid:
+            cv.dot(p["at"], 0.35, SEEN if seen else HIDDEN, (0, 0, 0))
+
+
+def shoot_sight(name, base=None, out_dir=None):
+    """The whole map with every tower's sight, and one close-up per tower, into docs/map/shots/<map>/sight-<base>/."""
+    m = json.load(open(os.path.join(REPO, "content", "maps", name + ".json")))
+    data = ask_sight(name, base)
+    tag = os.path.basename(base)[:-5] if base else "start"
+    out_dir = out_dir or os.path.join(HERE, "shots", name, "sight-" + tag)
+    os.makedirs(out_dir, exist_ok=True)
+    hw, hh = m["width"] / 2, m["height"] / 2
+    m.setdefault("prebuilt", {})
+    if base:
+        m["prebuilt"] = {}   # his base replaces the start set; the rules' answer carries its towers and walls
+    made = []
+    key = "green dot: a road point the tower sees   red dot: in its reach but a wall hides it   ring: its reach (thin: from high ground)"
+    cv = draw(m, (-hw, -hh, hw, hh), WHOLE_PX, fine_grid=False)
+    draw_sight(cv, data)
+    _label(cv, [f"{m.get('name', name)}: tower sight ({tag})", key])
+    made.append(save(cv.img, os.path.join(out_dir, "whole.png")))
+    for t in data["towers"]:
+        r = t.get("reachHigh", t["reach"]) + 2
+        c = t["pos"]
+        box = (max(-hw, c[0] - r), max(-hh, c[1] - r), min(hw, c[0] + r), min(hh, c[1] + r))
+        cv = draw(m, box, SPOT_PX // 2, fine_grid=True)
+        draw_sight(cv, data, {t["id"]})
+        n = sum(1 for p in data["points"] if t["id"] in p.get("seenBy", []))
+        hid = sum(1 for p in data["points"] if t["id"] in p.get("hiddenFrom", []))
+        _label(cv, [f"{t['kind'].replace('_', ' ')} at x {c[0]:g}, y {c[1]:g} on {'high' if t.get('tier') else 'low'} ground: sees {n} road points, {hid} hidden by walls", key])
+        made.append(save(cv.img, os.path.join(out_dir, f"tower-{c[0]:g}_{c[1]:g}.png")))
+    return made
+
+
+def _label(cv, lines):
+    f = font(26)
+    y = 10
+    for s in lines:
+        l, t_, r, b = cv.d.textbbox((12, y), s, font=f)
+        cv.d.rectangle([l - 6, t_ - 4, r + 6, b + 4], fill=(250, 246, 235), outline=(20, 20, 20))
+        cv.d.text((12, y), s, font=f, fill=(20, 20, 20))
+        y = b + 10
+
+
 def main():
     if len(sys.argv) < 2:
-        sys.exit("usage: map_shot.py <map> [spot]")
+        sys.exit("usage: map_shot.py <map> [spot] | map_shot.py <map> --sight [<his-bases json>]")
+    if "--sight" in sys.argv:
+        rest = sys.argv[sys.argv.index("--sight") + 1:]
+        for p in shoot_sight(sys.argv[1], rest[0] if rest and rest[0] else None):
+            print(p)
+        return
     for p in shoot(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else None):
         print(p)
 

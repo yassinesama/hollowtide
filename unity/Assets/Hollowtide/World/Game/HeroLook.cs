@@ -716,22 +716,37 @@ namespace Hollowtide.World
             sk.BakeMesh(backBake, true);
             var baked = new List<Vector3>(); backBake.GetVertices(baked);
             var at = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
+            int n = Mathf.Min(mine.Count, baked.Count);
+            var from = sk.transform.position;
+            // The one size that brings mine onto Unity's, about the renderer's own place (22 Nov, build bde9e868: mine came out at 0.758 of
+            // the drawn size, about his own 0.74 scale applied once more).
+            double num = 0, den = 0;
+            for (int v = 0; v < n; v++) { var m = mine[v] - from; var b = at.MultiplyPoint3x4(baked[v]) - from; num += Vector3.Dot(b, m); den += m.sqrMagnitude; }
+            skinSize = den > 1e-9 ? (float)(num / den) : 1f;
             float worst = 0f; int worstAt = -1; float topMine = float.MinValue, topBaked = float.MinValue;
-            for (int v = 0; v < Mathf.Min(mine.Count, baked.Count); v++)
+            for (int v = 0; v < n; v++)
             {
                 var b = at.MultiplyPoint3x4(baked[v]);
-                float d = (b - mine[v]).magnitude;
+                var m = from + (mine[v] - from) * skinSize;
+                float d = (b - m).magnitude;
                 if (d > worst) { worst = d; worstAt = v; }
-                topMine = Mathf.Max(topMine, mine[v].y); topBaked = Mathf.Max(topBaked, b.y);
+                topMine = Mathf.Max(topMine, m.y); topBaked = Mathf.Max(topBaked, b.y);
             }
-            Debug.Log($"hero skin check: {sk.name}, {mine.Count} points mine, {baked.Count} baked, {sk.sharedMesh.blendShapeCount} shape keys, scale {sk.transform.lossyScale}, root bone {sk.rootBone?.name}; furthest apart {worst:0.000} m at point {worstAt}; highest point mine {topMine:0.000}, baked {topBaked:0.000}");
+            // Still apart after that (more than a pose's frame of difference can explain at rest): Unity's bake from now on.
+            skinTrusted = worst <= 0.02f;
+            // This frame's points too, as they will be from now on.
+            for (int v = 0; v < n; v++) mine[v] = skinTrusted ? from + (mine[v] - from) * skinSize : at.MultiplyPoint3x4(baked[v]);
+            Debug.Log($"hero skin check: {sk.name}, {mine.Count} points mine, {baked.Count} baked, {sk.sharedMesh.blendShapeCount} shape keys, scale {sk.transform.lossyScale}, root bone {sk.rootBone?.name}; mine sized by {skinSize:0.0000}; then furthest apart {worst:0.000} m at point {worstAt}; highest point mine {topMine:0.000}, baked {topBaked:0.000}; {(skinTrusted ? "mine used" : "Unity's bake used")}");
         }
+        float skinSize = 1f; bool skinTrusted = true;
         bool SkinNow(SkinnedMeshRenderer sk, List<Vector3> into)
         {
             var mesh = sk.sharedMesh;
             if (mesh == null || !mesh.isReadable || sk.bones == null || sk.bones.Length == 0) return false;
             if (!skins.TryGetValue(mesh, out var skin)) skins[mesh] = skin = (mesh.vertices, mesh.boneWeights, mesh.bindposes);
             if (skin.weights.Length != skin.rest.Length || skin.bind.Length < sk.bones.Length) return false;
+            if (!skinTrusted) return false;
+            var skinFrom = sk.transform.position;
             var bones = sk.bones;
             if (boneNow.Length < bones.Length) boneNow = new Matrix4x4[bones.Length];
             for (int b = 0; b < bones.Length; b++) boneNow[b] = bones[b] != null ? bones[b].localToWorldMatrix * skin.bind[b] : Matrix4x4.zero;
@@ -758,7 +773,7 @@ namespace Hollowtide.World
                 if (w.weight1 > 0f) p += boneNow[w.boneIndex1].MultiplyPoint3x4(q) * w.weight1;
                 if (w.weight2 > 0f) p += boneNow[w.boneIndex2].MultiplyPoint3x4(q) * w.weight2;
                 if (w.weight3 > 0f) p += boneNow[w.boneIndex3].MultiplyPoint3x4(q) * w.weight3;
-                into.Add(p);
+                into.Add(skinFrom + (p - skinFrom) * skinSize);
             }
             return true;
         }

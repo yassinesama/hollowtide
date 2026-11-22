@@ -372,6 +372,13 @@ bots-play: quiet
 
 # One night on a set base (22 Nov, card enemy-stuck): make style-night LAYOUT=<base.json> WAVE=<wave.json> [MAPFILE=content/maps/abbey.json] [RULES=96] [FILM=<folder>]
 # FILM writes the night as a film plus index.json for his Replays; the last line is the rules' stuck watch ("stuck: none" is right).
+# His base at every dusk of one of his games (his game replayed on today's rules), one JSON line per dusk (towers, walls, belts, camps, pile), and a picture of each:
+# make his-bases RUN=~/Library/Logs/hollowtide/runs/<game>.jsonl [OUT=tmp/his-bases/<game>]
+his-bases: quiet
+	@mkdir -p $(or $(OUT),tmp/his-bases/$(notdir $(basename $(RUN))))
+	REPLAY_BASES=$(abspath $(or $(OUT),tmp/his-bases/$(notdir $(basename $(RUN)))))/bases.jsonl $(HEADLESS) -- replay $(RUN) > /dev/null
+	python3 -I tools/headless/his_base_shots.py $(or $(OUT),tmp/his-bases/$(notdir $(basename $(RUN))))/bases.jsonl
+
 style-night: quiet
 	$(HEADLESS) -- style-night $(or $(MAPFILE),content/maps/abbey.json) $(LAYOUT) $(WAVE) --content content $(if $(RULES),--rules $(RULES),) $(if $(FILM),--film $(FILM),)
 

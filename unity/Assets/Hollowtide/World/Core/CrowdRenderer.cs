@@ -525,6 +525,13 @@ namespace Hollowtide.World
                 Vector3 size; Quaternion pileTilt; int form; float formScale;
                 (pos, size, pileTilt, form, formScale) = Shaped(look, c, slot, x, y, st, since, pos);
                 // 21 Nov: with the reach of this frame's mesh at its size, so the wings clear the ground under them too.
+                // A walker at the foot of raised ground stands back from it by its reach (EnemyPresence.OffSteps), so no arm or lean goes
+                // into the step's side.
+                if (look.Lift <= 1f && st != 2)
+                {
+                    var walkMesh = look.Meshes[st * Frames + frame] ?? look.VatMesh;
+                    if (walkMesh != null) pos = EnemyPresence.OffSteps(pos, EnemyPresence.Reach(walkMesh.bounds, size).across);
+                }
                 if (look.Lift > 1f && !UseUnits && st != 2)
                 {
                     var poseMesh = look.Meshes[st * Frames + frame] ?? look.VatMesh;

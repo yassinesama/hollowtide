@@ -49,6 +49,37 @@ namespace Hollowtide.World
             if (top > 0f && pos.y + lift[slot] < top) FramesInRock++;
             return lift[slot];
         }
+        // A walker drawn at the foot of raised ground: moved back from it until no part of its reach is inside it (22 Nov, the sinking
+        // scene: a runner by the gate stood on the low ground with a part 0.5 m out 2.8 m inside the raised cell beside it). Sixteen
+        // ways round at its reach; where one meets ground more than StepUp above its feet and that ground is a step's side (it rises
+        // more than StepUp within 5 cm; a ramp does not), the edge is found along that way and the body moves back by what lies past it. Two rounds, for a corner. pos: its feet.
+        public const float StepUp = 0.3f;
+        public static Vector3 OffSteps(Vector3 pos, float across)
+        {
+            if (across <= 0.01f) return pos;
+            for (int round = 0; round < 2; round++)
+            {
+                Vector3 back = Vector3.zero; float most = 0f;
+                for (int k = 0; k < 16; k++)
+                {
+                    float a = k * Mathf.PI / 8f;
+                    var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    bool High(float r) => GroundUnder(pos.x + dir.x * r, pos.z + dir.z * r) > pos.y + StepUp;
+                    if (!High(across)) continue;
+                    float lo = 0f, hi = across;
+                    for (int i = 0; i < 6; i++) { float mid = (lo + hi) * 0.5f; if (High(mid)) hi = mid; else lo = mid; }
+                    // A step's side, not a ramp: the ground rises more than StepUp within 5 cm there.
+                    float before = GroundUnder(pos.x + dir.x * Mathf.Max(0f, hi - 0.05f), pos.z + dir.z * Mathf.Max(0f, hi - 0.05f));
+                    if (GroundUnder(pos.x + dir.x * hi, pos.z + dir.z * hi) - before < StepUp) continue;
+                    float past = across - hi;
+                    if (past > most) { most = past; back = -dir * past; }
+                }
+                if (most <= 0.005f) break;
+                pos += back;
+            }
+            return pos;
+        }
+
         // The highest ground or rock under a round spread: its middle, sixteen points on its rim and eight halfway out (22 Nov, the sinking
         // scene: with eight on the rim alone, a raised cell's corner fell between two of them, a bat's wing 15 cm into a 3 m step).
         static float Spread(float x, float z, float across)

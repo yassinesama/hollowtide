@@ -57,7 +57,25 @@ namespace Hollowtide.Core
         /// 11 Nov night, height (DESIGN.md "height, one rule set"): can something standing on cell a touch something on cell b? The same floor,
         /// or both on a ramp. A melee blow, a splash, an aura, a landing spot all ask this; walking keeps CliffBetween; arrows ignore it.
         /// </summary>
-        public bool Joined(int a, int b) => level[a] == level[b] || (ramp[a] && ramp[b]);
+        public bool Joined(int a, int b) => (level[a] == level[b] || (ramp[a] && ramp[b])) && (!JoinByRise || ShortRamp(a) || ShortRamp(b) || Math.Abs(Rise(a) - Rise(b)) <= JoinStep);
+
+        /// <summary>
+        /// 22 Nov, rules 100 (Yassine: "The ox manages to charge turret that are way higher ... a general thing for mele attacking higher
+        /// points"): Joined also asks that the two spots stand at about the same height. A slope's low cells are on the low floor, so before,
+        /// a tower on a slope's top (rules 92) was in reach from the plain ground at the cliff's foot beside the slope. World keeps it in step with its Rules.
+        /// </summary>
+        [SaveAdded(28)] public bool JoinByRise;
+        /// <summary>Rules 100: the most two spots' heights may differ, as a share of a plateau's height, for a blow from one to land on the other.</summary>
+        public const float JoinStep = 0.5f;
+
+        /// <summary>
+        /// Rules 100: how high a cell's ground is, as a share of a plateau's height: 1 on a plateau, how far up the slope on a slope's low cells,
+        /// 0 on the low ground.
+        /// </summary>
+        public float Rise(int c) => level[c] > 0 ? 1f : ramp[c] ? RampRise[c] : 0f;
+
+        /// <summary>Rules 100: a ramp cell with no slope drawn (no uphill way, no rise): it joins its two floors as before, whatever their heights.</summary>
+        bool ShortRamp(int c) => ramp[c] && RampUpX[c] == 0 && RampUpY[c] == 0;
 
         /// <summary>How far a drawn ramp runs out from the cliff edge on the low side, in metres (shift-world draws the slope this long).</summary>
         public const float RampRunMetres = 9f;

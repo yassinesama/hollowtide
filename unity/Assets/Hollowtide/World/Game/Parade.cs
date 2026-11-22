@@ -1802,6 +1802,11 @@ namespace Hollowtide.World
             Vector2 ridge = home; float best = 0f;
             for (float dx = -40f; dx <= 40f; dx += 2f) for (float dy = -40f; dy <= 40f; dy += 2f) { float top = WorldGame.RockTopAt(home.x + dx, home.y + dy); if (top > best) { best = top; ridge = home + new Vector2(dx, dy); } }
             Debug.Log($"parade {scene}: ridge {best:0.0} m at ({ridge.x:0}, {ridge.y:0})");
+            {
+                var chests = new List<string>();
+                foreach (var t in hero.Model.GetComponentsInChildren<Transform>(true)) if (t.name.ToLowerInvariant() == "chest") chests.Add(PathOf(t, hero.Model));
+                Debug.Log($"parade {scene}: {chests.Count} transforms named chest under his model: {string.Join("; ", chests)} (the check uses the last, as HeroLook does)");
+            }
             sinkWatch = true;
             host.StartCoroutine(SinkWatch(dir));
 
@@ -2060,12 +2065,20 @@ namespace Hollowtide.World
         Transform chestBone; int stackPrevFrame = -10, shotLogged; float stackJump; string stackJumpClip, stackJumpWhere, stackJumpItems;
         List<Vector3> stackNow = new List<Vector3>(), stackPrev = new List<Vector3>();
 
+        // The LAST transform of that exact name, as HeroLook takes it (FindParts), else the last whose name holds the word (21 Nov:
+        // the first and the last "chest" may differ; the scene logs how many there are and where).
         static Transform FindBone(Transform model, string part)
         {
-            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.ToLowerInvariant() == part) return t;
-            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name.ToLowerInvariant().Contains(part)) return t;
-            return null;
+            Transform exact = null, near = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant();
+                if (n == part) exact = t; else if (n.Contains(part)) near = t;
+            }
+            return exact ?? near;
         }
+
+        static string PathOf(Transform t, Transform root) { var s = t.name; for (var p = t.parent; p != null && p != root; p = p.parent) s = p.name + "/" + s; return s; }
 
         // How far into his clips he is (0 to 1 a round), from his legacy Animation, every clip playing with weight: world asked for it
         // to find a contact's moment (21 Nov).

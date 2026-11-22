@@ -112,8 +112,7 @@ namespace Hollowtide.World
             foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 var mesh = new Mesh { name = "saint " + smr.name };
-                smr.BakeMesh(mesh, true);
-                var local = inst.transform.worldToLocalMatrix * Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                var local = inst.transform.worldToLocalMatrix * EnemyPresence.BakeDrawn(smr, mesh);
                 parts.Add((mesh, local));
                 var b = mesh.bounds;
                 top = Mathf.Max(top, local.MultiplyPoint3x4(b.max).y); bottom = Mathf.Min(bottom, local.MultiplyPoint3x4(b.min).y);

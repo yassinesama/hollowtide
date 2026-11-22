@@ -150,7 +150,6 @@ namespace Hollowtide.World
                 if (t.name == "2H_Crossbow") bow = t.gameObject;
                 if (t.name == "handslot.r") hand = t;
                 if (t.name == "chest") chest = t;
-                if (t.name == "neck" || t.name == "head") steady.Add(t);
             }
         }
 
@@ -529,33 +528,11 @@ namespace Hollowtide.World
             if (current != this) Hook();
             stackCur = cur; stackLooks = looks; stackFrame = Time.frameCount;
         }
-        // His neck and head turn from his chest at most HeadRate degrees a second, after every pose of the frame and before the stack
-        // is placed against him (22 Nov, the sinking scene with his body measured where it is drawn: the one handed chop swings his
-        // head and hood back 8.6 cm in one frame, faster than a head moves, and the stack on his back with it).
-        const float HeadRate = 120f;
-        readonly List<Transform> steady = new List<Transform>();
-        readonly List<Quaternion> steadyHeld = new List<Quaternion>();
-        void SteadyHead()
-        {
-            float dt = Time.deltaTime;
-            bool snap = frozen || dt <= 0f || dt > 0.25f || steadyHeld.Count != steady.Count;
-            if (steadyHeld.Count != steady.Count) { steadyHeld.Clear(); foreach (var t in steady) steadyHeld.Add(t != null ? t.localRotation : Quaternion.identity); }
-            for (int i = 0; i < steady.Count; i++)
-            {
-                var t = steady[i];
-                if (t == null) continue;
-                var held = snap ? t.localRotation : Quaternion.RotateTowards(steadyHeld[i], t.localRotation, HeadRate * dt);
-                t.localRotation = held;
-                steadyHeld[i] = held;
-            }
-        }
-
         public static void AfterPoses()
         {
             var h = current;
             if (h == null || h.stackCur == null || h.root == null || !h.root.gameObject.activeInHierarchy) return;
             if (Time.frameCount - h.stackFrame > 8) return;   // the world stopped drawing him (the start menu): no stack either
-            h.SteadyHead();
             h.DrawStack(h.stackCur, h.stackLooks);
             h.KeepArmsOff();
         }
@@ -638,15 +615,9 @@ namespace Hollowtide.World
         const float ColumnShrink = 0.75f;
         float columnOff;
 
-        // Where a place of his skeleton is drawn: his body is drawn at skinSize of his bones' size about the renderer's place (22 Nov:
-        // the skin check measured 1.348; the stack placed from the chest bone itself drifted 7 to 9 cm against the drawn hood whenever
-        // his chest moved away from his feet, in the chops and the slice). The identity until the check has run, or when it failed.
-        float DrawnSize => skinTrusted && skinAt != null ? skinSize : 1f;
-        Vector3 Drawn(Vector3 bone) => skinTrusted && skinAt != null ? skinAt.position + (bone - skinAt.position) * skinSize : bone;
-        Transform skinAt;
         float stackFront = float.NaN, stackLow, stackHigh, stackAcross;
-        // A point against his chest as drawn, in metres along the chest's own axes.
-        Vector3 ChestLocal(Vector3 p) => Quaternion.Inverse(chest.rotation) * (p - Drawn(chest.position));
+        // A point against his chest, in metres along the chest's own axes.
+        Vector3 ChestLocal(Vector3 p) => Quaternion.Inverse(chest.rotation) * (p - chest.position);
 
         // The column's line: where its base would stand with no gap, its up and his facing (the frame Column and BackClear share).
         (Vector3 origin, Vector3 up) ColumnLine()
@@ -656,8 +627,8 @@ namespace Hollowtide.World
             var up = Vector3.up;
             if (chest != null)
             {
-                anchor = Drawn(chest.position);
-                lift -= (root.TransformPoint(chestRest).y - root.position.y) * DrawnSize;   // the chest's standing height above his feet, as drawn
+                anchor = chest.position;
+                lift -= root.TransformPoint(chestRest).y - root.position.y;   // the bone's standing height above his feet
                 up = columnTurn * Vector3.up;
             }
             // Lifted along the chest's own up, so the column's foot is strapped to the chest like the rest of it (21 Nov, art's per frame
@@ -715,9 +686,8 @@ namespace Hollowtide.World
                     else
                     {
                         if (backBake == null) backBake = new Mesh { name = "hero back" };
-                        sk.BakeMesh(backBake, true);
+                        place = EnemyPresence.BakeDrawn(sk, backBake);
                         backBake.GetVertices(backPoints);
-                        place = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
                     }
                     FillFaces(sk.sharedMesh, backPoints);
                 }
@@ -833,7 +803,7 @@ namespace Hollowtide.World
             float limit = stackFront - 0.02f;
             float Excess(Transform t)
             {
-                var d = Drawn(t.position) - origin;
+                var d = t.position - origin;
                 float along = Vector3.Dot(d, up), across = Mathf.Abs(Vector3.Dot(d, right));
                 if (along < stackLow || along > stackHigh || across > stackAcross) return 0f;
                 return -Vector3.Dot(d, fwd) - limit;
@@ -844,7 +814,7 @@ namespace Hollowtide.World
                 {
                     float e = Excess(point);
                     if (e <= 0.001f) return;
-                    var v = Drawn(point.position) - Drawn(joint.position);
+                    var v = point.position - joint.position;
                     var axis = Vector3.Cross(v, fwd);
                     float reach = Vector3.ProjectOnPlane(v, fwd).magnitude;
                     if (axis.sqrMagnitude < 1e-8f || reach < 0.02f) return;
@@ -868,34 +838,23 @@ namespace Hollowtide.World
         {
             skinChecked = true;
             if (backBake == null) backBake = new Mesh { name = "hero back" };
-            sk.BakeMesh(backBake, true);
+            var at = EnemyPresence.BakeDrawn(sk, backBake);
             var baked = new List<Vector3>(); backBake.GetVertices(baked);
-            var at = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
             int n = Mathf.Min(mine.Count, baked.Count);
             var from = sk.transform.position;
-            // The one size that brings mine onto Unity's, about the renderer's own place (22 Nov, build bde9e868: mine came out at 0.758 of
-            // the drawn size, about his own 0.74 scale applied once more).
+            // The size that would bring mine onto Unity's, about the renderer's place: 1 when both read his body the same way (22 Nov:
+            // 1.348 while Unity's was placed without his 0.742 scale; EnemyPresence.BakeDrawn is the one reader now).
             double num = 0, den = 0;
             for (int v = 0; v < n; v++) { var m = mine[v] - from; var b = at.MultiplyPoint3x4(baked[v]) - from; num += Vector3.Dot(b, m); den += m.sqrMagnitude; }
-            skinSize = den > 1e-9 ? (float)(num / den) : 1f;
-            skinAt = sk.transform;
-            skinnedFrame = -1;   // this frame's points are re-sized below; the next measure works them out again
-            float worst = 0f; int worstAt = -1; float topMine = float.MinValue, topBaked = float.MinValue;
-            for (int v = 0; v < n; v++)
-            {
-                var b = at.MultiplyPoint3x4(baked[v]);
-                var m = from + (mine[v] - from) * skinSize;
-                float d = (b - m).magnitude;
-                if (d > worst) { worst = d; worstAt = v; }
-                topMine = Mathf.Max(topMine, m.y); topBaked = Mathf.Max(topBaked, b.y);
-            }
-            // Still apart after that (more than a pose's frame of difference can explain at rest): Unity's bake from now on.
-            skinTrusted = worst <= 0.02f;
-            // This frame's points too, as they will be from now on.
-            for (int v = 0; v < n; v++) mine[v] = skinTrusted ? from + (mine[v] - from) * skinSize : at.MultiplyPoint3x4(baked[v]);
-            Debug.Log($"hero skin check: {sk.name}, {mine.Count} points mine, {baked.Count} baked, {sk.sharedMesh.blendShapeCount} shape keys, scale {sk.transform.lossyScale}, root bone {sk.rootBone?.name}; mine sized by {skinSize:0.0000}; then furthest apart {worst:0.000} m at point {worstAt}; highest point mine {topMine:0.000}, baked {topBaked:0.000}; {(skinTrusted ? "mine used" : "Unity's bake used")}");
+            float size = den > 1e-9 ? (float)(num / den) : 1f;
+            float worst = 0f; int worstAt = -1;
+            for (int v = 0; v < n; v++) { float d = (at.MultiplyPoint3x4(baked[v]) - mine[v]).magnitude; if (d > worst) { worst = d; worstAt = v; } }
+            skinTrusted = Mathf.Abs(size - 1f) <= 0.01f && worst <= 0.02f;
+            string line = $"hero skin check: {sk.name}, {mine.Count} points, scale {sk.transform.lossyScale}; Unity's drawn body against mine: size {size:0.0000}, furthest apart {worst:0.000} m at point {worstAt}; {(skinTrusted ? "the same" : "NOT the same, Unity's bake used for the stack")}";
+            if (skinTrusted) Debug.Log(line); else Debug.LogError(line);
+            if (!skinTrusted) for (int v = 0; v < n; v++) mine[v] = at.MultiplyPoint3x4(baked[v]);
         }
-        float skinSize = 1f; bool skinTrusted = true;
+        bool skinTrusted = true;
         bool SkinNow(SkinnedMeshRenderer sk, List<Vector3> into)
         {
             var mesh = sk.sharedMesh;
@@ -906,7 +865,6 @@ namespace Hollowtide.World
             // Once a frame per body part: both columns measure against the same points (22 Nov: worked out twice, with the points
             // added across faces, the scene's frames went from 67 to 100 ms).
             if (skinnedFrame == Time.frameCount && skinnedBy == sk) { into.Clear(); into.AddRange(skinnedPoints); return true; }
-            var skinFrom = sk.transform.position;
             var bones = sk.bones;
             if (boneNow.Length < bones.Length) boneNow = new Matrix4x4[bones.Length];
             for (int b = 0; b < bones.Length; b++) boneNow[b] = bones[b] != null ? bones[b].localToWorldMatrix * skin.bind[b] : Matrix4x4.zero;
@@ -933,7 +891,7 @@ namespace Hollowtide.World
                 if (w.weight1 > 0f) p += boneNow[w.boneIndex1].MultiplyPoint3x4(q) * w.weight1;
                 if (w.weight2 > 0f) p += boneNow[w.boneIndex2].MultiplyPoint3x4(q) * w.weight2;
                 if (w.weight3 > 0f) p += boneNow[w.boneIndex3].MultiplyPoint3x4(q) * w.weight3;
-                into.Add(skinFrom + (p - skinFrom) * skinSize);
+                into.Add(p);
             }
             skinnedFrame = Time.frameCount; skinnedBy = sk; skinnedPoints.Clear(); skinnedPoints.AddRange(into);
             return true;
@@ -1081,7 +1039,7 @@ namespace Hollowtide.World
             const float shrink = ColumnShrink;
             float step = Step(look);
             Vector3 At(int i) => origin - fwd * offs[Mathf.Clamp(i, 0, offs.Length - 1)] + up * (i * step);
-            if (front) columnBack = Vector3.Dot((chest != null ? Drawn(chest.position) : root.position) - At(0), fwd);
+            if (front) columnBack = Vector3.Dot((chest != null ? chest.position : root.position) - At(0), fwd);
             if (front && count > 0)
             {
                 var shape = look.Mesh != null ? FrontOf(look) : default;

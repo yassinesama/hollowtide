@@ -460,8 +460,7 @@ namespace Hollowtide.World
                 if (!s.gameObject.activeInHierarchy || !s.enabled) continue;
                 var m = new Mesh { name = "crowd bake part" };
                 temps.Add(m);
-                s.BakeMesh(m, true);
-                Add(m, s.sharedMaterials, toRoot * Matrix4x4.TRS(s.transform.position, s.transform.rotation, Vector3.one));
+                Add(m, s.sharedMaterials, toRoot * EnemyPresence.BakeDrawn(s, m));
             }
             foreach (var f in statics)
             {

@@ -75,8 +75,7 @@ namespace Hollowtide.World
                 {
                     if (ownBaked == ownBakes.Count) ownBakes.Add(new Mesh { name = "lying body bake" });
                     var m = ownBakes[ownBaked++];
-                    sk.BakeMesh(m, true);
-                    ownParts.Add((m, Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one)));
+                    ownParts.Add((m, BakeDrawn(sk, m)));
                 }
                 else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) ownParts.Add((mf.sharedMesh, r.transform.localToWorldMatrix));
             }
@@ -273,13 +272,20 @@ namespace Hollowtide.World
                 {
                     if (baked == bakes.Count) bakes.Add(new Mesh { name = "sinking check bake" });
                     var m = bakes[baked++];
-                    sk.BakeMesh(m, true);
-                    into.Add((m, Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one)));
+                    into.Add((m, BakeDrawn(sk, m)));
                 }
                 else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) into.Add((mf.sharedMesh, r.transform.localToWorldMatrix));
             }
         }
-        static readonly List<Mesh> bakes = new List<Mesh>();   // reused each call: a baked mesh stays good until the next call
+        static readonly List<Mesh> bakes = new List<Mesh>();
+        /// <summary>A skinned body's drawn mesh as posed now, baked into into, and the placing that puts its points in the world, his
+        /// scale included. The one way to read a drawn skinned body back (22 Nov, art: BakeMesh(m, true) gives points in the
+        /// renderer's own units before its scale, and the readers placed them without it: the hero, at 0.742, read 1.348 too big).</summary>
+        public static Matrix4x4 BakeDrawn(SkinnedMeshRenderer sk, Mesh into)
+        {
+            sk.BakeMesh(into, true);
+            return sk.transform.localToWorldMatrix;
+        }   // reused each call: a baked mesh stays good until the next call
         static int baked;
         static readonly List<(Mesh mesh, Matrix4x4 place)> parts = new List<(Mesh, Matrix4x4)>();
 

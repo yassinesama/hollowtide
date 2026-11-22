@@ -29,12 +29,18 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>Nights held (to the last one played, or the one before the fire fell), fire life left, leaks and spending, summed over games.</summary>
+        /// <summary>The nights a game is meant to reach (--nights); a night it never reached counts as every hard rule broken.</summary>
+        public static int TargetNights;
+
         public static Score ScoreOf(IEnumerable<Tournament.GameResult> games)
         {
             var s = new Score();
             foreach (var g in games)
             {
                 int held = g.LostNight > 0 ? g.LostNight - 1 : g.LastNight;
+                // 22 Nov (the first search with his rules first found that a plan dying on night 1 breaks the fewest): each night short of
+                // the target counts as all his hard rules broken, so falling early never pays
+                s.HardBreaks += Math.Max(0, TargetNights - held) * SenseRules.Hard.Length;
                 s.Held += held; s.Lasted += g.Ticks; s.MinHeld = Math.Min(s.MinHeld, held);
                 foreach (var n in g.Nights)
                 {
@@ -57,7 +63,7 @@ namespace Hollowtide.Headless
             string Arg(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
             var plan = PlanBot.Plan.Read(Arg("--plan", null) ?? throw new ArgumentException("--plan"));
             string map = Arg("--map", "abbey");
-            int nights = int.Parse(Arg("--nights", "7"));
+            int nights = int.Parse(Arg("--nights", "7")); TargetNights = nights;
             var seeds = Tournament.Seeds(Arg("--seeds", "1-3"));
             // 21 Nov (night6-jump, why the strong bot falls): --trace N prints every 5 s of nights 1 to N (fire, hero, each tower's ammo and
             // enemies in reach); one seed at a time, the games run side by side. --why adds each night's sense breaks, empty tower seconds,
@@ -349,7 +355,7 @@ namespace Hollowtide.Headless
         {
             string Arg(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
             string map = Arg("--map", "abbey");
-            int nights = int.Parse(Arg("--nights", "7")), gens = int.Parse(Arg("--generations", "30")), keep = int.Parse(Arg("--keep", "6")), kids = int.Parse(Arg("--children", "18"));
+            int nights = TargetNights = int.Parse(Arg("--nights", "7")), gens = int.Parse(Arg("--generations", "30")), keep = int.Parse(Arg("--keep", "6")), kids = int.Parse(Arg("--children", "18"));
             var seeds = Tournament.Seeds(Arg("--seeds", "1-3"));
             string outDir = Path.Combine(Tournament.HeadlessDir(), "out", Arg("--out", "plan-search"));
             Directory.CreateDirectory(outDir);

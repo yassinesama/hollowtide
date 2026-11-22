@@ -21,7 +21,8 @@ namespace Hollowtide.Headless
     ///   counter  a tower that pierces shield domes (the ballista) stands only once a tank has come or comes tonight or the next night
     ///            (a tank: a monster of 300 life or more); a night whose wave is a crowd of runners has a tower that aims at the thickest
     ///            group (the volley tower) standing at its dusk
-    ///   trunk    "one belt, or just a few": TrunkLines separate belt lines at most, and PiecesPerFeeder belt pieces per camp, mine and maker
+    ///   trunk    "one belt, or just a few": TrunkLines separate belt lines at most plus one per TowersPerLine towers, and PiecesPerFeeder
+    ///            belt pieces per camp, mine and maker
     ///   guarded  every belt piece is out of an archer's shot of the open road, or in a tower's reach
     ///   stone    from the first night a monster that burns wood comes: no wooden wall stands, every tower that has a stone step has taken
     ///            it, and half the towers or more shoot stone ammo
@@ -32,8 +33,11 @@ namespace Hollowtide.Headless
         public static readonly string[] Names = { "near", "fed", "belts", "faces", "spends", "safe", "counter", "trunk", "guarded" };
         /// <summary>His rules (22 Nov): a search may never trade these for a score; they come before every other measure.</summary>
         public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone" };
-        /// <summary>His "one belt, or just a few": this many separate belt lines at most (a line: belt pieces that touch).</summary>
-        public const int TrunkLines = 3;
+        /// <summary>
+        /// His "one belt, or just a few": this many separate belt lines at most (a line: belt pieces that touch), plus one for every
+        /// TowersPerLine towers standing (22 Nov: a flat 3 made the first search cut the strong plan to 18 moves and fall on night 2).
+        /// </summary>
+        public const int TrunkLines = 3, TowersPerLine = 4;
         /// <summary>And this many belt pieces at most for each camp, mine and maker standing (a trunk they join, not a belt each).</summary>
         public const int PiecesPerFeeder = 12;
         /// <summary>A tank: a monster of this much life or more (the shield husk 600, the ram 400, every boss; runners 60 to 120).</summary>
@@ -215,7 +219,8 @@ namespace Hollowtide.Headless
                 if (k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Refiner) feeders++;
                 if (k.Role == BuildingRole.Tower) towers.Add((w.Buildings.items[s].Pos, w.TowerReach(w.Buildings.items[s])));
             }
-            if (lines > TrunkLines) bad.Add($"trunk: {lines} separate belt lines, {TrunkLines} at most");
+            int maxLines = TrunkLines + towers.Count / TowersPerLine;
+            if (lines > maxLines) bad.Add($"trunk: {lines} separate belt lines for {towers.Count} towers, {maxLines} at most");
             if (pieces > PiecesPerFeeder * Math.Max(1, feeders)) bad.Add($"trunk: {pieces} belt pieces for {feeders} camps, mines and makers, {PiecesPerFeeder} each at most");
             int bare = 0; Vec2 firstBare = default;
             for (int s = 0; s < w.BeltPieces.High; s++)

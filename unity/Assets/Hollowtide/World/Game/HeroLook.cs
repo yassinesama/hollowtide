@@ -538,13 +538,14 @@ namespace Hollowtide.World
             // The first column is the first one with an item already on his back (21 Nov: with the wood all still flying in, the
             // stone stood a log's width off his back, a 6 cm gap at his head).
             bool aOn = cur.HeroStackItemA >= 0 && OnBack(cur.HeroStackItemA, cur.HeroStackCountA) > 0;
-            // Each item stands off his back by what his body needs at its own height and below, worked out for every place in the
-            // column whether an item is there yet or not (21 Nov, the sinking scene: measured for the column as a whole, each log
-            // landing level with his hood moved every log already on his back out 9 to 12 cm in one frame).
-            int places = Mathf.Max(cur.HeroStackCountA, cur.HeroStackCountB) + 1;
+            // The column stands off his back by what his body needs at any place in it, filled or not, up past his head (21 Nov, the
+            // sinking scene: measured over the items there, each log landing level with his hood moved every log on his back out 9 to
+            // 12 cm in one frame; measured item by item, his hood came down over the lowest log, 3 cm into it).
+            int places = Mathf.Max(ColumnPlaces, Mathf.Max(cur.HeroStackCountA, cur.HeroStackCountB)) + 1;
             bool hasA = cur.HeroStackItemA >= 0 && cur.HeroStackItemA < looks.Looks.Count, hasB = cur.HeroStackItemB >= 0 && cur.HeroStackItemB < looks.Looks.Count;
             if (hasA) BackClear(looks.Looks[cur.HeroStackItemA], places, ref offA);
             if (hasB) BackClear(looks.Looks[cur.HeroStackItemB], places, ref offB);
+            KeepPoints();
             // The second column stands behind the first, a log's width further at the same height, and clear of his body too (21 Nov,
             // build 20:16: his right forearm, drawn back for the bow shot, went 15 cm into it; only the first was measured against him).
             if (aOn && hasA && hasB)
@@ -627,16 +628,12 @@ namespace Hollowtide.World
             if (into.Length < places) into = new float[places + 8];
             for (int i = 0; i < into.Length; i++) into[i] = float.MinValue;
             Measure(look, places, into);
-            // Upward, an item stands at least as far out as the one below it (a column does not lean back into him above a bulge);
-            // the places below the first one he touches stand as that one; none touched: the fallback.
-            float run = float.MinValue, firstTouched = float.MinValue;
-            for (int i = 0; i < into.Length; i++) if (into[i] > float.MinValue) { firstTouched = into[i]; break; }
-            for (int i = 0; i < into.Length; i++)
-            {
-                run = Mathf.Max(run, into[i]);
-                into[i] = run > float.MinValue ? run : firstTouched > float.MinValue ? firstTouched : fallback;
-            }
+            // One straight column: every place at the furthest any place needs; none touched: the fallback.
+            float most = float.MinValue;
+            for (int i = 0; i < into.Length; i++) most = Mathf.Max(most, into[i]);
+            for (int i = 0; i < into.Length; i++) into[i] = most > float.MinValue ? most : fallback;
         }
+        const int ColumnPlaces = 10;   // places measured even when empty: ten logs reach well above his head
         void Measure(BeltRenderer.ItemLook look, int count, float[] own)
         {
             if (look.Mesh == null || model == null) return;
@@ -668,6 +665,13 @@ namespace Hollowtide.World
                 }
                 else continue;
                 int pointIndex = -1;
+                // Each point against his chest this frame, kept for the next (the log line says whether the point that set the
+                // distance moved, or another point took over).
+                if (chest != null && r == limitBy0)
+                {
+                    nowLocal.Clear();
+                    foreach (var q in backPoints) nowLocal.Add(chest.InverseTransformPoint(place.MultiplyPoint3x4(q)));
+                }
                 foreach (var v in backPoints)
                 {
                     pointIndex++;
@@ -686,7 +690,7 @@ namespace Hollowtide.World
                         float f = Mathf.Max(shape.front[row], row + 1 < shape.front.Length ? shape.front[row + 1] : float.MinValue);
                         if (f == float.MinValue) continue;
                         if (f - dl.z > own[i]) own[i] = f - dl.z;
-                        if (f - dl.z > deepest) { deepest = f - dl.z; limitAt = place.MultiplyPoint3x4(v); limitBy = r; limitPoint = pointIndex; }
+                        if (f - dl.z > deepest) { deepest = f - dl.z; limitAt = place.MultiplyPoint3x4(v); limitBy = r; limitPoint = pointIndex; limitWas = pointIndex < lastLocal.Count && lastBy == r ? lastLocal[pointIndex] : new Vector3(float.NaN, 0, 0); }
                     }
                 }
             }
@@ -737,6 +741,13 @@ namespace Hollowtide.World
         }
         // The point of his body that set the last BackClear, and its part: for the log line when the column's distance jumps.
         Vector3 limitAt; Renderer limitBy; int limitPoint;
+        Vector3 limitWas; Renderer limitBy0, lastBy; readonly List<Vector3> lastLocal = new List<Vector3>(), nowLocal = new List<Vector3>();
+        // After a measure: this frame's points become last frame's (only the body part that set the distance is kept).
+        void KeepPoints()
+        {
+            lastLocal.Clear(); lastLocal.AddRange(nowLocal); lastBy = limitBy0;
+            limitBy0 = limitBy;
+        }
         float lastOff = float.NaN; int lastOffFrame;
         // One line when the first column's distance behind his chest moves more than 4 cm in a frame (21 Nov: the sinking scene saw
         // 11 cm at the top on one frame of a new bow shot; this says which part of him pushed it, and how long that frame was).
@@ -756,7 +767,7 @@ namespace Hollowtide.World
                     if (at < 0 && faceFill.TryGetValue(sk.sharedMesh, out var fill)) { int s = limitPoint - weights.Length; if (s >= 0 && s * 3 < fill.corner.Length) at = fill.corner[s * 3]; }
                     if (at >= 0 && weights[at].boneIndex0 < sk.bones.Length) carrier = sk.bones[weights[at].boneIndex0];
                 }
-                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}) in {sk.name}, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest, clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
+                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}) in {sk.name}, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest ({(float.IsNaN(limitWas.x) ? "new point" : $"that point moved {(chest.InverseTransformPoint(limitAt) - limitWas).magnitude * chest.lossyScale.y:0.000} m against his chest since the frame before")}), clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
             }
             lastOff = columnOff; lastOffFrame = Time.frameCount;
         }

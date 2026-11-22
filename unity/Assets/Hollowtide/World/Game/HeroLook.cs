@@ -594,7 +594,10 @@ namespace Hollowtide.World
                 lift -= root.TransformPoint(chestRest).y - root.position.y;   // the bone's standing height above his feet
                 up = columnTurn * Vector3.up;
             }
-            return (anchor + Vector3.up * lift, up);
+            // Lifted along the chest's own up, so the column's foot is strapped to the chest like the rest of it (21 Nov, art's per frame
+            // measure of the clips: his head and capelet hardly move against the chest; the chop's lean and the shot's twist move
+            // the chest itself, and a foot lifted along the world's up slid against it, the measured clearance jumping 5 to 12 cm).
+            return (anchor + up * lift, up);
         }
 
         // How far behind the column's line its items must stand to touch his back and not go into it (21 Nov, the sinking scene:

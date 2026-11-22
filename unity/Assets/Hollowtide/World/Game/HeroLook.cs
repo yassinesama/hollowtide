@@ -132,7 +132,6 @@ namespace Hollowtide.World
                 if (t.name == "2H_Crossbow") bow = t.gameObject;
                 if (t.name == "handslot.r") hand = t;
                 if (t.name == "chest") chest = t;
-                if (t.name == "neck" || t.name == "head") steady.Add(t);
             }
         }
 
@@ -510,34 +509,11 @@ namespace Hollowtide.World
             if (current != this) Hook();
             stackCur = cur; stackLooks = looks; stackFrame = Time.frameCount;
         }
-        // His neck and head turn from his chest at most HeadRate degrees a second (21 Nov, the sinking scene: the chop clips swing his
-        // head back 9 to 12 cm in one frame, faster than a head moves; his hood follows his head and the stack on his back follows the
-        // hood). After every pose of the frame, before the stack is placed against him.
-        const float HeadRate = 140f;
-        readonly List<Transform> steady = new List<Transform>();
-        readonly List<Quaternion> steadyHeld = new List<Quaternion>();
-        void SteadyHead()
-        {
-            float dt = Time.deltaTime;
-            bool snap = frozen || dt <= 0f || dt > 0.25f || steadyHeld.Count != steady.Count;
-            if (steadyHeld.Count != steady.Count) { steadyHeld.Clear(); foreach (var t in steady) steadyHeld.Add(t != null ? t.localRotation : Quaternion.identity); }
-            for (int i = 0; i < steady.Count; i++)
-            {
-                var t = steady[i];
-                if (t == null) continue;
-                var want = t.localRotation;
-                var held = snap ? want : Quaternion.RotateTowards(steadyHeld[i], want, HeadRate * dt);
-                t.localRotation = held;
-                steadyHeld[i] = held;
-            }
-        }
-
         public static void AfterPoses()
         {
             var h = current;
             if (h == null || h.stackCur == null || h.root == null || !h.root.gameObject.activeInHierarchy) return;
             if (Time.frameCount - h.stackFrame > 8) return;   // the world stopped drawing him (the start menu): no stack either
-            h.SteadyHead();
             h.DrawStack(h.stackCur, h.stackLooks);
         }
 
@@ -562,22 +538,30 @@ namespace Hollowtide.World
             // The first column is the first one with an item already on his back (21 Nov: with the wood all still flying in, the
             // stone stood a log's width off his back, a 6 cm gap at his head).
             bool aOn = cur.HeroStackItemA >= 0 && OnBack(cur.HeroStackItemA, cur.HeroStackCountA) > 0;
-            int first = aOn ? cur.HeroStackItemA : cur.HeroStackItemB;
-            float clear = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, aOn ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
-            columnOff = clear;
-            SayJump();
-            Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
-            float behind = 0f;
-            if (aOn && cur.HeroStackItemA < looks.Looks.Count)
+            // Each item stands off his back by what his body needs at its own height and below, worked out for every place in the
+            // column whether an item is there yet or not (21 Nov, the sinking scene: measured for the column as a whole, each log
+            // landing level with his hood moved every log already on his back out 9 to 12 cm in one frame).
+            int places = Mathf.Max(cur.HeroStackCountA, cur.HeroStackCountB) + 1;
+            bool hasA = cur.HeroStackItemA >= 0 && cur.HeroStackItemA < looks.Looks.Count, hasB = cur.HeroStackItemB >= 0 && cur.HeroStackItemB < looks.Looks.Count;
+            if (hasA) BackClear(looks.Looks[cur.HeroStackItemA], places, ref offA);
+            if (hasB) BackClear(looks.Looks[cur.HeroStackItemB], places, ref offB);
+            // The second column stands behind the first, a log's width further at the same height, and clear of his body too (21 Nov,
+            // build 20:16: his right forearm, drawn back for the bow shot, went 15 cm into it; only the first was measured against him).
+            if (aOn && hasA && hasB)
             {
                 var la = looks.Looks[cur.HeroStackItemA].Size;
-                behind = Mathf.Max(la.x, Mathf.Max(la.y, la.z)) * 0.75f + 0.06f;
+                float gap = Mathf.Max(la.x, Mathf.Max(la.y, la.z)) * 0.75f + 0.06f;
+                float stepA = Step(looks.Looks[cur.HeroStackItemA]), stepB = Step(looks.Looks[cur.HeroStackItemB]);
+                for (int i = 0; i < places; i++)
+                {
+                    int level = Mathf.Clamp(Mathf.RoundToInt(i * stepB / Mathf.Max(0.01f, stepA)), 0, places - 1);
+                    offB[i] = Mathf.Max(offB[i], offA[level] + gap);
+                }
             }
-            // The second column stands behind the first, and clear of his body too (21 Nov, build 20:16: his right forearm, drawn back
-            // for the bow shot, went 15 cm into it; only the first column was measured against him).
-            if (behind > 0f && cur.HeroStackCountB > 0 && cur.HeroStackItemB >= 0 && cur.HeroStackItemB < looks.Looks.Count)
-                behind = Mathf.Max(behind, BackClear(looks.Looks[cur.HeroStackItemB], OnBack(cur.HeroStackItemB, cur.HeroStackCountB)) - columnOff);
-            Column(cur.HeroStackItemB, cur.HeroStackCountB, behind, looks, 0.7f);
+            columnOff = aOn && hasA ? offA[0] : hasB ? offB[0] : ColumnBehind * Height * scale;
+            SayJump();
+            if (hasA) Column(cur.HeroStackItemA, cur.HeroStackCountA, offA, aOn, looks, 0f);
+            if (hasB) Column(cur.HeroStackItemB, cur.HeroStackCountB, offB, !aOn, looks, 0.7f);
 
             float dt = Time.deltaTime / FlightSeconds;
             for (int i = flyers.Count - 1; i >= 0; i--)
@@ -635,14 +619,31 @@ namespace Hollowtide.World
         readonly List<Vector3> backPoints = new List<Vector3>();
         Mesh backBake;
         Renderer[] bodyParts;
-        float BackClear(BeltRenderer.ItemLook look, int count)
+        float[] offA = new float[0], offB = new float[0];
+        static float Step(BeltRenderer.ItemLook look) => Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * ColumnShrink + 0.03f;
+        void BackClear(BeltRenderer.ItemLook look, int places, ref float[] into)
         {
             float fallback = ColumnBehind * Height * scale;
-            if (look.Mesh == null || model == null) return fallback;
+            if (into.Length < places) into = new float[places + 8];
+            for (int i = 0; i < into.Length; i++) into[i] = float.MinValue;
+            Measure(look, places, into);
+            // Upward, an item stands at least as far out as the one below it (a column does not lean back into him above a bulge);
+            // the places below the first one he touches stand as that one; none touched: the fallback.
+            float run = float.MinValue, firstTouched = float.MinValue;
+            for (int i = 0; i < into.Length; i++) if (into[i] > float.MinValue) { firstTouched = into[i]; break; }
+            for (int i = 0; i < into.Length; i++)
+            {
+                run = Mathf.Max(run, into[i]);
+                into[i] = run > float.MinValue ? run : firstTouched > float.MinValue ? firstTouched : fallback;
+            }
+        }
+        void Measure(BeltRenderer.ItemLook look, int count, float[] own)
+        {
+            if (look.Mesh == null || model == null) return;
             // The item as it lies on his back, in his own frame (x across, y up the column, z his facing): its front (towards his
             // back) at each height, in 1 cm rows, from its points (its box's corners when its mesh cannot be read).
             var shape = FrontOf(look);
-            float step = Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * ColumnShrink + 0.03f;
+            float step = Step(look);
             int n = Mathf.Max(1, count);
             var (origin, up) = ColumnLine();
             // Measured in the items' own frame: they turn with his chest (columnTurn), and the column stands off along his chest's
@@ -683,11 +684,12 @@ namespace Hollowtide.World
                         int row = Mathf.FloorToInt((along - i * step - shape.low) / FrontRow);
                         if (row < 0 || row >= shape.front.Length) continue;
                         float f = Mathf.Max(shape.front[row], row + 1 < shape.front.Length ? shape.front[row + 1] : float.MinValue);
-                        if (f > float.MinValue && f - dl.z > deepest) { deepest = f - dl.z; limitAt = place.MultiplyPoint3x4(v); limitBy = r; limitPoint = pointIndex; }
+                        if (f == float.MinValue) continue;
+                        if (f - dl.z > own[i]) own[i] = f - dl.z;
+                        if (f - dl.z > deepest) { deepest = f - dl.z; limitAt = place.MultiplyPoint3x4(v); limitBy = r; limitPoint = pointIndex; }
                     }
                 }
             }
-            return deepest == float.MinValue ? fallback : deepest;
         }
         const float FrontRow = 0.01f;
         // Points across his faces, not only at their corners (21 Nov, build c8670dca: his low poly hood has faces wider than a log is
@@ -793,7 +795,7 @@ namespace Hollowtide.World
             return Mathf.Max(0, count - inAir);
         }
 
-        void Column(int k, int count, float behind, BeltRenderer looks, float phaseShift)
+        void Column(int k, int count, float[] offs, bool front, BeltRenderer looks, float phaseShift)
         {
             if (count <= 0 || k < 0 || k >= looks.Looks.Count) return;
             var look = looks.Looks[k];
@@ -805,22 +807,22 @@ namespace Hollowtide.World
             // moves with the bone and takes the chest's turn as it is, strapped (DrawStack).
             // No chest bone: the same from his feet. ColumnBehind (0.215 of his height) is only the fallback with no body to measure.
             var (origin, up) = ColumnLine();
-            var basePos = origin - fwd * (columnOff + behind);
-            if (behind == 0f) columnBack = Vector3.Dot((chest != null ? chest.position : root.position) - basePos, fwd);
             // Items a little smaller on his back than on a belt, stacked tight, so ten stay a column
-            // about his own height.
+            // about his own height. Each at its own distance from his back (offs, DrawStack).
             const float shrink = ColumnShrink;
-            float step = Mathf.Min(look.Size.x, Mathf.Min(look.Size.y, look.Size.z)) * shrink + 0.03f;
+            float step = Step(look);
+            Vector3 At(int i) => origin - fwd * offs[Mathf.Clamp(i, 0, offs.Length - 1)] + up * (i * step);
+            if (front) columnBack = Vector3.Dot((chest != null ? chest.position : root.position) - At(0), fwd);
             int shown = OnBack(k, count);
             if (k < landing.Length)
             {
-                landing[k] = basePos + up * (shown * step);
-                top[k] = basePos + up * (Mathf.Max(0, count - 1) * step);
+                landing[k] = At(shown);
+                top[k] = At(Mathf.Max(0, count - 1));
             }
             // His lean comes in through the chest's turn now (it was added here by hand before 21 Nov); the sway stays.
             for (int i = 0; i < shown; i++)
             {
-                var p = basePos + up * (i * step) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i);
+                var p = At(i) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i);
                 var place = Matrix4x4.TRS(p, columnTurn * root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink);
                 b.Add(place);
                 if (look.Mesh != null) stackDrawn.Add((place, look.Mesh));

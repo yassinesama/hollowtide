@@ -1473,6 +1473,27 @@ namespace Hollowtide.World
             Check("a belt up a ramp lies on its slope: each piece's ends on the drawn ground and on its neighbour's (3 cm)", onSlope > 0 && Mathf.Abs(worst) <= 0.03f && Mathf.Abs(worstJoin) <= 0.03f && worstGap <= 0.03f,
                   $"{ends.Count} pieces near the ramp, {onSlope} on its slope (steepest grade here {mapGrade:0.00}); worst end {worst * 100f:+0;-0} cm off the drawn ground at ({worstAt.x:0.0}, {worstAt.z:0.0}), worst join {worstJoin * 100f:+0;-0} cm up or down, {worstGap * 100f:0} cm apart; 1-belt-up-the-ramp-side.png");
 
+            // 22 Nov (screens' ghostground: the abbey ramp's west side drawn 1.5 m under the rules' ground): the drawn ground against the
+            // rules' (MapView.HeightAt) over the whole map, at every cell's middle and 5 cm inside each of its edges and corners (on an edge
+            // itself the ground is either cell's). Only the ground meshes are hit (the colliders above).
+            {
+                float worstGround = 0f; Vector3 worstGroundAt = default; int points = 0, off = 0;
+                var insets = new[] { new Vector2(0.5f, 0.5f), new Vector2(0.05f, 0.5f), new Vector2(0.95f, 0.5f), new Vector2(0.5f, 0.05f), new Vector2(0.5f, 0.95f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f), new Vector2(0.05f, 0.95f), new Vector2(0.95f, 0.05f) };
+                for (int cy = 0; cy < gh; cy++)
+                    for (int cx = 0; cx < gw; cx++)
+                        foreach (var ins in insets)
+                        {
+                            float px = map.GridOriginX + (cx + ins.x) * gc, pz = map.GridOriginY + (cy + ins.y) * gc;
+                            if (!Physics.Raycast(new Vector3(px, 60f, pz), Vector3.down, out var hit, 120f)) continue;
+                            points++;
+                            float gap = hit.point.y - Ground.At(px, pz);
+                            if (Mathf.Abs(gap) > 0.05f) off++;
+                            if (Mathf.Abs(gap) > Mathf.Abs(worstGround)) { worstGround = gap; worstGroundAt = new Vector3(px, Ground.At(px, pz), pz); }
+                        }
+                Check("the drawn ground is the rules' ground everywhere (every cell's middle and 5 cm inside its edges and corners, 5 cm)", points > 1000 && off == 0,
+                      $"{points} points, {off} off by more than 5 cm; worst {worstGround * 100f:+0;-0} cm at ({worstGroundAt.x:0.00}, {worstGroundAt.z:0.00}), rules ground {worstGroundAt.y:0.00}");
+            }
+
             // 22 Nov (belt-edge, his F12 shot: a belt beside raised ground hung tipped and dark over the step). Belts along the foot and
             // along the top of a step, one run on each of its four sides: every piece's four corners on its own cell's ground (3 cm), so no
             // piece takes the next cell's height. And a belt laid straight up a step with no ramp: the rules' answer is logged.

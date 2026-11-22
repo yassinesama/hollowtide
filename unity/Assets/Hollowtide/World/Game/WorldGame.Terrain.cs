@@ -495,7 +495,13 @@ namespace Hollowtide.World
                 return map.GridLevel[i] == 0 && map.GridRamp[i];
             }
             bool Floor(int cx, int cy) => cx >= 0 && cy >= 0 && cx < map.GridWidth && cy < map.GridHeight && map.GridLevel[cy * map.GridWidth + cx] == 0 && !LowRamp(cx, cy);
-            Vector3 At(float x, float y) => new Vector3(x, Ground.SimHeight(map, x, y) + 0.02f, y);
+            // 22 Nov (screens' ghostground: the abbey ramp's west side drawn up to 1.5 m under the rules' ground): a point on a cell's
+            // edge is the NEXT cell's ground, so a ramp cell's north and east edges sank to the floor beside it. Each cell is drawn from its
+            // own ground, read just inside its edges (along the slope the next ramp cell has the same height there; beside it the
+            // skirt covers the drop to the floor).
+            float cellX = 0f, cellY = 0f;
+            const float In = 0.001f;
+            Vector3 At(float x, float y) => new Vector3(x, Ground.SimHeight(map, Mathf.Clamp(x, cellX + In, cellX + c - In), Mathf.Clamp(y, cellY + In, cellY + c - In)) + 0.02f, y);
             void Flush()
             {
                 if (v.Count > 0) { AddMesh("ramp", v, t, mat); v = new List<Vector3>(); t = new List<int>(); }
@@ -505,7 +511,8 @@ namespace Hollowtide.World
                 {
                     if (!LowRamp(cx, cy)) continue;
                     float x0 = map.GridOriginX + cx * c, y0 = map.GridOriginY + cy * c;
-                    // Inside a cell the slope is one plane; the corners take the next cells' own values, so they meet.
+                    cellX = x0; cellY = y0;
+                    // Inside a cell the slope is one plane.
                     for (int j = 0; j < Sub; j++)
                         for (int i = 0; i < Sub; i++)
                         {

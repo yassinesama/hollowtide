@@ -120,6 +120,24 @@ namespace Hollowtide.World
             }
         }
 
+        // His chest is the chest bone his body is skinned to (22 Nov, the sinking scene: a point held 100% by "the chest" moved 7 cm
+        // against the chest found by name among all his parts, so the stack stood against another one). One log line when they differ.
+        void BodyChest(GameObject go)
+        {
+            foreach (var sk in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (sk.bones == null) continue;
+                foreach (var b in sk.bones)
+                    if (b != null && b.name == "chest")
+                    {
+                        if (b != chest) Debug.Log($"hero: the chest his body is skinned to ({sk.name}, {b.GetInstanceID()}) is not the one found by name ({(chest != null ? chest.GetInstanceID() + " under " + chest.parent?.name : "none")}); the skinned one is used");
+                        else Debug.Log($"hero: one chest, the one his body {sk.name} is skinned to");
+                        chest = b;
+                        return;
+                    }
+            }
+        }
+
         // The parts the hand table names, found by node name; the row's hide list switched off.
         void FindParts(GameObject go, LookTable.UnitRow row)
         {
@@ -204,6 +222,7 @@ namespace Hollowtide.World
             anim = go.GetComponentInChildren<Animation>();
             SetUpClips(go, row?.Model);
             FindParts(go, row);
+            BodyChest(go);
             RecordChestRest();
             if (hand != null) pick = MakePick(hand);
             // The 2H axe and the sword are the pack's own (Yassine, 11 Nov: "he should have an axe or sword"); the fbx imports its

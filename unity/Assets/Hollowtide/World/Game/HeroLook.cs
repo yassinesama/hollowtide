@@ -638,6 +638,7 @@ namespace Hollowtide.World
                     if (backBake == null) backBake = new Mesh { name = "hero back" };
                     sk.BakeMesh(backBake, true);
                     backBake.GetVertices(backPoints);
+                    FillFaces(sk.sharedMesh, backPoints);
                     place = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
                 }
                 else continue;
@@ -663,6 +664,49 @@ namespace Hollowtide.World
             return deepest == float.MinValue ? fallback : deepest;
         }
         const float FrontRow = 0.01f;
+        // Points across his faces, not only at their corners (21 Nov, build c8670dca: his low poly hood has faces wider than a log is
+        // round; a log's edge went 4 cm into the middle of one in the chop with no corner inside it, and in the bow shot a corner
+        // sliding in and out of a log's height moved the column 9 cm and back). Every face with a side over FaceSpacing gets points
+        // on a grid of that spacing, worked out once per mesh from its first pose and placed each frame from its corners as posed.
+        const float FaceSpacing = 0.025f;
+        readonly Dictionary<Mesh, (int[] corner, Vector3[] share)> faceFill = new Dictionary<Mesh, (int[], Vector3[])>();
+        void FillFaces(Mesh mesh, List<Vector3> points)
+        {
+            if (mesh == null || !mesh.isReadable) return;
+            if (!faceFill.TryGetValue(mesh, out var fill))
+            {
+                var tris = mesh.triangles;
+                var corner = new List<int>(); var share = new List<Vector3>();
+                int count = points.Count;
+                for (int t = 0; t + 2 < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    if (a >= count || b >= count || c >= count) continue;
+                    float side = Mathf.Max((points[a] - points[b]).magnitude, Mathf.Max((points[b] - points[c]).magnitude, (points[c] - points[a]).magnitude));
+                    int n = Mathf.Min(24, Mathf.CeilToInt(side / FaceSpacing));
+                    if (n < 2) continue;
+                    for (int i = 0; i <= n; i++)
+                        for (int j = 0; i + j <= n; j++)
+                        {
+                            int k = n - i - j;
+                            if (i == n || j == n || k == n) continue;   // its corners are points already
+                            corner.Add(t); share.Add(new Vector3(i, j, k) / n);
+                        }
+                }
+                // corner holds the face's first index into the triangle list; kept as the three corner points
+                var corners = new int[corner.Count * 3];
+                for (int s = 0; s < corner.Count; s++) { corners[s * 3] = tris[corner[s]]; corners[s * 3 + 1] = tris[corner[s] + 1]; corners[s * 3 + 2] = tris[corner[s] + 2]; }
+                fill = faceFill[mesh] = (corners, share.ToArray());
+            }
+            int have = points.Count;
+            for (int s = 0; s < fill.share.Length; s++)
+            {
+                int a = fill.corner[s * 3], b = fill.corner[s * 3 + 1], c = fill.corner[s * 3 + 2];
+                if (a >= have || b >= have || c >= have) continue;
+                var w = fill.share[s];
+                points.Add(points[a] * w.x + points[b] * w.y + points[c] * w.z);
+            }
+        }
         // The point of his body that set the last BackClear, and its part: for the log line when the column's distance jumps.
         Vector3 limitAt; Renderer limitBy;
         float lastOff = float.NaN; int lastOffFrame;

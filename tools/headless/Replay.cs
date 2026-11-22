@@ -85,8 +85,8 @@ namespace Hollowtide.Headless
                         if (phase == 0 && lastPhase > 0) sim.SaveState();
                         lastPhase = phase;
                     }
-                    // REPLAY_BASES=file (22 Nov, bot-rules): his base at each dusk (the first tick of each day that is not daytime) as one his-layout line (his saves do not load on a newer sim)
-                    if (basesOut != null && sim.State.Clock.Phase != Phase.Day && sim.State.Clock.Day > basesDay) { basesDay = sim.State.Clock.Day; var lay = StyleBase.LayoutOf(sim); lay["tick"] = sim.TickCount; File.AppendAllText(basesOut, lay.ToString(Newtonsoft.Json.Formatting.None) + "\n"); }
+                    // REPLAY_BASES=file (22 Nov, bot-rules): his base as it meets each night (the end of dusk) as one his-layout line (his saves do not load on a newer sim)
+                    if (basesOut != null && sim.State.Clock.Phase == Phase.Night && sim.State.Clock.Day > basesDay) { basesDay = sim.State.Clock.Day; var lay = StyleBase.LayoutOf(sim); lay["tick"] = sim.TickCount; lay["hard"] = new Newtonsoft.Json.Linq.JArray(SenseRules.CheckHard(sim, sim.State.Clock.Day, SenseRules.LiveRifts(sim, mapPath))); File.AppendAllText(basesOut, lay.ToString(Newtonsoft.Json.Formatting.None) + "\n"); }
                     foreach (var e in sim.Tick())
                         if (e.Type == CoreEvents.ItemProduced) Made[e.Id] = (Made.TryGetValue(e.Id, out int n) ? n : 0) + (int)e.Amount;
                         else if (e.Type == CoreEvents.UnitMade) { Made[e.Other] = (Made.TryGetValue(e.Other, out int n) ? n : 0) + 1; UnitsMade.Add((e.Id, e.Kind, e.Other, sim.TickCount)); }

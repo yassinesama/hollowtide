@@ -582,6 +582,8 @@ namespace Hollowtide.Headless
                 bool heroDead = st.Hero.State == HeroState.Dead;
                 if (heroDead && !heroWasDead) cur.HeroDeaths++;
                 heroWasDead = heroDead;
+                // 22 Nov (his base builds its towers at dusk): the rules are read as the base meets the night, at the end of dusk
+                if (st.Clock.Phase == Phase.Night && lastPhase == Phase.Dusk) cur.Sense = SenseRules.Check(sim, cur.PileAdded, cur.PileSpent, liveRifts, cur.Night);
                 if (st.Clock.Phase == Phase.Dusk && lastPhase == Phase.Day)
                 {
                     Standing(sim, cur.StandingAtDusk);
@@ -589,7 +591,6 @@ namespace Hollowtide.Headless
                     // connection: nothing coming in (NoInput, a tower's NoAmmo) or their output with no way out (OutputFull, no belt out).
                     int plank = st.ItemIndex("plank");
                     cur.PlanksAtDusk = plank >= 0 ? st.PileByItem[plank] : 0;
-                    cur.Sense = SenseRules.Check(sim, cur.PileAdded, cur.PileSpent, liveRifts, cur.Night);
                     if (KeepBasesAtDusk) r.BasesAtDusk.Add(StyleBase.LayoutOf(sim));
                     if (bot != null) { cur.WallLayersAtDusk = bot.WallLayersStanding(); cur.ShareOutsideAtDusk = bot.ShareOutsideWalls(); }
                     var wb = sim.World.Buildings;

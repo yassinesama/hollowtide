@@ -617,7 +617,7 @@ namespace Hollowtide.Headless
                     Log.Add($"day {St.Clock.Day} camp {m.Id} at ({m.At.x:0},{m.At.y:0}) {(rich ? "is in archer range" : $"has {share:0.#} trees of its own")}: moved to ({p.x:0},{p.y:0})");
                     m.At = p;
                 }
-                else if (!rich) return $"no grove with {SenseRules.TreesPerCamp:0} trees of its own within 20 m (his grove rule)";
+                else if (!rich) return $"no grove with {SenseRules.TreesPerCamp:0.#} trees of its own within 20 m (his grove rule)";
             }
             return null;
         }

@@ -36,7 +36,7 @@ namespace Hollowtide.Headless
         /// <summary>His rules (22 Nov): a search may never trade these for a score; they come before every other measure.</summary>
         public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone", "grove" };
         /// <summary>His "tree regrow and the max amount of lumberjack around a place": a camp's own share of the trees in its reach (a tree two camps reach counts half to each), bare ones included since they grow back.</summary>
-        public const float TreesPerCamp = 4;
+        public const float TreesPerCamp = 3.5f;   // his "about 4 trees per lumberjack"; his own camps that held 5 nights have 3.5 (22 Nov)
         /// <summary>
         /// His "one belt, or just a few": this many separate belt lines at most (a line: belt pieces that touch), plus one for every
         /// TowersPerLine towers standing (22 Nov: a flat 3 made the first search cut the strong plan to 18 moves and fall on night 2).
@@ -108,12 +108,30 @@ namespace Hollowtide.Headless
             int Root(int i) { while (parent[i] != i) i = parent[i] = parent[parent[i]]; return i; }
             for (int s = 0; s < w.BeltPieces.High; s++)
                 if (w.BeltPieces.IsAlive(s)) { at[Key(w.BeltPieces.items[s].Pos)] = parent.Count; parent.Add(parent.Count); }
+            int pieces = parent.Count;
+            // 22 Nov (his own lanes read as 20 to 43 lines): a junction, overflow, gate or filter on a line joins its pieces, it does not split them
+            var T = sim.Content.Tables;
+            for (int s = 0; s < w.Buildings.High; s++)
+                if (w.Buildings.IsAlive(s) && !w.Buildings.Items[s].Wrecked && T.Buildings[w.Buildings.Items[s].Kind].Name.StartsWith("belt_") && at.TryAdd(Key(w.Buildings.Items[s].Pos), parent.Count)) parent.Add(parent.Count);
             foreach (var kv in at)
                 foreach (var (dx, dy) in new[] { (1, 0), (0, 1) })
                     if (at.TryGetValue((kv.Key.Item1 + dx, kv.Key.Item2 + dy), out int j)) parent[Root(kv.Value)] = Root(j);
-            int lines = 0;
-            for (int i = 0; i < parent.Count; i++) if (Root(i) == i) lines++;
-            return (lines, parent.Count);
+            // belts that end in the fire feed one pile: they are one trunk (his camps each run a short belt into the fire)
+            int fireSlot = -1, firstIntoFire = -1;
+            sim.World.Buildings.TryResolve(sim.State.Hearthfire.Id, out fireSlot);
+            for (int s = 0; s < w.BeltPieces.High; s++)
+            {
+                if (!w.BeltPieces.IsAlive(s)) continue;
+                var q = w.BeltPieces.items[s];
+                if (q.NextType == BeltNext.Building && q.NextSlot == fireSlot)
+                {
+                    int me = at[Key(q.Pos)];
+                    if (firstIntoFire < 0) firstIntoFire = me; else parent[Root(me)] = Root(firstIntoFire);
+                }
+            }
+            var roots = new HashSet<int>();
+            for (int i = 0; i < pieces; i++) roots.Add(Root(i));
+            return (roots.Count, pieces);
         }
 
         /// <summary>The camp at this spot is safe: out of reach of every point of the open road.</summary>
@@ -269,7 +287,7 @@ namespace Hollowtide.Headless
                     var c = camps[ci];
                     var others = camps.Where((o, oi) => oi != ci).ToList();
                     float share = GroveShare(c, all, others, radius);
-                    if (share < TreesPerCamp - 0.01f) bad.Add($"grove: lumber_camp at ({c.x:0},{c.y:0}) has {share:0.#} trees of its own, {TreesPerCamp:0} at least");
+                    if (share < TreesPerCamp - 0.01f) bad.Add($"grove: lumber_camp at ({c.x:0},{c.y:0}) has {share:0.#} trees of its own, {TreesPerCamp:0.#} at least");
                     else if (!standing.Any(t => Vec2.Dist(t, c) <= radius)) bad.Add($"grove: lumber_camp at ({c.x:0},{c.y:0}) stands on a grove cut bare");
                 }
             }

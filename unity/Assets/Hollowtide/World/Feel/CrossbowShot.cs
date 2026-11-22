@@ -24,6 +24,11 @@ namespace Hollowtide.World
         readonly Transform crossbow, bolt, flame;
         float cycleStart = -99f, cycleSeconds = 0.6f, holdUntil = -99f, shotAt = -99f;
         string playing;
+        // The clip being let go while the next comes in: SwapSeconds of blend between them, so his head and arms move from one
+        // to the next as they would (21 Nov, the sinking scene: swapped at once at every reload, aim and shot, his head jumped
+        // 10 to 15 cm against his chest and the stack on his back with it, 15 cm at its top in one frame).
+        string fading; float blendIn = 1f;
+        const float SwapSeconds = 0.15f;
 
         public bool OnFire;
         public bool AutoReload;
@@ -344,21 +349,45 @@ namespace Hollowtide.World
             if (st == null) return;
             if (playing != clip)
             {
-                if (playing != null && anim[Copy + playing] != null) { anim[Copy + playing].enabled = false; anim[Copy + playing].weight = 0f; }
-                st.enabled = true; st.weight = 1f; st.speed = 0f; playing = clip;
+                LetGo();
+                st.enabled = true; st.weight = 0f; st.speed = 0f; playing = clip;
             }
             st.time = Mathf.Clamp01(share) * st.length;
+            Blend();
         }
 
+        // The playing clip becomes the one fading out (the one fading before it goes at once).
+        void LetGo()
+        {
+            Off(fading);
+            fading = playing; playing = null;
+            blendIn = 0f;   // from his own pose too, when nothing was playing
+        }
+        void Off(string clip)
+        {
+            if (clip != null && anim != null && anim[Copy + clip] != null) { anim[Copy + clip].enabled = false; anim[Copy + clip].weight = 0f; }
+        }
+        // One frame of the blend: the new clip in, the old one out, the old one switched off when done.
+        void Blend()
+        {
+            if (anim == null) return;
+            blendIn = Mathf.MoveTowards(blendIn, 1f, Time.deltaTime / SwapSeconds);
+            if (playing != null && anim[Copy + playing] != null) anim[Copy + playing].weight = blendIn;
+            if (fading != null && anim[Copy + fading] != null) anim[Copy + fading].weight = 1f - blendIn;
+            if (blendIn >= 1f) { Off(fading); fading = null; }
+        }
+
+        // The upper body handed back to his own clips, blended out (called each frame while he has no crossbow work).
         public void Release()
         {
-            if (playing != null && anim != null && anim[Copy + playing] != null) { anim[Copy + playing].enabled = false; anim[Copy + playing].weight = 0f; }
-            playing = null; phase = 0;
+            if (playing != null) LetGo();
+            Blend();
+            phase = 0;
             if (bolt != null && bolt.gameObject.activeSelf) bolt.gameObject.SetActive(false);
         }
 
-        // Stop for good (the archer died, the hero was rebuilt): no clip, no bolt, no flame.
-        public void Stop() { Release(); OnFire = false; cycleStart = -99f; shotAt = -99f; holdUntil = -99f; }
+        // Stop for good (the archer died, the hero was rebuilt): no clip, no bolt, no flame, nothing left blending.
+        public void Stop() { Release(); Off(fading); fading = null; blendIn = 1f; OnFire = false; cycleStart = -99f; shotAt = -99f; holdUntil = -99f; }
 
         static Transform Piece(Transform parent, Mesh mesh, Material mat, Vector3 at, Vector3 size)
         {

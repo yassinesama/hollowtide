@@ -90,9 +90,14 @@ echo "smoke exit $smoke"
 # (Plain words, not an array: bash 3.2 with set -u calls an empty array unbound, which stopped a run with no scenes named.)
 scenes="$*"
 if [ "${SINKING:-1}" = 1 ] && [[ " $scenes " != *" sinking "* ]]; then scenes="$scenes sinking"; fi
+# 22 Nov: a red scene fails the run. Until then each scene's exit was dropped, so a run with filmsmooth 6 of 10 FAIL and
+# film 1 FAIL ended "passed" with exit 0, a build ready for a swap in the eyes of anyone reading only the last line.
+red=""
 for scene in $scenes; do
   if his_game; then echo "pass side: his game opened: the scenes from $scene on are skipped"; exit 75; fi
-  PARADE_APP="$APP" bash "$ROOT/unity/tools/parade.sh" "$scene"
+  PARADE_APP="$APP" bash "$ROOT/unity/tools/parade.sh" "$scene" || red="$red $scene"
 done
 [ $smoke -eq 0 ] || { echo "smoke was red"; exit 1; }
+[ -z "$red" ] || { echo "pass side: FAILED, red scenes:$red (their lines are in unity/Logs/parade)"; exit 1; }
+echo "pass side: passed, smoke and every scene green ($scenes )"
 exit 0

@@ -636,6 +636,15 @@ namespace Hollowtide.World
         const float ColumnShrink = 0.75f;
         float columnOff;
 
+        // Where a place of his skeleton is drawn: his body is drawn at skinSize of his bones' size about the renderer's place (22 Nov:
+        // the skin check measured 1.348; the stack placed from the chest bone itself drifted 7 to 9 cm against the drawn hood whenever
+        // his chest moved away from his feet, in the chops and the slice). The identity until the check has run, or when it failed.
+        float DrawnSize => skinTrusted && skinAt != null ? skinSize : 1f;
+        Vector3 Drawn(Vector3 bone) => skinTrusted && skinAt != null ? skinAt.position + (bone - skinAt.position) * skinSize : bone;
+        Transform skinAt;
+        // A point against his chest as drawn, in metres along the chest's own axes.
+        Vector3 ChestLocal(Vector3 p) => Quaternion.Inverse(chest.rotation) * (p - Drawn(chest.position));
+
         // The column's line: where its base would stand with no gap, its up and his facing (the frame Column and BackClear share).
         (Vector3 origin, Vector3 up) ColumnLine()
         {
@@ -644,8 +653,8 @@ namespace Hollowtide.World
             var up = Vector3.up;
             if (chest != null)
             {
-                anchor = chest.position;
-                lift -= root.TransformPoint(chestRest).y - root.position.y;   // the bone's standing height above his feet
+                anchor = Drawn(chest.position);
+                lift -= (root.TransformPoint(chestRest).y - root.position.y) * DrawnSize;   // the chest's standing height above his feet, as drawn
                 up = columnTurn * Vector3.up;
             }
             // Lifted along the chest's own up, so the column's foot is strapped to the chest like the rest of it (21 Nov, art's per frame
@@ -716,7 +725,7 @@ namespace Hollowtide.World
                 if (chest != null && r == limitBy0)
                 {
                     nowLocal.Clear();
-                    foreach (var q in backPoints) nowLocal.Add(chest.InverseTransformPoint(place.MultiplyPoint3x4(q)));
+                    foreach (var q in backPoints) nowLocal.Add(ChestLocal(place.MultiplyPoint3x4(q)));
                 }
                 foreach (var v in backPoints)
                 {
@@ -765,6 +774,7 @@ namespace Hollowtide.World
             double num = 0, den = 0;
             for (int v = 0; v < n; v++) { var m = mine[v] - from; var b = at.MultiplyPoint3x4(baked[v]) - from; num += Vector3.Dot(b, m); den += m.sqrMagnitude; }
             skinSize = den > 1e-9 ? (float)(num / den) : 1f;
+            skinAt = sk.transform;
             float worst = 0f; int worstAt = -1; float topMine = float.MinValue, topBaked = float.MinValue;
             for (int v = 0; v < n; v++)
             {
@@ -906,7 +916,7 @@ namespace Hollowtide.World
                         shares = $"{B(w.boneIndex0)} {w.weight0:0.00}, {B(w.boneIndex1)} {w.weight1:0.00}, {B(w.boneIndex2)} {w.weight2:0.00}, {B(w.boneIndex3)} {w.weight3:0.00}{corners}";
                     }
                 }
-                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}; shares {shares}) in {sk.name}, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest ({(float.IsNaN(limitWas.x) ? "new point" : $"that point moved {(chest.InverseTransformPoint(limitAt) - limitWas).magnitude * chest.lossyScale.y:0.000} m against his chest since the frame before")}), clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
+                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}; shares {shares}) in {sk.name}, set by {near?.name} at {ChestLocal(limitAt)} m from his chest as drawn ({(float.IsNaN(limitWas.x) ? "new point" : $"that point moved {(ChestLocal(limitAt) - limitWas).magnitude:0.000} m against his chest since the frame before")}), clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
             }
             lastOff = columnOff; lastOffFrame = Time.frameCount;
         }
@@ -962,7 +972,7 @@ namespace Hollowtide.World
             const float shrink = ColumnShrink;
             float step = Step(look);
             Vector3 At(int i) => origin - fwd * offs[Mathf.Clamp(i, 0, offs.Length - 1)] + up * (i * step);
-            if (front) columnBack = Vector3.Dot((chest != null ? chest.position : root.position) - At(0), fwd);
+            if (front) columnBack = Vector3.Dot((chest != null ? Drawn(chest.position) : root.position) - At(0), fwd);
             int shown = OnBack(k, count);
             if (k < landing.Length)
             {

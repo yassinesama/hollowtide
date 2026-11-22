@@ -131,6 +131,7 @@ namespace Hollowtide.World
                 "replay" => ReplayScene(),
                 "nightframe" => NightFrame(),
                 "film" => FilmScene(),
+                "filmsmooth" => FilmSmoothScene(),
                 "record" => RecordScene(),
                 "screen" => ScreenScene(),
                 "music" => MusicScene(),
@@ -9634,6 +9635,105 @@ namespace Hollowtide.World
             Check("film drawn", Cur.BuildingCount > 0, $"{Cur.BuildingCount} buildings, {alive} enemies, hero at ({Cur.HeroX:F0}, {Cur.HeroY:F0}) at tick {Cur.Tick}");
             bool left = false; ui.LeaveReplay(() => left = true); yield return WaitFor(() => left, 5f);
             Check("film leave", !ui.ReplayOn && UiGameBridge.MenuUp, $"replay {(ui.ReplayOn ? "still on" : "off")}, menu {(UiGameBridge.MenuUp ? "up" : "down")}");
+        }
+
+        // ---------- a film plays smoothly (22 Nov, replay-belts) ----------
+        // He saw belt items going back and forth in the strong bot's film and monsters stuttering: a film keeps one frame in four
+        // ticks and each was shown for four ticks. Plays a busy stretch of a film at 1 and 4 times speed and measures what is drawn,
+        // frame by frame: a belt item never goes back along its belt, a walking monster moves every frame (no stand then jump),
+        // and the time between drawn frames stays even. Four pictures across a second of the belts.
+        IEnumerator FilmSmoothScene()
+        {
+            // parade limit: 150
+            var films = ReplayStore.Films();
+            var pick = films.Find(f => f.id == "strong-best-abbey-1" && ReplayStore.FilmNotPlayable(f) == null) ?? films.Find(f => ReplayStore.FilmNotPlayable(f) == null);
+            Check("film found", pick != null, $"{films.Count} films, {(pick != null ? "playing " + pick.id : "none playable")}");
+            if (pick == null) yield break;
+            bool started = false;
+            ui.StartReplay("film:" + pick.id, () => started = true);
+            yield return WaitFor(() => started && ui.ReplayOn && Cur != null, 20f);
+            var rp = ui.Replay;
+            Check("film start", ui.ReplayOn && runner.Sim is FilmSource && rp != null && rp.ticks > 0, $"{rp?.ticks} ticks");
+            if (!(runner.Sim is FilmSource)) yield break;
+            // Two thirds in: the strong bot's belts are full by then.
+            ui.ReplayControl(new UiReplayCommand { play = false, seekTick = rp.ticks * 2 / 3 });
+            yield return null;
+            yield return WaitFor(() => !ui.Replay.seeking, 10f);
+            yield return null; yield return null;
+            Check("belts busy", Cur.BeltItemCount >= 20, $"{Cur.BeltItemCount} belt items at tick {Cur.Tick}");
+            // The camera over the thickest stretch of belt items.
+            var at = WorldGame.Current.Rig.Focus;
+            int most = -1;
+            for (int i = 0; i < Cur.BeltItemCount; i += 3)
+            {
+                int near = 0;
+                for (int j = 0; j < Cur.BeltItemCount; j++) if ((Cur.ItemX[j] - Cur.ItemX[i]) * (Cur.ItemX[j] - Cur.ItemX[i]) + (Cur.ItemY[j] - Cur.ItemY[i]) * (Cur.ItemY[j] - Cur.ItemY[i]) < 36f) near++;
+                if (near > most) { most = near; at = WorldKit.ToWorld(Cur.ItemX[i], Cur.ItemY[i]); }
+            }
+            var rig = WorldGame.Current.Rig;
+            rig.Locked = false; rig.Jump(at, 16f);
+            string dir = ShotDir("filmsmooth");
+            foreach (int speed in new[] { 1, 4 })
+            {
+                ui.ReplayControl(new UiReplayCommand { play = true, speed = speed });
+                yield return new WaitForSecondsRealtime(0.5f);
+                var frames = new List<float>();
+                var last = new List<(int kind, Vector2 at)>(); var now = new List<(int kind, Vector2 at, Vector2 dir)>();
+                int moves = 0, back = 0; float worstBack = 0f;
+                var walk = new Dictionary<long, (Vector2 at, List<float> steps)>();
+                float shotAt = 0f; int shots = 0;
+                for (float t = 0f; t < 4f; t += Time.unscaledDeltaTime)
+                {
+                    FrameCap.Stir();
+                    yield return null;
+                    frames.Add(Time.unscaledDeltaTime * 1000f);
+                    var c = runner.Cur; var p = runner.Prev; float a = runner.Alpha;
+                    // The belt items where the belt drawer puts them, each paired with itself in the last frame (same kind, nearest).
+                    now.Clear();
+                    for (int i = 0; i < c.BeltItemCount; i++)
+                        now.Add((c.ItemKind[i], new Vector2(Mathf.Lerp(c.ItemPrevX[i], c.ItemX[i], a), Mathf.Lerp(c.ItemPrevY[i], c.ItemY[i], a)), new Vector2(c.ItemDirX[i], c.ItemDirY[i])));
+                    foreach (var it in now)
+                    {
+                        int best = -1; float bestD = 0.35f * 0.35f;
+                        for (int j = 0; j < last.Count; j++) { if (last[j].kind != it.kind) continue; float d = (last[j].at - it.at).sqrMagnitude; if (d < bestD) { bestD = d; best = j; } }
+                        if (best < 0) continue;
+                        moves++;
+                        float along = Vector2.Dot(it.at - last[best].at, it.dir);
+                        if (along < -0.03f) { back++; worstBack = Mathf.Max(worstBack, -along); }
+                    }
+                    last.Clear(); foreach (var it in now) last.Add((it.kind, it.at));
+                    // Monsters where every drawer puts them (WorldKit.Between): the step each frame.
+                    for (int s = 0; s < c.Enemies.High; s++)
+                    {
+                        if (!c.Enemies.Alive[s]) continue;
+                        WorldKit.Between(p.Enemies, c.Enemies, s, a, out float x, out float y, out _);
+                        long key = ((long)s << 32) | (uint)c.Enemies.Generation[s];
+                        var here = new Vector2(x, y);
+                        if (walk.TryGetValue(key, out var w)) { w.steps.Add((here - w.at).magnitude); walk[key] = (here, w.steps); }
+                        else walk[key] = (here, new List<float>());
+                    }
+                    if (speed == 1 && shots < 4 && t >= shotAt) { Photo(System.IO.Path.Combine(dir, $"belts-{shots}.png")); shots++; shotAt = t + 0.25f; }
+                }
+                // A walker: one that went on moving the whole window. A stall: a frame it stood while walking (under a quarter of its usual step).
+                int walkers = 0, steps = 0, stalls = 0;
+                foreach (var w in walk.Values)
+                {
+                    if (w.steps.Count < 30) continue;
+                    var sorted = new List<float>(w.steps); sorted.Sort();
+                    float usual = sorted[sorted.Count / 2];
+                    if (usual < 0.004f) continue;
+                    walkers++;
+                    foreach (var st in w.steps) { steps++; if (st < usual * 0.25f) stalls++; }
+                }
+                var fs = new List<float>(frames); fs.Sort();
+                float median = fs[fs.Count / 2], worst = fs[fs.Count - 1];
+                int hitches = 0; foreach (var f in frames) if (f > median * 2f && f > 25f) hitches++;
+                Check($"belt items never go back at {speed}x", moves > 200 && back == 0, $"{moves} item moves over {frames.Count} frames, {back} backward (worst {worstBack:0.000} m)");
+                Check($"monsters move every frame at {speed}x", walkers >= 5 && stalls <= steps / 50, $"{walkers} walking monsters, {stalls} of {steps} frames standing still mid walk");
+                Check($"frames even at {speed}x", hitches <= frames.Count / 50 && worst < 120f, $"{frames.Count} frames, median {median:0.0} ms, worst {worst:0} ms, {hitches} over twice the median; film fill {runner.AvgFillMs:0.00} ms a tick");
+            }
+            ui.ReplayControl(new UiReplayCommand { play = false });
+            bool left = false; ui.LeaveReplay(() => left = true); yield return WaitFor(() => left, 5f);
         }
 
         // ---------- what a frame costs on a big night base at 3 times speed (13 Nov, design) ----------

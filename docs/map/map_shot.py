@@ -6,7 +6,7 @@ of the maps. As long as I can zoom in and move around, I can verify anything on 
     make map-shot MAP=abbey              the whole map and every spot
     make map-shot MAP=abbey SPOT=ramp-plateau_2
 
-Writes docs/map/shots/<map>/whole.png and docs/map/shots/<map>/<spot>.png.
+Writes tmp/map-shots/<map>/whole.png and tmp/map-shots/<map>/<spot>.png.
 
 What is drawn, all read from the map file through content/terrain.py (the makers' own reading of the ground):
 - ground: grass, grey rock, blue water, tan raised ground; every tile is shaded by its height (lighter is higher), so a ramp's
@@ -18,7 +18,7 @@ What is drawn, all read from the map file through content/terrain.py (the makers
 
 Tower sight: make map-shot MAP=abbey SIGHT=content/his-bases/n3.json (or SIGHT=start for the map's start set) draws each tower's
 reach ring and the road points in it, green where the rules say it sees them, red where a cliff hides them (21 Nov: only a cliff in front of a tower below a plateau hides; walls, trees and towers never do); the answer comes from the
-rules (Hollowtide.Headless sight), never from a copy of their sight rule. Into docs/map/shots/<map>/sight-<base>/.
+rules (Hollowtide.Headless sight), never from a copy of their sight rule. Into tmp/map-shots/<map>/sight-<base>/.
 
 Spots: one per ramp (ramp-<plateau id>), rift (rift-<id>), gate (gate-<n>) and the start camp (start-camp), plus any written in
 docs/map/spots/<map>.json as {"<name>": {"at": [x, y], "size": <tiles across>, "label": "<words>"}}.
@@ -266,7 +266,7 @@ def save(img, path):
 def shoot(name, only=None, out_dir=None):
     m = json.load(open(os.path.join(REPO, "content", "maps", name + ".json")))
     m["_file"] = name
-    out_dir = out_dir or os.path.join(HERE, "shots", name)
+    out_dir = out_dir or os.path.join(REPO, "tmp", "map-shots", name)
     os.makedirs(out_dir, exist_ok=True)
     hw, hh = m["width"] / 2, m["height"] / 2
     made = []
@@ -343,11 +343,11 @@ def draw_sight(cv, data, tower_ids=None):
 
 
 def shoot_sight(name, base=None, out_dir=None):
-    """The whole map with every tower's sight, and one close-up per tower, into docs/map/shots/<map>/sight-<base>/."""
+    """The whole map with every tower's sight, and one close-up per tower, into tmp/map-shots/<map>/sight-<base>/."""
     m = json.load(open(os.path.join(REPO, "content", "maps", name + ".json")))
     data = ask_sight(name, base)
     tag = os.path.basename(base)[:-5] if base else "start"
-    out_dir = out_dir or os.path.join(HERE, "shots", name, "sight-" + tag)
+    out_dir = out_dir or os.path.join(REPO, "tmp", "map-shots", name, "sight-" + tag)
     os.makedirs(out_dir, exist_ok=True)
     hw, hh = m["width"] / 2, m["height"] / 2
     m.setdefault("prebuilt", {})

@@ -2278,27 +2278,29 @@
 <text x="1420.0" y="683" font-size="13" fill="#333">dense forest: a wall of trees</text>
 <text x="1420.0" y="707" font-size="13" fill="#111" font-weight="bold">tan with a dark rim</text>
 <text x="1420.0" y="724" font-size="13" fill="#333">high ground; pale bar = ramp up</text>
-<text x="1420.0" y="748" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
-<text x="1420.0" y="765" font-size="13" fill="#333">a ruin and what it gives</text>
-<text x="1420.0" y="795" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
-<text x="1420.0" y="815" font-size="12" fill="#333">   12 tiles  grove of 8 1x</text>
-<text x="1420.0" y="830" font-size="12" fill="#333">   15 tiles  quarry 1x</text>
-<text x="1420.0" y="845" font-size="12" fill="#333">   15 tiles  quarry 0.5x</text>
-<text x="1420.0" y="860" font-size="12" fill="#333">   16 tiles  grove of 9 1x</text>
-<text x="1420.0" y="875" font-size="12" fill="#333">   17 tiles  grove of 7 0.5x</text>
-<text x="1420.0" y="890" font-size="12" fill="#333">   17 tiles  iron 1x</text>
-<text x="1420.0" y="905" font-size="12" fill="#333">   17 tiles  grove of 8 1x</text>
-<text x="1420.0" y="920" font-size="12" fill="#333">   18 tiles  grove of 8 1x</text>
-<text x="1420.0" y="935" font-size="12" fill="#333">   19 tiles  grove of 8 1x</text>
-<text x="1420.0" y="950" font-size="12" fill="#333">   20 tiles  coal 1x</text>
-<text x="1420.0" y="965" font-size="12" fill="#333">   37 tiles  iron 1x</text>
-<text x="1555.0" y="815" font-size="12" fill="#333">   46 tiles  grove of 8 1x</text>
-<text x="1555.0" y="830" font-size="12" fill="#333">   49 tiles  copper 1x</text>
-<text x="1555.0" y="845" font-size="12" fill="#333">   49 tiles  quarry 2x</text>
-<text x="1555.0" y="860" font-size="12" fill="#333">   51 tiles  coal 2x</text>
-<text x="1555.0" y="875" font-size="12" fill="#333">   53 tiles  grove of 8 2x</text>
-<text x="1555.0" y="890" font-size="12" fill="#333">   55 tiles  silver 2x</text>
-<text x="1555.0" y="905" font-size="12" fill="#333">   57 tiles  copper 0.5x</text>
-<text x="1555.0" y="920" font-size="12" fill="#333">   64 tiles  iron 2x</text>
-<text x="1555.0" y="935" font-size="12" fill="#333">   68 tiles  silver 1x</text>
+<text x="1420.0" y="748" font-size="13" fill="#111" font-weight="bold">tan fading to green</text>
+<text x="1420.0" y="765" font-size="13" fill="#333">the ramp's slope, down from the bar</text>
+<text x="1420.0" y="789" font-size="13" fill="#111" font-weight="bold">brown diamond</text>
+<text x="1420.0" y="806" font-size="13" fill="#333">a ruin and what it gives</text>
+<text x="1420.0" y="836" font-size="14" fill="#111" font-weight="bold">Distance from the keep</text>
+<text x="1420.0" y="856" font-size="12" fill="#333">   12 tiles  grove of 8 1x</text>
+<text x="1420.0" y="871" font-size="12" fill="#333">   15 tiles  quarry 1x</text>
+<text x="1420.0" y="886" font-size="12" fill="#333">   15 tiles  quarry 0.5x</text>
+<text x="1420.0" y="901" font-size="12" fill="#333">   16 tiles  grove of 9 1x</text>
+<text x="1420.0" y="916" font-size="12" fill="#333">   17 tiles  grove of 7 0.5x</text>
+<text x="1420.0" y="931" font-size="12" fill="#333">   17 tiles  iron 1x</text>
+<text x="1420.0" y="946" font-size="12" fill="#333">   17 tiles  grove of 8 1x</text>
+<text x="1420.0" y="961" font-size="12" fill="#333">   18 tiles  grove of 8 1x</text>
+<text x="1555.0" y="856" font-size="12" fill="#333">   19 tiles  grove of 8 1x</text>
+<text x="1555.0" y="871" font-size="12" fill="#333">   20 tiles  coal 1x</text>
+<text x="1555.0" y="886" font-size="12" fill="#333">   37 tiles  iron 1x</text>
+<text x="1555.0" y="901" font-size="12" fill="#333">   46 tiles  grove of 8 1x</text>
+<text x="1555.0" y="916" font-size="12" fill="#333">   49 tiles  copper 1x</text>
+<text x="1555.0" y="931" font-size="12" fill="#333">   49 tiles  quarry 2x</text>
+<text x="1555.0" y="946" font-size="12" fill="#333">   51 tiles  coal 2x</text>
+<text x="1555.0" y="961" font-size="12" fill="#333">   53 tiles  grove of 8 2x</text>
+<text x="1690.0" y="856" font-size="12" fill="#333">   55 tiles  silver 2x</text>
+<text x="1690.0" y="871" font-size="12" fill="#333">   57 tiles  copper 0.5x</text>
+<text x="1690.0" y="886" font-size="12" fill="#333">   64 tiles  iron 2x</text>
+<text x="1690.0" y="901" font-size="12" fill="#333">   68 tiles  silver 1x</text>
 </svg>

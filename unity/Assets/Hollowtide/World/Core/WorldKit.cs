@@ -59,10 +59,15 @@ namespace Hollowtide.World
         // 20 Nov (Yassine: the selection square on a slope "doesn't fit the building"): the slope is measured at the piece's OWN ends,
         // halfAlong and halfAcross metres from its middle (a belt piece: half a tile, the default; ui's bars and outlines: half their
         // size), so a 3 m side of a square has its corners on the ground, not a chord measured over the one tile round its middle.
+        // 22 Nov (belt-edge, his shot: a belt beside raised ground hung tipped and dark over the step): the ground is measured just inside
+        // the piece's own edges (Inside of the way to each), then the slope carried out to the edges. A point exactly on a cell's edge is
+        // the NEXT cell's ground, so a piece at the foot of a step on its north or east side took the step's height for one edge; on a
+        // ramp the ground is straight inside a cell, so the ends land where they did and neighbours still meet.
+        const float Inside = 0.98f;
         public static Matrix4x4 GroundTile(System.Func<float, float, float> heightAt, Vector2 at, float yawDegrees, Vector3 scale, float lift = 0f, float halfAlong = 0f, float halfAcross = 0f)
         {
             float tileHalf = Hollowtide.Bridge.RenderSnapshot.TileSize * 0.5f;
-            float h = halfAlong > 0.01f ? halfAlong : tileHalf, w = halfAcross > 0.01f ? halfAcross : tileHalf;
+            float h = (halfAlong > 0.01f ? halfAlong : tileHalf) * Inside, w = (halfAcross > 0.01f ? halfAcross : tileHalf) * Inside;
             var yaw = Quaternion.Euler(0f, yawDegrees, 0f);
             var f = yaw * Vector3.forward; var r = yaw * Vector3.right;
             float f0 = heightAt(at.x - f.x * h, at.y - f.z * h), f1 = heightAt(at.x + f.x * h, at.y + f.z * h);

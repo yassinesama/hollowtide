@@ -1472,6 +1472,79 @@ namespace Hollowtide.World
             if (rig != null) { CameraRig.NoInput = true; rig.Locked = false; rig.Yaw = 90f; rig.Jump(WorldKit.ToWorld(mid.x, mid.y, 1f), 14f); for (int f = 0; f < 25; f++) yield return null; Photo(System.IO.Path.Combine(dir, "1-belt-up-the-ramp-side.png")); yield return new WaitForEndOfFrame(); }
             Check("a belt up a ramp lies on its slope: each piece's ends on the drawn ground and on its neighbour's (3 cm)", onSlope > 0 && Mathf.Abs(worst) <= 0.03f && Mathf.Abs(worstJoin) <= 0.03f && worstGap <= 0.03f,
                   $"{ends.Count} pieces near the ramp, {onSlope} on its slope (steepest grade here {mapGrade:0.00}); worst end {worst * 100f:+0;-0} cm off the drawn ground at ({worstAt.x:0.0}, {worstAt.z:0.0}), worst join {worstJoin * 100f:+0;-0} cm up or down, {worstGap * 100f:0} cm apart; 1-belt-up-the-ramp-side.png");
+
+            // 22 Nov (belt-edge, his F12 shot: a belt beside raised ground hung tipped and dark over the step). Belts along the foot and
+            // along the top of a step, one run on each of its four sides: every piece's four corners on its own cell's ground (3 cm), so no
+            // piece takes the next cell's height. And a belt laid straight up a step with no ramp: the rules' answer is logged.
+            var edgeLines = new List<string>(); float edgeWorst = 0f; Vector3 edgeWorstAt = default; int edgeRuns = 0, edgePieces = 0; Vector2? edgeShot = null;
+            var sides = new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
+            int Level(int x, int y) => x < 0 || y < 0 || x >= gw || y >= gh ? -1 : map.GridLevel[y * gw + x];
+            bool Ramp(int x, int y) => x >= 0 && y >= 0 && x < gw && y < gh && map.GridRamp.Length == gw * gh && map.GridRamp[y * gw + x];
+            Vector2 CellMid(int x, int y) => new Vector2(map.GridOriginX + (x + 0.5f) * gc, map.GridOriginY + (y + 0.5f) * gc);
+            float edgeHalf = tile * 0.5f * 0.98f / Mathf.Max(0.01f, belts.Fit);
+            string stepAnswer = null;
+            foreach (bool top in new[] { false, true })
+                foreach (var side in sides)
+                {
+                    // Cells whose neighbour on this side is the other level (no ramp either), with three more such cells in a line along the edge.
+                    var along = new Vector2Int(-side.y, side.x);
+                    var found = new List<(Vector2 a, Vector2 b, Vector2 mid, Vector2Int cell)>();
+                    for (int y = 0; y < gh && found.Count < 40; y++)
+                        for (int x = 0; x < gw && found.Count < 40; x++)
+                        {
+                            bool ok = true;
+                            for (int k = 0; k < 4 && ok; k++)
+                            {
+                                int cx = x + along.x * k, cy = y + along.y * k, nx = cx + side.x, ny = cy + side.y;
+                                int here = Level(cx, cy), there = Level(nx, ny);
+                                ok = here >= 0 && there >= 0 && !Ramp(cx, cy) && !Ramp(nx, ny) && (top ? here > 0 && there < here : here == 0 && there > 0);
+                            }
+                            // The tile of each cell that touches the edge (a cell may hold several tiles).
+                            var toEdge = (Vector2)side * (gc * 0.5f - tile * 0.5f);
+                            if (ok) found.Add((CellMid(x, y) + toEdge, CellMid(x + along.x * 3, y + along.y * 3) + toEdge, CellMid(x + along.x * 1, y + along.y * 1) + toEdge, new Vector2Int(x, y)));
+                        }
+                    found.Sort((p, q) => (p.mid - hero).sqrMagnitude.CompareTo((q.mid - hero).sqrMagnitude));
+                    foreach (var run in found)
+                    {
+                        var lay = new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(run.a), RealSim.SnapTile(run.b) } };
+                        string ans = null;
+                        for (int f = 0; f < 30 && ans == null; f++) { if (ui.TryCheck(lay, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) ans = r.ok ? "ok" : r.reason; yield return null; }
+                        if (ans != "ok") continue;
+                        // Up the step with no ramp, from this run's middle cell to the cell over the edge: only asked, never laid.
+                        if (stepAnswer == null && !top)
+                        {
+                            var upStep = new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(run.mid - (Vector2)side * tile), RealSim.SnapTile(run.mid + (Vector2)side * tile) } };
+                            for (int f = 0; f < 30 && stepAnswer == null; f++) { if (ui.TryCheck(upStep, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) stepAnswer = r.ok ? "ACCEPTED" : r.reason; yield return null; }
+                        }
+                        string laid = null; ui.Send(lay, r => laid = r.ok ? "ok" : r.reason);
+                        yield return WaitFor(() => laid != null, 5f);
+                        if (laid != "ok") continue;
+                        yield return new WaitForSeconds(2.5f);
+                        float runWorst = 0f; int pieces = 0;
+                        for (int i = 0; i < belts.PlacedCount; i++)
+                        {
+                            var m = belts.PlacedAt(i); var c = (Vector3)m.GetColumn(3);
+                            var c2 = new Vector2(c.x, c.z);
+                            if (Vector2.Distance(c2, (run.a + run.b) * 0.5f) > Vector2.Distance(run.a, run.b) * 0.5f + 0.3f) continue;
+                            pieces++;
+                            foreach (var (u, v) in new[] { (-1f, -1f), (-1f, 1f), (1f, -1f), (1f, 1f) })
+                            {
+                                var corner = m.MultiplyPoint3x4(new Vector3(u * edgeHalf, 0f, v * edgeHalf));
+                                float off = corner.y - Ground.At(corner.x, corner.z);
+                                if (Mathf.Abs(off) > Mathf.Abs(runWorst)) runWorst = off;
+                                if (Mathf.Abs(off) > Mathf.Abs(edgeWorst)) { edgeWorst = off; edgeWorstAt = corner; }
+                            }
+                        }
+                        edgeRuns++; edgePieces += pieces;
+                        edgeLines.Add($"{(top ? "top" : "foot")} {(side.x != 0 ? (side.x > 0 ? "east" : "west") : (side.y > 0 ? "north" : "south"))}: {pieces} pieces, worst corner {runWorst * 100f:+0;-0} cm");
+                        if (edgeShot == null && !top && (side.x > 0 || side.y > 0)) edgeShot = run.mid;
+                        break;
+                    }
+                }
+            Debug.Log($"parade {scene}: a belt straight up a step with no ramp: {stepAnswer ?? "not asked (no foot run taken)"}");
+            if (edgeShot is Vector2 es) yield return PhotoAround(dir, "2-belt-at-step-foot", WorldKit.ToWorld(es.x, es.y, 0.3f), 9f);
+            Check("a belt along a step lies on its own ground: each piece's four corners on its cell (3 cm), foot and top, every side", edgeRuns >= 4 && Mathf.Abs(edgeWorst) <= 0.03f,
+                  $"{edgeRuns} runs, {edgePieces} pieces; {string.Join("; ", edgeLines)}; worst {edgeWorst * 100f:+0;-0} cm at ({edgeWorstAt.x:0.0}, {edgeWorstAt.z:0.0}); 2-belt-at-step-foot-*.png");
         }
 
         // ghostground -map maps/abbey (19 Nov, Yassine: "Still the ghost on slope isn't doing well. Fix that."; ghostslope only read the

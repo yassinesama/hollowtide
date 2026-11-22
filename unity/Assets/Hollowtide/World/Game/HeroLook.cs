@@ -500,19 +500,21 @@ namespace Hollowtide.World
         // calls AfterPoses): placed here, in
         // the frame's first step, it followed the pose of the frame before, a frame late on every quick move (21 Nov rerun: 16 cm
         // into his back after the 2H chop, 12 cm off it in the 1H slice, at the end of frame, where the sinking scene measures).
-        RenderSnapshot stackCur; BeltRenderer stackLooks;
+        // Every frame, drawn or not (21 Nov, build 21:22: the world skips its draw work on a frame it will not show, Show with it,
+        // while his clips run on; the stack kept the frame before's place and the sinking scene, which reads every frame, saw it a
+        // frame late against his body: the hood 4 cm in, the distance flipping), from the last snapshot Show was given.
+        RenderSnapshot stackCur; BeltRenderer stackLooks; int stackFrame;
         void StackLater(RenderSnapshot cur, BeltRenderer looks)
         {
             if (current != this) Hook();
-            if (stackCur != null) DrawStack(stackCur, stackLooks);   // no LateUpdate ran since the last frame (no MainBoot): drawn here, as before
-            stackCur = cur; stackLooks = looks;
+            stackCur = cur; stackLooks = looks; stackFrame = Time.frameCount;
         }
         public static void AfterPoses()
         {
             var h = current;
             if (h == null || h.stackCur == null || h.root == null || !h.root.gameObject.activeInHierarchy) return;
+            if (Time.frameCount - h.stackFrame > 8) return;   // the world stopped drawing him (the start menu): no stack either
             h.DrawStack(h.stackCur, h.stackLooks);
-            h.stackCur = null;
         }
 
         void DrawStack(RenderSnapshot cur, BeltRenderer looks)
@@ -538,8 +540,7 @@ namespace Hollowtide.World
             bool aOn = cur.HeroStackItemA >= 0 && OnBack(cur.HeroStackItemA, cur.HeroStackCountA) > 0;
             int first = aOn ? cur.HeroStackItemA : cur.HeroStackItemB;
             float clear = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, aOn ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
-            if (first != heldFirst) { heldOff = heldOffB = float.NaN; heldFirst = first; }   // a new column against his back
-            columnOff = Held(clear, ref heldOff);
+            columnOff = clear;
             SayJump();
             Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
             float behind = 0f;
@@ -551,8 +552,7 @@ namespace Hollowtide.World
             // The second column stands behind the first, and clear of his body too (21 Nov, build 20:16: his right forearm, drawn back
             // for the bow shot, went 15 cm into it; only the first column was measured against him).
             if (behind > 0f && cur.HeroStackCountB > 0 && cur.HeroStackItemB >= 0 && cur.HeroStackItemB < looks.Looks.Count)
-                behind = Mathf.Max(behind, Held(BackClear(looks.Looks[cur.HeroStackItemB], OnBack(cur.HeroStackItemB, cur.HeroStackCountB)), ref heldOffB) - columnOff);
-            else heldOffB = float.NaN;
+                behind = Mathf.Max(behind, BackClear(looks.Looks[cur.HeroStackItemB], OnBack(cur.HeroStackItemB, cur.HeroStackCountB)) - columnOff);
             Column(cur.HeroStackItemB, cur.HeroStackCountB, behind, looks, 0.7f);
 
             float dt = Time.deltaTime / FlightSeconds;
@@ -584,16 +584,6 @@ namespace Hollowtide.World
         public const float ColumnUp = 0.7f, ColumnBehind = 0.215f;
         const float ColumnShrink = 0.75f;
         float columnOff;
-        // A column's distance from his chest: out at once when his body needs more room (nothing goes into it), back towards him
-        // at most HoldBack metres a second (21 Nov, build 21:11: read fresh each frame, the furthest-back point of his hood taken
-        // turn about between two of its points moved the column 9 cm forth and back every frame, even standing).
-        const float HoldBack = 0.3f;
-        float heldOff = float.NaN, heldOffB = float.NaN; int heldFirst = -1;
-        static float Held(float now, ref float held)
-        {
-            held = float.IsNaN(held) ? now : Mathf.Max(now, held - HoldBack * Time.deltaTime);
-            return held;
-        }
 
         // The column's line: where its base would stand with no gap, its up and his facing (the frame Column and BackClear share).
         (Vector3 origin, Vector3 up) ColumnLine()

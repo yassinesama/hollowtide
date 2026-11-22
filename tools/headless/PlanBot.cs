@@ -77,12 +77,20 @@ namespace Hollowtide.Headless
             /// spare wood into towers, towers fed from the pile, ballistas aimed at the coming night). The weaker bots stand for weaker players
             /// and play without them (they lean on towers put up at dusk and a hero in the road).</summary>
             public bool Smart;
-            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Relink = Relink, SpendSpare = SpendSpare, Smart = Smart };
-            public string Json() => new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom, ["relink"] = Relink, ["spendSpare"] = SpendSpare, ["smart"] = Smart, ["moves"] = new JArray(Moves.Select(m => m.Json())) }.ToString(Newtonsoft.Json.Formatting.Indented);
+            /// <summary>22 Nov (the rules bot): its dials; the game's moves are written from them and the map at the start (RulesBot.Expand). Null: a plan of moves.</summary>
+            public JObject? Rules;
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Relink = Relink, SpendSpare = SpendSpare, Smart = Smart, Rules = (JObject?)Rules?.DeepClone() };
+            public string Json()
+            {
+                var o = new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom, ["relink"] = Relink, ["spendSpare"] = SpendSpare, ["smart"] = Smart };
+                if (Rules != null) o["rules"] = Rules;
+                o["moves"] = new JArray(Rules != null ? Enumerable.Empty<JObject>() : Moves.Select(m => m.Json()));
+                return o.ToString(Newtonsoft.Json.Formatting.Indented);
+            }
             public static Plan Read(string file)
             {
                 var j = JObject.Parse(File.ReadAllText(file));
-                return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = j["moves"]!.Select(Move.Parse).ToList(),
+                return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = (j["moves"] ?? new JArray()).Select(Move.Parse).ToList(), Rules = j["rules"] as JObject,
                                   Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Relink = (bool?)j["relink"] ?? true, SpendSpare = (bool?)j["spendSpare"] ?? true, Smart = (bool?)j["smart"] ?? false };
             }
         }
@@ -178,21 +186,28 @@ namespace Hollowtide.Headless
             }
             if (r.Reason == "busy" || r.Reason.StartsWith("too_far")) return Wait(m, r.Reason);
             // Its spot taken (a belt or a building laid since): the nearest free spot within 4 m, as a player would shift it.
+            // 22 Nov (rules bot, seed 7: its one ballista against shield husks was blocked and dropped): a rules plan's tower looks 8 m round.
             if (m.Do == "build" && (r.Reason == "blocked" || r.Reason.StartsWith("belt_crosses")))
-                foreach (var off in Around(4))
+                foreach (var off in Around(plan.Rules != null && T.FindBuilding(m.Kind) >= 0 && T.Buildings[T.FindBuilding(m.Kind)].Role == BuildingRole.Tower ? 8 : 4))
                 {
                     var at = m.At + off;
-                    if (Blind(m.Kind, at)) continue;
+                    if (Blind(m.Kind, at)) { shiftRefused["blind"] = shiftRefused.GetValueOrDefault("blind") + 1; continue; }
                     var r2 = sim.Apply(new PlaceBuilding(m.Kind, at, m.Rot));
-                    if (!r2.Ok) continue;
+                    if (!r2.Ok) { shiftRefused[r2.Reason] = shiftRefused.GetValueOrDefault(r2.Reason) + 1; continue; }
                     Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)} taken, moved to ({at.x:0.#},{at.y:0.#})");
                     m.At = at;
                     if (r2.Reason != Reasons.WalkToBuild && r2.Id != 0) ids[m.Id] = r2.Id;
                     Done++;
                     return Settle(m, null);
                 }
-            return Settle(m, "skipped: " + r.Reason);
+            // a free spot round it the pile could not pay yet: wait for the money, as for any move
+            var shortOf = shiftRefused.Keys.FirstOrDefault(k => k.StartsWith("not_enough_"));
+            if (shortOf != null && plan.Rules != null) { shiftRefused.Clear(); return Wait(m, shortOf); }
+            var why = r.Reason + (shiftRefused.Count > 0 ? " (round it: " + string.Join(", ", shiftRefused.OrderByDescending(kv => kv.Value).Take(3).Select(kv => $"{kv.Key} {kv.Value}")) + ")" : "");
+            shiftRefused.Clear();
+            return Settle(m, "skipped: " + why);
         }
+        readonly Dictionary<string, int> shiftRefused = new Dictionary<string, int>();
 
         string lastWait = "";
         /// <summary>
@@ -670,7 +685,7 @@ namespace Hollowtide.Headless
             {
                 if (!St.Buildings.TryResolve(id, out int fs)) continue;
                 string k = T.Buildings[St.Buildings.Items[fs].Kind].Name;
-                string? rule = k == "ballista_mast" || k == "catapult" ? (off.Contains("counter") ? "boss" : CounterFocus(k, id)) : FocusOf.GetValueOrDefault(k);
+                string? rule = k == "ballista_mast" && plan.Rules != null ? "strongest" : k == "ballista_mast" || k == "catapult" ? (off.Contains("counter") ? "boss" : CounterFocus(k, id)) : FocusOf.GetValueOrDefault(k);
                 if (rule == null || (focusRule.TryGetValue(id, out var had) && had == rule)) continue;
                 if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) focusRule[id] = rule;
             }

@@ -385,9 +385,11 @@ namespace Hollowtide.Headless
                 commandLog.WriteLine(header.ToString(Newtonsoft.Json.Formatting.None));
                 sim.Recorder = (tick, cmd) => commandLog.WriteLine(CommandLog.Line(tick, cmd));
             }
+            if (plan?.Rules != null) plan = RulesBot.Expand(contentDir, set, mapName, seed, nights, plan);   // 22 Nov: the rules bot writes its moves from the map and the waves
             var planBot = plan != null ? new PlanBot(sim, plan) : null;   // 21 Nov: the base plan bot, player commands only
             var liveRifts = SenseRules.LiveRifts(sim, Path.Combine(contentDir, "maps", mapName + ".json"));   // 21 Nov: roads monsters walk
             if (planBot != null) planBot.Live = liveRifts;
+            var rulesLive = plan?.Rules != null ? new RulesBot.Live(sim, plan, planBot!.Log) : null;   // 22 Nov: the rules bot's hero at night
             var bot = human != null || plan != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
             var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? (plan != null ? "plan " + plan.Name : "human"), Version = human != null ? "human" : plan != null ? "plan-1" : bot.Version, Ring = sim.State.Ring };
             int nextCommand = 0;
@@ -475,7 +477,7 @@ namespace Hollowtide.Headless
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
                 if (bot != null) { tickClock.Restart(); bot.Step(); botTicks += tickClock.ElapsedTicks; }
-                else if (planBot != null) { tickClock.Restart(); planBot.Step(); botTicks += tickClock.ElapsedTicks; }
+                else if (planBot != null) { tickClock.Restart(); planBot.Step(); rulesLive?.Step(); botTicks += tickClock.ElapsedTicks; }
                 else
                 {
                     if (nextCommand >= human.Commands.Count) break;                                // his log ends here: the row says how far it went

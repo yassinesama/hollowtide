@@ -15,3 +15,14 @@ His ask: "have some bots that play the game well enough, that you can see go thr
 - `sense --bots strong=bots/strong.json,average=bots/average.json,lazy=bots/lazy.json,newcomer`: five sense rules at each dusk (SenseRules.cs: near the fire, every tower fed, no belt to nowhere, every tower sees the road, spends what came in), one block per bot with where each rule broke first. Exit 1 when the average or lazy plan bot breaks near, fed, belts or faces.
 - `plan-films --bots strong=...,average=...,lazy=... --seed 1`: one film per bot (the tournament's film writer) into out/bots-films/films/ for the Replays menu (films play on his Mono build; records do not), and each bot's base at each dusk in bases/. `python3 tools/headless/bot_shots.py out/bots-films/bases out/bots-films/shots` draws them with map_shot's sight view.
 - Seeds: plan_from_log.py (his own game's builds, in his order), plan_from_bases.py (his 12 saved bases), plan_variants.py (average and lazy from the strong plan).
+
+## The rules bot (22 Nov, his design: docs/briefs/BRIEF-rules-bot.md)
+
+A bot made of rules that read the map and the waves, so it plays any map. RulesBot.cs; its numbers are dials in a plan file's "rules" block (bots/rules.json). At the start of a game the rules read the map once (trees, the roads monsters walk, wall lines across them, the spots a tower reaches the road from) and every wave of the game, and write the moves the plan bot then plays.
+
+- Economy: lumber camps on the richest stands of trees, off the road, some with a sawmill in front, more camps after each night.
+- Defence, for each night from what it sends: towers from its strength; their kinds from each tower's own counters (the "vs" of its row, for its reach and price), archers weighed heavier, a share of each crowd to the splash tower by the walls; where they reach the most road, overlapping, near the fire and the walls first; wall lines across the road where the towers reach most, more lines before a charger comes.
+- Stone from a night on: mines into masons, the walls up a step at a time, the towers nearest them up a tier, a combiner of wood and stone into a tower.
+- At night the hero keeps his distance, aims at archers in reach, else the boss, and meets the boss with the sword at the last wall.
+- Ballistas aim at the strongest. Nothing names a monster: a kind is read by its row.
+- `make bots-play PLAN=tools/headless/bots/rules.json [MAP=valley]`, `RULES_DEBUG=1` prints each night's strength, tower count and kind shares. `make bots-search START=tools/headless/bots/rules.json OUT=<run> [MAP=abbey,valley]` tunes the dials (one score over every map named).

@@ -73,10 +73,10 @@ namespace Hollowtide.Headless
                 Tournament.OnTick = sim => Moment(sim, momentDir, momentNight);
             }
             var watch = Stopwatch.StartNew();
-            var games = Games(contentDir, plan, map, seeds, nights, Tournament.trace > 0 ? 1 : 0);
+            var games = map.Split(',', StringSplitOptions.RemoveEmptyEntries).SelectMany(mp => Games(contentDir, plan, mp, seeds, nights, Tournament.trace > 0 ? 1 : 0)).ToArray();
             foreach (var g in games)
             {
-                Console.WriteLine($"seed {g.Seed}: {(g.LostNight > 0 ? $"fire out on night {g.LostNight}" : $"held to night {g.LastNight}")}; {g.PlanDone} moves made, {g.PlanSkipped.Count} skipped; " +
+                Console.WriteLine($"{(map.Contains(',') ? g.Map + " " : "")}seed {g.Seed}: {(g.LostNight > 0 ? $"fire out on night {g.LostNight}" : $"held to night {g.LastNight}")}; {g.PlanDone} moves made, {g.PlanSkipped.Count} skipped; " +
                                   "fire lowest per night " + string.Join(" ", g.Nights.Select(n => $"{n.LowestCorePct:0}%")));
                 foreach (var n in g.Nights)
                 {
@@ -343,6 +343,8 @@ namespace Hollowtide.Headless
             string outDir = Path.Combine(Tournament.HeadlessDir(), "out", Arg("--out", "plan-search"));
             Directory.CreateDirectory(outDir);
             var rnd = new Random(int.Parse(Arg("--rng", "1")));
+            var maps = map.Split(',', StringSplitOptions.RemoveEmptyEntries);   // 22 Nov: a rules plan learns from several maps at once (--map abbey,valley)
+            map = maps[0];
             var sp = Spots.Find(contentDir, map);
             Console.WriteLine($"spots: {sp.Camps.Count} camp, {sp.Towers.Count} tower, {sp.Mills.Count} sawmill, {sp.Mines.Count} stone mine, {sp.Catapults.Count} catapult, {sp.RoadWalls.Count} road wall");
             var pool = new List<PlanBot.Plan>();
@@ -364,6 +366,8 @@ namespace Hollowtide.Headless
                     v.Moves.InsertRange(Math.Min(at, v.Moves.Count), add);
                     pool.Add(v);
                 }
+            var rulesStart = pool.Where(x => x.Rules != null).ToList();
+            for (int k = 0; rulesStart.Count > 0 && pool.Count < keep * 2; k++) { var v = rulesStart[k % rulesStart.Count].Copy(); v.Name += $"-n{k}"; v.Rules = NudgeRules(v.Rules!, rnd); pool.Add(v); }
             while (pool.Count < keep * 2) pool.Add(maker0.Random(4 + rnd.Next(8)));
             var scored = new List<(PlanBot.Plan plan, Score score)>();
             var lines = new List<string>();
@@ -378,18 +382,20 @@ namespace Hollowtide.Headless
                     {
                         var parent = scored[Math.Min(scored.Count - 1, (int)(rnd.NextDouble() * rnd.NextDouble() * scored.Count))].plan;
                         var child = parent.Copy(); child.Name = $"g{g}k{k}";
+                        if (child.Rules != null) { child.Rules = NudgeRules(child.Rules, rnd); todo.Add(child); continue; }   // 22 Nov: a rules plan's search tunes its dials
                         var mk = new Maker(sp, rnd, child);
                         for (int t = 1 + rnd.Next(3); t > 0; t--) mk.Nudge(child);
                         todo.Add(child);
                     }
                 var results = new (PlanBot.Plan, Score)[todo.Count];
-                var games = new Tournament.GameResult[todo.Count * seeds.Count];
+                int per = seeds.Count * maps.Length;
+                var games = new Tournament.GameResult[todo.Count * per];
                 Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, i =>
                 {
                     Sets.Value ??= ContentSet.FromDirectory(contentDir);
-                    games[i] = Tournament.Play(contentDir, Sets.Value, "plan", map, seeds[i % seeds.Count], nights, plan: todo[i / seeds.Count].Copy());
+                    games[i] = Tournament.Play(contentDir, Sets.Value, "plan", maps[i % per / seeds.Count], seeds[i % seeds.Count], nights, plan: todo[i / per].Copy());
                 });
-                for (int i = 0; i < todo.Count; i++) results[i] = (todo[i], ScoreOf(games.Skip(i * seeds.Count).Take(seeds.Count)));
+                for (int i = 0; i < todo.Count; i++) results[i] = (todo[i], ScoreOf(games.Skip(i * per).Take(per)));
                 scored.AddRange(results);
                 scored = scored.OrderByDescending(x => x.Item2).Take(keep).ToList();
                 var best = scored[0];
@@ -398,7 +404,7 @@ namespace Hollowtide.Headless
                 File.WriteAllText(Path.Combine(outDir, "best.json"), best.plan.Json());
                 if (g == 0 || best.plan.Name.StartsWith($"g{g}k"))
                 {   // the file must hold everything the plan plays by: read it back and play it again (a field left out of Json once lost the hero's spot)
-                    var again = ScoreOf(Games(contentDir, PlanBot.Plan.Read(Path.Combine(outDir, "best.json")), map, seeds, nights));
+                    var again = ScoreOf(maps.SelectMany(mp => Games(contentDir, PlanBot.Plan.Read(Path.Combine(outDir, "best.json")), mp, seeds, nights)));
                     if (again.CompareTo(best.score) != 0) throw new InvalidOperationException($"best.json plays {again}, the search scored {best.score}");
                 }
                 for (int k = 0; k < scored.Count; k++) File.WriteAllText(Path.Combine(outDir, $"kept-{k}.json"), scored[k].plan.Json());
@@ -486,6 +492,14 @@ namespace Hollowtide.Headless
             Console.WriteLine(Tournament.Films(contentDir, outDir, results, names, new[] { map }, 1, nights, Math.Max(1, Environment.ProcessorCount - 2), false, plans, picks,
                                                r => char.ToUpper(r.Who[0]) + r.Who.Substring(1) + " bot"));
             return 0;
+        }
+
+        /// <summary>22 Nov (the rules bot): one to three of its dials a step up or down.</summary>
+        static Newtonsoft.Json.Linq.JObject NudgeRules(Newtonsoft.Json.Linq.JObject rules, Random rnd)
+        {
+            var d = RulesBot.Dials.Parse(rules);
+            for (int t = 1 + rnd.Next(3); t > 0; t--) d.Nudge(rnd);
+            return d.Json();
         }
 
         /// <summary>Nights held: the last night played, or the one before the fire fell.</summary>

@@ -17,7 +17,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.dirname(HERE)
 OAK = os.path.join(HERE, "oak")
-SHOTS = os.path.join(DOCS, "playtest", "2026-11-08-stone")
+SHOTS = os.path.join(HERE, "how-to-play")  # the 8 Nov game shots
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 

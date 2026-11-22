@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.dirname(HERE)
 PAGE = os.path.join(DOCS, "itch-page.html")
 OAK = os.path.join(HERE, "oak")
-SHOTS = os.path.join(DOCS, "playtest", "2026-11-08-stone")
+SHOTS = os.path.join(HERE, "how-to-play")  # the 8 Nov game shots
 
 
 def pic(path, box=None, width=640):
@@ -167,7 +167,7 @@ def main():
         "Every bar button shows its letter: Belt B, Fork F, Merge M, Lumber camp L, Mine I, Arrow tower 1, Wooden wall V, Gate G, Storehouse T.",
         "The bar has seven groups on keys 1 to 7: Belts, Gather, Refine, Store, Towers, Walls, Tools. Letters pick one "
         "thing: Belt B, Junction F, Lumber camp L, Mine I, Storehouse T, Gate G, Take down X.")
-    src = "<li>/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/playtest/2026-11-08-stone holds the 8 Nov game shots; docs/art/oak the Blender renders.</li>"
+    src = "<li>/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/how-to-play holds the 8 Nov game shots; docs/art/oak the Blender renders.</li>"
     if src not in page:
         page = page.replace("</ul></details>", src + "\n</ul></details>")
     for bad in ("\u2014", "\u2013"):

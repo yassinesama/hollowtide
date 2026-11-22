@@ -24,11 +24,13 @@ fi
 # itself writes (the synced rules in Bridge/Sim, the content copy in Resources/Content, the build stamp).
 # The mark lives beside the side folder, not in it: Unity empties the side folder when it builds (21 Nov 19:58, the first mark was
 # wiped, find compared against nothing and three files saved mid build went unseen). A missing mark fails the run.
+# Also left out: Assets/Resources/PerformanceTestRunInfo.json and PerformanceTestRunSettings.json, which Unity's performance test
+# package writes there during every build (21 Nov 21:52, the guard failed a build on them; no session had saved anything).
 SAVED_MARK="$ROOT/unity/build/.run-start-${SIDE_DIR:-mac-side}"; touch "$SAVED_MARK"
 saved_during_run() {
   [ -f "$SAVED_MARK" ] || { echo "the run's start mark $SAVED_MARK is gone, cannot tell what was saved during the build"; return; }
   find "$ROOT/unity/Assets" -type f \( -name "*.cs" -o -name "*.json" -o -name "*.shader" -o -name "*.asmdef" \) -newer "$SAVED_MARK" \
-    -not -path "*/Bridge/Sim/*" -not -path "*/Resources/Content/*" -not -name "BuildStamp.txt" | sed "s|$ROOT/||"
+    -not -path "*/Bridge/Sim/*" -not -path "*/Resources/Content/*" -not -name "BuildStamp.txt" -not -name "PerformanceTestRun*.json" | sed "s|$ROOT/||"
 }
 make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
 # 19 Nov (design: content's half-saved abbey.json went into a build and every abbey scene ran on maps/first): the build takes the

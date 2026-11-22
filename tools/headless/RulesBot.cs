@@ -241,7 +241,11 @@ namespace Hollowtide.Headless
             public Writer(Sim sim, MapRead map, Dials d) { this.sim = sim; this.map = map; this.d = d; covered = new int[map.Road.Count]; }
 
             string Id(string p) => p + (n++);
-            void Build(string id, string kind, Vec2 at) { Moves.Add(new PlanBot.Move { Do = "build", Id = id, Kind = kind, At = at }); used.Add(at); }
+            void Build(string id, string kind, Vec2 at) { Moves.Add(new PlanBot.Move { Do = "build", Id = id, Kind = kind, At = at }); used.Add(at); if (kind == "lumber_camp") campsAt.Add(at); }
+            readonly List<Vec2> campsAt = new List<Vec2>();
+            /// <summary>His grove rule (22 Nov): a camp here would have this many trees of its own among the camps planned (and these).</summary>
+            float Share(Vec2 at, IEnumerable<Vec2>? more = null) => SenseRules.GroveShare(at, map.Woods, campsAt.Concat(more ?? Enumerable.Empty<Vec2>()).Where(c => Vec2.Dist(c, at) > 0.5f).ToList(), map.CampRadius);
+            bool Rich(Vec2 at, IEnumerable<Vec2>? more = null) => Share(at, more) >= SenseRules.TreesPerCamp - 0.01f;
             void Link(string a, string b) => Moves.Add(new PlanBot.Move { Do = "link", From = a, To = b });
             bool Free(Vec2 at, float r) => used.All(u => Vec2.Dist(u, at) >= r);
             int Trees(Vec2 at) => map.Woods.Count(t => Vec2.Dist(t, at) <= map.CampRadius);
@@ -258,7 +262,7 @@ namespace Hollowtide.Headless
                 foreach (var at in map.Spots.Camps.Select(c => (c, t: Trees(c))).Where(x => x.t >= d.TreesPerCamp && OffRoad(x.c)).OrderBy(x => Exposed(x.c)).ThenByDescending(x => x.t).ThenBy(x => Vec2.Dist(x.c, map.Fire)).Select(x => x.c))
                 {
                     if (camps.Count >= total) break;
-                    if (camps.All(c => Vec2.Dist(c, at) >= d.CampSpacing)) camps.Add(at);
+                    if (camps.All(c => Vec2.Dist(c, at) >= d.CampSpacing) && Rich(at, camps)) camps.Add(at);
                 }
                 var later = camps.Skip(d.Camps).ToList();   // the richest first, then nearest the fire
                 camps = camps.Take(d.Camps).OrderBy(c => Vec2.Dist(c, map.Fire)).ToList();
@@ -371,7 +375,7 @@ namespace Hollowtide.Headless
                 if (best is not { } b) return false;
                 foreach (int i in b.covers) covered[i]++;
                 var t = Id("tower");
-                var camp = map.Spots.Camps.Where(c => Vec2.Dist(c, b.at) <= 12 && Free(c, 3) && Trees(c) >= 1 && OffRoad(c)).OrderBy(c => Exposed(c)).ThenBy(c => Vec2.Dist(c, b.at)).Cast<Vec2?>().FirstOrDefault();
+                var camp = map.Spots.Camps.Where(c => Vec2.Dist(c, b.at) <= 12 && Free(c, 3) && Rich(c) && OffRoad(c)).OrderBy(c => Exposed(c)).ThenBy(c => Vec2.Dist(c, b.at)).Cast<Vec2?>().FirstOrDefault();
                 if (camp is Vec2 cv) { var c = Id("camp"); Build(c, "lumber_camp", cv); Build(t, kind, b.at); Link(c, t); }
                 else Build(t, kind, b.at);
                 towers.Add((t, kind, b.at));
@@ -410,7 +414,7 @@ namespace Hollowtide.Headless
             {
                 var at = map.Spots.Mills.Where(m => Vec2.Dist(m, tower.at) <= 8 && Free(m, 3)).OrderBy(m => Vec2.Dist(m, tower.at)).Cast<Vec2?>().FirstOrDefault();
                 var mine = map.Spots.Mines.Where(m => Free(m, 4)).OrderBy(m => Vec2.Dist(m, tower.at)).Cast<Vec2?>().FirstOrDefault();
-                var camp = map.Spots.Camps.Where(c => Free(c, 3)).OrderBy(c => Vec2.Dist(c, tower.at)).Cast<Vec2?>().FirstOrDefault();
+                var camp = map.Spots.Camps.Where(c => Free(c, 3) && Rich(c)).OrderBy(c => Vec2.Dist(c, tower.at)).Cast<Vec2?>().FirstOrDefault();
                 if (at is not Vec2 a || mine is not Vec2 mi || camp is not Vec2 ca) return;
                 var co = Id("comb"); var c = Id("camp"); var m = Id("mine");
                 Build(c, "lumber_camp", ca); Build(m, "mine", mi); Build(co, "combiner", a);

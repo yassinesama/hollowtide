@@ -24,6 +24,8 @@ namespace Hollowtide.Headless
     ///   trunk    "one belt, or just a few": TrunkLines separate belt lines at most plus one per TowersPerLine towers, and PiecesPerFeeder
     ///            belt pieces per camp, mine and maker
     ///   guarded  every belt piece is out of an archer's shot of the open road, or in a tower's reach
+    ///   grove    every lumber camp has TreesPerCamp trees of its own share in reach (a tree two camps reach is half each, a bare one
+    ///            counts since it grows back), and none stands on a grove cut bare (every tree in its reach empty)
     ///   stone    from the first night a monster that burns wood comes: no wooden wall stands, every tower that has a stone step has taken
     ///            it, and half the towers or more shoot stone ammo
     /// Each broken rule is one line "rule: what, where".
@@ -32,7 +34,9 @@ namespace Hollowtide.Headless
     {
         public static readonly string[] Names = { "near", "fed", "belts", "faces", "spends", "safe", "counter", "trunk", "guarded" };
         /// <summary>His rules (22 Nov): a search may never trade these for a score; they come before every other measure.</summary>
-        public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone" };
+        public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone", "grove" };
+        /// <summary>His "tree regrow and the max amount of lumberjack around a place": a camp's own share of the trees in its reach (a tree two camps reach counts half to each), bare ones included since they grow back.</summary>
+        public const float TreesPerCamp = 4;
         /// <summary>
         /// His "one belt, or just a few": this many separate belt lines at most (a line: belt pieces that touch), plus one for every
         /// TowersPerLine towers standing (22 Nov: a flat 3 made the first search cut the strong plan to 18 moves and fall on night 2).
@@ -115,12 +119,34 @@ namespace Hollowtide.Headless
         /// <summary>The camp at this spot is safe: out of reach of every point of the open road.</summary>
         public static bool CampSafe(Vec2 at, List<Vec2> openRoad, float reach) => openRoad.All(p => Vec2.Dist(p, at) > reach);
 
-        /// <summary>The trees left standing, by position.</summary>
-        public static List<Vec2> Trees(Sim sim)
+        /// <summary>The trees left standing, by position (bare: those cut to nothing too, which grow back).</summary>
+        public static List<Vec2> Trees(Sim sim, bool bare = false)
         {
             var st = sim.State; var list = new List<Vec2>();
             for (int i = 0; i < st.Nodes.High; i++)
-                if (st.Nodes.IsAlive(i) && st.Nodes.Items[i].Kind >= 0 && st.Nodes.Items[i].Remaining >= 1 && st.NodeKindName(st.Nodes.Items[i].Kind) == "woods") list.Add(st.Nodes.Items[i].Pos);
+                if (st.Nodes.IsAlive(i) && st.Nodes.Items[i].Kind >= 0 && (bare || st.Nodes.Items[i].Remaining >= 1) && st.NodeKindName(st.Nodes.Items[i].Kind) == "woods") list.Add(st.Nodes.Items[i].Pos);
+            return list;
+        }
+
+        /// <summary>A camp at "at" among the other camps: its share of the trees in its reach (a tree n camps reach counts 1/n).</summary>
+        public static float GroveShare(Vec2 at, List<Vec2> trees, List<Vec2> otherCamps, float radius)
+        {
+            float share = 0;
+            foreach (var t in trees)
+            {
+                if (Vec2.Dist(t, at) > radius) continue;
+                int n = 1;
+                foreach (var c in otherCamps) if (Vec2.Dist(t, c) <= radius) n++;
+                share += 1f / n;
+            }
+            return share;
+        }
+
+        /// <summary>The lumber camps standing, by position.</summary>
+        public static List<Vec2> Camps(Sim sim)
+        {
+            var w = sim.World; int k = sim.Content.Tables.FindBuilding("lumber_camp"); var list = new List<Vec2>();
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && w.Buildings.items[s].Kind == k) list.Add(w.Buildings.items[s].Pos);
             return list;
         }
 
@@ -128,14 +154,15 @@ namespace Hollowtide.Headless
         /// The safe spot for a lumber camp with the most trees in its reach (at least minTrees), nearest "near" among those, within
         /// "within" metres of near and 45 m of the fire, where the rules let one stand now; null when there is none.
         /// </summary>
-        public static Vec2? SafeCampSpot(Sim sim, Vec2 near, float within, int minTrees, List<Vec2> openRoad, float reach, List<Vec2>? trees = null)
+        public static Vec2? SafeCampSpot(Sim sim, Vec2 near, float within, float minTrees, List<Vec2> openRoad, float reach, List<Vec2>? trees = null)
         {
             var T = sim.Content.Tables; var w = sim.World;
             int k = T.FindBuilding("lumber_camp");
             float radius = T.Buildings[k].WorkRadius, size = T.Buildings[k].Size;
-            trees ??= Trees(sim);
+            trees ??= Trees(sim, true);   // 22 Nov (his grove rule): bare trees count, they grow back; a tree other camps reach is shared
+            var camps = Camps(sim);
             var fire = sim.State.Hearthfire.Pos;
-            Vec2? best = null; int bestTrees = minTrees - 1; float bestD = float.MaxValue;
+            Vec2? best = null; float bestTrees = minTrees - 0.01f; float bestD = float.MaxValue;
             float step = within > 20 ? 2f : 1f;   // a wide look steps 2 m: the check needs only whether one exists
             var near2 = trees.Where(t => Vec2.Dist(t, near) <= within + radius).ToList();
             for (float dy = -within; dy <= within; dy += step)
@@ -144,9 +171,11 @@ namespace Hollowtide.Headless
                     var p = sim.SnapBuilding(near + new Vec2(dx, dy), size);
                     float d = Vec2.Dist(p, near);
                     if (d > within || Vec2.Dist(p, fire) > 45) continue;
-                    int n = 0;
-                    foreach (var t in near2) if (Vec2.Dist(t, p) <= radius) n++;
-                    if (n < bestTrees || (n == bestTrees && d >= bestD)) continue;
+                    int raw = 0;
+                    foreach (var t in near2) if (Vec2.Dist(t, p) <= radius) raw++;
+                    if (raw < bestTrees) continue;
+                    float n = GroveShare(p, near2, camps, radius);
+                    if (n < bestTrees || (Math.Abs(n - bestTrees) < 0.01f && d >= bestD)) continue;
                     if (!CampSafe(p, openRoad, reach) || w.CheckBuilding(k, p, out _) != null) continue;
                     best = p; bestTrees = n; bestD = d;
                 }
@@ -203,7 +232,7 @@ namespace Hollowtide.Headless
                 if (k.Role == BuildingRole.Tower && k.PiercesDome && !tankSoon) bad.Add($"counter: {at} stands on dusk {night} and no tank comes by night {night + 1}");
                 if (k.Name == "lumber_camp" && !CampSafe(b.Pos, open, reach))
                 {
-                    if (!looked) { trees = Trees(sim); safeSpot = SafeCampSpot(sim, sim.State.Hearthfire.Pos, 45, 3, open, reach, trees); looked = true; }
+                    if (!looked) { trees = Trees(sim, true); safeSpot = SafeCampSpot(sim, sim.State.Hearthfire.Pos, 45, TreesPerCamp, open, reach, trees); looked = true; }
                     if (safeSpot is Vec2 sp) bad.Add($"safe: {at} is within {reach:0} m of the road before the walls, and ({sp.x:0},{sp.y:0}) was free and safe");
                 }
             }
@@ -229,6 +258,20 @@ namespace Hollowtide.Headless
                 var p = w.BeltPieces.items[s].Pos;
                 if (CampSafe(p, open, reach) || towers.Any(t => Vec2.Dist(t.at, p) <= t.reach)) continue;
                 if (bare++ == 0) firstBare = p;
+            }
+            // his grove rule: about 4 trees per camp (its own share, bare trees counted, they grow back), no camp on a grove cut bare
+            {
+                int ck = T.FindBuilding("lumber_camp");
+                float radius = T.Buildings[ck].WorkRadius;
+                var camps = Camps(sim); var all = Trees(sim, true); var standing = Trees(sim);
+                for (int ci = 0; ci < camps.Count; ci++)
+                {
+                    var c = camps[ci];
+                    var others = camps.Where((o, oi) => oi != ci).ToList();
+                    float share = GroveShare(c, all, others, radius);
+                    if (share < TreesPerCamp - 0.01f) bad.Add($"grove: lumber_camp at ({c.x:0},{c.y:0}) has {share:0.#} trees of its own, {TreesPerCamp:0} at least");
+                    else if (!standing.Any(t => Vec2.Dist(t, c) <= radius)) bad.Add($"grove: lumber_camp at ({c.x:0},{c.y:0}) stands on a grove cut bare");
+                }
             }
             // his "stone becomes mandatory": from the first night a monster that burns wood comes, at its dusk no wooden wall stands, and
             // every tower that has a stone step has taken it (the arrow tower has none), and half the towers or more shoot stone ammo (an ammo item of level 2 or more: stone arrows)

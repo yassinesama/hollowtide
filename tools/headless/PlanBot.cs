@@ -269,7 +269,7 @@ namespace Hollowtide.Headless
             wait = null; skip = null;
             switch (m.Do)
             {
-                case "build": Obey(m); return new PlaceBuilding(m.Kind, m.At, m.Rot);
+                case "build": if (Obey(m) is string no) { skip = no; return null; } return new PlaceBuilding(m.Kind, m.At, m.Rot);
                 case "stand": standSpot = m.At; return null;
                 case "grow": return new GrowHearthfire();
                 case "belt": return new PlaceBelt(new List<Vec2>(m.Points ?? new List<Vec2>()));
@@ -584,11 +584,11 @@ namespace Hollowtide.Headless
         /// that aims at the thickest group) instead; a lumber camp within an archer's shot of the road before the walls moves to the safe spot
         /// with as many trees nearest it, within 12 m, when there is one. Each move is looked at once.
         /// </summary>
-        void Obey(Move m)
+        string? Obey(Move m)
         {
-            if (off.Contains("obey") || !obeyed.Add(m)) return;
+            if (off.Contains("obey") || !obeyed.Add(m)) return null;
             int k = T.FindBuilding(m.Kind);
-            if (k < 0) return;
+            if (k < 0) return null;
             var bk = (GameBuildingKind)T.Buildings[k];
             int v = Enumerable.Range(0, T.Buildings.Count).FirstOrDefault(i => T.Buildings[i].Role == BuildingRole.Tower && T.Buildings[i].AimDensest && !T.Buildings[i].Retired, -1);
             if (bk.Role == BuildingRole.Tower && bk.PiercesDome && !SenseRules.TankBy(sim, St.Clock.Day + 1))
@@ -603,17 +603,23 @@ namespace Hollowtide.Headless
             }
             else if (m.Kind == "lumber_camp")
             {
+                // his grove rule: 4 trees of its own (a tree other camps reach is shared; bare ones grow back), else not built at all
                 float reach = SenseRules.ArcherReach(sim);
                 var open = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
-                if (SenseRules.CampSafe(m.At, open, reach)) return;
-                var trees = SenseRules.Trees(sim);
-                int here = trees.Count(t => Vec2.Dist(t, m.At) <= bk.WorkRadius);
-                if (SenseRules.SafeCampSpot(sim, m.At, 12, Math.Max(1, here), open, reach, trees) is Vec2 safe)
+                var trees = SenseRules.Trees(sim, true);
+                float share = SenseRules.GroveShare(m.At, trees, SenseRules.Camps(sim), bk.WorkRadius);
+                bool rich = share >= SenseRules.TreesPerCamp - 0.01f;
+                if (rich && SenseRules.CampSafe(m.At, open, reach)) return null;
+                var to = SenseRules.SafeCampSpot(sim, m.At, 12, SenseRules.TreesPerCamp, open, reach, trees)
+                         ?? (rich ? null : SenseRules.SafeCampSpot(sim, m.At, 12, SenseRules.TreesPerCamp, new List<Vec2>(), 0, trees));
+                if (to is Vec2 p)
                 {
-                    Log.Add($"day {St.Clock.Day} camp {m.Id} at ({m.At.x:0},{m.At.y:0}) is in archer range: moved to ({safe.x:0},{safe.y:0})");
-                    m.At = safe;
+                    Log.Add($"day {St.Clock.Day} camp {m.Id} at ({m.At.x:0},{m.At.y:0}) {(rich ? "is in archer range" : $"has {share:0.#} trees of its own")}: moved to ({p.x:0},{p.y:0})");
+                    m.At = p;
                 }
+                else if (!rich) return $"no grove with {SenseRules.TreesPerCamp:0} trees of its own within 12 m (his grove rule)";
             }
+            return null;
         }
 
         /// <summary>A lumber camp on the nearest trees within 15 m of a tower, for it; the stuck camp rule belts it to the tower once it stands.</summary>
@@ -630,7 +636,8 @@ namespace Hollowtide.Headless
             // 22 Nov (his rule "safe"): spots out of an archer's shot of the road before the walls first, then the nearest
             float reach = SenseRules.ArcherReach(sim);
             var open = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
-            foreach (var p in spots.OrderBy(p => SenseRules.CampSafe(p, open, reach) ? 0 : 1).ThenBy(p => Vec2.Dist(p, tat)))
+            var groves = SenseRules.Trees(sim, true); var camps = SenseRules.Camps(sim); float radius = T.Buildings[T.FindBuilding("lumber_camp")].WorkRadius;
+            foreach (var p in spots.Where(p => off.Contains("obey") || SenseRules.GroveShare(p, groves, camps, radius) >= SenseRules.TreesPerCamp - 0.01f).OrderBy(p => SenseRules.CampSafe(p, open, reach) ? 0 : 1).ThenBy(p => Vec2.Dist(p, tat)))
             {
                 var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));
                 if (!r.Ok) continue;

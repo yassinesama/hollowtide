@@ -537,6 +537,10 @@ namespace Hollowtide.World
                     var poseMesh = look.Meshes[st * Frames + frame] ?? look.VatMesh;
                     var (below, across) = poseMesh != null ? EnemyPresence.Reach(poseMesh.bounds, size) : (0f, 0f);
                     pos.y += EnemyPresence.FlightLift(slot, pos, WorldKit.Facing(face), below, across); MostRockLift = EnemyPresence.MostRockLift; FramesInRock = EnemyPresence.FramesInRock;
+                    // Then its drawn points against the ground under each, the measure lying bodies use: what is still under lifts it
+                    // (22 Nov, the sinking scene: a bat's wing tip 0.5 m out, over a raised cell's edge, 15 cm into its top for a frame,
+                    // its reach read from its box).
+                    if (poseMesh != null) pos.y += EnemyPresence.UnderGround(poseMesh, Matrix4x4.TRS(pos, WorldKit.Facing(face) * pileTilt, size));
                 }
                 var m = Matrix4x4.TRS(pos, WorldKit.Facing(face) * pileTilt, size);   // the climb's lean is about the body's own axes
                 bool asVat = vat && look.VatMesh != null;

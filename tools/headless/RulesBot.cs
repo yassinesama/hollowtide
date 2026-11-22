@@ -107,6 +107,8 @@ namespace Hollowtide.Headless
             /// <summary>Tower spots on high ground (the rules' HighestReach is longer there).</summary>
             public HashSet<(float, float)> High = new HashSet<(float, float)>();
             public float CampRadius;
+            /// <summary>An archer's shot (SenseRules.ArcherReach): a camp further than this from the road is safe (his rule "safe").</summary>
+            public float Reach;
         }
 
         static readonly ConcurrentDictionary<string, Lazy<MapRead>> Maps = new ConcurrentDictionary<string, Lazy<MapRead>>();
@@ -120,7 +122,7 @@ namespace Hollowtide.Headless
             sim.Apply(new DebugSetCoreLevel(3));
             for (int i = 0; i < 40; i++) sim.Tick();   // the roads are traced on the first ticks
             var st = sim.State; var T = sim.Content.Tables;
-            var m = new MapRead { Spots = PlanSearch.Spots.Find(contentDir, mapName), Fire = st.Hearthfire.Pos, CampRadius = T.Buildings[T.FindBuilding("lumber_camp")].WorkRadius };
+            var m = new MapRead { Spots = PlanSearch.Spots.Find(contentDir, mapName), Fire = st.Hearthfire.Pos, CampRadius = T.Buildings[T.FindBuilding("lumber_camp")].WorkRadius, Reach = SenseRules.ArcherReach(sim) };
             for (int i = 0; i < st.Nodes.High; i++)
                 if (st.Nodes.IsAlive(i) && st.Nodes.Items[i].Kind >= 0 && st.Nodes.Items[i].Remaining >= 1 && st.NodeKindName(st.Nodes.Items[i].Kind) == "woods") m.Woods.Add(st.Nodes.Items[i].Pos);
             var live = SenseRules.LiveRifts(sim, mapFile);
@@ -216,6 +218,8 @@ namespace Hollowtide.Headless
             var d = Dials.Parse(rules.Rules);
             var map = Maps.GetOrAdd(contentDir + "|" + mapName, _ => new Lazy<MapRead>(() => Read(contentDir, set, mapName))).Value;
             var probe = Sim.Create(MapData.FromFile(Path.Combine(contentDir, "maps", mapName + ".json")), set, seed);
+            // 22 Nov (his rule "stone", SenseRules): the walls and towers go stone the day before the first night a monster that burns wood comes
+            d.StoneFrom = Math.Min(d.StoneFrom, SenseRules.BurnNight(probe) - 1);
             var w = new Writer(probe, map, d);
             w.Write(Waves(probe, nights, d.ArcherWeight));
             var p = rules.Copy();
@@ -242,13 +246,16 @@ namespace Hollowtide.Headless
             bool Free(Vec2 at, float r) => used.All(u => Vec2.Dist(u, at) >= r);
             int Trees(Vec2 at) => map.Woods.Count(t => Vec2.Dist(t, at) <= map.CampRadius);
             bool OffRoad(Vec2 at) => map.Road.All(r => Vec2.Dist(r, at) >= d.CampGap);
+            // 22 Nov (his rule "safe"): a camp out of an archer's shot of every road point near the base comes first; only then the others
+            // (the check's own measure: a safe spot counts when it has 3 trees or more, so a bare safe spot does not beat a rich one)
+            int Exposed(Vec2 at) => Trees(at) >= 3 && map.Road.All(r => Vec2.Dist(r, at) > map.Reach) ? 0 : 1;
 
             public void Write(List<Night> nights)
             {
                 // Economy: the richest stands of trees, nearest the fire first; every other one (up to Saws) with a sawmill in front.
                 var camps = new List<Vec2>();
                 int total = d.Camps + d.CampsPerNight * nights.Count;
-                foreach (var at in map.Spots.Camps.Select(c => (c, t: Trees(c))).Where(x => x.t >= d.TreesPerCamp && OffRoad(x.c)).OrderByDescending(x => x.t).ThenBy(x => Vec2.Dist(x.c, map.Fire)).Select(x => x.c))
+                foreach (var at in map.Spots.Camps.Select(c => (c, t: Trees(c))).Where(x => x.t >= d.TreesPerCamp && OffRoad(x.c)).OrderBy(x => Exposed(x.c)).ThenByDescending(x => x.t).ThenBy(x => Vec2.Dist(x.c, map.Fire)).Select(x => x.c))
                 {
                     if (camps.Count >= total) break;
                     if (camps.All(c => Vec2.Dist(c, at) >= d.CampSpacing)) camps.Add(at);
@@ -364,7 +371,7 @@ namespace Hollowtide.Headless
                 if (best is not { } b) return false;
                 foreach (int i in b.covers) covered[i]++;
                 var t = Id("tower");
-                var camp = map.Spots.Camps.Where(c => Vec2.Dist(c, b.at) <= 12 && Free(c, 3) && Trees(c) >= 1 && OffRoad(c)).OrderBy(c => Vec2.Dist(c, b.at)).Cast<Vec2?>().FirstOrDefault();
+                var camp = map.Spots.Camps.Where(c => Vec2.Dist(c, b.at) <= 12 && Free(c, 3) && Trees(c) >= 1 && OffRoad(c)).OrderBy(c => Exposed(c)).ThenBy(c => Vec2.Dist(c, b.at)).Cast<Vec2?>().FirstOrDefault();
                 if (camp is Vec2 cv) { var c = Id("camp"); Build(c, "lumber_camp", cv); Build(t, kind, b.at); Link(c, t); }
                 else Build(t, kind, b.at);
                 towers.Add((t, kind, b.at));
@@ -393,7 +400,7 @@ namespace Hollowtide.Headless
                 foreach (var k in new[] { "plank", "stone" })   // a wall goes up one step at a time
                     foreach (var w in walls) Moves.Add(new PlanBot.Move { Do = "wall", Kind = k, A = w.a, B = w.b });
                 var mids = walls.Select(w => (w.a + w.b) * 0.5f).ToList();
-                foreach (var t in towers.OrderBy(t => mids.Count == 0 ? Vec2.Dist(t.at, map.Fire) : mids.Min(m => Vec2.Dist(m, t.at))).Take(d.StoneTowers))
+                foreach (var t in towers.OrderBy(t => mids.Count == 0 ? Vec2.Dist(t.at, map.Fire) : mids.Min(m => Vec2.Dist(m, t.at))).Take(Math.Max(d.StoneTowers, (towers.Count + 1) / 2)))   // his rule "stone": half the towers at least
                     Moves.Add(new PlanBot.Move { Do = "upgrade", From = t.id });
                 for (int k = 0; k < d.Combiners && k < towers.Count; k++) Combiner(towers[k]);
             }

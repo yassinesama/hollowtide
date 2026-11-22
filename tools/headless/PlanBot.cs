@@ -158,6 +158,7 @@ namespace Hollowtide.Headless
             }
             if (m.Do == "build" && LateDay) return false;   // waits for the next day; the wait clock does not run
             if (m.Do == "build" && Blind(m.Kind, m.At)) return Settle(m, "skipped: a tower there would see no road");
+            if (m.Do == "link" && JoinTrunk(m)) { Done++; return Settle(m, null); }
             var c = CommandFor(m, out string? wait, out string? skip);
             if (skip != null) return Settle(m, "skipped: " + skip);
             if (m.Do == "stand") return Settle(m, null);
@@ -167,6 +168,7 @@ namespace Hollowtide.Headless
             {
                 if (m.Do == "build" && r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[m.Id] = r.Id;
                 if (m.Do == "wall" && m.Gate) pendingGates.Add((m.A + m.B) * 0.5f);
+                if (m.Do == "link") Fed(End(m.To)).Add(End(m.From));
                 Done++;
                 Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)}{(r.Reason == Reasons.WalkToBuild ? " (walks there)" : "")}");
                 return Settle(m, null);
@@ -267,7 +269,7 @@ namespace Hollowtide.Headless
             wait = null; skip = null;
             switch (m.Do)
             {
-                case "build": return new PlaceBuilding(m.Kind, m.At, m.Rot);
+                case "build": Obey(m); return new PlaceBuilding(m.Kind, m.At, m.Rot);
                 case "stand": standSpot = m.At; return null;
                 case "grow": return new GrowHearthfire();
                 case "belt": return new PlaceBelt(new List<Vec2>(m.Points ?? new List<Vec2>()));
@@ -536,6 +538,84 @@ namespace Hollowtide.Headless
         public int Unloaders;
         readonly HashSet<int> unloaderSet = new HashSet<int>();
 
+        /// <summary>For each target, the buildings this bot belted into it (their belts are the trunk a new feeder may join).</summary>
+        readonly Dictionary<int, List<int>> feeders = new Dictionary<int, List<int>>();
+        List<int> Fed(int to) => feeders.TryGetValue(to, out var l) ? l : feeders[to] = new List<int>();
+
+        /// <summary>
+        /// 22 Nov (his "the bot should optimise one belt ... he could use just 1 or at least just a few", SenseRules "trunk"): a belt into a
+        /// target that already gets one from this bot joins that belt instead, by a junction on the tile of it nearest the new feeder, when
+        /// that belt is shorter than its own way in. The junction is taken back when no belt reaches it.
+        /// </summary>
+        bool JoinTrunk(Move m)
+        {
+            if (off.Contains("trunk")) return false;
+            int from = End(m.From), to = End(m.To);
+            if (from == 0 || to == 0 || !feeders.TryGetValue(to, out var before) || !St.Buildings.TryResolve(from, out int fs)) return false;
+            var fromAt = St.Buildings.Items[fs].Pos;
+            var direct = sim.RouteBelt(from, to);
+            int directLen = direct.Ok ? direct.Points.Count : int.MaxValue;
+            var cells = new List<int>(); var junctions = new List<int>();
+            foreach (int f in before.Where(f => St.Buildings.TryResolve(f, out _))) sim.World.OutputNetwork(f, junctions, cells);
+            var grid = sim.World.Grid;
+            foreach (int cell in cells.Distinct().OrderBy(c => Vec2.Dist(grid.CellCentre(c), fromAt)).Take(6))
+            {
+                var at = grid.CellCentre(cell);
+                if (Vec2.Dist(at, fromAt) + 2 >= directLen) break;
+                if (sim.World.TouchesJunction(cell)) continue;
+                var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
+                if (!j.Ok || j.Id == 0) continue;
+                var r = sim.RouteBelt(from, j.Id);
+                if (r.Ok && r.Points.Count < directLen && sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok)
+                {
+                    before.Add(from);
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)} joins the trunk at ({at.x:0},{at.y:0}): {r.Points.Count} pieces, not {(directLen == int.MaxValue ? "none" : directLen.ToString())}");
+                    return true;
+                }
+                sim.Apply(new Remove(j.Id));
+            }
+            return false;
+        }
+
+        readonly HashSet<Move> obeyed = new HashSet<Move>();
+        /// <summary>
+        /// 22 Nov (his rules after the strong bot's replay, card bot-rules; SenseRules "safe" and "counter"), kept by every plan bot whatever
+        /// its plan says: a ballista (a tower that pierces domes) before any tank comes by the next night is built as a volley tower (the tower
+        /// that aims at the thickest group) instead; a lumber camp within an archer's shot of the road before the walls moves to the safe spot
+        /// with as many trees nearest it, within 12 m, when there is one. Each move is looked at once.
+        /// </summary>
+        void Obey(Move m)
+        {
+            if (!obeyed.Add(m)) return;
+            int k = T.FindBuilding(m.Kind);
+            if (k < 0) return;
+            var bk = (GameBuildingKind)T.Buildings[k];
+            int v = Enumerable.Range(0, T.Buildings.Count).FirstOrDefault(i => T.Buildings[i].Role == BuildingRole.Tower && T.Buildings[i].AimDensest && !T.Buildings[i].Retired, -1);
+            if (bk.Role == BuildingRole.Tower && bk.PiercesDome && !SenseRules.TankBy(sim, St.Clock.Day + 1))
+            {
+                if (v >= 0) { Log.Add($"day {St.Clock.Day} {m.Kind} for {m.Id}: no tank comes yet, a {T.Buildings[v].Name} instead"); m.Kind = T.Buildings[v].Name; }
+            }
+            // and a crowd of runners tonight with no volley tower standing: this tower is the volley tower
+            else if (bk.Role == BuildingRole.Tower && !bk.AimDensest && v >= 0 && Standing(T.Buildings[v].Name) == 0 && SenseRules.RunnerNight(sim, St.Clock.Day))
+            {
+                Log.Add($"day {St.Clock.Day} {m.Kind} for {m.Id}: runners come and no volley tower stands, a {T.Buildings[v].Name} instead");
+                m.Kind = T.Buildings[v].Name;
+            }
+            else if (m.Kind == "lumber_camp")
+            {
+                float reach = SenseRules.ArcherReach(sim);
+                var open = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
+                if (SenseRules.CampSafe(m.At, open, reach)) return;
+                var trees = SenseRules.Trees(sim);
+                int here = trees.Count(t => Vec2.Dist(t, m.At) <= bk.WorkRadius);
+                if (SenseRules.SafeCampSpot(sim, m.At, 12, Math.Max(1, here), open, reach, trees) is Vec2 safe)
+                {
+                    Log.Add($"day {St.Clock.Day} camp {m.Id} at ({m.At.x:0},{m.At.y:0}) is in archer range: moved to ({safe.x:0},{safe.y:0})");
+                    m.At = safe;
+                }
+            }
+        }
+
         /// <summary>A lumber camp on the nearest trees within 15 m of a tower, for it; the stuck camp rule belts it to the tower once it stands.</summary>
         bool NewCampNear(Vec2 tat, string why)
         {
@@ -547,7 +627,10 @@ namespace Hollowtide.Headless
                 if (n.Kind < 0 || n.Remaining < 1 || St.NodeKindName(n.Kind) != "woods" || Vec2.Dist(n.Pos, tat) > 15) continue;
                 spots.Add(new Vec2((float)Math.Round(n.Pos.x), (float)Math.Round(n.Pos.y)));
             }
-            foreach (var p in spots.OrderBy(p => Vec2.Dist(p, tat)))
+            // 22 Nov (his rule "safe"): spots out of an archer's shot of the road before the walls first, then the nearest
+            float reach = SenseRules.ArcherReach(sim);
+            var open = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
+            foreach (var p in spots.OrderBy(p => SenseRules.CampSafe(p, open, reach) ? 0 : 1).ThenBy(p => Vec2.Dist(p, tat)))
             {
                 var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));
                 if (!r.Ok) continue;
@@ -674,10 +757,48 @@ namespace Hollowtide.Headless
         /// <summary>The rifts that send monsters on this map (SenseRules.LiveRifts); null: every road counts.</summary>
         public ICollection<int>? Live;
 
+        int burnNight, stoneTick = -100000;
+        /// <summary>
+        /// 22 Nov (his "from night 7 or 8 stone becomes mandatory", SenseRules "stone"): from the day before the first night a monster that
+        /// burns wood comes, by day, one step every 3 s the pile can pay: a wooden wall piece up one kind (plank, then stone), else a tower
+        /// that has a stone step up to it, else the unloaders onto the best ammo the pile holds 30 of (stone arrows).
+        /// </summary>
+        void GoStone()
+        {
+            if (off.Contains("stone") || St.Clock.Phase != Phase.Day || sim.TickCount - stoneTick < 3 * SimTime.TicksPerSecond) return;
+            if (burnNight == 0) burnNight = SenseRules.BurnNight(sim);
+            if (St.Clock.Day < burnNight - 1) return;
+            stoneTick = sim.TickCount;
+            var w = sim.World;
+            for (int s = 0; s < w.Walls.High; s++)
+            {
+                if (!w.Walls.IsAlive(s)) continue;
+                var wall = w.Walls.items[s]; var wk = T.Walls[wall.Kind];
+                if (wk.Material != Materials.Wood) continue;
+                foreach (int up in Enumerable.Range(0, T.Walls.Count).Where(i => !T.Walls[i].Retired && T.Walls[i].Level >= wk.Level && i != wall.Kind).OrderBy(i => T.Walls[i].Level))
+                    if (sim.Apply(new PlaceWall(wall.From, wall.To, T.Walls[up].Name)).Ok) { Log.Add($"day {St.Clock.Day} wall at ({wall.From.x:0},{wall.From.y:0}) up to {T.Walls[up].Name}"); return; }
+            }
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s)) continue;
+                var b = St.Buildings.Items[s]; var bk = T.Buildings[b.Kind];
+                if (b.Wrecked || b.Rising || bk.Role != BuildingRole.Tower || b.Material != Materials.Wood || bk.Tiers == null || !bk.Tiers.Any(x => x.Material == Materials.Stone)) continue;
+                if (sim.Apply(new UpgradeBuilding(b.Id)).Ok) { Log.Add($"day {St.Clock.Day} {bk.Name} at ({b.Pos.x:0},{b.Pos.y:0}) up a step for stone"); return; }
+            }
+            int best = -1;
+            for (int i = 0; i < T.ItemLevel.Length && i < St.PileByItem.Length; i++)
+                if (T.ItemLevel[i] >= 2 && St.PileByItem[i] >= 30 && T.Items[i].Contains("arrow") && (best < 0 || T.ItemLevel[i] > T.ItemLevel[best])) best = i;
+            if (best < 0) return;
+            foreach (var kv in ids.Where(k => k.Key.StartsWith("unloader")))
+                if (stoneUnloaders.Add(kv.Value) && sim.Apply(new SetUnloaderItem(kv.Value, best)).Ok) { Log.Add($"day {St.Clock.Day} unloader {kv.Key} onto {T.Items[best]}"); return; }
+        }
+        readonly HashSet<int> stoneUnloaders = new HashSet<int>();
+
         void Mend()
         {
             SpendSpare();
             BlindTowers();
+            GoStone();
             if (Relinking) Relink();
             // His focus habits on each new tower (19 Nov, StyleBase): volley the weakest, arrow towers the archers; 21 Nov (night6-jump): the
             // ballista's word was "strongest", which the rules refuse, so it never had one; now it reads the coming night (CounterFocus).

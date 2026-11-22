@@ -586,7 +586,7 @@ namespace Hollowtide.Headless
                     // connection: nothing coming in (NoInput, a tower's NoAmmo) or their output with no way out (OutputFull, no belt out).
                     int plank = st.ItemIndex("plank");
                     cur.PlanksAtDusk = plank >= 0 ? st.PileByItem[plank] : 0;
-                    cur.Sense = SenseRules.Check(sim, cur.PileAdded, cur.PileSpent, liveRifts);
+                    cur.Sense = SenseRules.Check(sim, cur.PileAdded, cur.PileSpent, liveRifts, cur.Night);
                     if (KeepBasesAtDusk) r.BasesAtDusk.Add(StyleBase.LayoutOf(sim));
                     if (bot != null) { cur.WallLayersAtDusk = bot.WallLayersStanding(); cur.ShareOutsideAtDusk = bot.ShareOutsideWalls(); }
                     var wb = sim.World.Buildings;

@@ -21,10 +21,11 @@ namespace Hollowtide.Headless
     {
         public sealed class Score : IComparable<Score>
         {
-            public int Held, Kills, SenseBreaks, NightOneHurt, MinHeld = int.MaxValue; public long Lasted; public float EarlyHurt; public float FireLeft, Leaks, Spent;
+            public int Held, Kills, SenseBreaks, HardBreaks, NightOneHurt, MinHeld = int.MaxValue; public long Lasted; public float EarlyHurt; public float FireLeft, Leaks, Spent;
+            // 22 Nov (his rules, card bot-rules): a break of a hard rule (SenseRules.Hard) loses to any plan without one, whatever it holds.
             public int CompareTo(Score o) =>
-                NightOneHurt != o.NightOneHurt ? -NightOneHurt.CompareTo(o.NightOneHurt) : MinHeld != o.MinHeld ? MinHeld.CompareTo(o.MinHeld) : Held != o.Held ? Held.CompareTo(o.Held) : EarlyHurt != o.EarlyHurt ? -EarlyHurt.CompareTo(o.EarlyHurt) : SenseBreaks != o.SenseBreaks ? -SenseBreaks.CompareTo(o.SenseBreaks) : Lasted / 100 != o.Lasted / 100 ? Lasted.CompareTo(o.Lasted) : Kills != o.Kills ? Kills.CompareTo(o.Kills) : FireLeft != o.FireLeft ? FireLeft.CompareTo(o.FireLeft) : Leaks != o.Leaks ? -Leaks.CompareTo(o.Leaks) : -Spent.CompareTo(o.Spent);
-            public override string ToString() => $"nights 1 to 3 hurt {NightOneHurt} times, worst seed held {MinHeld}, held {Held} nights, early hurt {EarlyHurt:0}, sense breaks {SenseBreaks}, lasted {Lasted / 20} s, kills {Kills}, fire left {FireLeft:0}, leaks {Leaks:0}, spent {Spent:0}";
+                HardBreaks != o.HardBreaks ? -HardBreaks.CompareTo(o.HardBreaks) : NightOneHurt != o.NightOneHurt ? -NightOneHurt.CompareTo(o.NightOneHurt) : MinHeld != o.MinHeld ? MinHeld.CompareTo(o.MinHeld) : Held != o.Held ? Held.CompareTo(o.Held) : EarlyHurt != o.EarlyHurt ? -EarlyHurt.CompareTo(o.EarlyHurt) : SenseBreaks != o.SenseBreaks ? -SenseBreaks.CompareTo(o.SenseBreaks) : Lasted / 100 != o.Lasted / 100 ? Lasted.CompareTo(o.Lasted) : Kills != o.Kills ? Kills.CompareTo(o.Kills) : FireLeft != o.FireLeft ? FireLeft.CompareTo(o.FireLeft) : Leaks != o.Leaks ? -Leaks.CompareTo(o.Leaks) : -Spent.CompareTo(o.Spent);
+            public override string ToString() => $"rule breaks {HardBreaks}, nights 1 to 3 hurt {NightOneHurt} times, worst seed held {MinHeld}, held {Held} nights, early hurt {EarlyHurt:0}, sense breaks {SenseBreaks}, lasted {Lasted / 20} s, kills {Kills}, fire left {FireLeft:0}, leaks {Leaks:0}, spent {Spent:0}";
         }
 
         /// <summary>Nights held (to the last one played, or the one before the fire fell), fire life left, leaks and spending, summed over games.</summary>
@@ -43,7 +44,7 @@ namespace Hollowtide.Headless
                     // seed held to, then nights held in all, then the life lost on each night weighted toward the earliest.
                     if (n.Night <= 3 && n.LowestCorePct < 99.95f) s.NightOneHurt++;
                     if (n.Night <= held + 1) s.EarlyHurt += (100f - Math.Max(0, n.LowestCorePct)) * Math.Max(1, 9 - n.Night);
-                    if (n.Sense != null) s.SenseBreaks += n.Sense.Count;
+                    if (n.Sense != null) { s.SenseBreaks += n.Sense.Count; s.HardBreaks += n.Sense.Count(l => SenseRules.Hard.Any(h => l.StartsWith(h + ":"))); }
                     if (n.Night > held) continue;
                     s.FireLeft += n.LowestCorePct; s.Leaks += n.CoreDamage; s.Spent += n.PileSpent;
                 }

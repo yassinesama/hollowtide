@@ -756,6 +756,7 @@ namespace Hollowtide.World
         // the frame before while the chest bone was this frame's, so the stack came out a frame late). False for a mesh that cannot be read.
         readonly Dictionary<Mesh, (Vector3[] rest, BoneWeight[] weights, Matrix4x4[] bind)> skins = new Dictionary<Mesh, (Vector3[], BoneWeight[], Matrix4x4[])>();
         Matrix4x4[] boneNow = new Matrix4x4[0];
+        int skinnedFrame = -1; SkinnedMeshRenderer skinnedBy; readonly List<Vector3> skinnedPoints = new List<Vector3>();
         Vector3[] shaped = new Vector3[0], shapeDelta = new Vector3[0];
         bool skinChecked;
         // Once: his points skinned here against Unity's own bake of the same frame, in one line, so a missing step shows (22 Nov, build
@@ -775,6 +776,7 @@ namespace Hollowtide.World
             for (int v = 0; v < n; v++) { var m = mine[v] - from; var b = at.MultiplyPoint3x4(baked[v]) - from; num += Vector3.Dot(b, m); den += m.sqrMagnitude; }
             skinSize = den > 1e-9 ? (float)(num / den) : 1f;
             skinAt = sk.transform;
+            skinnedFrame = -1;   // this frame's points are re-sized below; the next measure works them out again
             float worst = 0f; int worstAt = -1; float topMine = float.MinValue, topBaked = float.MinValue;
             for (int v = 0; v < n; v++)
             {
@@ -798,6 +800,9 @@ namespace Hollowtide.World
             if (!skins.TryGetValue(mesh, out var skin)) skins[mesh] = skin = (mesh.vertices, mesh.boneWeights, mesh.bindposes);
             if (skin.weights.Length != skin.rest.Length || skin.bind.Length < sk.bones.Length) return false;
             if (!skinTrusted) return false;
+            // Once a frame per body part: both columns measure against the same points (22 Nov: worked out twice, with the points
+            // added across faces, the scene's frames went from 67 to 100 ms).
+            if (skinnedFrame == Time.frameCount && skinnedBy == sk) { into.Clear(); into.AddRange(skinnedPoints); return true; }
             var skinFrom = sk.transform.position;
             var bones = sk.bones;
             if (boneNow.Length < bones.Length) boneNow = new Matrix4x4[bones.Length];
@@ -827,6 +832,7 @@ namespace Hollowtide.World
                 if (w.weight3 > 0f) p += boneNow[w.boneIndex3].MultiplyPoint3x4(q) * w.weight3;
                 into.Add(skinFrom + (p - skinFrom) * skinSize);
             }
+            skinnedFrame = Time.frameCount; skinnedBy = sk; skinnedPoints.Clear(); skinnedPoints.AddRange(into);
             return true;
         }
         // Points across his faces, not only at their corners (21 Nov, build c8670dca: his low poly hood has faces wider than a log is

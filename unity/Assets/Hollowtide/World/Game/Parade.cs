@@ -1701,7 +1701,7 @@ namespace Hollowtide.World
         // pictured from four sides (one square to the ground contact), up to 8 pictures a run. Also (design, 21 Nov): the stack on his
         // back against the ground and against his body (HeroLook.StackParts), and every dead body as it falls and lies
         // (EnemyPresence.DeadBodies).
-        sealed class Sink { public string What, Under, Clip, FirstClip, Picture; public float Deep, X, Y, FirstDeep; public int Frames; }
+        sealed class Sink { public string What, Under, Clip, FirstClip, Picture; public float Deep, X, Y, FirstDeep; public int Frames, Unrendered; }
         readonly Dictionary<string, Sink> sinks = new Dictionary<string, Sink>();
         bool sinkWatch; int sinkFrames, sinkPictures;
         Mesh baked;
@@ -1859,7 +1859,7 @@ namespace Hollowtide.World
             foreach (var kv in sinks)
             {
                 var s = kv.Value;
-                string line = $"{s.What} {s.Deep:0.00} m into the {s.Under} at ({s.X:0.0}, {s.Y:0.0}){(s.Clip != null ? ", clip " + s.Clip : "")}, {s.Frames} frames{(s.Picture != null ? $", pictured the first time ({s.FirstDeep:0.00} m{(s.FirstClip != null ? ", clip " + s.FirstClip : "")}): " + s.Picture : "")}";
+                string line = $"{s.What} {s.Deep:0.00} m into the {s.Under} at ({s.X:0.0}, {s.Y:0.0}){(s.Clip != null ? ", clip " + s.Clip : "")}, {s.Frames} frames ({s.Unrendered} of them not rendered){(s.Picture != null ? $", pictured the first time ({s.FirstDeep:0.00} m{(s.FirstClip != null ? ", clip " + s.FirstClip : "")}): " + s.Picture : "")}";
                 Debug.Log($"parade {scene} in: {line}");
                 (s.What.StartsWith("hero") ? heroIn : kv.Key.StartsWith("dead ") ? deadIn : s.Under == "rock" || kv.Key.StartsWith("fly ") ? flyIn : walkIn).Add(line);
             }
@@ -1962,7 +1962,7 @@ namespace Hollowtide.World
                                 stackJump = jump; stackJumpClip = hero.Playing;
                                 // Where, in the world and from his chest, so the cause shows: an item drawn somewhere wrong for one frame,
                                 // or his chest snapping (the item steady in the world while his chest turned).
-                                stackJumpWhere = $"frame {sinkFrames}, {stackNow.Count} items, the item now at {chestBone.TransformPoint(a)} (from his chest {a}), nearest the frame before at {chestBone.TransformPoint(from)} (from his chest {from}), his chest at {chestBone.position}";
+                                stackJumpWhere = $"frame {sinkFrames} (rendered {UnityEngine.Rendering.OnDemandRendering.willCurrentFrameRender}), {stackNow.Count} items, the item now at {chestBone.TransformPoint(a)} (from his chest {a}), nearest the frame before at {chestBone.TransformPoint(from)} (from his chest {from}), his chest at {chestBone.position}";
                                 // Every item of both frames, in the world, so the whole column's move shows (21 Nov: four fixes of its
                                 // turn left the same 1.4 m move, so the cause is elsewhere).
                                 var was = new List<string>(); foreach (var b in stackPrev) was.Add(Short(chestBone.TransformPoint(b)));
@@ -2113,6 +2113,9 @@ namespace Hollowtide.World
             bool first = !sinks.TryGetValue(key, out var s);
             if (first) sinks[key] = s = new Sink { What = what, Under = under, FirstClip = clip, FirstDeep = deep };
             s.Frames++;
+            // 21 Nov (world: the game skips its draw steps on frames that will not render, his clips run on): how many of the
+            // finding's frames were such frames.
+            if (!UnityEngine.Rendering.OnDemandRendering.willCurrentFrameRender) s.Unrendered++;
             if (deep > s.Deep) { s.Deep = deep; s.Under = under; s.X = at.x; s.Y = at.z; s.Clip = clip; }
             return first ? s : null;
         }

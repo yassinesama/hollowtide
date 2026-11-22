@@ -538,6 +538,7 @@ namespace Hollowtide.World
             bool aOn = cur.HeroStackItemA >= 0 && OnBack(cur.HeroStackItemA, cur.HeroStackCountA) > 0;
             int first = aOn ? cur.HeroStackItemA : cur.HeroStackItemB;
             columnOff = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, aOn ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
+            SayJump();
             Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
             float behind = 0f;
             if (aOn && cur.HeroStackItemA < looks.Looks.Count)
@@ -621,6 +622,7 @@ namespace Hollowtide.World
             var toItem = Quaternion.Inverse(columnTurn * root.rotation);
             if (bodyParts == null) bodyParts = model.GetComponentsInChildren<Renderer>(true);
             float deepest = float.MinValue;
+            limitBy = null;
             foreach (var r in bodyParts)
             {
                 if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
@@ -648,13 +650,29 @@ namespace Hollowtide.World
                         int row = Mathf.FloorToInt((along - i * step - shape.low) / FrontRow);
                         if (row < 0 || row >= shape.front.Length) continue;
                         float f = Mathf.Max(shape.front[row], row + 1 < shape.front.Length ? shape.front[row + 1] : float.MinValue);
-                        if (f > float.MinValue) deepest = Mathf.Max(deepest, f - dl.z);
+                        if (f > float.MinValue && f - dl.z > deepest) { deepest = f - dl.z; limitAt = place.MultiplyPoint3x4(v); limitBy = r; }
                     }
                 }
             }
             return deepest == float.MinValue ? fallback : deepest;
         }
         const float FrontRow = 0.01f;
+        // The point of his body that set the last BackClear, and its part: for the log line when the column's distance jumps.
+        Vector3 limitAt; Renderer limitBy;
+        float lastOff = float.NaN; int lastOffFrame;
+        // One line when the first column's distance behind his chest moves more than 4 cm in a frame (21 Nov: the sinking scene saw
+        // 11 cm at the top on one frame of a new bow shot; this says which part of him pushed it, and how long that frame was).
+        void SayJump()
+        {
+            bool next = lastOffFrame == Time.frameCount - 1;
+            if (next && Mathf.Abs(columnOff - lastOff) > 0.04f && limitBy is SkinnedMeshRenderer sk && chest != null)
+            {
+                Transform near = null; float best = float.MaxValue;
+                foreach (var b in sk.bones) if (b != null) { float d = (b.position - limitAt).sqrMagnitude; if (d < best) { best = d; near = b; } }
+                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest, clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
+            }
+            lastOff = columnOff; lastOffFrame = Time.frameCount;
+        }
         readonly Dictionary<(Mesh, Quaternion, Vector3), (float[] front, float low, float high, float across)> fronts = new Dictionary<(Mesh, Quaternion, Vector3), (float[], float, float, float)>();
         (float[] front, float low, float high, float across) FrontOf(BeltRenderer.ItemLook look)
         {

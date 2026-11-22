@@ -2328,34 +2328,50 @@ namespace Hollowtide.UI.Test
                 if (loadWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), loadWrong.ToString());
                 game.HoldLoad = false; game.LoadWay = null; game.LoadWhyReplay = null; game.LoadTickReached = 0; game.LoadTickTarget = 0;
             }
-            // 17e. A film plays (22 Nov, Yassine: "in the replay I cannot see the resources"): the top strip stays with the film's
-            // pile and no buttons; the transport bar at the bottom. Back to the list brings the buttons back.
+            ui.OpenMenu();
+            yield return Frames(2);
+            Press("No");
+            yield return Frames(2);
+
+            // 17e. A film plays (22 Nov, Yassine: "in the replay I cannot see the resources", it "lacks information"): every panel the
+            // live game shows a moment before shows too, read from the film's state, with the film's pile in the top strip; the build bar
+            // and the strip's buttons hidden, every other control greyed; the transport bar at the bottom. Back to the list gives the
+            // controls back.
             {
+                yield return Frames(2);
+                var livePanels = ui.ShownPanels;
                 int woodBefore = game.State.Pile("wood");
                 game.State.pile["wood"] = 120;   // the film's pile
+                ui.OpenMenu();
+                yield return Frames(2);
+                Press("Yes");
+                yield return Frames(2);
                 Press("replays");
                 yield return Frames(2);
                 Press("replay yassine-valley-14");
                 yield return Frames(3);
                 string filmPile = ui.StripPileWords;
-                bool buttonsHidden = ui.StripButtonsHidden;
-                Debug.Log("ui shot: film pile '" + filmPile + "', strip buttons hidden " + buttonsHidden);
+                bool buttonsHidden = ui.StripButtonsHidden, locked = ui.ControlsLocked;
+                var filmPanels = ui.ShownPanels;
+                var missing = livePanels.FindAll(n => !filmPanels.Contains(n));
+                Debug.Log("ui shot: film pile '" + filmPile + "', strip buttons hidden " + buttonsHidden + ", live panels " + string.Join(", ", livePanels) + ", missing in the film: " + string.Join(", ", missing));
                 yield return Shot(dir, "ui-17e-replay-resources.png");
                 Press("back to list");
                 yield return Frames(2);
                 var filmWrong = new System.Text.StringBuilder();
                 if (!filmPile.Contains("wood 120")) filmWrong.Append("ui-17e-replay-resources.png: a playing film shows no resources at the top, the pile row reads '" + filmPile + "'\n");
-                if (!buttonsHidden) filmWrong.Append("ui-17e-replay-resources.png: the top strip's buttons show while a film plays\n");
-                if (ui.StripButtonsHidden) filmWrong.Append("ui-17e: the top strip's buttons stay hidden after Back to list\n");
+                if (missing.Count > 0) filmWrong.Append("ui-17e-replay-resources.png: panels the live game shows are missing while a film plays: " + string.Join(", ", missing) + "\n");
+                if (!buttonsHidden || !locked) filmWrong.Append("ui-17e-replay-resources.png: the game's controls are not hidden or greyed while a film plays\n");
+                if (ui.StripButtonsHidden || ui.ControlsLocked) filmWrong.Append("ui-17e: the game's controls stay hidden or greyed after Back to list\n");
                 if (filmWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), filmWrong.ToString());
                 Press("back");
                 yield return Frames(2);
                 game.State.pile["wood"] = woodBefore;
+                ui.OpenMenu();
+                yield return Frames(2);
+                Press("No");
+                yield return Frames(2);
             }
-            ui.OpenMenu();
-            yield return Frames(2);
-            Press("No");
-            yield return Frames(2);
 
             // 18. The ember tree: two learnt (gold), the next of each lit, the rest grey; the
             // badge on Tech says 2. Then a click buys Long sight: one ember left.

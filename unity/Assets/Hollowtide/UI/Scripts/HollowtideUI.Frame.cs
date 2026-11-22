@@ -92,20 +92,10 @@ namespace Hollowtide.UI
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             // The game opens on the start menu, before any real map (11 Nov).
             if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
-            if (menu != null && menu.Open) { replayView?.Show(false); top.Watch(false); hints.Hide(); HideHud(true); menu.SetProblem(Game.MapLoadProblem); menu.Keys(); return true; }
+            if (menu != null && menu.Open) { replayView?.Show(false); StopWatching(); hints.Hide(); HideHud(true); menu.SetProblem(Game.MapLoadProblem); menu.Keys(); return true; }
             // A replay plays: the world and the transport bar, no tools and no commands (13 Nov).
-            if (Game.ReplayOn && replayView != null)
-            {
-                hints.Hide(); HideHud(true); replayView.Show(true);
-                // The top strip stays (22 Nov, Yassine: "in the replay I cannot see the resources"): the film's clock and pile, read from
-                // its own state, no buttons. Every item the film's pile holds shows, not the ones known in the game left behind.
-                top.Watch(true); Fade(top.Root, false);
-                top.Known = null;
-                top.Refresh(Game.State, phaseLength);
-                replayView.Frame(Game.Replay, ScriptedInput == null, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
-                return true;
-            }
-            top.Watch(false);
+            if (Game.ReplayOn && replayView != null) { FilmFrame(Game.State); return true; }
+            StopWatching();
             replayView?.Show(false);
             HideHud(false);
             // While paused the keyboard belongs to the menu: Escape (or Space) carries on.
@@ -116,6 +106,47 @@ namespace Hollowtide.UI
                 return true;
             }
             return false;
+        }
+
+        // A film plays (13 Nov; 22 Nov, Yassine: the replay "lacks information", "I cannot see the resources"): every panel a live game
+        // shows, read from the film's own state by the same frame steps (the strip, the wave, the fire, the cards, health and ammo, the
+        // hero), and nothing to press: no tool, no keys, the build bar and the strip's buttons hidden, every other control greyed. The
+        // transport bar drives it. Leaving the film gives every control back.
+        bool watching;
+        void FilmFrame(UiState s)
+        {
+            if (!watching) { watching = true; ClearPicks(); Placement.Cancel(); }
+            HideHud(false);
+            if (s.clock.phase != seenPhase) { seenPhase = s.clock.phase; phaseLength = Mathf.Max(1f, s.clock.secondsLeftInPhase); }
+            bool ended = s.result != UiRunResult.Playing;
+            top.Watch(true);
+            top.Known = null;   // every item the film's pile holds, not the ones known in the game left behind
+            var none = default(UiInput);
+            HudFrame(s);
+            CardsFrame(s, ended);
+            PanelsFrame(s, none, ended);
+            bar.Root.gameObject.SetActive(false);
+            LockControls(true);
+            replayView.Show(true);
+            replayView.Frame(Game.Replay, ScriptedInput == null, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
+        }
+        void StopWatching()
+        {
+            if (!watching) return;
+            watching = false;
+            top.Watch(false);
+            LockControls(false);
+        }
+        // Greys every control on the HUD but the transport bar and the menu (a panel made meanwhile is caught on the next frame).
+        void LockControls(bool on)
+        {
+            foreach (Transform c in safeRoot)
+            {
+                if (c == menu.Root || c == replayView.Root) continue;
+                var g = c.GetComponent<CanvasGroup>();
+                if (g == null) { if (!on) continue; g = c.gameObject.AddComponent<CanvasGroup>(); }
+                g.interactable = !on;
+            }
         }
 
         // Escape and R go first to what is open over the game: the night panel, the ember tree, the Book, a bar list.
@@ -235,7 +266,7 @@ namespace Hollowtide.UI
             bar.Refresh(s);
             bar.Root.gameObject.SetActive(!bar.Empty && (touch == null || touch.DrawerOpen));
             stamps?.Refresh();
-            StartMenu.NoteGuided(s.tutorial);
+            if (!watching) StartMenu.NoteGuided(s.tutorial);   // a film is not the player's own guided game
             touch?.Refresh(s, Placement, bar);
             if (touch == null)
             {
@@ -358,7 +389,7 @@ namespace Hollowtide.UI
                 float sf = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
                 statsCard.Card.Fit(safeRoot.rect.height - TopCoverPx / sf - 12f);
             }
-            KnownItemsFrame(s);
+            if (!watching) KnownItemsFrame(s);   // a film's pile never adds to the items known in the player's own game
             SpotlightFrame(s);
             AlertsFrame(s, input);
             EdgeAlertsFrame(s);

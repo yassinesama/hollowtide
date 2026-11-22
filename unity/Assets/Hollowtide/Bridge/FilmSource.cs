@@ -24,12 +24,14 @@ namespace Hollowtide.Bridge
         // The two saved frames round the tick shown (22 Nov, replay-belts: a film keeps one frame in four ticks; shown as it was,
         // each frame stood for four ticks, belt items slid one tick, snapped back and slid again, shots the same, walkers stood
         // and jumped). Every tick between two saved frames is worked out from both, as the live game would have drawn it.
+        // Each tick reads the newer frame (one image, as before) and moves what moves back towards the older one; the older is
+        // the newer before it, kept, so the film is read forward once.
         RenderSnapshot older, newer;
-        byte[] olderImage, newerImage;
         FilmEvent[] newerEvents = new FilmEvent[0];
-        int olderTick = int.MinValue, newerTick = int.MinValue;
+        int olderTick = int.MinValue, newerTick = int.MinValue, gap = 1;
         float beltStep;   // the furthest a belt item goes in one tick (the fastest belt of the film's content)
-        int[] pairedFrom = new int[0]; bool[] taken = new bool[0];
+        int[] pairedFrom = new int[0], byX = new int[0]; float[] xs = new float[0]; bool[] taken = new bool[0];
+        readonly List<(float d, int n, int o)> candidates = new List<(float, int, int)>();
         readonly List<string> items = new List<string>(), buildings = new List<string>(), enemies = new List<string>(), units = new List<string>(), projectiles = new List<string>(), walls = new List<string>();
         readonly List<bool> flying = new List<bool>();
         public MapView Map { get; } = new MapView();
@@ -81,89 +83,97 @@ namespace Hollowtide.Bridge
             if (tick < last) tick++;
         }
 
-        // The tick's picture into the snapshot: a saved frame as it is, a tick between two saved frames worked out from both.
-        // The events of a saved frame go out with the next Tick.
+        // The tick's picture into the snapshot: the newer saved frame, with what moves (belt items, walkers, the hero, shots) put
+        // where it stood this tick on its way from the older frame. The events of a saved frame go out with the next Tick.
         public void Fill(RenderSnapshot s)
         {
             Pair(tick);
-            if (newerTick == int.MinValue || olderTick == int.MinValue) { int at = reader.Frame(tick, s, out var ev); if (at == tick && ev != null) pending = ev; return; }
-            if (tick == newerTick) { FilmImage.Into(newerImage, s); pending = newerEvents; }
-            else FilmImage.Into(olderImage, s);
-            float u = (float)(tick - olderTick) / (newerTick - olderTick), uBefore = (float)(tick - 1 - olderTick) / (newerTick - olderTick);
+            if (newerTick == int.MinValue) { int at = reader.Frame(tick, s, out var ev); if (at == tick && ev != null) pending = ev; return; }
+            reader.Frame(newerTick, s, out _);   // the reader stands there already: one image, no deltas
+            if (tick == newerTick) pending = newerEvents;
+            float u = (float)(tick - olderTick) / (newerTick - olderTick), uBefore = Math.Max(0f, (float)(tick - 1 - olderTick) / (newerTick - olderTick));
             Items(s, u, uBefore);
             if (tick == newerTick) return;
-            Walkers(s.Enemies, newer.Enemies, u); Walkers(s.Units, newer.Units, u);
-            s.HeroX = Lerp(older.HeroX, newer.HeroX, u); s.HeroY = Lerp(older.HeroY, newer.HeroY, u); s.HeroFacing = LerpAngle(older.HeroFacing, newer.HeroFacing, u);
-            // Shots fly straight on from the older frame (one that lands in between is gone at the newer one).
-            float ahead = (tick - olderTick) * RenderSnapshot.TickSeconds;
-            for (int i = 0; i < s.ProjectileCount; i++) { s.ProjX[i] += s.ProjDirX[i] * s.ProjSpeed[i] * ahead; s.ProjY[i] += s.ProjDirY[i] * s.ProjSpeed[i] * ahead; }
+            Walkers(s.Enemies, older.Enemies, u); Walkers(s.Units, older.Units, u);
+            s.HeroX = Lerp(older.HeroX, s.HeroX, u); s.HeroY = Lerp(older.HeroY, s.HeroY, u); s.HeroFacing = LerpAngle(older.HeroFacing, s.HeroFacing, u);
+            // Shots back along their flight from the newer frame (one shot in between starts a little inside what shot it).
+            float back = (newerTick - tick) * RenderSnapshot.TickSeconds;
+            for (int i = 0; i < s.ProjectileCount; i++) { s.ProjX[i] -= s.ProjDirX[i] * s.ProjSpeed[i] * back; s.ProjY[i] -= s.ProjDirY[i] * s.ProjSpeed[i] * back; }
         }
 
-        // Makes (older, newer) the two saved frames with older < t <= newer. Reads go forward only, so the reader never
-        // replays a chunk from its keyframe; a seek back starts the pair again.
+        // Makes (older, newer) the two saved frames with older < t <= newer. Playing on, the newer becomes the older and only the
+        // next frame is read; after a seek both are read again. Reads go forward only, so the reader never replays a chunk.
         void Pair(int t)
         {
             if (t > olderTick && t <= newerTick) return;
             if (t <= reader.FirstTick) { olderTick = newerTick = int.MinValue; return; }
-            int o = reader.Frame(t - 1, older, out _);
+            int o;
+            if (newerTick != int.MinValue && t == newerTick + 1) { (older, newer) = (newer, older); o = olderTick = newerTick; }
+            else { o = reader.Frame(t - 1, older, out _); olderTick = o; gap = 1; }
+            // The next saved frame: the film's own step first, one tick further each try when it is not there.
             int n = o;
-            for (int k = 0; k < 4096 && n < t && t - 1 + k <= last; k++) n = reader.Frame(t + k, newer, out newerEvents);
-            if (n < t) { olderTick = newerTick = int.MinValue; return; }
-            olderTick = o; newerTick = n;
+            for (int k = 0; n <= o && o + gap + k <= last; k++) n = reader.Frame(o + gap + k, newer, out newerEvents);
+            if (n <= o) { olderTick = newerTick = int.MinValue; return; }
+            gap = n - o; newerTick = n;
             newerEvents ??= Array.Empty<FilmEvent>();
-            olderImage = FilmImage.Bytes(older); newerImage = FilmImage.Bytes(newer);
             PairItems();
         }
 
-        // Each belt item of the newer frame and where it stood in the older one: the nearest item of its kind within what a
-        // belt carries it in that time, each older item taken once (items on a belt stand at least a spacing apart, further
-        // than the step between two saved frames). -1: it came onto the belt in between.
+        // Each belt item of the newer frame and where it stood in the older one: of the older items of its kind within what a belt
+        // carries in that time and not ahead of it (a belt never takes an item back), the nearest pairs first, each older item once.
+        // -1: it came onto the belt in between. Older items are looked up by their x, so a full base stays quick.
         void PairItems()
         {
             int nc = newer.BeltItemCount, oc = older.BeltItemCount;
             if (pairedFrom.Length < nc) pairedFrom = new int[Math.Max(nc, pairedFrom.Length * 2)];
-            if (taken.Length < oc) taken = new bool[Math.Max(oc, taken.Length * 2)];
-            Array.Clear(taken, 0, oc);
+            if (taken.Length < oc) { int size = Math.Max(oc, taken.Length * 2); taken = new bool[size]; byX = new int[size]; xs = new float[size]; }
+            for (int j = 0; j < oc; j++) { taken[j] = false; byX[j] = j; xs[j] = older.ItemX[j]; }
+            Array.Sort(xs, byX, 0, oc);
             float reach = beltStep * (newerTick - olderTick) * 1.25f + 0.01f, reach2 = reach * reach;
+            candidates.Clear();
             for (int i = 0; i < nc; i++)
             {
-                int best = -1; float bestD = reach2;
-                for (int j = 0; j < oc; j++)
+                pairedFrom[i] = -1;
+                float x = newer.ItemX[i], y = newer.ItemY[i];
+                int lo = 0, hi = oc;
+                while (lo < hi) { int mid = (lo + hi) >> 1; if (xs[mid] < x - reach) lo = mid + 1; else hi = mid; }
+                for (int k = lo; k < oc && xs[k] <= x + reach; k++)
                 {
-                    if (taken[j] || older.ItemKind[j] != newer.ItemKind[i]) continue;
-                    float dx = newer.ItemX[i] - older.ItemX[j], dy = newer.ItemY[i] - older.ItemY[j], d = dx * dx + dy * dy;
-                    if (d <= bestD) { bestD = d; best = j; }
+                    int j = byX[k];
+                    if (older.ItemKind[j] != newer.ItemKind[i]) continue;
+                    float dx = x - older.ItemX[j], dy = y - older.ItemY[j], d = dx * dx + dy * dy;
+                    if (d > reach2 || dx * newer.ItemDirX[i] + dy * newer.ItemDirY[i] < -0.02f) continue;
+                    candidates.Add((d, i, j));
                 }
-                pairedFrom[i] = best;
-                if (best >= 0) taken[best] = true;
             }
+            candidates.Sort((a, b) => a.d.CompareTo(b.d));
+            foreach (var (_, i, j) in candidates)
+                if (pairedFrom[i] < 0 && !taken[j]) { pairedFrom[i] = j; taken[j] = true; }
         }
 
-        // The newer frame's belt items, each at its place this tick and the tick before, on the line from its older place.
+        // The newer frame's belt items (already in the snapshot), each at its place this tick and the tick before, on the line
+        // from its older place.
         void Items(RenderSnapshot s, float u, float uBefore)
         {
-            int n = Math.Min(newer.BeltItemCount, s.ItemX.Length);
-            s.BeltItemCount = n;
+            int n = Math.Min(s.BeltItemCount, newer.BeltItemCount);
             for (int i = 0; i < n; i++)
             {
-                s.ItemKind[i] = newer.ItemKind[i]; s.ItemDirX[i] = newer.ItemDirX[i]; s.ItemDirY[i] = newer.ItemDirY[i]; s.ItemBridge[i] = newer.ItemBridge[i];
                 int j = pairedFrom[i];
-                float fx = j >= 0 ? older.ItemX[j] : newer.ItemX[i], fy = j >= 0 ? older.ItemY[j] : newer.ItemY[i];
-                float b = Math.Max(0f, uBefore);
-                s.ItemX[i] = Lerp(fx, newer.ItemX[i], u); s.ItemY[i] = Lerp(fy, newer.ItemY[i], u);
-                s.ItemPrevX[i] = Lerp(fx, newer.ItemX[i], b); s.ItemPrevY[i] = Lerp(fy, newer.ItemY[i], b);
+                float tx = newer.ItemX[i], ty = newer.ItemY[i], fx = j >= 0 ? older.ItemX[j] : tx, fy = j >= 0 ? older.ItemY[j] : ty;
+                s.ItemX[i] = Lerp(fx, tx, u); s.ItemY[i] = Lerp(fy, ty, u);
+                s.ItemPrevX[i] = Lerp(fx, tx, uBefore); s.ItemPrevY[i] = Lerp(fy, ty, uBefore);
             }
         }
 
-        // Walkers that hold the same body in both frames, on the line between their two places.
-        static void Walkers(Movers at, Movers next, float u)
+        // Walkers that hold the same body in both frames, moved back from their newer place on the line to their older one.
+        static void Walkers(Movers at, Movers from, float u)
         {
-            int high = Math.Min(at.High, next.High);
+            int high = Math.Min(at.High, from.High);
             for (int i = 0; i < high; i++)
             {
-                if (!at.Alive[i] || !next.Alive[i] || at.Generation[i] != next.Generation[i]) continue;
-                at.X[i] = Lerp(at.X[i], next.X[i], u); at.Y[i] = Lerp(at.Y[i], next.Y[i], u);
-                at.Facing[i] = LerpAngle(at.Facing[i], next.Facing[i], u);
+                if (!at.Alive[i] || !from.Alive[i] || at.Generation[i] != from.Generation[i]) continue;
+                at.X[i] = Lerp(from.X[i], at.X[i], u); at.Y[i] = Lerp(from.Y[i], at.Y[i], u);
+                at.Facing[i] = LerpAngle(from.Facing[i], at.Facing[i], u);
             }
         }
 

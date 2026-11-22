@@ -532,6 +532,12 @@ namespace Hollowtide.World
                     var walkMesh = look.Meshes[st * Frames + frame] ?? look.VatMesh;
                     if (walkMesh != null) pos = EnemyPresence.OffSteps(pos, EnemyPresence.Reach(walkMesh.bounds, size).across);
                 }
+                // A body the pile tips (a climb's lean, a duck, a landing) is lifted by what of its drawn points is still under the ground.
+                if (pileTilt != Quaternion.identity && look.Lift <= 1f && st != 2)
+                {
+                    var tipMesh = look.Meshes[st * Frames + frame] ?? look.VatMesh;
+                    if (tipMesh != null) pos.y += EnemyPresence.UnderGround(tipMesh, Matrix4x4.TRS(pos, WorldKit.Facing(face) * pileTilt, size));
+                }
                 if (look.Lift > 1f && !UseUnits && st != 2)
                 {
                     var poseMesh = look.Meshes[st * Frames + frame] ?? look.VatMesh;

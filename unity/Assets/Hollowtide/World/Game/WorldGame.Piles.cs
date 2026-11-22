@@ -246,7 +246,8 @@ namespace Hollowtide.World
             if (ducked.TryGetValue(slot, out var at))
             {
                 float k = 1f - Mathf.Clamp01((Time.time - at) / 0.35f);
-                offset = new Vector3(0f, -0.12f * k, 0f);
+                // A stoop, not a sink: tipped forward on its feet (22 Nov, the sinking scene: drawn 12 cm down as well, a ducking runner's
+                // front went 17 cm into flat ground; the crowd lifts a tipped body by what of it is still under).
                 tilt = Quaternion.Euler(18f * k, 0f, 0f);
                 return true;
             }

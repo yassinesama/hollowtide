@@ -60,8 +60,10 @@ namespace Hollowtide.Core
                     if (Ids.Kind(p.targetId[s]) == Ids.KindBuilding)
                     {
                         // An enemy's arrow at a building: it lands on it if it still stands.
+                        bool fromEnemy = Enemies.TryResolve(p.sourceId[s], out int es);
                         if (Buildings.TryResolve(p.targetId[s], out int hb) && Working(hb))
-                            HurtBuilding(ref Buildings.items[hb], p.damage[s], Enemies.TryResolve(p.sourceId[s], out int es) ? Enemies.kind[es] : -1);
+                            HurtBuilding(ref Buildings.items[hb], p.damage[s], fromEnemy ? Enemies.kind[es] : -1);
+                        if (fromEnemy) EnemySplash(p.sourceId[s], Tables.Enemies[Enemies.kind[es]], at, p.damage[s], p.targetId[s], events);   // rules 99
                     }
                     else if (target >= 0 || shot.Splash > 0) { Hooks.ShotLands(this, shot, at, p.sourceId[s], events); Land(shot, p.damage[s], target, at, p.hitsAir[s], events); }
                     // Where it came down, hit or miss, for scorch and rime marks.

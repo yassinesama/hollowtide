@@ -26,9 +26,10 @@ namespace Hollowtide.Core
         /// <summary>
         /// 11 Nov night, for the parade check (a scene that walks every kind through get hit and die): a hit of this many points on anything with
         /// an id (an enemy, a unit, a building, a wall, a belt piece, a junction), through the normal path, so the same Hit event follows and a
-        /// death is the normal death on the next step. kill: as many points as it has left (a sure death). False when the id is gone or has no health.
+        /// death is the normal death on the next step. kill: as many points as it has left (a sure death). by: who dealt it, for the Hit event
+        /// (0 none). False when the id is gone or has no health.
         /// </summary>
-        public bool ForceHit(int id, float amount, bool kill, EventBuffer events)
+        public bool ForceHit(int id, float amount, bool kill, EventBuffer events, int by = 0)
         {
             switch (Ids.Kind(id))
             {
@@ -45,7 +46,7 @@ namespace Hollowtide.Core
                         if (!Units.TryResolve(id, out int s) || Units.hp[s] <= 0) return false;
                         float d = kill ? Units.hp[s] : amount;
                         Units.hp[s] -= d;
-                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, 0, d, new Vec2(Units.x[s], Units.y[s]));
+                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, by, d, new Vec2(Units.x[s], Units.y[s]));
                         return true;
                     }
                 case Ids.KindBuilding:
@@ -54,7 +55,7 @@ namespace Hollowtide.Core
                         ref Building b = ref Buildings.items[s];
                         float d = kill ? b.Hp : amount;
                         HurtBuilding(ref b, d);
-                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, 0, d, b.Pos);
+                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, by, d, b.Pos);
                         return true;
                     }
                 case Ids.KindWall:
@@ -63,7 +64,7 @@ namespace Hollowtide.Core
                         ref Wall w = ref Walls.items[s];
                         float d = kill ? w.Hp : amount;
                         w.Hp -= d;
-                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, 0, d, (w.From + w.To) * 0.5f);
+                        events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, by, d, (w.From + w.To) * 0.5f);
                         return true;
                     }
                 case Ids.KindBelt:
@@ -411,6 +412,7 @@ namespace Hollowtide.Core
                 if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, new Vec2(Enemies.x[s], Enemies.y[s]));   // its arrow, to be drawn
                 events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), wallHit, mid);
                 events.Add(CoreEvents.EnemyStruck, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, mid);
+                EnemySplash(Enemies.IdOf(s), k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId, events);   // rules 99
             }
             else if (Ids.Kind(blockerId) == Ids.KindUnit)
             {
@@ -460,6 +462,7 @@ namespace Hollowtide.Core
             if (shot) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], Units.IdOf(us), dmg, new Vec2(Enemies.x[s], Enemies.y[s]));
             if (!Units.invulnerable[us]) Units.hp[us] -= dmg;
             events.Add(CoreEvents.Hit, Units.IdOf(us), (int)kind, Enemies.IdOf(s), dmg, at);
+            if (shot) EnemySplash(Enemies.IdOf(s), k, at, dmg, Units.IdOf(us), events);   // rules 99
         }
 
         /// <summary>True while a drawn fire arrow is let go: AttackBuilding then fires at once, with no new draw or wind-up.</summary>

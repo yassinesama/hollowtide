@@ -29,16 +29,17 @@ namespace Hollowtide.Sim.Tests.Game
             n["windupSeconds"] = 3; n["attacksPerSecond"] = 0.25; n["damage"] = 60;
         }
 
-        sealed class Night { public float closest = float.MaxValue; public List<float> shots = new List<float>(); public int meleeOnWalls; public float maxCharge; public bool chargeRoseSmoothly = true; public float snapCharge; }
+        sealed class Night { public HashSet<int> piecesHit = new HashSet<int>(); public float closest = float.MaxValue; public List<float> shots = new List<float>(); public int meleeOnWalls; public float maxCharge; public bool chargeRoseSmoothly = true; public float snapCharge; }
 
         /// <summary>A stone ring round the fire 14 m out, the necromancer 45 m out; a minute of night.</summary>
-        Night Siege(bool meteor)
+        Night Siege(bool meteor, float splashTiles = 0f, int rules = World.RulesNow)
         {
             var c = G.Content();
             var n = (JObject)c.Enemies["necromancer"];
             n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0;
             if (meteor) Meteor(n);
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            if (splashTiles > 0) n["splashTiles"] = splashTiles;
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
@@ -60,6 +61,7 @@ namespace Hollowtide.Sim.Tests.Game
                 foreach (var ev in sim.Tick().ToArray())
                 {
                     if (ev.Other != necro || ev.Type != CoreEvents.Hit || !w.Walls.TryResolve(ev.Id, out int ws)) continue;
+                    night.piecesHit.Add(ev.Id);
                     var wl = w.Walls.items[ws];
                     w.Enemies.TryResolve(necro, out int ns0);
                     float d = Vec2.Dist(new Vec2(w.Enemies.x[ns0], w.Enemies.y[ns0]), (wl.From + wl.To) * 0.5f);
@@ -88,6 +90,18 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(meteor.closest > 8f, $"it stands back: {meteor.closest:0.0} m");
             Assert.True(meteor.shots.Count >= 4, $"{meteor.shots.Count} meteors in a minute");
             for (int i = 1; i < meteor.shots.Count; i++) Assert.InRange(meteor.shots[i] - meteor.shots[i - 1], 6.5f, 7.5f);
+        }
+
+        [Fact]
+        public void Its_meteor_splashes_round_where_it_lands()
+        {
+            var plain = Siege(true);
+            var splash = Siege(true, 3f);
+            var before = Siege(true, 3f, World.RulesMeteor - 1);
+            output.WriteLine($"wall pieces hit in a minute: no splash {plain.piecesHit.Count}, splash 3 tiles {splash.piecesHit.Count}, before rules 99 {before.piecesHit.Count}");
+            Assert.Equal(1, plain.piecesHit.Count);
+            Assert.True(splash.piecesHit.Count >= 4, $"{splash.piecesHit.Count} pieces round where it landed");
+            Assert.Equal(1, before.piecesHit.Count);
         }
 
         [Fact]

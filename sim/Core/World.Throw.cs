@@ -133,6 +133,35 @@ namespace Hollowtide.Core
             return true;
         }
 
+        /// <summary>
+        /// A blow that comes down on a spot (a thrown one's landing, an enemy's splash shot): every building but the goal, wall piece and unit
+        /// within radius takes damage (ForceHit, dealt by by), but the one with id except (already hit). Gives what was dealt.
+        /// </summary>
+        float HurtAround(Vec2 at, float radius, float damage, int except, EventBuffer events, int by = 0)
+        {
+            var hit = new List<int>();
+            for (int b = 0; b < Buildings.High; b++)
+                if (Buildings.IsAlive(b) && !Buildings.items[b].Wrecked && b != goalSlot && RectGap(at, Buildings.items[b]) <= radius) hit.Add(Buildings.items[b].Id);
+            for (int w = 0; w < Walls.High; w++)
+                if (Walls.IsAlive(w) && Vec2.Dist(at, ClosestOnSegment(at, Walls.items[w].From, Walls.items[w].To)) <= radius) hit.Add(Walls.items[w].Id);
+            for (int u = 0; u < Units.High; u++)
+                if (Units.IsAlive(u) && Units.hp[u] > 0 && Vec2.Dist(at, new Vec2(Units.x[u], Units.y[u])) <= radius) hit.Add(Units.IdOf(u));
+            float dealt = 0f;
+            foreach (int hid in hit) if (hid != except && ForceHit(hid, damage, false, events, by)) dealt += damage;
+            return dealt;
+        }
+
+        /// <summary>
+        /// 22 Nov, rules 99 (board hollowtide/necro-meteor, his meteor "of stones and fire"): an enemy whose shot has a splash (content
+        /// "splashTiles") hurts what is round where it lands too, its own target aside (that one took the hit already).
+        /// </summary>
+        void EnemySplash(int enemyId, EnemyKind k, Vec2 at, float damage, int target, EventBuffer events)
+        {
+            if (Rules < RulesMeteor || k.Shot == null || k.Shot.Splash <= 0f) return;
+            HurtAround(at, k.Shot.Splash, damage, target, events, enemyId);
+            events.Add(CoreEvents.ProjectileLanded, enemyId, k.Shot.Projectile, 0, k.Shot.Splash, at);
+        }
+
         /// <summary>The nearest spot to want this kind can stand on: open ground, no building, wall or rock (a spiral out to 8 tiles); want when none.</summary>
         Vec2 LandingSpot(int kind, Vec2 want)
         {
@@ -177,18 +206,7 @@ namespace Hollowtide.Core
             var at = new Vec2(f.ToX, f.ToY);
             e.x[s] = at.x; e.y[s] = at.y;
             // The landing: what is around takes the blow.
-            float dealt = 0;
-            if (f.LandDamage > 0 && f.LandRadius > 0)
-            {
-                var hit = new List<int>();
-                for (int b = 0; b < Buildings.High; b++)
-                    if (Buildings.IsAlive(b) && !Buildings.items[b].Wrecked && b != goalSlot && RectGap(at, Buildings.items[b]) <= f.LandRadius) hit.Add(Buildings.items[b].Id);
-                for (int w = 0; w < Walls.High; w++)
-                    if (Walls.IsAlive(w) && Vec2.Dist(at, ClosestOnSegment(at, Walls.items[w].From, Walls.items[w].To)) <= f.LandRadius) hit.Add(Walls.items[w].Id);
-                for (int u = 0; u < Units.High; u++)
-                    if (Units.IsAlive(u) && Units.hp[u] > 0 && Vec2.Dist(at, new Vec2(Units.x[u], Units.y[u])) <= f.LandRadius) hit.Add(Units.IdOf(u));
-                foreach (int hid in hit) if (ForceHit(hid, f.LandDamage, false, events)) dealt += f.LandDamage;
-            }
+            float dealt = f.LandDamage > 0 && f.LandRadius > 0 ? HurtAround(at, f.LandRadius, f.LandDamage, 0, events) : 0f;
             e.hp[s] -= e.maxHp[s] * f.LifeLoss;
             events.Add(CoreEvents.ThrownLanded, id, e.kind[s], (int)Math.Round(Math.Max(0f, e.hp[s])), dealt, at);
             return true;

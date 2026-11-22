@@ -212,6 +212,16 @@ namespace Hollowtide.Core
             return true;
         }
 
+        /// <summary>
+        /// 22 Nov, rules 98 (board hollowtide/necro-meteor, his "a fireball that takes time to build up"): how far this enemy's wind-up has
+        /// got, 0 (none) to 1 (it lands now), for the drawing to grow what it holds.
+        /// </summary>
+        public float Charge01(int s)
+        {
+            var k = Tables.Enemies[Enemies.kind[s]];
+            return k.WindupSeconds > 0f && Enemies.windup[s] > 0f ? Math.Max(0f, Math.Min(1f, 1f - Enemies.windup[s] / k.WindupSeconds)) : 0f;
+        }
+
         void HitBeltThing(int s, EnemyKind k, ref float hp, int id, Vec2 at, EventBuffer events)
         {
             Enemies.state[s] = (byte)EnemyState.Attacking;

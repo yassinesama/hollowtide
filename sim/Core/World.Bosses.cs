@@ -1145,10 +1145,19 @@ namespace Hollowtide.Core
         }
 
         /// <summary>A shot from anything but a tower does nothing to a kind only towers hurt.</summary>
-        bool ShrugsOff(EnemyKind k, int sourceId)
+        bool ShrugsOff(EnemyKind k, int sourceId) => Takes(k, sourceId) <= 0f;
+
+        /// <summary>
+        /// The share of a hit from sourceId this kind takes (EnemyKind.TakesFromTowers and the rest): a tower, a unit by its kind, anything
+        /// else. Before rules 98 only all or nothing (onlyTowersHurt).
+        /// </summary>
+        float Takes(EnemyKind k, int sourceId)
         {
-            if (!k.OnlyTowersHurt) return false;
-            return !(Ids.Kind(sourceId) == Ids.KindBuilding && Buildings.TryResolve(sourceId, out int b) && Tables.Buildings[Buildings.items[b].Kind].Role == BuildingRole.Tower);
+            float share;
+            if (Ids.Kind(sourceId) == Ids.KindBuilding && Buildings.TryResolve(sourceId, out int b) && Tables.Buildings[Buildings.items[b].Kind].Role == BuildingRole.Tower) share = k.TakesFromTowers;
+            else if (Units.TryResolve(sourceId, out int u)) share = k.TakesFromUnitKind != null && Units.kind[u] < k.TakesFromUnitKind.Length && !float.IsNaN(k.TakesFromUnitKind[Units.kind[u]]) ? k.TakesFromUnitKind[Units.kind[u]] : k.TakesFromUnits;
+            else share = k.TakesFromOther;
+            return Rules >= RulesTakes ? Math.Max(0f, share) : share > 0f ? 1f : 0f;
         }
 
         /// <summary>A kind that leaves kin behind: on its death (not by daylight) they stand up on its spot.</summary>

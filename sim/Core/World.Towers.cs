@@ -606,6 +606,7 @@ namespace Hollowtide.Core
             else if (k.ShieldBackTakes != 1f && ShieldSide(s, k) < 0) amount *= k.ShieldBackTakes;   // 17 Nov: its back is the weak spot
             bool shrugged = ShrugsOff(k, hitSource) || (shielded && amount <= 0f) || Hooks.StopsHit(this, s, hitSource);   // rules 49: the game layer stops it
             if (shrugged) amount = 0f;
+            else amount *= Takes(k, hitSource);   // rules 98: its share from this source
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
             events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, hitSource, amount, pos); // Other: who shot (11 Nov, for the bench's kill count)

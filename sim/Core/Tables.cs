@@ -237,8 +237,17 @@ namespace Hollowtide.Core
         public float ChargeBackOff;
         /// <summary>Never stops for a tower: it goes for units and the goal and walks round towers.</summary>
         public bool IgnoresTowers;
-        /// <summary>Only towers hurt it: shots from units and the player's own character do nothing.</summary>
-        public bool OnlyTowersHurt;
+        /// <summary>
+        /// 22 Nov, rules 98 (board hollowtide/necro-meteor: the player's own character should deal a boss most of its hurt): the share of a hit
+        /// it takes by who dealt it (content "takes": {"towers", "units", "other", or a unit kind's name}; 1 by default): a tower; a unit (its
+        /// kind's own share in TakesFromUnitKind when the row names it, else TakesFromUnits); anything else (a trap, a splash with no shooter).
+        /// "onlyTowersHurt": units and other 0.
+        /// </summary>
+        [SaveAdded(28)] public float TakesFromTowers = 1f, TakesFromUnits = 1f, TakesFromOther = 1f;
+        /// <summary>Per unit kind (Units index), its own share; NaN: TakesFromUnits. Null: none named.</summary>
+        [SaveAdded(28)] public float[] TakesFromUnitKind;
+        /// <summary>Only towers hurt it: shots from any unit (the player's own character too) do nothing (every unit's share and the other share 0).</summary>
+        public bool OnlyTowersHurt => TakesFromUnits <= 0f && TakesFromOther <= 0f && (TakesFromUnitKind == null || Array.TrueForAll(TakesFromUnitKind, v => float.IsNaN(v) || v <= 0f));
     }
 
     /// <summary>One way of shooting: what flies, how hard it hits, how often.</summary>

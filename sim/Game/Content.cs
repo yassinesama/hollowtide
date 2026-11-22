@@ -243,6 +243,7 @@ namespace Hollowtide.Game
             LinkEnemies(c, t);
             ReadUnits(c, t, maxRing);
             ReadHero(c, g, t);
+            ReadTakes(c, t);   // an enemy's "takes" may name a unit kind, the hero too
             ReadBuildings(c, g, t, maxRing);   // buildings, belts, walls, traps
             ReadSeasons(c, g);
 
@@ -383,8 +384,9 @@ namespace Hollowtide.Game
                     BreathUnitBurnSeconds = J.F(e, "breathUnitBurnSeconds", 3), BreathUnitBurnPerSecond = J.F(e, "breathUnitBurnPerSecond", 0), ChargeThrow = Len(e, "chargeThrowTiles", 0), ChargeTrampleDamage = J.F(e, "chargeTrampleDamage", 0),
                     SmashEverySeconds = J.F(e, "smashEverySeconds", 0), SmashRadius = Len(e, "smashTiles", 0), SmashDamage = J.F(e, "smashDamage", 0), SmashKillsUnits = J.B(e, "smashKillsUnits", false),
                     ChargeWithin = Len(e, "chargeWithinTiles", 0), ChargeSpeedScale = J.F(e, "chargeSpeedScale", 2), ChargeDamage = J.F(e, "chargeDamage", 0), ChargeRecoverySeconds = J.F(e, "chargeRecoverySeconds", 3), ChargeBackOff = Len(e, "chargeBackOffTiles", 0),
-                    IgnoresTowers = J.B(e, "ignoresTowers", false), OnlyTowersHurt = J.B(e, "onlyTowersHurt", false),
+                    IgnoresTowers = J.B(e, "ignoresTowers", false),
                 };
+                if (J.B(e, "onlyTowersHurt", false)) { k.TakesFromUnits = 0f; k.TakesFromOther = 0f; }
                 if (J.B(e, "guardsRift", false)) { k.Stationary = true; if (g.RiftGuardKind < 0) g.RiftGuardKind = t.Enemies.Count; }
                 for (int d = 0; d < DamageKinds.Count; d++) k.DamageMultiplier[d] = 1f;
                 if (e["weakTo"] is JObject weak) foreach (var w in weak.Properties()) k.DamageMultiplier[(int)Damage(w.Name, p.Name)] *= (float)w.Value;
@@ -497,6 +499,32 @@ namespace Hollowtide.Game
         }
 
         /// <summary>Every unit row of the ring.</summary>
+        /// <summary>22 Nov, rules 98: each enemy row's "takes" (EnemyKind.TakesFromTowers and the rest), read once the unit kinds are known.</summary>
+        static void ReadTakes(ContentSet c, GameTables t)
+        {
+            foreach (var p in c.Enemies.Properties())
+            {
+                int ek = t.FindEnemy(p.Name);
+                if (ek < 0 || !(((JObject)p.Value)["takes"] is JObject takes)) continue;
+                var k = t.Enemies[ek];
+                foreach (var share in takes.Properties())
+                {
+                    float v = (float)share.Value;
+                    if (v < 0) throw new ContentException($"enemy {p.Name} takes {share.Name} {v}: a share is 0 or more");
+                    if (share.Name == "towers") k.TakesFromTowers = v;
+                    else if (share.Name == "units") k.TakesFromUnits = v;
+                    else if (share.Name == "other") k.TakesFromOther = v;
+                    else
+                    {
+                        int uk = t.FindUnit(share.Name);
+                        if (uk < 0) throw new ContentException($"enemy {p.Name} takes names {share.Name}: towers, units, other or a unit kind");
+                        if (k.TakesFromUnitKind == null) { k.TakesFromUnitKind = new float[t.Units.Count]; for (int i = 0; i < t.Units.Count; i++) k.TakesFromUnitKind[i] = float.NaN; }
+                        k.TakesFromUnitKind[uk] = v;
+                    }
+                }
+            }
+        }
+
         static void ReadUnits(ContentSet c, GameTables t, int maxRing)
         {
             foreach (var p in c.Units.Properties())

@@ -1701,6 +1701,7 @@ namespace Hollowtide.World
         // pictured from four sides (one square to the ground contact), up to 8 pictures a run. Also (design, 21 Nov): the stack on his
         // back against the ground and against his body (HeroLook.StackParts), and every dead body as it falls and lies
         // (EnemyPresence.DeadBodies).
+        int foundSlot = -1;   // the monster slot of the finding about to be pictured, -1 for anything else
         sealed class Sink { public string What, Under, Clip, FirstClip, Picture; public float Deep, X, Y, FirstDeep; public int Frames, Unrendered; }
         readonly Dictionary<string, Sink> sinks = new Dictionary<string, Sink>();
         bool sinkWatch; int sinkFrames, sinkPictures;
@@ -1882,7 +1883,7 @@ namespace Hollowtide.World
                 yield return new WaitForEndOfFrame();
                 if (!sinkWatch || runner.Speed == 0) continue;   // a paused game draws the same frame (and pictures are being taken)
                 sinkFrames++;
-                Sink found = null; Vector3 where = default; float distance = 4f; bool isHero = false;
+                Sink found = null; Vector3 where = default; float distance = 4f; bool isHero = false; foundSlot = -1;
                 bodyPoints.Clear();
                 // The hero, vertex by vertex: his skinned body as posed now, and each tool as placed now.
                 foreach (var r in hero.Model.GetComponentsInChildren<Renderer>(false))
@@ -2005,7 +2006,7 @@ namespace Hollowtide.World
                     enemyPoints.Clear();
                     foreach (var (mesh, place) in liveMeshes) { PointsOf(mesh, place, partPoints); enemyPoints.AddRange(partPoints); }
                     var n = MeshFinding((flies ? "fly " : "walk ") + kind, kind, enemyPoints, flies ? 0.05f : 0.08f, flies, out var at);
-                    if (n != null && found == null) { found = n; where = at; }
+                    if (n != null && found == null) { found = n; where = at; foundSlot = s; }
                 }
                 // Soldiers: the bottom of their drawn body box.
                 var u = c0.Units; var unames = runner.Sim.UnitNames;
@@ -2032,6 +2033,14 @@ namespace Hollowtide.World
                     // The stack against his back: 1.2 m, level, around his facing (right and left are square to his back). Anything
                     // against the ground: 2.5 m from the deepest point, 3 degrees down, from the four compass sides (at least one of them
                     // is clear of the slope).
+                    // 22 Nov (a bat 5 cm under for one frame, twice at one spot, and its pictures showed open ground): whether the monster
+                    // is still alive and drawn when its pictures are taken (a monster dying in that frame is gone from them).
+                    if (foundSlot >= 0)
+                    {
+                        EnemyPresence.EnemyParts(foundSlot, liveMeshes);
+                        Debug.Log($"parade {scene} picture of {found.What}: slot {foundSlot} alive {Cur.Enemies.Alive[foundSlot]}, {liveMeshes.Count} parts drawn at the picture");
+                        foundSlot = -1;
+                    }
                     bool back = found.Under == "his back" || found.Under == "air off his back";
                     if (back) yield return PhotoAround(dir, name, where, 1.2f, 0f, hero.Yaw);
                     else yield return PhotoAround(dir, name, where + Vector3.up * 0.1f, 2.5f, 3f);

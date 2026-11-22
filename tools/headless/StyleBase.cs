@@ -136,10 +136,20 @@ namespace Hollowtide.Headless
             return towerIds;
         }
 
-        public static int Night(string content, string mapFile, string layoutFile, string waveFile)
+        /// <summary>
+        /// style-night map layout wave [--rules N] [--film folder]. 22 Nov (card enemy-stuck, asked by core and shift-audit): --rules plays
+        /// at an older rules level (a before and after of a rules change); --film writes the night as a film with index.json in the
+        /// plan-films format, so his Replays plays it; the last line is the rules' stuck watch (World.Stuck), "stuck: none" when no monster
+        /// stood 20 s with its way open.
+        /// </summary>
+        public static int Night(string content, string mapFile, string layoutFile, string waveFile, string[]? args = null)
         {
+            args ??= new string[0];
+            string? Opt(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+            int rules = int.Parse(Opt("--rules") ?? "0");
+            string? filmDir = Opt("--film");
             var map = MapData.FromFile(mapFile);
-            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(content), 1, new SimOptions { CrowdSpacingScale = 1f, IgnoreFog = true, Rules = rules });
             var L = JObject.Parse(File.ReadAllText(layoutFile));
             var t = sim.Content.Tables; var w = sim.World;
             var notes = new List<string>();
@@ -180,9 +190,30 @@ namespace Hollowtide.Headless
             // 19 Nov evening (content, tower prices from measurement): damage each tower kind deals, by enemy class, with STYLE_DAMAGE
             var kindOf = new Dictionary<int, string>(); foreach (var x in towerIds) kindOf[x.id] = x.kind;
             var dealt = new SortedDictionary<string, SortedDictionary<string, float>>();
+            Hollowtide.View.FilmWriter? filmWriter = null; Hollowtide.View.SnapshotFiller? filler = null; Hollowtide.Bridge.RenderSnapshot? snap = null;
+            string filmId = Path.GetFileNameWithoutExtension(layoutFile) + "-" + Path.GetFileNameWithoutExtension(waveFile) + (rules > 0 ? "-rules" + rules : "");
+            int filmStart = sim.TickCount;
+            if (filmDir != null)
+            {
+                Directory.CreateDirectory(filmDir);
+                var files = new List<(string, string)>();
+                foreach (var f in Directory.GetFiles(content, "*.json")) files.Add((Path.GetFileName(f), File.ReadAllText(f)));
+                string mapName = Path.GetFileNameWithoutExtension(mapFile);
+                files.Add(("maps/" + mapName + ".json", File.ReadAllText(mapFile)));
+                var dict = files.ToDictionary(x => x.Item1, x => x.Item2);
+                snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.FromLimits(dict, false));
+                filler = new Hollowtide.View.SnapshotFiller(sim);
+                var mapView = new Hollowtide.Bridge.MapView();
+                Hollowtide.View.MapFill.Fill(mapView, sim, map, File.ReadAllText(mapFile));
+                var meta = new JObject { ["personality"] = "style-night", ["map"] = mapName, ["seed"] = 1, ["dials"] = Path.GetFileName(layoutFile), ["bot_version"] = "style-night", ["sim"] = SimBuild.Commit }.ToString(Newtonsoft.Json.Formatting.None);
+                filmWriter = new Hollowtide.View.FilmWriter(Path.Combine(filmDir, filmId + ".film"), meta, files, mapView);
+                filler.Fill(snap); filmWriter.Frame(sim.TickCount, snap);
+            }
             for (int tk = 1; tk <= 600 * 20; tk++)
             {
-                foreach (var e in sim.Tick())
+                var tickEvents = sim.Tick();
+                if (filmWriter != null) { filmWriter.Events(tickEvents); if (sim.TickCount % 4 == 0) { filler!.Fill(snap!); filmWriter.Frame(sim.TickCount, snap!); } }
+                foreach (var e in tickEvents)
                 {
                     if (e.Type == (int)EventType.Hit && kindOf.TryGetValue(e.Other, out var tkName))
                     {
@@ -236,6 +267,27 @@ namespace Hollowtide.Headless
                 Console.WriteLine("margin: fire damage by " + string.Join(", ", nr.FireDamageBy.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +
                                   "; last 10 s " + string.Join(", ", nr.FireDamageLast.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +
                                   "; near at the fall " + string.Join(", ", nr.NearFireAtFall.Select(x => $"{x.Kind} {x.Count} ({x.LifeLeft:0} of {x.LifeFull:0} life)")));
+            if (filmWriter != null)
+            {
+                filler!.Fill(snap!); filmWriter.Frame(sim.TickCount, snap!); filmWriter.Dispose();
+                long bytes = new FileInfo(Path.Combine(filmDir!, filmId + ".film")).Length;
+                var entry = new JObject
+                {
+                    ["id"] = filmId, ["file"] = filmId + ".film", ["personality"] = "style-night", ["map"] = Path.GetFileNameWithoutExtension(mapFile), ["seed"] = 1,
+                    ["dials"] = Path.GetFileName(layoutFile), ["bot_version"] = "style-night", ["result"] = lost ? "lost" : "won", ["last_night"] = sim.State.Clock.Day,
+                    ["lowest_core_pct"] = 100f * fireMin / Math.Max(1f, sim.State.Hearthfire.MaxHp), ["why"] = $"one night: {Path.GetFileName(waveFile)} on {Path.GetFileName(layoutFile)}" + (rules > 0 ? $" at rules {rules}" : ""),
+                    ["ticks"] = sim.TickCount, ["end_tick"] = sim.TickCount, ["hash"] = sim.Hash().ToString("x16"), ["sim"] = SimBuild.Commit, ["content"] = "live", ["bytes"] = bytes,
+                    ["marks"] = new JArray($"{filmStart}:dusk:the night begins", $"{sim.TickCount}:end:{(lost ? "the fire goes out" : "the end")}"),
+                };
+                // the folder's index lists every film in it (a before and after made one after the other both show)
+                var idx = Path.Combine(filmDir!, "index.json");
+                var list = File.Exists(idx) ? JArray.Parse(File.ReadAllText(idx)) : new JArray();
+                foreach (var old2 in list.Where(x => (string?)x["id"] == filmId).ToList()) old2.Remove();
+                list.Add(entry);
+                File.WriteAllText(idx, list.ToString() + "\n");
+                Console.WriteLine($"film: {Path.Combine(filmDir!, filmId + ".film")} ({bytes / 1048576.0:0.0} MB), listed in {idx}");
+            }
+            Console.WriteLine("stuck: " + (w.Stuck.Count == 0 ? "none" : string.Join("; ", w.Stuck.Select(x => $"tick {x.Tick} {t.Enemies[x.Kind].Name} {x.EnemyId} at ({x.Pos.x:0.#},{x.Pos.y:0.#})"))));
             return 0;
         }
 

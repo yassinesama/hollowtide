@@ -101,7 +101,8 @@ namespace Hollowtide.Headless
             File.WriteAllText(Path.Combine(outDir, "runs.txt"), runs.ToString());
             Console.Write(runs.ToString());
             Console.WriteLine($"written to {outDir}");
-            return results.Any(r => r.Error != null) ? 1 : 0;
+            int stuck = PlanSearch.StuckFailures(results);   // 22 Nov: a stuck monster fails the run (core's stuck watch)
+            return results.Any(r => r.Error != null) || stuck > 0 ? 1 : 0;
         }
 
         /// <summary>1: the personalities as named; 2: each scaled to the wave (Personality.Scaled).</summary>
@@ -219,6 +220,8 @@ namespace Hollowtide.Headless
 
         public sealed class GameResult
         {
+            /// <summary>22 Nov (core's stuck watch, rules 97): every monster with an open road that did not move 1.5 m in 20 s, one line each. A failure of the game, printed by every bot run.</summary>
+            public List<string> Stuck = new List<string>();
             public string Who, Map, Error, Dials, Version;
             public int ReplayedToNight, CommandsRefused;
             /// <summary>21 Nov: the plan bot's moves it could not make, with why.</summary>
@@ -660,6 +663,8 @@ namespace Hollowtide.Headless
             int winterLast = winterFirst + sim.Content.Calendar.NightsPerSeason - 1;
             r.SurvivedWinter = r.ReachedWinter && (r.LostNight == 0 ? r.LastNight >= Math.Min(winterLast, nights) : r.LostNight > winterLast);
             r.SimHash = sim.Hash();
+            foreach (var st in sim.World.Stuck)
+                r.Stuck.Add($"tick {st.Tick} ({st.Tick / SimTime.TicksPerSecond / 60}:{st.Tick / SimTime.TicksPerSecond % 60:00}): {sim.Content.Tables.Enemies[st.Kind].Name} {st.EnemyId} at ({st.Pos.x:0.#},{st.Pos.y:0.#})");
             StepSplit.Add(sim);   // 14 Nov evening: the step's parts, summed over every game
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
             r.WallsBuilt = wallsSeen.Count;

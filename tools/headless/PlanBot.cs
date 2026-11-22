@@ -242,7 +242,7 @@ namespace Hollowtide.Headless
         public bool Relinking = true;
         /// <summary>PLAN_TRACE=1: a line every 10 s (phase, fire, hero, pile).</summary>
         static readonly bool Trace = Environment.GetEnvironmentVariable("PLAN_TRACE") == "1";
-        /// <summary>PLAN_OFF=offroad,dusk,blind,spare,depot,counter,waitspend: those 21 Nov rules off, to find which one a bot's play hangs on (a test switch).</summary>
+        /// <summary>PLAN_OFF=offroad,dusk,blind,spare,depot,counter,waitspend (22 Nov: obey, trunk, stone, his hard rules in play): those rules off, to find which one a bot's play hangs on (a test switch).</summary>
         static readonly HashSet<string> Off = new HashSet<string>((Environment.GetEnvironmentVariable("PLAN_OFF") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
         readonly HashSet<Move> early = new HashSet<Move>();
         readonly Dictionary<Move, int> deferred = new Dictionary<Move, int>();
@@ -586,7 +586,7 @@ namespace Hollowtide.Headless
         /// </summary>
         void Obey(Move m)
         {
-            if (!obeyed.Add(m)) return;
+            if (off.Contains("obey") || !obeyed.Add(m)) return;
             int k = T.FindBuilding(m.Kind);
             if (k < 0) return;
             var bk = (GameBuildingKind)T.Buildings[k];

@@ -91,7 +91,17 @@ namespace Hollowtide.Headless
                 if (Array.IndexOf(args, "--log") >= 0) foreach (var s in g.PlanLog) Console.WriteLine("    " + s);
             }
             Console.WriteLine($"score {ScoreOf(games)}; {games.Length} games in {watch.Elapsed.TotalSeconds:0.0} s");
-            return 0;
+            return StuckFailures(games);
+        }
+
+        /// <summary>22 Nov (core's stuck watch): each game's stuck monsters as FAIL lines; 1 when any, so the run fails.</summary>
+        public static int StuckFailures(IEnumerable<Tournament.GameResult> games)
+        {
+            int n = 0;
+            foreach (var g in games)
+                foreach (var line in g.Stuck) { Console.WriteLine($"FAIL stuck: {(g.Map != null ? g.Map + " " : "")}seed {g.Seed}, {line}"); n++; }
+            if (n > 0) Console.WriteLine($"FAIL {n} stuck monsters (World.Stuck)");
+            return n > 0 ? 1 : 0;
         }
 
         static void Moment(Hollowtide.Game.Sim sim, string dir, int night)
@@ -492,6 +502,7 @@ namespace Hollowtide.Headless
                     File.WriteAllText(Path.Combine(outDir, "bases", $"{r.Who}-s{r.Seed}-n{(int)r.BasesAtDusk[k]["night"]}.json"), r.BasesAtDusk[k].ToString(Newtonsoft.Json.Formatting.None));
             Console.WriteLine(Tournament.Films(contentDir, outDir, results, names, new[] { map }, 1, nights, Math.Max(1, Environment.ProcessorCount - 2), false, plans, picks,
                                                r => char.ToUpper(r.Who[0]) + r.Who.Substring(1) + " bot"));
+            StuckFailures(results);   // printed; the films still go to his Replays
             return 0;
         }
 

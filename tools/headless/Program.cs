@@ -75,7 +75,7 @@ namespace Hollowtide.Headless
                 if (mode == "his-layout" && args.Length > 1) return StyleBase.Layout(content, args[1]);
                 if (mode == "start-set" && args.Length > 1) return StartSetTool.Run(content, args);   // 19 Nov night: his save as the abbey's start set
                 if (mode == "sight" && mapFile != null) return Sight.Run(content, MapPath(content, mapFile.EndsWith(".json") ? mapFile : mapFile + ".json"), args);   // 20 Nov: which towers see which points (rules 95)
-                if (mode == "style-night" && args.Length > 3) return StyleBase.Night(content, args[1], args[2], args[3]);
+                if (mode == "style-night" && args.Length > 3) return StyleBase.Night(content, args[1], args[2], args[3], args);
                 // A map with an "endless" block is an equilibrium map; any other map is played like the first one, honest and full.
                 if (mapFile != null && MapData.FromFile(MapPath(content, mapFile)).Endless != null) return Equilibrium.PlayTwice(content, mapFile, seed, minutes);
                 return PlayTwice(content, seed, ring);

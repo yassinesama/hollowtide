@@ -128,7 +128,10 @@ namespace Hollowtide.Headless
         bool Day => St.Clock.Phase == Phase.Day || St.Clock.Phase == Phase.Dusk;
         /// <summary>21 Nov (sense at the cause): no new building in the last 25 s of the day, so what stands at dusk has had time to be belted and fed;
         /// none at dusk either (night6-jump: three towers put up at dusk 4 met the night with no shots and burnt first).</summary>
-        bool LateDay => (St.Clock.Phase == Phase.Day && St.Clock.SecondsLeftInPhase < 25) || (St.Clock.Phase == Phase.Dusk && !off.Contains("dusk"));
+        // 22 Nov (his game that held 5 nights: every tower of his first two nights went up at dusk): dusk is for building; PLAN_ON=dusk brings
+        // back the old habit of nothing new at dusk (a test switch)
+        bool LateDay => (St.Clock.Phase == Phase.Day && St.Clock.SecondsLeftInPhase < 25) || (St.Clock.Phase == Phase.Dusk && DuskHabit);
+        static readonly bool DuskHabit = (Environment.GetEnvironmentVariable("PLAN_ON") ?? "").Split(',').Contains("dusk");
 
         /// <summary>One decision step. Call once per tick, before sim.Tick(); it acts once a second.</summary>
         public void Step()
@@ -244,7 +247,7 @@ namespace Hollowtide.Headless
         public bool Relinking = true;
         /// <summary>PLAN_TRACE=1: a line every 10 s (phase, fire, hero, pile).</summary>
         static readonly bool Trace = Environment.GetEnvironmentVariable("PLAN_TRACE") == "1";
-        /// <summary>PLAN_OFF=offroad,dusk,blind,spare,depot,counter,waitspend (22 Nov: obey, trunk, stone, his hard rules in play): those rules off, to find which one a bot's play hangs on (a test switch).</summary>
+        /// <summary>PLAN_OFF=offroad,dusk,blind,spare,depot,counter,waitspend (22 Nov: obey, trunk, stone, his hard rules in play; replace): those rules off, to find which one a bot's play hangs on (a test switch).</summary>
         static readonly HashSet<string> Off = new HashSet<string>((Environment.GetEnvironmentVariable("PLAN_OFF") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
         readonly HashSet<Move> early = new HashSet<Move>();
         readonly Dictionary<Move, int> deferred = new Dictionary<Move, int>();
@@ -847,6 +850,7 @@ namespace Hollowtide.Headless
                 var before = St.PileByItem[St.ItemIndex("wood")];
                 if (sim.Apply(new Rebuild(id)).Ok) WoodSpentRebuilding += Math.Max(0, before - St.PileByItem[St.ItemIndex("wood")]);
             }
+            ReplaceLost();
             var w = sim.World;
             for (int i = pendingGates.Count - 1; i >= 0; i--)
             {
@@ -933,6 +937,61 @@ namespace Hollowtide.Headless
             return best;
         }
 
+        int replaceTick = -100000;
+        List<(string kind, Vec2 at, int rot)>? startJunctions;
+        /// <summary>
+        /// 22 Nov (his lane: bone archers broke 7 of its junctions on night 2 and nothing came back, so night 3 starved): by day, one planned
+        /// tower or junction that stood and is gone (not a wreck, which Rebuild mends) is placed again at its spot, every 3 s.
+        /// </summary>
+        void ReplaceLost()
+        {
+            if (startJunctions == null)
+            {   // the start set's junctions (the abbey's overflow at the head of the lane), as they stood when the game began
+                startJunctions = new List<(string, Vec2, int)>();
+                for (int s = 0; s < St.Buildings.High; s++)
+                    if (St.Buildings.IsAlive(s) && T.Buildings[St.Buildings.Items[s].Kind].Name.StartsWith("belt_")) startJunctions.Add((T.Buildings[St.Buildings.Items[s].Kind].Name, St.Buildings.Items[s].Pos, St.Buildings.Items[s].Rotation));
+            }
+            if (off.Contains("replace") || LateDay || St.Clock.Phase != Phase.Day || sim.TickCount - replaceTick < 3 * SimTime.TicksPerSecond) return;
+            // a wrecked junction anywhere (the start set's overflow is not one of the plan's own buildings) is mended
+            for (int s = 0; s < St.Buildings.High; s++)
+                if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Wrecked && T.Buildings[St.Buildings.Items[s].Kind].Name.StartsWith("belt_") && sim.Apply(new Rebuild(St.Buildings.Items[s].Id)).Ok)
+                {
+                    replaceTick = sim.TickCount; Replaced++;
+                    Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s a wrecked {T.Buildings[St.Buildings.Items[s].Kind].Name.Replace('_', ' ')} at ({St.Buildings.Items[s].Pos.x:0.#},{St.Buildings.Items[s].Pos.y:0.#}) rebuilt");
+                    return;
+                }
+            foreach (var (kind, at, rot) in startJunctions)
+            {
+                int jk = T.FindBuilding(kind); bool there = false;
+                for (int s = 0; s < St.Buildings.High && !there; s++) there = St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == jk && Vec2.Dist(St.Buildings.Items[s].Pos, at) < 0.6f;
+                if (there) continue;
+                replaceTick = sim.TickCount;
+                if (!sim.Apply(new PlaceBuilding(kind, at, rot)).Ok) continue;
+                Replaced++;
+                Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s the start {kind.Replace('_', ' ')} at ({at.x:0.#},{at.y:0.#}) was lost: placed again");
+                return;
+            }
+            for (int i = 0; i < next && i < plan.Moves.Count; i++)
+            {
+                var m = plan.Moves[i];
+                if (m.Do != "build" || skippedIds.Contains(m.Id)) continue;
+                int mkind = T.FindBuilding(m.Kind);
+                var mk = T.Buildings[mkind];
+                if (mk.Role != BuildingRole.Tower && !m.Kind.StartsWith("belt_")) continue;   // towers and the lane's junctions; a camp the bot took down stays down
+                bool stands = false;
+                for (int s = 0; s < St.Buildings.High && !stands; s++)
+                    stands = St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == mkind && Vec2.Dist(St.Buildings.Items[s].Pos, m.At) < 1.2f;
+                if (stands) continue;
+                replaceTick = sim.TickCount;
+                var r = sim.Apply(new PlaceBuilding(m.Kind, m.At, m.Rot));
+                if (!r.Ok) continue;
+                Replaced++;
+                Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {m.Kind} {m.Id} lost in the night: placed again at ({m.At.x:0.#},{m.At.y:0.#})");
+                return;
+            }
+        }
+        public int Replaced;
+
         static readonly int DebugBeltsAt = int.TryParse(Environment.GetEnvironmentVariable("PLAN_BELTS_AT"), out int dbt) ? dbt : 0;
         /// <summary>PLAN_BELTS_AT=tick (a test switch): every belt piece then, where it goes and what it carries, and every tower's light.</summary>
         void DebugBelts()
@@ -947,6 +1006,9 @@ namespace Hollowtide.Headless
             }
             foreach (var id in ids.Values)
                 if (St.Buildings.TryResolve(id, out int s) && St.IsTower(St.Buildings.Items[s])) { w.LightOfId(id, out var why); Console.WriteLine($"tower at {St.Buildings.Items[s].Pos}: {why}"); }
+            for (int s = 0; s < St.Buildings.High; s++)
+                if (St.Buildings.IsAlive(s) && T.Buildings[St.Buildings.Items[s].Kind].Name.StartsWith("belt_")) Console.WriteLine($"{T.Buildings[St.Buildings.Items[s].Kind].Name} at {St.Buildings.Items[s].Pos}{(St.Buildings.Items[s].Wrecked ? " WRECK" : "")}");
+            Console.WriteLine($"start junctions known: {startJunctions?.Count ?? -1}, replaced {Replaced}");
         }
 
         public static string Describe(Move m) => m.Do switch

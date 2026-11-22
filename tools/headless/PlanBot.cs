@@ -37,8 +37,9 @@ namespace Hollowtide.Headless
                 var o = new JObject { ["do"] = Do };
                 if (Id != "") o["id"] = Id;
                 if (Kind != "") o["kind"] = Kind;
-                if (Do == "build" || Do == "stand") { o["x"] = At.x; o["y"] = At.y; }
-                if (Do == "build") o["rot"] = Rot;
+                if (Do == "build" || Do == "stand" || Do == "move") { o["x"] = At.x; o["y"] = At.y; }
+                if (Do == "build" || Do == "move") o["rot"] = Rot;
+                if (Do == "move") o["a"] = new JArray(A.x, A.y);
                 if (Do == "link") { o["from"] = From; o["to"] = To; }
                 if (Do == "upgrade") o["of"] = From;
                 if (Do == "belt" && Points != null) o["points"] = new JArray(Points.Select(p => new JArray(p.x, p.y)));
@@ -133,6 +134,7 @@ namespace Hollowtide.Headless
         public void Step()
         {
             if (sim.TickCount % SimTime.TicksPerSecond != 0) return;
+            if (DebugBeltsAt > 0 && sim.TickCount == DebugBeltsAt) DebugBelts();
             ResolveIds();
             if (Trace && sim.TickCount % (10 * SimTime.TicksPerSecond) == 0)
                 Log.Add($"day {St.Clock.Day} {St.Clock.Phase} t={St.Clock.Tick / 20}s fire {St.Hearthfire.Hp:0}/{St.Hearthfire.MaxHp:0} hero {St.Hero.State} at ({St.Hero.Pos.x:0},{St.Hero.Pos.y:0}) carrying {St.Hero.StackCount}, queue {St.BuildQueue.Count}, pile " + string.Join(" ", St.Pile.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}")));
@@ -271,6 +273,14 @@ namespace Hollowtide.Headless
             {
                 case "build": if (Obey(m) is string no) { skip = no; return null; } return new PlaceBuilding(m.Kind, m.At, m.Rot);
                 case "stand": standSpot = m.At; return null;
+                case "move":
+                {
+                    // 22 Nov (his lane: the start tower stepped aside so its belt runs on): the building of that kind standing at A goes to At
+                    int k = T.FindBuilding(m.Kind);
+                    for (int s = 0; s < St.Buildings.High; s++)
+                        if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == k && Vec2.Dist(St.Buildings.Items[s].Pos, m.A) < 1.01f) return new MoveBuilding(St.Buildings.Items[s].Id, m.At, m.Rot);
+                    skip = $"no {m.Kind} at ({m.A.x:0.#},{m.A.y:0.#})"; return null;
+                }
                 case "grow": return new GrowHearthfire();
                 case "belt": return new PlaceBelt(new List<Vec2>(m.Points ?? new List<Vec2>()));
                 case "wall": return new PlaceWall(m.A, m.B, m.Kind);
@@ -302,7 +312,21 @@ namespace Hollowtide.Headless
         /// <summary>Where the build move of a planned id stands in the queue (-1: none, or the fire).</summary>
         int BuildIndex(string id) => id == "fire" ? -1 : plan.Moves.FindIndex(x => x.Do == "build" && x.Id == id);
 
-        int End(string id) => id == "fire" ? St.Hearthfire.Id : ids.TryGetValue(id, out int v) ? v : 0;
+        int End(string id) => id == "fire" ? St.Hearthfire.Id : id == "overflow" ? Overflow() : ids.TryGetValue(id, out int v) ? v : 0;
+
+        /// <summary>22 Nov (his lane): the overflow junction standing nearest the fire (the start set's, the head of the tower lane: the lane
+        /// first, the rest into the fire); 0 when none stands.</summary>
+        int Overflow()
+        {
+            int best = 0; float bd = float.MaxValue;
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s) || St.Buildings.Items[s].Wrecked || !T.Buildings[St.Buildings.Items[s].Kind].Overflow) continue;
+                float d = Vec2.Dist(St.Buildings.Items[s].Pos, St.Hearthfire.Pos);
+                if (d < bd) { bd = d; best = St.Buildings.Items[s].Id; }
+            }
+            return best;
+        }
 
         /// <summary>A move placed by walking: its building is found by kind and spot once it stands.</summary>
         void ResolveIds()
@@ -909,10 +933,27 @@ namespace Hollowtide.Headless
             return best;
         }
 
+        static readonly int DebugBeltsAt = int.TryParse(Environment.GetEnvironmentVariable("PLAN_BELTS_AT"), out int dbt) ? dbt : 0;
+        /// <summary>PLAN_BELTS_AT=tick (a test switch): every belt piece then, where it goes and what it carries, and every tower's light.</summary>
+        void DebugBelts()
+        {
+            var w = sim.World;
+            for (int p = 0; p < w.BeltPieces.High; p++)
+            {
+                if (!w.BeltPieces.IsAlive(p)) continue;
+                var q = w.BeltPieces.Items[p];
+                string next = q.NextType == BeltNext.Building ? T.Buildings[w.Buildings.Items[q.NextSlot].Kind].Name : q.NextType.ToString();
+                Console.WriteLine($"belt {q.From} > {q.To} into {next}{(q.Stopped ? " STOPPED" : "")}: {q.ItemCount} items");
+            }
+            foreach (var id in ids.Values)
+                if (St.Buildings.TryResolve(id, out int s) && St.IsTower(St.Buildings.Items[s])) { w.LightOfId(id, out var why); Console.WriteLine($"tower at {St.Buildings.Items[s].Pos}: {why}"); }
+        }
+
         public static string Describe(Move m) => m.Do switch
         {
             "build" => $"{m.Kind} {m.Id} at ({m.At.x:0.#},{m.At.y:0.#})",
             "link" => $"belt {m.From} to {m.To}",
+            "move" => $"{m.Kind} at ({m.A.x:0.#},{m.A.y:0.#}) moved to ({m.At.x:0.#},{m.At.y:0.#})",
             "wall" => $"{m.Kind}{(m.Gate ? " with gate" : "")} ({m.A.x:0},{m.A.y:0}) to ({m.B.x:0},{m.B.y:0})",
             "upgrade" => $"upgrade {m.From}",
             "stand" => $"hero stands at night at ({m.At.x:0},{m.At.y:0})",

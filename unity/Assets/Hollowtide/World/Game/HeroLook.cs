@@ -132,6 +132,7 @@ namespace Hollowtide.World
                 if (t.name == "2H_Crossbow") bow = t.gameObject;
                 if (t.name == "handslot.r") hand = t;
                 if (t.name == "chest") chest = t;
+                if (t.name == "neck" || t.name == "head") steady.Add(t);
             }
         }
 
@@ -509,11 +510,34 @@ namespace Hollowtide.World
             if (current != this) Hook();
             stackCur = cur; stackLooks = looks; stackFrame = Time.frameCount;
         }
+        // His neck and head turn from his chest at most HeadRate degrees a second (21 Nov, the sinking scene: the chop clips swing his
+        // head back 9 to 12 cm in one frame, faster than a head moves; his hood follows his head and the stack on his back follows the
+        // hood). After every pose of the frame, before the stack is placed against him.
+        const float HeadRate = 140f;
+        readonly List<Transform> steady = new List<Transform>();
+        readonly List<Quaternion> steadyHeld = new List<Quaternion>();
+        void SteadyHead()
+        {
+            float dt = Time.deltaTime;
+            bool snap = frozen || dt <= 0f || dt > 0.25f || steadyHeld.Count != steady.Count;
+            if (steadyHeld.Count != steady.Count) { steadyHeld.Clear(); foreach (var t in steady) steadyHeld.Add(t != null ? t.localRotation : Quaternion.identity); }
+            for (int i = 0; i < steady.Count; i++)
+            {
+                var t = steady[i];
+                if (t == null) continue;
+                var want = t.localRotation;
+                var held = snap ? want : Quaternion.RotateTowards(steadyHeld[i], want, HeadRate * dt);
+                t.localRotation = held;
+                steadyHeld[i] = held;
+            }
+        }
+
         public static void AfterPoses()
         {
             var h = current;
             if (h == null || h.stackCur == null || h.root == null || !h.root.gameObject.activeInHierarchy) return;
             if (Time.frameCount - h.stackFrame > 8) return;   // the world stopped drawing him (the start menu): no stack either
+            h.SteadyHead();
             h.DrawStack(h.stackCur, h.stackLooks);
         }
 

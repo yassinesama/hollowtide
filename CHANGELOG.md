@@ -1,3 +1,9 @@
+## 2026-11-22
+
+**Shipped**
+- The hero's stack and the sinking reds of 21 to 22 Nov came from one misreading: a skinned body baked with BakeMesh(m, true) gives its points before the renderer's own scale, and the readers placed them without it, so the hero (renderer at 0.742) read 1.348 times too big about his feet. My sinking scene's size check (a body point skinned only to his chest drifted 8 cm against the chest in one chop) and hand check (the crossbow 7 to 14 cm off his drawn hand) showed it was not the stack code; art found the cause. World made EnemyPresence.BakeDrawn the one way to read a drawn body back (ad099aed); the sinking scene uses it (36fb28d3); new health count B1j refuses any other BakeMesh call (d63046db, ceiling 0).
+- The sinking scene logs, for a body under the ground, its lowest point against its middle and the ground under each (a bat's wing over a raised cell's corner, fixed by world in 738d9bff), and whether a pictured monster is still alive and drawn.
+
 ## 2026-11-21
 
 **Shipped**

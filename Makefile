@@ -370,6 +370,11 @@ bots-sense: quiet
 bots-play: quiet
 	$(HEADLESS) -- plan-play --plan $(PLAN) $(if $(MAP),--map $(MAP),) --seeds $(or $(SEED),1-$(or $(SEEDS),2)) $(if $(LOG),--log --skips,) $(if $(WHY),--why,) $(if $(TRACE),--trace $(TRACE),) $(if $(MOMENTS),--moments $(MOMENTS) --moment-night $(or $(NIGHT),4),) $(if $(NIGHTS),--nights $(NIGHTS),)
 
+# One night on a set base (22 Nov, card enemy-stuck): make style-night LAYOUT=<base.json> WAVE=<wave.json> [MAPFILE=content/maps/abbey.json] [RULES=96] [FILM=<folder>]
+# FILM writes the night as a film plus index.json for his Replays; the last line is the rules' stuck watch ("stuck: none" is right).
+style-night: quiet
+	$(HEADLESS) -- style-night $(or $(MAPFILE),content/maps/abbey.json) $(LAYOUT) $(WAVE) --content content $(if $(RULES),--rules $(RULES),) $(if $(FILM),--film $(FILM),)
+
 flow:
 	@python3 -I docs/tools/flow.py
 

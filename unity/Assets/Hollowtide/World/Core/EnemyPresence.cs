@@ -49,12 +49,14 @@ namespace Hollowtide.World
             if (top > 0f && pos.y + lift[slot] < top) FramesInRock++;
             return lift[slot];
         }
-        // The highest ground or rock under a round spread: its middle and eight points on its rim.
+        // The highest ground or rock under a round spread: its middle, sixteen points on its rim and eight halfway out (22 Nov, the sinking
+        // scene: with eight on the rim alone, a raised cell's corner fell between two of them, a bat's wing 15 cm into a 3 m step).
         static float Spread(float x, float z, float across)
         {
             float g = GroundUnder(x, z);
             if (across <= 0f) return g;
-            for (int k = 0; k < 8; k++) { float a = k * Mathf.PI / 4f; g = Mathf.Max(g, GroundUnder(x + Mathf.Cos(a) * across, z + Mathf.Sin(a) * across)); }
+            for (int k = 0; k < 16; k++) { float a = k * Mathf.PI / 8f; g = Mathf.Max(g, GroundUnder(x + Mathf.Cos(a) * across, z + Mathf.Sin(a) * across)); }
+            for (int k = 0; k < 8; k++) { float a = (k + 0.5f) * Mathf.PI / 4f; g = Mathf.Max(g, GroundUnder(x + Mathf.Cos(a) * across * 0.5f, z + Mathf.Sin(a) * across * 0.5f)); }
             return g;
         }
 

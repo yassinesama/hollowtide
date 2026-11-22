@@ -1611,6 +1611,8 @@ namespace Hollowtide.World
             // demo line, the cell tiles round the base) were measured too. Only pieces within 8 m of the spot count for the case; the
             // worst far piece is logged with its place, a finding of its own.
             Vector2 caseAt = default; float farWorst = 0f; Vector3 farAt = default;
+            // 22 Nov (belt-edge): the worst piece of each case, so the code that drew it can be found (its centre, size and the ground there).
+            Matrix4x4 worstPiece = default; Vector3 worstCorner = default;
             float Measure(out int boxes)
             {
                 float w = 0f; boxes = 0;
@@ -1625,7 +1627,7 @@ namespace Hollowtide.World
                         // on a cell's edge reads the next cell's ground, so a piece beside a step measured the step's top or foot.
                         var corner = m.MultiplyPoint3x4(new Vector3(i % 2 == 0 ? -0.49f : 0.49f, -0.5f, i < 2 ? -0.49f : 0.49f));
                         float gap = corner.y - Drawn(corner.x, corner.z);
-                        if (near) { if (Mathf.Abs(gap) > Mathf.Abs(w)) w = gap; }
+                        if (near) { if (Mathf.Abs(gap) > Mathf.Abs(w)) { w = gap; worstPiece = m; worstCorner = corner; } }
                         else if (Mathf.Abs(gap) > Mathf.Abs(farWorst)) { farWorst = gap; farAt = corner; }
                     }
                 }
@@ -1660,6 +1662,11 @@ namespace Hollowtide.World
                         cases++;
                         string name = $"{tool} at {where}{(turn > 0 ? $", turned {turn * 90}" : "")}";
                         Debug.Log($"parade {scene}: {name}: {boxes} ground pieces, worst corner {gap * 100f:+0;-0} cm from the drawn ground");
+                        if (Mathf.Abs(gap) > 0.05f)
+                        {
+                            var pc = worstPiece.MultiplyPoint3x4(Vector3.zero);
+                            Debug.Log($"parade {scene}: {name}: worst piece centre ({pc.x:0.00}, {pc.y:0.00}, {pc.z:0.00}), size ({worstPiece.GetColumn(0).magnitude:0.00} x {worstPiece.GetColumn(1).magnitude:0.00} x {worstPiece.GetColumn(2).magnitude:0.00}), {(new Vector2(pc.x, pc.z) - at).magnitude:0.0} m from the cursor; its corner at ({worstCorner.x:0.00}, {worstCorner.y:0.00}, {worstCorner.z:0.00}) over drawn ground {Drawn(worstCorner.x, worstCorner.z):0.00}, rules ground {Ground.At(worstCorner.x, worstCorner.z):0.00}, rules ground under its centre {Ground.At(pc.x, pc.z):0.00}");
+                        }
                         if (boxes == 0) { Debug.Log($"parade {scene}: {name}: no ghost drawn (tool refused or not on the bar)"); continue; }
                         if (Mathf.Abs(gap) > 0.05f) fails.Add($"{name} {gap * 100f:+0;-0} cm");
                         if (Mathf.Abs(gap) > Mathf.Abs(worst)) { worst = gap; worstName = name; worstCase = (kind, at, turn); }

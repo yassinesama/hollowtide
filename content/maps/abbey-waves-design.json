@@ -573,28 +573,28 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 24,
+     "count": 27,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 35,
+     "count": 39,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 45,
+     "count": 50,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 55,
+     "count": 61,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
@@ -616,14 +616,6 @@
     {
      "enemy": "bone_archer",
      "count": 24,
-     "groups": 1,
-     "delaySeconds": 55,
-     "follows": "shield_husk",
-     "secondsApart": 0
-    },
-    {
-     "enemy": "ram_carrier",
-     "count": 6,
      "groups": 1,
      "delaySeconds": 55,
      "follows": "shield_husk",
@@ -655,6 +647,31 @@
      "groups": 1,
      "secondsApart": 0,
      "follows": "shield_husk"
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 2,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 40
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "bone_drakeling",
+     "count": 4
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "ember_drake",
+     "count": 1
     }
    ],
    "day": {
@@ -681,7 +698,7 @@
       "groups": 2
      },
      {
-      "enemy": "ram_carrier",
+      "enemy": "bone_drakeling",
       "count": 1,
       "groups": 1,
       "delaySeconds": 90
@@ -696,28 +713,28 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 30,
+     "count": 31,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 44,
+     "count": 45,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 55,
+     "count": 57,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 69,
+     "count": 71,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
@@ -752,14 +769,6 @@
      "secondsApart": 0
     },
     {
-     "enemy": "ram_carrier",
-     "count": 6,
-     "groups": 1,
-     "delaySeconds": 55,
-     "follows": "shield_husk",
-     "secondsApart": 0
-    },
-    {
      "enemy": "runner",
      "count": 2,
      "groups": 1,
@@ -785,6 +794,31 @@
      "groups": 1,
      "secondsApart": 0,
      "follows": "shield_husk"
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 3,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 40
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "bone_drakeling",
+     "count": 6
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "ember_drake",
+     "count": 1
     }
    ],
    "day": {
@@ -820,28 +854,28 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 45,
+     "count": 47,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 66,
+     "count": 68,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 84,
+     "count": 87,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 106,
+     "count": 110,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
@@ -883,14 +917,6 @@
      "secondsApart": 0
     },
     {
-     "enemy": "ram_carrier",
-     "count": 7,
-     "groups": 1,
-     "delaySeconds": 55,
-     "follows": "shield_husk",
-     "secondsApart": 0
-    },
-    {
      "enemy": "runner",
      "count": 3,
      "groups": 1,
@@ -917,6 +943,31 @@
      "groups": 1,
      "secondsApart": 0,
      "follows": "shield_husk"
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 3,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 40
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "bone_drakeling",
+     "count": 8
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "ember_drake",
+     "count": 1
     }
    ],
    "day": {
@@ -958,28 +1009,28 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 61,
+     "count": 54,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 90,
+     "count": 80,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 115,
+     "count": 102,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 143,
+     "count": 127,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
@@ -1030,7 +1081,7 @@
     },
     {
      "enemy": "runner",
-     "count": 5,
+     "count": 4,
      "groups": 1,
      "delaySeconds": 80,
      "follows": "skeleton_catapult",
@@ -1062,6 +1113,31 @@
      "groups": 1,
      "secondsApart": 0,
      "follows": "shield_husk"
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 4,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 40
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "bone_drakeling",
+     "count": 10
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "ember_drake",
+     "count": 2
     }
    ],
    "day": {
@@ -1097,6 +1173,12 @@
       "count": 1,
       "groups": 1,
       "delaySeconds": 90
+     },
+     {
+      "enemy": "ram_carrier",
+      "count": 1,
+      "groups": 1,
+      "delaySeconds": 90
      }
     ]
    }
@@ -1108,28 +1190,28 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 93,
+     "count": 86,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 136,
+     "count": 126,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 173,
+     "count": 160,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 216,
+     "count": 200,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
@@ -1180,7 +1262,7 @@
     },
     {
      "enemy": "runner",
-     "count": 8,
+     "count": 7,
      "groups": 1,
      "delaySeconds": 80,
      "follows": "skeleton_catapult",
@@ -1217,6 +1299,31 @@
      "groups": 1,
      "secondsApart": 0,
      "follows": "shield_husk"
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 4,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 40
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "bone_drakeling",
+     "count": 12
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "ember_drake",
+     "count": 2
     }
    ],
    "day": {
@@ -1252,28 +1359,28 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 133,
+     "count": 125,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 196,
+     "count": 184,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner",
-     "count": 249,
+     "count": 233,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "runner",
-     "count": 311,
+     "count": 291,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75
@@ -1324,7 +1431,7 @@
     },
     {
      "enemy": "runner",
-     "count": 12,
+     "count": 11,
      "groups": 1,
      "delaySeconds": 80,
      "follows": "skeleton_catapult",
@@ -1361,6 +1468,31 @@
      "groups": 1,
      "secondsApart": 0,
      "follows": "shield_husk"
+    },
+    {
+     "enemy": "shield_husk",
+     "count": 5,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 40
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "bone_drakeling",
+     "count": 14
+    },
+    {
+     "follows": "shield_husk",
+     "leaves": "with",
+     "breakOffTiles": 12,
+     "groups": 1,
+     "secondsApart": 0,
+     "enemy": "ember_drake",
+     "count": 2
     }
    ],
    "day": {

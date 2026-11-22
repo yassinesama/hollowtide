@@ -22,7 +22,8 @@ KEEP_UNTIL = 3      # nights 1 to 3 keep their weight: his bases and the strong 
 # One new kind a night (runners from night 1). Moved from 19 Nov's order: the clogger from night 3 (it came beside the
 # exploder), the ram from night 6 (beside the catapult), the catapult from 6, the drakeling from 7 (one night after the rams).
 FIRST_NIGHT = {"bat": 1, "bone_archer": 2, "exploder": 3, "shield_husk": 4, "husk": 5, "bone_clogger": 6,
-               "ram_carrier": 7, "carrion_kite": 8, "skeleton_catapult": 9, "bone_drakeling": 10}
+               "bone_drakeling": 7, "carrion_kite": 8, "skeleton_catapult": 9, "ram_carrier": 10}
+# 22 Nov, stone-must: the drakelings come on night 7 with their tanks (content/stone_must.py) and the ram takes their night 10.
 RIFTS = ("rift_a", "rift_b")
 CLOGGER_PAIR = 2    # a pair of cloggers walks with the leading group of each night from its first night (content/new_kinds_waves.py)
 

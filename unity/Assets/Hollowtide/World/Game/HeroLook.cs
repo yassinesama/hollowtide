@@ -557,6 +557,7 @@ namespace Hollowtide.World
             if (Time.frameCount - h.stackFrame > 8) return;   // the world stopped drawing him (the start menu): no stack either
             h.SteadyHead();
             h.DrawStack(h.stackCur, h.stackLooks);
+            h.KeepArmsOff();
         }
 
         void DrawStack(RenderSnapshot cur, BeltRenderer looks)
@@ -565,6 +566,7 @@ namespace Hollowtide.World
             while (stackBatches.Count < looks.Looks.Count) { var l = looks.Looks[stackBatches.Count]; stackBatches.Add(new InstancedBatch(l.Mesh, l.Material, true)); }
             foreach (var b in stackBatches) b.Clear();
             columnBack = float.NaN;   // set again by Column when a column is drawn this frame
+            stackFront = float.NaN;
             stackDrawn.Clear();
             // The chest's turn away from standing (see Column).
             // Strapped: the column turns and tilts with his chest as it is (21 Nov, the sinking scene's frame by frame log: eased, it
@@ -642,6 +644,7 @@ namespace Hollowtide.World
         float DrawnSize => skinTrusted && skinAt != null ? skinSize : 1f;
         Vector3 Drawn(Vector3 bone) => skinTrusted && skinAt != null ? skinAt.position + (bone - skinAt.position) * skinSize : bone;
         Transform skinAt;
+        float stackFront = float.NaN, stackLow, stackHigh, stackAcross;
         // A point against his chest as drawn, in metres along the chest's own axes.
         Vector3 ChestLocal(Vector3 p) => Quaternion.Inverse(chest.rotation) * (p - Drawn(chest.position));
 
@@ -727,9 +730,11 @@ namespace Hollowtide.World
                     nowLocal.Clear();
                     foreach (var q in backPoints) nowLocal.Add(ChestLocal(place.MultiplyPoint3x4(q)));
                 }
+                var onArm = r is SkinnedMeshRenderer armSk ? ArmPoints(armSk) : null;
                 foreach (var v in backPoints)
                 {
                     pointIndex++;
+                    if (onArm != null && OnArm(onArm, pointIndex, (SkinnedMeshRenderer)r)) continue;   // his arms do not move the stack
                     var d = place.MultiplyPoint3x4(v) - origin;
                     var dl = toItem * d;
                     if (Mathf.Abs(dl.x) > shape.across) continue;
@@ -751,6 +756,104 @@ namespace Hollowtide.World
             }
         }
         const float FrontRow = 0.01f;
+        // Only his torso, neck and head move the stack, as a load strapped to his back (22 Nov, design: his forearm swinging behind
+        // him in the slices pushed the whole column out 20 cm and back; an arm stops at the load instead, KeepArmsOff). A point is
+        // on an arm when most of its share is on bones that hang from his chest other than his neck and head.
+        readonly Dictionary<Mesh, bool[]> armPoints = new Dictionary<Mesh, bool[]>();
+        bool[] ArmPoints(SkinnedMeshRenderer sk)
+        {
+            var mesh = sk.sharedMesh;
+            if (mesh == null || !mesh.isReadable || chest == null) return null;
+            if (armPoints.TryGetValue(mesh, out var got)) return got;
+            var bones = sk.bones;
+            var arm = new bool[bones.Length];
+            for (int b = 0; b < bones.Length; b++) arm[b] = IsArm(bones[b]);
+            var weights = mesh.boneWeights;
+            var flags = new bool[weights.Length];
+            float Arm(int i, float w) => i < arm.Length && arm[i] ? w : 0f;
+            for (int v = 0; v < weights.Length; v++)
+            {
+                var w = weights[v];
+                flags[v] = Arm(w.boneIndex0, w.weight0) + Arm(w.boneIndex1, w.weight1) + Arm(w.boneIndex2, w.weight2) + Arm(w.boneIndex3, w.weight3) > 0.5f;
+            }
+            return armPoints[mesh] = flags;
+        }
+        bool IsArm(Transform b)
+        {
+            if (b == null || b == chest) return false;
+            for (var t = b; t != null; t = t.parent)
+            {
+                var n = t.name.ToLowerInvariant();
+                if (n.Contains("neck") || n.Contains("head")) return false;
+                if (t.parent == chest) return true;
+            }
+            return false;
+        }
+        // A point added across a face is on an arm when two of its three corners are.
+        bool OnArm(bool[] flags, int point, SkinnedMeshRenderer sk)
+        {
+            if (point < flags.Length) return flags[point];
+            if (!faceFill.TryGetValue(sk.sharedMesh, out var fill)) return false;
+            int s = point - flags.Length;
+            if (s < 0 || s * 3 + 2 >= fill.corner.Length) return false;
+            int n = 0;
+            for (int c = 0; c < 3; c++) { int at = fill.corner[s * 3 + c]; if (at < flags.Length && flags[at]) n++; }
+            return n >= 2;
+        }
+
+        // While he carries, his arms stop at the load: after his pose and the stack's place, each upper arm turns forward just enough
+        // that its elbow stays in front of the logs, then the forearm that its hand does (22 Nov, design: a real arm stops at the load;
+        // the sinking check counts arms). Only where the column is: at its height and across its width.
+        readonly List<(Transform upper, Transform lower, Transform hand)> arms = new List<(Transform, Transform, Transform)>();
+        void FindArms()
+        {
+            arms.Clear();
+            if (chest == null) return;
+            foreach (Transform upper in chest)
+            {
+                if (!IsArm(upper)) continue;
+                Transform lower = null, hand = null;
+                foreach (var t in upper.GetComponentsInChildren<Transform>(true))
+                {
+                    var n = t.name.ToLowerInvariant();
+                    if (lower == null && n.StartsWith("lowerarm")) lower = t;
+                    if (hand == null && n.StartsWith("hand")) hand = t;
+                }
+                if (lower != null && hand != null) arms.Add((upper, lower, hand));
+            }
+        }
+        void KeepArmsOff()
+        {
+            if (frozen || chest == null || stackDrawn.Count == 0 || float.IsNaN(stackFront)) return;
+            if (arms.Count == 0) FindArms();
+            var (origin, up) = ColumnLine();
+            var fwd = columnTurn * root.forward;
+            var right = columnTurn * root.right;
+            // How far behind the column's line a point may go: the logs' front, less a little room.
+            float limit = stackFront - 0.02f;
+            float Excess(Transform t)
+            {
+                var d = Drawn(t.position) - origin;
+                float along = Vector3.Dot(d, up), across = Mathf.Abs(Vector3.Dot(d, right));
+                if (along < stackLow || along > stackHigh || across > stackAcross) return 0f;
+                return -Vector3.Dot(d, fwd) - limit;
+            }
+            void Forward(Transform joint, Transform point)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float e = Excess(point);
+                    if (e <= 0.001f) return;
+                    var v = Drawn(point.position) - Drawn(joint.position);
+                    var axis = Vector3.Cross(v, fwd);
+                    float reach = Vector3.ProjectOnPlane(v, fwd).magnitude;
+                    if (axis.sqrMagnitude < 1e-8f || reach < 0.02f) return;
+                    float degrees = Mathf.Min(60f, (e + 0.005f) / Mathf.Max(reach, 0.05f) * Mathf.Rad2Deg);
+                    joint.rotation = Quaternion.AngleAxis(degrees, axis.normalized) * joint.rotation;
+                }
+            }
+            foreach (var (upper, lower, hand) in arms) { Forward(upper, lower); Forward(lower, hand); }
+        }
         // His skinned body's points where his bones are now, worked out here from each point's bones and shares (22 Nov, the sinking
         // scene: a point of his hood held 100% by his chest moved 8.5 cm against his chest in one frame; BakeMesh gave the skin of
         // the frame before while the chest bone was this frame's, so the stack came out a frame late). False for a mesh that cannot be read.
@@ -979,6 +1082,15 @@ namespace Hollowtide.World
             float step = Step(look);
             Vector3 At(int i) => origin - fwd * offs[Mathf.Clamp(i, 0, offs.Length - 1)] + up * (i * step);
             if (front) columnBack = Vector3.Dot((chest != null ? Drawn(chest.position) : root.position) - At(0), fwd);
+            if (front && count > 0)
+            {
+                var shape = look.Mesh != null ? FrontOf(look) : default;
+                float reachFront = shape.front != null ? Mathf.Max(shape.front) : 0f;
+                stackFront = offs[0] - reachFront;
+                stackLow = shape.front != null ? shape.low : -step * 0.5f;
+                stackHigh = (Mathf.Max(1, OnBack(k, count)) - 1) * step + (shape.front != null ? shape.high : step * 0.5f);
+                stackAcross = shape.front != null ? shape.across : 0.3f;
+            }
             int shown = OnBack(k, count);
             if (k < landing.Length)
             {

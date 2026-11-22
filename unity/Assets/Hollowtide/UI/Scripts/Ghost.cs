@@ -53,11 +53,14 @@ namespace Hollowtide.UI
 
         public void Begin() { building.Clear(); Over?.Begin(); }
 
-        // center and size in Unity metres, yaw in Unity degrees around up.
+        // A body standing where it is put: center and size in Unity metres, yaw in Unity degrees around up. The stand in for a
+        // building's model stands where the built one will (Foot, the highest ground under its footprint), so over a step or a
+        // slope it is above the low side, as the built one is (22 Nov, design's call for ghostground). Anything meant to lie on the
+        // ground (a footprint, a tile, an outline, a trap's base) is a Tile or a Bar, never a Box.
         public void Box(Vector3 center, Vector3 size, float yaw, Color color)
         {
             if (building.Count >= Cap) return;   // a cap: a runaway caller cannot pile up draws
-            building.Add(new Piece { m = Matrix4x4.TRS(center, Quaternion.Euler(0, yaw, 0), size), c = color, ground = true });
+            building.Add(new Piece { m = Matrix4x4.TRS(center, Quaternion.Euler(0, yaw, 0), size), c = color });
         }
 
         // A thin post standing on foot and leaning lean degrees towards dir (sim metres): a stake.
@@ -78,10 +81,18 @@ namespace Hollowtide.UI
             if (len < 0.01f) { Tile(a, 0, new Vector3(width, height, width), height / 2f, color); return; }
             float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             var dir = d / len;
-            // Cut also where the ground bends (a ramp's foot or top), read along the bar; flat inside a footprint's Floor scope.
-            System.Func<float, float> along = HeightAt == null || Floor.HasValue ? null : t => HeightAt(a + dir * Mathf.Clamp(t, 0f, len));
+            // Cut also where the ground bends (a ramp's foot or top), read along the bar, its end caps included.
+            // 22 Nov (ghostground: a wall's cap lay flat over a 3 m step): the caps read the ground under them, not the line's end, and
+            // a cap past a step is left out, so a line ends at a cliff's edge instead of poking over it.
+            System.Func<float, float> along = HeightAt == null ? null : t => HeightAt(a + dir * t);
+            float startH = HeightAt != null ? HeightAt(a) : 0f, endH = HeightAt != null ? HeightAt(b) : 0f;
             foreach (var (from, to) in TilePlan.BarPieces(len, width, PlacementTool.Tile, along))
-                Tile(a + dir * ((from + to) / 2f), yaw, new Vector3(to - from, height, width), height / 2f, color);
+            {
+                float mid = (from + to) / 2f;
+                if (along != null && to <= 0f && Mathf.Abs(along(mid) - startH) > TilePlan.StepRise) continue;
+                if (along != null && from >= len && Mathf.Abs(along(mid) - endH) > TilePlan.StepRise) continue;
+                Tile(a + dir * mid, yaw, new Vector3(to - from, height, width), height / 2f, color);
+            }
         }
 
         // One shared placement with the built belts (19 Nov, his ramp shot: flat slabs floating over the low ground): set by the
@@ -89,13 +100,27 @@ namespace Hollowtide.UI
         // its middle, tilted to the slope across its tile; lift is the centre's height over the ground. Unset: flat at HeightAt.
         public static System.Func<Vector2, float, Vector3, float, Matrix4x4> GroundTile;
 
-        // A piece lying on the ground at at (sim metres), turned yaw, of this size, its centre lift over the ground. Inside a
-        // Floor scope (a footprint's own marks) it stays flat on the floor as before.
+        // A piece lying on the ground at at (sim metres), turned yaw, of this size, its centre lift over the ground. The one way a
+        // ghost puts something on the ground: the world's GroundTile on the rules' ground (MapView.HeightAt through Ground.At).
+        // 22 Nov (design's call for ghostground): always on the ground, a footprint's Floor no longer lifts it; a piece that spans
+        // a step (TilePlan.SpansStep, measured at its own edges both ways) is left out, it could only hang in the air.
         public void Tile(Vector2 at, float yaw, Vector3 size, float lift, Color color)
         {
             if (building.Count >= Cap) return;
-            var m = GroundTile != null && !Floor.HasValue ? GroundTile(at, yaw, size, lift) : Matrix4x4.TRS(Ground(at, lift), Quaternion.Euler(0, yaw, 0), size);
+            if (OverStep(at, yaw, size)) return;
+            var m = GroundTile != null ? GroundTile(at, yaw, size, lift) : Matrix4x4.TRS(new Vector3(at.x, (HeightAt != null ? HeightAt(at) : 0f) + lift, at.y), Quaternion.Euler(0, yaw, 0), size);
             building.Add(new Piece { m = m, c = color, ground = true });
+        }
+
+        static bool OverStep(Vector2 at, float yaw, Vector3 size)
+        {
+            if (HeightAt == null) return false;
+            var q = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 r3 = q * Vector3.right, f3 = q * Vector3.forward;
+            var r = new Vector2(r3.x, r3.z) * (size.x * 0.49f);
+            var f = new Vector2(f3.x, f3.z) * (size.z * 0.49f);
+            return TilePlan.SpansStep(HeightAt(at - r), HeightAt(at + r), size.x * 0.98f)
+                || TilePlan.SpansStep(HeightAt(at - f), HeightAt(at + f), size.z * 0.98f);
         }
 
         // A square outline on the ground, for selection and dismantle.
@@ -136,9 +161,10 @@ namespace Hollowtide.UI
         public static bool Hidden;
 
         // World's slope scene (19 Nov): the unit cube matrix of every drawn piece meant to sit on the ground, filled each frame by
-        // RenderAll. That is every Box and Bar of the plain ghosts (footprint boxes, cell tiles, wall and belt pieces, trap tiles, the
-        // flat arrows lying on a belt); left out are stakes (they stand up from their foot) and every piece of an Over or OnTop ghost
-        // (arrows over everything, bridge and crossing marks, selection squares).
+        // RenderAll. That is every Tile and Bar of the plain ghosts (footprint cells, cell tiles, wall and belt pieces, trap tiles, the
+        // flat arrows lying on a belt); left out are Boxes (a building's stand in, standing where the built one will, 22 Nov), stakes
+        // (they stand up from their foot) and every piece of an Over or OnTop ghost (arrows over everything, bridge and crossing
+        // marks, selection squares).
         public static readonly List<Matrix4x4> GroundBoxes = new List<Matrix4x4>();
 
         public static void RenderAll()
@@ -191,7 +217,8 @@ namespace Hollowtide.UI
         public static System.Func<Vector2, float, float> FootAt;
         public static float FootHeight(Vector2 p, float half) => FootAt != null ? FootAt(p, half) : (HeightAt != null ? HeightAt(p) : 0f);
         public static Vector3 Foot(Vector2 p, float half, float y = 0f) => new Vector3(p.x, FootHeight(p, half) + y, p.y);
-        // While a footprint's pieces are drawn (its arrows, gold marks, outline): nothing of them goes below its foot.
+        // While a footprint's pieces are drawn: Ground() does not go below its foot, so its body (a Box) and the stakes stand where
+        // the built one will. Tiles and Bars ignore it and lie on the ground (22 Nov).
         public static float? Floor;
     }
 }

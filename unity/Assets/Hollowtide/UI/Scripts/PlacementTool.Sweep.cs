@@ -129,7 +129,7 @@ namespace Hollowtide.UI
                 TargetIsBelt = run.Count > 1;
                 foreach (var b in run) if (b != piece) BeltBars(ghost, b, 0.7f, 0.4f, pale);
             }
-            if (hit.kind == Picked.Kind.Building || tree) ghost.Box(Ghost.Ground(hit.pos, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);
+            if (hit.kind == Picked.Kind.Building || tree) ghost.Box(Ghost.Foot(hit.pos, hit.size / 2f, 0.6f), new Vector3(hit.size, 1.2f, hit.size), 0, red);   // round the building, where it stands
             else if (isBelt) BeltBars(ghost, new UiBelt { from = hit.from, to = hit.to }, 0.8f, 0.6f, red);
             else ghost.Bar(hit.from, hit.to, 0.8f, 0.6f, red);
             var check = Ask(game, new Remove { id = hit.id }, out _);

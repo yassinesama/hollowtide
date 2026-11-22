@@ -499,9 +499,8 @@ namespace Hollowtide.UI
                 string st = skipped ? check.lineTiles[i].status : null;
                 var tc = skipped ? SpotColor(true, false) : col;
                 if (skipped) { skippedN++; if (!skipWords.Contains(st)) skipWords.Add(st); }
-                Ghost.Floor = Ghost.FootHeight(t, Tile * 0.45f);
-                ghost.Box(Ghost.Ground(t, 0.08f), new Vector3(Tile * 0.9f, 0.16f, Tile * 0.9f), 0, tc); Stakes(ghost, t, facing, tc);
-                Ghost.Floor = null;
+                // The base lies on the ground like a belt tile, on a ramp too (22 Nov, ghostground: flat at the tile's highest point, 36 cm up).
+                ghost.Tile(t, 0, new Vector3(Tile * 0.9f, 0.16f, Tile * 0.9f), 0.08f, tc); Stakes(ghost, t, facing, tc);
             }
             var mid = (trapTiles[0] + trapTiles[trapTiles.Count - 1]) / 2f;
             DrawSocketOn(ghost.Over, mid, Tile, SideMath.SimToAngle(facing), false, NeutralMark, 0.9f);
@@ -1170,6 +1169,16 @@ namespace Hollowtide.UI
 
         static Vector2 Dir(int deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
 
+        // The footprint on the ground, one thin tile per cell, so each cell lies on its own ground over a step or a ramp (22 Nov,
+        // ghostground: one flat slab at the footprint's highest point hung 3 m over the low half at a cliff's edge).
+        void FootprintCells(Vector2 p, float size, Color col)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(size / Tile));
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++)
+                    ghost.Tile(p + new Vector2((i + 0.5f - n / 2f) * Tile, (j + 0.5f - n / 2f) * Tile), 0f, new Vector3(Tile, 0.1f, Tile), 0.05f, col);
+        }
+
         void DrawPointGhost(Vector2 p, Color col)
         {
             Ghost.Floor = Ghost.FootHeight(p, Row.size / 2f);
@@ -1219,11 +1228,11 @@ namespace Hollowtide.UI
             bool refused = col == RedGhost;
             if (!inRow && WallLooks.Building(Row.kind, Ghost.Ground(p), Rot, refused))
             {
-                if (refused) ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
+                if (refused) FootprintCells(p, s, col);
             }
             else
             {
-                ghost.Box(Ghost.Ground(p, 0.05f), new Vector3(s, 0.1f, s), Rot, col);
+                FootprintCells(p, s, col);
                 // Towers are drawn at 70 percent in the world, so their ghost body matches.
                 float k = Row.isTower ? 0.7f : 1f;
                 ghost.Box(Ghost.Ground(p, Row.height * 0.3f * k), new Vector3(s * 0.75f * k, Row.height * 0.6f * k, s * 0.75f * k), Rot, col);

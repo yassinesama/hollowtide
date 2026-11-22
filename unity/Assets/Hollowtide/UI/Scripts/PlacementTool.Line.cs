@@ -210,7 +210,7 @@ namespace Hollowtide.UI
             if (routeFrom == 0 && routeNote == null)
             {
                 // Before anything: a small square where a hand drawn line would start.
-                ghost.Box(Ghost.Foot(p, Row.size / 2f + 0.1f, 0.15f), new Vector3(Row.size + 0.2f, 0.3f, Row.size + 0.2f), 0, GreenGhost);
+                ghost.Tile(p, 0, new Vector3(Row.size + 0.2f, 0.3f, Row.size + 0.2f), 0.15f, GreenGhost);   // on the ground (22 Nov)
                 CursorText = Row.mode == PlaceMode.Belt
                     ? "Click a building with a blue arrow to start, then one with a red arrow. Or drag to draw"
                     : (ConfirmMode ? "Tap Place to start the " + Row.label.ToLower() + ", slide the map, tap Place at its end" : "Click and drag to draw a " + Row.label.ToLower()) + StoneSoon();

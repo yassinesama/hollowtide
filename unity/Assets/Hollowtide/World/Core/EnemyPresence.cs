@@ -251,6 +251,13 @@ namespace Hollowtide.World
 
         /// <summary>One model's parts as drawn, on their own (the baked meshes reused from the start, like EnemyParts).</summary>
         public static void PartsOf(Transform root, List<(Mesh mesh, Matrix4x4 place)> into) { into.Clear(); baked = 0; RendererParts(root, into); }
+        /// <summary>A living body's parts for the sinking check, from its model's root; false when it has none (dead, gone or not made).</summary>
+        public static bool LiveParts(Transform root, List<(Mesh mesh, Matrix4x4 place)> into)
+        {
+            if (root == null) return false;
+            RendererParts(root, into);
+            return true;
+        }
         /// <summary>Every renderer under a model as drawn: a plain mesh with its world placing, a skinned one baked as posed now.</summary>
         public static void RendererParts(Transform root, List<(Mesh mesh, Matrix4x4 place)> into)
         {

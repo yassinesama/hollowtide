@@ -121,12 +121,8 @@ namespace Hollowtide.World
         System.Func<int, Bounds?> picks;
         // A live one's drawn parts for the sinking check (EnemyPresence.EnemyParts).
         System.Func<int, List<(Mesh mesh, Matrix4x4 place)>, bool> parts;
-        bool Parts(int slot, List<(Mesh mesh, Matrix4x4 place)> into)
-        {
-            if (!bySlot.TryGetValue(slot, out var b) || b.DiedAt >= 0f || b.Go == null) return false;
-            EnemyPresence.RendererParts(b.Go.transform, into);
-            return true;
-        }
+        bool Parts(int slot, List<(Mesh mesh, Matrix4x4 place)> into) =>
+            EnemyPresence.LiveParts(bySlot.TryGetValue(slot, out var b) && b.DiedAt < 0f && b.Go != null ? b.Go.transform : null, into);
         Bounds? Body(int slot) => bySlot.TryGetValue(slot, out var b) && b.Go != null && b.DiedAt < 0f ? BodyPicks.Of(b.Go.transform) : null;
         void OnDestroy() { if (picks != null) BodyPicks.Enemy.Remove(picks); if (parts != null) EnemyPresence.NoPartsFrom(parts); }
 

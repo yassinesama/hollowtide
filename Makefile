@@ -358,8 +358,9 @@ bots-films: quiet
 	bash unity/tools/install_films.sh tools/headless/out/bots-films/films
 
 # The strong bot's base search (21 Nov): make bots-search RESUME=<run> OUT=<run> [MINUTES=9]; its best plan is out/<run>/best.json.
+# The rules bot's dials (22 Nov): make bots-search START=tools/headless/bots/rules.json OUT=<run> [MAP=abbey,valley: one score over every map].
 bots-search: quiet
-	$(HEADLESS) -- plan-search --resume $(RESUME) --out $(OUT) --minutes $(or $(MINUTES),9) --generations 500 --children 24 --keep 8 --seeds 1-$(or $(SEEDS),2) $(if $(RNG),--rng $(RNG),) $(if $(STONE),--stone-seeds $(STONE),) $(if $(NIGHTS),--nights $(NIGHTS),)
+	$(HEADLESS) -- plan-search $(if $(START),--start $(START),--resume $(RESUME)) $(if $(MAP),--map $(MAP),) --out $(OUT) --minutes $(or $(MINUTES),9) --generations 500 --children 24 --keep 8 --seeds 1-$(or $(SEEDS),2) $(if $(RNG),--rng $(RNG),) $(if $(STONE),--stone-seeds $(STONE),) $(if $(NIGHTS),--nights $(NIGHTS),)
 
 # The sense rules at each dusk for the three plan bots and any old bot named in OLD (make bots-sense OLD=newcomer,planner).
 bots-sense: quiet
@@ -367,7 +368,7 @@ bots-sense: quiet
 
 # One plan bot's games, night by night: make bots-play PLAN=tools/headless/bots/strong.json [LOG=1] [WHY=1: sense, empty towers, hero, breaches] [SEED=1 TRACE=4: every 5 s of nights 1 to 4] [SEED=1 MOMENTS=<dir> NIGHT=4: the board every 5 s of that night, for bot_why_shots.py]
 bots-play: quiet
-	$(HEADLESS) -- plan-play --plan $(PLAN) --seeds $(or $(SEED),1-$(or $(SEEDS),2)) $(if $(LOG),--log --skips,) $(if $(WHY),--why,) $(if $(TRACE),--trace $(TRACE),) $(if $(MOMENTS),--moments $(MOMENTS) --moment-night $(or $(NIGHT),4),) $(if $(NIGHTS),--nights $(NIGHTS),)
+	$(HEADLESS) -- plan-play --plan $(PLAN) $(if $(MAP),--map $(MAP),) --seeds $(or $(SEED),1-$(or $(SEEDS),2)) $(if $(LOG),--log --skips,) $(if $(WHY),--why,) $(if $(TRACE),--trace $(TRACE),) $(if $(MOMENTS),--moments $(MOMENTS) --moment-night $(or $(NIGHT),4),) $(if $(NIGHTS),--nights $(NIGHTS),)
 
 flow:
 	@python3 -I docs/tools/flow.py

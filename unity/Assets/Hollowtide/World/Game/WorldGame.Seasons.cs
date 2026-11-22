@@ -19,7 +19,8 @@ namespace Hollowtide.World
         // plus 0.15 to 0.35), and its colour, yellow or orange. The ground patch grows with the fallen share.
         sealed class Clump { public Renderer R; public float Turn, Fall; public Color Colour; public bool Shown = true; public float Mix = -1f; }
         sealed class SeasonTree { public Transform Full, Thin, Ground; public bool Conifer; public List<Clump> Clumps; public Vector3 GroundScale; }
-        static readonly MaterialPropertyBlock clumpBlock = new MaterialPropertyBlock();
+        static MaterialPropertyBlock clumpBlockMade;
+        static MaterialPropertyBlock clumpBlock => clumpBlockMade ??= new MaterialPropertyBlock();   // made on first use: Unity refuses one made while a MonoBehaviour is being constructed (health B1k)
         readonly List<SeasonTree> seasonTrees = new List<SeasonTree>();
         Material leafMat; Color leafShown = new Color(-1, 0, 0); int leafStage = -1;
         static readonly Color LeafSummer = new Color(0.30f, 0.68f, 0.20f), LeafTurning = new Color(0.95f, 0.82f, 0.30f), LeafOrange = new Color(0.98f, 0.52f, 0.16f);

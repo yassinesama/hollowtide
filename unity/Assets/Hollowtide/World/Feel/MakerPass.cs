@@ -60,7 +60,8 @@ namespace Hollowtide.World
         readonly List<int> gone = new List<int>();
         readonly Transform parent;
         readonly HitEffects dust, frost;
-        readonly MaterialPropertyBlock glow = new MaterialPropertyBlock();
+        MaterialPropertyBlock glowMade;
+        MaterialPropertyBlock glow => glowMade ??= new MaterialPropertyBlock();   // made on first use: Unity refuses one made while a MonoBehaviour is being constructed (health B1k)
         static readonly int Emission = Shader.PropertyToID("_EmissionColor");
         static readonly Color Hot = new Color(1.6f, 0.55f, 0.1f);
 

@@ -25,7 +25,8 @@ namespace Hollowtide.World
         }
         readonly Dictionary<string, GrownShot> grownShots = new Dictionary<string, GrownShot>();
         string[] windupShotOf;   // per enemy kind of this run: the shot its wind-up grows, null for none
-        readonly MaterialPropertyBlock glowBlock = new MaterialPropertyBlock();
+        MaterialPropertyBlock glowBlockMade;
+        MaterialPropertyBlock glowBlock => glowBlockMade ??= new MaterialPropertyBlock();   // made on first use: Unity refuses one made while a MonoBehaviour is being constructed (health B1k)
         // Where each thrower's ball was last drawn, and when, so the flying shot leaves from it.
         readonly Dictionary<int, (Vector3 at, float time)> balls = new Dictionary<int, (Vector3, float)>();
         public static int WindupsDrawn, DebrisThrown;   // checks

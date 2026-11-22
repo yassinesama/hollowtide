@@ -10,7 +10,8 @@ namespace Hollowtide.World
     {
         static readonly int CutAboveId = Shader.PropertyToID("_CutAbove"), AmountId = Shader.PropertyToID("_SeeThrough");
         readonly Renderer[] rends;
-        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        MaterialPropertyBlock blockMade;
+        MaterialPropertyBlock block => blockMade ??= new MaterialPropertyBlock();   // made on first use: Unity refuses one made while a MonoBehaviour is being constructed (health B1k)
         float amount = -1f;
         public float Amount => Mathf.Max(0f, amount);
 

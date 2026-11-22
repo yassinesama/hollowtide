@@ -101,7 +101,8 @@ namespace Hollowtide.World
         readonly List<Matrix4x4[]> at = new List<Matrix4x4[]>();
         readonly List<float[]> rows = new List<float[]>();
         readonly List<Vector4[]> tints = new List<Vector4[]>();
-        readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
+        MaterialPropertyBlock propsMade;
+        MaterialPropertyBlock props => propsMade ??= new MaterialPropertyBlock();   // made on first use: Unity refuses one made while a MonoBehaviour is being constructed (health B1k)
         static readonly int VatPos = Shader.PropertyToID("_VatPos"), VatNrm = Shader.PropertyToID("_VatNrm"), VatOn = Shader.PropertyToID("_VatOn"),
             VatVerts = Shader.PropertyToID("_VatVerts"), VatW = Shader.PropertyToID("_VatW"), VatRow = Shader.PropertyToID("_VatRow"), VatTint = Shader.PropertyToID("_VatTint");
         int count;

@@ -3,7 +3,7 @@
 
 Opens the Main web build (make main-web-serve on 8767) with a playtest setting, saves a screenshot
 every few seconds and every "playtest:" console line (phases, placements, kills, the Hearthfire,
-the bot's own lines, errors) into docs/playtest/<yyyy-mm-dd-hhmm>-<mode>/, and stops when the run
+the bot's own lines, errors) into tmp/playtest/<yyyy-mm-dd-hhmm>-<mode>/ (his rule, 21 Nov: throwaway output lives in tmp/), and stops when the run
 ends or the time is up.
 
 Usage: playtest.py bot [speed] [minutes] [game seconds between shots]
@@ -27,7 +27,7 @@ def main() -> None:
     every_game_s = float(sys.argv[4]) if len(sys.argv) > 4 else 15
     stamp = time.strftime("%Y-%m-%d-%H%M")
     world = os.environ.get("MAP", "").strip()
-    out = os.path.join(REPO, "docs", "playtest", f"{stamp}-{mode}" + (f"-{world}" if world else ""))
+    out = os.path.join(REPO, "tmp", "playtest", f"{stamp}-{mode}" + (f"-{world}" if world else ""))
     os.makedirs(out, exist_ok=True)
     log_path = os.path.join(out, "log.txt")
     log = open(log_path, "w", buffering=1)

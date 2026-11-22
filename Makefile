@@ -157,7 +157,7 @@ mac-steps:
 	bash unity/tools/last_good.sh passed $(UPROJ)/build/mac
 
 # Hidden playtests (no window on screen): the real game in a browser nobody sees, screenshots and a
-# log into docs/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
+# log into tmp/playtest/<date-time>-<mode>/. Needs make main-web-build and make main-web-serve.
 playtest: quiet
 	MAP=$(MAP) $(LOCKED) python3 -I game/tools/playtest.py bot 3 12 15
 
@@ -371,6 +371,10 @@ bots-play: quiet
 
 flow:
 	@python3 -I docs/tools/flow.py
+
+# Throwaway output (pictures, captures, logs) outside tmp/: his rule of 21 Nov, every tool writes it under tmp/ (git ignores it).
+tidy:
+	@python3 -I docs/tools/tidy_check.py
 	@echo file:///Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/flow.html
 
 # The details behind a short health report: every count with its top files.

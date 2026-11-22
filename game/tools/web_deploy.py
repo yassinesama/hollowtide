@@ -136,7 +136,7 @@ def ship_films():
 
 
 def phone_check():
-    """Serves the ready folder on a free local port and runs the iPhone memory check on it (pictures in unity/Logs/web-phone)."""
+    """Serves the ready folder on a free local port and runs the iPhone memory check on it (pictures in tmp/web-phone)."""
     import functools
     import http.server
     import threading
@@ -148,7 +148,7 @@ def phone_check():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     say(f"iPhone memory check: WebKit at iPhone size on http://127.0.0.1:{server.server_port}/, menu to a playing replay")
     try:
-        return phone_memory_check.check(f"http://127.0.0.1:{server.server_port}/index.html", os.path.join(REPO, "unity", "Logs", "web-phone"))
+        return phone_memory_check.check(f"http://127.0.0.1:{server.server_port}/index.html", os.path.join(REPO, "tmp", "web-phone"))
     finally:
         server.shutdown()
 

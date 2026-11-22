@@ -1,3 +1,7 @@
+# His rule (21 Nov, docs/DESIGN.md): every throwaway output (test pictures, playtest captures, scratch) goes under tmp/.
+# Deleting tmp/ changes nothing.
+tmp/
+
 # macOS
 .DS_Store
 
@@ -68,3 +72,7 @@ live/
 packs/
 docs/board/board.db*
 docs/board/pics/
+
+# The small dotnet tools under unity/tools build their own scratch beside them
+unity/tools/**/obj/
+unity/tools/**/bin/

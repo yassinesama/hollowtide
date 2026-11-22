@@ -29,7 +29,7 @@ namespace Hollowtide.Bridge
         RenderSnapshot older, newer;
         FilmEvent[] newerEvents = new FilmEvent[0];
         int olderTick = int.MinValue, newerTick = int.MinValue, gap = 1;
-        float beltStep;   // the furthest a belt item goes in one tick (the fastest belt of the film's content)
+        float beltSpeed;   // a belt's speed in the film's content, metres a second, before the season and the upgrades (each frame's BeltSpeedScale)
         int[] pairedFrom = new int[0], byX = new int[0]; float[] xs = new float[0]; bool[] taken = new bool[0];
         readonly List<(float d, int n, int o)> candidates = new List<(float, int, int)>();
         readonly List<string> items = new List<string>(), buildings = new List<string>(), enemies = new List<string>(), units = new List<string>(), projectiles = new List<string>(), walls = new List<string>();
@@ -66,7 +66,7 @@ namespace Hollowtide.Bridge
             for (int i = 0; i < 256; i++) { var n = st.BuildingKindName(i); if (n == null) break; buildings.Add(n); }
             for (int i = 0; i < 256; i++) { var n = st.EnemyKindName(i); if (n == null) break; enemies.Add(n); }
             for (int i = 0; i < enemies.Count; i++) flying.Add(sim.Content.Tables.Enemies[i].Flies);
-            beltStep = sim.Content.Tables.Belt.Speed * Math.Max(1f, MaxBeltScale(files)) * RenderSnapshot.TickSeconds;
+            beltSpeed = sim.Content.Tables.Belt.Speed;
             for (int i = 0; i < 256; i++) { var n = st.UnitKindName(i); if (n == null) break; units.Add(n); }
             for (int i = 0; i < 64; i++) { var n = st.WallKindName(i); if (n == null) break; walls.Add(n); }
             for (int i = 0; i < 256; i++) { string n; try { n = st.ProjectileName(i); } catch { n = null; } if (n == null) break; projectiles.Add(n); }
@@ -90,6 +90,7 @@ namespace Hollowtide.Bridge
             Pair(tick);
             if (newerTick == int.MinValue) { int at = reader.Frame(tick, s, out var ev); if (at == tick && ev != null) pending = ev; return; }
             reader.Frame(newerTick, s, out _);   // the reader stands there already: one image, no deltas
+            s.Tick = tick;                       // the tick shown, not the newer frame's
             if (tick == newerTick) pending = newerEvents;
             float u = (float)(tick - olderTick) / (newerTick - olderTick), uBefore = Math.Max(0f, (float)(tick - 1 - olderTick) / (newerTick - olderTick));
             Items(s, u, uBefore);
@@ -129,7 +130,8 @@ namespace Hollowtide.Bridge
             if (taken.Length < oc) { int size = Math.Max(oc, taken.Length * 2); taken = new bool[size]; byX = new int[size]; xs = new float[size]; }
             for (int j = 0; j < oc; j++) { taken[j] = false; byX[j] = j; xs[j] = older.ItemX[j]; }
             Array.Sort(xs, byX, 0, oc);
-            float reach = beltStep * (newerTick - olderTick) * 1.25f + 0.01f, reach2 = reach * reach;
+            float step = beltSpeed * Math.Max(older.BeltSpeedScale, newer.BeltSpeedScale) * RenderSnapshot.TickSeconds;   // the scale the frames themselves hold
+            float reach = step * (newerTick - olderTick) * 1.25f + 0.01f, reach2 = reach * reach;
             candidates.Clear();
             for (int i = 0; i < nc; i++)
             {
@@ -179,24 +181,6 @@ namespace Hollowtide.Bridge
 
         static float Lerp(float a, float b, float u) => a + (b - a) * u;
         static float LerpAngle(float a, float b, float u) { float d = ((b - a) % 360f + 540f) % 360f - 180f; return a + d * u; }
-
-        // The highest belt speed scale any season of the film's content sets (winter is slower, none is faster today).
-        static float MaxBeltScale(Dictionary<string, string> files)
-        {
-            float most = 1f;
-            foreach (var kv in files)
-            {
-                int at = 0;
-                while ((at = kv.Value.IndexOf("\"beltSpeedScale\"", at, StringComparison.Ordinal)) >= 0)
-                {
-                    at += 16;
-                    int colon = kv.Value.IndexOf(':', at); if (colon < 0) break;
-                    int end = colon + 1; while (end < kv.Value.Length && " \t-.0123456789".IndexOf(kv.Value[end]) >= 0) end++;
-                    if (float.TryParse(kv.Value.Substring(colon + 1, end - colon - 1).Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && v > most) most = v;
-                }
-            }
-            return most;
-        }
 
         // A jump: the next Fill reads the frame there; no events from the skipped part.
         public void SeekTo(int target)

@@ -9683,13 +9683,16 @@ namespace Hollowtide.World
                 var pairs = new List<(float d, int i, int j)>();
                 int moves = 0, back = 0; float worstBack = 0f;
                 var walk = new Dictionary<long, (Vector2 at, List<float> steps)>();
-                float fill = 0f; int fills = 0;
+                // The film's cost a tick over this window only: the runner's sums since the last frame (PerfLog empties them now and then).
+                float fill = 0f; int fills = 0; float sumWas = runner.SumFillMs; int countWas = runner.FillsTimed;
                 for (float t = 0f; t < 5f; t += Time.unscaledDeltaTime)
                 {
                     FrameCap.Stir();
                     yield return null;
                     frames.Add(Time.unscaledDeltaTime * 1000f);
-                    fill += runner.AvgFillMs; fills++;
+                    float sumNow = runner.SumFillMs; int countNow = runner.FillsTimed;
+                    if (countNow >= countWas) { fill += sumNow - sumWas; fills += countNow - countWas; } else { fill += sumNow; fills += countNow; }
+                    sumWas = sumNow; countWas = countNow;
                     var c = runner.Cur; var p = runner.Prev; float a = runner.Alpha;
                     // The belt items where the belt drawer puts them.
                     now.Clear();

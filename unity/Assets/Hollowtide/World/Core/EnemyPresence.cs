@@ -41,6 +41,9 @@ namespace Hollowtide.World
             float want = Mathf.Max(0f, Mathf.Max(top + AboveRock - pos.y, floor + GroundRoom - (pos.y - below)));
             bool fresh = liftFrame[slot] < Time.frameCount - 1;   // not drawn last frame: no easing from 0
             lift[slot] = fresh ? want : Mathf.Lerp(lift[slot], want, 1f - Mathf.Exp(-(want > lift[slot] ? 12f : 3f) * Time.deltaTime));
+            // Eased, but never under: at least the bare clearance on every frame, the room above it eased in (22 Nov, the sinking scene:
+            // a bat over a rise, still easing up on a long frame, 5 cm in the ground).
+            lift[slot] = Mathf.Max(lift[slot], want - GroundRoom);
             liftFrame[slot] = Time.frameCount;
             if (lift[slot] > MostRockLift) MostRockLift = lift[slot];
             if (top > 0f && pos.y + lift[slot] < top) FramesInRock++;

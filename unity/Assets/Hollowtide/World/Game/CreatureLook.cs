@@ -313,6 +313,7 @@ namespace Hollowtide.World
                     if (b.RockLift > MostLift) MostLift = b.RockLift;
                 }
                 b.Anchor.SetPositionAndRotation(at, WorldKit.Facing(face));
+                if (b.Flies) b.RockLift += EnemyPresence.LiftOverGround(b.Anchor);   // its drawn points, so a wing never ends in a step's edge
                 b.State = c.State[s]; b.Effects = c.Effects[s];
                 // One bad creature never stops the rest (11 Nov): it is skipped this frame and said once in the log.
                 try { Tint(b, t); }

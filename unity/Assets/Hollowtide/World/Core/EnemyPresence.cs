@@ -97,6 +97,19 @@ namespace Hollowtide.World
         // ground beneath that point; 0 when none is.
         public static float UnderGround(Transform root)
         {
+            return UnderGroundOf(root);
+        }
+        /// <summary>A flyer placed and posed for this frame, lifted by its lowest drawn point when that is under the ground. FlightLift reads
+        /// the parts as drawn the frame before, so a wing beat since can reach a raised cell's edge (22 Nov, sinking: a posed bat's wing
+        /// 0.14 m into a 3 m step); the crowd's flyers get the same from their frame's mesh. Returns the lift.</summary>
+        public static float LiftOverGround(Transform root)
+        {
+            float up = UnderGroundOf(root);
+            if (up > 0f) root.position += Vector3.up * up;
+            return up;
+        }
+        static float UnderGroundOf(Transform root)
+        {
             if (root == null) return 0f;
             ownParts.Clear(); ownBaked = 0;
             foreach (var r in root.GetComponentsInChildren<Renderer>())

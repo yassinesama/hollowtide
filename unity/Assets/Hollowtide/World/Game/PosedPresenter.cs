@@ -369,6 +369,7 @@ namespace Hollowtide.World
                     Place(kind, d, slot, x, y, en.Facing[slot], drop, cur);
                     if (layered) look.PoseMix(d.Body, a, b, k, part => InLayer(s, part), la, lb, lk);
                     else look.Pose(d.Body, a, b, k);
+                    if (s.Flies) EnemyPresence.LiftOverGround(d.Body.Root.transform);   // posed for this frame now: no wing in a step's edge
                     if (striking) Gauge(kind, d, t);
                     Extras(s, d, slot, en, striking, t);
                     EnemyPresence.Show(slot, d.Body.Root);   // the click box, the body left where it fell: shared with every other enemy

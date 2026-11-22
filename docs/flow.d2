@@ -125,7 +125,7 @@ web: "THE GAME ON HIS PHONE (Cloudflare Pages, https://hollowtide-4n8.pages.dev)
   films -> page: "when a film is played"
 }
 game.bridge.save -> web.db: "the same save code on the phone" {style.stroke-dash: 5}
-deploy: "make web-deploy\nBuilds the web game, then web_deploy.py: the phone page,\nthe films, files over 25 MB in parts, the upload.\nProof: web_save_check.py plays, closes, reopens, continues" {class: tool}
+deploy: "make web-deploy\nBuilds the web game, then web_deploy.py: the phone page,\nthe films, files over 25 MB in parts, the upload.\nProof: web_save_check.py plays, closes, reopens, continues.\nBefore the upload: phone_memory_check.py plays it in Safari's\nengine at iPhone size, menu to a playing replay; a crash or\nover 1000 MB of game memory stops the upload" {class: tool}
 game -> deploy: "the web build"
 deploy -> web.page: "upload"
 
@@ -174,7 +174,10 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     search: "Base search (plan-search)\nIn: his game, his bases, random plans\nOut: the strong plan; plays, keeps the best, nudges, repeats" {class: tool}
     sense: "Sense check (sense)\nIn: any bot's games\nOut: at each dusk, five plain rules kept or broken, and where" {class: tool}
     films: "Films (plan-films)\nIn: the strong, average and lazy plans\nOut: one film per bot, and each base at each dusk for map shots" {class: tool}
+    rules: "Rules bot (RulesBot.cs, bots/rules.json)\nIn: a few dials (how many camps, towers per wave strength,\nwall lines, when stone starts), the map and every wave\nOut: the moves for this map (camps on the richest trees,\ntowers where they reach the most road, kinds by their counters),\nplayed by the plan bot; at night it steers the hero" {class: tool}
     search -> plan: "plans to try"
+    search -> rules: "dials to try (any map, several maps at once)"
+    rules -> plan: "moves for this map"
     plan -> sense
     plan -> films
   }

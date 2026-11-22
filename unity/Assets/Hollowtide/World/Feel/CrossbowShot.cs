@@ -111,8 +111,19 @@ namespace Hollowtide.World
                 anim.AddClip(anim[n].clip, Copy + n);
                 var st = anim[Copy + n];
                 st.layer = 2; st.wrapMode = WrapMode.ClampForever; st.speed = 0f; st.weight = 0f; st.enabled = false;
-                if (spine != null) st.AddMixingTransform(spine, true);
+                if (spine != null) Upper(st, spine);
             }
+        }
+
+        // The copies move his spine, chest and arms, not his neck and head: those keep his own clip (21 Nov, the sinking scene: the
+        // reload and aim clips run here in a fraction of their length, so a head that follows them nodded several times faster
+        // than a head does, 10 to 15 cm against his chest in a frame, the stack on his back pushed with it).
+        static void Upper(AnimationState st, Transform t)
+        {
+            var n = t.name.ToLowerInvariant();
+            if (n.Contains("neck") || n.Contains("head")) return;
+            st.AddMixingTransform(t, false);
+            foreach (Transform c in t) Upper(st, c);
         }
 
         // The crossbow's own way, from its meshes in its own space (12 Nov, FeelChecks: the bolt was laid along x or z only,

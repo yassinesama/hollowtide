@@ -172,6 +172,10 @@ for scene in $scenes; do
   [ "$newscene" = 1 ] && look=(-screen-width ${PARADE_W:-960} -screen-height ${PARADE_H:-540} -screen-fullscreen 0 -fps ${PARADE_FPS:-30})
   # PARADE_SWITCH (14 Nov): one more -switch for this run, so a picture can be taken with a pass off (crowdvat=0, ssao=0).
   [ -n "${PARADE_SWITCH:-}" ] && extra+=(-switch "$PARADE_SWITCH")
+  # filmshot (22 Nov, card enemy-stuck): PARADE_FILMSHOT is "<film id>:<t tick | n night | all>:<kind words>"; PARADE_DATADIR gives the run
+  # a data folder of its own (its films/ read instead of his Replays, its saves and logs kept there too).
+  [ -n "${PARADE_FILMSHOT:-}" ] && extra+=(-filmshot "$PARADE_FILMSHOT")
+  [ -n "${PARADE_DATADIR:-}" ] && extra+=(-datadir "$PARADE_DATADIR")
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" ${extra[@]+"${extra[@]}"}
   pid=""
   for _ in $(seq 1 60); do

@@ -244,6 +244,26 @@ def t_bakes_outside_door():
     return len(rest), rest[:5]
 
 
+# The Unity objects whose constructor calls into the engine (CreateImpl): made while a script is being loaded, they throw.
+ENGINE_MADE = r"MaterialPropertyBlock|Material|Mesh|Texture2D|Texture3D|RenderTexture|Cubemap|ComputeBuffer|GraphicsBuffer|GameObject|Sprite|Shader"
+
+
+def t_engine_objects_in_fields():
+    """Unity objects (a MaterialPropertyBlock, Material, Mesh and the like) made in a field's initialiser, static or not (22 Nov,
+    design: the same mistake twice, WorldGame.Seasons.cs and the meteor code). Unity runs those initialisers while it loads the
+    script, where an engine object may not be made: at scene open it threw "CreateImpl is not allowed to be called from a
+    MonoBehaviour constructor" and killed WorldGame's whole type in the editor. Make it lazily or in Awake. A field is a line with
+    an access or static/readonly word before its type; a local in a method has none."""
+    pat = re.compile(r"^\s*(?:(?:public|private|internal|protected|static|readonly)\s+)+[A-Za-z_][\w<>\[\],. ]*\s+\w+\s*=\s*new\s+(?:"
+                     + ENGINE_MADE + r")\s*\(")
+    hits = []
+    for p in cs_files("unity/Assets/Hollowtide", proof=True):
+        for n, line in code_lines(p):
+            if pat.search(line):
+                hits.append(f"{short(p)}:{n}")
+    return len(hits), hits[:5]
+
+
 def t_hand_kind_caches():
     """A drawer that keeps its own copy of a kind number (int giantKind = -2). One per hand made drawer."""
     pat = re.compile(r"\bint\s+(\w+Kind(?:\s*=\s*-2)?(?:\s*,\s*\w+\s*=\s*-2)*)\s*=\s*-2\s*;|\bint\s+\w*[kK]ind\w*\s*=\s*-2\b")
@@ -623,6 +643,7 @@ TARGETS = [
     ("B1h", "A kind compared with a typed word in drawing, screen or bridge code (any word, retired ones too)", t_kind_compared_words, 0, "jam"),
     ("B1i", "Lines typing a projectile's name in drawing, screen or bridge code", t_projectile_names, 0, "jam"),
     ("B1j", "Drawn skinned bodies read back outside EnemyPresence.BakeDrawn (a BakeMesh call anywhere else)", t_bakes_outside_door, 0, "jam"),
+    ("B1k", "Unity objects (MaterialPropertyBlock, Material, Mesh...) made in a field's initialiser, where loading the script throws", t_engine_objects_in_fields, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),

@@ -1701,7 +1701,8 @@ namespace Hollowtide.World
         // pictured from four sides (one square to the ground contact), up to 8 pictures a run. Also (design, 21 Nov): the stack on his
         // back against the ground and against his body (HeroLook.StackParts), and every dead body as it falls and lies
         // (EnemyPresence.DeadBodies).
-        int foundSlot = -1;   // the monster slot of the finding about to be pictured, -1 for anything else
+        int foundSlot = -1;
+        int sizeLogs, handLogs, chestVert = -1;   // the size and hand checks' counts, and the body point skinned 100% to his chest   // the monster slot of the finding about to be pictured, -1 for anything else
         sealed class Sink { public string What, Under, Clip, FirstClip, Picture; public float Deep, X, Y, FirstDeep; public int Frames, Unrendered; }
         readonly Dictionary<string, Sink> sinks = new Dictionary<string, Sink>();
         bool sinkWatch; int sinkFrames, sinkPictures;
@@ -1916,6 +1917,25 @@ namespace Hollowtide.World
                         var tr = skin.transform;
                         foreach (var v in bakedVerts) { var w = tr.position + tr.rotation * v; bodyPoints.Add(w); Deepest(w, ref deep, ref low); }
                     }
+                    // 22 Nov (world asked: is his drawn body the size of his bones, or 1.348 times?): during his first chops, one body point
+                    // skinned 100% to his chest, from the drawn mesh, read in his chest's own frame in metres. Still while he chops: the
+                    // drawn body matches his bones; moving: it does not.
+                    if (r is SkinnedMeshRenderer sk && sizeLogs < 12 && hero.Playing != null && hero.Playing.Contains("Chop"))
+                    {
+                        var chest = FindBone(hero.Model, "chest");
+                        if (chestVert < 0 && chest != null)
+                        {
+                            var bw = sk.sharedMesh.boneWeights; var bones = sk.bones;
+                            for (int i = 0; i < bw.Length && chestVert < 0; i++) if (bw[i].weight0 >= 0.999f && bones[bw[i].boneIndex0] == chest) chestVert = i;
+                        }
+                        if (chestVert >= 0 && chestVert < bakedVerts.Count)
+                        {
+                            var w = sk.transform.position + sk.transform.rotation * bakedVerts[chestVert];
+                            var local = Quaternion.Inverse(chest.rotation) * (w - chest.position);
+                            Debug.Log($"parade {scene} size check: frame {sinkFrames}, {hero.Playing}{ClipTime(hero.Model)}, body point {chestVert} (100% chest) in his chest's frame ({local.x:0.000}, {local.y:0.000}, {local.z:0.000}) m, chest lossy scale {chest.lossyScale.x:0.000}");
+                            sizeLogs++;
+                        }
+                    }
                     else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null)
                     {
                         if (!toolVerts.TryGetValue(mf.sharedMesh, out var vs)) toolVerts[mf.sharedMesh] = vs = mf.sharedMesh.isReadable ? mf.sharedMesh.vertices : null;
@@ -1925,6 +1945,19 @@ namespace Hollowtide.World
                     }
                     if (deep > 0.05f) { var s = Note("hero " + part, "hero " + part, "ground", deep, low, hero.Playing); if (s != null) { found = s; where = low; isHero = true; } }
                 }
+                // 22 Nov (world: is a held tool drawn in his drawn hand?): during his first bow shots, the crossbow's hand holder against
+                // the nearest drawn body point.
+                if (handLogs < 6 && hero.Playing == "2H_Ranged_Shoot" && bodyPoints.Count > 0)
+                    foreach (var r in hero.Model.GetComponentsInChildren<Renderer>(false))
+                    {
+                        string part = PartName(r, hero.Model);
+                        if (part == null || part == "body" || !part.Contains("Crossbow")) continue;
+                        Transform holder = r.transform.parent; while (holder != null && !holder.name.ToLowerInvariant().Contains("hand")) holder = holder.parent;
+                        if (holder == null) break;
+                        float near = float.MaxValue; foreach (var q in bodyPoints) near = Mathf.Min(near, (q - holder.position).magnitude);
+                        Debug.Log($"parade {scene} hand check: frame {sinkFrames}, {part} held by {holder.name}, nearest drawn body point {near:0.000} m from it");
+                        handLogs++; break;
+                    }
                 // The stack on his back (21 Nov, design: the logs touch his back, not sink into it or float), from each log's real mesh
                 // points (HeroLook.StackParts, 61fef3da): its points against the ground, and his body as posed now against the log's
                 // own shape (Solid): a body point inside it is the stack sinking into him (2 cm allowed), and the nearest body point

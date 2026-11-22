@@ -657,11 +657,15 @@ namespace Hollowtide.World
                 Matrix4x4 place;
                 if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null)
                 {
-                    if (backBake == null) backBake = new Mesh { name = "hero back" };
-                    sk.BakeMesh(backBake, true);
-                    backBake.GetVertices(backPoints);
+                    if (SkinNow(sk, backPoints)) place = Matrix4x4.identity;
+                    else
+                    {
+                        if (backBake == null) backBake = new Mesh { name = "hero back" };
+                        sk.BakeMesh(backBake, true);
+                        backBake.GetVertices(backPoints);
+                        place = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
+                    }
                     FillFaces(sk.sharedMesh, backPoints);
-                    place = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
                 }
                 else continue;
                 int pointIndex = -1;
@@ -696,6 +700,32 @@ namespace Hollowtide.World
             }
         }
         const float FrontRow = 0.01f;
+        // His skinned body's points where his bones are now, worked out here from each point's bones and shares (22 Nov, the sinking
+        // scene: a point of his hood held 100% by his chest moved 8.5 cm against his chest in one frame; BakeMesh gave the skin of
+        // the frame before while the chest bone was this frame's, so the stack came out a frame late). False for a mesh that cannot be read.
+        readonly Dictionary<Mesh, (Vector3[] rest, BoneWeight[] weights, Matrix4x4[] bind)> skins = new Dictionary<Mesh, (Vector3[], BoneWeight[], Matrix4x4[])>();
+        Matrix4x4[] boneNow = new Matrix4x4[0];
+        bool SkinNow(SkinnedMeshRenderer sk, List<Vector3> into)
+        {
+            var mesh = sk.sharedMesh;
+            if (mesh == null || !mesh.isReadable || sk.bones == null || sk.bones.Length == 0) return false;
+            if (!skins.TryGetValue(mesh, out var skin)) skins[mesh] = skin = (mesh.vertices, mesh.boneWeights, mesh.bindposes);
+            if (skin.weights.Length != skin.rest.Length || skin.bind.Length < sk.bones.Length) return false;
+            var bones = sk.bones;
+            if (boneNow.Length < bones.Length) boneNow = new Matrix4x4[bones.Length];
+            for (int b = 0; b < bones.Length; b++) boneNow[b] = bones[b] != null ? bones[b].localToWorldMatrix * skin.bind[b] : Matrix4x4.zero;
+            into.Clear();
+            for (int v = 0; v < skin.rest.Length; v++)
+            {
+                var w = skin.weights[v]; var q = skin.rest[v];
+                var p = boneNow[w.boneIndex0].MultiplyPoint3x4(q) * w.weight0;
+                if (w.weight1 > 0f) p += boneNow[w.boneIndex1].MultiplyPoint3x4(q) * w.weight1;
+                if (w.weight2 > 0f) p += boneNow[w.boneIndex2].MultiplyPoint3x4(q) * w.weight2;
+                if (w.weight3 > 0f) p += boneNow[w.boneIndex3].MultiplyPoint3x4(q) * w.weight3;
+                into.Add(p);
+            }
+            return true;
+        }
         // Points across his faces, not only at their corners (21 Nov, build c8670dca: his low poly hood has faces wider than a log is
         // round; a log's edge went 4 cm into the middle of one in the chop with no corner inside it, and in the bow shot a corner
         // sliding in and out of a log's height moved the column 9 cm and back). Every face with a side over FaceSpacing gets points

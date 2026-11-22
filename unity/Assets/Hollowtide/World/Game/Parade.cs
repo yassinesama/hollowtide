@@ -1733,7 +1733,22 @@ namespace Hollowtide.World
             if (points.Count == 0) return null;
             float deep = float.MinValue; Vector3 low = default, bottom = points[0];
             foreach (var p in points) { Deepest(p, ref deep, ref low); if (p.y < bottom.y) bottom = p; }
-            if (deep > allowed) { at = low; return Note(key, what, "ground", deep, low, null); }
+            if (deep > allowed)
+            {
+                at = low;
+                var first = Note(key, what, "ground", deep, low, null);
+                // 22 Nov (a runner 2.46 m under at one spot by the gate, about one raised step): where the lowest point is against the
+                // body, so a body drawn reaching over a step's edge shows from one drawn sunk at its middle.
+                if (first != null)
+                {
+                    Vector3 mid = default; float top = float.MinValue;
+                    foreach (var p in points) { mid += p; top = Mathf.Max(top, p.y); }
+                    mid /= points.Count;
+                    Debug.Log($"parade {scene} {what} under the ground: lowest point ({low.x:0.00}, {low.y:0.00}, {low.z:0.00}), ground there {Ground.At(low.x, low.z):0.00}; " +
+                              $"body middle ({mid.x:0.00}, {mid.z:0.00}) {new Vector2(low.x - mid.x, low.z - mid.z).magnitude:0.00} m from it, ground under the middle {Ground.At(mid.x, mid.z):0.00}, body from {bottom.y:0.00} to {top:0.00} m");
+                }
+                return first;
+            }
             if (rock && WorldGame.Current.RockCoveredExact(bottom.x, bottom.z, bottom.y + allowed))
             {
                 at = bottom;

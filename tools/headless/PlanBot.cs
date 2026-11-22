@@ -611,13 +611,13 @@ namespace Hollowtide.Headless
                 bool rich = share >= SenseRules.TreesPerCamp - 0.01f;
                 if (rich && SenseRules.CampSafe(m.At, open, reach)) return null;
                 var to = SenseRules.SafeCampSpot(sim, m.At, 12, SenseRules.TreesPerCamp, open, reach, trees)
-                         ?? (rich ? null : SenseRules.SafeCampSpot(sim, m.At, 12, SenseRules.TreesPerCamp, new List<Vec2>(), 0, trees));
+                         ?? (rich ? null : SenseRules.SafeCampSpot(sim, m.At, 20, SenseRules.TreesPerCamp, new List<Vec2>(), 0, trees));
                 if (to is Vec2 p)
                 {
                     Log.Add($"day {St.Clock.Day} camp {m.Id} at ({m.At.x:0},{m.At.y:0}) {(rich ? "is in archer range" : $"has {share:0.#} trees of its own")}: moved to ({p.x:0},{p.y:0})");
                     m.At = p;
                 }
-                else if (!rich) return $"no grove with {SenseRules.TreesPerCamp:0} trees of its own within 12 m (his grove rule)";
+                else if (!rich) return $"no grove with {SenseRules.TreesPerCamp:0} trees of its own within 20 m (his grove rule)";
             }
             return null;
         }

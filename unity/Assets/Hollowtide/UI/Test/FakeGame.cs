@@ -130,6 +130,17 @@ namespace Hollowtide.UI.Test
             new UiReplayEntry { id = "yassine-valley-old-3", personality = "yassine", map = "valley", reached = "night 2, Hearthfire lost", why = "", playable = false, notPlayable = "made on an older build" },
             new UiReplayEntry { id = "yassine-valley-1", personality = "yassine", map = "valley", reached = "night 9, won", why = "worst 1 of 20 for yassine on valley" },
         };
+        // A film playing (22 Nov, the replay resources check): a row of the list starts it at once, Back leaves it.
+        public bool ReplayOn { get; set; }
+        public UiReplay Replay { get; set; }
+        public void StartReplay(string id, System.Action done)
+        {
+            ReplayOn = true;
+            Replay = new UiReplay { tick = 2400, ticks = 24000, night = 2, hearthHp = 80, hearthMax = 100, playing = true };
+            Replay.marks.Add(new UiReplayMark { tick = 6000, kind = "night", label = "Night 1" });
+            done?.Invoke();
+        }
+        public void LeaveReplay(System.Action done) { ReplayOn = false; Replay = null; done?.Invoke(); }
         public List<UiMenuMap> TestMaps => new List<UiMenuMap>
         {
             new UiMenuMap { id = "mountain", name = "Mountain hold" }, new UiMenuMap { id = "first", name = "First light" },

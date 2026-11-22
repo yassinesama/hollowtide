@@ -2328,6 +2328,30 @@ namespace Hollowtide.UI.Test
                 if (loadWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), loadWrong.ToString());
                 game.HoldLoad = false; game.LoadWay = null; game.LoadWhyReplay = null; game.LoadTickReached = 0; game.LoadTickTarget = 0;
             }
+            // 17e. A film plays (22 Nov, Yassine: "in the replay I cannot see the resources"): the top strip stays with the film's
+            // pile and no buttons; the transport bar at the bottom. Back to the list brings the buttons back.
+            {
+                int woodBefore = game.State.Pile("wood");
+                game.State.pile["wood"] = 120;   // the film's pile
+                Press("replays");
+                yield return Frames(2);
+                Press("replay yassine-valley-14");
+                yield return Frames(3);
+                string filmPile = ui.StripPileWords;
+                bool buttonsHidden = ui.StripButtonsHidden;
+                Debug.Log("ui shot: film pile '" + filmPile + "', strip buttons hidden " + buttonsHidden);
+                yield return Shot(dir, "ui-17e-replay-resources.png");
+                Press("back to list");
+                yield return Frames(2);
+                var filmWrong = new System.Text.StringBuilder();
+                if (!filmPile.Contains("wood 120")) filmWrong.Append("ui-17e-replay-resources.png: a playing film shows no resources at the top, the pile row reads '" + filmPile + "'\n");
+                if (!buttonsHidden) filmWrong.Append("ui-17e-replay-resources.png: the top strip's buttons show while a film plays\n");
+                if (ui.StripButtonsHidden) filmWrong.Append("ui-17e: the top strip's buttons stay hidden after Back to list\n");
+                if (filmWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), filmWrong.ToString());
+                Press("back");
+                yield return Frames(2);
+                game.State.pile["wood"] = woodBefore;
+            }
             ui.OpenMenu();
             yield return Frames(2);
             Press("No");

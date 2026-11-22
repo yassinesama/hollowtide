@@ -73,6 +73,35 @@ namespace Hollowtide.UI
         }
 
         RectTransform stripRect;
+        public RectTransform Root => stripRect;
+
+        // A film plays (22 Nov, Yassine: "in the replay I cannot see the resources"): the strip stays, read from the film's own
+        // state, with its buttons hidden, since nobody plays a film. Off again, the buttons it hid come back, and only those.
+        readonly List<GameObject> hiddenForFilm = new List<GameObject>();
+        public bool Watching { get; private set; }
+        public void Watch(bool on)
+        {
+            if (Watching == on) return;
+            Watching = on;
+            if (on)
+            {
+                foreach (var b in stripRect.GetComponentsInChildren<Button>(false))
+                    if (!b.transform.IsChildOf(pileRow)) { b.gameObject.SetActive(false); hiddenForFilm.Add(b.gameObject); }
+                ShowRed(0);   // the stopped buildings of the game left behind, not the film's
+            }
+            else { foreach (var g in hiddenForFilm) if (g != null) g.SetActive(true); hiddenForFilm.Clear(); }
+        }
+        // Shots and the replay check: the counts the pile row shows now, "wood 12, stone 3"; empty when none shows.
+        public string PileWords
+        {
+            get
+            {
+                var sb = new System.Text.StringBuilder();
+                if (!pileRow.gameObject.activeInHierarchy) return "";
+                foreach (var (item, go, count) in pile) if (go.activeSelf) sb.Append(sb.Length > 0 ? ", " : "").Append(item).Append(' ').Append(count.text);
+                return sb.ToString();
+            }
+        }
 
         // Phone width: the pile gets its own second line, everything else moves to the first.
         public float UseTwoRows()

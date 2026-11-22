@@ -398,6 +398,9 @@ namespace Hollowtide.UI
         public void MenuShowStart() => menu.ShowStart();   // shots
         public string MenuVersion => menu.VersionWords;   // shots: "Build 13 Nov 23:09 · quick / sim e26fa93"
         public string StripVersion => top != null ? top.VersionStamp : "";
+        // Shots: the counts the top strip's pile shows on screen now ("wood 120, stone 18"), empty when the strip is faded out or none shows.
+        public string StripPileWords => top != null && (top.Root.GetComponent<CanvasGroup>() is var g && (g == null || g.alpha > 0f)) ? top.PileWords : "";
+        public bool StripButtonsHidden => top != null && top.Watching;
         public bool MenuLoadingSave => menu.LoadingSave;   // shots: the save loading panel with its Cancel
         public string MenuLoadWords => menu.LoadWords;
 

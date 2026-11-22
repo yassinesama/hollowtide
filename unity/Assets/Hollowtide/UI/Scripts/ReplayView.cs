@@ -75,9 +75,9 @@ namespace Hollowtide.UI
             momentText = UiKit.Label("moment", b, "", 13, UiKit.Gold, TextAnchor.MiddleLeft);
             momentText.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 0.5f), new Vector2(-460f, 50f), new Vector2(LineWidth - 120f, 18));
 
-            // The numbers so far, top left.
+            // The numbers so far, top left, under the top strip and its "a minute" line, which stay on with the film's pile (22 Nov).
             var panel = UiKit.Framed("numbers", root, UiKit.Panel);
-            panel.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -10), new Vector2(240, 150));
+            panel.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -76), new Vector2(240, 150));
             numbers = UiKit.Label("lines", panel.transform, "", 15, UiKit.Text, TextAnchor.UpperLeft);
             numbers.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-20, -16));
             root.gameObject.SetActive(false);

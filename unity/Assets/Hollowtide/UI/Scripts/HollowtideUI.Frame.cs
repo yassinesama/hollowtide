@@ -92,14 +92,20 @@ namespace Hollowtide.UI
             else if (menu != null && !resumeAsked) { resumeAsked = true; menu.AskResume(); speedBeforeMenu = Mathf.Max(1, speedBeforeMenu); }   // Continue never lands on a paused game
             // The game opens on the start menu, before any real map (11 Nov).
             if (menu != null && Game.MenuFirst && !menu.Open && !menuFirstShown) { menuFirstShown = true; menu.ShowStart(true); }
-            if (menu != null && menu.Open) { replayView?.Show(false); hints.Hide(); HideHud(true); menu.SetProblem(Game.MapLoadProblem); menu.Keys(); return true; }
+            if (menu != null && menu.Open) { replayView?.Show(false); top.Watch(false); hints.Hide(); HideHud(true); menu.SetProblem(Game.MapLoadProblem); menu.Keys(); return true; }
             // A replay plays: the world and the transport bar, no tools and no commands (13 Nov).
             if (Game.ReplayOn && replayView != null)
             {
                 hints.Hide(); HideHud(true); replayView.Show(true);
+                // The top strip stays (22 Nov, Yassine: "in the replay I cannot see the resources"): the film's clock and pile, read from
+                // its own state, no buttons. Every item the film's pile holds shows, not the ones known in the game left behind.
+                top.Watch(true); Fade(top.Root, false);
+                top.Known = null;
+                top.Refresh(Game.State, phaseLength);
                 replayView.Frame(Game.Replay, ScriptedInput == null, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
                 return true;
             }
+            top.Watch(false);
             replayView?.Show(false);
             HideHud(false);
             // While paused the keyboard belongs to the menu: Escape (or Space) carries on.

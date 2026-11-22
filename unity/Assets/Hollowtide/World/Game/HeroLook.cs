@@ -132,6 +132,7 @@ namespace Hollowtide.World
                 if (t.name == "2H_Crossbow") bow = t.gameObject;
                 if (t.name == "handslot.r") hand = t;
                 if (t.name == "chest") chest = t;
+                if (t.name == "neck" || t.name == "head") steady.Add(t);
             }
         }
 
@@ -509,11 +510,33 @@ namespace Hollowtide.World
             if (current != this) Hook();
             stackCur = cur; stackLooks = looks; stackFrame = Time.frameCount;
         }
+        // His neck and head turn from his chest at most HeadRate degrees a second, after every pose of the frame and before the stack
+        // is placed against him (22 Nov, the sinking scene with his body measured where it is drawn: the one handed chop swings his
+        // head and hood back 8.6 cm in one frame, faster than a head moves, and the stack on his back with it).
+        const float HeadRate = 120f;
+        readonly List<Transform> steady = new List<Transform>();
+        readonly List<Quaternion> steadyHeld = new List<Quaternion>();
+        void SteadyHead()
+        {
+            float dt = Time.deltaTime;
+            bool snap = frozen || dt <= 0f || dt > 0.25f || steadyHeld.Count != steady.Count;
+            if (steadyHeld.Count != steady.Count) { steadyHeld.Clear(); foreach (var t in steady) steadyHeld.Add(t != null ? t.localRotation : Quaternion.identity); }
+            for (int i = 0; i < steady.Count; i++)
+            {
+                var t = steady[i];
+                if (t == null) continue;
+                var held = snap ? t.localRotation : Quaternion.RotateTowards(steadyHeld[i], t.localRotation, HeadRate * dt);
+                t.localRotation = held;
+                steadyHeld[i] = held;
+            }
+        }
+
         public static void AfterPoses()
         {
             var h = current;
             if (h == null || h.stackCur == null || h.root == null || !h.root.gameObject.activeInHierarchy) return;
             if (Time.frameCount - h.stackFrame > 8) return;   // the world stopped drawing him (the start menu): no stack either
+            h.SteadyHead();
             h.DrawStack(h.stackCur, h.stackLooks);
         }
 
@@ -845,13 +868,23 @@ namespace Hollowtide.World
                 if (weights != null && weights.Length > 0)
                 {
                     int at = limitPoint < weights.Length ? limitPoint : -1;
-                    if (at < 0 && faceFill.TryGetValue(sk.sharedMesh, out var fill)) { int s = limitPoint - weights.Length; if (s >= 0 && s * 3 < fill.corner.Length) at = fill.corner[s * 3]; }
+                    string corners = "";
+                    if (at < 0 && faceFill.TryGetValue(sk.sharedMesh, out var fill))
+                    {
+                        int s = limitPoint - weights.Length;
+                        if (s >= 0 && s * 3 + 2 < fill.corner.Length)
+                        {
+                            at = fill.corner[s * 3];
+                            string Top(int c) => weights[c].boneIndex0 < sk.bones.Length ? sk.bones[weights[c].boneIndex0].name : "?";
+                            corners = $"; a point across a face, its corners on {Top(fill.corner[s * 3])}, {Top(fill.corner[s * 3 + 1])}, {Top(fill.corner[s * 3 + 2])}";
+                        }
+                    }
                     if (at >= 0 && weights[at].boneIndex0 < sk.bones.Length) carrier = sk.bones[weights[at].boneIndex0];
                     if (at >= 0)
                     {
                         var w = weights[at];
                         string B(int i) => i < sk.bones.Length && sk.bones[i] != null ? sk.bones[i].name : "?";
-                        shares = $"{B(w.boneIndex0)} {w.weight0:0.00}, {B(w.boneIndex1)} {w.weight1:0.00}, {B(w.boneIndex2)} {w.weight2:0.00}, {B(w.boneIndex3)} {w.weight3:0.00}";
+                        shares = $"{B(w.boneIndex0)} {w.weight0:0.00}, {B(w.boneIndex1)} {w.weight1:0.00}, {B(w.boneIndex2)} {w.weight2:0.00}, {B(w.boneIndex3)} {w.weight3:0.00}{corners}";
                     }
                 }
                 Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}; shares {shares}) in {sk.name}, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest ({(float.IsNaN(limitWas.x) ? "new point" : $"that point moved {(chest.InverseTransformPoint(limitAt) - limitWas).magnitude * chest.lossyScale.y:0.000} m against his chest since the frame before")}), clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");

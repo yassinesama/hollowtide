@@ -1,0 +1,281 @@
+{
+ "name": "lane",
+ "wait": 40,
+ "growWait": 40,
+ "ahead": 4,
+ "growFrom": 0,
+ "relink": false,
+ "spendSpare": true,
+ "smart": true,
+ "moves": [
+  {
+   "do": "stand",
+   "x": 2,
+   "y": -12
+  },
+  {
+   "do": "build",
+   "id": "c0",
+   "kind": "lumber_camp",
+   "x": 5,
+   "y": 13,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "c0",
+   "to": "fire"
+  },
+  {
+   "do": "build",
+   "id": "c1",
+   "kind": "lumber_camp",
+   "x": -7,
+   "y": 13,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "c1",
+   "to": "fire"
+  },
+  {
+   "do": "build",
+   "id": "c2",
+   "kind": "lumber_camp",
+   "x": -3,
+   "y": 15,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "c2",
+   "to": "fire"
+  },
+  {
+   "do": "build",
+   "id": "c3",
+   "kind": "lumber_camp",
+   "x": 12,
+   "y": 19,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "saw",
+   "kind": "sawmill",
+   "x": 11.5,
+   "y": 11.5,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "c3",
+   "to": "saw"
+  },
+  {
+   "do": "link",
+   "from": "saw",
+   "to": "fire"
+  },
+  {
+   "do": "move",
+   "kind": "arrow_tower",
+   "a": [
+    -4,
+    -17
+   ],
+   "x": -3,
+   "y": -17,
+   "rot": 0
+  },
+  {
+   "do": "belt",
+   "points": [
+    [
+     -4.5,
+     -15.5
+    ],
+    [
+     -4.5,
+     -30.5
+    ]
+   ]
+  },
+  {
+   "do": "build",
+   "id": "j-17.5",
+   "kind": "belt_junction",
+   "x": -4.5,
+   "y": -17.5,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "j-19.5",
+   "kind": "belt_junction",
+   "x": -4.5,
+   "y": -19.5,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "j-21.5",
+   "kind": "belt_junction",
+   "x": -4.5,
+   "y": -21.5,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "j-23.5",
+   "kind": "belt_junction",
+   "x": -4.5,
+   "y": -23.5,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "j-25.5",
+   "kind": "belt_junction",
+   "x": -4.5,
+   "y": -25.5,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "j-27.5",
+   "kind": "belt_junction",
+   "x": -4.5,
+   "y": -27.5,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "j-29.5",
+   "kind": "belt_junction",
+   "x": -4.5,
+   "y": -29.5,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t0",
+   "kind": "arrow_tower",
+   "x": -3,
+   "y": -19,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t1",
+   "kind": "volley_tower",
+   "x": -6,
+   "y": -18,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t2",
+   "kind": "arrow_tower",
+   "x": -3,
+   "y": -21,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t3",
+   "kind": "volley_tower",
+   "x": -6,
+   "y": -20,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t4",
+   "kind": "arrow_tower",
+   "x": -3,
+   "y": -23,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t5",
+   "kind": "volley_tower",
+   "x": -6,
+   "y": -22,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t6",
+   "kind": "arrow_tower",
+   "x": -3,
+   "y": -25,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t7",
+   "kind": "volley_tower",
+   "x": -6,
+   "y": -24,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t8",
+   "kind": "arrow_tower",
+   "x": -3,
+   "y": -27,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "t9",
+   "kind": "volley_tower",
+   "x": -3,
+   "y": -29,
+   "rot": 0
+  },
+  {
+   "do": "build",
+   "id": "lc",
+   "kind": "lumber_camp",
+   "x": -12,
+   "y": -22,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "lc",
+   "to": "overflow"
+  },
+  {
+   "do": "build",
+   "id": "c9",
+   "kind": "lumber_camp",
+   "x": 15,
+   "y": 8,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "c9",
+   "to": "fire"
+  },
+  {
+   "do": "build",
+   "id": "c10",
+   "kind": "lumber_camp",
+   "x": -12,
+   "y": -18,
+   "rot": 0
+  },
+  {
+   "do": "link",
+   "from": "c10",
+   "to": "overflow"
+  }
+ ]
+}

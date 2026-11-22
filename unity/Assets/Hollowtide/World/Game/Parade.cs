@@ -1621,7 +1621,9 @@ namespace Hollowtide.World
                     if (near) boxes++;
                     for (int i = 0; i < 4; i++)
                     {
-                        var corner = m.MultiplyPoint3x4(new Vector3(i % 2 == 0 ? -0.5f : 0.5f, -0.5f, i < 2 ? -0.5f : 0.5f));
+                        // 22 Nov (belt-edge, red since before: 3 m "gaps" at steps): a corner just inside the piece, not on its edge. A point
+                        // on a cell's edge reads the next cell's ground, so a piece beside a step measured the step's top or foot.
+                        var corner = m.MultiplyPoint3x4(new Vector3(i % 2 == 0 ? -0.49f : 0.49f, -0.5f, i < 2 ? -0.49f : 0.49f));
                         float gap = corner.y - Drawn(corner.x, corner.z);
                         if (near) { if (Mathf.Abs(gap) > Mathf.Abs(w)) w = gap; }
                         else if (Mathf.Abs(gap) > Mathf.Abs(farWorst)) { farWorst = gap; farAt = corner; }

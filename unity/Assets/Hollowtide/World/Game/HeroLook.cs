@@ -537,7 +537,9 @@ namespace Hollowtide.World
             // stone stood a log's width off his back, a 6 cm gap at his head).
             bool aOn = cur.HeroStackItemA >= 0 && OnBack(cur.HeroStackItemA, cur.HeroStackCountA) > 0;
             int first = aOn ? cur.HeroStackItemA : cur.HeroStackItemB;
-            columnOff = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, aOn ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
+            float clear = first >= 0 && first < looks.Looks.Count ? BackClear(looks.Looks[first], OnBack(first, aOn ? cur.HeroStackCountA : cur.HeroStackCountB)) : ColumnBehind * Height * scale;
+            if (first != heldFirst) { heldOff = heldOffB = float.NaN; heldFirst = first; }   // a new column against his back
+            columnOff = Held(clear, ref heldOff);
             SayJump();
             Column(cur.HeroStackItemA, cur.HeroStackCountA, 0f, looks, 0f);
             float behind = 0f;
@@ -549,7 +551,8 @@ namespace Hollowtide.World
             // The second column stands behind the first, and clear of his body too (21 Nov, build 20:16: his right forearm, drawn back
             // for the bow shot, went 15 cm into it; only the first column was measured against him).
             if (behind > 0f && cur.HeroStackCountB > 0 && cur.HeroStackItemB >= 0 && cur.HeroStackItemB < looks.Looks.Count)
-                behind = Mathf.Max(behind, BackClear(looks.Looks[cur.HeroStackItemB], OnBack(cur.HeroStackItemB, cur.HeroStackCountB)) - columnOff);
+                behind = Mathf.Max(behind, Held(BackClear(looks.Looks[cur.HeroStackItemB], OnBack(cur.HeroStackItemB, cur.HeroStackCountB)), ref heldOffB) - columnOff);
+            else heldOffB = float.NaN;
             Column(cur.HeroStackItemB, cur.HeroStackCountB, behind, looks, 0.7f);
 
             float dt = Time.deltaTime / FlightSeconds;
@@ -581,6 +584,16 @@ namespace Hollowtide.World
         public const float ColumnUp = 0.7f, ColumnBehind = 0.215f;
         const float ColumnShrink = 0.75f;
         float columnOff;
+        // A column's distance from his chest: out at once when his body needs more room (nothing goes into it), back towards him
+        // at most HoldBack metres a second (21 Nov, build 21:11: read fresh each frame, the furthest-back point of his hood taken
+        // turn about between two of its points moved the column 9 cm forth and back every frame, even standing).
+        const float HoldBack = 0.3f;
+        float heldOff = float.NaN, heldOffB = float.NaN; int heldFirst = -1;
+        static float Held(float now, ref float held)
+        {
+            held = float.IsNaN(held) ? now : Mathf.Max(now, held - HoldBack * Time.deltaTime);
+            return held;
+        }
 
         // The column's line: where its base would stand with no gap, its up and his facing (the frame Column and BackClear share).
         (Vector3 origin, Vector3 up) ColumnLine()

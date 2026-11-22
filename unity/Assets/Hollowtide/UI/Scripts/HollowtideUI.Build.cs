@@ -166,7 +166,7 @@ namespace Hollowtide.UI
             };
             menu.OnExit = QuitApp;   // the start menu has no game running: "Back to menu" saved already
             // A replay that ended differently from the save says so (world's ResumeMismatch, 13 Nov).
-            menu.OnContinue = done => { banners.SetRestarting(true); StartWithPicture(() => Game.ContinueSave(() => { done(); NewRunReady(); startPending = false; var mm = Game.ResumeMismatch; if (!string.IsNullOrEmpty(mm)) Say(mm); })); };
+            menu.OnContinue = done => { banners.SetRestarting(true); StartWithPicture(() => Game.ContinueSave(() => { done(); NewRunReady(); startPending = false; var mm = Game.ResumeMismatch; if (!string.IsNullOrEmpty(mm)) Say(mm); }), cover: false); };   // the menu's load panel is its picture
             menu.OnLoadCancelled = () => banners.SetRestarting(false);   // 13 Nov: Cancel or Escape while a save loads
             pause.OnMusic = v => Game.SetMusicVolume(v);
             pause.OnEffects = v => Game.SetEffectsVolume(v);

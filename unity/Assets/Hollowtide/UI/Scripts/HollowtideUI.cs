@@ -749,11 +749,17 @@ namespace Hollowtide.UI
         // picture goes up, one frame draws, then the start; it stays while the world builds in slices, then fades.
         bool startPending, coverForWorld;
         float startAt;
-        public void StartWithPicture(System.Action start)
+        // cover false (22 Nov): the start already has its picture, the menu's own save loading panel with its bar and Cancel. The cover
+        // would hide it and, since the screens take no frame under it, freeze its bar and its Cancel (shot 17d stuck on "Reading the save").
+        public void StartWithPicture(System.Action start, bool cover = true)
         {
-            if (loadingCover == null) loadingCover = new LoadingCover(transform);
-            loadingCover.Show(-1f, "Loading", null);
-            coverForWorld = true; startPending = true; startAt = Time.unscaledTime;
+            if (cover)
+            {
+                if (loadingCover == null) loadingCover = new LoadingCover(transform);
+                loadingCover.Show(-1f, "Loading", null);
+                coverForWorld = true;
+            }
+            startPending = true; startAt = Time.unscaledTime;
             StartCoroutine(AfterAFrame(start));
         }
         System.Collections.IEnumerator AfterAFrame(System.Action start)

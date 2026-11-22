@@ -2358,6 +2358,7 @@ namespace Hollowtide.UI.Test
                 yield return Shot(dir, "ui-17e-replay-resources.png");
                 Press("back to list");
                 yield return Frames(2);
+                if (game.ReplayOn) game.LeaveReplay(null);   // never hand a playing film on to the later shots
                 var filmWrong = new System.Text.StringBuilder();
                 if (!filmPile.Contains("wood 120")) filmWrong.Append("ui-17e-replay-resources.png: a playing film shows no resources at the top, the pile row reads '" + filmPile + "'\n");
                 if (missing.Count > 0) filmWrong.Append("ui-17e-replay-resources.png: panels the live game shows are missing while a film plays: " + string.Join(", ", missing) + "\n");

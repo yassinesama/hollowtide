@@ -10,9 +10,11 @@ Steps, each one logged:
 3. The manifest and its two icons, for the home screen app.
 4. The Mac's installed films in films/ (big ones in parts), downloaded by the game only when played.
 5. A _headers file: noindex, and the game files as plain bytes that the game's loader unpacks.
-6. wrangler pages deploy, creating the project first if it does not exist.
+6. The iPhone memory check (game/tools/phone_memory_check.py): the folder played in WebKit at iPhone size, from the menu
+   to a playing replay; a crash or too much memory stops here, nothing goes up.
+7. wrangler pages deploy, creating the project first if it does not exist.
 
-Usage: python3 -I game/tools/web_deploy.py [--no-upload]
+Usage: python3 -I game/tools/web_deploy.py [--no-upload] [--no-phone-check]
 """
 import os
 import re
@@ -131,6 +133,24 @@ def ship_films():
             row["parts"] = parts
     json.dump(rows, open(os.path.join(out, "index.json"), "w"), indent=1)
     say(f"films: {len(rows)} shipped, {total / 1e6:.0f} MB, {sum(1 for r in rows if r.get('parts'))} cut in parts")
+
+
+def phone_check():
+    """Serves the ready folder on a free local port and runs the iPhone memory check on it (pictures in unity/Logs/web-phone)."""
+    import functools
+    import http.server
+    import threading
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import phone_memory_check
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=OUT)
+    handler.log_message = lambda *a: None
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    say(f"iPhone memory check: WebKit at iPhone size on http://127.0.0.1:{server.server_port}/, menu to a playing replay")
+    try:
+        return phone_memory_check.check(f"http://127.0.0.1:{server.server_port}/index.html", os.path.join(REPO, "unity", "Logs", "web-phone"))
+    finally:
+        server.shutdown()
 
 
 def main():
@@ -275,6 +295,15 @@ def main():
     if "--no-upload" in sys.argv:
         say(f"done without upload in {time.time() - started:.0f}s")
         return 0
+
+    # 21 Nov (the live game crashed on his iPhone at each replay load: Safari kills a page that takes too much memory): the
+    # folder is served here and played in real WebKit at iPhone size, from the menu to a playing replay, and nothing goes up
+    # when the game's memory passes the limit or the page crashes (game/tools/phone_memory_check.py says why).
+    if "--no-phone-check" not in sys.argv:
+        ok, line = phone_check()
+        say(("iPhone memory check passed: " if ok else "iPhone memory check FAILED, nothing uploaded: ") + line)
+        if not ok:
+            return 1
 
     # Wrangler now hands Pages commands to Workers unless --force asks for the classic Pages path
     # (its own notice, 2026-11-03). The cf command would do but is not logged in on this Mac.

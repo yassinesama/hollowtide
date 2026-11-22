@@ -294,14 +294,18 @@
      "count": 33,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
     },
     {
      "enemy": "runner",
      "count": 52,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
+     "delaySeconds": 50,
+     "leaves": "after",
+     "follows": "shield_husk"
     },
     {
      "enemy": "bat",
@@ -374,21 +378,27 @@
      "count": 24,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "rift_ox"
     },
     {
      "enemy": "runner",
      "count": 33,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "rift_ox"
     },
     {
      "enemy": "runner",
      "count": 17,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 75
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "rift_ox"
     },
     {
      "enemy": "bat",
@@ -583,21 +593,27 @@
      "count": 39,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
     },
     {
      "enemy": "runner",
      "count": 50,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "ember_drake"
     },
     {
      "enemy": "runner",
      "count": 61,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 75
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "ember_drake"
     },
     {
      "enemy": "bat",
@@ -723,21 +739,27 @@
      "count": 45,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
     },
     {
      "enemy": "runner",
      "count": 57,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "ember_drake"
     },
     {
      "enemy": "runner",
      "count": 71,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 75
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "ember_drake"
     },
     {
      "enemy": "bat",
@@ -1019,21 +1041,27 @@
      "count": 80,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
     },
     {
      "enemy": "runner",
      "count": 102,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "skull_colossus"
     },
     {
      "enemy": "runner",
      "count": 127,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 75
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "skull_colossus"
     },
     {
      "enemy": "bat",
@@ -1200,21 +1228,27 @@
      "count": 126,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
     },
     {
      "enemy": "runner",
      "count": 160,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "ember_drake"
     },
     {
      "enemy": "runner",
      "count": 200,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 75
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "ember_drake"
     },
     {
      "enemy": "bat",
@@ -1369,21 +1403,27 @@
      "count": 184,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
     },
     {
      "enemy": "runner",
      "count": 233,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "rift_ox"
     },
     {
      "enemy": "runner",
      "count": 291,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 75
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "rift_ox"
     },
     {
      "enemy": "bat",

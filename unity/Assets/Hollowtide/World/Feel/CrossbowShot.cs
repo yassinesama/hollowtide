@@ -48,6 +48,10 @@ namespace Hollowtide.World
         const float AimArms = 60f, AimMax = 68f, AimChest = -10f, ReloadNose = 40f, ReloadChest = 10f, Kick = 12f, Ease = 0.06f;
         Transform armL, armR, chest, handR, body, spineBone;
         float wAim, wReload, wShot;
+        // The chest's lean forward to reload and back to aim, at most ChestRate degrees a second (21 Nov, the sinking scene: eased
+        // with the arms over 0.06 s, it swung 20 degrees in one frame at 15 frames a second, the stack on his back with it).
+        float lean;
+        const float ChestRate = 80f;
 
         // ---- the turn toward the target (Yassine, 12 Nov: the weapon faces the target, the body follows): the spine and
         // chest turn about up, half each, toward the aim point, clamped to AimLegs.TwistLimit; the legs keep the walk.
@@ -276,7 +280,8 @@ namespace Hollowtide.World
             float kickTarget = phase == 3 ? 1f : 0f;
             wShot = Mathf.MoveTowards(wShot, kickTarget, dt / (kickTarget > wShot ? 0.08f : 0.25f));
             if (wReload + wAim + wShot < 0.001f) return;
-            Turn(armL, armR, chest, handR, crossbow, noseLocal, Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right, AimDir(), wReload, wAim, wShot);
+            lean = Mathf.MoveTowards(lean, AimChest * wAim + ReloadChest * wReload, ChestRate * dt);
+            Turn(armL, armR, chest, handR, crossbow, noseLocal, Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right, AimDir(), wReload, wAim, wShot, lean);
         }
 
         // The torso toward the aim point while there is one, back to the hips when it lapses.
@@ -302,9 +307,10 @@ namespace Hollowtide.World
         // The push itself, shared by the live body and world's bake so the two never drift apart.
         // want: the level line the crossbow should lie on. The chest and the hand go first, so the solve sees them.
         static void Turn(Transform armL, Transform armR, Transform chest, Transform handR, Transform crossbow, Vector3 noseLocal,
-                         Vector3 right, Vector3 want, float wReload, float wAim, float wShot)
+                         Vector3 right, Vector3 want, float wReload, float wAim, float wShot, float chestLean = float.NaN)
         {
-            if (chest != null) chest.rotation = Quaternion.AngleAxis(AimChest * wAim + ReloadChest * wReload, right) * chest.rotation;
+            if (float.IsNaN(chestLean)) chestLean = AimChest * wAim + ReloadChest * wReload;   // a baked pose: the lean it holds there
+            if (chest != null) chest.rotation = Quaternion.AngleAxis(chestLean, right) * chest.rotation;
             if (handR != null) handR.rotation = Quaternion.AngleAxis(ReloadNose * wReload, right) * handR.rotation;
             Quaternion aim;
             if (crossbow != null && want.sqrMagnitude > 1e-6f)

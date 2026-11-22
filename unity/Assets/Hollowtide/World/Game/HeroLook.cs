@@ -642,8 +642,10 @@ namespace Hollowtide.World
                     place = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
                 }
                 else continue;
+                int pointIndex = -1;
                 foreach (var v in backPoints)
                 {
+                    pointIndex++;
                     var d = place.MultiplyPoint3x4(v) - origin;
                     var dl = toItem * d;
                     if (Mathf.Abs(dl.x) > shape.across) continue;
@@ -657,7 +659,7 @@ namespace Hollowtide.World
                         int row = Mathf.FloorToInt((along - i * step - shape.low) / FrontRow);
                         if (row < 0 || row >= shape.front.Length) continue;
                         float f = Mathf.Max(shape.front[row], row + 1 < shape.front.Length ? shape.front[row + 1] : float.MinValue);
-                        if (f > float.MinValue && f - dl.z > deepest) { deepest = f - dl.z; limitAt = place.MultiplyPoint3x4(v); limitBy = r; }
+                        if (f > float.MinValue && f - dl.z > deepest) { deepest = f - dl.z; limitAt = place.MultiplyPoint3x4(v); limitBy = r; limitPoint = pointIndex; }
                     }
                 }
             }
@@ -708,7 +710,7 @@ namespace Hollowtide.World
             }
         }
         // The point of his body that set the last BackClear, and its part: for the log line when the column's distance jumps.
-        Vector3 limitAt; Renderer limitBy;
+        Vector3 limitAt; Renderer limitBy; int limitPoint;
         float lastOff = float.NaN; int lastOffFrame;
         // One line when the first column's distance behind his chest moves more than 4 cm in a frame (21 Nov: the sinking scene saw
         // 11 cm at the top on one frame of a new bow shot; this says which part of him pushed it, and how long that frame was).
@@ -719,7 +721,16 @@ namespace Hollowtide.World
             {
                 Transform near = null; float best = float.MaxValue;
                 foreach (var b in sk.bones) if (b != null) { float d = (b.position - limitAt).sqrMagnitude; if (d < best) { best = d; near = b; } }
-                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest, clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
+                // The bone that carries that point most (a point added across a face: its first corner's), and the bone it hangs from.
+                Transform carrier = null;
+                var weights = sk.sharedMesh != null && sk.sharedMesh.isReadable ? sk.sharedMesh.boneWeights : null;
+                if (weights != null && weights.Length > 0)
+                {
+                    int at = limitPoint < weights.Length ? limitPoint : -1;
+                    if (at < 0 && faceFill.TryGetValue(sk.sharedMesh, out var fill)) { int s = limitPoint - weights.Length; if (s >= 0 && s * 3 < fill.corner.Length) at = fill.corner[s * 3]; }
+                    if (at >= 0 && weights[at].boneIndex0 < sk.bones.Length) carrier = sk.bones[weights[at].boneIndex0];
+                }
+                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}) in {sk.name}, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest, clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
             }
             lastOff = columnOff; lastOffFrame = Time.frameCount;
         }

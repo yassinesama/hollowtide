@@ -73,13 +73,17 @@ namespace Hollowtide.Headless
             public bool Relink = true;
             /// <summary>Once its plan is done, spends what is spare: grows the fire, else upgrades its towers (the lazy bot does not).</summary>
             public bool SpendSpare = true;
-            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Relink = Relink, SpendSpare = SpendSpare };
-            public string Json() => new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom, ["relink"] = Relink, ["spendSpare"] = SpendSpare, ["moves"] = new JArray(Moves.Select(m => m.Json())) }.ToString(Newtonsoft.Json.Formatting.Indented);
+            /// <summary>21 Nov (night6-jump): a strong player's habits (nothing new at dusk, no tower that sees no road, the hero beside the road,
+            /// spare wood into towers, towers fed from the pile, ballistas aimed at the coming night). The weaker bots stand for weaker players
+            /// and play without them (they lean on towers put up at dusk and a hero in the road).</summary>
+            public bool Smart;
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Relink = Relink, SpendSpare = SpendSpare, Smart = Smart };
+            public string Json() => new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom, ["relink"] = Relink, ["spendSpare"] = SpendSpare, ["smart"] = Smart, ["moves"] = new JArray(Moves.Select(m => m.Json())) }.ToString(Newtonsoft.Json.Formatting.Indented);
             public static Plan Read(string file)
             {
                 var j = JObject.Parse(File.ReadAllText(file));
                 return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = j["moves"]!.Select(Move.Parse).ToList(),
-                                  Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Relink = (bool?)j["relink"] ?? true, SpendSpare = (bool?)j["spendSpare"] ?? true };
+                                  Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Relink = (bool?)j["relink"] ?? true, SpendSpare = (bool?)j["spendSpare"] ?? true, Smart = (bool?)j["smart"] ?? false };
             }
         }
 
@@ -99,7 +103,13 @@ namespace Hollowtide.Headless
         public int Done;
         public int WoodSpentRebuilding;
 
-        public PlanBot(Sim sim, Plan plan) { this.sim = sim; this.plan = plan; WaitLimit = plan.Wait * 20; Ahead = plan.Ahead; Relinking = plan.Relink; }
+        public PlanBot(Sim sim, Plan plan)
+        {
+            this.sim = sim; this.plan = plan; WaitLimit = plan.Wait * 20; Ahead = plan.Ahead; Relinking = plan.Relink;
+            off = plan.Smart ? Off : new HashSet<string>(Off.Concat(SmartRules));
+        }
+        static readonly string[] SmartRules = { "offroad", "dusk", "blind", "spare", "depot", "counter" };   // spare planks into upgrades while waiting is the "spends" sense rule: every bot
+        readonly HashSet<string> off;
 
         Tables T => sim.Content.Tables;
         /// <summary>The longest a move waits for its price before the bot gives it up (two minutes of game; the moves behind it go on meanwhile).</summary>
@@ -109,7 +119,7 @@ namespace Hollowtide.Headless
         bool Day => St.Clock.Phase == Phase.Day || St.Clock.Phase == Phase.Dusk;
         /// <summary>21 Nov (sense at the cause): no new building in the last 25 s of the day, so what stands at dusk has had time to be belted and fed;
         /// none at dusk either (night6-jump: three towers put up at dusk 4 met the night with no shots and burnt first).</summary>
-        bool LateDay => (St.Clock.Phase == Phase.Day && St.Clock.SecondsLeftInPhase < 25) || St.Clock.Phase == Phase.Dusk;
+        bool LateDay => (St.Clock.Phase == Phase.Day && St.Clock.SecondsLeftInPhase < 25) || (St.Clock.Phase == Phase.Dusk && !off.Contains("dusk"));
 
         /// <summary>One decision step. Call once per tick, before sim.Tick(); it acts once a second.</summary>
         public void Step()
@@ -215,6 +225,8 @@ namespace Hollowtide.Headless
         public bool Relinking = true;
         /// <summary>PLAN_TRACE=1: a line every 10 s (phase, fire, hero, pile).</summary>
         static readonly bool Trace = Environment.GetEnvironmentVariable("PLAN_TRACE") == "1";
+        /// <summary>PLAN_OFF=offroad,dusk,blind,spare,depot,counter,waitspend: those 21 Nov rules off, to find which one a bot's play hangs on (a test switch).</summary>
+        static readonly HashSet<string> Off = new HashSet<string>((Environment.GetEnvironmentVariable("PLAN_OFF") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries));
         readonly HashSet<Move> early = new HashSet<Move>();
         readonly Dictionary<Move, int> deferred = new Dictionary<Move, int>();
 
@@ -363,7 +375,7 @@ namespace Hollowtide.Headless
             }
             // A hungry tower with no stuck camp near to give it wood: a new camp on the nearest trees within 15 m (once per tower); the
             // belt follows by the rule above once the camp stands.
-            DepotFeed(hungry, stuck);
+            if (!off.Contains("depot")) DepotFeed(hungry, stuck);
             foreach (var (tid, tat) in hungry)
             {
                 if (campFor.Contains(tid) || stuck.Any(c => Vec2.Dist(c.at, tat) <= 20)) continue;
@@ -408,7 +420,7 @@ namespace Hollowtide.Headless
         bool Blind(string kind, Vec2 at)
         {
             int k = T.FindBuilding(kind);
-            if (k < 0 || T.Buildings[k].Role != BuildingRole.Tower) return false;
+            if (k < 0 || T.Buildings[k].Role != BuildingRole.Tower || off.Contains("blind")) return false;
             return !SenseRules.SeesRoad(sim, new Building { Kind = k, Pos = at }, Live);
         }
 
@@ -543,7 +555,7 @@ namespace Hollowtide.Headless
                 var b = St.Buildings.Items[s];
                 if (b.Wrecked || b.Rising || !St.IsTower(b)) continue;
                 sightChecked.Add(kv.Value);
-                if (SenseRules.SeesRoad(sim, b, Live)) continue;
+                if (SenseRules.SeesRoad(sim, b, off.Contains("blind") ? null : Live)) continue;
                 if (sim.Apply(new Remove(kv.Value)).Ok) { TakenDown++; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {T.Buildings[b.Kind].Name} at ({b.Pos.x:0},{b.Pos.y:0}) sees no road: taken down"); }
             }
         }
@@ -555,7 +567,7 @@ namespace Hollowtide.Headless
         void SpendSpare()
         {
             if (!plan.SpendSpare || St.Clock.Phase != Phase.Day) return;
-            if (next < plan.Moves.Count) { SpendWhileWaiting(); return; }
+            if (next < plan.Moves.Count) { if (!off.Contains("waitspend")) SpendWhileWaiting(); return; }
             int wood = St.PileByItem[St.ItemIndex("wood")];
             if (wood < 300) return;
             if (sim.Apply(new GrowHearthfire()).Ok) { Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s spare wood: the fire grows to level {St.Hearthfire.Level}"); return; }
@@ -595,6 +607,7 @@ namespace Hollowtide.Headless
         /// </summary>
         void SpareWoodTower()
         {
+            if (off.Contains("spare")) return;
             if (LateDay || St.Clock.Phase != Phase.Day || sim.TickCount - spareTowerTick < 10 * SimTime.TicksPerSecond) return;
             if (waitSince >= 0 && lastWait.Contains("wood")) return;
             if (St.PileByItem[St.ItemIndex("wood")] < 300) return;
@@ -657,7 +670,7 @@ namespace Hollowtide.Headless
             {
                 if (!St.Buildings.TryResolve(id, out int fs)) continue;
                 string k = T.Buildings[St.Buildings.Items[fs].Kind].Name;
-                string? rule = k == "ballista_mast" || k == "catapult" ? CounterFocus(k, id) : FocusOf.GetValueOrDefault(k);
+                string? rule = k == "ballista_mast" || k == "catapult" ? (off.Contains("counter") ? "boss" : CounterFocus(k, id)) : FocusOf.GetValueOrDefault(k);
                 if (rule == null || (focusRule.TryGetValue(id, out var had) && had == rule)) continue;
                 if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) focusRule[id] = rule;
             }
@@ -727,6 +740,7 @@ namespace Hollowtide.Headless
         /// </summary>
         Vec2 OffTheRoad(Vec2 at)
         {
+            if (off.Contains("offroad")) return at;
             var road = new List<Vec2>();
             foreach (var r in St.EnemyRoad) if (Live == null || Live.Contains(r.RiftId)) road.AddRange(r.Points);
             if (road.Count == 0) return at;

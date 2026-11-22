@@ -6,6 +6,7 @@
   "growFrom": 1,
   "relink": true,
   "spendSpare": true,
+  "smart": true,
   "moves": [
     {
       "do": "stand",

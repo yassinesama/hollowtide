@@ -54,12 +54,27 @@ namespace Hollowtide.Headless
                 var x = w.Traps.items[s];
                 traps.Add(new JObject { ["kind"] = t.Traps[x.Kind].Name, ["from"] = new JArray(x.From.x, x.From.y), ["to"] = new JArray(x.To.x, x.To.y) });
             }
+            // 22 Nov (bot-rules, his "look at the lanes of belt and towers I make"): every belt piece, from and to, for the pictures
+            var belts = new JArray();
+            for (int p = 0; p < w.BeltPieces.High; p++)
+            {
+                if (!w.BeltPieces.IsAlive(p)) continue;
+                var q = w.BeltPieces.Items[p];
+                belts.Add(new JArray(q.From.x, q.From.y, q.To.x, q.To.y));
+            }
             float hx = 0, hy = 0;
             for (int s = 0; s < w.Units.High; s++)
                 if (w.Units.IsAlive(s) && t.Units[w.Units.Kind[s]].Name == "hero") { hx = w.Units.X[s]; hy = w.Units.Y[s]; }
             return new JObject { ["night"] = sim.State.Clock.Day, ["level"] = sim.State.Hearthfire.Level,
                                  ["fire"] = new JArray(sim.State.Hearthfire.Pos.x, sim.State.Hearthfire.Pos.y), ["hero"] = new JArray(hx, hy),
-                                 ["towers"] = towers, ["walls"] = walls, ["traps"] = traps, ["others"] = others };
+                                 ["towers"] = towers, ["walls"] = walls, ["traps"] = traps, ["others"] = others, ["belts"] = belts, ["pile"] = Pile(sim) };
+        }
+
+        static JObject Pile(Hollowtide.Game.Sim sim)
+        {
+            var o = new JObject(); var st = sim.State;
+            for (int i = 0; i < st.PileByItem.Length; i++) if (st.PileByItem[i] > 0) o[st.ItemName(i)] = st.PileByItem[i];
+            return o;
         }
 
         static readonly Dictionary<string, string> Ammo = new() { ["arrow_tower"] = "stone_arrow", ["volley_tower"] = "arrow_bundle", ["ballista_mast"] = "arrow_bundle" };

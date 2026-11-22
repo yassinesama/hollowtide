@@ -34,6 +34,16 @@ Ammo, after stone
 - If a wave takes a lot of arrows, open the gate for wood during the night; close it by day so arrows pile up.
 - Once the towers are full of stone arrows, overflow to storage, and an unloader pushes stone arrows from storage to the towers so the stock feeds them in a heavy wave. Until no wood is needed; keep the gate.
 
+## His hard rules (22 Nov, after watching the strong bot's replay), each a check that plays the bot
+
+Every bot keeps these, whatever its plan or dials say, and a search ranks any plan that breaks one below every plan that breaks none. The checks run at each dusk in tools/headless/SenseRules.cs and print as "sense" lines (make bots-play WHY=1).
+
+- safe: "He should prefer protected and out of range of archers. But if really no other choices than ok." A lumber camp stands out of an archer's shot of every bit of road the monsters walk before they meet a wall. It breaks only when a free spot like that, with trees, existed within 45 m of the fire.
+- counter: "building balista when first waves are about runners, terrible choice unless there are tanks, it should be volley". A ballista (a tower whose shot pierces shield domes) stands only once a tank (300 life or more) has come or comes tonight or the next night; a plan's early ballista is built as a volley tower instead. A night with a crowd of runners (10 or more ground monsters under 300 life) has a volley tower standing at its dusk.
+- trunk: "the bot should optimise one belt. Here it's using many when he could use just 1 or at least just a few." A new belt into a target that already gets one joins that belt by a junction when that is shorter. The check counts separate belt lines and belt pieces per camp, mine and maker, and fails past a ceiling.
+- guarded: "protect their belts and value them a little more than just build thousands of them". Every belt piece is out of an archer's shot of the open road or inside a tower's reach.
+- stone: from night 7 or 8 stone is a must (wood arrows weak, stone arrows strong, drakes that burn wood). From the first night a monster that burns wood comes, at its dusk no wooden wall stands, every tower that has a stone step has taken it (the arrow tower has none), and half the towers or more shoot stone ammo.
+
 ## How
 
 - Build it as dials plus rules (one bot, its numbers in a plan file like strong.json), never positions typed for one map. Every rule reads the map (trees, roads, gaps, plateaus) and the waves.

@@ -2352,6 +2352,7 @@ namespace Hollowtide.UI.Test
                 yield return Frames(3);
                 string filmPile = ui.StripPileWords;
                 bool buttonsHidden = ui.StripButtonsHidden, locked = ui.ControlsLocked;
+                string filmHint = ui.HintWords;
                 var filmPanels = ui.ShownPanels;
                 var missing = livePanels.FindAll(n => !filmPanels.Contains(n));
                 Debug.Log("ui shot: film pile '" + filmPile + "', strip buttons hidden " + buttonsHidden + ", live panels " + string.Join(", ", livePanels) + ", missing in the film: " + string.Join(", ", missing));
@@ -2362,6 +2363,7 @@ namespace Hollowtide.UI.Test
                 var filmWrong = new System.Text.StringBuilder();
                 if (!filmPile.Contains("wood 120")) filmWrong.Append("ui-17e-replay-resources.png: a playing film shows no resources at the top, the pile row reads '" + filmPile + "'\n");
                 if (missing.Count > 0) filmWrong.Append("ui-17e-replay-resources.png: panels the live game shows are missing while a film plays: " + string.Join(", ", missing) + "\n");
+                if (filmHint.Length > 0) filmWrong.Append("ui-17e-replay-resources.png: the player's hint line shows while a film plays: '" + filmHint + "'\n");
                 if (!buttonsHidden || !locked) filmWrong.Append("ui-17e-replay-resources.png: the game's controls are not hidden or greyed while a film plays\n");
                 if (ui.StripButtonsHidden || ui.ControlsLocked) filmWrong.Append("ui-17e: the game's controls stay hidden or greyed after Back to list\n");
                 if (filmWrong.Length > 0) System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "ui-overlaps.txt"), filmWrong.ToString());

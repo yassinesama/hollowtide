@@ -229,7 +229,9 @@ namespace Hollowtide.UI
             WatchUnload(s);
             WatchTakenDown(s);
             WatchHoppers(s);
-            hints.Refresh(s);
+            // The hint line speaks to the player, not to someone watching a film (22 Nov, design); and a film must not use up the
+            // once-a-launch hints of the player's own game.
+            if (watching) hints.Hide(); else hints.Refresh(s);
             DrawMarks(s);
             top.Moon = Game.MoonTonight;
             top.Refresh(s, phaseLength);

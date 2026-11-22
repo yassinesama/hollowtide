@@ -402,7 +402,8 @@ namespace Hollowtide.UI
         public string StripPileWords => top != null && (top.Root.GetComponent<CanvasGroup>() is var g && (g == null || g.alpha > 0f)) ? top.PileWords : "";
         public bool StripButtonsHidden => top != null && top.Watching;
         // Shots and the film check (22 Nov): the HUD's panels on screen now, by name (active and not faded out). The build bar, the
-        // menu and the transport bar are left out: a film hides the first on purpose, the others are not the game's panels.
+        // menu and the transport bar are left out: a film hides the first on purpose, the others are not the game's panels. The
+        // player's hint line too: a film hides it on purpose (HintWords says whether it shows).
         public List<string> ShownPanels
         {
             get
@@ -410,7 +411,7 @@ namespace Hollowtide.UI
                 var l = new List<string>();
                 foreach (Transform c in safeRoot)
                 {
-                    if (!c.gameObject.activeSelf || c == bar.Root || c == menu.Root || (replayView != null && c == replayView.Root)) continue;
+                    if (!c.gameObject.activeSelf || c == bar.Root || c == hints.Root || c == menu.Root || (replayView != null && c == replayView.Root)) continue;
                     var g = c.GetComponent<CanvasGroup>();
                     if (g != null && g.alpha <= 0f) continue;
                     l.Add(c.name);
@@ -419,6 +420,7 @@ namespace Hollowtide.UI
             }
         }
         public bool ControlsLocked => watching;
+        public string HintWords => hints != null ? hints.Words : "";
         public bool MenuLoadingSave => menu.LoadingSave;   // shots: the save loading panel with its Cancel
         public string MenuLoadWords => menu.LoadWords;
 

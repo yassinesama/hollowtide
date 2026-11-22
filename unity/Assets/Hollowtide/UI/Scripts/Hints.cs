@@ -16,6 +16,7 @@ namespace Hollowtide.UI
         readonly CanvasGroup fade;
         const float MaxW = 560f;
         public string Words => back.gameObject.activeSelf ? text.Plain : "";   // shots
+        public Transform Root => back.transform;
 
         // On the card look, slim and small, just over the build bar (19 Nov, Yassine's 15:54 shot: a big band crossed the field);
         // items as their icons in the line.

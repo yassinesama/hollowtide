@@ -558,7 +558,20 @@ namespace Hollowtide.World
             var mf = mp != null ? mp.GetComponentInChildren<MeshFilter>() : null;
             var mr = mf != null ? mf.GetComponent<MeshRenderer>() : null;
             if (mf == null || mr == null || mr.sharedMaterial == null) return null;
-            return new ProjectileRenderer.Look { Mesh = mf.sharedMesh, Material = new Material(mr.sharedMaterial) { name = file + " shot", enableInstancing = true }, Scale = mf.transform.lossyScale, Turn = mf.transform.rotation, Speed = speed, Arc = arc };
+            var look = new ProjectileRenderer.Look { Mesh = mf.sharedMesh, Material = new Material(mr.sharedMaterial) { name = file + " shot", enableInstancing = true }, Scale = mf.transform.lossyScale, Turn = mf.transform.rotation, Speed = speed, Arc = arc };
+            // 22 Nov (the meteor: a ball and eight stones): a model in parts flies whole, its parts joined into one mesh in the model's
+            // own space (when their meshes can be read; else its first part, as before).
+            var parts = mp.GetComponentsInChildren<MeshFilter>(true);
+            if (parts.Length > 1 && System.Array.TrueForAll(parts, p => p.sharedMesh != null && p.sharedMesh.isReadable))
+            {
+                var root = mp.transform.worldToLocalMatrix;
+                var join = new CombineInstance[parts.Length];
+                for (int i = 0; i < parts.Length; i++) join[i] = new CombineInstance { mesh = parts[i].sharedMesh, transform = root * parts[i].transform.localToWorldMatrix };
+                var whole = new Mesh { name = file + " whole" };
+                whole.CombineMeshes(join, true, true);
+                look.Mesh = whole; look.Scale = mp.transform.lossyScale; look.Turn = mp.transform.rotation;
+            }
+            return look;
         }
 
         static Mesh MeshOf(string path)

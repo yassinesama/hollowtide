@@ -426,7 +426,7 @@ namespace Hollowtide.World
                     bossLook?.Show(prev, cur, a); break;
                 case 27: creatures?.Show(prev, cur, a); ShowExploders(prev, cur, a); ShowPosed(prev, cur, a); break;
                 case 28: units.Show(prev, cur, a); break;
-                case 29: shots.Show(cur, a, view2); break;
+                case 29: shots.Show(cur, a, view2); ShowWindups(prev, cur, a); break;
                 case 30: bars.Show(prev, cur, a, view2, rig.Cam); break;
                 case 31: hero.Show(prev, cur, a, belts); break;
                 case 32: hearth?.Show(cur); break;
@@ -476,6 +476,7 @@ namespace Hollowtide.World
             if (SimIds.IsEnemy(source))
             {
                 int slot = SimIds.Slot(source);
+                if (WindupBall(source, out at)) return true;   // a shot grown over it leaves from its ball (WorldGame.Windup)
                 var live = creatures?.Anchor(source);
                 if (live != null && live.gameObject.activeInHierarchy && Tip(live, out at)) return true;
                 return crowd != null && crowd.HandOf(slot, out at);

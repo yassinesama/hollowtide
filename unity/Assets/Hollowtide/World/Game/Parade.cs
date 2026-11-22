@@ -121,6 +121,7 @@ namespace Hollowtide.World
                 "abbeyground" => AbbeyGroundScene(),
                 "enemykinds" => EnemyKindsScene(),
                 "sinking" => SinkingScene(),
+                "meteor" => MeteorScene(),
                 "ghostground" => GhostGroundScene(),
                 "beltramp" => BeltRampScene(),
                 "pausequiet" => PauseQuietScene(),
@@ -1806,6 +1807,63 @@ namespace Hollowtide.World
                 if (ou <= 0f && ow <= 0f && oa <= 0f) return Mathf.Min(-ou, Mathf.Min(-ow, -oa));
                 return -new Vector3(Mathf.Max(0f, ou), Mathf.Max(0f, ow), Mathf.Max(0f, oa)).magnitude;
             }
+        }
+
+        // ---------- the necromancer's meteor (22 Nov, necro-meteor) ----------
+        // A necromancer comes at the fire; over its 3 s wind-up its meteor grows over it (stones in from a ring, then the ball swells and
+        // glows; WorldGame.Windup from the rules' Charge01), it is thrown from that ball and lands with its stones thrown out burning.
+        // Pictures at art's four moments of the growth (0.12, 0.3, 0.5, all), the full ball from four sides, the flight and the impact.
+        IEnumerator MeteorScene()
+        {
+            // parade limit: 120
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            yield return new WaitForSeconds(0.5f);
+            int kind = -1; var names = runner.Sim.EnemyNames;
+            for (int i = 0; i < names.Count; i++) if (names[i] == "necromancer") kind = i;
+            int shotKind = -1; var shots = runner.Sim.ProjectileNames;
+            for (int i = 0; i < shots.Count; i++) if (shots[i] == "meteor") shotKind = i;
+            Check("necromancer and meteor in this run", kind >= 0 && shotKind >= 0, $"necromancer kind {kind}, meteor shot {shotKind}");
+            if (kind < 0) yield break;
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            Spawn("necromancer", hx + 18f, hy, 1, 1f);
+            int slot = -1;
+            yield return WaitFor(() => { var e = Cur.Enemies; for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.Kind[i] == kind) { slot = i; return true; } return false; }, 10f);
+            Check("necromancer there", slot >= 0, $"slot {slot}");
+            if (slot < 0) yield break;
+            var rig = WorldGame.Current.Rig; rig.Locked = false;
+            Vector3 Body() => WorldKit.ToWorld(Cur.Enemies.X[slot], Cur.Enemies.Y[slot]);
+            float Grown() => Cur.Enemies.Alive[slot] ? Cur.Enemies.Charge01[slot] : 0f;
+            rig.Jump(Body() + Vector3.up * 2f, 14f);
+            yield return WaitFor(() => { rig.Jump(Body() + Vector3.up * 2f, 14f); return Grown() > 0f; }, 40f);
+            Check("its wind-up starts", Grown() > 0f, $"wind-up {Grown():0.00} at tick {Cur.Tick}");
+            if (Grown() <= 0f) yield break;
+            string dir = ShotDir("meteor");
+            int drawnBefore = WorldGame.WindupsDrawn;
+            foreach (var moment in new[] { 0.12f, 0.3f, 0.5f, 0.97f })
+            {
+                yield return WaitFor(() => Grown() >= moment, 5f);
+                Pause();
+                for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
+                Photo(System.IO.Path.Combine(dir, $"grow-{Mathf.RoundToInt(moment * 100):000}.png"));
+                Debug.Log($"parade {scene}: picture at wind-up {Grown():0.00}");
+                yield return new WaitForEndOfFrame(); yield return null;
+                if (moment > 0.9f) yield return PhotoAround(dir, "full", Body() + Vector3.up * 3.7f, 9f);
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            }
+            Check("the meteor grows over it", WorldGame.WindupsDrawn > drawnBefore, $"{WorldGame.WindupsDrawn - drawnBefore} frames drawn growing");
+            // The flight: the first frame a meteor is in the air.
+            bool Flying() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) return true; return false; }
+            yield return WaitFor(Flying, 5f);
+            bool flew = Flying();
+            if (flew) { yield return new WaitForSeconds(0.25f); Photo(System.IO.Path.Combine(dir, "flight.png")); }
+            Check("thrown from the ball", flew, flew ? "in the air" : "no meteor shot seen in 5 s after the wind-up");
+            int debrisBefore = WorldGame.DebrisThrown;
+            yield return WaitFor(() => WorldGame.DebrisThrown > debrisBefore, 8f);
+            if (WorldGame.DebrisThrown > debrisBefore) { yield return new WaitForSeconds(0.2f); Photo(System.IO.Path.Combine(dir, "impact.png")); }
+            Check("lands with its stones thrown out", WorldGame.DebrisThrown > debrisBefore, $"{WorldGame.DebrisThrown - debrisBefore} pieces thrown");
         }
 
         IEnumerator SinkingScene()

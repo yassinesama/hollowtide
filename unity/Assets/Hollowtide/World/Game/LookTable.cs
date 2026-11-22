@@ -236,10 +236,16 @@ namespace Hollowtide.World
         }
 
         /// <summary>Two numbers of a row (for example "ownScale": [0.375, 4]); false when the row has none.</summary>
-        public static bool Pair(string kind, string key, out float a, out float b)
+        public static bool Pair(string kind, string key, out float a, out float b) => Pair(Row(kind), key, out a, out b);
+        /// <summary>A block inside any row (a shot's "grows"); null when it has none.</summary>
+        public static JObject Block(JToken row, string key) => row?[key] as JObject;
+        /// <summary>A colour a row holds under this key as [r, g, b], or the default.</summary>
+        public static Color Colour(JToken row, string key, Color or) => Colour(row?[key], or);
+        /// <summary>Two numbers a block of any row holds as [a, b] (a shot's "grows" glow); false when it has none.</summary>
+        public static bool Pair(JToken row, string key, out float a, out float b)
         {
             a = b = 0f;
-            if (!(Row(kind)?[key] is JArray list) || list.Count < 2) return false;
+            if (!(row?[key] is JArray list) || list.Count < 2) return false;
             a = (float)list[0]; b = (float)list[1];
             return true;
         }

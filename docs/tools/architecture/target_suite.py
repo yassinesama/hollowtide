@@ -226,6 +226,24 @@ def t_projectile_names():
     return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
 
 
+BAKE_DOOR = "unity/Assets/Hollowtide/World/Core/EnemyPresence.cs"
+
+
+def t_bakes_outside_door():
+    """Calls of SkinnedMeshRenderer.BakeMesh outside EnemyPresence.BakeDrawn, the one way to read a drawn skinned body back (22 Nov,
+    art and world: the baked points come before the renderer's own scale, and readers that placed them without it read the hero
+    1.348 times too big about his feet; it took a day of sinking runs to find). The door itself holds one call."""
+    pat = re.compile(r"\.BakeMesh\s*\(")
+    hits = []
+    for p in cs_files("unity/Assets/Hollowtide", proof=True):   # the proof scenes too: they read bodies back to measure them
+        for n, line in code_lines(p):
+            if pat.search(line):
+                hits.append(f"{short(p)}:{n}")
+    door = [h for h in hits if h.startswith(BAKE_DOOR + ":")]
+    rest = [h for h in hits if h not in door[:1]]
+    return len(rest), rest[:5]
+
+
 def t_hand_kind_caches():
     """A drawer that keeps its own copy of a kind number (int giantKind = -2). One per hand made drawer."""
     pat = re.compile(r"\bint\s+(\w+Kind(?:\s*=\s*-2)?(?:\s*,\s*\w+\s*=\s*-2)*)\s*=\s*-2\s*;|\bint\s+\w*[kK]ind\w*\s*=\s*-2\b")
@@ -604,6 +622,7 @@ TARGETS = [
     ("B1g", "Lines looking an item up by its name in drawing, screen or bridge code", t_item_names, 0, "jam"),
     ("B1h", "A kind compared with a typed word in drawing, screen or bridge code (any word, retired ones too)", t_kind_compared_words, 0, "jam"),
     ("B1i", "Lines typing a projectile's name in drawing, screen or bridge code", t_projectile_names, 0, "jam"),
+    ("B1j", "Drawn skinned bodies read back outside EnemyPresence.BakeDrawn (a BakeMesh call anywhere else)", t_bakes_outside_door, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),

@@ -1702,7 +1702,8 @@ namespace Hollowtide.World
         // back against the ground and against his body (HeroLook.StackParts), and every dead body as it falls and lies
         // (EnemyPresence.DeadBodies).
         int foundSlot = -1;
-        int sizeLogs, handLogs, chestVert = -1;   // the size and hand checks' counts, and the body point skinned 100% to his chest   // the monster slot of the finding about to be pictured, -1 for anything else
+        int sizeLogs, handLogs, chestVert = -1;
+        Matrix4x4 drawnPlace;   // where the last baked body's points go in the world (EnemyPresence.BakeDrawn)   // the size and hand checks' counts, and the body point skinned 100% to his chest   // the monster slot of the finding about to be pictured, -1 for anything else
         sealed class Sink { public string What, Under, Clip, FirstClip, Picture; public float Deep, X, Y, FirstDeep; public int Frames, Unrendered; }
         readonly Dictionary<string, Sink> sinks = new Dictionary<string, Sink>();
         bool sinkWatch; int sinkFrames, sinkPictures;
@@ -1912,10 +1913,11 @@ namespace Hollowtide.World
                     {
                         if (skin.sharedMesh == null) continue;
                         baked ??= new Mesh();
-                        skin.BakeMesh(baked, true);
+                        // 22 Nov (art: the baked points are before the renderer's own scale; placed without it, his body read 1.348 too
+                        // big about his feet): the one shared way to read a drawn skinned body back.
+                        drawnPlace = EnemyPresence.BakeDrawn(skin, baked);
                         baked.GetVertices(bakedVerts);
-                        var tr = skin.transform;
-                        foreach (var v in bakedVerts) { var w = tr.position + tr.rotation * v; bodyPoints.Add(w); Deepest(w, ref deep, ref low); }
+                        foreach (var v in bakedVerts) { var w = drawnPlace.MultiplyPoint3x4(v); bodyPoints.Add(w); Deepest(w, ref deep, ref low); }
                     }
                     // 22 Nov (world asked: is his drawn body the size of his bones, or 1.348 times?): during his first chops, one body point
                     // skinned 100% to his chest, from the drawn mesh, read in his chest's own frame in metres. Still while he chops: the
@@ -1930,7 +1932,7 @@ namespace Hollowtide.World
                         }
                         if (chestVert >= 0 && chestVert < bakedVerts.Count)
                         {
-                            var w = sk.transform.position + sk.transform.rotation * bakedVerts[chestVert];
+                            var w = drawnPlace.MultiplyPoint3x4(bakedVerts[chestVert]);
                             var local = Quaternion.Inverse(chest.rotation) * (w - chest.position);
                             Debug.Log($"parade {scene} size check: frame {sinkFrames}, {hero.Playing}{ClipTime(hero.Model)}, body point {chestVert} (100% chest) in his chest's frame ({local.x:0.000}, {local.y:0.000}, {local.z:0.000}) m, chest lossy scale {chest.lossyScale.x:0.000}");
                             sizeLogs++;

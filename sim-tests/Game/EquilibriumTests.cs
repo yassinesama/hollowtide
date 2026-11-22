@@ -60,7 +60,9 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var sim = Make(MapJson(60));
             sim.Apply(new HeroMove(new Vec2(-60, 60)));
+            Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);   // 22 Nov, rules 97: nobody stuck on the way, the fire fell before the minute was out; the spawns are the point here
             var ev = G.Run(sim, 20 * 60); // one minute of day
+            Assert.Equal(Outcome.Running, sim.Outcome);
             Assert.InRange(sim.State.Stats["endlessSpawned"], 58, 61);
             Assert.DoesNotContain(ev, e => e.Type == (int)EventType.SunburnStarted);
             Assert.DoesNotContain(ev, e => e.Type == (int)EventType.WaveStarted);

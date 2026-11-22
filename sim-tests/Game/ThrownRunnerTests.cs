@@ -54,6 +54,7 @@ namespace Hollowtide.Sim.Tests.Game
                     // a stream of runners going by it, one every 4 s
                     var at = new Vec2(w.Enemies.x[cs], w.Enemies.y[cs]);
                     int id = w.SpawnEnemy(t.FindEnemy("runner"), at + new Vec2(0, 1.5f), -1);
+                    if (rules >= World.RulesPassFighters) w.Follows(id, t.FindEnemy("test_catapult"));   // rules 97: a plain one walks past a catapult standing to shoot; sent with it, it keeps beside it
                     mine.Add(id);
                     w.Enemies.TryResolve(id, out int rs); w.Enemies.hp[rs] = w.Enemies.maxHp[rs] * runnerLife01;
                 }

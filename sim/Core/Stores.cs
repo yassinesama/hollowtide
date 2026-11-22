@@ -78,6 +78,8 @@ namespace Hollowtide.Core
         internal readonly float[] stillFor, stillX, stillY;
         /// <summary>"No enemy is ever stuck" (8 Nov night): a walker still for 3 s walks straight to unstickX/Y through whatever boxes it in, for unstickLeft seconds at most.</summary>
         internal readonly float[] unstickX, unstickY, unstickLeft;
+        /// <summary>22 Nov, the stuck watch (World.WatchStuck): where it stood when it last made progress, and for how long it has not since.</summary>
+        [SaveAdded(28)] internal readonly float[] stuckX, stuckY, stuckFor;
         /// <summary>A swim only kind that has come ashore at its landing tile (World.LandingCell): from then on it walks the land to bite.</summary>
         internal readonly bool[] landed;
         /// <summary>Feel (8 Nov): the item a carrion kite carries off (-1 none; gone with it when it dies), a swimmer in the water now, a dive winding up.</summary>
@@ -119,6 +121,7 @@ namespace Hollowtide.Core
             chaseId = new int[capacity];
             stillFor = new float[capacity]; stillX = new float[capacity]; stillY = new float[capacity];
             unstickX = new float[capacity]; unstickY = new float[capacity]; unstickLeft = new float[capacity];
+            stuckX = new float[capacity]; stuckY = new float[capacity]; stuckFor = new float[capacity];
             landed = new bool[capacity];
             carry = new int[capacity]; inWater = new bool[capacity]; diveIn = new float[capacity];
             smashId = new int[capacity];

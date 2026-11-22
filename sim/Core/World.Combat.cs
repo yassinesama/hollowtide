@@ -80,8 +80,8 @@ namespace Hollowtide.Core
             for (int s = 0; s < e.High; s++)
             {
                 if (!StandingEnemy(s, out var k)) continue;
-                if (EnemyPrepares(s, k, events, out byte fx, out Vec2 pos, out float reach)) continue;
-                EnemyFightsOrWalks(s, k, fx, pos, reach, events);
+                if (!EnemyPrepares(s, k, events, out byte fx, out Vec2 pos, out float reach)) EnemyFightsOrWalks(s, k, fx, pos, reach, events);
+                if (e.IsAlive(s) && e.hp[s] > 0) WatchStuck(s, k);
             }
         }
 

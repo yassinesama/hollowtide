@@ -1,18 +1,18 @@
-end hash 17820515206880476055
-events 885, order hash 9908710536530785270
+end hash 15468722991121864213
+events 888, order hash 3473864984853144001
 buildings 7, enemies 188
 event AdviceFired 5
-event AttackWindup 19
+event AttackWindup 20
 event BuildDone 16
 event BuildStarted 16
 event BuildingPlaced 4
 event EnemySpawned 8
-event EnemyStruck 11
+event EnemyStruck 12
 event HeroGathered 120
 event HeroLoaded 123
 event HeroStackFull 9
 event HeroUnloaded 123
-event Hit 24
+event Hit 25
 event ItemArrived 144
 event ItemOut 35
 event ItemProduced 35

@@ -286,7 +286,9 @@ namespace Hollowtide.Core
                     terrain |= Grid.Solid(n, lakesFrozen) && !SwimsIn(k, n);
                     to = n;
                 }
-                if (!terrain) return;
+                // 22 Nov, rules 97 (the stuck watch, abbey: a runner at the foot of a cliff stepped into it for good, its road south clear): a
+                // clear road ahead it does not walk counts as boxed in too.
+                if (!terrain && !(Rules >= RulesPassFighters && !WaitsOnPurpose(s) && RoadClear(s, pos, 3))) return;
             }
             else
             {

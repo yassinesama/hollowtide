@@ -1157,6 +1157,7 @@ namespace Hollowtide.Core
             e.tag[s] = tag;
             e.chaseId[s] = 0;
             e.stillFor[s] = 0; e.stillX[s] = pos.x; e.stillY[s] = pos.y;
+            e.stuckFor[s] = 0; e.stuckX[s] = pos.x; e.stuckY[s] = pos.y;
             e.unstickLeft[s] = 0;
             e.landed[s] = false;
             e.carry[s] = -1; e.inWater[s] = false; e.diveIn[s] = 0;

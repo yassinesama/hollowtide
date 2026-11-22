@@ -247,6 +247,8 @@ namespace Hollowtide.Core
         public float CrowdSpacingScale = 1f;
 
         const int SpacingNeighbours = 24;
+        /// <summary>Rules 97: how many road cells ahead must be clear for a walker to pass one standing to fight.</summary>
+        const int PassCells = 2;
         const float MaxPushPerTick = 0.4f;
         const float SpacingSlop = 0.01f; // aims just past touching, so two bodies finish apart instead of closing on it for ever
 
@@ -268,6 +270,13 @@ namespace Hollowtide.Core
                 if (k.PileClimbs && Climbing(e.IdOf(s))) continue;   // rules 61: a climber is not jostled off its line
                 var pos = new Vec2(e.x[s], e.y[s]);
                 bool holds = HoldsGround(s, k);
+                // 22 Nov, rules 97 (board hollowtide/enemy-stuck, his abbey night 9: archers stood in a line at the gate shooting over it and held
+                // the ram and its group back all night): the back line gives way to the front line. One that fights from range (Shooter) is
+                // never in the way of one that fights at the wall: the shooter takes the whole shove and the other walks on.
+                bool backLine = Rules >= RulesPassFighters && Shooter(k);
+                // The same day (valley, a crowd of runners held for good behind the one striking the wall beside a one metre gap): one whose road's
+                // next PassCells cells are clear is not held back by one standing to fight either; it passes it.
+                bool passes = Rules >= RulesPassFighters && !holds && RoadClear(s, pos, PassCells);
                 int n = enemyBuckets.QueryNear(pos, (k.Radius + widest) * CrowdSpacingScale, e.x, e.y, queryBuffer, SpacingNeighbours);
                 float px = 0, py = 0;
                 for (int i = 0; i < n; i++)
@@ -282,6 +291,10 @@ namespace Hollowtide.Core
                     if (d2 >= min * min) continue;
                     if (d2 < 1e-6f) { px += o < s ? 0.05f : -0.05f; continue; } // same spot: split by slot order
                     bool otherHolds = HoldsGround(o, ko);
+                    bool otherBackLine = Rules >= RulesPassFighters && Shooter(ko);
+                    if (otherBackLine && !backLine) continue;                    // rules 97: a shooter never holds back the front line
+                    if (passes && otherHolds) continue;                          // rules 97: nor one fighting beside a clear road
+                    if (backLine && !otherBackLine) { float dd = (float)Math.Sqrt(d2); float give = (min + SpacingSlop - dd) / dd; px += dx * give; py += dy * give; continue; }   // it steps aside, all of the shove its own
                     // 17 Nov, rules 28 (his night 5: a big one held behind the small ones at his wall, another held by the pack where they come out): right of
                     // way. A higher rank never gives way to a lower one, holding ground or not; the lower one steps aside, all of the push its own.
                     int rankDiff = Rules >= RulesRightOfWay ? RankOf(k) - RankOf(ko) : 0;

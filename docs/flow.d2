@@ -174,7 +174,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     class: check
     plan: "Plan bot (PlanBot.cs)\nIn: a plan, an ordered list of player moves (bots/*.json)\nOut: a real game from day 1, the hero walks to build and pays for all" {class: tool}
     search: "Base search (plan-search)\nIn: his game, his bases, random plans\nOut: the strong plan; plays, keeps the best, nudges, repeats" {class: tool}
-    sense: "Sense check (sense)\nIn: any bot's games\nOut: at each dusk, five plain rules kept or broken, and where" {class: tool}
+    sense: "Sense check (sense)\nIn: any bot's games\nOut: at each dusk, ten plain rules kept or broken, and where;\nhis five hard ones (safe camps, volley before tanks,\none trunk belt, guarded belts, stone in time) rank first in every search" {class: tool}
     films: "Films (plan-films)\nIn: the strong, average and lazy plans\nOut: one film per bot, and each base at each dusk for map shots" {class: tool}
     rules: "Rules bot (RulesBot.cs, bots/rules.json)\nIn: a few dials (how many camps, towers per wave strength,\nwall lines, when stone starts), the map and every wave\nOut: the moves for this map (camps on the richest trees,\ntowers where they reach the most road, kinds by their counters),\nplayed by the plan bot; at night it steers the hero" {class: tool}
     search -> plan: "plans to try"

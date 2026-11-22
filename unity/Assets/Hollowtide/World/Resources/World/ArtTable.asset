@@ -48,6 +48,7 @@ MonoBehaviour:
   - bolt
   - ironArrow
   - ironBolt
+  - meteor
   - rock
   - skull_rock
   - stoneArrow
@@ -243,6 +244,7 @@ MonoBehaviour:
   - {fileID: -6046463965933951766, guid: 655591f4610d84d6eacc8db33eeda6b5, type: 3}
   - {fileID: 134521327237484658, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 7073467403737373971, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
+  - {fileID: 8771091787928289351, guid: 4dacf9936389548b290ff1a51638ef07, type: 3}
   - {fileID: -6957742629394534362, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
   - {fileID: -4451600548387096113, guid: 672444703bc1f4804a945bd458b441af, type: 3}
   - {fileID: -6866998425230396413, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}
@@ -439,6 +441,7 @@ MonoBehaviour:
   - bolt
   - ironArrow
   - ironBolt
+  - meteor
   - rock
   - skull_rock
   - stoneArrow
@@ -591,6 +594,7 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 655591f4610d84d6eacc8db33eeda6b5, type: 3}
   - {fileID: 1889088186296702588, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 1889088186296702588, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
+  - {fileID: 4945953517647653395, guid: 4dacf9936389548b290ff1a51638ef07, type: 3}
   - {fileID: 1889088186296702588, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
   - {fileID: 566454183269474178, guid: 672444703bc1f4804a945bd458b441af, type: 3}
   - {fileID: 1889088186296702588, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}

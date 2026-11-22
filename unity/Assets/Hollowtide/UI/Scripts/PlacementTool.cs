@@ -1190,8 +1190,10 @@ namespace Hollowtide.UI
             float s = Row.size;
             if (Row.mode == PlaceMode.Gate)
             {
-                var d = Dir(GateRot + 90) * (s / 2f);
-                ghost.Bar(p - d, p + d, 0.6f, 1.6f, col);
+                // The gate's body, so it stands where the built one will, at its foot, like a building's (22 Nov, ghostground: as a
+                // bar on the ground its 1.3 m slab tilted over a ramp's side and sank a corner 47 cm into it).
+                var d = Dir(GateRot + 90);
+                ghost.Box(Ghost.Foot(p, s / 2f, 0.8f), new Vector3(s + 0.6f, 1.6f, 0.6f), -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, col);
                 return;
             }
             if (Row.mode == PlaceMode.Junction)

@@ -119,9 +119,17 @@ namespace Hollowtide.UI
             Vector3 r3 = q * Vector3.right, f3 = q * Vector3.forward;
             var r = new Vector2(r3.x, r3.z) * (size.x * 0.49f);
             var f = new Vector2(f3.x, f3.z) * (size.z * 0.49f);
-            return TilePlan.SpansStep(HeightAt(at - r), HeightAt(at + r), size.x * 0.98f)
-                || TilePlan.SpansStep(HeightAt(at - f), HeightAt(at + f), size.z * 0.98f);
+            // Its four corners, every pair: a piece turned across a step's line has the step under one corner only (22 Nov rerun:
+            // the middles of its edges were all on the low ground).
+            corners[0] = at - r - f; corners[1] = at + r - f; corners[2] = at + r + f; corners[3] = at - r + f;
+            for (int i = 0; i < 4; i++) cornerH[i] = HeightAt(corners[i]);
+            for (int i = 0; i < 4; i++)
+                for (int j = i + 1; j < 4; j++)
+                    if (TilePlan.SpansStep(cornerH[i], cornerH[j], (corners[i] - corners[j]).magnitude)) return true;
+            return false;
         }
+        static readonly Vector2[] corners = new Vector2[4];
+        static readonly float[] cornerH = new float[4];
 
         // A square outline on the ground, for selection and dismantle.
         public void Square(Vector2 c, float side, Color color)

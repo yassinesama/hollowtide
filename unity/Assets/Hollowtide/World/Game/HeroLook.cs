@@ -657,7 +657,7 @@ namespace Hollowtide.World
                 Matrix4x4 place;
                 if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null)
                 {
-                    if (SkinNow(sk, backPoints)) place = Matrix4x4.identity;
+                    if (SkinNow(sk, backPoints)) { place = Matrix4x4.identity; if (!skinChecked) CheckSkin(sk, backPoints); }
                     else
                     {
                         if (backBake == null) backBake = new Mesh { name = "hero back" };
@@ -705,6 +705,27 @@ namespace Hollowtide.World
         // the frame before while the chest bone was this frame's, so the stack came out a frame late). False for a mesh that cannot be read.
         readonly Dictionary<Mesh, (Vector3[] rest, BoneWeight[] weights, Matrix4x4[] bind)> skins = new Dictionary<Mesh, (Vector3[], BoneWeight[], Matrix4x4[])>();
         Matrix4x4[] boneNow = new Matrix4x4[0];
+        Vector3[] shaped = new Vector3[0], shapeDelta = new Vector3[0];
+        bool skinChecked;
+        // Once: his points skinned here against Unity's own bake of the same frame, in one line, so a missing step shows (22 Nov, build
+        // e14a0703: the points came out lower than the drawn hood, 11 cm of logs in it).
+        void CheckSkin(SkinnedMeshRenderer sk, List<Vector3> mine)
+        {
+            skinChecked = true;
+            if (backBake == null) backBake = new Mesh { name = "hero back" };
+            sk.BakeMesh(backBake, true);
+            var baked = new List<Vector3>(); backBake.GetVertices(baked);
+            var at = Matrix4x4.TRS(sk.transform.position, sk.transform.rotation, Vector3.one);
+            float worst = 0f; int worstAt = -1; float topMine = float.MinValue, topBaked = float.MinValue;
+            for (int v = 0; v < Mathf.Min(mine.Count, baked.Count); v++)
+            {
+                var b = at.MultiplyPoint3x4(baked[v]);
+                float d = (b - mine[v]).magnitude;
+                if (d > worst) { worst = d; worstAt = v; }
+                topMine = Mathf.Max(topMine, mine[v].y); topBaked = Mathf.Max(topBaked, b.y);
+            }
+            Debug.Log($"hero skin check: {sk.name}, {mine.Count} points mine, {baked.Count} baked, {sk.sharedMesh.blendShapeCount} shape keys, scale {sk.transform.lossyScale}, root bone {sk.rootBone?.name}; furthest apart {worst:0.000} m at point {worstAt}; highest point mine {topMine:0.000}, baked {topBaked:0.000}");
+        }
         bool SkinNow(SkinnedMeshRenderer sk, List<Vector3> into)
         {
             var mesh = sk.sharedMesh;
@@ -715,9 +736,24 @@ namespace Hollowtide.World
             if (boneNow.Length < bones.Length) boneNow = new Matrix4x4[bones.Length];
             for (int b = 0; b < bones.Length; b++) boneNow[b] = bones[b] != null ? bones[b].localToWorldMatrix * skin.bind[b] : Matrix4x4.zero;
             into.Clear();
+            // His shape keys as set now, on the rest points first (Unity applies them before the bones).
+            if (shaped.Length < skin.rest.Length) shaped = new Vector3[skin.rest.Length];
+            System.Array.Copy(skin.rest, shaped, skin.rest.Length);
+            for (int k = 0; k < mesh.blendShapeCount; k++)
+            {
+                float weight = sk.GetBlendShapeWeight(k) / 100f;
+                if (weight == 0f) continue;
+                int frames = mesh.GetBlendShapeFrameCount(k);
+                if (frames == 0) continue;
+                if (shapeDelta.Length < skin.rest.Length) shapeDelta = new Vector3[skin.rest.Length];
+                mesh.GetBlendShapeFrameVertices(k, frames - 1, shapeDelta, null, null);
+                float frameWeight = mesh.GetBlendShapeFrameWeight(k, frames - 1) / 100f;
+                float share = frameWeight != 0f ? weight / frameWeight : weight;
+                for (int v = 0; v < skin.rest.Length; v++) shaped[v] += shapeDelta[v] * share;
+            }
             for (int v = 0; v < skin.rest.Length; v++)
             {
-                var w = skin.weights[v]; var q = skin.rest[v];
+                var w = skin.weights[v]; var q = shaped[v];
                 var p = boneNow[w.boneIndex0].MultiplyPoint3x4(q) * w.weight0;
                 if (w.weight1 > 0f) p += boneNow[w.boneIndex1].MultiplyPoint3x4(q) * w.weight1;
                 if (w.weight2 > 0f) p += boneNow[w.boneIndex2].MultiplyPoint3x4(q) * w.weight2;

@@ -46,6 +46,15 @@ namespace Hollowtide.World
                 return tinted[t];
             }
             public float Scale = 1f, Lift;
+            // The same baked body for another kind: its poses, hand points, timings, size and pose textures shared, its own material.
+            public KindLook WithMaterial(Material material, float scale, float lift)
+            {
+                var k = new KindLook { Material = material, Scale = scale, Lift = lift, Meshes = Meshes, FramesPerSecond = FramesPerSecond, HasPoses = HasPoses, Height = Height, Width = Width,
+                    VatMesh = VatMesh, VatPos = VatPos, VatNrm = VatNrm, VatVerts = VatVerts, VatW = VatW };
+                System.Array.Copy(Seconds, k.Seconds, Seconds.Length);
+                System.Array.Copy(Hands, k.Hands, Hands.Length);
+                return k;
+            }
             // The extra materials of a body made of several (submesh i + 1 draws with Subs[i]): a skeleton's glow eyes.
             public Material[] Subs;
             // Baked poses (aim, reload, shoot, fire arrow) exist for this kind, and each state's clip length in seconds.
@@ -324,8 +333,28 @@ namespace Hollowtide.World
                 return empty;
             }
             var material = WorldKit.BodySnow(WorldKit.Toon(tint, tex, 3f, glow));
-            return BakeModel(modelPath, prefab, go => { foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { var mats = new Material[r.sharedMaterials.Length]; for (int i = 0; i < mats.Length; i++) mats[i] = material; r.sharedMaterials = mats; } },
+            // Kinds drawn from the same model with the same clips share one bake: only their colour differs, and that is their
+            // material (21 Nov, shift-audit's memory count on his iPhone: one model's pose textures were baked 16 times).
+            string key = NextAttackPose == null ? modelPath + "|" + walk + "|" + attack + "|" + die : null;
+            if (key != null && sharedBodies.TryGetValue(key, out var body))
+            {
+                material.renderQueue = WorldKit.BodyQueue; material.enableInstancing = true;
+                return body.WithMaterial(material, scale, lift);
+            }
+            var fresh = BakeModel(modelPath, prefab, go => { foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { var mats = new Material[r.sharedMaterials.Length]; for (int i = 0; i < mats.Length; i++) mats[i] = material; r.sharedMaterials = mats; } },
                 walk, attack, die, null, null, scale, lift);
+            if (key != null) sharedBodies[key] = fresh;
+            return fresh;
+        }
+
+        // What the bakes of one world made (each pose's mesh, the pose textures): freed when the world is built again, with the
+        // shared bodies (21 Nov: nothing freed them, about 5800 meshes a world, his iPhone's page killed on the third world).
+        static readonly Dictionary<string, KindLook> sharedBodies = new Dictionary<string, KindLook>();
+        static readonly List<Object> made = new List<Object>();
+        public static void FreeBakes()
+        {
+            foreach (var o in made) if (o != null) Object.Destroy(o);
+            made.Clear(); sharedBodies.Clear();
         }
 
         // The general bake (12 Nov, the skinned crowd): the prefab dressed as the live one (dress: its materials, a staff or a
@@ -384,7 +413,10 @@ namespace Hollowtide.World
                     }
                     if (poseName != null && pose != null && anim != null) pose(poseName, f / (float)(Frames - 1), anim.transform);
                     if (st == 1 && attackPose != null && anim != null) attackPose(anim.transform, f / (float)(Frames - 1));   // 19 Nov: the exploder's laugh
-                    look.Meshes[st * Frames + f] = Combine(go.transform, skinned, statics, materials);
+                    var frame = Combine(go.transform, skinned, statics, materials);
+                    frame.name = $"crowd {name} pose {st}.{f}";
+                    made.Add(frame);
+                    look.Meshes[st * Frames + f] = frame;
                     look.Hands[st * Frames + f] = hand != null ? toRoot.MultiplyPoint3x4(hand.position) : new Vector3(0.3f, 1f, 0.2f);
                 }
             }
@@ -402,11 +434,13 @@ namespace Hollowtide.World
             for (int f = 0; f < Frames; f++) { var m = look.Meshes[f]; if (m == null) continue; tall = Mathf.Max(tall, m.bounds.max.y); wide = Mathf.Max(wide, Mathf.Max(m.bounds.size.x, m.bounds.size.z)); }
             if (tall > 0.05f) { look.Height = tall; look.Width = Mathf.Max(0.3f, wide); }
             if (CrowdVat.On) CrowdVat.Bake(look, name);
+            if (look.VatMesh != null) { made.Add(look.VatMesh); made.Add(look.VatPos); made.Add(look.VatNrm); }
             Object.Destroy(go);
             return look;
         }
 
         // One mesh per baked frame, one submesh per material (in the order of materials), in the root's own space.
+        static readonly List<Mesh> temps = new List<Mesh>();
         static Mesh Combine(Transform root, SkinnedMeshRenderer[] skinned, MeshFilter[] statics, List<Material> materials)
         {
             var toRoot = root.worldToLocalMatrix;
@@ -424,7 +458,8 @@ namespace Hollowtide.World
             foreach (var s in skinned)
             {
                 if (!s.gameObject.activeInHierarchy || !s.enabled) continue;
-                var m = new Mesh();
+                var m = new Mesh { name = "crowd bake part" };
+                temps.Add(m);
                 s.BakeMesh(m, true);
                 Add(m, s.sharedMaterials, toRoot * Matrix4x4.TRS(s.transform.position, s.transform.rotation, Vector3.one));
             }
@@ -438,13 +473,18 @@ namespace Hollowtide.World
             var parts = new List<CombineInstance>();
             foreach (var g in groups)
             {
-                var part = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                var part = new Mesh { name = "crowd bake group", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                temps.Add(part);
                 if (g.Count > 0) part.CombineMeshes(g.ToArray(), true, true);
                 parts.Add(new CombineInstance { mesh = part, transform = Matrix4x4.identity });
             }
             var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.CombineMeshes(parts.ToArray(), false, false);
             mesh.RecalculateBounds();
+            // The pieces it was merged from: copied into it, thrown away now (21 Nov: kept, they were most of the 5800 nameless
+            // meshes a world left behind).
+            foreach (var t in temps) Object.DestroyImmediate(t);
+            temps.Clear();
             return mesh;
         }
 

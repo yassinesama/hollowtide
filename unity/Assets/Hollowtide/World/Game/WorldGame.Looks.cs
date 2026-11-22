@@ -326,6 +326,8 @@ namespace Hollowtide.World
 
         // The crowd's body for an enemy kind, from the look table (World/Looks.json): no kind is named here (19 Nov; before, a switch
         // over names with a silent default that drew an unknown monster as a runner).
+        // A new world bakes its crowd again: the last world's bakes go (21 Nov, the iPhone: nothing freed them).
+        static readonly bool newRunCrowdBakes = PerRun(w => CrowdRenderer.FreeBakes());
         CrowdRenderer.KindLook EnemyLook(string name, Texture skel)
         {
             const string atk = Clips.Chop1H, die = Clips.DeathA;

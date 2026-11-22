@@ -37,6 +37,17 @@ namespace Hollowtide.Game
         [SaveAdded(23)] public int Follows = -1;
         /// <summary>19 Nov night, rules 82 (content: "one runner every N seconds for the whole day"): a day row's trickle, a group of Count every this many seconds from its delay to the day's end; 0 none.</summary>
         [SaveAdded(25)] public float EverySeconds;
+        /// <summary>
+        /// 22 Nov, rules 96 (board hollowtide/runner-escort): when this row sets off, by its "leaves" word. "start" (or none): at once, at its own
+        /// speed. "with": it keeps pace with one of the kind it follows until it is BreakOffTiles from the base ("breakOffTiles", 10 by default),
+        /// it or that one attacks, or that one dies. "after": it waits where it came out until one of the kind it follows attacks or dies.
+        /// </summary>
+        [SaveAdded(28)] public float BreakOffTiles;
+        [SaveAdded(28)] public bool LeavesAfter;
+        /// <summary>The words of "leaves".</summary>
+        public const string LeavesStart = "start", LeavesWith = "with", LeavesAfterWord = "after";
+        /// <summary>The break-off distance when "with" writes none, in tiles.</summary>
+        public const float DefaultBreakOffTiles = 10f;
     }
 
     /// <summary>

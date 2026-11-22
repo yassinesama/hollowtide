@@ -840,6 +840,8 @@ namespace Hollowtide.Core
         [SaveAdded(4)] float[] jobHp;
         /// <summary>19 Nov, rules 52: each job's dome holder kind plus one its enemies keep under ("follows"), 0 none; null until a row asks.</summary>
         [SaveAdded(23)] int[] jobFollows;
+        /// <summary>22 Nov, rules 96: each job's break-off distance in metres or WaitsForIt (World.Paces), 0 none; null until a row asks.</summary>
+        [SaveAdded(28)] float[] jobPace;
         /// <summary>10 Nov, a wave gathering by day: each one out of the job waits within jobGather metres of the spot, and leaves releaseBase + n times releaseStep seconds after Releasing turns on.</summary>
         readonly float[] jobGather = new float[MaxSpawnJobs], jobRelBase = new float[MaxSpawnJobs], jobRelStep = new float[MaxSpawnJobs];
         /// <summary>The gathered enemies count down to their release while this is on (the game turns it on when their wave is let go).</summary>
@@ -985,7 +987,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Spawns count enemies of a kind at a point, spread evenly over the given seconds. With a facing the point is a portal's centre: see PortalSpot.</summary>
-        public void AddSpawnJob(Vec2 pos, int enemyKind, int count, float overSeconds, int tag, Vec2 facing = default, float gatherRadius = 0f, float releaseBase = 0f, float releaseStep = 0f, float hpScale = 1f, int follows = -1)
+        public void AddSpawnJob(Vec2 pos, int enemyKind, int count, float overSeconds, int tag, Vec2 facing = default, float gatherRadius = 0f, float releaseBase = 0f, float releaseStep = 0f, float hpScale = 1f, int follows = -1, float paceBreakOff = 0f)
         {
             if (count <= 0) return;
             if (jobCount == MaxSpawnJobs) throw new InvalidOperationException("too many spawn jobs at once");
@@ -994,6 +996,8 @@ namespace Hollowtide.Core
             if (jobHp != null) jobHp[j] = hpScale;
             if (follows >= 0 && jobFollows == null) jobFollows = new int[MaxSpawnJobs];
             if (jobFollows != null) jobFollows[j] = follows + 1;
+            if (paceBreakOff != 0f && jobPace == null) jobPace = new float[MaxSpawnJobs];
+            if (jobPace != null) jobPace[j] = paceBreakOff;
             jobX[j] = pos.x; jobY[j] = pos.y; jobKind[j] = enemyKind; jobLeft[j] = count; jobTag[j] = tag;
             jobFaceX[j] = facing.x; jobFaceY[j] = facing.y; jobDone[j] = 0;
             jobGather[j] = gatherRadius; jobRelBase[j] = releaseBase; jobRelStep[j] = releaseStep;
@@ -1017,13 +1021,13 @@ namespace Hollowtide.Core
         /// With gatherRadius (10 Nov, a wave gathering by day) every group comes out now, spread over overSeconds, and waits within gatherRadius of pos;
         /// once Releasing is on, group g leaves g times secondsApart later, its members releaseOver apart in all: the night's own schedule.
         /// </remarks>
-        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag, int markGroup = -1, int markTag = 0, Vec2 facing = default, float overSeconds = 0f, float gatherRadius = 0f, float releaseOver = 0f, float startDelay = 0f, int follows = -1)
+        public void AddSpawnGroups(Vec2 pos, int enemyKind, int count, int groups, float secondsApart, int tag, int markGroup = -1, int markTag = 0, Vec2 facing = default, float overSeconds = 0f, float gatherRadius = 0f, float releaseOver = 0f, float startDelay = 0f, int follows = -1, float paceBreakOff = 0f)
         {
             groups = Math.Max(1, Math.Min(groups, Math.Max(1, count)));
             for (int g = 0; g < groups; g++)
             {
                 int before = jobCount, n = count / groups + (g < count % groups ? 1 : 0);
-                AddSpawnJob(pos, enemyKind, n, overSeconds, g == markGroup ? markTag : tag, facing, gatherRadius, startDelay + g * secondsApart, n > 1 ? releaseOver / n : 0f, follows: follows);
+                AddSpawnJob(pos, enemyKind, n, overSeconds, g == markGroup ? markTag : tag, facing, gatherRadius, startDelay + g * secondsApart, n > 1 ? releaseOver / n : 0f, follows: follows, paceBreakOff: paceBreakOff);
                 if (jobCount > before && gatherRadius <= 0f) jobTimer[jobCount - 1] = startDelay + g * secondsApart;
             }
         }
@@ -1058,6 +1062,7 @@ namespace Hollowtide.Core
                 jobFaceX[keep] = jobFaceX[j]; jobFaceY[keep] = jobFaceY[j]; jobDone[keep] = jobDone[j];
                 if (jobHp != null) jobHp[keep] = jobHp[j];
                 if (jobFollows != null) jobFollows[keep] = jobFollows[j];
+                if (jobPace != null) jobPace[keep] = jobPace[j];
                 keep++;
             }
             jobCount = keep;
@@ -1100,6 +1105,7 @@ namespace Hollowtide.Core
                         Enemies.releaseIn[gs] = jobRelBase[j] + jobDone[j] * jobRelStep[j];
                     }
                     if (jobFollows != null && jobFollows[j] > 0) Follows(made, jobFollows[j] - 1);   // rules 52: this row follows that kind
+                    if (jobPace != null && jobPace[j] != 0f) Paces(made, jobPace[j]);   // rules 96: and keeps pace with it
                     jobLeft[j]--;
                     jobDone[j]++;
                     jobTimer[j] += jobInterval[j];
@@ -1118,6 +1124,7 @@ namespace Hollowtide.Core
                     jobFaceX[w] = jobFaceX[j]; jobFaceY[w] = jobFaceY[j]; jobDone[w] = jobDone[j];
                     if (jobHp != null) jobHp[w] = jobHp[j];
                     if (jobFollows != null) jobFollows[w] = jobFollows[j];
+                    if (jobPace != null) jobPace[w] = jobPace[j];
                 }
                 w++;
             }

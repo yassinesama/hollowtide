@@ -151,6 +151,7 @@ namespace Hollowtide.Core
             if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }
 
             float speed = k.Speed * FormMul(s, 0) * ((fx & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f);
+            if (Rules >= RulesPace && paceBreak != null && paceBreak.Count > 0 && PaceHolds(s, pos, ref speed)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }   // rules 96: with its group
             float step = F32.Mul(speed, dt);
             if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); return; }
             if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) return;

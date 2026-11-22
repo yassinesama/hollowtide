@@ -962,7 +962,7 @@ namespace Hollowtide.Game
                                 {
                                     int ek = t.FindEnemy(J.S(e, "enemy"));
                                     if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                                    nw.ByRift.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1 }));
+                                    nw.ByRift.Add((rp.Name, WaveRow(t, e, ek, where)));
                                 }
                     }
                     if (n["day"] is JObject day && day["byRift"] is JObject dbr)
@@ -974,7 +974,7 @@ namespace Hollowtide.Game
                                 {
                                     int ek = t.FindEnemy(J.S(e, "enemy"));
                                     if (ek < 0) { if (enemies?[J.S(e, "enemy")] == null) throw new ContentException($"{where} names unknown enemy {J.S(e, "enemy")}"); continue; }
-                                    nw.Day.Add((rp.Name, new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1, EverySeconds = J.F(e, "everySeconds", 0) }));
+                                    { var dr = WaveRow(t, e, ek, where); dr.EverySeconds = J.F(e, "everySeconds", 0); nw.Day.Add((rp.Name, dr)); }
                                 }
                     }
                     if (n["bosses"] is JArray bosses)
@@ -998,12 +998,26 @@ namespace Hollowtide.Game
                                 if (enemies?[en] == null) throw new ContentException($"{where} names unknown enemy {en}");
                                 continue; // a later ring than this build
                             }
-                            nw.PerRift.Add(new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1 });
+                            nw.PerRift.Add(WaveRow(t, e, ek, where));
                         }
                     string boss = J.S(n, "boss");
                     if (boss != null) nw.Boss = t.FindEnemy(boss);
                     into.Nights.Add(nw);
                 }
+        }
+
+        /// <summary>One row of a night's wave as written (ek: its enemy kind). 22 Nov, rules 96: "leaves" ("start", "with", "after"; WaveEntry.BreakOffTiles).</summary>
+        static WaveEntry WaveRow(Tables t, JObject e, int ek, string where)
+        {
+            var row = new WaveEntry { Enemy = ek, Count = J.I(e, "count", 0), Groups = J.I(e, "groups", 1), SecondsApart = J.F(e, "secondsApart", 0), DelaySeconds = J.F(e, "delaySeconds", 0), Follows = J.S(e, "follows") is string fw ? t.FindEnemy(fw) : -1 };
+            string leaves = J.S(e, "leaves") ?? WaveEntry.LeavesStart, enemy = J.S(e, "enemy");
+            if (leaves != WaveEntry.LeavesStart && leaves != WaveEntry.LeavesWith && leaves != WaveEntry.LeavesAfterWord) throw new ContentException($"{where}: {enemy} leaves \"{leaves}\": start, with or after");
+            if (leaves != WaveEntry.LeavesStart && e["follows"] == null) throw new ContentException($"{where}: {enemy} leaves {leaves}, which needs a follows (the kind it goes with or after)");
+            if (e["breakOffTiles"] != null && leaves != WaveEntry.LeavesWith) throw new ContentException($"{where}: {enemy} writes breakOffTiles, which only a row that leaves with another reads");
+            if (leaves == WaveEntry.LeavesWith) row.BreakOffTiles = J.F(e, "breakOffTiles", WaveEntry.DefaultBreakOffTiles);
+            if (row.BreakOffTiles < 0) throw new ContentException($"{where}: {enemy} breakOffTiles below 0");
+            row.LeavesAfter = leaves == WaveEntry.LeavesAfterWord;
+            return row;
         }
 
         static DamageKind Damage(string name, string where)

@@ -22,6 +22,14 @@ if ! out=$(caffeinate -i python3 -I "$root/docs/tools/architecture/health.py" --
   exit 1
 fi
 echo "$out"
+# Throwaway output outside tmp/ (21 Nov, his rule in docs/DESIGN.md: pictures, captures and logs go under tmp/, which git
+# ignores): make tidy lists any such file git neither tracks nor ignores, and the push waits until its tool writes under tmp/
+# or its owner commits it. Override, only when the owner said so for this push: HOLLOWTIDE_TIDY_OVERRIDE=1 git push ...
+if [ -z "${HOLLOWTIDE_TIDY_OVERRIDE:-}" ] && ! t=$(python3 -I "$root/docs/tools/tidy_check.py" 2>&1); then
+  echo "Refused: throwaway output outside tmp/:" >&2
+  echo "$t" >&2
+  exit 1
+fi
 # The guided games (20 Nov, his rule: a tutorial step that cannot pass is a bug that must not ship): the play bot plays every guided
 # chapter on three seeds; a step called STUCK or a game not finished refuses the push. About five minutes, so only when the push
 # touches what the tutorial runs on: the rules, the content, or the bot itself.

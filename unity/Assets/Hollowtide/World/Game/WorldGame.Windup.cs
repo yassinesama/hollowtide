@@ -20,7 +20,7 @@ namespace Hollowtide.World
             public readonly List<(Mesh mesh, Matrix4x4 at)> Pieces = new List<(Mesh, Matrix4x4)>();
             public Mesh Core; public Matrix4x4 CoreAt = Matrix4x4.identity;
             public Material Material;
-            public float Ring = 1.7f, Swirl = 0.25f, StonesUntil = 0.7f, CoreFrom = 0.7f, CoreStart = 0.7f, Height = 3.7f, Ahead = 0.2f, GlowBase = 0.2f, GlowTimes = 5f, Size = 1f;
+            public float Ring = 1.7f, Swirl = 0.25f, StonesUntil = 0.7f, CoreFrom = 0.7f, CoreStart = 0.7f, Height = 3.7f, Ahead = 0.2f, GlowBase = 0.2f, GlowTimes = 5f, GlowFloor, Size = 1f;
             public Color GlowColour = Color.white;
         }
         readonly Dictionary<string, GrownShot> grownShots = new Dictionary<string, GrownShot>();
@@ -63,6 +63,7 @@ namespace Hollowtide.World
             g.Ahead = LookTable.F(grows, "ahead", g.Ahead); g.Size = LookTable.F(grows, "size", g.Size);
             if (LookTable.Pair(grows, "glow", out float gb, out float gt)) { g.GlowBase = gb; g.GlowTimes = gt; }
             g.GlowColour = LookTable.Colour(grows, "glowColour", Color.white);
+            g.GlowFloor = LookTable.F(grows, "glowFloor", 0f);   // the least glow once it grows, so the cracks read hot by day too
             var root = model.transform.worldToLocalMatrix;
             foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -102,7 +103,7 @@ namespace Hollowtide.World
 
         void DrawGrowing(GrownShot g, int slot, float grown, Vector3 feet, Vector3 centre, Quaternion turn)
         {
-            float glow = g.GlowBase + g.GlowTimes * grown * grown;
+            float glow = Mathf.Max(g.GlowFloor, g.GlowBase + g.GlowTimes * grown * grown);
             glowBlock.Clear();
             glowBlock.SetColor("_EmissionColor", g.GlowColour * glow);
             glowBlock.SetColor("emissiveFactor", g.GlowColour * glow);

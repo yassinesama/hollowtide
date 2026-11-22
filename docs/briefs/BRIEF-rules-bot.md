@@ -36,13 +36,13 @@ Ammo, after stone
 
 ## His hard rules (22 Nov, after watching the strong bot's replay), each a check that plays the bot
 
-Every bot keeps these, whatever its plan or dials say, and a search ranks any plan that breaks one below every plan that breaks none. The checks run at each dusk in tools/headless/SenseRules.cs and print as "sense" lines (make bots-play WHY=1).
+Every bot keeps these, whatever its plan or dials say, and a search ranks any plan that breaks one below every plan that breaks none. The checks run as the base meets each night (the end of dusk, so towers built at dusk count) in tools/headless/SenseRules.cs and print as "sense" lines (make bots-play WHY=1).
 
 - safe: "He should prefer protected and out of range of archers. But if really no other choices than ok." A lumber camp stands out of an archer's shot of every bit of road the monsters walk before they meet a wall. It breaks only when a free spot like that, with trees, existed within 45 m of the fire.
 - counter: "building balista when first waves are about runners, terrible choice unless there are tanks, it should be volley". A ballista (a tower whose shot pierces shield domes) stands only once a tank (300 life or more) has come or comes tonight or the next night; a plan's early ballista is built as a volley tower instead. A night with a crowd of runners (10 or more ground monsters under 300 life) has a volley tower standing at its dusk.
-- trunk: "the bot should optimise one belt. Here it's using many when he could use just 1 or at least just a few." A new belt into a target that already gets one joins that belt by a junction when that is shorter. The check counts separate belt lines and belt pieces per camp, mine and maker, and fails past a ceiling.
+- trunk: "the bot should optimise one belt. Here it's using many when he could use just 1 or at least just a few." A new belt into a target that already gets one joins that belt by a junction when that is shorter. The check counts separate belt lines (a junction joins a line; belts that end in the fire are one trunk, the pile) and belt pieces per camp, mine and maker, and fails past a ceiling.
 - guarded: "protect their belts and value them a little more than just build thousands of them". Every belt piece is out of an archer's shot of the open road or inside a tower's reach.
-- grove: "the strong bot didn't pay attention to the tree regrow and to the max amount of lumberjack around a place". Every lumber camp has about 4 trees of its own in reach (a tree two camps reach counts half to each; a bare tree counts, it grows back), and none stands on a grove cut bare. A camp that cannot have that within 12 m is not built.
+- grove: "the strong bot didn't pay attention to the tree regrow and to the max amount of lumberjack around a place". Every lumber camp has about 4 trees of its own in reach (3.5 or more: his own camps in the game that held 5 nights have 3.5) (a tree two camps reach counts half to each; a bare tree counts, it grows back), and none stands on a grove cut bare. A camp that cannot have that within 12 m is not built.
 - stone: from night 7 or 8 stone is a must (wood arrows weak, stone arrows strong, drakes that burn wood). From the first night a monster that burns wood comes, at its dusk no wooden wall stands, every tower that has a stone step has taken it (the arrow tower has none), and half the towers or more shoot stone ammo.
 
 ## How
@@ -51,3 +51,7 @@ Every bot keeps these, whatever its plan or dials say, and a search ranks any pl
 - Reuse what exists: PlanBot's sense rules, the search (PlanSearch) to tune the dials, the make targets (heavy runs only through them, they hold the lock). Map option: plan-search and plan-play already take --map; add MAP= to the make targets.
 - Never change content to make it win. He balances the game.
 - Commit by path, never push. start, ping, stop on the card; ONE note when it goes to review, a few bullets. Its best game filmed into Replays.
+
+## His recipe, read from his game of 22 Nov (held 5 nights on today's abbey)
+
+make his-bases RUN=<his run log> draws his base as it meets each night. Day 1 goes into lumber camps only (9 by night 2, all behind the fire, away from the road); the towers come at dusk. A straight belt lane runs from the fire down a ramp onto the high ground beside the monsters' road, and the towers stand in a double column on both sides of it, each fed by a junction on the lane, the road below them: 13 towers on one lane by night 2, two lanes (one per plateau) and 33 towers by night 5. His base passes the six rules except trunk on nights 3 and 4 (8 and 9 lines against 6 and 7).

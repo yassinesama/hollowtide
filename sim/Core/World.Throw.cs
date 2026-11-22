@@ -105,13 +105,7 @@ namespace Hollowtide.Core
             if (escortOf != null && escortOf.TryGetValue(id, out int tid) && e.TryResolve(tid, out int t0) && e.hp[t0] > 0) ts = t0;
             if (ts < 0)
             {
-                float best = float.MaxValue;
-                for (int o = 0; o < e.High; o++)
-                {
-                    if (!e.IsAlive(o) || e.hp[o] <= 0 || e.kind[o] != fk) continue;
-                    float d = Vec2.DistSq(pos, new Vec2(e.x[o], e.y[o]));
-                    if (d < best) { best = d; ts = o; }
-                }
+                ts = NearestAlive(fk, pos);
                 if (ts < 0) { followOf.Remove(id); escortOf?.Remove(id); return false; }   // no thrower left: a normal one from here
                 (escortOf ??= new Dictionary<int, int>())[id] = e.IdOf(ts);
             }

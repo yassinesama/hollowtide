@@ -50,13 +50,7 @@ namespace Hollowtide.Core
             }
             else
             {
-                float best = float.MaxValue;
-                for (int o = 0; o < e.High; o++)
-                {
-                    if (!e.IsAlive(o) || e.hp[o] <= 0 || e.kind[o] != kind) continue;
-                    float d = Vec2.DistSq(pos, new Vec2(e.x[o], e.y[o]));
-                    if (d < best) { best = d; ts = o; }
-                }
+                ts = NearestAlive(kind, pos);
                 if (ts < 0)
                 {
                     if (SetterComing(kind, e.tag[s])) return true;   // its setter is still to come out of the same portal: it waits for it
@@ -71,6 +65,21 @@ namespace Hollowtide.Core
             float setterSpeed = Tables.Enemies[e.kind[ts]].Speed * FormMul(ts, 0) * ((e.effects[ts] & (byte)Effects.Slowed) != 0 ? e.slowFactor[ts] : 1f);
             speed = Math.Min(speed, setterSpeed);
             return false;
+        }
+
+        /// <summary>The slot of the living enemy of this kind nearest pos, -1 none (an escort's thrower, a pace setter).</summary>
+        int NearestAlive(int kind, Vec2 pos)
+        {
+            var e = Enemies;
+            int found = -1;
+            float best = float.MaxValue;
+            for (int o = 0; o < e.High; o++)
+            {
+                if (!e.IsAlive(o) || e.hp[o] <= 0 || e.kind[o] != kind) continue;
+                float d = Vec2.DistSq(pos, new Vec2(e.x[o], e.y[o]));
+                if (d < best) { best = d; found = o; }
+            }
+            return found;
         }
 
         /// <summary>A spawn job of this kind with this tag still has some to send.</summary>

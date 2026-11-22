@@ -34,7 +34,7 @@ namespace Hollowtide.Sim.Tests.Game
             public void Run(int ticks) { for (int i = 0; i < ticks; i++) Sim.Tick(); }
         }
 
-        Scene Make(int rules, float paceBreakOff, float tankAt = 40f)
+        Scene Make(int rules, float paceBreakOff, float tankAt = 40f, string? setter = null)
         {
             var c = G.Content();
             var tank = (JObject)c.Enemies["runner"].DeepClone();
@@ -46,7 +46,7 @@ namespace Hollowtide.Sim.Tests.Game
             var t = sc.Sim.Content.Tables;
             Assert.True(sc.Sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sc.Sim.Apply(new DebugSetPhase("night")).Ok);
-            sc.TankKind = t.FindEnemy("test_tank"); sc.RunnerKind = t.FindEnemy("runner");
+            sc.TankKind = t.FindEnemy(setter ?? "test_tank"); sc.RunnerKind = t.FindEnemy("runner");
             var h = sc.Sim.State.Hearthfire.Pos;
             sc.Tank = sc.W.SpawnEnemy(sc.TankKind, h + new Vec2(0, tankAt), -1);
             for (int i = 0; i < 4; i++)
@@ -155,6 +155,22 @@ namespace Hollowtide.Sim.Tests.Game
             float lead = mine.Max(r => sc.ToBase(tank) - sc.ToBase(r));
             Assert.True(lead <= 3f, $"then they walked with it: {lead:0.0} m ahead");
             Assert.True(mine.All(r => Vec2.Dist(sc.Pos(r), at) > 3f), "and they did walk");
+        }
+
+        /// <summary>Runners that keep pace with a shield husk also shelter in its dome; once they break off they rush ahead, and the dome lets them go (rules 66: never held back by a dome behind).</summary>
+        [Fact]
+        public void Broken_off_from_a_shield_husk_they_leave_its_dome_and_rush()
+        {
+            var sc = Make(World.RulesNow, 0f, tankAt: 40f, setter: "shield_husk");
+            sc.W.Enemies.TryResolve(sc.Tank, out int ts); sc.W.Enemies.hp[ts] = sc.W.Enemies.maxHp[ts] = 1e6f;
+            float start = sc.ToBase(sc.Tank);
+            foreach (int r in sc.Runners) sc.W.Paces(r, start - 6f);
+            sc.Run(2 * Ticks);
+            Assert.True(Lead(sc) <= 3f, "with the husk on the march");
+            sc.Run(14 * Ticks);
+            output.WriteLine($"16 s in: the runners lead the husk by {Lead(sc):0.0} m");
+            Assert.All(sc.Runners, r => Assert.False(sc.W.KeepsPace(r)));
+            Assert.True(Lead(sc) > 10f, $"out of the dome and rushing: {Lead(sc):0.0} m ahead");
         }
 
         [Fact]

@@ -759,15 +759,21 @@ namespace Hollowtide.World
                 Transform near = null; float best = float.MaxValue;
                 foreach (var b in sk.bones) if (b != null) { float d = (b.position - limitAt).sqrMagnitude; if (d < best) { best = d; near = b; } }
                 // The bone that carries that point most (a point added across a face: its first corner's), and the bone it hangs from.
-                Transform carrier = null;
+                Transform carrier = null; string shares = "";
                 var weights = sk.sharedMesh != null && sk.sharedMesh.isReadable ? sk.sharedMesh.boneWeights : null;
                 if (weights != null && weights.Length > 0)
                 {
                     int at = limitPoint < weights.Length ? limitPoint : -1;
                     if (at < 0 && faceFill.TryGetValue(sk.sharedMesh, out var fill)) { int s = limitPoint - weights.Length; if (s >= 0 && s * 3 < fill.corner.Length) at = fill.corner[s * 3]; }
                     if (at >= 0 && weights[at].boneIndex0 < sk.bones.Length) carrier = sk.bones[weights[at].boneIndex0];
+                    if (at >= 0)
+                    {
+                        var w = weights[at];
+                        string B(int i) => i < sk.bones.Length && sk.bones[i] != null ? sk.bones[i].name : "?";
+                        shares = $"{B(w.boneIndex0)} {w.weight0:0.00}, {B(w.boneIndex1)} {w.weight1:0.00}, {B(w.boneIndex2)} {w.weight2:0.00}, {B(w.boneIndex3)} {w.weight3:0.00}";
+                    }
                 }
-                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}) in {sk.name}, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest ({(float.IsNaN(limitWas.x) ? "new point" : $"that point moved {(chest.InverseTransformPoint(limitAt) - limitWas).magnitude * chest.lossyScale.y:0.000} m against his chest since the frame before")}), clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
+                Debug.Log($"hero stack: off his chest {lastOff:0.000} to {columnOff:0.000} m in a frame of {Time.deltaTime * 1000f:0} ms, carried by {carrier?.name} (under {carrier?.parent?.name}; shares {shares}) in {sk.name}, set by {near?.name} at {chest.InverseTransformPoint(limitAt)} from his chest ({(float.IsNaN(limitWas.x) ? "new point" : $"that point moved {(chest.InverseTransformPoint(limitAt) - limitWas).magnitude * chest.lossyScale.y:0.000} m against his chest since the frame before")}), clip {playing} at {(anim != null && live != null && anim[live] != null ? anim[live].normalizedTime : -1f):0.00}");
             }
             lastOff = columnOff; lastOffFrame = Time.frameCount;
         }
@@ -830,10 +836,11 @@ namespace Hollowtide.World
                 landing[k] = At(shown);
                 top[k] = At(Mathf.Max(0, count - 1));
             }
-            // His lean comes in through the chest's turn now (it was added here by hand before 21 Nov); the sway stays.
+            // His lean comes in through the chest's turn now (it was added here by hand before 21 Nov); the sway stays, a third of what
+            // it was (22 Nov, the sinking scene: 2.5 cm a place swung the top of ten logs 14 cm sideways in one frame while he walked).
             for (int i = 0; i < shown; i++)
             {
-                var p = At(i) + right * (Mathf.Sin(phase + phaseShift) * 0.025f * sway * i);
+                var p = At(i) + right * (Mathf.Sin(phase + phaseShift) * 0.008f * sway * i);
                 var place = Matrix4x4.TRS(p, columnTurn * root.rotation * Quaternion.Euler(0, 90, 0) * look.Turn, look.Scale * shrink);
                 b.Add(place);
                 if (look.Mesh != null) stackDrawn.Add((place, look.Mesh));

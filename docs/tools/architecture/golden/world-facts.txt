@@ -23,6 +23,8 @@ ram_carrier: typed nowhere
 bone_clogger: typed nowhere
 exploder: typed nowhere
 skeleton_catapult: typed nowhere
+runner_baby: typed nowhere
+bone_archer_blue: typed nowhere
 
 ## Building kinds typed by name, per code file
 arrow_tower: typed nowhere
@@ -81,7 +83,7 @@ unity/Assets/Hollowtide/Bridge/RunLog.cs: build x1
 unity/Assets/Hollowtide/World/Core/LookPanel.cs: corner_shading x1, enemy_shadows x1
 unity/Assets/Hollowtide/World/Game/BossLook.cs: attackClip x1, cart x1, file x2, fireFrom x1, glow x1, motion x2, moveClip x1, tint x1
 unity/Assets/Hollowtide/World/Game/CreatureLook.cs: baked x1, glowColour x2, glowLight x1, held x1, model x3, skinned x2, slot x1, texture x2
-unity/Assets/Hollowtide/World/Game/LookTable.cs: attack x2, baked x1, buildings x1, by x2, clips x1, colour x2, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, items x1, model x2, models x1, motion x1, nodes x1, poses x1, prop x1, shots x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, waitsLeft x1, walk x1, walls x1
+unity/Assets/Hollowtide/World/Game/LookTable.cs: _likeDone x2, attack x2, baked x1, buildings x1, by x2, clips x1, colour x2, deathEvent x1, effects x1, enemies x1, gait x1, glow x1, hero x1, hide x1, hit x1, items x1, like x2, model x2, models x1, motion x1, nodes x1, poses x1, prop x1, shots x1, standin x1, texture x1, tint x1, type x1, units x1, up x1, waitsLeft x1, walk x1, walls x1
 unity/Assets/Hollowtide/World/Game/PosedLook.cs: joints x1, notes x1, poses x4, present x1, strike_point x1
 unity/Assets/Hollowtide/World/Game/PosedPresenter.cs: at x1, body x1, cycle x1, down x1, dust x2, flies x2, from x2, glow x1, glowPart x1, hide x1, hidePart x1, hideWhen x1, impact x1, keys x1, layer x1, mesh x1, needsWindup x2, off x1, offset x1, on x2, part x3, parts x2, poses x1, reach x1, shake x1, shakeThere x2, smooth x1, spark x1, strike x1, up x1, wheels x1, wholeBody x1, windup x1
 unity/Assets/Hollowtide/World/Game/PropLayer.cs: tree_pine_large x1, tree_pine_medium x1, tree_pine_orange_large x1, tree_pine_orange_medium x1, tree_pine_orange_small x1, tree_pine_small x1
@@ -662,6 +664,7 @@ Controls/sun.png
 Controls/weakest.png
 Enemies/bat.png
 Enemies/bone_archer.png
+Enemies/bone_archer_blue.png
 Enemies/bone_clogger.png
 Enemies/bone_dragon.png
 Enemies/bone_drakeling.png
@@ -678,6 +681,7 @@ Enemies/ram_carrier.png
 Enemies/rift_mother.png
 Enemies/rift_ox.png
 Enemies/runner.png
+Enemies/runner_baby.png
 Enemies/shield_husk.png
 Enemies/skeleton_catapult.png
 Enemies/skull_colossus.png
@@ -780,7 +784,8 @@ shield_husk: {"body": "creature_palette", "cycle": {"metres": 2.64, "poses": "wa
 skeleton_catapult: {"cycle": {"metres": 0.72, "poses": "push_"}, "hide": {"part": "skeleton_catapult_rock", "untilStrike": 1.28}, "mesh": {"from": "skull_rock", "part": "skeleton_catapult_rock"}, "outline": 1, "strike": {"from": "throw_pulled_back", "keys": [["throw_swing", 0.1], ["throw_thrown", 0.18], ["throw_stop", 1.38]], "on": ["ShotFired"]}, "wheels": {"parts": ["skeleton_catapult_wheel_fl", "skeleton_catapult_wheel_fr", "skeleton_catapult_wheel_bl", "skeleton_catapult_wheel_br"], "radius": 0.38}, "windup": {"from": "throw_stop", "keys": [["throw_stop", 0.3], ["throw_pulled_back", 1.0]]}}
 
 ## The look table
-enemies bone_archer: {"baked": {"attack": "Aim2H", "poses": [["Aim", "Aim2H", "aim"], ["Reload", "Aim2H", "reload"], ["Shoot", "Aim2H", "shoot"], ["FireDraw", "Aim2H", "fire_draw"]], "prop": "crossbow"}, "by": "creature", "motion": {"bow": true, "crossbow": true, "gait": {"arm": 16, "armR": true, "knee": 45, "l1": 0.4, "l2": 0.4, "period": 1.1, "thigh": 26}, "type": "walker"}, "skinned": {"model": "Characters/Skeleton_Rogue", "size": 0.55, "texture": "Characters/skeleton_archer_texture"}}
+enemies bone_archer: {"baked": {"attack": "Aim2H", "poses": [["Aim", "Aim2H", "aim"], ["Reload", "Aim2H", "reload"], ["Shoot", "Aim2H", "shoot"], ["FireDraw", "Aim2H", "fire_draw"]], "prop": "crossbow"}, "by": "creature", "motion": {"bow": true, "crossbow": true, "gait": {"arm": 16, "armR": true, "knee": 45, "l1": 0.4, "l2": 0.4, "period": 1.1, "thigh": 26}, "type": "walker"}, "skinned": {"model": "Characters/Skeleton_Rogue", "repaint": {"hues": [170, 260], "to": 356}, "size": 0.55, "texture": "Characters/skeleton_archer_texture"}}
+enemies bone_archer_blue: {"like": "bone_archer", "skinned": {"repaint": null}}
 enemies bone_dragon: {"by": "boss", "fireFrom": "Head", "moveClip": "Run", "ownScale": [0.375, 4]}
 enemies bone_hound: {"by": "boss"}
 enemies carrion_kite: {"by": "creature", "motion": {"follow": 12, "type": "kite"}}
@@ -794,6 +799,7 @@ enemies necromancer: {"baked": {"attack": "SpellRaise"}, "by": "creature", "moti
 enemies rift_mother: {"by": "crowd", "glow": [0.2, 0.02, 0.2], "model": "Characters/Skeleton_Warrior", "scale": 2.3, "tint": [0.75, 0.35, 0.75], "walk": "WalkSkeleton"}
 enemies rift_ox: {"attackClip": "Attack_Headbutt", "by": "boss", "cart": "rift_ox_cart"}
 enemies runner: {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "RunC"}
+enemies runner_baby: {"like": "runner"}
 enemies skull_colossus: {"by": "boss", "motion": "procedural"}
 units archer: {"attack": "Shoot2H", "bow": true, "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"], "model": "Characters/RogueHooded", "texture": "Characters/rogue_texture"}
 units knight: {"attack": "Chop1H", "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"], "model": "Characters/Knight", "shield": true, "texture": "Characters/knight_texture"}
@@ -844,9 +850,11 @@ effects husk: {"death": "bones"}
 effects necromancer: {"special": "raise"}
 effects rift_mother: {"aura": "purple", "barAlways": true, "death": "purple_burst"}
 effects runner: {"death": "bones"}
+effects runner_baby: {"death": "bones"}
 effects skeleton_catapult: {"noArrows": true}
 clips ballista_mast: {"loosed": ["ballista_loose", 0.1]}
 clips bone_archer: {"fire-arrow": ["fire_arrow", 0.1], "loosed": ["archer_loose", 0.05]}
+clips bone_archer_blue: {"fire-arrow": ["fire_arrow", 0.1], "loosed": ["archer_loose", 0.05]}
 clips carrion_kite: {"attack-up": ["kite_dive", -0.05], "carry": ["kite_snatch", 0.6]}
 clips drowned: {"attack-hit": ["drowned_grab", 0.25], "surfaced": ["drowned_rise", 0.1]}
 clips golem: {"attack-hit": ["golem_slam", 0.25]}

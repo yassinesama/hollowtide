@@ -62,39 +62,39 @@
    "rift_a": [],
    "rift_b": [
     {
-     "enemy": "runner",
-     "count": 18,
+     "enemy": "runner_baby",
+     "count": 12,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
-     "enemy": "runner",
-     "count": 26,
+     "enemy": "bone_archer_blue",
+     "count": 10,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
-     "enemy": "runner",
-     "count": 44,
+     "enemy": "runner_baby",
+     "count": 16,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
-     "enemy": "bat",
-     "count": 3,
+     "enemy": "bone_archer_blue",
+     "count": 8,
      "groups": 1,
-     "delaySeconds": 55,
-     "secondsApart": 0
+     "secondsApart": 0,
+     "delaySeconds": 50
     }
    ],
    "day": {
     "rift_a": [],
     "rift_b": [
      {
-      "enemy": "runner",
+      "enemy": "runner_baby",
       "count": 1,
       "groups": 1,
       "everySeconds": 9

@@ -10,6 +10,8 @@
     {"id": "first_carrion_kite", "when": "first_seen", "enemy": "carrion_kite", "line": "Carrion kites dive on belts and workshops. Ballistas and arrow towers bring them down.", "icon": "Enemies/carrion_kite"},
     {"id": "first_rift_mother", "when": "first_seen", "enemy": "rift_mother", "line": "A rift mother is coming from the {side}. Catapult rocks hit it hard.", "icon": "Enemies/rift_mother"},
     {"id": "first_necromancer", "when": "first_seen", "enemy": "necromancer", "line": "A necromancer raises the dead and the night lasts while it lives. Kill it fast.", "icon": "Enemies/necromancer"},
+    {"id": "first_runner_baby", "when": "first_seen", "enemy": "runner_baby", "line": "Baby runners rush your fire in a swarm. They are weak: arrow towers cut them down.", "icon": "Enemies/runner_baby"},
+    {"id": "first_bone_archer_blue", "when": "first_seen", "enemy": "bone_archer_blue", "line": "Blue archers walk the road and shoot your walls, wood first. Arrow towers hit archers twice as hard.", "icon": "Enemies/bone_archer_blue"},
     {"id": "first_ember_drake", "when": "first_seen", "enemy": "ember_drake", "line": "An ember drake is coming: its flame burns a whole wooden wall in seconds. Stone walls and stone arrows hold it.", "icon": "Enemies/ember_drake"},
     {"id": "first_skull_colossus", "when": "first_seen", "enemy": "skull_colossus", "line": "A skull colossus smashes buildings and kills soldiers at once. Only towers hurt it.", "icon": "Enemies/skull_colossus"},
     {"id": "first_runner", "when": "first_seen", "enemy": "runner", "line": "Runners rush your fire in big swarms. Arrow and volley towers cut them down.", "icon": "Enemies/runner"},

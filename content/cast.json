@@ -1,10 +1,10 @@
 {
  "runner": {
   "valley": 1,
-  "abbey": 1
+  "abbey": 2
  },
  "bat": {
-  "abbey": 1
+  "abbey": 3
  },
  "husk": {
   "abbey": 5
@@ -72,8 +72,12 @@
  "skeleton_catapult": {
   "abbey": 9
  },
- "runner_baby": {},
- "bone_archer_blue": {},
+ "runner_baby": {
+  "abbey": 1
+ },
+ "bone_archer_blue": {
+  "abbey": 1
+ },
  "_notes": {
   "mire_eel": {
    "valley": "roams by a rift from the start"

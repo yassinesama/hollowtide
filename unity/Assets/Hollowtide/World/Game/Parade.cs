@@ -2002,11 +2002,18 @@ namespace Hollowtide.World
             if (tower == 0 || wall == 0) yield break;
             float Hp(int id) { for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return Cur.BuildingHp01[i]; for (int i = 0; i < Cur.WallCount; i++) if (Cur.WallId[i] == id) return Cur.WallHp01[i]; return -1f; }
             int Row(int id) { for (int i = 0; i < Cur.SiteCount; i++) if (Cur.SiteId[i] == id) return i; return -1; }
-            // Night, and runners on both until each is dented.
+            // Night, and runners on both until each is dented. First run (b4870556): plain runners were shot by the tower and the
+            // crossbowman before they struck anything, so they come 40 times tougher, at 3 times speed, more each 10 s until both dent.
             Send(new DebugSetPhase { phase = "Night" }, "night");
-            Spawn("runner", spot.x + 3f, spot.y, 8, 1f);
-            Spawn("runner", wallAt.x - 3f, wallAt.y, 8, 1f);
-            yield return WaitFor(() => Hp(tower) < 0.75f && Hp(wall) < 0.75f, 40f);
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
+            for (int wave = 0; wave < 4 && !(Hp(tower) < 0.75f && Hp(wall) < 0.75f); wave++)
+            {
+                if (Hp(tower) >= 0.75f) Spawn("runner", spot.x + 3f, spot.y, 10, 40f);
+                if (Hp(wall) >= 0.75f) Spawn("runner", wallAt.x - 3f, wallAt.y, 10, 40f);
+                yield return WaitFor(() => Hp(tower) < 0.75f && Hp(wall) < 0.75f, 10f);
+            }
+            Debug.Log($"parade {scene}: dented to tower {Hp(tower):0.00}, wall {Hp(wall):0.00}");
             Send(new DebugKillAllEnemies(), "clear");
             yield return new WaitForSeconds(0.5f);
             float towerHp0 = Hp(tower), wallHp0 = Hp(wall);

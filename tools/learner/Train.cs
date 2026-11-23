@@ -113,7 +113,7 @@ namespace Hollowtide.Learner
             string stateFile = a.GetValueOrDefault("state", Path.Combine(Here(), "out", "state.json"));
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
             int pop = int.Parse(a.GetValueOrDefault("pop", "24")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
-            int nights = int.Parse(a.GetValueOrDefault("nights", "7"));
+            int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
             var layout = Layout.From(ContentSet.FromDirectory(contentDir) is var cs ? Sim.Create(MapData.FromFile(Path.Combine(contentDir, "maps", map + ".json")), cs, 1).Content.Tables : null);
             Directory.CreateDirectory(Path.GetDirectoryName(stateFile));
 

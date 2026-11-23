@@ -133,7 +133,7 @@ SINGLES = {
 GROUPS = [
     ("moment", "The moment", "timing"),
     ("coming", "What comes tonight", "what comes tonight"),
-    ("items", "Every item: stock and supply", "stock and supply"),
+    ("items", "Materials: stock and supply of every item", "stock and supply"),
     ("towers", "Towers and supply lines", "towers and lines"),
     ("lastnight", "How last night went", "how last night went"),
     ("plan", "The economy planner's answers", "the economy plan"),
@@ -332,35 +332,89 @@ def label(x, y, text, anchor="end", size=13, colour="#e6e8eb", bold=False):
     return f'<text x="{x}" y="{y}" fill="{colour}" font-size="{size}" text-anchor="{anchor}"{weight}>{html.escape(text)}</text>'
 
 
-def big_picture(model, words):
-    """Families of inputs on the left, hidden units in the middle, every choice on the right; a line's width is the weight."""
-    fam = {}
-    for i in model.ins:
-        fam.setdefault(describe(i, words)[0], []).append(i)
-    fams = [(g, title) for g, title, _ in GROUPS if g in fam]
-    ix, hx, ox, top, height = 300, 610, 880, 40, 560
-    fy = {g: top + (k + 0.5) * height / len(fams) for k, (g, _) in enumerate(fams)}
-    hy = {h: top + (k + 0.5) * height / len(model.hidden) for k, h in enumerate(model.hidden)}
-    oy = {o: top + (k + 0.5) * height / len(model.outs) for k, o in enumerate(model.outs)}
-    biggest = lambda vals: max(vals, key=abs)
+# The big drawing: one block per group of inputs, real page elements for the nodes (so the tooltips work on a tap) and the lines behind them.
+ROW, CHOICE_ROW, BLOCK_MAX = 26, 25, 27          # pixels per input, pixels per choice, most inputs in one block
+IX, HX, OX = 36, 60, 74                          # where the three columns of nodes stand, in percent of the block's width
+
+
+def blocks_of(model, words):
+    """[(group, group title, part of it, [inputs])]: a long group is cut between two of its rows, so the choices stay beside its inputs."""
+    out = []
+    for g, title, _ in GROUPS:
+        rows = {}
+        for n in model.ins:
+            d = describe(n, words)
+            if d[0] == g:
+                rows.setdefault(d[3], []).append(n)
+        parts, names = [[]], [[]]
+        for row, ns in rows.items():
+            if parts[-1] and (len(parts[-1]) + len(ns) > BLOCK_MAX or g == "cover" and row.split(",")[0] != names[-1][-1].split(",")[0]):
+                parts.append([])
+                names.append([])
+            parts[-1] += ns
+            names[-1].append(row)
+        for part, nm in zip(parts, names):
+            if part:
+                out.append((g, title, "" if len(parts) == 1 else nm[0].split(",")[0].lower() if g == "cover" else f"{nm[0]} to {nm[-1]}", part))
+    return out
+
+
+def wire(x1, y1, x2, y2, w, ruler, dash=False):
+    """One weight as a line: as wide as the weight, green up, red down, faint when weak."""
+    share = min(1.0, abs(w) / ruler)
+    return (f'<path class="{"u" if w >= 0 else "d"}{" k" if dash else ""}" d="M{x1 * 10} {y1:.0f}L{x2 * 10} {y2:.0f}" '
+            f'stroke-width="{max(0.4, 9 * share):.1f}" stroke-opacity="{0.05 + 0.95 * share * share:.2f}"/>')
+
+
+def wires(inner, height):
+    return f'<svg viewBox="0 0 1000 {height}" preserveAspectRatio="none" style="height:{height}px" aria-hidden="true">{inner}</svg>'
+
+
+def node(cls, y, name, pop, colour):
+    """A node and its name: one element with the tooltip."""
+    dot = f'<i style="background:{colour}"></i>'
+    inner = f"<b>{name}</b>{dot}" if cls == "ni" else f"{dot}<b>{name}</b>"
+    return f'<span class="tip {cls}" tabindex="0" style="top:{y - 12:.0f}px">{inner}<span class="pop">{pop}</span></span>'
+
+
+def block(model, words, ins):
+    height = max(len(ins) * ROW, len(model.outs) * CHOICE_ROW) + 10
+    ys = lambda n: [5 + (k + 0.5) * (height - 10) / n for k in range(n)]
+    hy, oy = dict(zip(model.hidden, ys(len(model.hidden)))), dict(zip(model.outs, ys(len(model.outs))))
     s = ""
-    for g, _ in fams:
-        for h in model.hidden:
-            s += line(ix, fy[g], hx, hy[h], biggest([model.hin[(h, i)] for i in fam[g]]), model.ruler_in, NET, dash=True, widest=5)
-        for o in model.outs:
-            s += line(ix, fy[g], ox, oy[o], biggest([model.direct[(o, i)] for i in fam[g]]), model.ruler)
     for h in model.hidden:
-        for o in model.outs:
-            s += line(hx, hy[h], ox, oy[o], model.hout[(o, h)], model.ruler)
-    for g, title in fams:
-        s += f'<circle cx="{ix}" cy="{fy[g]:.0f}" r="9" fill="{FACTS}"/>' + label(ix - 16, fy[g] + 4, f"{title.split(':')[0]} ({len(fam[g])})")
-    for h in model.hidden:
-        s += f'<circle cx="{hx}" cy="{hy[h]:.0f}" r="9" fill="{NET}"/>' + label(hx, hy[h] - 13, h, "middle", 11, "#aab2bc")
+        u = read_unit(model, h)
+        reading = f"{h}: {u['nick']}. {u['guess']}" + (" Its lines here have the opposite colours: the guess reads the unit in its mirror, which means the same." if u["sign"] < 0 else "")
+        lines = "".join(wire(HX, hy[h], OX, oy[o], model.hout[(o, h)], model.ruler, True) for o in model.outs)
+        s += f'<div class="n1">{wires(lines, height)}{node("nh", hy[h], h, reading, NET)}</div>'
+    start = 5 + (height - 10 - len(ins) * ROW) / 2
+    for k, i in enumerate(ins):
+        y = start + (k + 0.5) * ROW
+        lines = "".join(wire(IX, y, HX, hy[h], model.hin[(h, i)], model.ruler, True) for h in model.hidden)
+        lines += "".join(wire(IX, y, OX, oy[o], model.direct[(o, i)], model.ruler) for o in model.outs)
+        best = ", ".join(f"{out_words(o)[0]} {w:+.2f}" for o, w in strongest([(o, model.direct[(o, i)]) for o in model.outs], 3))
+        _, name, pop, _ = describe(i, words)
+        s += f'<div class="n1">{wires(lines, height)}{node("ni", y, name, f"{pop} Its strongest direct weights: {best}.", FACTS)}</div>'
     for o in model.outs:
-        s += f'<circle cx="{ox}" cy="{oy[o]:.0f}" r="9" fill="{SCRIPT}"/>' + label(ox + 16, oy[o] + 4, out_words(o)[0], "start", 13, bold=True)
-    s += label(ix, 20, "what it reads, by family", "middle", 14, FACTS, True) + label(hx, 20, f"{len(model.hidden)} hidden units", "middle", 14, NET, True)
-    s += label(ox + 60, 20, "what it can choose", "middle", 14, SCRIPT, True)
-    return f'<div class="scroll"><svg viewBox="0 0 1100 {top + height + 10}" class="pic" role="img" aria-label="The network with its real weights">{s}</svg></div>'
+        plain, does = out_words(o)
+        s += node("no right", oy[o], plain, does, SCRIPT)
+    return f'<div class="net" style="height:{height}px">{s}</div>'
+
+
+def big_picture(model, words):
+    """Every input a node, under its group; the hidden units and the choices stand again beside each group, so they are always in view."""
+    blocks, jump, body, last = blocks_of(model, words), "", "", None
+    for n, (g, title, part, ins) in enumerate(blocks):
+        short = title.split(":")[0]
+        bid = f"net-{g}" if g != last else f"net-{g}-{n}"
+        if g != last:
+            count = sum(len(b[3]) for b in blocks if b[0] == g)
+            jump += f'<a href="#{bid}">{short} <small>{count}</small></a>'
+        last = g
+        body += (f'<div class="nhead" id="{bid}"><h4>{title}{f": {part}" if part else ""} <span class="cnt">{len(ins)} inputs</span></h4><a href="#net-list">list of groups</a></div>'
+                 f'<div class="cap"><span style="color:{FACTS}">what it reads</span><span style="color:{NET}">hidden</span><span style="color:{SCRIPT}">choices</span></div>'
+                 + block(model, words, ins))
+    return f'<nav class="jump net-list" id="net-list">{jump}</nav>{body}'
 
 
 def strongest(pairs, n):
@@ -393,23 +447,32 @@ def choice_panel(model, o, words):
 
 # ---------------- tab 4: a reading of each hidden unit ----------------
 
+def read_unit(model, h):
+    """A guess at what a hidden unit means, from its strongest weights: {hi, lo, up, down, nick, guess}."""
+    outs = [(o, model.hout[(o, h)]) for o in model.outs]
+    sign = 1 if strongest(outs, 1)[0][1] >= 0 else -1     # a unit and its mirror are the same thing: read it the way that pushes its main choice up
+    ins = sorted(((i, sign * model.hin[(h, i)]) for i in model.ins), key=lambda kv: -kv[1])
+    outs = sorted(((o, sign * w) for o, w in outs), key=lambda kv: -kv[1])
+    hi, lo, up, down = ins[:4], ins[-4:][::-1], outs[:3], outs[-3:][::-1]
+    name_of = lambda i: describe(i)[1]
+    themes = []
+    for i, _ in hi[:3]:
+        t = THEME[describe(i)[0]]
+        if t not in themes:
+            themes.append(t)
+    return {"sign": sign, "hi": hi, "lo": lo, "up": up, "down": down, "nick": f'{" and ".join(themes[:2])}, so: {out_words(up[0][0])[0].lower()}',
+            "guess": f'My guess: when {name_of(hi[0][0])} and {name_of(hi[1][0])} are high while {name_of(lo[0][0])} is low, '
+                     f'it leans toward {out_words(up[0][0])[0].lower()} and away from {out_words(down[0][0])[0].lower()}.'}
+
+
 def hidden_panel(model, words):
     weight_of = {h: sum(abs(model.hout[(o, h)]) for o in model.outs) for h in model.hidden}
     top = max(weight_of.values()) or 1.0
     cards = ""
+    name_of = lambda i: describe(i, words)[1]
     for h in sorted(model.hidden, key=lambda x: -weight_of[x]):
-        outs = [(o, model.hout[(o, h)]) for o in model.outs]
-        sign = 1 if strongest(outs, 1)[0][1] >= 0 else -1     # a unit and its mirror are the same thing: read it the way that pushes its main choice up
-        ins = sorted(((i, sign * model.hin[(h, i)]) for i in model.ins), key=lambda kv: -kv[1])
-        outs = sorted(((o, sign * w) for o, w in outs), key=lambda kv: -kv[1])
-        hi, lo, up, down = ins[:4], ins[-4:][::-1], outs[:3], outs[-3:][::-1]
-        name_of = lambda i: describe(i, words)[1]
-        themes = []
-        for i, _ in hi[:3]:
-            t = THEME[describe(i, words)[0]]
-            if t not in themes:
-                themes.append(t)
-        nick = f'{" and ".join(themes[:2])}, so: {out_words(up[0][0])[0].lower()}'
+        u = read_unit(model, h)
+        hi, lo, up, down, nick = u["hi"], u["lo"], u["up"], u["down"], u["nick"]
         share = weight_of[h] / top
         weak = '<span class="st prop">barely used yet</span>' if share < 0.4 else ""
         chip_row = lambda pairs, kind: '<div class="chips">' + "".join(
@@ -423,8 +486,7 @@ def hidden_panel(model, words):
                   f'<span class="lab">and when these are low</span>{chip_row(lo, "in")}'
                   f'<span class="lab">Lit, it pushes up</span>{chip_row(up, "out")}'
                   f'<span class="lab">and holds back</span>{chip_row(down, "out")}'
-                  f'<p class="sub">My guess: when {name_of(hi[0][0])} and {name_of(hi[1][0])} are high while {name_of(lo[0][0])} is low, '
-                  f'it leans toward {out_words(up[0][0])[0].lower()} and away from {out_words(down[0][0])[0].lower()}.</p></div>')
+                  f'<p class="sub">{u["guess"]}</p></div>')
     mean = lambda vals: sum(abs(v) for v in vals) / max(1, len(vals))
     legend = chips([
         ("What a hidden unit is", "A small switch between the inputs and the choices. It adds up many inputs, each times a weight, and lights up when the sum is high. It lets the brain learn that two things TOGETHER matter, which one weight per input cannot say.", NET),
@@ -446,6 +508,17 @@ CSS = """
 h4.fam { margin:14px 0 4px; font-size:15px; } .cnt { color:#aab2bc; font-weight:400; font-size:12px; margin-left:6px; }
 .grp.fam { margin-top:2px; gap:2px 10px; font-size:13px; } .scroll svg.pic { min-width:820px; }
 .meter { height:6px; border-radius:3px; background:#2a313b; margin:4px 0 8px; } .meter i { display:block; height:6px; border-radius:3px; background:#d9822b; }
+.net { position:relative; margin:0 0 10px; } .net svg { position:absolute; left:0; top:0; width:100%; pointer-events:none; }
+.net path { fill:none; vector-effect:non-scaling-stroke; } .net .u { stroke:#2fa35a; } .net .d { stroke:#d04a3a; } .net .k { stroke-dasharray:6 4; }
+.net .tip { position:absolute; height:24px; font-size:13px; line-height:1.1; gap:6px; box-sizing:border-box; } .net .tip > b { font-weight:600; } .net .tip > i { flex:none; width:13px; height:13px; border-radius:50%; }
+.net .ni { right:calc(64% - 6px); max-width:calc(36% + 6px); text-align:right; } .net .no { left:calc(74% - 6px); max-width:calc(26% + 6px); } .net .nh { left:calc(60% - 6px); } .net .nh > b { position:absolute; left:15px; font-size:11px; color:#d9dde3; background:#1c2128; border-radius:4px; padding:0 2px; }
+.net:has(.n1 .tip:hover) svg, .net:has(.n1 .tip:focus) svg { opacity:0.06; }
+.net .n1:has(.tip:hover) svg, .net .n1:has(.tip:focus) svg { opacity:1; } .n1:has(.tip:hover) path, .n1:has(.tip:focus) path { stroke-opacity:0.95; } .net .tip:hover > b, .net .tip:focus > b { color:#fff; text-decoration:underline; }
+.net .tip:hover, .net .tip:focus { z-index:30; } .net .no > .pop { left:auto; right:0; } .net .ni > .pop { left:auto; right:0; } .net .pop { width:300px; line-height:1.4; }
+.nhead { display:flex; gap:12px; align-items:baseline; justify-content:space-between; margin:26px 0 4px; border-top:2px solid #39414c; padding-top:10px; scroll-margin-top:6px; } .nhead h4 { margin:0; font-size:18px; } .nhead a { color:#8fbfe8; font-size:13px; white-space:nowrap; }
+.cap { position:sticky; top:0; z-index:5; background:#1c2128; height:24px; font-size:13px; font-weight:700; } .cap span { position:absolute; } .cap span:nth-child(1) { right:64%; } .cap span:nth-child(2) { left:58%; } .cap span:nth-child(3) { left:74%; white-space:nowrap; }
+.net-list a { font-size:13px; padding:4px 11px; } .net-list small { opacity:0.8; }
+@media (max-width:1000px) { .net .tip { font-size:9.5px; gap:3px; line-height:1; letter-spacing:-0.1px; } .net .tip > i { width:11px; height:11px; } .net .ni { right:calc(64% - 5px); max-width:calc(36% + 5px); } .net .pop { font-size:15px; } .net .ni > .pop, .net .no > .pop { left:12px; right:12px; width:auto; } .cap { font-size:11px; } }
 .col2 .top { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; } .col2 .lab { display:block; font-size:12px; color:#aab2bc; margin-top:6px; }
 """
 
@@ -463,10 +536,11 @@ def brain_section():
     ruler = chips([
         ("A line's width is the weight", f"Every line is drawn with the same ruler on every tab: the biggest weight in this brain ({model.ruler:.2f}) gets the widest line. A weight is a multiplier: the input's value times the weight is added to the choice's score.", FACTS),
         ("Green pushes up, red pushes down", "Green: the higher the input, the more the brain wants that choice. Red: the higher the input, the less it wants it.", UP),
-        ("Dashed: through a hidden unit", "Dashed lines pass through one of the hidden units, the small switches that react to several inputs together.", NET),
+        ("Dashed: through a hidden unit", "Dashed lines pass through one of the hidden units, the small switches that react to several inputs together. Two reds in a row push up: the input holds the unit down, and the unit was holding the choice down.", NET),
         ("The highest score acts first", "Each choice gets a score: all inputs times their weights, added up. The choice with the highest score above zero acts first, through its script. A choice that cannot act right now is not even asked."),
     ])
-    whole = ruler + '<p class="sub">All the weights at once. On the left the inputs are grouped by family, and each line is the strongest single weight of that family toward that choice, so ' + f'{len(model.direct):,}' + ' lines become readable: wide and bright is a strong push, thin and faint a weak one. Pick one choice in the next tab to see its single inputs.</p>' + big_picture(model, words)
+    whole = (ruler + f'<p class="sub">Every input is one node: {len(model.direct) + len(model.hin):,} lines leave them. Point at one to light only its lines; on a phone, tap it.</p>'
+             + big_picture(model, words))
     new_note = ""
     if new_choices:
         new_note = '<p class="sub">Choices the scripts now offer that this saved brain has not met yet: ' + ", ".join(f"<b>{out_words(c)[0]}</b>" for c in new_choices) + ".</p>"

@@ -38,7 +38,7 @@ def main():
         page = body.replace('name="bt" id="bt0" checked', 'name="bt" id="bt0"').replace(f'name="bt" id="bt{n}"', f'name="bt" id="bt{n}" checked')
         f = out / f"brain-tab-{n}.html"
         f.write_text(f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>{base_css}</style></head><body><main>{page}</main>{PROBE}</body></html>')
-        cmd = [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", f"--window-size={width},2400"]
+        cmd = [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files", f"--window-size={width},{8600 if n == 1 else 2400}"]
         subprocess.run(cmd + [f"--screenshot={out}/brain-tab-{n}.png", f"file://{f}"], capture_output=True)
         dump = subprocess.run(cmd + ["--virtual-time-budget=2000", "--dump-dom", f"file://{f}"], capture_output=True, text=True).stdout
         print(f"tab {n}", re.findall(r'data-result="([^"]*)"', dump))

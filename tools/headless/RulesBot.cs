@@ -53,6 +53,8 @@ namespace Hollowtide.Headless
             public float RoadGap = 3, Reach = 30;
             /// <summary>Nights ahead the defence is built for (0: the coming one).</summary>
             public int Lead = 0;
+            /// <summary>1: extra arrow towers where they reach furthest up the road on archer nights (card archer-snipers); 0: the towers placed already serve.</summary>
+            public int Snipers = 0;
             public int WallLines = 3, OxLayers = 2, WallFrom = 1;
             public int StoneFrom = 7, StoneMines = 2, StoneTowers = 4, Combiners = 1;
             public int GrowFrom = 1, Wait = 40, GrowWait = 40, Ahead = 4;
@@ -186,6 +188,8 @@ namespace Hollowtide.Headless
             public float Life;
             public readonly Dictionary<int, float> ByClass = new Dictionary<int, float>();
             public bool Charger, Boss;
+            /// <summary>How many monsters that shoot it sends (the rules' own "ranged" focus).</summary>
+            public int Archers;
         }
 
         static List<Night> Waves(Sim sim, int nights, float archerWeight)
@@ -206,6 +210,7 @@ namespace Hollowtide.Headless
                     night.ByClass[k.Class] = night.ByClass.GetValueOrDefault(k.Class) + life;
                     if (k.ChargeWithin > 0 && k.ChargeDamage > 0) night.Charger = true;
                     if (k.Boss) night.Boss = true;
+                    if (sim.World.FocusMatches(World.FocusRanged, e)) night.Archers += count;
                 }
                 list.Add(night);
             }
@@ -321,6 +326,11 @@ namespace Hollowtide.Headless
                     var kind = kinds.OrderByDescending(k => share[k] / all * (towers.Count + 1) - towers.Count(t => t.kind == k)).First();
                     if (!PlaceTower(kind)) { kinds.Remove(kind); if (kinds.Count == 0) break; }
                 }
+                // his "for archer just have more of the arrow turret ahead to snipe them with the focus on archer" (22 Nov, card
+                // archer-snipers; SenseRules "snipe"): extra arrow towers where they reach furthest up the road, the plan bot aims them at archers
+                int archers = ahead.Max(x => x.Archers);
+                int snipersWanted = archers == 0 ? 0 : Math.Min(SenseRules.SnipersAtMost, SenseRules.SnipersAtLeast + archers / SenseRules.ArchersPerSniper);
+                while (d.Snipers > 0 && snipers < snipersWanted && map.Cover.ContainsKey(Sniper) && PlaceTower(Sniper, ahead: true)) snipers++;
                 // wall lines across the road where the towers reach most (the crowd stops there), from WallFrom on; more before a charger
                 int lines = n >= d.WallFrom ? d.WallLines + (ahead.Any(x => x.Charger) ? d.OxLayers : 0) : 0;
                 foreach (var w in map.Spots.RoadWalls.OrderByDescending(WallCover))
@@ -358,7 +368,11 @@ namespace Hollowtide.Headless
 
             /// <summary>The free spot that reaches the most road (points others reach count Overlap more each; the road beside the walls
             /// WallWeight times), RoadGap metres or more off the road; a camp of its own on the nearest trees, belted to it.</summary>
-            bool PlaceTower(string kind)
+            const string Sniper = "arrow_tower";
+            int snipers;
+
+            /// <summary>ahead (a sniper): the free spot that reaches the road furthest from the fire instead (then the most road).</summary>
+            bool PlaceTower(string kind, bool ahead = false)
             {
                 (Vec2 at, int[] covers, float gap)? best = null; float bs = 0;
                 var wallMids = walls.Select(w => (w.a + w.b) * 0.5f).ToList();
@@ -370,6 +384,7 @@ namespace Hollowtide.Headless
                         s += (1 + d.Overlap * covered[i]) * (wallMids.Any(m => Vec2.Dist(m, map.Road[i]) <= 5) ? d.WallWeight : 1)
                              * (1 + d.FireWeight * Math.Max(0, 1 - Vec2.Dist(map.Road[i], map.Fire) / d.Reach));
                     if (map.High.Contains((c.at.x, c.at.y))) s *= 1 + d.HighWeight;
+                    if (ahead) s = c.covers.Max(i => Vec2.Dist(map.Road[i], map.Fire)) * 1000 + c.covers.Length;
                     if (s > bs) { bs = s; best = c; }
                 }
                 if (best is not { } b) return false;

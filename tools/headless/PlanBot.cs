@@ -144,6 +144,7 @@ namespace Hollowtide.Headless
             Hero();
             if (!Day) return;
             if (sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) Mend();
+            if (!off.Contains("rebuildfirst") && RebuildWrecks()) return;
             if (plan.GrowFrom > 0 && St.Clock.Day >= plan.GrowFrom && sim.TickCount % (5 * SimTime.TicksPerSecond) == 0 && sim.Apply(new GrowHearthfire()).Ok)
                 Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s the fire grows to level {St.Hearthfire.Level}");
             for (int guard = 0; guard < 4 && next < plan.Moves.Count; guard++)
@@ -828,6 +829,25 @@ namespace Hollowtide.Headless
         }
         readonly HashSet<int> stoneUnloaders = new HashSet<int>();
 
+        /// <summary>
+        /// The plan's wrecked buildings rebuilt, every second before any new move (22 Nov, card night-repair: a camp wrecked by day stood
+        /// wrecked into the night because each new tower took the wood first). True when one waits for the pile: the new moves wait too.
+        /// PLAN_OFF=rebuildfirst only every 5 s with the rest of the mending, as before.
+        /// </summary>
+        bool RebuildWrecks()
+        {
+            bool waits = false;
+            foreach (var id in ids.Values)
+            {
+                if (!St.Buildings.TryResolve(id, out int s) || !St.Buildings.Items[s].Wrecked) continue;
+                var before = St.PileByItem[St.ItemIndex("wood")];
+                var rb = sim.Apply(new Rebuild(id));
+                if (rb.Ok) WoodSpentRebuilding += Math.Max(0, before - St.PileByItem[St.ItemIndex("wood")]);
+                else { if ((rb.Reason ?? "").StartsWith("not_enough")) waits = true; if (rebuildRefused.Add((id, St.Clock.Day, rb.Reason ?? ""))) Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s rebuild of {T.Buildings[St.Buildings.Items[s].Kind].Name} at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) refused {rb.Reason}"); }
+            }
+            return waits;
+        }
+
         void Mend()
         {
             SpendSpare();
@@ -844,13 +864,9 @@ namespace Hollowtide.Headless
                 if (rule == null || (focusRule.TryGetValue(id, out var had) && had == rule)) continue;
                 if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) focusRule[id] = rule;
             }
-            foreach (var id in ids.Values)
-            {
-                if (!St.Buildings.TryResolve(id, out int s) || !St.Buildings.Items[s].Wrecked) continue;
-                var before = St.PileByItem[St.ItemIndex("wood")];
-                if (sim.Apply(new Rebuild(id)).Ok) WoodSpentRebuilding += Math.Max(0, before - St.PileByItem[St.ItemIndex("wood")]);
-            }
+            if (off.Contains("rebuildfirst")) RebuildWrecks();
             ReplaceLost();
+            RepairByDay();
             var w = sim.World;
             for (int i = pendingGates.Count - 1; i >= 0; i--)
             {
@@ -865,6 +881,41 @@ namespace Hollowtide.Headless
                 for (int i = 0; i < next; i++)
                     if (plan.Moves[i].Do == "wall") sim.Apply(new PlaceWall(plan.Moves[i].A, plan.Moves[i].B, plan.Moves[i].Kind));
         }
+
+        /// <summary>
+        /// His "repair or rebuild during the day ... during the night 10 to 15 times slower" (22 Nov, card night-repair): by day and dusk,
+        /// every building and wall under SenseRules.RepairBelow of its life is mended whole, the most hurt first, one a call. Never at night,
+        /// where it is slow. PLAN_OFF=repair leaves them.
+        /// </summary>
+        void RepairByDay()
+        {
+            if (off.Contains("repair") || St.Clock.Phase == Phase.Night) return;
+            var w = sim.World;
+            var hurt = new List<(float share, Command fix, Vec2 at)>();
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s) || w.Buildings.items[s].Wrecked || w.Buildings.items[s].MaxHp <= 0) continue;
+                float share = w.Buildings.items[s].Hp / w.Buildings.items[s].MaxHp;
+                if (share < SenseRules.RepairBelow) hurt.Add((share, new RepairBuilding(w.Buildings.items[s].Id), w.Buildings.items[s].Pos));
+            }
+            for (int s = 0; s < w.Walls.High; s++)
+            {
+                if (!w.Walls.IsAlive(s) || w.Walls.items[s].MaxHp <= 0) continue;
+                float share = w.Walls.items[s].Hp / w.Walls.items[s].MaxHp;
+                if (share < SenseRules.RepairBelow) hurt.Add((share, new RepairWall(w.Walls.items[s].Id), (w.Walls.items[s].From + w.Walls.items[s].To) * 0.5f));
+            }
+            repairWalk = null;
+            foreach (var (share, fix, at) in hurt.OrderBy(h => h.share))
+            {
+                var r = sim.Apply(fix);
+                if (r.Ok) { Repaired++; Log.Add($"day {St.Clock.Day} {fix} mended from {share:0%}"); return; }
+                if (repairWalk == null && (r.Reason ?? "").StartsWith("too_far")) repairWalk = at;
+            }
+        }
+        /// <summary>A hurt thing out of the build circle: by day the hero walks toward it (Hero), so the next call can mend it.</summary>
+        Vec2? repairWalk;
+        public int Repaired;
+        readonly HashSet<(int, int, string)> rebuildRefused = new HashSet<(int, int, string)>();
 
         /// <summary>By day: unload, then gather wood, never while he walks to build. At dusk: stand among the towers, once a night.</summary>
         void Hero()
@@ -883,6 +934,7 @@ namespace Hollowtide.Headless
             else { stuckState = h.State; stuckAt = h.Pos; stuckSeconds = 0; }
             if (h.State == HeroState.Gathering || h.State == HeroState.Unloading || h.State == HeroState.Loading || h.State == HeroState.Walking) return;
             if (h.StackCount > 0 && sim.Apply(new HeroUnload(St.Hearthfire.Id)).Ok) return;
+            if (repairWalk is Vec2 rw && sim.Apply(new HeroMove(OffTheRoad(rw))).Ok) { repairWalk = null; return; }
             int node = NearestWoods(h.Pos);
             if (node != 0) sim.Apply(new HeroGather(node));
         }

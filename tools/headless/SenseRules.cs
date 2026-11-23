@@ -28,13 +28,22 @@ namespace Hollowtide.Headless
     ///            counts since it grows back), and none stands on a grove cut bare (every tree in its reach empty)
     ///   stone    from the first night a monster that burns wood comes: no wooden wall stands, every tower that has a stone step has taken
     ///            it, and half the towers or more shoot stone ammo
+    /// 22 Nov evening (his chat, DESIGN.md 4202db24; cards night-repair and archer-snipers): two more hard ones.
+    ///   repair   nothing is left wrecked or under HurtShare of its life into the night when the pile could have mended it by day
+    ///            (repair at night is 10 to 15 times slower)
+    ///   snipe    on a night that sends archers, half the towers that reach furthest up the road are arrow towers set to shoot archers first
     /// Each broken rule is one line "rule: what, where".
     /// </summary>
     public static class SenseRules
     {
         public static readonly string[] Names = { "near", "fed", "belts", "faces", "spends", "safe", "counter", "trunk", "guarded" };
         /// <summary>His rules (22 Nov): a search may never trade these for a score; they come before every other measure.</summary>
-        public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone", "grove" };
+        public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone", "grove", "repair", "snipe" };
+        /// <summary>repair: a building or wall under this share of its life at nightfall counts as left hurt (his "repair by day"); half, since a
+        /// day monster's last blow before nightfall nicks what was just mended (the bots mend from RepairBelow).</summary>
+        public const float HurtShare = 0.5f, RepairBelow = 0.6f;
+        /// <summary>snipe: on an archer night this many towers furthest up the road are arrow towers shooting archers first, one more per ArchersPerSniper archers, SnipersAtMost in all.</summary>
+        public const int SnipersAtLeast = 2, ArchersPerSniper = 6, SnipersAtMost = 5;
         /// <summary>His "tree regrow and the max amount of lumberjack around a place": a camp's own share of the trees in its reach (a tree two camps reach counts half to each), bare ones included since they grow back.</summary>
         public const float TreesPerCamp = 3.5f;   // his "about 4 trees per lumberjack"; his own camps that held 5 nights have 3.5 (22 Nov)
         /// <summary>
@@ -312,10 +321,97 @@ namespace Hollowtide.Headless
                 if (woodCanStone > 0) bad.Add($"stone: {woodCanStone} towers that have a stone step are still wood on night {night}");
                 if (stoneAmmo * 2 < all) bad.Add($"stone: {stoneAmmo} of {all} towers shoot stone ammo on night {night}");
             }
+            bad.AddRange(CheckRepair(sim, night));
+            bad.AddRange(CheckSnipe(sim, night, live));
             if (bare > 0) bad.Add($"guarded: {bare} belt pieces in an archer's shot of the road before the walls and in no tower's reach, the first at ({firstBare.x:0},{firstBare.y:0})");
             return bad;
         }
 
+
+        /// <summary>
+        /// His "repair or rebuild during the day ... during the night 10 to 15 times slower. And the bots should know about it" (22 Nov,
+        /// card night-repair): as the base meets the night, no building stands wrecked or under HurtShare of its life, and no wall under
+        /// HurtShare, when the rules would have taken its repair or rebuild (the pile can pay; a far one counts, the hero could have walked).
+        /// </summary>
+        public static List<string> CheckRepair(Sim sim, int night)
+        {
+            var bad = new List<string>();
+            var w = sim.World; var T = sim.Content.Tables;
+            int left = 0; string first = "";
+            // the rules' own yes; refused only as too far (the circle shrinks at night, and the hero can walk by day): the pile pays its price
+            bool Could(Command c, Cost price, float scale) { var r = sim.Check(c); return r.Ok || ((r.Reason ?? "").StartsWith("too_far") && w.CanAfford(price, scale)); }
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                ref readonly var b = ref w.Buildings.items[s];
+                bool wreck = b.Wrecked, hurt = !wreck && b.MaxHp > 0 && b.Hp < b.MaxHp * HurtShare;
+                if (!wreck && !hurt) continue;
+                if (!Could(wreck ? new Rebuild(b.Id) : new RepairBuilding(b.Id), w.Worth(b), wreck ? 1f : 1f - b.Hp / b.MaxHp)) continue;
+                if (left++ == 0) first = $"{T.Buildings[b.Kind].Name} at ({b.Pos.x:0},{b.Pos.y:0}) {(wreck ? "wrecked" : $"at {b.Hp / b.MaxHp:0%} life")}";
+            }
+            for (int s = 0; s < w.Walls.High; s++)
+            {
+                if (!w.Walls.IsAlive(s)) continue;
+                ref readonly var wl = ref w.Walls.items[s];
+                var wk = T.Walls[wl.Kind];
+                if (wl.MaxHp <= 0 || wl.Hp >= wl.MaxHp * HurtShare || wk.RepairItem < 0) continue;
+                if (!Could(new RepairWall(wl.Id), new Cost(new[] { wk.RepairItem }, new[] { (int)Math.Ceiling((wl.MaxHp - wl.Hp) / Math.Max(1f, wk.RepairPerItem)) }), 1f)) continue;
+                if (left++ == 0) first = $"wall at ({(wl.From.x + wl.To.x) / 2:0},{(wl.From.y + wl.To.y) / 2:0}) at {wl.Hp / wl.MaxHp:0%} life";
+            }
+            if (left > 0) bad.Add($"repair: {left} things left hurt or wrecked into night {night} though the pile could mend them by day, the first {first}");
+            return bad;
+        }
+
+        /// <summary>
+        /// His "for archer just have more of the arrow turret ahead to snipe them with the focus on archer" (22 Nov, card archer-snipers):
+        /// on a night whose wave holds monsters that shoot (the rules' own "ranged" focus), the SnipersAtLeast towers (plus one per
+        /// ArchersPerSniper of them, SnipersAtMost in all) stand among the twice as many towers that reach furthest up the road toward the
+        /// rifts, as arrow towers set to shoot ranged monsters first (half the front, so a start tower out front keeps its own aim). "Up the road": a tower's front is the longest way still to walk to the fire from a road point it
+        /// reaches and sees.
+        /// </summary>
+        public static List<string> CheckSnipe(Sim sim, int night, ICollection<int>? live)
+        {
+            var bad = new List<string>();
+            var w = sim.World; var T = sim.Content.Tables;
+            int archers = WaveOf(sim, night).Where(x => w.FocusMatches(World.FocusRanged, T.Enemies.IndexOf(x.kind))).Sum(x => x.count);
+            if (archers == 0) return bad;
+            int need = Math.Min(SnipersAtMost, SnipersAtLeast + archers / ArchersPerSniper);
+            var towers = new List<(float front, bool sniper, string at)>();
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s) || w.Buildings.items[s].Wrecked) continue;
+                ref readonly var b = ref w.Buildings.items[s];
+                var k = T.Buildings[b.Kind];
+                if (k.Role != BuildingRole.Tower) continue;
+                towers.Add((Front(sim, b, live), k.Name == "arrow_tower" && b.FocusFirst == World.FocusRanged, $"{k.Name} at ({b.Pos.x:0},{b.Pos.y:0})"));
+            }
+            var ahead = towers.Where(t => t.front > 0).OrderByDescending(t => t.front).Take(need * 2).ToList();
+            int snipers = ahead.Count(t => t.sniper);
+            if (snipers < need)
+            {
+                bad.Add($"snipe: night {night} sends {archers} archers and {snipers} of the {need * 2} towers furthest up the road are arrow towers shooting archers first, {need} at least; furthest: " + string.Join(", ", ahead.Select(t => $"{t.at} {t.front:0} m out{(t.sniper ? " sniper" : "")}")));
+            }
+            return bad;
+        }
+
+        /// <summary>How far up the road a tower reaches: the longest way still to walk to the fire from a road point it reaches and sees; 0 none.</summary>
+        static float Front(Sim sim, in Building b, ICollection<int>? live)
+        {
+            var w = sim.World;
+            float reach = w.TowerReach(b), best = 0;
+            foreach (var r in sim.State.EnemyRoad)
+            {
+                if (live != null && !live.Contains(r.RiftId)) continue;
+                float toFire = 0;
+                for (int i = r.Points.Count - 1; i >= 0; i--)
+                {
+                    if (i < r.Points.Count - 1) toFire += Vec2.Dist(r.Points[i], r.Points[i + 1]);
+                    var p = r.Points[i];
+                    if (toFire > best && Vec2.Dist(p, b.Pos) <= w.ReachAt(b, reach, p) && w.InSightAt(b, p)) best = toFire;
+                }
+            }
+            return best;
+        }
 
         /// <summary>The tower reaches and sees at least one point of the monsters' road (the rules' own reach and sight).</summary>
         public static bool SeesRoad(Sim sim, in Building b, ICollection<int>? live = null)

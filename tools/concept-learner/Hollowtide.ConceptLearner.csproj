@@ -11,6 +11,8 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <ServerGarbageCollection>true</ServerGarbageCollection>
     <TieredPGO>true</TieredPGO>
+    <!-- out/ holds run outputs and the pinned copies of whole commits (proof.sh): never part of this build -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);out/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <!-- the reward's numbers travel with the built program, so a proof's pinned copy of the program keeps its own -->

@@ -26,11 +26,13 @@ fi
 # wiped, find compared against nothing and three files saved mid build went unseen). A missing mark fails the run.
 # Also left out: Assets/Resources/PerformanceTestRunInfo.json and PerformanceTestRunSettings.json, which Unity's performance test
 # package writes there during every build (21 Nov 21:52, the guard failed a build on them; no session had saved anything).
+# And any folder whose name ends in ~ (Unity never imports those: the screens' test projects UI/Compile~ and UI/Check~ write obj and bin
+# files on every make ui-check; 23 Nov 16:56 the guard failed a build on eleven of them).
 SAVED_MARK="$ROOT/unity/build/.run-start-${SIDE_DIR:-mac-side}"; touch "$SAVED_MARK"
 saved_during_run() {
   [ -f "$SAVED_MARK" ] || { echo "the run's start mark $SAVED_MARK is gone, cannot tell what was saved during the build"; return; }
   find "$ROOT/unity/Assets" -type f \( -name "*.cs" -o -name "*.json" -o -name "*.shader" -o -name "*.asmdef" \) -newer "$SAVED_MARK" \
-    -not -path "*/Bridge/Sim/*" -not -path "*/Resources/Content/*" -not -name "BuildStamp.txt" -not -name "PerformanceTestRun*.json" | sed "s|$ROOT/||"
+    -not -path "*~/*" -not -path "*/Bridge/Sim/*" -not -path "*/Resources/Content/*" -not -name "BuildStamp.txt" -not -name "PerformanceTestRun*.json" | sed "s|$ROOT/||"
 }
 make -C "$ROOT" --no-print-directory sim-sync SIM_REF="$SIM" || exit 1
 # 19 Nov (design: content's half-saved abbey.json went into a build and every abbey scene ran on maps/first): the build takes the

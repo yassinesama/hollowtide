@@ -58,6 +58,8 @@ unity/.build-grant
 unity/.build-queue/
 # 23 Nov: the small mutex for taking, joining and leaving a shared turn
 unity/.build-lock-mutex/
+# 23 Nov: one learner build at a time inside a shared turn (unity/tools/build-step.sh)
+unity/.build-step/
 
 # shift-world's staging of bridge changes against an unsynced sim; Unity does not read it
 unity/.tile-rework/

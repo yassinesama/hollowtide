@@ -99,16 +99,26 @@ namespace Hollowtide.ConceptLearner
                     }
                 }
                 var plans = cands.Select(w => new Policy(w).Into(basePlan)).ToList();
-                var jobs = cands.SelectMany((_, ci) => seeds.Select(s => (ci, s))).ToList();
+                // --hero three: every chooser plays each seed three ways (Games.Kinds) and its reward is their weighted mean
+                bool three = a.GetValueOrDefault("hero", "") == "three";
+                int kindsN = three ? Games.Kinds.Length : 1;
+                var jobs = cands.SelectMany((_, ci) => seeds.SelectMany(s => Enumerable.Range(0, kindsN).Select(kd => (ci, s, kd)))).ToList();
                 var outs = new Tournament.GameResult[jobs.Count];
                 var dusks = new Recorder[jobs.Count];   // towers ready at each dusk, for the reward
-                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(contents[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true }, HeroOf(a, seeds.IndexOf(jobs[k].s))));
+                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(contents[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true },
+                    three ? Games.Kinds[jobs[k].kd].Hero : HeroOf(a, seeds.IndexOf(jobs[k].s)), three && Games.Kinds[jobs[k].kd].Drill));
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
-                for (int k = 0; k < jobs.Count; k++) { reward[jobs[k].ci] += Games.Reward(outs[k], dusks[k]) / seedsPer; held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer; }
+                double weights = three ? Games.Kinds.Sum(kd => kd.Weight) : 1;
+                for (int k = 0; k < jobs.Count; k++)
+                {
+                    double wgt = three ? Games.Kinds[jobs[k].kd].Weight / weights : 1;
+                    reward[jobs[k].ci] += wgt * Games.Reward(outs[k], dusks[k]) / seedsPer;
+                    if (jobs[k].kd == 0) held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer;   // nights held: the base alone
+                }
                 // --dump yes: every game of the round (chooser, seed, game hash, length, reward), to find what differs between two runs of one recipe
                 if (a.GetValueOrDefault("dump", "no") == "yes")
                     File.WriteAllLines(Path.Combine(Program.Here(), "out", $"games-{StateName}-gen{st.Generation + 1}.txt"),
-                        Enumerable.Range(0, jobs.Count).Select(k => $"{jobs[k].ci} {jobs[k].s} {outs[k].SimHash:x16} {outs[k].Ticks} {Games.Reward(outs[k], dusks[k]):0.000} fight {dusks[k].FightSeconds(1):0.00} pile {outs[k].Nights.FirstOrDefault()?.PileAdded}"));
+                        Enumerable.Range(0, jobs.Count).Select(k => $"{jobs[k].ci} {jobs[k].s} {jobs[k].kd} {outs[k].SimHash:x16} {outs[k].Ticks} {Games.Reward(outs[k], dusks[k]):0.000} fight {dusks[k].FightSeconds(1):0.00} pile {outs[k].Nights.FirstOrDefault()?.PileAdded}"));
                 var order = Enumerable.Range(0, cands.Count).OrderByDescending(i => reward[i]).ToList();
                 var top = order.Take(elite).ToList();
                 for (int i = 0; i < st.Mean.Length; i++)

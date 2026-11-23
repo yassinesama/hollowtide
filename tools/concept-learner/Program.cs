@@ -168,11 +168,28 @@ namespace Hollowtide.ConceptLearner
         }
 
         /// <summary>hero: "fight" (the hero fights, his choices ranked by the chooser), "extra" (he does not attack: the towers alone), "scripted" (the bots' fixed hero); null keeps the plan's own.</summary>
-        public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null, string hero = null)
+        /// <summary>
+        /// The three kinds of game every chooser plays each round (decided for him, 23 Nov: every part of the one network under pressure every
+        /// round). A, the base alone: the hero does not attack, all building needs open. B, the hero drill: the hero's choices plus walls and
+        /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
+        /// </summary>
+        public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
+        {
+            ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
+        };
+        /// <summary>The wall kinds this stage allows (what the hero drill may still build), read from the walls row.</summary>
+        static HashSet<string> DrillAllow()
+        {
+            var walls = (JObject)JObject.Parse(File.ReadAllText(Path.Combine(Program.Root(), "content", "buildings.json")))["walls"];
+            return new HashSet<string>(((JArray)Stages["stages"][Stage]["allow"]).Select(x => (string)x).Where(k => walls[k] != null));
+        }
+
+        public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null, string hero = null, bool drill = false)
         {
             if (!Sets.Value.TryGetValue(content, out var set)) { if (Sets.Value.Count > 8) Sets.Value.Clear(); Sets.Value[content] = set = ContentSet.FromDirectory(content); }
             Recorder.Current = rec;
             var mine = plan.Copy(); if (hero != null) mine.Hero = hero;
+            if (drill) mine.Allow = DrillAllow();
             try { return Tournament.Play(content, set, "concept", Map, seed, nights, plan: mine); }
             finally { Recorder.Current = null; }
         }

@@ -83,6 +83,18 @@ namespace Hollowtide.ConceptLearner
             File.WriteAllText(Out(look ? "why-look.txt" : "why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
             Console.Write(sb.ToString());
 
+            // the three kinds of game apart (the hero drill and everything together beside the base alone above), with the hero's own numbers
+            if (a.GetValueOrDefault("kinds", "no") == "yes")
+                foreach (var kd in Games.Kinds)
+                {
+                    var krecs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
+                    var kg = new Tournament.GameResult[seeds.Count];
+                    Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => kg[i] = Games.Play(content, mine, seeds[i], nights, krecs[i], kd.Hero, kd.Drill));
+                    var n0 = kg[0].Nights.FirstOrDefault(); var b0 = krecs[0].Bot?.Nights.FirstOrDefault();
+                    string line = $"  {kd.Name}: score {Enumerable.Range(0, seeds.Count).Average(i => Games.Reward(kg[i], krecs[i])):0}, falls on nights {string.Join(", ", kg.Select(FallsOn))}; seed {seeds[0]} night 1: fire damage {n0?.CoreDamage ?? 0:0}, wall damage {b0?.WallsTaken ?? 0:0}, pieces lost {b0?.WallsLost ?? 0}, towers {b0?.Towers.Count ?? 0}, kills towers {(n0 == null ? 0 : Games.TowerKills(n0))} hero {(n0 == null ? 0 : Games.HeroKills(n0))}, hero life lost {n0?.HeroDamageTaken ?? 0:0}, deaths {n0?.HeroDeaths ?? 0}, sword in hand {krecs[0].SwordSeconds} s, his seconds by choice: {(krecs[0].HeroSeconds.Count == 0 ? "none" : string.Join(", ", krecs[0].HeroSeconds.Select(kv => $"{kv.Key.Replace("hero:", "")} {kv.Value}")))}";
+                    Console.WriteLine(line);
+                    File.AppendAllText(Out(look ? "advice-look.txt" : "advice.txt"), line + "\n");
+                }
             // --scales 0.75,1.25,1.5,2: the same chooser on held out variants of the wave (never trained on): a good brain builds more when more comes
             if (a.TryGetValue("scales", out var scales))
                 foreach (var sc in scales.Split(','))

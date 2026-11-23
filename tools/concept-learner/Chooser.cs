@@ -268,6 +268,7 @@ namespace Hollowtide.ConceptLearner
                 ctx.Asked[c] = tick;
                 double hidden = HiddenPart(c, ctx.U), s = Direct(c, ctx.F) + hidden;
                 ctx.Said[c] = s;
+                Recorder.Current?.HeroAsk(tick, need, s);
                 Recorder.Current?.Add(bot.Game.State.Clock.Day, c, s, hidden, s > 0, ctx.F);
                 return s;
             };
@@ -310,6 +311,25 @@ namespace Hollowtide.ConceptLearner
         /// <summary>The bot of this game (its per night numbers are read after the game: towers empty, ammo, damage dealt, walls, repair).</summary>
         public PlanBot Bot;
 
+        /// <summary>
+        /// Seconds of the nights the hero spent on each of his choices, as the chooser ranked them (the top one above zero each second he was
+        /// asked; sword and bow apart from the places), and seconds with the sword in hand.
+        /// </summary>
+        public readonly SortedDictionary<string, int> HeroSeconds = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        public int SwordSeconds;
+        int heroTick = -1; string heroBest; double heroBestScore;
+        public void HeroAsk(int tick, string need, double score)
+        {
+            if (!need.StartsWith("hero:")) return;
+            if (tick != heroTick)
+            {
+                if (heroBest != null) HeroSeconds[heroBest] = (HeroSeconds.TryGetValue(heroBest, out int n) ? n : 0) + 1;
+                heroTick = tick; heroBest = null; heroBestScore = 0;
+            }
+            if (need == "hero:sword" || need == "hero:bow") return;
+            if (score > heroBestScore) { heroBest = need; heroBestScore = score; }
+        }
+
         /// <summary>Per night: the tick a tower first had a target and the tick the last monster died (the fight's length, for the speed part of the reward).</summary>
         public readonly Dictionary<int, (int first, int last)> Fight = new Dictionary<int, (int, int)>();
         int watched = -1, alivePrev;
@@ -341,6 +361,7 @@ namespace Hollowtide.ConceptLearner
                 }
                 return;
             }
+            if (sim.TickCount % 20 == 0 && sim.State.Hero.Weapon == Weapon.Sword) SwordSeconds++;
             watched = sim.TickCount;
             var st = sim.State; int day = st.Clock.Day;
             if (nightSeen != day) { int w = st.ItemIndex("wood"); WoodAtNightfall[day] = w < 0 ? 0 : st.PileByItem[w]; }

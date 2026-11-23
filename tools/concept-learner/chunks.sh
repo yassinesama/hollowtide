@@ -25,7 +25,7 @@ except Exception: held = 0
 print(min(9, stay, held + 1))" 2>/dev/null || echo 1)
   echo "$(date +%H:%M:%S) learning night $stage"
   make -C "$root" concept-learner-chunk ARGS="train --minutes $minutes --pop 48 --seeds 3 --nights $stage $extra" 2>&1 | grep --line-buffered -E "generation|chunk|failed|error"
-  make -C "$root" concept-learner-chunk ARGS="eval --nights $stage $extra" 2>&1 | grep --line-buffered -E "falls on|seed [0-9]+:|night [0-9]+|NEW RECORD|films:|failed|error"
+  make -C "$root" concept-learner-chunk ARGS="eval --nights $stage --kinds yes $extra" 2>&1 | grep --line-buffered -E "falls on|seed [0-9]+:|night [0-9]+|base alone:|hero drill:|together:|NEW RECORD|films:|failed|error"
   if python3 -c "import json,sys; sys.exit(0 if min(json.load(open('$here/out/record.json'))['held']) >= 8 else 1)" 2>/dev/null; then
     echo "$(date +%H:%M:%S) goal reached: every test game holds nights 1 to 8"
     break

@@ -82,6 +82,14 @@ namespace Hollowtide.Core
 
         /// <summary>23 Nov, rules 110: set while the unit the player steers picks by the default rule; "closest to the goal" is then the straight line to the goal, not the road left.</summary>
         bool goalByLine;
+        /// <summary>23 Nov, rules 113: set while one of our units picks: the projectile with a flight its shot flies (-1: none); a target its flight would not reach over the ground is skipped.</summary>
+        int unitFlight = -1;
+
+        /// <summary>One of our units' hit lands on this enemy: a blow (a reach of UnitMeleeRange or less) never across a cliff on one on foot (11 Nov night); from rules 113 an arrow only on a flight over the ground.</summary>
+        bool UnitReaches(Vec2 pos, float range, int s) => (range > UnitMeleeRange || OurBlowReaches(pos, s)) && (unitFlight < 0 || OurFlightClear(pos, Tables.UnitShotFromMetres, unitFlight, s));
+
+        /// <summary>The flight of this unit's shot, from rules 113 (-1: none).</summary>
+        int UnitFlightOf(int s) => Rules >= RulesAllArrowsFly && Units.shot[s] >= 0 && Units.shot[s] < shots.Count && Tables.HasFlight(shots[Units.shot[s]].Projectile) ? shots[Units.shot[s]].Projectile : -1;
 
         /// <summary>FindFocused for one of the player's own units: what its shots can hurt first.</summary>
         int FindForUnit(int s, Vec2 pos, float range)
@@ -89,16 +97,18 @@ namespace Hollowtide.Core
             var u = Units;
             aimKind = u.shot[s] >= 0 && u.shot[s] < shots.Count ? (int)shots[u.shot[s]].DamageKind : -1;
             goalByLine = u.special[s] && Rules >= RulesSteeredGoalFirst;
+            unitFlight = UnitFlightOf(s);
             try { return FindFocused(u.focusFirst[s], pos, range, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false); }
-            finally { aimKind = -1; goalByLine = false; }
+            finally { aimKind = -1; goalByLine = false; unitFlight = -1; }
         }
 
         /// <summary>The same as FindTarget for a unit in this slot (the auto aim of a unit that follows).</summary>
         public int FindTargetForUnit(int unitSlot, Vec2 pos, float range, TargetRule rule)
         {
             aimKind = Units.shot[unitSlot] >= 0 && Units.shot[unitSlot] < shots.Count ? (int)shots[Units.shot[unitSlot]].DamageKind : -1;
+            unitFlight = UnitFlightOf(unitSlot);
             try { return FindTarget(pos, range, 0f, Units.hitsAir[unitSlot], rule); }
-            finally { aimKind = -1; }
+            finally { aimKind = -1; unitFlight = -1; }
         }
 
         /// <summary>The same for a tower; for the tower in this building slot, only enemies its held ammo can hurt (towerSlot -1: any).</summary>
@@ -126,8 +136,8 @@ namespace Hollowtide.Core
                 if (d2 < min2) continue;
                 if (towerSlot >= 0 && !CanHurt(Buildings.items[towerSlot], Enemies.kind[s])) continue;
                 if (towerSlot >= 0 && tower && Hooks.TowerSkips(this, s, towerSlot)) continue;   // rules 90: what its shot would do nothing to, it does not aim at
-                // 11 Nov night: a unit's blow (a reach of UnitMeleeRange or less) never lands across a cliff on one on foot; arrows and towers do.
-                if (!tower && range <= UnitMeleeRange && !OurBlowReaches(pos, s)) continue;
+                // our units: UnitReaches (a blow not across a cliff, an arrow not through the ground)
+                if (!tower && !UnitReaches(pos, range, s)) continue;
                 if (focusFilter != FocusNone && (!FocusMatches(focusFilter, Enemies.kind[s]) || (!tower && k.OnlyTowersHurt))) continue;
                 float score;
                 switch (rule)

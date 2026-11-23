@@ -624,7 +624,7 @@ namespace Hollowtide.Core
     public static class Forms { public const byte Day = 0, Night = 1, FullMoon = 2, BloodMoon = 3; }
 
     /// <summary>Every kind table of a game. A game with tables of its own extends this class; the core reads none of those.</summary>
-    public class Tables
+    public partial class Tables
     {
         public readonly NameTable Items = new NameTable();
         public readonly NameTable Projectiles = new NameTable();

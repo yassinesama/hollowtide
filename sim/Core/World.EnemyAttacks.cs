@@ -211,7 +211,11 @@ namespace Hollowtide.Core
         {
             if (Rules < RulesSoilHold || !Shooter(k)) return true;
             if (Rules >= RulesLobs && k.Lobs(Rules)) return true;   // 19 Nov night, rules 65 (his night 6: the lobbers stood mute behind a ridge): a lobbed rock flies over rock and cliffs
-            if (Rules >= RulesShotFlight) return FlightClear(a, b);
+            if (Rules >= RulesShotFlight)
+            {
+                int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
+                return ca < 0 || cb < 0 || FlightClear(a, Grid.GroundHeight(ca) + Tables.ShotFromMetres, b, Grid.GroundHeight(cb) + Tables.ShotAimMetres, Tables.ShotArcPerMetre, Tables.ShotArcMaxMetres);
+            }
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
             int prev = Grid.CellOf(a);
@@ -257,15 +261,15 @@ namespace Hollowtide.Core
         }
 
         /// <summary>
-        /// Rules 112: the arrow's flight from a to b (World.ShotHeight, the numbers in Tables) stays above the ground all the way. Rock is the floor
-        /// it leads onto when it is a cliff's face (CliffFaceCells deep at most, ending on higher ground); rock that leads nowhere higher stops it.
+        /// Rules 112: an arrow's flight from a (from metres high) to b (to metres high), World.ShotHeight's arc, stays above the ground all the way.
+        /// Rock is the floor it leads onto when it is a cliff's face (CliffFaceCells deep at most, ending on higher ground); rock that leads nowhere
+        /// higher stops it. Rules 113: every arrow, enemy's, tower's and unit's, is checked by it.
         /// </summary>
-        bool FlightClear(Vec2 a, Vec2 b)
+        bool FlightClear(Vec2 a, float from, Vec2 b, float to, float arcPerMetre, float arcMax)
         {
             int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
             if (ca < 0 || cb < 0) return true;
             float len = Vec2.Dist(a, b);
-            float from = Grid.GroundHeight(ca) + Tables.ShotFromMetres, to = Grid.GroundHeight(cb) + Tables.ShotAimMetres;
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
             int prev = ca, last = ca, rockRun = 0;
             float overRock = float.MaxValue;   // the flight's lowest point over the rock run so far
@@ -275,7 +279,7 @@ namespace Hollowtide.Core
                 var p = a + (b - a) * t;
                 if (!Grid.InMap(p)) continue;
                 int c = Grid.CellOf(p);
-                float y = ShotHeight(from, to, len, Tables.ShotArcPerMetre, Tables.ShotArcMaxMetres, t);
+                float y = ShotHeight(from, to, len, arcPerMetre, arcMax, t);
                 if (Grid.terrain[c] == Grid.Mountain)
                 {
                     if (c != last && ++rockRun > CliffFaceCells) return false;
@@ -291,6 +295,15 @@ namespace Hollowtide.Core
                 prev = c; last = c;
             }
             return true;
+        }
+
+        /// <summary>23 Nov, rules 113: one of our arrows (projectile with a flight in Tables) from a, leaving fromMetres above its ground, reaches the enemy in this slot over the ground; one aloft always.</summary>
+        bool OurFlightClear(Vec2 a, float fromMetres, int projectile, int enemySlot)
+        {
+            if (Tables.Enemies[Enemies.kind[enemySlot]].Flies || Aloft(enemySlot)) return true;
+            var b = new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]);
+            int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
+            return ca < 0 || cb < 0 || FlightClear(a, Grid.GroundHeight(ca) + fromMetres, b, Grid.GroundHeight(cb) + Tables.AimAtEnemyMetres, Tables.FlightArcPerMetre[projectile], Tables.FlightArcMax[projectile]);
         }
 
         /// <summary>17 Nov, rules 30: a walker that shoots from range (not a ghost, not one that hits nothing).</summary>

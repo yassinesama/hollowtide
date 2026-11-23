@@ -92,7 +92,7 @@ namespace Hollowtide.Game
         public ContentException(string message) : base(message) { }
     }
 
-    public sealed class GameContent
+    public sealed partial class GameContent
     {
         public GameTables Tables;
         /// <summary>
@@ -255,6 +255,7 @@ namespace Hollowtide.Game
             ReadWallKindScales(c, t);   // once the walls are known
             ReadAdvice(c, g, t);
             ReadPrefers(c, t);         // once the buildings are known
+            ReadShotFlights(c, t);     // rules 113: once every projectile and building is known
 
             t.Seal();
             return g;

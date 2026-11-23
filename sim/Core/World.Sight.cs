@@ -66,7 +66,9 @@ namespace Hollowtide.Core
         bool InTowerReach(in Building b, float reach, int enemySlot, float d2)
         {
             float r = ReachTo(b, reach, enemySlot);
-            return d2 <= r * r && InSight(b, enemySlot);
+            if (d2 > r * r) return false;
+            int flight = Rules >= RulesAllArrowsFly ? Tables.FlightOf(b.Kind) : -1;   // rules 113: an arrow tower's flight, not the straight line, decides
+            return flight >= 0 ? OurFlightClear(b.Pos, Tables.TowerShotFromMetres, flight, enemySlot) : InSight(b, enemySlot);
         }
 
         /// <summary>How far round a tower to look for enemies: HighestReach from rules 95, else its reach.</summary>

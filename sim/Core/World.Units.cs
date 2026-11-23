@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -245,6 +246,10 @@ namespace Hollowtide.Core
                 int c = Grid.CellOf(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 if (c == last) continue;
                 if (last >= 0 && DiagonalCorner(last, c, out int s1, out int s2) && (!Grid.OpenForUnits(s1, lakesFrozen, 0) || !Grid.OpenForUnits(s2, lakesFrozen, 0))) return false;
+                // 22 Nov, rules 104 (map's abbey west way: the player's leader stuck bouncing at a slope foot's corner): a diagonal past a cliff
+                // corner is not a straight way, as the units' road (FlowField) never takes one. Before, the line from one spot looked open and
+                // the next spot's did not, so the unit stepped forward and was sent back for ever.
+                if (Rules >= RulesCornerLine && last >= 0 && DiagonalCorner(last, c, out s1, out s2) && (Grid.CliffBetween(last, s1) || Grid.CliffBetween(last, s2) || Grid.CliffBetween(s1, c) || Grid.CliffBetween(s2, c))) return false;
                 if (last >= 0 && (Grid.CliffBetween(last, c) || Grid.WallStopsUnits(last, c))) return false;
                 last = c;
                 if (!Grid.OpenForUnits(c, lakesFrozen, 0)) return false;

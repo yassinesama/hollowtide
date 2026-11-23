@@ -24,12 +24,12 @@ namespace Hollowtide.Sim.Tests.Game
         static readonly Vec2 PlateauTop = new Vec2(11, -25), WallInside = new Vec2(3, -13.5f);
 
         /// <summary>Seconds the hero takes from the plateau's top to the wall's inside; -1 if he never gets there in two minutes.</summary>
-        float Walk(float sideStep)
+        float Walk(float sideStep, int rules = World.RulesNow)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "abbey.json"));
             var c = G.RealContent();
             ((JObject)c.Limits)["rampSideStepMetres"] = sideStep;
-            var sim = Hollowtide.Game.Sim.Create(map, c, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true });
+            var sim = Hollowtide.Game.Sim.Create(map, c, 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true, Rules = rules });
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
             Assert.True(GoTo(sim, PlateauTop) >= 0, "the hero reaches the hook plateau's top");
@@ -67,6 +67,20 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(open > 0, "he reaches the wall's inside");
             Assert.True(open < 3f, $"{open:0.0} s: the straight way off the side is about 20 m, under 2 s at his speed");
             Assert.True(northmost < -9f, $"he went as far north as y {northmost:0.0}: round by the ramp's foot (-7), not off its side");
+        }
+
+        /// <summary>
+        /// 22 Nov, rules 104 (core, from this walk with the sides shut): his straight-line check let a diagonal cut past the slope foot's
+        /// cliff corner, while his road never does; one spot's line looked open and the next spot's did not, so he bounced between the two
+        /// for good. Now the line refuses that diagonal too and he takes the road round.
+        /// </summary>
+        [Fact]
+        public void With_the_sides_shut_he_goes_round_the_slope_foot_instead_of_bouncing_at_its_corner()
+        {
+            float before = Walk(0f, World.RulesCornerLine - 1), now = Walk(0f);
+            output.WriteLine($"sides shut: before rules 104 {(before < 0 ? "never arrived" : before.ToString("0.0") + " s")}, now {now:0.0} s");
+            Assert.True(before < 0, "before: stuck at the corner (the test proves nothing otherwise)");
+            Assert.True(now > 0, "now he arrives");
         }
     }
 }

@@ -4,7 +4,7 @@
   "abbey": 2
  },
  "bat": {
-  "abbey": 3
+  "abbey": 4
  },
  "husk": {
   "abbey": 5
@@ -18,7 +18,7 @@
  },
  "bone_hound": {
   "valley": 4,
-  "abbey": 2
+  "abbey": 9
  },
  "rift_ox": {
   "valley": 5,
@@ -54,7 +54,7 @@
  },
  "bone_archer": {
   "valley": 3,
-  "abbey": 2
+  "abbey": 3
  },
  "shield_husk": {
   "valley": 5,
@@ -90,6 +90,9 @@
   },
   "skull_colossus": {
    "valley": "summoned by the necromancer, night 8 on",
+   "abbey": "summoned by the necromancer, night 9 on"
+  },
+  "bone_hound": {
    "abbey": "summoned by the necromancer, night 9 on"
   }
  },

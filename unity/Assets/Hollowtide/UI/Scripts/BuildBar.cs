@@ -33,6 +33,7 @@ namespace Hollowtide.UI
             public bool shortNow;           // the member it shows cannot be paid now: the whole tile greys (19 Nov, Yassine)
             public Text name;
             public Text count;              // "2/4" for a kind with a cap (rules 109), empty without one
+            public Image countBack;         // its dark plate, shown only with a count
         }
 
         // A kind with a cap (rules 109, State.BuildCap): its "have/cap" on the button, red at the cap. The button stays live (23 Nov,
@@ -100,6 +101,8 @@ namespace Hollowtide.UI
                 {
                     s.count.text = s.open && s.row != null ? CapCount(state, s.row.kind) : "";
                     s.count.color = s.row != null && Full(state, s.row.kind) ? UiKit.Bad : UiKit.Gold;
+                    bool shows = s.count.text.Length > 0;
+                    if (s.countBack.gameObject.activeSelf != shows) s.countBack.gameObject.SetActive(shows);
                 }
             }
         }
@@ -208,9 +211,14 @@ namespace Hollowtide.UI
             name.resizeTextMinSize = 9;
             name.resizeTextMaxSize = 12;
             name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(-4, 16));
-            // The cap count on the icon's lower right corner, as the material it lacks sits on its upper right.
-            s.count = UiLook.Label("count", frame.transform, "", 11, UiKit.Gold, TextAnchor.LowerRight);
-            s.count.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-4, -34), new Vector2(40, 16));
+            // The cap count on the icon's lower right corner, as the material it lacks sits on its upper right: bold on a dark plate like
+            // the group's number (23 Nov, shift-audit: small red on brown was faint at full screen).
+            s.countBack = UiLook.Round("count back", frame.transform, UiLook.InkDeep);
+            s.countBack.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-3, -30), new Vector2(34, 18));
+            s.count = UiLook.Label("count", s.countBack.transform, "", 13, UiKit.Gold, TextAnchor.MiddleCenter, true);
+            s.count.rectTransform.Fill();
+            s.count.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.9f);
+            s.countBack.gameObject.SetActive(false);
 
             // The group's number in the icon's top left corner.
             string key = BarGroups.KeyOf(group);

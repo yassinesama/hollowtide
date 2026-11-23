@@ -63,7 +63,7 @@ namespace Hollowtide.ConceptLearner
             int elite = Math.Max(2, pop / 4);
             var floor = Policy.StartSpread().Select(x => x / 3).ToArray();   // the bell curve never narrows under a third of its start, so it keeps exploring
             var watch = Stopwatch.StartNew();
-            Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} concepts x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
+            Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} needs x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
             double lastGen = 0;
             while (watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)
             {
@@ -101,7 +101,9 @@ namespace Hollowtide.ConceptLearner
                 st.History.Add(new JObject { ["gen"] = st.Generation, ["top"] = Math.Round(reward[order[0]], 1), ["mean"] = Math.Round(reward.Average(), 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(held.Average(), 2), ["bestHeld"] = held[0] });
                 st.Save();
                 lastGen = watch.Elapsed.TotalSeconds - genStart;
-                Console.WriteLine($"{Program.Stamp()} generation {st.Generation}: best {reward[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), mean {reward.Average():0.0} (held {held.Average():0.00}); {jobs.Count} games in {lastGen:0} s");
+                var failed = outs.Where(o => o.Error != null).ToList();
+                if (failed.Count > 0) Console.WriteLine($"{Program.Stamp()} error in {failed.Count} of {outs.Length} games, the first: {failed[0].Error}");
+                Console.WriteLine($"{Program.Stamp()} generation {st.Generation}: best {reward[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), mean {reward.Average():0.0} (held {held.Average():0.00}); falls on night {outs.Min(o => o.LostNight > 0 ? o.LostNight : 99)} to {outs.Max(o => o.LostNight > 0 ? o.LostNight : 99)}, {outs.Select(o => o.Ticks).Distinct().Count()} different lengths; {jobs.Count} games in {lastGen:0} s");
             }
             Console.WriteLine($"{Program.Stamp()} chunk ends at generation {st.Generation}");
             return 0;

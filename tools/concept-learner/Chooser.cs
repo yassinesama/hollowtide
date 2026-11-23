@@ -10,143 +10,121 @@ using Newtonsoft.Json.Linq;
 namespace Hollowtide.ConceptLearner
 {
     /// <summary>
-    /// What the learner looks at, the moment a concept would run: the situation as a player reads it from the screen. Each is a number
-    /// from about 0 to 1 so one weight means the same on each. The names here are the only place they are written.
+    /// What the learner looks at, the moment a need is scored: the situation as a player reads it from the screen. A few parts read here
+    /// from the game (the night, the pile, the fire, what comes), then every fact the bots measure (PlanBot.FactNames: supply against use
+    /// per material now and once what is ordered stands, the supply lines, towers ready and fighting against what tonight asks, how far
+    /// each need is met, what acted today). Plain numbers, no "met or not" flag: the weights learn how much gap to accept (his words,
+    /// 23 Nov). Each is brought to about 0 to 1 so one weight means the same on each. A new fact from the bots arrives by itself.
     /// </summary>
     public static class Situation
     {
-        /// <summary>The building roles counted as parts of the situation, from the rules' own list (towers have their own part), so a new role arrives by itself.</summary>
-        static readonly BuildingRole[] Roles = Enum.GetValues(typeof(BuildingRole)).Cast<BuildingRole>().Where(r => r != BuildingRole.Plain && r != BuildingRole.Tower).ToArray();
-
-        public static readonly (string Name, string What)[] Parts = new (string Name, string What)[]
+        static readonly (string Name, string What)[] Own =
         {
-            ("always", "a constant: the concept's own leaning, whatever the situation"),
+            ("always", "a constant: the need's own leaning, whatever the situation"),
             ("night", "the day number, 1 to 10 as 0.1 to 1"),
             ("wood", "wood in the pile (0 to about 1000, on a log scale)"),
             ("planks", "planks in the pile (log scale)"),
             ("stone", "stone in the pile (log scale)"),
             ("fire", "the fire's life, 1 when whole"),
-            ("towers", "towers standing, 10 as 1"),
             ("hurt", "buildings under 60 percent of their life, 5 as 1"),
             ("tank", "a tank (a monster only a ballista beats) comes by the next night"),
             ("runners", "a crowd of fast small monsters comes tonight"),
             ("burners", "monsters that burn wood come from tomorrow on"),
             ("boss", "a boss comes on the next night"),
-        }.Concat(Roles.Select(r => (r.ToString().ToLowerInvariant(), $"buildings of the {r.ToString().ToLowerInvariant()} kind standing, 10 as 1")))
-         .Concat(new[]
-         {
-             ("lines", "supply lines standing (one belt feeding many towers), 5 as 1"),
-             ("line spare", "the line with the most to spare: what its makers give over what its towers use, 2 as 1 (0.5 is just enough)"),
-             ("line short", "the line most short: how far its makers fall under what its towers use, 0 none, 1 nothing given"),
-         }).ToArray();
-        public static int Size => Parts.Length;
+        };
+        const int Wood = 2, Fire = 5, Hurt = 6, Tank = 7, Runners = 8, Burners = 9, Boss = 10;
 
+        public static (string Name, string What)[] Parts { get; private set; } = Own;
+        public static int Size => Parts.Length;
+        /// <summary>The parts of this content: the ones read here, then the bots' facts (each squashed: x over 1 plus x, so 1 reads 0.5, 9 reads 0.9).</summary>
+        public static void Use(Tables t, ICollection<string> exclude) =>
+            Parts = Own.Concat(PlanBot.FactNames(t, exclude).Select(f => (f.Name, f.What + " (x over 1 plus x)"))).ToArray();
 
         /// <summary>The situation now. Pure: the same game at the same tick gives the same numbers.</summary>
-        public static double[] Read(Sim sim)
+        public static double[] Read(PlanBot bot)
         {
-            var st = sim.State; var t = sim.Content.Tables;
+            var sim = bot.Game; var st = sim.State;
             double Log(string item) { int i = st.ItemIndex(item); return i < 0 ? 0 : Math.Log(1 + Math.Max(0, st.PileByItem[i])) / Math.Log(1001); }
-            int towers = 0, hurt = 0;
-            var byRole = new int[Roles.Length];
+            int hurt = 0;
             for (int s = 0; s < st.Buildings.High; s++)
             {
                 if (!st.Buildings.IsAlive(s)) continue;
                 var b = st.Buildings.Items[s];
-                if (!b.Wrecked && st.IsTower(b)) towers++;
-                if (!b.Wrecked) { int r = Array.IndexOf(Roles, st.BuildingKindOf(b).Role); if (r >= 0) byRole[r]++; }
                 if (b.Wrecked || (b.MaxHp > 0 && b.Hp / b.MaxHp < SenseRules.RepairBelow)) hurt++;
             }
             int day = st.Clock.Day;
-            return new[]
-            {
-                1.0,
-                Math.Min(1.0, day / 10.0),
-                Log("wood"), Log("plank"), Log("stone"),
-                st.Hearthfire.MaxHp > 0 ? Math.Max(0, st.Hearthfire.Hp) / st.Hearthfire.MaxHp : 1,
-                Math.Min(1.0, towers / 10.0),
-                Math.Min(1.0, hurt / 5.0),
-                SenseRules.TankBy(sim, day + 1) ? 1 : 0,
-                SenseRules.RunnerNight(sim, day) ? 1 : 0,
-                day >= SenseRules.BurnNight(sim) - 1 ? 1 : 0,
-                st.NextNight.Any(g => g.Boss && g.Count > 0) ? 1 : 0,
-            }.Concat(byRole.Select(n => Math.Min(1.0, n / 10.0))).Concat(LineFacts(sim)).ToArray();
-        }
-
-        /// <summary>The supply lines as the bots measure them (PlanBot.Lines: towers, given, used per line, items a minute): how many, the most spare, the most short.</summary>
-        static double[] LineFacts(Sim sim)
-        {
-            var lines = PlanBot.Lines(sim);
-            double spare = 0, shortBy = 0;
-            foreach (var l in lines)
-            {
-                double ratio = l.used > 0 ? l.given / l.used : (l.given > 0 ? 2 : 1);
-                spare = Math.Max(spare, Math.Min(1.0, ratio / 2));
-                shortBy = Math.Max(shortBy, Math.Max(0, 1 - ratio));
-            }
-            return new[] { Math.Min(1.0, lines.Count / 5.0), spare, shortBy };
+            var f = new double[Size];
+            f[0] = 1.0;
+            f[1] = Math.Min(1.0, day / 10.0);
+            f[Wood] = Log("wood"); f[3] = Log("plank"); f[4] = Log("stone");
+            f[Fire] = st.Hearthfire.MaxHp > 0 ? Math.Max(0, st.Hearthfire.Hp) / st.Hearthfire.MaxHp : 1;
+            f[Hurt] = Math.Min(1.0, hurt / 5.0);
+            f[Tank] = SenseRules.TankBy(sim, day + 1) ? 1 : 0;
+            f[Runners] = SenseRules.RunnerNight(sim, day) ? 1 : 0;
+            f[Burners] = day >= SenseRules.BurnNight(sim) - 1 ? 1 : 0;
+            f[Boss] = st.NextNight.Any(g => g.Boss && g.Count > 0) ? 1 : 0;
+            var facts = bot.Facts();
+            if (facts.Count != Size - Own.Length) throw new InvalidOperationException($"the bot gave {facts.Count} facts, its FactNames list has {Size - Own.Length}");
+            for (int i = 0; i < facts.Count; i++) { double x = facts[i].Value; f[Own.Length + i] = x / (1 + Math.Abs(x)); }
+            return f;
         }
 
         /// <summary>The situation in a few words, for the advice table: which buckets this moment falls in.</summary>
         public static IEnumerable<string> Tags(int day, double[] f)
         {
             yield return day <= 3 ? "nights 1 to 3" : day <= 6 ? "nights 4 to 6" : "nights 7 and on";
-            if (f[8] > 0) yield return "a tank comes";
-            if (f[9] > 0) yield return "runners come";
-            if (f[10] > 0) yield return "wood burners come";
-            if (f[11] > 0) yield return "a boss comes";
-            if (f[5] < 0.7) yield return "fire hurt";
-            if (f[7] >= 0.4) yield return "base hurt";
-            if (f[2] >= Math.Log(301) / Math.Log(1001)) yield return "wood 300+";
-            else if (f[2] < Math.Log(101) / Math.Log(1001)) yield return "wood under 100";
+            if (f[Tank] > 0) yield return "a tank comes";
+            if (f[Runners] > 0) yield return "runners come";
+            if (f[Burners] > 0) yield return "wood burners come";
+            if (f[Boss] > 0) yield return "a boss comes";
+            if (f[Fire] < 0.7) yield return "fire hurt";
+            if (f[Hurt] >= 0.4) yield return "base hurt";
+            if (f[Wood] >= Math.Log(301) / Math.Log(1001)) yield return "wood 300+";
+            else if (f[Wood] < Math.Log(101) / Math.Log(1001)) yield return "wood under 100";
         }
     }
 
     /// <summary>
-    /// The chooser: a weight per concept per part of the situation. A concept runs when its score (the weights times the situation,
-    /// summed) is above zero. It starts from the base file: a concept it knows leans +0.2, one it turns off -1, every other weight 0; learning
-    /// moves the weights from there.
+    /// The chooser, his decide loop (docs/DESIGN.md, 23 Nov): it only ranks the needs the bots list (PlanBot.NeedsOf: towers for the coming
+    /// night, their supply, walls, income, repair, rebuild, grow, upgrade); where and how each is answered is the bots' scripts, and belts,
+    /// overflow and aim run always, outside these scores. A need's score is a direct part (one weight per part of the situation, the
+    /// readable advice) plus a hidden part: Hidden units, each a tanh of the situation (which holds how far each need is met and what
+    /// acted today, so it can learn "this one with that one" and "this one after that one"), each unit then weighing on every need. The
+    /// bot acts on the highest score above zero first, and on the next when the best cannot act yet.
+    /// Layout of W: direct (need x part), hidden in (unit x part), hidden out (need x unit).
     /// </summary>
     public sealed class Policy
     {
-        /// <summary>Every concept of this content (the fixed ones and the build: and upgrade: ones generated from the rows), set once by Use.</summary>
-        public static string[] Concepts { get; private set; } = PlanBot.Concepts.Select(c => c.Name).ToArray();
-        public static void Use(Tables t, ICollection<string> exclude) { names = null; Concepts = PlanBot.ConceptsOf(t, exclude).Select(c => c.Name).Where(n => !Barred.Contains(n) && !Held.ContainsKey(n)).ToArray(); }
+        /// <summary>The needs it ranks, from the bots' list for this content, the held ones left out. (Named Concepts since the first version.)</summary>
+        public static string[] Concepts { get; private set; } = new string[0];
+        public static void Use(Tables t, ICollection<string> exclude)
+        {
+            names = null;
+            Situation.Use(t, exclude);
+            Concepts = PlanBot.NeedsOf(t, exclude).Select(c => c.Name).Where(n => !Held.ContainsKey(n)).ToArray();
+        }
 
         /// <summary>
-        /// 23 Nov, his "prevent them from using storehouse, cause I will probably get rid of that": base.json says "exclude": ["storehouse"],
-        /// the bots' own switch, which drops its build and upgrade from the list. depot (a storehouse by the towers) then never runs, so it
-        /// is left out of the choices here.
-        /// </summary>
-        public static readonly HashSet<string> Barred = new HashSet<string> { "depot" };
-
-        /// <summary>
-        /// Concepts held off while a fault found in them waits for its test and fix by feed-the-towers-bots (his rule of 23 Nov: hold training
-        /// on a fault's concept, train the rest). tools/concept-learner/held.json: concept name to the fault, emptied as fixes land.
+        /// Needs held off while a fault found in their script waits for its test and fix by feed-the-towers-bots (his rule of 23 Nov: hold
+        /// training on a fault's concept, train the rest). tools/concept-learner/held.json: name to the fault, emptied as fixes land.
         /// </summary>
         public static readonly Dictionary<string, string> Held = File.Exists(Path.Combine(Program.Here(), "held.json"))
             ? JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), "held.json"))).Properties().ToDictionary(p => p.Name, p => (string)p.Value)
             : new Dictionary<string, string>();
-        /// <summary>
-        /// The small network (his call of 23 Nov, "to learn combinations of concepts"). A concept's score is a direct part (one weight per part
-        /// of the situation, the readable advice) plus a hidden part: Hidden units, each a tanh of the situation and of which concepts already
-        /// said yes today, each unit then weighing on every concept. The hidden weights start at zero, so it begins as the direct part alone.
-        /// Layout of W: direct (concept x part), hidden in (unit x (part, then "did" per concept)), hidden out (concept x unit).
-        /// </summary>
+
         public const int Hidden = 12;
         static int S => Situation.Size;
         static int C => Concepts.Length;
         static int InAt => C * S;
-        static int InWidth => S + C;
-        static int OutAt => InAt + Hidden * InWidth;
+        static int OutAt => InAt + Hidden * S;
         static string[] names;
-        /// <summary>The name of every weight, the only key the state file uses: a new concept or part starts fresh, the rest keep what they learnt.</summary>
+        /// <summary>The name of every weight, the only key the state file uses: a new need or part starts fresh, the rest keep what they learnt.</summary>
         public static string[] Names => names ??= BuildNames();
         static string[] BuildNames()
         {
             var cs = Concepts; var l = new List<string>();
             foreach (var c in cs) foreach (var part in Situation.Parts) l.Add($"{c}|{part.Name}");
-            for (int h = 0; h < Hidden; h++) { foreach (var part in Situation.Parts) l.Add($"h{h}<{part.Name}"); foreach (var c in cs) l.Add($"h{h}<did:{c}"); }
+            for (int h = 0; h < Hidden; h++) foreach (var part in Situation.Parts) l.Add($"h{h}<{part.Name}");
             foreach (var c in cs) for (int h = 0; h < Hidden; h++) l.Add($"{c}|h{h}");
             return l.ToArray();
         }
@@ -154,15 +132,14 @@ namespace Hollowtide.ConceptLearner
         public readonly double[] W;
         public Policy(double[] w) { W = w; }
 
-        /// <summary>The hidden units now: from the situation and from which concepts said yes today.</summary>
-        public double[] Units(double[] f, bool[] did)
+        /// <summary>The hidden units now, from the situation.</summary>
+        public double[] Units(double[] f)
         {
             var u = new double[Hidden];
             for (int h = 0; h < Hidden; h++)
             {
-                int o = InAt + h * InWidth; double x = 0;
+                int o = InAt + h * S; double x = 0;
                 for (int i = 0; i < f.Length; i++) x += W[o + i] * f[i];
-                for (int c = 0; c < did.Length; c++) if (did[c]) x += W[o + S + c];
                 u[h] = Math.Tanh(x);
             }
             return u;
@@ -180,12 +157,11 @@ namespace Hollowtide.ConceptLearner
             return s;
         }
 
-        /// <summary>The starting point: every concept leans lightly on (so the first generations try each both ways), the hidden layer at zero.</summary>
+        /// <summary>The starting point: every need leans lightly on (so the first generations try each both ways and in every order), the hidden layer at zero.</summary>
         public static double[] Start(PlanBot.Plan from)
         {
             var w = new double[Size];
-            var cs = Concepts;
-            for (int c = 0; c < cs.Length; c++) w[c * S] = from.Off.Contains(cs[c]) ? -1 : 0.2;
+            for (int c = 0; c < C; c++) w[c * S] = 0.2;
             return w;
         }
 
@@ -205,7 +181,7 @@ namespace Hollowtide.ConceptLearner
         }
 
         /// <summary>
-        /// Reads weights by name: one not in the file starts at the given default. So a new concept, a concept back from held.json (it is not
+        /// Reads weights by name: one not in the file starts at the given default. So a new need, a need back from held.json (it is not
         /// written while held) and a new part of the situation start fresh, mean and spread both: old weights would mean nothing for them.
         /// </summary>
         public static double[] Read(JObject j, double[] defaults)
@@ -216,49 +192,47 @@ namespace Hollowtide.ConceptLearner
         }
 
         /// <summary>
-        /// The plan bot's Chooser for this policy. Every concept the plan has is opened to it (the chooser decides them all). The situation is
-        /// read once per game tick; the answer per concept is kept for that tick, so the many asks inside one concept agree.
+        /// The plan bot's Scorer for this policy. The situation is read once per game tick; the score per need is kept for that tick, so the
+        /// many asks inside one round agree. A need not in the list (held) scores under zero: never.
         /// </summary>
         public PlanBot.Plan Into(PlanBot.Plan plan)
         {
             var p = plan.Copy();
             p.Off.Clear();
+            p.Chooser = null;
             var index = Concepts.Select((n, i) => (n, i)).ToDictionary(x => x.n, x => x.i);
-            p.Chooser = (sim, concept) =>
+            p.Scorer = (bot, need) =>
             {
-                if (!index.TryGetValue(concept, out int c)) return false;   // barred, held (or not in this content): never
-                var ctx = Ctx.For(sim, this);
-                if (ctx.Asked[c] == sim.TickCount) return ctx.Said[c];
-                ctx.Asked[c] = sim.TickCount;
+                if (!index.TryGetValue(need, out int c)) return -1;
+                var ctx = Ctx.For(bot, this);
+                int tick = bot.Game.TickCount;
+                if (ctx.Asked[c] == tick) return ctx.Said[c];
+                ctx.Asked[c] = tick;
                 double hidden = HiddenPart(c, ctx.U), s = Direct(c, ctx.F) + hidden;
-                bool yes = s > 0;
-                ctx.Said[c] = yes;
-                if (yes) ctx.Did[c] = true;
-                Recorder.Current?.Add(sim.State.Clock.Day, c, s, hidden, yes, ctx.F);
-                return yes;
+                ctx.Said[c] = s;
+                Recorder.Current?.Add(bot.Game.State.Clock.Day, c, s, hidden, s > 0, ctx.F);
+                return s;
             };
             return p;
         }
 
-        /// <summary>Per game (a game runs on one thread start to end): the situation and the hidden units of this tick, each concept's answer, and which concepts said yes today.</summary>
+        /// <summary>Per game (a game runs on one thread start to end): the situation and the hidden units of this tick, and each need's score.</summary>
         sealed class Ctx
         {
             [ThreadStatic] static Ctx current;
-            Sim sim; int tick = -1, day = -1;
+            PlanBot bot; int tick = -1;
             public double[] F, U;
             public readonly int[] Asked = Enumerable.Repeat(-1, Concepts.Length).ToArray();
-            public readonly bool[] Said = new bool[Concepts.Length];
-            public readonly bool[] Did = new bool[Concepts.Length];
-            public static Ctx For(Sim sim, Policy policy)
+            public readonly double[] Said = new double[Concepts.Length];
+            public static Ctx For(PlanBot bot, Policy policy)
             {
-                if (current == null || !ReferenceEquals(current.sim, sim)) current = new Ctx { sim = sim };
+                if (current == null || !ReferenceEquals(current.bot, bot)) current = new Ctx { bot = bot };
                 var x = current;
-                if (x.tick != sim.TickCount)
+                if (x.tick != bot.Game.TickCount)
                 {
-                    x.tick = sim.TickCount;
-                    if (x.day != sim.State.Clock.Day) { x.day = sim.State.Clock.Day; Array.Clear(x.Did, 0, x.Did.Length); }
-                    x.F = Situation.Read(sim);
-                    x.U = policy.Units(x.F, x.Did);
+                    x.tick = bot.Game.TickCount;
+                    x.F = Situation.Read(bot);
+                    x.U = policy.Units(x.F);
                 }
                 return x;
             }

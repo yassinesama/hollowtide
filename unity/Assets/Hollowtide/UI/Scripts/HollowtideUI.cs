@@ -376,7 +376,9 @@ namespace Hollowtide.UI
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);
         public void ShowBarList(string kind) => bar.ShowList(kind);
         public void CloseBarList() => bar.CloseList();
-        public void PressBarGroup(string group) { var r = bar.PressGroup(group); if (r != null) PickRow(r); }
+        public void PressBarGroup(string group) { var r = bar.PressGroup(group); if (r != null && !bar.RefuseShort(r)) PickRow(r); }   // as the key does: a greyed member says why
+        public string BarCountOn(string group) => bar.CountOn(group);   // shots: a capped kind's "4/4" (rules 109)
+        public string ToastText => toast != null && Time.unscaledTime < toastUntil ? toast.text : "";   // shots: the line a refusal said
         public string BarShows(string group) => bar.ShownKind(group);
         public bool BarGroupGreyed(string group) => bar.GroupGreyed(group);   // shots
         public bool BarNewShown => bar.NewShown;   // shots

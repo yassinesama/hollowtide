@@ -113,6 +113,7 @@ namespace Hollowtide.UI
         }
 
         public bool GroupGreyed(string group) => slots.Exists(x => x.group == group && x.allShort);   // shots
+        public string CountOn(string group) => slots.Find(x => x.group == group)?.count?.text ?? "";   // shots: "4/4"
         public string NeedOn(string group) { var s = slots.Find(x => x.group == group); return s != null && s.need != null && s.need.rect.gameObject.activeSelf ? s.need.pic.sprite?.name : null; }   // shots
 
         readonly UiCatalog catalog;

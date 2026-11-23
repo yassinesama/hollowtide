@@ -187,6 +187,13 @@ namespace Hollowtide.UI
         // The game says "busy" for both: a frame still rising, or a thing on its way down.
         public static string Busy(bool comingDown) => comingDown ? "Coming down" : "Still building";
 
+        // A kind with a cap (rules 109, State.BuildCap): "2/4" on its build button, nothing without a cap (cap -1).
+        public static string CapCount(int have, int cap) => cap >= 0 ? have + "/" + cap : "";
+
+        // The game's "at_limit" for a kind with a cap: "4 of 4 built, grow the fire for more" when the next fire level allows
+        // more, else "4 of 4 built".
+        public static string CapFull(int have, int cap, int next) => have + " of " + cap + " built" + (next > cap ? ", grow the fire for more" : "");
+
         // "Builds in 4 s", or nothing while the row has no time.
         public static string BuildTime(float seconds) => seconds > 0f ? "Builds in " + System.Math.Ceiling(seconds) + " s" : "";
 

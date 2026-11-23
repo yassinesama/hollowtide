@@ -32,7 +32,13 @@ namespace Hollowtide.UI
             public bool allShort;           // every unlocked member is short: the whole group greys
             public bool shortNow;           // the member it shows cannot be paid now: the whole tile greys (19 Nov, Yassine)
             public Text name;
+            public Text count;              // "2/4" for a kind with a cap (rules 109), empty without one
         }
+
+        // A kind with a cap (rules 109, State.BuildCap): its "have/cap" on the button, and at the cap it greys like a short one and
+        // a press says "4 of 4 built, grow the fire for more" (feed-the-towers-core, 23 Nov).
+        static bool Full(UiState s, string kind) => s != null && kind != null && s.buildCaps.TryGetValue(kind, out var c) && c.Full;
+        static string CapCount(UiState s, string kind) => s != null && kind != null && s.buildCaps.TryGetValue(kind, out var c) ? ReasonWords.CapCount(c.have, c.cap) : "";
 
         // Prices gate the start by material (19 Nov, Yassine: "the rest will be greyed because no planks yet"): a member whose
         // price the pile cannot pay is greyed, with the picture of the first missing material on its corner; pressing it says
@@ -82,14 +88,16 @@ namespace Hollowtide.UI
                 {
                     if (IsTool(r) || !catalog.Unlocked(r.kind)) continue;
                     anyOpen = true;
-                    if (Missing(r, state, catalog, out _) == null) { anyPays = true; break; }
+                    if (Missing(r, state, catalog, out _) == null && !Full(state, r.kind)) { anyPays = true; break; }
                 }
                 s.allShort = anyOpen && !anyPays;
                 string miss = s.open && s.row != null && !IsTool(s.row) ? Missing(s.row, state, catalog, out _) : null;
+                bool full = s.open && s.row != null && !IsTool(s.row) && Full(state, s.row.kind);
                 if (s.need != null) ShowNeed(s.need, miss);
-                if (s.icon != null && s.row != null && s.open && !IsTool(s.row)) s.icon.color = miss != null ? ShortIcon : s.iconColor;
-                s.shortNow = miss != null;
-                if (s.name != null && s.open) s.name.color = miss != null ? UiKit.TextDim : UiKit.Text;
+                if (s.icon != null && s.row != null && s.open && !IsTool(s.row)) s.icon.color = miss != null || full ? ShortIcon : s.iconColor;
+                s.shortNow = miss != null || full;
+                if (s.name != null && s.open) s.name.color = miss != null || full ? UiKit.TextDim : UiKit.Text;
+                if (s.count != null) s.count.text = s.open && s.row != null ? CapCount(state, s.row.kind) : "";
             }
         }
         // A member the pile cannot pay, picked by a click or a key (19 Nov, design: one behaviour): nothing in hand, the one line of
@@ -97,6 +105,7 @@ namespace Hollowtide.UI
         public bool RefuseShort(BarRow row)
         {
             if (row == null || IsTool(row) || lastState == null || !catalog.Unlocked(row.kind)) return false;
+            if (lastState.buildCaps.TryGetValue(row.kind, out var cap) && cap.Full) { OnShort?.Invoke(ReasonWords.CapFull(cap.have, cap.cap, cap.next)); return true; }
             string miss = Missing(row, lastState, catalog, out int shortBy);
             if (miss == null) return false;
             OnShort?.Invoke(ShortWords(row, miss, shortBy));
@@ -196,6 +205,9 @@ namespace Hollowtide.UI
             name.resizeTextMinSize = 9;
             name.resizeTextMaxSize = 12;
             name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(-4, 16));
+            // The cap count on the icon's lower right corner, as the material it lacks sits on its upper right.
+            s.count = UiLook.Label("count", frame.transform, "", 11, UiKit.Gold, TextAnchor.LowerRight);
+            s.count.rectTransform.Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-4, -34), new Vector2(40, 16));
 
             // The group's number in the icon's top left corner.
             string key = BarGroups.KeyOf(group);
@@ -350,9 +362,13 @@ namespace Hollowtide.UI
                 else UiIcons.Apply(e.icon, UiIcons.Group.Buildings, e.row.kind, e.row.icon);
                 if (!open) e.icon.color = LockedIcon;
                 string miss = open && !IsTool(e.row) ? Missing(e.row, state, catalog, out _) : null;
-                if (miss != null) e.icon.color = ShortIcon;
+                bool full = open && !IsTool(e.row) && Full(state, e.row.kind);
+                if (miss != null || full) e.icon.color = ShortIcon;
                 ShowNeed(e.need, miss);
-                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : NewGlow(e.row.kind) ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : miss != null ? UiKit.TextDim : UiKit.Text;
+                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : NewGlow(e.row.kind) ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : miss != null || full ? UiKit.TextDim : UiKit.Text;
+                string count = open ? CapCount(state, e.row.kind) : "";
+                string words = BarKeys.Highlighted(e.row) + (count.Length > 0 ? "  " + count : "");
+                if (e.name.text != words) e.name.text = words;
             }
         }
 

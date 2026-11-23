@@ -130,7 +130,7 @@ namespace Hollowtide.UI
             // Three ins on the combiner, forge and kiln (8 Nov): the words count them.
             bool manyIns = (Row.inSides & (Row.inSides - 1)) != 0;
             string turns = GhostArrows.HasAxis(Row.inSides, Row.outSides) ? (manyIns ? ". R turns it: belts in at the red arrows, out at the blue" : ". R turns it: belts in at the red arrow, out at the blue") : ". R turns it";
-            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? turns + ". Escape puts it back" : ". Escape puts it back") : sided ? turns : "") : catalog.ReasonText(check.reason, game.State, MovingId);
+            CursorText = check.ok ? (MovingId != 0 ? "Move the " + Row.label.ToLower() + " here" : Row.label) + (ConfirmMode ? "" : MovingId != 0 ? (sided ? turns + ". Escape puts it back" : ". Escape puts it back") : sided ? turns : "") : catalog.ReasonText(check.reason, game.State, MovingId, Row.kind);
             if (check.ok && MovingId == 0 && Row.buildSeconds > 0f) CursorText += ". " + ReasonWords.BuildTime(Row.buildSeconds);
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             // Refused for the pile (sim d264560): what it lacks, in numbers. Refused at a tile: a red mark there.

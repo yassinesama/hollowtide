@@ -342,6 +342,14 @@ namespace Hollowtide.UI
         public int terrainVersion;
     }
 
+    // How many of a kind stand (rising ones and ruins count) and the most allowed now; next is the most allowed one fire level up
+    // (equal to cap when growing the fire changes nothing, or when the game does not say).
+    public struct UiBuildCap
+    {
+        public int have, cap, next;
+        public bool Full => cap >= 0 && have >= cap;
+    }
+
     public class UiState
     {
         public UiPerf perf = new UiPerf();   // the performance numbers' sample from world (14 Nov)
@@ -349,6 +357,8 @@ namespace Hollowtide.UI
         public UiClock clock = new UiClock();
         public Dictionary<string, int> pile = new Dictionary<string, int>();
         public UiHearthfire hearthfire = new UiHearthfire();
+        // sim State.BuildCap (rules 109, 697478e2): only the building kinds with a cap now (lumber camps: 4 at fire level 1).
+        public Dictionary<string, UiBuildCap> buildCaps = new Dictionary<string, UiBuildCap>();
         public UiHero hero = new UiHero();
         // The ember tree: embers not spent yet, and the technologies bought this run (ids as in content/tech.json).
         public int embers;

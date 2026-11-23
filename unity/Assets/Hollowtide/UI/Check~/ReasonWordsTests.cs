@@ -156,6 +156,16 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Coming down", ReasonWords.Busy(true));
         }
 
+        // Rules 109: a capped kind shows "have/cap", and at the cap asks for a bigger fire only when one allows more.
+        [Fact]
+        public void A_capped_kind_counts_and_asks_for_the_fire_only_when_it_helps()
+        {
+            Assert.Equal("2/4", ReasonWords.CapCount(2, 4));
+            Assert.Equal("", ReasonWords.CapCount(3, -1));
+            Assert.Equal("4 of 4 built, grow the fire for more", ReasonWords.CapFull(4, 4, 6));
+            Assert.Equal("4 of 4 built", ReasonWords.CapFull(4, 4, 4));
+        }
+
         [Theory]
         [InlineData(4f, "Builds in 4 s")]
         [InlineData(3.2f, "Builds in 4 s")]

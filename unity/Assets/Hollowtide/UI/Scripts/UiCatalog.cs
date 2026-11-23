@@ -311,8 +311,12 @@ namespace Hollowtide.UI
         // Turns a sim reason like not_enough_wood into words a player reads.
         public string ReasonText(string reason) => Words.Text(reason);
 
-        // The same for a refusal about this thing: "busy" says which way it is going.
-        public string ReasonText(string reason, UiState s, int id) => reason == "busy" ? ReasonWords.Busy(ComingDown(s, id)) : Words.Text(reason);
+        // The same for a refusal about this thing: "busy" says which way it is going; "at_limit" for a kind with a cap says how
+        // many stand ("4 of 4 built, grow the fire for more").
+        public string ReasonText(string reason, UiState s, int id, string kind = null) =>
+            reason == "busy" ? ReasonWords.Busy(ComingDown(s, id))
+            : reason == "at_limit" && kind != null && s.buildCaps.TryGetValue(kind, out var c) && c.cap >= 0 ? ReasonWords.CapFull(c.have, c.cap, c.next)
+            : Words.Text(reason);
         public static bool ComingDown(UiState s, int id) => s.sites.Exists(x => x.id == id && x.down);
     }
 

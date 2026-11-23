@@ -371,7 +371,7 @@ namespace Hollowtide.ConceptLearner
 
         /// <summary>
         /// Nights held to his bar (stages.json "bar"), counted from night 1 while each holds and meets it: no damage to the fire, no wall
-        /// falling and low damage on walls, the hero not doing most of the kills, no tower empty more than a few seconds. why says what the
+        /// piece falling (wall damage is printed for information, never judged), the hero not doing most of the kills, no tower empty more than a few seconds. why says what the
         /// first night that fails it lacked.
         /// </summary>
         public static int HeldToBar(Tournament.GameResult r, Recorder rec, out string why)
@@ -386,7 +386,7 @@ namespace Hollowtide.ConceptLearner
                 fireSoFar += n.CoreDamage;
                 if (fireSoFar > (double)bar["fireDamageMax"]) fails.Add($"fire damage {fireSoFar:0} so far in the game");
                 if (b != null && b.WallsLost > (int)bar["wallsLostMax"]) fails.Add($"{b.WallsLost} wall pieces lost");
-                if (b != null && b.WallsTaken > (double)bar["wallDamageMax"]) fails.Add($"wall damage {b.WallsTaken:0}");
+                // wall damage is not part of his bar (23 Nov: "a wall damage limit was never his"); the reports print it beside the bar
                 int hero = HeroKills(n), all = hero + TowerKills(n);
                 if (all > 0 && hero / (double)all > (double)bar["heroKillShareMax"]) fails.Add($"the hero made {hero} of {all} kills");
                 if (b == null || b.Towers.Count == 0) fails.Add("no tower fought");

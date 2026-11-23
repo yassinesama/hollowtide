@@ -18,7 +18,7 @@ namespace Hollowtide.Game
                 foreach (var p in flights.Properties())
                 {
                     int i = t.Projectiles.Find(p.Name);
-                    if (i < 0) throw new ContentException("limits.json shotFlights names a projectile nothing shoots: " + p.Name);
+                    if (i < 0) continue;   // map: a ring's slice of the content may shoot none of a name the full game shoots
                     if (!(p.Value is JObject f)) throw new ContentException("limits.json shotFlights." + p.Name + " is not a block");
                     t.FlightArcPerMetre[i] = J.F(f, "arcPerMetre", 0f); t.FlightArcMax[i] = J.F(f, "arcMaxMetres", 0f);
                 }

@@ -71,6 +71,17 @@ namespace Hollowtide.Sim.Tests.Game
             return hits;
         }
 
+        /// <summary>Map: a map that loads a ring's slice shoots none of some names the full game lists; such a name is passed over.</summary>
+        [Fact]
+        public void A_listed_projectile_nothing_shoots_is_passed_over()
+        {
+            var c = G.Content();
+            ((JObject)c.Limits)["shotFlights"] = new JObject { ["arrow"] = new JObject { ["arcPerMetre"] = 0.125, ["arcMaxMetres"] = 2.5 }, ["no_such_shot"] = new JObject { ["arcPerMetre"] = 1 } };
+            var t = GameContent.Build(c).Tables;
+            Assert.True(t.HasFlight(t.Projectiles.Find("arrow")));
+            Assert.Equal(-1, t.Projectiles.Find("no_such_shot"));
+        }
+
         [Fact]
         public void A_low_tower_hits_a_monster_at_the_rim_its_arc_clears_and_not_one_set_back()
         {

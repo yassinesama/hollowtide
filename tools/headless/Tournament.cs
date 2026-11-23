@@ -375,6 +375,7 @@ namespace Hollowtide.Headless
             int extra = Math.Max(0, nights - probe.Content.Calendar.TotalNights);
             // Crowd spacing 1, as the app plays (limits.json says 1.25 for the benches); the family-1 run of 13 Nov used 1.25.
             var options = new SimOptions { ExtraNights = extra, CrowdSpacingScale = 1f };
+            if (plan?.Hero == "extra") options.HeroDoesNotAttack = true;   // 23 Nov, his hero "as an extra": core's option (2b512a86), the bot file's "hero": "extra"
             if (human != null) { options.MaxRing = human.Ring; options.Tutorial = human.Tutorial; options.GuidedGame = human.GuidedGame; options.GuidedId = human.GuidedId; }
             var sim = Hollowtide.Game.Sim.Create(map, set, seed, options);
             if (human != null) { sim.World.LegacyBeltJoins = human.LegacyBelts; human.RulesOn(sim); }   // his log plays by the rules it was begun under

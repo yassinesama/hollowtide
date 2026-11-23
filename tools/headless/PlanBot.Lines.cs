@@ -110,6 +110,7 @@ namespace Hollowtide.Headless
             var room = lines.Where(l => l.Spare >= use).OrderByDescending(l => l.Spare).ToList();
             if (room.Count == 0) { Blocked(concept, "no line with flow to spare: " + string.Join(", ", lines.Select(l => $"gives {l.Given:0} uses {l.Used:0} a minute"))); return; }
             float half = T.Buildings[k].Size / 2;
+            string lastRefusal = ""; bool cannotPay = false;
             string why = "no free tile beside a line";
             // his "preferable on height and cover the most walking distance of monsters": a spot scores the metres of the monsters' road
             // (every live road, walls aside) inside its reach, half again on high ground
@@ -140,16 +141,21 @@ namespace Hollowtide.Headless
                     foreach (var side in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) })
                         foreach (float along in new[] { 0.5f, -0.5f })
                         {
+                            // beside the run only, never on its way on (a tower there blocks the line's lengthening)
+                            if (set.Contains(grid.CellOf(at + side)) || set.Contains(grid.CellOf(at - side))) continue;
                             var perp = new Vec2(side.y, side.x);
                             var p = at + side * (half + 0.5f) + perp * along;
-                            if (Blind(kind, p)) continue;
+                            if (Blind(kind, p)) { lastRefusal = "sees no road"; continue; }
                             var chk = sim.Check(new PlaceBuilding(kind, p, 0));
-                            if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) why = chk.Reason!; continue; }
+                            if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { lastRefusal = chk.Reason ?? "refused"; if ((chk.Reason ?? "").StartsWith("not_enough")) { why = chk.Reason!; cannotPay = true; } continue; }
                             spots.Add((at, p, Covers(p)));
                         }
                 // the best spot here reaches under 10 m of that road: lengthen the line toward the road first (his one straight belt down the road)
                 // the best spot here stands within 10 m of the fire: lengthen the line toward the road first (his one straight belt down the road)
                 var bestAt = spots.OrderByDescending(x => x.score).Select(x => x.p).FirstOrDefault();
+                lengthenWhy = spots.Count == 0 ? $"no tower spot beside it (last refused: {lastRefusal})" : $"its best tower spot ({bestAt.x:0},{bestAt.y:0}) is within 10 m of the fire";
+                // the pile cannot pay this kind: no lengthening for it (test line-to-the-fire-feeds-towers-first: a volley tower with no planks lengthened the line twice)
+                if (cannotPay) { Blocked(concept, why); return; }
                 if ((spots.Count == 0 || Vec2.Dist(bestAt, fireAt) < 10) && Lengthen(concept, line, road)) return;
                 foreach (var (at, p, score) in spots.OrderByDescending(x => x.score))
                 {
@@ -171,6 +177,7 @@ namespace Hollowtide.Headless
             }
             // no tile left beside a line with flow to spare: the line is lengthened toward the road (concept learner, fault D)
             if (why == "no free tile beside a line" && Lengthen(concept, room[0], road)) return;
+            if (why == "no free tile beside a line" && lastRefusal != "") why += " (the last spot tried: " + lastRefusal + ")";
             Blocked(concept, why);
         }
 
@@ -178,6 +185,7 @@ namespace Hollowtide.Headless
         /// His line:lengthen: a line with flow to spare and no free tile beside it gets a branch: a junction on its tile nearest the
         /// monsters' road and a straight belt from it 8 m toward that road (stopping 5 m short of it), so towers can stand along it.
         /// </summary>
+        string lengthenWhy = "no free tile beside it";
         bool Lengthen(string concept, SupplyLine line, List<Vec2> road)
         {
             var w = sim.World; var grid = w.Grid;
@@ -186,7 +194,25 @@ namespace Hollowtide.Headless
             var outer = road.Where(q => Vec2.Dist(q, fire) >= 12 && Vec2.Dist(q, fire) <= 35).ToList();
             if (outer.Count == 0) return false;
             // the line's tile furthest out from the fire first, so it grows down the road (his one straight belt down the road)
-            var free = line.Cells.Where(c => !w.TouchesJunction(c) && Vec2.Dist(grid.CellCentre(c), fire) >= 4).Select(c => grid.CellCentre(c)).OrderByDescending(c => Vec2.Dist(c, fire)).Take(6).ToList();
+            // first the line's free end goes on straight (no junction needed), the end nearest the outer road first
+            var cellSet = new HashSet<int>(line.Cells);
+            foreach (int j in line.Junctions) if (w.Buildings.TryResolve(j, out int jx)) cellSet.Add(grid.CellOf(w.Buildings.items[jx].Pos));   // a junction is part of the run
+            var axes4 = new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) };
+            foreach (var end in line.Cells.Select(c => grid.CellCentre(c)).Where(c => axes4.Count(o => cellSet.Contains(grid.CellOf(c + o))) == 1 && Vec2.Dist(c, fire) >= 4).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))))
+            {
+                var back = axes4.First(o => cellSet.Contains(grid.CellOf(end + o)));
+                var dir = new Vec2(-back.x, -back.y);
+                if (Vec2.Dist(end + dir * 4, fire) <= Vec2.Dist(end, fire)) continue;   // outward only
+                int len = 8;
+                while (len > 2 && road.Any(q => Vec2.Dist(q, end + dir * len) < 5)) len--;
+                var pts = new List<Vec2> { end + dir, end + dir * len };
+                var pc = sim.Check(new PlaceBelt(pts));
+                if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) continue;
+                if (!sim.Apply(new PlaceBelt(pts)).Ok) continue;
+                Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: its end at ({end.x:0.#},{end.y:0.#}) goes on {len} m; {lengthenWhy}");
+                return true;
+            }
+            var free = line.Cells.Where(c => !w.TouchesJunction(c) && Vec2.Dist(grid.CellCentre(c), fire) >= 4).Select(c => grid.CellCentre(c)).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))).Take(6).ToList();
             foreach (var at in free)
             {
                 var near = outer.OrderBy(q => Vec2.Dist(q, at)).First();
@@ -209,7 +235,7 @@ namespace Hollowtide.Headless
                     if (!j.Ok) { Blocked(concept, $"lengthen: no junction at ({at.x:0.#},{at.y:0.#}): {j.Reason}"); continue; }
                     var pb = sim.Apply(new PlaceBelt(pts));
                     if (!pb.Ok) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pb.Reason}"); continue; }   // the junction stays (see BuildOnLine)
-                    Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: a belt from ({at.x:0.#},{at.y:0.#}) {len} m toward the road");
+                    Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: a belt from ({at.x:0.#},{at.y:0.#}) {len} m toward the road; {lengthenWhy}");
                     return true;
                 }
             }
@@ -251,13 +277,9 @@ namespace Hollowtide.Headless
             var near = St.Buildings.Items[ms].Pos;
             var road = RoadNear(70); float reach = SenseRules.ArcherReach(sim);
             Vec2? spot = null;
-            // nearest the line's start first (a camp across the base reaches the line over a bridge, which the line's network does not follow)
-            foreach (float within in new[] { 10f, 15f, 25f })
-            {
-                foreach (float least in new[] { SenseRules.TreesPerCamp })
-                    if ((spot = SenseRules.SafeCampSpot(sim, near, within, least, road, reach)) != null) break;
-                if (spot != null) break;
-            }
+            // his purpose rule: a camp for a line goes on the free spot nearest that line (within JoinReach of its belt), 4 own trees, out of reach
+            var mine = IncomeSpots(CampsKnown(), line.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList());
+            if (mine.Count > 0) spot = mine[0].p;
             if (spot is not Vec2 p) { Blocked(concept, $"no safe grove within 25 m of the line's start at ({near.x:0},{near.y:0})"); return; }
             var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));
             if (!r.Ok) { Blocked(concept, r.Reason ?? "refused"); return; }

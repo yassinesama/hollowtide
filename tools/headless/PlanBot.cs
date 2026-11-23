@@ -79,7 +79,8 @@ namespace Hollowtide.Headless
             /// and wall kinds this bot may build, its file's "allow" list; null: all. Junctions (a line's belt pieces) are always allowed.</summary>
             public HashSet<string>? Allow;
             /// <summary>23 Nov (his "take the hero as an extra so the game really learns"): "aside" parks the hero out of the fight at night,
-            /// where his bow reaches no road (his file's "hero"); by day he builds, repairs and carries as ever. "fight": as before.</summary>
+            /// where his bow reaches no road (his file's "hero"); by day he builds, repairs and carries as ever. "extra": the game's own
+            /// SimOptions.HeroDoesNotAttack (core, 2b512a86): he never attacks, and walks to his builds day and night. "fight": as before.</summary>
             public string Hero = "fight";
             /// <summary>
             /// 23 Nov (the concept learner, his three bots side by side): asked each time a concept it knows would run, with the game and the
@@ -1048,6 +1049,8 @@ namespace Hollowtide.Headless
             for (int s = 0; s < w.Buildings.High; s++)
             {
                 if (!w.Buildings.IsAlive(s) || w.Buildings.items[s].Wrecked || w.Buildings.items[s].MaxHp <= 0) continue;
+                // his "We can't mend the fire ... once it takes dmg, it's forever": the fire (the building that takes items, a sink) is never mended
+                if (T.Buildings[w.Buildings.items[s].Kind].Role == BuildingRole.Sink) continue;
                 float share = w.Buildings.items[s].Hp / w.Buildings.items[s].MaxHp;
                 if (share < SenseRules.RepairBelow) hurt.Add((share, new RepairBuilding(w.Buildings.items[s].Id), w.Buildings.items[s].Pos, w.Buildings.items[s].MaxHp - w.Buildings.items[s].Hp));
             }

@@ -171,6 +171,9 @@ namespace Hollowtide.Headless
             return share;
         }
 
+        /// <summary>The monsters' roads are worked out (they are not in the first moments of a game); a bot reads none before.</summary>
+        public static bool RoadsKnown(Sim sim) => sim.State.EnemyRoad.Count > 0 && sim.State.EnemyRoad.Any(r => r.Points.Count > 1);
+
         /// <summary>The wood the first lumber camp needs while no camp stands (nothing else may take the pile under it); null once one stands.</summary>
         public static int? FirstCampWood(Sim sim)
         {

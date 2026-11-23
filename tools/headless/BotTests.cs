@@ -31,6 +31,8 @@ namespace Hollowtide.Headless
             public readonly Dictionary<string, int> Pile = new Dictionary<string, int>();
             /// <summary>Night 1's monsters from the rift (none when empty): kind and count, in one group.</summary>
             public readonly List<(string enemy, int count)> Night1 = new List<(string, int)>();
+            /// <summary>The game's options for this scene (the hero as an extra: HeroDoesNotAttack).</summary>
+            public SimOptions? Options;
 
             /// <summary>A grove of trees, a square of side n with 2 m between trees, its corner at c.</summary>
             public Scene Grove(Vec2 c, int n = 3) { for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) Trees.Add(c + new Vec2(2 * x, 2 * y)); return this; }
@@ -76,7 +78,7 @@ namespace Hollowtide.Headless
                         ["walls"] = new JArray(Walls.Select(w => new JObject { ["from"] = P(w.a), ["to"] = P(w.b), ["kind"] = w.kind })),
                     },
                 };
-                return Sim.Create(MapData.FromJson(j.ToString(), "bot-test"), set, 1);
+                return Sim.Create(MapData.FromJson(j.ToString(), "bot-test"), set, 1, Options);
             }
         }
 
@@ -320,9 +322,9 @@ namespace Hollowtide.Headless
             }),
             ("need:income eight-trees-two-camps", set =>
             {
-                var scene = Scene.Start(300); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
-                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(6 + 2 * x, 18 + 2 * y));
-                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:income", 3), 90);
+                var scene = Scene.Start(90); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(-2 + 2 * x, 9 + 2 * y));
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:income", 3), 120);
                 var fresh = New(sim, "lumber_camp", StartCamp);
                 return fresh.Count == 2 ? null : $"{fresh.Count} camps on a grove of 8, not 2: {At(fresh)}; " + string.Join("; ", bot.Skipped);
             }),
@@ -346,8 +348,8 @@ namespace Hollowtide.Headless
             // His "once we reached the max, it should say no": every camp spot taken, income is not available, is never scored, builds nothing.
             ("need:income says-no-at-the-max", set =>
             {
-                var scene = Scene.Start(300); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
-                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(6 + 2 * x, 18 + 2 * y));
+                var scene = Scene.Start(90); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(-2 + 2 * x, 9 + 2 * y));
                 bool askedAtZero = false;
                 PlanBot? bot = null;
                 var (sim, b2) = PlayNeeds(set, scene, (b, c) => { bot = b; if (c == "need:income" && b.SpotsLeft(c) == 0) askedAtZero = true; return c == "need:income" ? 1 : 0; }, 120);
@@ -359,11 +361,11 @@ namespace Hollowtide.Headless
             // His "they can build during night too": a need scored at night still acts (slower, not forbidden).
             ("needs act-at-night", set =>
             {
-                var sim = Scene.Start(300).Make(set);
+                var sim = OpenLine(200).Make(set);
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:income" && Acts(bot!, c) < 1 ? 1 : 0 });
-                for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Phase == Phase.Night && Acts(bot, "need:income") > 0); t++) { bot.Step(); sim.Tick(); }
-                return Acts(bot, "need:income") > 0 ? null : "income never acted at night: " + string.Join("; ", bot.Skipped);
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Phase == Phase.Night && Acts(bot, "need:towers") > 0); t++) { bot.Step(); sim.Tick(); }
+                return Acts(bot, "need:towers") > 0 && sim.State.Clock.Phase == Phase.Night ? null : $"towers never acted at night (phase {sim.State.Clock.Phase}): " + string.Join("; ", bot.Skipped);
             }),
             // Concept learner, 23 Nov, fault F (9 of 12 towers in a ring round the fire): with the line only round the base, the next towers
             // still each reach the road 10 m or more from the fire (the line lengthened toward the road).
@@ -398,6 +400,33 @@ namespace Hollowtide.Headless
                 }
                 return heroKills == 0 ? null : $"the hero aside killed {heroKills}; he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
             }),
+            // Concept learner, 23 Nov, fault H (towers empty 26 to 54 s with 11 camps): a line that also runs on to the fire must feed its towers
+            // first (his overflow: towers first, the rest to the base). One camp far out, its belt down to the fire; two towers asked by day; a
+            // night of runners: no new tower stands empty more than 10 s.
+            ("need:towers line-to-the-fire-feeds-towers-first", set =>
+            {
+                var scene = new Scene();
+                scene.Grove(new Vec2(-16, -27), 4);
+                scene.Buildings.Add(("lumber_camp", new Vec2(-11, -21), 0));
+                scene.Belts.Add(new List<Vec2> { new Vec2(-10.5f, -21.5f), new Vec2(-4.5f, -21.5f), new Vec2(-4.5f, 1.5f), new Vec2(-3.5f, 1.5f) });
+                scene.Pile["wood"] = 200;
+                scene.Night1.Add(("runner", 60));
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => c == "need:towers" && Acts(bot!, c) < 2 ? 1 : 0 });
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                if (bot.Nights.Count == 0) return "no night";
+                var n = bot.Nights[0];
+                var rd = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
+                var ff = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                int ak = sim.Content.Tables.FindBuilding("arrow_tower");
+                var probe = new Building { Kind = ak, Pos = new Vec2(-3, -10) };
+                string see = $" sees from (-3,-10): {SenseRules.SeesRoad(sim, probe, null)}, reach {sim.World.TowerReach(probe):0}, check {sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-3, -10), 0)).Reason}";
+                string dbg = $"{see} spots:towers {ff["spots:towers"]}, lines {string.Join(",", PlanBot.LinesOf(sim).Select(l => $"{l.Makers.Count}m {l.Cells.Count}c {l.Given:0}/{l.Used:0}"))}, roads {sim.State.EnemyRoad.Count} pts {string.Join("/", sim.State.EnemyRoad.Select(r => r.Points.Count))}";
+                if (n.Towers.Count != 2) return string.Join(" | ", bot.Log.Where(l => l.Contains("need") || l.StartsWith("[")).Take(8)) + $" ;; {n.Towers.Count} towers at night{dbg} (road points {rd.Count}, first {(rd.Count > 0 ? $"({rd[0].x:0},{rd[0].y:0})" : "-")}, last {(rd.Count > 0 ? $"({rd[^1].x:0},{rd[^1].y:0})" : "-")}): " + n.Line() + " " + string.Join("; ", bot.Skipped);
+                var empty = n.Towers.Values.Where(t => t.EmptySeconds > 10).ToList();
+                return empty.Count == 0 ? null : "towers empty at night: " + n.Line();
+            }),
             // Concept learner, 23 Nov, fault E: in a stage that allows no wall kind, walls say so (and have no spot).
             ("need:walls stage-without-walls-says-so", set =>
             {
@@ -408,6 +437,76 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 if (SenseRules.WallsStanding(sim).Count > 0) return "a wall in a stage that allows none";
                 return bot.SpotsLeft("need:walls") == 0 ? null : $"spots:walls reads {bot.SpotsLeft("need:walls")} with no wall kind allowed";
+            }),
+            // The shared fix for scripts that read the roads before they exist (the safe grid, then the tower spots): no need acts before the roads are known.
+            ("needs wait-for-the-roads", set =>
+            {
+                var sim = OpenLine(200).Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 1 });
+                for (int t = 0; t < 5 * SimTime.TicksPerSecond && !SenseRules.RoadsKnown(sim); t++) { bot.Step(); sim.Tick(); }
+                var early = bot.Log.Where(l => l.StartsWith("[need:")).ToList();
+                return early.Count == 0 ? null : "acted before the roads were known: " + early[0];
+            }),
+            // Concept learner, 23 Nov, fault I (12 camps, two with nowhere to send wood, 322 belt pieces): a grove 4 trees strong 28 m out with no
+            // belt near is not taken (his "never one belt per maker": a camp joins a belt going to the base, close by, or is not built).
+            ("need:income far-grove-not-taken", set =>
+            {
+                var scene = Scene.Start(300); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
+                scene.Grove(new Vec2(20, 20), 2);
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:income", 1), 60);
+                var fresh = New(sim, "lumber_camp", StartCamp);
+                if (fresh.Count > 0) return $"a camp at {At(fresh)}, far from any belt to the base";
+                return bot.SpotsLeft("need:income") == 0 ? null : $"spots:income reads {bot.SpotsLeft("need:income")}";
+            }),
+            // His "it shouldn't have 12 camps to start with": a base whose pile holds enough asks for no storage camp.
+            ("need:income full-pile-asks-none", set =>
+            {
+                var scene = Scene.Start(300); scene.Grove(new Vec2(-2, 9), 3);
+                var (sim, bot) = PlayNeeds(set, scene, (_, c) => c == "need:income" ? 1 : 0, 60);
+                var fresh = New(sim, "lumber_camp", StartCamp);
+                return fresh.Count == 0 ? null : $"{fresh.Count} storage camps with 300 wood in the pile";
+            }),
+            // ... and a line short of wood gets one camp, the next ask is "covered" (the camp counts from its order).
+            ("need:supply one-camp-then-covered", set =>
+            {
+                var scene = FullLine(200); scene.Grove(new Vec2(-14, -12), 3);
+                var (sim, bot) = PlayNeeds(set, scene, (_, c) => c == "need:supply" ? 1 : 0, 90);
+                var fresh = New(sim, "lumber_camp", StartCamp);
+                return fresh.Count == 1 ? null : $"{fresh.Count} camps for a line short of 30 a minute: {At(fresh)}; " + string.Join("; ", bot.Skipped);
+            }),
+            // His "We can't mend the fire ... once it takes dmg, it's forever": repair never picks the fire.
+            ("need:repair never-the-fire", set =>
+            {
+                var scene = FullLine(300);
+                scene.Night1.Add(("runner", 40));
+                scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, c) => c == "need:repair" ? 1 : 0 });
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                var fire = bot.Log.Where(l => l.StartsWith("[repair]") && l.Contains(sim.State.Hearthfire.Id.ToString())).ToList();
+                return fire.Count == 0 ? null : "the fire was mended: " + fire[0];
+            }),
+            // Core's HeroDoesNotAttack (2b512a86) with "hero": "extra": the hero kills nothing, and the needs still build at night.
+            ("hero extra-kills-nothing", set =>
+            {
+                var scene = OpenLine(200);
+                scene.Night1.Add(("runner", 40));
+                scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by) && Ids.Kind(by) == Ids.KindUnit) heroKills++;
+                    }
+                }
+                if (heroKills > 0) return $"the hero killed {heroKills}";
+                return Acts(bot, "need:towers") > 0 ? null : "no tower ordered at night with the hero an extra: " + string.Join("; ", bot.Skipped);
             }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>

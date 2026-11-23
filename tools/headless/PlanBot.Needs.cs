@@ -50,6 +50,9 @@ namespace Hollowtide.Headless
         void RunNeeds()
         {
             // an unavailable need is never scored (his "it should say no"): the highest available need acts
+            // the monsters' roads are not worked out in the first moments of a game: every script reads them, so none acts before
+            // (second fault of the kind: the safe grid made from no road, then a line lengthened because every tower spot "saw no road")
+            if (!SenseRules.RoadsKnown(sim)) return;
             // with the hero aside nothing is built at night: every build walks him back into the fight (fault G)
             if (plan.Hero == "aside" && St.Clock.Phase == Phase.Night) return;
             foreach (var need in Needs.Where(n => SpotsLeft(n.Name) > 0).Select(n => (n.Name, score: plan.Scorer!(this, n.Name))).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Name))
@@ -198,28 +201,50 @@ namespace Hollowtide.Headless
         /// The spots need:income may take next, best first (nearest the fire): on the map's safe grid, the ground free, 4 trees of its own
         /// with the camps given (standing and ordered) and leaving each of them 4. Pure: places nothing.
         /// </summary>
-        public List<(Vec2 p, float share)> IncomeSpots(List<Vec2> camps)
+        public List<(Vec2 p, float share)> IncomeSpots(List<Vec2> camps, List<Vec2>? deliver = null)
         {
             int k = T.FindBuilding("lumber_camp");
             if (k < 0 || Barred("lumber_camp")) return new List<(Vec2, float)>();
             var fire = St.Hearthfire.Pos; float radius = T.Buildings[k].WorkRadius, size = T.Buildings[k].Size;
             var trees = SenseRules.Trees(sim, true);
+            deliver ??= BaseBelts();
+            // his "never one belt per maker" (concept learner, fault I: 12 camps, two with nowhere to send wood, 322 belt pieces): a camp's
+            // spot is within JoinReach of where it delivers (a belt going to its purpose, or the base), the nearest first; the default order
+            // (nearest the fire) only breaks ties. Score terms: own trees (a floor), distance to where it delivers, distance to the fire.
+            float Connect(Vec2 p) => deliver.Count == 0 ? float.MaxValue : deliver.Min(d => Vec2.Dist(d, p));
             return SafeGrid().Select(c => new Vec2(c.Item1, c.Item2))
-                .Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp && camps.All(c => Vec2.Dist(c, p) >= size + 1))
+                .Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp && camps.All(c => Vec2.Dist(c, p) >= size + 1) && Connect(p) <= JoinReach)
                 .Select(p => (p, share: SenseRules.GroveShare(p, trees, camps, radius)))
                 .Where(x => x.share >= SenseRules.TreesPerCamp - 0.01f && !Starves(x.p, trees, camps, radius) && sim.World.CheckBuilding(k, x.p, out _) == null)
-                .OrderBy(x => Vec2.Dist(x.p, fire)).ToList();
+                .OrderBy(x => Math.Round(Connect(x.p))).ThenBy(x => Vec2.Dist(x.p, fire)).ToList();
         }
+        /// <summary>The longest belt a new camp may need to reach where it delivers (metres).</summary>
+        public const float JoinReach = 20;
+        /// <summary>Where a camp for the base delivers: every tile of a belt network standing (they all end at the fire or a tower) and the fire's edge.</summary>
+        List<Vec2> BaseBelts()
+        {
+            var grid = sim.World.Grid;
+            var l = LinesOf(sim).SelectMany(x => x.Cells).Select(c => grid.CellCentre(c)).ToList();
+            l.Add(St.Hearthfire.Pos);
+            return l;
+        }
+        /// <summary>
+        /// need:income is the base's (storage) camp: it asks while the pile holds under StorageFloor wood, one camp at a time (a camp counts
+        /// from the moment it is ordered: his "it shouldn't have 12 camps to start with"). A line's camps are need:supply's.
+        /// </summary>
+        public const int StorageFloor = 100;
+        bool StorageWants() => St.PileByItem[St.ItemIndex("wood")] < StorageFloor && !extras.Any(x => x.kind == "lumber_camp" && x.key.StartsWith("need:income") && !(ids.TryGetValue(x.key, out int id) && St.Buildings.TryResolve(id, out int s) && !St.Buildings.Items[s].Rising));
 
         /// <summary>The camps need:income would still put up, in order, if asked again and again (his "once we reached the max, it should say no"): the next spot taken each time, until none is left.</summary>
         public List<(Vec2 p, float share)> IncomeOrder(int most = 40)
         {
             var camps = CampsKnown(); var order = new List<(Vec2, float)>();
+            var deliver = BaseBelts();
             while (order.Count < most)
             {
-                var next = IncomeSpots(camps).FirstOrDefault();
+                var next = IncomeSpots(camps, deliver).FirstOrDefault();
                 if (next.p.x == 0 && next.p.y == 0 && next.share == 0) break;
-                order.Add(next); camps.Add(next.p);
+                order.Add(next); camps.Add(next.p); deliver.Add(next.p);   // its own belt then joins the next camps
             }
             return order;
         }
@@ -235,11 +260,12 @@ namespace Hollowtide.Headless
             if (availCache.TryGetValue(need, out int n)) return n;
             n = need switch
             {
-                "need:income" => IncomeOrder().Count,
+                "need:income" => StorageWants() ? Math.Min(1, IncomeSpots(CampsKnown()).Count) : 0,
                 "need:towers" => TowerRoom(),
-                "need:supply" => IncomeSpots(CampsKnown()).Count == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))])),
+                // a line already getting a camp is covered from the moment it is ordered
+                "need:supply" => joining.Count > 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),
                 "need:walls" => WallRoom(),
-                "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp),
+                "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink),
                 "need:rebuild" => CountBuildings(b => b.Wrecked),
                 "need:grow" => sim.Check(new GrowHearthfire()).Ok ? 1 : 0,
                 "need:upgrade" => CountBuildings(b => !b.Wrecked && !b.Rising && St.IsTower(b) && T.Buildings[b.Kind].Tiers != null && sim.World.TierCount(b.Id) < T.Buildings[b.Kind].Tiers.Length),

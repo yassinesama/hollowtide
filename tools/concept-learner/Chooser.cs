@@ -288,6 +288,7 @@ namespace Hollowtide.ConceptLearner
                 if (Profile) System.Threading.Interlocked.Add(ref NetTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
                 ctx.Said[c] = s;
                 Recorder.Current?.HeroAsk(tick, need, s);
+                Recorder.Current?.NeedAsk(bot, need, s);
                 Recorder.Current?.TraceAsk(bot, need, s, ctx.F);
                 Recorder.Current?.Add(bot.Game.State.Clock.Day, c, s, hidden, s > 0, ctx.F);
                 return s;
@@ -338,6 +339,37 @@ namespace Hollowtide.ConceptLearner
         /// Seconds of the nights the hero spent on each of his choices, as the chooser ranked them (the top one above zero each second he was
         /// asked; sword and bow apart from the places), and seconds with the sword in hand.
         /// </summary>
+        /// <summary>
+        /// His "the thing that should be ranked highest is lumberjack in the first seconds" (23 Nov): on day 1, the first ask where
+        /// need:income is offered while no camp stands: every need offered at that ask with its score (null: never offered so).
+        /// </summary>
+        public Dictionary<string, double> IncomeFirstAsk;
+        public int IncomeFirstAskSecond = -1;
+        readonly Dictionary<string, double> askNow = new Dictionary<string, double>();
+        int askTick = -1; bool incomeAskDone, campEarly; string firstIncomeNote;
+        public void NeedAsk(PlanBot bot, string need, double score)
+        {
+            if (incomeAskDone || !need.StartsWith("need:")) return;
+            int tick = bot.Game.TickCount;
+            if (tick != askTick)
+            {
+                if (IncomeFirstAsk != null) { IncomeFirstAsk = new Dictionary<string, double>(askNow); incomeAskDone = true; return; }
+                askTick = tick; askNow.Clear();
+            }
+            askNow[need] = score;
+            if (need == "need:income" && firstIncomeNote == null) campEarly = bot.Game.State.Clock.Day == 1 && tick / 20 <= 15 && Policy.Extractors(bot.Game) > 0;
+            if (need == "need:income" && firstIncomeNote == null) firstIncomeNote = $"its first offer was on day {bot.Game.State.Clock.Day} at second {tick / 20} with {Policy.Extractors(bot.Game)} camps standing";
+            if (IncomeFirstAsk == null && need == "need:income" && bot.Game.State.Clock.Day == 1 && Policy.Extractors(bot.Game) == 0) { IncomeFirstAsk = askNow; IncomeFirstAskSecond = tick / 20; }
+        }
+        /// <summary>The camp first rule on this game: passes when need:income has the highest score at that ask; the line says the scores.</summary>
+        public bool CampFirst(out string line)
+        {
+            if (IncomeFirstAsk == null) { line = "need:income was never offered on day 1 while no camp stood" + (firstIncomeNote == null ? " (never offered at all)" : $" ({firstIncomeNote})") + (campEarly ? ": a camp already stood within the first 15 seconds, built through another need, which is the rule's aim" : ""); return campEarly; }
+            var ranked = IncomeFirstAsk.OrderByDescending(kv => kv.Value).ToList();
+            line = $"at second {IncomeFirstAskSecond}: " + string.Join(", ", ranked.Select(kv => $"{kv.Key.Replace("need:", "")} {kv.Value:0.00}"));
+            return ranked[0].Key == "need:income";
+        }
+
         /// <summary>The trace of one game (the trace mode only): every score the chooser gave, with the situation and where the hero stood at that tick.</summary>
         public sealed class Ask { public int Tick, Day; public bool Night; public string Need; public double Score; }
         public List<Ask> Trace;
@@ -389,8 +421,39 @@ namespace Hollowtide.ConceptLearner
         public readonly Dictionary<int, int> WoodAtNightfall = new Dictionary<int, int>();
         /// <summary>Per night, wood in the pile at the dawn after it.</summary>
         public readonly Dictionary<int, int> WoodAtDawn = new Dictionary<int, int>();
+        /// <summary>
+        /// Per night, the price (all materials added up) of what stands at nightfall, was built in this game and is not a tower: walls, camps,
+        /// sawmills and the rest. What the map started with is left out (seen at the first look of the game).
+        /// </summary>
+        public readonly Dictionary<int, double> BuiltPriceAtNightfall = new Dictionary<int, double>();
+        HashSet<int> startIds;
+        static double Sum(Cost c) { double x = 0; for (int i = 0; i < c.Counts.Length; i++) x += c.Counts[i]; return x; }
+        double BuiltPrice(Sim sim, bool collect)
+        {
+            var st = sim.State; var T = sim.Content.Tables; double price = 0;
+            for (int s = 0; s < st.Buildings.High; s++)
+            {
+                if (!st.Buildings.IsAlive(s)) continue;
+                var b = st.Buildings.Items[s];
+                if (collect) { startIds.Add(b.Id); continue; }
+                if (b.Wrecked || st.IsTower(b) || startIds.Contains(b.Id)) continue;
+                price += Sum(st.BuildingKindOf(b).Cost);
+            }
+            for (int s = 0; s < st.Walls.High; s++)
+            {
+                if (!st.Walls.IsAlive(s)) continue;
+                var w = st.Walls.Items[s];
+                if (collect) { startIds.Add(w.Id); continue; }
+                if (startIds.Contains(w.Id)) continue;
+                var k = T.Walls[w.Kind];
+                price += Sum(k.FixedCost.IsFree ? k.CostPerTile : k.FixedCost);
+            }
+            return price;
+        }
+
         public void Watch(Sim sim)
         {
+            if (startIds == null) { startIds = new HashSet<int>(); BuiltPrice(sim, true); }
             if (sim.TickCount == watched) return;
             if (sim.State.Clock.Phase != Phase.Night)
             {
@@ -420,6 +483,7 @@ namespace Hollowtide.ConceptLearner
             if (nightSeen != day)
             {
                 int w = st.ItemIndex("wood"); WoodAtNightfall[day] = w < 0 ? 0 : st.PileByItem[w];
+                BuiltPriceAtNightfall[day] = BuiltPrice(sim, false);
                 CoverAtNightfall[day] = Cover("tonight");   // how far tonight's need of damage is covered as the night starts
             }
             nightSeen = day;

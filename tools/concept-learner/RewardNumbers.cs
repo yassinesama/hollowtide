@@ -16,8 +16,8 @@ namespace Hollowtide.ConceptLearner
     {
         public string Version, FilePath;
         public double KillFirst, PerTowerKill, TowerKillsMost, FireLowestMost, FireDamagePer, FireDamageMost, HeroLifePer, HeroLifeMost, HeroDeathEach,
-            HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, TowerPriceOneIn,
-            WoodInPer, WoodInMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, EmptyPer, EmptyMost,
+            HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, BuildingPriceOneIn,
+            LostEarningsPer, LostEarningsMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, EmptyPer, EmptyMost,
             CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, WoodLeftPer, WoodLeftMost, PerSecond, DrillHeroDamagePer, MakersIdlePer, MakersIdleMost;
 
         public static RewardNumbers Load(string file = null)
@@ -52,8 +52,8 @@ namespace Hollowtide.ConceptLearner
                 PerHeroKill = N("hero-kills", "perKill"), HeroKillsMost = N("hero-kills", "most"),
                 TowerDamageMost = N("tower-damage", "most"), TowerDamageHalf = N("tower-damage", "half"),
                 PerAmmoMost = N("damage-per-ammo", "most"), PerAmmoHalf = N("damage-per-ammo", "half"),
-                TowerPriceOneIn = N("tower-price", "oneIn"),
-                WoodInPer = N("wood-in", "per"), WoodInMost = N("wood-in", "most"),
+                BuildingPriceOneIn = N("building-price", "oneIn"),
+                LostEarningsPer = N("lost-earnings", "per"), LostEarningsMost = N("lost-earnings", "most"),
                 WallDamagePer = N("wall-damage", "per"), WallDamageMost = N("wall-damage", "most"),
                 WallPieceEach = N("wall-pieces-lost", "each"), WallPiecesMost = N("wall-pieces-lost", "most"),
                 RepairPer = N("repair-cost", "per"), RepairMost = N("repair-cost", "most"),

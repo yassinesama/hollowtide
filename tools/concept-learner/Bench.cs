@@ -289,6 +289,15 @@ namespace Hollowtide.ConceptLearner
 
         static PlanBot.Plan EcoPlan() { var p = Games.BasePlan(); p.Hero = "scripted"; p.Allow = new HashSet<string> { "lumber_camp" }; return p; }
         /// <summary>The pure economy play on a content: wood into the pile on day 1 and on day 2 (-1 when the night before was lost).</summary>
+        /// <summary>Wood into the pile per day in a camps-only game (the bots' scripts, income always first), for the days the fire stands; at least one day.</summary>
+        public static int[] EcoWoodDays(string contentDir, int nights)
+        {
+            var plan = EcoPlan();
+            plan.Scorer = (bot, need) => need == "need:income" ? 2 : -1;
+            var r = Tournament.Play(contentDir, ContentSet.FromDirectory(contentDir), "concept", Games.Map, 1, nights, plan: plan);
+            return r.Nights.OrderBy(n => n.Night).Select(n => n.PileAdded).ToArray();
+        }
+
         public static (int day1, int day2) EcoWood(string contentDir)
         {
             var plan = EcoPlan();

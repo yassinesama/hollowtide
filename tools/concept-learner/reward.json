@@ -1,5 +1,5 @@
 {
- "version": "2026-11-23 night f: as e, plus a cost for the seconds camps and sawmills stand without delivering",
+ "version": "2026-11-23 night g: as f; every building is charged a share of its price, as towers already were (walls, camps, sawmills, anything built); and wood brought in is now counted as lost earnings against the best a day can bring, so a late first camp costs points",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -196,11 +196,11 @@
    ]
   },
   {
-   "key": "tower-price",
-   "name": "the price of towers",
-   "plain": "Costs one point for every {oneIn} of materials spent on each tower.",
-   "what": "Each tower standing that night is charged a share of what it cost to build (all its materials counted), so the cheapest build that wins scores best. Nothing pays for a tower as such.",
-   "points": "each tower's price divided by {oneIn}, no cap",
+   "key": "building-price",
+   "name": "the price of what was built",
+   "plain": "Costs one point for every {oneIn} of materials spent on each thing built.",
+   "what": "Everything built and standing when the night starts is charged a share of what it cost (all its materials counted): towers, walls, camps, sawmills. So the cheapest build that wins scores best, and nothing pays for a building as such. What the map starts with is not charged, except its own tower.",
+   "points": "the price of each thing standing that night divided by {oneIn}, no cap",
    "numbers": {
     "oneIn": 5
    },
@@ -211,28 +211,32 @@
     "towers"
    ],
    "choices": [
-    "need:towers"
-   ]
+    "need:towers",
+    "need:walls"
+   ],
+   "note": "Charged again each night the thing still stands. A tower is counted from the towers that fought that night; everything else from what stands at nightfall and was not there when the game began."
   },
   {
-   "key": "wood-in",
-   "name": "wood into the pile",
-   "plain": "Earns up to {most} points for wood brought in that day, if the night is held.",
-   "what": "Wood that reached the pile that day earns points, but only when the night after it was held: on a lost night unspent wood is the fault, not a merit.",
-   "points": "a point per {per} wood, up to {most}",
+   "key": "lost-earnings",
+   "name": "lost earnings",
+   "plain": "Costs up to {most} points a day for wood that was not earned because camps came late or were missing.",
+   "what": "Building camps as early as possible brings more wood later. Each day, the wood that reached the pile is compared with the best that day can bring (a game where the bots' scripts build only camps, from the first second). The wood missing costs points, so each second a first camp is late costs a little. The cap is under what covering tonight's wave pays, so it never pays to starve the night to chase wood.",
+   "points": "a point per {per} wood missing against the day's best, up to {most}",
    "numbers": {
-    "per": 10
+    "per": 15
    },
-   "most": 30,
-   "sign": "earns",
-   "when": "only a night that was held (the fire still stands at dawn)",
+   "most": 55,
+   "sign": "costs",
+   "when": "every night played, for the day before it",
    "inputs": [
+    "plan:camp:net",
     "supply:wood"
    ],
    "choices": [
     "need:income",
     "hero:gather"
-   ]
+   ],
+   "note": "The day's best is measured once per run from the game record (camps only). It moves to the bots' own lost earnings numbers (plan:lost:today, plan:towers:slack) when they exist; the curve's recipe says which is in use."
   },
   {
    "key": "wall-damage",

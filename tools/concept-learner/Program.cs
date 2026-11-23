@@ -38,6 +38,7 @@ namespace Hollowtide.ConceptLearner
             Policy.Profile = a.GetValueOrDefault("profile", "no") == "yes";
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
             // the reward's numbers: reward.json beside the built program (a pinned program keeps its own copy), or --reward <file>
+            Games.BestWoodContent = content;
             try { Games.RW = RewardNumbers.Load(a.TryGetValue("reward", out var rwf) ? rwf : null); }
             catch (InvalidOperationException e) { Console.WriteLine("reward.json: " + e.Message); return 2; }
             if (a.TryGetValue("camp-cap", out var cap)) Policy.CampCap = int.Parse(cap);
@@ -249,6 +250,28 @@ namespace Hollowtide.ConceptLearner
         /// in that kind of game only, on top of the reward below (which already pays a shorter night): a point per 20 damage he deals
         /// (uncapped); the walls count as in every kind (damage graded, a piece lost a big step). Clean (no fire damage, no piece lost) is reachable by good play and pays its 300 as everywhere.
         /// </summary>
+        /// <summary>
+        /// The best wood a day can bring into the pile: measured once per run, on the run's own content, by a game where the bots' scripts
+        /// build only camps from the first second (Bench.EcoWoodDays). A day past the ones measured reads the last one measured.
+        /// </summary>
+        public static string BestWoodContent;
+        static double[] bestWood;
+        static readonly object bestLock = new object();
+        public const string BestWoodFrom = "the game record: wood into the pile per day in a camps-only game of the bots' scripts (not yet the bots' plan:lost facts)";
+        public static double BestWood(int day)
+        {
+            if (bestWood == null)
+                lock (bestLock)
+                    if (bestWood == null)
+                    {
+                        var keep = Recorder.Current;
+                        try { bestWood = BestWoodContent == null ? new double[0] : Bench.EcoWoodDays(BestWoodContent, 4).Select(x => (double)x).ToArray(); }
+                        finally { Recorder.Current = keep; }
+                    }
+            if (bestWood.Length == 0) return 0;
+            return bestWood[Math.Min(day, bestWood.Length) - 1];
+        }
+
         public static double DrillReward(Tournament.GameResult r, Recorder rec)
         {
             double s = Reward(r, rec);
@@ -274,6 +297,10 @@ namespace Hollowtide.ConceptLearner
                 double heroDealt = n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value);
                 s += RW.HeroDamageMost * heroDealt / (heroDealt + RW.HeroDamageHalf) + Math.Min(RW.HeroKillsMost, RW.PerHeroKill * HeroKills(n));
                 fireSoFar += n.CoreDamage;
+                // lost earnings (23 Nov, his "manque a gagner ... building resource as early as possible leads to more resources later"): the
+                // wood missing that day against the best the day can bring (BestWood), a point per so much, capped under what tonight covered pays
+                double bestWood = BestWood(n.Night);
+                if (bestWood > 0) s -= Math.Min(RW.LostEarningsMost, Math.Max(0, bestWood - n.PileAdded) / RW.LostEarningsPer);
                 // a maker that stands without delivering (23 Nov, "a lumberjack created but not supplying should probably accumulate some
                 // negative point"): the seconds of the day camps and sawmills stood idle, by the game's own reason, all makers added up
                 s -= Math.Min(RW.MakersIdleMost, n.IdleProducerSeconds.Values.Sum() / RW.MakersIdlePer);
@@ -290,11 +317,11 @@ namespace Hollowtide.ConceptLearner
                     {
                         int k = T.FindBuilding(t.Kind); if (k < 0) continue;
                         var cost = T.Buildings[k].Cost;
-                        for (int i = 0; i < cost.Items.Length; i++) s -= cost.Counts[i] / RW.TowerPriceOneIn;
+                        for (int i = 0; i < cost.Items.Length; i++) s -= cost.Counts[i] / RW.BuildingPriceOneIn;
                     }
-                    // the economy left for the next days: wood that reached the pile that day (a point per 10, up to 30), only when that night
-                    // was held: on a lost night unspent wood is the fault, not a merit (23 Nov)
-                    if (n.Night <= Held(r)) s += Math.Min(RW.WoodInMost, n.PileAdded / RW.WoodInPer);
+                    // and everything else built is charged the same share (23 Nov, decided for him after "it starts first by laying a wall"):
+                    // walls, camps, sawmills standing at nightfall that the map did not start with
+                    if (rec.BuiltPriceAtNightfall.TryGetValue(n.Night, out double built)) s -= built / RW.BuildingPriceOneIn;
                     // walls (23 Nov, "count the damage but then once a piece is lost, is like a big loss"): the damage is a graded, modest term
                     // (a point per 50, up to 40 at 2,000: it tells 300 from 1,500), a piece lost is a big step on its own: 60 each, up to 180
                     s -= Math.Min(RW.WallDamageMost, b.WallsTaken / RW.WallDamagePer) + Math.Min(RW.WallPiecesMost, RW.WallPieceEach * b.WallsLost) + Math.Min(RW.RepairMost, b.RepairCost / RW.RepairPer);

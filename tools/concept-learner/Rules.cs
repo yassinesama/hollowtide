@@ -85,6 +85,7 @@ namespace Hollowtide.ConceptLearner
                         }
                         case "balanced-wood":
                         case "camps-joined":
+                        case "camp-first":
                         {
                             if (!brain) { sb.AppendLine($"  skipped (BRAIN, on demand: --brain yes) | {rule["words"]}"); continue; }
                             bn ??= Brain(content);
@@ -92,6 +93,11 @@ namespace Hollowtide.ConceptLearner
                             {
                                 measured = $"wood left at nightfall {bn.Left:0}, wood into the pile over day 1 {bn.Earned:0} (weights: generation {bn.Generation})";
                                 ok = bn.Left >= (double)rule["leftMin"] && bn.Left <= (double)rule["leftMax"] && bn.Earned >= (double)rule["earnedMin"] && bn.Earned <= (double)rule["earnedMax"];
+                            }
+                            else if ((string)rule["measure"] == "camp-first")
+                            {
+                                measured = $"{bn.CampFirst.Count(x => x.ok)} of {bn.CampFirst.Count} test games rank the camp first (weights: generation {bn.Generation}); " + string.Join("; ", bn.CampFirst.Select(x => $"seed {x.seed} {x.line}"));
+                                ok = bn.CampFirst.All(x => x.ok);
                             }
                             else
                             {
@@ -155,7 +161,7 @@ namespace Hollowtide.ConceptLearner
             return 3000;
         }
 
-        sealed class BrainNumbers { public double Left, Earned, NotJoined, Camps; public int Generation; }
+        sealed class BrainNumbers { public double Left, Earned, NotJoined, Camps; public int Generation; public List<(ulong seed, bool ok, string line)> CampFirst; }
 
         /// <summary>The trained chooser on night 1 of the four test games: the means of what the brain rules read.</summary>
         static BrainNumbers Brain(string content)
@@ -171,6 +177,7 @@ namespace Hollowtide.ConceptLearner
             return new BrainNumbers
             {
                 Generation = st.Generation,
+                CampFirst = Enumerable.Range(0, seeds.Count).Select(i => { bool ok = recs[i].CampFirst(out string l); return (seeds[i], ok, l); }).ToList(),
                 Left = recs.Average(r => r.WoodAtNightfall.TryGetValue(1, out int w) ? w : 0),
                 Earned = first.Count == 0 ? 0 : first.Average(n => n.PileAdded),
                 NotJoined = first.Count == 0 ? 0 : first.Average(n => n.NotConnectedAtDusk),

@@ -38,7 +38,7 @@ namespace Hollowtide.ConceptLearner
                     ["stage"] = Games.Stage, ["allow"] = Games.Stages["stages"][Games.Stage]["allow"], ["campCap"] = Policy.CampCap, ["reward"] = Games.RewardVersion,
                     ["hiddenUnits"] = Policy.Hidden2 > 0 ? $"{Policy.Hidden} then {Policy.Hidden2}" : Policy.Hidden.ToString(), ["draw"] = int.Parse(a.GetValueOrDefault("draw", "0")), ["weights"] = Policy.Size, ["population"] = int.Parse(a.GetValueOrDefault("pop", "48")), ["seedsPerRound"] = int.Parse(a.GetValueOrDefault("train-seeds", "3")),
                     ["kinds"] = new JArray(Games.Kinds.Select(k => $"{k.Name} x{k.Weight}")), ["variants"] = "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
-                    ["startedFrom"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh weights" : "kept weights", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
+                    ["lostEarningsFrom"] = Games.BestWoodFrom, ["startedFrom"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh weights" : "kept weights", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
                 },
                 ["points"] = new JArray(),
             };
@@ -93,6 +93,12 @@ namespace Hollowtide.ConceptLearner
                     point["towers"] = bots.Count == 0 ? 0 : Math.Round(bots.Average(b => (double)b.Towers.Count), 1);
                     point["camps"] = firsts.Count == 0 ? 0 : Math.Round(firsts.Average(n => (double)(n.StandingAtDusk.TryGetValue("lumber_camp", out int c) ? c : 0)), 1);
                     point["woodLeft"] = Math.Round(recs.Average(r => (double)(r.WoodAtNightfall.Count == 0 ? 0 : r.WoodAtNightfall.Values.Last())), 1);
+                }
+                if (kd.Name == "together")
+                {
+                    // the camp first rule (BRAIN), on the real game: day 1, the first ask where need:income is offered and no camp stands
+                    var cf = Enumerable.Range(0, seeds.Count).Select(i => { bool ok = recs[i].CampFirst(out string l); return (seed: seeds[i], ok, l); }).ToList();
+                    point["campFirst"] = new JObject { ["passes"] = cf.Count(x => x.ok), ["of"] = cf.Count, ["rule"] = "day 1, the first ask where need:income is offered and no camp stands: it has the highest score of the needs offered", ["asks"] = new JArray(cf.Select(x => $"seed {x.seed} {(x.ok ? "passes" : "FAILS")}: {x.l}")) };
                 }
                 if (kd.Name == "together") heroTogether = new JObject(recs[0].HeroSeconds.Select(kv => new JProperty(kv.Key.Replace("hero:", ""), kv.Value)));
                 if (kd.Name == "hero drill")

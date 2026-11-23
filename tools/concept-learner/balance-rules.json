@@ -98,5 +98,13 @@
   "balancedSpends": 230,
   "firstMinutes": 120,
   "what": "from the rows, no game played: camps capped (the number here until the cap is a row), each sustaining what 4 trees regrow, built as early as the wood allows, then sawmills; the second the fire's level 2 price is in the pile, for pure economy and for a balanced player who also pays towers and a wall (balancedSpends wood)"
+ },
+ {
+  "id": "camp-ranked-first",
+  "date": "2026-11-23",
+  "words": "the thing that should be ranked highest is lumberjack in the first seconds",
+  "way": "BRAIN",
+  "measure": "camp-first",
+  "what": "the trained chooser's four test games, day 1: at the first ask where need:income is offered and no camp stands, need:income has the highest score of all the needs offered (the scores are listed when it fails); it also passes when a camp already stands within the first 15 seconds, built through another need; written in every curve point as campFirst"
  }
 ]

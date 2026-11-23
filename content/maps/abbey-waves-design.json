@@ -139,19 +139,9 @@
     "rift_a": [],
     "rift_b": [
      {
-      "enemy": "runner",
-      "count": 8,
+      "enemy": "runner_baby",
+      "count": 6,
       "groups": 3
-     },
-     {
-      "enemy": "bat",
-      "count": 2,
-      "groups": 2
-     },
-     {
-      "enemy": "bone_archer",
-      "count": 3,
-      "groups": 2
      }
     ]
    }

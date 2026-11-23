@@ -612,6 +612,26 @@ namespace Hollowtide.Headless
                 var lone = Standing(sim, "lumber_camp").Where(c => { var (js, cs) = (new List<int>(), new List<int>()); sim.World.OutputNetwork(c.id, js, cs); return js.Count == 0 && cs.Count == 0; }).ToList();
                 return lone.Count == 0 ? null : $"{lone.Count} of {Standing(sim, "lumber_camp").Count()} camps joined to nothing at nightfall: {At(lone)}; " + string.Join("; ", bot.Log.Where(l => lone.Any(c => l.Contains($"({c.at.x:0},{c.at.y:0})"))).Take(6)) + " | " + string.Join("; ", bot.Skipped.TakeLast(3));
             }),
+            // Concept learner, 23 Nov, night 2: 16 of 24 towers never fired, all put up on day 2 east of the road and empty 27 to 92 s. The abbey
+            // over two days with the needs asked in a fixed order: at the second nightfall every tower that stood 30 s or more holds shots.
+            ("need:towers abbey-day-2-towers-fed-at-nightfall", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var order = new Dictionary<string, double> { ["need:towers"] = 4, ["need:supply"] = 3, ["need:income"] = 2, ["need:planks"] = 1 };
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => b.Game.State.Clock.Day >= 2 && c == "need:towers" ? 9 : order.GetValueOrDefault(c) });   // towers mostly on day 2, as the learner's game
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                var stoodAt = new Dictionary<int, int>();
+                for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2 && sim.State.Clock.Phase == Phase.Night); t++)
+                {
+                    bot.Step(); bot.Credit.Observe(sim.Tick());
+                    if (t % 20 == 0) foreach (var tw in Standing(sim, "arrow_tower").Concat(Standing(sim, "volley_tower"))) if (!stoodAt.ContainsKey(tw.id) && sim.World.Buildings.TryResolve(tw.id, out int x) && !sim.World.Buildings.items[x].Rising) stoodAt[tw.id] = t;
+                }
+                int now = (int)sim.TickCount;
+                var empty = stoodAt.Where(kv => now - kv.Value >= 30 * SimTime.TicksPerSecond && sim.World.Buildings.TryResolve(kv.Key, out int x) && (sim.World.Buildings.items[x].Shots == null || sim.World.Buildings.items[x].Shots.Sum() == 0))
+                                   .Select(kv => { sim.World.Buildings.TryResolve(kv.Key, out int x); return sim.World.Buildings.items[x].Pos; }).ToList();
+                return empty.Count == 0 ? null : $"{empty.Count} of {stoodAt.Count} towers empty at the second nightfall: " + string.Join(", ", empty.Select(p => $"({p.x:0},{p.y:0})")) + " | " + string.Join("; ", bot.Skipped.TakeLast(3));
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

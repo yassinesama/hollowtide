@@ -15,16 +15,16 @@ Needs and facts (6f8aa1eb, fixed FactNames), supply lines (d8ebb359), walls (220
 
 ## Since the compact note
 
-Committed: night 2 lines count real delivery and branches start with an overflow junction, camp cap from rules 109 (f8d59ec7); Facts() once a tick (cdf360f3); hero:forward and hero:wall actually carried out (the move list lacked hero:wall in 4cde0370). Nothing of mine uncommitted.
+Committed: night 2 lines count real delivery and branches start with an overflow junction, camp cap from rules 109 (f8d59ec7); Facts() once a tick (cdf360f3); hero:forward, hero:wall carried out (ee5fa0bf); the hero's day work from the brain (hero:gather, hero:carry, their facts) and the sawmill one tile off its storage belt, fed by one piece (399e60f6: touching the belt it drank all its wood); the coverage arithmetic in damage per kind single/blast/air with cover:<tonight|next>:* facts, towers:ask retired, need:towers builds for the largest gap with the best damage per wood (210d76ab). Nothing of mine uncommitted. Commit messages carry no AI attribution line (the repo's rule; a gate refuses it).
 
-## Queue, in order (design's)
+Reminders: the gate's shared build breaks when another session leaves half an edit (core's Content.cs once): tell its owner. Hero needs are in PlanBot.HeroNeedList (not NeedsOf); "hero": "scripted" keeps the fixed hero for benches. Guard run: make concept-learner-chunk ARGS="eval --nights 2 --record no".
 
-1. Night 2 faults: sawmills only where wood flows and not one per storage line, towers east of the road fed or not built; the volley tower on a line with what it eats.
-2. Facts(): per family caches if the learner still finds it slow after cdf360f3.
-3. Coverage arithmetic: towers missing per kind tonight and next night, from the rows and the wave, with the hero's share, and the materials gap (planks for volleys); make bots-counter; tests on a temp content copy.
-4. The economy planner over two days (day lengths from the clock, a minimum night length).
-5. Belt merging of base belts and overflow; the belts must look right in Replays (one belt, towers both sides, makers merged): send design the make bots-where picture when fit to be watched.
-6. Makers as one mechanism from the rows (gatherers by node, refiners on a belt carrying what they eat) up to stone and iron arrows.
-7. Per maker state (working, starved, blocked) and delivered against expected; closed wall lines fact; the broken wall piece test for hero "taken"; the learner's night numbers list (losses, deliveries, upgrades).
-8. his-layout when he plays one (steps sent to design; make his-bases exists, his-layout to build).
-9. Fault K (an idle third tower by the base) with a narrower rule, guarded.
+## Queue, in order (design's, 23 Nov late)
+
+1. Upgrades as a way to close a coverage gap (the script picks a new tower or upgrading standing ones of that kind, by damage gained per wood, and says which); the catapult test once stone opens.
+2. The gate rule (always on: a wall line closing a road gets one gate on the hero's way to his forward place, when the pile pays it; the map's walls included) and the reach facts (hero:at:<place>:reach 0/1, a place he cannot walk to masked; walls:gate-missing). A gate costs 15 wood and 4 planks a tile.
+3. Belt merging of base belts and overflow; the belts must look right in Replays (one belt, towers both sides through junctions, makers merged): send design the make bots-where picture when fit to be watched.
+4. Makers as one mechanism from the rows (gatherers by node, refiners on a belt carrying what they eat) up to stone and iron arrows; sawmills only where wood flows, not one per storage line.
+5. Closed wall lines fact (walls:lines); per maker state (working, starved, blocked) and delivered against expected; the broken wall piece test for hero "taken"; the learner's night numbers list (losses, deliveries, upgrades).
+6. Tower spots on the east plateau (today no line crosses the road, so the plateau is never offered); towers east of the road fed or not built.
+7. A base fit to be watched: the economy planner over two days; his-layout when he plays one; fault K (an idle third tower by the base) with a narrower rule, guarded.

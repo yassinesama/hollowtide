@@ -1084,6 +1084,8 @@ namespace Hollowtide.Headless
             bool goStand = St.Clock.Phase == Phase.Night || (St.Clock.Phase == Phase.Dusk && St.Clock.SecondsLeftInPhase < 12);
             if (goStand)
             {
+                // a bot of needs whose hero fights: at the stack point behind the innermost wall, stepping back when hurt (StackStand)
+                if (plan.Scorer != null && plan.Hero == "fight") { StackStand(); return; }
                 if (heroStandDay == St.Clock.Day) return;
                 var at = plan.Hero == "aside" ? Aside() : standSpot is Vec2 ss ? OffTheRoad(ss) : Stand();
                 if (sim.Apply(new HeroMove(at)).Ok) heroStandDay = St.Clock.Day;

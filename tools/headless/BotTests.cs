@@ -660,6 +660,26 @@ namespace Hollowtide.Headless
                 var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
                 return hungry.Count == 0 ? null : $"{hungry.Count} of {fresh.Count} towers unfed: {At(hungry)}; " + string.Join("; ", bot.Log.Where(l => l.Contains("lengthen")).Take(3));
             }),
+            // The hero bench (23 Nov): parked by the fire the runners reach his bow only at the fire. Night 1's runners, the hero alone behind the
+            // map's wall: he stands where the wall holds them in his reach and kills most of them.
+            ("hero stands-at-the-stack-point", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner", 15));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0, kills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by)) { kills++; if (Ids.Kind(by) == Ids.KindUnit) heroKills++; }
+                    }
+                }
+                return heroKills >= 10 ? null : $"the hero killed {heroKills} of 15 (fire {sim.State.Hearthfire.Hp:0}); he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

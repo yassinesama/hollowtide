@@ -402,6 +402,28 @@ namespace Hollowtide.Headless
             Blocked(need, why);
         }
 
+        /// <summary>
+        /// The hero's night stand (design, from the hero bench: parked by the fire the runners reach his 12 m bow only at the fire; behind the
+        /// gate on the road 19 of 20 died): on the monsters' road, 5 m on the base side of the innermost wall across it, so the wall holds every
+        /// group inside his reach and none slips past him; 8 m further back while his life is under 40 percent. No wall across the road: 10 m
+        /// out from the fire on the road. Checked every second at night; he only walks when the spot changes by 2 m or more.
+        /// </summary>
+        void StackStand()
+        {
+            var fire = St.Hearthfire.Pos; var h = St.Hero;
+            var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            if (road.Count == 0) return;
+            var mids = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+            var crossing = road.Where(q => mids.Any(m => Vec2.DistSq(m, q) < 2.25f)).OrderBy(q => Vec2.Dist(q, fire)).Select(q => (Vec2?)q).FirstOrDefault();
+            float want = crossing is Vec2 c ? Vec2.Dist(c, fire) - 5 : 10;
+            if (h.MaxHp > 0 && h.Hp < 0.4f * h.MaxHp) want -= 8;
+            want = Math.Max(3, want);
+            var at = road.OrderBy(q => Math.Abs(Vec2.Dist(q, fire) - want)).First();
+            if (lastStand is Vec2 ls && Vec2.Dist(ls, at) < 2 && Vec2.Dist(h.Pos, at) < 3) return;
+            if (sim.Apply(new HeroMove(at)).Ok) { lastStand = at; Did("offroad", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero stands at ({at.x:0},{at.y:0}) behind the wall"); }
+        }
+        Vec2? lastStand;
+
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>
         HashSet<(int, int)>? safeGrid;
         HashSet<(int, int)> SafeGrid()

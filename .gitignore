@@ -56,6 +56,8 @@ unity/.build-lock/
 unity/.build-grant
 # 23 Nov: the tickets of runs waiting for that lock, served in arrival order
 unity/.build-queue/
+# 23 Nov: the small mutex for taking, joining and leaving a shared turn
+unity/.build-lock-mutex/
 
 # shift-world's staging of bridge changes against an unsynced sim; Unity does not read it
 unity/.tile-rework/

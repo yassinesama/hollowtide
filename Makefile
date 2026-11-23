@@ -64,13 +64,15 @@ HEADLESS = $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
 # 22 Nov (design): the learner (feed-the-towers-learner, tools/learner/) trains overnight in chunks. Each chunk is a heavy CPU job, so it
 # holds the build lock like a bot run: a Unity build or the push gate waits for the chunk to end, and a chunk waits for them.
 # tools/learner/chunk.sh is the learner's own script; ARGS passes its options. make learner-chunk ARGS="..."
+# 23 Nov (his decision: both learners train at once, 6 games each on the 12 cores): --pair lets one chunk of each learner share a
+# turn; a build, a test run, a bot run or the push waiting ahead still goes before the next chunk (unity/tools/with-lock.sh).
 learner-chunk:
-	$(LOCK_ONLY) bash tools/learner/chunk.sh $(ARGS)
+	$(LOCK_ONLY) --pair learner bash tools/learner/chunk.sh $(ARGS)
 
 # 23 Nov (design): the concept learner (feed-the-towers-concept-learner, tools/concept-learner/) runs the same way: its own
 # tools/concept-learner/chunk.sh under the build lock, served in arrival order. make concept-learner-chunk ARGS="..."
 concept-learner-chunk:
-	$(LOCK_ONLY) bash tools/concept-learner/chunk.sh $(ARGS)
+	$(LOCK_ONLY) --pair concept-learner bash tools/concept-learner/chunk.sh $(ARGS)
 
 # 23 Nov (design): the build lock serves in arrival order, so a run that ends and asks again waits behind runs already waiting.
 # Proven on a lock of its own (never the real one), about 12 seconds; the push check runs it too.

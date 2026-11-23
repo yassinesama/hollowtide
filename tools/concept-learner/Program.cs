@@ -114,7 +114,7 @@ namespace Hollowtide.ConceptLearner
 
         /// <summary>
         /// The reward (23 Nov), two lists together. Steps on the way, so there is something to climb before a night is ever held, per night
-        /// played: up to 20 for towers holding shots at its dusk against what that night asks for, 5 when a tower killed at all, a quarter
+        /// played: up to 20 for towers holding shots when its night starts against what that night asks for, 5 when a tower killed at all, a quarter
         /// point per tower kill up to 25, up to 30 for the fire's lowest life. His list, "high is good, low is good": up to 20 for damage
         /// dealt by towers, up to 10 for damage per item of ammo ("better supply, better opti"); and taken away: up to 20 for damage to the
         /// fire, up to 15 for damage taken by walls ("means we kill before they land") and 5 per wall piece lost up to 15, up to 10 for the

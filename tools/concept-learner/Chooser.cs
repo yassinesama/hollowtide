@@ -31,8 +31,9 @@ namespace Hollowtide.ConceptLearner
             ("runners", "a crowd of fast small monsters comes tonight"),
             ("burners", "monsters that burn wood come from tomorrow on"),
             ("boss", "a boss comes on the next night"),
+            ("nightfall", "time until the night starts, the dusk included (towers may go up through dusk, his call of 23 Nov): 10 minutes as 1, 0 at night"),
         };
-        const int Wood = 2, Fire = 5, Hurt = 6, Tank = 7, Runners = 8, Burners = 9, Boss = 10;
+        const int Wood = 2, Fire = 5, Hurt = 6, Tank = 7, Runners = 8, Burners = 9, Boss = 10, Nightfall = 11;
 
         public static (string Name, string What)[] Parts { get; private set; } = Own;
         public static int Size => Parts.Length;
@@ -63,6 +64,9 @@ namespace Hollowtide.ConceptLearner
             f[Runners] = SenseRules.RunnerNight(sim, day) ? 1 : 0;
             f[Burners] = day >= SenseRules.BurnNight(sim) - 1 ? 1 : 0;
             f[Boss] = st.NextNight.Any(g => g.Boss && g.Count > 0) ? 1 : 0;
+            var clock = st.Clock;
+            double toNight = clock.Phase == Phase.Night ? 0 : clock.SecondsLeftInPhase + (clock.Phase == Phase.Day ? sim.Content.Calendar.DuskSeconds : 0);
+            f[Nightfall] = Math.Min(1.0, toNight / 600.0);
             var facts = bot.Facts();
             if (facts.Count != Size - Own.Length) throw new InvalidOperationException($"the bot gave {facts.Count} facts, its FactNames list has {Size - Own.Length}");
             for (int i = 0; i < facts.Count; i++) { double x = facts[i].Value; f[Own.Length + i] = x / (1 + Math.Abs(x)); }
@@ -265,19 +269,22 @@ namespace Hollowtide.ConceptLearner
         public readonly Dictionary<(int concept, string tag), Cell> Cells = new Dictionary<(int, string), Cell>();
         public readonly Dictionary<(int concept, int night), Cell> ByNight = new Dictionary<(int, int), Cell>();
 
-        /// <summary>Per day, at the first moment of its dusk: towers holding shots, towers standing, towers that night asks for (the bots' facts towers:ready, towers, towers:ask and dusk).</summary>
+        /// <summary>
+        /// Per day, at the moment its night starts (the end of dusk: towers may go up through dusk, so this is when "ready" is counted and
+        /// paid): towers holding shots, towers standing, towers that night asks for (the bots' facts towers:ready, towers, towers:ask).
+        /// </summary>
         public readonly SortedDictionary<int, (int ready, int towers, int ask)> AtDusk = new SortedDictionary<int, (int, int, int)>();
-        /// <summary>Light: only the dusk counts are kept (training games: the reward reads them), not the advice cells.</summary>
+        /// <summary>Light: only the nightfall counts are kept (training games: the reward reads them), not the advice cells.</summary>
         public bool Light;
         /// <summary>The bot of this game (its per night numbers are read after the game: towers empty, ammo, damage dealt, walls, repair).</summary>
         public PlanBot Bot;
 
         public void Add(int day, int concept, double score, double hidden, bool yes, double[] f)
         {
-            if (!AtDusk.ContainsKey(day))
+            if (!AtDusk.ContainsKey(day) && f[Situation.Index("nightfall")] <= 0)
             {
-                int dusk = Situation.Index("dusk"), ready = Situation.Index("towers:ready"), towers = Situation.Index("towers"), ask = Situation.Index("towers:ask");
-                if (dusk >= 0 && ready >= 0 && towers >= 0 && ask >= 0 && f[dusk] <= 0)
+                int ready = Situation.Index("towers:ready"), towers = Situation.Index("towers"), ask = Situation.Index("towers:ask");
+                if (ready >= 0 && towers >= 0 && ask >= 0)
                     AtDusk[day] = ((int)Math.Round(Situation.Raw(f[ready])), (int)Math.Round(Situation.Raw(f[towers])), (int)Math.Round(Situation.Raw(f[ask])));
             }
             if (Light) return;

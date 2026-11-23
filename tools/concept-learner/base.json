@@ -45,6 +45,12 @@
    "part": "wood",
    "weight": -0.8,
    "why": "the need for income falls as the pile of wood fills"
+  },
+  {
+   "need": "need:towers",
+   "part": "nightfall",
+   "weight": -0.6,
+   "why": "towers may wait while wood piles up in the morning and go up as nightfall nears (he allows building through dusk)"
   }
  ],
  "hero": "aside"

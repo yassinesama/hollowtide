@@ -24,12 +24,14 @@ namespace Hollowtide.View
             map.GridRampRun = Hollowtide.Core.Grid.RampRunMetres;
             map.Name = mapData.Name; map.Width = mapData.Width; map.Height = mapData.Height;
             var nodes = st.Nodes;
+            var trees = new Dictionary<(float, float), string>();   // 23 Nov: a node's map entry is found by its spot (the rules keep no map id per node)
+            foreach (var mn in mapData.Nodes) if (mn.Tree != null) trees[(mn.Pos.x, mn.Pos.y)] = mn.Tree;
             for (int slot = 0; slot < nodes.High; slot++)
             {
                 if (!nodes.IsAlive(slot)) continue;
                 ref readonly var n = ref nodes.Get(slot);
                 if (n.Kind < 0) continue;
-                map.Nodes.Add(new NodeView { SimId = n.Id, Id = "node" + n.Id, Kind = st.NodeKindName(n.Kind), X = n.Pos.x, Y = n.Pos.y, Radius = n.Radius, Purity = n.Purity, Amount = (int)n.Remaining });
+                map.Nodes.Add(new NodeView { SimId = n.Id, Id = "node" + n.Id, Kind = st.NodeKindName(n.Kind), X = n.Pos.x, Y = n.Pos.y, Radius = n.Radius, Purity = n.Purity, Amount = (int)n.Remaining, Tree = trees.TryGetValue((n.Pos.x, n.Pos.y), out var tree) ? tree : null });
             }
             // The fords are read from the map file itself: the sim does not keep them (only the look needs them).
             var rawMap = Newtonsoft.Json.Linq.JObject.Parse(mapText);

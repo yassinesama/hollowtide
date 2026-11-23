@@ -449,13 +449,7 @@ namespace Hollowtide.Game
             var r = new MapRow { Data = m, Id = m.Key.StartsWith(Catalog.MapPrefix, StringComparison.Ordinal) ? m.Key.Substring(Catalog.MapPrefix.Length) : m.Key, Name = m.Name == NoName ? null : m.Name, MaxRing = m.MaxRing };
             if (m.Raw?["plateaus"] is JArray plateaus)
                 foreach (var p in plateaus) r.PlateauHeights.Add(p is JObject po ? J.F(po, "height", DefaultPlateauHeight) : DefaultPlateauHeight);
-            if (m.Raw?["nodes"] is JArray nodes)
-                foreach (var n in nodes)
-                {
-                    if (!(n is JObject no) || !(J.S(no, "tree") is string tree)) continue;
-                    r.NodeTree ??= new Dictionary<string, string>();
-                    if (J.S(no, "id") is string id) r.NodeTree[id] = tree;
-                }
+            foreach (var n in m.Nodes) if (n.Tree != null && n.Name != null) (r.NodeTree ??= new Dictionary<string, string>())[n.Name] = n.Tree;   // 23 Nov: read once, by MapData
             return r;
         }
     }

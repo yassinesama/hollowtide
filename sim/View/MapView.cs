@@ -148,6 +148,7 @@ namespace Hollowtide.Bridge
     {
         public int SimId;
         public string Id, Kind;
+        public string Tree;   // 23 Nov (world: the map's per node "tree" never reached the drawing, keyed by map ids it cannot see): the map's "tree" word, null when none
         public float X, Y, Radius, Purity;
         public int Amount;
     }

@@ -8,7 +8,7 @@ using Newtonsoft.Json.Linq;
 namespace Hollowtide.Game
 {
     // A map as read from its file: ground, water, mountains, plateaus and ramps, nodes, rifts, ruins, what stands at the start, lanes, its own switches.
-    public sealed class MapNode { public string Name; public string Kind; public Vec2 Pos; public float Radius; public float Amount; public float Purity = 1; }
+    public sealed class MapNode { public string Name; public string Kind; public Vec2 Pos; public float Radius; public float Amount; public float Purity = 1; /** <summary>23 Nov: the node's "tree" word ("pine", "leafy"), for the drawing (NodeView.Tree); null when it names none.</summary> */ [SaveAdded(28)] public string Tree; }
     /// <summary>A lake or a river (Kind "river": its tiles are river, swimmers take it; Fords are tiles walked and swum).</summary>
     public sealed class MapWater { public string Name; public Vec2[] Polygon; public bool Freezes; public bool River; public List<Vec2> Fords = new List<Vec2>(); }
     /// <summary>Solid rock: walked round by everyone on the ground, flown over by flyers, never built on.</summary>
@@ -273,7 +273,7 @@ namespace Hollowtide.Game
                     m.Nodes.Add(new MapNode
                     {
                         Name = (string)n["id"], Kind = J.S(n, "kind"), Pos = V(n["pos"]),
-                        Radius = J.F(n, "radius", 2.5f) * tile, Amount = J.F(n, "amount", 100), Purity = J.F(n, "purity", 1),
+                        Radius = J.F(n, "radius", 2.5f) * tile, Amount = J.F(n, "amount", 100), Purity = J.F(n, "purity", 1), Tree = J.S(n, "tree"),
                     });
             if (j["water"] is JArray water)
                 foreach (JObject w in water)

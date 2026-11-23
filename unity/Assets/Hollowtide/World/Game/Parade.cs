@@ -2033,7 +2033,9 @@ namespace Hollowtide.World
                 // aab36132 run: the meteor left the picture at once; the camera now rides with it for half a second, then shoots.
                 for (float t0 = Time.time; Time.time - t0 < 0.5f; )
                 {
-                    for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) rig.Jump(WorldKit.ToWorld(Cur.ProjX[i], Cur.ProjY[i]), 18f);
+                    // 23 Nov run: framed on the ground under it, the meteor flew out over the top of the picture (it arcs about 6 m up);
+                    // the camera looks at a point 4 m up and stands further back so the whole arc fits.
+                    for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) rig.Jump(WorldKit.ToWorld(Cur.ProjX[i], Cur.ProjY[i]) + Vector3.up * 4f, 26f);
                     yield return null;
                 }
                 Photo(System.IO.Path.Combine(dir, "flight.png"));

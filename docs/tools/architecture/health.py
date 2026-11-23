@@ -263,7 +263,9 @@ def lock_order():
     import shutil, tempfile
     tmp = tempfile.mkdtemp(prefix="ht-lock-")
     try:
-        for name in ("with-lock.sh", "lock_order_check.sh"):
+        # 23 Nov: with the machine recorder too; the check counts the recorders each run starts and stops, and the lock script
+        # starts the one beside it (without it here: "0 started", a refused push).
+        for name in ("with-lock.sh", "lock_order_check.sh", "machine-recorder.sh"):
             got = subprocess.run(["git", "-C", ROOT, "show", "HEAD:unity/tools/" + name], capture_output=True)
             if got.returncode != 0:
                 return [f"LOCK   unity/tools/{name} is not in the last commit"], "lock ?"

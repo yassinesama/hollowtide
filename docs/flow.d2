@@ -186,6 +186,11 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     plan -> films
   }
 
+  learner: "Learner (tools/learner, planned)\nmake learner-chunk: a bot that learns the game by trial and reward,\ntrained overnight in chunks; each chunk holds the build lock\nso a build and a chunk never run at once" {
+    class: check
+    style.stroke-dash: 4
+  }
+
   thing.all -> commit
   health.counts -> commit
   health.facts -> push
@@ -210,7 +215,7 @@ people: "PEOPLE AND SESSIONS" {
   him: "Yassine\nPlays, looks, decides" {class: human}
   design: "shift-game-design\nLogs his decisions, routes work,\nwrites the build grants" {class: human}
   audit: "shift-audit\nOwns the engine shape, the checks,\nthe builds and the swap" {class: human}
-  helpers: "One session per area\ncore (rules), map (maps, content),\nworld (drawing), screens, bots" {class: human}
+  helpers: "One session per area\ncore (rules), map (maps, content),\nworld (drawing), screens, bots, learner" {class: human}
   him -> design: "his words"
   design -> audit
   design -> helpers

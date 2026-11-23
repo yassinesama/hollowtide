@@ -57,6 +57,12 @@ export UseSharedCompilation := false
 comma := ,
 HEADLESS = $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
 
+# 22 Nov (design): the learner (feed-the-towers-learner, tools/learner/) trains overnight in chunks. Each chunk is a heavy CPU job, so it
+# holds the build lock like a bot run: a Unity build or the push gate waits for the chunk to end, and a chunk waits for them.
+# tools/learner/chunk.sh is the learner's own script; ARGS passes its options. make learner-chunk ARGS="..."
+learner-chunk:
+	$(LOCK_ONLY) bash tools/learner/chunk.sh $(ARGS)
+
 # Open the Unity project in the Unity editor.
 unity-open:
 	open -a $(UNITY) --args -projectPath $(UPROJ)

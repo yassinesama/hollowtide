@@ -7,7 +7,7 @@ fi
 # Two gates on every commit.
 #
 # 1. One owner per commit (CONTRACT.md section 1). The staged files must all sit in one owner's area:
-# sim (sim/, sim-tests/, tools/), ui (unity/Assets/Hollowtide/UI/), world (the rest of unity/),
+# sim (sim/, sim-tests/, tools/ except tools/learner/), learner (tools/learner/), ui (unity/Assets/Hollowtide/UI/), world (the rest of unity/),
 # content (content/), design (docs/, CHANGELOG.md, Makefile, root files). A commit that mixes areas is refused.
 # Override for a deliberate joint commit: HOLLOWTIDE_OWNER_OVERRIDE=1 git commit ...
 #
@@ -22,7 +22,8 @@ if [ -z "$HOLLOWTIDE_OWNER_OVERRIDE" ]; then
   /^docs\/art\/enemies\/poses\// { print "world"; next }   # a pose table has two copies, the game copy and this one; check B6b wants them in one commit
   {
     f=$0; a="design";
-    if (f ~ /^sim\// || f ~ /^sim-tests\// || f ~ /^tools\//) a="sim";
+    if (f ~ /^tools\/learner\//) a="learner";   # 22 Nov (design): feed-the-towers-learner, the bot that learns by reinforcement
+    else if (f ~ /^sim\// || f ~ /^sim-tests\// || f ~ /^tools\//) a="sim";
     else if (f ~ /^unity\/Assets\/Hollowtide\/UI\//) a="ui";
     else if (f ~ /^unity\//) a="world";
     else if (f ~ /^content\//) a="content";

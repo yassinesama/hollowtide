@@ -157,6 +157,43 @@ namespace Hollowtide.ConceptLearner
             return 0;
         }
 
+        /// <summary>
+        /// The economy ceiling, measured not learned (his second anchor, 23 Nov: "even if you were to focus only on economy and let the hero
+        /// kill the wave, 4k wood is too much. We should barely make it to upgrade to stone night 2"): only lumber camps, asked for whenever
+        /// the bots' income script has a spot, the hero fighting so no tower is needed, two nights. Per value tried (--tweaks, a list of
+        /// row tweaks separated by ';', "none" for today's content): camps standing at each dusk, wood into the pile on day 1 and on day 2.
+        ///   make concept-learner-chunk ARGS="bench-eco --tweaks none;lumber_camp.secondsPerItem=2"   adds to out/bench-eco.txt
+        /// </summary>
+        public static int Eco(string content, Dictionary<string, string> a)
+        {
+            var tweaks = a.GetValueOrDefault("tweaks", "none").Split(';');
+            var rows = new string[tweaks.Length];
+            var dirs = tweaks.Select(t => t == "none" || t.StartsWith("cap=") ? content : Program.Tweaked(content, t)).ToArray();
+            Parallel.For(0, tweaks.Length, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i =>
+            {
+                var plan = Games.BasePlan();
+                plan.Hero = "fight";
+                plan.Allow = new HashSet<string> { "lumber_camp" };
+                int cap = tweaks[i].StartsWith("cap=") ? int.Parse(tweaks[i].Substring(4)) : 0;   // "cap=3": no more camps once 3 stand
+                plan.Scorer = (bot, need) => need == "need:income" && (cap == 0 || Policy.Extractors(bot.Game) < cap) ? 2 : -1;
+                var r = Tournament.Play(dirs[i], ContentSet.FromDirectory(dirs[i]), "concept", Games.Map, 1, 2, plan: plan);
+                if (r.Error != null) { rows[i] = $"{tweaks[i]} | error: {r.Error}"; return; }
+                string Night(int n)
+                {
+                    var x = r.Nights.FirstOrDefault(y => y.Night == n);
+                    return x == null ? "not reached | -" : $"{(x.StandingAtDusk.TryGetValue("lumber_camp", out int c) ? c : 0)} | {x.PileAdded}";
+                }
+                rows[i] = $"{tweaks[i]} | {Night(1)} | {Night(2)} | {(r.LostNight > 0 ? "falls on night " + r.LostNight : "holds both")} | hero kills night 1: {(r.Nights.Count > 0 ? Games.HeroKills(r.Nights[0]) : 0)}";
+            });
+            var sb = new StringBuilder();
+            sb.AppendLine($"Economy ceiling, abbey, only lumber camps (the bots' income script), the hero fighting, content {Program.ContentStamp(content)}, day 1 lasts {Program.Day1Seconds:0} s, {DateTime.Now:yyyy-MM-dd HH:mm}");
+            sb.AppendLine("value tried | camps at dusk 1 | wood into the pile on day 1 | camps at dusk 2 | wood into the pile on day 2 | nights | hero");
+            foreach (var r in rows) sb.AppendLine(r);
+            File.AppendAllText(Path.Combine(Program.Here(), "out", "bench-eco.txt"), sb.ToString() + "\n");
+            Console.Write(sb.ToString());
+            return 0;
+        }
+
         static string Timed(string contentDir, string wave, string kind, int towers)
         {
             var plan = Games.BasePlan();

@@ -121,6 +121,19 @@ namespace Hollowtide.ConceptLearner
             ? JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), "held.json"))).Properties().ToDictionary(p => p.Name, p => (string)p.Value)
             : new Dictionary<string, string>();
 
+        /// <summary>
+        /// --camp-cap N, a trial only (his "maybe the number of lumber jack should be capped based on the level of the main building", 23 Nov;
+        /// no rule exists yet): at N camps and mines standing or rising, the needs that add one (income, supply) are refused. 0: no cap.
+        /// </summary>
+        public static int CampCap;
+        public static int Extractors(Sim sim)
+        {
+            var st = sim.State; int n = 0;
+            for (int s = 0; s < st.Buildings.High; s++)
+                if (st.Buildings.IsAlive(s) && !st.Buildings.Items[s].Wrecked && st.BuildingKindOf(st.Buildings.Items[s]).Role == BuildingRole.Extractor) n++;
+            return n;
+        }
+
         public const int Hidden = 12;
         static int S => Situation.Size;
         static int C => Concepts.Length;
@@ -225,6 +238,7 @@ namespace Hollowtide.ConceptLearner
             p.Scorer = (bot, need) =>
             {
                 if (!index.TryGetValue(need, out int c)) return -1;
+                if (CampCap > 0 && (need == "need:income" || need == "need:supply") && Extractors(bot.Game) >= CampCap) return -1;   // a trial of his "capped by the fire's level": no more camps at the cap
                 var ctx = Ctx.For(bot, this);
                 if (Recorder.Current != null) { Recorder.Current.Bot = bot; Recorder.Current.Watch(bot.Game); }
                 int tick = bot.Game.TickCount;

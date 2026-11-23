@@ -35,6 +35,7 @@ namespace Hollowtide.ConceptLearner
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             if (a.TryGetValue("policy", out var pf)) Report.PolicyFile = pf;
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
+            if (a.TryGetValue("camp-cap", out var cap)) Policy.CampCap = int.Parse(cap);
             // a number of a building row to try (never the real content): --tweak lumber_camp.secondsPerItem=2,lumber_camp.cost.wood=90 plays on a copy with it
             if (a.TryGetValue("tweak", out var tweak)) content = Tweaked(content, tweak);
             switch (mode)
@@ -42,6 +43,7 @@ namespace Hollowtide.ConceptLearner
                 case "same": return Same(content, a);
                 case "bench": return Bench.Run(content, a);
                 case "bench-time": return Bench.Time(content, a);
+                case "bench-eco": return Bench.Eco(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
                 case "films": return Report.Films(content, a);
@@ -77,7 +79,7 @@ namespace Hollowtide.ConceptLearner
             return diff == 0 ? 0 : 1;
         }
 
-        static string Tweaked(string content, string tweak)
+        public static string Tweaked(string content, string tweak)
         {
             string dir = Path.Combine(Here(), "out", "tweak-content", string.Concat(tweak.Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')));
             Directory.CreateDirectory(Path.Combine(dir, "maps"));

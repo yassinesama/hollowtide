@@ -179,7 +179,7 @@ namespace Hollowtide.ConceptLearner
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
         /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
-        public const string RewardVersion = "2026-11-23 tiers, no overbuilding, hero, three kinds (the drill without the map's tower)";
+        public const string RewardVersion = "2026-11-23 evening: tiers, no overbuilding, hero, three kinds, the drill without the map tower and with its own slope, speed up to 100 on every held night";
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
@@ -231,16 +231,16 @@ namespace Hollowtide.ConceptLearner
         /// 2. A night held (the fire stands): 300 on top.
         /// 3. A night held clean, his bar: no damage to the fire in the whole game so far (its damage is permanent: no repair, no healing)
         ///    and no wall piece lost that night: 300 more.
-        /// 4. Speed, only among clean nights: up to 30 for a shorter fight (first tower with a target to the last monster dead, against the
-        ///    night's length): small, never worth a wall piece.
+        /// 4. Speed, for every night held: up to 100 for a shorter night (first monster seen to the last one dead, against the night's
+        ///    length); under the clean tier, never paid when the night is lost.
         /// 5. No overbuilding: each tower standing that night costs a fifth of its price (an arrow tower 8), and the economy left pays: wood
         ///    that reached the pile that day (up to 30) and wood in the pile at the end (up to 20). Nothing pays for a tower as such.
         /// A fiftieth of a point per second lasted tells equal games apart. The hero's kills earn nothing.
         /// </summary>
         /// <summary>
         /// The hero drill's own slope (23 Nov, "doing more damage should be already something that makes it switch weapon and strategy"):
-        /// in that kind of game only, on top of the reward below: a point per 20 damage he deals (uncapped), up to 100 for a shorter fight
-        /// (first monster seen to last kill), and the walls count fully: a point per 50 damage they take up to 300, 30 per piece lost up to
+        /// in that kind of game only, on top of the reward below (which already pays a shorter night): a point per 20 damage he deals
+        /// (uncapped), and the walls count fully: a point per 50 damage they take up to 300, 30 per piece lost up to
         /// 150. Clean (no fire damage, no piece lost) is reachable by good play and pays its 300 as everywhere.
         /// </summary>
         public static double DrillReward(Tournament.GameResult r, Recorder rec)
@@ -249,8 +249,6 @@ namespace Hollowtide.ConceptLearner
             foreach (var n in r.Nights)
             {
                 s += n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value) / 20.0;
-                double fight = rec?.HeroFightSeconds(n.Night) ?? -1;
-                if (fight >= 0 && n.Night <= Held(r)) s += 100.0 * Math.Max(0, 1 - fight / NightSeconds);
                 var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
                 if (b != null) s -= Math.Min(300, b.WallsTaken / 50.0) + Math.Min(150, 30.0 * b.WallsLost);
             }
@@ -294,14 +292,17 @@ namespace Hollowtide.ConceptLearner
                 }
                 if (n.Night > Held(r)) continue;
                 s += 300;
+                // the faster the night is closed, the better (23 Nov): up to 100 for the seconds from the first monster seen to the last one
+                // dead, against the night's length; only when the night is held, in every kind of game
+                double closed = rec?.HeroFightSeconds(n.Night) ?? -1;
+                if (closed >= 0) s += 100.0 * Math.Max(0, 1 - closed / NightSeconds);
                 if (fireSoFar > 0 || b == null || b.WallsLost > 0) continue;
                 s += 300;
                 // getting the next night ready (his go of 23 Nov, only once this night is held clean): planks in the pile at the dawn after
                 // it, up to what three of the plank towers this stage allows cost (60 points at that many), and 15 for a refiner standing
                 if (rec.AtDawn.TryGetValue(n.Night, out var dawn) && PlanksForNext > 0)
                     s += 60.0 * Math.Min(1.0, dawn.planks / (double)PlanksForNext) + (dawn.sawmills > 0 ? 15 : 0);
-                double fight = rec.FightSeconds(n.Night);
-                if (fight >= 0) s += 30.0 * Math.Max(0, 1 - fight / NightSeconds);
+
             }
             // and the wood in the pile when the game ends (a point per 20, up to 20)
             if (rec?.Bot != null) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += Math.Min(20, st.PileByItem[w] / 20.0); }

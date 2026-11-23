@@ -6,8 +6,13 @@ One static dark page in the visual-review-page style (styles from ~/.claude/skil
 Facts: docs/DESIGN.md entries of 23 Nov 2026; tools/concept-learner (the network, the reward, stages.json); the concept
 learner's reports of that day. The night ladder below is shift-game-design's proposal except night 1, which he decided.
 """
+import base64
+import functools
+import json
 import pathlib
+import subprocess
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATE = pathlib.Path.home() / ".claude/skills/visual-review-page/template.html"
@@ -32,9 +37,13 @@ CSS_EXTRA = """
 .wt th { text-align:left; font-weight:600; padding:2px 6px; white-space:nowrap; } .wt th.lv { text-align:center; border-radius:5px 5px 0 0; }
 .wt td.w { text-align:center; border-radius:3px; padding:2px 0; color:#fff; font-variant-numeric:tabular-nums; }
 .wt .grp2 td { color:#aab2bc; font-size:12px; font-weight:700; padding:8px 0 1px 6px; text-transform:uppercase; }
+.nline { display:grid; grid-template-columns:34px repeat(3,0.9fr) 1.2fr 1fr 1.2fr 0.9fr; gap:4px 12px; align-items:end; background:#14171c; border-radius:8px; padding:6px 10px; margin-top:6px; box-sizing:border-box; }
+.nline .c { min-width:0; font-size:15px; } .nline .lab { display:block; font-size:12px; color:#aab2bc; } .nline .nn { font-size:26px; font-weight:800; line-height:1; align-self:center; } .nline .no { color:#8b939d; }
+.nline .tw { white-space:nowrap; margin-right:8px; } .nline img { vertical-align:-6px; } .nline > .pop { left:0; right:auto; width:min(520px, 100%); box-sizing:border-box; }
+.dot { display:inline-block; width:12px; height:12px; border-radius:50%; border:2px solid; margin-right:4px; box-sizing:border-box; }
 .night .top { flex-wrap:wrap; } .chips .tip { max-width:100%; } .chip { white-space:normal; overflow-wrap:anywhere; } .grp > * { min-width:0; }
 @media (min-width:1001px) { .chips { position:relative; } .chips > .tip { position:static; } .chips > .tip > .pop { left:0; right:auto; width:min(420px, 100%); } }
-@media (max-width:1000px) { .cols, .nights { grid-template-columns:1fr; } .band { grid-template-columns:96px 1fr; } .grp { grid-template-columns:1fr; } }
+@media (max-width:1000px) { .cols, .nights { grid-template-columns:1fr; } .band { grid-template-columns:96px 1fr; } .grp { grid-template-columns:1fr; } .nline { grid-template-columns:1fr 1fr; } .nline > .pop { width:auto; } .nline .nn { grid-column:1 / -1; } }
 """
 
 
@@ -177,10 +186,11 @@ def curve_chart(d):
     if not pts:
         return ""
     W, H, L, R, T, B = 1100, 330, 64, 24, 18, 52
-    xmax = max(20, pts[-1]["round"])
+    xmin = pts[0]["round"]
+    xmax = max(xmin + 10, pts[-1]["round"])
     top = max(max(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), 100)
     ymax = (int(top / 100) + 1) * 100
-    X = lambda rnd: L + (W - L - R) * rnd / xmax
+    X = lambda rnd: L + (W - L - R) * (rnd - xmin) / (xmax - xmin)
     Y = lambda v: T + (H - T - B) * (1 - v / ymax)
     s = ""
     for v in range(0, ymax + 1, max(100, ymax // 5 // 100 * 100)):
@@ -202,8 +212,78 @@ def curve_chart(d):
     return f'<svg viewBox="0 0 {W} {H}" class="pic" role="img" aria-label="Training curve">{s}</svg>'
 
 
+# ---------------- the last test point, one line per night ----------------
+BUILDINGS = json.loads((HERE.parents[2] / "content/buildings.json").read_text())
+ICONS = HERE.parents[2] / "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings"
+KINDS = [("together", "Everything together", TEST), ("base", "Base alone", WAVE), ("hero", "Hero drill", VERD)]
+
+
+@functools.lru_cache(None)
+def icon(kind):
+    """The building's own icon as a small picture inside the page, or its name when it has none."""
+    name = BUILDINGS.get(kind, {}).get("displayName", kind.replace("_", " "))
+    src = ICONS / f"{kind}.png"
+    if not src.exists():
+        return name
+    with tempfile.TemporaryDirectory() as d:
+        small = pathlib.Path(d) / "i.png"
+        subprocess.run(["sips", "-Z", "48", str(src), "--out", str(small)], capture_output=True, check=True)
+        data = base64.b64encode(small.read_bytes()).decode()
+    return f'<img src="data:image/png;base64,{data}" alt="{name}" width="24" height="24">'
+
+
+def dots(held, of, colour):
+    return "".join(f'<i class="dot" style="background:{colour if i < held else "#14171c"};border-color:{colour}"></i>' for i in range(of))
+
+
+def held_counts(p, kind, n):
+    """(games of this kind still standing after night n, games, the night's record or None). Old curves only say on which night each game fell."""
+    row = next((r for r in p.get(f"{kind}Nights", []) if r["night"] == n), None)
+    if row:
+        return row["held"], row["of"], row
+    falls = p.get("held", {}).get(kind, [])
+    return sum(f > n for f in falls), len(falls), None
+
+
+def night_line(p, n, last):
+    cells, pop = "", [f"Night {n}, at round {p['round']}."]
+    for kind, label, colour in KINDS:
+        held, of, _ = held_counts(p, kind, n)
+        cells += f'<span class="c"><span class="lab">{label}</span><span>{dots(held, of, colour) or "not recorded"}</span></span>'
+        pop.append(f"{label}: {held} of {of} test games still standing after this night.")
+    row = held_counts(p, "together", n)[2]
+    falls = p.get("held", {}).get("together", [99])
+    fell = falls[0] <= n
+    towers = weapons = secs = "not recorded"
+    if row:
+        towers = " ".join(f'<span class="tw">{icon(k)} {c}</span>' for k, c in row["towersByKind"].items()) or "none"
+        names = ", ".join(f'{c} {BUILDINGS.get(k, {}).get("displayName", k).lower()}' for k, c in row["towersByKind"].items()) or "no tower"
+        weapons = ", ".join(f'{k.replace("hero_", "").replace("_", " ")} {v:,.0f}' for k, v in row["heroDamageByWeapon"].items()) or "none"
+        secs = "lost" if fell else f'{row["secondsToClear"]:.0f} s'
+        pop.append(f"The first everything together game alone: {names}; the hero killed {row['heroKills']}, the towers {row['towerKills']}; the walls took {row['wallDamage']:,.0f} damage and lost {row['piecesLost']} pieces.")
+        pop.append(f"Fire damage this night, mean of the everything together games: {row['fireDamage']:.0f}.")
+        pop.append("That game was lost, so its seconds say nothing." if fell else "Seconds: from the first monster seen to the last one dead in that game.")
+    else:
+        if "towers" in p and last:
+            towers = f'{p["towers"]:.0f}, base alone'
+        pop.append("This older curve did not keep the towers by kind, the hero's damage or the seconds of each night.")
+    wood = f'{p["woodLeft"]:.0f}' if last and "woodLeft" in p else "not recorded"
+    if last:
+        pop.append("Wood: in the pile when this last night began, mean of the base alone games. It is not the wood left after the fight.")
+    else:
+        pop.append("Wood is only kept for the last night.")
+    for lab, val in (("Towers", towers), ("Wood at nightfall", wood), ("Hero's damage", weapons), ("Time to clear", secs)):
+        cells += f'<span class="c{" no" if val == "not recorded" else ""}"><span class="lab">{lab}</span><span>{val}</span></span>'
+    return tip(f'<span class="c nn">{n}</span>{cells}', " ".join(pop), "nline")
+
+
+def nights_table(d):
+    p, top = d["points"][-1], d.get("night", 1)
+    return (f'<p class="sub" style="margin:10px 0 4px">Each night at round {p["round"]}: a full dot is a test game still standing.</p>'
+            + "".join(night_line(p, n, n == top) for n in range(1, top + 1)))
+
+
 def curve_block(path):
-    import json
     d = json.loads(path.read_text())
     pts = d.get("points", [])
     if not pts:
@@ -216,11 +296,11 @@ def curve_block(path):
         (f'Round {last["round"]}: {last["score"]:.0f}', f'Last test point: after {last["round"]} rounds, {last.get("games", 0):,} games and {last.get("seconds", 0) / 60:.0f} minutes of training. Score at the start: {pts[0]["score"]:.0f}.'),
         ("Saturation: " + state, "The curve counts as flat at the first test point after which the score gains less than 2 percent of its range over the next two points. That point plus a quarter becomes the standard training amount."),
         ("Other wave sizes", "The same brain on waves it never trained on, at the last test point: " + (out_sizes or "not measured") + "."),
-        ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, weights: {rec.get("weights", "?")}, day 1 lasts {rec.get("day1Seconds", "?")} s. Run it again and you get the same curve.'),
+        ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, started from {rec.get("startedFrom", rec.get("weights", "?"))}, day 1 lasts {rec.get("day1Seconds", "?")} s. Run it again and you get the same curve.'),
     ]
     result = d.get("result") or ""
     return (f'<div class="wide" style="margin-bottom:12px"><div class="line"><b>{title}</b><span class="lab">{result}</span></div>'
-            f'{curve_chart(d)}{chips(info)}</div>')
+            f'{curve_chart(d)}{chips(info)}{nights_table(d)}</div>')
 
 
 def curves_section():

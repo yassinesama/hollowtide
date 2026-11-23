@@ -184,7 +184,9 @@ def describe(name, code_words=None):
     if m:
         night = "tonight" if m.group(1) == "tonight" else "the night after"
         row, label, tipt = cover_words(night, m.group(2))
-        return "cover", f"{night}, {label}", tipt, row
+        kind = m.group(2).partition(":")[0]
+        of = f"{COVER_KINDS.get(kind, kind)}, " if row.endswith(COVER_KINDS.get(kind, kind)) else ""   # the same four measures exist per kind of damage: name the kind
+        return "cover", f"{night}, {of}{label}", tipt, row
     words = html.escape((code_words or {}).get(name, "A fact the scripts measure."))
     return "other", name.replace(":", " "), f"In the code's own words: {words}.", None
 
@@ -285,7 +287,7 @@ def input_chip(model, name, words, short=False, extra=""):
     colour = f"rgba(75,143,201,{0.15 + 0.85 * model.lean[name]:.2f})" if known else "#5b6470"
     shown = label.split(": ", 1)[1] if short and ": " in label else label
     if g == "cover" and short:
-        shown = label.split(", ", 1)[1]
+        shown = cover_words(*re.fullmatch(r"cover:(tonight|next):(.+)", name).groups())[1]
     return chip(shown + ("" if known else " (new)"), tipt + ("" if known else NEW) + extra, "", colour)
 
 
@@ -310,7 +312,7 @@ def inputs_panel(model, arriving, words):
     legend = chips([
         ("One input, one number", "Each chip below is one number the brain reads, many times a minute. Wood, planks and stone are separate inputs, never a sum."),
         ("Brighter blue: it leans on it more", "The square's brightness adds up how hard this input pushes all the choices in the saved brain. Dim means the brain mostly ignores it for now.", FACTS),
-        ("Grey with (new)", "The scripts now measure it, but the saved brain was trained before it existed. It gets its weights at the next training.", "#5b6470"),
+        *([("Grey with (new)", "The scripts now measure it, but the saved brain was trained before it existed. It gets its weights at the next training.", "#5b6470")] if arriving else []),
         ("Facts and computed answers", "Some inputs are plain facts (wood in the pile). Others are answers a script works out exactly (what one more camp nets before the night). The brain keeps the judgment, not the arithmetic."),
     ])
     return legend + s
@@ -464,7 +466,7 @@ def brain_section():
         ("Dashed: through a hidden unit", "Dashed lines pass through one of the hidden units, the small switches that react to several inputs together.", NET),
         ("The highest score acts first", "Each choice gets a score: all inputs times their weights, added up. The choice with the highest score above zero acts first, through its script. A choice that cannot act right now is not even asked."),
     ])
-    whole = ruler + '<p class="sub">All the weights at once. On the left the inputs are grouped by family, and each line is the strongest single weight of that family toward that choice, so 3,000 lines become readable: wide and bright is a strong push, thin and faint a weak one. Pick one choice in the next tab to see its single inputs.</p>' + big_picture(model, words)
+    whole = ruler + '<p class="sub">All the weights at once. On the left the inputs are grouped by family, and each line is the strongest single weight of that family toward that choice, so ' + f'{len(model.direct):,}' + ' lines become readable: wide and bright is a strong push, thin and faint a weak one. Pick one choice in the next tab to see its single inputs.</p>' + big_picture(model, words)
     new_note = ""
     if new_choices:
         new_note = '<p class="sub">Choices the scripts now offer that this saved brain has not met yet: ' + ", ".join(f"<b>{out_words(c)[0]}</b>" for c in new_choices) + ".</p>"
@@ -477,5 +479,5 @@ def brain_section():
     body, css_tabs = tabs("bt", panels)
     total = len(model.direct) + len(model.hin) + len(model.hout)
     head = (f'<p class="sub">The saved brain: <b>{len(model.ins)} inputs</b>, <b>{len(model.hidden)} hidden units</b>, <b>{len(model.outs)} choices</b>, '
-            f'{total:,} weights. Snapshot: {model.path.name}, after round {model.round}. {len(arriving)} more inputs are measured by the scripts and waiting for the next training.</p>')
+            f'{total:,} weights. Snapshot: {model.path.name}, after round {model.round}. ' + (f'{len(arriving)} more inputs are measured by the scripts and waiting for the next training.' if arriving else 'Every input the scripts measure has its weights.') + '</p>')
     return head + f'<div class="wide">{body}</div>', CSS + css_tabs + css_choices

@@ -175,7 +175,7 @@ namespace Hollowtide.ConceptLearner
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
         /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
-        public const string RewardVersion = "2026-11-23 tiers, no overbuilding, hero, three kinds";
+        public const string RewardVersion = "2026-11-23 tiers, no overbuilding, hero, three kinds (the drill without the map's tower)";
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
@@ -187,12 +187,29 @@ namespace Hollowtide.ConceptLearner
             return new HashSet<string>(((JArray)Stages["stages"][Stage]["allow"]).Select(x => (string)x).Where(k => walls[k] != null));
         }
 
+        /// <summary>
+        /// The hero drill's own setting (23 Nov: "the hero drill is not a hero drill while the map's own arrow tower fights in it"): a copy of
+        /// the content where the map starts with no tower, made once per content folder. The other kinds of game keep the map's tower.
+        /// </summary>
+        static readonly Dictionary<string, string> drillDirs = new Dictionary<string, string>();
+        static string DrillContent(string content)
+        {
+            lock (drillDirs)
+            {
+                if (drillDirs.TryGetValue(content, out var d)) return d;
+                d = Path.Combine(Program.Here(), "out", "drill-content", string.Concat(Path.GetFullPath(content).Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')).TrimStart('-'));
+                if (d.Length > 200) d = Path.Combine(Program.Here(), "out", "drill-content", d.Substring(d.Length - 120));
+                Bench.WaveContent(content, d, null, false, true, 0);
+                return drillDirs[content] = d;
+            }
+        }
+
         public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null, string hero = null, bool drill = false)
         {
             if (!Sets.Value.TryGetValue(content, out var set)) { if (Sets.Value.Count > 8) Sets.Value.Clear(); Sets.Value[content] = set = ContentSet.FromDirectory(content); }
             Recorder.Current = rec;
             var mine = plan.Copy(); if (hero != null) mine.Hero = hero;
-            if (drill) mine.Allow = DrillAllow();
+            if (drill) { mine.Allow = DrillAllow(); content = DrillContent(content); }
             try { return Tournament.Play(content, set, "concept", Map, seed, nights, plan: mine); }
             finally { Recorder.Current = null; }
         }

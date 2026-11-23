@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: balance-rules bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -73,6 +73,12 @@ learner-chunk:
 # tools/concept-learner/chunk.sh under the build lock, served in arrival order. make concept-learner-chunk ARGS="..."
 concept-learner-chunk:
 	$(LOCK_ONLY) --pair concept-learner bash tools/concept-learner/chunk.sh $(ARGS)
+
+# 23 Nov (design, concept-learner): his balance rules (tools/concept-learner/balance-rules.json: his words, what is measured, the range)
+# played on copies of the content, one line per rule, written to tools/concept-learner/out/balance-rules.txt. Report only, it never
+# fails (some rules are out of range on purpose while the economy is tuned). BRAIN=yes adds the rules that need the trained weights.
+balance-rules:
+	$(LOCK_ONLY) --pair concept-learner bash tools/concept-learner/chunk.sh rules $(if $(BRAIN),--brain yes)
 
 # 23 Nov (design): the build lock serves in arrival order, so a run that ends and asks again waits behind runs already waiting.
 # Proven on a lock of its own (never the real one), about 12 seconds; the push check runs it too.

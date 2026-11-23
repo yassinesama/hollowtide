@@ -31,7 +31,7 @@ namespace Hollowtide.ConceptLearner
             ("runners", "a crowd of fast small monsters comes tonight"),
             ("burners", "monsters that burn wood come from tomorrow on"),
             ("boss", "a boss comes on the next night"),
-            ("nightfall", "time until the night starts, the dusk included (towers may go up through dusk, his call of 23 Nov): 10 minutes as 1, 0 at night"),
+            ("to night", "time until the night starts, the dusk included (towers may go up through dusk, his call of 23 Nov): 10 minutes as 1, 0 at night"),
         };
         const int Wood = 2, Fire = 5, Hurt = 6, Tank = 7, Runners = 8, Burners = 9, Boss = 10, Nightfall = 11;
 

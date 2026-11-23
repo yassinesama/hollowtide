@@ -48,7 +48,7 @@
   },
   {
    "need": "need:towers",
-   "part": "nightfall",
+   "part": "to night",
    "weight": -0.6,
    "why": "towers may wait while wood piles up in the morning and go up as nightfall nears (he allows building through dusk)"
   }

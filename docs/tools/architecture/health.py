@@ -120,13 +120,14 @@ def new_against_pushed(tools, tids):
         return {}
 
 
-def data_model(of_index=False):
+def data_model(of_index=False, of_head=False):
     """docs/data-model.md drawn from the data's current shape (guard 1): stale means the schema, a table's fields or the look table's
     sections changed and the drawing was not made again. of_index (the commit gate): on what is staged, not the shared tree (20 Nov:
     another session's uncommitted schema edit refused a commit that did not touch the data)."""
-    if of_index and not os.environ.get("HEALTH_TREE"):
+    # 23 Nov (map): the push read the tree, so one session's uncommitted content made every push "data model stale". of_head: the last commit.
+    if (of_index or of_head) and not os.environ.get("HEALTH_TREE"):
         import shutil
-        tmp = head_copy(["content", "docs/data-model.md", "docs/tools/architecture", "unity/Assets/Hollowtide/World/Resources/World/Looks.json"], "index")
+        tmp = head_copy(["content", "docs/data-model.md", "docs/tools/architecture", "unity/Assets/Hollowtide/World/Resources/World/Looks.json"], "index" if of_index else "HEAD")
         if not tmp:
             raise SystemExit("health: could not copy the staged files to check the data model")
         try:
@@ -140,13 +141,13 @@ def data_model(of_index=False):
     return ([f"MODEL  {why}: make data-model"] if why else []), ("data model current" if not why else "data model stale")
 
 
-def things(of_index=False):
+def things(of_index=False, of_head=False):
     """Every monster, building, unit and item has what things.schema.json asks (icon, values, look, cast row...). of_index (the commit
     gate): on what is staged, not the shared tree (20 Nov: an unfinished check in the tree refused every session's commits)."""
     lines = None
-    if of_index and not os.environ.get("HEALTH_TREE"):
+    if (of_index or of_head) and not os.environ.get("HEALTH_TREE"):
         import json as _json, shutil
-        tmp = head_copy(["sim", "sim-tests", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide"], "index")
+        tmp = head_copy(["sim", "sim-tests", "content", "docs/tools", "docs/art/enemies/poses", "unity/Assets/Hollowtide"], "index" if of_index else "HEAD")
         if not tmp:
             raise SystemExit("health: could not copy the staged files to check the things")
         try:
@@ -365,7 +366,8 @@ def main():
         steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True), ceilings_only_fall]
     else:
         full = "--full" in sys.argv
-        steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([lock_order, tests] if full else [])
+        steps = [(lambda: structure(of_head=True)) if full else structure, (lambda: things(of_head=True)) if full else things,
+                 (lambda: data_model(of_head=True)) if full else data_model, (lambda: facts(of_head=True)) if full else facts] + ([lock_order, tests] if full else [])
     for step in steps:
         p, n = step()
         problems += p

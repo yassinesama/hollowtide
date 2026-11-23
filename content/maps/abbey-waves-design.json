@@ -122,29 +122,17 @@
     },
     {
      "enemy": "runner",
-     "count": 29,
+     "count": 25,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 25
+     "delaySeconds": 30
     },
     {
      "enemy": "runner",
-     "count": 49,
+     "count": 25,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 50
-    },
-    {
-     "enemy": "bone_archer",
-     "count": 10,
-     "groups": 1,
-     "delaySeconds": 25,
-     "secondsApart": 0
-    },
-    {
-     "enemy": "bone_hound",
-     "count": 1,
-     "hpScale": 0.3
+     "delaySeconds": 60
     }
    ],
    "day": {

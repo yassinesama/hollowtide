@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using Hollowtide.Core;
 
@@ -175,7 +176,7 @@ namespace Hollowtide.Game
                 case HeroTask.Load: working = HeroLoads(); break;
                 case HeroTask.Unload: working = World.Walls.TryResolve(taskTarget, out int wsl) ? HeroMendsWall(wsl) : HeroUnloads(); break;
             }
-            if (HeroSlot(out int hf)) u.holdFire[hf] = working;
+            if (HeroSlot(out int hf)) u.holdFire[hf] = working || heroHoldsFire;   // SimOptions.HeroDoesNotAttack: never a blow or a shot
             FollowersKeepUp();
         }
 

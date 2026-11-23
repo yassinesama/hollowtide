@@ -15,6 +15,11 @@ namespace Hollowtide.Game
         public bool IgnoreFog = false;
         /// <summary>Tools only: the Hearthfire cannot go out, so a run always plays every night (to test the late nights).</summary>
         public bool FireCannotGoOut = false;
+        /// <summary>
+        /// Tools only (23 Nov, the concept learner trains "with the hero as an extra"): the hero starts no attack and deals no damage; he still
+        /// walks, builds, repairs and carries, and can be hit. Off in the game; set only by the headless bot runs.
+        /// </summary>
+        public bool HeroDoesNotAttack = false;
         /// <summary>Tools only (the difficulty bench): nights played after the last one before the run is won, in the last season, the waves growing as after the last listed night.</summary>
         public int ExtraNights = 0;
         /// <summary>Tools and tests: the core's level at the start, 0 for the first.</summary>
@@ -114,6 +119,8 @@ namespace Hollowtide.Game
         internal int hearthfireLevel = 1;
         internal bool lit = true;
         internal bool fireImmortal;
+        /// <summary>SimOptions.HeroDoesNotAttack, kept with the game: the hero holds his fire for good.</summary>
+        [SaveAdded(28)] internal bool heroHoldsFire;
 
         internal readonly List<Rift> rifts = new List<Rift>();
         internal readonly List<Ruin> ruins = new List<Ruin>();
@@ -173,6 +180,7 @@ namespace Hollowtide.Game
             // The equilibrium world builds anywhere; so does a map with "buildAnywhere": true (13 Nov evening, the belt lab). Read from the map text, no new field.
             buildRadius = map.Endless != null || (map.Raw?["buildAnywhere"] is JToken anywhere && anywhere.Type == JTokenType.Boolean && (bool)anywhere) ? 0 : content.Hero.BuildRadius;
             OpeningFromMap(map, content, options);   // 19 Nov night: the plain game's own first steps ("opening")
+            heroHoldsFire = options.HeroDoesNotAttack;
             fireImmortal = options.FireCannotGoOut || map.FireCannotGoOut || (Guided && !tutorial.CoreCanDie);
             World = new World(content.Tables, new WorldOptions
             {

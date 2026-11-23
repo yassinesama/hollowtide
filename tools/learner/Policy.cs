@@ -30,6 +30,10 @@ namespace Hollowtide.Learner
         /// <summary>The focus a tower or the hero shoots first (the rules' own words; "" its own rule).</summary>
         public static readonly string[] Focus = { "", "ranged", "boss", "lowest_hp" };
 
+        /// <summary>23 Nov (his word: "prevent them from using storehouse, cause I will probably get rid of that"): building kinds the learner
+        /// may not build or upgrade, whatever the content says. A policy learned with one keeps its other weights.</summary>
+        public static readonly HashSet<string> Excluded = new HashSet<string> { "storehouse" };
+
         public readonly List<string> Actions = new List<string>();
         /// <summary>The ember tree's technologies, read from the content: one weight each says which is bought first.</summary>
         public readonly List<string> Techs = new List<string>();
@@ -46,7 +50,7 @@ namespace Hollowtide.Learner
             for (int i = 0; i < t.Buildings.Count; i++)
             {
                 var k = t.Buildings[i];
-                if (k.Retired || k.Cost.IsFree || k.Role == BuildingRole.Sink) continue;
+                if (k.Retired || k.Cost.IsFree || k.Role == BuildingRole.Sink || Excluded.Contains(k.Name)) continue;
                 kinds.Add("build:" + k.Name);
             }
             foreach (var w in t.Walls) if (!w.Retired) kinds.Add("wall:" + w.Name);

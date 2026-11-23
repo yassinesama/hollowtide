@@ -8,7 +8,13 @@ here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$here/out"
 dotnet="$HOME/.dotnet/dotnet"
 echo "$(date +%H:%M:%S) learner chunk: ${*:-train}"
-"$dotnet" build -c Release "$here/Hollowtide.Learner.csproj" -v q -nologo > "$here/out/build.log" 2>&1
-s=$?
+# 23 Nov: the concept learner shares this lock turn and builds the bots' project too; two builds of it at once can trip over each other's
+# files, so a failed build waits a little and tries again before giving up
+for try in 1 2 3; do
+  "$dotnet" build -c Release "$here/Hollowtide.Learner.csproj" -v q -nologo > "$here/out/build.log" 2>&1
+  s=$?
+  [ $s -eq 0 ] && break
+  sleep 20
+done
 if [ $s -ne 0 ]; then grep -E 'error' "$here/out/build.log" | head -20; echo "build failed"; exit $s; fi
 "$dotnet" "$here/bin/Release/net8.0/Hollowtide.Learner.dll" "$@"

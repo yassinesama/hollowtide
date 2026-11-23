@@ -23,6 +23,7 @@ namespace Hollowtide.Learner
                 string mode = args.Length > 0 ? args[0] : "train";
                 var a = new Dictionary<string, string>();
                 for (int i = 1; i + 1 < args.Length; i += 2) a[args[i].TrimStart('-')] = args[i + 1];
+                if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
                 string content = FindContent();
                 if (mode == "train") return Train.Run(content, a);
                 if (mode == "eval" || mode == "play" || mode == "films") return Eval(content, a, mode);
@@ -51,7 +52,7 @@ namespace Hollowtide.Learner
             if (mode == "films") return Films.Run(content, map, nights, seeds, new Policy(layout, w));
             var watch = Stopwatch.StartNew();
             var outs = new Outcome1[seeds.Count];
-            Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, i => outs[i] = Games.Play(content, map, seeds[i], nights, w, layout, play));
+            Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => outs[i] = Games.Play(content, map, seeds[i], nights, w, layout, play));
             foreach (var o in outs)
             {
                 Console.WriteLine($"seed {o.Seed}: {(o.LostNight > 0 ? $"fire out on night {o.LostNight} ({o.LastNightShare * 100:0}% into it)" : $"held all {nights} nights")}, held {o.Held}, kills {o.Kills}; fire lowest per night {string.Join(" ", o.LowestFire.Select(f => $"{f:0}%"))}; {o.Seconds:0.0} s, thinking {o.ThinkSeconds:0.0} s; moves {string.Join(", ", o.Done.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}"))}");

@@ -410,7 +410,7 @@ namespace Hollowtide.Learner
             {
                 if (!bs.IsAlive(s) || bs.Items[s].Wrecked || noUpgrade.Contains(bs.Items[s].Id)) continue;
                 var kb = T.Buildings[bs.Items[s].Kind];
-                if (kb.Tiers == null || kb.Tiers.Length == 0 || St.IsTower(bs.Items[s]) != towersOnly) continue;
+                if (kb.Tiers == null || kb.Tiers.Length == 0 || St.IsTower(bs.Items[s]) != towersOnly || Layout.Excluded.Contains(kb.Name)) continue;
                 ids.Add((RoadDist(bs.Items[s].Pos), bs.Items[s].Id));
             }
             if (ids.Count == 0) return o;

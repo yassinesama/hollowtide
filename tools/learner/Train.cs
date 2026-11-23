@@ -32,6 +32,8 @@ namespace Hollowtide.Learner
     {
         /// <summary>A game that has run this long on the clock stops where it is and is scored there (a chunk must stay a few minutes).</summary>
         public static double MaxSeconds = 60;
+        /// <summary>23 Nov (his Mac: 6 fast cores, 6 slow): games run 6 at a time, the rest of the Mac stays free. --threads changes it.</summary>
+        public static int Threads = 6;
         static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>();
 
         public static Outcome1 Play(string contentDir, string map, ulong seed, int nights, double[] w, Layout layout, bool log = false)
@@ -149,7 +151,7 @@ namespace Hollowtide.Learner
                 var held = new double[cands.Count];
                 var jobs = cands.SelectMany((w, ci) => seeds.Select(s => (ci, s))).ToList();
                 var outs = new Outcome1[jobs.Count];
-                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, k =>
+                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k =>
                     outs[k] = Games.Play(contentDir, map, jobs[k].s, nights, cands[jobs[k].ci], layout));
                 for (int k = 0; k < jobs.Count; k++) { rewards[jobs[k].ci] += outs[k].Reward / seedsPer; held[jobs[k].ci] += outs[k].Held / (double)seedsPer; }
                 var order = Enumerable.Range(0, cands.Count).OrderByDescending(i => rewards[i]).ToList();

@@ -50,6 +50,7 @@ namespace Hollowtide.Headless
                 if (mode == "difficulty") return Difficulty.Run(content, args);
                 if (mode == "tournament") return Tournament.Run(content, args);
                 if (mode == "plan-play") return PlanSearch.Play(content, args);
+                if (mode == "where") return WhereNeed.Run(content, args);   // 23 Nov: where a need would build, in order (WhereNeed.cs)
                 if (mode == "bot-tests") return BotTests.Run(content, args);   // 23 Nov: one small scene per concept fault (BotTests.cs)
                 if (mode == "plan-concepts") return PlanSearch.Concepts(content, args);   // 22 Nov: each concept of a plan bot off in turn (PlanBot.Concepts)
                 if (mode == "plan-search") return PlanSearch.Search(content, args);

@@ -78,7 +78,10 @@ namespace Hollowtide.Headless
                 if (SenseRules.TankBy(sim, night + 1) && Standing("ballista_mast") < 2) kind = "ballista_mast";
                 else if (SenseRules.RunnerNight(sim, night) && Standing("volley_tower") == 0) kind = "volley_tower";
             }
-            return plan.Exclude.Contains(kind) || T.FindBuilding(kind) < 0 ? "arrow_tower" : kind;
+            if (!Barred(kind) && T.FindBuilding(kind) >= 0) return kind;
+            // his stage 1 allows the arrow tower only: the first tower kind allowed, the arrow tower first
+            if (!Barred("arrow_tower")) return "arrow_tower";
+            return Enumerable.Range(0, T.Buildings.Count).Where(k => T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && !Barred(T.Buildings[k].Name)).Select(k => T.Buildings[k].Name).FirstOrDefault() ?? "";
         }
 
         /// <summary>Towers the coming night asks for: one for every 8 of its monsters, 2 at least (a first rule, to be tuned).</summary>
@@ -87,10 +90,11 @@ namespace Hollowtide.Headless
         void TowersNeed(string need)
         {
             string kind = CounterKind();
+            if (kind == "") { Blocked(need, "no tower kind allowed"); return; }
             int before = Log.Count;
             BuildOnLine(need, T.FindBuilding(kind), RoadNear(45));
             // the kind counter asks cannot be paid yet: an arrow tower now rather than nothing (test need:towers covers-the-most-road)
-            if (kind != "arrow_tower" && !Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
+            if (kind != "arrow_tower" && !Barred("arrow_tower") && !Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
                 BuildOnLine(need, T.FindBuilding("arrow_tower"), RoadNear(45));
         }
 
@@ -133,7 +137,7 @@ namespace Hollowtide.Headless
                 var (a, b, c) = Across(i);
                 foreach (var kind in new[] { "reinforced", St.Clock.Day >= burnNight - 1 ? "stone" : null, "palisade" })
                 {
-                    if (kind == null || sim.Check(new PlaceWall(a, b, kind)) is var chk && !chk.Ok && chk.Reason != Reasons.WalkToBuild) continue;
+                    if (kind == null || Barred(kind) || sim.Check(new PlaceWall(a, b, kind)) is var chk && !chk.Ok && chk.Reason != Reasons.WalkToBuild) continue;
                     if (!sim.Apply(new PlaceWall(a, b, kind)).Ok) continue;
                     pendingGates.Add(c);
                     Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a {kind} wall across the road at ({c.x:0},{c.y:0}), {n} towers reach it");
@@ -141,6 +145,45 @@ namespace Hollowtide.Headless
                 }
             }
             Blocked(need, "no wall fits across the road where the towers reach");
+        }
+
+        /// <summary>
+        /// A kind this bot may not build: its file excludes it, or its "allow" list (his stages) leaves it out. Junctions are never barred
+        /// (they are a line's belt).
+        /// </summary>
+        bool Barred(string kind)
+        {
+            if (plan.Exclude.Contains(kind)) return true;
+            if (plan.Allow == null || plan.Allow.Contains(kind)) return false;
+            int k = T.FindBuilding(kind);
+            return !(k >= 0 && T.Buildings[k].Role == BuildingRole.Merge);
+        }
+        /// <summary>Every kind the bot may not build, for ConceptsOf and FactNames.</summary>
+        HashSet<string> BarredKinds()
+        {
+            var all = Enumerable.Range(0, T.Buildings.Count).Select(k => T.Buildings[k].Name).Concat(T.Traps.Select(t => t.Name));
+            return new HashSet<string>(all.Where(Barred));
+        }
+
+        /// <summary>
+        /// plan.Hero "aside" (his "take the hero as an extra so the game really learns"): at night the hero stands where his bow (12 m, and
+        /// 6 m to spare) reaches no road the monsters walk and 12 m or more from the fire they go for, the nearest such spot to the fire.
+        /// </summary>
+        Vec2 Aside()
+        {
+            var fire = St.Hearthfire.Pos;
+            var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            Vec2? best = null; float bd = float.MaxValue;
+            for (int x = -40; x <= 40; x += 2)
+                for (int y = -40; y <= 40; y += 2)
+                {
+                    var p = new Vec2((float)Math.Round(fire.x) + x, (float)Math.Round(fire.y) + y);
+                    float d = Vec2.Dist(p, fire);
+                    if (d < 12 || d >= bd || road.Any(q => Vec2.DistSq(q, p) < 18 * 18) || !sim.Check(new HeroMove(p)).Ok) continue;
+                    best = p; bd = d;
+                }
+            if (best is Vec2 b) Did("offroad", $"day {St.Clock.Day} the hero stands aside at ({b.x:0},{b.y:0}), out of the fight");
+            return best ?? fire;
         }
 
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>
@@ -170,7 +213,7 @@ namespace Hollowtide.Headless
         void IncomeCamp(string need)
         {
             int k = T.FindBuilding("lumber_camp");
-            if (k < 0) return;
+            if (k < 0 || Barred("lumber_camp")) { Blocked(need, "lumber camps are not allowed"); return; }
             var grid = SafeGrid(); var fire = St.Hearthfire.Pos;
             var trees = SenseRules.Trees(sim, true); var camps = SenseRules.Camps(sim); float radius = T.Buildings[k].WorkRadius;
             var spots = grid.Select(c => new Vec2(c.Item1, c.Item2))

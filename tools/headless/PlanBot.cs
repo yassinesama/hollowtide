@@ -75,6 +75,12 @@ namespace Hollowtide.Headless
             /// <summary>23 Nov (his "prevent them from using storehouse, cause I will probably get rid of that"): building kinds this bot never
             /// builds, its file's "exclude" list. No build:/upgrade: concept is made for them and no other concept puts one up.</summary>
             public HashSet<string> Exclude = new HashSet<string>();
+            /// <summary>23 Nov (his stages for the concept learner, DESIGN.md: stage 1 "wood first supply + arrow towers only"): the building, trap
+            /// and wall kinds this bot may build, its file's "allow" list; null: all. Junctions (a line's belt pieces) are always allowed.</summary>
+            public HashSet<string>? Allow;
+            /// <summary>23 Nov (his "take the hero as an extra so the game really learns"): "aside" parks the hero out of the fight at night,
+            /// where his bow reaches no road (his file's "hero"); by day he builds, repairs and carries as ever. "fight": as before.</summary>
+            public string Hero = "fight";
             /// <summary>
             /// 23 Nov (the concept learner, his three bots side by side): asked each time a concept it knows would run, with the game and the
             /// concept's name; false skips it this time. Null: always on. Not saved in the file; the learner sets it.
@@ -88,12 +94,14 @@ namespace Hollowtide.Headless
             public Func<PlanBot, string, double>? Scorer;
             /// <summary>22 Nov (the rules bot): its dials; the game's moves are written from them and the map at the start (RulesBot.Expand). Null: a plan of moves.</summary>
             public JObject? Rules;
-            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Exclude = new HashSet<string>(Exclude), Chooser = Chooser, Scorer = Scorer, Rules = (JObject?)Rules?.DeepClone() };
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Exclude = new HashSet<string>(Exclude), Allow = Allow == null ? null : new HashSet<string>(Allow), Hero = Hero, Chooser = Chooser, Scorer = Scorer, Rules = (JObject?)Rules?.DeepClone() };
             public string Json()
             {
                 var o = new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom };
                 o["concepts"] = new JObject(Concepts.Select(c => new JProperty(c.Name, !Off.Contains(c.Name))));
                 if (Exclude.Count > 0) o["exclude"] = new JArray(Exclude.OrderBy(x => x));
+                if (Allow != null) o["allow"] = new JArray(Allow.OrderBy(x => x));
+                if (Hero != "fight") o["hero"] = Hero;
                 if (Rules != null) o["rules"] = Rules;
                 o["moves"] = new JArray(Rules != null ? Enumerable.Empty<JObject>() : Moves.Select(m => m.Json()));
                 return o.ToString(Newtonsoft.Json.Formatting.Indented);
@@ -103,7 +111,8 @@ namespace Hollowtide.Headless
                 var j = JObject.Parse(File.ReadAllText(file));
                 return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = (j["moves"] ?? new JArray()).Select(Move.Parse).ToList(), Rules = j["rules"] as JObject,
                                   Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Off = ReadOff(j, file),
-                                  Exclude = new HashSet<string>((j["exclude"] as JArray)?.Select(x => (string)x!) ?? Enumerable.Empty<string>()) };
+                                  Exclude = new HashSet<string>((j["exclude"] as JArray)?.Select(x => (string)x!) ?? Enumerable.Empty<string>()),
+                                  Allow = j["allow"] is JArray al ? new HashSet<string>(al.Select(x => (string)x!)) : null, Hero = (string?)j["hero"] ?? "fight" };
             }
 
             /// <summary>
@@ -1067,7 +1076,8 @@ namespace Hollowtide.Headless
             if (goStand)
             {
                 if (heroStandDay == St.Clock.Day) return;
-                if (sim.Apply(new HeroMove(standSpot is Vec2 ss ? OffTheRoad(ss) : Stand())).Ok) heroStandDay = St.Clock.Day;
+                var at = plan.Hero == "aside" ? Aside() : standSpot is Vec2 ss ? OffTheRoad(ss) : Stand();
+                if (sim.Apply(new HeroMove(at)).Ok) heroStandDay = St.Clock.Day;
                 return;
             }
             // Stuck (the same chore in the same spot for 15 s): back to the fire, so the next order starts afresh.

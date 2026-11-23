@@ -66,7 +66,7 @@ namespace Hollowtide.Headless
         void Generated()
         {
             if (plan.Scorer != null) { RunNeeds(); return; }   // his decide, execute, optimise: the learner scores needs (PlanBot.Needs.cs)
-            generated ??= ConceptsOf(T, plan.Exclude).Where(c => IsGenerated(c.Name)).ToList();
+            generated ??= ConceptsOf(T, BarredKinds()).Where(c => IsGenerated(c.Name)).ToList();
             foreach (var name in generated.Select(g => g.Name))
             {
                 if (!Knows(name)) continue;

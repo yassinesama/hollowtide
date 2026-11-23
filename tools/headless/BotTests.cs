@@ -29,6 +29,8 @@ namespace Hollowtide.Headless
             public readonly List<List<Vec2>> Belts = new List<List<Vec2>>();
             public readonly List<(Vec2 a, Vec2 b, string kind)> Walls = new List<(Vec2, Vec2, string)>();
             public readonly Dictionary<string, int> Pile = new Dictionary<string, int>();
+            /// <summary>Night 1's monsters from the rift (none when empty): kind and count, in one group.</summary>
+            public readonly List<(string enemy, int count)> Night1 = new List<(string, int)>();
 
             /// <summary>A grove of trees, a square of side n with 2 m between trees, its corner at c.</summary>
             public Scene Grove(Vec2 c, int n = 3) { for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) Trees.Add(c + new Vec2(2 * x, 2 * y)); return this; }
@@ -66,6 +68,7 @@ namespace Hollowtide.Headless
                     ["nodes"] = new JArray(Trees.Select((t, i) => new JObject { ["id"] = "tree" + i, ["kind"] = "woods", ["pos"] = P(t), ["radius"] = 1.0, ["amount"] = 40, ["purity"] = 1.0, ["tree"] = "leafy" })),
                     ["water"] = new JArray(), ["mountains"] = new JArray(), ["forest"] = new JArray(), ["plateaus"] = new JArray(),
                     ["rifts"] = new JArray(new JObject { ["id"] = "rift_1", ["pos"] = P(Rift) }),
+                    ["waves"] = new JObject { ["nightlyStrength"] = 1.0, ["nights"] = new JArray(new JObject { ["night"] = 1, ["byRift"] = new JObject { ["rift_1"] = new JArray(Night1.Select(n => new JObject { ["enemy"] = n.enemy, ["count"] = n.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = 0 })) } }) },
                     ["prebuilt"] = new JObject
                     {
                         ["buildings"] = new JArray(Buildings.Select(b => new JObject { ["kind"] = b.kind, ["pos"] = P(b.at), ["rotation"] = b.rot })),
@@ -171,7 +174,7 @@ namespace Hollowtide.Headless
             // Combined: a line whose towers use all it gives gets a maker before the next tower (his "multiple lumberjack at their input").
             ("line:maker+build:arrow_tower starved-line-gets-maker", set =>
             {
-                var (sim, bot) = Play(set, FullLine(400), Only("build:arrow_tower", "line:maker"), 240);
+                var (sim, bot) = Play(set, FullLine(400), Only("build:arrow_tower", "line:maker"), 100);   // day 1 only: the small grove runs bare after that
                 var old = new[] { new Vec2(-3, -9), new Vec2(-3, -13) };
                 var fresh = Standing(sim, "arrow_tower").Where(t => old.All(o => Vec2.Dist(t.at, o) > 0.5f)).ToList();
                 // the new camp's goods reach the start line: its output network meets the start camp's
@@ -181,7 +184,9 @@ namespace Hollowtide.Headless
                 var joined = camps.Where(c => c.id != start.id).Where(c => { var (j2, c2) = (new List<int>(), new List<int>()); sim.World.OutputNetwork(c.id, j2, c2); return j2.Intersect(sj).Any() || c2.Intersect(sc).Any(); }).ToList();
                 if (joined.Count == 0) return $"no new camp joined to the full line (camps {At(camps)}): " + string.Join("; ", bot.Skipped);
                 if (fresh.Count == 0) return "the line got a maker but no third tower: " + string.Join("; ", bot.Skipped);
-                if (fresh.Count > 2 * joined.Count) return $"{fresh.Count} new towers for {joined.Count} new camp: more than the camps give";
+                // the line's balance: its towers use no more than its makers give (a camp 60 a minute, an arrow tower 30)
+                var over = PlanBot.LinesOf(sim).Where(l => l.Used > l.Given + 0.1f).ToList();
+                if (over.Count > 0) return "a line uses more than it gets: " + string.Join(", ", over.Select(l => $"{l.Used:0} of {l.Given:0}"));
                 var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
                 return hungry.Count == 0 ? null : "new towers unfed: " + At(hungry);
             }),
@@ -233,6 +238,39 @@ namespace Hollowtide.Headless
                 if (fresh.Count != 1) return $"{fresh.Count} new camps: " + string.Join("; ", bot.Skipped);
                 var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
                 return SenseRules.CampSafe(fresh[0].at, road, SenseRules.ArcherReach(sim)) ? null : $"camp at ({fresh[0].at.x:0},{fresh[0].at.y:0}) in an archer's reach ({SenseRules.ArcherReach(sim):0} m) of the road, nearest road point {road.Min(q => Vec2.Dist(q, fresh[0].at)):0.0} m: " + string.Join("; ", bot.Log.Where(l => l.Contains("camp")).Take(4));
+            }),
+            // His "take the hero as an extra so the game really learns" (23 Nov): with "hero": "aside" the hero kills nothing at night.
+            ("hero aside-kills-nothing", set =>
+            {
+                var scene = FullLine(100);
+                scene.Night1.Add(("runner", 15));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0, Hero = "aside" });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0, kills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by)) { kills++; if (Ids.Kind(by) == Ids.KindUnit) heroKills++; }
+                    }
+                }
+                return heroKills == 0 ? null : $"the hero killed {heroKills} of {kills}; he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
+            }),
+            // His stage 1, "wood first supply + arrow towers only": with "allow" [lumber_camp, arrow_tower], a night of runners still gets an
+            // arrow tower, never the volley tower counter would ask for.
+            ("need:towers stage-allows-arrow-only", set =>
+            {
+                var scene = OpenLine(300);
+                scene.Pile["plank"] = 100;
+                scene.Night1.Add(("runner", 40));
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (Standing(sim, "volley_tower").Any()) return "a volley tower stands in stage 1";
+                return New(sim, "arrow_tower", StartTower).Count == 1 ? null : "no arrow tower: " + string.Join("; ", bot.Skipped);
             }),
             // His "you have to have towers shooting otherwise the wall only slow": no tower, no wall.
             ("need:walls no-tower-no-wall", set =>

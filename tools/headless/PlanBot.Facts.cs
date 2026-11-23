@@ -63,7 +63,7 @@ namespace Hollowtide.Headless
         /// <summary>The facts now, exactly FactNames in its order; a neutral value where there is nothing yet (ratio 1, covers 99, else 0).</summary>
         public IReadOnlyList<(string Name, string What, float Value)> Facts()
         {
-            factNames ??= FactNames(T, plan.Exclude);
+            factNames ??= FactNames(T, BarredKinds());
             var have = Measure().GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
             return factNames.Select(n => (n.Name, n.What, have.TryGetValue(n.Name, out float v) ? v : NeutralOf(n.Name))).ToList();
         }

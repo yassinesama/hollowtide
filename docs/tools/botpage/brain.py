@@ -10,7 +10,8 @@ import json
 import pathlib
 import re
 
-from kit import DOWN, FACTS, NET, SCRIPT, UP, chip, chips, tabs
+import reward
+from kit import DOWN, ECON, FACTS, NET, SCRIPT, UP, chip, chips, tabs, tip
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -281,14 +282,14 @@ def code_hero_choices():
 
 # ---------------- tab 1: everything it reads ----------------
 
-def input_chip(model, name, words, short=False, extra=""):
-    g, label, tipt, row = describe(name, words)
+def input_chip(model, name, words, short=False):
+    g, label, _, _ = describe(name, words)
     known = name in model.lean
     colour = f"rgba(75,143,201,{0.15 + 0.85 * model.lean[name]:.2f})" if known else "#5b6470"
     shown = label.split(": ", 1)[1] if short and ": " in label else label
     if g == "cover" and short:
         shown = cover_words(*re.fullmatch(r"cover:(tonight|next):(.+)", name).groups())[1]
-    return chip(shown + ("" if known else " (new)"), tipt + ("" if known else NEW) + extra, "", colour)
+    return chip(shown + ("" if known else " (new)"), in_pop(name, words, "" if known else NEW), "", colour)
 
 
 def inputs_panel(model, arriving, words):
@@ -319,18 +320,6 @@ def inputs_panel(model, arriving, words):
 
 
 # ---------------- tab 2 and 3: the weights as lines ----------------
-
-def line(x1, y1, x2, y2, w, ruler, colour=None, dash=False, widest=9.0):
-    share = min(1.0, abs(w) / ruler)
-    c = colour or (UP if w >= 0 else DOWN)
-    extra = ' stroke-dasharray="6 4"' if dash else ""
-    return f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="{c}" stroke-width="{max(0.4, widest * share):.1f}" opacity="{0.1 + 0.9 * share * share:.2f}" stroke-linecap="round"{extra}/>'
-
-
-def label(x, y, text, anchor="end", size=13, colour="#e6e8eb", bold=False):
-    weight = ' font-weight="700"' if bold else ""
-    return f'<text x="{x}" y="{y}" fill="{colour}" font-size="{size}" text-anchor="{anchor}"{weight}>{html.escape(text)}</text>'
-
 
 # The big drawing: one block per group of inputs, real page elements for the nodes (so the tooltips work on a tap) and the lines behind them.
 ROW, CHOICE_ROW, BLOCK_MAX = 26, 25, 27          # pixels per input, pixels per choice, most inputs in one block
@@ -370,34 +359,47 @@ def wires(inner, height):
     return f'<svg viewBox="0 0 1000 {height}" preserveAspectRatio="none" style="height:{height}px" aria-hidden="true">{inner}</svg>'
 
 
-def node(cls, y, name, pop, colour):
+def in_pop(i, words, extra=""):
+    """The tooltip of an input, the same on every tab: what it is, its weight here, the reward attached to it."""
+    return describe(i, words)[2] + extra + reward.lines_of(i)
+
+
+def out_pop(o, extra=""):
+    return out_words(o)[1] + extra + reward.lines_of(o)
+
+
+def unit_pop(model, h, extra=""):
+    u = read_unit(model, h)
+    mirror = " Its lines have the opposite colours: the guess reads the unit in its mirror, which means the same." if u["sign"] < 0 else ""
+    return f"{h}, a guess: {u['nick']}. {u['guess']}{mirror}{extra}"
+
+
+def node(cls, y, name, pop, colour, coin="", nid=""):
     """A node and its name: one element with the tooltip."""
     dot = f'<i style="background:{colour}"></i>'
-    inner = f"<b>{name}</b>{dot}" if cls == "ni" else f"{dot}<b>{name}</b>"
-    return f'<span class="tip {cls}" tabindex="0" style="top:{y - 12:.0f}px">{inner}<span class="pop">{pop}</span></span>'
+    inner = f"{coin}<b>{name}</b>{dot}" if cls == "ni" else f"{dot}<b>{name}</b>{coin}"
+    anchor = f' id="{nid}"' if nid else ""
+    return f'<span class="tip {cls}"{anchor} tabindex="0" style="top:{y - 12:.0f}px">{inner}<span class="pop">{pop}</span></span>'
 
 
-def block(model, words, ins):
+def block(model, words, ins, first=False):
     height = max(len(ins) * ROW, len(model.outs) * CHOICE_ROW) + 10
     ys = lambda n: [5 + (k + 0.5) * (height - 10) / n for k in range(n)]
     hy, oy = dict(zip(model.hidden, ys(len(model.hidden)))), dict(zip(model.outs, ys(len(model.outs))))
     s = ""
     for h in model.hidden:
-        u = read_unit(model, h)
-        reading = f"{h}: {u['nick']}. {u['guess']}" + (" Its lines here have the opposite colours: the guess reads the unit in its mirror, which means the same." if u["sign"] < 0 else "")
         lines = "".join(wire(HX, hy[h], OX, oy[o], model.hout[(o, h)], model.ruler, True) for o in model.outs)
-        s += f'<div class="n1">{wires(lines, height)}{node("nh", hy[h], h, reading, NET)}</div>'
+        s += f'<div class="n1">{wires(lines, height)}{node("nh", hy[h], h, unit_pop(model, h), NET)}</div>'
     start = 5 + (height - 10 - len(ins) * ROW) / 2
     for k, i in enumerate(ins):
         y = start + (k + 0.5) * ROW
         lines = "".join(wire(IX, y, HX, hy[h], model.hin[(h, i)], model.ruler, True) for h in model.hidden)
         lines += "".join(wire(IX, y, OX, oy[o], model.direct[(o, i)], model.ruler) for o in model.outs)
         best = ", ".join(f"{out_words(o)[0]} {w:+.2f}" for o, w in strongest([(o, model.direct[(o, i)]) for o in model.outs], 3))
-        _, name, pop, _ = describe(i, words)
-        s += f'<div class="n1">{wires(lines, height)}{node("ni", y, name, f"{pop} Its strongest direct weights: {best}.", FACTS)}</div>'
+        name = describe(i, words)[1]
+        s += f'<div class="n1">{wires(lines, height)}{node("ni", y, name, in_pop(i, words, f" Its strongest direct weights: {best}."), FACTS, reward.coin(i), reward.node_id(i, "in"))}</div>'
     for o in model.outs:
-        plain, does = out_words(o)
-        s += node("no right", oy[o], plain, does, SCRIPT)
+        s += node("no right", oy[o], out_words(o)[0], out_pop(o), SCRIPT, reward.coin(o), reward.node_id(o, "ch") if first else "")
     return f'<div class="net" style="height:{height}px">{s}</div>'
 
 
@@ -413,7 +415,7 @@ def big_picture(model, words):
         last = g
         body += (f'<div class="nhead" id="{bid}"><h4>{title}{f": {part}" if part else ""} <span class="cnt">{len(ins)} inputs</span></h4><a href="#net-list">list of groups</a></div>'
                  f'<div class="cap"><span style="color:{FACTS}">what it reads</span><span style="color:{NET}">hidden</span><span style="color:{SCRIPT}">choices</span></div>'
-                 + block(model, words, ins))
+                 + block(model, words, ins, n == 0))
     return f'<nav class="jump net-list" id="net-list">{jump}</nav>{body}'
 
 
@@ -425,24 +427,23 @@ def choice_panel(model, o, words):
     """One choice: the 12 inputs that push it hardest and the hidden units, each line as wide as its weight."""
     plain, does = out_words(o)
     ins = strongest([(i, model.direct[(o, i)]) for i in model.ins], 12)
-    ix, hx, ox, oy = 430, 700, 930, 215
+    height, oy = 440, 220
+    ys = lambda n: [10 + (k + 0.5) * (height - 20) / n for k in range(n)]
+    num = lambda w: f'<small style="color:{"#5cc98a" if w >= 0 else "#f0806f"}">{w:+.2f}</small>'
+    push = lambda w: "pushes it up" if w >= 0 else "pushes it down"
     s = ""
-    for k, (i, w) in enumerate(ins):
-        y = 28 + k * 33
-        s += line(ix, y, ox, oy, w, model.ruler)
-        s += f'<circle cx="{ix}" cy="{y}" r="7" fill="{FACTS}"/>' + label(ix - 14, y + 4, describe(i, words)[1][:58])
-        s += label(ix + 12, y - 6, f"{w:+.2f}", "start", 11, UP if w >= 0 else DOWN)
-    for k, h in enumerate(model.hidden):
-        y = 20 + k * 34
+    for (i, w), y in zip(ins, ys(len(ins))):
+        s += (f'<div class="n1">{wires(wire(IX, y, OX, oy, w, model.ruler), height)}'
+              f'{node("ni", y, f"{describe(i, words)[1]} {num(w)}", in_pop(i, words, f" Its weight on this choice: {w:+.2f} ({push(w)})."), FACTS, reward.coin(i))}</div>')
+    for h, y in zip(model.hidden, ys(len(model.hidden))):
         w = model.hout[(o, h)]
-        s += line(hx, y, ox, oy, w, model.ruler, dash=True)
-        s += f'<circle cx="{hx}" cy="{y}" r="7" fill="{NET}"/>' + label(hx - 12, y + 4, f"{h} {w:+.2f}", "end", 11, "#aab2bc")
-    s += f'<circle cx="{ox}" cy="{oy}" r="13" fill="{SCRIPT}"/>' + label(ox + 22, oy + 5, plain.replace("Hero: ", ""), "start", 15, bold=True)
+        s += (f'<div class="n1">{wires(wire(HX, y, OX, oy, w, model.ruler, True), height)}'
+              f'{node("nh", y, f"{h} {num(w)}", unit_pop(model, h, f" Its weight on this choice: {w:+.2f}."), NET)}</div>')
+    s += node("no right", oy, plain, out_pop(o), SCRIPT, reward.coin(o))
     more = [describe(i, words)[1] for i, w in ins if w > 0][:3]
     less = [describe(i, words)[1] for i, w in ins if w < 0][:3]
     read = f'<p class="sub"><b>{plain}.</b> {does} Read as advice: it wants this more when <b>{"; ".join(more) or "nothing stands out"}</b> is high, and less when <b>{"; ".join(less) or "nothing stands out"}</b> is high.</p>'
-    row = '<div class="chips">' + "".join(input_chip(model, i, words, extra=f" Its weight on this choice: {w:+.2f} ({'pushes it up' if w >= 0 else 'pushes it down'}).") for i, w in ins) + "</div>"
-    return read + f'<div class="scroll"><svg viewBox="0 0 1100 430" class="pic" role="img" aria-label="Weights of {html.escape(plain)}">{s}</svg></div>' + row
+    return read + f'<div class="net" style="height:{height}px">{s}</div>'
 
 
 # ---------------- tab 4: a reading of each hidden unit ----------------
@@ -477,10 +478,10 @@ def hidden_panel(model, words):
         weak = '<span class="st prop">barely used yet</span>' if share < 0.4 else ""
         chip_row = lambda pairs, kind: '<div class="chips">' + "".join(
             chip(f"{html.escape(name_of(n) if kind == 'in' else out_words(n)[0])} {w:+.2f}",
-                 (describe(n, words)[2] if kind == "in" else out_words(n)[1]) + f" Weight between it and {h}: {w:+.2f}.",
+                 (in_pop(n, words, f" Weight between it and {h}: {w:+.2f}.") if kind == "in" else out_pop(n, f" Weight between it and {h}: {w:+.2f}.")),
                  "", f"rgba({'47,163,90' if w >= 0 else '208,74,58'},{0.25 + 0.75 * min(1.0, abs(w) / (model.ruler_in if kind == 'in' else model.ruler)):.2f})")
             for n, w in pairs) + "</div>"
-        cards += (f'<div class="col2"><div class="top"><h4>{h}: {nick}</h4>{weak}</div>'
+        cards += (f'<div class="col2"><div class="top"><h4>{tip(f"{h}: {nick}", unit_pop(model, h))}</h4>{weak}</div>'
                   f'<div class="meter"><i style="width:{100 * share:.0f}%"></i></div>'
                   f'<span class="lab">Lights up when these are high</span>{chip_row(hi, "in")}'
                   f'<span class="lab">and when these are low</span>{chip_row(lo, "in")}'
@@ -506,12 +507,12 @@ CSS = """
 .tabs > label { display:inline-block; margin:0 6px 8px 0; padding:6px 12px; border-radius:16px; background:#2a313b; color:#e6e8eb; font-weight:700; font-size:14px; cursor:pointer; }
 .tabs .tabs > label { font-size:13px; padding:4px 10px; font-weight:600; }
 h4.fam { margin:14px 0 4px; font-size:15px; } .cnt { color:#aab2bc; font-weight:400; font-size:12px; margin-left:6px; }
-.grp.fam { margin-top:2px; gap:2px 10px; font-size:13px; } .scroll svg.pic { min-width:820px; }
+.grp.fam { margin-top:2px; gap:2px 10px; font-size:13px; } .net small { font-size:0.92em; }
 .meter { height:6px; border-radius:3px; background:#2a313b; margin:4px 0 8px; } .meter i { display:block; height:6px; border-radius:3px; background:#d9822b; }
 .net { position:relative; margin:0 0 10px; } .net svg { position:absolute; left:0; top:0; width:100%; pointer-events:none; }
 .net path { fill:none; vector-effect:non-scaling-stroke; } .net .u { stroke:#2fa35a; } .net .d { stroke:#d04a3a; } .net .k { stroke-dasharray:6 4; }
 .net .tip { position:absolute; height:24px; font-size:13px; line-height:1.1; gap:6px; box-sizing:border-box; } .net .tip > b { font-weight:600; } .net .tip > i { flex:none; width:13px; height:13px; border-radius:50%; }
-.net .ni { right:calc(64% - 6px); max-width:calc(36% + 6px); text-align:right; } .net .no { left:calc(74% - 6px); max-width:calc(26% + 6px); } .net .nh { left:calc(60% - 6px); } .net .nh > b { position:absolute; left:15px; font-size:11px; color:#d9dde3; background:#1c2128; border-radius:4px; padding:0 2px; }
+.net .ni { right:calc(64% - 6px); max-width:calc(36% + 6px); text-align:right; } .net .no { left:calc(74% - 6px); max-width:calc(26% + 6px); } .net .nh { left:calc(60% - 6px); } .net .nh > b { position:absolute; white-space:nowrap; left:15px; font-size:11px; color:#d9dde3; background:#1c2128; border-radius:4px; padding:0 2px; }
 .net:has(.n1 .tip:hover) svg, .net:has(.n1 .tip:focus) svg { opacity:0.06; }
 .net .n1:has(.tip:hover) svg, .net .n1:has(.tip:focus) svg { opacity:1; } .n1:has(.tip:hover) path, .n1:has(.tip:focus) path { stroke-opacity:0.95; } .net .tip:hover > b, .net .tip:focus > b { color:#fff; text-decoration:underline; }
 .net .tip:hover, .net .tip:focus { z-index:30; } .net .no > .pop { left:auto; right:0; } .net .ni > .pop { left:auto; right:0; } .net .pop { width:300px; line-height:1.4; }
@@ -521,6 +522,14 @@ h4.fam { margin:14px 0 4px; font-size:15px; } .cnt { color:#aab2bc; font-weight:
 @media (max-width:1000px) { .net .tip { font-size:9.5px; gap:3px; line-height:1; letter-spacing:-0.1px; } .net .tip > i { width:11px; height:11px; } .net .ni { right:calc(64% - 5px); max-width:calc(36% + 5px); } .net .pop { font-size:15px; } .net .ni > .pop, .net .no > .pop { left:12px; right:12px; width:auto; } .cap { font-size:11px; } }
 .col2 .top { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; } .col2 .lab { display:block; font-size:12px; color:#aab2bc; margin-top:6px; }
 """
+
+
+def reward_band():
+    """The reward's lines, with chips that jump to this brain's nodes."""
+    model = load_model()
+    known = set(model.ins) | set(model.outs) if model else set()
+    plain = lambda n: out_words(n)[0] if n in (model.outs if model else []) else describe(n)[1]
+    return reward.band_rows(known, plain)
 
 
 def brain_section():
@@ -539,7 +548,8 @@ def brain_section():
         ("Dashed: through a hidden unit", "Dashed lines pass through one of the hidden units, the small switches that react to several inputs together. Two reds in a row push up: the input holds the unit down, and the unit was holding the choice down.", NET),
         ("The highest score acts first", "Each choice gets a score: all inputs times their weights, added up. The choice with the highest score above zero acts first, through its script. A choice that cannot act right now is not even asked."),
     ])
-    whole = (ruler + f'<p class="sub">Every input is one node: {len(model.direct) + len(model.hin):,} lines leave them. Point at one to light only its lines; on a phone, tap it.</p>'
+    coin_note = chips([("Yellow coin: the reward looks at it", "A term of the reward measures the same thing as this input, or moves with this choice. The tooltip lists the terms and their points.", ECON)]) if reward.REWARD["terms"] else ""
+    whole = (ruler + coin_note + f'<p class="sub">Every input is one node: {len(model.direct) + len(model.hin):,} lines leave them. Point at one to light only its lines; on a phone, tap it.</p>'
              + big_picture(model, words))
     new_note = ""
     if new_choices:
@@ -554,4 +564,4 @@ def brain_section():
     total = len(model.direct) + len(model.hin) + len(model.hout)
     head = (f'<p class="sub">The saved brain: <b>{len(model.ins)} inputs</b>, <b>{len(model.hidden)} hidden units</b>, <b>{len(model.outs)} choices</b>, '
             f'{total:,} weights. Snapshot: {model.path.name}, after round {model.round}. ' + (f'{len(arriving)} more inputs are measured by the scripts and waiting for the next training.' if arriving else 'Every input the scripts measure has its weights.') + '</p>')
-    return head + f'<div class="wide">{body}</div>', CSS + css_tabs + css_choices
+    return head + f'<div class="wide">{body}</div>', CSS + reward.CSS + css_tabs + css_choices

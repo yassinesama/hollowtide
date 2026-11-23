@@ -17,7 +17,8 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATE = pathlib.Path.home() / ".claude/skills/visual-review-page/template.html"
 
-from brain import brain_section
+import reward
+from brain import brain_section, reward_band
 from kit import DARK_ON, DONE, ECON, FACTS, NET, SCRIPT, STOP, TEST, TRAIN, VERD, WAVE, YOU, chip, chips, tip
 
 CSS_EXTRA = """
@@ -321,17 +322,9 @@ def group(rows):
     return '<div class="grp">' + "".join(f"<b>{label}</b>{chips(items)}" for label, items in rows) + "</div>"
 
 
-REWARD = group([
-    ("Paid today: the tiers", [("Night lost", "Up to about 110 points in small steps (tower kills, tower damage, the fire's lowest life), so there is a slope to climb before the first win."),
-                               ("Night held", "Plus 300."),
-                               ("Held clean", "Plus 300 more: no damage to the fire in the whole game so far, and no wall piece lost that night."),
-                               ("Clean and fast", "Among clean nights, up to 30 for a shorter fight.")]),
-    ("Paid today: the rest", [("Each tower costs", "Every tower standing is charged a fifth of its price. This took the bot from 18 towers to 2 on night 1."),
-                              ("Wood banked", "Wood that reached the pile that day, and wood left at the end."),
-                              ("Planks ready", "Planks made by the dawn after a clean night, or already spent on a plank tower."),
-                              ("Fire, hero, walls", "Damage to the fire costs most (up to 80). Damage to the hero costs less (up to 15), his death 60. Wall damage and lost pieces cost a little. The hero's own damage earns, under what towers earn.")]),
+DECIDED = group([
     ("Decided, not built yet", [("Safer", "Closed wall lines still standing between the monsters and the base; a line with one piece gone counts as down. It will count more than speed."),
-                                ("Towers missing", "Closing the count of towers missing tonight, then for the next night, capped at the need. It replaces the flat charge per tower and waits for the coverage arithmetic."),
+                                ("No flat charge per tower", "Covering the night is paid already; dropping the charge on every tower is not done yet."),
                                 ("Economy carries the night", "Makers gave at least what the towers used; a few points when the flow grows and per upgrade that works."),
                                 ("Losses and repairs", "A tower or wall lost costs by its price; repairing or rebuilding quickly earns a good part back. A maker that delivers nothing is a small minus."),
                                 ("Bosses", "A wall broken by a wall breaker boss counts lightly, and a boss night held is worth more.")]),
@@ -384,14 +377,14 @@ def build():
 <h3 id="brain">The brain it trains</h3>
 {brain_html}
 <div id="reward"></div>
-{band(ECON, "+", "The reward", "The same every night; only the computed targets change.", REWARD)}
+{band(ECON, "+", "The reward", ("The learner's own list of terms." if not reward.stale() else "OUT OF DATE: the learner's list is for another version of the reward."), reward_band() + DECIDED)}
 <details><summary>Where this comes from</summary><ul>
 <li>Your decisions: docs/DESIGN.md, entries of 23 Nov 2026.</li>
 <li>The network, the reward and the stages: tools/concept-learner.</li>
 <li>The scripts, the bench and the small tests: tools/headless and make bots-test.</li>
 <li>The ideas explained one by one, with their data engineering twins: docs/how-the-game-runs.html.</li>
 </ul></details>
-</main></body></html>
+</main>{reward.JS}</body></html>
 """
     for bad in ("—", "–"):
         assert bad not in s, bad

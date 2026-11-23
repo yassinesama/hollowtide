@@ -6909,7 +6909,17 @@ namespace Hollowtide.World
                 foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                     if (r.enabled && r.gameObject.activeInHierarchy && r.bounds.size.magnitude > 0.5f && r.bounds.size.magnitude < 4f && Vector3.Distance(r.bounds.center, near) < 6f)
                         Debug.Log($"parade {scene} near the archer: {r.name} under {(r.transform.parent != null ? r.transform.parent.name : "-")}, {r.bounds.size}, {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
+                foreach (var (kind, at, size) in wg.Marks.BigLastFrame)
+                    if (Vector3.Distance(at, wg.LastEnemyArrowAt) < 6f) Debug.Log($"parade {scene} mark near the arrow: {kind}, {size:0.00} m, {Vector3.Distance(at, wg.LastEnemyArrowAt):0.0} m from it");
                 yield return PhotoAround(dir, "arrow", wg.LastEnemyArrowAt, 6f);
+                // The same east view with every mark hidden: whether the pale disc beside the arrow is a mark.
+                Pause(); var rigM = wg.Rig; rigM.Locked = false; rigM.Yaw = 270f; rigM.Jump(wg.LastEnemyArrowAt, 6f);
+                wg.Marks.enabled = false;
+                for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
+                Photo(System.IO.Path.Combine(dir, "arrow-east-no-marks.png"));
+                yield return new WaitForEndOfFrame(); yield return null;
+                wg.Marks.enabled = true;
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
             }
             // Then a few more shots in play: the lowest any drawn arrow came over the ground.
             yield return new WaitForSeconds(6f);

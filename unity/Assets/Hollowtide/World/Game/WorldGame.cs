@@ -180,6 +180,7 @@ namespace Hollowtide.World
         public BuildingRenderer Buildings => buildings;
         public WallRenderer Walls => walls;
         public CameraRig Rig => rig;
+        public GroundMarks Marks => marks;   // the proof scenes' look at what marks were drawn
         HearthLook hearth;
         TileGrid tileGrid;
         EnemyRoad enemyRoad;

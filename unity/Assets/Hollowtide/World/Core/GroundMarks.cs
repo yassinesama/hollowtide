@@ -65,9 +65,14 @@ namespace Hollowtide.World
             return set[step];
         }
 
+        // The marks over 0.6 m drawn on the last frame (kind, place, size): a proof scene names an unexplained shape with it (23 Nov,
+        // a pale disc beside a fire arrow in the arrowcliff pictures).
+        public readonly List<(Kind kind, Vector3 at, float size)> BigLastFrame = new List<(Kind, Vector3, float)>();
+
         void LateUpdate()
         {
             foreach (var set in batches.Values) foreach (var b in set) b.Clear();
+            BigLastFrame.Clear();
             float now = Time.time;
             for (int i = marks.Count - 1; i >= 0; i--)
             {
@@ -81,11 +86,13 @@ namespace Hollowtide.World
                 var at = m.At + m.Fly * age + Vector3.up * (m.Rise * age);
                 if (m.Kind == Kind.Chip || m.Kind == Kind.IceChip || m.Kind == Kind.Bone) at += Vector3.down * 6f * age * age;   // thrown out, then falling
                 Batch(m.Kind, step).Add(Place(m.Kind, at, size, m.Turn));
+                if (size > 0.6f && BigLastFrame.Count < 64) BigLastFrame.Add((m.Kind, at, size));
             }
             foreach (var o in once)
             {
                 int step = Mathf.Clamp(Mathf.CeilToInt(o.Alpha * Steps) - 1, 0, Steps - 1);
                 Batch(o.Kind, step).Add(Place(o.Kind, o.At, o.Size, 0f));
+                if (o.Size > 0.6f && BigLastFrame.Count < 64) BigLastFrame.Add((o.Kind, o.At, o.Size));
             }
             once.Clear();
             foreach (var set in batches.Values) foreach (var b in set) b.Draw();

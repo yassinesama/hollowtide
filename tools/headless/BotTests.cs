@@ -258,6 +258,21 @@ namespace Hollowtide.Headless
                 }
                 return heroKills == 0 ? null : $"the hero killed {heroKills} of {kills}; he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
             }),
+            // His bar for a night (through design, 23 Nov): the night's numbers per tower and for the walls, from the game's events.
+            ("night numbers-per-tower", set =>
+            {
+                var scene = FullLine(100);
+                scene.Night1.Add(("runner", 15));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0, Hero = "aside" });
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                if (bot.Nights.Count == 0) return "no night line";
+                var n = bot.Nights[0];
+                if (n.Towers.Count != 2) return $"{n.Towers.Count} towers in the night line, not 2: " + n.Line();
+                if (n.Towers.Values.Sum(x => x.Shots) == 0 || n.Towers.Values.Sum(x => x.Dealt) <= 0 || n.Towers.Values.Sum(x => x.Ammo) <= 0) return "no shots, damage or ammo counted: " + n.Line();
+                var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                return Math.Abs(f["night:dealt"] - n.Towers.Values.Sum(x => x.Dealt)) < 1 ? null : "Facts night:dealt differs from the night line";
+            }),
             // His stage 1, "wood first supply + arrow towers only": with "allow" [lumber_camp, arrow_tower], a night of runners still gets an
             // arrow tower, never the volley tower counter would ask for.
             ("need:towers stage-allows-arrow-only", set =>

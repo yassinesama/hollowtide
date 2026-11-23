@@ -25,6 +25,8 @@ namespace Hollowtide.Headless
         readonly Dictionary<int, int> lastHitBy = new Dictionary<int, int>();
         /// <summary>Asked for a thing this bot owns that has no concept yet: the concept that placed it, or null when it is not the bot's.</summary>
         public Func<int, string?>? PlacedBy;
+        /// <summary>23 Nov: every event seen, passed on (the plan bot's per night numbers read them here).</summary>
+        public Action<SimEvent>? Also;
 
         public Line Of(string concept) => By.TryGetValue(concept, out var l) ? l : By[concept] = new Line();
 
@@ -54,6 +56,7 @@ namespace Hollowtide.Headless
         {
             foreach (var e in events)
             {
+                Also?.Invoke(e);
                 switch (e.Type)
                 {
                     case CoreEvents.Hit:

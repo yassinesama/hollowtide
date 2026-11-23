@@ -52,6 +52,13 @@ namespace Hollowtide.Headless
             names.Add(("lines", "supply lines standing"));
             foreach (var l in new[] { "balance", "full", "stuck" })
                 foreach (var m in new[] { "worst", "mean" }) names.Add(($"line:{l}:{m}", $"the {m} over the lines of: " + (l == "balance" ? "makers give over towers use" : l == "full" ? "share of towers with a full store of shots" : "share of makers idle with their output full")));
+            names.Add(("night:empty:worst", "this night or the last: the most seconds a tower stood with no shots"));
+            names.Add(("night:empty:mean", "the same, the mean over the towers"));
+            names.Add(("night:ammo", "items the towers shot this night or the last"));
+            names.Add(("night:dealt", "damage the towers dealt this night or the last"));
+            names.Add(("night:walls:taken", "damage the walls took this night or the last"));
+            names.Add(("night:walls:lost", "wall pieces lost this night or the last"));
+            names.Add(("night:repair", "what the day's repairs cost before this night or the last (wood, planks and stone)"));
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             return names;
@@ -143,6 +150,17 @@ namespace Hollowtide.Headless
                 var stuck = lines.Select(l => l.Makers.Count == 0 ? 0f : l.Makers.Count(m => w.Buildings.TryResolve(m, out int x) && w.Buildings.items[x].Stall == StallReason.OutputFull) / (float)l.Makers.Count).ToList();
                 facts.Add(("line:stuck:worst", "the highest share of a line's makers idle with their output full", stuck.Max()));
                 facts.Add(("line:stuck:mean", "the mean of the same", stuck.Average()));
+            }
+            if (Nights.Count > 0)
+            {
+                var nl = Nights[^1]; var tv = nl.Towers.Values;
+                facts.Add(("night:empty:worst", "", tv.Count == 0 ? 0 : tv.Max(t => t.EmptySeconds)));
+                facts.Add(("night:empty:mean", "", tv.Count == 0 ? 0 : (float)tv.Average(t => t.EmptySeconds)));
+                facts.Add(("night:ammo", "", tv.Sum(t => t.Ammo)));
+                facts.Add(("night:dealt", "", tv.Sum(t => t.Dealt)));
+                facts.Add(("night:walls:taken", "", nl.WallsTaken));
+                facts.Add(("night:walls:lost", "", nl.WallsLost));
+                facts.Add(("night:repair", "", nl.RepairCost));
             }
             // how far each need is met, ordered things counted
             facts.Add(("need:supply", "", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));

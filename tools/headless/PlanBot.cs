@@ -187,6 +187,7 @@ namespace Hollowtide.Headless
             off = new HashSet<string>(plan.Off.Concat(Off));
             foreach (var o in Off) if (!IsGenerated(o) && !Concepts.Any(c => c.Name == o)) throw new ArgumentException($"PLAN_OFF: \"{o}\" is no concept");
             Credit.PlacedBy = PlacedBy;
+            Credit.Also = NightEvent;
         }
         /// <summary>23 Nov (his concepts page): what each concept earned this game, from the game's events (Tournament feeds it).</summary>
         public readonly ConceptCredit Credit = new ConceptCredit();
@@ -241,6 +242,7 @@ namespace Hollowtide.Headless
             if (Trace && sim.TickCount % (10 * SimTime.TicksPerSecond) == 0)
                 Log.Add($"day {St.Clock.Day} {St.Clock.Phase} t={St.Clock.Tick / 20}s fire {St.Hearthfire.Hp:0}/{St.Hearthfire.MaxHp:0} hero {St.Hero.State} at ({St.Hero.Pos.x:0},{St.Hero.Pos.y:0}) carrying {St.Hero.StackCount}, queue {St.BuildQueue.Count}, pile " + string.Join(" ", St.Pile.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}")));
             Hero();
+            NightSecond();
             if (!Day) return;
             if (sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) Mend();
             bool waits = false;

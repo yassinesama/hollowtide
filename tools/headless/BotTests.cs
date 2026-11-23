@@ -828,6 +828,35 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot2.Step(); sim2.Tick(); }
                 return bot2.Log.Any(l => l.StartsWith("[hero:gather]")) ? "the hero gathered with nothing scored" : null;
             }),
+            // The coverage arithmetic in damage (his "use dmg as a proxy instead of tower itself"): the abbey's night 2 (70 runners in three groups
+            // 30 s apart) is a blast need; 2 fed arrow towers leave a blast gap, the script's pick for it is the volley tower, and 2 fed volley
+            // towers close it.
+            ("cover night-2-blast-gap", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var T = sim.Content.Tables; var rows = PlanBot.WaveRows(sim, 2);
+                int arrow = T.FindBuilding("arrow_tower"), volley = T.FindBuilding("volley_tower");
+                var kinds = new List<int> { arrow, volley };
+                var a = PlanBot.Cover(T, sim.Content.Hero, rows, new List<int> { arrow, arrow }, kinds);
+                var b = PlanBot.Cover(T, sim.Content.Hero, rows, new List<int> { volley, volley }, kinds);
+                var (pick, n) = PlanBot.BestFor(T, a, "blast", kinds);
+                string got = $"2 arrows: blast need {a.ByKind["blast"].need:0} have {a.ByKind["blast"].have:0}, pick {(pick >= 0 ? T.Buildings[pick].Name : "none")} x{n}; 2 volleys: blast have {b.ByKind["blast"].have:0}";
+                Console.WriteLine("     cover: " + got);
+                return a.ByKind["blast"].gap > 0 && pick == volley && b.ByKind["blast"].gap <= 0.125f * b.ByKind["blast"].need ? null : got;
+            }),
+            // His "2 arrow tower today might be 4 tomorrow if we half the dmg": the same wave and stage, the arrow tower's damage halved in this
+            // game's rows: the script stands about twice as many to close the same need.
+            ("cover halved-damage-doubles-the-towers", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var T = sim.Content.Tables; var rows = PlanBot.WaveRows(sim, 2);
+                int arrow = T.FindBuilding("arrow_tower"); var kinds = new List<int> { arrow };
+                var (_, n1) = PlanBot.BestFor(T, PlanBot.Cover(T, sim.Content.Hero, rows, new List<int>(), kinds), "blast", kinds);
+                int wood = T.Items.Find("wood"); T.Buildings[arrow].FeedByItem[wood].Damage *= 0.5f;
+                var (_, n2) = PlanBot.BestFor(T, PlanBot.Cover(T, sim.Content.Hero, rows, new List<int>(), kinds), "blast", kinds);
+                T.Buildings[arrow].FeedByItem[wood].Damage *= 2f;
+                return n2 >= 2 * n1 - 1 && n2 <= 2 * n1 + 1 ? null : $"arrow towers to close night 2: {n1} at full damage, {n2} at half";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

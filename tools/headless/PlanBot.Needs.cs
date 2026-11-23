@@ -94,12 +94,19 @@ namespace Hollowtide.Headless
             return Enumerable.Range(0, T.Buildings.Count).Where(k => T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && !Barred(T.Buildings[k].Name)).Select(k => T.Buildings[k].Name).FirstOrDefault() ?? "";
         }
 
-        /// <summary>Towers the coming night asks for: one for every 8 of its monsters, 2 at least (a first rule, to be tuned).</summary>
-        int TowersAsked() => Math.Max(2, (int)Math.Ceiling(SenseRules.WaveOf(sim, Math.Max(1, St.Clock.Day)).Sum(x => x.count) / 8f));
 
         void TowersNeed(string need)
         {
+            // his coverage: the kind of damage with the largest gap tonight (else tomorrow's), and the tower the stage allows that deals it best
+            // per wood; with no gap, counter's kind as before
             string kind = CounterKind();
+            foreach (var cv in new[] { CoverNight(0), CoverNight(1) })
+            {
+                var dk = cv.ByKind.Where(x => x.Value.gap > 0.125f * x.Value.need).OrderByDescending(x => x.Value.gap).Select(x => x.Key).FirstOrDefault();
+                if (dk == null) continue;
+                var (bk, _) = BestFor(T, cv, dk, TowerKinds());
+                if (bk >= 0) { kind = T.Buildings[bk].Name; break; }
+            }
             if (kind == "") { Blocked(need, "no tower kind allowed"); return; }
             int before = Log.Count;
             BuildOnLine(need, T.FindBuilding(kind), RoadNear(45));

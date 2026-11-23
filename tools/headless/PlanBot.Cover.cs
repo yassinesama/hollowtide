@@ -1,0 +1,182 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// 23 Nov, his "it should have an idea of the gap and know how many turret supplied are missing" and "the math should adapt to the wave
+    /// and turret dmg": the coverage arithmetic, from the rows only. Per group of a night's wave (its row: kind, count, when it comes), the
+    /// damage a second it needs: its life over the time it gives (until the next group comes, at least the night's shortest length).
+    /// Against it, what the standing fed towers deal to it a second (their wood feed's damage and rate, the "vs" for its class, a splash
+    /// counted on the crowd that fits in it). The hardest group sets the gap; per buildable tower kind, how many more fed ones close it. The
+    /// hero's share apart, bow and sword (the sword counting the crowd in its arc).
+    /// </summary>
+    public sealed partial class PlanBot
+    {
+        /// <summary>
+        /// The kinds of damage a group calls for, read from the rows (his "use dmg as a proxy instead of tower itself"): "air" for a group that
+        /// flies (only a tower whose row hits the air reaches it), "blast" for a crowd a splash in the rows takes three or more of at once, else
+        /// "single" (one target at a time).
+        /// </summary>
+        public static readonly string[] DamageKinds = { "single", "blast", "air" };
+        public static string KindOfGroup(Tables T, EnemyKind e, int count)
+        {
+            if (e.Flies) return "air";
+            float best = 1;
+            for (int k = 0; k < T.Buildings.Count; k++)
+            {
+                var b = T.Buildings[k];
+                if (b.Retired || b.FeedByItem == null) continue;
+                foreach (var f in b.FeedByItem) if (f != null && f.Splash > 0) best = Math.Max(best, CrowdHits(f.Splash, e.Radius, count));
+            }
+            return best >= 3 ? "blast" : "single";
+        }
+
+        public sealed class Coverage
+        {
+            public float Need, Have, Gap, HeroBow, HeroSword, GapWithHero;
+            /// <summary>Per kind of damage: what the hardest group of that kind needs a second, what the fed towers deal it, the gap.</summary>
+            public readonly Dictionary<string, (float need, float have, float gap)> ByKind = new Dictionary<string, (float, float, float)>();
+            /// <summary>Per kind of damage: the hardest group of that kind (monster kind, count), for the script that closes its gap.</summary>
+            public readonly Dictionary<string, (int enemy, int count)> Group = new Dictionary<string, (int, int)>();
+            public readonly Dictionary<string, int> Missing = new Dictionary<string, int>();
+            public readonly Dictionary<string, (float wood, float plank)> Cost = new Dictionary<string, (float, float)>();
+        }
+
+        /// <summary>The night's shortest length counted on (his "taking only into account the day which are predictable ... at least 30 sec").</summary>
+        public const float NightFloor = 30;
+
+        static float VsOf(Tables T, BuildingKind k, ShotKind f, int cls)
+        {
+            if (cls < 0) return 1;
+            if (f.Vs != null && cls < f.Vs.Length && f.Vs[cls] > 0) return f.Vs[cls];
+            if (k is GameBuildingKind gk && gk.Vs != null && cls < gk.Vs.Length && gk.Vs[cls] > 0) return gk.Vs[cls];
+            return 1;
+        }
+
+        /// <summary>Monsters of a crowd one splash covers: its area over the room each takes (two radii across), at most the group.</summary>
+        static float CrowdHits(float splash, float radius, int count)
+        {
+            if (splash <= 0) return 1;
+            float each = (float)Math.PI * (2 * Math.Max(0.2f, radius)) * (2 * Math.Max(0.2f, radius));
+            return Math.Max(1, Math.Min(count, (float)Math.PI * splash * splash / each));
+        }
+
+        /// <summary>A tower kind's damage a second on a group of this monster kind, on its wood feed (else its first feed).</summary>
+        public static float TowerDps(Tables T, BuildingKind k, EnemyKind e, int count)
+        {
+            if (k.FeedByItem == null) return 0;
+            int wood = T.Items.Find("wood");
+            var f = wood >= 0 && wood < k.FeedByItem.Length && k.FeedByItem[wood] != null ? k.FeedByItem[wood] : k.FeedByItem.FirstOrDefault(x => x != null);
+            if (f == null) return 0;
+            if (e.Flies && !k.HitsAir) return 0;
+            if (!e.Flies && !k.HitsGround) return 0;
+            int cls = (e as GameEnemyKind)?.Class ?? -1;
+            return f.Damage * f.ShotsPerSecond * VsOf(T, k, f, cls) * CrowdHits(f.Splash, e.Radius, count);
+        }
+
+        /// <summary>The arithmetic for one night. rows: its wave; towers: the kinds standing and fed; kinds: the tower kinds the bot may build.</summary>
+        public static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, List<int> towers, List<int> kinds, float floor = NightFloor)
+        {
+            var c = new Coverage();
+            var groups = rows.Where(r => r.Enemy >= 0 && r.Count > 0).OrderBy(r => r.DelaySeconds).ToList();
+            if (groups.Count == 0) { foreach (int k in kinds) c.Missing[T.Buildings[k].Name] = 0; return c; }
+            // the hardest group: the most damage a second it needs against what the towers give it
+            WaveEntry hardest = groups[0]; float worst = float.MinValue;
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var g = groups[i]; var e = T.Enemies[g.Enemy]; int n = g.Count * Math.Max(1, g.Groups);
+                float time = Math.Max(floor, i + 1 < groups.Count ? groups[i + 1].DelaySeconds - g.DelaySeconds : floor);
+                float need = n * e.Hp / time;
+                float have = towers.Sum(t => TowerDps(T, T.Buildings[t], e, n));
+                if (need - have > worst) { worst = need - have; hardest = g; c.Need = need; c.Have = have; }
+            }
+            c.Gap = Math.Max(0, c.Need - c.Have);
+            foreach (var dk in DamageKinds) c.ByKind[dk] = (0, 0, 0);
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var g = groups[i]; var e = T.Enemies[g.Enemy]; int n = g.Count * Math.Max(1, g.Groups);
+                float time = Math.Max(floor, i + 1 < groups.Count ? groups[i + 1].DelaySeconds - g.DelaySeconds : floor);
+                float need = n * e.Hp / time, have = towers.Sum(t => TowerDps(T, T.Buildings[t], e, n));
+                string dk = KindOfGroup(T, e, n);
+                if (need - have > c.ByKind[dk].need - c.ByKind[dk].have) { c.ByKind[dk] = (need, have, Math.Max(0, need - have)); c.Group[dk] = (g.Enemy, n); }
+            }
+            var he = T.Enemies[hardest.Enemy]; int hn = hardest.Count * Math.Max(1, hardest.Groups);
+            c.HeroBow = hero.BowDamage * hero.BowShotsPerSecond;
+            // the sword's arc holds the crowd that fits in it: the arc's area over the room each monster takes
+            float arcArea = (float)Math.PI * hero.SwordRange * hero.SwordRange * Math.Clamp(hero.SwordArcDegrees / 360f, 0.05f, 1f);
+            float room = (float)Math.PI * (2 * Math.Max(0.2f, he.Radius)) * (2 * Math.Max(0.2f, he.Radius));
+            c.HeroSword = he.Flies ? 0 : hero.SwordDamage * hero.SwordHitsPerSecond * Math.Max(1, Math.Min(hn, arcArea / room));
+            c.GapWithHero = Math.Max(0, c.Gap - Math.Max(c.HeroBow, c.HeroSword));
+            int woodItem = T.Items.Find("wood"), plankItem = T.Items.Find("plank");
+            foreach (int k in kinds)
+            {
+                var bk = T.Buildings[k]; float dps = TowerDps(T, bk, he, hn);
+                // a gap under an eighth of the need is covered: the arithmetic is not finer than that (2 volleys on night 2 leave 5 of 50)
+                int miss = dps <= 0 ? 99 : c.Gap <= 0.125f * c.Need ? 0 : (int)Math.Ceiling(c.Gap / dps);
+                c.Missing[bk.Name] = miss;
+                c.Cost[bk.Name] = (miss >= 99 ? 0 : miss * bk.Cost.Count(woodItem), miss >= 99 ? 0 : miss * (plankItem >= 0 ? bk.Cost.Count(plankItem) : 0));
+            }
+            return c;
+        }
+
+        /// <summary>
+        /// A night's wave rows as the map writes them, each group with its own count and delay (the game's ComingWave sums them by kind, which
+        /// loses when each group comes: 70 runners at once instead of 20, 25, 25 thirty seconds apart). Read through the game's own NightOf.
+        /// </summary>
+        public static List<WaveEntry> WaveRows(Sim sim, int night)
+        {
+            var m = typeof(Sim).GetMethod("NightOf", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var nw = m?.Invoke(sim, new object[] { night });
+            var by = nw?.GetType().GetField("ByRift")?.GetValue(nw) as List<(string rift, WaveEntry row)>;
+            if (by != null && by.Count > 0) return by.Select(x => x.row).Where(r => r.Enemy >= 0 && r.Count > 0).ToList();
+            return sim.ComingWave(night, out _).ToList();
+        }
+
+        /// <summary>
+        /// The script's pick to close one kind of damage's gap: among the tower kinds the stage allows, the most damage a second on that
+        /// kind's hardest group per wood of price (planks counted twice), and how many of it (none when covered). His "it switch automatically
+        /// towers": a new unlock with more damage per wood takes over by itself.
+        /// </summary>
+        public static (int kind, int count) BestFor(Tables T, Coverage c, string dk, List<int> kinds)
+        {
+            if (!c.ByKind.TryGetValue(dk, out var v) || v.gap <= 0.125f * v.need || !c.Group.TryGetValue(dk, out var g)) return (-1, 0);
+            var e = T.Enemies[g.enemy]; int woodItem = T.Items.Find("wood"), plankItem = T.Items.Find("plank");
+            int best = -1; float bestPer = 0, bestDps = 0;
+            foreach (int k in kinds)
+            {
+                var bk = T.Buildings[k]; float dps = TowerDps(T, bk, e, g.count);
+                float price = Math.Max(1, bk.Cost.Count(woodItem) + 2 * (plankItem >= 0 ? bk.Cost.Count(plankItem) : 0));
+                if (dps / price > bestPer) { bestPer = dps / price; best = k; bestDps = dps; }
+            }
+            return best < 0 ? (-1, 0) : (best, (int)Math.Ceiling(v.gap / bestDps));
+        }
+
+        /// <summary>The tower kinds this bot may build (its stage), in the rows' order.</summary>
+        List<int> TowerKinds() => Enumerable.Range(0, T.Buildings.Count).Where(k => T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && !Barred(T.Buildings[k].Name)).ToList();
+        static List<int> AllTowerKinds(Tables T) => Enumerable.Range(0, T.Buildings.Count).Where(k => T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && (T.Buildings[k] as GameBuildingKind)?.ContentKind != null).ToList();
+
+        /// <summary>This game's coverage for the coming night (0) or the one after (1): the towers standing and fed now.</summary>
+        public Coverage CoverNight(int ahead)
+        {
+            int night = Math.Max(1, St.Clock.Day + ahead);
+            sim.ComingWave(night, out int boss);
+            var all = WaveRows(sim, night);
+            if (boss >= 0) all.Add(new WaveEntry { Enemy = boss, Count = 1 });
+            var fed = new List<int>();
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s)) continue;
+                var b = St.Buildings.Items[s];
+                if (b.Wrecked || b.Rising || !St.IsTower(b)) continue;
+                sim.World.LightOfId(b.Id, out var why);
+                if (why != LightReason.NoBelt && why != LightReason.EmptyShots) fed.Add(b.Kind);
+            }
+            return Cover(T, sim.Content.Hero, all, fed, TowerKinds());
+        }
+    }
+}

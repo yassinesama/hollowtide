@@ -54,7 +54,6 @@ namespace Hollowtide.Headless
             names.Add(("towers", "towers standing"));
             names.Add(("towers:ready", "towers holding shots"));
             names.Add(("towers:fighting", "towers holding shots with a target now"));
-            names.Add(("towers:ask", "towers the coming night asks for (one for every 8 of its monsters, 2 at least)"));
             names.Add(("lines", "supply lines standing"));
             foreach (var l in new[] { "balance", "full", "stuck" })
                 foreach (var m in new[] { "worst", "mean" }) names.Add(($"line:{l}:{m}", $"the {m} over the lines of: " + (l == "balance" ? "makers give over towers use" : l == "full" ? "share of towers with a full store of shots" : "share of makers idle with their output full")));
@@ -94,6 +93,24 @@ namespace Hollowtide.Headless
                 names.Add(($"hero:at:{pl}:taken", $"damage a second he would take at {pl} (melee behind a standing wall does not reach him; archers do)"));
             }
             foreach (var (n, _) in HeroNeedList) names.Add(("acted:" + n, "1 when the hero did it this night"));
+            foreach (var when in new[] { "tonight", "next" })
+            {
+                string w = when == "tonight" ? "the coming night" : "the night after";
+                names.Add(($"cover:{when}:need", $"damage a second {w}'s hardest group needs (its life over the time it gives, at least {NightFloor:0} s)"));
+                names.Add(($"cover:{when}:have", "what the standing fed towers deal to that group a second"));
+                names.Add(($"cover:{when}:gap", "need less have (0: covered)"));
+                names.Add(($"cover:{when}:gap-hero", "the gap left once the hero gives his better weapon"));
+                names.Add(($"cover:{when}:hero:bow", "what the hero's bow deals to that group a second"));
+                names.Add(($"cover:{when}:hero:sword", "what the hero's sword deals to that group a second, the crowd in its arc counted"));
+                foreach (var dk in DamageKinds)
+                {
+                    names.Add(($"cover:{when}:{dk}:need", $"damage a second {w}'s hardest {dk} group needs (0: none comes)"));
+                    names.Add(($"cover:{when}:{dk}:have", $"damage a second the standing fed towers deal that group"));
+                    names.Add(($"cover:{when}:{dk}:share", "have over need (1: covered or none comes)"));
+                    names.Add(($"cover:{when}:{dk}:gap", "need less have (0: covered)"));
+                }
+                names.Add(($"cover:{when}:payable", "1 when the planner's wood at nightfall and the planks in the pile pay what closes every gap (the script's cheapest picks)"));
+            }
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));
@@ -182,9 +199,9 @@ namespace Hollowtide.Headless
             facts.Add(("towers:ready", "towers holding shots", ready));
             facts.Add(("towers:fighting", "towers holding shots with a target now", fighting));
             facts.Add(("towers", "towers standing", towers));
-            int ask = TowersAsked();
-            facts.Add(("towers:ask", "towers the coming night asks for (one for every 8 of its monsters, 2 at least)", ask));
-            facts.Add(("need:towers", "towers ready (holding shots) over what the coming night asks for", ready / (float)ask));
+            // his "use dmg as a proxy instead of tower itself": the towers need reads the share of tonight's needed damage the fed towers deal
+            var cnow = coverNow ?? CoverNight(0);
+            facts.Add(("need:towers", "the lowest share of tonight's needed damage (by kind) the fed towers deal", cnow.ByKind.Values.Where(v => v.need > 0).Select(v => Math.Min(9.99f, v.have / v.need)).DefaultIfEmpty(1).Min()));
             var lines = LinesOf(sim);
             facts.Add(("lines", "supply lines standing", lines.Count));
             if (lines.Count > 0)
@@ -247,6 +264,25 @@ namespace Hollowtide.Headless
                 }
                 foreach (var (n, _) in HeroNeedList) facts.Add(("acted:" + n, "", actedDay.TryGetValue(n, out int dd) && dd == St.Clock.Day ? 1 : 0));
             }
+            if (coverTick < 0 || sim.TickCount - coverTick >= 2 * SimTime.TicksPerSecond) { coverNow = CoverNight(0); coverNext = CoverNight(1); coverTick = sim.TickCount; }
+            foreach (var (when, cv) in new[] { ("tonight", coverNow!), ("next", coverNext!) })
+            {
+                facts.Add(($"cover:{when}:need", "", cv.Need)); facts.Add(($"cover:{when}:have", "", cv.Have)); facts.Add(($"cover:{when}:gap", "", cv.Gap));
+                facts.Add(($"cover:{when}:gap-hero", "", cv.GapWithHero)); facts.Add(($"cover:{when}:hero:bow", "", cv.HeroBow)); facts.Add(($"cover:{when}:hero:sword", "", cv.HeroSword));
+                float cw = 0, cp = 0; int wi = T.Items.Find("wood"), pi2 = T.Items.Find("plank");
+                foreach (var dk in DamageKinds)
+                {
+                    var v = cv.ByKind.TryGetValue(dk, out var vv) ? vv : (0f, 0f, 0f);
+                    facts.Add(($"cover:{when}:{dk}:need", "", v.Item1)); facts.Add(($"cover:{when}:{dk}:have", "", v.Item2));
+                    facts.Add(($"cover:{when}:{dk}:share", "", v.Item1 <= 0 ? 1 : Math.Min(9.99f, v.Item2 / v.Item1))); facts.Add(($"cover:{when}:{dk}:gap", "", v.Item3));
+                    var (bk, bn) = BestFor(T, cv, dk, TowerKinds());
+                    if (bk >= 0) { cw += bn * T.Buildings[bk].Cost.Count(wi); cp += bn * (pi2 >= 0 ? T.Buildings[bk].Cost.Count(pi2) : 0); }
+                }
+                var cheapest = (cw, cp);
+                float woodAt = planRows != null && Best(planRows) is EconomyRow br ? br.WoodAtNightfall : St.PileByItem[St.ItemIndex("wood")];
+                int pl = St.ItemIndex("plank"); float planks = pl >= 0 ? St.PileByItem[pl] : 0;
+                facts.Add(($"cover:{when}:payable", "", woodAt >= cheapest.Item1 && planks >= cheapest.Item2 ? 1 : 0));
+            }
             // how far each need is met, ordered things counted
             facts.Add(("need:supply", "", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));
             int wood = T.Items.Find("wood");
@@ -284,6 +320,7 @@ namespace Hollowtide.Headless
 
         float duskSeconds;
         List<EconomyRow>? planRows; int planTick = -1;
+        Coverage? coverNow, coverNext; int coverTick = -1;
 
         /// <summary>
         /// Seconds an arrow tower asked now would take to hold its first shots: the hero's walk from where he is to the line's cell nearest

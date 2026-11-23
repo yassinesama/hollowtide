@@ -194,7 +194,7 @@ namespace Hollowtide.ConceptLearner
             if (n == null || b == null) return $"{wave} | {kind} | {towers} | no night played";
             double every = looks > 1 && nightStart >= 0 ? (lastLook - nightStart) / 20.0 / looks : 0;
             string time = r.LostNight > 0 ? "the fire fell" : first < 0 ? "no tower had a target" : last > first ? ((last - first) / 20.0).ToString("0") : "none died";
-            return $"{wave} | {kind} | {towers} | {b.Towers.Values.Count(t => t.Shots > 0)} of {b.Towers.Count} | {time} | {left} | {string.Join(" ", emptyAt.Select(t => t.ToString("0")))} | {b.WallsTaken:0} | {b.WallsLost} | {n.CoreDamage:0} | {Games.TowerKills(n)} | {every:0.0}";
+            return $"{wave} | {kind} | {towers} | {b.Towers.Values.Count(t => t.Shots > 0)} of {b.Towers.Count} | {time} | {left} | {string.Join(" ", emptyAt.Select(t => t.ToString("0")))} | {b.WallsTaken:0} | {b.WallsLost} | {n.CoreDamage:0} | {Games.TowerKills(n)} | {every:0.0} | stuck monsters the game saw: {(r.Stuck.Count == 0 ? "none" : string.Join("; ", r.Stuck.Skip(Math.Max(0, r.Stuck.Count - 2))))} | towers (place, shots, seconds empty): {string.Join("; ", b.Towers.Values.Select(t => $"({t.At.x:0.#},{t.At.y:0.#}) {t.Shots} {t.EmptySeconds}"))}";
         }
 
         static Cell One(string contentDir, int sent, int towers, bool scriptWall)

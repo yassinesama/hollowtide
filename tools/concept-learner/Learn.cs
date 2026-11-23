@@ -67,7 +67,9 @@ namespace Hollowtide.ConceptLearner
             var watch = Stopwatch.StartNew();
             Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} needs x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
             double lastGen = 0;
-            while (watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)
+            // --generations N: stop after N rounds whatever the clock says (a proof run must not depend on how fast the machine was)
+            int rounds = int.Parse(a.GetValueOrDefault("generations", "0")), startGen = st.Generation;
+            while (rounds > 0 ? st.Generation - startGen < rounds : watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)
             {
                 double genStart = watch.Elapsed.TotalSeconds;
                 var rnd = new Random(7000 + st.Generation);

@@ -90,6 +90,8 @@ Stop and ask shift-game-design (not him) when a night misses its card after 3 tu
 - Training games use seeds 10000 and up, never the test seeds 1 to 4.
 - A run is counted in rounds, never minutes, and tested at fixed points: rounds 0, 5, 10, 20, 40, 80, 120, 160, 200. Saturation is the first point after which the test score gains less than 2 percent of its range over the next two points. The standard amount is that round plus a quarter; the same amount is used for every night once fixed.
 - Try run: from kept weights, for quick answers while tuning. A result from a shorter run is labelled "first look, N rounds" and is never given to him as a result.
+- The hero drill plays on a copy of the content where the map starts with no tower, so the hero is truly alone; the other two kinds keep the map's start tower.
+- A proof run plays a copy of the built program and of the content made at its start (PROOF_BIN), so a commit landing during the run cannot change it. Repeatability is checked by tools/concept-learner/same-twice.sh.
 - Proof run: from fresh weights with a written recipe (content commit, code commit of tools/headless and tools/concept-learner, stage list, reward version, population, seeds, rounds). A night is done only when a proof run reaches his bar. The same recipe gives the same weights bit for bit (checked 23 Nov); what breaks that is a script or content change between two runs, which is why the recipe pins the commits.
 - No fresh start on the learner's own decision. A reward change keeps every weight.
 - Every run's curve is kept in tools/concept-learner/proofs/night<N>-<name>.json (the fields are listed in shift-game-design's message of 23 Nov and in the concept learner's README) and drawn on the page.
@@ -97,14 +99,27 @@ Stop and ask shift-game-design (not him) when a night misses its card after 3 tu
 
 ## The reward
 
-It never names a tower or a building. It pays results.
+It never names a tower or a building. It pays results. The code is Games.Reward in tools/concept-learner/Program.cs; read it before trusting this list.
 
-- Tiers: a night lost earns up to about 110 in steps (so there is something to climb); a night held adds 300; a night held clean (no fire damage in the whole game so far, no wall piece lost to ordinary monsters) adds 300 more; among clean nights, safety (closed wall lines still standing between the monsters and the base; a line with one piece gone counts as down) counts more than speed.
-- Towers: closing the count of towers missing tonight pays most; once tonight is covered, the next night's towers and the materials for them (planks made through night 1 count) pay well, capped at the need. Every tower standing is charged a share of its price, so a tower past the need costs more than it earns. This took the bot from 18 towers to 2 on night 1.
-- Economy: makers gave at least what the towers used; a few points when delivered wood per minute rises and per upgrade that then works. To add as the arithmetic lands: every building charged its price like towers.
-- Losses: a tower or wall lost is heavy, by its cost; repairing or rebuilding earns a good part back, more when done soon; a maker that delivers nothing is a small minus and a script fault.
-- The hero: damage to the fire costs most; damage to the hero costs less, so the hero taking the hit is always better; his death costs a lot; damage he deals earns, under what towers earn.
-- Lesson learned: the bot does exactly what is paid. It once held night 1 by mending the fire non stop (3,030 damage on a life of 500). Each such hole is closed in the game's rules or the reward, and written down.
+In the code on 23 Nov evening (from the concept learner, commit 671db26c):
+
+- A night lost: up to about 110 in steps: 5 when a tower killed at all, a quarter point per tower kill up to 25, up to 30 for the fire's lowest life, up to 20 for damage by towers, up to 10 for damage per item of ammo. Taken away: fire damage a sixth of a point per point up to 80, the hero's life a tenth per point up to 15, 60 per hero death, wall damage up to 15, 5 per wall piece lost up to 15, repair cost up to 10, towers standing empty up to 15. The hero's damage earns up to 10 and a tenth per kill up to 10.
+- A night held: plus 300. A night held clean: plus 300 more (no fire damage in the game so far, no wall piece lost that night by any monster).
+- Among clean nights: speed up to 30; planks made ready by the dawn after (in the pile or already spent on a plank tower) up to 60, plus 15 for a refiner standing.
+- Every tower standing is charged a fifth of its price. Wood that reached the pile that day earns up to 30 and wood in the pile at the end up to 20. This took the bot from 18 towers to 2 on night 1, like for like on the 180 s day.
+- A fiftieth of a point per second lasted, to tell equal games apart.
+
+Decided by him but NOT in the code yet (each waits for numbers from the bots session):
+
+- Safety among clean nights: closed wall lines still standing between the monsters and the base, a line with one piece gone counting as down; speed made the smaller term.
+- Coverage: closing the count of towers missing tonight pays most; once tonight is covered, the next night's towers and their materials pay well, capped at the need. This replaces the flat charge per tower.
+- Economy: makers gave at least what the towers used; a few points when delivered wood per minute rises and per upgrade that then works; every building charged like towers (asked of him, not answered).
+- Losses by cost, repairing and rebuilding earning a good part back; a small minus per maker that delivers nothing.
+- A wall broken by a wall breaker boss counting lightly, not spoiling a clean night; a boss night held worth more.
+- Walls paid for the work they do, so "no wall" never beats "a wall that held".
+- From night 4 the hero drill pays progress (seconds the fire lasted, his damage, his life kept), not the win.
+
+Lesson learned: the bot does exactly what is paid. It once held night 1 by mending the fire non stop (3,030 damage on a life of 500). Each such hole is closed in the game's rules or the reward, and written down.
 
 ## The balance rules as tests
 
@@ -129,12 +144,12 @@ All are in DESIGN.md with their reasons. In short: lumber camps capped by the fi
 
 ## Where things are
 
-- The brain and training: tools/concept-learner (Chooser.cs, Learn.cs, Program.cs with the reward, stages.json, held.json, balance-rules.json, chunks.sh).
-- Outputs, not tracked: tools/concept-learner/out (advice.txt, bench.txt, bench-time.txt, bench-hero.txt, best-chooser.json, state.json).
+- The brain and training: tools/concept-learner (Chooser.cs, Learn.cs, Program.cs with the reward, Report.cs, Why.cs, Bench.cs, Rules.cs, Proof.cs, base.json, stages.json, held.json, balance-rules.json, chunks.sh, proof.sh, tune.sh, same-twice.sh; its README lists the folder). Tracked curves of standard runs: tools/concept-learner/proofs.
+- Outputs, not tracked: tools/concept-learner/out (advice.txt, advice-look.txt, why.txt, balance-rules.txt, bench.txt, bench-time.txt, bench-hero.txt, bench-eco.txt, tune.txt, botlog-seedN.txt, best-chooser.json, state.json).
 - The scripts and facts: tools/headless (PlanBot and its parts, SenseRules.cs, BotTests.cs).
 - Pictures of where the scripts build: docs/bots (make bots-where NEED=need:income MAP=abbey).
 - His page: docs/bot-training.html, built by docs/tools/botpage/build.py. His notebook: docs/how-the-game-runs.html, built by docs/tools/howruns/build.py (the bot chapter is lesson_bot.py).
-- Commands: make concept-learner-chunk ARGS="train|eval|bench|bench-hero|rules|films ..."; make bots-test; make bots-build; make bots-quick. All heavy runs go through the build lock; one chunk of the learner may share a turn.
+- Commands: make concept-learner-chunk ARGS="train|eval|bench|bench-time|bench-hero|bench-eco|rules|proof-point|same|films ..."; make balance-rules; make bots-test; make bots-build; make bots-quick. All heavy runs go through the build lock; one chunk of the learner may share a turn.
 - The board: http://127.0.0.1:8796/ cards concept-learner, night-autopilot, hero-target, two-archers, baby-runner.
 
 ## Queued, not built yet (23 Nov evening)

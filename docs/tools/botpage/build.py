@@ -290,16 +290,19 @@ def group(rows):
 
 
 REWARD = group([
-    ("The tiers", [("Night lost", "Up to 110 points in small steps, so there is a slope to climb before the first win."), ("Night held", "Plus 300."),
-                   ("Held clean", "Plus 300 more: no damage to the fire in the whole game so far, no wall piece lost to ordinary monsters."),
-                   ("Safer", "Among clean nights: closed wall lines still standing between the monsters and the base. A line with one piece gone counts as down.")]),
-    ("Towers", [("Missing tonight", "Closing the count of towers still missing for tonight pays most. Being wired in: it needs the coverage arithmetic."),
-                ("Missing tomorrow", "Once tonight is covered, towers and materials for the next night pay well, capped at the need."),
-                ("Each tower costs", "A tower past what the night needs costs more than it earns. This took the bot from 18 towers to 2 on night 1.")]),
-    ("Economy", [("Carries tonight", "Makers gave at least what the towers used."), ("Grows", "A few points when delivered wood per minute rises, and per upgrade that then works."),
-                 ("Planks ready", "Planks made through night 1 count, only when night 1 ends clean.")]),
-    ("Losses", [("A tower or a wall lost", "Heavy, by its cost."), ("Broken by a wall breaker boss", "Counts lightly, and a boss night held is worth more."),
-                ("A maker that delivers nothing", "A small minus, and a fault for the scripts.")]),
+    ("Paid today: the tiers", [("Night lost", "Up to about 110 points in small steps (tower kills, tower damage, the fire's lowest life), so there is a slope to climb before the first win."),
+                               ("Night held", "Plus 300."),
+                               ("Held clean", "Plus 300 more: no damage to the fire in the whole game so far, and no wall piece lost that night."),
+                               ("Clean and fast", "Among clean nights, up to 30 for a shorter fight.")]),
+    ("Paid today: the rest", [("Each tower costs", "Every tower standing is charged a fifth of its price. This took the bot from 18 towers to 2 on night 1."),
+                              ("Wood banked", "Wood that reached the pile that day, and wood left at the end."),
+                              ("Planks ready", "Planks made by the dawn after a clean night, or already spent on a plank tower."),
+                              ("Fire, hero, walls", "Damage to the fire costs most (up to 80). Damage to the hero costs less (up to 15), his death 60. Wall damage and lost pieces cost a little. The hero's own damage earns, under what towers earn.")]),
+    ("Decided, not built yet", [("Safer", "Closed wall lines still standing between the monsters and the base; a line with one piece gone counts as down. It will count more than speed."),
+                                ("Towers missing", "Closing the count of towers missing tonight, then for the next night, capped at the need. It replaces the flat charge per tower and waits for the coverage arithmetic."),
+                                ("Economy carries the night", "Makers gave at least what the towers used; a few points when the flow grows and per upgrade that works."),
+                                ("Losses and repairs", "A tower or wall lost costs by its price; repairing or rebuilding quickly earns a good part back. A maker that delivers nothing is a small minus."),
+                                ("Bosses", "A wall broken by a wall breaker boss counts lightly, and a boss night held is worth more.")]),
 ])
 
 QUESTIONS = [

@@ -82,6 +82,8 @@ namespace Hollowtide.Bridge
             return Hollowtide.Core.Grid.HeightOf(0, true, GridRampRise[c] + up / System.Math.Max(0.01f, run), 0f, PlateauHeight(p));
         }
 
+        public static float ShotHeight(float fromHeight, float toHeight, float distance, float arcPerMetre, float arcMax, float t) => Hollowtide.Core.World.ShotHeight(fromHeight, toHeight, distance, arcPerMetre, arcMax, t);   // 23 Nov, rules 112: an enemy arrow's height at t (0 bow, 1 mark) on the flight the rules check (numbers: Tables.ShotFromMetres, ShotAimMetres, ShotArcPerMetre, ShotArcMaxMetres); the drawing flies it on the same
+
         /// <summary>The highest ground under a square footprint (its centre and half side): what stands there stands on it, no corner buried on a slope or an edge.</summary>
         public float HeightUnder(float x, float y, float half) => HighestUnder(HeightAt, x, y, half);
 

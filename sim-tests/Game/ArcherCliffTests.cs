@@ -52,12 +52,14 @@ namespace Hollowtide.Sim.Tests.Game
             return shots;
         }
 
-        /// <summary>23 Nov, rules 111 (board blue-archer-shots, his "no archer shoots through a cliff"): rules 69's shot up the cliff face is over.</summary>
+        /// <summary>23 Nov: rules 111 stopped every arrow at a cliff; rules 112 (his correction: "you can shoot an arrow towards a tower you can see or
+        /// a curved shoot can reach ... Just not through it") lets the arrow's flight decide. From the foot of this 6 m face, 3 m from a tower set
+        /// back on top, the flight would go through the rock: no shot (MeleeHeightTests has the tower near the edge its flight reaches).</summary>
         [Fact]
-        public void An_archer_shot_up_the_cliff_at_the_tower_on_top_from_rules_69_to_110()
+        public void From_the_foot_of_the_face_the_tower_set_back_is_not_shot_through_the_rock()
         {
             Assert.Equal(0, Shots(World.RulesShootUp - 1, true));
-            Assert.True(Shots(World.RulesShotNoCliff - 1, true) > 0, "it shot up");
+            Assert.True(Shots(World.RulesShotNoCliff - 1, true) > 0, "rules 69 to 110: it shot up through the face");
             Assert.Equal(0, Shots(World.RulesNow, true));
         }
 

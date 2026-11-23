@@ -11,7 +11,7 @@ namespace Hollowtide.Sim.Tests.Game
     /// 22 Nov (board melee-height, Yassine: "The ox manages to charge turret that are way higher. It shouldn't and that's a general thing for
     /// mele attacking higher points"): a close-combat monster (a blow, a charge, a smash) only strikes what stands on the floor it walks on.
     /// A tower on raised ground with no ramp to it is out of reach from below: it walks on (and the stuck watch, on in every test, finds it
-    /// never stood still). A shooter shot up at it until rules 111.
+    /// never stood still). A shooter shoots up at it when its arrow's flight clears the cliff (rules 112).
     /// </summary>
     public class MeleeHeightTests
     {
@@ -109,14 +109,15 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(TowerLoss("rift_ox", Ground.Crossing) > 0, "on the tower's floor it charges it");
         }
 
-        /// <summary>23 Nov, rules 111 (board blue-archer-shots: "no archer shoots through a cliff"): from below a cliff the arrow no longer goes up
-        /// (it did from rules 69); a tower on a slope's top is still shot, the line runs up the slope.</summary>
-        [Fact]
-        public void An_archer_below_a_cliff_no_longer_shoots_the_raised_tower_one_on_a_slope_top_still()
+        /// <summary>23 Nov: rules 111 stopped the arrow at the cliff; rules 112 lets its flight decide (his "a curved shoot can reach"): the tower near
+        /// the edge is shot from below, its flight clearing the cliff; the one on a slope's top too.</summary>
+        [Theory]
+        [InlineData(Ground.Shelf)]
+        [InlineData(Ground.ShelfSlopeTop)]
+        public void An_archer_below_shoots_the_raised_tower_its_flight_reaches(Ground ground)
         {
-            Assert.True(TowerLoss("bone_archer", Ground.Shelf, World.RulesShotNoCliff - 1) > 0, "before: arrows went up the cliff");
-            Assert.Equal(0f, TowerLoss("bone_archer", Ground.Shelf));
-            Assert.True(TowerLoss("bone_archer", Ground.ShelfSlopeTop) > 0, "up the slope it still shoots");
+            Assert.True(TowerLoss("bone_archer", ground) > 0, "arrows go up");
+            if (ground == Ground.Shelf) Assert.Equal(0f, TowerLoss("bone_archer", ground, World.RulesShotNoCliff));
         }
     }
 }

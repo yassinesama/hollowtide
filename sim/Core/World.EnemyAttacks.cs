@@ -211,6 +211,7 @@ namespace Hollowtide.Core
         {
             if (Rules < RulesSoilHold || !Shooter(k)) return true;
             if (Rules >= RulesLobs && k.Lobs(Rules)) return true;   // 19 Nov night, rules 65 (his night 6: the lobbers stood mute behind a ridge): a lobbed rock flies over rock and cliffs
+            if (Rules >= RulesShotFlight) return FlightClear(a, b);
             float len = Vec2.Dist(a, b);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
             int prev = Grid.CellOf(a);
@@ -239,6 +240,55 @@ namespace Hollowtide.Core
                 if (Grid.level[c] != Grid.level[prev] && !(Rules >= RulesShootUp && Grid.level[c] > Grid.level[prev] && !wentDown)) return false;
                 if (Grid.level[c] < Grid.level[prev]) wentDown = true;
                 prev = c;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 23 Nov, rules 112 (his correction of 111: "the arrows can't cross the material ... you can shoot an arrow towards a tower you can see or a
+        /// curved shoot can reach ... Just not through it"): one enemy arrow's height above the ground's zero at t (0 at the bow, 1 at the mark), from
+        /// fromHeight to toHeight with a lift of arcPerMetre per metre of the distance, at most arcMax, at the middle. The rules' check and the drawing
+        /// fly the same arc (MapView.ShotHeight passes it on).
+        /// </summary>
+        public static float ShotHeight(float fromHeight, float toHeight, float distance, float arcPerMetre, float arcMax, float t)
+        {
+            float lift = Math.Min(arcMax, distance * arcPerMetre);
+            return fromHeight + (toHeight - fromHeight) * t + 4f * lift * t * (1f - t);
+        }
+
+        /// <summary>
+        /// Rules 112: the arrow's flight from a to b (World.ShotHeight, the numbers in Tables) stays above the ground all the way. Rock is the floor
+        /// it leads onto when it is a cliff's face (CliffFaceCells deep at most, ending on higher ground); rock that leads nowhere higher stops it.
+        /// </summary>
+        bool FlightClear(Vec2 a, Vec2 b)
+        {
+            int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
+            if (ca < 0 || cb < 0) return true;
+            float len = Vec2.Dist(a, b);
+            float from = Grid.GroundHeight(ca) + Tables.ShotFromMetres, to = Grid.GroundHeight(cb) + Tables.ShotAimMetres;
+            int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
+            int prev = ca, last = ca, rockRun = 0;
+            float overRock = float.MaxValue;   // the flight's lowest point over the rock run so far
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                var p = a + (b - a) * t;
+                if (!Grid.InMap(p)) continue;
+                int c = Grid.CellOf(p);
+                float y = ShotHeight(from, to, len, Tables.ShotArcPerMetre, Tables.ShotArcMaxMetres, t);
+                if (Grid.terrain[c] == Grid.Mountain)
+                {
+                    if (c != last && ++rockRun > CliffFaceCells) return false;
+                    last = c; overRock = Math.Min(overRock, y);
+                    continue;
+                }
+                if (rockRun > 0)
+                {
+                    if (Grid.level[c] <= Grid.level[prev] || overRock < Grid.GroundHeight(c)) return false;   // an outcrop, or a face it flies into
+                    rockRun = 0; overRock = float.MaxValue;
+                }
+                if (c != cb && y < Grid.GroundHeight(c)) return false;
+                prev = c; last = c;
             }
             return true;
         }

@@ -165,13 +165,14 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void From_below_the_cliff_it_shoots_no_wall_up_on_the_plateau()
+        public void From_below_the_cliff_it_shoots_no_wall_its_flight_would_reach_through_the_rock()
         {
             var run = CliffScene();
             Assert.Equal(0, run.fromBelow);
             Assert.True(run.hits > 0, "it climbs the slope and shoots the wall from the plateau");
             Assert.True(run.farthest <= 12.5f + 0.6f, "the piece it shoots is in its reach");
             Assert.True(CliffScene(World.RulesShotNoCliff - 1).fromBelow > 0, "before rules 111 it shot the wall from the cliff foot");
+            Assert.Equal(0, CliffScene(World.RulesShotNoCliff).fromBelow);
         }
 
         [Fact]

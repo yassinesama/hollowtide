@@ -347,6 +347,7 @@ namespace Hollowtide.Game
             t.RampSurchargeMin = J.I(c.Limits, "rampSurchargeMin", 2);
             t.NightWorkSlow = J.F(c.Limits, "nightWorkSlow", 1f);   // 22 Nov, rules 101: repair and rebuild at night
             t.RampSideStepMetres = J.F(c.Limits, "rampSideStepMetres", 0f);   // 22 Nov, rules 102: off a slope's side
+            t.ShotFromMetres = J.F(c.Limits, "enemyShotFromMetres", t.ShotFromMetres); t.ShotAimMetres = J.F(c.Limits, "enemyShotAimMetres", t.ShotAimMetres); t.ShotArcPerMetre = J.F(c.Limits, "enemyShotArcPerMetre", t.ShotArcPerMetre); t.ShotArcMaxMetres = J.F(c.Limits, "enemyShotArcMaxMetres", t.ShotArcMaxMetres);   // 23 Nov, rules 112: an enemy arrow's flight
             g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
             if (c.Limits[profile] is JObject lp)
             {

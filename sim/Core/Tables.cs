@@ -673,6 +673,7 @@ namespace Hollowtide.Core
         [SaveAdded(28)] public float NightWorkSlow = 1f;
         /// <summary>22 Nov, rules 102 (limits.json "rampSideStepMetres"): the highest step off a slope's side a walker or a belt takes, in metres; 0 keeps the sides shut.</summary>
         [SaveAdded(28)] public float RampSideStepMetres;
+        [SaveAdded(28)] public float ShotFromMetres = 1.2f, ShotAimMetres = 1f, ShotArcPerMetre = 0.06f, ShotArcMaxMetres = 1.5f;   // 23 Nov, rules 112 (limits.json "enemyShotFromMetres", "enemyShotAimMetres", "enemyShotArcPerMetre", "enemyShotArcMaxMetres"): an enemy's arrow flies from this high above its shooter's ground to this high above its mark's, on World.ShotHeight's arc, and is shot only when that flight clears the ground all the way. The drawing flies it on the same arc.
         /// <summary>19 Nov, rules 58: the monster classes content names (enemies.json "class"), in order of first use.</summary>
         [NotSaved] public readonly List<string> EnemyClasses = new List<string>();   // from content at every start
         public readonly List<UnitKind> Units = new List<UnitKind>();

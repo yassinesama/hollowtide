@@ -343,10 +343,26 @@ def renamed():
     return found, ("renames carried into the texts" if not found else f"{len(found)} texts keep an old name")
 
 
+def ceilings_only_fall():
+    """23 Nov (core 940950c7): a session committed docs/architecture-target-counts.json whole from its stale working copy, and B1n's
+    ceiling went from 0 back to 17 with nobody asking. A commit may lower a ceiling or add a new count, never raise one."""
+    import json as _json
+    path = "docs/architecture-target-counts.json"
+    if path not in subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only", "--", path], capture_output=True, text=True).stdout.split():
+        return [], "ceilings not touched"
+    def at(rev):
+        r = subprocess.run(["git", "-C", ROOT, "show", f"{rev}:{path}"], capture_output=True, text=True)
+        return _json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+    before, after = at("HEAD"), at("")
+    raised = [f"CEILING {k} {before[k]} -> {v}: a ceiling only goes down; your copy of the file is older than the last commit: take HEAD's file, then target_suite.py --record <your ids>"
+              for k, v in after.items() if isinstance(v, (int, float)) and isinstance(before.get(k), (int, float)) and v > before[k]]
+    return raised, ("ceilings only fell" if not raised else f"{len(raised)} ceilings raised")
+
+
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True)]
+        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True), ceilings_only_fall]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([lock_order, tests] if full else [])

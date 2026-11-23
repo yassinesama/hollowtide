@@ -179,7 +179,7 @@ namespace Hollowtide.ConceptLearner
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
         /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
-        public const string RewardVersion = "2026-11-23 evening b: tiers, no overbuilding, hero, three kinds, the drill without the map tower paying his damage, speed up to 100 on every held night, wall damage graded up to 40 and 60 per piece lost";
+        public const string RewardVersion = "2026-11-23 evening c: clean is the fire untouched that night (walls out of it); speed up to 100 on every held night; wall damage graded up to 40, 60 per piece lost; no overbuilding; hero; three kinds, the drill without the map tower paying his damage";
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
@@ -229,8 +229,8 @@ namespace Hollowtide.ConceptLearner
         ///    tower kill up to 25, up to 30 for the fire's lowest life, up to 20 for tower damage, up to 10 for damage per item of ammo; taken
         ///    away: fire damage up to 80, the hero's life up to 15 and 60 per death, wall damage a point per 50 up to 40, 60 per wall piece lost up to 180, repair cost up to 10, towers empty up to 15).
         /// 2. A night held (the fire stands): 300 on top.
-        /// 3. A night held clean, his bar: no damage to the fire in the whole game so far (its damage is permanent: no repair, no healing)
-        ///    and no wall piece lost that night: 300 more.
+        /// 3. A night held clean: the fire took no damage that night: 300 more. (His bar for the balance rules, which also asks for no wall
+        ///    piece lost, is a separate thing: Games.HeldToBar.)
         /// 4. Speed, for every night held: up to 100 for a shorter night (first monster seen to the last one dead, against the night's
         ///    length); under the clean tier, never paid when the night is lost.
         /// 5. No overbuilding: each tower standing that night costs a fifth of its price (an arrow tower 8), and the economy left pays: wood
@@ -295,7 +295,9 @@ namespace Hollowtide.ConceptLearner
                 // dead, against the night's length; only when the night is held, in every kind of game
                 double closed = rec?.HeroFightSeconds(n.Night) ?? -1;
                 if (closed >= 0) s += 100.0 * Math.Max(0, 1 - closed / NightSeconds);
-                if (fireSoFar > 0 || b == null || b.WallsLost > 0) continue;
+                // clean (his correction, 23 Nov): the fire took no damage THAT night. Walls are out of it (a piece lost already costs its 60,
+                // "otherwise it would focus too much on not losing a wall"), and an earlier night's damage does not spoil a later clean night
+                if (n.CoreDamage > 0) continue;
                 s += 300;
                 // getting the next night ready (his go of 23 Nov, only once this night is held clean): planks in the pile at the dawn after
                 // it, up to what three of the plank towers this stage allows cost (60 points at that many), and 15 for a refiner standing

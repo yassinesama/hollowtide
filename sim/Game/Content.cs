@@ -409,7 +409,7 @@ namespace Hollowtide.Game
                 if (own != null)
                 {
                     int pi = t.Projectiles.Add(own);
-                    k.Shot = new GameShotKind { Projectile = pi, Damage = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage, ShotsPerSecond = k.AttacksPerSecond, ProjectileSpeed = Speed(own, e), Splash = Len(e, "splashTiles", 0) };   // rules 99: "splashTiles", what round where it lands is hurt too
+                    k.Shot = new GameShotKind { Projectile = pi, Damage = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage, ShotsPerSecond = k.AttacksPerSecond, ProjectileSpeed = Speed(own, e), Splash = Len(e, "splashTiles", 0), SplashBurns = J.B(e, "splashBurns", false) };   // rules 99: "splashTiles", what round where it lands is hurt too
                 }
                 if (e["dives"] is JObject dive)
                 {

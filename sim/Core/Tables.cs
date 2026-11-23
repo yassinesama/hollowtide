@@ -300,6 +300,8 @@ namespace Hollowtide.Core
         public bool ArmorPierce;
         /// <summary>Radius of the splash around the impact, 0 for single target.</summary>
         public float Splash;
+        /// <summary>22 Nov, rules 103: an enemy's splash sets the wooden things in it on fire (content "splashBurns").</summary>
+        [SaveAdded(28)] public bool SplashBurns;
         /// <summary>How many more enemies the hit jumps to (a lightning arc).</summary>
         public int Chain;
         public float ChainRange = 3f;

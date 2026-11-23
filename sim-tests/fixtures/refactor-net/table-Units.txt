@@ -34,6 +34,7 @@
 [0].Shot.ShotsPerSecond = 1
 [0].Shot.Skims = False
 [0].Shot.Splash = 0
+[0].Shot.SplashBurns = False
 [0].Shot.StoreMax = 0
 [0].Shot.Swing = False
 [0].Shot.Vs.count = 8
@@ -83,6 +84,7 @@
 [1].Shot.ShotsPerSecond = 0.8
 [1].Shot.Skims = False
 [1].Shot.Splash = 0
+[1].Shot.SplashBurns = False
 [1].Shot.StoreMax = 0
 [1].Shot.Swing = False
 [1].Shot.Vs.count = 8
@@ -132,6 +134,7 @@
 [2].Shot.ShotsPerSecond = 1
 [2].Shot.Skims = False
 [2].Shot.Splash = 0
+[2].Shot.SplashBurns = False
 [2].Shot.StoreMax = 0
 [2].Shot.Swing = False
 [2].Shot.Vs.count = 8
@@ -181,6 +184,7 @@
 [3].Shot.ShotsPerSecond = 1.6
 [3].Shot.Skims = False
 [3].Shot.Splash = 0
+[3].Shot.SplashBurns = False
 [3].Shot.StoreMax = 0
 [3].Shot.Swing = False
 [3].Shot.Vs.count = 8

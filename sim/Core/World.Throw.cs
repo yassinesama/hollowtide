@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -159,7 +160,43 @@ namespace Hollowtide.Core
         {
             if (Rules < RulesMeteor || k.Shot == null || k.Shot.Splash <= 0f) return;
             HurtAround(at, k.Shot.Splash, damage, target, events, enemyId);
+            if (Rules >= RulesSplashBurns && k.Shot.SplashBurns) LightWoodAround(at, k.Shot.Splash, enemyId, events);
             events.Add(CoreEvents.ProjectileLanded, enemyId, k.Shot.Projectile, 0, k.Shot.Splash, at);
+        }
+
+        /// <summary>
+        /// 22 Nov, rules 103 (his meteor: "heavy dmg to walls and burn wooden ones. Same for turret"): every wooden wall piece, building (the
+        /// goal aside), belt tile and trap within radius of at catches fire and burns down in Tables.BurnSecondsWood, as in the dragon's flame
+        /// (rules 64). Stone and iron do not burn.
+        /// </summary>
+        void LightWoodAround(Vec2 at, float radius, int by, EventBuffer events)
+        {
+            float secs = Math.Max(0.1f, Tables.BurnSecondsWood);
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                ref Wall tw = ref Walls.items[w];
+                if (Tables.Walls[tw.Kind].Material != Materials.Wood || Vec2.Dist(at, ClosestOnSegment(at, tw.From, tw.To)) > radius) continue;
+                LightWall(by, ref tw, (tw.From + tw.To) * 0.5f, secs, WoodWallDps(0f, secs, tw), events);
+            }
+            for (int b = 0; b < Buildings.High; b++)
+            {
+                if (!Working(b) || b == goalSlot) continue;
+                ref Building tb = ref Buildings.items[b];
+                if (tb.Material == 0 && RectGap(at, tb) <= radius) LightBuilding(by, ref tb, secs, tb.MaxHp / secs, events);
+            }
+            for (int p = 0; p < BeltPieces.High; p++)
+            {
+                if (!BeltPieces.IsAlive(p)) continue;
+                ref BeltPiece q = ref BeltPieces.items[p];
+                if (Vec2.Dist(at, q.Pos) <= radius) LightBelt(by, ref q, secs, q.MaxHp / secs, events);
+            }
+            for (int r = 0; r < Traps.High; r++)
+            {
+                if (!Traps.IsAlive(r)) continue;
+                ref Trap tt = ref Traps.items[r];
+                if (Tables.Traps[tt.Kind].Material == Materials.Wood && Vec2.Dist(at, tt.Mid) <= radius) LightTrap(by, ref tt, secs, events);
+            }
         }
 
         /// <summary>The nearest spot to want this kind can stand on: open ground, no building, wall or rock (a spiral out to 8 tiles); want when none.</summary>

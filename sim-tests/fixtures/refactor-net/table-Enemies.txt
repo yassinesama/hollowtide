@@ -1854,6 +1854,7 @@
 [15].Shot.ShotsPerSecond = 0.5
 [15].Shot.Skims = False
 [15].Shot.Splash = 0
+[15].Shot.SplashBurns = False
 [15].Shot.StoreMax = 0
 [15].Shot.Swing = False
 [15].Shot.Vs = null
@@ -2469,6 +2470,7 @@
 [20].Shot.ShotsPerSecond = 0.2
 [20].Shot.Skims = False
 [20].Shot.Splash = 0
+[20].Shot.SplashBurns = False
 [20].Shot.StoreMax = 0
 [20].Shot.Swing = False
 [20].Shot.Vs = null

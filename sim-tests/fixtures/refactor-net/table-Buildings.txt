@@ -33,6 +33,7 @@
 [0].FeedByItem[0].ShotsPerSecond = 1.5
 [0].FeedByItem[0].Skims = False
 [0].FeedByItem[0].Splash = 0
+[0].FeedByItem[0].SplashBurns = False
 [0].FeedByItem[0].StoreMax = 100
 [0].FeedByItem[0].Swing = False
 [0].FeedByItem[0].Vs.count = 8
@@ -74,6 +75,7 @@
 [0].FeedByItem[9].ShotsPerSecond = 1
 [0].FeedByItem[9].Skims = False
 [0].FeedByItem[9].Splash = 0
+[0].FeedByItem[9].SplashBurns = False
 [0].FeedByItem[9].StoreMax = 0
 [0].FeedByItem[9].Swing = False
 [0].FeedByItem[9].Vs.count = 8
@@ -108,6 +110,7 @@
 [0].FeedByItem[11].ShotsPerSecond = 1.5
 [0].FeedByItem[11].Skims = False
 [0].FeedByItem[11].Splash = 0
+[0].FeedByItem[11].SplashBurns = False
 [0].FeedByItem[11].StoreMax = 100
 [0].FeedByItem[11].Swing = False
 [0].FeedByItem[11].Vs.count = 8
@@ -141,6 +144,7 @@
 [0].FeedByItem[12].ShotsPerSecond = 1.5
 [0].FeedByItem[12].Skims = False
 [0].FeedByItem[12].Splash = 0
+[0].FeedByItem[12].SplashBurns = False
 [0].FeedByItem[12].StoreMax = 100
 [0].FeedByItem[12].Swing = False
 [0].FeedByItem[12].Vs.count = 8
@@ -176,6 +180,7 @@
 [0].FeedByItem[15].ShotsPerSecond = 1.5
 [0].FeedByItem[15].Skims = False
 [0].FeedByItem[15].Splash = 0
+[0].FeedByItem[15].SplashBurns = False
 [0].FeedByItem[15].StoreMax = 100
 [0].FeedByItem[15].Swing = False
 [0].FeedByItem[15].Vs.count = 8
@@ -301,6 +306,7 @@
 [1].FeedByItem[4].ShotsPerSecond = 1
 [1].FeedByItem[4].Skims = False
 [1].FeedByItem[4].Splash = 0
+[1].FeedByItem[4].SplashBurns = False
 [1].FeedByItem[4].StoreMax = 0
 [1].FeedByItem[4].Swing = False
 [1].FeedByItem[4].Vs.count = 8
@@ -334,6 +340,7 @@
 [1].FeedByItem[5].ShotsPerSecond = 0.5
 [1].FeedByItem[5].Skims = False
 [1].FeedByItem[5].Splash = 0
+[1].FeedByItem[5].SplashBurns = False
 [1].FeedByItem[5].StoreMax = 0
 [1].FeedByItem[5].Swing = False
 [1].FeedByItem[5].Vs.count = 8
@@ -476,6 +483,7 @@
 [2].FeedByItem[1].ShotsPerSecond = 0.2
 [2].FeedByItem[1].Skims = False
 [2].FeedByItem[1].Splash = 1.8
+[2].FeedByItem[1].SplashBurns = False
 [2].FeedByItem[1].StoreMax = 20
 [2].FeedByItem[1].Swing = False
 [2].FeedByItem[1].Vs.count = 8
@@ -620,6 +628,7 @@
 [3].FeedByItem[0].ShotsPerSecond = 0.333
 [3].FeedByItem[0].Skims = False
 [3].FeedByItem[0].Splash = 0
+[3].FeedByItem[0].SplashBurns = False
 [3].FeedByItem[0].StoreMax = 50
 [3].FeedByItem[0].Swing = False
 [3].FeedByItem[0].Vs.count = 8
@@ -663,6 +672,7 @@
 [3].FeedByItem[11].ShotsPerSecond = 0.333
 [3].FeedByItem[11].Skims = False
 [3].FeedByItem[11].Splash = 0
+[3].FeedByItem[11].SplashBurns = False
 [3].FeedByItem[11].StoreMax = 50
 [3].FeedByItem[11].Swing = False
 [3].FeedByItem[11].Vs.count = 8
@@ -696,6 +706,7 @@
 [3].FeedByItem[12].ShotsPerSecond = 0.333
 [3].FeedByItem[12].Skims = False
 [3].FeedByItem[12].Splash = 0
+[3].FeedByItem[12].SplashBurns = False
 [3].FeedByItem[12].StoreMax = 50
 [3].FeedByItem[12].Swing = False
 [3].FeedByItem[12].Vs.count = 8
@@ -731,6 +742,7 @@
 [3].FeedByItem[15].ShotsPerSecond = 0.333
 [3].FeedByItem[15].Skims = False
 [3].FeedByItem[15].Splash = 0
+[3].FeedByItem[15].SplashBurns = False
 [3].FeedByItem[15].StoreMax = 50
 [3].FeedByItem[15].Swing = False
 [3].FeedByItem[15].Vs.count = 8
@@ -864,6 +876,7 @@
 [4].FeedByItem[0].ShotsPerSecond = 0.4
 [4].FeedByItem[0].Skims = False
 [4].FeedByItem[0].Splash = 2.2
+[4].FeedByItem[0].SplashBurns = False
 [4].FeedByItem[0].StoreMax = 40
 [4].FeedByItem[0].Swing = False
 [4].FeedByItem[0].Vs.count = 8
@@ -907,6 +920,7 @@
 [4].FeedByItem[11].ShotsPerSecond = 0.4
 [4].FeedByItem[11].Skims = False
 [4].FeedByItem[11].Splash = 2.2
+[4].FeedByItem[11].SplashBurns = False
 [4].FeedByItem[11].StoreMax = 40
 [4].FeedByItem[11].Swing = False
 [4].FeedByItem[11].Vs.count = 8
@@ -940,6 +954,7 @@
 [4].FeedByItem[12].ShotsPerSecond = 0.4
 [4].FeedByItem[12].Skims = False
 [4].FeedByItem[12].Splash = 2.2
+[4].FeedByItem[12].SplashBurns = False
 [4].FeedByItem[12].StoreMax = 40
 [4].FeedByItem[12].Swing = False
 [4].FeedByItem[12].Vs.count = 8
@@ -975,6 +990,7 @@
 [4].FeedByItem[15].ShotsPerSecond = 0.4
 [4].FeedByItem[15].Skims = False
 [4].FeedByItem[15].Splash = 2.2
+[4].FeedByItem[15].SplashBurns = False
 [4].FeedByItem[15].StoreMax = 40
 [4].FeedByItem[15].Swing = False
 [4].FeedByItem[15].Vs.count = 8

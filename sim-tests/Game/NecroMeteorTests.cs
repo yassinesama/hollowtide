@@ -113,6 +113,54 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.InRange(meteor.snapCharge, 0.4f, 0.6f);
         }
 
+        /// <summary>
+        /// 22 Nov (his comment on the meteor: "heavy dmg to walls and burn wooden ones. Same for turret"), rules 103: a splash shot whose row
+        /// says "splashBurns" sets the wooden things round where it lands on fire, as the dragon's flame does (rules 64); stone only takes the
+        /// blow. A wooden ring and a wooden tower by it; the wooden things it set on fire in a minute.
+        /// </summary>
+        (int walls, int towers) Lit(bool burns, int rules = World.RulesNow)
+        {
+            var c = G.Content();
+            var n = (JObject)c.Enemies["necromancer"];
+            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0;
+            Meteor(n);
+            n["splashTiles"] = 3;
+            if (burns) n["splashBurns"] = true;
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
+            var h = sim.State.Hearthfire.Pos;
+            float r = 14f;
+            var ps = new[] { h + new Vec2(-r, r), h + new Vec2(r, r), h + new Vec2(r, -r), h + new Vec2(-r, -r), h + new Vec2(-r, r) };
+            for (int i = 0; i + 1 < ps.Length; i++) { var lay = sim.Apply(new PlaceWall(ps[i], ps[i + 1], "palisade")); Assert.True(lay.Ok, lay.ToString()); }
+            var tower = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(h + new Vec2(0, r - 2.5f), 2), 0));
+            Assert.True(tower.Ok, tower.ToString());
+            G.Run(sim, Ticks * 5);
+            var w = sim.World; var t = sim.Content.Tables;
+            for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s)) w.Walls.items[s].Hp = w.Walls.items[s].MaxHp = 1e6f;
+            w.Buildings.TryResolve(tower.Id, out int tb); w.Buildings.items[tb].Protected = true;
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            int necro = w.SpawnEnemy(t.FindEnemy("necromancer"), h + new Vec2(0, 45), -1);
+            var walls = new HashSet<int>(); var towers = new HashSet<int>();
+            for (int tick = 0; tick < Ticks * 60; tick++)
+                foreach (var ev in sim.Tick().ToArray())
+                    if (ev.Type == CoreEvents.CaughtFire && ev.Other == necro) { if (w.Walls.TryResolve(ev.Id, out _)) walls.Add(ev.Id); else if (ev.Id == tower.Id) towers.Add(ev.Id); }
+            output.WriteLine($"rules {rules}, splashBurns {burns}: wooden wall pieces set on fire {walls.Count}, the wooden tower {towers.Count}");
+            return (walls.Count, towers.Count);
+        }
+
+        [Fact]
+        public void A_burning_meteor_sets_the_wooden_walls_and_tower_round_it_on_fire()
+        {
+            var lit = Lit(true);
+            Assert.True(lit.walls >= 3, $"{lit.walls} wooden pieces lit");
+            Assert.Equal(1, lit.towers);
+            Assert.Equal((0, 0), Lit(false));
+            Assert.Equal((0, 0), Lit(true, World.RulesSplashBurns - 1));
+        }
+
         /// <summary>The damage an enemy of this row takes from one hit of 100 by an arrow tower, a soldier and the hero.</summary>
         (float tower, float soldier, float hero) Shares(int rules, string takes)
         {

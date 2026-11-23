@@ -893,16 +893,42 @@ namespace Hollowtide.Core
             return false;
         }
 
-        /// <summary>A wooden wall piece catches (or keeps) fire for secs.</summary>
-        void LightWall(in Flame f, ref Wall tw, Vec2 m, float secs, float dps, EventBuffer events)
+        /// <summary>A wooden wall piece catches (or keeps) fire for secs, set alight by by (CaughtFire, Kind 0). The dragon's flame and a burning splash (rules 103) both light through here.</summary>
+        void LightWall(int by, ref Wall tw, Vec2 m, float secs, float dps, EventBuffer events)
         {
-            if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, f.Id, secs, m);
+            if (tw.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tw.Id, 0, by, secs, m);
             tw.BurnLeft = Math.Max(tw.BurnLeft, secs);
             tw.BurnDps = Math.Max(tw.BurnDps, dps);
         }
 
-        /// <summary>Rules 64: the burn per second that takes a wooden piece down in the flame's wood seconds (its burn rate is applied as it burns).</summary>
-        float WoodWallDps(in Flame f, in Wall tw) => Math.Max(f.Dps, tw.MaxHp / f.WoodSecs / Math.Max(0.01f, Tables.Walls[tw.Kind].BurnRate));
+        /// <summary>A building catches (or keeps) fire (CaughtFire, Kind 1).</summary>
+        static void LightBuilding(int by, ref Building tb, float secs, float dps, EventBuffer events)
+        {
+            if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, by, secs, tb.Pos);
+            tb.BurnLeft = Math.Max(tb.BurnLeft, secs);
+            tb.BurnDps = Math.Max(tb.BurnDps, dps);
+        }
+
+        /// <summary>A belt tile catches (or keeps) fire (CaughtFire, Kind 2).</summary>
+        static void LightBelt(int by, ref BeltPiece q, float secs, float dps, EventBuffer events)
+        {
+            if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, by, secs, q.Pos);
+            q.BurnLeft = Math.Max(q.BurnLeft, secs);
+            q.BurnDps = Math.Max(q.BurnDps, dps);
+        }
+
+        /// <summary>A wooden trap starts burning: it is gone in secs (TrapBurning).</summary>
+        static void LightTrap(int by, ref Trap tt, float secs, EventBuffer events)
+        {
+            if (tt.BurnLeft <= 0) events.Add(CoreEvents.TrapBurning, tt.Id, tt.Kind, by, secs, tt.Mid);
+            tt.BurnLeft = tt.BurnLeft > 0 ? Math.Min(tt.BurnLeft, secs) : secs;
+        }
+
+        /// <summary>Rules 64: the burn per second that takes a wooden piece down in secs, at least atLeast (its burn rate is applied as it burns).</summary>
+        float WoodWallDps(float atLeast, float secs, in Wall tw) => Math.Max(atLeast, tw.MaxHp / secs / Math.Max(0.01f, Tables.Walls[tw.Kind].BurnRate));
+
+        /// <summary>Rules 64, the flame's: down in its wood seconds, at least its own burn.</summary>
+        float WoodWallDps(in Flame f, in Wall tw) => WoodWallDps(f.Dps, f.WoodSecs, tw);
 
         /// <summary>The walls in the flame: wood catches fire, stone takes its share at once. Gives the pieces lit, for a sweeping flame of rules 67 (null otherwise).</summary>
         List<int> FlameOnWalls(in Flame f, EventBuffer events)
@@ -919,7 +945,7 @@ namespace Hollowtide.Core
                 if (StoneHides(f, m, tw.Id)) continue;
                 bool wood = f.WoodBurnsDown ? Tables.Walls[tw.Kind].Material == Materials.Wood : Tables.Walls[tw.Kind].Burns;
                 if (!wood) { tw.Hp -= f.Stone; continue; }
-                LightWall(f, ref tw, m, f.WoodBurnsDown ? f.WoodSecs : f.Secs, f.WoodBurnsDown ? WoodWallDps(f, tw) : f.Dps, events);
+                LightWall(f.Id, ref tw, m, f.WoodBurnsDown ? f.WoodSecs : f.Secs, f.WoodBurnsDown ? WoodWallDps(f, tw) : f.Dps, events);
                 litNow?.Add(w);
             }
             return litNow;
@@ -938,7 +964,7 @@ namespace Hollowtide.Core
                 if (Tables.Walls[tw.Kind].Material != Materials.Wood) continue;
                 var m = (tw.From + tw.To) * 0.5f;
                 if (!OnALitLine(f, litNow, tw, m)) continue;
-                LightWall(f, ref tw, m, f.WoodSecs, WoodWallDps(f, tw), events);
+                LightWall(f.Id, ref tw, m, f.WoodSecs, WoodWallDps(f, tw), events);
             }
         }
 
@@ -969,10 +995,7 @@ namespace Hollowtide.Core
                 if (!InFlame(f, tb.Pos, tb.Half)) continue;
                 if (StoneHides(f, tb.Pos, 0)) continue;
                 if (tb.Material != 0) { HurtBuilding(ref tb, f.Stone); continue; }
-                float bsecs = f.WoodBurnsDown ? f.WoodSecs : f.Secs, bdps = f.WoodBurnsDown ? Math.Max(f.Dps, tb.MaxHp / f.WoodSecs) : f.Dps;
-                if (tb.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, tb.Id, 1, f.Id, bsecs, tb.Pos);
-                tb.BurnLeft = Math.Max(tb.BurnLeft, bsecs);
-                tb.BurnDps = Math.Max(tb.BurnDps, bdps);
+                LightBuilding(f.Id, ref tb, f.WoodBurnsDown ? f.WoodSecs : f.Secs, f.WoodBurnsDown ? Math.Max(f.Dps, tb.MaxHp / f.WoodSecs) : f.Dps, events);
             }
         }
 
@@ -984,10 +1007,7 @@ namespace Hollowtide.Core
                 ref BeltPiece q = ref BeltPieces.items[p];
                 if (!InFlame(f, q.Pos, 0.5f)) continue;
                 if (StoneHides(f, q.Pos, 0)) continue;
-                float qsecs = f.WoodBurnsDown ? f.WoodSecs : f.Secs, qdps = f.WoodBurnsDown ? Math.Max(f.Dps, q.MaxHp / f.WoodSecs) : f.Dps;
-                if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, f.Id, qsecs, q.Pos);
-                q.BurnLeft = Math.Max(q.BurnLeft, qsecs);
-                q.BurnDps = Math.Max(q.BurnDps, qdps);
+                LightBelt(f.Id, ref q, f.WoodBurnsDown ? f.WoodSecs : f.Secs, f.WoodBurnsDown ? Math.Max(f.Dps, q.MaxHp / f.WoodSecs) : f.Dps, events);
             }
         }
 
@@ -1003,8 +1023,7 @@ namespace Hollowtide.Core
                 bool sweptTrap = Rules >= RulesFlameAlong && f.Sweeps && Swept(f, tt.Mid);
                 if (!sweptTrap && !InFlame(f, tt.Mid, 0.5f)) continue;
                 if (StoneHides(f, tt.Mid, 0)) continue;
-                if (tt.BurnLeft <= 0) events.Add(CoreEvents.TrapBurning, tt.Id, tt.Kind, f.Id, f.WoodSecs, tt.Mid);
-                tt.BurnLeft = tt.BurnLeft > 0 ? Math.Min(tt.BurnLeft, f.WoodSecs) : f.WoodSecs;
+                LightTrap(f.Id, ref tt, f.WoodSecs, events);
             }
         }
 

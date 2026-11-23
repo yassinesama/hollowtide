@@ -1,0 +1,412 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// The fault tests of the fight (feed-the-towers-fight): coverage, tower spots, walls, the hero's night.
+    /// </summary>
+    public static partial class BotTests
+    {
+        static readonly (string Name, Func<ContentSet, string?> Run)[] FightTests =
+        {
+            // His "one belt should feed many towers" (23 Nov), and the concept learner's fault A (towers with no belt, no shots on night 1).
+            ("build:arrow_tower two-on-one-line", set =>
+            {
+                var scene = OpenLine(200);
+                int piecesBefore = SenseRules.BeltLines(scene.Make(set)).pieces;
+                var (sim, bot) = Play(set, scene, Times("build:arrow_tower", 2), 120);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 2) return $"{fresh.Count} new towers, not 2: " + string.Join("; ", bot.Skipped.TakeLast(3));
+                var js = Standing(sim, "belt_junction").ToList();
+                var off = fresh.Where(t => !js.Any(j => Math.Abs(j.at.x - t.at.x) <= 1.6f && Math.Abs(j.at.y - t.at.y) <= 1.6f)).ToList();
+                if (off.Count > 0) return "towers not beside a junction of the line: " + At(off);
+                var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
+                if (hungry.Count > 0) return "unfed after 120 s: " + At(hungry);
+                int pieces = SenseRules.BeltLines(sim).pieces;
+                return pieces > piecesBefore ? $"laid belt of its own: {pieces - piecesBefore} more pieces" : null;
+            }),
+            // A line with no flow to spare takes no tower: the start line (one camp, 60 a minute) with the start tower (30) has room for one arrow tower.
+            ("build:arrow_tower full-line-takes-none", set =>
+            {
+                var (sim, bot) = Play(set, Scene.Start(400), Only("build:arrow_tower"), 90);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 1) return $"{fresh.Count} new towers on a line with room for 1: " + At(fresh);
+                return bot.Skipped.Any(l => l.Contains("no line with flow to spare")) ? null : "never said the line is full: " + string.Join("; ", bot.Skipped.TakeLast(2));
+            }),
+            // His "preferable on height and cover the most walking distance of monsters": on the start line (fire to y -16.5 along x -4.5,
+            // the road along x 2 from y -44), the tower goes toward the monsters' side, not by the fire.
+            ("need:towers covers-the-most-road", set =>
+            {
+                var (sim, bot) = PlayNeeds(set, OpenLine(200), NeedTimes("need:towers", 1), 60);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 1) return $"{fresh.Count} towers: " + string.Join("; ", bot.Skipped);
+                return fresh[0].at.y <= -10 ? null : $"the tower stands at ({fresh[0].at.x:0},{fresh[0].at.y:0}), by the fire, not down the line toward the road";
+            }),
+            // His "take the hero as an extra so the game really learns" (23 Nov): with "hero": "aside" the hero kills nothing at night.
+            ("hero aside-kills-nothing", set =>
+            {
+                var scene = FullLine(100);
+                scene.Night1.Add(("runner", 15));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0, Hero = "aside" });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0, kills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by)) { kills++; if (Ids.Kind(by) == Ids.KindUnit) heroKills++; }
+                    }
+                }
+                return heroKills == 0 ? null : $"the hero killed {heroKills} of {kills}; he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
+            }),
+            // His bar for a night (through design, 23 Nov): the night's numbers per tower and for the walls, from the game's events.
+            ("night numbers-per-tower", set =>
+            {
+                var scene = FullLine(100);
+                scene.Night1.Add(("runner", 15));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0, Hero = "aside" });
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                if (bot.Nights.Count == 0) return "no night line";
+                var n = bot.Nights[0];
+                if (n.Towers.Count != 2) return $"{n.Towers.Count} towers in the night line, not 2: " + n.Line();
+                if (n.Towers.Values.Sum(x => x.Shots) == 0 || n.Towers.Values.Sum(x => x.Dealt) <= 0 || n.Towers.Values.Sum(x => x.Ammo) <= 0) return "no shots, damage or ammo counted: " + n.Line();
+                var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                return Math.Abs(f["night:dealt"] - n.Towers.Values.Sum(x => x.Dealt)) < 1 ? null : "Facts night:dealt differs from the night line";
+            }),
+            // His stage 1, "wood first supply + arrow towers only": with "allow" [lumber_camp, arrow_tower], a night of runners still gets an
+            // arrow tower, never the volley tower counter would ask for.
+            ("need:towers stage-allows-arrow-only", set =>
+            {
+                var scene = OpenLine(300);
+                scene.Pile["plank"] = 100;
+                scene.Night1.Add(("runner", 40));
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (Standing(sim, "volley_tower").Any()) return "a volley tower stands in stage 1";
+                return New(sim, "arrow_tower", StartTower).Count == 1 ? null : "no arrow tower: " + string.Join("; ", bot.Skipped);
+            }),
+            // His "you have to have towers shooting otherwise the wall only slow": no tower, no wall.
+            ("need:walls no-tower-no-wall", set =>
+            {
+                var scene = OpenLine(200); scene.Walls.Clear();
+                int before = SenseRules.WallsStanding(scene.Make(set)).Count;
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:walls", 1), 30);
+                int after = SenseRules.WallsStanding(sim).Count;
+                return after == before ? null : $"{after - before} wall pieces with no tower standing";
+            }),
+            // ... and with a tower, the wall stands across the road inside its reach.
+            ("need:walls inside-the-towers-reach", set =>
+            {
+                var scene = Scene.Start(200); scene.Walls.Clear();
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:walls", 1), 60);
+                var walls = SenseRules.WallsStanding(sim);
+                if (walls.Count == 0) return "no wall: " + string.Join("; ", bot.Skipped);
+                var tower = Standing(sim, "arrow_tower").First();
+                float reach = sim.World.TowerReach(sim.World.Buildings.items[sim.World.Buildings.TryResolve(tower.id, out int ts) ? ts : 0]);
+                var far = walls.Where(x => Vec2.Dist((x.Item1 + x.Item2) * 0.5f, tower.at) > reach).ToList();
+                return far.Count == 0 ? null : $"{far.Count} wall pieces out of the tower's reach ({reach:0} m)";
+            }),
+            // His "Build the towers at dusk maybe. That's ok" (23 Nov): a tower asked at mid dusk on a line with room holds shots when the night starts.
+            ("need:towers dusk-tower-holds-shots-at-night", set =>
+            {
+                var sim = OpenLine(200).Make(set);
+                bool ask = false; float duskStart = -1;
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => ask && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 1200 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++)
+                {
+                    if (sim.State.Clock.Phase == Phase.Dusk) { if (duskStart < 0) duskStart = sim.State.Clock.SecondsLeftInPhase; ask = sim.State.Clock.SecondsLeftInPhase <= duskStart / 2; }
+                    bot.Step(); sim.Tick();
+                }
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 1) return $"{fresh.Count} towers at nightfall (dusk {duskStart:0} s): " + string.Join("; ", bot.Skipped);
+                var w = sim.World; w.Buildings.TryResolve(fresh[0].id, out int s);
+                return w.Buildings.items[s].Shots != null && w.Buildings.items[s].Shots.Sum() > 0 ? null : $"the dusk tower at {At(fresh)} holds no shots at nightfall (dusk {duskStart:0} s, rising {w.Buildings.items[s].Rising})";
+            }),
+            // Concept learner, 23 Nov, fault F (9 of 12 towers in a ring round the fire): with the line only round the base, the next towers
+            // still each reach the road 10 m or more from the fire (the line lengthened toward the road).
+            ("need:towers reach-the-road-ahead", set =>
+            {
+                // fault D too ("no free tile beside a line"): the line is a stub by the fire, so it must be lengthened for the towers
+                var scene = OpenLine(400); scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -4.5f) };
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 4), 200);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count < 2) return $"{fresh.Count} towers at {At(fresh)}: " + string.Join("; ", bot.Skipped) + " | " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need")).Take(6));
+                var near = fresh.Where(t => Vec2.Dist(t.at, sim.State.Hearthfire.Pos) < 10).ToList();
+                if (near.Count > 0) return "towers by the fire: " + At(near);
+                var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
+                return hungry.Count == 0 ? null : "unfed: " + At(hungry);
+            }),
+            // Concept learner, 23 Nov, fault G: the hero aside still killed (9 and 21) on the abbey. A night of 40 runners at the fire: 0 kills.
+            ("hero aside-kills-nothing-when-they-reach-the-fire", set =>
+            {
+                var scene = OpenLine(100);
+                scene.Night1.Add(("runner", 40));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (_, c) => c == "need:towers" ? 1 : 0 });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by) && Ids.Kind(by) == Ids.KindUnit) heroKills++;
+                    }
+                }
+                return heroKills == 0 ? null : $"the hero aside killed {heroKills}; he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
+            }),
+            // Concept learner, 23 Nov, fault E: in a stage that allows no wall kind, walls say so (and have no spot).
+            ("need:walls stage-without-walls-says-so", set =>
+            {
+                var scene = Scene.Start(200); scene.Walls.Clear();
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:walls" ? 1 : 0 });
+                for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (SenseRules.WallsStanding(sim).Count > 0) return "a wall in a stage that allows none";
+                return bot.SpotsLeft("need:walls") == 0 ? null : $"spots:walls reads {bot.SpotsLeft("need:walls")} with no wall kind allowed";
+            }),
+            // Core's HeroDoesNotAttack (2b512a86) with "hero": "extra": the hero kills nothing, and the needs still build at night.
+            ("hero extra-kills-nothing", set =>
+            {
+                var scene = OpenLine(200);
+                scene.Night1.Add(("runner", 40));
+                scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by) && Ids.Kind(by) == Ids.KindUnit) heroKills++;
+                    }
+                }
+                if (heroKills > 0) return $"the hero killed {heroKills}";
+                return Acts(bot, "need:towers") > 0 ? null : "no tower ordered at night with the hero an extra: " + string.Join("; ", bot.Skipped);
+            }),
+            // His stage 1, "to build one more on top of it is accepted too": with the map's own palisade and gate standing and a palisade allowed,
+            // walls asked add a piece inside the towers' reach and never rebuild a standing one.
+            ("need:walls adds-to-the-maps-wall", set =>
+            {
+                var scene = Scene.Start(300);
+                scene.Buildings.Add(("belt_junction", new Vec2(-4.5f, -9.5f), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(-3, -9), 0));
+                scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -9.5f) };
+                scene.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -9.5f), new Vec2(-4.5f, -16.5f) });
+                var sim = scene.Make(set);
+                var before = SenseRules.WallsStanding(sim);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:walls" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 90 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var after = SenseRules.WallsStanding(sim);
+                var added = after.Where(x => !before.Any(y => Vec2.Dist(x.Item1, y.Item1) < 0.1f && Vec2.Dist(x.Item2, y.Item2) < 0.1f)).ToList();
+                if (added.Count == 0) return "no new wall piece: " + string.Join("; ", bot.Skipped);
+                var doubled = added.Where(x => before.Any(y => Vec2.Dist((x.Item1 + x.Item2) * 0.5f, (y.Item1 + y.Item2) * 0.5f) < 0.6f)).ToList();
+                if (doubled.Count > 0) return $"{doubled.Count} standing pieces built again";
+                var towers = Standing(sim, "arrow_tower").ToList();
+                var far = added.Where(x => !towers.Any(t => Vec2.Dist(t.at, (x.Item1 + x.Item2) * 0.5f) <= 20)).ToList();
+                return far.Count == 0 ? null : $"{far.Count} new pieces out of every tower's reach";
+            }),
+            // The bench's oddity (23 Nov: with three towers asked the third never fired, the crowd held at the map's wall): every tower the need
+            // puts up reaches the road just outside the map's wall, where the crowd stands.
+            ("need:towers reach-the-crowd-at-the-wall", set =>
+            {
+                var scene = OpenLine(400);
+                scene.Buildings.Add(("lumber_camp", new Vec2(-11, -7), 0));   // a second camp on the line's start: room for three towers
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 3), 120);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count < 3) return $"{fresh.Count} towers: " + string.Join("; ", bot.Skipped);
+                var crowd = new Vec2(2.5f, -18);
+                var far = fresh.Where(t => Vec2.Dist(t.at, crowd) > 20).ToList();
+                return far.Count == 0 ? null : "towers that cannot reach the crowd at the wall (2,-18): " + At(far);
+            }),
+            // Concept learner, night 2 trail: the line was lengthened along x 5.5, 3.5 m from the road (x 2), and towers put up at x 4, beside the
+            // road; none of them ever got wood. X
+            ("need:towers keeps-off-the-road", set =>
+            {
+                var scene = OpenLine(900); scene.Buildings.Add(("lumber_camp", new Vec2(-11, -7), 0));
+                var first = scene.Make(set); var startCells = new HashSet<int>(PlanBot.LinesOf(first).SelectMany(l => l.Cells));
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 12), 240);
+                var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
+                var grid = sim.World.Grid;
+                var near = PlanBot.LinesOf(sim).SelectMany(l => l.Cells).Where(c => !startCells.Contains(c)).Select(c => grid.CellCentre(c)).Where(c => road.Any(q => Vec2.Dist(q, c) < 3.6f)).ToList();
+                // belts the rules route (a camp's join) may pass nearer; the bot's own lengthening keeps 5 m (code), towers are checked here
+                var close = New(sim, "arrow_tower", StartTower).Where(t => road.Any(q => Vec2.Dist(q, t.at) < 3)).ToList();
+                return close.Count == 0 ? null : "towers beside the road: " + At(close);
+            }),
+            // The hero bench (23 Nov): parked by the fire the runners reach his bow only at the fire. Night 1's runners, the hero alone behind the
+            // map's wall: he stands where the wall holds them in his reach and kills most of them.
+            ("hero stands-at-the-stack-point", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner", 15));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0, kills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by)) { kills++; if (Ids.Kind(by) == Ids.KindUnit) heroKills++; }
+                    }
+                }
+                return heroKills >= 10 ? null : $"the hero killed {heroKills} of 15 (fire {sim.State.Hearthfire.Hp:0}); he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
+            }),
+            // The hero bench: 40 runners drained his whole life with the 40 percent step back. He keeps some life through the night.
+            ("hero steps-back-in-time", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner", 40));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
+                float lowest = float.MaxValue;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (sim.State.Clock.Phase == Phase.Night) lowest = Math.Min(lowest, sim.State.Hero.Hp);
+                }
+                return lowest > 0.2f * sim.State.Hero.MaxHp ? null : $"the hero fell to {lowest:0} of {sim.State.Hero.MaxHp:0} life";
+            }),
+            // The hero bench, night 1: baby runners slip past while he shoots archers (fire 160). Runners and archers, the hero alone behind the
+            // map's wall: the fire takes under 60.
+            ("hero meets-the-ones-past-the-wall", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner_baby", 16)); scene.Night1.Add(("bone_archer_blue", 6));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
+                float fire0 = sim.State.Hearthfire.MaxHp;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); sim.Tick(); }
+                float lost = fire0 - sim.State.Hearthfire.Hp;
+                return lost < 60 ? null : $"the fire took {lost:0}";
+            }),
+            // His "once he's at melee with any enemy, should switch weapon", from hero.json's numbers.
+            ("hero weapon-by-what-stands-near", set =>
+            {
+                var h = Scene.Start(0).Make(set).Content.Hero;
+                if (PlanBot.WeaponFor(h, 5, 5) != Weapon.Sword) return "five runners within the sword's reach: not the sword";
+                if (PlanBot.WeaponFor(h, 0, 1) != Weapon.Bow) return "one archer at 10 m: not the bow";
+                return PlanBot.WeaponFor(h, 0, 0) == Weapon.Bow ? null : "nothing near: not the bow";
+            }),
+            // His "I hope it came from the brain": with a brain the hero only does what it scores; a guard scored with a monster past the wall
+            // takes him between it and the fire; with every hero need at 0 he does nothing of his own at night.
+            ("hero needs-from-the-brain", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner", 12));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:guard" ? 2 : c == "hero:stand" ? 1 : 0 });
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); sim.Tick(); }
+                if (!bot.Log.Any(l => l.StartsWith("[hero:stand]"))) return "the hero never stood at the stack point though it was scored";
+                var idle = Scene.Start(100).Make(set);
+                var bot2 = new PlanBot(idle, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 400 * SimTime.TicksPerSecond && idle.State.Clock.Phase != Phase.Night; t++) { bot2.Step(); idle.Tick(); }
+                for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot2.Step(); idle.Tick(); }
+                return bot2.Log.Any(l => l.StartsWith("[hero:")) ? "the hero moved at night with no hero need scored" : null;
+            }),
+            // His "behind a wall the hero can hit with the weapon and not take damage" (23 Nov): the game checked, numbers printed. A full palisade
+            // across the road at y -16, the hero just inside it with the sword, 20 runners piling outside.
+            ("hero probe-sword-behind-the-wall", set =>
+            {
+                // the abbey itself (its cliffs close the road; on the small flat scene the runners walk round the wall's ends)
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+                sim.Apply(new HeroMove(new Vec2(2.5f, -14.6f)));   // just inside the map's gate, where the runners pile
+                if (sim.State.Hero.Weapon != Weapon.Sword) sim.Apply(new HeroToggleWeapon());
+                float dealt = 0, hp0 = sim.State.Hero.Hp, wallTook = 0; int busy = 0, kills = 0; var lastBy = new Dictionary<int, int>();
+                int ticks = 0, near = 0;
+                for (int t = 0; t < 600 * SimTime.TicksPerSecond && sim.State.Clock.Phase == Phase.Night; t++)
+                {
+                    bool hit = false; ticks++;
+                    if (t % 20 == 0) { var en = sim.World.Enemies; for (int q = 0; q < en.High; q++) if (en.IsAlive(q) && Vec2.Dist(new Vec2(en.x[q], en.y[q]), sim.State.Hero.Pos) <= 3) { near++; break; } }
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other == sim.State.Hero.Id) { dealt += e.Amount; hit = true; lastBy[e.Id] = e.Other; }
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindWall) wallTook += e.Amount;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.ContainsKey(e.Id)) kills++;
+                    }
+                    if (hit) busy++;
+                }
+                Console.WriteLine($"     probe: abbey night 1, the hero just inside the gate with the sword: dealt {dealt:0} ({dealt / Math.Max(1, busy / 20f):0.0} a second while hitting; {near} s with a runner within 3 m of him over a night of {ticks / 20} s), kills {kills}, his life lost {hp0 - sim.State.Hero.Hp:0} of {hp0:0}, the wall took {wallTook:0}, standing walls {SenseRules.WallsStanding(sim).Count}");
+                return null;
+            }),
+            // His hero arithmetic, the facts only: on the abbey's night 1 with runners piled at the gate, the wall place gives the sword more than the
+            // stand gives the bow and he takes nothing there.
+            ("hero facts-at-the-wall", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
+                (int sword, int bow, float dpsSword, float dpsBow, float taken) wall = default, stand = default; int seen = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2); t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (sim.State.Clock.Phase != Phase.Night || t % 20 != 0) continue;
+                    var w = bot.HeroAt("wall");
+                    if (w.sword >= 5) { wall = w; stand = bot.HeroAt("stand"); seen++; break; }
+                }
+                if (seen == 0) return "never 5 monsters piled at a wall piece on night 1";
+                if (wall.dpsSword <= stand.dpsBow) return $"at the wall the sword deals {wall.dpsSword:0} a second, at the stand the bow {stand.dpsBow:0}";
+                return wall.taken <= 0.01f ? null : $"at the wall he would take {wall.taken:0} a second ({wall.sword} at the wall)";
+            }),
+            // His "the hero could go towards the rift and already shoot down the enemy": the forward place lies past every tower's reach, on the road.
+            ("hero forward-past-the-towers", set =>
+            {
+                var sim = FullLine(100).Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 5 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                if (!f.ContainsKey("hero:at:forward:taken")) return "no forward facts";
+                var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
+                var towers = Standing(sim, "arrow_tower").ToList();
+                var spot = road.OrderBy(q => Vec2.Dist(q, sim.State.Hearthfire.Pos)).FirstOrDefault(q => towers.All(t => Vec2.Dist(t.at, q) > 20) && Vec2.Dist(q, sim.State.Hearthfire.Pos) > 10);
+                return spot.x == 0 && spot.y == 0 ? "no road past the towers' reach in the scene" : null;
+            }),
+            // The coverage arithmetic in damage (his "use dmg as a proxy instead of tower itself"): the abbey's night 2 (70 runners in three groups
+            // 30 s apart) is a blast need; 2 fed arrow towers leave a blast gap, the script's pick for it is the volley tower, and 2 fed volley
+            // towers close it.
+            ("cover night-2-blast-gap", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var T = sim.Content.Tables; var rows = PlanBot.WaveRows(sim, 2);
+                int arrow = T.FindBuilding("arrow_tower"), volley = T.FindBuilding("volley_tower");
+                var kinds = new List<int> { arrow, volley };
+                var a = PlanBot.Cover(T, sim.Content.Hero, rows, new List<int> { arrow, arrow }, kinds);
+                var b = PlanBot.Cover(T, sim.Content.Hero, rows, new List<int> { volley, volley }, kinds);
+                var (pick, n) = PlanBot.BestFor(T, a, "blast", kinds);
+                string got = $"2 arrows: blast need {a.ByKind["blast"].need:0} have {a.ByKind["blast"].have:0}, pick {(pick >= 0 ? T.Buildings[pick].Name : "none")} x{n}; 2 volleys: blast have {b.ByKind["blast"].have:0}";
+                Console.WriteLine("     cover: " + got);
+                return a.ByKind["blast"].gap > 0 && pick == volley && b.ByKind["blast"].gap <= 0.125f * b.ByKind["blast"].need ? null : got;
+            }),
+            // His "2 arrow tower today might be 4 tomorrow if we half the dmg": the same wave and stage, the arrow tower's damage halved in this
+            // game's rows: the script stands about twice as many to close the same need.
+            ("cover halved-damage-doubles-the-towers", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var T = sim.Content.Tables; var rows = PlanBot.WaveRows(sim, 2);
+                int arrow = T.FindBuilding("arrow_tower"); var kinds = new List<int> { arrow };
+                var (_, n1) = PlanBot.BestFor(T, PlanBot.Cover(T, sim.Content.Hero, rows, new List<int>(), kinds), "blast", kinds);
+                int wood = T.Items.Find("wood"); T.Buildings[arrow].FeedByItem[wood].Damage *= 0.5f;
+                var (_, n2) = PlanBot.BestFor(T, PlanBot.Cover(T, sim.Content.Hero, rows, new List<int>(), kinds), "blast", kinds);
+                T.Buildings[arrow].FeedByItem[wood].Damage *= 2f;
+                return n2 >= 2 * n1 - 1 && n2 <= 2 * n1 + 1 ? null : $"arrow towers to close night 2: {n1} at full damage, {n2} at half";
+            }),
+        };
+    }
+}

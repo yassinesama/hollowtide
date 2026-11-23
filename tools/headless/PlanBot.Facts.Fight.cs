@@ -1,0 +1,182 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// The fight part of the facts (feed-the-towers-fight): towers, the night's numbers, the hero, the coverage, walls and steps.
+    /// </summary>
+    public sealed partial class PlanBot
+    {
+        static void TowerNames(List<(string, string)> names)
+        {
+            names.Add(("towers", "towers standing"));
+            names.Add(("towers:ready", "towers holding shots"));
+            names.Add(("towers:fighting", "towers holding shots with a target now"));
+        }
+        static void NightNames(List<(string, string)> names)
+        {
+            names.Add(("night:empty:worst", "this night or the last: the most seconds a tower stood with no shots"));
+            names.Add(("night:empty:mean", "the same, the mean over the towers"));
+            names.Add(("night:ammo", "items the towers shot this night or the last"));
+            names.Add(("night:dealt", "damage the towers dealt this night or the last"));
+            names.Add(("night:walls:taken", "damage the walls took this night or the last"));
+            names.Add(("night:walls:lost", "wall pieces lost this night or the last"));
+            names.Add(("night:repair", "what the day's repairs cost before this night or the last (wood, planks and stone)"));
+        }
+        static void HeroNames(List<(string, string)> names)
+        {
+            names.Add(("hero:life", "the hero's life"));
+            names.Add(("hero:sword", "1 with the sword in hand, 0 with the bow"));
+            names.Add(("hero:in-sword", "monsters within the sword's reach of the hero"));
+            names.Add(("hero:in-bow", "monsters within the bow's reach of the hero"));
+            names.Add(("hero:nearest-to-fire", "metres from the fire to the monster nearest it (99: none)"));
+            names.Add(("hero:to-nearest", "metres from the hero to that monster (99: none)"));
+            names.Add(("hero:to-fire", "metres from the hero to the fire"));
+            names.Add(("night:hero:dealt", "damage the hero dealt this night or the last"));
+            names.Add(("hero:dps:sword", "damage a second the sword would deal where the monsters stand now"));
+            names.Add(("hero:dps:bow", "damage a second the bow would deal where the monsters stand now"));
+            names.Add(("hero:past-wall", "1 when a monster on foot is past the innermost wall"));
+        }
+        static void PlaceNames(List<(string, string)> names)
+        {
+            foreach (var pl in new[] { "stand", "wall", "guard", "back", "forward" })
+            {
+                names.Add(($"hero:at:{pl}:in-sword", $"monsters within the sword's reach if he stood at {pl}"));
+                names.Add(($"hero:at:{pl}:in-bow", $"monsters within the bow's reach at {pl}"));
+                names.Add(($"hero:at:{pl}:dps-sword", $"damage a second the sword would deal at {pl}"));
+                names.Add(($"hero:at:{pl}:dps-bow", $"damage a second the bow would deal at {pl}"));
+                names.Add(($"hero:at:{pl}:taken", $"damage a second he would take at {pl} (melee behind a standing wall does not reach him; archers do)"));
+            }
+            foreach (var (n, _) in HeroNeedList) names.Add(("acted:" + n, "1 when the hero did it this night"));
+        }
+        static void CoverNames(List<(string, string)> names)
+        {
+            foreach (var when in new[] { "tonight", "next" })
+            {
+                string w = when == "tonight" ? "the coming night" : "the night after";
+                names.Add(($"cover:{when}:need", $"damage a second {w}'s hardest group needs (its life over the time it gives, at least {NightFloor:0} s)"));
+                names.Add(($"cover:{when}:have", "what the standing fed towers deal to that group a second"));
+                names.Add(($"cover:{when}:gap", "need less have (0: covered)"));
+                names.Add(($"cover:{when}:gap-hero", "the gap left once the hero gives his better weapon"));
+                names.Add(($"cover:{when}:hero:bow", "what the hero's bow deals to that group a second"));
+                names.Add(($"cover:{when}:hero:sword", "what the hero's sword deals to that group a second, the crowd in its arc counted"));
+                foreach (var dk in DamageKinds)
+                {
+                    names.Add(($"cover:{when}:{dk}:need", $"damage a second {w}'s hardest {dk} group needs (0: none comes)"));
+                    names.Add(($"cover:{when}:{dk}:have", $"damage a second the standing fed towers deal that group"));
+                    names.Add(($"cover:{when}:{dk}:share", "have over need (1: covered or none comes)"));
+                    names.Add(($"cover:{when}:{dk}:gap", "need less have (0: covered)"));
+                }
+                names.Add(($"cover:{when}:payable", "1 when the planner's wood at nightfall and the planks in the pile pay what closes every gap (the script's cheapest picks)"));
+            }
+        }
+
+        void MeasureTowers(List<(string, string, float)> facts)
+        {
+            var w = sim.World; int ready = 0, fighting = 0, towers = 0;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.items[s];
+                if (b.Wrecked || b.Rising || T.Buildings[b.Kind].Role != BuildingRole.Tower) continue;
+                towers++;
+                bool holds = b.Shots != null && b.Shots.Sum() > 0;
+                if (holds) ready++;
+                if (holds && b.TargetId != 0) fighting++;
+            }
+            facts.Add(("towers:ready", "towers holding shots", ready));
+            facts.Add(("towers:fighting", "towers holding shots with a target now", fighting));
+            facts.Add(("towers", "towers standing", towers));
+            // his "use dmg as a proxy instead of tower itself": the towers need reads the share of tonight's needed damage the fed towers deal
+            var cnow = coverNow ?? CoverNight(0);
+            facts.Add(("need:towers", "the lowest share of tonight's needed damage (by kind) the fed towers deal", cnow.ByKind.Values.Where(v => v.need > 0).Select(v => Math.Min(9.99f, v.have / v.need)).DefaultIfEmpty(1).Min()));
+        }
+        void MeasureNights(List<(string, string, float)> facts)
+        {
+            if (Nights.Count > 0)
+            {
+                var nl = Nights[^1]; var tv = nl.Towers.Values;
+                facts.Add(("night:empty:worst", "", tv.Count == 0 ? 0 : tv.Max(t => t.EmptySeconds)));
+                facts.Add(("night:empty:mean", "", tv.Count == 0 ? 0 : (float)tv.Average(t => t.EmptySeconds)));
+                facts.Add(("night:ammo", "", tv.Sum(t => t.Ammo)));
+                facts.Add(("night:dealt", "", tv.Sum(t => t.Dealt)));
+                facts.Add(("night:walls:taken", "", nl.WallsTaken));
+                facts.Add(("night:walls:lost", "", nl.WallsLost));
+                facts.Add(("night:repair", "", nl.RepairCost));
+            }
+        }
+        void MeasureHero(List<(string, string, float)> facts)
+        {
+            var hero = St.Hero; var fire = St.Hearthfire.Pos; var en = sim.World.Enemies; float nd = 99; Vec2? np = null;
+            for (int s = 0; s < en.High; s++) { if (!en.IsAlive(s)) continue; var ep = new Vec2(en.x[s], en.y[s]); float d = Vec2.Dist(ep, fire); if (d < nd) { nd = d; np = ep; } }
+            facts.Add(("hero:life", "", hero.Hp));
+            facts.Add(("hero:sword", "", hero.Weapon == Weapon.Sword ? 1 : 0));
+            facts.Add(("hero:in-sword", "", heroInSword));
+            facts.Add(("hero:in-bow", "", heroInBow));
+            facts.Add(("hero:nearest-to-fire", "", nd));
+            facts.Add(("hero:to-nearest", "", np is Vec2 p ? Vec2.Dist(p, hero.Pos) : 99));
+            facts.Add(("hero:to-fire", "", Vec2.Dist(hero.Pos, fire)));
+            if (Nights.Count > 0) facts.Add(("night:hero:dealt", "", Nights[^1].HeroDealt));
+            facts.Add(("hero:dps:sword", "", heroDpsSword));
+            facts.Add(("hero:dps:bow", "", heroDpsBow));
+            facts.Add(("hero:past-wall", "", PastTheWall() != null ? 1 : 0));
+        }
+        void MeasurePlaces(List<(string, string, float)> facts)
+        {
+            foreach (var pl in new[] { "stand", "wall", "guard", "back", "forward" })
+            {
+                var a = HeroAt(pl);
+                facts.Add(($"hero:at:{pl}:in-sword", "", a.sword)); facts.Add(($"hero:at:{pl}:in-bow", "", a.bow));
+                facts.Add(($"hero:at:{pl}:dps-sword", "", a.dpsSword)); facts.Add(($"hero:at:{pl}:dps-bow", "", a.dpsBow)); facts.Add(($"hero:at:{pl}:taken", "", a.taken));
+            }
+            foreach (var (n, _) in HeroNeedList) facts.Add(("acted:" + n, "", actedDay.TryGetValue(n, out int dd) && dd == St.Clock.Day ? 1 : 0));
+        }
+        void MeasureCover(List<(string, string, float)> facts)
+        {
+            if (coverTick < 0 || sim.TickCount - coverTick >= 2 * SimTime.TicksPerSecond) { coverNow = CoverNight(0); coverNext = CoverNight(1); coverTick = sim.TickCount; }
+            foreach (var (when, cv) in new[] { ("tonight", coverNow!), ("next", coverNext!) })
+            {
+                facts.Add(($"cover:{when}:need", "", cv.Need)); facts.Add(($"cover:{when}:have", "", cv.Have)); facts.Add(($"cover:{when}:gap", "", cv.Gap));
+                facts.Add(($"cover:{when}:gap-hero", "", cv.GapWithHero)); facts.Add(($"cover:{when}:hero:bow", "", cv.HeroBow)); facts.Add(($"cover:{when}:hero:sword", "", cv.HeroSword));
+                float cw = 0, cp = 0; int wi = T.Items.Find("wood"), pi2 = T.Items.Find("plank");
+                foreach (var dk in DamageKinds)
+                {
+                    var v = cv.ByKind.TryGetValue(dk, out var vv) ? vv : (0f, 0f, 0f);
+                    facts.Add(($"cover:{when}:{dk}:need", "", v.Item1)); facts.Add(($"cover:{when}:{dk}:have", "", v.Item2));
+                    facts.Add(($"cover:{when}:{dk}:share", "", v.Item1 <= 0 ? 1 : Math.Min(9.99f, v.Item2 / v.Item1))); facts.Add(($"cover:{when}:{dk}:gap", "", v.Item3));
+                    var (bk, bn) = BestFor(T, cv, dk, TowerKinds());
+                    if (bk >= 0) { cw += bn * T.Buildings[bk].Cost.Count(wi); cp += bn * (pi2 >= 0 ? T.Buildings[bk].Cost.Count(pi2) : 0); }
+                }
+                var cheapest = (cw, cp);
+                float woodAt = planRows != null && Best(planRows) is EconomyRow br ? br.WoodAtNightfall : St.PileByItem[St.ItemIndex("wood")];
+                int pl = St.ItemIndex("plank"); float planks = pl >= 0 ? St.PileByItem[pl] : 0;
+                facts.Add(($"cover:{when}:payable", "", woodAt >= cheapest.Item1 && planks >= cheapest.Item2 ? 1 : 0));
+            }
+        }
+        void MeasureWallsAndSteps(List<(string, string, float)> facts)
+        {
+            var w = sim.World;
+            // walls: 1 once a wall across the monsters' road stands where a tower reaches it
+            var fullRoad = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            var reachers = new List<(Vec2 at, float r)>();
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && St.IsTower(w.Buildings.items[s])) reachers.Add((w.Buildings.items[s].Pos, w.TowerReach(w.Buildings.items[s])));
+            bool held = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).Any(m => fullRoad.Any(q => Vec2.DistSq(q, m) < 2.25f) && reachers.Any(t => Vec2.Dist(t.at, m) <= t.r));
+            facts.Add(("need:walls", "", held ? 1f : 0f));
+            int top = 0, laddered = 0;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.items[s]; var k = T.Buildings[b.Kind];
+                if (k.Role == BuildingRole.Tower && k.Tiers != null && k.Tiers.Length > 0) { laddered++; if (w.TierCount(b.Id) >= k.Tiers.Length) top++; }
+            }
+            facts.Add(("need:upgrade", "", laddered == 0 ? 1f : top / (float)laddered));
+        }
+
+        Coverage? coverNow, coverNext; int coverTick = -1;
+    }
+}

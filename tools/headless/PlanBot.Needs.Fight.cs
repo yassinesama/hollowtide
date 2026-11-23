@@ -1,0 +1,125 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// The fight part of the needs (feed-the-towers-fight): the towers' kind and its ask, the walls, how many of each can still act.
+    /// </summary>
+    public sealed partial class PlanBot
+    {
+        /// <summary>
+        /// Concept "counter" as the towers' kind (his "the concept of counter should kind of tell what towers should be on that lane"): a
+        /// ballista while a tank comes by the next night and fewer than two stand; a volley tower on a night of runners with none standing;
+        /// else an arrow tower. Without counter: the arrow tower. An excluded kind falls back to the arrow tower.
+        /// </summary>
+        string CounterKind()
+        {
+            int night = Math.Max(1, St.Clock.Day);
+            string kind = "arrow_tower";
+            if (!off.Contains("counter"))
+            {
+                if (SenseRules.TankBy(sim, night + 1) && Standing("ballista_mast") < 2) kind = "ballista_mast";
+                else if (SenseRules.RunnerNight(sim, night) && Standing("volley_tower") == 0) kind = "volley_tower";
+            }
+            if (!Barred(kind) && T.FindBuilding(kind) >= 0) return kind;
+            // his stage 1 allows the arrow tower only: the first tower kind allowed, the arrow tower first
+            if (!Barred("arrow_tower")) return "arrow_tower";
+            return Enumerable.Range(0, T.Buildings.Count).Where(k => T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && !Barred(T.Buildings[k].Name)).Select(k => T.Buildings[k].Name).FirstOrDefault() ?? "";
+        }
+
+
+        void TowersNeed(string need)
+        {
+            // his coverage: the kind of damage with the largest gap tonight (else tomorrow's), and the tower the stage allows that deals it best
+            // per wood; with no gap, counter's kind as before
+            string kind = CounterKind();
+            foreach (var cv in new[] { CoverNight(0), CoverNight(1) })
+            {
+                var dk = cv.ByKind.Where(x => x.Value.gap > 0.125f * x.Value.need).OrderByDescending(x => x.Value.gap).Select(x => x.Key).FirstOrDefault();
+                if (dk == null) continue;
+                var (bk, _) = BestFor(T, cv, dk, TowerKinds());
+                if (bk >= 0) { kind = T.Buildings[bk].Name; break; }
+            }
+            if (kind == "") { Blocked(need, "no tower kind allowed"); return; }
+            int before = Log.Count;
+            BuildOnLine(need, T.FindBuilding(kind), RoadNear(45));
+            // the kind counter asks cannot be paid yet: an arrow tower now rather than nothing (test need:towers covers-the-most-road)
+            if (kind != "arrow_tower" && !Barred("arrow_tower") && !Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
+                BuildOnLine(need, T.FindBuilding("arrow_tower"), RoadNear(45));
+        }
+
+        /// <summary>
+        /// need:walls (his "you have to have towers shooting otherwise the wall only slow"): on the open road (up to the first wall), 6 to 40 m
+        /// from the fire, the point the most of our towers reach, at least one, not within 6 m of a wall already standing; a wall 8 m across
+        /// the road there (square to its way), the material by his rule: reinforced when the pile pays it, else stone from the day before the
+        /// first burners, else wood. Its middle piece becomes a gate when planks allow (the hero's way through).
+        /// </summary>
+        static readonly string[] WallKinds = { "palisade", "stone", "reinforced" };
+        void WallNeed(string need)
+        {
+            var w = sim.World; var fire = St.Hearthfire.Pos;
+            if (WallKinds.All(Barred)) { Blocked(need, "this stage allows no wall kind (" + string.Join(", ", WallKinds) + ")"); return; }
+            var walls = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+            var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
+            var towers = new List<(Vec2 at, float reach)>();
+            for (int s = 0; s < w.Buildings.High; s++)
+                if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && !w.Buildings.items[s].Rising && St.IsTower(w.Buildings.items[s]))
+                    towers.Add((w.Buildings.items[s].Pos, w.TowerReach(w.Buildings.items[s])));
+            if (towers.Count == 0) { Blocked(need, "no tower stands to shoot at what a wall would hold"); return; }
+            // a spot counts the towers that reach the whole wall (both its ends), so what it holds is shot all along it (test need:walls inside-the-towers-reach)
+            (Vec2 a, Vec2 b, Vec2 c) Across(int i)
+            {
+                var dir = road[i + 1] - road[i - 1]; bool alongX = Math.Abs(dir.x) > Math.Abs(dir.y);
+                var c = new Vec2((float)Math.Round(road[i].x), (float)Math.Round(road[i].y));
+                return alongX ? (c + new Vec2(0, -4), c + new Vec2(0, 4), c) : (c + new Vec2(-4, 0), c + new Vec2(4, 0), c);
+            }
+            var spots = new List<(int i, int n, float near)>();
+            for (int i = 1; i < road.Count - 1; i++)
+            {
+                var q = road[i]; float d = Vec2.Dist(q, fire);
+                if (d < 6 || d > 40 || walls.Any(m => Vec2.Dist(m, q) < 6)) continue;
+                var (a, b, _) = Across(i);
+                var reaching = towers.Where(t => Vec2.Dist(t.at, a) <= t.reach && Vec2.Dist(t.at, b) <= t.reach).ToList();
+                if (reaching.Count > 0) spots.Add((i, reaching.Count, reaching.Min(t => Vec2.Dist(t.at, q))));
+            }
+            if (spots.Count == 0) { Blocked(need, "no point of the open road inside a tower's reach"); return; }
+            if (burnNight == 0) burnNight = SenseRules.BurnNight(sim);
+            foreach (var (i, n, _) in spots.OrderByDescending(x => x.n).ThenByDescending(x => Vec2.Dist(road[x.i], fire)).Take(20))
+            {
+                var (a, b, c) = Across(i);
+                foreach (var kind in new[] { "reinforced", St.Clock.Day >= burnNight - 1 ? "stone" : null, "palisade" })
+                {
+                    if (kind == null || Barred(kind) || sim.Check(new PlaceWall(a, b, kind)) is var chk && !chk.Ok && chk.Reason != Reasons.WalkToBuild) continue;
+                    if (!sim.Apply(new PlaceWall(a, b, kind)).Ok) continue;
+                    pendingGates.Add(c);
+                    Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a {kind} wall across the road at ({c.x:0},{c.y:0}), {n} towers reach it");
+                    return;
+                }
+            }
+            Blocked(need, "no wall fits across the road where the towers reach");
+        }
+        /// <summary>Towers the lines can still take: each line's flow to spare over what one tower of the kind counter gives uses.</summary>
+        int TowerRoom()
+        {
+            string kind = CounterKind();
+            int k = T.FindBuilding(kind == "" ? "arrow_tower" : kind);
+            if (k < 0) return 0;
+            float use = Math.Max(0.1f, UsesPerMinute(T, T.Buildings[k]));
+            return LinesOf(sim).Sum(l => (int)Math.Floor(Math.Max(0, l.Spare) / use));
+        }
+        /// <summary>Places a wall may still go: open road points inside a tower's reach, one per 6 m of road.</summary>
+        int WallRoom()
+        {
+            if (WallKinds.All(Barred)) return 0;   // the stage allows no wall kind (test need:walls stage-without-walls-says-so)
+            var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live); var fire = St.Hearthfire.Pos;
+            var towers = new List<(Vec2 at, float r)>();
+            for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.IsTower(St.Buildings.Items[s])) towers.Add((St.Buildings.Items[s].Pos, sim.World.TowerReach(St.Buildings.Items[s])));
+            return road.Count(q => Vec2.Dist(q, fire) >= 6 && Vec2.Dist(q, fire) <= 40 && towers.Any(t => Vec2.Dist(t.at, q) <= t.r)) / 6;
+        }
+    }
+}

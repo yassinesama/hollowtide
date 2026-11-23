@@ -302,7 +302,7 @@ namespace Hollowtide.ConceptLearner
                 s += 300;
                 // getting the next night ready (his go of 23 Nov, only once this night is held clean): planks in the pile at the dawn after
                 // it, up to what three of the plank towers this stage allows cost (60 points at that many), and 15 for a refiner standing
-                if (rec.AtDawn.TryGetValue(n.Night, out var dawn) && PlanksForNext > 0)
+                if (rec != null && rec.AtDawn.TryGetValue(n.Night, out var dawn) && PlanksForNext > 0)
                     s += 60.0 * Math.Min(1.0, dawn.planks / (double)PlanksForNext) + (dawn.sawmills > 0 ? 15 : 0);
 
             }

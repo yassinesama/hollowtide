@@ -219,7 +219,7 @@ namespace Hollowtide.ConceptLearner
             {
                 var (stand, i) = jobs[j];
                 string dir = WaveContent(content, Path.Combine(root, $"h{j}"), waves[i].groups, false, true, 0);
-                var plan = Games.BasePlan(); plan.Hero = stand == "learned" ? "fight" : "scripted"; plan.Allow = new HashSet<string>();
+                var plan = Games.BasePlan(); plan.Hero = stand == "learned" || stand == "bow" || stand == "sword-wall" ? "fight" : "scripted"; plan.Allow = new HashSet<string>();
                 if (stand.Contains(',')) { var xy = stand.Split(','); plan.Moves.Add(new PlanBot.Move { Do = "stand", At = new Hollowtide.Core.Vec2(float.Parse(xy[0]), float.Parse(xy[1])) }); }
                 int firstReach = -1, last = -1, prev = 0, lastLook = -1, shooting = 0, idleInReach = 0, noneInReach = 0, walking = 0, looks = 0, sword = 0, back = 0;
                 PlanBot seen0 = null;
@@ -246,7 +246,16 @@ namespace Hollowtide.ConceptLearner
                     else noneInReach++;
                 }
                 plan.Chooser = (sim, concept) => { Look(sim); return true; };
-                plan.Scorer = (bot, need) => { seen0 = bot; Look(bot.Game); return stand == "learned" && need.StartsWith("hero:") ? learned(bot, need) : -1; };
+                // "bow": he stands and shoots, never the sword; "sword-wall": he goes to the wall where they pile up (else guards, else stands) with the sword
+                plan.Scorer = (bot, need) =>
+                {
+                    seen0 = bot; Look(bot.Game);
+                    if (!need.StartsWith("hero:")) return -1;
+                    if (stand == "learned") return learned(bot, need);
+                    if (stand == "bow") return need == "hero:stand" || need == "hero:bow" ? 1 : -1;
+                    if (stand == "sword-wall") return need == "hero:wall" ? 3 : need == "hero:guard" ? 2 : need == "hero:stand" || need == "hero:sword" ? 1 : -1;
+                    return -1;
+                };
                 var r = Tournament.Play(dir, ContentSet.FromDirectory(dir), "concept", Games.Map, 1, 1, plan: plan);
                 if (r.Error != null) { rows[j] = $"{stand} | {waves[i].name} | error: {r.Error}"; return; }
                 var n = r.Nights.FirstOrDefault();

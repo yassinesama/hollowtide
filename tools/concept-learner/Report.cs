@@ -196,6 +196,7 @@ namespace Hollowtide.ConceptLearner
             var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-4"));
             int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
             var mine = Best(Games.BasePlan(), out _);
+            if (a.TryGetValue("hero", out var hero)) mine.Hero = hero;   // --hero fight: the film of the real game, the hero's choices by the chooser
             var results = new Tournament.GameResult[seeds.Count];
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => results[i] = Games.Play(content, mine, seeds[i], nights));
             return Film(content, mine, results, nights, a.GetValueOrDefault("name", "Concept learner").Replace('_', ' '));   // --name with _ for spaces

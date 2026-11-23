@@ -80,6 +80,14 @@ namespace Hollowtide.Headless
             names.Add(("hero:dps:sword", "damage a second the sword would deal where the monsters stand now"));
             names.Add(("hero:dps:bow", "damage a second the bow would deal where the monsters stand now"));
             names.Add(("hero:past-wall", "1 when a monster on foot is past the innermost wall"));
+            foreach (var pl in new[] { "stand", "wall", "guard", "back" })
+            {
+                names.Add(($"hero:at:{pl}:in-sword", $"monsters within the sword's reach if he stood at {pl}"));
+                names.Add(($"hero:at:{pl}:in-bow", $"monsters within the bow's reach at {pl}"));
+                names.Add(($"hero:at:{pl}:dps-sword", $"damage a second the sword would deal at {pl}"));
+                names.Add(($"hero:at:{pl}:dps-bow", $"damage a second the bow would deal at {pl}"));
+                names.Add(($"hero:at:{pl}:taken", $"damage a second he would take at {pl} (melee behind a standing wall does not reach him; archers do)"));
+            }
             foreach (var (n, _) in HeroNeedList) names.Add(("acted:" + n, "1 when the hero did it this night"));
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
@@ -210,6 +218,12 @@ namespace Hollowtide.Headless
                 facts.Add(("hero:dps:sword", "", heroDpsSword));
                 facts.Add(("hero:dps:bow", "", heroDpsBow));
                 facts.Add(("hero:past-wall", "", PastTheWall() != null ? 1 : 0));
+                foreach (var pl in new[] { "stand", "wall", "guard", "back" })
+                {
+                    var a = HeroAt(pl);
+                    facts.Add(($"hero:at:{pl}:in-sword", "", a.sword)); facts.Add(($"hero:at:{pl}:in-bow", "", a.bow));
+                    facts.Add(($"hero:at:{pl}:dps-sword", "", a.dpsSword)); facts.Add(($"hero:at:{pl}:dps-bow", "", a.dpsBow)); facts.Add(($"hero:at:{pl}:taken", "", a.taken));
+                }
                 foreach (var (n, _) in HeroNeedList) facts.Add(("acted:" + n, "", actedDay.TryGetValue(n, out int dd) && dd == St.Clock.Day ? 1 : 0));
             }
             // how far each need is met, ordered things counted

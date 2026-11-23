@@ -732,6 +732,50 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot2.Step(); idle.Tick(); }
                 return bot2.Log.Any(l => l.StartsWith("[hero:")) ? "the hero moved at night with no hero need scored" : null;
             }),
+            // His "behind a wall the hero can hit with the weapon and not take damage" (23 Nov): the game checked, numbers printed. A full palisade
+            // across the road at y -16, the hero just inside it with the sword, 20 runners piling outside.
+            ("hero probe-sword-behind-the-wall", set =>
+            {
+                // the abbey itself (its cliffs close the road; on the small flat scene the runners walk round the wall's ends)
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+                sim.Apply(new HeroMove(new Vec2(2.5f, -14.6f)));   // just inside the map's gate, where the runners pile
+                if (sim.State.Hero.Weapon != Weapon.Sword) sim.Apply(new HeroToggleWeapon());
+                float dealt = 0, hp0 = sim.State.Hero.Hp, wallTook = 0; int busy = 0, kills = 0; var lastBy = new Dictionary<int, int>();
+                int ticks = 0, near = 0;
+                for (int t = 0; t < 600 * SimTime.TicksPerSecond && sim.State.Clock.Phase == Phase.Night; t++)
+                {
+                    bool hit = false; ticks++;
+                    if (t % 20 == 0) { var en = sim.World.Enemies; for (int q = 0; q < en.High; q++) if (en.IsAlive(q) && Vec2.Dist(new Vec2(en.x[q], en.y[q]), sim.State.Hero.Pos) <= 3) { near++; break; } }
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other == sim.State.Hero.Id) { dealt += e.Amount; hit = true; lastBy[e.Id] = e.Other; }
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindWall) wallTook += e.Amount;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.ContainsKey(e.Id)) kills++;
+                    }
+                    if (hit) busy++;
+                }
+                Console.WriteLine($"     probe: abbey night 1, the hero just inside the gate with the sword: dealt {dealt:0} ({dealt / Math.Max(1, busy / 20f):0.0} a second while hitting; {near} s with a runner within 3 m of him over a night of {ticks / 20} s), kills {kills}, his life lost {hp0 - sim.State.Hero.Hp:0} of {hp0:0}, the wall took {wallTook:0}, standing walls {SenseRules.WallsStanding(sim).Count}");
+                return null;
+            }),
+            // His hero arithmetic, the facts only: on the abbey's night 1 with runners piled at the gate, the wall place gives the sword more than the
+            // stand gives the bow and he takes nothing there.
+            ("hero facts-at-the-wall", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
+                (int sword, int bow, float dpsSword, float dpsBow, float taken) wall = default, stand = default; int seen = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2); t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (sim.State.Clock.Phase != Phase.Night || t % 20 != 0) continue;
+                    var w = bot.HeroAt("wall");
+                    if (w.sword >= 5) { wall = w; stand = bot.HeroAt("stand"); seen++; break; }
+                }
+                if (seen == 0) return "never 5 monsters piled at a wall piece on night 1";
+                if (wall.dpsSword <= stand.dpsBow) return $"at the wall the sword deals {wall.dpsSword:0} a second, at the stand the bow {stand.dpsBow:0}";
+                return wall.taken <= 0.01f ? null : $"at the wall he would take {wall.taken:0} a second ({wall.sword} at the wall)";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

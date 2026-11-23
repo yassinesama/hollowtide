@@ -490,6 +490,7 @@ namespace Hollowtide.Headless
             ("hero:stand", "stand and shoot at the stack point: on the road 5 m inside the innermost wall"),
             ("hero:guard", "guard the fire: 3 m on the fire's side of the monster nearest it, once one is past the walls"),
             ("hero:back", "step back: the fire's far side from the road, out of the crowd's way"),
+            ("hero:wall", "the inside of the wall piece where the most monsters are piled, within his sword's reach"),
             ("hero:carry", "carry what he holds to the emptiest tower in reach"),
             ("hero:sword", "take the sword"),
             ("hero:bow", "take the bow"),
@@ -503,6 +504,7 @@ namespace Hollowtide.Headless
             bool Available(string n) => n switch
             {
                 "hero:guard" => past,
+                "hero:wall" => WallSpot() != null,
                 "hero:sword" => h.Weapon != Weapon.Sword,
                 "hero:bow" => h.Weapon != Weapon.Bow,
                 "hero:carry" => h.StackCount > 0,
@@ -518,6 +520,7 @@ namespace Hollowtide.Headless
                 "hero:stand" => StackSpot(),
                 "hero:guard" => GuardSpot(),
                 "hero:back" => BackSpot(),
+                "hero:wall" => WallSpot(),
                 _ => null,
             };
             if (move.n == "hero:carry")
@@ -578,6 +581,57 @@ namespace Hollowtide.Headless
             var away = fire - from; float len = Math.Max(0.1f, (float)Math.Sqrt(away.x * away.x + away.y * away.y));
             return fire + away * (8f / len);
         }
+
+        /// <summary>The inside of the standing wall piece with the most monsters within sword's reach of its outside, 1.2 m on the fire's side.</summary>
+        Vec2? WallSpot()
+        {
+            var h = sim.Content.Hero; var fire = St.Hearthfire.Pos; var e = sim.World.Enemies;
+            Vec2? best = null; int most = 0;
+            foreach (var (a, b) in SenseRules.WallsStanding(sim))
+            {
+                var mid = (a + b) * 0.5f; int n = 0;
+                for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && !T.Enemies[e.kind[s]].Flies && Vec2.Dist(new Vec2(e.x[s], e.y[s]), mid) <= h.SwordRange + 1.2f) n++;
+                if (n <= most) continue;
+                var to = fire - mid; float l = Math.Max(0.1f, (float)Math.Sqrt(to.x * to.x + to.y * to.y));
+                most = n; best = mid + to * (1.2f / l);
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// His arithmetic for the hero, per place (stand, wall, guard, back): the monsters he would have within the sword's and the bow's reach
+        /// there, what each weapon would deal a second there, and what he would take a second there (a monster that strikes in melee counts
+        /// only when no standing wall piece is between them; one that shoots from afar always counts). Facts, not the decision.
+        /// </summary>
+        (int sword, int bow, float dpsSword, float dpsBow, float taken) AtPlace(Vec2? place)
+        {
+            if (place is not Vec2 p) return (0, 0, 0, 0, 0);
+            var h = sim.Content.Hero; var e = sim.World.Enemies; var walls = SenseRules.WallsStanding(sim);
+            int sword = 0, bow = 0; float taken = 0;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s)) continue;
+                var k = T.Enemies[e.kind[s]]; var ep = new Vec2(e.x[s], e.y[s]); float d = Vec2.Dist(ep, p);
+                if (d <= h.SwordRange + 0.5f) sword++;
+                if (d <= h.BowRange) bow++;
+                bool ranged = k.AttackRange > 3;
+                if (d > k.AttackRange + k.Radius + 0.5f) continue;
+                if (!ranged && walls.Any(w => Crosses(ep, p, w.Item1, w.Item2))) continue;
+                taken += k.Damage * k.AttacksPerSecond;
+            }
+            float arcShare = Math.Clamp(h.SwordArcDegrees / 360f, 0.1f, 1f);
+            return (sword, bow, sword == 0 ? 0 : h.SwordDamage * h.SwordHitsPerSecond * Math.Max(1, sword * arcShare * 2), bow == 0 ? 0 : h.BowDamage * h.BowShotsPerSecond, taken);
+        }
+        static bool Crosses(Vec2 a, Vec2 b, Vec2 c, Vec2 d)
+        {
+            float Cross(Vec2 o, Vec2 p, Vec2 q) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+            float d1 = Cross(c, d, a), d2 = Cross(c, d, b), d3 = Cross(a, b, c), d4 = Cross(a, b, d);
+            return ((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0));
+        }
+        public (int sword, int bow, float dpsSword, float dpsBow, float taken) HeroAt(string place) => place switch
+        {
+            "stand" => AtPlace(StackSpot()), "wall" => AtPlace(WallSpot()), "guard" => AtPlace(GuardSpot()), "back" => AtPlace(BackSpot()), _ => (0, 0, 0, 0, 0),
+        };
 
         /// <summary>The weapon facts (no decision): monsters in each reach and the damage a second each weapon would deal where they stand.</summary>
         void PickWeaponFacts()

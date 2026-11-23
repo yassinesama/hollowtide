@@ -82,6 +82,12 @@ namespace Hollowtide.ConceptLearner
             File.WriteAllText(Out(look ? "why-look.txt" : "why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
             Console.Write(sb.ToString());
 
+            // each test game's own trail, for the bots: what every need and the belts did, and what could not be done
+            for (int i = 0; i < seeds.Count; i++)
+                File.WriteAllLines(Out($"botlog-{(look ? "look-" : "")}seed{seeds[i]}.txt"),
+                    new[] { $"generation {gen}, games to night {nights}, content {Program.ContentStamp(content)}: {FallsOn(games[i])}", "== log ([need:...] and [belts] lines)" }
+                    .Concat(games[i].PlanLog.Where(l => l.StartsWith("[need:") || l.StartsWith("[belts]") || l.StartsWith("[night]")))
+                    .Concat(new[] { "== could not do" }).Concat(games[i].PlanSkipped));
             if (look) return 0;
             // a record: the nights held to his bar, per test game sorted, each as many or more, and one more (so no game gets worse for another)
             var held = toBar.OrderBy(x => x).ToArray();

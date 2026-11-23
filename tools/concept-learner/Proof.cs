@@ -82,6 +82,8 @@ namespace Hollowtide.ConceptLearner
                     });
                 }
                 point[key0 + "Nights"] = perNight;
+                // the red report: what was built and did not work, by reason (not for the hero drill, which builds nothing)
+                if (!kd.Drill) { if (point["red"] == null) point["red"] = new JObject(); point["red"][key0] = Red.Of(g, recs, night); }
                 // the first sawmill of each test game (the bot's own log line: the day and the second it was placed), "none" when never
                 point[key0 + "FirstSawmill"] = new JArray(g.Select(x => { string l = x.PlanLog.FirstOrDefault(y => y.StartsWith("[need:planks]") && y.Contains("sawmill")); if (l == null) return "none"; var w = l.Split(' '); return w.Length > 3 ? $"{w[1]} {w[2]} {w[3]}" : l; }));
                 total += kd.Weight / weights * score;
@@ -161,6 +163,7 @@ namespace Hollowtide.ConceptLearner
                 double hk = (double?)N("together", last, "heroKills") ?? 0, tk = (double?)N("together", last, "towerKills") ?? 0;
                 Console.WriteLine($"brief: round {st.Generation} | sawmill (full game, per test game): {string.Join(", ", point["togetherFirstSawmill"])} | sawmills standing night {last}: {N("together", last, "sawmillsAtDusk")} | towers night {last}: {Kinds(N("together", last, "towersByKind"))}, that fired: {Kinds(N("together", last, "towersThatFiredByKind"))}, worst seconds empty {N("together", last, "towerEmptySecondsWorst")} | camp first {point["campFirst"]?["passes"]} of {point["campFirst"]?["of"]} | "
                     + string.Join(" | ", new[] { "base", "hero", "together" }.Select(k => k + ": " + string.Join(", ", ((JArray)point[k + "Nights"]).Select(x => $"n{x["night"]} {x["held"]}/{x["of"]}"))))
+                    + $" | {point["red"]?["together"]?["brief"]}"
                     + $" | towers alone night {last}: {Kinds(N("base", last, "towersByKind"))}, sawmill {string.Join(", ", point["baseFirstSawmill"])} | wood unspent at nightfall {last}: {N("together", last, "woodAtNightfall")} | hero's share of kills night {last}: {(hk + tk > 0 ? 100 * hk / (hk + tk) : 0):0}%");
             }
             Console.WriteLine($"proof point: round {st.Generation}, {st.Games} games, {st.Seconds:0} s trained: score {point["score"]} (base {point["base"]}, hero {point["hero"]}, together {point["together"]}); to his bar {string.Join(",", bar)}; towers {point["towers"]}, camps {point["camps"]}, wood left {point["woodLeft"]}; hero drill: fire damage {point["heroFireDamage"]}, life lost {point["heroLifeLost"]}, sword {point["heroSwordSeconds"]} s, at the wall {point["heroWallSeconds"]} s; saturated at {(saturated < 0 ? "not yet" : saturated.ToString())}");

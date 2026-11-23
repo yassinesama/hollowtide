@@ -45,7 +45,7 @@ namespace Hollowtide.ConceptLearner
             // the test: every kind of game on the real wave
             var point = new JObject { ["round"] = st.Generation, ["games"] = st.Games, ["seconds"] = Math.Round(st.Seconds) };
             double total = 0, weights = Games.Kinds.Sum(k => k.Weight);
-            var held = new JObject();
+            var held = new JObject(); var heroTogether = new JObject();
             foreach (var kd in Games.Kinds)
             {
                 var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
@@ -65,6 +65,9 @@ namespace Hollowtide.ConceptLearner
                         ["towersByKind"] = b1 == null ? new JObject() : new JObject(b1.Towers.Values.GroupBy(t => t.Kind).Select(gr => new JProperty(gr.Key, gr.Count()))),
                         ["wallDamage"] = b1?.WallsTaken ?? 0, ["piecesLost"] = b1?.WallsLost ?? 0, ["heroKills"] = n1 == null ? 0 : Games.HeroKills(n1), ["towerKills"] = n1 == null ? 0 : Games.TowerKills(n1),
                         ["planksAtDawn"] = recs[0].AtDawn.TryGetValue(nn, out var dw) ? dw.planks : 0,
+                        // the hero's damage by weapon (from the game's hit events, never the seconds a weapon is in hand) and the seconds to clear
+                        ["heroDamageByWeapon"] = n1 == null ? new JObject() : new JObject(n1.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Select(kv => new JProperty(kv.Key, Math.Round(kv.Value)))),
+                        ["secondsToClear"] = Math.Round(Math.Max(0, recs[0].HeroFightSeconds(nn))),
                     });
                 }
                 point[key0 + "Nights"] = perNight;
@@ -83,8 +86,10 @@ namespace Hollowtide.ConceptLearner
                     point["camps"] = firsts.Count == 0 ? 0 : Math.Round(firsts.Average(n => (double)(n.StandingAtDusk.TryGetValue("lumber_camp", out int c) ? c : 0)), 1);
                     point["woodLeft"] = Math.Round(recs.Average(r => (double)(r.WoodAtNightfall.Count == 0 ? 0 : r.WoodAtNightfall.Values.Last())), 1);
                 }
+                if (kd.Name == "together") heroTogether = new JObject(recs[0].HeroSeconds.Select(kv => new JProperty(kv.Key.Replace("hero:", ""), kv.Value)));
                 if (kd.Name == "hero drill")
                 {
+                    point["heroSecondsByChoiceDrill"] = new JObject(recs[0].HeroSeconds.Select(kv => new JProperty(kv.Key.Replace("hero:", ""), kv.Value)));
                     point["heroLifeLost"] = firsts.Count == 0 ? 0 : Math.Round(firsts.Average(n => n.HeroDamageTaken), 1);
                     point["heroSwordSeconds"] = Math.Round(recs.Average(r => (double)r.SwordSeconds), 1);
                     point["heroWallSeconds"] = Math.Round(recs.Average(r => (double)(r.HeroSeconds.TryGetValue("hero:wall", out int w) ? w : 0)), 1);
@@ -96,6 +101,7 @@ namespace Hollowtide.ConceptLearner
                 }
             }
             point["score"] = Math.Round(total, 1);
+            point["heroSecondsByChoiceTogether"] = heroTogether;
             point["held"] = held;
             // held out variants of the wave (never trained on), the base alone on the first test seed: towers built and held or not
             var outs = new JArray();

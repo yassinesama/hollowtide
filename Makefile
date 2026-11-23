@@ -388,9 +388,15 @@ bots-sense: quiet
 
 # His bot concepts (22 Nov, DESIGN.md: "test the gameplay for someone who doesn't understand a certain concept"): the bot as its file says,
 # then with each concept off in turn (or only CONCEPT=), the nights held with and without it, and each concept's test (acts with it on, never off).
-# make bots-concepts [PLAN=tools/headless/bots/lane.json] [CONCEPT=upgrade] [SEEDS=12] [NIGHTS=7] [MAP=abbey]
+# make bots-concepts [PLAN=tools/headless/bots/lane.json] [CONCEPT=upgrade] [SEEDS=4] [NIGHTS=7] [MAP=abbey] [JSON=<data file for the page>]
 bots-concepts: quiet
-	$(HEADLESS) -- plan-concepts --plan $(or $(PLAN),tools/headless/bots/lane.json) $(if $(CONCEPT),--concept $(CONCEPT),) --seeds 1-$(or $(SEEDS),12) $(if $(NIGHTS),--nights $(NIGHTS),) $(if $(MAP),--map $(MAP),)
+	$(HEADLESS) -- plan-concepts --plan $(or $(PLAN),tools/headless/bots/lane.json) $(if $(CONCEPT),--concept $(CONCEPT),) --seeds 1-$(or $(SEEDS),4) $(if $(NIGHTS),--nights $(NIGHTS),) $(if $(MAP),--map $(MAP),) $(if $(JSON),--json $(JSON),)
+
+# His concepts page (23 Nov, card concepts-page): make bots-concepts-page [PLAN=...] writes docs/bot-concepts.html from one bots-concepts run
+# (each concept: what it is, how it is made, its decisions in a real game, what it earned per building, the nights lost without it).
+bots-concepts-page:
+	$(MAKE) bots-concepts PLAN=$(or $(PLAN),tools/headless/bots/lane.json) SEEDS=$(or $(SEEDS),4) NIGHTS=$(or $(NIGHTS),5) JSON=$(CURDIR)/tmp/bot-concepts.json
+	python3 -I tools/headless/concepts_page.py tmp/bot-concepts.json docs/bot-concepts.html
 
 # One plan bot's games, night by night: make bots-play PLAN=tools/headless/bots/strong.json [LOG=1] [WHY=1: sense, empty towers, hero, breaches] [SEED=1 TRACE=4: every 5 s of nights 1 to 4] [SEED=1 MOMENTS=<dir> NIGHT=4: the board every 5 s of that night, for bot_why_shots.py]
 bots-play: quiet

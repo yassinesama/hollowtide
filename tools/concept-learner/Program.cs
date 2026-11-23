@@ -87,15 +87,19 @@ namespace Hollowtide.ConceptLearner
             Directory.CreateDirectory(Path.Combine(dir, "maps"));
             foreach (var f in Directory.GetFiles(content, "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), true);
             foreach (var f in Directory.GetFiles(Path.Combine(content, "maps"), Games.Map + ".json")) File.Copy(f, Path.Combine(dir, "maps", Path.GetFileName(f)), true);
-            var rows = JObject.Parse(File.ReadAllText(Path.Combine(dir, "buildings.json")));
+            // a tweak: [file:]row.field[.field]=number; the file is buildings unless named (nodes:woods.secondsPerItem=2: a camp's output rate is the trees' row)
             foreach (var one in tweak.Split(','))
             {
-                var kv = one.Split('='); var path = kv[0].Split('.');
-                JToken at = rows[path[0]] ?? rows["buildings"]?[path[0]] ?? throw new ArgumentException($"--tweak: no building row \"{path[0]}\"");
+                var kv = one.Split('='); string file = "buildings", rest = kv[0];
+                if (rest.Contains(':')) { file = rest.Split(':')[0]; rest = rest.Split(':')[1]; }
+                var path = rest.Split('.');
+                string at0 = Path.Combine(dir, file + ".json");
+                var rows = JObject.Parse(File.ReadAllText(at0));
+                JToken at = rows[path[0]] ?? throw new ArgumentException($"--tweak: no row \"{path[0]}\" in {file}.json");
                 for (int i = 1; i < path.Length - 1; i++) at = at[path[i]] ?? throw new ArgumentException($"--tweak: no \"{path[i]}\" in {path[0]}");
                 at[path[path.Length - 1]] = double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture);
+                File.WriteAllText(at0, rows.ToString());
             }
-            File.WriteAllText(Path.Combine(dir, "buildings.json"), rows.ToString());
             return dir;
         }
 

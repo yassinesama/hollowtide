@@ -90,6 +90,10 @@ namespace Hollowtide.ConceptLearner
                 Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(content, plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true }));
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
                 for (int k = 0; k < jobs.Count; k++) { reward[jobs[k].ci] += Games.Reward(outs[k], dusks[k]) / seedsPer; held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer; }
+                // --dump yes: every game of the round (chooser, seed, game hash, length, reward), to find what differs between two runs of one recipe
+                if (a.GetValueOrDefault("dump", "no") == "yes")
+                    File.WriteAllLines(Path.Combine(Program.Here(), "out", $"games-{StateName}-gen{st.Generation + 1}.txt"),
+                        Enumerable.Range(0, jobs.Count).Select(k => $"{jobs[k].ci} {jobs[k].s} {outs[k].SimHash:x16} {outs[k].Ticks} {Games.Reward(outs[k], dusks[k]):0.000} fight {dusks[k].FightSeconds(1):0.00} pile {outs[k].Nights.FirstOrDefault()?.PileAdded}"));
                 var order = Enumerable.Range(0, cands.Count).OrderByDescending(i => reward[i]).ToList();
                 var top = order.Take(elite).ToList();
                 for (int i = 0; i < st.Mean.Length; i++)

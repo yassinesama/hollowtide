@@ -8,5 +8,44 @@
  "moves": [],
  "exclude": [
   "storehouse"
- ]
+ ],
+ "leanings": [
+  {
+   "need": "need:towers",
+   "part": "always",
+   "weight": 0.8,
+   "why": "towers for the coming night are the first thing to have"
+  },
+  {
+   "need": "need:towers",
+   "part": "need:towers",
+   "weight": -1.6,
+   "why": "the need for towers falls as towers ready reach what tonight asks for (at met it is zero)"
+  },
+  {
+   "need": "need:supply",
+   "part": "always",
+   "weight": 0.7,
+   "why": "towers only count when fed"
+  },
+  {
+   "need": "need:supply",
+   "part": "need:supply",
+   "weight": -1.4,
+   "why": "the need for supply falls as the worst line's makers cover its towers' use"
+  },
+  {
+   "need": "need:income",
+   "part": "always",
+   "weight": 0.5,
+   "why": "wood pays for everything"
+  },
+  {
+   "need": "need:income",
+   "part": "wood",
+   "weight": -0.8,
+   "why": "the need for income falls as the pile of wood fills"
+  }
+ ],
+ "hero": "aside"
 }

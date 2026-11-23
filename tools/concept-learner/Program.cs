@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Hollowtide.Core;
 using Hollowtide.Game;
 using Hollowtide.Headless;
 using Newtonsoft.Json.Linq;
@@ -25,8 +26,8 @@ namespace Hollowtide.ConceptLearner
             var a = new Dictionary<string, string>();
             for (int i = 0; i < args.Length - 1; i++) if (args[i].StartsWith("--")) a[args[i].Substring(2)] = args[i + 1];
             string content = a.GetValueOrDefault("content", Path.Combine(Root(), "content"));
-            // the concepts of this content, the generated ones included, from a game made once to read its tables
-            Policy.Use(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1).Content.Tables, PlanBot.Plan.Read(Games.Base).Exclude);
+            // the needs and the facts of this content and stage, from a game and a bot made once to read them
+            Policy.Use(new PlanBot(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1), Games.BasePlan()));
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             switch (mode)
             {
@@ -45,7 +46,7 @@ namespace Hollowtide.ConceptLearner
         static int Same(string content, Dictionary<string, string> a)
         {
             int n = int.Parse(a.GetValueOrDefault("games", "12")), nights = int.Parse(a.GetValueOrDefault("nights", "9"));
-            var basePlan = PlanBot.Plan.Read(Games.Base);
+            var basePlan = Games.BasePlan();
             var st = Learn.State.Load(basePlan);
             var rnd = new Random(1);
             var plans = Enumerable.Range(0, n).Select(i => new Policy(st.Mean.Select((m, k) => m + st.Spread[k] * (rnd.NextDouble() * 2 - 1)).ToArray()).Into(basePlan)).ToList();
@@ -83,6 +84,20 @@ namespace Hollowtide.ConceptLearner
         public const string Map = "abbey";
         /// <summary>The base the chooser drives: no moves of its own, every concept known (tools/concept-learner/base.json); the chooser alone decides what is done.</summary>
         public static string Base => Path.Combine(Program.Here(), "base.json");
+        /// <summary>
+        /// The stages of what it may build, one named setting (tools/concept-learner/stages.json): "stage" says which is on, each stage lists
+        /// the building kinds allowed (the bots' scripts read the list from the plan: Plan.Allow), and "bar" is his bar for a night properly held.
+        /// </summary>
+        public static readonly JObject Stages = JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), "stages.json")));
+        public static string Stage => (string)Stages["stage"];
+        /// <summary>The base plan (no moves, the hero aside at night) with this stage's allowed kinds.</summary>
+        public static PlanBot.Plan BasePlan()
+        {
+            var p = PlanBot.Plan.Read(Base);
+            p.Allow = new HashSet<string>(((JArray)Stages["stages"][Stage]["allow"]).Select(x => (string)x));
+            return p;
+        }
+
         static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>();
 
         public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null)
@@ -98,16 +113,59 @@ namespace Hollowtide.ConceptLearner
         public static float FireLow(Tournament.GameResult r) => r.Nights.Where(n => n.Night <= Held(r)).Select(n => n.LowestCorePct).DefaultIfEmpty(100f).Min();
 
         /// <summary>
-        /// The reward: 100 per night held, up to 50 for the fire's mean lowest life over the nights played, a quarter point per second the
-        /// game lasted (so a night that falls later scores more), and a twentieth of a point per kill not by the hero (a quarter on the night it fell). Without
-        /// the last two, every chooser fell on night 4 alike and the learning had nothing to tell them apart (23 Nov, first chunk).
+        /// The reward (23 Nov), two lists together. Steps on the way, so there is something to climb before a night is ever held, per night
+        /// played: up to 20 for towers holding shots at its dusk against what that night asks for, 5 when a tower killed at all, a quarter
+        /// point per tower kill up to 25, up to 30 for the fire's lowest life. His list, "high is good, low is good": up to 20 for damage
+        /// dealt by towers, up to 10 for damage per item of ammo ("better supply, better opti"); and taken away: up to 20 for damage to the
+        /// fire, up to 15 for damage taken by walls ("means we kill before they land") and 5 per wall piece lost up to 15, up to 10 for the
+        /// day's repair cost, up to 15 for the time towers stood empty. A night lost is worth 110 at most; a night held adds 300 on top, so
+        /// holding always wins. A fiftieth of a point per second lasted tells equal games apart. The hero's kills earn nothing.
         /// </summary>
-        public static double Reward(Tournament.GameResult r)
+        public static double Reward(Tournament.GameResult r, Recorder rec = null)
         {
-            double low = r.Nights.Count == 0 ? 0 : r.Nights.Average(n => Math.Max(0, n.LowestCorePct));
-            double lasted = 0.25 * r.Ticks / 20.0;
-            double kills = r.Nights.Sum(n => TowerKills(n) * (n.Night == r.LostNight ? 0.25 : 0.05));   // the hero's kills earn nothing
-            return 100.0 * Held(r) + 0.5 * low + lasted + kills;
+            double s = 300.0 * Held(r) + 0.02 * r.Ticks / 20.0;
+            foreach (var n in r.Nights)
+            {
+                if (rec != null && rec.AtDusk.TryGetValue(n.Night, out var d)) s += 20.0 * Math.Min(1.0, d.ready / (double)Math.Max(1, d.ask));
+                int kills = TowerKills(n);
+                s += (kills > 0 ? 5 : 0) + Math.Min(25, 0.25 * kills) + 0.3 * Math.Max(0, Math.Min(100, n.LowestCorePct));
+                s -= Math.Min(20, n.CoreDamage / 25.0);
+                var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
+                if (b == null) continue;
+                double dealt = b.Towers.Values.Sum(t => t.Dealt), ammo = b.Towers.Values.Sum(t => t.Ammo);
+                double perAmmo = dealt / Math.Max(1, ammo);
+                s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20);
+                s -= Math.Min(15, b.WallsTaken / 100.0) + Math.Min(15, 5.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
+                s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
+            }
+            return s;
+        }
+
+        /// <summary>
+        /// Nights held to his bar (stages.json "bar"), counted from night 1 while each holds and meets it: no damage to the fire, no wall
+        /// falling and low damage on walls, the hero not doing most of the kills, no tower empty more than a few seconds. why says what the
+        /// first night that fails it lacked.
+        /// </summary>
+        public static int HeldToBar(Tournament.GameResult r, Recorder rec, out string why)
+        {
+            var bar = Stages["bar"]; why = "";
+            int held = 0;
+            foreach (var n in r.Nights.OrderBy(x => x.Night))
+            {
+                var fails = new List<string>();
+                if (n.Night > Held(r)) fails.Add("the fire fell");
+                var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
+                if (n.CoreDamage > (double)bar["fireDamageMax"]) fails.Add($"fire damage {n.CoreDamage:0}");
+                if (b != null && b.WallsLost > (int)bar["wallsLostMax"]) fails.Add($"{b.WallsLost} wall pieces lost");
+                if (b != null && b.WallsTaken > (double)bar["wallDamageMax"]) fails.Add($"wall damage {b.WallsTaken:0}");
+                int hero = HeroKills(n), all = hero + TowerKills(n);
+                if (all > 0 && hero / (double)all > (double)bar["heroKillShareMax"]) fails.Add($"the hero made {hero} of {all} kills");
+                if (b == null || b.Towers.Count == 0) fails.Add("no tower fought");
+                else if (b.Towers.Values.Max(t => t.EmptySeconds) > (int)bar["towerEmptySecondsMax"]) fails.Add($"a tower stood empty {b.Towers.Values.Max(t => t.EmptySeconds)} s");
+                if (fails.Count > 0) { why = $"night {n.Night}: {string.Join(", ", fails)}"; break; }
+                held++;
+            }
+            return held;
         }
 
         /// <summary>

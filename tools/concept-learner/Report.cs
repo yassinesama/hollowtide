@@ -41,7 +41,7 @@ namespace Hollowtide.ConceptLearner
         {
             var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-4"));
             int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
-            var basePlan = PlanBot.Plan.Read(Games.Base);
+            var basePlan = Games.BasePlan();
             var mine = Best(basePlan, out var policy);
             var recs = seeds.Select(_ => new Recorder()).ToArray();
             var games = new Tournament.GameResult[seeds.Count];
@@ -49,11 +49,22 @@ namespace Hollowtide.ConceptLearner
             var rec = new Recorder();
             foreach (var r in recs) rec.Merge(r);
             int gen = Learn.State.Load(basePlan).Generation;
-            string falls = "falls on nights " + string.Join(", ", games.Select(FallsOn));
+            string falls = $"stage {Games.Stage}, hero not fighting: falls on nights " + string.Join(", ", games.Select(FallsOn));
             var sb = new StringBuilder();
-            sb.AppendLine($"Concept learner, abbey, test seeds {a.GetValueOrDefault("seeds", "1-4")}, generation {gen}: {falls}");
+            sb.AppendLine($"Concept learner, abbey, test seeds {a.GetValueOrDefault("seeds", "1-4")}, generation {gen}, games to night {nights}: {falls}");
+            var toBar = new int[seeds.Count];
             for (int i = 0; i < seeds.Count; i++)
-                sb.AppendLine($"  seed {seeds[i]}: falls on {FallsOn(games[i])}; fire hurt that night by {Killers(games[i])}; towers ready at each dusk: {string.Join(" ", recs[i].AtDusk.Values.Select(v => $"{v.ready} of {v.towers}"))}; kills per night, towers/hero: {string.Join(" ", games[i].Nights.Select(n => $"{Games.TowerKills(n)}/{Games.HeroKills(n)}"))}");
+            {
+                toBar[i] = Games.HeldToBar(games[i], recs[i], out string why);
+                sb.AppendLine($"  seed {seeds[i]}: falls on {FallsOn(games[i])}; nights held to his bar {toBar[i]}{(why == "" ? "" : " (" + why + ")")}");
+                foreach (var n in games[i].Nights)
+                {
+                    var b = recs[i].Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
+                    string dusk = recs[i].AtDusk.TryGetValue(n.Night, out var d) ? $"towers ready at dusk {d.ready} of {d.towers} (the night asks {d.ask})" : "towers ready at dusk ?";
+                    sb.AppendLine($"    night {n.Night}: {dusk}; fire damage {n.CoreDamage:0}; wall damage {b?.WallsTaken ?? 0:0}, walls lost {b?.WallsLost ?? 0}; kills towers {Games.TowerKills(n)} hero {Games.HeroKills(n)}; "
+                                + $"damage by towers {b?.Towers.Values.Sum(t => t.Dealt) ?? 0:0}; ammo used {b?.Towers.Values.Sum(t => t.Ammo) ?? 0:0}; seconds empty per tower {(b == null || b.Towers.Count == 0 ? "no tower" : string.Join(" ", b.Towers.Values.Select(t => t.EmptySeconds)))}; repair cost {b?.RepairCost ?? 0:0}; standing {string.Join(", ", n.StandingAtDusk.Where(kv => kv.Key.Contains("camp") || kv.Key.Contains("tower") || kv.Key.Contains("mill") || kv.Key.Contains("wall")).Select(kv => $"{kv.Key} {kv.Value}"))}");
+                }
+            }
             sb.AppendLine();
             sb.Append(Advice(policy, rec));
             File.WriteAllText(Out("advice.txt"), sb.ToString());
@@ -61,8 +72,8 @@ namespace Hollowtide.ConceptLearner
             File.WriteAllText(Out("why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
             Console.Write(sb.ToString());
 
-            // a record: the test games, sorted, each fall on the same night or later, and one later (so no game gets worse for another)
-            var held = games.Select(Games.Held).OrderBy(x => x).ToArray();
+            // a record: the nights held to his bar, per test game sorted, each as many or more, and one more (so no game gets worse for another)
+            var held = toBar.OrderBy(x => x).ToArray();
             var recFile = Out("record.json");
             var old = File.Exists(recFile) ? ((JArray)JObject.Parse(File.ReadAllText(recFile))["held"]).Select(x => (int)x).ToArray() : null;
             bool better = old == null || old.Length != held.Length || (held.Zip(old, (h, o) => h >= o).All(x => x) && held.Zip(old, (h, o) => h > o).Any(x => x));
@@ -137,7 +148,7 @@ namespace Hollowtide.ConceptLearner
         {
             var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-4"));
             int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
-            var mine = Best(PlanBot.Plan.Read(Games.Base), out _);
+            var mine = Best(Games.BasePlan(), out _);
             var results = new Tournament.GameResult[seeds.Count];
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => results[i] = Games.Play(content, mine, seeds[i], nights));
             return Film(content, mine, results, nights);
@@ -145,7 +156,7 @@ namespace Hollowtide.ConceptLearner
 
         static int Film(string content, PlanBot.Plan mine, Tournament.GameResult[] results, int nights)
         {
-            var ranked = results.OrderByDescending(Games.Reward).ThenBy(r => r.Seed).ToList();   // the reward, so games that all fall on the same night are told apart by how long they lasted
+            var ranked = results.OrderByDescending(r => Games.Reward(r)).ThenBy(r => r.Seed).ToList();   // the reward, so games that all fall on the same night are told apart by how long they lasted
             string Line(Tournament.GameResult r) => r.LostNight > 0 ? $"falls on night {r.LostNight} (seed {r.Seed})" : $"holds all {r.LastNight} nights (seed {r.Seed})";
             var picks = new List<(Tournament.GameResult, string)> { (ranked[0], $"best of {ranked.Count}: {Line(ranked[0])}"), (ranked[^1], $"worst of {ranked.Count}: {Line(ranked[^1])}") };
             string outDir = Out("films-run");

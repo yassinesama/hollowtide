@@ -1,0 +1,29 @@
+{
+ "stage": 1,
+ "stages": {
+  "1": {
+   "what": "wood first: lumber camps, belts and supply lines, arrow towers only (his words: wood first supply + arrow towers only); repair and grow as needed",
+   "allow": [
+    "lumber_camp",
+    "arrow_tower"
+   ]
+  },
+  "2": {
+   "what": "the sawmill and planks come in, it must reach the volley tower (only when he says stage 1 is fine)",
+   "allow": [
+    "lumber_camp",
+    "arrow_tower",
+    "sawmill",
+    "volley_tower"
+   ]
+  }
+ },
+ "bar": {
+  "what": "a night properly held, his bar of 23 Nov: no damage to the fire, no wall falling and low damage on walls, the hero not doing most of the kills, towers supplied the whole night",
+  "fireDamageMax": 0,
+  "wallsLostMax": 0,
+  "wallDamageMax": 150,
+  "heroKillShareMax": 0.5,
+  "towerEmptySecondsMax": 5
+ }
+}

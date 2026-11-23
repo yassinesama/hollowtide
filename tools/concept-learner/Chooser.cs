@@ -36,9 +36,9 @@ namespace Hollowtide.ConceptLearner
 
         public static (string Name, string What)[] Parts { get; private set; } = Own;
         public static int Size => Parts.Length;
-        /// <summary>The parts of this content: the ones read here, then the bots' facts (each squashed: x over 1 plus x, so 1 reads 0.5, 9 reads 0.9).</summary>
-        public static void Use(Tables t, ICollection<string> exclude) =>
-            Parts = Own.Concat(PlanBot.FactNames(t, exclude).Select(f => (f.Name, f.What + " (x over 1 plus x)"))).ToArray();
+        /// <summary>The parts of this content and stage: the ones read here, then the bots' facts as that bot lists them (each squashed: x over 1 plus x, so 1 reads 0.5, 9 reads 0.9).</summary>
+        public static void Use(PlanBot probe) =>
+            index = (Parts = Own.Concat(probe.Facts().Select(f => (f.Name, f.What + " (x over 1 plus x)"))).ToArray()).Select((p, i) => (p.Name, i)).ToDictionary(x => x.Name, x => x.i);
 
         /// <summary>The situation now. Pure: the same game at the same tick gives the same numbers.</summary>
         public static double[] Read(PlanBot bot)
@@ -70,7 +70,8 @@ namespace Hollowtide.ConceptLearner
         }
 
         /// <summary>Where a part sits, by its name (-1 when this content has none), and a bots' fact back from its squashed form.</summary>
-        public static int Index(string name) => Array.FindIndex(Parts, p => p.Name == name);
+        public static int Index(string name) => index.TryGetValue(name, out int i) ? i : -1;
+        static Dictionary<string, int> index = new Dictionary<string, int>();
         public static double Raw(double squashed) => squashed >= 1 ? 99 : squashed / (1 - squashed);
 
         /// <summary>The situation in a few words, for the advice table: which buckets this moment falls in.</summary>
@@ -101,11 +102,11 @@ namespace Hollowtide.ConceptLearner
     {
         /// <summary>The needs it ranks, from the bots' list for this content, the held ones left out. (Named Concepts since the first version.)</summary>
         public static string[] Concepts { get; private set; } = new string[0];
-        public static void Use(Tables t, ICollection<string> exclude)
+        public static void Use(PlanBot probe)
         {
             names = null;
-            Situation.Use(t, exclude);
-            Concepts = PlanBot.NeedsOf(t, exclude).Select(c => c.Name).Where(n => !Held.ContainsKey(n)).ToArray();
+            Situation.Use(probe);
+            Concepts = PlanBot.NeedsOf(probe.Game.Content.Tables, null).Select(c => c.Name).Where(n => !Held.ContainsKey(n)).ToArray();
         }
 
         /// <summary>
@@ -161,11 +162,23 @@ namespace Hollowtide.ConceptLearner
             return s;
         }
 
-        /// <summary>The starting point: every need leans lightly on (so the first generations try each both ways and in every order), the hidden layer at zero.</summary>
+        /// <summary>
+        /// The starting point, set once (23 Nov): every need leans lightly on, then the few plain leanings written in base.json ("leanings":
+        /// need, part, weight, and one line of why), so it begins from sense instead of zero; training then moves them freely, and no weight
+        /// is edited by hand after training starts. The hidden layer starts at zero.
+        /// </summary>
         public static double[] Start(PlanBot.Plan from)
         {
             var w = new double[Size];
             for (int c = 0; c < C; c++) w[c * S] = 0.2;
+            if (JObject.Parse(File.ReadAllText(Games.Base))["leanings"] is JArray leanings)
+                foreach (var l in leanings)
+                {
+                    int c = Array.IndexOf(Concepts, (string)l["need"]), i = Situation.Index((string)l["part"]);
+                    if (c < 0 && Held.ContainsKey((string)l["need"])) continue;
+                    if (c < 0 || i < 0) throw new InvalidOperationException($"base.json leaning: no need \"{l["need"]}\" or no part \"{l["part"]}\"");
+                    w[c * S + i] = (double)l["weight"];
+                }
             return w;
         }
 
@@ -209,6 +222,7 @@ namespace Hollowtide.ConceptLearner
             {
                 if (!index.TryGetValue(need, out int c)) return -1;
                 var ctx = Ctx.For(bot, this);
+                if (Recorder.Current != null) Recorder.Current.Bot = bot;
                 int tick = bot.Game.TickCount;
                 if (ctx.Asked[c] == tick) return ctx.Said[c];
                 ctx.Asked[c] = tick;
@@ -251,17 +265,22 @@ namespace Hollowtide.ConceptLearner
         public readonly Dictionary<(int concept, string tag), Cell> Cells = new Dictionary<(int, string), Cell>();
         public readonly Dictionary<(int concept, int night), Cell> ByNight = new Dictionary<(int, int), Cell>();
 
-        /// <summary>Per day, towers holding shots and towers standing at the first moment of its dusk (the bots' facts towers:ready, towers and dusk).</summary>
-        public readonly SortedDictionary<int, (int ready, int towers)> AtDusk = new SortedDictionary<int, (int, int)>();
+        /// <summary>Per day, at the first moment of its dusk: towers holding shots, towers standing, towers that night asks for (the bots' facts towers:ready, towers, towers:ask and dusk).</summary>
+        public readonly SortedDictionary<int, (int ready, int towers, int ask)> AtDusk = new SortedDictionary<int, (int, int, int)>();
+        /// <summary>Light: only the dusk counts are kept (training games: the reward reads them), not the advice cells.</summary>
+        public bool Light;
+        /// <summary>The bot of this game (its per night numbers are read after the game: towers empty, ammo, damage dealt, walls, repair).</summary>
+        public PlanBot Bot;
 
         public void Add(int day, int concept, double score, double hidden, bool yes, double[] f)
         {
             if (!AtDusk.ContainsKey(day))
             {
-                int dusk = Situation.Index("dusk"), ready = Situation.Index("towers:ready"), towers = Situation.Index("towers");
-                if (dusk >= 0 && ready >= 0 && towers >= 0 && f[dusk] <= 0)
-                    AtDusk[day] = ((int)Math.Round(Situation.Raw(f[ready])), (int)Math.Round(Situation.Raw(f[towers])));
+                int dusk = Situation.Index("dusk"), ready = Situation.Index("towers:ready"), towers = Situation.Index("towers"), ask = Situation.Index("towers:ask");
+                if (dusk >= 0 && ready >= 0 && towers >= 0 && ask >= 0 && f[dusk] <= 0)
+                    AtDusk[day] = ((int)Math.Round(Situation.Raw(f[ready])), (int)Math.Round(Situation.Raw(f[towers])), (int)Math.Round(Situation.Raw(f[ask])));
             }
+            if (Light) return;
             var tags = Situation.Tags(day, f).ToList();
             foreach (var tag in tags) Put(Cells, (concept, tag), score, hidden, yes);
             // pairs of situations at once (the night bucket aside), where combinations show

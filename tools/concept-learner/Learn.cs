@@ -58,7 +58,7 @@ namespace Hollowtide.ConceptLearner
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
             int pop = int.Parse(a.GetValueOrDefault("pop", "48")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
             int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
-            var basePlan = PlanBot.Plan.Read(Games.Base);
+            var basePlan = Games.BasePlan();
             var st = State.Load(basePlan);
             int elite = Math.Max(2, pop / 4);
             var floor = Policy.StartSpread().Select(x => x / 3).ToArray();   // the bell curve never narrows under a third of its start, so it keeps exploring
@@ -82,9 +82,10 @@ namespace Hollowtide.ConceptLearner
                 var plans = cands.Select(w => new Policy(w).Into(basePlan)).ToList();
                 var jobs = cands.SelectMany((_, ci) => seeds.Select(s => (ci, s))).ToList();
                 var outs = new Tournament.GameResult[jobs.Count];
-                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(content, plans[jobs[k].ci], jobs[k].s, nights));
+                var dusks = new Recorder[jobs.Count];   // towers ready at each dusk, for the reward
+                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(content, plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true }));
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
-                for (int k = 0; k < jobs.Count; k++) { reward[jobs[k].ci] += Games.Reward(outs[k]) / seedsPer; held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer; }
+                for (int k = 0; k < jobs.Count; k++) { reward[jobs[k].ci] += Games.Reward(outs[k], dusks[k]) / seedsPer; held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer; }
                 var order = Enumerable.Range(0, cands.Count).OrderByDescending(i => reward[i]).ToList();
                 var top = order.Take(elite).ToList();
                 for (int i = 0; i < st.Mean.Length; i++)

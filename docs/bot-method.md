@@ -1,0 +1,140 @@
+# The bot method: how the learning bot is built, trained and used to balance the game
+
+Written 23 Nov 2026 by shift-game-design, for any agent picking this work up. It records the method Yassine and the team settled on that day. His words and the date of each decision are in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/DESIGN.md (search "2026-11-23"); this file is the summary. When the two disagree, DESIGN.md wins and this file gets fixed. The pictures for him are in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/bot-training.html and the ideas explained one by one are in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/how-the-game-runs.html
+
+## Status dashboard
+
+- Purpose of the bot: measure and balance the game night by night. It is a tool, not a feature of the game.
+- Map: the abbey only.
+- Goal: every test game arrives at night 9 (the last winter night). Losing on night 9 counts.
+- Where it stands (23 Nov evening): night 1 held to his bar by the base alone with the cap of 4 camps; the hero's choices just wired into the brain; nights 2 to 9 not tuned.
+- Who decides: Yassine handed the loop over on 23 Nov. shift-game-design decides in his place inside his logged rules; each such choice is in DESIGN.md marked "Decided for him, to review".
+- Standard training amount: ??? (being measured: the first run to saturation on night 1).
+- Open with him: which monster the hero shoots first (board card hero-target); the catapult against the volley.
+
+## Words
+
+- Brain: the small neural network. It ranks needs. It never picks a place.
+- Body: the scripts in tools/headless (PlanBot). One script per need knows where and how to build or act.
+- Need: one thing the brain can ask for (towers, supply, walls, income, planks, repair, rebuild, grow, upgrade, and the hero's choices). The highest score acts first.
+- Fact: one number the brain sees. Raw facts (wood in the pile) and computed answers (towers missing tonight).
+- Mask: a need that cannot act right now is hidden before the brain is asked.
+- His bar: what "a night properly held" means, see below.
+- Round: 48 versions of the brain each play the round's games; the best quarter is kept and mixed. Called generation in the code.
+- Try run and proof run: see the training protocol.
+
+## Sessions and who owns what
+
+- shift-game-design: logs his decisions, decides in his place while he is away, routes work, keeps the pages and the board, pushes.
+- feed-the-towers-concept-learner (tools/concept-learner): the brain, the reward, training, the benches, the balance rules list, the verdicts. It drives the night loop.
+- feed-the-towers-bots (tools/headless): the scripts, the facts, the arithmetic (coverage, economy planner, hero), the small fault tests (make bots-test).
+- feed-the-towers-map (content/): the waves and every number of the game. Writes only what shift-game-design sends.
+- feed-the-towers-core (sim/): the rules. feed-the-towers-world: the drawing. shift-audit: the checks, the builds, the swap into his game.
+- feed-the-towers-learner (tools/learner): the brute force learner, stopped on 23 Nov. Its finding: it reached night 5 with zero towers firing, on the hero alone.
+
+## The architecture
+
+Three loops, his design:
+
+1. Decide (the brain): ranks the needs from the facts.
+2. Execute (the scripts): one scripted answer per need, boxed by his rules. Lumber camp: by trees out of archers' reach, at least 4 trees of its own, nearest to its purpose (feed a tower line, or the base's store), within 20 m of a belt it joins. Tower: always fed, on a supply line, on high ground when possible, where it covers the most road. Wall: only where towers shoot at what it holds. Sawmill: on a belt from a storage camp, never on a tower line.
+3. Optimise (always on, outside the brain's priorities): belt merging and overflow. They only spend what the needs leave.
+
+The network: every fact is one input (one per material, never summed), about 150 inputs after the item rows were added. Each need has one direct weight per input, plus 12 hidden units between the facts and the needs so it can learn combinations. Weights are stored by name ("need|input"), so a new need or fact starts at its default and the old ones keep what they learned.
+
+Principles that shaped it:
+
+- The brain decides what, the scripts decide how. Giving the brain a free choice per building (about 50 choices with placement) taught it nothing useful.
+- Compute what can be computed, learn what is judgment. Exact answers (a camp's payback, towers missing tonight, damage the hero would deal at a place) are computed by scripts and given as facts.
+- Nothing is typed. Every number in the arithmetic and every list of items or buildings is read from the content rows, so a change of his numbers flows through by itself.
+- Behaviour is learned, not scripted, wherever it is a decision. The hero's choices (stand, guard the fire, step back, go to the wall, carry, sword or bow) are needs with no fixed thresholds. The scripted hero is kept behind one switch ("hero": "scripted") only to compare.
+- Tactics should emerge. The scripts offer options with their computed worth (for the hero: a few places, each with what he would deal and take there); the reward does the rest.
+
+## His rules (the ones the method serves)
+
+- His bar for a night: no damage to the fire, no wall piece lost (a wall broken by a wall breaker boss counts lightly), the hero not doing most of the killing, towers fed the whole night.
+- Night 1: won clean by 2 fed arrow towers behind the wall, lost by 1.
+- The hero alone can carry nights 1 to 3 with his best play; the bow alone should not be enough. From night 4 a real defence is needed too. From the night of the rift ox (night 6) neither alone is enough.
+- Economy: a perfect balanced player ends night 1 with 200 to 300 wood after about 1,000 earned; a pure economy player reaches stone on day 2, not before. The target grows with what unlocks; stone arrows matter from night 3 or 4, iron arrows from winter.
+- The fire cannot be mended and does not heal by day: damage to it is permanent.
+- Bots never get content changed so that they win. Waves and numbers are changed to meet his rules, measured by the bot.
+- The night cards (lesson, new monsters, the answer tower, what unlocks) are on docs/bot-training.html. Order: 1 feed your towers, 2 a crowd needs a blast, 3 they shoot back, 4 a big one needs a big bolt, 5 wood burns, 6 walls will fall, 7 break the dome, 8 the sky and the mother, 9 the last winter night.
+
+## The night loop
+
+For each night in order:
+
+1. Read the night's card.
+2. Draft the wave by arithmetic: the monsters the card's answer tower is made to beat, sized so the wave needs that answer.
+3. Tune it on the timed bench (towers behind the wall, the hero not attacking): the answer wins clean, one tower fewer loses. Compare towers by seconds to clear a held crowd and the damage the wall takes meanwhile, never by total damage.
+4. Check the economy with the planner: a good player can afford the answer and ends near the target; the pure economy ceiling is respected.
+5. Train (protocol below), from kept weights for tries.
+6. Test on the four held out games against his bar and every earlier balance rule.
+7. Verdict, always one of three: BRAIN (the network chose badly though the scripts could do it; if nothing it sees could have told it, add a computed fact), BODY (a script could not do what was asked: a small failing test, then the fix), WAVE (no play can pass: retune the counts).
+8. Proof run, the night's balance rules added and green, best and worst game filmed into his Replays, a report on the page.
+
+Stop and ask shift-game-design (not him) when a night misses its card after 3 tuning rounds, when two of his rules clash, or when a fix needs a new monster or building.
+
+## Training protocol
+
+- Method: the cross-entropy method. A bell curve per weight; each round 48 versions drawn from it play the same games; the curve moves to the best quarter (70 percent new, 30 percent old); the spread never shrinks under a third of its start; a new weight starts with a fresh spread.
+- Three kinds of game in every round, each version plays all three and its reward is their weighted mean: A base alone (the hero does not attack), weight 1; B hero drill (the hero's choices plus walls and repair, no tower), weight 1; C everything together, weight 2. Reason: with this method a part of the network that does not move the score drifts, so no part is ever trained alone for whole rounds.
+- Wave variants: each training game scales the night's wave between 0.75 and 1.5, and each monster kind on its own in the same range, seeded per round. Tests use the real wave plus held out variants.
+- Training games use seeds 10000 and up, never the test seeds 1 to 4.
+- A run is counted in rounds, never minutes, and tested at fixed points: rounds 0, 5, 10, 20, 40, 80, 120, 160, 200. Saturation is the first point after which the test score gains less than 2 percent of its range over the next two points. The standard amount is that round plus a quarter; the same amount is used for every night once fixed.
+- Try run: from kept weights, for quick answers while tuning. A result from a shorter run is labelled "first look, N rounds" and is never given to him as a result.
+- Proof run: from fresh weights with a written recipe (content commit, code commit of tools/headless and tools/concept-learner, stage list, reward version, population, seeds, rounds). A night is done only when a proof run reaches his bar. The same recipe gives the same weights bit for bit (checked 23 Nov); what breaks that is a script or content change between two runs, which is why the recipe pins the commits.
+- No fresh start on the learner's own decision. A reward change keeps every weight.
+- Every run's curve is kept in tools/concept-learner/proofs/night<N>-<name>.json (the fields are listed in shift-game-design's message of 23 Nov and in the concept learner's README) and drawn on the page.
+- Every report is stamped with the content commit and the day's length. On 23 Nov a before and after were compared across a 120 s and a 180 s day; that must not happen again.
+
+## The reward
+
+It never names a tower or a building. It pays results.
+
+- Tiers: a night lost earns up to about 110 in steps (so there is something to climb); a night held adds 300; a night held clean (no fire damage in the whole game so far, no wall piece lost to ordinary monsters) adds 300 more; among clean nights, safety (closed wall lines still standing between the monsters and the base; a line with one piece gone counts as down) counts more than speed.
+- Towers: closing the count of towers missing tonight pays most; once tonight is covered, the next night's towers and the materials for them (planks made through night 1 count) pay well, capped at the need. Every tower standing is charged a share of its price, so a tower past the need costs more than it earns. This took the bot from 18 towers to 2 on night 1.
+- Economy: makers gave at least what the towers used; a few points when delivered wood per minute rises and per upgrade that then works. To add as the arithmetic lands: every building charged its price like towers.
+- Losses: a tower or wall lost is heavy, by its cost; repairing or rebuilding earns a good part back, more when done soon; a maker that delivers nothing is a small minus and a script fault.
+- The hero: damage to the fire costs most; damage to the hero costs less, so the hero taking the hit is always better; his death costs a lot; damage he deals earns, under what towers earn.
+- Lesson learned: the bot does exactly what is paid. It once held night 1 by mending the fire non stop (3,030 damage on a life of 500). Each such hole is closed in the game's rules or the reward, and written down.
+
+## The balance rules as tests
+
+- File: tools/concept-learner/balance-rules.json. Each rule has his words, the date, what is measured, the allowed range and the way it is measured: ARITHMETIC (no game played), BENCH (a scripted setup, no learning) or BRAIN (the trained weights).
+- Run: make concept-learner-chunk ARGS="rules" (add --brain yes for the brain rules). The bench rules run on every push that changes content, sim or the list. A rule marked "gate": true refuses the push when it is out of range; mark a rule so only when shift-game-design calls it settled.
+- Every earlier night's rules must stay green when a later night is tuned.
+
+## Guards against being wrong
+
+- Test only on games the bot never trained on.
+- Like for like: the same content commit and day length on both sides of any comparison.
+- Two measures must agree: the arithmetic and the bench both say how many towers a wave needs; more than one tower apart is a fault to find.
+- Before any script change is kept, the bots session replays the learner's best weights on the four test games; a drop is fixed or reported in the commit.
+- Each fault found in a lost game becomes a small test first: rebuild the situation with only the essentials, see the test fail on the current bot, fix, check it still fails on the version before. One group of tests per need, a few combined ones.
+- Verify, do not assume: recompute one number by hand from the content rows before relaying a table; say "not verified" rather than "probably". Three worker claims were wrong on 23 Nov (a "brain" verdict that was a script fault, a stuck monster called a rules fault that was a test helper's false alarm, a noisy lever table).
+- Ask Codex for a second view now and then so the team does not tunnel.
+- He judges by looking: each night ends with its replay in his game and one small table.
+
+## Decisions taken for him on 23 Nov, to review
+
+All are in DESIGN.md with their reasons. In short: lumber camps capped by the fire's level (4, 7, 10); the mine and mason open at fire level 2; growing the fire to level 2 costs 500 wood and 300 planks; the hero keeps his bow and each night keeps one wave; the hero's stand was fixed before his strength was judged; no content workaround for the blue archer's crossbow in the ground; three kinds of training game per round.
+
+## Where things are
+
+- The brain and training: tools/concept-learner (Chooser.cs, Learn.cs, Program.cs with the reward, stages.json, held.json, balance-rules.json, chunks.sh).
+- Outputs, not tracked: tools/concept-learner/out (advice.txt, bench.txt, bench-time.txt, bench-hero.txt, best-chooser.json, state.json).
+- The scripts and facts: tools/headless (PlanBot and its parts, SenseRules.cs, BotTests.cs).
+- Pictures of where the scripts build: docs/bots (make bots-where NEED=need:income MAP=abbey).
+- His page: docs/bot-training.html, built by docs/tools/botpage/build.py. His notebook: docs/how-the-game-runs.html, built by docs/tools/howruns/build.py (the bot chapter is lesson_bot.py).
+- Commands: make concept-learner-chunk ARGS="train|eval|bench|bench-hero|rules|films ..."; make bots-test; make bots-build; make bots-quick. All heavy runs go through the build lock; one chunk of the learner may share a turn.
+- The board: http://127.0.0.1:8796/ cards concept-learner, night-autopilot, hero-target, two-archers, baby-runner.
+
+## Queued, not built yet (23 Nov evening)
+
+- Coverage arithmetic: towers missing per kind for tonight and the next night, with the hero's share taken off, and the materials gap behind it.
+- The economy planner over two days, on predictable time only (each day's real length plus a short minimum per night).
+- Belt merging and overflow; makers as one mechanism read from the rows, up to stone arrows and iron arrows.
+- Per maker state (working, starved, blocked) and delivered against expected.
+- The real rules for the camp cap and the opening by fire level (core), then map's numbers.
+- The standard training amount and the first curve; the night 1 proof run.

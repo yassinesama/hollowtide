@@ -12,10 +12,8 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATE = pathlib.Path.home() / ".claude/skills/visual-review-page/template.html"
 
-# One colour per kind of step, used in the drawing, the chips and the bands.
-YOU, WAVE, ECON, TRAIN, TEST, VERD, DONE, STOP = "#c9ced6", "#2fa35a", "#d9c23a", "#d04a8a", "#4b8fc9", "#d9822b", "#2fb59a", "#d04a3a"
-FACTS, NET, SCRIPT = "#4b8fc9", "#d9822b", "#8e6bd1"
-DARK_ON = {YOU, ECON, VERD}   # colours that need dark text on them
+from brain import brain_section
+from kit import DARK_ON, DONE, ECON, FACTS, NET, SCRIPT, STOP, TEST, TRAIN, VERD, WAVE, YOU, chip, chips, tip
 
 CSS_EXTRA = """
 .wide { background:#1c2128; border-radius:10px; padding:10px 14px; } svg.pic { width:100%; display:block; }
@@ -38,20 +36,6 @@ CSS_EXTRA = """
 @media (min-width:1001px) { .chips { position:relative; } .chips > .tip { position:static; } .chips > .tip > .pop { left:0; right:auto; width:min(420px, 100%); } }
 @media (max-width:1000px) { .cols, .nights { grid-template-columns:1fr; } .band { grid-template-columns:96px 1fr; } .grp { grid-template-columns:1fr; } }
 """
-
-
-def tip(shown, pop, cls=""):
-    return f'<span class="tip {cls}" tabindex="0">{shown}<span class="pop">{pop}</span></span>'
-
-
-def chip(label, pop, cls="", colour=None):
-    sw = f'<i class="sw" style="background:{colour}"></i>' if colour else ""
-    return tip(f'<b class="chip">{sw}{label}</b>', pop, cls)
-
-
-def chips(items):
-    """items: (label, tooltip) or (label, tooltip, colour). A chip's tooltip opens under the whole row of chips, so it never leaves the screen."""
-    return '<div class="chips">' + "".join(chip(it[0], it[1], "", it[2] if len(it) > 2 else None) for it in items) + "</div>"
 
 
 # ---------------- drawing: the loop for one night ----------------
@@ -177,109 +161,6 @@ GUARDS = [
     ("You judge by looking", "Each night ends with its replay in your game and one small table. Nothing is called done from numbers alone."),
 ]
 
-# ---------------- drawing: the network ----------------
-INPUTS = ["the night, time to nightfall", "wood, planks, stone", "the fire's life", "what comes tonight", "supply against use, now", "supply once orders land",
-          "the supply lines", "towers missing tonight", "towers missing tomorrow", "materials missing", "camps worth adding", "makers starved or blocked"]
-NEEDS = [("towers", 0.92), ("supply", 0.78), ("income", 0.55), ("planks", 0.44), ("repair", 0.36), ("walls", 0.30), ("grow", 0.20), ("rebuild", 0.14), ("upgrade", 0.08)]
-IX, HX, OX = 250, 560, 850
-
-
-def network_drawing():
-    iy = lambda i: 40 + i * 35
-    hy = lambda i: 62 + i * 31.5
-    oy = lambda i: 62 + i * 42
-    edge = lambda x1, y1, x2, y2, c: f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{c}" stroke-width="0.6" opacity="0.28"/>'
-    s = ""
-    for i in range(len(INPUTS)):
-        s += "".join(edge(IX, iy(i), OX, oy(o), FACTS) for o in range(len(NEEDS))) + "".join(edge(IX, iy(i), HX, hy(h), NET) for h in range(12))
-    for h in range(12):
-        s += "".join(edge(HX, hy(h), OX, oy(o), NET) for o in range(len(NEEDS)))
-    for i, name in enumerate(INPUTS):
-        s += f'<circle cx="{IX}" cy="{iy(i)}" r="9" fill="{FACTS}"/><text x="{IX - 16}" y="{iy(i) + 4}" fill="#e6e8eb" font-size="13" text-anchor="end">{name}</text>'
-    s += "".join(f'<circle cx="{HX}" cy="{hy(h)}" r="9" fill="{NET}"/>' for h in range(12))
-    for o, (name, score) in enumerate(NEEDS):
-        s += f'<circle cx="{OX}" cy="{oy(o)}" r="11" fill="{SCRIPT}"/><text x="{OX + 20}" y="{oy(o) + 5}" fill="#e6e8eb" font-size="14" font-weight="700">{name}</text>'
-        s += f'<rect x="{OX + 95}" y="{oy(o) - 7}" width="{score * 130:.0f}" height="14" rx="3" fill="{SCRIPT}" opacity="0.85"/>'
-    s += f'<text x="{IX}" y="16" fill="{FACTS}" font-size="14" font-weight="700" text-anchor="middle">facts and computed answers in</text>'
-    s += f'<text x="{HX}" y="38" fill="{NET}" font-size="14" font-weight="700" text-anchor="middle">12 hidden units</text>'
-    s += f'<text x="{OX + 60}" y="34" fill="{SCRIPT}" font-size="14" font-weight="700" text-anchor="middle">a score per need</text>'
-    s += f'<text x="{OX + 160}" y="{oy(0) - 14}" fill="#aab2bc" font-size="12" text-anchor="middle">example scores</text>'
-    s += f'<text x="{OX + 95}" y="{oy(len(NEEDS) - 1) + 30}" fill="#aab2bc" font-size="13">highest score acts first</text>'
-    return f'<svg viewBox="0 0 1100 470" class="pic" role="img" aria-label="The neural network">{s}</svg>'
-
-
-NET_CHIPS = [
-    ("Blue: direct weights", "One number per fact per need. They read like advice, so the bot can print what it would tell a player.", FACTS),
-    ("Orange: combinations", "12 hidden units between facts and needs learn that two things together matter, such as a tank coming while wood is low.", NET),
-    ("Purple: the needs", "The network never picks a place. It ranks needs; a script per need builds the right thing at the right spot.", SCRIPT),
-    ("Computed answers", "Beside raw numbers it gets what a script can work out exactly: towers missing tonight, what one more camp nets before the night. It keeps the judgment, not the arithmetic."),
-    ("Hidden choices", "A need that cannot act right now is hidden before the network is asked (no camp spot left, no storage belt for a sawmill)."),
-]
-
-
-# ---------------- the real weights: every input against every need ----------------
-WEIGHTS = HERE.parents[2] / "tools/concept-learner/out/best-chooser.json"
-MATERIALS = ("wood", "plank", "stone")
-NEED_NAMES = ("towers", "supply", "walls", "income", "planks", "repair", "rebuild", "grow", "upgrade")
-# (group, [(key in the weights file, plain words)])
-INPUT_GROUPS = [
-    ("The moment", [("always", "its own leaning, whatever happens"), ("night", "which night it is"), ("to night", "time left before the night"), ("dusk", "it is dusk"), ("nightfall", "the night has started"),
-                    ("fire", "the fire's life"), ("hurt", "buildings badly hurt")]),
-    ("In the pile", [("wood", "wood in the pile"), ("planks", "planks in the pile"), ("stone", "stone in the pile")]),
-    ("What comes", [("runners", "a crowd of runners tonight"), ("tank", "a tank by the next night"), ("burners", "wood burners from tomorrow"), ("boss", "a boss next night")]),
-    ("Supply, per material", [(f"{kind}:{m}", f"{m}: {words}") for m in MATERIALS for kind, words in
-                              (("supply", "supply against use now"), ("projected", "supply once orders land"), ("lands", "minutes until orders stand"), ("covers", "minutes the stock covers"))]),
-    ("Towers", [("towers", "towers standing"), ("towers:ready", "towers holding shots"), ("towers:fighting", "towers shooting"), ("towers:ask", "towers tonight asks for"),
-                ("towers:firstshot", "time for a new tower to get its first shots")]),
-    ("Supply lines", [("lines", "supply lines"), ("line:balance:worst", "worst line: makers give over towers use"), ("line:balance:mean", "average line: makers give over towers use"),
-                      ("line:full:worst", "worst line: towers full"), ("line:full:mean", "average line: towers full"),
-                      ("line:stuck:worst", "worst line: makers blocked"), ("line:stuck:mean", "average line: makers blocked")]),
-    ("Last night", [("night:empty:worst", "longest a tower stood empty"), ("night:empty:mean", "average time towers stood empty"), ("night:ammo", "ammo used"), ("night:dealt", "damage by towers"),
-                    ("night:walls:taken", "damage the walls took"), ("night:walls:lost", "wall pieces lost"), ("night:repair", "repair cost")]),
-    ("The plan's arithmetic", [("plan:camps", "camps still worth adding"), ("plan:camp:net", "what one more camp nets before the night"),
-                               ("plan:towers:best", "fed towers reachable with the best plan"), ("plan:towers:none", "fed towers reachable with no more camps")]),
-    ("How far each need is met", [(f"need:{n}", f"{n}: how far it is met") for n in NEED_NAMES]),
-    ("What acted today", [(f"acted:need:{n}", f"{n} acted today") for n in NEED_NAMES]),
-    ("Spots left", [(f"spots:{n}", f"{n}: spots left") for n in NEED_NAMES]),
-]
-
-
-def weight_cell(w):
-    """A cell coloured by the weight: green pushes the need up, red pushes it down, stronger colour for a bigger push."""
-    strength = min(1.0, abs(w) / 2.0)
-    r_, g_, b_ = (47, 163, 90) if w >= 0 else (208, 74, 58)
-    bg = f"rgba({r_},{g_},{b_},{0.12 + 0.88 * strength:.2f})"
-    return f'<td class="w" style="background:{bg}">{w:+.1f}</td>'
-
-
-def weights_table():
-    """Rows are the inputs, columns the needs, each cell the saved direct weight. Empty when the weights file is not there."""
-    if not WEIGHTS.exists():
-        return ""
-    import json
-    d = json.loads(WEIGHTS.read_text())
-    head = "<tr><th></th>" + "".join(f'<th class="lv" style="background:{SCRIPT};color:#fff">{n}</th>' for n in NEED_NAMES) + "</tr>"
-    rows, shown = [head], 0
-    for title, items in INPUT_GROUPS:
-        body = ""
-        for key, words in items:
-            if f"need:{NEED_NAMES[0]}|{key}" not in d:
-                continue
-            body += f"<tr><th>{words}</th>" + "".join(weight_cell(d.get(f"need:{n}|{key}", 0.0)) for n in NEED_NAMES) + "</tr>"
-            shown += 1
-        if body:
-            rows.append(f'<tr class="grp2"><td colspan="{len(NEED_NAMES) + 1}">{title}</td></tr>{body}')
-    legend = chips([
-        ("One input, one number", "Wood, planks and stone are three separate inputs, not a sum. All inputs together are one list of numbers, each brought to about 0 to 1 so a weight means the same on each."),
-        ("One weight per input per need", "A need's score is every input times its weight, added up, plus what the 12 hidden units add. Green pushes the need up, red pushes it down, a stronger colour pushes harder."),
-        ("Read a row", "A row shows what one input does to all the needs. Example: if 'towers holding shots' is red under towers, having fed towers lowers the wish for more."),
-        ("Read a column", "A column is one need's recipe: what makes it want to act."),
-        ("A snapshot", "These are the weights as saved when this page was built. They move with every round of training, and they come from a try run, not yet a proof run."),
-    ])
-    return (f'<h3>What goes in, and how hard it pushes each need</h3><p class="sub">{shown} inputs, 9 needs, the real saved weights.</p>'
-            f'<div class="wide">{legend}<div class="scroll"><table class="wt">{"".join(rows)}</table></div></div>')
-
-
 # ---------------- training curves: one graph per standard run ----------------
 PROOFS = HERE.parents[2] / "tools/concept-learner/proofs"
 # (field in a curve point, label, colour, line width, tooltip)
@@ -395,7 +276,8 @@ def question_cards():
 
 
 def build():
-    css = TEMPLATE.read_text().split("<style>")[1].split("</style>")[0] + CSS_EXTRA
+    brain_html, brain_css = brain_section()
+    css = TEMPLATE.read_text().split("<style>")[1].split("</style>")[0] + CSS_EXTRA + brain_css
     loop_legend = chips(LOOP_CHIPS)
     cols = (f'<div class="cols"><div class="col2"><h4>What you give once</h4>{chips(GIVE)}</div>'
             f'<div class="col2"><h4>What then runs without you</h4>{chips(ALONE)}</div></div>')
@@ -418,8 +300,7 @@ def build():
 <h3>Your calls</h3>
 {question_cards()}
 <h3>The brain it trains</h3>
-<div class="wide">{network_drawing()}{chips(NET_CHIPS)}</div>
-{weights_table()}
+{brain_html}
 {band(ECON, "+", "The reward", "The same every night; only the computed targets change.", REWARD)}
 <details><summary>Where this comes from</summary><ul>
 <li>Your decisions: docs/DESIGN.md, entries of 23 Nov 2026.</li>

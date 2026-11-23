@@ -38,7 +38,14 @@ Three loops, his design:
 
 1. Decide (the brain): ranks the needs from the facts.
 2. Execute (the scripts): one scripted answer per need, boxed by his rules. Lumber camp: by trees out of archers' reach, at least 4 trees of its own, nearest to its purpose (feed a tower line, or the base's store), within 20 m of a belt it joins. Tower: always fed, on a supply line, on high ground when possible, where it covers the most road. Wall: only where towers shoot at what it holds. Sawmill: on a belt from a storage camp, never on a tower line.
-3. Optimise (always on, outside the brain's priorities): belt merging and overflow. They only spend what the needs leave.
+3. Optimise (always on, outside the brain's priorities): belt merging and overflow. They only spend what the needs leave. As of 23 Nov overflow is not built, and merging is only this: a camp or maker with nowhere to send its goods joins the nearest junction of a standing belt within 20 m before it lays a belt of its own to the fire.
+
+More on the scripts as they stand (from the bots session, 23 Nov):
+
+- Towers: never within 3 m of the monsters' road; only beside a line's run, never across its way on. When a line's best spot is within 10 m of the fire, the line is first lengthened outward along the road (never within 5 m of the road, never from a belt's first tile). A spot's score is the road in its reach weighted by its distance out from the fire, half again on high ground. The script says no when a tower would stand within 10 m of the fire or reach less than 8 m of road.
+- Camps: not ordered in the last 45 s before night; a storage camp only while the pile holds under 100 wood, one at a time; only where an L-shaped belt to its target passes the rules' check.
+- The hero's places are worked out each second from the map: stand (on the road 5 m inside the innermost wall), wall (inside the most piled wall piece), guard (between the fire and the monster nearest it), back (behind the fire).
+- Fact families: supply, projected, lands and covers per item; dusk, nightfall; towers and towers:ready, fighting, ask, firstshot; lines and line:balance, full, stuck (worst and mean); plan:* (the economy planner, one day only so far); night:* (last night's numbers, the hero's included); hero:* and hero:at:<place>:* (in sword reach, in bow reach, damage a second with each weapon, damage taken); need:* (how far each need is met), spots:* (spots left), acted:* (acted today).
 
 The network: every fact is one input (one per material, never summed), about 150 inputs after the item rows were added. Each need has one direct weight per input, plus 12 hidden units between the facts and the needs so it can learn combinations. Weights are stored by name ("need|input"), so a new need or fact starts at its default and the old ones keep what they learned.
 
@@ -110,7 +117,7 @@ It never names a tower or a building. It pays results.
 - Test only on games the bot never trained on.
 - Like for like: the same content commit and day length on both sides of any comparison.
 - Two measures must agree: the arithmetic and the bench both say how many towers a wave needs; more than one tower apart is a fault to find.
-- Before any script change is kept, the bots session replays the learner's best weights on the four test games; a drop is fixed or reported in the commit.
+- Before any script change is kept, the bots session replays the learner's best weights on the four test games (make concept-learner-chunk ARGS="eval --nights N --record no"); a drop is fixed or reported in the commit. The fault tests are make bots-test, about 45 tests grouped by need.
 - Each fault found in a lost game becomes a small test first: rebuild the situation with only the essentials, see the test fail on the current bot, fix, check it still fails on the version before. One group of tests per need, a few combined ones.
 - Verify, do not assume: recompute one number by hand from the content rows before relaying a table; say "not verified" rather than "probably". Three worker claims were wrong on 23 Nov (a "brain" verdict that was a script fault, a stuck monster called a rules fault that was a test helper's false alarm, a noisy lever table).
 - Ask Codex for a second view now and then so the team does not tunnel.
@@ -138,3 +145,5 @@ All are in DESIGN.md with their reasons. In short: lumber camps capped by the fi
 - Per maker state (working, starved, blocked) and delivered against expected.
 - The real rules for the camp cap and the opening by fire level (core), then map's numbers.
 - The standard training amount and the first curve; the night 1 proof run.
+- Known script faults waiting: a line counts its camps at their row's rate even when they stand on bare groves or are blocked, so night 2's towers go on lines that deliver nothing; a broken wall piece should make the hero's "damage taken" at the wall place non-zero, not yet tested.
+- The hero drill must not count the map's own start tower (found 23 Nov: the bow plus that tower won night 1 clean, so the hero never needed the wall).

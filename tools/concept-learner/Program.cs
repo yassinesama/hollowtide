@@ -27,13 +27,43 @@ namespace Hollowtide.ConceptLearner
             string content = a.GetValueOrDefault("content", Path.Combine(Root(), "content"));
             // the concepts of this content, the generated ones included, from a game made once to read its tables
             Policy.Use(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1).Content.Tables);
+            if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             switch (mode)
             {
+                case "same": return Same(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
                 case "films": return Report.Films(content, a);
                 default: Console.WriteLine("modes: train, eval, films"); return 2;
             }
+        }
+
+        /// <summary>
+        /// The proof that games in parallel are the games one by one: the same choosers on the same seeds, played on one thread then on
+        /// Games.Threads, must end with the same game hash, night and ticks each. Prints the games per minute both ways.
+        /// </summary>
+        static int Same(string content, Dictionary<string, string> a)
+        {
+            int n = int.Parse(a.GetValueOrDefault("games", "12")), nights = int.Parse(a.GetValueOrDefault("nights", "9"));
+            var basePlan = PlanBot.Plan.Read(Games.Base);
+            var st = Learn.State.Load(basePlan);
+            var rnd = new Random(1);
+            var plans = Enumerable.Range(0, n).Select(i => new Policy(st.Mean.Select((m, k) => m + st.Spread[k] * (rnd.NextDouble() * 2 - 1)).ToArray()).Into(basePlan)).ToList();
+            var seeds = Enumerable.Range(0, n).Select(i => (ulong)(20000 + i % 3)).ToList();
+            Tournament.GameResult[] Run(int threads)
+            {
+                var r = new Tournament.GameResult[n];
+                Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = threads }, i => r[i] = Games.Play(content, plans[i], seeds[i], nights));
+                return r;
+            }
+            var w = Stopwatch.StartNew(); var one = Run(1); double t1 = w.Elapsed.TotalMinutes;
+            w.Restart(); var many = Run(Games.Threads); double tn = w.Elapsed.TotalMinutes;
+            int diff = 0;
+            for (int i = 0; i < n; i++)
+                if (one[i].SimHash != many[i].SimHash || one[i].LostNight != many[i].LostNight || one[i].Ticks != many[i].Ticks)
+                { diff++; Console.WriteLine($"DIFFERENT game {i} seed {seeds[i]}: one by one hash {one[i].SimHash:x16} night {one[i].LostNight} ticks {one[i].Ticks}, in parallel {many[i].SimHash:x16} night {many[i].LostNight} ticks {many[i].Ticks}"); }
+            Console.WriteLine($"{n} games: {(diff == 0 ? "the same in parallel as one by one" : diff + " differ")}; one by one {n / t1:0.0} games a minute, on {Games.Threads} threads {n / tn:0.0} games a minute");
+            return diff == 0 ? 0 : 1;
         }
 
         /// <summary>This tool's folder (out/ lives here) and the repo root.</summary>
@@ -82,6 +112,7 @@ namespace Hollowtide.ConceptLearner
 
         /// <summary>"1-4" or "1,3,7-9" as a list of seeds.</summary>
         public static List<ulong> Seeds(string s) => s.Split(',').SelectMany(part => { var ab = part.Split('-'); ulong lo = ulong.Parse(ab[0]), hi = ab.Length > 1 ? ulong.Parse(ab[1]) : lo; var l = new List<ulong>(); for (ulong x = lo; x <= hi; x++) l.Add(x); return l; }).ToList();
-        public static int Threads => Math.Max(1, Environment.ProcessorCount - 2);
+        /// <summary>Games played at once: 6 by default (the Mac's 6 fast cores, 23 Nov), --threads to change it.</summary>
+        public static int Threads = 6;
     }
 }

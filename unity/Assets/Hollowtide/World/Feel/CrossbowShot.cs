@@ -281,7 +281,27 @@ namespace Hollowtide.World
             wShot = Mathf.MoveTowards(wShot, kickTarget, dt / (kickTarget > wShot ? 0.08f : 0.25f));
             if (wReload + wAim + wShot < 0.001f) return;
             lean = Mathf.MoveTowards(lean, AimChest * wAim + ReloadChest * wReload, ChestRate * dt);
-            Turn(armL, armR, chest, handR, crossbow, noseLocal, Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right, AimDir(), wReload, wAim, wShot, lean);
+            var right = Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right;
+            Turn(armL, armR, chest, handR, crossbow, noseLocal, right, AimDir(), wReload, wAim, wShot, lean);
+            KeepOffGround(right);
+        }
+
+        // 23 Nov (sinking scene: the small blue archer's crossbow 9 cm under the ground while it reloaded, the nose tipped 40 degrees
+        // down from hands only 30 cm up): the hand is turned back up, 8 degrees at a time and at most four times, while the
+        // crossbow's lowest drawn point is under the feet. A body standing tall enough never needs it.
+        Renderer[] crossbowParts;
+        void KeepOffGround(Vector3 right)
+        {
+            if (handR == null || crossbow == null) return;
+            crossbowParts ??= crossbow.GetComponentsInChildren<Renderer>(true);
+            float floor = body.position.y + 0.02f;
+            for (int k = 0; k < 4 && Lowest() < floor; k++) handR.rotation = Quaternion.AngleAxis(-8f, right) * handR.rotation;
+        }
+        float Lowest()
+        {
+            float low = float.MaxValue;
+            foreach (var r in crossbowParts) if (r != null && r.enabled) low = Mathf.Min(low, r.bounds.min.y);
+            return low;
         }
 
         // The torso toward the aim point while there is one, back to the hips when it lapses.

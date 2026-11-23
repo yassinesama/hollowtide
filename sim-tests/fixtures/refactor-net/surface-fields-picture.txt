@@ -256,6 +256,7 @@ Single SecondsLeftInPhase
 Int32 SiteCount
 Boolean[] SiteDown
 Int32[] SiteId
+Boolean[] SiteMend
 Single[] SiteProgress
 Boolean[] SiteTree
 Single[] SiteX

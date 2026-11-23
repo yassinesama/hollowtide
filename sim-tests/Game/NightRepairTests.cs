@@ -121,6 +121,27 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
+        public void The_picture_tells_a_night_repair_from_a_rising_frame()
+        {
+            var y = Make();
+            y.Night();
+            SetWallHp(y, WallMax(y) * 0.5f);
+            Assert.True(y.sim.Apply(new RepairWall(y.wall)).Ok);
+            var frame = y.sim.Apply(new PlaceBuilding("arrow_tower", y.sim.SnapBuilding(y.h + new Vec2(-8, 10), 2), 0));
+            Assert.True(frame.Ok, frame.ToString());
+            y.Tick(Ticks);
+            var snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            new Hollowtide.View.SnapshotFiller(y.sim).Fill(snap);
+            int mend = -1, rising = -1;
+            for (int i = 0; i < snap.SiteCount; i++) { if (snap.SiteId[i] == y.wall) mend = i; if (snap.SiteId[i] == frame.Id) rising = i; }
+            Assert.True(mend >= 0 && rising >= 0, "both on the clock");
+            Assert.True(snap.SiteMend[mend], "the repair is a mend");
+            Assert.False(snap.SiteMend[rising], "the new tower is a frame");
+            Assert.False(snap.SiteDown[mend]);
+            Assert.InRange(snap.SiteProgress[mend], 0.05f, 0.5f);
+        }
+
+        [Fact]
         public void A_building_repair_mends_slowly_at_night()
         {
             var y = Make();

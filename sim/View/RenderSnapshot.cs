@@ -293,11 +293,12 @@ namespace Hollowtide.Bridge
         public int BuildingVersion;
         public readonly bool[] BuildingRising;   // a frame: it is in the version, its progress is not
         // One row per thing on the clock, every tick, in no version: a frame rising, or a thing coming
-        // down (a tree too). Progress goes 0 to 1 either way; SiteTree marks a tree.
+        // down (a tree too). Progress goes 0 to 1 either way; SiteTree marks a tree; SiteMend (rules 101) a
+        // repair mending at night: the thing stands whole-looking and its health fills back as progress goes.
         public int SiteCount;
         public readonly int[] SiteId;
         public readonly float[] SiteProgress, SiteX, SiteY;
-        public readonly bool[] SiteDown, SiteTree;
+        public readonly bool[] SiteDown, SiteTree, SiteMend;
         public int BuildingCount;
         public readonly int[] BuildingId, BuildingKind, BuildingRotation, BuildingHopper, BuildingHopperMax, BuildingHopperItem;
         public readonly float[] BuildingX, BuildingY, BuildingHp01, BuildingProgress, BuildingFed;
@@ -427,7 +428,7 @@ namespace Hollowtide.Bridge
             BuildingLight = new byte[caps.Buildings]; BuildingLightReason = new byte[caps.Buildings];
             BuildingInSides = new byte[caps.Buildings]; BuildingOutSides = new byte[caps.Buildings]; BuildingLastOut = new byte[caps.Buildings];
             int sites = caps.Buildings + caps.BeltPieces;
-            SiteId = new int[sites]; SiteProgress = new float[sites]; SiteX = new float[sites]; SiteY = new float[sites]; SiteDown = new bool[sites]; SiteTree = new bool[sites];
+            SiteId = new int[sites]; SiteProgress = new float[sites]; SiteX = new float[sites]; SiteY = new float[sites]; SiteDown = new bool[sites]; SiteTree = new bool[sites]; SiteMend = new bool[sites];
             BuildingAmmoCount = new byte[caps.Buildings]; BuildingShowsAmmo = new bool[caps.Buildings];
             BuildingAmmoItem = new int[caps.Buildings * MaxAmmo]; BuildingAmmoShots = new int[caps.Buildings * MaxAmmo]; BuildingAmmoMaxShots = new int[caps.Buildings * MaxAmmo];
             BuildingMaxHp = new float[caps.Buildings]; BuildingRallyX = new float[caps.Buildings]; BuildingRallyY = new float[caps.Buildings]; BuildingRule = new byte[caps.Buildings];

@@ -659,7 +659,7 @@ namespace Hollowtide.View
             for (int i = 0; i < n; i++)
             {
                 var site = sites[i];
-                s.SiteId[i] = site.Id; s.SiteProgress[i] = site.Progress; s.SiteDown[i] = site.Down;
+                s.SiteId[i] = site.Id; s.SiteProgress[i] = site.Progress; s.SiteDown[i] = site.Down; s.SiteMend[i] = site.Mend;
                 s.SiteX[i] = site.Pos.x; s.SiteY[i] = site.Pos.y; s.SiteTree[i] = Hollowtide.Core.Ids.Kind(site.Id) == Hollowtide.Core.Ids.KindStatic;
             }
             s.SiteCount = n;

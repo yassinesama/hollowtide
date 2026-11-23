@@ -46,10 +46,16 @@ fi
 # command exits 1 and its last line counts the settled rules out); the other rules only report. The brain rules stay on demand:
 # make balance-rules BRAIN=yes. Inside the lock, so called directly.
 if [ "$rules_needed" = 1 ] && [ -f "$root/tools/concept-learner/chunk.sh" ]; then
+  # 23 Nov (design): the CODE too is the pushed commit's, not the working folder (another session's unsaved rename had made the bench
+  # rules read OUT): the commit's sim, tools/headless, tools/concept-learner and content are archived into a temp folder and built there
+  # (the concept learner's PROOF_SRC, 55c14ee8), and the rules play that content.
   sha=$(awk '$2 !~ /^0+$/ {s=$2} END {print s}' "$root/unity/Logs/.push-refs" 2>/dev/null); [ -z "$sha" ] && sha=HEAD
-  pushed=$(mktemp -d "${TMPDIR:-/tmp}/ht-push-content-XXXXXX")
-  git -C "$root" archive "$sha" content | tar -x -C "$pushed"
-  r=$(bash "$root/tools/concept-learner/chunk.sh" rules --content "$pushed/content" 2>&1); rc=$?
+  pushed=$(mktemp -d "${TMPDIR:-/tmp}/ht-push-rules-XXXXXX")
+  if git -C "$root" archive "$sha" sim tools/headless tools/concept-learner content | tar -x -C "$pushed"; then
+    r=$(PROOF_SRC="$pushed" bash "$root/tools/concept-learner/chunk.sh" rules --content "$pushed/content" 2>&1); rc=$?
+  else
+    r="could not take the pushed commit's files (git archive $sha)"; rc=1
+  fi
   find "$pushed" -delete 2>/dev/null
   echo "$r" | grep -E '^Balance rules|^ *(in range|OUT) *[|]|out of range'
   if [ "$rc" -ne 0 ]; then
@@ -57,7 +63,10 @@ if [ "$rules_needed" = 1 ] && [ -f "$root/tools/concept-learner/chunk.sh" ]; the
       echo "Refused by his settled balance rules: $(echo "$r" | grep 'settled rules (gate)' | tail -1)" >&2
       exit 1
     fi
-    echo "balance rules: could not run (report only, the push goes on): $(echo "$r" | tail -1)" >&2
+    # A step that could not run says so in its own line, loudly, on both outputs; the push goes on (no settled rule could be checked).
+    why=$(echo "$r" | grep -iE 'error|failed|could not' | tail -2 | tr '\n' ' ')
+    echo "BALANCE RULES DID NOT RUN on ${sha:0:8}: ${why:-$(echo "$r" | tail -1)}"
+    echo "BALANCE RULES DID NOT RUN on ${sha:0:8}: ${why:-$(echo "$r" | tail -1)}" >&2
   fi
 fi
 exit 0

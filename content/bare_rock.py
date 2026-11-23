@@ -117,6 +117,46 @@ def leftover(m):
     return sorted(out)
 
 
+def open_map(m, tracks):
+    """His "yes all" (22 Nov): open the leftover bare floor of a built map (one metre tiles) as field, again until none is left, and
+    write its rock back as rectangles of cells, the way the designer's builder does (the world and the sim read rock cell by cell).
+    tracks: the monster roads to keep ROAD_BAND clear of (the game's file's, since the map's own are laid later). Says how many cells."""
+    w, h = int(m["width"] * m.get("tileMetres", 1)), int(m["height"] * m.get("tileMetres", 1))
+    total = 0
+    for _ in range(6):
+        cells = {(int(x + w / 2), int(y + h / 2)) for x, y in leftover(dict(m, tracks=tracks))}
+        if not cells:
+            break
+        rock, _, _ = map_rock(m)
+        rock -= cells
+        total += len(cells)
+        m["mountains"] = rectangles(rock, w, h)
+    return total
+
+
+def rectangles(rock, w, h):
+    """Rock cells (i, j from the bottom) as rectangles: runs along each row, stacked when they line up (map_from_design.build)."""
+    out, open_runs = [], {}
+    for j in range(h + 1):
+        runs, i = set(), 0
+        while j < h and i < w:
+            if (i, j) in rock:
+                i0 = i
+                while i < w and (i, j) in rock:
+                    i += 1
+                runs.add((i0, i))
+            else:
+                i += 1
+        for key in list(open_runs):
+            if key not in runs:
+                (i0, i1), j0 = key, open_runs.pop(key)
+                x0, x1, y0, y1 = i0 - w / 2, i1 - w / 2, j0 - h / 2, j - h / 2
+                out.append({"id": f"rock_{len(out) + 1}", "passable": False, "polygon": [[x0, y1], [x0, y0], [x1, y0], [x1, y1]]})
+        for key in runs:
+            open_runs.setdefault(key, j)
+    return out
+
+
 def main():
     name = sys.argv[1]
     m = json.load(open(os.path.join(HERE, "maps", f"{name}.json")))

@@ -502,26 +502,19 @@ def check_ramps_outside(m, mname, errors):
                 errors.append(f"{mname}: plateau {p['id']}'s slope has {TERRAIN.say_tiles(bad)} {what}: run it out over open low ground")
 
 
-BARE_ROCK_WAITING = {"first.json": "1297 of its 1882 rock cells are bare floor: his call whether its hand drawn rocks become field (22 Nov)",
-                     "mountain-hold.json": "831 bare cells along its mountains: his call (22 Nov)"}
-
-
 def check_bare_rock(m, mname, errors):
     """22 Nov, card grey-floor (his shot: where the rocks were taken off the ground was "a flat grey floor"; he wants green field
     to build on): no map keeps rock the world draws as bare grey floor (under no peak, content/bare_rock.py) where there is room to
-    build, away from the map's border and the monster roads. The abbey's maker opens it (hand_maps.abbey_open_bare)."""
+    build, away from the map's border and the monster roads. His "yes all" (22 Nov): every map, no exceptions. The makers open it
+    (hand_maps.abbey_open_bare on the abbey's rows, bare_rock.open_map on the others)."""
     if "range" in m or mname.startswith(TEST_MAP_PREFIX):
         return
     spec = importlib.util.spec_from_file_location("bare_rock", os.path.join(os.path.dirname(os.path.abspath(__file__)), "bare_rock.py"))
     bare_rock = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bare_rock)
     left = bare_rock.leftover(m)
-    if not left:
-        return
-    if mname in BARE_ROCK_WAITING:
-        print(f"known leftover: {mname} {len(left)} cells of bare grey rock floor with room to build ({BARE_ROCK_WAITING[mname]})")
-        return
-    errors.append(f"{mname}: {len(left)} cells of bare grey rock floor with room to build, for example {left[0]}: open them as field in its maker")
+    if left:
+        errors.append(f"{mname}: {len(left)} cells of bare grey rock floor with room to build, for example {left[0]}: open them as field in its maker")
 
 
 def check_tracks_centred(m, mname, errors):

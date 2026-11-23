@@ -1381,7 +1381,11 @@ def write(stem, m, say):
     if stem != "abbey":   # the jam map's counts are written final
         scale_runners(m)
     m = halve_grid.grow(m)
-    game = {}
+    if stem != "abbey" and m.get("mountains"):   # the abbey opens its own on its rows (abbey_open_bare)
+        built = os.path.join(HERE, "maps", f"{stem}.json")
+        tracks = json.load(open(built)).get("tracks", []) if os.path.exists(built) else []
+        n = load_module("bare_rock").open_map(m, tracks)
+        say += f"; {n} cells of bare grey rock floor opened as field"
     if stem in KEEP_FROM_GAME:
         with open(os.path.join(HERE, "maps", f"{stem}.json")) as f:
             game = json.load(f)
@@ -1407,6 +1411,11 @@ def write(stem, m, say):
                 and "pine" not in decor["kinds"][it[0]]]   # 19 Nov night (Yassine): every decorative fir goes
         m["props"]["items"] += [[it[0] + base] + it[1:] for it in keep]
         say += f", {len(keep)} hand decor items" + (f" ({len(decor['items']) - len(keep)} on raised ground left out)" if len(keep) < len(decor["items"]) else "")
+    # 22 Nov (grey-floor): rock written back as cell rectangles moves an edge by part of a metre, so a filler tree kept from the game
+    # can stand just inside it now; such a tree goes (hand drawn groves are never dropped)
+    rocks = [r["polygon"] for r in m.get("mountains", [])]
+    m["nodes"] = [n for n in m["nodes"] if not (n["kind"] == "woods" and ("_wood_" in n["id"] or "_loose_" in n["id"])
+                                                and any(terrain.inside(p, *n["pos"]) for p in rocks))]
     clear_start_view(m)   # every hand map: no tree hides a start building from the camera
     # 19 Nov late (Yassine: beside the abbey's ramp, space "too small to have tower + belt ... It shouldn't build smtg like that"):
     # no map is written with a strip of raised building ground under 3 tiles wide (terrain.thin_strips; check.py and audit.py hold

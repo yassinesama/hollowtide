@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: balance-rules bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: sim-test balance-rules bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -292,18 +292,23 @@ sim-sync:
 	bash unity/tools/sim_stamp.sh
 
 # Build and test the sim. It no longer copies into Unity: commit, then tell the hash; shift-world syncs it.
+# 23 Nov (core's rules test run overlapped a Unity build at 20:00; CLAUDE.md: never both at once): every rules test target holds the
+# build lock, so the queue keeps a test run and a build apart. make sim-test ARGS='--filter "..."' for any other set.
 sim-check:
-	caffeinate -i $(DOTNET) test Hollowtide.sln
+	$(LOCK_ONLY) caffeinate -i $(DOTNET) test Hollowtide.sln
+
+sim-test:
+	$(LOCK_ONLY) caffeinate -i $(DOTNET) test sim-tests -c Release $(ARGS)
 
 # The fast set, before every sim commit (about 1 min 20 s): everything but the tests marked speed=slow.
 sim-fast:
-	caffeinate -i $(DOTNET) test sim-tests --filter "speed!=slow"
+	$(LOCK_ONLY) caffeinate -i $(DOTNET) test sim-tests --filter "speed!=slow"
 
 # The content gate (19 Nov, shift-audit): the rules tests read a frozen copy of the content, so this runs the same tests on the LIVE
 # content folder. Content runs it before landing a change to rows or maps; a red here is the content's, not the code's.
 # After a content change that is meant: python3 -I docs/tools/architecture/freeze_content.py, then the golden files (see that script).
 sim-on-live-content: quiet
-	HOLLOWTIDE_CONTENT=$(CURDIR)/content caffeinate -i $(DOTNET) test sim-tests -c Release --nologo -v q --filter "Suite!=Regression"
+	HOLLOWTIDE_CONTENT=$(CURDIR)/content $(LOCK_ONLY) caffeinate -i $(DOTNET) test sim-tests -c Release --nologo -v q --filter "Suite!=Regression"
 
 # shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
 ui-check:

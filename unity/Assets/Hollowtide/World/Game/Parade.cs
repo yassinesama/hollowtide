@@ -2030,15 +2030,14 @@ namespace Hollowtide.World
             bool flew = Flying();
             if (flew)
             {
-                // aab36132 run: the meteor left the picture at once; the camera now rides with it for half a second, then shoots.
-                for (float t0 = Time.time; Time.time - t0 < 0.5f; )
-                {
-                    // 23 Nov run: framed on the ground under it, the meteor flew out over the top of the picture (it arcs about 6 m up);
-                    // the camera looks at a point 4 m up and stands further back so the whole arc fits.
-                    for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) rig.Jump(WorldKit.ToWorld(Cur.ProjX[i], Cur.ProjY[i]) + Vector3.up * 4f, 26f);
-                    yield return null;
-                }
+                // aab36132 and 23 Nov runs: the flight lasts about a quarter second, so a camera that follows it arrives after it landed.
+                // The game is paused the frame it is seen in the air, the camera put over it, and the game goes on after the picture.
+                Pause();
+                for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) rig.Jump(WorldKit.ToWorld(Cur.ProjX[i], Cur.ProjY[i]), 20f);
+                for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
                 Photo(System.IO.Path.Combine(dir, "flight.png"));
+                yield return new WaitForEndOfFrame();
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
             }
             Check("thrown from the ball", flew, flew ? "in the air" : "no meteor shot seen in 5 s after the wind-up");
             int debrisBefore = WorldGame.DebrisThrown;

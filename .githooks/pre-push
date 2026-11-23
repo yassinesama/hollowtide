@@ -13,11 +13,13 @@ fi
 root=$(git rev-parse --show-toplevel)
 # Which refs go out, and whether the push touches what the tutorial runs on (the rules, the content, the play bot).
 guided_needed=0
+rules_needed=0   # 23 Nov (design): his balance rules are played when the push changes the content or the rules
 mkdir -p "$root/unity/Logs"; : > "$root/unity/Logs/.push-refs"
 while read -r lref lsha rref rsha; do
   [ -z "$lsha" ] && continue
   base="$rsha"; echo "$base" | grep -q '^0*$' && base=$(git merge-base origin/main "$lsha" 2>/dev/null || echo "$lsha~1")
   git diff --name-only "$base" "$lsha" | grep -qE '^(sim/|content/|unity/Assets/Hollowtide/UI/Newcomer~/)' && guided_needed=1
+  git diff --name-only "$base" "$lsha" | grep -qE '^(sim/|content/|tools/concept-learner/balance-rules\.json)' && rules_needed=1
   echo "$lref $lsha $rref $rsha" >> "$root/unity/Logs/.push-refs"
 done
 # Throwaway output outside tmp/ (21 Nov, his rule in docs/DESIGN.md: pictures, captures and logs go under tmp/, which git
@@ -31,7 +33,7 @@ fi
 # 23 Nov (design: a push waited 3 hours for an empty Mac): the heavy half (quiet gate, whole health check with the safety net
 # tests, guided games) runs under the build lock, so the push takes a ticket and gets its turn in arrival order like every other
 # heavy run. docs/tools/architecture/push_heavy.sh says what it does inside.
-bash "$root/unity/tools/with-lock.sh" --no-grant bash "$root/docs/tools/architecture/push_heavy.sh" "$guided_needed" || exit 1
+bash "$root/unity/tools/with-lock.sh" --no-grant bash "$root/docs/tools/architecture/push_heavy.sh" "$guided_needed" "$rules_needed" || exit 1
 # The reviewer (guard 3): Codex reads the code being pushed against CLAUDE.md and may refuse it (docs/tools/architecture/review_push.sh).
 while read -r lref lsha rref rsha; do
   [ -z "$lsha" ] && continue

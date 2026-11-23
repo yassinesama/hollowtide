@@ -4,9 +4,10 @@
 # in arrival order like every other heavy run, instead of needing a moment when nothing runs at all.
 # Inside the lock: wait for the quiet gate (only what runs outside the lock can still be going: his game, a rules test run, a stray
 # dotnet) up to PUSH_QUIET_WAIT seconds, then the whole health check, then the guided games when the push needs them.
-# Usage: push_heavy.sh <guided_needed 0|1>
+# Usage: push_heavy.sh <guided_needed 0|1> [<rules_needed 0|1>]
 root=$(git rev-parse --show-toplevel)
 guided_needed="${1:-0}"
+rules_needed="${2:-0}"
 wait_max="${PUSH_QUIET_WAIT:-600}"
 # ALLOW_BESIDE_GAME=1, passed on purpose (19 Nov, Yassine: tests may run while he plays): the check runs even with his game open.
 if [ -z "${ALLOW_BESIDE_GAME:-}" ] && [ -x "$root/tools/quiet.sh" ]; then
@@ -38,5 +39,16 @@ if [ "$guided_needed" = 1 ] && [ -z "${HOLLOWTIDE_GUIDED_OVERRIDE:-}" ]; then
     exit 1
   fi
   echo "$g" | grep -E '^guided:' | tail -1
+fi
+# His balance rules (23 Nov, design: "quick ones on content changes, brain ones on demand"): the bench rules of
+# tools/concept-learner/balance-rules.json, played by the concept learner on copies of the content when the push changes the content
+# or the rules. Report only for now: some rules are out of range on purpose while the economy is tuned; when design says a rule is
+# settled it becomes a refusal here. The brain rules stay on demand: make balance-rules BRAIN=yes. Inside the lock, so called directly.
+if [ "$rules_needed" = 1 ] && [ -f "$root/tools/concept-learner/chunk.sh" ]; then
+  if r=$(bash "$root/tools/concept-learner/chunk.sh" rules 2>&1); then
+    echo "$r" | grep -E '^Balance rules|^ *(in range|OUT) *[|]'
+  else
+    echo "balance rules: could not run (report only, the push goes on): $(echo "$r" | tail -1)" >&2
+  fi
 fi
 exit 0

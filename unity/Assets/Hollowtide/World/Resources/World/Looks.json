@@ -6,7 +6,6 @@
 
   "_effects": "Effects of a kind, whatever draws it (a posed kind too). death: bones, puff, purple_burst. aura: purple. barAlways: its life bar shows even at full life. noArrows: it throws its own projectile, no arrow is drawn for its shot. special: the word its boss move is told to feel with.",
   "effects": {
-    "runner_baby": {"death": "bones"},
     "runner":      {"death": "bones"},
     "husk":        {"death": "bones"},
     "bat":         {"death": "puff"},
@@ -17,7 +16,6 @@
 
   "_clips": "The sound clip a moment of a kind is recorded under by the shot tools, and how far before the still it starts.",
   "clips": {
-    "bone_archer_blue": {"loosed": ["archer_loose", 0.05], "fire-arrow": ["fire_arrow", 0.1]},
     "carrion_kite":  {"carry": ["kite_snatch", 0.6], "attack-up": ["kite_dive", -0.05]},
     "mire_eel":      {"attack-hit": ["eel_bite", 0.25], "surfaced": ["eel_surface", 0.1]},
     "bone_archer":   {"loosed": ["archer_loose", 0.05], "fire-arrow": ["fire_arrow", 0.1]},

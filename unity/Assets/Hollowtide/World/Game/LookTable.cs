@@ -165,12 +165,24 @@ namespace Hollowtide.World
             return l;
         }
 
+        // 23 Nov (monster audit): the per kind sections beside "enemies" ("clips", "effects") follow "like" too, word by word: a kind's
+        // own word, else its like parent's (and so on up). A like kind types a row there only for what differs.
+        static JToken Word(string section, string kind, string key)
+        {
+            for (int depth = 0; kind != null && depth < 8; depth++)
+            {
+                if (table[section]?[kind] is JObject row && row.TryGetValue(key, out var v)) return v.Type == JTokenType.Null ? null : v;
+                kind = S(Row(kind), "like");
+            }
+            return null;
+        }
+
         /// <summary>An effect of a kind, whatever draws it ("effects": kind: key), as text; null when it has none. "true" for a flag.</summary>
         public static string Effect(string kind, string key)
         {
             if (kind == null) return null;
             var _ = Enemies;
-            var v = table["effects"]?[kind]?[key];
+            var v = Word("effects", kind, key);
             return v == null ? null : v.Type == JTokenType.Boolean ? ((bool)v ? "true" : null) : (string)v;
         }
 
@@ -274,7 +286,7 @@ namespace Hollowtide.World
         public static (string name, float lead) MomentClip(string kind, string moment)
         {
             var _ = Enemies;
-            return kind != null && table["clips"]?[kind]?[moment] is JArray a && a.Count >= 2 ? ((string)a[0], (float)a[1]) : ((string)null, 0f);
+            return kind != null && Word("clips", kind, moment) is JArray a && a.Count >= 2 ? ((string)a[0], (float)a[1]) : ((string)null, 0f);
         }
 
         /// <summary>The body shown for a kind that has no crowd row: never seen when another part draws it.</summary>

@@ -42,7 +42,7 @@
   },
   {
    "need": "need:income",
-   "part": "wood",
+   "part": "pile:wood",
    "weight": -0.8,
    "why": "the need for income falls as the pile of wood fills"
   },

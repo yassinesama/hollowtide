@@ -86,5 +86,17 @@
   "night": 1,
   "expect": "holds, not clean",
   "what": "night 1 as the content has it, the hero alone (no tower, nothing built): the fire stands but is hurt (the pressure to build, since its damage is permanent). Each early night gets this pair on the same wave: the card's towers alone win clean and one fewer loses; the hero alone holds but not clean. Nights 4 and 5: the hero alone fails. From night 6: each alone fails, both together hold. (Decided for him by design, 23 Nov, to review.)"
+ },
+ {
+  "id": "economy-level-2-on-day-2",
+  "date": "2026-11-23",
+  "words": "stone can be reached day 2 let's say but if they don't build tower at all. (design, decided for him: pure economy reaches fire level 2 not before day 2 and within its first minutes; a balanced player in its second half)",
+  "way": "ARITHMETIC",
+  "measure": "fire-level-2",
+  "camps": 4,
+  "sawmills": 2,
+  "balancedSpends": 230,
+  "firstMinutes": 120,
+  "what": "from the rows, no game played: camps capped (the number here until the cap is a row), each sustaining what 4 trees regrow, built as early as the wood allows, then sawmills; the second the fire's level 2 price is in the pile, for pure economy and for a balanced player who also pays towers and a wall (balancedSpends wood)"
  }
 ]

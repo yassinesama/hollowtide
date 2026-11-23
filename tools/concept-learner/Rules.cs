@@ -66,6 +66,15 @@ namespace Hollowtide.ConceptLearner
                             ok = w.day1 + start < cost && w.day2 >= 0 && w.day1 + start + w.day2 >= cost;
                             break;
                         }
+                        case "fire-level-2":
+                        {
+                            double pure = Level2Second(content, (int)rule["camps"], (int)rule["sawmills"], 0), bal = Level2Second(content, (int)rule["camps"], (int)rule["sawmills"], (double)rule["balancedSpends"]);
+                            var days = Days(content);
+                            double dawn2 = days.day1 + days.dusk + days.night, dusk2 = dawn2 + days.day2;
+                            measured = $"pure economy has the fire's level 2 price at {pure:0} s, a balanced player at {bal:0} s; day 2 runs from {dawn2:0} to {dusk2:0} s";
+                            ok = pure >= dawn2 && pure <= dawn2 + (double)rule["firstMinutes"] && bal >= dawn2 + days.day2 / 2 && bal <= dusk2;
+                            break;
+                        }
                         case "hero-alone":
                         {
                             var h = Bench.HeroAlone(content);
@@ -104,6 +113,46 @@ namespace Hollowtide.ConceptLearner
             File.WriteAllText(Path.Combine(Program.Here(), "out", "balance-rules.txt"), sb.ToString());
             Console.Write(sb.ToString());
             return gated > 0 ? 1 : 0;
+        }
+
+        static (double day1, double dusk, double night, double day2) Days(string content)
+        {
+            var s = JObject.Parse(File.ReadAllText(Path.Combine(content, "seasons.json")));
+            var list = s["daySecondsByNight"] as JArray;
+            double d1 = list != null && list.Count > 0 ? (double)list[0] : (double)(s["daySeconds"] ?? 120), d2 = list != null && list.Count > 1 ? (double)list[1] : d1;
+            return (d1, (double)(s["duskSeconds"] ?? 30), (double)(s["nightSeconds"] ?? 120), d2);
+        }
+
+        /// <summary>
+        /// The arithmetic of the economy's ceiling, from the rows: camps up to the cap as early as the wood allows (each gives what its 4
+        /// trees regrow), then the sawmills, then wood and planks pile up; the second both parts of the fire's level 2 price are there.
+        /// spends: wood a balanced player also pays (towers, a wall), taken as soon as it is there after the camps.
+        /// </summary>
+        static double Level2Second(string content, int camps, int sawmills, double spends)
+        {
+            var rows = JObject.Parse(File.ReadAllText(Path.Combine(content, "buildings.json")));
+            var nodes = JObject.Parse(File.ReadAllText(Path.Combine(content, "nodes.json")));
+            var map = JObject.Parse(File.ReadAllText(Path.Combine(content, "maps", Games.Map + ".json")));
+            double wood = (double)(map["startPile"]?["wood"] ?? 0), planks = 0;
+            double perCamp = Math.Min(1.0 / (double)nodes["woods"]["secondsPerItem"], 4 * (double)nodes["woods"]["regrowPerSecond"]);
+            double campPrice = (double)rows["lumber_camp"]["cost"]["wood"], millPrice = (double)rows["sawmill"]["cost"]["wood"];
+            var recipe = rows["sawmill"]["recipes"][0]; double inWood = (double)recipe["in"]["wood"], outPlank = (double)recipe["out"]["plank"], seconds = (double)recipe["seconds"];
+            double needWood = 0, needPlank = 0;
+            foreach (var c in (JArray)rows["hearthfire"]["levels"][0]["toNext"]) { if ((string)c["item"] == "wood") needWood = (double)c["count"]; if ((string)c["item"] == "plank") needPlank = (double)c["count"]; }
+            int haveCamps = 0, haveMills = 0;
+            for (int t = 0; t < 3000; t++)
+            {
+                while (haveCamps < camps && wood >= campPrice) { wood -= campPrice; haveCamps++; }
+                if (haveCamps == camps && spends > 0 && wood >= spends) { wood -= spends; spends = 0; }
+                while (haveCamps == camps && spends <= 0 && haveMills < sawmills && wood >= millPrice) { wood -= millPrice; haveMills++; }
+                if (wood >= needWood && planks >= needPlank) return t;
+                wood += haveCamps * perCamp;
+                // the sawmills take wood only while planks are still short and the wood for the price is not touched
+                double made = Math.Min(haveMills * outPlank / seconds, Math.Max(0, needPlank - planks));
+                double takes = made * inWood / outPlank;
+                if (wood - takes >= 0) { wood -= takes; planks += made; }
+            }
+            return 3000;
         }
 
         sealed class BrainNumbers { public double Left, Earned, NotJoined, Camps; public int Generation; }

@@ -22,9 +22,6 @@ namespace Hollowtide.ConceptLearner
         {
             ("always", "a constant: the need's own leaning, whatever the situation"),
             ("night", "the day number, 1 to 10 as 0.1 to 1"),
-            ("wood", "wood in the pile (0 to about 1000, on a log scale)"),
-            ("planks", "planks in the pile (log scale)"),
-            ("stone", "stone in the pile (log scale)"),
             ("fire", "the fire's life, 1 when whole"),
             ("hurt", "buildings under 60 percent of their life, 5 as 1"),
             ("tank", "a tank (a monster only a ballista beats) comes by the next night"),
@@ -34,13 +31,27 @@ namespace Hollowtide.ConceptLearner
             ("crowd", "monsters coming tonight, all kinds together, 50 as 1 (so more can be built when more comes)"),
             ("to night", "time until the night starts, the dusk included (towers may go up through dusk, his call of 23 Nov): 10 minutes as 1, 0 at night"),
         };
-        const int Wood = 2, Fire = 5, Hurt = 6, Tank = 7, Runners = 8, Burners = 9, Boss = 10, Crowd = 11, Nightfall = 12;
+        const int Fire = 2, Hurt = 3, Tank = 4, Runners = 5, Burners = 6, Boss = 7, Crowd = 8, Nightfall = 9;
+        /// <summary>
+        /// One part per item of the content's item rows, "pile:&lt;item&gt;": how much of it is in the pile (0 to about 1000, on a log scale),
+        /// zeros included, so iron, blocks or a new arrow kind is seen from the start and a new item arrives by itself (his "why is iron
+        /// not among the inputs, even if it's 0", 23 Nov). They sit after the parts above, before the bots' facts.
+        /// </summary>
+        static string[] items = new string[0];
+        static int Wood = -1;
 
         public static (string Name, string What)[] Parts { get; private set; } = Own;
         public static int Size => Parts.Length;
         /// <summary>The parts of this content and stage: the ones read here, then the bots' facts as that bot lists them (each squashed: x over 1 plus x, so 1 reads 0.5, 9 reads 0.9).</summary>
-        public static void Use(PlanBot probe) =>
-            index = (Parts = Own.Concat(probe.Facts().Select(f => (f.Name, f.What + " (x over 1 plus x)"))).ToArray()).Select((p, i) => (p.Name, i)).ToDictionary(x => x.Name, x => x.i);
+        public static void Use(PlanBot probe)
+        {
+            var t = probe.Game.Content.Tables;
+            items = Enumerable.Range(0, t.Items.Count).Select(i => t.Items[i]).ToArray();
+            Parts = Own.Concat(items.Select(n => ("pile:" + n, $"{n.Replace('_', ' ')} in the pile (0 to about 1000, on a log scale)")))
+                       .Concat(probe.Facts().Select(f => (f.Name, f.What + " (x over 1 plus x)"))).ToArray();
+            index = Parts.Select((p, i) => (p.Name, i)).ToDictionary(x => x.Name, x => x.i);
+            Wood = Index("pile:wood");
+        }
 
         /// <summary>The situation now. Pure: the same game at the same tick gives the same numbers.</summary>
         public static double[] Read(PlanBot bot)
@@ -58,7 +69,7 @@ namespace Hollowtide.ConceptLearner
             var f = new double[Size];
             f[0] = 1.0;
             f[1] = Math.Min(1.0, day / 10.0);
-            f[Wood] = Log("wood"); f[3] = Log("plank"); f[4] = Log("stone");
+            for (int i = 0; i < items.Length; i++) f[Own.Length + i] = Log(items[i]);
             f[Fire] = st.Hearthfire.MaxHp > 0 ? Math.Max(0, st.Hearthfire.Hp) / st.Hearthfire.MaxHp : 1;
             f[Hurt] = Math.Min(1.0, hurt / 5.0);
             f[Tank] = SenseRules.TankBy(sim, day + 1) ? 1 : 0;
@@ -70,8 +81,9 @@ namespace Hollowtide.ConceptLearner
             double toNight = clock.Phase == Phase.Night ? 0 : clock.SecondsLeftInPhase + (clock.Phase == Phase.Day ? sim.Content.Calendar.DuskSeconds : 0);
             f[Nightfall] = Math.Min(1.0, toNight / 600.0);
             var facts = bot.Facts();
-            if (facts.Count != Size - Own.Length) throw new InvalidOperationException($"the bot gave {facts.Count} facts, its FactNames list has {Size - Own.Length}");
-            for (int i = 0; i < facts.Count; i++) { double x = facts[i].Value; f[Own.Length + i] = x / (1 + Math.Abs(x)); }
+            int factsAt = Own.Length + items.Length;
+            if (facts.Count != Size - factsAt) throw new InvalidOperationException($"the bot gave {facts.Count} facts, its FactNames list has {Size - factsAt}");
+            for (int i = 0; i < facts.Count; i++) { double x = facts[i].Value; f[factsAt + i] = x / (1 + Math.Abs(x)); }
             return f;
         }
 
@@ -90,8 +102,8 @@ namespace Hollowtide.ConceptLearner
             if (f[Boss] > 0) yield return "a boss comes";
             if (f[Fire] < 0.7) yield return "fire hurt";
             if (f[Hurt] >= 0.4) yield return "base hurt";
-            if (f[Wood] >= Math.Log(301) / Math.Log(1001)) yield return "wood 300+";
-            else if (f[Wood] < Math.Log(101) / Math.Log(1001)) yield return "wood under 100";
+            if (Wood >= 0 && f[Wood] >= Math.Log(301) / Math.Log(1001)) yield return "wood 300+";
+            else if (Wood >= 0 && f[Wood] < Math.Log(101) / Math.Log(1001)) yield return "wood under 100";
         }
     }
 
@@ -223,7 +235,13 @@ namespace Hollowtide.ConceptLearner
         public static double[] Read(JObject j, double[] defaults)
         {
             var w = (double[])defaults.Clone(); var n = Names;
-            for (int i = 0; i < n.Length; i++) if (j[n[i]] is JToken v) w[i] = (double)v;
+            for (int i = 0; i < n.Length; i++)
+            {
+                if (j[n[i]] is JToken v) { w[i] = (double)v; continue; }
+                // the three pile parts typed by hand until 23 Nov keep what they learnt under their new names
+                string was = n[i].EndsWith("pile:wood") ? n[i].Replace("pile:wood", "wood") : n[i].EndsWith("pile:plank") ? n[i].Replace("pile:plank", "planks") : n[i].EndsWith("pile:stone") ? n[i].Replace("pile:stone", "stone") : null;
+                if (was != null && j[was] is JToken old) w[i] = (double)old;
+            }
             return w;
         }
 

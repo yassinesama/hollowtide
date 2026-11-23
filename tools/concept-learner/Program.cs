@@ -184,7 +184,7 @@ namespace Hollowtide.ConceptLearner
         /// or 4 a quick win"). Everything is added up over the whole night and read when it ends or the fire goes out.
         /// 1. A night lost: the steps on the way, about 100 at most (5 when a tower killed, a quarter point per
         ///    tower kill up to 25, up to 30 for the fire's lowest life, up to 20 for tower damage, up to 10 for damage per item of ammo; taken
-        ///    away: fire damage up to 20, wall damage up to 15, 5 per wall piece lost up to 15, repair cost up to 10, towers empty up to 15).
+        ///    away: fire damage up to 80, the hero's life up to 15 and 60 per death, wall damage up to 15, 5 per wall piece lost up to 15, repair cost up to 10, towers empty up to 15).
         /// 2. A night held (the fire stands): 300 on top.
         /// 3. A night held clean, his bar: no damage to the fire in the whole game so far (its damage is permanent: no repair, no healing)
         ///    and no wall piece lost that night: 300 more.
@@ -201,7 +201,13 @@ namespace Hollowtide.ConceptLearner
             {
                 int kills = TowerKills(n);
                 s += (kills > 0 ? 5 : 0) + Math.Min(25, 0.25 * kills) + 0.3 * Math.Max(0, Math.Min(100, n.LowestCorePct));
-                s -= Math.Min(20, n.CoreDamage / 25.0);
+                // the hero protects the fire with his life (23 Nov): a point of damage to the fire costs a sixth of a point (up to 80), a point
+                // on the hero a tenth (up to 15), so it is better that he takes the hit; his death costs 60. What he deals earns, under the
+                // towers (up to 10 for his damage where towers get 20, a tenth of a point per kill up to 10), so a base that holds still scores best
+                s -= Math.Min(80, n.CoreDamage / 6.0);
+                s -= Math.Min(15, n.HeroDamageTaken / 10.0) + 60.0 * n.HeroDeaths;
+                double heroDealt = n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value);
+                s += 10.0 * heroDealt / (heroDealt + 1500) + Math.Min(10, 0.1 * HeroKills(n));
                 fireSoFar += n.CoreDamage;
                 var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
                 if (b != null)

@@ -20,7 +20,7 @@ TEMPLATE = pathlib.Path.home() / ".claude/skills/visual-review-page/template.htm
 
 import reward
 from brain import brain_section, reward_band
-from kit import DARK_ON, DONE, ECON, FACTS, NET, SCRIPT, STOP, TEST, TRAIN, VERD, WAVE, YOU, chip, chips, tip
+from kit import BUILDINGS, DARK_ON, DONE, ECON, FACTS, NET, SCRIPT, STOP, TEST, TRAIN, VERD, WAVE, YOU, chip, chips, tip
 
 CSS_EXTRA = """
 .wide { background:#1c2128; border-radius:10px; padding:10px 14px; } svg.pic { width:100%; display:block; }
@@ -216,7 +216,6 @@ def curve_chart(d):
 
 
 # ---------------- the last test point, one line per night ----------------
-BUILDINGS = json.loads((HERE.parents[2] / "content/buildings.json").read_text())
 ICONS = HERE.parents[2] / "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings"
 KINDS = [("together", "Everything together", TEST), ("base", "Base alone", WAVE), ("hero", "Hero drill", VERD)]
 

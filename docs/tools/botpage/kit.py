@@ -1,4 +1,9 @@
-"""Small shared pieces of the bot page: the colours and the hover chips, used by build.py and brain.py."""
+"""Small shared pieces of the bot page: the colours and the hover chips, used by build.py and brain.py, and the
+buildings' rows, read here once for every tool of the page."""
+import json
+import pathlib
+
+BUILDINGS = json.loads((pathlib.Path(__file__).resolve().parents[3] / "content/buildings.json").read_text())
 
 # One colour per kind of step, used in the drawings, the chips and the bands.
 YOU, WAVE, ECON, TRAIN, TEST, VERD, DONE, STOP = "#c9ced6", "#2fa35a", "#d9c23a", "#d04a8a", "#4b8fc9", "#d9822b", "#2fb59a", "#d04a3a"

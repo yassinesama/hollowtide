@@ -6,7 +6,7 @@ import json
 import pathlib
 import re
 
-from kit import DOWN, ECON, FACTS, SCRIPT, UP, tip
+from kit import BUILDINGS, DOWN, ECON, FACTS, SCRIPT, UP, tip
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 FILE = ROOT / "tools/concept-learner/reward.json"
@@ -65,7 +65,7 @@ def example(t):
     if "half" in n:
         return f"{n['half']:g} {'damage per item shot' if 'per ammo' in t['rule'] else 'damage'}: {pts(most / 2)}"
     if "oneIn" in n:
-        price = sum(json.loads((ROOT / "content/buildings.json").read_text())["arrow_tower"]["cost"].values())
+        price = sum(BUILDINGS["arrow_tower"]["cost"].values())
         return f"an arrow tower of {price}: {pts(price / n['oneIn'])}"
     if "nightSeconds" in n:
         return f"won in {n['nightSeconds'] / 2:g} seconds: {pts(most / 2)}"

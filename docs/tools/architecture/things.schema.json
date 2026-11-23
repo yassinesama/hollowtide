@@ -8,8 +8,7 @@
     "values": ["displayName", "plural", "what", "counter", "special", "specialName", "class", "behaviour", "targets", "hp", "armor", "speed", "size", "damage", "attacksPerSecond", "range", "ring", "colour", "flies", "ethereal", "beats"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Enemies/{id}.png",
     "needs": ["values", "name", "icon", "look", "model", "poses", "cast", "wave", "advice", "counters", "class", "shots"],
-    "unused": {"ember_drake": "the jam map's small fire breather; the abbey sends it from night 7 once map's cast.json is committed (c8bc6ea7), then this line goes",
-               "runner_baby": "early night kind; its night rows wait for the bot's test and his pick (23 Nov)",
+    "unused": {"runner_baby": "early night kind; its night rows wait for the bot's test and his pick (23 Nov)",
                "bone_archer_blue": "early night kind; its night rows wait for the bot's test and his pick (23 Nov)"}
   },
 

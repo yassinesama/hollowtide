@@ -169,8 +169,16 @@ def head_copy(paths, tree="HEAD"):
     import tempfile
     tmp = tempfile.mkdtemp(prefix="ht-health-")
     if tree == "index":   # the staged state as a tree object, archived like a commit
-        wt = subprocess.run(["git", "-C", ROOT, "write-tree"], capture_output=True, text=True)
+        # 23 Nov (map, and shift-audit the same hour): write-tree fails while another session's commit holds .git/index.lock; it is
+        # gone in a few seconds, so wait for it rather than fail.
+        import time
+        for _ in range(30):
+            wt = subprocess.run(["git", "-C", ROOT, "write-tree"], capture_output=True, text=True)
+            if wt.returncode == 0 or "index.lock" not in wt.stderr:
+                break
+            time.sleep(1)
         if wt.returncode != 0:
+            print("could not read the staged files: " + wt.stderr.strip().splitlines()[0] if wt.stderr.strip() else "git write-tree failed", file=sys.stderr)
             return None
         tree = wt.stdout.strip()
     arch = subprocess.run(["git", "-C", ROOT, "archive", tree, "--"] + paths, capture_output=True)

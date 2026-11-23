@@ -65,6 +65,7 @@ def context():
         "art": set(re.findall(r"^  - (\S+)$", read(os.path.join(UNITY, "World", "Resources", "World", "ArtTable.asset")), re.M)),
         "cast": cast,
         "sent": {k for k, v in cast.items() if isinstance(v, dict) and v},
+        "advice_rows": [a for a in table("advice.json").get("advice", []) if isinstance(a, dict)],
         "advised": {a.get("enemy") for a in table("advice.json").get("advice", []) if isinstance(a, dict) and a.get("enemy")},
         "counters": table("counters.json").get("enemies", {}),
         "classes": {v.get("class") for v in enemies.values() if v.get("class")},
@@ -263,8 +264,14 @@ def advice(kind, tid, row, spec, ctx):
     """23 Nov (map): content/check.py refuses a monster a map sends with no advice line, and make thing did not list it."""
     if tid not in ctx["sent"]:
         return None
-    return (tid in ctx["advised"], "an advice line for when it is first seen" if tid in ctx["advised"]
-            else f"no advice line: add {{\"when\": \"first_seen\", \"enemy\": \"{tid}\", ...}} to content/advice.json (its counter, for the first night it comes)")
+    if tid not in ctx["advised"]:
+        return (False, f"no advice line: add {{\"when\": \"first_seen\", \"enemy\": \"{tid}\", ...}} to content/advice.json (its counter, for the first night it comes)")
+    # 23 Nov (audit of the Red archer rename): the first_seen line still said "Bone archers"; it must use the shown name of today.
+    names = [str(row.get(f, "")).strip().lower() for f in ("displayName", "plural") if str(row.get(f, "")).strip()]
+    lines = [a.get("line", "") for a in ctx["advice_rows"] if a.get("when") == "first_seen" and a.get("enemy") == tid]
+    stale = [l for l in lines if names and not any(n in l.lower() for n in names)]
+    return (not stale, "an advice line for when it is first seen, naming it as shown" if not stale
+            else f"its first_seen advice line does not use its shown name ({row.get('displayName')}): \"{stale[0][:60]}...\" (renamed, and the text kept the old name?)")
 
 
 @need("wave")

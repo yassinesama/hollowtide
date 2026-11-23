@@ -6798,7 +6798,8 @@ namespace Hollowtide.World
         // drawn flying at the wall and the wall piece drawn burning (the burning list feel draws from). Pictured. Runs once in the pass
         // that adds it, then in FULL.
         // 23 Nov (Yassine on the 19:08 build, card blue-archer-shots): the blue archers' shot "should be small", and the black and white
-        // spiky thing beside them was a gatherable pine drawn with white needles. On the first map at night: the pine nearest the fire
+        // spiky thing beside them was a gatherable pine drawn with white needles. On the abbey at night (it sends blue archers; the
+        // first map does not, its spawn said unknown_kind on the 19:25 run): the pine nearest the fire
         // from four sides (its needles green), then one blue archer shooting a palisade in its road, paused as its arrow flies, from
         // four sides; the arrow is drawn at the archer's size share.
         IEnumerator BlueArrowScene()
@@ -6817,14 +6818,16 @@ namespace Hollowtide.World
             var needles = LeafyStamp.Pine(3.8f).ColourOf("_leaves");
             bool green = Mathf.Abs(needles.r - LeafyStamp.Green.r) < 0.02f && Mathf.Abs(needles.g - LeafyStamp.Green.g) < 0.02f && Mathf.Abs(needles.b - LeafyStamp.Green.b) < 0.02f;
             Check("a gatherable pine's needles are drawn leaf green, not white", green, $"needles {needles}, leaf green {LeafyStamp.Green}");
+            // The map's own tree per node (RealSim.PineNodeIds, by node id): WorldGame.IsPine read none on the 19:25 run.
+            var pines = runner.Sim is RealSim rsP ? rsP.PineNodeIds : null;
             Vector2? pine = null; float best = float.MaxValue;
             foreach (var nd in runner.Map.Nodes)
             {
-                if (nd.Kind == null || !(nd.Kind.Contains("wood") || nd.Kind.Contains("tree")) || !WorldGame.IsPine(nd.SimId)) continue;
+                if (pines == null || nd.Id == null || !pines.Contains(nd.Id)) continue;
                 float d = (nd.X - Cur.HearthX) * (nd.X - Cur.HearthX) + (nd.Y - Cur.HearthY) * (nd.Y - Cur.HearthY);
                 if (d < best) { best = d; pine = new Vector2(nd.X, nd.Y); }
             }
-            Check("the map has a gatherable pine", pine.HasValue, pine.HasValue ? $"nearest at {pine.Value}, {Mathf.Sqrt(best):0} m from the fire" : "none");
+            Check("the map has a gatherable pine", pine.HasValue, pine.HasValue ? $"nearest at {pine.Value}, {Mathf.Sqrt(best):0} m from the fire" : $"none ({(pines == null ? "no tree list" : pines.Count + " pine ids")})");
             yield return new WaitForSeconds(1f);
             if (pine.HasValue) yield return PhotoAround(dir, "pine", WorldKit.ToWorld(pine.Value.x, pine.Value.y) + Vector3.up * 1.8f, 9f);
             // The archer: a palisade across its road 12 m east of the fire, the archer 24 m east.

@@ -244,6 +244,19 @@ def t_bakes_outside_door():
     return len(rest), rest[:5]
 
 
+def t_timed_tests_beside_others():
+    """Rules test files that read a clock (Stopwatch) and are not in the Alone collection, which runs them after the parallel tests
+    with nothing beside them (sim-tests/Fixtures.cs). 22 Nov, design: the second time a timed test went red only inside the full
+    suite because every core was busy (today the loading time test in SnapshotTests, before it the hounds and road tests, which
+    then moved to Alone). A file that times anything carries [Collection(Alone.Name)] on the class that times."""
+    hits = []
+    for p in cs_files("sim-tests", proof=True):
+        text = "".join(line for _, line in code_lines(p))
+        if "Stopwatch" in text and "[Collection(Alone.Name)]" not in text:
+            hits.append(short(p))
+    return len(hits), hits[:5]
+
+
 # The Unity objects whose constructor calls into the engine (CreateImpl): made while a script is being loaded, they throw.
 ENGINE_MADE = r"MaterialPropertyBlock|Material|Mesh|Texture2D|Texture3D|RenderTexture|Cubemap|ComputeBuffer|GraphicsBuffer|GameObject|Sprite|Shader"
 
@@ -644,6 +657,7 @@ TARGETS = [
     ("B1i", "Lines typing a projectile's name in drawing, screen or bridge code", t_projectile_names, 0, "jam"),
     ("B1j", "Drawn skinned bodies read back outside EnemyPresence.BakeDrawn (a BakeMesh call anywhere else)", t_bakes_outside_door, 0, "jam"),
     ("B1k", "Unity objects (MaterialPropertyBlock, Material, Mesh...) made in a field's initialiser, where loading the script throws", t_engine_objects_in_fields, 0, "jam"),
+    ("B1l", "Rules test files that time something with a clock outside the Alone collection, so a busy machine turns them red", t_timed_tests_beside_others, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),
     ("B3", "Building rows with an old upgrade ladder", t_upgrade_ladders, 0, "jam"),

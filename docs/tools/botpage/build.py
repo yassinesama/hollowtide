@@ -140,24 +140,24 @@ NIGHTS = [
      "towers survive the night, walls are mended by day", False, "My proposal. Red archers attack towers and exploders blow holes in walls: the marksman tower placed ahead picks them off, and repairing becomes part of the day."),
     (4, AUTUMN, "A big one needs a big bolt", "armoured husks, a few runners", "ballistas", "ballista",
      "ballistas stop the husks before the wall", False, "My proposal. The ballista is single target since today, so it is the answer to few big monsters and nothing else."),
-    (5, AUTUMN, "Walls will fall", "rift ox boss, husks", "several wall lines, ballistas on the ox", "mine, mason, stone walls",
-     "the ox breaks a wall and the base still holds", False, "My proposal. The first wall breaker boss: a wall it breaks counts lightly in the reward, and the lesson is to have more than one line."),
-    (6, AUTUMN, "Break the dome", "shield husks, archers under the dome", "ballistas and the catapult", "catapult, stone arrows",
-     "the dome carriers die before they reach the wall", False, "My proposal. A dome stops every shot except the ballista's, and the catapult's stone cracks it."),
-    (7, WINTER, "Sky and fire", "bats in flocks, drakelings, an ember drake", "arrow towers by the camps, stone walls", "forge, iron",
-     "no camp is lost to flyers, no wall burns", False, "My proposal. Flyers skip the road and go for the camps; fire monsters burn wooden walls. Days are shorter from here."),
-    (8, WINTER, "The mother of runners", "rift mother boss, carrion kites", "catapults on the boss, volleys on her runners", "iron arrows",
-     "the boss dies before the fire, her runners never pile up", False, "My proposal. A boss that keeps giving birth to runners needs both the boss killer and the crowd killer."),
+    (5, AUTUMN, "Wood burns", "fire monsters: an ember drake, drakelings", "stone walls", "mine, mason, stone walls",
+     "no wall burns down", False, "Moved here by you: fire comes before the ox. Fire monsters burn wooden walls, so this is the night that asks for stone."),
+    (6, AUTUMN, "Walls will fall", "rift ox boss, husks", "several wall lines, ballistas on the ox", "nothing new",
+     "the ox breaks a wall and the base still holds", False, "The first wall breaker boss: a wall it breaks counts lightly in the reward, and the lesson is to have more than one line."),
+    (7, WINTER, "Break the dome", "shield husks, archers under the dome", "ballistas and the catapult", "catapult, stone arrows",
+     "the dome carriers die before they reach the wall", False, "A dome stops every shot except the ballista's, and the catapult's stone cracks it. Open: you find the catapult very strong beside the volley; the bench will measure it before this night is tuned."),
+    (8, WINTER, "The sky and the mother", "bats in flocks, carrion kites, rift mother boss", "arrow towers by the camps, catapults on the boss, volleys on her runners", "forge, iron arrows",
+     "no camp is lost to flyers, the boss dies before the fire", False, "Flyers skip the road and go for the camps. The mother keeps giving birth to runners, so she needs both the boss killer and the crowd killer."),
     (9, WINTER, "The last winter night", "necromancer, skeleton catapults, all of the above", "everything learned", "nothing new",
      "the base arrives here: holding it is a bonus", False, "Your goal for the bot: arrive at night 9. Losing on it still counts."),
 ]
 
 
 def night_card(n, colour, lesson, monsters, answer, unlocks, passes, decided, detail):
-    status = '<span class="st ok">decided</span>' if decided else '<span class="st prop">my proposal</span>'
+    status = '<span class="st ok">tuned</span>' if decided else '<span class="st prop">agreed, to tune</span>'
     rows = "".join(f'<span class="row"><span class="lab">{lab}</span>{val}</span>' for lab, val in
                    (("New monsters (the earlier ones may come too)", monsters), ("The answer", answer), ("Unlocks", unlocks), ("Passes when", passes)))
-    return tip(f'<span class="top"><span class="n" style="color:{colour}">{n}</span><span class="les">{lesson}</span>{status}</span>{rows}', detail, "night").replace(
+    return tip(f'<span class="top"><span class="n" style="color:{colour}">{n}</span><span class="les">{lesson}</span>{status}</span>{rows}', detail.replace("My proposal. ", ""), "night").replace(
         'class="tip night', f'style="border-color:{colour}" class="tip night')
 
 
@@ -236,8 +236,8 @@ REWARD = group([
 ])
 
 QUESTIONS = [
-    ("Do the nine night cards fit your game?", "Edit them", "Only night 1 is decided. Tell me which lessons, answers and unlocks to change; the loop then works from your cards.",
-     "The cards are what the automation follows. A wrong lesson on a card gives a well tuned wrong night."),
+    ("How strong should the hero be?", "Measure first", "He comes back into the bot's play in a simple form. The bench will show how much of each night he clears alone.",
+     "You said he may be too strong and that the first wave changes if he fights. The bench measures the hero alone against each wave; you then set his numbers, and the waves are tuned with him in."),
     ("May I move those levers alone?", "Yes", "Wave counts, spacing, reward weights, script fixes. Stats, prices and new things stay yours.",
      "Yes: nights get designed while you do something else, and you review each night's replay. No: every wave change waits for you."),
     ("Same economy anchors every night?", "Yes", "A balanced player ends with a little to spare; pure economy is one step ahead, not more.",
@@ -270,7 +270,7 @@ def build():
 <h3>You give this once, the rest runs alone</h3>
 {cols}
 <h3>The nine nights, one card each</h3>
-<p class="sub">Night 1 is yours and done. Nights 2 to 9 are my proposal: change any line.</p>
+<p class="sub">You agreed the cards on 23 Nov, with fire moved before the ox. Night 1 is tuned; the others get their counts from the loop.</p>
 {nights}
 <h3>What keeps it correct</h3>
 {chips(GUARDS)}

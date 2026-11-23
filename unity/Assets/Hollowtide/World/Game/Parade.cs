@@ -265,6 +265,8 @@ namespace Hollowtide.World
                 foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1) })
                     yield return new Vector2(c.x + dx * step * k, c.y + dy * step * k);
         }
+        void Hit(int id, float amount) =>
+            runner.Ask(() => runner.Sim is RealSim real ? real.DebugHit(id, amount) : "no sim", r => { if (!"ok".Equals(r)) Debug.Log($"parade {scene} hit {id}: {r}"); });
         void Spawn(string kind, float x, float y, int n, float hp) =>
             runner.Ask(() => runner.Sim is RealSim real ? real.DebugSpawnAt(kind, x, y, n, hp) : "no sim", r => { if (!"ok".Equals(r)) Debug.Log($"parade {scene} spawn {kind}: {r}"); });
 
@@ -2064,17 +2066,20 @@ namespace Hollowtide.World
             if (tower == 0 || wall == 0) yield break;
             float Hp(int id) { for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return Cur.BuildingHp01[i]; for (int i = 0; i < Cur.WallCount; i++) if (Cur.WallId[i] == id) return Cur.WallHp01[i]; return -1f; }
             int Row(int id) { for (int i = 0; i < Cur.SiteCount; i++) if (Cur.SiteId[i] == id) return i; return -1; }
-            // Night, and runners on both until each is dented. First run (b4870556): plain runners were shot by the tower and the
-            // crossbowman before they struck anything, so 30 come at once (the spawn's health is a share, at most whole: bad_shape above 1,
-            // 6bc62cc4 run), at 3 times speed, 30 more each 10 s until both dent.
+            // Night, then both dented by the rules' own hit (DebugHit). Three runs (b4870556, 6bc62cc4, 34081983) sent runners instead:
+            // the tower and the crossbowman shot every one before it struck anything. A first small hit measures the whole, then a
+            // hit takes each to about half, never near a ruin.
             Send(new DebugSetPhase { phase = "Night" }, "night");
-            Send(new DebugHeroGodMode { on = true }, "hero immortal");
             ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
-            for (int wave = 0; wave < 4 && !(Hp(tower) < 0.75f && Hp(wall) < 0.75f); wave++)
+            yield return new WaitForSeconds(0.3f);
+            foreach (int id in new[] { tower, wall })
             {
-                if (Hp(tower) >= 0.75f) Spawn("runner", spot.x + 3f, spot.y, 30, 1f);
-                if (Hp(wall) >= 0.75f) Spawn("runner", wallAt.x - 3f, wallAt.y, 30, 1f);
-                yield return WaitFor(() => Hp(tower) < 0.75f && Hp(wall) < 0.75f, 10f);
+                float before = Hp(id);
+                Hit(id, 10f);
+                yield return WaitFor(() => Hp(id) < before - 0.0001f, 3f);
+                float share = before - Hp(id);
+                if (share > 0f) Hit(id, 10f / share * Mathf.Max(0f, Hp(id) - 0.5f));
+                yield return WaitFor(() => Hp(id) < 0.75f, 3f);
             }
             Debug.Log($"parade {scene}: dented to tower {Hp(tower):0.00}, wall {Hp(wall):0.00}");
             Send(new DebugKillAllEnemies(), "clear");

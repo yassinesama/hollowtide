@@ -297,6 +297,13 @@ namespace Hollowtide.Bridge
             return n;
         }
 
+        /// <summary>A hit of amount points on anything with an id, through the rules' normal path (proof scenes: dent a thing without a fight).</summary>
+        public string DebugHit(int id, float amount)
+        {
+            var r = sim.Apply(new G.DebugHit(id, amount));
+            return r.Ok ? "ok" : r.Reason;
+        }
+
         public string DebugSpawnAt(string kind, float x, float y, int count, float hp01)
         {
             var r = sim.Apply(new G.DebugSpawnEnemyAt(kind, new Hollowtide.Core.Vec2(x, y), count, hp01));

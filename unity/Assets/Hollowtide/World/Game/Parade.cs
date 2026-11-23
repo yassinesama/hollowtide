@@ -2155,7 +2155,7 @@ namespace Hollowtide.World
             Send(new DebugBuildRadius { tiles = 80f }, "radius");
             foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
             yield return new WaitForSeconds(0.5f);
-            string dir = ShotDir("buildcap"); const string group = "gather";
+            string dir = ShotDir("buildcap"); const string group = "Gather";   // the bar names its groups by label (content/bar.json), not id (17:30 run)
             // Four camps on woods: around each tree nearest the fire, spots 3 m off it in eight ways, the first the rules take.
             var trees = new List<UiNode>();
             foreach (var n in ui.State.nodes) if (n.kind == "woods" && n.remaining > 0) trees.Add(n);

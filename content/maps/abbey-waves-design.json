@@ -63,7 +63,7 @@
    "rift_b": [
     {
      "enemy": "runner_baby",
-     "count": 12,
+     "count": 18,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
@@ -77,7 +77,7 @@
     },
     {
      "enemy": "runner_baby",
-     "count": 14,
+     "count": 22,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50

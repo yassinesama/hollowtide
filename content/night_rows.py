@@ -20,7 +20,8 @@ def row(enemy, count, delay):
 
 # night: (rift_b rows, {day roamer kind: kind it becomes}, the day's rift_b roamers whole or None to keep them)
 NIGHTS = {
-    1: ([row("runner_baby", 12, 0), row("bone_archer_blue", 6, 25), row("runner_baby", 14, 50), row("bone_archer_blue", 4, 50)],
+    # 23 Nov late: with the blue archer's fire arrows gone 1 fed arrow tower held it clean; the babies go 12 to 18 and 14 to 22
+    1: ([row("runner_baby", 18, 0), row("bone_archer_blue", 6, 25), row("runner_baby", 22, 50), row("bone_archer_blue", 4, 50)],
         {"runner": "runner_baby"}, None),
     # the day before night 2 (design for him, to review: no flyers on nights 1 to 3, red archers come with night 3): 6 baby runners
     2: ([row("runner", 20, 0), row("runner", 25, 30), row("runner", 25, 60)], {}, [{"enemy": "runner_baby", "count": 6, "groups": 3}]),

@@ -54,6 +54,8 @@ unity/build/ui-shots/
 # The one-build-at-a-time lock taken by unity/tools/with-lock.sh, and the grant shift-game-design writes for one run
 unity/.build-lock/
 unity/.build-grant
+# 23 Nov: the tickets of runs waiting for that lock, served in arrival order
+unity/.build-queue/
 
 # shift-world's staging of bridge changes against an unsynced sim; Unity does not read it
 unity/.tile-rework/

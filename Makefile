@@ -67,6 +67,11 @@ HEADLESS = $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
 learner-chunk:
 	$(LOCK_ONLY) bash tools/learner/chunk.sh $(ARGS)
 
+# 23 Nov (design): the build lock serves in arrival order, so a run that ends and asks again waits behind runs already waiting.
+# Proven on a lock of its own (never the real one), about 12 seconds; the push check runs it too.
+lock-check:
+	bash unity/tools/lock_order_check.sh
+
 # Open the Unity project in the Unity editor.
 unity-open:
 	open -a $(UNITY) --args -projectPath $(UPROJ)

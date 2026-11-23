@@ -13,6 +13,7 @@ What counts as wrong:
   FACTS    the record of special cases, models, icons, poses and sounds changed without being written again on purpose.
   TESTS    a safety net test failed (--full).
   COVER    the share of rules code lines the tests run went down (--full).
+  LOCK     the build lock let a run that asked again go before runs already waiting (--full).
 """
 import json
 import os
@@ -256,13 +257,33 @@ def tests():
     return problems, note
 
 
+def lock_order():
+    """The build lock serves in arrival order (23 Nov, design: bots held it back to back for over an hour while the learner waited).
+    The committed lock script and its check, run on a lock of their own; about 12 seconds."""
+    import shutil, tempfile
+    tmp = tempfile.mkdtemp(prefix="ht-lock-")
+    try:
+        for name in ("with-lock.sh", "lock_order_check.sh"):
+            got = subprocess.run(["git", "-C", ROOT, "show", "HEAD:unity/tools/" + name], capture_output=True)
+            if got.returncode != 0:
+                return [f"LOCK   unity/tools/{name} is not in the last commit"], "lock ?"
+            open(os.path.join(tmp, name), "wb").write(got.stdout)
+        run = subprocess.run(["bash", os.path.join(tmp, "lock_order_check.sh")], capture_output=True, text=True,
+                             env=dict(os.environ, WITH_LOCK=os.path.join(tmp, "with-lock.sh")))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if run.returncode == 0:
+        return [], "lock in order"
+    return ["LOCK   " + (run.stdout.strip() or run.stderr.strip() or "lock check failed")[:180] + "  (make lock-check)"], "lock out of order"
+
+
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
         steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True)]
     else:
         full = "--full" in sys.argv
-        steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([tests] if full else [])
+        steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([lock_order, tests] if full else [])
     for step in steps:
         p, n = step()
         problems += p

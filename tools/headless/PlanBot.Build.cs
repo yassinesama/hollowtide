@@ -218,7 +218,7 @@ namespace Hollowtide.Headless
         /// <summary>Why a build concept placed nothing (no spot, or the price: the game's refusal), in Skipped once a day per concept and reason.</summary>
         void Blocked(string concept, string why)
         {
-            if (blockedSaid.Add((concept, why, St.Clock.Day))) Skipped.Add($"day {St.Clock.Day} {concept}: {why}");
+            if (blockedSaid.Add((concept, why, St.Clock.Day))) Skipped.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s {concept}: {why}");
         }
     }
 }

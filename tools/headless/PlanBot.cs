@@ -1097,6 +1097,8 @@ namespace Hollowtide.Headless
             if (h.State == stuckState && Vec2.Dist(h.Pos, stuckAt) < 0.3f && h.State != HeroState.Idle) { if (++stuckSeconds >= 15) { sim.Apply(new HeroMove(St.Hearthfire.Pos + new Vec2(0, -4))); stuckSeconds = 0; Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s hero stuck {h.State}, sent to the fire"); } }
             else { stuckState = h.State; stuckAt = h.Pos; stuckSeconds = 0; }
             if (h.State == HeroState.Gathering || h.State == HeroState.Unloading || h.State == HeroState.Loading || h.State == HeroState.Walking) return;
+            // with a brain whose hero is its own (fight or extra), his day work is its choice too (HeroDay)
+            if (plan.Scorer != null && (plan.Hero == "fight" || plan.Hero == "extra")) { if (repairWalk is Vec2 rw0 && sim.Apply(new HeroMove(OffTheRoad(rw0))).Ok) { repairWalk = null; return; } HeroDay(); return; }
             if (h.StackCount > 0 && sim.Apply(new HeroUnload(St.Hearthfire.Id)).Ok) return;
             if (repairWalk is Vec2 rw && sim.Apply(new HeroMove(OffTheRoad(rw))).Ok) { repairWalk = null; return; }
             int node = NearestWoods(h.Pos);

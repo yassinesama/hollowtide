@@ -569,15 +569,24 @@ namespace Hollowtide.Headless
             ("need:planks sawmill-on-the-storage-belt", set =>
             {
                 var scene = OpenLine(80); scene.Belts.RemoveAt(1);   // the start camp's belt to the fire only, no tower line
+                // the camp further out, so its belt has room beside it (8 m of straight run)
+                scene.Buildings.RemoveAll(b => b.kind == "lumber_camp"); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -3), 0));
+                scene.Trees.Clear(); scene.Grove(new Vec2(-22, -7), 4);
+                scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
                 var sim = scene.Make(set);
                 PlanBot? bot = null;
                 bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" && Acts(bot!, c) < 1 ? 1 : 0 });
-                int wood0 = sim.State.PileByItem[sim.State.ItemIndex("wood")];
-                for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
-                if (!Standing(sim, "sawmill").Any()) return "no sawmill: " + string.Join("; ", bot.Skipped);
+                int woodAtMill = -1, tMill = 0;
+                for (int t = 0; t < 240 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (woodAtMill < 0 && Standing(sim, "sawmill").Any(m => sim.World.Buildings.TryResolve(m.id, out int x) && !sim.World.Buildings.items[x].Rising)) { woodAtMill = sim.State.PileByItem[sim.State.ItemIndex("wood")]; tMill = t; }
+                }
+                if (woodAtMill < 0) return "no sawmill: " + string.Join("; ", bot.Skipped);
                 int planks = sim.State.PileByItem[sim.State.ItemIndex("plank")], wood = sim.State.PileByItem[sim.State.ItemIndex("wood")];
-                if (planks <= 0) return $"no planks reached the pile in 150 s (wood {wood})";
-                return wood > wood0 - 60 + 5 ? null : $"wood stopped reaching the pile: {wood0} at the start, {wood} now (the sawmill cost 60)";
+                if (planks <= 0) return $"no planks reached the pile ({(240 * 20 - tMill) / 20} s after the sawmill stood; wood {wood})";
+                // the hero no longer gathers on his own (his day work is the brain's): the wood is the camp's alone
+                return wood > woodAtMill + 5 ? null : $"wood stopped reaching the pile: {woodAtMill} when the sawmill stood, {wood} {(240 * 20 - tMill) / 20} s later";
             }),
             ("need:planks never-on-a-tower-line", set =>
             {
@@ -805,6 +814,19 @@ namespace Hollowtide.Headless
                 var towers = Standing(sim, "arrow_tower").ToList();
                 var spot = road.OrderBy(q => Vec2.Dist(q, sim.State.Hearthfire.Pos)).FirstOrDefault(q => towers.All(t => Vec2.Dist(t.at, q) > 20) && Vec2.Dist(q, sim.State.Hearthfire.Pos) > 10);
                 return spot.x == 0 && spot.y == 0 ? "no road past the towers' reach in the scene" : null;
+            }),
+            // The concept learner: by day the hero's own work is the brain's: carry scored, he takes wood from the pile to the emptiest tower;
+            // nothing scored, he gathers nothing.
+            ("hero day-carry-from-the-brain", set =>
+            {
+                var sim = FullLine(200).Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:carry" ? 1 : 0 });
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (!bot.Log.Any(l => l.StartsWith("[hero:carry]"))) return "carry scored by day but never done";
+                var sim2 = FullLine(200).Make(set);
+                var bot2 = new PlanBot(sim2, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot2.Step(); sim2.Tick(); }
+                return bot2.Log.Any(l => l.StartsWith("[hero:gather]")) ? "the hero gathered with nothing scored" : null;
             }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>

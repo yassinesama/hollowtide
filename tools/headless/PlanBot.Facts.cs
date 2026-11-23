@@ -80,6 +80,11 @@ namespace Hollowtide.Headless
             names.Add(("hero:dps:sword", "damage a second the sword would deal where the monsters stand now"));
             names.Add(("hero:dps:bow", "damage a second the bow would deal where the monsters stand now"));
             names.Add(("hero:past-wall", "1 when a monster on foot is past the innermost wall"));
+            names.Add(("hero:carrying", "items the hero holds now"));
+            names.Add(("hero:room", "items he can still take on before his hands are full"));
+            names.Add(("tower:emptiest:shots", "shots the emptiest tower holds (0 without a tower)"));
+            names.Add(("tower:emptiest:walk", "seconds of the hero's walk to the emptiest tower (99 without one)"));
+            names.Add(("wood:near:walk", "seconds of the hero's walk to the nearest wood he can gather by hand (99 none)"));
             foreach (var pl in new[] { "stand", "wall", "guard", "back", "forward" })
             {
                 names.Add(($"hero:at:{pl}:in-sword", $"monsters within the sword's reach if he stood at {pl}"));
@@ -227,6 +232,13 @@ namespace Hollowtide.Headless
                 facts.Add(("hero:dps:sword", "", heroDpsSword));
                 facts.Add(("hero:dps:bow", "", heroDpsBow));
                 facts.Add(("hero:past-wall", "", PastTheWall() != null ? 1 : 0));
+                facts.Add(("hero:carrying", "", hero.StackCount));
+                facts.Add(("hero:room", "", Math.Max(0, sim.Content.Hero.StackMax - hero.StackCount)));
+                var (_, eshots, ewalk) = EmptiestTower();
+                facts.Add(("tower:emptiest:shots", "", eshots)); facts.Add(("tower:emptiest:walk", "", ewalk));
+                int wn = NearestWoods(hero.Pos); float ww = 99;
+                if (wn != 0) for (int s = 0; s < St.Nodes.High; s++) if (St.Nodes.IsAlive(s) && St.Nodes.Items[s].Id == wn) { ww = Vec2.Dist(St.Nodes.Items[s].Pos, hero.Pos) / Math.Max(0.1f, sim.Content.Hero.Speed); break; }
+                facts.Add(("wood:near:walk", "", ww));
                 foreach (var pl in new[] { "stand", "wall", "guard", "back", "forward" })
                 {
                     var a = HeroAt(pl);

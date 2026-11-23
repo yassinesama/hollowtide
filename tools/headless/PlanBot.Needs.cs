@@ -388,13 +388,19 @@ namespace Hollowtide.Headless
                     foreach (var (side, rot) in new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) })
                     {
                         if (set.Contains(grid.CellOf(at + side)) || set.Contains(grid.CellOf(at - side))) continue;   // beside the run only
-                        var p = at + side * (half + 0.5f);
+                        // one tile off the belt, fed through the junction by one belt piece: touching the belt it took all the wood from it (test
+                        // sawmill-on-the-storage-belt: the start camp alone brings 235 wood in 240 s, with the sawmill beside its belt 2)
+                        var p = at + side * (half + 1.5f);
+                        var gap = at + side;
+                        int toSide = side.y > 0 ? 0 : side.x > 0 ? 1 : side.y < 0 ? 2 : 3;
+                        if (set.Contains(grid.CellOf(gap))) continue;
                         var chk = sim.Check(new PlaceBuilding("sawmill", p, rot));
                         if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) { Blocked(need, chk.Reason!); return; } continue; }
                         var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
                         if (!j.Ok) { why = "junction: " + j.Reason; continue; }
                         var r = sim.Apply(new PlaceBuilding("sawmill", p, rot));
                         if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
+                        sim.Apply(new PlaceBeltPiece(gap, toSide));
                         string key = need + "#" + extras.Count;
                         extras.Add((key, "sawmill", p));
                         if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
@@ -496,6 +502,7 @@ namespace Hollowtide.Headless
             ("hero:forward", "toward the rift: on the monsters' road just past the outermost tower's reach, to shoot them before the towers do (no wall protects him there)"),
             ("hero:wall", "the inside of the wall piece where the most monsters are piled, within his sword's reach"),
             ("hero:carry", "carry what he holds to the emptiest tower in reach"),
+            ("hero:gather", "by day: gather wood by hand into the pile (unloading at the fire when his hands are full)"),
             ("hero:sword", "take the sword"),
             ("hero:bow", "take the bow"),
         };
@@ -542,6 +549,44 @@ namespace Hollowtide.Headless
                 return;
             }
             if (at is Vec2 p && !(lastStand is Vec2 ls && Vec2.Dist(ls, p) < 2 && Vec2.Dist(h.Pos, p) < 3) && sim.Apply(new HeroMove(p)).Ok) { lastStand = p; Did(move.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero goes to ({p.x:0},{p.y:0})"); }
+        }
+
+        /// <summary>
+        /// The concept learner, his ask: by day the hero's own work is the brain's choice too: hero:gather (wood by hand into the pile) or
+        /// hero:carry (to the emptiest tower: what he holds, or wood loaded from the pile first). Nothing scored: he waits by the fire.
+        /// </summary>
+        void HeroDay()
+        {
+            var h = St.Hero;
+            var (tower, _, _) = EmptiestTower();
+            bool CanGather() => NearestWoods(h.Pos) != 0;
+            bool CanCarry() => tower != 0 && (h.StackCount > 0 || St.PileByItem[St.ItemIndex("wood")] > 0);
+            var pick = new[] { "hero:gather", "hero:carry" }.Where(n => n == "hero:gather" ? CanGather() : CanCarry())
+                .Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
+            if (pick.n == "hero:gather")
+            {
+                if (h.StackCount >= sim.Content.Hero.StackMax) { if (sim.Apply(new HeroUnload(St.Hearthfire.Id)).Ok) Did("hero:gather", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero unloads {h.StackCount} into the pile"); return; }
+                int node = NearestWoods(h.Pos);
+                if (node != 0 && sim.Apply(new HeroGather(node)).Ok) Did("hero:gather", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero gathers wood");
+            }
+            else if (pick.n == "hero:carry")
+            {
+                if (h.StackCount == 0) { if (sim.Apply(new HeroLoad(St.Hearthfire.Id, "wood")).Ok) Did("hero:carry", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero loads wood from the pile"); return; }
+                if (sim.Apply(new HeroUnload(tower)).Ok) Did("hero:carry", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero carries {h.StackCount} to the emptiest tower");
+            }
+            else if (h.StackCount > 0) sim.Apply(new HeroUnload(St.Hearthfire.Id));   // nothing chosen: what he holds goes into the pile
+        }
+        /// <summary>The tower of ours holding the fewest shots, its shots and the hero's walk to it in seconds (0, 0, 99 without one).</summary>
+        (int id, int shots, float walk) EmptiestTower()
+        {
+            int best = 0, least = int.MaxValue; Vec2 at = default;
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s) || St.Buildings.Items[s].Wrecked || St.Buildings.Items[s].Rising || !St.IsTower(St.Buildings.Items[s])) continue;
+                int shots = St.Buildings.Items[s].Shots?.Sum() ?? 0;
+                if (shots < least) { least = shots; best = St.Buildings.Items[s].Id; at = St.Buildings.Items[s].Pos; }
+            }
+            return best == 0 ? (0, 0, 99) : (best, least, Vec2.Dist(St.Hero.Pos, at) / Math.Max(0.1f, sim.Content.Hero.Speed));
         }
 
         /// <summary>The monster on foot past the innermost wall nearest the fire, or null.</summary>

@@ -530,6 +530,19 @@ namespace Hollowtide.Headless
                 var far = added.Where(x => !towers.Any(t => Vec2.Dist(t.at, (x.Item1 + x.Item2) * 0.5f) <= 20)).ToList();
                 return far.Count == 0 ? null : $"{far.Count} new pieces out of every tower's reach";
             }),
+            // The bench's oddity (23 Nov: with three towers asked the third never fired, the crowd held at the map's wall): every tower the need
+            // puts up reaches the road just outside the map's wall, where the crowd stands.
+            ("need:towers reach-the-crowd-at-the-wall", set =>
+            {
+                var scene = OpenLine(400);
+                scene.Buildings.Add(("lumber_camp", new Vec2(-11, -7), 0));   // a second camp on the line's start: room for three towers
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 3), 120);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count < 3) return $"{fresh.Count} towers: " + string.Join("; ", bot.Skipped);
+                var crowd = new Vec2(2.5f, -18);
+                var far = fresh.Where(t => Vec2.Dist(t.at, crowd) > 20).ToList();
+                return far.Count == 0 ? null : "towers that cannot reach the crowd at the wall (2,-18): " + At(far);
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

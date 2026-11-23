@@ -156,7 +156,7 @@ NIGHTS = [
 def night_card(n, colour, lesson, monsters, answer, unlocks, passes, decided, detail):
     status = '<span class="st ok">decided</span>' if decided else '<span class="st prop">my proposal</span>'
     rows = "".join(f'<span class="row"><span class="lab">{lab}</span>{val}</span>' for lab, val in
-                   (("Monsters", monsters), ("The answer", answer), ("Unlocks", unlocks), ("Passes when", passes)))
+                   (("New monsters (the earlier ones may come too)", monsters), ("The answer", answer), ("Unlocks", unlocks), ("Passes when", passes)))
     return tip(f'<span class="top"><span class="n" style="color:{colour}">{n}</span><span class="les">{lesson}</span>{status}</span>{rows}', detail, "night").replace(
         'class="tip night', f'style="border-color:{colour}" class="tip night')
 
@@ -167,6 +167,7 @@ GUARDS = [
     ("Your rules as tests", "Each balance rule you give is one entry with your words, a measure and a range. They run on every change of the game's numbers, so a later tweak that breaks night 1 shows at once."),
     ("Two measures must agree", "The arithmetic and the bench both say how many towers a wave needs. If they differ by more than one tower, that is a fault to find, not a number to patch."),
     ("Nothing forgotten", "Weights are kept, and every game replays the earlier nights, so learning night 3 cannot quietly lose night 1."),
+    ("A clean run proves each night", "Kept weights are for quick tries. A night counts as done only when a run from fresh weights, with fixed seeds and a written recipe, reaches the same bar. The same recipe always gives the same brain."),
     ("A guard before each script change", "The bot's best version is replayed on the test games before a script fix is kept. Today it caught a fix that made the fight 210 s instead of 60."),
     ("Every change written down", "What moved, by how much and why, goes in the design log, with the game version."),
     ("You judge by looking", "Each night ends with its replay in your game and one small table. Nothing is called done from numbers alone."),

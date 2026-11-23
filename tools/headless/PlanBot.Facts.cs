@@ -65,6 +65,14 @@ namespace Hollowtide.Headless
             names.Add(("plan:camp:net", "wood one more camp now adds by nightfall, its price and belt paid (negative: too late)"));
             names.Add(("plan:towers:best", "towers fed at nightfall with the best plan"));
             names.Add(("plan:towers:none", "towers fed at nightfall with no more camps"));
+            names.Add(("hero:life", "the hero's life"));
+            names.Add(("hero:sword", "1 with the sword in hand, 0 with the bow"));
+            names.Add(("hero:in-sword", "monsters within the sword's reach of the hero"));
+            names.Add(("hero:in-bow", "monsters within the bow's reach of the hero"));
+            names.Add(("hero:nearest-to-fire", "metres from the fire to the monster nearest it (99: none)"));
+            names.Add(("hero:to-nearest", "metres from the hero to that monster (99: none)"));
+            names.Add(("hero:to-fire", "metres from the hero to the fire"));
+            names.Add(("night:hero:dealt", "damage the hero dealt this night or the last"));
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));
@@ -179,6 +187,18 @@ namespace Hollowtide.Headless
                 facts.Add(("plan:camp:net", "", planRows.Count > 1 && !float.IsNaN(planRows[1].WoodAtNightfall) ? planRows[1].WoodAtNightfall - planRows[0].WoodAtNightfall : -99));
                 facts.Add(("plan:towers:best", "", best.TowersFed));
                 facts.Add(("plan:towers:none", "", planRows[0].TowersFed));
+            }
+            {
+                var hero = St.Hero; var fire = St.Hearthfire.Pos; var en = sim.World.Enemies; float nd = 99; Vec2? np = null;
+                for (int s = 0; s < en.High; s++) { if (!en.IsAlive(s)) continue; var ep = new Vec2(en.x[s], en.y[s]); float d = Vec2.Dist(ep, fire); if (d < nd) { nd = d; np = ep; } }
+                facts.Add(("hero:life", "", hero.Hp));
+                facts.Add(("hero:sword", "", hero.Weapon == Weapon.Sword ? 1 : 0));
+                facts.Add(("hero:in-sword", "", heroInSword));
+                facts.Add(("hero:in-bow", "", heroInBow));
+                facts.Add(("hero:nearest-to-fire", "", nd));
+                facts.Add(("hero:to-nearest", "", np is Vec2 p ? Vec2.Dist(p, hero.Pos) : 99));
+                facts.Add(("hero:to-fire", "", Vec2.Dist(hero.Pos, fire)));
+                if (Nights.Count > 0) facts.Add(("night:hero:dealt", "", Nights[^1].HeroDealt));
             }
             // how far each need is met, ordered things counted
             facts.Add(("need:supply", "", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));

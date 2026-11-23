@@ -695,6 +695,27 @@ namespace Hollowtide.Headless
                 }
                 return lowest > 0.2f * sim.State.Hero.MaxHp ? null : $"the hero fell to {lowest:0} of {sim.State.Hero.MaxHp:0} life";
             }),
+            // The hero bench, night 1: baby runners slip past while he shoots archers (fire 160). Runners and archers, the hero alone behind the
+            // map's wall: the fire takes under 60.
+            ("hero meets-the-ones-past-the-wall", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner_baby", 16)); scene.Night1.Add(("bone_archer_blue", 6));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                float fire0 = sim.State.Hearthfire.MaxHp;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); sim.Tick(); }
+                float lost = fire0 - sim.State.Hearthfire.Hp;
+                return lost < 60 ? null : $"the fire took {lost:0}";
+            }),
+            // His "once he's at melee with any enemy, should switch weapon", from hero.json's numbers.
+            ("hero weapon-by-what-stands-near", set =>
+            {
+                var h = Scene.Start(0).Make(set).Content.Hero;
+                if (PlanBot.WeaponFor(h, 5, 5) != Weapon.Sword) return "five runners within the sword's reach: not the sword";
+                if (PlanBot.WeaponFor(h, 0, 1) != Weapon.Bow) return "one archer at 10 m: not the bow";
+                return PlanBot.WeaponFor(h, 0, 0) == Weapon.Bow ? null : "nothing near: not the bow";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

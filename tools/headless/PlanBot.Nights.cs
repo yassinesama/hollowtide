@@ -22,7 +22,7 @@ namespace Hollowtide.Headless
         {
             public int Night;
             public readonly Dictionary<int, TowerNight> Towers = new Dictionary<int, TowerNight>();
-            public float WallsTaken, RepairCost; public int WallsLost;
+            public float WallsTaken, RepairCost, HeroDealt; public int WallsLost;
             public string Line() => $"night {Night}: {Towers.Count} towers, empty seconds {(Towers.Count == 0 ? 0 : Towers.Values.Max(t => t.EmptySeconds))} worst {(Towers.Count == 0 ? 0 : Towers.Values.Average(t => t.EmptySeconds)):0} mean, ammo {Towers.Values.Sum(t => t.Ammo):0}, dealt {Towers.Values.Sum(t => t.Dealt):0}; walls took {WallsTaken:0}, lost {WallsLost}; repairs cost {RepairCost:0}"
                 + "; " + string.Join(", ", Towers.Values.Select(t => $"{t.Kind.Replace('_', ' ')} ({t.At.x:0},{t.At.y:0}) stood day {t.StoodDay} t={t.StoodSecond}s, empty {t.EmptySeconds} s, {t.Shots} shots, dealt {t.Dealt:0}"));
         }
@@ -81,6 +81,7 @@ namespace Hollowtide.Headless
                 case CoreEvents.Hit:
                     if (Ids.Kind(e.Id) == Ids.KindEnemy && Ids.Kind(e.Other) == Ids.KindBuilding && St.Buildings.TryResolve(e.Other, out int bs) && St.IsTower(St.Buildings.Items[bs])) TowerOf(tonight, e.Other).Dealt += e.Amount;
                     else if (Ids.Kind(e.Id) == Ids.KindWall) tonight.WallsTaken += e.Amount;
+                    if (Ids.Kind(e.Id) == Ids.KindEnemy && Ids.Kind(e.Other) == Ids.KindUnit && e.Other == St.Hero.Id) tonight.HeroDealt += e.Amount;
                     break;
                 case CoreEvents.WallDestroyed: tonight.WallsLost++; break;
             }

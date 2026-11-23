@@ -410,6 +410,7 @@ namespace Hollowtide.Headless
         /// </summary>
         void StackStand()
         {
+            PickWeapon();
             var fire = St.Hearthfire.Pos; var h = St.Hero;
             var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
             if (road.Count == 0) return;
@@ -426,11 +427,59 @@ namespace Hollowtide.Headless
                 var away = fire - from; float len = Math.Max(0.1f, (float)Math.Sqrt(away.x * away.x + away.y * away.y));
                 at = fire + away * (8f / len);
             }
-            else at = road.OrderBy(q => Math.Abs(Vec2.Dist(q, fire) - Math.Max(3, want))).First();
+            else
+            {
+                at = road.OrderBy(q => Math.Abs(Vec2.Dist(q, fire) - Math.Max(3, want))).First();
+                // design for him: when monsters get past the wall, he moves onto their way between them and the fire (a player's own move;
+                // the rules choose his target): the one past the wall nearest the fire, 3 m on its fire side
+                if (crossing is Vec2 cr)
+                {
+                    var e = sim.World.Enemies; float wallD = Vec2.Dist(cr, fire) - 2; Vec2? past = null; float pd = float.MaxValue;
+                    for (int s = 0; s < e.High; s++)
+                    {
+                        if (!e.IsAlive(s) || T.Enemies[e.kind[s]].Flies) continue;
+                        var ep = new Vec2(e.x[s], e.y[s]); float d = Vec2.Dist(ep, fire);
+                        if (d < wallD && d < pd) { pd = d; past = ep; }
+                    }
+                    if (past is Vec2 pp) { var to = fire - pp; float l = Math.Max(0.1f, (float)Math.Sqrt(to.x * to.x + to.y * to.y)); at = pp + to * (Math.Min(3, l) / l); }
+                }
+            }
             if (lastStand is Vec2 ls && Vec2.Dist(ls, at) < 2 && Vec2.Dist(h.Pos, at) < 3) return;
             if (sim.Apply(new HeroMove(at)).Ok) { lastStand = at; Did("offroad", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero stands at ({at.x:0},{at.y:0}) behind the wall"); }
         }
         Vec2? lastStand; bool heroBack;
+
+        /// <summary>
+        /// His "once he's at melee with any enemy, should switch weapon": the weapon that deals more to the monsters where they stand, from
+        /// hero.json: the sword's damage a second on every monster in its reach (its arc takes the crowd, capped at what the arc covers of a
+        /// ring round him), against the bow's on one monster in its reach. Pure, so a changed number moves the choice by itself.
+        /// </summary>
+        public static Weapon WeaponFor(HeroConfig h, int inSword, int inBow)
+        {
+            if (inSword == 0) return Weapon.Bow;
+            float arcShare = Math.Clamp(h.SwordArcDegrees / 360f, 0.1f, 1f);
+            float sword = h.SwordDamage * h.SwordHitsPerSecond * Math.Max(1, inSword * arcShare * 2);   // monsters crowd his front: twice the arc's share of the ring
+            float bow = inBow > 0 ? h.BowDamage * h.BowShotsPerSecond : 0;
+            return sword >= bow ? Weapon.Sword : Weapon.Bow;
+        }
+
+        /// <summary>Each second at night for a hero who fights: the weapon WeaponFor gives, toggled when he holds the other.</summary>
+        void PickWeapon()
+        {
+            var h = sim.Content.Hero; var pos = St.Hero.Pos; var e = sim.World.Enemies;
+            int sword = 0, bow = 0;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s)) continue;
+                float d = Vec2.Dist(new Vec2(e.x[s], e.y[s]), pos);
+                if (d <= h.SwordRange + 0.5f) sword++;
+                if (d <= h.BowRange) bow++;
+            }
+            heroInSword = sword; heroInBow = bow;
+            var want = WeaponFor(h, sword, bow);
+            if (St.Hero.Weapon != want && sim.Apply(new HeroToggleWeapon()).Ok) Did("offroad", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero takes the {(want == Weapon.Sword ? "sword" : "bow")} ({sword} in its reach, {bow} in the bow's)");
+        }
+        int heroInSword, heroInBow;
 
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>
         HashSet<(int, int)>? safeGrid;

@@ -1635,7 +1635,8 @@ def check_view(folder, label, walk_maps):
         feeds = b.get("feeds", {}) if isinstance(b, dict) else {}
         if len(feeds) > 1 and sorted(b.get("feedPriority", [])) != sorted(feeds):
             errors.append(f"{bname}: feedPriority must list exactly its feeds {sorted(feeds)}")
-    if not buildings["hearthfire"].get("healPerSecondByDay", 0) > 0:
+    # 23 Nov (his "no, don't let for now but keep the code that does"): the fire does not heal by day; 0 is allowed, the key stays.
+    if not buildings["hearthfire"].get("healPerSecondByDay", -1) >= 0:
         errors.append("hearthfire: no healPerSecondByDay")
     for wname, wall in buildings["walls"].items():
         for k in list(wall.get("cost", {})) + list(wall.get("costPerMetre", {})):

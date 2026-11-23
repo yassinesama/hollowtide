@@ -380,6 +380,7 @@ namespace Hollowtide.Bridge
 
             st.hearthfire.id = s.HearthId;
             st.hearthfire.unitCap = s.HearthUnitCap;
+            FillBuildCaps(st);
             st.hearthfire.lightRadius = s.HearthReveal;
             st.spawnBatchSeconds = Mathf.RoundToInt(s.SpawnBatchSeconds);
             var tut = st.tutorial;
@@ -743,6 +744,21 @@ namespace Hollowtide.Bridge
 
         // The sim's own tables, ring patches applied; null on a sim with none.
         Hollowtide.Core.Tables SimTables => runner.Sim is RealSim real ? real.Sim.Content.Tables : null;
+
+        // The build buttons' "have/cap" (rules 109, State.BuildCap): only the kinds with a cap now, asked four times a second.
+        float capsAskedAt = -1f;
+        void FillBuildCaps(UiState st)
+        {
+            if (Time.unscaledTime - capsAskedAt < 0.25f && capsAskedAt >= 0f) return;
+            capsAskedAt = Time.unscaledTime;
+            st.buildCaps.Clear();
+            if (!(runner.Sim is RealSim real) || real.Sim == null) return;
+            foreach (var k in real.Sim.Content.Tables.Buildings)
+            {
+                var (have, cap, next) = real.Sim.State.BuildCap(k.Name);
+                if (cap >= 0) st.buildCaps[k.Name] = new UiBuildCap { have = have, cap = cap, next = next };
+            }
+        }
 
         // The items a kind of tower eats.
         void AddFeeds(string kind, List<string> into)

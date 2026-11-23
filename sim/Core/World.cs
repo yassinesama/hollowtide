@@ -127,6 +127,11 @@ namespace Hollowtide.Core
         /// </summary>
         public bool Daylight;
         public float LightKillSeconds = 5f;
+        /// <summary>
+        /// 22 Nov, rules 101: how many times slower a repair, a rebuild and any mending go now (1 by day). The game sets it with its phase
+        /// (Tables.NightWorkSlow at night). World.Mend and RebuildRising put the work on the clock when it is above 1.
+        /// </summary>
+        [SaveAdded(28)] public float WorkSlow = 1f;
                 /// <summary>Multiplies every belt's speed (cold weather).</summary>
         public float BeltSpeedScale = 1f;
         /// <summary>

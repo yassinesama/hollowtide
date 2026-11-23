@@ -111,7 +111,7 @@ namespace Hollowtide.Game
             if (!apply) return new Result(true, null) { Cost = cost, Pays = repairPays };
             var mid = (w.From + w.To) * 0.5f;
             if (wood) World.PayWood(need, w.Id, mid); else World.AddToPile(kind.RepairItem, -need, w.Id, mid);
-            w.Hp = w.MaxHp;
+            World.Mend(w.Id, missingHp);   // rules 101: whole at once by day, slowly at night
             events.Add((int)EventType.WallRepaired, w.Id, w.Kind, 0, missingHp, mid);
             return new Result(true, null) { Cost = cost, Pays = repairPays };
         }

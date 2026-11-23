@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Hollowtide.Core
 {
-    /// <summary>One thing on the clock: a frame rising, or a thing coming down. World.Sites lists them, oldest first.</summary>
+    /// <summary>One thing on the clock: a frame rising, a thing coming down, or (rules 101) a repair mending at night. World.Sites lists them, oldest first.</summary>
     public struct Site
     {
         public int Id;
@@ -20,6 +20,8 @@ namespace Hollowtide.Core
         /// <summary>A frame: the hit points it gains when it has risen. Coming down: it was a ruin when asked.</summary>
         internal float Give;
         internal bool Ruin;
+        /// <summary>22 Nov, rules 101: a repair at night: Give hit points come back a little every tick until its time is up (World.Mend).</summary>
+        public bool Mend;
     }
 
     // Things take time to go up and come down. A frame is the thing itself with Rising set and a tenth of its hit points: it blocks like
@@ -36,11 +38,11 @@ namespace Hollowtide.Core
 
         /// <summary>Rising or coming down.</summary>
         public bool OnSite(int id) => siteAt.ContainsKey(id);
-        public bool Rising(int id) => siteAt.TryGetValue(id, out int i) && !sites[i].Down;
+        public bool Rising(int id) => siteAt.TryGetValue(id, out int i) && !sites[i].Down && !sites[i].Mend;
         public bool ComingDown(int id) => siteAt.TryGetValue(id, out int i) && sites[i].Down;
 
         /// <summary>0 to 1 for a frame; 1 for anything else.</summary>
-        public float BuildProgress(int id) => siteAt.TryGetValue(id, out int i) && !sites[i].Down ? sites[i].Progress : 1f;
+        public float BuildProgress(int id) => siteAt.TryGetValue(id, out int i) && !sites[i].Down && !sites[i].Mend ? sites[i].Progress : 1f;
 
         /// <summary>0 to 1 for a thing coming down; 0 for anything else.</summary>
         public float TakeDownProgress(int id) => siteAt.TryGetValue(id, out int i) && sites[i].Down ? sites[i].Progress : 0f;
@@ -109,11 +111,60 @@ namespace Hollowtide.Core
         {
             float seconds = BuildSecondsOf(id);
             if (seconds <= 0) { CountBuilt(id); return; }
+            AddFrame(id, seconds, false, events);
+        }
+
+        /// <summary>A frame of this many seconds; rebuilt: a ruin put back (not counted as a new building when it has risen).</summary>
+        void AddFrame(int id, float seconds, bool rebuilt, EventBuffer events)
+        {
             if (!PlaceOf(id, out var pos)) return;
             int ticks = ToTicks(seconds), kind = SiteKind(id);
             bool bridge = IsBridge(id);
-            AddSite(new Site { Id = id, Kind = kind, Pos = pos, Bridge = bridge, TicksLeft = ticks, Ticks = ticks, Give = MakeFrame(id) });
+            AddSite(new Site { Id = id, Kind = kind, Pos = pos, Bridge = bridge, TicksLeft = ticks, Ticks = ticks, Give = MakeFrame(id), Ruin = rebuilt });
             events.Add(CoreEvents.BuildStarted, id, kind, bridge ? 1 : 0, seconds, pos);
+        }
+
+        /// <summary>
+        /// 22 Nov, rules 101 (Yassine: "repair or rebuild during the day should be same but during the night 10 to 15 times slower"): a ruin
+        /// just put back (Rebuild) rises as a frame over its build time times WorkSlow when that is above 1; otherwise it stands at once.
+        /// </summary>
+        public void RebuildRising(int id, EventBuffer events)
+        {
+            float seconds = BuildSecondsOf(id) * WorkSlow;
+            if (WorkSlow > 1f && seconds > 0) AddFrame(id, seconds, true, events);
+        }
+
+        /// <summary>
+        /// 22 Nov, rules 101: amount hit points of repair on this thing, paid for. Whole at once while WorkSlow is 1; above, the health comes
+        /// back a little every tick over its build time times WorkSlow times the share of its health that was missing (a Mend site).
+        /// </summary>
+        public void Mend(int id, float amount)
+        {
+            float max = MaxHpOf(id);
+            float seconds = BuildSecondsOf(id) * WorkSlow * (max > 0 ? Math.Min(1f, amount / max) : 0f);
+            if (WorkSlow <= 1f || seconds <= 0 || !PlaceOf(id, out var pos)) { AddHp(id, amount); return; }
+            int ticks = ToTicks(seconds);
+            AddSite(new Site { Id = id, Kind = SiteKind(id), Pos = pos, TicksLeft = ticks, Ticks = ticks, Give = amount, Mend = true });
+        }
+
+        float MaxHpOf(int id)
+        {
+            switch (Ids.Kind(id))
+            {
+                case Ids.KindBuilding: return Buildings.TryResolve(id, out int b) ? Buildings.items[b].MaxHp : 0;
+                case Ids.KindWall: return Walls.TryResolve(id, out int w) ? Walls.items[w].MaxHp : 0;
+                default: return 0;
+            }
+        }
+
+        /// <summary>Hit points back on a building or wall piece, never above its whole.</summary>
+        void AddHp(int id, float amount)
+        {
+            switch (Ids.Kind(id))
+            {
+                case Ids.KindBuilding: if (Buildings.TryResolve(id, out int b)) { ref Building bb = ref Buildings.items[b]; bb.Hp = Math.Min(bb.MaxHp, bb.Hp + amount); } break;
+                case Ids.KindWall: if (Walls.TryResolve(id, out int w)) { ref Wall ww = ref Walls.items[w]; ww.Hp = Math.Min(ww.MaxHp, ww.Hp + amount); } break;
+            }
         }
 
         /// <summary>Sets the frame flag and takes its hit points down to a tenth. Returns what it gains back when it has risen.</summary>
@@ -130,7 +181,7 @@ namespace Hollowtide.Core
             return give;
         }
 
-        void FinishFrame(int id, float give)
+        void FinishFrame(int id, float give, bool rebuilt)
         {
             switch (Ids.Kind(id))
             {
@@ -139,7 +190,7 @@ namespace Hollowtide.Core
                 case Ids.KindSplitter: { Splitters.TryResolve(id, out int s); ref Splitter f = ref Splitters.items[s]; f.Hp = Math.Min(f.MaxHp, f.Hp + give); f.Rising = false; break; }
                 case Ids.KindWall: { Walls.TryResolve(id, out int s); ref Wall w = ref Walls.items[s]; w.Hp = Math.Min(w.MaxHp, w.Hp + give); w.Rising = false; break; }
             }
-            CountBuilt(id);
+            if (!rebuilt) CountBuilt(id);
         }
 
         /// <summary>21 Nov: a building the player placed now stands finished (Stats.BuildingsBuilt); belt junctions are belt work and not counted.</summary>
@@ -185,7 +236,7 @@ namespace Hollowtide.Core
         {
             switch (Ids.Kind(site.Id))
             {
-                case Ids.KindBuilding: return Buildings.TryResolve(site.Id, out int b) && (site.Down ? Buildings.items[b].Wrecked == site.Ruin : Buildings.items[b].Rising);
+                case Ids.KindBuilding: return Buildings.TryResolve(site.Id, out int b) && (site.Down ? Buildings.items[b].Wrecked == site.Ruin : site.Mend ? !Buildings.items[b].Wrecked : Buildings.items[b].Rising);
                 case Ids.KindBelt: return BeltPieces.TryResolve(site.Id, out _);
                 case Ids.KindSplitter: return Splitters.TryResolve(site.Id, out _);
                 case Ids.KindWall: return Walls.TryResolve(site.Id, out _);
@@ -202,6 +253,7 @@ namespace Hollowtide.Core
             {
                 var site = sites[i];
                 bool stands = SiteStands(site);
+                if (stands && site.Mend) AddHp(site.Id, site.Give / site.Ticks);   // rules 101: a little every tick
                 if (stands && --site.TicksLeft > 0)
                 {
                     sites[keep] = site;
@@ -210,10 +262,10 @@ namespace Hollowtide.Core
                     continue;
                 }
                 siteAt.Remove(site.Id);
-                if (!stands) continue;
+                if (!stands || site.Mend) continue;
                 if (!site.Down)
                 {
-                    FinishFrame(site.Id, site.Give);
+                    FinishFrame(site.Id, site.Give, site.Ruin);
                     events.Add(CoreEvents.BuildDone, site.Id, site.Kind, site.Bridge ? 1 : 0, 0, site.Pos);
                     continue;
                 }

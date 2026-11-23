@@ -30,7 +30,7 @@ namespace Hollowtide.Game
             if (lack != null) return new Result(false, lack) { Cost = PriceOf(price, scale), Missing = World.MissingOf(price, scale) };
             if (!apply) return new Result(true, null) { Cost = PriceOf(price, scale), Pays = PaysFor(price, scale) };
             World.Pay(price, scale, b.Id, b.Pos);
-            b.Hp = b.MaxHp;
+            World.Mend(b.Id, missing);   // rules 101: whole at once by day, slowly at night
             events.Add((int)EventType.BuildingRepaired, b.Id, b.Kind, 0, missing, b.Pos);
             return new Result(true, null, null, b.Id) { Cost = PriceOf(price, scale), Pays = PaysFor(price, scale) };
         }

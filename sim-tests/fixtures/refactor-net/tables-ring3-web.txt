@@ -8532,6 +8532,7 @@ Tables.NightDamage = 1
 Tables.NightHp = 1
 Tables.NightSize = 1.1
 Tables.NightSpeed = 1
+Tables.NightWorkSlow = 1
 Tables.NodeKinds.count = 6
 Tables.NodeKinds[0] = "woods"
 Tables.NodeKinds[1] = "quarry"

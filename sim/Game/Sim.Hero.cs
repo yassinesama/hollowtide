@@ -262,9 +262,10 @@ namespace Hollowtide.Game
             int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
             if (rs < 0) { task = HeroTask.None; return true; }
             taskTimer += SimTime.Dt;
-            if (taskTimer >= h.LoadSecondsPerItem)
+            float perItem = h.LoadSecondsPerItem * World.WorkSlow;   // rules 101: slower at night
+            if (taskTimer >= perItem)
             {
-                taskTimer -= h.LoadSecondsPerItem;
+                taskTimer -= perItem;
                 float mended = World.RepairWall(w.Id, slotItem[rs]);
                 if (mended <= 0) { task = HeroTask.None; return true; } // whole again: the rest stays on his back
                 TakeFromSlot(rs);

@@ -345,6 +345,7 @@ namespace Hollowtide.Game
             t.RampSurchargeItem = t.Items.Find(J.S(c.Limits, "rampSurchargeItem") ?? "stone");
             t.RampSurchargePct = J.F(c.Limits, "rampSurchargePct", 20f);
             t.RampSurchargeMin = J.I(c.Limits, "rampSurchargeMin", 2);
+            t.NightWorkSlow = J.F(c.Limits, "nightWorkSlow", 1f);   // 22 Nov, rules 101: repair and rebuild at night
             g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
             if (c.Limits[profile] is JObject lp)
             {

@@ -119,6 +119,7 @@ namespace Hollowtide.Game
             if (!apply) return new Result(true, null) { Cost = price, Pays = PaysFor(cost, 0.5f), OnSlope = slope };
             World.Pay(cost, 0.5f, c.Id, at);
             World.Rebuild(c.Id);
+            World.RebuildRising(c.Id, events);   // rules 101: at night it rises slowly
             events.Add((int)EventType.BuildingPlaced, c.Id, kind, 1, 0, at);
             var rebuilt = Result.Made(c.Id);
             rebuilt.OnSlope = slope;

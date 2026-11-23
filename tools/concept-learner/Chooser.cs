@@ -83,12 +83,14 @@ namespace Hollowtide.ConceptLearner
 
     /// <summary>
     /// The chooser: a weight per concept per part of the situation. A concept runs when its score (the weights times the situation,
-    /// summed) is above zero. It starts from the base file: a concept it knows leans +1, one it turns off -1, every other weight 0; learning
+    /// summed) is above zero. It starts from the base file: a concept it knows leans +0.2, one it turns off -1, every other weight 0; learning
     /// moves the weights from there.
     /// </summary>
     public sealed class Policy
     {
-        public static string[] Concepts => PlanBot.Concepts.Select(c => c.Name).ToArray();
+        /// <summary>Every concept of this content (the fixed ones and the build: and upgrade: ones generated from the rows), set once by Use.</summary>
+        public static string[] Concepts { get; private set; } = PlanBot.Concepts.Select(c => c.Name).ToArray();
+        public static void Use(Tables t) => Concepts = PlanBot.ConceptsOf(t).Select(c => c.Name).ToArray();
         public static int Size => Concepts.Length * Situation.Size;
         public readonly double[] W;
         public Policy(double[] w) { W = w; }
@@ -105,7 +107,7 @@ namespace Hollowtide.ConceptLearner
         {
             var w = new double[Size];
             var cs = Concepts;
-            for (int c = 0; c < cs.Length; c++) w[c * Situation.Size] = from.Off.Contains(cs[c]) ? -1 : 1;
+            for (int c = 0; c < cs.Length; c++) w[c * Situation.Size] = from.Off.Contains(cs[c]) ? -1 : 0.2;   // a light leaning on, so the first generations try each concept both ways
             return w;
         }
 

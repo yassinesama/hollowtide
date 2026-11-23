@@ -58,6 +58,7 @@ namespace Hollowtide.ConceptLearner
             sb.Append(Advice(policy, rec));
             File.WriteAllText(Out("advice.txt"), sb.ToString());
             File.WriteAllText(Out("best-chooser.json"), policy.Json().ToString());
+            File.WriteAllText(Out("why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
             Console.Write(sb.ToString());
 
             // a record: the test games, sorted, each fall on the same night or later, and one later (so no game gets worse for another)

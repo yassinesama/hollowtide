@@ -13,7 +13,7 @@ while true; do
   [ -f "$here/out/stop" ] && { echo "$(date +%H:%M:%S) stop file: ending"; break; }
   i=$((i + 1))
   echo "$(date +%H:%M:%S) chunk $i"
-  make -C "$root" concept-learner-chunk ARGS="train --minutes $minutes" 2>&1 | grep -E "generation|chunk|failed|error"
+  make -C "$root" concept-learner-chunk ARGS="train --minutes $minutes --pop 24 --seeds 3" 2>&1 | grep -E "generation|chunk|failed|error"
   make -C "$root" concept-learner-chunk ARGS="eval" 2>&1 | grep -E "falls on|NEW RECORD|films:|failed|error"
   if python3 -c "import json,sys; sys.exit(0 if min(json.load(open('$here/out/record.json'))['held']) >= 8 else 1)" 2>/dev/null; then
     echo "$(date +%H:%M:%S) goal reached: every test game holds nights 1 to 8"

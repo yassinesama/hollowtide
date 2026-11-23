@@ -75,6 +75,13 @@ namespace Hollowtide.Headless
                 names.Add(($"cover:{when}:payable", "1 when the planner's wood at nightfall and the planks in the pile pay what closes every gap (the script's cheapest picks)"));
             }
         }
+        /// <summary>The last names of the cover family: what the widest gap's best answer lacks, per item of the tower rows' prices.</summary>
+        static void LacksNames(Tables T, List<(string, string)> names)
+        {
+            foreach (var when in new[] { "tonight", "next" })
+                foreach (int it in TowerPriceItems(T))
+                    names.Add(($"cover:{when}:lacks:{T.Items[it]}", $"{T.Items[it]} the pile lacks to pay the best towers for the widest gap of {(when == "tonight" ? "the coming night" : "the night after")} (0: paid, or covered)"));
+        }
 
         void MeasureTowers(List<(string, string, float)> facts)
         {
@@ -94,7 +101,7 @@ namespace Hollowtide.Headless
             facts.Add(("towers", "towers standing", towers));
             // his "use dmg as a proxy instead of tower itself": the towers need reads the share of tonight's needed damage the fed towers deal
             var cnow = coverNow ?? CoverNight(0);
-            facts.Add(("need:towers", "the lowest share of tonight's needed damage (by kind) the fed towers deal", cnow.ByKind.Values.Where(v => v.need > 0).Select(v => Math.Min(9.99f, v.have / v.need)).DefaultIfEmpty(1).Min()));
+            facts.Add(("need:damage", "the lowest share of tonight's needed damage (by kind) the fed towers deal", cnow.ByKind.Values.Where(v => v.need > 0).Select(v => Math.Min(9.99f, v.have / v.need)).DefaultIfEmpty(1).Min()));
         }
         void MeasureNights(List<(string, string, float)> facts)
         {
@@ -156,6 +163,9 @@ namespace Hollowtide.Headless
                 float woodAt = planRows != null && Best(planRows) is EconomyRow br ? br.WoodAtNightfall : St.PileByItem[St.ItemIndex("wood")];
                 int pl = St.ItemIndex("plank"); float planks = pl >= 0 ? St.PileByItem[pl] : 0;
                 facts.Add(($"cover:{when}:payable", "", woodAt >= cheapest.Item1 && planks >= cheapest.Item2 ? 1 : 0));
+                // what the best answer to the widest gap lacks, by item (the script falls back to a lesser tower without it)
+                var (gk, gn) = WidestGap(cv) is string wide ? BestFor(T, cv, wide, TowerKinds()) : (-1, 0);
+                foreach (int it in TowerPriceItems(T)) facts.Add(($"cover:{when}:lacks:{T.Items[it]}", "", gk < 0 ? 0 : LacksOf(gk, gn, it)));
             }
         }
         void MeasureWallsAndSteps(List<(string, string, float)> facts)

@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 d = json.load(open(sys.argv[1]))
 S = 9  # pixels a metre
-towers = d["need"] == "need:towers"
+towers = d["need"] == "need:damage"
 pts = [d["fire"]] + d["road"] + [s["at"] for s in d["spots"]] + d.get("belts", []) + ([] if towers else d["trees"])
 x0 = min(p[0] for p in pts) - 15; x1 = max(p[0] for p in pts) + 15
 y0 = min(p[1] for p in pts) - 15; y1 = max(p[1] for p in pts) + 15

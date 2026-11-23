@@ -144,16 +144,37 @@ namespace Hollowtide.Headless
         /// </summary>
         public static (int kind, int count) BestFor(Tables T, Coverage c, string dk, List<int> kinds)
         {
-            if (!c.ByKind.TryGetValue(dk, out var v) || v.gap <= 0.125f * v.need || !c.Group.TryGetValue(dk, out var g)) return (-1, 0);
-            var e = T.Enemies[g.enemy]; int woodItem = T.Items.Find("wood"), plankItem = T.Items.Find("plank");
-            int best = -1; float bestPer = 0, bestDps = 0;
-            foreach (int k in kinds)
+            var ranked = ClosersOf(T, c, dk, kinds);
+            return ranked.Count == 0 ? (-1, 0) : (ranked[0].kind, (int)Math.Ceiling(c.ByKind[dk].gap / ranked[0].dps));
+        }
+
+        /// <summary>Every tower kind that deals damage to that gap's group, the most damage a second per wood first (empty when covered).</summary>
+        static List<(int kind, float dps)> ClosersOf(Tables T, Coverage c, string dk, List<int> kinds)
+        {
+            var list = new List<(int kind, float dps, float per)>();
+            if (c.ByKind.TryGetValue(dk, out var v) && Open(v) && c.Group.TryGetValue(dk, out var g))
             {
-                var bk = T.Buildings[k]; float dps = TowerDps(T, bk, e, g.count);
-                float price = Math.Max(1, bk.Cost.Count(woodItem) + 2 * (plankItem >= 0 ? bk.Cost.Count(plankItem) : 0));
-                if (dps / price > bestPer) { bestPer = dps / price; best = k; bestDps = dps; }
+                var e = T.Enemies[g.enemy]; int woodItem = T.Items.Find("wood"), plankItem = T.Items.Find("plank");
+                foreach (int k in kinds)
+                {
+                    var bk = T.Buildings[k]; float dps = TowerDps(T, bk, e, g.count);
+                    float price = Math.Max(1, bk.Cost.Count(woodItem) + 2 * (plankItem >= 0 ? bk.Cost.Count(plankItem) : 0));
+                    if (dps > 0) list.Add((k, dps, dps / price));
+                }
             }
-            return best < 0 ? (-1, 0) : (best, (int)Math.Ceiling(v.gap / bestDps));
+            return list.OrderByDescending(x => x.per).Select(x => (x.kind, x.dps)).ToList();
+        }
+        /// <summary>A gap over an eighth of the need (the arithmetic is not finer than that).</summary>
+        static bool Open((float need, float have, float gap) v) => v.gap > 0.125f * v.need;
+        /// <summary>The kind of damage with the largest open gap of a night, null when all is covered.</summary>
+        static string? WidestGap(Coverage c) => c.ByKind.Where(x => Open(x.Value)).OrderByDescending(x => x.Value.gap).Select(x => x.Key).FirstOrDefault();
+        /// <summary>The items the prices of the tower kinds ask, in the items' order (read from the rows: the names of the lacks facts).</summary>
+        static List<int> TowerPriceItems(Tables T) => AllTowerKinds(T).SelectMany(k => T.Buildings[k].Cost.Items).Distinct().OrderBy(i => i).ToList();
+        /// <summary>What the pile lacks of an item to pay so many of a kind.</summary>
+        float LacksOf(int kind, int count, int item)
+        {
+            int at = St.ItemIndex(T.Items[item]);
+            return Math.Max(0, count * T.Buildings[kind].Cost.Count(item) - (at >= 0 ? St.PileByItem[at] : 0));
         }
 
         /// <summary>The tower kinds this bot may build (its stage), in the rows' order.</summary>

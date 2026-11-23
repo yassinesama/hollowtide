@@ -47,7 +47,7 @@ namespace Hollowtide.Headless
             {
                 var set = new HashSet<int>(line.Cells);
                 // the line's free straight tiles (a new junction there) and its junctions already standing on a straight run (a tower on
-                // their free side: his "towers on both sides of a line", test need:towers both-sides-of-a-junction)
+                // their free side: his "towers on both sides of a line", test need:damage both-sides-of-a-junction)
                 var junctionAt = line.Junctions.Select(j => w.Buildings.TryResolve(j, out int x) ? w.Buildings.items[x] : default).Where(b => b.Id != 0 && T.Buildings[b.Kind].Name == CommandLog.Junction)
                     .Select(b => grid.CellCentre(grid.CellOf(b.Pos))).Where(c => (set.Contains(grid.CellOf(c + new Vec2(1, 0))) && set.Contains(grid.CellOf(c + new Vec2(-1, 0)))) || (set.Contains(grid.CellOf(c + new Vec2(0, 1))) && set.Contains(grid.CellOf(c + new Vec2(0, -1))))).ToList();
                 var candidates = line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).Select(c => (c, at: grid.CellCentre(c)))

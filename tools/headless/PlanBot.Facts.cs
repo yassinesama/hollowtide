@@ -35,6 +35,7 @@ namespace Hollowtide.Headless
             CarryNames(names);
             PlaceNames(names);
             CoverNames(names);
+            LacksNames(T, names);
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));

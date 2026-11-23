@@ -19,7 +19,7 @@ namespace Hollowtide.Headless
     {
         public static readonly (string Name, string What)[] Needs =
         {
-            ("need:towers", "the towers the coming night asks for: the kind counter gives (a ballista when a tank comes, a volley tower for a crowd of runners, else an arrow tower), on a supply line with flow to spare, on the spot that covers the most of the monsters' road, high ground first"),
+            ("need:damage", "adds damage where the gap is biggest, tonight's first, then the next night's (the damage a second the wave needs less what the fed towers deal): the allowed tower kind that deals the most on that gap's hardest group per wood, the next best when it cannot go up now (it says so), beside a supply line with flow to spare, where it covers the most of the monsters' road"),
             ("need:supply", "a supply line whose towers use more than its makers give gets one more lumber camp near its start, joined to its belt"),
             ("need:walls", "a wall across the road where the most towers shoot (none where no tower reaches): wood, stone from the day before burners come, iron as soon as the pile pays it; a gate in its middle once planks allow"),
             ("need:income", "one more lumber camp on a spot out of the archers' reach (the map's safe grid) with 4 trees of its own (his minimum), nearest the fire; the belts then bring its wood"),
@@ -63,7 +63,7 @@ namespace Hollowtide.Headless
                 {
                     // his "Build the towers at dusk maybe. That's ok": the needs build through the day and the dusk, the learner reads
                     // nightfall against towers:firstshot to know when a tower is too late
-                    case "need:towers": Run(need, () => TowersNeed(need)); break;
+                    case "need:damage": Run(need, () => TowersNeed(need)); break;
                     case "need:supply": Run(need, () => LineMaker(need)); break;
                     case "need:income": Run(need, () => IncomeCamp(need)); break;
                     case "need:walls": Run(need, () => WallNeed(need)); break;
@@ -106,7 +106,7 @@ namespace Hollowtide.Headless
                 // a camp ordered under 45 s before the night has no time to be built and joined (test abbey-camps-all-joined-at-dusk: camps at
                 // 190 and 200 s stood unjoined at nightfall)
                 "need:income" => StorageWants() && SecondsToNight() >= 45 && CampRoom() > 0 ? Math.Min(1, IncomeSpots(CampsKnown()).Count) : 0,
-                "need:towers" => TowerRoom(),
+                "need:damage" => TowerRoom(),
                 // a line already getting a camp is covered from the moment it is ordered
                 "need:supply" => joining.Count > 0 || CampRoom() == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),
                 "need:walls" => WallRoom(),

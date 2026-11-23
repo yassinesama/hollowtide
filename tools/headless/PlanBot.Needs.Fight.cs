@@ -35,22 +35,43 @@ namespace Hollowtide.Headless
 
         void TowersNeed(string need)
         {
-            // his coverage: the kind of damage with the largest gap tonight (else tomorrow's), and the tower the stage allows that deals it best
-            // per wood; with no gap, counter's kind as before
-            string kind = CounterKind();
+            // his coverage: the kind of damage with the largest gap tonight (else tomorrow's), and the towers the stage allows that deal it, the
+            // best per wood first; with no gap, counter's kind as before
+            var kinds = new List<int>(); string forGap = "counter's pick";
             foreach (var cv in new[] { CoverNight(0), CoverNight(1) })
             {
-                var dk = cv.ByKind.Where(x => x.Value.gap > 0.125f * x.Value.need).OrderByDescending(x => x.Value.gap).Select(x => x.Key).FirstOrDefault();
-                if (dk == null) continue;
-                var (bk, _) = BestFor(T, cv, dk, TowerKinds());
-                if (bk >= 0) { kind = T.Buildings[bk].Name; break; }
+                if (WidestGap(cv) is not string dk) continue;
+                kinds = ClosersOf(T, cv, dk, TowerKinds()).Select(x => x.kind).ToList();
+                if (kinds.Count > 0) { forGap = $"best for the {dk} gap of {cv.ByKind[dk].gap:0} damage a second"; break; }
             }
-            if (kind == "") { Blocked(need, "no tower kind allowed"); return; }
-            int before = Log.Count;
-            BuildOnLine(need, T.FindBuilding(kind), RoadNear(45));
-            // the kind counter asks cannot be paid yet: an arrow tower now rather than nothing (test need:towers covers-the-most-road)
-            if (kind != "arrow_tower" && !Barred("arrow_tower") && !Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
-                BuildOnLine(need, T.FindBuilding("arrow_tower"), RoadNear(45));
+            if (kinds.Count == 0)
+            {
+                string pick = CounterKind();
+                if (pick == "") { Blocked(need, "no tower kind allowed"); return; }
+                kinds.Add(T.FindBuilding(pick));
+                if (pick != "arrow_tower" && !Barred("arrow_tower")) kinds.Add(T.FindBuilding("arrow_tower"));
+            }
+            // the best cannot go up now (its price, its line): the next best rather than nothing, and it says so (test need:damage fallback-says-what-it-lacks)
+            foreach (int k in kinds)
+            {
+                int before = Log.Count;
+                BuildOnLine(need, k, RoadNear(45));
+                if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
+                {
+                    if (k != kinds[0]) SayFallback(need, kinds[0], k, forGap);
+                    return;
+                }
+            }
+        }
+        /// <summary>The tower need built (or lengthened a line for) another kind than the gap's best: which, and what the best lacked.</summary>
+        void SayFallback(string need, int best, int built, string forGap)
+        {
+            var missing = TowerPriceItems(T).Select(i => (i, n: LacksOf(best, 1, i))).Where(x => x.n > 0).Select(x => $"{x.n:0} {T.Items[x.i]}").ToList();
+            string why = missing.Count > 0 ? "lacks " + string.Join(", ", missing) : "no place or line for it";
+            string line = $"{Words(T.Buildings[best].Name)} ({forGap}) not built: {why}; {Words(T.Buildings[built].Name)} instead";
+            // not tagged as an act: it would count as one
+            Log.Add($"fallback of {need}: day {St.Clock.Day} t={St.Clock.Tick / 20}s {line}");
+            Blocked(need, line);
         }
 
         /// <summary>

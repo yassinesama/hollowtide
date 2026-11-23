@@ -114,7 +114,7 @@ namespace Hollowtide.Headless
             var w = sim.World; var grid = w.Grid;
             var fire = St.Hearthfire.Pos;
             var fullRoad = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
-            // toward the road where the monsters still come (12 to 35 m from the fire), not its end at the fire (test need:towers lengthens-a-full-line)
+            // toward the road where the monsters still come (12 to 35 m from the fire), not its end at the fire (test need:damage lengthens-a-full-line)
             var outer = road.Where(q => Vec2.Dist(q, fire) >= 12 && Vec2.Dist(q, fire) <= 35).ToList();
             if (outer.Count == 0) return false;
             // the line's tile furthest out from the fire first, so it grows down the road (his one straight belt down the road)

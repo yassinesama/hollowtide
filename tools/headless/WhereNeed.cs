@@ -53,18 +53,18 @@ namespace Hollowtide.Headless
                     spots.Add(new JObject { ["at"] = P(p), ["own"] = Math.Round(share, 1), ["trees"] = new JArray(own.Select(P)) });
                 }
             }
-            else if (need == "need:towers")
+            else if (need == "need:damage")
             {
                 // the script's own answers in a played day: the towers need (and the supply need, so a starved line gets its camp) asked every
                 // round on the map at its start with a deep pile, until the towers need says no or the day ends; the towers it put up, in order
                 var mj = JObject.Parse(File.ReadAllText(Path.Combine(contentDir, "maps", map + ".json")));
                 mj["startPile"] = new JObject { ["wood"] = 3000 };
                 var sim2 = Sim.Create(MapData.FromJson(mj.ToString(), map), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var bot2 = new PlanBot(sim2, new PlanBot.Plan { Name = "where", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:towers" ? 2 : c == "need:supply" ? 1 : 0 });
+                var bot2 = new PlanBot(sim2, new PlanBot.Plan { Name = "where", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:supply" ? 1 : 0 });
                 bot2.Live = bot.Live;
                 for (int t = 0; t < 600 * SimTime.TicksPerSecond && sim2.State.Clock.Phase != Phase.Night; t++) { bot2.Step(); sim2.Tick(); }
                 var w2 = sim2.World; var g2 = w2.Grid;
-                foreach (var line in bot2.Log.Where(l => l.StartsWith("[need:towers]") && l.Contains(" tower at (")))
+                foreach (var line in bot2.Log.Where(l => l.StartsWith("[need:damage]") && l.Contains(" tower at (")))
                 {
                     int i0 = line.IndexOf(" tower at (") + 11; int i1 = line.IndexOf(')', i0);
                     var xy = line.Substring(i0, i1 - i0).Split(',');
@@ -82,11 +82,11 @@ namespace Hollowtide.Headless
                 o["junctions"] = js;
                 o["camps"] = new JArray(SenseRules.Camps(sim2).Select(P));
                 o["towersStanding"] = new JArray(Enumerable.Range(0, w2.Buildings.High).Where(s => w2.Buildings.IsAlive(s) && St(w2, s)).Select(s => P(w2.Buildings.items[s].Pos)));
-                o["saysNo"] = bot2.SpotsLeft("need:towers") == 0;
-                o["why"] = string.Join(" / ", bot2.Skipped.Where(l => l.Contains("need:towers")).TakeLast(2));
+                o["saysNo"] = bot2.SpotsLeft("need:damage") == 0;
+                o["why"] = string.Join(" / ", bot2.Skipped.Where(l => l.Contains("need:damage")).TakeLast(2));
                 bool St(World ww, int s) => sim2.State.IsTower(ww.Buildings.items[s]);
             }
-            else { Console.WriteLine($"where: {need} is not drawn yet (need:income and need:towers are)"); return 1; }
+            else { Console.WriteLine($"where: {need} is not drawn yet (need:income and need:damage are)"); return 1; }
             o["spots"] = spots;
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(json))!);
             File.WriteAllText(json, o.ToString(Newtonsoft.Json.Formatting.None));

@@ -154,9 +154,9 @@ namespace Hollowtide.Headless
             {
                 var sim = OpenLine(200).Make(set);
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
-                for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Phase == Phase.Night && Acts(bot, "need:towers") > 0); t++) { bot.Step(); sim.Tick(); }
-                return Acts(bot, "need:towers") > 0 && sim.State.Clock.Phase == Phase.Night ? null : $"towers never acted at night (phase {sim.State.Clock.Phase}): " + string.Join("; ", bot.Skipped);
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Phase == Phase.Night && Acts(bot, "need:damage") > 0); t++) { bot.Step(); sim.Tick(); }
+                return Acts(bot, "need:damage") > 0 && sim.State.Clock.Phase == Phase.Night ? null : $"towers never acted at night (phase {sim.State.Clock.Phase}): " + string.Join("; ", bot.Skipped);
             }),
             // The shared fix for scripts that read the roads before they exist (the safe grid, then the tower spots): no need acts before the roads are known.
             ("needs wait-for-the-roads", set =>
@@ -186,7 +186,7 @@ namespace Hollowtide.Headless
                 var scene = FullLine(300); scene.Night1.Add(("runner", 12));
                 var sim = scene.Make(set);
                 PlanBot? bot = null; int checks = 0; string? bad = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => { var f = b.Facts(); return c == "need:towers" ? 1 : c == "hero:stand" ? 1 : 0; } });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => { var f = b.Facts(); return c == "need:damage" ? 1 : c == "hero:stand" ? 1 : 0; } });
                 for (int t = 0; t < 600 * SimTime.TicksPerSecond && bad == null && sim.State.Clock.Day < 2; t++)
                 {
                     bot.Step(); sim.Tick();

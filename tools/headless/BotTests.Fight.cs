@@ -41,9 +41,9 @@ namespace Hollowtide.Headless
             }),
             // His "preferable on height and cover the most walking distance of monsters": on the start line (fire to y -16.5 along x -4.5,
             // the road along x 2 from y -44), the tower goes toward the monsters' side, not by the fire.
-            ("need:towers covers-the-most-road", set =>
+            ("need:damage covers-the-most-road", set =>
             {
-                var (sim, bot) = PlayNeeds(set, OpenLine(200), NeedTimes("need:towers", 1), 60);
+                var (sim, bot) = PlayNeeds(set, OpenLine(200), NeedTimes("need:damage", 1), 60);
                 var fresh = New(sim, "arrow_tower", StartTower);
                 if (fresh.Count != 1) return $"{fresh.Count} towers: " + string.Join("; ", bot.Skipped);
                 return fresh[0].at.y <= -10 ? null : $"the tower stands at ({fresh[0].at.x:0},{fresh[0].at.y:0}), by the fire, not down the line toward the road";
@@ -84,14 +84,14 @@ namespace Hollowtide.Headless
             }),
             // His stage 1, "wood first supply + arrow towers only": with "allow" [lumber_camp, arrow_tower], a night of runners still gets an
             // arrow tower, never the volley tower counter would ask for.
-            ("need:towers stage-allows-arrow-only", set =>
+            ("need:damage stage-allows-arrow-only", set =>
             {
                 var scene = OpenLine(300);
                 scene.Pile["plank"] = 100;
                 scene.Night1.Add(("runner", 40));
                 var sim = scene.Make(set);
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
                 for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 if (Standing(sim, "volley_tower").Any()) return "a volley tower stands in stage 1";
                 return New(sim, "arrow_tower", StartTower).Count == 1 ? null : "no arrow tower: " + string.Join("; ", bot.Skipped);
@@ -118,12 +118,12 @@ namespace Hollowtide.Headless
                 return far.Count == 0 ? null : $"{far.Count} wall pieces out of the tower's reach ({reach:0} m)";
             }),
             // His "Build the towers at dusk maybe. That's ok" (23 Nov): a tower asked at mid dusk on a line with room holds shots when the night starts.
-            ("need:towers dusk-tower-holds-shots-at-night", set =>
+            ("need:damage dusk-tower-holds-shots-at-night", set =>
             {
                 var sim = OpenLine(200).Make(set);
                 bool ask = false; float duskStart = -1;
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => ask && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => ask && c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
                 for (int t = 0; t < 1200 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++)
                 {
                     if (sim.State.Clock.Phase == Phase.Dusk) { if (duskStart < 0) duskStart = sim.State.Clock.SecondsLeftInPhase; ask = sim.State.Clock.SecondsLeftInPhase <= duskStart / 2; }
@@ -136,11 +136,11 @@ namespace Hollowtide.Headless
             }),
             // Concept learner, 23 Nov, fault F (9 of 12 towers in a ring round the fire): with the line only round the base, the next towers
             // still each reach the road 10 m or more from the fire (the line lengthened toward the road).
-            ("need:towers reach-the-road-ahead", set =>
+            ("need:damage reach-the-road-ahead", set =>
             {
                 // fault D too ("no free tile beside a line"): the line is a stub by the fire, so it must be lengthened for the towers
                 var scene = OpenLine(400); scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -4.5f) };
-                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 4), 200);
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:damage", 4), 200);
                 var fresh = New(sim, "arrow_tower", StartTower);
                 if (fresh.Count < 2) return $"{fresh.Count} towers at {At(fresh)}: " + string.Join("; ", bot.Skipped) + " | " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need")).Take(6));
                 var near = fresh.Where(t => Vec2.Dist(t.at, sim.State.Hearthfire.Pos) < 10).ToList();
@@ -154,7 +154,7 @@ namespace Hollowtide.Headless
                 var scene = OpenLine(100);
                 scene.Night1.Add(("runner", 40));
                 var sim = scene.Make(set);
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (_, c) => c == "need:towers" ? 1 : 0 });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (_, c) => c == "need:damage" ? 1 : 0 });
                 var lastBy = new Dictionary<int, int>(); int heroKills = 0;
                 for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
                 {
@@ -186,7 +186,7 @@ namespace Hollowtide.Headless
                 scene.Options = new SimOptions { HeroDoesNotAttack = true };
                 var sim = scene.Make(set);
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
                 var lastBy = new Dictionary<int, int>(); int heroKills = 0;
                 for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
                 {
@@ -198,7 +198,7 @@ namespace Hollowtide.Headless
                     }
                 }
                 if (heroKills > 0) return $"the hero killed {heroKills}";
-                return Acts(bot, "need:towers") > 0 ? null : "no tower ordered at night with the hero an extra: " + string.Join("; ", bot.Skipped);
+                return Acts(bot, "need:damage") > 0 ? null : "no tower ordered at night with the hero an extra: " + string.Join("; ", bot.Skipped);
             }),
             // His stage 1, "to build one more on top of it is accepted too": with the map's own palisade and gate standing and a palisade allowed,
             // walls asked add a piece inside the towers' reach and never rebuild a standing one.
@@ -224,11 +224,11 @@ namespace Hollowtide.Headless
             }),
             // The bench's oddity (23 Nov: with three towers asked the third never fired, the crowd held at the map's wall): every tower the need
             // puts up reaches the road just outside the map's wall, where the crowd stands.
-            ("need:towers reach-the-crowd-at-the-wall", set =>
+            ("need:damage reach-the-crowd-at-the-wall", set =>
             {
                 var scene = OpenLine(400);
                 scene.Buildings.Add(("lumber_camp", new Vec2(-11, -7), 0));   // a second camp on the line's start: room for three towers
-                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 3), 120);
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:damage", 3), 120);
                 var fresh = New(sim, "arrow_tower", StartTower);
                 if (fresh.Count < 3) return $"{fresh.Count} towers: " + string.Join("; ", bot.Skipped);
                 var crowd = new Vec2(2.5f, -18);
@@ -237,11 +237,11 @@ namespace Hollowtide.Headless
             }),
             // Concept learner, night 2 trail: the line was lengthened along x 5.5, 3.5 m from the road (x 2), and towers put up at x 4, beside the
             // road; none of them ever got wood. X
-            ("need:towers keeps-off-the-road", set =>
+            ("need:damage keeps-off-the-road", set =>
             {
                 var scene = OpenLine(900); scene.Buildings.Add(("lumber_camp", new Vec2(-11, -7), 0));
                 var first = scene.Make(set); var startCells = new HashSet<int>(PlanBot.LinesOf(first).SelectMany(l => l.Cells));
-                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 12), 240);
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:damage", 12), 240);
                 var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
                 var grid = sim.World.Grid;
                 var near = PlanBot.LinesOf(sim).SelectMany(l => l.Cells).Where(c => !startCells.Contains(c)).Select(c => grid.CellCentre(c)).Where(c => road.Any(q => Vec2.Dist(q, c) < 3.6f)).ToList();
@@ -406,6 +406,27 @@ namespace Hollowtide.Headless
                 var (_, n2) = PlanBot.BestFor(T, PlanBot.Cover(T, sim.Content.Hero, rows, new List<int>(), kinds), "blast", kinds);
                 T.Buildings[arrow].FeedByItem[wood].Damage *= 2f;
                 return n2 >= 2 * n1 - 1 && n2 <= 2 * n1 + 1 ? null : $"arrow towers to close night 2: {n1} at full damage, {n2} at half";
+            }),
+            // The silent fallback (23 Nov): the blast gap's best tower could not be paid and the script quietly built another. It says which and what
+            // is lacking, a fact tells the brain (cover:tonight:lacks:<item>), and with the goods in the pile the best tower itself goes up.
+            ("need:damage fallback-says-what-it-lacks", set =>
+            {
+                (Sim sim, PlanBot bot, Dictionary<string, float> first) Go(int planks)
+                {
+                    var scene = OpenLine(300); scene.Pile["plank"] = planks; scene.Night1.Add(("runner", 40));
+                    var sim = scene.Make(set); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
+                    var first = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                    for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    return (sim, bot, first);
+                }
+                var none = Go(0); var some = Go(100);
+                if (New(none.sim, "arrow_tower", StartTower).Count != 1) return "no planks: no arrow tower either: " + string.Join("; ", none.bot.Skipped);
+                if (!none.bot.Log.Any(l => l.Contains("volley tower") && l.Contains("plank"))) return "fell back without a word: " + string.Join("; ", none.bot.Log);
+                if (!none.first.TryGetValue("cover:tonight:lacks:plank", out float lacks) || lacks <= 0) return $"no planks: cover:tonight:lacks:plank reads {lacks}";
+                if (some.first["cover:tonight:lacks:plank"] != 0) return $"100 planks: cover:tonight:lacks:plank reads {some.first["cover:tonight:lacks:plank"]}";
+                if (!Standing(some.sim, "volley_tower").Any()) return "100 planks: no volley tower: " + string.Join("; ", some.bot.Skipped);
+                return some.bot.Log.Any(l => l.Contains("instead")) ? "100 planks: says it fell back" : null;
             }),
         };
     }

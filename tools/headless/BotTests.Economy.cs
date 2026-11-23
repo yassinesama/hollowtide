@@ -111,7 +111,7 @@ namespace Hollowtide.Headless
             // Concept learner, 23 Nov, fault H (towers empty 26 to 54 s with 11 camps): a line that also runs on to the fire must feed its towers
             // first (his overflow: towers first, the rest to the base). One camp far out, its belt down to the fire; two towers asked by day; a
             // night of runners: no new tower stands empty more than 10 s.
-            ("need:towers line-to-the-fire-feeds-towers-first", set =>
+            ("need:damage line-to-the-fire-feeds-towers-first", set =>
             {
                 var scene = new Scene();
                 scene.Grove(new Vec2(-16, -27), 4);
@@ -121,7 +121,7 @@ namespace Hollowtide.Headless
                 scene.Night1.Add(("runner", 60));
                 var sim = scene.Make(set);
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => c == "need:towers" && Acts(bot!, c) < 2 ? 1 : 0 });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 2 ? 1 : 0 });
                 for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
                 if (bot.Nights.Count == 0) return "no night";
                 var n = bot.Nights[0];
@@ -130,7 +130,7 @@ namespace Hollowtide.Headless
                 int ak = sim.Content.Tables.FindBuilding("arrow_tower");
                 var probe = new Building { Kind = ak, Pos = new Vec2(-3, -10) };
                 string see = $" sees from (-3,-10): {SenseRules.SeesRoad(sim, probe, null)}, reach {sim.World.TowerReach(probe):0}, check {sim.Check(new PlaceBuilding("arrow_tower", new Vec2(-3, -10), 0)).Reason}";
-                string dbg = $"{see} spots:towers {ff["spots:towers"]}, lines {string.Join(",", PlanBot.LinesOf(sim).Select(l => $"{l.Makers.Count}m {l.Cells.Count}c {l.Given:0}/{l.Used:0}"))}, roads {sim.State.EnemyRoad.Count} pts {string.Join("/", sim.State.EnemyRoad.Select(r => r.Points.Count))}";
+                string dbg = $"{see} spots:damage {ff["spots:damage"]}, lines {string.Join(",", PlanBot.LinesOf(sim).Select(l => $"{l.Makers.Count}m {l.Cells.Count}c {l.Given:0}/{l.Used:0}"))}, roads {sim.State.EnemyRoad.Count} pts {string.Join("/", sim.State.EnemyRoad.Select(r => r.Points.Count))}";
                 if (n.Towers.Count != 2) return string.Join(" | ", bot.Log.Where(l => l.Contains("need") || l.StartsWith("[")).Take(8)) + $" ;; {n.Towers.Count} towers at night{dbg} (road points {rd.Count}, first {(rd.Count > 0 ? $"({rd[0].x:0},{rd[0].y:0})" : "-")}, last {(rd.Count > 0 ? $"({rd[^1].x:0},{rd[^1].y:0})" : "-")}): " + n.Line() + " " + string.Join("; ", bot.Skipped);
                 var empty = n.Towers.Values.Where(t => t.EmptySeconds > 10).ToList();
                 return empty.Count == 0 ? null : "towers empty at night: " + n.Line();
@@ -232,7 +232,7 @@ namespace Hollowtide.Headless
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var order = new Dictionary<string, double> { ["need:towers"] = 4, ["need:supply"] = 3, ["need:income"] = 2 };
+                var order = new Dictionary<string, double> { ["need:damage"] = 4, ["need:supply"] = 3, ["need:income"] = 2 };
                 var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => c == "need:planks" ? (b.Game.State.Clock.Day >= 2 ? 9 : 0) : order.GetValueOrDefault(c) });
                 bot.Live = SenseRules.LiveRifts(sim, dir);
                 int offeredAt = -1;
@@ -308,7 +308,7 @@ namespace Hollowtide.Headless
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (_, c) => c == "need:income" ? 2 : c == "need:towers" ? 1 : 0 });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (_, c) => c == "need:income" ? 2 : c == "need:damage" ? 1 : 0 });
                 bot.Live = SenseRules.LiveRifts(sim, dir);
                 for (int t = 0; t < 400 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); sim.Tick(); }
                 var lone = Standing(sim, "lumber_camp").Where(c => { var (js, cs) = (new List<int>(), new List<int>()); sim.World.OutputNetwork(c.id, js, cs); return js.Count == 0 && cs.Count == 0; }).ToList();
@@ -316,12 +316,12 @@ namespace Hollowtide.Headless
             }),
             // Concept learner, 23 Nov, night 2: 16 of 24 towers never fired, all put up on day 2 east of the road and empty 27 to 92 s. The abbey
             // over two days with the needs asked in a fixed order: at the second nightfall every tower that stood 30 s or more holds shots.
-            ("need:towers abbey-day-2-towers-fed-at-nightfall", set =>
+            ("need:damage abbey-day-2-towers-fed-at-nightfall", set =>
             {
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var order = new Dictionary<string, double> { ["need:towers"] = 4, ["need:supply"] = 3, ["need:income"] = 2, ["need:planks"] = 1 };
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => b.Game.State.Clock.Day >= 2 && c == "need:towers" ? 9 : order.GetValueOrDefault(c) });   // towers mostly on day 2, as the learner's game
+                var order = new Dictionary<string, double> { ["need:damage"] = 4, ["need:supply"] = 3, ["need:income"] = 2, ["need:planks"] = 1 };
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => b.Game.State.Clock.Day >= 2 && c == "need:damage" ? 9 : order.GetValueOrDefault(c) });   // towers mostly on day 2, as the learner's game
                 bot.Live = SenseRules.LiveRifts(sim, dir);
                 var stoodAt = new Dictionary<int, int>();
                 for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2 && sim.State.Clock.Phase == Phase.Night); t++)
@@ -332,18 +332,18 @@ namespace Hollowtide.Headless
                 int now = (int)sim.TickCount;
                 var empty = stoodAt.Where(kv => now - kv.Value >= 30 * SimTime.TicksPerSecond && sim.World.Buildings.TryResolve(kv.Key, out int x) && (sim.World.Buildings.items[x].Shots == null || sim.World.Buildings.items[x].Shots.Sum() == 0))
                                    .Select(kv => { sim.World.Buildings.TryResolve(kv.Key, out int x); return sim.World.Buildings.items[x].Pos; }).ToList();
-                return empty.Count == 0 ? null : $"{empty.Count} of {stoodAt.Count} towers empty at the second nightfall: " + string.Join(", ", empty.Select(p => $"({p.x:0},{p.y:0})")) + " | " + string.Join("; ", bot.Log.Where(l => (l.StartsWith("[need:towers]") || l.StartsWith("[belts]") || l.StartsWith("[need:supply]")) && (l.Contains("(7,") || l.Contains("(10,") || l.Contains("lengthen") || l.Contains("(7.5") || l.Contains("(8.5"))).Take(10))+ " | " + string.Join("; ", bot.Skipped.TakeLast(3));
+                return empty.Count == 0 ? null : $"{empty.Count} of {stoodAt.Count} towers empty at the second nightfall: " + string.Join(", ", empty.Select(p => $"({p.x:0},{p.y:0})")) + " | " + string.Join("; ", bot.Log.Where(l => (l.StartsWith("[need:damage]") || l.StartsWith("[belts]") || l.StartsWith("[need:supply]")) && (l.Contains("(7,") || l.Contains("(10,") || l.Contains("lengthen") || l.Contains("(7.5") || l.Contains("(8.5"))).Take(10))+ " | " + string.Join("; ", bot.Skipped.TakeLast(3));
             }),
             // Night 2 trail: a line "lengthened" from a belt's first tile (beside its camp) laid a belt fed by nothing, and towers on it never fired.
             // A camp far from the fire, its belt to the fire; towers asked until the line grows: every new tower is fed.
-            ("need:towers never-grows-from-a-belts-start", set =>
+            ("need:damage never-grows-from-a-belts-start", set =>
             {
                 var scene = new Scene();
                 scene.Grove(new Vec2(-16, -27), 4);
                 scene.Buildings.Add(("lumber_camp", new Vec2(-11, -21), 0));
                 scene.Belts.Add(new List<Vec2> { new Vec2(-10.5f, -21.5f), new Vec2(-4.5f, -21.5f), new Vec2(-4.5f, 1.5f), new Vec2(-3.5f, 1.5f) });
                 scene.Pile["wood"] = 400;
-                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 4), 150);
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:damage", 4), 150);
                 var fresh = Standing(sim, "arrow_tower").ToList();
                 var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
                 return hungry.Count == 0 ? null : $"{hungry.Count} of {fresh.Count} towers unfed: {At(hungry)}; " + string.Join("; ", bot.Log.Where(l => l.Contains("lengthen")).Take(3));

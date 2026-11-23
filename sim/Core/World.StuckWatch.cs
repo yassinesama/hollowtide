@@ -90,8 +90,42 @@ namespace Hollowtide.Core
                 if (Walls.IsAlive(w) && Vec2.Dist(pos, ClosestOnSegment(pos, Walls.items[w].From, Walls.items[w].To)) <= k.Radius + StuckRoom) return false;
             for (int b = 0; b < Buildings.High; b++)
                 if (Buildings.IsAlive(b) && !Buildings.items[b].Wrecked && RectGap(pos, Buildings.items[b]) <= k.Radius + StuckRoom) return false;
+            if (QueuedAtAFight(s, pos)) return false;   // 23 Nov: packed in a crowd whose front breaks a wall: waiting its turn
             return RoadClear(s, pos, StuckLookCells);   // one queued at a wall it or others break or pile is waiting, not stuck
         }
+
+        /// <summary>
+        /// 23 Nov (map's abbey NightTrials run on rules 106: fifteen runners packed behind four breaking a wall, the road of the ones behind
+        /// already round the wall's end, all "walking", none moving): one in a crowd that reaches, body to body, an enemy striking something
+        /// is queued. Body to body: centres within both bodies plus QueueGap. At most QueueLook enemies are visited.
+        /// </summary>
+        internal bool QueuedAtAFight(int s, Vec2 pos)
+        {
+            var e = Enemies;
+            var seen = queueSeen ??= new List<int>(QueueLook);
+            seen.Clear();
+            seen.Add(s);
+            for (int i = 0; i < seen.Count && seen.Count < QueueLook; i++)
+            {
+                int a = seen[i];
+                float ra = Tables.Enemies[e.kind[a]].Radius;
+                for (int o = 0; o < e.High && seen.Count < QueueLook; o++)
+                {
+                    if (!e.IsAlive(o) || e.hp[o] <= 0 || seen.Contains(o)) continue;
+                    float reach = ra + Tables.Enemies[e.kind[o]].Radius + QueueGap;
+                    float dx = e.x[o] - e.x[a], dy = e.y[o] - e.y[a];
+                    if (dx * dx + dy * dy > reach * reach) continue;
+                    if (e.state[o] == (byte)EnemyState.Attacking && e.targetId[o] != 0) return true;
+                    seen.Add(o);
+                }
+            }
+            return false;
+        }
+
+        [NotSaved] List<int>? queueSeen;
+        /// <summary>The most enemies a queue is followed through, and the gap between two bodies that still counts as touching (metres).</summary>
+        const int QueueLook = 64;
+        const float QueueGap = 0.6f;
 
         /// <summary>Some enemy is striking this wall or building now (those queued behind it wait their turn).</summary>
         bool SomeoneStrikes(int targetId)

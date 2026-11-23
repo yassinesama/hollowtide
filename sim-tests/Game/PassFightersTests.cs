@@ -90,5 +90,37 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(now.stuck);
             Assert.True(now.struck > 0, "now it reaches the wall");
         }
+
+        /// <summary>
+        /// 23 Nov (map's abbey NightTrials run on rules 106: fifteen runners packed behind four breaking a wall, the road of the ones behind
+        /// round the wall's end): the stuck watch counts one in a crowd that reaches, body to body, an enemy striking something as queued.
+        /// A chain of packed walkers behind a runner striking a wall: each is queued; one standing alone 10 m off is not.
+        /// </summary>
+        [Fact]
+        public void A_walker_packed_behind_a_crowd_breaking_a_wall_is_queued_not_stuck()
+        {
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            Assert.True(sim.Apply(new DebugGive("wood", 900)).Ok);
+            var h = sim.State.Hearthfire.Pos;
+            Assert.True(sim.Apply(new PlaceWall(h + new Vec2(-6, 12), h + new Vec2(6, 12), "palisade")).Ok);
+            G.Run(sim, 20 * 3);
+            var w = sim.World;
+            int runner = sim.Content.Tables.FindEnemy("runner");
+            float r = sim.Content.Tables.Enemies[runner].Radius;
+            int wall = 0; for (int i = 0; i < w.Walls.High; i++) if (w.Walls.IsAlive(i)) { wall = w.Walls.items[i].Id; break; }
+            var ids = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 6; i++) ids.Add(w.SpawnEnemy(runner, h + new Vec2(0, 12.6f + i * (2 * r + 0.3f)), -1));   // a file north of the wall, touching
+            w.Enemies.TryResolve(ids[0], out int front);
+            w.Enemies.state[front] = (byte)EnemyState.Attacking; w.Enemies.targetId[front] = wall;
+            int alone = w.SpawnEnemy(runner, h + new Vec2(10, 30), -1);
+            w.Enemies.TryResolve(ids[5], out int last);
+            w.Enemies.TryResolve(alone, out int al);
+            Assert.True(w.QueuedAtAFight(last, new Vec2(w.Enemies.x[last], w.Enemies.y[last])), "the last of the file waits its turn");
+            Assert.False(w.QueuedAtAFight(al, new Vec2(w.Enemies.x[al], w.Enemies.y[al])), "one standing alone is not queued");
+            w.Enemies.state[front] = (byte)EnemyState.Walking; w.Enemies.targetId[front] = 0;
+            Assert.False(w.QueuedAtAFight(last, new Vec2(w.Enemies.x[last], w.Enemies.y[last])), "nobody strikes: no queue");
+        }
     }
 }

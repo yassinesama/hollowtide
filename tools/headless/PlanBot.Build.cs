@@ -19,19 +19,22 @@ namespace Hollowtide.Headless
     public sealed partial class PlanBot
     {
         /// <summary>Every concept of this content: the fixed ones (Concepts), then build:&lt;kind&gt; and upgrade:&lt;kind&gt; from the rows.</summary>
-        public static List<(string Name, string What)> ConceptsOf(Tables T)
+        public static List<(string Name, string What)> ConceptsOf(Tables T, ICollection<string>? exclude = null)
         {
             var list = new List<(string, string)>(Concepts);
-            foreach (var k in Buildable(T))
+            // a kind the plan excludes has no concept, and "depot" (which puts up storehouses) goes when the storehouse is excluded
+            if (exclude != null && exclude.Contains("storehouse")) list.RemoveAll(c => c.Item1 == "depot");
+            foreach (var k in Buildable(T).Where(k => exclude == null || !exclude.Contains(T.Buildings[k].Name)))
                 list.Add(("build:" + T.Buildings[k].Name, $"puts up one more {Words(T.Buildings[k].Name)} {WhereText(T, k)}"));
-            foreach (var t in T.Traps)
+            foreach (var t in T.Traps.Where(t => exclude == null || !exclude.Contains(t.Name)))
                 list.Add(("build:" + t.Name, $"lays a {Words(t.Name)} on the road the monsters walk, in front of the towers"));
-            foreach (var k in Buildable(T).Where(k => T.Buildings[k].Tiers != null && T.Buildings[k].Tiers.Length > 0))
+            foreach (var k in Buildable(T).Where(k => (exclude == null || !exclude.Contains(T.Buildings[k].Name)) && T.Buildings[k].Tiers != null && T.Buildings[k].Tiers.Length > 0))
                 list.Add(("upgrade:" + T.Buildings[k].Name, $"takes the least upgraded {Words(T.Buildings[k].Name)} up its next step"));
+            list.Add(("line:maker", "a supply line that gives less than its towers use gets one more lumber camp at its start, joined to its belt"));
             return list;
         }
         /// <summary>A generated concept's name (build: or upgrade:), not in the fixed list: known to every content.</summary>
-        public static bool IsGenerated(string name) => name.StartsWith("build:") || name.StartsWith("upgrade:");
+        public static bool IsGenerated(string name) => name.StartsWith("build:") || name.StartsWith("upgrade:") || name.StartsWith("line:");
 
         static string Words(string kind) => kind.Replace('_', ' ');
         static string? Word(Tables T, int k) => (T.Buildings[k] as GameBuildingKind)?.ContentKind;
@@ -49,7 +52,7 @@ namespace Hollowtide.Headless
 
         static string WhereText(Tables T, int k) => T.Buildings[k].Role switch
         {
-            BuildingRole.Tower => "beside the road the monsters walk, where it sees it, high ground first",
+            BuildingRole.Tower => "beside a supply line with flow to spare (a junction on its belt), nearest the road where it sees it",
             BuildingRole.Extractor => "on its own node nearest the fire, out of an archer's shot of the road",
             BuildingRole.Storehouse => "by the towers, off the road",
             BuildingRole.Unloader => "touching a storehouse",
@@ -62,12 +65,12 @@ namespace Hollowtide.Headless
         /// <summary>Each round (Mend): every generated concept the bot knows and the chooser picks, one act each.</summary>
         void Generated()
         {
-            generated ??= ConceptsOf(T).Where(c => IsGenerated(c.Name)).ToList();
-            Supply();
+            generated ??= ConceptsOf(T, plan.Exclude).Where(c => IsGenerated(c.Name)).ToList();
             foreach (var (name, _) in generated)
             {
                 if (!Knows(name)) continue;
-                if (name.StartsWith("upgrade:")) Run(name, () => UpgradeKind(name, name.Substring(8)));
+                if (name == "line:maker") Run(name, () => LineMaker(name));
+                else if (name.StartsWith("upgrade:")) Run(name, () => UpgradeKind(name, name.Substring(8)));
                 else if (St.Clock.Phase == Phase.Day && !LateDay) Run(name, () => BuildKind(name, name.Substring(6)));
             }
         }
@@ -101,9 +104,10 @@ namespace Hollowtide.Headless
             // stands, nothing else spends the wood the first camp needs (SenseRules.FirstCampWood)
             if (T.Buildings[k].Name != "lumber_camp" && SenseRules.FirstCampWood(sim) is int keep && T.Buildings[k].Cost.Count(St.ItemIndex("wood")) > 0
                 && St.PileByItem[St.ItemIndex("wood")] - T.Buildings[k].Cost.Count(St.ItemIndex("wood")) < keep) { Blocked(concept, $"keeps {keep} wood for the first lumber camp"); return; }
+            // 23 Nov (his "one belt should feed many towers"): a tower goes only beside a supply line with flow to spare
+            if (T.Buildings[k].Role == BuildingRole.Tower) { BuildOnLine(concept, k, road); return; }
             IEnumerable<Vec2> spots = T.Buildings[k].Role switch
             {
-                BuildingRole.Tower => TowerSpots(k, road),
                 BuildingRole.Extractor => NodeSpots(k, road),
                 BuildingRole.Storehouse => Ring(TowersCentre() ?? fire, 3, 10).Where(p => OffRoad(p, road, 4)).OrderBy(p => Vec2.Dist(p, TowersCentre() ?? fire)),
                 BuildingRole.Unloader => StoreSpots(),
@@ -122,61 +126,12 @@ namespace Hollowtide.Headless
                     string key = concept + "#" + extras.Count;
                     extras.Add((key, kind, p));
                     if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
-                    if (T.Buildings[k].Role == BuildingRole.Tower) toSupply[key] = (concept, sim.TickCount, false);
                     builtByConcept++;
                     Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(kind)} at ({p.x:0.#},{p.y:0.#})");
                     return;
                 }
             }
             Blocked(concept, why);
-        }
-
-        /// <summary>Our producers whose goods go nowhere yet (a camp, maker or unloader with no belt out).</summary>
-        IEnumerable<(int id, Vec2 at, bool unloader)> Producers()
-        {
-            foreach (var id in ids.Values)
-            {
-                if (!St.Buildings.TryResolve(id, out int s)) continue;
-                var b = St.Buildings.Items[s]; var role = T.Buildings[b.Kind].Role;
-                if (b.Wrecked || b.OutWayCount > 0 || (role != BuildingRole.Extractor && role != BuildingRole.Refiner && role != BuildingRole.Unloader)) continue;
-                yield return (id, b.Pos, role == BuildingRole.Unloader);
-            }
-        }
-
-        /// <summary>A tower a build concept put up, waiting for its supply: the concept, when it was placed, whether a camp was put by it.</summary>
-        readonly Dictionary<string, (string concept, int since, bool camp)> toSupply = new Dictionary<string, (string, int, bool)>();
-
-        /// <summary>
-        /// Each round: a tower a build concept put up comes with its supply (sense rule "fed"): the nearest producer of ours with no belt
-        /// out within 20 m (an unloader 30) is belted to it; with none, a lumber camp goes up by it once and is belted when it stands.
-        /// Given up after two minutes, the reason in Skipped.
-        /// </summary>
-        void Supply()
-        {
-            foreach (var key in toSupply.Keys.ToList())
-            {
-                var (concept, since, camp) = toSupply[key];
-                if (!ids.TryGetValue(key, out int tid) || !St.Buildings.TryResolve(tid, out int ts)) { if (sim.TickCount - since > 120 * SimTime.TicksPerSecond) toSupply.Remove(key); continue; }
-                var tat = St.Buildings.Items[ts].Pos;
-                if (St.Buildings.Items[ts].Wrecked || St.Buildings.Items[ts].Rising) continue;
-                sim.World.LightOfId(tid, out var why);
-                if (why != LightReason.NoBelt && why != LightReason.EmptyShots && sim.TickCount - since > 20 * SimTime.TicksPerSecond) { toSupply.Remove(key); continue; }
-                foreach (var (pid, pat, unloader) in Producers().Where(x => Vec2.Dist(x.at, tat) <= (x.unloader ? 30 : 20)).OrderBy(x => Vec2.Dist(x.at, tat)))
-                {
-                    var r = sim.RouteBelt(pid, tid);
-                    if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
-                    Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s its supply: a belt from ({pat.x:0},{pat.y:0}) to the tower at ({tat.x:0},{tat.y:0})");
-                    toSupply.Remove(key);
-                    goto nextTower;
-                }
-                if (!camp && St.Clock.Phase == Phase.Day)
-                {
-                    toSupply[key] = (concept, since, true);
-                    if (NewCampNear(tat, "supply for a new tower")) Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s its supply: a camp by the tower at ({tat.x:0},{tat.y:0})");
-                }
-                else if (sim.TickCount - since > 120 * SimTime.TicksPerSecond) { Blocked(concept, $"no supply reached the tower at ({tat.x:0},{tat.y:0})"); toSupply.Remove(key); }
-            nextTower:;
-            }
         }
 
         /// <summary>The road the monsters walk up to the first wall, within so many metres of the fire.</summary>
@@ -201,28 +156,6 @@ namespace Hollowtide.Headless
             var at = new List<Vec2>();
             for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && St.IsTower(St.Buildings.Items[s])) at.Add(St.Buildings.Items[s].Pos);
             return at.Count == 0 ? null : new Vec2(at.Average(p => p.x), at.Average(p => p.y));
-        }
-
-        /// <summary>Spots 3 to 6 m off the road the monsters walk, 5 to 35 m from the fire, where the tower sees the road; high ground first, then nearest the fire.</summary>
-        IEnumerable<Vec2> TowerSpots(int k, List<Vec2> road)
-        {
-            var fire = St.Hearthfire.Pos;
-            var seen = new HashSet<(int, int)>();
-            var spots = new List<(Vec2 at, bool high, float d)>();
-            for (int i = 0; i < road.Count; i += 2)
-                foreach (var p in Ring(road[i], 3, 6))
-                {
-                    if (!seen.Add(((int)p.x, (int)p.y))) continue;
-                    float d = Vec2.Dist(p, fire);
-                    if (d < 5 || d > 35 || !OffRoad(p, road, 2.5f) || Blind(T.Buildings[k].Name, p)) continue;
-                    var probe = new Building { Kind = k, Pos = p };
-                    float reach = sim.World.TowerReach(probe);
-                    spots.Add((p, sim.World.HighestReach(probe, reach) > reach, d));
-                }
-            // 23 Nov (concept learner, loss 1, sense rule "fed"): a tower stood empty 121 s; spots a supply reaches first (a producer of ours
-            // within 20 m), then high ground, then nearest the fire; Supply then belts one to it or puts a camp by it
-            var feeds = Producers().Select(x => x.at).ToList();
-            return spots.OrderBy(v => feeds.Any(f => Vec2.Dist(f, v.at) <= 20) ? 0 : 1).ThenByDescending(v => v.high).ThenBy(v => v.d).Select(v => v.at);
         }
 
         /// <summary>Its nodes within 45 m of the fire, out of an archer's shot of the road first, nearest the fire first (a lumber camp: the grove spot with the most trees of its own).</summary>

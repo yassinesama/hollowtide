@@ -1,0 +1,237 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// 23 Nov (his "one belt should feed many towers and have multiple lumberjack or combiner at their input. Otherwise it rapidly becomes
+    /// madness"): the supply line, a thing the bot knows. A line is one belt network: its makers (camps, combiners, any extractor or
+    /// refiner) at its start, the belts and junctions their goods run along, and the towers that take from it (a tower touching one of its
+    /// junctions, or touching its belt and fed). Its numbers: what its makers give a minute (60 / the row's secondsPerItem) against what its
+    /// towers use a minute while they shoot (shotsPerSecond / shotsPerItem of their wood feed, times 60). A camp gives 60 wood, an arrow
+    /// tower uses 30: two arrow towers a camp.
+    /// The concepts on it: build:&lt;tower&gt; puts the tower beside a line with flow to spare, a junction on the line's belt at its side (no
+    /// private belt, ever); line:maker puts a camp up by a line that gives less than its towers use (or has no room for one more tower)
+    /// and joins it to the line's belt by a junction.
+    /// </summary>
+    public sealed partial class PlanBot
+    {
+        public sealed class SupplyLine
+        {
+            public readonly List<int> Makers = new List<int>(), Towers = new List<int>(), Junctions = new List<int>(), Cells = new List<int>();
+            public float Given, Used;
+            public float Spare => Given - Used;
+        }
+
+        /// <summary>The supply lines standing now (read only): each with its towers, what its makers give and its towers use a minute.</summary>
+        public static IReadOnlyList<(int towers, float given, float used)> Lines(Sim sim) => LinesOf(sim).Select(l => (l.Towers.Count, l.Given, l.Used)).ToList();
+
+        /// <summary>Items a minute a maker row gives (0 for anything that makes nothing).</summary>
+        public static float GivesPerMinute(BuildingKind k) => k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Refiner ? 60f / Math.Max(0.1f, k.SecondsPerItem) : 0;
+
+        /// <summary>Items a minute a tower row uses while it shoots, on its wood feed (else its first feed).</summary>
+        public static float UsesPerMinute(Tables T, BuildingKind k)
+        {
+            if (k.Role != BuildingRole.Tower || k.FeedByItem == null) return 0;
+            int wood = T.Items.Find("wood");
+            var f = wood >= 0 && wood < k.FeedByItem.Length && k.FeedByItem[wood] != null ? k.FeedByItem[wood] : k.FeedByItem.FirstOrDefault(x => x != null);
+            return f == null ? 0 : 60f * f.ShotsPerSecond / Math.Max(1, f.ShotsPerItem);
+        }
+
+        public static List<SupplyLine> LinesOf(Sim sim)
+        {
+            var w = sim.World; var T = sim.Content.Tables; var grid = w.Grid;
+            var lines = new List<SupplyLine>();
+            var cellLine = new Dictionary<int, SupplyLine>();
+            var js = new List<int>(); var cells = new List<int>();
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.items[s];
+                if (b.Wrecked || GivesPerMinute(T.Buildings[b.Kind]) <= 0) continue;
+                w.OutputNetwork(b.Id, js, cells);
+                if (cells.Count == 0) continue;
+                // makers whose belts meet are one line
+                var meet = cells.Where(cellLine.ContainsKey).Select(c => cellLine[c]).Concat(lines.Where(l => l.Junctions.Intersect(js).Any())).Distinct().ToList();
+                var line = meet.Count > 0 ? meet[0] : new SupplyLine();
+                if (meet.Count == 0) lines.Add(line);
+                foreach (var other in meet.Skip(1))
+                {
+                    line.Makers.AddRange(other.Makers); line.Given += other.Given;
+                    foreach (int c in other.Cells) { line.Cells.Add(c); cellLine[c] = line; }
+                    foreach (int j in other.Junctions) if (!line.Junctions.Contains(j)) line.Junctions.Add(j);
+                    lines.Remove(other);
+                }
+                line.Makers.Add(b.Id); line.Given += GivesPerMinute(T.Buildings[b.Kind]);
+                foreach (int c in cells) if (!cellLine.ContainsKey(c)) { cellLine[c] = line; line.Cells.Add(c); }
+                foreach (int j in js) if (!line.Junctions.Contains(j)) line.Junctions.Add(j);
+            }
+            var tiles = new List<int>();
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.items[s];
+                if (b.Wrecked || T.Buildings[b.Kind].Role != BuildingRole.Tower) continue;
+                w.TilesOfThing(b.Id, tiles);
+                w.LightOfId(b.Id, out var why);
+                foreach (var line in lines)
+                {
+                    var jcells = line.Junctions.Select(j => w.Buildings.TryResolve(j, out int x) ? grid.CellOf(w.Buildings.items[x].Pos) : -1);
+                    bool byJunction = jcells.Any(c => c >= 0 && tiles.Any(t => Vec2.Dist(grid.CellCentre(t), grid.CellCentre(c)) < 1.05f));
+                    bool byBelt = why != LightReason.NoBelt && line.Cells.Any(c => tiles.Any(t => Vec2.Dist(grid.CellCentre(t), grid.CellCentre(c)) < 1.05f));
+                    if (!byJunction && !byBelt) continue;
+                    line.Towers.Add(b.Id); line.Used += UsesPerMinute(T, T.Buildings[b.Kind]);
+                    break;
+                }
+            }
+            return lines;
+        }
+
+        /// <summary>
+        /// build:&lt;tower&gt; on a line: the line with the most flow to spare that can take this tower; on a belt tile of it with no junction
+        /// near, nearest the open road where the tower sees the road, a junction on the tile and the tower touching it on either side.
+        /// No line with room: the reason in Skipped, nothing built.
+        /// </summary>
+        void BuildOnLine(string concept, int k, List<Vec2> road)
+        {
+            var w = sim.World; var grid = w.Grid; string kind = T.Buildings[k].Name;
+            float use = UsesPerMinute(T, T.Buildings[k]);
+            var lines = LinesOf(sim);
+            if (lines.Count == 0) { Blocked(concept, "no supply line stands (a maker with a belt)"); return; }
+            var room = lines.Where(l => l.Spare >= use).OrderByDescending(l => l.Spare).ToList();
+            if (room.Count == 0) { Blocked(concept, "no line with flow to spare: " + string.Join(", ", lines.Select(l => $"gives {l.Given:0} uses {l.Used:0} a minute"))); return; }
+            float half = T.Buildings[k].Size / 2;
+            string why = "no free tile beside a line";
+            foreach (var line in room)
+            {
+                var set = new HashSet<int>(line.Cells);
+                var candidates = line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).Select(c => (c, at: grid.CellCentre(c)))
+                    .OrderBy(x => road.Count == 0 ? 0 : road.Min(q => Vec2.Dist(q, x.at))).Take(40);
+                foreach (var (cell, at) in candidates)
+                {
+                    foreach (var side in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) })
+                        foreach (float along in new[] { 0.5f, -0.5f })
+                        {
+                            var perp = new Vec2(side.y, side.x);
+                            var p = at + side * (half + 0.5f) + perp * along;
+                            if (Blind(kind, p)) continue;
+                            var chk = sim.Check(new PlaceBuilding(kind, p, 0));
+                            if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) why = chk.Reason!; continue; }
+                            var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
+                            if (!j.Ok) { why = "junction: " + j.Reason; continue; }
+                            var r = sim.Apply(new PlaceBuilding(kind, p, 0));
+                            // never taken back: removing a junction takes the belt tile under it too and cuts the line (23 Nov,
+                            // test starved-line-gets-maker); left on a straight belt it passes the goods on
+                            if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
+                            string key = concept + "#" + extras.Count;
+                            extras.Add((key, kind, p));
+                            if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
+                            builtByConcept++;
+                            Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(kind)} at ({p.x:0.#},{p.y:0.#}) on the line (junction at ({at.x:0.#},{at.y:0.#}); the line gives {line.Given:0}, its towers use {line.Used + use:0} a minute)");
+                            return;
+                        }
+                }
+            }
+            Blocked(concept, why);
+        }
+
+        /// <summary>
+        /// A belt tile of a line that runs straight through (its line neighbours on two opposite sides, none on the others): a junction goes
+        /// only there. On a corner it cut the line (23 Nov, test starved-line-gets-maker: a junction on the start camp's first corner left
+        /// the camp a line of 2 tiles).
+        /// </summary>
+        static bool Straight(Grid grid, int cell, HashSet<int> line)
+        {
+            var c = grid.CellCentre(cell);
+            bool In(float dx, float dy) => line.Contains(grid.CellOf(c + new Vec2(dx, dy)));
+            bool e = In(1, 0), wv = In(-1, 0), n = In(0, 1), so = In(0, -1);
+            return (e && wv && !n && !so) || (n && so && !e && !wv);
+        }
+
+        /// <summary>A camp put up for a line, waiting to stand and be joined to it: its key, and the line's first maker (the line's name).</summary>
+        readonly List<(string key, int lineMaker)> joining = new List<(string, int)>();
+        readonly HashSet<string> newJunctionFor = new HashSet<string>();
+
+        /// <summary>
+        /// line:maker: the line that gives the least against what its towers use and has no room for one more arrow tower gets a lumber camp,
+        /// on the safe grove spot with the most trees nearest its first maker (within 25 m), joined to its belt by a junction once it stands.
+        /// One camp at a time a line.
+        /// </summary>
+        void LineMaker(string concept)
+        {
+            JoinMakers(concept);
+            if (St.Clock.Phase != Phase.Day || LateDay || joining.Count > 0) return;
+            int arrow = T.FindBuilding("arrow_tower");
+            float one = arrow >= 0 ? UsesPerMinute(T, T.Buildings[arrow]) : 30;
+            var lines = LinesOf(sim).Where(l => l.Spare < one).OrderBy(l => l.Spare).ToList();
+            if (lines.Count == 0) return;
+            var line = lines[0];
+            if (!St.Buildings.TryResolve(line.Makers[0], out int ms)) return;
+            var near = St.Buildings.Items[ms].Pos;
+            var road = RoadNear(70); float reach = SenseRules.ArcherReach(sim);
+            Vec2? spot = null;
+            // nearest the line's start first (a camp across the base reaches the line over a bridge, which the line's network does not follow)
+            foreach (float within in new[] { 10f, 15f, 25f })
+            {
+                foreach (float least in new[] { SenseRules.TreesPerCamp, 2f })
+                    if ((spot = SenseRules.SafeCampSpot(sim, near, within, least, road, reach)) != null) break;
+                if (spot != null) break;
+            }
+            if (spot is not Vec2 p) { Blocked(concept, $"no safe grove within 25 m of the line's start at ({near.x:0},{near.y:0})"); return; }
+            var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));
+            if (!r.Ok) { Blocked(concept, r.Reason ?? "refused"); return; }
+            string key = concept + "#" + extras.Count;
+            extras.Add((key, "lumber_camp", p));
+            if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
+            joining.Add((key, line.Makers[0]));
+            Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a camp at ({p.x:0},{p.y:0}) for the line at ({near.x:0},{near.y:0}): it gives {line.Given:0}, its towers use {line.Used:0} a minute");
+        }
+
+        /// <summary>A camp put up for a line, once it stands: a junction on the line's belt tile nearest it (upstream of the towers), a belt from the camp into it.</summary>
+        void JoinMakers(string concept)
+        {
+            for (int i = joining.Count - 1; i >= 0; i--)
+            {
+                var (key, lineMaker) = joining[i];
+                if (!ids.TryGetValue(key, out int camp) || !St.Buildings.TryResolve(camp, out int cs)) continue;
+                if (St.Buildings.Items[cs].Rising) continue;
+                var line = LinesOf(sim).FirstOrDefault(l => l.Makers.Contains(lineMaker));
+                if (line == null || line.Makers.Contains(camp)) { joining.RemoveAt(i); continue; }
+                var w = sim.World; var grid = w.Grid; var cat = St.Buildings.Items[cs].Pos;
+                // a junction the line already has first (the overflow by the fire, a tower's): no new one to place
+                bool joined = false;
+                foreach (int jid in line.Junctions.Where(j => St.Buildings.TryResolve(j, out _)).OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, cat) : 999))
+                {
+                    var r0 = sim.RouteBelt(camp, jid);
+                    if (!r0.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r0.Points))).Ok) continue;
+                    St.Buildings.TryResolve(jid, out int jx);
+                    Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the camp at ({cat.x:0},{cat.y:0}) joins the line at its junction ({St.Buildings.Items[jx].Pos.x:0.#},{St.Buildings.Items[jx].Pos.y:0.#}): {r0.Points.Count} belt pieces");
+                    joining.RemoveAt(i); joined = true;
+                    break;
+                }
+                if (joined) continue;
+                // a new junction on the line only once a camp (each one tried and not taken back adds a junction to the line for good)
+                if (!newJunctionFor.Add(key)) { if (sim.TickCount % (60 * SimTime.TicksPerSecond) == 0) Blocked(concept, $"the camp at ({cat.x:0},{cat.y:0}) finds no way onto its line"); continue; }
+                var set = new HashSet<int>(line.Cells);
+                foreach (int cell in line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).OrderBy(c => Vec2.Dist(grid.CellCentre(c), cat)).Take(8))
+                {
+                    var at = grid.CellCentre(cell);
+                    var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
+                    if (!j.Ok || j.Id == 0) continue;
+                    var r = sim.RouteBelt(camp, j.Id);
+                    if (r.Ok && sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok)
+                    {
+                        Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the camp at ({cat.x:0},{cat.y:0}) joins the line at ({at.x:0.#},{at.y:0.#}): {r.Points.Count} belt pieces");
+                        joining.RemoveAt(i);
+                        break;
+                    }
+                    break;   // the junction stays (see BuildOnLine); one try a round
+                }
+            }
+        }
+    }
+}

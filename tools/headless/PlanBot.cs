@@ -72,6 +72,9 @@ namespace Hollowtide.Headless
             public int GrowFrom;
             /// <summary>The concepts this bot does not know (its file's "concepts" block, a flag per concept; Concepts lists them).</summary>
             public HashSet<string> Off = new HashSet<string>();
+            /// <summary>23 Nov (his "prevent them from using storehouse, cause I will probably get rid of that"): building kinds this bot never
+            /// builds, its file's "exclude" list. No build:/upgrade: concept is made for them and no other concept puts one up.</summary>
+            public HashSet<string> Exclude = new HashSet<string>();
             /// <summary>
             /// 23 Nov (the concept learner, his three bots side by side): asked each time a concept it knows would run, with the game and the
             /// concept's name; false skips it this time. Null: always on. Not saved in the file; the learner sets it.
@@ -79,11 +82,12 @@ namespace Hollowtide.Headless
             public Func<Sim, string, bool>? Chooser;
             /// <summary>22 Nov (the rules bot): its dials; the game's moves are written from them and the map at the start (RulesBot.Expand). Null: a plan of moves.</summary>
             public JObject? Rules;
-            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Chooser = Chooser, Rules = (JObject?)Rules?.DeepClone() };
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Exclude = new HashSet<string>(Exclude), Chooser = Chooser, Rules = (JObject?)Rules?.DeepClone() };
             public string Json()
             {
                 var o = new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom };
                 o["concepts"] = new JObject(Concepts.Select(c => new JProperty(c.Name, !Off.Contains(c.Name))));
+                if (Exclude.Count > 0) o["exclude"] = new JArray(Exclude.OrderBy(x => x));
                 if (Rules != null) o["rules"] = Rules;
                 o["moves"] = new JArray(Rules != null ? Enumerable.Empty<JObject>() : Moves.Select(m => m.Json()));
                 return o.ToString(Newtonsoft.Json.Formatting.Indented);
@@ -92,7 +96,8 @@ namespace Hollowtide.Headless
             {
                 var j = JObject.Parse(File.ReadAllText(file));
                 return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = (j["moves"] ?? new JArray()).Select(Move.Parse).ToList(), Rules = j["rules"] as JObject,
-                                  Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Off = ReadOff(j, file) };
+                                  Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Off = ReadOff(j, file),
+                                  Exclude = new HashSet<string>((j["exclude"] as JArray)?.Select(x => (string)x!) ?? Enumerable.Empty<string>()) };
             }
 
             /// <summary>
@@ -193,7 +198,7 @@ namespace Hollowtide.Headless
         }
         readonly HashSet<string> off;
         /// <summary>The bot knows this concept (its file's flag, and PLAN_OFF for a test) and its plan's Chooser, when it has one, says yes now.</summary>
-        bool Knows(string concept) => !off.Contains(concept) && (plan.Chooser == null || plan.Chooser(sim, concept));
+        bool Knows(string concept) => !off.Contains(concept) && !(concept == "depot" && plan.Exclude.Contains("storehouse")) && (plan.Chooser == null || plan.Chooser(sim, concept));
         /// <summary>What a concept did: a log line tagged with its name ("[repair] ..."), counted by make bots-concepts.</summary>
         void Did(string concept, string what) => Log.Add($"[{concept}] {what}");
 
@@ -245,6 +250,7 @@ namespace Hollowtide.Headless
                 if (last > next && !early.Contains(plan.Moves[last])) { plan.Moves.RemoveAt(next); plan.Moves.Insert(last, m); waitSince = -1; return false; }
             }
             if (m.Do == "build" && LateDay) return false;   // waits for the next day; the wait clock does not run
+            if (m.Do == "build" && plan.Exclude.Contains(m.Kind)) return Settle(m, "skipped: this bot never builds a " + m.Kind);
             if (m.Do == "build" && Blind(m.Kind, m.At)) return Settle(m, "skipped: a tower there would see no road");
             if (m.Do == "link" && Knows("junctions") && Junctions(m)) { Done++; return Settle(m, null); }
             var c = CommandFor(m, out string? wait, out string? skip);

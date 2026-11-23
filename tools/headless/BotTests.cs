@@ -1,0 +1,208 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// 23 Nov (his rule for every concept fault found in a lost game, DESIGN.md: "create the same situation but easier for tests purposes
+    /// ... it fails ... then you build the fix"): the bot tests, one small scene per fault with only what matters, the plan bot run on it
+    /// with only the concepts under test switched on, and the check of what it did. make bots-test runs them all in seconds; each prints
+    /// "ok name" or "FAIL name: why", and the run fails when one does.
+    ///
+    /// A new test is a few lines: a Scene (Start() is the abbey's opening in small: the fire, the road from the south, the start camp
+    /// belted to the fire and down to the start tower, a palisade with a gate across the road), what to change in it, the concepts to say
+    /// yes to and how long to play, then the check.
+    /// </summary>
+    public static class BotTests
+    {
+        /// <summary>A small map built in code: the fire at (0,0), one rift, trees, a start set, a pile; day 1 at dawn.</summary>
+        public sealed class Scene
+        {
+            public Vec2 Rift = new Vec2(2, -44);
+            public readonly List<Vec2> Trees = new List<Vec2>();
+            public readonly List<(string kind, Vec2 at, int rot)> Buildings = new List<(string, Vec2, int)>();
+            public readonly List<List<Vec2>> Belts = new List<List<Vec2>>();
+            public readonly List<(Vec2 a, Vec2 b, string kind)> Walls = new List<(Vec2, Vec2, string)>();
+            public readonly Dictionary<string, int> Pile = new Dictionary<string, int>();
+
+            /// <summary>A grove of trees, a square of side n with 2 m between trees, its corner at c.</summary>
+            public Scene Grove(Vec2 c, int n = 3) { for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) Trees.Add(c + new Vec2(2 * x, 2 * y)); return this; }
+
+            /// <summary>The abbey's opening in small (as the concept learner gave it, 23 Nov): the road north along x 2 from y -44, the start
+            /// camp at (-9,-3) among its trees belted to the overflow by the fire, a belt south along x -4.5 to the start arrow tower at
+            /// (-4,-17), a palisade with a gate across the road at y -16, a safe grove at (7,19), wood in the pile.</summary>
+            public static Scene Start(int wood)
+            {
+                var s = new Scene();
+                s.Grove(new Vec2(-14, -7), 4);
+                s.Grove(new Vec2(5, 17), 3);
+                s.Buildings.Add(("lumber_camp", new Vec2(-9, -3), 0));
+                s.Buildings.Add(("belt_overflow", new Vec2(-4.5f, -0.5f), 0));
+                s.Buildings.Add(("arrow_tower", new Vec2(-4, -17), 0));
+                s.Belts.Add(new List<Vec2> { new Vec2(-8.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) });
+                s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -16.5f) });
+                s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, 1.5f), new Vec2(-3.5f, 1.5f) });
+                s.Walls.Add((new Vec2(-2, -16), new Vec2(1, -16), "palisade"));
+                s.Walls.Add((new Vec2(1, -16), new Vec2(4, -16), "gate"));
+                s.Walls.Add((new Vec2(4, -16), new Vec2(6, -16), "palisade"));
+                s.Pile["wood"] = wood;
+                return s;
+            }
+
+            public Sim Make(ContentSet set)
+            {
+                JArray P(Vec2 v) => new JArray(v.x, v.y);
+                var j = new JObject
+                {
+                    ["lengthsIn"] = "tiles", ["tileMetres"] = 1, ["name"] = "bot test", ["width"] = 120, ["height"] = 120, ["origin"] = "centre",
+                    ["maxRing"] = 3, ["hearthfire"] = new JObject { ["pos"] = new JArray(0, 0) }, ["startRevealRadius"] = 80, ["fireClearTiles"] = 4,
+                    ["startLevel"] = 3, ["riftsAlwaysVisible"] = true,
+                    ["startPile"] = new JObject(Pile.Select(kv => new JProperty(kv.Key, kv.Value))),
+                    ["nodes"] = new JArray(Trees.Select((t, i) => new JObject { ["id"] = "tree" + i, ["kind"] = "woods", ["pos"] = P(t), ["radius"] = 1.0, ["amount"] = 40, ["purity"] = 1.0, ["tree"] = "leafy" })),
+                    ["water"] = new JArray(), ["mountains"] = new JArray(), ["forest"] = new JArray(), ["plateaus"] = new JArray(),
+                    ["rifts"] = new JArray(new JObject { ["id"] = "rift_1", ["pos"] = P(Rift) }),
+                    ["prebuilt"] = new JObject
+                    {
+                        ["buildings"] = new JArray(Buildings.Select(b => new JObject { ["kind"] = b.kind, ["pos"] = P(b.at), ["rotation"] = b.rot })),
+                        ["belts"] = new JArray(Belts.Select(l => new JArray(l.Select(P)))),
+                        ["walls"] = new JArray(Walls.Select(w => new JObject { ["from"] = P(w.a), ["to"] = P(w.b), ["kind"] = w.kind })),
+                    },
+                };
+                return Sim.Create(MapData.FromJson(j.ToString(), "bot-test"), set, 1);
+            }
+        }
+
+        /// <summary>Plays the scene with a plan of no moves for so many seconds of game; yes(bot, concept) says which concepts act now.</summary>
+        static (Sim sim, PlanBot bot) Play(ContentSet set, Scene scene, Func<PlanBot, string, bool> yes, int seconds)
+        {
+            var sim = scene.Make(set);
+            PlanBot? bot = null;
+            bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Chooser = (_, c) => yes(bot!, c) });
+            for (int t = 0; t < seconds * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+            return (sim, bot);
+        }
+        /// <summary>Only these concepts, always.</summary>
+        static Func<PlanBot, string, bool> Only(params string[] concepts) => (_, c) => concepts.Contains(c);
+        /// <summary>Only this concept, until it has acted so many times.</summary>
+        static Func<PlanBot, string, bool> Times(string concept, int n) => (b, c) => c == concept && Acts(b, concept) < n;
+        static int Acts(PlanBot b, string concept) => b.Log.Count(l => l.StartsWith("[" + concept + "]"));
+
+        static IEnumerable<(int id, Vec2 at)> Standing(Sim sim, string kind)
+        {
+            var w = sim.World; int k = sim.Content.Tables.FindBuilding(kind);
+            for (int s = 0; s < w.Buildings.High; s++)
+                if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && w.Buildings.items[s].Kind == k) yield return (w.Buildings.items[s].Id, w.Buildings.items[s].Pos);
+        }
+        static readonly Vec2 StartTower = new Vec2(-4, -17), StartCamp = new Vec2(-9, -3);
+        static List<(int id, Vec2 at)> New(Sim sim, string kind, Vec2 old) => Standing(sim, kind).Where(t => Vec2.Dist(t.at, old) > 0.5f).ToList();
+        static bool Hungry(Sim sim, int id) { sim.World.LightOfId(id, out var why); return why == LightReason.NoBelt || why == LightReason.EmptyShots; }
+        static string At(IEnumerable<(int id, Vec2 at)> l) => string.Join(", ", l.Select(t => $"({t.at.x:0},{t.at.y:0})"));
+        /// <summary>The start scene without its start tower: one line, the start camp's, with 60 wood a minute to spare.</summary>
+        static Scene OpenLine(int wood) { var s = Scene.Start(wood); s.Buildings.RemoveAll(b => b.kind == "arrow_tower"); return s; }
+        /// <summary>The start line already full: two arrow towers (30 a minute each) on junctions of the start camp's belt (60 a minute).</summary>
+        static Scene FullLine(int wood)
+        {
+            var s = OpenLine(wood);
+            s.Buildings.Add(("belt_junction", new Vec2(-4.5f, -9.5f), 0)); s.Buildings.Add(("arrow_tower", new Vec2(-3, -9), 0));
+            s.Buildings.Add(("belt_junction", new Vec2(-4.5f, -13.5f), 0)); s.Buildings.Add(("arrow_tower", new Vec2(-3, -13), 0));
+            s.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -9.5f) };
+            s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -9.5f), new Vec2(-4.5f, -13.5f) });
+            s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -13.5f), new Vec2(-4.5f, -16.5f) });
+            return s;
+        }
+
+        /// <summary>
+        /// The tests, by concept: each named "&lt;concept&gt; &lt;what&gt;", only that concept on. The combined ones (two concepts that make no
+        /// sense alone) are named with both. Each returns null when right, else what went wrong.
+        /// </summary>
+        static readonly (string Name, Func<ContentSet, string?> Run)[] Tests =
+        {
+            // His "one belt should feed many towers" (23 Nov), and the concept learner's fault A (towers with no belt, no shots on night 1).
+            ("build:arrow_tower two-on-one-line", set =>
+            {
+                var scene = OpenLine(200);
+                int piecesBefore = SenseRules.BeltLines(scene.Make(set)).pieces;
+                var (sim, bot) = Play(set, scene, Times("build:arrow_tower", 2), 120);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 2) return $"{fresh.Count} new towers, not 2: " + string.Join("; ", bot.Skipped.TakeLast(3));
+                var js = Standing(sim, "belt_junction").ToList();
+                var off = fresh.Where(t => !js.Any(j => Math.Abs(j.at.x - t.at.x) <= 1.6f && Math.Abs(j.at.y - t.at.y) <= 1.6f)).ToList();
+                if (off.Count > 0) return "towers not beside a junction of the line: " + At(off);
+                var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
+                if (hungry.Count > 0) return "unfed after 120 s: " + At(hungry);
+                int pieces = SenseRules.BeltLines(sim).pieces;
+                return pieces > piecesBefore ? $"laid belt of its own: {pieces - piecesBefore} more pieces" : null;
+            }),
+            // A line with no flow to spare takes no tower: the start line (one camp, 60 a minute) with the start tower (30) has room for one arrow tower.
+            ("build:arrow_tower full-line-takes-none", set =>
+            {
+                var (sim, bot) = Play(set, Scene.Start(400), Only("build:arrow_tower"), 90);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 1) return $"{fresh.Count} new towers on a line with room for 1: " + At(fresh);
+                return bot.Skipped.Any(l => l.Contains("no line with flow to spare")) ? null : "never said the line is full: " + string.Join("; ", bot.Skipped.TakeLast(2));
+            }),
+            // Concept learner, 23 Nov, fault B: a camp 11 m from the road south of the wall while a safe grove was free.
+            ("build:lumber_camp out-of-archer-shot", set =>
+            {
+                var (sim, bot) = Play(set, Scene.Start(45), Only("build:lumber_camp"), 60);
+                var open = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), null);
+                float reach = SenseRules.ArcherReach(sim);
+                var fresh = New(sim, "lumber_camp", StartCamp);
+                if (fresh.Count == 0) return "no new camp in 60 s: " + string.Join("; ", bot.Skipped.TakeLast(3));
+                var bad = fresh.Where(c => !SenseRules.CampSafe(c.at, open, reach)).ToList();
+                return bad.Count == 0 ? null : "camp in an archer's shot of the open road at " + At(bad);
+            }),
+            // Combined: a line whose towers use all it gives gets a maker before the next tower (his "multiple lumberjack at their input").
+            ("line:maker+build:arrow_tower starved-line-gets-maker", set =>
+            {
+                var (sim, bot) = Play(set, FullLine(400), Only("build:arrow_tower", "line:maker"), 240);
+                var old = new[] { new Vec2(-3, -9), new Vec2(-3, -13) };
+                var fresh = Standing(sim, "arrow_tower").Where(t => old.All(o => Vec2.Dist(t.at, o) > 0.5f)).ToList();
+                // the new camp's goods reach the start line: its output network meets the start camp's
+                var camps = Standing(sim, "lumber_camp").ToList();
+                var start = camps.FirstOrDefault(c => Vec2.Dist(c.at, StartCamp) < 0.5f);
+                var (sj, sc) = (new List<int>(), new List<int>()); sim.World.OutputNetwork(start.id, sj, sc);
+                var joined = camps.Where(c => c.id != start.id).Where(c => { var (j2, c2) = (new List<int>(), new List<int>()); sim.World.OutputNetwork(c.id, j2, c2); return j2.Intersect(sj).Any() || c2.Intersect(sc).Any(); }).ToList();
+                if (joined.Count == 0) return $"no new camp joined to the full line (camps {At(camps)}): " + string.Join("; ", bot.Skipped);
+                if (fresh.Count == 0) return "the line got a maker but no third tower: " + string.Join("; ", bot.Skipped);
+                if (fresh.Count > 2 * joined.Count) return $"{fresh.Count} new towers for {joined.Count} new camp: more than the camps give";
+                var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
+                return hungry.Count == 0 ? null : "new towers unfed: " + At(hungry);
+            }),
+            // Combined (map, 23 Nov: the rules bot's day 1 wood went before the first camp): with no camp and wood for one, a tower said yes
+            // to first must not leave the first camp unpaid.
+            ("build:arrow_tower+build:lumber_camp opening-keeps-camp-wood", set =>
+            {
+                var scene = Scene.Start(60);
+                scene.Buildings.RemoveAll(b => b.kind == "lumber_camp");
+                scene.Belts.RemoveAt(0);
+                var (sim, bot) = Play(set, scene, Only("build:arrow_tower", "build:lumber_camp"), 60);
+                return Standing(sim, "lumber_camp").Any() ? null : "no lumber camp after 60 s; pile wood " + sim.State.PileByItem[sim.State.ItemIndex("wood")] + "; " + string.Join("; ", bot.Log.TakeLast(3));
+            }),
+        };
+
+        /// <summary>make bots-test [ONLY=name]: every test, or the one named.</summary>
+        public static int Run(string contentDir, string[] args)
+        {
+            string? only = null;
+            for (int i = 1; i < args.Length; i++) if (args[i] == "--only" && i + 1 < args.Length) only = args[++i];
+            var set = ContentSet.FromDirectory(contentDir);
+            int failed = 0;
+            foreach (var (name, run) in Tests)
+            {
+                if (only != null && !name.Contains(only)) continue;
+                string? why;
+                try { why = run(set); } catch (Exception e) { why = "threw " + e.GetType().Name + ": " + e.Message; }
+                Console.WriteLine(why == null ? $"ok   {name}" : $"FAIL {name}: {why}");
+                if (why != null) failed++;
+            }
+            Console.WriteLine(failed == 0 ? "bot tests: all pass" : $"bot tests: {failed} failed");
+            return failed == 0 ? 0 : 1;
+        }
+    }
+}

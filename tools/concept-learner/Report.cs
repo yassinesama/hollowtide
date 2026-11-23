@@ -73,6 +73,7 @@ namespace Hollowtide.ConceptLearner
             File.WriteAllText(Out("why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
             Console.Write(sb.ToString());
 
+            if (a.GetValueOrDefault("record", "yes") == "no") return 0;   // a look only (the bots, before a script commit): no record, no films
             // a record: the nights held to his bar, per test game sorted, each as many or more, and one more (so no game gets worse for another)
             var held = toBar.OrderBy(x => x).ToArray();
             var recFile = Out("record.json");

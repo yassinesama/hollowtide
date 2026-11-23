@@ -24,6 +24,10 @@ Shader "Hollowtide/WorldToon"
         // dotted ghost of itself, by _SeeThrough (0 solid, 1 fully faded). Set per renderer (SeeThrough.cs), off by default.
         _CutAbove ("See through above (world y)", Float) = 100000
         _SeeThrough ("See through amount", Float) = 0
+        // 23 Nov (Yassine's white and black pine): 2 draws the front faces only (closed bodies), 0 both sides, for open sheets such as
+        // feel's pine needle tiers, whose undersides the outline pass (back faces, in black) showed as black; 0 also drops that outline.
+        // The shadow pass (URP Lit's) reads the same _Cull.
+        _Cull ("Faces drawn: 2 front, 0 both", Float) = 2
     }
 
     SubShader
@@ -43,6 +47,7 @@ Shader "Hollowtide/WorldToon"
             float _Rim;
             float _CutAbove;
             float _SeeThrough;
+            float _Cull;
         CBUFFER_END
         half4 _HollowtideAmbient;
         // Winter (design, 10 Nov): 0 to 1, set by the world's light code as the season turns. Faces that look up
@@ -69,6 +74,7 @@ Shader "Hollowtide/WorldToon"
         {
             Name "Toon"
             Tags { "LightMode" = "UniversalForward" }
+            Cull [_Cull]
             Stencil { Ref [_StencilRef] Comp Always Pass Replace }
 
             HLSLPROGRAM
@@ -199,7 +205,7 @@ Shader "Hollowtide/WorldToon"
                 return o;
             }
 
-            half4 frag (Varyings i) : SV_Target { if (LookOutlineHidden()) discard; SeeThroughClip(i.worldY, i.positionCS); return _OutlineColor; }
+            half4 frag (Varyings i) : SV_Target { if (LookOutlineHidden() || _Cull < 0.5) discard; SeeThroughClip(i.worldY, i.positionCS); return _OutlineColor; }
             ENDHLSL
         }
 

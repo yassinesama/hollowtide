@@ -6898,7 +6898,19 @@ namespace Hollowtide.World
             yield return WaitFor(() => wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0, 40f);
             bool shot = wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0;
             Check("the archer below shoots the tower on the plateau", shot, $"arrows loosed {wg.EnemyArrowsLoosed - loosed0}");
-            if (shot) { Pause(); for (int f = 0; f < 3; f++) { FrameCap.Stir(); yield return null; } yield return PhotoAround(dir, "arrow", wg.LastEnemyArrowAt, 6f); }
+            // 19:58 pictures: taken the frame it left the bow, far from the rim. Now when it is half way, over the cliff's foot.
+            if (shot) yield return WaitFor(() => wg.EnemyArrowsFlying == 0 || wg.LastEnemyArrowDone >= 0.5f, 3f);
+            shot &= wg.EnemyArrowsFlying > 0;
+            if (shot)
+            {
+                Pause(); for (int f = 0; f < 3; f++) { FrameCap.Stir(); yield return null; }
+                // 19:58 pictures: a white ball about a metre wide beside the archer; what draws it, named for the next look.
+                var near = WorldKit.ToWorld(12f, -12f);
+                foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                    if (r.enabled && r.gameObject.activeInHierarchy && r.bounds.size.magnitude > 0.5f && r.bounds.size.magnitude < 4f && Vector3.Distance(r.bounds.center, near) < 6f)
+                        Debug.Log($"parade {scene} near the archer: {r.name} under {(r.transform.parent != null ? r.transform.parent.name : "-")}, {r.bounds.size}, {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
+                yield return PhotoAround(dir, "arrow", wg.LastEnemyArrowAt, 6f);
+            }
             // Then a few more shots in play: the lowest any drawn arrow came over the ground.
             yield return new WaitForSeconds(6f);
             Check("no drawn arrow goes under the ground", shot && wg.LowestArrowClearance > 0f, $"lowest {wg.LowestArrowClearance:0.00} m over the ground, {wg.EnemyArrowsLoosed - loosed0} arrows");

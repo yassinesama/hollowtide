@@ -129,6 +129,7 @@ namespace Hollowtide.World
         public float LastEnemyArrowSize => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Size : 0f;
         // The least height over the ground any drawn enemy arrow has had since a proof scene set it to a big number (the cliff scene).
         public float LowestArrowClearance = float.MaxValue;
+        public float LastEnemyArrowDone => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Age / enemyArrows[enemyArrows.Count - 1].Flight : 0f;   // 0 at the bow, 1 at the mark
         public Vector3 LastEnemyArrowAt => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Pos : Vector3.zero;
     }
 }

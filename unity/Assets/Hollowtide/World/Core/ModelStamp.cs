@@ -42,6 +42,14 @@ namespace Hollowtide.World
             return this;
         }
 
+        // A part named so drawn from both sides with no outline (WorldToon _Cull 0): an open sheet, such as feel's pine needle tiers.
+        public ModelStamp BothSides(string partNameHas)
+        {
+            for (int i = 0; i < parts.Count; i++)
+                if (partNames[i].Contains(partNameHas) && parts[i].batch.Material.HasProperty("_Cull")) parts[i].batch.Material.SetFloat("_Cull", 0f);
+            return this;
+        }
+
         // The colour a part named so is drawn with now (white when none is named so): for the proof scene's check.
         public Color ColourOf(string partNameHas)
         {

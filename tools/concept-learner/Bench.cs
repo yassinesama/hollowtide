@@ -206,7 +206,10 @@ namespace Hollowtide.ConceptLearner
             var waves = new List<(string name, (string, int, int)[] groups)> { ("night 1 as the content has it", null) };
             foreach (var w in a.GetValueOrDefault("waves", "runner:10@0;runner:20@0;runner:40@0;husk:3@0;husk:5@0").Split(';')) waves.Add((w, ParseWave(w)));
             // where he stands at night: "default" (the bots' own stand) or "x,y" (a stand move, for example 2,-7: on the road behind the gate)
-            var stands = a.GetValueOrDefault("stands", "default;2,-7").Split(';');
+            // who moves him: "scripted" (the bots' fixed hero) or "learned" (the chooser ranks his choices each second); or "x,y": scripted from a fixed stand
+            var stands = a.GetValueOrDefault("stands", "scripted+learned").Split('+', ';');
+            var basePlan = Games.BasePlan();
+            var learned = new Policy(Learn.State.Load(basePlan).BestW ?? Learn.State.Load(basePlan).Mean).Into(basePlan).Scorer;
             var heroRow = JObject.Parse(File.ReadAllText(Path.Combine(content, "hero.json")));
             double bowDps = (double)heroRow["bowDamage"] * (double)heroRow["bowShotsPerSecond"], reach = (double)heroRow["bowRange"];
             string root = Path.Combine(Program.Here(), "out", "bench-content");
@@ -216,9 +219,10 @@ namespace Hollowtide.ConceptLearner
             {
                 var (stand, i) = jobs[j];
                 string dir = WaveContent(content, Path.Combine(root, $"h{j}"), waves[i].groups, false, true, 0);
-                var plan = Games.BasePlan(); plan.Hero = "fight"; plan.Allow = new HashSet<string>();
-                if (stand != "default") { var xy = stand.Split(','); plan.Moves.Add(new PlanBot.Move { Do = "stand", At = new Hollowtide.Core.Vec2(float.Parse(xy[0]), float.Parse(xy[1])) }); }
-                int firstReach = -1, last = -1, prev = 0, lastLook = -1, shooting = 0, idleInReach = 0, noneInReach = 0, walking = 0, looks = 0;
+                var plan = Games.BasePlan(); plan.Hero = stand == "learned" ? "fight" : "scripted"; plan.Allow = new HashSet<string>();
+                if (stand.Contains(',')) { var xy = stand.Split(','); plan.Moves.Add(new PlanBot.Move { Do = "stand", At = new Hollowtide.Core.Vec2(float.Parse(xy[0]), float.Parse(xy[1])) }); }
+                int firstReach = -1, last = -1, prev = 0, lastLook = -1, shooting = 0, idleInReach = 0, noneInReach = 0, walking = 0, looks = 0, sword = 0, back = 0;
+                PlanBot seen0 = null;
                 double nearestEver = 1e9;
                 void Look(Sim sim)
                 {
@@ -234,13 +238,15 @@ namespace Hollowtide.ConceptLearner
                     if (alive < prev) last = sim.TickCount;
                     prev = alive;
                     if (firstReach < 0) return;
+                    if (h.Weapon == Weapon.Sword) sword++;
+                    if (seen0 != null && seen0.Facts().Any(f => f.Name == "acted:hero:back" && f.Value > 0)) back = 1;
                     if (h.State == HeroState.Shooting) shooting++;
                     else if (h.State == HeroState.Walking) walking++;
                     else if (inReach) idleInReach++;
                     else noneInReach++;
                 }
                 plan.Chooser = (sim, concept) => { Look(sim); return true; };
-                plan.Scorer = (bot, need) => { Look(bot.Game); return -1; };
+                plan.Scorer = (bot, need) => { seen0 = bot; Look(bot.Game); return stand == "learned" && need.StartsWith("hero:") ? learned(bot, need) : -1; };
                 var r = Tournament.Play(dir, ContentSet.FromDirectory(dir), "concept", Games.Map, 1, 1, plan: plan);
                 if (r.Error != null) { rows[j] = $"{stand} | {waves[i].name} | error: {r.Error}"; return; }
                 var n = r.Nights.FirstOrDefault();
@@ -249,7 +255,7 @@ namespace Hollowtide.ConceptLearner
                 double perLook = looks > 0 ? 1.0 / 20.0 * (lastLook - (firstReach < 0 ? lastLook : firstReach)) / Math.Max(1, shooting + walking + idleInReach + noneInReach) : 0;
                 double window = firstReach < 0 ? 0 : ((r.LostNight > 0 || last < firstReach ? r.Ticks : last) - firstReach) / 20.0;
                 double expected = bowDps * window;
-                rows[j] = $"{stand} | {waves[i].name} | {Games.HeroKills(n)} | {dealt:0} | {expected:0} | {(expected > 0 ? 100 * dealt / expected : 0):0}% | {window:0} | shooting {shooting * perLook:0} s, idle with a monster in reach {idleInReach * perLook:0} s, none in reach {noneInReach * perLook:0} s, walking {walking * perLook:0} s | {(nearestEver > 1e8 ? "-" : nearestEver.ToString("0.#"))} | {n.CoreDamage:0} | {(r.LostNight > 0 ? "the fire fell" : "held")} | {n.HeroDamageTaken:0} | {n.HeroDeaths}";
+                rows[j] = $"{stand} | {waves[i].name} | {Games.HeroKills(n)} | {dealt:0} | {expected:0} | {(expected > 0 ? 100 * dealt / expected : 0):0}% | {window:0} | shooting {shooting * perLook:0} s, idle with a monster in reach {idleInReach * perLook:0} s, none in reach {noneInReach * perLook:0} s, walking {walking * perLook:0} s, sword in hand {sword * perLook:0} s, stepped back {(back > 0 ? "yes" : "no")} | {(nearestEver > 1e8 ? "-" : nearestEver.ToString("0.#"))} | {n.CoreDamage:0} | {(r.LostNight > 0 ? "the fire fell" : "held")} | {n.HeroDamageTaken:0} | {n.HeroDeaths}";
             });
             var sb = new StringBuilder();
             sb.AppendLine($"Hero bench, abbey night 1, the hero alone (no tower, nothing built), content {Program.ContentStamp(content)}, {DateTime.Now:yyyy-MM-dd HH:mm}");
@@ -265,14 +271,14 @@ namespace Hollowtide.ConceptLearner
         public static (bool held, double fire, int kills) HeroAlone(string content)
         {
             string dir = WaveContent(content, Path.Combine(Program.Here(), "out", "bench-content", "hero-alone"), null, false, true, 0);
-            var plan = Games.BasePlan(); plan.Hero = "fight"; plan.Allow = new HashSet<string>();
+            var plan = Games.BasePlan(); plan.Hero = "scripted"; plan.Allow = new HashSet<string>();
             plan.Scorer = (bot, need) => -1;
             var r = Tournament.Play(dir, ContentSet.FromDirectory(dir), "concept", Games.Map, 1, 1, plan: plan);
             var n = r.Nights.FirstOrDefault();
             return (r.Error == null && r.LostNight == 0, n?.CoreDamage ?? 0, n == null ? 0 : Games.HeroKills(n));
         }
 
-        static PlanBot.Plan EcoPlan() { var p = Games.BasePlan(); p.Hero = "fight"; p.Allow = new HashSet<string> { "lumber_camp" }; return p; }
+        static PlanBot.Plan EcoPlan() { var p = Games.BasePlan(); p.Hero = "scripted"; p.Allow = new HashSet<string> { "lumber_camp" }; return p; }
         /// <summary>The pure economy play on a content: wood into the pile on day 1 and on day 2 (-1 when the night before was lost).</summary>
         public static (int day1, int day2) EcoWood(string contentDir)
         {

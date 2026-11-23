@@ -167,11 +167,13 @@ namespace Hollowtide.ConceptLearner
             return dir;
         }
 
-        public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null)
+        /// <summary>hero: "fight" (the hero fights, his choices ranked by the chooser), "extra" (he does not attack: the towers alone), "scripted" (the bots' fixed hero); null keeps the plan's own.</summary>
+        public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null, string hero = null)
         {
             if (!Sets.Value.TryGetValue(content, out var set)) { if (Sets.Value.Count > 8) Sets.Value.Clear(); Sets.Value[content] = set = ContentSet.FromDirectory(content); }
             Recorder.Current = rec;
-            try { return Tournament.Play(content, set, "concept", Map, seed, nights, plan: plan.Copy()); }
+            var mine = plan.Copy(); if (hero != null) mine.Hero = hero;
+            try { return Tournament.Play(content, set, "concept", Map, seed, nights, plan: mine); }
             finally { Recorder.Current = null; }
         }
 

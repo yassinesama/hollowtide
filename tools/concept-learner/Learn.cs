@@ -102,7 +102,7 @@ namespace Hollowtide.ConceptLearner
                 var jobs = cands.SelectMany((_, ci) => seeds.Select(s => (ci, s))).ToList();
                 var outs = new Tournament.GameResult[jobs.Count];
                 var dusks = new Recorder[jobs.Count];   // towers ready at each dusk, for the reward
-                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(contents[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true }));
+                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(contents[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true }, HeroOf(a, seeds.IndexOf(jobs[k].s))));
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
                 for (int k = 0; k < jobs.Count; k++) { reward[jobs[k].ci] += Games.Reward(outs[k], dusks[k]) / seedsPer; held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer; }
                 // --dump yes: every game of the round (chooser, seed, game hash, length, reward), to find what differs between two runs of one recipe
@@ -131,6 +131,16 @@ namespace Hollowtide.ConceptLearner
             }
             Console.WriteLine($"{Program.Stamp()} chunk ends at generation {st.Generation}");
             return 0;
+        }
+
+        /// <summary>
+        /// --hero mix: the training seeds of a round alternate "extra" (the towers alone must hold) and "fight" (the hero fights, the chooser
+        /// ranks his choices), so one brain learns a base that holds by itself and a hero that helps. --hero fight or extra: all the same.
+        /// </summary>
+        public static string HeroOf(Dictionary<string, string> a, int seedIndex)
+        {
+            string h = a.GetValueOrDefault("hero", null);
+            return h == "mix" ? (seedIndex % 2 == 0 ? "extra" : "fight") : h;
         }
 
         static double Gauss(Random r) => Math.Sqrt(-2 * Math.Log(1 - r.NextDouble())) * Math.Cos(2 * Math.PI * r.NextDouble());

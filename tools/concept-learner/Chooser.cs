@@ -124,7 +124,9 @@ namespace Hollowtide.ConceptLearner
         {
             names = null;
             Situation.Use(probe);
-            Concepts = PlanBot.NeedsOf(probe.Game.Content.Tables, null).Select(c => c.Name).Where(n => !Held.ContainsKey(n)).ToArray();
+            // the needs it ranks: what to build and mend (NeedsOf), and what the hero does each second of the night (HeroNeedList: stand,
+            // guard the fire, step back, carry, sword or bow; his "I hope it came from the brain", 23 Nov), asked only when the hero fights
+            Concepts = PlanBot.NeedsOf(probe.Game.Content.Tables, null).Select(c => c.Name).Concat(PlanBot.HeroNeedList.Select(h => h.Name)).Where(n => !Held.ContainsKey(n)).ToArray();
         }
 
         /// <summary>

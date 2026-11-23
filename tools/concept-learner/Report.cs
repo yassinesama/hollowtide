@@ -52,11 +52,12 @@ namespace Hollowtide.ConceptLearner
             var mine = Best(basePlan, out var policy);
             var recs = seeds.Select(_ => new Recorder()).ToArray();
             var games = new Tournament.GameResult[seeds.Count];
-            Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => games[i] = Games.Play(content, mine, seeds[i], nights, recs[i]));
+            string hero = a.GetValueOrDefault("hero", null);   // --hero fight: the test games with the hero fighting; default: the plan's own (he does not attack)
+            Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => games[i] = Games.Play(content, mine, seeds[i], nights, recs[i], hero));
             var rec = new Recorder();
             foreach (var r in recs) rec.Merge(r);
             int gen = Learn.State.Load(basePlan).Generation;
-            string falls = $"stage {Games.Stage}, hero not fighting: falls on nights " + string.Join(", ", games.Select(FallsOn));
+            string falls = $"stage {Games.Stage}, {(hero == "fight" ? "hero fighting (his choices by the chooser)" : "hero not fighting")}: falls on nights " + string.Join(", ", games.Select(FallsOn));
             var sb = new StringBuilder();
             sb.AppendLine($"Concept learner, abbey, test seeds {a.GetValueOrDefault("seeds", "1-4")}, generation {(PolicyFile != null ? "of " + Path.GetFileName(PolicyFile) : gen.ToString())}, games to night {nights}: {falls}");
             sb.AppendLine($"  content {Program.ContentStamp(content)}, day 1 lasts {Program.Day1Seconds:0} s");

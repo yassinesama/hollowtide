@@ -32,6 +32,7 @@ namespace Hollowtide.ConceptLearner
             switch (mode)
             {
                 case "same": return Same(content, a);
+                case "bench": return Bench.Run(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
                 case "films": return Report.Films(content, a);

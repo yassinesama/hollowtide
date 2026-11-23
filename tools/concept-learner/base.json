@@ -51,6 +51,12 @@
    "part": "to night",
    "weight": -0.6,
    "why": "towers may wait while wood piles up in the morning and go up as nightfall nears (he allows building through dusk)"
+  },
+  {
+   "need": "need:income",
+   "part": "need:income",
+   "weight": -1.0,
+   "why": "the need for income falls as the wood the camps give, built and ordered, covers what is used (not only as the pile fills: 12 camps were asked for on 23 Nov because the pile stayed empty while camps that delivered nothing kept being added)"
   }
  ],
  "hero": "aside"

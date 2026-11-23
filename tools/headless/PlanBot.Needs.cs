@@ -107,9 +107,11 @@ namespace Hollowtide.Headless
         /// the road there (square to its way), the material by his rule: reinforced when the pile pays it, else stone from the day before the
         /// first burners, else wood. Its middle piece becomes a gate when planks allow (the hero's way through).
         /// </summary>
+        static readonly string[] WallKinds = { "palisade", "stone", "reinforced" };
         void WallNeed(string need)
         {
             var w = sim.World; var fire = St.Hearthfire.Pos;
+            if (WallKinds.All(Barred)) { Blocked(need, "this stage allows no wall kind (" + string.Join(", ", WallKinds) + ")"); return; }
             var walls = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
             var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
             var towers = new List<(Vec2 at, float reach)>();
@@ -260,6 +262,7 @@ namespace Hollowtide.Headless
         /// <summary>Places a wall may still go: open road points inside a tower's reach, one per 6 m of road.</summary>
         int WallRoom()
         {
+            if (WallKinds.All(Barred)) return 0;   // the stage allows no wall kind (test need:walls stage-without-walls-says-so)
             var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live); var fire = St.Hearthfire.Pos;
             var towers = new List<(Vec2 at, float r)>();
             for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.IsTower(St.Buildings.Items[s])) towers.Add((St.Buildings.Items[s].Pos, sim.World.TowerReach(St.Buildings.Items[s])));

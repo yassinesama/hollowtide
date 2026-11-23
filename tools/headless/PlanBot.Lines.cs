@@ -124,7 +124,12 @@ namespace Hollowtide.Headless
             foreach (var line in room)
             {
                 var set = new HashSet<int>(line.Cells);
+                // the line's free straight tiles (a new junction there) and its junctions already standing on a straight run (a tower on
+                // their free side: his "towers on both sides of a line", test need:towers both-sides-of-a-junction)
+                var junctionAt = line.Junctions.Select(j => w.Buildings.TryResolve(j, out int x) ? w.Buildings.items[x] : default).Where(b => b.Id != 0 && T.Buildings[b.Kind].Name == CommandLog.Junction)
+                    .Select(b => grid.CellCentre(grid.CellOf(b.Pos))).Where(c => (set.Contains(grid.CellOf(c + new Vec2(1, 0))) && set.Contains(grid.CellOf(c + new Vec2(-1, 0)))) || (set.Contains(grid.CellOf(c + new Vec2(0, 1))) && set.Contains(grid.CellOf(c + new Vec2(0, -1))))).ToList();
                 var candidates = line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).Select(c => (c, at: grid.CellCentre(c)))
+                    .Concat(junctionAt.Select(c => (c: grid.CellOf(c), at: c)))
                     .OrderBy(x => road.Count == 0 ? 0 : road.Min(q => Vec2.Dist(q, x.at))).Take(60);
                 var spots = new List<(Vec2 at, Vec2 p, float score)>();
                 foreach (var (cell, at) in candidates)
@@ -141,8 +146,8 @@ namespace Hollowtide.Headless
                 foreach (var (at, p, score) in spots.OrderByDescending(x => x.score))
                 {
                         {
-                            var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
-                            if (!j.Ok) { why = "junction: " + j.Reason; continue; }
+                            bool stands = junctionAt.Any(c => Vec2.Dist(c, at) < 0.1f);
+                            if (!stands) { var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0)); if (!j.Ok) { why = "junction: " + j.Reason; continue; } }
                             var r = sim.Apply(new PlaceBuilding(kind, p, 0));
                             // never taken back: removing a junction takes the belt tile under it too and cuts the line (23 Nov,
                             // test starved-line-gets-maker); left on a straight belt it passes the goods on
@@ -156,7 +161,48 @@ namespace Hollowtide.Headless
                         }
                 }
             }
+            // no tile left beside a line with flow to spare: the line is lengthened toward the road (concept learner, fault D)
+            if (why == "no free tile beside a line" && Lengthen(concept, room[0], road)) return;
             Blocked(concept, why);
+        }
+
+        /// <summary>
+        /// His line:lengthen: a line with flow to spare and no free tile beside it gets a branch: a junction on its tile nearest the
+        /// monsters' road and a straight belt from it 8 m toward that road (stopping 5 m short of it), so towers can stand along it.
+        /// </summary>
+        bool Lengthen(string concept, SupplyLine line, List<Vec2> road)
+        {
+            var w = sim.World; var grid = w.Grid;
+            var fire = St.Hearthfire.Pos;
+            // toward the road where the monsters still come (12 to 35 m from the fire), not its end at the fire (test need:towers lengthens-a-full-line)
+            var outer = road.Where(q => Vec2.Dist(q, fire) >= 12 && Vec2.Dist(q, fire) <= 35).ToList();
+            if (outer.Count == 0) return false;
+            var free = line.Cells.Where(c => !w.TouchesJunction(c) && Vec2.Dist(grid.CellCentre(c), fire) >= 4).Select(c => grid.CellCentre(c)).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))).Take(6).ToList();
+            foreach (var at in free)
+            {
+                var near = outer.OrderBy(q => Vec2.Dist(q, at)).First();
+                var d = near - at;
+                // away from the line, never along it: an end goes on straight, a run's tile branches to its side facing the road
+                var set = new HashSet<int>(line.Cells);
+                bool In(Vec2 o) => set.Contains(grid.CellOf(at + o));
+                var axes = new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) };
+                var dirs = axes.Where(o => !In(o)).OrderByDescending(o => o.x * d.x + o.y * d.y).Take(2).ToArray();
+                foreach (var dir in dirs)
+                {
+                    int len = 8;
+                    while (len > 3 && road.Any(q => Vec2.Dist(q, at + dir * len) < 5)) len--;
+                    var pts = new List<Vec2> { at + dir, at + dir * len };
+                    var pc = sim.Check(new PlaceBelt(pts));
+                    if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pc.Reason}"); continue; }   // no junction left behind for a belt that cannot go
+                    var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
+                    if (!j.Ok) { Blocked(concept, $"lengthen: no junction at ({at.x:0.#},{at.y:0.#}): {j.Reason}"); continue; }
+                    var pb = sim.Apply(new PlaceBelt(pts));
+                    if (!pb.Ok) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pb.Reason}"); continue; }   // the junction stays (see BuildOnLine)
+                    Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: a belt from ({at.x:0.#},{at.y:0.#}) {len} m toward the road");
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>

@@ -365,6 +365,27 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Phase == Phase.Night && Acts(bot, "need:income") > 0); t++) { bot.Step(); sim.Tick(); }
                 return Acts(bot, "need:income") > 0 ? null : "income never acted at night: " + string.Join("; ", bot.Skipped);
             }),
+            // Concept learner, 23 Nov, fault D ("no free tile beside a line" with flow to spare): the line is lengthened, the towers go on it.
+            ("need:towers lengthens-a-full-line", set =>
+            {
+                var scene = OpenLine(200); scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -2.5f) };
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 3), 150);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 2) return $"{fresh.Count} towers, not 2, on a line with no straight tile and 60 a minute: " + string.Join("; ", bot.Skipped) + " " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[")).Take(4));
+                var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
+                return hungry.Count == 0 ? null : "unfed: " + At(hungry);
+            }),
+            // Concept learner, 23 Nov, fault E: in a stage that allows no wall kind, walls say so (and have no spot).
+            ("need:walls stage-without-walls-says-so", set =>
+            {
+                var scene = Scene.Start(200); scene.Walls.Clear();
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:walls" ? 1 : 0 });
+                for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (SenseRules.WallsStanding(sim).Count > 0) return "a wall in a stage that allows none";
+                return bot.SpotsLeft("need:walls") == 0 ? null : $"spots:walls reads {bot.SpotsLeft("need:walls")} with no wall kind allowed";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

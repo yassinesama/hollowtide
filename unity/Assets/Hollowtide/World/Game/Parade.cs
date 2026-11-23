@@ -2162,8 +2162,13 @@ namespace Hollowtide.World
             int seen = 0;
             yield return WaitFor(() => { seen = 0; var e = Cur.Enemies; for (int i = 0; i < e.High; i++) if (e.Alive[i]) seen++; return seen >= 4; }, 5f);
             Check("all four stand on the field", seen >= 4, $"{seen} alive");
+            yield return new WaitForSeconds(0.3f);
+            var at3 = WorldKit.ToWorld(mid.x, mid.y);
+            yield return PhotoAround(ShotDir("twoarchers"), "row", at3 + Vector3.up * 0.8f, 9f);
             // 23 Nov (his rule: "the weapon should also be resized on the smaller unit"): each archer's held parts against its body, as
             // drawn now: the crossbow's longest side over the body's height must be the same for the red and the blue (5 percent).
+            // Measured after the pictures, with the camera close, so both are drawn as live bodies (16:07 run: measured before, nothing drawn).
+            var rig = WorldGame.Current.Rig; rig.Jump(at3, 9f); for (int f = 0; f < 10; f++) { FrameCap.Stir(); yield return null; }
             var ratios = new Dictionary<string, float>(); var said = new List<string>();
             foreach (var k in new[] { "bone_archer", "bone_archer_blue" })
             {
@@ -2191,9 +2196,6 @@ namespace Hollowtide.World
             }
             bool same = ratios.Count == 2 && Mathf.Abs(ratios["bone_archer"] - ratios["bone_archer_blue"]) <= 0.05f * ratios["bone_archer"];
             Check("what each archer holds is sized with its body (crossbow length over body height, red and blue within 5 percent)", same, string.Join("; ", said));
-            yield return new WaitForSeconds(0.3f);
-            var at3 = WorldKit.ToWorld(mid.x, mid.y);
-            yield return PhotoAround(ShotDir("twoarchers"), "row", at3 + Vector3.up * 0.8f, 9f);
         }
 
         IEnumerator SinkingScene()

@@ -27,7 +27,7 @@ namespace Hollowtide.ConceptLearner
             string live = Bench.WaveContent(content, Path.Combine(Program.Here(), "out", "bench-content", "live"), null, false, false, 3000);
             var sb = new StringBuilder();
             sb.AppendLine($"Balance rules on the live content {Program.ContentStamp(content)}, day 1 lasts {Program.Day1Seconds:0} s, {DateTime.Now:yyyy-MM-dd HH:mm}");
-            int red = 0;
+            int red = 0, gated = 0;   // gated: rules marked "gate": true (settled with him) that are out of range: the command then fails, and the push refuses
             BrainNumbers bn = null;
             foreach (JObject rule in rules)
             {
@@ -93,16 +93,16 @@ namespace Hollowtide.ConceptLearner
                         default: measured = "no such measure"; ok = false; break;
                     }
                     verdict = ok ? "in range" : "OUT";
-                    if (!ok) red++;
+                    if (!ok) { red++; if ((bool?)rule["gate"] == true) gated++; }
                 }
                 catch (Exception e) { measured = "could not measure: " + e.Message; verdict = "OUT"; red++; }
                 sb.AppendLine($"  {verdict,-8} | {way,-5} | {rule["words"]}");
                 sb.AppendLine($"           measured: {measured}");
             }
-            sb.AppendLine($"{red} out of range");
+            sb.AppendLine($"{red} out of range{(gated > 0 ? $", {gated} of them settled rules (gate)" : "")}");
             File.WriteAllText(Path.Combine(Program.Here(), "out", "balance-rules.txt"), sb.ToString());
             Console.Write(sb.ToString());
-            return 0;
+            return gated > 0 ? 1 : 0;
         }
 
         sealed class BrainNumbers { public double Left, Earned, NotJoined, Camps; public int Generation; }

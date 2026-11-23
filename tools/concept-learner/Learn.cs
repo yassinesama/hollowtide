@@ -83,11 +83,26 @@ namespace Hollowtide.ConceptLearner
                     for (int i = 0; i < w.Length; i++) w[i] = st.Mean[i] + st.Spread[i] * Gauss(rnd);
                     cands.Add(w);
                 }
+                // --variants yes: each training seed of the round plays a variant of the wave: its size times 0.75 to 1.5 and each monster kind
+                // times 0.75 to 1.5 on its own, drawn from the round's number (a proof run repeats them), in copies of the content
+                var contents = seeds.Select(_ => content).ToList();
+                if (a.GetValueOrDefault("variants", "no") == "yes")
+                {
+                    string root = Path.Combine(Program.Here(), "out", "variant-content");
+                    if (Directory.Exists(root)) foreach (var old in Directory.GetDirectories(root, StateName + "-g*")) if (!old.EndsWith($"-g{st.Generation}")) Directory.Delete(old, true);
+                    for (int i = 0; i < seeds.Count; i++)
+                    {
+                        var vr = new Random(9000 + st.Generation * 31 + i);
+                        double total = 0.75 + 0.75 * vr.NextDouble();
+                        var kinds = new Dictionary<string, double>();
+                        contents[i] = Games.Variant(content, Path.Combine(root, $"{StateName}-g{st.Generation}", $"s{i}"), nights, total, k => kinds.TryGetValue(k, out double x) ? x : kinds[k] = 0.75 + 0.75 * vr.NextDouble());
+                    }
+                }
                 var plans = cands.Select(w => new Policy(w).Into(basePlan)).ToList();
                 var jobs = cands.SelectMany((_, ci) => seeds.Select(s => (ci, s))).ToList();
                 var outs = new Tournament.GameResult[jobs.Count];
                 var dusks = new Recorder[jobs.Count];   // towers ready at each dusk, for the reward
-                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(content, plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true }));
+                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(contents[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true }));
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
                 for (int k = 0; k < jobs.Count; k++) { reward[jobs[k].ci] += Games.Reward(outs[k], dusks[k]) / seedsPer; held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer; }
                 // --dump yes: every game of the round (chooser, seed, game hash, length, reward), to find what differs between two runs of one recipe

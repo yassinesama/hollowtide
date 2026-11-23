@@ -147,13 +147,31 @@ namespace Hollowtide.ConceptLearner
             return p;
         }
 
-        static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>();
+        static readonly ThreadLocal<Dictionary<string, ContentSet>> Sets = new ThreadLocal<Dictionary<string, ContentSet>>(() => new Dictionary<string, ContentSet>());
+
+        /// <summary>
+        /// A variant of the nights' waves (23 Nov, so the brain does not overfit our waves and builds more when more comes): a copy of the
+        /// content where every group of nights 1 to nights is scaled, the whole wave by total and each monster kind by its own factor.
+        /// </summary>
+        public static string Variant(string content, string dir, int nights, double total, Func<string, double> byKind)
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "maps"));
+            foreach (var f in Directory.GetFiles(content, "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), true);
+            var map = JObject.Parse(File.ReadAllText(Path.Combine(content, "maps", Map + ".json")));
+            var list = (JArray)map["waves"]["nights"];
+            for (int n = 0; n < Math.Min(nights, list.Count); n++)
+                foreach (var rift in ((JObject)list[n]["byRift"]).Properties())
+                    foreach (JObject g in (JArray)rift.Value)
+                        g["count"] = Math.Max(1, (int)Math.Round((double)g["count"] * total * byKind((string)g["enemy"])));
+            File.WriteAllText(Path.Combine(dir, "maps", Map + ".json"), map.ToString());
+            return dir;
+        }
 
         public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null)
         {
-            Sets.Value ??= ContentSet.FromDirectory(content);
+            if (!Sets.Value.TryGetValue(content, out var set)) { if (Sets.Value.Count > 8) Sets.Value.Clear(); Sets.Value[content] = set = ContentSet.FromDirectory(content); }
             Recorder.Current = rec;
-            try { return Tournament.Play(content, Sets.Value, "concept", Map, seed, nights, plan: plan.Copy()); }
+            try { return Tournament.Play(content, set, "concept", Map, seed, nights, plan: plan.Copy()); }
             finally { Recorder.Current = null; }
         }
 

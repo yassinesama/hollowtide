@@ -82,6 +82,22 @@ namespace Hollowtide.ConceptLearner
             File.WriteAllText(Out(look ? "why-look.txt" : "why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
             Console.Write(sb.ToString());
 
+            // --scales 0.75,1.25,1.5,2: the same chooser on held out variants of the wave (never trained on): a good brain builds more when more comes
+            if (a.TryGetValue("scales", out var scales))
+                foreach (var sc in scales.Split(','))
+                {
+                    double x = double.Parse(sc, System.Globalization.CultureInfo.InvariantCulture);
+                    string dir = Games.Variant(content, Path.Combine(Program.Here(), "out", "variant-content", "held-out-" + sc), nights, x, _ => 1.0);
+                    var vrec = new Recorder { Light = true };
+                    var g = Games.Play(dir, mine, seeds[0], nights, vrec);
+                    string line = $"  wave x{sc} (held out, seed {seeds[0]}): falls on {FallsOn(g)}; " + string.Join("; ", g.Nights.Select(n =>
+                    {
+                        var b = vrec.Bot?.Nights.FirstOrDefault(y => y.Night == n.Night);
+                        return $"night {n.Night}: towers {b?.Towers.Count ?? 0} ({b?.Towers.Values.Count(t => t.Shots > 0) ?? 0} fired), fire damage {n.CoreDamage:0}, wall damage {b?.WallsTaken ?? 0:0}, pieces lost {b?.WallsLost ?? 0}, camps {(n.StandingAtDusk.TryGetValue("lumber_camp", out int cc) ? cc : 0)}";
+                    }));
+                    Console.WriteLine(line);
+                    File.AppendAllText(Out(look ? "advice-look.txt" : "advice.txt"), line + "\n");
+                }
             // each test game's own trail, for the bots: what every need and the belts did, and what could not be done
             for (int i = 0; i < seeds.Count; i++)
                 File.WriteAllLines(Out($"botlog-{(look ? "look-" : "")}seed{seeds[i]}.txt"),

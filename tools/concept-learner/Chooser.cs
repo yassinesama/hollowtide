@@ -31,9 +31,10 @@ namespace Hollowtide.ConceptLearner
             ("runners", "a crowd of fast small monsters comes tonight"),
             ("burners", "monsters that burn wood come from tomorrow on"),
             ("boss", "a boss comes on the next night"),
+            ("crowd", "monsters coming tonight, all kinds together, 50 as 1 (so more can be built when more comes)"),
             ("to night", "time until the night starts, the dusk included (towers may go up through dusk, his call of 23 Nov): 10 minutes as 1, 0 at night"),
         };
-        const int Wood = 2, Fire = 5, Hurt = 6, Tank = 7, Runners = 8, Burners = 9, Boss = 10, Nightfall = 11;
+        const int Wood = 2, Fire = 5, Hurt = 6, Tank = 7, Runners = 8, Burners = 9, Boss = 10, Crowd = 11, Nightfall = 12;
 
         public static (string Name, string What)[] Parts { get; private set; } = Own;
         public static int Size => Parts.Length;
@@ -64,6 +65,7 @@ namespace Hollowtide.ConceptLearner
             f[Runners] = SenseRules.RunnerNight(sim, day) ? 1 : 0;
             f[Burners] = day >= SenseRules.BurnNight(sim) - 1 ? 1 : 0;
             f[Boss] = st.NextNight.Any(g => g.Boss && g.Count > 0) ? 1 : 0;
+            f[Crowd] = Math.Min(1.0, st.NextNight.Sum(g => g.Count) / 50.0);
             var clock = st.Clock;
             double toNight = clock.Phase == Phase.Night ? 0 : clock.SecondsLeftInPhase + (clock.Phase == Phase.Day ? sim.Content.Calendar.DuskSeconds : 0);
             f[Nightfall] = Math.Min(1.0, toNight / 600.0);

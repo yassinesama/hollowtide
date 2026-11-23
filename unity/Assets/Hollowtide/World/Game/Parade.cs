@@ -6818,35 +6818,52 @@ namespace Hollowtide.World
             var needles = LeafyStamp.Pine(3.8f).ColourOf("_leaves");
             bool green = Mathf.Abs(needles.r - LeafyStamp.Green.r) < 0.02f && Mathf.Abs(needles.g - LeafyStamp.Green.g) < 0.02f && Mathf.Abs(needles.b - LeafyStamp.Green.b) < 0.02f;
             Check("a gatherable pine's needles are drawn leaf green, not white", green, $"needles {needles}, leaf green {LeafyStamp.Green}");
-            // The map's own tree per node (RealSim.PineNodeIds, by node id): WorldGame.IsPine read none on the 19:25 run.
+            // The game's own pine test (WorldGame.IsPine), the one the drawing uses. 19:34 run: the map named 16 pines and the test
+            // found none, because the map's tree list is keyed by the map's node names and the drawing's nodes by number.
             var pines = runner.Sim is RealSim rsP ? rsP.PineNodeIds : null;
             Vector2? pine = null; float best = float.MaxValue;
             foreach (var nd in runner.Map.Nodes)
             {
-                if (pines == null || nd.Id == null || !pines.Contains(nd.Id)) continue;
+                if (nd.Kind == null || !LookTable.NodeIs(nd.Kind, "trees") || !WorldGame.IsPine(nd.SimId)) continue;
                 float d = (nd.X - Cur.HearthX) * (nd.X - Cur.HearthX) + (nd.Y - Cur.HearthY) * (nd.Y - Cur.HearthY);
                 if (d < best) { best = d; pine = new Vector2(nd.X, nd.Y); }
             }
             Check("the map has a gatherable pine", pine.HasValue, pine.HasValue ? $"nearest at {pine.Value}, {Mathf.Sqrt(best):0} m from the fire" : $"none ({(pines == null ? "no tree list" : pines.Count + " pine ids")})");
             yield return new WaitForSeconds(1f);
             if (pine.HasValue) yield return PhotoAround(dir, "pine", WorldKit.ToWorld(pine.Value.x, pine.Value.y) + Vector3.up * 1.8f, 9f);
-            // The archer: a palisade across its road 12 m east of the fire, the archer 24 m east.
+            // The archer: on the side of the fire with the fewest trees within 30 m (19:34: east of the abbey's fire is forest and hid
+            // the shot), a palisade across its road 12 m out, the archer 24 m out; the pictures are taken round the arrow in flight.
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
-            var w0 = new Vector2(hx + 12f, hy - 5f); var w1 = new Vector2(hx + 12f, hy + 5f);
+            var way = new Vector2(1f, 0f); int fewest = int.MaxValue;
+            foreach (var w in new[] { new Vector2(1f, 0f), new Vector2(-1f, 0f), new Vector2(0f, 1f), new Vector2(0f, -1f) })
+            {
+                int trees = 0;
+                foreach (var nd in runner.Map.Nodes)
+                {
+                    if (nd.Kind == null || !LookTable.NodeIs(nd.Kind, "trees")) continue;
+                    float along = (nd.X - hx) * w.x + (nd.Y - hy) * w.y, off = Mathf.Abs((nd.X - hx) * w.y - (nd.Y - hy) * w.x);
+                    if (along > 6f && along < 30f && off < 8f) trees++;
+                }
+                if (trees < fewest) { fewest = trees; way = w; }
+            }
+            var side = new Vector2(-way.y, way.x);
+            var w0 = new Vector2(hx, hy) + way * 12f - side * 5f; var w1 = new Vector2(hx, hy) + way * 12f + side * 5f;
             string wallWhy = null;
             ui.Send(new PlaceWall { kind = "palisade", from = w0, to = w1, points = new List<Vector2> { w0, w1 } }, r => wallWhy = r.ok ? "ok" : r.reason);
             for (int f = 0; f < 120 && wallWhy == null; f++) yield return null;
             yield return new WaitForSeconds(5f);   // the wall rises
-            Spawn("bone_archer_blue", hx + 24f, hy, 1, 1f);
+            var archerAt = new Vector2(hx, hy) + way * 24f;
+            Spawn("bone_archer_blue", archerAt.x, archerAt.y, 1, 1f);
             var rig = wg.Rig;
-            if (rig != null) { rig.Locked = false; rig.Yaw = 270f; rig.Jump(WorldKit.ToWorld(hx + 17f, hy), 12f); }
+            var mid = new Vector2(hx, hy) + way * 17f;
+            if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(mid.x, mid.y), 12f); }
             int loosed0 = wg.EnemyArrowsLoosed;
             yield return WaitFor(() => wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0, 40f);
             bool shot = wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0;
             float size = wg.LastEnemyArrowSize, share = LookTable.SizeShare("bone_archer_blue");
-            Check("the blue archer shoots the wall in its road", wallWhy == "ok" && shot, $"wall {wallWhy}, arrows loosed {wg.EnemyArrowsLoosed - loosed0}");
+            Check("the blue archer shoots the wall in its road", wallWhy == "ok" && shot, $"side {way} with {fewest} trees, wall {wallWhy}, arrows loosed {wg.EnemyArrowsLoosed - loosed0}");
             Check("its arrow is drawn at the archer's size share", shot && share < 0.95f && Mathf.Abs(size - share) < 0.01f, $"arrow size {size:0.00}, blue archer's share {share:0.00}");
-            if (shot) yield return PhotoAround(dir, "arrow", WorldKit.ToWorld(hx + 18f, hy) + Vector3.up * 0.8f, 7f);
+            if (shot) { Pause(); for (int f = 0; f < 3; f++) { FrameCap.Stir(); yield return null; } yield return PhotoAround(dir, "arrow", wg.LastEnemyArrowAt, 5f); }
         }
 
         IEnumerator FireWallScene()

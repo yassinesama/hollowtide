@@ -17,7 +17,7 @@ namespace Hollowtide.World
         // live crossbow's nose) to the target FeelHooks resolved (a unit's chest, a building, a wall piece's nearest point),
         // in a shallow arc at 26 m/s; a fire arrow burns on the way (the fireball and its tail); where it lands a spark, and on
         // a wall or the ground the arrow stays stuck. All arrows in one instanced draw, so 30 archers cost one call.
-        struct EnemyArrow { public Vector3 From, To; public float Age, Flight, Size; public bool Fire; public int Target; }
+        struct EnemyArrow { public Vector3 From, To; public float Age, Flight, Size; public Vector3 Pos; public bool Fire; public int Target; }
         readonly List<EnemyArrow> enemyArrows = new List<EnemyArrow>();
         readonly List<(int id, int target, Vector3 from, Vector3 to, bool fire)> enemyLoosed = new List<(int, int, Vector3, Vector3, bool)>();
         readonly HashSet<int> fireThisFrame = new HashSet<int>();
@@ -87,6 +87,7 @@ namespace Hollowtide.World
                 float u = a.Age / a.Flight;
                 float lift = Mathf.Min(1.5f, Vector3.Distance(a.From, a.To) * 0.06f);
                 var pos = Vector3.Lerp(a.From, a.To, u) + Vector3.up * (4f * lift * u * (1f - u));
+                a.Pos = pos; enemyArrows[i] = a;
                 var along = (a.To - a.From) + Vector3.up * (4f * lift * (1f - 2f * u));
                 if (along.sqrMagnitude < 1e-6f) along = Vector3.forward;
                 along.Normalize();
@@ -113,5 +114,6 @@ namespace Hollowtide.World
 
         // The size of the last arrow loosed, for the proof scene (0 before any).
         public float LastEnemyArrowSize => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Size : 0f;
+        public Vector3 LastEnemyArrowAt => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Pos : Vector3.zero;
     }
 }

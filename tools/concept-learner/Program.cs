@@ -26,7 +26,7 @@ namespace Hollowtide.ConceptLearner
             for (int i = 0; i < args.Length - 1; i++) if (args[i].StartsWith("--")) a[args[i].Substring(2)] = args[i + 1];
             string content = a.GetValueOrDefault("content", Path.Combine(Root(), "content"));
             // the concepts of this content, the generated ones included, from a game made once to read its tables
-            Policy.Use(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1).Content.Tables);
+            Policy.Use(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1).Content.Tables, PlanBot.Plan.Read(Games.Base).Exclude);
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             switch (mode)
             {

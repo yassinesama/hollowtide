@@ -5,5 +5,8 @@
  "ahead": 4,
  "growFrom": 4,
  "concepts": {},
- "moves": []
+ "moves": [],
+ "exclude": [
+  "storehouse"
+ ]
 }

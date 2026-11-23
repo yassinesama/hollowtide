@@ -32,7 +32,13 @@ namespace Hollowtide.ConceptLearner
             ("runners", "a crowd of fast small monsters comes tonight"),
             ("burners", "monsters that burn wood come from tomorrow on"),
             ("boss", "a boss comes on the next night"),
-        }.Concat(Roles.Select(r => (r.ToString().ToLowerInvariant(), $"buildings of the {r.ToString().ToLowerInvariant()} kind standing, 10 as 1"))).ToArray();
+        }.Concat(Roles.Select(r => (r.ToString().ToLowerInvariant(), $"buildings of the {r.ToString().ToLowerInvariant()} kind standing, 10 as 1")))
+         .Concat(new[]
+         {
+             ("lines", "supply lines standing (one belt feeding many towers), 5 as 1"),
+             ("line spare", "the line with the most to spare: what its makers give over what its towers use, 2 as 1 (0.5 is just enough)"),
+             ("line short", "the line most short: how far its makers fall under what its towers use, 0 none, 1 nothing given"),
+         }).ToArray();
         public static int Size => Parts.Length;
 
 
@@ -64,7 +70,21 @@ namespace Hollowtide.ConceptLearner
                 SenseRules.RunnerNight(sim, day) ? 1 : 0,
                 day >= SenseRules.BurnNight(sim) - 1 ? 1 : 0,
                 st.NextNight.Any(g => g.Boss && g.Count > 0) ? 1 : 0,
-            }.Concat(byRole.Select(n => Math.Min(1.0, n / 10.0))).ToArray();
+            }.Concat(byRole.Select(n => Math.Min(1.0, n / 10.0))).Concat(LineFacts(sim)).ToArray();
+        }
+
+        /// <summary>The supply lines as the bots measure them (PlanBot.Lines: towers, given, used per line, items a minute): how many, the most spare, the most short.</summary>
+        static double[] LineFacts(Sim sim)
+        {
+            var lines = PlanBot.Lines(sim);
+            double spare = 0, shortBy = 0;
+            foreach (var l in lines)
+            {
+                double ratio = l.used > 0 ? l.given / l.used : (l.given > 0 ? 2 : 1);
+                spare = Math.Max(spare, Math.Min(1.0, ratio / 2));
+                shortBy = Math.Max(shortBy, Math.Max(0, 1 - ratio));
+            }
+            return new[] { Math.Min(1.0, lines.Count / 5.0), spare, shortBy };
         }
 
         /// <summary>The situation in a few words, for the advice table: which buckets this moment falls in.</summary>
@@ -91,14 +111,14 @@ namespace Hollowtide.ConceptLearner
     {
         /// <summary>Every concept of this content (the fixed ones and the build: and upgrade: ones generated from the rows), set once by Use.</summary>
         public static string[] Concepts { get; private set; } = PlanBot.Concepts.Select(c => c.Name).ToArray();
-        public static void Use(Tables t) { names = null; Concepts = UseList(t); }
-        static string[] UseList(Tables t) => PlanBot.ConceptsOf(t).Select(c => c.Name).Where(n => !Barred.Contains(n) && !Held.ContainsKey(n)).ToArray();
+        public static void Use(Tables t, ICollection<string> exclude) { names = null; Concepts = PlanBot.ConceptsOf(t, exclude).Select(c => c.Name).Where(n => !Barred.Contains(n) && !Held.ContainsKey(n)).ToArray(); }
 
         /// <summary>
-        /// Concepts it may never choose (always "no"), by name. 23 Nov, his "prevent them from using storehouse, cause I will probably get rid
-        /// of that": the storehouse's build and upgrade, and depot, which puts up a storehouse by the towers.
+        /// 23 Nov, his "prevent them from using storehouse, cause I will probably get rid of that": base.json says "exclude": ["storehouse"],
+        /// the bots' own switch, which drops its build and upgrade from the list. depot (a storehouse by the towers) then never runs, so it
+        /// is left out of the choices here.
         /// </summary>
-        public static readonly HashSet<string> Barred = new HashSet<string> { "build:storehouse", "upgrade:storehouse", "depot" };
+        public static readonly HashSet<string> Barred = new HashSet<string> { "depot" };
 
         /// <summary>
         /// Concepts held off while a fault found in them waits for its test and fix by feed-the-towers-bots (his rule of 23 Nov: hold training

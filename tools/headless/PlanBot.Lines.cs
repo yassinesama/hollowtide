@@ -117,7 +117,8 @@ namespace Hollowtide.Headless
             // only the road 10 m or more from the fire counts: a tower that reaches only the road's end shoots once the runners are at the fire
             // (concept learner, fault F: 9 of 12 towers in a ring round the fire)
             var fireAt = St.Hearthfire.Pos;
-            var walk = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live).Where(q => Vec2.Dist(q, fireAt) >= 10).ToList();
+            var walkAll = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            var walk = walkAll.Where(q => Vec2.Dist(q, fireAt) >= 10).ToList();
             float Covers(Vec2 p)
             {
                 var probe = new Building { Kind = k, Pos = p };
@@ -146,6 +147,7 @@ namespace Hollowtide.Headless
                             var perp = new Vec2(side.y, side.x);
                             var p = at + side * (half + 0.5f) + perp * along;
                             if (Blind(kind, p)) { lastRefusal = "sees no road"; continue; }
+                            if (walkAll.Any(q => Vec2.Dist(q, p) < 3 + half)) { lastRefusal = "beside the road"; continue; }   // never beside the monsters' road (night 2 trail: towers at x 4, the road at x 2)
                             var chk = sim.Check(new PlaceBuilding(kind, p, 0));
                             if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { lastRefusal = chk.Reason ?? "refused"; if ((chk.Reason ?? "").StartsWith("not_enough")) { why = chk.Reason!; cannotPay = true; } continue; }
                             spots.Add((at, p, Covers(p)));
@@ -190,6 +192,7 @@ namespace Hollowtide.Headless
         {
             var w = sim.World; var grid = w.Grid;
             var fire = St.Hearthfire.Pos;
+            var fullRoad = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
             // toward the road where the monsters still come (12 to 35 m from the fire), not its end at the fire (test need:towers lengthens-a-full-line)
             var outer = road.Where(q => Vec2.Dist(q, fire) >= 12 && Vec2.Dist(q, fire) <= 35).ToList();
             if (outer.Count == 0) return false;
@@ -198,13 +201,19 @@ namespace Hollowtide.Headless
             var cellSet = new HashSet<int>(line.Cells);
             foreach (int j in line.Junctions) if (w.Buildings.TryResolve(j, out int jx)) cellSet.Add(grid.CellOf(w.Buildings.items[jx].Pos));   // a junction is part of the run
             var axes4 = new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) };
-            foreach (var end in line.Cells.Select(c => grid.CellCentre(c)).Where(c => axes4.Count(o => cellSet.Contains(grid.CellOf(c + o))) == 1 && Vec2.Dist(c, fire) >= 4).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))))
+            // a belt's first tile (beside the maker that feeds it) is no end: going on from it laid a belt that runs away from the line, fed by
+            // nothing (night 2 trail: towers on belts from (3.5,8.5), (11.5,9.5), (0.5,19.5) never got wood)
+            var makerAt = line.Makers.Select(m => w.Buildings.TryResolve(m, out int x) ? (w.Buildings.items[x].Pos, T.Buildings[w.Buildings.items[x].Kind].Size / 2 + 1.1f) : (new Vec2(-9999, -9999), 0f)).ToList();
+            bool BesideMaker(Vec2 c) => makerAt.Any(m => Math.Abs(c.x - m.Item1.x) <= m.Item2 && Math.Abs(c.y - m.Item1.y) <= m.Item2);
+            foreach (var end in line.Cells.Select(c => grid.CellCentre(c)).Where(c => axes4.Count(o => cellSet.Contains(grid.CellOf(c + o))) == 1 && Vec2.Dist(c, fire) >= 4 && !BesideMaker(c)).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))))
             {
                 var back = axes4.First(o => cellSet.Contains(grid.CellOf(end + o)));
                 var dir = new Vec2(-back.x, -back.y);
                 if (Vec2.Dist(end + dir * 4, fire) <= Vec2.Dist(end, fire)) continue;   // outward only
                 int len = 8;
                 while (len > 2 && road.Any(q => Vec2.Dist(q, end + dir * len) < 5)) len--;
+                // never within 5 m of the monsters' road, not even its first metres (night 2 trail: a line run along x 5.5, 3.5 m from the road)
+                if (Enumerable.Range(1, len).Any(i => fullRoad.Any(q => Vec2.Dist(q, end + dir * i) < 5))) continue;
                 var pts = new List<Vec2> { end + dir, end + dir * len };
                 var pc = sim.Check(new PlaceBelt(pts));
                 if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) continue;
@@ -228,6 +237,7 @@ namespace Hollowtide.Headless
                 {
                     int len = 8;
                     while (len > 3 && road.Any(q => Vec2.Dist(q, at + dir * len) < 5)) len--;
+                    if (Enumerable.Range(1, len).Any(i => fullRoad.Any(q => Vec2.Dist(q, at + dir * i) < 5))) continue;
                     var pts = new List<Vec2> { at + dir, at + dir * len };
                     var pc = sim.Check(new PlaceBelt(pts));
                     if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pc.Reason}"); continue; }   // no junction left behind for a belt that cannot go

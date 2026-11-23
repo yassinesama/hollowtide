@@ -632,6 +632,34 @@ namespace Hollowtide.Headless
                                    .Select(kv => { sim.World.Buildings.TryResolve(kv.Key, out int x); return sim.World.Buildings.items[x].Pos; }).ToList();
                 return empty.Count == 0 ? null : $"{empty.Count} of {stoodAt.Count} towers empty at the second nightfall: " + string.Join(", ", empty.Select(p => $"({p.x:0},{p.y:0})")) + " | " + string.Join("; ", bot.Skipped.TakeLast(3));
             }),
+            // Concept learner, night 2 trail: the line was lengthened along x 5.5, 3.5 m from the road (x 2), and towers put up at x 4, beside the
+            // road; none of them ever got wood. X
+            ("need:towers keeps-off-the-road", set =>
+            {
+                var scene = OpenLine(900); scene.Buildings.Add(("lumber_camp", new Vec2(-11, -7), 0));
+                var first = scene.Make(set); var startCells = new HashSet<int>(PlanBot.LinesOf(first).SelectMany(l => l.Cells));
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 12), 240);
+                var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
+                var grid = sim.World.Grid;
+                var near = PlanBot.LinesOf(sim).SelectMany(l => l.Cells).Where(c => !startCells.Contains(c)).Select(c => grid.CellCentre(c)).Where(c => road.Any(q => Vec2.Dist(q, c) < 3.6f)).ToList();
+                // belts the rules route (a camp's join) may pass nearer; the bot's own lengthening keeps 5 m (code), towers are checked here
+                var close = New(sim, "arrow_tower", StartTower).Where(t => road.Any(q => Vec2.Dist(q, t.at) < 3)).ToList();
+                return close.Count == 0 ? null : "towers beside the road: " + At(close);
+            }),
+            // Night 2 trail: a line "lengthened" from a belt's first tile (beside its camp) laid a belt fed by nothing, and towers on it never fired.
+            // A camp far from the fire, its belt to the fire; towers asked until the line grows: every new tower is fed.
+            ("need:towers never-grows-from-a-belts-start", set =>
+            {
+                var scene = new Scene();
+                scene.Grove(new Vec2(-16, -27), 4);
+                scene.Buildings.Add(("lumber_camp", new Vec2(-11, -21), 0));
+                scene.Belts.Add(new List<Vec2> { new Vec2(-10.5f, -21.5f), new Vec2(-4.5f, -21.5f), new Vec2(-4.5f, 1.5f), new Vec2(-3.5f, 1.5f) });
+                scene.Pile["wood"] = 400;
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 4), 150);
+                var fresh = Standing(sim, "arrow_tower").ToList();
+                var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
+                return hungry.Count == 0 ? null : $"{hungry.Count} of {fresh.Count} towers unfed: {At(hungry)}; " + string.Join("; ", bot.Log.Where(l => l.Contains("lengthen")).Take(3));
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

@@ -493,6 +493,7 @@ namespace Hollowtide.Headless
             ("hero:stand", "stand and shoot at the stack point: on the road 5 m inside the innermost wall"),
             ("hero:guard", "guard the fire: 3 m on the fire's side of the monster nearest it, once one is past the walls"),
             ("hero:back", "step back: the fire's far side from the road, out of the crowd's way"),
+            ("hero:forward", "toward the rift: on the monsters' road just past the outermost tower's reach, to shoot them before the towers do (no wall protects him there)"),
             ("hero:wall", "the inside of the wall piece where the most monsters are piled, within his sword's reach"),
             ("hero:carry", "carry what he holds to the emptiest tower in reach"),
             ("hero:sword", "take the sword"),
@@ -508,6 +509,7 @@ namespace Hollowtide.Headless
             {
                 "hero:guard" => past,
                 "hero:wall" => WallSpot() != null,
+                "hero:forward" => ForwardSpot() is Vec2 fp && MonstersNear(fp, sim.Content.Hero.BowRange + 6) > 0,
                 "hero:sword" => h.Weapon != Weapon.Sword,
                 "hero:bow" => h.Weapon != Weapon.Bow,
                 "hero:carry" => h.StackCount > 0,
@@ -516,7 +518,7 @@ namespace Hollowtide.Headless
             // the weapon is its own choice beside the move
             var wpn = new[] { "hero:sword", "hero:bow" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
             if (wpn.n != null && sim.Apply(new HeroToggleWeapon()).Ok) Did(wpn.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero takes the {(wpn.n == "hero:sword" ? "sword" : "bow")}");
-            var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
+            var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry", "hero:wall", "hero:forward" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
             if (move.n == null) return;
             Vec2? at = move.n switch
             {
@@ -524,6 +526,7 @@ namespace Hollowtide.Headless
                 "hero:guard" => GuardSpot(),
                 "hero:back" => BackSpot(),
                 "hero:wall" => WallSpot(),
+                "hero:forward" => ForwardSpot(),
                 _ => null,
             };
             if (move.n == "hero:carry")
@@ -585,6 +588,32 @@ namespace Hollowtide.Headless
             return fire + away * (8f / len);
         }
 
+        /// <summary>His "the hero could go towards the rift and already shoot down the enemy": the first point of the monsters' road, going out
+        /// from the fire, that no tower reaches; with no tower, 20 m out on the road.</summary>
+        Vec2? ForwardSpot()
+        {
+            var fire = St.Hearthfire.Pos;
+            var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live).OrderBy(q => Vec2.Dist(q, fire)).ToList();
+            if (road.Count == 0) return null;
+            var towers = new List<(Vec2 at, float r)>();
+            for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.IsTower(St.Buildings.Items[s])) towers.Add((St.Buildings.Items[s].Pos, sim.World.TowerReach(St.Buildings.Items[s])));
+            if (towers.Count == 0) return road.OrderBy(q => Math.Abs(Vec2.Dist(q, fire) - 20)).First();
+            bool reached = false;
+            foreach (var q in road)
+            {
+                bool inReach = towers.Any(t => Vec2.Dist(t.at, q) <= t.r);
+                if (inReach) reached = true;
+                else if (reached) return q;
+            }
+            return null;
+        }
+        int MonstersNear(Vec2 p, float r)
+        {
+            var e = sim.World.Enemies; int n = 0;
+            for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && Vec2.Dist(new Vec2(e.x[s], e.y[s]), p) <= r) n++;
+            return n;
+        }
+
         /// <summary>The inside of the standing wall piece with the most monsters within sword's reach of its outside, 1.2 m on the fire's side.</summary>
         Vec2? WallSpot()
         {
@@ -633,7 +662,7 @@ namespace Hollowtide.Headless
         }
         public (int sword, int bow, float dpsSword, float dpsBow, float taken) HeroAt(string place) => place switch
         {
-            "stand" => AtPlace(StackSpot()), "wall" => AtPlace(WallSpot()), "guard" => AtPlace(GuardSpot()), "back" => AtPlace(BackSpot()), _ => (0, 0, 0, 0, 0),
+            "stand" => AtPlace(StackSpot()), "wall" => AtPlace(WallSpot()), "forward" => AtPlace(ForwardSpot()), "guard" => AtPlace(GuardSpot()), "back" => AtPlace(BackSpot()), _ => (0, 0, 0, 0, 0),
         };
 
         /// <summary>The weapon facts (no decision): monsters in each reach and the damage a second each weapon would deal where they stand.</summary>

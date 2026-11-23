@@ -80,7 +80,7 @@ namespace Hollowtide.Headless
             names.Add(("hero:dps:sword", "damage a second the sword would deal where the monsters stand now"));
             names.Add(("hero:dps:bow", "damage a second the bow would deal where the monsters stand now"));
             names.Add(("hero:past-wall", "1 when a monster on foot is past the innermost wall"));
-            foreach (var pl in new[] { "stand", "wall", "guard", "back" })
+            foreach (var pl in new[] { "stand", "wall", "guard", "back", "forward" })
             {
                 names.Add(($"hero:at:{pl}:in-sword", $"monsters within the sword's reach if he stood at {pl}"));
                 names.Add(($"hero:at:{pl}:in-bow", $"monsters within the bow's reach at {pl}"));
@@ -227,7 +227,7 @@ namespace Hollowtide.Headless
                 facts.Add(("hero:dps:sword", "", heroDpsSword));
                 facts.Add(("hero:dps:bow", "", heroDpsBow));
                 facts.Add(("hero:past-wall", "", PastTheWall() != null ? 1 : 0));
-                foreach (var pl in new[] { "stand", "wall", "guard", "back" })
+                foreach (var pl in new[] { "stand", "wall", "guard", "back", "forward" })
                 {
                     var a = HeroAt(pl);
                     facts.Add(($"hero:at:{pl}:in-sword", "", a.sword)); facts.Add(($"hero:at:{pl}:in-bow", "", a.bow));

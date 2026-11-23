@@ -793,6 +793,19 @@ namespace Hollowtide.Headless
                 }
                 return bad;
             }),
+            // His "the hero could go towards the rift and already shoot down the enemy": the forward place lies past every tower's reach, on the road.
+            ("hero forward-past-the-towers", set =>
+            {
+                var sim = FullLine(100).Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 5 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                if (!f.ContainsKey("hero:at:forward:taken")) return "no forward facts";
+                var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
+                var towers = Standing(sim, "arrow_tower").ToList();
+                var spot = road.OrderBy(q => Vec2.Dist(q, sim.State.Hearthfire.Pos)).FirstOrDefault(q => towers.All(t => Vec2.Dist(t.at, q) > 20) && Vec2.Dist(q, sim.State.Hearthfire.Pos) > 10);
+                return spot.x == 0 && spot.y == 0 ? "no road past the towers' reach in the scene" : null;
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

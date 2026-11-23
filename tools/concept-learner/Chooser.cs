@@ -290,7 +290,16 @@ namespace Hollowtide.ConceptLearner
                     var s0 = sim.State; int pl = s0.ItemIndex("plank"), mills = 0;
                     for (int s = 0; s < s0.Buildings.High; s++)
                         if (s0.Buildings.IsAlive(s) && !s0.Buildings.Items[s].Wrecked && s0.BuildingKindOf(s0.Buildings.Items[s]).Role == BuildingRole.Refiner) mills++;
-                    AtDawn[nightSeen] = (pl < 0 ? 0 : s0.PileByItem[pl], mills);
+                    // planks made ready: in the pile, and those already spent on towers that cost planks (a volley built on day 1 or in the night counts in full)
+                    int ready = pl < 0 ? 0 : s0.PileByItem[pl];
+                    if (pl >= 0)
+                        for (int s = 0; s < s0.Buildings.High; s++)
+                        {
+                            if (!s0.Buildings.IsAlive(s) || s0.Buildings.Items[s].Wrecked || !s0.IsTower(s0.Buildings.Items[s])) continue;
+                            var cost = s0.BuildingKindOf(s0.Buildings.Items[s]).Cost;
+                            for (int i = 0; i < cost.Items.Length; i++) if (cost.Items[i] == pl) ready += (int)cost.Counts[i];
+                        }
+                    AtDawn[nightSeen] = (ready, mills);
                 }
                 return;
             }

@@ -29,8 +29,11 @@ namespace Hollowtide.ConceptLearner
             // a wave idea to try (never the real content): --wave "runner:3@0,husk:1@25,runner:5@50,husk:2@50" plays night 1 as those groups, from a copy
             if (a.TryGetValue("wave", out var wave) && mode != "bench-time") content = Bench.WaveContent(content, Path.Combine(Here(), "out", "wave-content"), Bench.ParseWave(wave), false, false, 0);
             // the needs and the facts of this content and stage, from a game and a bot made once to read them
-            Policy.Use(new PlanBot(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1), Games.BasePlan()));
+            var probe = Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1);
+            Day1Seconds = probe.State.Clock.SecondsLeftInPhase;
+            Policy.Use(new PlanBot(probe, Games.BasePlan()));
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
+            if (a.TryGetValue("policy", out var pf)) Report.PolicyFile = pf;
             switch (mode)
             {
                 case "same": return Same(content, a);
@@ -69,6 +72,19 @@ namespace Hollowtide.ConceptLearner
                 { diff++; Console.WriteLine($"DIFFERENT game {i} seed {seeds[i]}: one by one hash {one[i].SimHash:x16} night {one[i].LostNight} ticks {one[i].Ticks}, in parallel {many[i].SimHash:x16} night {many[i].LostNight} ticks {many[i].Ticks}"); }
             Console.WriteLine($"{n} games: {(diff == 0 ? "the same in parallel as one by one" : diff + " differ")}; one by one {n / t1:0.0} games a minute, on {Games.Threads} threads {n / tn:0.0} games a minute");
             return diff == 0 ? 0 : 1;
+        }
+
+        /// <summary>How long day 1 lasts in this content (read from a new game's clock), stamped on every report with the content's commit.</summary>
+        public static double Day1Seconds;
+        public static string ContentStamp(string content)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo("git", $"-C \"{Root()}\" log -1 --format=%h -- content") { RedirectStandardOutput = true, UseShellExecute = false };
+                using var pr = Process.Start(psi); string h = pr.StandardOutput.ReadToEnd().Trim(); pr.WaitForExit();
+                return h + (Path.GetFullPath(content) == Path.GetFullPath(Path.Combine(Root(), "content")) ? "" : " (a copy with a test wave)");
+            }
+            catch { return "unknown"; }
         }
 
         /// <summary>This tool's folder (out/ lives here) and the repo root.</summary>

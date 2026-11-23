@@ -18,10 +18,17 @@ namespace Hollowtide.ConceptLearner
         static string Out(string name) { Directory.CreateDirectory(Path.Combine(Program.Here(), "out")); return Path.Combine(Program.Here(), "out", name); }
 
         /// <summary>The best chooser so far, or the mean when none is kept yet.</summary>
+        /// <summary>--policy file: an older chooser kept in a file (a record's "policy", read by name) instead of the current best, for a like for like look.</summary>
+        public static string PolicyFile;
         static PlanBot.Plan Best(PlanBot.Plan basePlan, out Policy policy)
         {
             var st = Learn.State.Load(basePlan);
             policy = new Policy(st.BestW ?? st.Mean);
+            if (PolicyFile != null)
+            {
+                var j = JObject.Parse(File.ReadAllText(PolicyFile));
+                policy = new Policy(Policy.Read((JObject)(j["policy"] ?? j), Policy.Start(basePlan)));
+            }
             var p = policy.Into(basePlan); p.Name = "concept-learner";
             return p;
         }
@@ -51,7 +58,8 @@ namespace Hollowtide.ConceptLearner
             int gen = Learn.State.Load(basePlan).Generation;
             string falls = $"stage {Games.Stage}, hero not fighting: falls on nights " + string.Join(", ", games.Select(FallsOn));
             var sb = new StringBuilder();
-            sb.AppendLine($"Concept learner, abbey, test seeds {a.GetValueOrDefault("seeds", "1-4")}, generation {gen}, games to night {nights}: {falls}");
+            sb.AppendLine($"Concept learner, abbey, test seeds {a.GetValueOrDefault("seeds", "1-4")}, generation {(PolicyFile != null ? "of " + Path.GetFileName(PolicyFile) : gen.ToString())}, games to night {nights}: {falls}");
+            sb.AppendLine($"  content {Program.ContentStamp(content)}, day 1 lasts {Program.Day1Seconds:0} s");
             var toBar = new int[seeds.Count];
             for (int i = 0; i < seeds.Count; i++)
             {
@@ -63,7 +71,7 @@ namespace Hollowtide.ConceptLearner
                     if (b != null && b.Towers.Count > 0)
                         sb.AppendLine($"    towers of night {n.Night} (where, damage dealt, shots, seconds empty): {string.Join("; ", b.Towers.Values.OrderByDescending(t => t.Dealt).Select(t => $"({t.At.x:0.#},{t.At.y:0.#}) {t.Dealt:0} {t.Shots} {t.EmptySeconds}"))}");
                     sb.AppendLine($"    night {n.Night}: fight {recs[i].FightSeconds(n.Night):0} s (first target to last kill), reward {Games.Reward(games[i], recs[i]):0}; towers that fired {b?.Towers.Values.Count(t => t.Shots > 0) ?? 0} of {b?.Towers.Count ?? 0}; fire damage {n.CoreDamage:0}; wall damage {b?.WallsTaken ?? 0:0}, walls lost {b?.WallsLost ?? 0}; kills towers {Games.TowerKills(n)} hero {Games.HeroKills(n)}; "
-                                + $"damage by towers {b?.Towers.Values.Sum(t => t.Dealt) ?? 0:0}; ammo used {b?.Towers.Values.Sum(t => t.Ammo) ?? 0:0}; seconds empty per tower {(b == null || b.Towers.Count == 0 ? "no tower" : string.Join(" ", b.Towers.Values.Select(t => t.EmptySeconds)))}; repair cost {b?.RepairCost ?? 0:0}; wood into the pile that day {n.PileAdded}; at the dawn after: planks {(recs[i].AtDawn.TryGetValue(n.Night, out var dw) ? dw.planks : 0)}, refiners {(recs[i].AtDawn.TryGetValue(n.Night, out var dw2) ? dw2.sawmills : 0)}; standing {string.Join(", ", n.StandingAtDusk.Where(kv => kv.Key.Contains("camp") || kv.Key.Contains("tower") || kv.Key.Contains("mill") || kv.Key.Contains("wall")).Select(kv => $"{kv.Key} {kv.Value}"))}");
+                                + $"damage by towers {b?.Towers.Values.Sum(t => t.Dealt) ?? 0:0}; ammo used {b?.Towers.Values.Sum(t => t.Ammo) ?? 0:0}; seconds empty per tower {(b == null || b.Towers.Count == 0 ? "no tower" : string.Join(" ", b.Towers.Values.Select(t => t.EmptySeconds)))}; repair cost {b?.RepairCost ?? 0:0}; wood into the pile that day {n.PileAdded}; camps and makers: not joined to anything at dusk {n.NotConnectedAtDusk}, seconds idle by cause {(n.IdleProducerSeconds.Count == 0 ? "none" : string.Join(", ", n.IdleProducerSeconds.Select(kv => $"{kv.Key} {kv.Value}")))}; at the dawn after: planks made ready {(recs[i].AtDawn.TryGetValue(n.Night, out var dw) ? dw.planks : 0)} (in the pile or in plank towers built), refiners {(recs[i].AtDawn.TryGetValue(n.Night, out var dw2) ? dw2.sawmills : 0)}; standing {string.Join(", ", n.StandingAtDusk.Where(kv => kv.Key.Contains("camp") || kv.Key.Contains("tower") || kv.Key.Contains("mill") || kv.Key.Contains("wall")).Select(kv => $"{kv.Key} {kv.Value}"))}");
                 }
             }
             sb.AppendLine();

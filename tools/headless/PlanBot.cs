@@ -1085,7 +1085,9 @@ namespace Hollowtide.Headless
             if (goStand)
             {
                 // a bot of needs whose hero fights: at the stack point behind the innermost wall, stepping back when hurt (StackStand)
-                if (plan.Scorer != null && plan.Hero == "fight") { StackStand(); return; }
+                // his "I hope it came from the brain": with needs, the hero's night is the brain's (HeroNeeds); "scripted" keeps the fixed rules for the bench
+                if (plan.Scorer != null && plan.Hero == "fight") { HeroNeeds(); return; }
+                if (plan.Scorer != null && plan.Hero == "scripted") { StackStand(); return; }
                 if (heroStandDay == St.Clock.Day) return;
                 var at = plan.Hero == "aside" ? Aside() : standSpot is Vec2 ss ? OffTheRoad(ss) : Stand();
                 if (sim.Apply(new HeroMove(at)).Ok) heroStandDay = St.Clock.Day;

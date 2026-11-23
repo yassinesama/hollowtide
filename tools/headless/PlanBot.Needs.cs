@@ -481,6 +481,123 @@ namespace Hollowtide.Headless
         }
         int heroInSword, heroInBow;
 
+        /// <summary>
+        /// His "no hero behaviour is automatic": the hero's night moves are needs the brain ranks each second; the scripts only carry them out.
+        /// Masked when they cannot act: guard with nothing past the walls, sword and bow when already in hand, carry with nothing carried.
+        /// </summary>
+        public static readonly (string Name, string What)[] HeroNeedList =
+        {
+            ("hero:stand", "stand and shoot at the stack point: on the road 5 m inside the innermost wall"),
+            ("hero:guard", "guard the fire: 3 m on the fire's side of the monster nearest it, once one is past the walls"),
+            ("hero:back", "step back: the fire's far side from the road, out of the crowd's way"),
+            ("hero:carry", "carry what he holds to the emptiest tower in reach"),
+            ("hero:sword", "take the sword"),
+            ("hero:bow", "take the bow"),
+        };
+
+        void HeroNeeds()
+        {
+            PickWeaponFacts();
+            var fire = St.Hearthfire.Pos; var h = St.Hero;
+            bool past = PastTheWall() != null;
+            bool Available(string n) => n switch
+            {
+                "hero:guard" => past,
+                "hero:sword" => h.Weapon != Weapon.Sword,
+                "hero:bow" => h.Weapon != Weapon.Bow,
+                "hero:carry" => h.StackCount > 0,
+                _ => SenseRules.RoadsKnown(sim),
+            };
+            // the weapon is its own choice beside the move
+            var wpn = new[] { "hero:sword", "hero:bow" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
+            if (wpn.n != null && sim.Apply(new HeroToggleWeapon()).Ok) Did(wpn.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero takes the {(wpn.n == "hero:sword" ? "sword" : "bow")}");
+            var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
+            if (move.n == null) return;
+            Vec2? at = move.n switch
+            {
+                "hero:stand" => StackSpot(),
+                "hero:guard" => GuardSpot(),
+                "hero:back" => BackSpot(),
+                _ => null,
+            };
+            if (move.n == "hero:carry")
+            {
+                int best = 0; int least = int.MaxValue;
+                for (int s = 0; s < St.Buildings.High; s++)
+                {
+                    if (!St.Buildings.IsAlive(s) || !St.IsTower(St.Buildings.Items[s])) continue;
+                    var b = St.Buildings.Items[s]; int shots = b.Shots?.Sum() ?? 0;
+                    if (shots < least) { least = shots; best = b.Id; }
+                }
+                if (best != 0 && sim.Apply(new HeroUnload(best)).Ok) Did("hero:carry", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero carries to the emptiest tower");
+                return;
+            }
+            if (at is Vec2 p && !(lastStand is Vec2 ls && Vec2.Dist(ls, p) < 2 && Vec2.Dist(h.Pos, p) < 3) && sim.Apply(new HeroMove(p)).Ok) { lastStand = p; Did(move.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero goes to ({p.x:0},{p.y:0})"); }
+        }
+
+        /// <summary>The monster on foot past the innermost wall nearest the fire, or null.</summary>
+        Vec2? PastTheWall()
+        {
+            var fire = St.Hearthfire.Pos;
+            var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            if (road.Count == 0) return null;
+            var mids = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+            var crossing = road.Where(q => mids.Any(m => Vec2.DistSq(m, q) < 2.25f)).OrderBy(q => Vec2.Dist(q, fire)).Select(q => (Vec2?)q).FirstOrDefault();
+            if (crossing is not Vec2 cr) return null;
+            var e = sim.World.Enemies; float wallD = Vec2.Dist(cr, fire) - 2; Vec2? past = null; float pd = float.MaxValue;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s) || T.Enemies[e.kind[s]].Flies) continue;
+                var ep = new Vec2(e.x[s], e.y[s]); float d = Vec2.Dist(ep, fire);
+                if (d < wallD && d < pd) { pd = d; past = ep; }
+            }
+            return past;
+        }
+        Vec2? StackSpot()
+        {
+            var fire = St.Hearthfire.Pos;
+            var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            if (road.Count == 0) return null;
+            var mids = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+            var crossing = road.Where(q => mids.Any(m => Vec2.DistSq(m, q) < 2.25f)).OrderBy(q => Vec2.Dist(q, fire)).Select(q => (Vec2?)q).FirstOrDefault();
+            float want = Math.Max(3, crossing is Vec2 c ? Vec2.Dist(c, fire) - 5 : 10);
+            return road.OrderBy(q => Math.Abs(Vec2.Dist(q, fire) - want)).First();
+        }
+        Vec2? GuardSpot()
+        {
+            if (PastTheWall() is not Vec2 pp) return null;
+            var to = St.Hearthfire.Pos - pp; float l = Math.Max(0.1f, (float)Math.Sqrt(to.x * to.x + to.y * to.y));
+            return pp + to * (Math.Min(3, l) / l);
+        }
+        Vec2? BackSpot()
+        {
+            var fire = St.Hearthfire.Pos;
+            var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            if (road.Count == 0) return null;
+            var from = road.OrderBy(q => Vec2.Dist(q, fire)).First();
+            var away = fire - from; float len = Math.Max(0.1f, (float)Math.Sqrt(away.x * away.x + away.y * away.y));
+            return fire + away * (8f / len);
+        }
+
+        /// <summary>The weapon facts (no decision): monsters in each reach and the damage a second each weapon would deal where they stand.</summary>
+        void PickWeaponFacts()
+        {
+            var h = sim.Content.Hero; var pos = St.Hero.Pos; var e = sim.World.Enemies;
+            int sword = 0, bow = 0;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s)) continue;
+                float d = Vec2.Dist(new Vec2(e.x[s], e.y[s]), pos);
+                if (d <= h.SwordRange + 0.5f) sword++;
+                if (d <= h.BowRange) bow++;
+            }
+            heroInSword = sword; heroInBow = bow;
+            float arcShare = Math.Clamp(h.SwordArcDegrees / 360f, 0.1f, 1f);
+            heroDpsSword = sword == 0 ? 0 : h.SwordDamage * h.SwordHitsPerSecond * Math.Max(1, sword * arcShare * 2);
+            heroDpsBow = bow == 0 ? 0 : h.BowDamage * h.BowShotsPerSecond;
+        }
+        float heroDpsSword, heroDpsBow;
+
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>
         HashSet<(int, int)>? safeGrid;
         HashSet<(int, int)> SafeGrid()

@@ -667,7 +667,7 @@ namespace Hollowtide.Headless
                 var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
                 scene.Night1.Add(("runner", 15));
                 var sim = scene.Make(set);
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
                 var lastBy = new Dictionary<int, int>(); int heroKills = 0, kills = 0;
                 for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
                 {
@@ -686,7 +686,7 @@ namespace Hollowtide.Headless
                 var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
                 scene.Night1.Add(("runner", 40));
                 var sim = scene.Make(set);
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
                 float lowest = float.MaxValue;
                 for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
                 {
@@ -702,7 +702,7 @@ namespace Hollowtide.Headless
                 var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
                 scene.Night1.Add(("runner_baby", 16)); scene.Night1.Add(("bone_archer_blue", 6));
                 var sim = scene.Make(set);
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "scripted", Scorer = (_, _) => 0 });
                 float fire0 = sim.State.Hearthfire.MaxHp;
                 for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); sim.Tick(); }
                 float lost = fire0 - sim.State.Hearthfire.Hp;
@@ -715,6 +715,22 @@ namespace Hollowtide.Headless
                 if (PlanBot.WeaponFor(h, 5, 5) != Weapon.Sword) return "five runners within the sword's reach: not the sword";
                 if (PlanBot.WeaponFor(h, 0, 1) != Weapon.Bow) return "one archer at 10 m: not the bow";
                 return PlanBot.WeaponFor(h, 0, 0) == Weapon.Bow ? null : "nothing near: not the bow";
+            }),
+            // His "I hope it came from the brain": with a brain the hero only does what it scores; a guard scored with a monster past the wall
+            // takes him between it and the fire; with every hero need at 0 he does nothing of his own at night.
+            ("hero needs-from-the-brain", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner", 12));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:guard" ? 2 : c == "hero:stand" ? 1 : 0 });
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++) { bot.Step(); sim.Tick(); }
+                if (!bot.Log.Any(l => l.StartsWith("[hero:stand]"))) return "the hero never stood at the stack point though it was scored";
+                var idle = Scene.Start(100).Make(set);
+                var bot2 = new PlanBot(idle, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 400 * SimTime.TicksPerSecond && idle.State.Clock.Phase != Phase.Night; t++) { bot2.Step(); idle.Tick(); }
+                for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot2.Step(); idle.Tick(); }
+                return bot2.Log.Any(l => l.StartsWith("[hero:")) ? "the hero moved at night with no hero need scored" : null;
             }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>

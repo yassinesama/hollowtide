@@ -77,6 +77,10 @@ namespace Hollowtide.Headless
             names.Add(("hero:to-nearest", "metres from the hero to that monster (99: none)"));
             names.Add(("hero:to-fire", "metres from the hero to the fire"));
             names.Add(("night:hero:dealt", "damage the hero dealt this night or the last"));
+            names.Add(("hero:dps:sword", "damage a second the sword would deal where the monsters stand now"));
+            names.Add(("hero:dps:bow", "damage a second the bow would deal where the monsters stand now"));
+            names.Add(("hero:past-wall", "1 when a monster on foot is past the innermost wall"));
+            foreach (var (n, _) in HeroNeedList) names.Add(("acted:" + n, "1 when the hero did it this night"));
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));
@@ -203,6 +207,10 @@ namespace Hollowtide.Headless
                 facts.Add(("hero:to-nearest", "", np is Vec2 p ? Vec2.Dist(p, hero.Pos) : 99));
                 facts.Add(("hero:to-fire", "", Vec2.Dist(hero.Pos, fire)));
                 if (Nights.Count > 0) facts.Add(("night:hero:dealt", "", Nights[^1].HeroDealt));
+                facts.Add(("hero:dps:sword", "", heroDpsSword));
+                facts.Add(("hero:dps:bow", "", heroDpsBow));
+                facts.Add(("hero:past-wall", "", PastTheWall() != null ? 1 : 0));
+                foreach (var (n, _) in HeroNeedList) facts.Add(("acted:" + n, "", actedDay.TryGetValue(n, out int dd) && dd == St.Clock.Day ? 1 : 0));
             }
             // how far each need is met, ordered things counted
             facts.Add(("need:supply", "", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));

@@ -2,6 +2,8 @@
   "lengthsIn": "tiles",
   "_burnSecondsWood": "19 Nov night (Yassine: the dragon must burn every wooden wall in about 10 s): a wooden thing caught by fire burns down in this many seconds (sim rules 64)",
   "burnSecondsWood": 10,
+  "_nightWorkSlow": "22 Nov (his rule, card night-repair): repair and rebuild at night take this many times longer than by day (sim rules 101; 1 when absent)",
+  "nightWorkSlow": 12,
   "_rampSurcharge": "20 Nov (his pick B): a building over a ramp tile pays an extra in this item, this percent of its whole price's count rounded up, at least the min (sim rules 92; the rules default to these values when absent, written here so he can tune them)",
   "rampSurchargeItem": "stone",
   "rampSurchargePct": 20,

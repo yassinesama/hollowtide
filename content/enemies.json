@@ -53,8 +53,9 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "smashTiles": 5, "smashDamage": 600, "smashKillsUnits": true, "onlyTowersHurt": true
   },
   "necromancer": {"portrait": "face", 
-    "displayName": "Necromancer", "what": "The last boss: it walks to your fire, and the night does not end while it lives.", "special": "It raises the dead around it and calls a new boss every minute; kill it fast.", "plural": "necromancers",
-    "behaviour": "walker", "class": "giant", "colour": "#3a2f5a", "specialName": "Raises the dead", "counter": "Kill it fast with everything", "beats": "Kills that do not stay dead", "ring": 0, "boss": true, "hp": 30000, "speed": 1.0, "size": 2.4, "range": 0.5, "noStagger": true, "damage": 10, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "displayName": "Necromancer", "what": "The last boss: it stays back from your walls and throws a meteor every 7 s, and the night does not end while it lives.", "special": "Its meteor smashes walls and groups of towers and sets wood on fire. Towers barely hurt it: go out with the hero.", "plural": "necromancers",
+    "behaviour": "walker", "class": "giant", "colour": "#3a2f5a", "specialName": "Meteor", "counter": "The hero, up close", "beats": "Tower clusters and wooden walls", "ring": 0, "boss": true, "hp": 30000, "speed": 1.0, "size": 2.4,
+    "range": 14, "siegeWalls": true, "siegeHoldSeconds": 600, "projectile": "meteor", "damage": 300, "splashTiles": 3, "windupSeconds": 3, "attacksPerSecond": 0.25, "takes": {"towers": 0.1, "hero": 2}, "noStagger": true,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "raiseEverySeconds": 15, "raiseRadius": 20,
     "summonEverySeconds": 60, "summons": ["bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus"], "holdsNight": true
   },

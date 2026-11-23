@@ -54,6 +54,10 @@ namespace Hollowtide.Sim.Tests.Game
             output.WriteLine($"level 1: {laid} laid, then {why}; State.BuildCap {sim.State.BuildCap("storehouse")}");
             Assert.Equal(4, laid);
             Assert.Equal(Reasons.AtLimit, why);
+            // the four are still frames (scaffolds) when the fifth is refused: buildings under construction count
+            int kind = sim.Content.Tables.FindBuilding("storehouse"), rising = 0;
+            for (int s = 0; s < sim.World.Buildings.High; s++) if (sim.World.Buildings.IsAlive(s) && sim.World.Buildings.items[s].Kind == kind && sim.World.Buildings.items[s].Rising) rising++;
+            Assert.Equal(4, rising);
             Assert.Equal((4, 4, 6), sim.State.BuildCap("storehouse"));
         }
 

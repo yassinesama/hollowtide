@@ -60,6 +60,8 @@ namespace Hollowtide.ConceptLearner
                 foreach (var n in games[i].Nights)
                 {
                     var b = recs[i].Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
+                    if (b != null && b.Towers.Count > 0)
+                        sb.AppendLine($"    towers of night {n.Night} (where, damage dealt, shots, seconds empty): {string.Join("; ", b.Towers.Values.OrderByDescending(t => t.Dealt).Select(t => $"({t.At.x:0.#},{t.At.y:0.#}) {t.Dealt:0} {t.Shots} {t.EmptySeconds}"))}");
                     sb.AppendLine($"    night {n.Night}: towers that fired {b?.Towers.Values.Count(t => t.Shots > 0) ?? 0} of {b?.Towers.Count ?? 0}; fire damage {n.CoreDamage:0}; wall damage {b?.WallsTaken ?? 0:0}, walls lost {b?.WallsLost ?? 0}; kills towers {Games.TowerKills(n)} hero {Games.HeroKills(n)}; "
                                 + $"damage by towers {b?.Towers.Values.Sum(t => t.Dealt) ?? 0:0}; ammo used {b?.Towers.Values.Sum(t => t.Ammo) ?? 0:0}; seconds empty per tower {(b == null || b.Towers.Count == 0 ? "no tower" : string.Join(" ", b.Towers.Values.Select(t => t.EmptySeconds)))}; repair cost {b?.RepairCost ?? 0:0}; standing {string.Join(", ", n.StandingAtDusk.Where(kv => kv.Key.Contains("camp") || kv.Key.Contains("tower") || kv.Key.Contains("mill") || kv.Key.Contains("wall")).Select(kv => $"{kv.Key} {kv.Value}"))}");
                 }

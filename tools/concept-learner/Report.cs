@@ -153,27 +153,29 @@ namespace Hollowtide.ConceptLearner
             var mine = Best(Games.BasePlan(), out _);
             var results = new Tournament.GameResult[seeds.Count];
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => results[i] = Games.Play(content, mine, seeds[i], nights));
-            return Film(content, mine, results, nights);
+            return Film(content, mine, results, nights, a.GetValueOrDefault("name", "Concept learner").Replace('_', ' '));   // --name with _ for spaces
         }
 
-        static int Film(string content, PlanBot.Plan mine, Tournament.GameResult[] results, int nights)
+        /// <summary>name: how the films show in his Replays (films of the same name are replaced, every other film stays).</summary>
+        static int Film(string content, PlanBot.Plan mine, Tournament.GameResult[] results, int nights, string name = "Concept learner")
         {
             var ranked = results.OrderByDescending(r => Games.Reward(r)).ThenBy(r => r.Seed).ToList();   // the reward, so games that all fall on the same night are told apart by how long they lasted
             string Line(Tournament.GameResult r) => r.LostNight > 0 ? $"falls on night {r.LostNight} (seed {r.Seed})" : $"holds all {r.LastNight} nights (seed {r.Seed})";
-            var picks = new List<(Tournament.GameResult, string)> { (ranked[0], $"best of {ranked.Count}: {Line(ranked[0])}"), (ranked[^1], $"worst of {ranked.Count}: {Line(ranked[^1])}") };
+            var picks = new List<(Tournament.GameResult, string)> { (ranked[0], $"best of {ranked.Count}: {Line(ranked[0])}") };
+            if (ranked.Count > 1) picks.Add((ranked[^1], $"worst of {ranked.Count}: {Line(ranked[^1])}"));
             string outDir = Out("films-run");
             Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, false,
-                                               new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => "Concept learner"));
-            return Install(Path.Combine(outDir, "films"));
+                                               new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
+            return Install(Path.Combine(outDir, "films"), name);
         }
 
-        static int Install(string src)
+        static int Install(string src, string name)
         {
             string dst = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "hollowtide", "Hollowtide", "films");
             Directory.CreateDirectory(dst);
             var mine = JArray.Parse(File.ReadAllText(Path.Combine(src, "index.json")));
             var index = File.Exists(Path.Combine(dst, "index.json")) ? JArray.Parse(File.ReadAllText(Path.Combine(dst, "index.json"))) : new JArray();
-            foreach (var old in index.Where(e => (string)e["personality"] == "Concept learner").ToList())
+            foreach (var old in index.Where(e => (string)e["personality"] == name).ToList())
             {
                 var f = Path.Combine(dst, (string)old["file"]);
                 if (File.Exists(f)) File.Delete(f);
@@ -181,7 +183,7 @@ namespace Hollowtide.ConceptLearner
             }
             foreach (var e in mine) { File.Copy(Path.Combine(src, (string)e["file"]), Path.Combine(dst, (string)e["file"]), true); index.Add(e); }
             File.WriteAllText(Path.Combine(dst, "index.json"), "[\n" + string.Join(",\n", index.Select(e => e.ToString(Newtonsoft.Json.Formatting.None))) + "\n]\n");
-            Console.WriteLine($"films: {mine.Count} Concept learner films added to his Replays ({index.Count} in all) in {dst}");
+            Console.WriteLine($"films: {mine.Count} \"{name}\" films added to his Replays ({index.Count} in all) in {dst}");
             return 0;
         }
     }

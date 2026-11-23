@@ -10,8 +10,8 @@
     "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "least_guarded"
   },
   "husk": {"portrait": "face", 
-    "displayName": "Armoured husk", "what": "A slow armoured brute that smashes through walls.", "special": "Wood arrows barely scratch it; iron arrows, catapult rocks and lightning bring it down.", "plural": "armoured husks",
-    "behaviour": "breaker", "class": "armoured", "colour": "#8a7a62", "specialName": "Wall breaker", "counter": "Iron arrows, catapult rocks, lightning", "beats": "Wooden walls", "ring": 2, "wallDamageScale": 1.5, "hp": 300, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "displayName": "Armoured husk", "what": "A slow armoured brute that smashes through walls.", "special": "Arrows hit it in full and iron arrows hardest; catapult rocks and lightning bring it down too.", "plural": "armoured husks",
+    "behaviour": "breaker", "class": "armoured", "colour": "#8a7a62", "specialName": "Wall breaker", "counter": "Arrow towers (iron arrows best), catapult rocks, lightning", "beats": "Wooden walls", "ring": 2, "wallDamageScale": 1.5, "hp": 300, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
   },
   "golem": {

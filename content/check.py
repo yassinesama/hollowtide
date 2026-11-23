@@ -59,12 +59,12 @@ MATRIX = {
     "husk": {
         "dies": [("catapult", "stone"), ("arrow_tower", "iron_arrow")],
         "shrugs": [],
-        "blunted": [("arrow_tower", "wood"), ("tesla_tower", "copper")],   # 17 Nov (Yassine): very tanky, never immune; 19 Nov: lightning is poor on armour (vs)
+        "blunted": [("tesla_tower", "copper")],   # 17 Nov (Yassine): very tanky, never immune; 19 Nov: lightning is poor on armour (vs); 23 Nov (his "have it full"): arrows hit it in full
     },
     "golem": {
         "dies": [("catapult", "stone")],
         "shrugs": [],
-        "blunted": [("arrow_tower", "wood"), ("tesla_tower", "copper")],
+        "blunted": [("tesla_tower", "copper")],   # 23 Nov: the arrow tower's armoured penalty is gone for the whole class; whether the golem keeps one of its own is his call
     },
     "rift_mother": {
         "dies": [("catapult", "stone")],

@@ -68,12 +68,13 @@ namespace Hollowtide.ConceptLearner
             }
             sb.AppendLine();
             sb.Append(Advice(policy, rec));
-            File.WriteAllText(Out("advice.txt"), sb.ToString());
-            File.WriteAllText(Out("best-chooser.json"), policy.Json().ToString());
-            File.WriteAllText(Out("why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
+            bool look = a.GetValueOrDefault("record", "yes") == "no";   // a look only (the bots, before a script commit): its own files, no record, no films
+            File.WriteAllText(Out(look ? "advice-look.txt" : "advice.txt"), sb.ToString());
+            if (!look) File.WriteAllText(Out("best-chooser.json"), policy.Json().ToString());
+            File.WriteAllText(Out(look ? "why-look.txt" : "why.txt"), $"generation {gen}: {falls}\n" + string.Concat(games.Select(Why.Explain)));
             Console.Write(sb.ToString());
 
-            if (a.GetValueOrDefault("record", "yes") == "no") return 0;   // a look only (the bots, before a script commit): no record, no films
+            if (look) return 0;
             // a record: the nights held to his bar, per test game sorted, each as many or more, and one more (so no game gets worse for another)
             var held = toBar.OrderBy(x => x).ToArray();
             var recFile = Out("record.json");
@@ -83,6 +84,7 @@ namespace Hollowtide.ConceptLearner
             {
                 File.WriteAllText(recFile, new JObject { ["held"] = new JArray(held), ["generation"] = gen, ["falls"] = falls, ["policy"] = policy.Json() }.ToString());
                 File.AppendAllText(Out("records.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm} generation {gen}: {falls}\n");
+                File.WriteAllText(Out($"record-advice-gen{gen}.txt"), sb.ToString());   // the record's own numbers, kept
                 Console.WriteLine($"NEW RECORD: {falls}");
                 Film(content, mine, games, nights);
             }

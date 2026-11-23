@@ -41,13 +41,22 @@ if [ "$guided_needed" = 1 ] && [ -z "${HOLLOWTIDE_GUIDED_OVERRIDE:-}" ]; then
   echo "$g" | grep -E '^guided:' | tail -1
 fi
 # His balance rules (23 Nov, design: "quick ones on content changes, brain ones on demand"): the bench rules of
-# tools/concept-learner/balance-rules.json, played by the concept learner on copies of the content when the push changes the content
-# or the rules. Report only for now: some rules are out of range on purpose while the economy is tuned; when design says a rule is
-# settled it becomes a refusal here. The brain rules stay on demand: make balance-rules BRAIN=yes. Inside the lock, so called directly.
+# tools/concept-learner/balance-rules.json, played by the concept learner on the PUSHED commit's content (a copy, --content) when the
+# push changes the content, the rules or the list. A rule marked "gate": true (settled by design) that is OUT refuses the push (the
+# command exits 1 and its last line counts the settled rules out); the other rules only report. The brain rules stay on demand:
+# make balance-rules BRAIN=yes. Inside the lock, so called directly.
 if [ "$rules_needed" = 1 ] && [ -f "$root/tools/concept-learner/chunk.sh" ]; then
-  if r=$(bash "$root/tools/concept-learner/chunk.sh" rules 2>&1); then
-    echo "$r" | grep -E '^Balance rules|^ *(in range|OUT) *[|]'
-  else
+  sha=$(awk '$2 !~ /^0+$/ {s=$2} END {print s}' "$root/unity/Logs/.push-refs" 2>/dev/null); [ -z "$sha" ] && sha=HEAD
+  pushed=$(mktemp -d "${TMPDIR:-/tmp}/ht-push-content-XXXXXX")
+  git -C "$root" archive "$sha" content | tar -x -C "$pushed"
+  r=$(bash "$root/tools/concept-learner/chunk.sh" rules --content "$pushed/content" 2>&1); rc=$?
+  find "$pushed" -delete 2>/dev/null
+  echo "$r" | grep -E '^Balance rules|^ *(in range|OUT) *[|]|out of range'
+  if [ "$rc" -ne 0 ]; then
+    if echo "$r" | grep -q 'settled rules (gate)'; then
+      echo "Refused by his settled balance rules: $(echo "$r" | grep 'settled rules (gate)' | tail -1)" >&2
+      exit 1
+    fi
     echo "balance rules: could not run (report only, the push goes on): $(echo "$r" | tail -1)" >&2
   fi
 fi

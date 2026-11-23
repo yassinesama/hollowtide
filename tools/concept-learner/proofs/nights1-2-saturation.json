@@ -1,0 +1,894 @@
+{
+ "night": 2,
+ "recipe": {
+  "content": "57b59a4c",
+  "code": "382a891d",
+  "stage": "2",
+  "allow": [
+   "lumber_camp",
+   "arrow_tower",
+   "palisade",
+   "sawmill",
+   "volley_tower"
+  ],
+  "campCap": 0,
+  "reward": "2026-11-23 evening e: as d, with coverage from the bots' arithmetic (up to 60 as tonight's gap is closed at nightfall, up to 40 for the next night's at the dawn after once tonight was covered) in place of the planks stand-in",
+  "hiddenUnits": "12",
+  "draw": 0,
+  "weights": 6846,
+  "population": 48,
+  "seedsPerRound": 3,
+  "kinds": [
+   "base alone x1",
+   "hero drill x1",
+   "together x2"
+  ],
+  "variants": "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
+  "startedFrom": "kept weights",
+  "day1Seconds": 180.0,
+  "testSeeds": "1-4"
+ },
+ "points": [
+  {
+   "round": 30,
+   "games": 12960,
+   "seconds": 1643.0,
+   "baseNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 2
+     },
+     "wallDamage": 1040.0,
+     "piecesLost": 0,
+     "heroKills": 0,
+     "towerKills": 53,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 94.0
+    },
+    {
+     "night": 2,
+     "held": 0,
+     "of": 4,
+     "fireDamage": 505.0,
+     "towersByKind": {
+      "arrow_tower": 2
+     },
+     "wallDamage": 390.0,
+     "piecesLost": 1,
+     "heroKills": 0,
+     "towerKills": 12,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 54.0
+    }
+   ],
+   "base": 614.8,
+   "toBar": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "fireDamage": 505.0,
+   "wallDamage": 630.0,
+   "towers": 2.0,
+   "camps": 1.0,
+   "woodLeft": 620.8,
+   "heroNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 135.0,
+     "towersByKind": {},
+     "wallDamage": 1141.0,
+     "piecesLost": 8,
+     "heroKills": 53,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 1260.0
+     },
+     "secondsToClear": 91.0
+    },
+    {
+     "night": 2,
+     "held": 0,
+     "of": 4,
+     "fireDamage": 366.1,
+     "towersByKind": {},
+     "wallDamage": 0.0,
+     "piecesLost": 0,
+     "heroKills": 13,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 520.0
+     },
+     "secondsToClear": 28.0
+    }
+   ],
+   "hero": 123.6,
+   "heroSecondsByChoiceDrill": {
+    "gather": 139,
+    "stand": 145
+   },
+   "heroLifeLost": 126.2,
+   "heroSwordSeconds": 0.0,
+   "heroWallSeconds": 0.0,
+   "heroFireDamage": 501.1,
+   "drillWallDamage": 285.2,
+   "drillPiecesLost": 2.0,
+   "heroDamage": 380.0,
+   "heroSecondsToClear": 21.0,
+   "togetherNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 2
+     },
+     "wallDamage": 480.0,
+     "piecesLost": 0,
+     "heroKills": 24,
+     "towerKills": 29,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 480.0
+     },
+     "secondsToClear": 79.0
+    },
+    {
+     "night": 2,
+     "held": 0,
+     "of": 4,
+     "fireDamage": 502.5,
+     "towersByKind": {
+      "arrow_tower": 2
+     },
+     "wallDamage": 1005.0,
+     "piecesLost": 1,
+     "heroKills": 29,
+     "towerKills": 20,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 2100.0
+     },
+     "secondsToClear": 85.0
+    }
+   ],
+   "together": 589.0,
+   "score": 479.1,
+   "heroSecondsByChoiceTogether": {
+    "gather": 65,
+    "stand": 190
+   },
+   "held": {
+    "base": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "hero": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "together": [
+     2,
+     2,
+     2,
+     2
+    ]
+   },
+   "heldOut": [
+    {
+     "scale": 0.75,
+     "falls": 2,
+     "towers": 2,
+     "fireDamage": 500.0,
+     "wallsLost": 0
+    },
+    {
+     "scale": 1.25,
+     "falls": 2,
+     "towers": 2,
+     "fireDamage": 500.0,
+     "wallsLost": 0
+    },
+    {
+     "scale": 1.5,
+     "falls": 1,
+     "towers": 2,
+     "fireDamage": 500.0,
+     "wallsLost": 2
+    }
+   ]
+  },
+  {
+   "round": 35,
+   "games": 15120,
+   "seconds": 2076.0,
+   "baseNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 17985.0,
+     "piecesLost": 33,
+     "heroKills": 0,
+     "towerKills": 44,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 109.0
+    },
+    {
+     "night": 2,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 8
+     },
+     "wallDamage": 22381.0,
+     "piecesLost": 39,
+     "heroKills": 0,
+     "towerKills": 76,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 299.0
+    }
+   ],
+   "base": 1028.8,
+   "toBar": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "fireDamage": 0.0,
+   "wallDamage": 21934.8,
+   "towers": 8.0,
+   "camps": 4.0,
+   "woodLeft": 671.0,
+   "heroNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {},
+     "wallDamage": 368.0,
+     "piecesLost": 3,
+     "heroKills": 53,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 1260.0
+     },
+     "secondsToClear": 80.0
+    },
+    {
+     "night": 2,
+     "held": 0,
+     "of": 4,
+     "fireDamage": 503.8,
+     "towersByKind": {},
+     "wallDamage": 0.0,
+     "piecesLost": 0,
+     "heroKills": 5,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 100.0
+     },
+     "secondsToClear": 0.0
+    }
+   ],
+   "hero": 445.3,
+   "heroSecondsByChoiceDrill": {
+    "forward": 85,
+    "gather": 111,
+    "stand": 46
+   },
+   "heroLifeLost": 75.0,
+   "heroSwordSeconds": 0.0,
+   "heroWallSeconds": 0.0,
+   "heroFireDamage": 503.8,
+   "drillWallDamage": 0.0,
+   "drillPiecesLost": 0.0,
+   "heroDamage": 270.0,
+   "heroSecondsToClear": 11.0,
+   "togetherNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 921.0,
+     "piecesLost": 1,
+     "heroKills": 35,
+     "towerKills": 18,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 900.0
+     },
+     "secondsToClear": 74.0
+    },
+    {
+     "night": 2,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 4160.0,
+     "piecesLost": 1,
+     "heroKills": 46,
+     "towerKills": 30,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 3020.0
+     },
+     "secondsToClear": 207.0
+    }
+   ],
+   "together": 1231.6,
+   "score": 984.3,
+   "heroSecondsByChoiceTogether": {
+    "forward": 240,
+    "gather": 139,
+    "stand": 68
+   },
+   "held": {
+    "base": [
+     99,
+     99,
+     99,
+     99
+    ],
+    "hero": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "together": [
+     99,
+     99,
+     99,
+     99
+    ]
+   },
+   "heldOut": [
+    {
+     "scale": 0.75,
+     "falls": 99,
+     "towers": 4,
+     "fireDamage": 20.0,
+     "wallsLost": 28
+    },
+    {
+     "scale": 1.25,
+     "falls": 99,
+     "towers": 8,
+     "fireDamage": 0.0,
+     "wallsLost": 3
+    },
+    {
+     "scale": 1.5,
+     "falls": 2,
+     "towers": 8,
+     "fireDamage": 500.0,
+     "wallsLost": 3
+    }
+   ]
+  },
+  {
+   "round": 40,
+   "games": 17280,
+   "seconds": 2517.0,
+   "baseNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 17980.0,
+     "piecesLost": 32,
+     "heroKills": 0,
+     "towerKills": 44,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 109.0
+    },
+    {
+     "night": 2,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 8
+     },
+     "wallDamage": 21851.0,
+     "piecesLost": 37,
+     "heroKills": 0,
+     "towerKills": 78,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 257.0
+    }
+   ],
+   "base": 1031.6,
+   "toBar": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "fireDamage": 0.0,
+   "wallDamage": 22099.8,
+   "towers": 8.0,
+   "camps": 4.0,
+   "woodLeft": 844.8,
+   "heroNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {},
+     "wallDamage": 368.0,
+     "piecesLost": 3,
+     "heroKills": 53,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 1260.0
+     },
+     "secondsToClear": 80.0
+    },
+    {
+     "night": 2,
+     "held": 0,
+     "of": 4,
+     "fireDamage": 503.8,
+     "towersByKind": {},
+     "wallDamage": 0.0,
+     "piecesLost": 0,
+     "heroKills": 5,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 100.0
+     },
+     "secondsToClear": 0.0
+    }
+   ],
+   "hero": 445.0,
+   "heroSecondsByChoiceDrill": {
+    "forward": 85,
+    "gather": 111,
+    "stand": 46
+   },
+   "heroLifeLost": 75.0,
+   "heroSwordSeconds": 0.0,
+   "heroWallSeconds": 0.0,
+   "heroFireDamage": 503.8,
+   "drillWallDamage": 0.0,
+   "drillPiecesLost": 0.0,
+   "heroDamage": 265.0,
+   "heroSecondsToClear": 11.0,
+   "togetherNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 941.0,
+     "piecesLost": 1,
+     "heroKills": 35,
+     "towerKills": 18,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 900.0
+     },
+     "secondsToClear": 74.0
+    },
+    {
+     "night": 2,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 8
+     },
+     "wallDamage": 2045.0,
+     "piecesLost": 0,
+     "heroKills": 60,
+     "towerKills": 16,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 3680.0
+     },
+     "secondsToClear": 128.0
+    }
+   ],
+   "together": 1340.6,
+   "score": 1039.4,
+   "heroSecondsByChoiceTogether": {
+    "forward": 51,
+    "gather": 109,
+    "stand": 58,
+    "wall": 120
+   },
+   "held": {
+    "base": [
+     99,
+     99,
+     99,
+     99
+    ],
+    "hero": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "together": [
+     99,
+     99,
+     99,
+     99
+    ]
+   },
+   "heldOut": [
+    {
+     "scale": 0.75,
+     "falls": 2,
+     "towers": 8,
+     "fireDamage": 500.0,
+     "wallsLost": 15
+    },
+    {
+     "scale": 1.25,
+     "falls": 99,
+     "towers": 8,
+     "fireDamage": 0.0,
+     "wallsLost": 3
+    },
+    {
+     "scale": 1.5,
+     "falls": 99,
+     "towers": 9,
+     "fireDamage": 0.0,
+     "wallsLost": 16
+    }
+   ]
+  },
+  {
+   "round": 50,
+   "games": 21600,
+   "seconds": 3464.0,
+   "baseNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 17980.0,
+     "piecesLost": 32,
+     "heroKills": 0,
+     "towerKills": 44,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 109.0
+    },
+    {
+     "night": 2,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 8
+     },
+     "wallDamage": 21861.0,
+     "piecesLost": 37,
+     "heroKills": 0,
+     "towerKills": 78,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {},
+     "secondsToClear": 241.0
+    }
+   ],
+   "base": 1031.3,
+   "toBar": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "fireDamage": 0.0,
+   "wallDamage": 22704.5,
+   "towers": 8.0,
+   "camps": 4.0,
+   "woodLeft": 658.2,
+   "heroNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {},
+     "wallDamage": 560.0,
+     "piecesLost": 5,
+     "heroKills": 53,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 1260.0
+     },
+     "secondsToClear": 82.0
+    },
+    {
+     "night": 2,
+     "held": 0,
+     "of": 4,
+     "fireDamage": 508.1,
+     "towersByKind": {},
+     "wallDamage": 0.0,
+     "piecesLost": 0,
+     "heroKills": 11,
+     "towerKills": 0,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 420.0
+     },
+     "secondsToClear": 24.0
+    }
+   ],
+   "hero": 492.4,
+   "heroSecondsByChoiceDrill": {
+    "forward": 24,
+    "gather": 101,
+    "guard": 3,
+    "stand": 80,
+    "wall": 25
+   },
+   "heroLifeLost": 3.8,
+   "heroSwordSeconds": 0.0,
+   "heroWallSeconds": 25.0,
+   "heroFireDamage": 508.1,
+   "drillWallDamage": 0.0,
+   "drillPiecesLost": 0.0,
+   "heroDamage": 350.0,
+   "heroSecondsToClear": 18.0,
+   "togetherNights": [
+    {
+     "night": 1,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 998.0,
+     "piecesLost": 1,
+     "heroKills": 34,
+     "towerKills": 19,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 880.0
+     },
+     "secondsToClear": 74.0
+    },
+    {
+     "night": 2,
+     "held": 4,
+     "of": 4,
+     "fireDamage": 0.0,
+     "towersByKind": {
+      "arrow_tower": 6
+     },
+     "wallDamage": 2245.0,
+     "piecesLost": 0,
+     "heroKills": 61,
+     "towerKills": 15,
+     "planksAtDawn": 0,
+     "heroDamageByWeapon": {
+      "hero_bow": 3620.0
+     },
+     "secondsToClear": 149.0
+    }
+   ],
+   "together": 1288.1,
+   "score": 1025.0,
+   "heroSecondsByChoiceTogether": {
+    "forward": 38,
+    "gather": 63,
+    "stand": 65,
+    "wall": 127
+   },
+   "held": {
+    "base": [
+     99,
+     99,
+     99,
+     99
+    ],
+    "hero": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "together": [
+     99,
+     99,
+     99,
+     99
+    ]
+   },
+   "heldOut": [
+    {
+     "scale": 0.75,
+     "falls": 2,
+     "towers": 8,
+     "fireDamage": 500.0,
+     "wallsLost": 23
+    },
+    {
+     "scale": 1.25,
+     "falls": 99,
+     "towers": 8,
+     "fireDamage": 0.0,
+     "wallsLost": 3
+    },
+    {
+     "scale": 1.5,
+     "falls": 99,
+     "towers": 8,
+     "fireDamage": 0.0,
+     "wallsLost": 23
+    }
+   ]
+  }
+ ],
+ "trainBest": [
+  555.9,
+  572.4,
+  542.6,
+  611.3,
+  609.5,
+  610.6,
+  594.2,
+  547.6,
+  592.7,
+  584.2,
+  607.7,
+  608.3,
+  557.9,
+  615.3,
+  600.6,
+  609.9,
+  558.1,
+  570.2,
+  615.1,
+  573.1,
+  550.3,
+  588.3,
+  521.2,
+  601.1,
+  607.9,
+  604.7,
+  611.6,
+  582.4,
+  614.6,
+  557.7,
+  536.7,
+  695.0,
+  614.8,
+  631.8,
+  749.8,
+  669.5,
+  716.0,
+  711.3,
+  798.2,
+  821.3,
+  765.4,
+  854.9,
+  759.6,
+  785.0,
+  885.5,
+  850.1,
+  864.5,
+  824.6,
+  830.6,
+  908.1
+ ],
+ "trainMean": [
+  314.2,
+  338.6,
+  367.4,
+  490.5,
+  537.7,
+  574.6,
+  526.0,
+  476.1,
+  537.9,
+  527.7,
+  578.9,
+  581.6,
+  480.1,
+  603.5,
+  562.8,
+  599.7,
+  487.1,
+  521.7,
+  588.6,
+  568.8,
+  466.9,
+  553.2,
+  467.6,
+  575.5,
+  587.1,
+  566.4,
+  599.7,
+  508.3,
+  604.0,
+  491.3,
+  301.3,
+  342.4,
+  343.9,
+  461.0,
+  442.6,
+  463.8,
+  464.3,
+  392.1,
+  484.9,
+  582.2,
+  581.9,
+  608.4,
+  544.2,
+  609.8,
+  694.8,
+  637.8,
+  651.6,
+  569.5,
+  634.3,
+  653.8
+ ],
+ "saturatedAt": null,
+ "standardRounds": null,
+ "result": "round 50: night 2 to his bar on 0 of 4 test games (towers alone); score 1025",
+ "paused": {
+  "atRound": 50,
+  "why": "paused on shift-game-design's word, 23 Nov: the curve is flat for a known body reason. It waits for the sawmill being offered, the silent fallback to arrow towers, the stuck hero, and the lost wall pieces nobody rebuilds. The weights are kept (tools/concept-learner/out/nights1-2-paused-round50.json); the saturation is counted from the restart."
+ }
+}

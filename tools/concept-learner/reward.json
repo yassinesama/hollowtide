@@ -1,12 +1,14 @@
 {
  "version": "2026-11-23 evening e: as d, with coverage from the bots' arithmetic (up to 60 as tonight's gap is closed at nightfall, up to 40 for the next night's at the dawn after once tonight was covered) in place of the planks stand-in",
- "about": "One entry per term of the reward as the code has it (Games.Reward and Games.DrillReward in tools/concept-learner/Program.cs). inputs: the brain's inputs that measure the same thing, by the names the weights use. choices: the choices that most directly move it. Empty means no real link. The program refuses to run when version differs from the code's reward version.",
+ "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. points is a sentence with {names} to fill from numbers and most. inputs: the brain's inputs that measure the same thing, by the names the weights use. choices: the choices that most directly move it. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
   {
+   "key": "tower-kill-first",
    "name": "a tower made a kill",
-   "what": "5 points as soon as one tower kills one monster that night.",
-   "points": "5 once",
+   "what": "A few points as soon as one tower kills one monster that night.",
+   "points": "{most} once",
+   "numbers": {},
    "most": 5,
    "sign": "earns",
    "when": "every night played",
@@ -21,9 +23,13 @@
    ]
   },
   {
+   "key": "tower-kills",
    "name": "tower kills",
-   "what": "Each monster a tower kills earns a quarter point.",
-   "points": "a quarter point per kill, up to 25",
+   "what": "Each monster a tower kills earns a little.",
+   "points": "{perKill} point per kill, up to {most}",
+   "numbers": {
+    "perKill": 0.25
+   },
    "most": 25,
    "sign": "earns",
    "when": "every night played",
@@ -38,9 +44,11 @@
    ]
   },
   {
+   "key": "fire-lowest",
    "name": "the fire's lowest life",
    "what": "The more life the fire still has at its worst moment of the night, the more points.",
-   "points": "0.3 point per percent of life left at the lowest, up to 30",
+   "points": "up to {most}, in step with the percent of life left at the lowest",
+   "numbers": {},
    "most": 30,
    "sign": "earns",
    "when": "every night played",
@@ -55,9 +63,13 @@
    ]
   },
   {
+   "key": "fire-damage",
    "name": "fire damage",
    "what": "Every hit on the fire costs points.",
-   "points": "a point per 6 damage, up to 80",
+   "points": "a point per {per} damage, up to {most}",
+   "numbers": {
+    "per": 6
+   },
    "most": 80,
    "sign": "costs",
    "when": "every night played",
@@ -74,9 +86,13 @@
    ]
   },
   {
+   "key": "hero-life",
    "name": "hero life lost",
    "what": "Damage the hero takes costs a little, less than the same damage on the fire, so it is better that he takes the hit.",
-   "points": "a point per 10 damage, up to 15",
+   "points": "a point per {per} damage, up to {most}",
+   "numbers": {
+    "per": 10
+   },
    "most": 15,
    "sign": "costs",
    "when": "every night played",
@@ -97,9 +113,13 @@
    ]
   },
   {
+   "key": "hero-deaths",
    "name": "hero deaths",
-   "what": "Each time the hero dies costs 60.",
-   "points": "60 per death, no cap",
+   "what": "Each time the hero dies costs a lot.",
+   "points": "{each} per death, no cap",
+   "numbers": {
+    "each": 60
+   },
    "most": null,
    "sign": "costs",
    "when": "every night played",
@@ -114,9 +134,13 @@
    ]
   },
   {
+   "key": "hero-damage",
    "name": "hero damage",
-   "what": "Damage the hero deals earns a little, half of what towers earn for the same damage.",
-   "points": "10 x damage / (damage + 1500): 5 points at 1500 damage, never quite 10",
+   "what": "Damage the hero deals earns a little, less than towers earn for the same damage.",
+   "points": "{most} x damage / (damage + {half}): half of {most} at {half} damage, never quite {most}",
+   "numbers": {
+    "half": 1500
+   },
    "most": 10,
    "sign": "earns",
    "when": "every night played",
@@ -145,9 +169,13 @@
    ]
   },
   {
+   "key": "hero-kills",
    "name": "hero kills",
-   "what": "Each monster the hero kills earns a tenth of a point.",
-   "points": "a tenth of a point per kill, up to 10",
+   "what": "Each monster the hero kills earns a little.",
+   "points": "{perKill} point per kill, up to {most}",
+   "numbers": {
+    "perKill": 0.1
+   },
    "most": 10,
    "sign": "earns",
    "when": "every night played",
@@ -164,9 +192,13 @@
    ]
   },
   {
+   "key": "tower-damage",
    "name": "tower damage",
    "what": "Damage dealt by the towers earns points, with less and less for each extra bit.",
-   "points": "20 x damage / (damage + 1500): 10 points at 1500 damage, never quite 20",
+   "points": "{most} x damage / (damage + {half}): half of {most} at {half} damage, never quite {most}",
+   "numbers": {
+    "half": 1500
+   },
    "most": 20,
    "sign": "earns",
    "when": "every night played",
@@ -182,9 +214,13 @@
    ]
   },
   {
+   "key": "damage-per-ammo",
    "name": "damage per ammo",
    "what": "Towers that deal a lot of damage for each item of ammo they burn earn a little.",
-   "points": "10 x (damage per ammo) / (damage per ammo + 20), never quite 10",
+   "points": "{most} x (damage per ammo) / (damage per ammo + {half}), never quite {most}",
+   "numbers": {
+    "half": 20
+   },
    "most": 10,
    "sign": "earns",
    "when": "every night played",
@@ -198,9 +234,13 @@
    ]
   },
   {
+   "key": "tower-price",
    "name": "the price of towers",
-   "what": "Each tower standing that night is charged a fifth of what it cost to build (all its materials counted), so the cheapest build that wins scores best. Nothing pays for a tower as such.",
-   "points": "a fifth of each tower's price, no cap (an arrow tower: 8)",
+   "what": "Each tower standing that night is charged a share of what it cost to build (all its materials counted), so the cheapest build that wins scores best. Nothing pays for a tower as such.",
+   "points": "each tower's price divided by {oneIn}, no cap",
+   "numbers": {
+    "oneIn": 5
+   },
    "most": null,
    "sign": "costs",
    "when": "every night played",
@@ -214,9 +254,13 @@
    ]
   },
   {
+   "key": "wood-in",
    "name": "wood into the pile",
    "what": "Wood that reached the pile that day earns points, but only when the night after it was held: on a lost night unspent wood is the fault, not a merit.",
-   "points": "a point per 10 wood, up to 30",
+   "points": "a point per {per} wood, up to {most}",
+   "numbers": {
+    "per": 10
+   },
    "most": 30,
    "sign": "earns",
    "when": "only a night that was held (the fire still stands at dawn)",
@@ -236,9 +280,13 @@
    ]
   },
   {
+   "key": "wall-damage",
    "name": "wall damage",
    "what": "Damage the walls take costs a modest amount.",
-   "points": "a point per 50 damage, up to 40",
+   "points": "a point per {per} damage, up to {most}",
+   "numbers": {
+    "per": 50
+   },
    "most": 40,
    "sign": "costs",
    "when": "every night played",
@@ -253,9 +301,13 @@
    ]
   },
   {
+   "key": "wall-pieces-lost",
    "name": "wall pieces lost",
    "what": "A wall piece that falls is a big loss on its own.",
-   "points": "60 per piece, up to 180",
+   "points": "{each} per piece, up to {most}",
+   "numbers": {
+    "each": 60
+   },
    "most": 180,
    "sign": "costs",
    "when": "every night played",
@@ -270,9 +322,13 @@
    ]
   },
   {
+   "key": "repair-cost",
    "name": "repair cost",
    "what": "What was spent on repairs that night costs a little.",
-   "points": "a point per 20 spent, up to 10",
+   "points": "a point per {per} spent, up to {most}",
+   "numbers": {
+    "per": 20
+   },
    "most": 10,
    "sign": "costs",
    "when": "every night played",
@@ -285,9 +341,13 @@
    ]
   },
   {
+   "key": "towers-empty",
    "name": "towers empty",
-   "what": "Seconds the towers spent with no ammo cost points; a night with no tower at all pays the full 15.",
-   "points": "a point per 10 seconds empty (the mean over the towers), up to 15; 15 with no tower",
+   "what": "Seconds the towers spent with no ammo cost points; a night with no tower at all pays the full cost.",
+   "points": "a point per {per} seconds empty (the mean over the towers), up to {most}; {most} with no tower",
+   "numbers": {
+    "per": 10
+   },
    "most": 15,
    "sign": "costs",
    "when": "every night played",
@@ -307,9 +367,11 @@
    ]
   },
   {
+   "key": "cover-tonight",
    "name": "tonight covered",
    "what": "The share of tonight's wave that the towers can deal with, counted in damage when the night starts. Capped at fully covered, so a tower past the need earns nothing here and still costs its price. No tower kind is named.",
-   "points": "60 x the share covered, up to 60",
+   "points": "{most} x the share covered, up to {most}",
+   "numbers": {},
    "most": 60,
    "sign": "earns",
    "when": "every night played",
@@ -330,9 +392,11 @@
    ]
   },
   {
+   "key": "night-held",
    "name": "night held",
    "what": "The fire still stands at dawn.",
-   "points": "300",
+   "points": "{most}",
+   "numbers": {},
    "most": 300,
    "sign": "earns",
    "when": "only a night that was held (the fire still stands at dawn)",
@@ -348,9 +412,11 @@
    ]
   },
   {
+   "key": "cover-next",
    "name": "next night covered",
    "what": "Once tonight was fully covered, the share of the NEXT night's wave already covered at the dawn after.",
-   "points": "40 x the share covered, up to 40",
+   "points": "{most} x the share covered, up to {most}",
+   "numbers": {},
    "most": 40,
    "sign": "earns",
    "when": "only a night that was held (the fire still stands at dawn), and tonight was fully covered at nightfall",
@@ -371,9 +437,13 @@
    ]
   },
   {
+   "key": "short-night",
    "name": "a short night",
    "what": "The faster the night is over (from the first monster seen to the last one dead), the more points.",
-   "points": "100 x (1 - seconds of fight / 120), up to 100",
+   "points": "{most} x (1 - seconds of fight / {nightSeconds}), up to {most}",
+   "numbers": {
+    "nightSeconds": 120
+   },
    "most": 100,
    "sign": "earns",
    "when": "only a night that was held (the fire still stands at dawn)",
@@ -388,9 +458,11 @@
    "note": "No input measures the fight's length; the brain only sees damage a second."
   },
   {
+   "key": "clean-night",
    "name": "a clean night",
    "what": "The fire took no damage at all that night. Walls and earlier nights do not count here.",
-   "points": "300",
+   "points": "{most}",
+   "numbers": {},
    "most": 300,
    "sign": "earns",
    "when": "only a night that was held (the fire still stands at dawn), and the fire was not touched that night",
@@ -406,9 +478,13 @@
    ]
   },
   {
+   "key": "wood-left",
    "name": "wood left at the end",
    "what": "Wood still in the pile when the game ends, only if no night was lost.",
-   "points": "a point per 20 wood, up to 20",
+   "points": "a point per {per} wood, up to {most}",
+   "numbers": {
+    "per": 20
+   },
    "most": 20,
    "sign": "earns",
    "when": "once, at the end of the game, only when every night played was held",
@@ -421,9 +497,13 @@
    ]
   },
   {
+   "key": "seconds-lasted",
    "name": "seconds lasted",
    "what": "A tiny amount per second the game lasted, so two games that are otherwise equal are told apart.",
-   "points": "0.02 point per second",
+   "points": "{perSecond} point per second",
+   "numbers": {
+    "perSecond": 0.02
+   },
    "most": null,
    "sign": "earns",
    "when": "once, at the end of the game",
@@ -431,9 +511,13 @@
    "choices": []
   },
   {
+   "key": "drill-hero-damage",
    "name": "hero damage in the drill",
    "what": "In the hero drill only (the game where the hero fights with no tower), the damage he deals earns more, with no cap, so he learns his weapons and his place.",
-   "points": "a point per 20 damage, no cap",
+   "points": "a point per {per} damage, no cap",
+   "numbers": {
+    "per": 20
+   },
    "most": null,
    "sign": "earns",
    "when": "every night played, only in the hero drill",

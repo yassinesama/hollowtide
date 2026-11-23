@@ -37,12 +37,9 @@ namespace Hollowtide.ConceptLearner
             if (a.TryGetValue("hidden", out var hid)) { var hs = hid.Split(','); Policy.Hidden = int.Parse(hs[0]); Policy.Hidden2 = hs.Length > 1 ? int.Parse(hs[1]) : 0; }   // --hidden 24 or 24,12 (two layers)
             Policy.Profile = a.GetValueOrDefault("profile", "no") == "yes";
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
-            // reward.json (the reward's terms in plain words, read by the brain page) must carry the code's reward version, so it cannot go stale
-            {
-                string rf = Path.Combine(Here(), "reward.json");
-                string rv = File.Exists(rf) ? (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(rf))["version"] : null;
-                if (rv != Games.RewardVersion) { Console.WriteLine($"reward.json is stale: its version is \"{rv}\", the code's is \"{Games.RewardVersion}\". Bring tools/concept-learner/reward.json up to date with Games.Reward."); return 2; }
-            }
+            // the reward's numbers: reward.json beside the built program (a pinned program keeps its own copy), or --reward <file>
+            try { Games.RW = RewardNumbers.Load(a.TryGetValue("reward", out var rwf) ? rwf : null); }
+            catch (InvalidOperationException e) { Console.WriteLine("reward.json: " + e.Message); return 2; }
             if (a.TryGetValue("camp-cap", out var cap)) Policy.CampCap = int.Parse(cap);
             if (a.TryGetValue("stage", out var stg)) Games.StageOverride = stg;   // --stage 2: this run's stage, whatever stages.json says
             // a number of a building row to try (never the real content): --tweak lumber_camp.secondsPerItem=2,lumber_camp.cost.wood=90 plays on a copy with it
@@ -59,6 +56,7 @@ namespace Hollowtide.ConceptLearner
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
                 case "trace": return Trace.Run(content, a);
+                case "films-install": return Report.Install(a["src"]);   // films written elsewhere (a pinned program) into his Replays, each under its own file
                 case "films": return Report.Films(content, a);
                 default: Console.WriteLine("modes: train, eval, films"); return 2;
             }
@@ -186,7 +184,9 @@ namespace Hollowtide.ConceptLearner
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
         /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
-        public const string RewardVersion = "2026-11-23 evening e: as d, with coverage from the bots' arithmetic (up to 60 as tonight's gap is closed at nightfall, up to 40 for the next night's at the dawn after once tonight was covered) in place of the planks stand-in";
+        /// <summary>The reward's numbers and version, from reward.json (the one source: a reward tweak is an edit there, with its version line changed).</summary>
+        public static RewardNumbers RW;
+        public static string RewardVersion => RW.Version;
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
@@ -254,32 +254,32 @@ namespace Hollowtide.ConceptLearner
             double s = Reward(r, rec);
             foreach (var n in r.Nights)
             {
-                s += n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value) / 20.0;
+                s += n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value) / RW.DrillHeroDamagePer;
             }
             return s;
         }
 
         public static double Reward(Tournament.GameResult r, Recorder rec = null)
         {
-            double s = 0.02 * r.Ticks / 20.0, fireSoFar = 0;
+            double s = RW.PerSecond * r.Ticks / 20.0, fireSoFar = 0;
             foreach (var n in r.Nights.OrderBy(x => x.Night))
             {
                 int kills = TowerKills(n);
-                s += (kills > 0 ? 5 : 0) + Math.Min(25, 0.25 * kills) + 0.3 * Math.Max(0, Math.Min(100, n.LowestCorePct));
+                s += (kills > 0 ? RW.KillFirst : 0) + Math.Min(RW.TowerKillsMost, RW.PerTowerKill * kills) + RW.FireLowestMost / 100.0 * Math.Max(0, Math.Min(100, n.LowestCorePct));
                 // the hero protects the fire with his life (23 Nov): a point of damage to the fire costs a sixth of a point (up to 80), a point
                 // on the hero a tenth (up to 15), so it is better that he takes the hit; his death costs 60. What he deals earns, under the
                 // towers (up to 10 for his damage where towers get 20, a tenth of a point per kill up to 10), so a base that holds still scores best
-                s -= Math.Min(80, n.CoreDamage / 6.0);
-                s -= Math.Min(15, n.HeroDamageTaken / 10.0) + 60.0 * n.HeroDeaths;
+                s -= Math.Min(RW.FireDamageMost, n.CoreDamage / RW.FireDamagePer);
+                s -= Math.Min(RW.HeroLifeMost, n.HeroDamageTaken / RW.HeroLifePer) + RW.HeroDeathEach * n.HeroDeaths;
                 double heroDealt = n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value);
-                s += 10.0 * heroDealt / (heroDealt + 1500) + Math.Min(10, 0.1 * HeroKills(n));
+                s += RW.HeroDamageMost * heroDealt / (heroDealt + RW.HeroDamageHalf) + Math.Min(RW.HeroKillsMost, RW.PerHeroKill * HeroKills(n));
                 fireSoFar += n.CoreDamage;
                 var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
                 if (b != null)
                 {
                     double dealt = b.Towers.Values.Sum(t => t.Dealt), ammo = b.Towers.Values.Sum(t => t.Ammo);
                     double perAmmo = dealt / Math.Max(1, ammo);
-                    s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20);
+                    s += RW.TowerDamageMost * dealt / (dealt + RW.TowerDamageHalf) + RW.PerAmmoMost * perAmmo / (perAmmo + RW.PerAmmoHalf);
                     // no overbuilding (23 Nov, "the more tower we build the less economy we do"): every tower standing that night is charged a
                     // fifth of its price in wood (an arrow tower: 8), and nothing pays for a tower as such, so the cheapest clean win scores best
                     var T = rec.Bot.Game.Content.Tables; int wood = T.Items.Find("wood");
@@ -287,37 +287,37 @@ namespace Hollowtide.ConceptLearner
                     {
                         int k = T.FindBuilding(t.Kind); if (k < 0) continue;
                         var cost = T.Buildings[k].Cost;
-                        for (int i = 0; i < cost.Items.Length; i++) s -= cost.Counts[i] / 5.0;
+                        for (int i = 0; i < cost.Items.Length; i++) s -= cost.Counts[i] / RW.TowerPriceOneIn;
                     }
                     // the economy left for the next days: wood that reached the pile that day (a point per 10, up to 30), only when that night
                     // was held: on a lost night unspent wood is the fault, not a merit (23 Nov)
-                    if (n.Night <= Held(r)) s += Math.Min(30, n.PileAdded / 10.0);
+                    if (n.Night <= Held(r)) s += Math.Min(RW.WoodInMost, n.PileAdded / RW.WoodInPer);
                     // walls (23 Nov, "count the damage but then once a piece is lost, is like a big loss"): the damage is a graded, modest term
                     // (a point per 50, up to 40 at 2,000: it tells 300 from 1,500), a piece lost is a big step on its own: 60 each, up to 180
-                    s -= Math.Min(40, b.WallsTaken / 50.0) + Math.Min(180, 60.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
-                    s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
+                    s -= Math.Min(RW.WallDamageMost, b.WallsTaken / RW.WallDamagePer) + Math.Min(RW.WallPiecesMost, RW.WallPieceEach * b.WallsLost) + Math.Min(RW.RepairMost, b.RepairCost / RW.RepairPer);
+                    s -= b.Towers.Count == 0 ? RW.EmptyMost : Math.Min(RW.EmptyMost, b.Towers.Values.Average(t => t.EmptySeconds) / RW.EmptyPer);
                 }
                 // coverage (23 Nov, "it should have an idea of the gap"): up to 60 as tonight's gap is closed when the night starts, capped at
                 // closed, so a tower past the need earns nothing here and still costs its price; no tower kind is named
                 double cover = rec != null && rec.CoverAtNightfall.TryGetValue(n.Night, out double cv) ? cv : -1;
-                if (cover >= 0) s += 60.0 * cover;
+                if (cover >= 0) s += RW.CoverTonightMost * cover;
                 if (n.Night > Held(r)) continue;
-                s += 300;
+                s += RW.NightHeld;
                 // and once tonight was covered, up to 40 for the next night's gap closed by the dawn after (its towers and what they need)
-                if (cover >= 1 && rec.CoverNextAtDawn.TryGetValue(n.Night, out double nx) && nx >= 0) s += 40.0 * nx;
+                if (cover >= 1 && rec.CoverNextAtDawn.TryGetValue(n.Night, out double nx) && nx >= 0) s += RW.CoverNextMost * nx;
                 // the faster the night is closed, the better (23 Nov): up to 100 for the seconds from the first monster seen to the last one
                 // dead, against the night's length; only when the night is held, in every kind of game
                 double closed = rec?.HeroFightSeconds(n.Night) ?? -1;
-                if (closed >= 0) s += 100.0 * Math.Max(0, 1 - closed / NightSeconds);
+                if (closed >= 0) s += RW.ShortNightMost * Math.Max(0, 1 - closed / RW.NightSeconds);
                 // clean (his correction, 23 Nov): the fire took no damage THAT night. Walls are out of it (a piece lost already costs its 60,
                 // "otherwise it would focus too much on not losing a wall"), and an earlier night's damage does not spoil a later clean night
                 if (n.CoreDamage > 0) continue;
-                s += 300;
+                s += RW.CleanNight;
 
             }
             // and the wood in the pile when the game ends (a point per 20, up to 20)
             // (only when every night played was held)
-            if (rec?.Bot != null && r.LostNight == 0) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += Math.Min(20, st.PileByItem[w] / 20.0); }
+            if (rec?.Bot != null && r.LostNight == 0) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += Math.Min(RW.WoodLeftMost, st.PileByItem[w] / RW.WoodLeftPer); }
             return s;
         }
         /// <summary>Planks that three of the dearest plank tower this stage allows cost (from the rows; 0 when the stage allows none).</summary>
@@ -337,7 +337,7 @@ namespace Hollowtide.ConceptLearner
         }
 
         /// <summary>A night's length, for the speed part (the content's 120 s; a longer one only flattens that part).</summary>
-        const double NightSeconds = 120;
+        static double NightSeconds => RW.NightSeconds;
 
         /// <summary>
         /// Nights held to his bar (stages.json "bar"), counted from night 1 while each holds and meets it: no damage to the fire, no wall

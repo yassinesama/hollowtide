@@ -30,7 +30,7 @@ namespace Hollowtide.ConceptLearner
                 if (only != null && kd.Name != only) continue;
                 var rec = new Recorder { Light = true, Trace = new List<Recorder.Ask>() };
                 var g = Games.Play(content, mine, seed, nights, rec, kd.Hero, kd.Drill);
-                sb.AppendLine().AppendLine($"=== {kd.Name} (hero {kd.Hero}{(kd.Drill ? ", drill" : "")}): {(g.LostNight > 0 ? "the fire falls on night " + g.LostNight : "holds to night " + g.LastNight)}");
+                sb.AppendLine().AppendLine($"=== {kd.Name} (hero {kd.Hero}{(kd.Drill ? ", drill" : "")}): {(g.LostNight > 0 ? "the fire falls on night " + g.LostNight : "holds to night " + g.LastNight)}; reward {Games.Reward(g, rec):R}, with the drill's own slope {Games.DrillReward(g, rec):R}");
 
                 // the building needs on the chosen day (dusk counts as day: he allows building through dusk)
                 var dayAsks = rec.Trace.Where(x => x.Day == day && !x.Night && x.Need.StartsWith("need:")).ToList();

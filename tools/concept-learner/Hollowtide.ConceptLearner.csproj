@@ -13,6 +13,10 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
+    <!-- the reward's numbers travel with the built program, so a proof's pinned copy of the program keeps its own -->
+    <None Include="reward.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../headless/Hollowtide.Headless.csproj" />
   </ItemGroup>
 </Project>

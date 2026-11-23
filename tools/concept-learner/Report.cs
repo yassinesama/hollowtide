@@ -215,21 +215,54 @@ namespace Hollowtide.ConceptLearner
             return Install(Path.Combine(outDir, "films"), name);
         }
 
-        static int Install(string src, string name)
+        /// <summary>A film's own file name and id: its shown name in small letters and hyphens, then the map and the seed (two films never share a file).</summary>
+        static string FilmId(JToken e)
+        {
+            string slug = new string(((string)e["personality"]).ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray());
+            while (slug.Contains("--")) slug = slug.Replace("--", "-");
+            return $"{slug.Trim('-')}-{(string)e["map"]}-{(string)e["seed"]}";
+        }
+
+        /// <summary>
+        /// Films from src (an index.json and its film files) into his Replays. Each film gets its own file name and id from its shown name
+        /// (23 Nov: four rows had pointed at one file, each new film replacing the one before). Rows of the same shown name are replaced;
+        /// rows whose file is missing, or shared with a later row, are removed; an index with two rows on one file is never written.
+        /// </summary>
+        internal static int Install(string src, string name = null)
         {
             string dst = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "hollowtide", "Hollowtide", "films");
             Directory.CreateDirectory(dst);
             var mine = JArray.Parse(File.ReadAllText(Path.Combine(src, "index.json")));
             var index = File.Exists(Path.Combine(dst, "index.json")) ? JArray.Parse(File.ReadAllText(Path.Combine(dst, "index.json"))) : new JArray();
-            foreach (var old in index.Where(e => (string)e["personality"] == name).ToList())
+            var names = new HashSet<string>(mine.Select(e => (string)e["personality"]));
+            if (name != null) names.Add(name);
+            foreach (var old in index.Where(e => names.Contains((string)e["personality"])).ToList())
             {
-                var f = Path.Combine(dst, (string)old["file"]);
-                if (File.Exists(f)) File.Delete(f);
                 index.Remove(old);
+                var f = Path.Combine(dst, (string)old["file"]);
+                if (File.Exists(f) && !index.Any(e => (string)e["file"] == (string)old["file"])) File.Delete(f);
             }
-            foreach (var e in mine) { File.Copy(Path.Combine(src, (string)e["file"]), Path.Combine(dst, (string)e["file"]), true); index.Add(e); }
+            foreach (var e in mine)
+            {
+                string id = FilmId(e), from = Path.Combine(src, (string)e["file"]);
+                e["id"] = id; e["file"] = id + ".film";
+                File.Copy(from, Path.Combine(dst, id + ".film"), true);
+                index.Add(e);
+            }
+            // rows that no longer have their own file: the file is gone, or a later row took it (the film on disk is the last one written)
+            int removed = 0;
+            for (int i = index.Count - 1; i >= 0; i--)
+            {
+                string f = (string)index[i]["file"];
+                if (File.Exists(Path.Combine(dst, f)) && !index.Skip(i + 1).Any(e => (string)e["file"] == f)) continue;
+                Console.WriteLine($"films: the row \"{(string)index[i]["personality"]}\" is removed, it has no file of its own ({f})");
+                index.RemoveAt(i); removed++;
+            }
+            var twice = index.GroupBy(e => (string)e["file"]).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            var twiceId = index.GroupBy(e => (string)e["id"]).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            if (twice.Count > 0 || twiceId.Count > 0) { Console.WriteLine($"films: the index is NOT written: two rows on one file or id ({string.Join(", ", twice.Concat(twiceId))})"); return 3; }
             File.WriteAllText(Path.Combine(dst, "index.json"), "[\n" + string.Join(",\n", index.Select(e => e.ToString(Newtonsoft.Json.Formatting.None))) + "\n]\n");
-            Console.WriteLine($"films: {mine.Count} \"{name}\" films added to his Replays ({index.Count} in all) in {dst}");
+            Console.WriteLine($"films: {mine.Count} films added to his Replays ({index.Count} in all, {removed} rows without their own file removed) in {dst}: {string.Join("; ", mine.Select(e => (string)e["file"]))}");
             return 0;
         }
     }

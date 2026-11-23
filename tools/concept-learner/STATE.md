@@ -1,3 +1,11 @@
+## Latest (23 Nov, evening, after round 50)
+
+- The nights 1 to 2 saturation run is PAUSED at round 50 on shift-game-design's word (flat for a body reason; it held the lock bots' tests wait behind). Weights kept: out/nights1-2-paused-round50.json. Points 30, 35, 40, 50 in proofs/nights1-2-saturation.json (with a "paused" note). Restart from those weights only when bots and the fight session say the four faults are fixed (sawmill never offered, silent fallback to arrow towers, hero stuck, lost wall pieces not rebuilt): `FROM=out/nights1-2-paused-round50.json FILE=<new name> STAGE=2 bash proof.sh <name> 2 200`, and count the saturation from that restart. Keep the Mac free for bots' tests until then.
+- reward.json is the one source of the reward (numbers, caps, version); RewardNumbers.cs reads it; a reward tweak is one edit there with the version line changed; `--reward <file>` plays with a copy. feed-the-towers-pages reads the same file.
+- Trace mode: `trace --seed 1 --nights 2 --day 2 [--kind together]` writes out/trace.txt (needs' scores on a day, coverage facts, bot log, hero second by second).
+- Films: each film has its own file (its shown name as the file name); `films-install --src <dir>` installs films written by a pinned program (run it with HOME set to a scratch folder). In his Replays: "Brain round 50: full game, days 1 and 2" and "Brain round 50: towers alone, days 1 and 2".
+- Owed: to feed-the-towers-pages in Proof.cs, wood per night (nightfall and dawn after) in each xxxNights row and means over the 4 test games (seconds over held games only); hero bench again after core's rules 110; night 3 bench (no flyers on nights 1 to 3, content 77ed476e).
+
 # Concept learner: where things stand (written 23 Nov evening, for whoever carries on)
 
 The method is in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/bot-method.md and the folder's files are listed in README.md here. Orders come from shift-game-design (he decides in the owner's place; unsure choices go to it in two lines with a pick). The board card is concept-learner (start, ping every 15 minutes, stop; one note at a real result). Commit only this folder, by path, plain messages, never push. Heavy runs only through `make concept-learner-chunk ARGS="..."` (the scripts here do that).

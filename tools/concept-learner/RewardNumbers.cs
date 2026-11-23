@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.ConceptLearner
+{
+    /// <summary>
+    /// The reward's numbers, read from reward.json (23 Nov, his "always use one source of truth, so when you tweak rewards, it should be
+    /// there too"): every number Games.Reward uses comes from that file by the term's key, and the version is the file's own. The file
+    /// read is the copy beside the built program (the build copies it there, so a proof's pinned program keeps its own), or --reward.
+    /// The program stops when a number the code asks for is missing, and when the file has a term or a number the code never reads.
+    /// </summary>
+    public sealed class RewardNumbers
+    {
+        public string Version, FilePath;
+        public double KillFirst, PerTowerKill, TowerKillsMost, FireLowestMost, FireDamagePer, FireDamageMost, HeroLifePer, HeroLifeMost, HeroDeathEach,
+            HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, TowerPriceOneIn,
+            WoodInPer, WoodInMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, EmptyPer, EmptyMost,
+            CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, WoodLeftPer, WoodLeftMost, PerSecond, DrillHeroDamagePer;
+
+        public static RewardNumbers Load(string file = null)
+        {
+            file ??= new[] { Path.Combine(AppContext.BaseDirectory, "reward.json"), Path.Combine(Program.Here(), "reward.json") }.First(File.Exists);
+            var doc = JObject.Parse(File.ReadAllText(file));
+            var terms = new Dictionary<string, JObject>();
+            foreach (JObject t in (JArray)doc["terms"])
+            {
+                string key = (string)t["key"] ?? throw new InvalidOperationException($"{file}: a term has no key");
+                if (!terms.TryAdd(key, t)) throw new InvalidOperationException($"{file}: the key {key} is there twice");
+            }
+            var read = new HashSet<string>();
+            double N(string key, string name)
+            {
+                if (!terms.TryGetValue(key, out var t)) throw new InvalidOperationException($"{file}: the code asks for the term {key} and the file has none");
+                var v = name == "most" ? t["most"] : t["numbers"]?[name];
+                if (v == null || v.Type == JTokenType.Null) throw new InvalidOperationException($"{file}: the code asks for {key}.{name} and the file has no such number");
+                read.Add(key + "." + name);
+                return (double)v;
+            }
+            var r = new RewardNumbers
+            {
+                Version = (string)doc["version"] ?? throw new InvalidOperationException($"{file}: no version"), FilePath = file,
+                KillFirst = N("tower-kill-first", "most"),
+                PerTowerKill = N("tower-kills", "perKill"), TowerKillsMost = N("tower-kills", "most"),
+                FireLowestMost = N("fire-lowest", "most"),
+                FireDamagePer = N("fire-damage", "per"), FireDamageMost = N("fire-damage", "most"),
+                HeroLifePer = N("hero-life", "per"), HeroLifeMost = N("hero-life", "most"),
+                HeroDeathEach = N("hero-deaths", "each"),
+                HeroDamageMost = N("hero-damage", "most"), HeroDamageHalf = N("hero-damage", "half"),
+                PerHeroKill = N("hero-kills", "perKill"), HeroKillsMost = N("hero-kills", "most"),
+                TowerDamageMost = N("tower-damage", "most"), TowerDamageHalf = N("tower-damage", "half"),
+                PerAmmoMost = N("damage-per-ammo", "most"), PerAmmoHalf = N("damage-per-ammo", "half"),
+                TowerPriceOneIn = N("tower-price", "oneIn"),
+                WoodInPer = N("wood-in", "per"), WoodInMost = N("wood-in", "most"),
+                WallDamagePer = N("wall-damage", "per"), WallDamageMost = N("wall-damage", "most"),
+                WallPieceEach = N("wall-pieces-lost", "each"), WallPiecesMost = N("wall-pieces-lost", "most"),
+                RepairPer = N("repair-cost", "per"), RepairMost = N("repair-cost", "most"),
+                EmptyPer = N("towers-empty", "per"), EmptyMost = N("towers-empty", "most"),
+                CoverTonightMost = N("cover-tonight", "most"),
+                NightHeld = N("night-held", "most"),
+                CoverNextMost = N("cover-next", "most"),
+                ShortNightMost = N("short-night", "most"), NightSeconds = N("short-night", "nightSeconds"),
+                CleanNight = N("clean-night", "most"),
+                WoodLeftPer = N("wood-left", "per"), WoodLeftMost = N("wood-left", "most"),
+                PerSecond = N("seconds-lasted", "perSecond"),
+                DrillHeroDamagePer = N("drill-hero-damage", "per"),
+            };
+            // nothing in the file the code does not read: a term, a number of a term, or a cap
+            foreach (var (key, t) in terms.Select(kv => (kv.Key, kv.Value)))
+            {
+                var has = ((JObject)t["numbers"] ?? new JObject()).Properties().Select(p => key + "." + p.Name).ToList();
+                if (t["most"] != null && t["most"].Type != JTokenType.Null) has.Add(key + ".most");
+                if (has.Count == 0) throw new InvalidOperationException($"{file}: the term {key} has no number");
+                foreach (string h in has) if (!read.Contains(h)) throw new InvalidOperationException($"{file}: the file has {h} and the code never reads it");
+            }
+            return r;
+        }
+    }
+}

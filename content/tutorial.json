@@ -1065,14 +1065,14 @@
       "ring": 1,
       "sightTiles": 28,
       "startPile": {
-        "wood": 710,
+        "wood": 910,
         "block": 10,
-        "plank": 260
+        "plank": 410
       },
       "pileFloor": {
-        "wood": 300,
+        "wood": 500,
         "block": 5,
-        "plank": 150
+        "plank": 300
       },
       "alwaysAllow": [
         "hero:move"

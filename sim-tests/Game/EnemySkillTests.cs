@@ -10,13 +10,15 @@ namespace Hollowtide.Sim.Tests.Game
     // DESIGN.md, "Enemy archers, the shield husk and the small ones, 10 Nov 2026".
     public class EnemySkillTests
     {
-        static Hollowtide.Game.Sim Sim(System.Action<ContentSet> change = null)
+        static Hollowtide.Game.Sim Sim(System.Action<ContentSet> change = null) => Sim(World.RulesNow, change);
+
+        static Hollowtide.Game.Sim Sim(int rules, System.Action<ContentSet> change)
         {
             var c = G.Content();
             change?.Invoke(c);
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
-            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
             sim.Apply(new DebugSetPhase("night"));
@@ -345,16 +347,25 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(sim.World.Enemies.TryResolve(boss, out _), "dawn burns it as usual");
         }
 
+        /// <summary>
+        /// 23 Nov, rules 106: standsBack, he shoots from 14 m and stands still with no road, so his score was the float's top and the 1e30 taken
+        /// off for holding the night left it there (the live necromancer, meteor row): the tower shot the crowd. Now the rank comes first.
+        /// </summary>
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void A_light_tower_shoots_the_necromancer_behind_the_crowd_first(bool holdsNight)
+        [InlineData(true, false, World.RulesNow)]
+        [InlineData(false, false, World.RulesNow)]
+        [InlineData(true, true, World.RulesNow)]
+        [InlineData(true, true, World.RulesTargetRank - 1)]
+        public void A_light_tower_shoots_the_necromancer_behind_the_crowd_first(bool holdsNight, bool standsBack, int rules)
         {
-            var sim = Sim(c =>
+            var sim = Sim(rules, c =>
             {
                 Still(c, "necromancer"); Still(c, "runner");
                 c.Enemies["necromancer"]["damage"] = 0; c.Enemies["runner"]["damage"] = 0;
                 c.Enemies["necromancer"]["summonEverySeconds"] = 0; c.Enemies["necromancer"]["holdsNight"] = holdsNight;
+                var n = (Newtonsoft.Json.Linq.JObject)c.Enemies["necromancer"];
+                if (standsBack) { n["range"] = 14; n["projectile"] = "skullRock"; }
+                else foreach (var key in new[] { "projectile", "siegeWalls", "siegeHoldSeconds", "splashTiles", "splashBurns" }) { n.Remove(key); n["range"] = 0.5; }   // a walker, whatever the live row
                 // 17 Nov: no holy tower left; the rule is a tower whose shot hits him doubly. 19 Nov, rules 60: doubly by the class numbers.
                 c.Buildings["arrow_tower"]["feeds"]["wood"]["vs"] = new Newtonsoft.Json.Linq.JObject { [(string)c.Enemies["necromancer"]["class"] ?? "giant"] = 2.0, ["swarm"] = 1.0 };
             });
@@ -372,6 +383,7 @@ namespace Hollowtide.Sim.Tests.Game
             var aims = new System.Collections.Generic.List<int>();
             for (int tick = 0; tick < 20 * 4; tick++) { sim.Tick(); if (sim.World.Buildings.Items[ts].TargetId != 0) aims.Add(sim.World.Buildings.Items[ts].TargetId); }
             Assert.NotEmpty(aims);
+            if (standsBack && rules < World.RulesTargetRank) { Assert.DoesNotContain(necro, aims); return; }   // before: never aimed at
             if (holdsNight) { int first = aims.IndexOf(necro); Assert.True(first >= 0 && aims.Skip(first).All(a => a == necro), $"necro first aimed at {first}, aims {string.Join(" ", aims.Distinct())}"); } // from its next shot on, him only
             else Assert.NotEqual(necro, aims[0]);                                              // any other enemy: the tower's own rule, the front of the crowd first
         }

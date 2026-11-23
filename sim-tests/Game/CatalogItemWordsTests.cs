@@ -81,11 +81,15 @@ namespace Hollowtide.Sim.Tests.Game
             var buildings = JObject.Parse(files["buildings"]);
 
             var arrow = c.Building("arrow_tower");
-            Assert.Equal(0.25f, arrow.Vs["armoured"]);
+            // the row's own numbers, whatever they are today (23 Nov: armour went from 0.25 to whole on the live content)
+            var row = (JObject)buildings["arrow_tower"];
+            float rowArmoured = row["vs"]?["armoured"] != null ? (float)row["vs"]["armoured"] : 1f;
+            Assert.Equal(rowArmoured, arrow.Vs["armoured"]);
             Assert.Equal(1f, arrow.Vs["giant"]);                                         // a class the row does not list: 1
             Assert.Equal(c.Tables.EnemyClasses.Count, arrow.Vs.Count);                   // every class listed
-            Assert.Equal(1.5f, arrow.Feeds.Find(f => f.Item == "iron_arrow").Vs["armoured"]);   // the feed's own
-            Assert.Equal(0.25f, arrow.Feeds.Find(f => f.Item == "arrow").Vs["armoured"]);       // else the tower's
+            var ironVs = row["feeds"]?["iron_arrow"]?["vs"]?["armoured"];
+            Assert.Equal(ironVs != null ? (float)ironVs : rowArmoured, arrow.Feeds.Find(f => f.Item == "iron_arrow").Vs["armoured"]);   // the feed's own
+            Assert.Equal(rowArmoured, arrow.Feeds.Find(f => f.Item == "arrow").Vs["armoured"]);       // else the tower's
 
             Assert.Equal(0.5f, c.Building("stake_trap").Vs["giant"]);                    // a trap's, from its shot
 

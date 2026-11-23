@@ -44,8 +44,7 @@ namespace Hollowtide.Sim.Tests.Game
                 }
             }
             sim.World.Rules = World.RulesNow;
-            int runner = t.FindEnemy("runner"), husk = t.FindEnemy("husk");
-            Assert.True(shot.Vs[t.Enemies[runner].Class] > shot.Vs[t.Enemies[husk].Class], "content: arrows strong on swarms, weak on armour");
+            // 23 Nov: no claim on the numbers themselves (his call that day: arrows hit armour whole); they are content's, read above.
         }
     
         /// <summary>19 Nov, rules 60 (content: resist and weakTo were still read for aiming, ammo choice and burns): every reading uses the class numbers.</summary>

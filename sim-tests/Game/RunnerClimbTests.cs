@@ -121,7 +121,8 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_hero_never_steps_onto_the_slope_over_its_side(int rules, bool walled)
         {
             var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "test-cliff-ramp.json"));
-            var sim = G.New(map: map, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules });
+            // the sides shut as rules 20 has them (limits "rampSideStepMetres" 0); rules 102 opens a step of a metre or less (RampSidesTests)
+            var sim = G.New(map: map, o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules }, tweak: c => c.Tables.RampSideStepMetres = 0f);
             sim.Apply(new DebugWaveMultiplier(0));
             sim.Apply(new DebugHeroGodMode(true));
             sim.Apply(new DebugBuildRadius(0));

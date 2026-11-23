@@ -373,7 +373,10 @@ namespace Hollowtide.Sim.Tests.Game
             var near = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(4, -6), 0));
             G.Run(sim, 2);
             sim.World.Buildings.TryResolve(near.Id, out int s);
-            Assert.True(sim.World.Buildings.Items[s].RateScale > 1.4f);
+            // the content's own bonus (23 Nov: a tenth since aura-ten, half before), so the test holds on the live content too
+            float bonus = sim.Content.Hero.AuraSpeedBonus;
+            Assert.True(bonus > 0f);
+            Assert.Equal(1f + bonus, sim.World.Buildings.Items[s].RateScale, 3);
             sim.Apply(new HeroMove(new Vec2(-15, -15)));
             G.Run(sim, 20 * 6);
             Assert.Equal(1f, sim.World.Buildings.Items[s].RateScale);

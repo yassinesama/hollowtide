@@ -103,7 +103,7 @@ namespace Hollowtide.Core
             bool sight = tower && towerSlot >= 0 && Rules >= RulesTowerSight;   // rules 95: walls in the way, high ground's reach
             int n = enemyBuckets.Query(pos, sight ? SearchReach(Buildings.items[towerSlot], range) : range, queryBuffer);
             float r2 = range * range, min2 = minRange * minRange;
-            int best = -1, spare = -1;
+            int best = -1, spare = -1, bestTier = 0, spareTier = 0;
             float bestScore = 0, spareScore = 0;
             int bestId = 0, spareId = 0;
             for (int i = 0; i < n; i++)
@@ -135,20 +135,27 @@ namespace Hollowtide.Core
                     default: score = Enemies.goalDistance[s]; break;
                 }
                 // 11 Nov: a tower whose shots hit one that holds the night twice as hard or more (the light tower and the necromancer) takes him first, whatever its rule.
-                if (towerSlot >= 0 && k.HoldsPhase && HitsDoubly(Buildings.items[towerSlot], k)) score -= 1e30f;
-                // 11 Nov evening: a tower shoots first whatever is attacking it (the archer counter), unless the player set it a focus.
-                else if (towerSlot >= 0 && !focusSet && Enemies.targetId[s] == Buildings.items[towerSlot].Id && (Enemies.state[s] == (byte)EnemyState.Attacking || Enemies.drawLeft[s] > 0)) score -= 1e29f;
+                // 11 Nov evening: then whatever is attacking it (the archer counter), unless the player set it a focus.
+                // 23 Nov, rules 106 (the live necromancer stands back throwing meteors, no road, so its score is the float's top and taking 1e30 off
+                // left it there: the tower shot the crowd): these come first by a rank compared before the score, not by a sum.
+                int tier = 2;
+                if (towerSlot >= 0 && k.HoldsPhase && HitsDoubly(Buildings.items[towerSlot], k)) { if (Rules >= RulesTargetRank) tier = 0; else score -= 1e30f; }
+                else if (towerSlot >= 0 && !focusSet && Enemies.targetId[s] == Buildings.items[towerSlot].Id && (Enemies.state[s] == (byte)EnemyState.Attacking || Enemies.drawLeft[s] > 0)) { if (Rules >= RulesTargetRank) tier = 1; else score -= 1e29f; }
                 int id = Enemies.IdOf(s);
                 if (!tower && (k.OnlyTowersHurt || (aimKind >= 0 && Rules >= RulesAimHurtable && Rules < RulesVsAll && k.DamageMultiplier[aimKind] <= 0f)))   // rules 60: no class is immune
                 {
                     // Its shots would do nothing: kept only for when nothing else is in range.
-                    if (spare < 0 || score < spareScore || (score == spareScore && id < spareId)) { spare = s; spareScore = score; spareId = id; }
+                    if (spare < 0 || Before(tier, score, id, spareTier, spareScore, spareId)) { spare = s; spareScore = score; spareId = id; spareTier = tier; }
                     continue;
                 }
                 // Lower score wins; ties go to the lower id so the choice never depends on bucket order.
-                if (best < 0 || score < bestScore || (score == bestScore && id < bestId)) { best = s; bestScore = score; bestId = id; }
+                if (best < 0 || Before(tier, score, id, bestTier, bestScore, bestId)) { best = s; bestScore = score; bestId = id; bestTier = tier; }
             }
             return best >= 0 ? best : spare;
         }
+
+        /// <summary>A target pick: the lower rank first (rules 106), then the lower score, then the lower id.</summary>
+        static bool Before(int tier, float score, int id, int otherTier, float otherScore, int otherId)
+            => tier != otherTier ? tier < otherTier : score != otherScore ? score < otherScore : id < otherId;
     }
 }

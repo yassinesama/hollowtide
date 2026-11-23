@@ -22,6 +22,16 @@ namespace Hollowtide.Sim.Tests.Game
 
         const int Ticks = SimTime.TicksPerSecond;
 
+        /// <summary>
+        /// The row before the meteor, written here so the test holds on the live content too (23 Nov: content's row now has the meteor): a slow
+        /// walker that strikes up close, no shot, no splash, every hit taken whole.
+        /// </summary>
+        static void Plain(JObject n)
+        {
+            foreach (var key in new[] { "projectile", "siegeWalls", "siegeHoldSeconds", "splashTiles", "splashBurns", "takes", "onlyTowersHurt" }) n.Remove(key);
+            n["range"] = 0.5; n["windupSeconds"] = 0.8; n["attacksPerSecond"] = 0.5; n["damage"] = 10;
+        }
+
         /// <summary>The necromancer as he asks for it: stands back at 14 m, a 3 s build up, a meteor every 7 s (4 s between, then the build up). No raising or calling here.</summary>
         static void Meteor(JObject n)
         {
@@ -36,7 +46,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var n = (JObject)c.Enemies["necromancer"];
-            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0;
+            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0; Plain(n);
             if (meteor) Meteor(n);
             if (splashTiles > 0) n["splashTiles"] = splashTiles;
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules };
@@ -122,7 +132,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var n = (JObject)c.Enemies["necromancer"];
-            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0;
+            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0; Plain(n);
             Meteor(n);
             n["splashTiles"] = 3;
             if (burns) n["splashBurns"] = true;
@@ -166,7 +176,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var n = (JObject)c.Enemies["necromancer"];
-            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0; n["armor"] = 0;
+            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0; Plain(n); n["armor"] = 0;
             if (takes != null) n["takes"] = JObject.Parse(takes);
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);

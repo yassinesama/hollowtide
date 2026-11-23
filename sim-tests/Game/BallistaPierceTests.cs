@@ -20,7 +20,7 @@ namespace Hollowtide.Sim.Tests.Game
         int FirstBoltHits(int rules, string kind)
         {
             var c = G.Content();
-            foreach (var f in ((JObject)c.Buildings["ballista_mast"]["feeds"]).Properties()) ((JObject)f.Value)["pierceAir"] = 5;
+            foreach (var f in ((JObject)c.Buildings["ballista_mast"]["feeds"]).Properties()) { ((JObject)f.Value)["pierceAir"] = 5; ((JObject)f.Value)["pierceCount"] = 3; }   // its own numbers (23 Nov: the live ballista no longer pierces on the ground)
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

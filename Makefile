@@ -407,6 +407,9 @@ bots-concepts-page:
 # make bots-quick PLAN=<plan> [SEED=1] [NIGHTS=3] [MAP=...] [WHY=1]: one short test game on that build (no rebuild).
 bots-build:
 	$(LOCK_ONLY) --light bash unity/tools/build-step.sh $(DOTNET) build -c Release tools/headless -v q -nologo
+# The bot tests (23 Nov, his rule for each concept fault: a small copy of the situation, failing before the fix): make bots-test [ONLY=name]
+bots-test: bots-build
+	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- bot-tests $(if $(ONLY),--only $(ONLY),)
 bots-quick:
 	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- plan-play --plan $(PLAN) $(if $(MAP),--map $(MAP),) --seeds $(or $(SEED),1) --nights $(or $(NIGHTS),3) $(if $(WHY),--why,)
 

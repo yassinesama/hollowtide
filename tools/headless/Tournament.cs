@@ -227,6 +227,8 @@ namespace Hollowtide.Headless
             /// <summary>21 Nov: the plan bot's moves it could not make, with why.</summary>
             public List<string> PlanSkipped = new List<string>();
             public int PlanDone, WoodSpentRebuildingPlan;
+            /// <summary>23 Nov: what each concept of the plan bot earned (ConceptCredit); null for other bots.</summary>
+            public ConceptCredit Credit;
             public List<string> PlanLog = new List<string>();
             /// <summary>21 Nov: the base at each dusk in the his-bases format (only with KeepBasesAtDusk), for map-shot pictures.</summary>
             public List<Newtonsoft.Json.Linq.JObject> BasesAtDusk = new List<Newtonsoft.Json.Linq.JObject>();
@@ -319,7 +321,7 @@ namespace Hollowtide.Headless
         /// <param name="record">13 Nov (Yassine's record of a game: commands plus checkpoints): instead of a film, a folder per game with the command
         /// log, a portable state at each dusk and dawn, the marks and the night lines with the breach account; the viewer simulates from the nearest
         /// checkpoint on an app that plays the same game as .NET (IL2CPP).</param>
-        internal static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads, bool record, Dictionary<string, PlanBot.Plan> plans = null, List<(GameResult r, string why)> givenPicks = null, Func<GameResult, string> shownAs = null)
+        public static string Films(string contentDir, string outDir, GameResult[] results, string[] names, string[] maps, int n, int nights, int threads, bool record, Dictionary<string, PlanBot.Plan> plans = null, List<(GameResult r, string why)> givenPicks = null, Func<GameResult, string> shownAs = null)
         {
             var dir = Path.Combine(outDir, record ? "records" : "films");
             Directory.CreateDirectory(dir);
@@ -365,7 +367,7 @@ namespace Hollowtide.Headless
             return $"{(record ? "records" : "films")}: {picks.Count} written to {dir}, {sizes.Sum() / 1048576.0:0.0} MB in all, the biggest {biggest / 1048576.0:0.0} MB";
         }
 
-        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null, string filmPath = null, string recordDir = null, PlanBot.Plan plan = null)
+        public static GameResult Play(string contentDir, ContentSet set, string who, string mapName, ulong seed, int nights, CommandLog.Log human = null, string filmPath = null, string recordDir = null, PlanBot.Plan plan = null, Func<Sim, Action> outside = null)
         {
             var watch = Stopwatch.StartNew();
             var map = MapData.FromFile(Path.Combine(contentDir, "maps", mapName + ".json"));
@@ -393,8 +395,11 @@ namespace Hollowtide.Headless
             var liveRifts = SenseRules.LiveRifts(sim, Path.Combine(contentDir, "maps", mapName + ".json"));   // 21 Nov: roads monsters walk
             if (planBot != null) planBot.Live = liveRifts;
             var rulesLive = plan?.Rules != null ? new RulesBot.Live(sim, plan, planBot!.Log) : null;   // 22 Nov: the rules bot's hero at night
-            var bot = human != null || plan != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
-            var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? (plan != null ? "plan " + plan.Name : "human"), Version = human != null ? "human" : plan != null ? "plan-1" : bot.Version, Ring = sim.State.Ring };
+            // 23 Nov (the learner, his three bots side by side): an outside bot plays through this same loop, so its games get the same
+            // stats, sense lines and films; given the sim, it returns the step to call before each tick
+            var outsideStep = outside?.Invoke(sim);
+            var bot = human != null || plan != null || outsideStep != null ? null : new Bot(sim, personality: p, jitterSeed: seed);
+            var r = new GameResult { Who = who, Map = mapName, Seed = seed, Dials = p?.Dials() ?? (plan != null ? "plan " + plan.Name : outsideStep != null ? "outside" : "human"), Version = human != null ? "human" : plan != null ? "plan-1" : outsideStep != null ? "outside" : bot.Version, Ring = sim.State.Ring };
             int nextCommand = 0;
             var lastPhase = sim.State.Clock.Phase;
             Hollowtide.View.FilmWriter filmWriter = null;
@@ -479,7 +484,8 @@ namespace Hollowtide.Headless
             }
             while (sim.Outcome == Outcome.Running && sim.TickCount < maxTicks)
             {
-                if (bot != null) { tickClock.Restart(); bot.Step(); botTicks += tickClock.ElapsedTicks; }
+                if (outsideStep != null) { tickClock.Restart(); outsideStep(); botTicks += tickClock.ElapsedTicks; }
+                else if (bot != null) { tickClock.Restart(); bot.Step(); botTicks += tickClock.ElapsedTicks; }
                 else if (planBot != null) { tickClock.Restart(); planBot.Step(); rulesLive?.Step(); botTicks += tickClock.ElapsedTicks; }
                 else
                 {
@@ -534,6 +540,7 @@ namespace Hollowtide.Headless
                 if (day > nights) break;
                 cur = Night(Math.Max(1, day));
                 counter.Observe(events);
+                planBot?.Credit.Observe(events);   // 23 Nov: each concept's kills, damage and repairs (ConceptCredit)
                 cur.WallDamageTaken += counter.WallDamageTaken - wallSeen; wallSeen = counter.WallDamageTaken;
                 cur.UnitsLost += counter.UnitsLost - unitsSeen; unitsSeen = counter.UnitsLost;
                 foreach (var e in events)
@@ -670,7 +677,7 @@ namespace Hollowtide.Headless
             r.RunSeconds = (float)watch.Elapsed.TotalSeconds;
             r.WallsBuilt = wallsSeen.Count;
             foreach (int id in wallsSeen) if (!wallsTouched.Contains(id)) r.WallsNeverTouched++;
-            if (planBot != null) { r.PlanSkipped = planBot.Skipped; r.PlanLog = planBot.Log; r.PlanDone = planBot.Done; r.WoodSpentRebuildingPlan = planBot.WoodSpentRebuilding; }
+            if (planBot != null) { r.PlanSkipped = planBot.Skipped; r.PlanLog = planBot.Log; r.PlanDone = planBot.Done; r.Credit = planBot.Credit; r.WoodSpentRebuildingPlan = planBot.WoodSpentRebuilding; }
             if (bot != null) { r.PlannerSeconds = bot.PlannerMilliseconds / 1000f; r.PlannerCopies = bot.PlannerCopies; r.PlannerRepairs = bot.PlannerRepairs; r.BlocksBuilt = bot.BlocksBuilt; r.LookAheads = bot.LookAheads; r.LookAheadChanges = bot.LookAheadChanges; r.BlocksDeliveringDusk1 = bot.BlocksDeliveringDusk1; r.PlanksPerMinute = bot.PlanksPerMinuteMeasured; r.PlanksPerMinuteForecast = bot.PlanksPerMinuteForecast; foreach (var c in bot.Relinks) r.RelinkCases[c] = r.RelinkCases.TryGetValue(c, out int rc) ? rc + 1 : 1; }
             return r;
         }

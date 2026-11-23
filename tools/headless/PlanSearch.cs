@@ -531,7 +531,9 @@ namespace Hollowtide.Headless
         /// concept"; DESIGN.md): plan-concepts --plan P [--concept c] [--seeds 1-12] [--nights 7] [--map abbey]. The bot as its file says,
         /// then the bot with each concept it knows switched off (or the one named), over the same seeds: one line per concept with how often
         /// it acted, the nights held without it against the full bot, and its test: it acted at least once with it on, and never with it off
-        /// (a FAIL line otherwise; "never used" when these nights gave it nothing to do). Exit 1 on any FAIL.
+        /// (a FAIL line otherwise; "never used" when these nights gave it nothing to do). Exit 1 on any FAIL. --json F also writes the
+        /// concepts page's data (concepts_page.py): per concept what it is, its acts, nights held without it, what it earned over the full
+        /// games (ConceptCredit: kills, damage dealt and taken, health mended, what it spent) and a few of its decisions in the first game.
         /// </summary>
         public static int Concepts(string contentDir, string[] args)
         {
@@ -545,23 +547,42 @@ namespace Hollowtide.Headless
             int Acts(IEnumerable<Tournament.GameResult> gs, string c) => gs.Sum(g => g.PlanLog.Count(l => l.StartsWith("[" + c + "]")));
             string Nights(Tournament.GameResult[] gs) => $"{gs.Sum(Held)} nights held, worst seed {gs.Min(Held)}";
             var full = Games(contentDir, plan, map, seeds, nights);
+            string? jsonOut = Arg("--json", null);
+            var data = new Newtonsoft.Json.Linq.JObject
+            {
+                ["bot"] = plan.Name, ["map"] = map, ["seeds"] = seeds.Count, ["nights"] = nights, ["held"] = full.Sum(Held), ["worst"] = full.Min(Held),
+                ["heldBySeed"] = new Newtonsoft.Json.Linq.JArray(full.Select(Held)), ["off"] = new Newtonsoft.Json.Linq.JArray(plan.Off), ["concepts"] = new Newtonsoft.Json.Linq.JArray(),
+            };
+            Newtonsoft.Json.Linq.JObject CreditOf(string c)
+            {
+                var o = new Newtonsoft.Json.Linq.JObject();
+                foreach (var f in typeof(ConceptCredit.Line).GetFields())
+                    o[char.ToLowerInvariant(f.Name[0]) + f.Name.Substring(1)] = Math.Round(full.Where(g => g.Credit != null && g.Credit.By.ContainsKey(c)).Sum(g => (float)f.GetValue(g.Credit!.By[c])!), 1);
+                return o;
+            }
+            foreach (var extra in new[] { "plan", "start" }) data[extra] = CreditOf(extra);
             Console.WriteLine($"{plan.Name} on {map}, {seeds.Count} seeds, nights 1 to {nights}: the bot as its file says {Nights(full)}");
             if (plan.Off.Count > 0) Console.WriteLine($"  it does not know: {string.Join(", ", plan.Off)}");
             int fails = 0;
             foreach (var (name, what) in PlanBot.Concepts)
             {
                 if (only != null && name != only) continue;
-                if (plan.Off.Contains(name)) { if (only != null) Console.WriteLine($"{name}: this bot does not know it already"); continue; }
+                var row = new Newtonsoft.Json.Linq.JObject { ["name"] = name, ["what"] = what, ["credit"] = CreditOf(name),
+                    ["examples"] = new Newtonsoft.Json.Linq.JArray(full[0].PlanLog.Where(l => l.StartsWith("[" + name + "]")).Take(6).Select(l => l.Substring(name.Length + 3))) };
+                ((Newtonsoft.Json.Linq.JArray)data["concepts"]!).Add(row);
+                if (plan.Off.Contains(name)) { row["known"] = false; if (only != null) Console.WriteLine($"{name}: this bot does not know it already"); continue; }
                 var without = plan.Copy(); without.Off.Add(name);
                 var games = Games(contentDir, without, map, seeds, nights);
                 int on = Acts(full, name), leak = Acts(games, name);
                 int diff = games.Sum(Held) - full.Sum(Held);
                 string test = leak > 0 ? $"FAIL it still acted {leak} times with it off" : on == 0 ? "never used on these nights" : "ok";
                 if (leak > 0) fails++;
+                row["acts"] = on; row["heldWithout"] = games.Sum(Held); row["worstWithout"] = games.Min(Held); row["test"] = test;
                 Console.WriteLine($"{name}: acted {on} times; without it {Nights(games)} ({(diff == 0 ? "the same" : diff > 0 ? $"{diff} more" : $"{-diff} fewer")}); test {test}");
                 Console.WriteLine($"    {what}");
             }
             if (fails > 0) Console.WriteLine($"FAIL {fails} concepts acted while switched off");
+            if (jsonOut != null) { File.WriteAllText(jsonOut, data.ToString()); Console.WriteLine("data: " + Path.GetFullPath(jsonOut)); }
             return fails > 0 ? 1 : 0;
         }
 

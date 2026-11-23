@@ -28,6 +28,6 @@
   "heroKillShareMax": 0.5,
   "towerEmptySecondsMax": 5
  },
- "stayOnNight": 1,
- "stayOnNightWhy": "his order of 23 Nov, 15:30: night 1 only until the wood economy is settled with him (4,000 wood a day is too much); the loop never moves past this night by itself"
+ "stayOnNight": 3,
+ "stayOnNightWhy": "his go of 23 Nov, evening: up to night 3 included (a variety of towers, the hero learning his part); the loop never moves past this night by itself"
 }

@@ -14,7 +14,10 @@ CODE = ROOT / "tools/concept-learner/Program.cs"
 
 
 def load():
-    return json.loads(FILE.read_text()) if FILE.exists() else {"terms": [], "version": ""}
+    d = json.loads(FILE.read_text()) if FILE.exists() else {"terms": [], "version": ""}
+    for t in d["terms"]:     # the rule's words hold {names}; their values stand beside it ("numbers", and the cap "most"). A missing one stops the build.
+        t["points"] = t["points"].format(**{**t.get("numbers", {}), "most": t["most"]})
+    return d
 
 
 REWARD = load()

@@ -1567,6 +1567,68 @@ namespace Hollowtide.World
             if (edgeShot is Vector2 es) yield return PhotoAround(dir, "2-belt-at-step-foot", WorldKit.ToWorld(es.x, es.y, 0.3f), 9f);
             Check("a belt along a step lies on its own ground: each piece's four corners on its cell (3 cm), foot and top, every side", edgeRuns >= 4 && Mathf.Abs(edgeWorst) <= 0.03f,
                   $"{edgeRuns} runs, {edgePieces} pieces; {string.Join("; ", edgeLines)}; worst {edgeWorst * 100f:+0;-0} cm at ({edgeWorstAt.x:0.0}, {edgeWorstAt.z:0.0}); 2-belt-at-step-foot-*.png");
+
+            // 22 Nov, level1-slope (rules 102: a slope's side is open where the step is a metre or less, limits "rampSideStepMetres"): a belt
+            // laid sideways off a ramp, from a ramp cell's middle out over its side onto the flat, 3 cells out. Every piece's four corners
+            // on its own cell's ground (3 cm): the ramp pieces tilt with the slope under them, the flat pieces lie flat, and the step
+            // between them is a step, no piece hung over it. The first one laid is pictured from four sides (one square to the step).
+            {
+                var offLines = new List<string>(); float offWorst = 0f; Vector3 offWorstAt = default; int offRuns = 0, offPieces = 0, offAsked = 0; Vector2? offShot = null; string offRefused = "";
+                var offCands = new List<(Vector2 a, Vector2 b, Vector2 step, float drop)>();
+                for (int i = 0; i < gw * gh && offCands.Count < 60; i++)
+                {
+                    if (map.GridRamp.Length != gw * gh || !map.GridRamp[i]) continue;
+                    int x = i % gw, y = i / gw;
+                    var u = new Vector2(map.GridRampUpX[i], map.GridRampUpY[i]);
+                    var u4 = Mathf.Abs(u.x) > Mathf.Abs(u.y) ? new Vector2Int((int)Mathf.Sign(u.x), 0) : new Vector2Int(0, (int)Mathf.Sign(u.y));
+                    foreach (var s in new[] { new Vector2Int(-u4.y, u4.x), new Vector2Int(u4.y, -u4.x) })
+                    {
+                        bool flat = true;
+                        for (int k = 1; k <= 3 && flat; k++) { int nx = x + s.x * k, ny = y + s.y * k; flat = Level(nx, ny) >= 0 && !Ramp(nx, ny) && Level(nx, ny) == Level(x + s.x, y + s.y); }
+                        if (!flat) continue;
+                        var edge = CellMid(x, y) + (Vector2)s * (gc * 0.5f);
+                        float inside = map.HeightAt(edge.x - s.x * 0.05f, edge.y - s.y * 0.05f), outside = map.HeightAt(edge.x + s.x * 0.05f, edge.y + s.y * 0.05f);
+                        float drop = inside - outside;
+                        if (drop < 0.05f || drop > 1.05f) continue;   // the low side with a real step the rules may open
+                        offCands.Add((CellMid(x, y), CellMid(x + s.x * 3, y + s.y * 3), edge, drop));
+                    }
+                }
+                offCands.Sort((p, q) => (p.step - hero).sqrMagnitude.CompareTo((q.step - hero).sqrMagnitude));
+                foreach (var run in offCands)
+                {
+                    if (offRuns >= 3) break;
+                    var lay = new PlaceBelt { points = new List<Vector2> { RealSim.SnapTile(run.a), RealSim.SnapTile(run.b) } };
+                    string ans = null; offAsked++;
+                    for (int f = 0; f < 30 && ans == null; f++) { if (ui.TryCheck(lay, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) ans = r.ok ? "ok" : r.reason; yield return null; }
+                    if (ans != "ok") { if (offRefused.Length < 200) offRefused += (ans ?? "no answer") + " "; continue; }
+                    string laid = null; ui.Send(lay, r => laid = r.ok ? "ok" : r.reason);
+                    yield return WaitFor(() => laid != null, 5f);
+                    if (laid != "ok") continue;
+                    yield return new WaitForSeconds(2.5f);
+                    float runWorst = 0f; int pieces = 0;
+                    for (int i = 0; i < belts.PlacedCount; i++)
+                    {
+                        var m = belts.PlacedAt(i); var c = (Vector3)m.GetColumn(3);
+                        if (Vector2.Distance(new Vector2(c.x, c.z), (run.a + run.b) * 0.5f) > Vector2.Distance(run.a, run.b) * 0.5f + 0.3f) continue;
+                        pieces++;
+                        foreach (var (pu, pv) in new[] { (-1f, -1f), (-1f, 1f), (1f, -1f), (1f, 1f) })
+                        {
+                            var corner = m.MultiplyPoint3x4(new Vector3(pu * edgeHalf, 0f, pv * edgeHalf));
+                            float off = corner.y - Ground.At(corner.x, corner.z);
+                            if (Mathf.Abs(off) > Mathf.Abs(runWorst)) runWorst = off;
+                            if (Mathf.Abs(off) > Mathf.Abs(offWorst)) { offWorst = off; offWorstAt = corner; }
+                        }
+                    }
+                    offRuns++; offPieces += pieces;
+                    offLines.Add($"step {run.drop:0.00} m at ({run.step.x:0.0}, {run.step.y:0.0}): {pieces} pieces, worst corner {runWorst * 100f:+0;-0} cm");
+                    offShot ??= run.step;
+                }
+                Debug.Log($"parade {scene}: off a ramp's side: {offCands.Count} low sides with a step of 1 m or less, {offAsked} asked, refused: {(offRefused.Length > 0 ? offRefused : "none")}");
+                if (offShot is Vector2 os) yield return PhotoAround(dir, "3-belt-off-ramp-side", WorldKit.ToWorld(os.x, os.y, 0.3f), 9f);
+                Check("a belt off a ramp's low side lies on its own ground: each piece's four corners on its cell (3 cm), on the slope and on the flat", offRuns >= 1 && Mathf.Abs(offWorst) <= 0.03f,
+                      offRuns == 0 ? $"none laid: {offCands.Count} low sides found, refused: {offRefused} (limits rampSideStepMetres 0 keeps the sides shut)"
+                                   : $"{offRuns} runs, {offPieces} pieces; {string.Join("; ", offLines)}; worst {offWorst * 100f:+0;-0} cm at ({offWorstAt.x:0.0}, {offWorstAt.z:0.0}); 3-belt-off-ramp-side-*.png");
+            }
         }
 
         // ghostground -map maps/abbey (19 Nov, Yassine: "Still the ghost on slope isn't doing well. Fix that."; ghostslope only read the
@@ -2003,14 +2065,15 @@ namespace Hollowtide.World
             float Hp(int id) { for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == id) return Cur.BuildingHp01[i]; for (int i = 0; i < Cur.WallCount; i++) if (Cur.WallId[i] == id) return Cur.WallHp01[i]; return -1f; }
             int Row(int id) { for (int i = 0; i < Cur.SiteCount; i++) if (Cur.SiteId[i] == id) return i; return -1; }
             // Night, and runners on both until each is dented. First run (b4870556): plain runners were shot by the tower and the
-            // crossbowman before they struck anything, so they come 40 times tougher, at 3 times speed, more each 10 s until both dent.
+            // crossbowman before they struck anything, so 30 come at once (the spawn's health is a share, at most whole: bad_shape above 1,
+            // 6bc62cc4 run), at 3 times speed, 30 more each 10 s until both dent.
             Send(new DebugSetPhase { phase = "Night" }, "night");
             Send(new DebugHeroGodMode { on = true }, "hero immortal");
             ui.Send(new SetSpeed { speed = 3 }, _ => { }); runner.SetSpeed(3);
             for (int wave = 0; wave < 4 && !(Hp(tower) < 0.75f && Hp(wall) < 0.75f); wave++)
             {
-                if (Hp(tower) >= 0.75f) Spawn("runner", spot.x + 3f, spot.y, 10, 40f);
-                if (Hp(wall) >= 0.75f) Spawn("runner", wallAt.x - 3f, wallAt.y, 10, 40f);
+                if (Hp(tower) >= 0.75f) Spawn("runner", spot.x + 3f, spot.y, 30, 1f);
+                if (Hp(wall) >= 0.75f) Spawn("runner", wallAt.x - 3f, wallAt.y, 30, 1f);
                 yield return WaitFor(() => Hp(tower) < 0.75f && Hp(wall) < 0.75f, 10f);
             }
             Debug.Log($"parade {scene}: dented to tower {Hp(tower):0.00}, wall {Hp(wall):0.00}");

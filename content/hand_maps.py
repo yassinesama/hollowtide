@@ -1384,8 +1384,8 @@ def write(stem, m, say):
     if stem != "abbey" and m.get("mountains"):   # the abbey opens its own on its rows (abbey_open_bare)
         built = os.path.join(HERE, "maps", f"{stem}.json")
         tracks = json.load(open(built)).get("tracks", []) if os.path.exists(built) else []
-        n = load_module("bare_rock").open_map(m, tracks)
-        say += f"; {n} cells of bare grey rock floor opened as field"
+        opened, filled, necks = load_module("bare_rock").open_map(m, tracks)
+        say += f"; {opened} cells of bare grey rock floor opened as field, {filled} filled so a peak keeps a ridge whole, {necks} kept as a ridge's neck by a road"
     if stem in KEEP_FROM_GAME:
         with open(os.path.join(HERE, "maps", f"{stem}.json")) as f:
             game = json.load(f)

@@ -85,21 +85,44 @@ def bare(rock, w, h):
 
 
 ROAD_BAND = 12   # metres either side of a monster road (the map's tracks) where bare rock may stay: it holds the road's width
+FILL_BAND = 20   # metres either side of a monster road where no rock is added: the map check measures a road's corridor that far out
 
 
-def leftover(m):
-    """Bare grey floor nobody meant (the map check, 22 Nov): bare cells with room to build on (a 4 by 4 m square, at least 12 of its
-    cells this bare floor, the rest open), off the map's border and more than ROAD_BAND from a monster road. As (x, y) cell centres."""
-    rock, w, h = map_rock(m)
-    b = bare(rock, w, h)
+def road_cells(tracks, w, h, band):
+    """The cells within band metres (a square) of the tracks' points."""
     road = set()
-    for tr in m.get("tracks", []):
+    for tr in tracks:
         pts = tr["points"]
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
             n = max(1, int(((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5))
             for k in range(n + 1):
                 i, j = int(ax + (bx - ax) * k / n + w / 2), int(ay + (by - ay) * k / n + h / 2)
-                road |= {(i + di, j + dj) for di in range(-ROAD_BAND, ROAD_BAND + 1) for dj in range(-ROAD_BAND, ROAD_BAND + 1)}
+                road |= {(i + di, j + dj) for di in range(-band, band + 1) for dj in range(-band, band + 1)}
+    return road
+
+
+def cuts(rock, patch):
+    """True when taking the patch out of the rock would cut a rock mass in two."""
+    return len(groups(rock - patch)) > len(groups(rock))
+
+
+def leftover(m, keep_necks=True):
+    """Bare grey floor nobody meant (the map check, 22 Nov): bare cells with room to build on (a 4 by 4 m square, at least 12 of its
+    cells this bare floor, the rest open), off the map's border and more than ROAD_BAND from a monster road. As (x, y) cell centres.
+    23 Nov, keep_necks: a patch whose opening would cut a ridge in two is meant (it holds the ridge whole) and is not counted."""
+    out = leftover_cells(m)
+    if not keep_necks or not out:
+        return out
+    rock, w, h = map_rock(m)
+    cells = {(int(x + w / 2), int(y + h / 2)) for x, y in out}
+    necks = set().union(*[g for g in groups(cells) if cuts(rock, g)] or [set()])
+    return [p for p in out if (int(p[0] + w / 2), int(p[1] + h / 2)) not in necks]
+
+
+def leftover_cells(m):
+    rock, w, h = map_rock(m)
+    b = bare(rock, w, h)
+    road = road_cells(m.get("tracks", []), w, h, ROAD_BAND)
     free = lambda i, j: 0 <= i < w and 0 <= j < h
     out = []
     for i, j in b:
@@ -117,21 +140,66 @@ def leftover(m):
     return sorted(out)
 
 
+def groups(cells):
+    """The 8 way connected groups of a set of cells."""
+    left, out = set(cells), []
+    while left:
+        stack, g = [left.pop()], set()
+        while stack:
+            c = stack.pop()
+            g.add(c)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    n = (c[0] + dx, c[1] + dy)
+                    if n in left:
+                        left.remove(n)
+                        stack.append(n)
+        out.append(g)
+    return out
+
+
+def peak_footprint(c):
+    """The 6 by 6 m footprint of the one peak place whose footprint holds cell c (the places tile the ground: one every 6 m each way)."""
+    for by in range(c[1] - 3, c[1] + 3):
+        for bx in range(c[0] - 3, c[0] + 3):
+            gx, gy = bx // 2, by // 2
+            if bx % 2 or by % 2 or gy % 3 or (gx + gy // 3) % 3:
+                continue
+            if bx - 2 <= c[0] <= bx + 3 and by - 2 <= c[1] <= by + 3:
+                return {(i, j) for i in range(bx - 2, bx + 4) for j in range(by - 2, by + 4)}
+    return set()
+
+
 def open_map(m, tracks):
     """His "yes all" (22 Nov): open the leftover bare floor of a built map (one metre tiles) as field, again until none is left, and
     write its rock back as rectangles of cells, the way the designer's builder does (the world and the sim read rock cell by cell).
-    tracks: the monster roads to keep ROAD_BAND clear of (the game's file's, since the map's own are laid later). Says how many cells."""
+    23 Nov: a patch whose opening would cut a mountain in two (a thin ridge has peaks only every 12 m, and the bare floor between them
+    became a 12 m gap monsters walked through) is filled instead: the rock grows to the footprint of the peak place that holds it, so a
+    peak stands there and the ridge stays whole. Within FILL_BAND of a road no rock is added (it would move the road's corridor): such a
+    neck stays as it is, grey floor that holds the ridge (leftover does not count it). tracks: the monster roads to keep clear (the
+    game's file's, since the map's own are laid later). Says how many cells were opened, filled and kept as necks."""
     w, h = int(m["width"] * m.get("tileMetres", 1)), int(m["height"] * m.get("tileMetres", 1))
-    total = 0
+    near_road = road_cells(tracks, w, h, FILL_BAND)
+    opened = filled = 0
+    kept = set()
     for _ in range(6):
-        cells = {(int(x + w / 2), int(y + h / 2)) for x, y in leftover(dict(m, tracks=tracks))}
+        cells = {(int(x + w / 2), int(y + h / 2)) for x, y in leftover(dict(m, tracks=tracks), keep_necks=False)} - kept
         if not cells:
             break
         rock, _, _ = map_rock(m)
-        rock -= cells
-        total += len(cells)
+        for patch in groups(cells):
+            if not cuts(rock, patch):
+                rock -= patch
+                opened += len(patch)
+                continue
+            grow = {c for p in patch for c in peak_footprint(p) if 0 <= c[0] < w and 0 <= c[1] < h} - rock
+            if grow & near_road:
+                kept |= patch
+            else:
+                rock |= grow
+                filled += len(grow)
         m["mountains"] = rectangles(rock, w, h)
-    return total
+    return opened, filled, len(kept)
 
 
 def rectangles(rock, w, h):

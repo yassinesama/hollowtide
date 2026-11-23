@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
@@ -90,13 +91,21 @@ namespace Hollowtide.ConceptLearner
     {
         /// <summary>Every concept of this content (the fixed ones and the build: and upgrade: ones generated from the rows), set once by Use.</summary>
         public static string[] Concepts { get; private set; } = PlanBot.Concepts.Select(c => c.Name).ToArray();
-        public static void Use(Tables t) => Concepts = PlanBot.ConceptsOf(t).Select(c => c.Name).Where(n => !Barred.Contains(n)).ToArray();
+        public static void Use(Tables t) => Concepts = PlanBot.ConceptsOf(t).Select(c => c.Name).Where(n => !Barred.Contains(n) && !Held.ContainsKey(n)).ToArray();
 
         /// <summary>
         /// Concepts it may never choose (always "no"), by name. 23 Nov, his "prevent them from using storehouse, cause I will probably get rid
         /// of that": the storehouse's build and upgrade, and depot, which puts up a storehouse by the towers.
         /// </summary>
         public static readonly HashSet<string> Barred = new HashSet<string> { "build:storehouse", "upgrade:storehouse", "depot" };
+
+        /// <summary>
+        /// Concepts held off while a fault found in them waits for its test and fix by feed-the-towers-bots (his rule of 23 Nov: hold training
+        /// on a fault's concept, train the rest). tools/concept-learner/held.json: concept name to the fault, emptied as fixes land.
+        /// </summary>
+        public static readonly Dictionary<string, string> Held = File.Exists(Path.Combine(Program.Here(), "held.json"))
+            ? JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), "held.json"))).Properties().ToDictionary(p => p.Name, p => (string)p.Value)
+            : new Dictionary<string, string>();
         public static int Size => Concepts.Length * Situation.Size;
         public readonly double[] W;
         public Policy(double[] w) { W = w; }

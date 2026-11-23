@@ -2161,27 +2161,32 @@ namespace Hollowtide.World
             foreach (var n in ui.State.nodes) if (n.kind == "woods" && n.remaining > 0) trees.Add(n);
             var fire = new Vector2(Cur.HearthX, Cur.HearthY);
             trees.Sort((p, q) => (p.pos - fire).sqrMagnitude.CompareTo((q.pos - fire).sqrMagnitude));
-            int built = 0; var used = new List<Vector2>();
+            Check("the map has at least four woods to build on", trees.Count >= 4, $"{trees.Count} woods (17:15 run: the flat arena had none; parade.sh gives this scene maps/first)");
+            if (trees.Count < 4) yield break;
+            // 17:15 run: 0 built and no reason said; the refusals are now logged and each tree is tried at 2, 4, 6 and 9 m out.
+            int built = 0; var used = new List<Vector2>(); var refused = new Dictionary<string, int>();
             foreach (var n in trees)
             {
                 if (built >= 4) break;
-                for (int k = 0; k < 8 && built < 4; k++)
+                for (int k = 0; k < 32 && built < 4; k++)
                 {
-                    float a = k * Mathf.PI / 4f;
-                    var at = RealSim.SnapBuilding(n.pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (n.radius + 3f), 2f);
+                    float a = (k % 8) * Mathf.PI / 4f, out_ = new[] { 2f, 4f, 6f, 9f }[k / 8];
+                    var at = RealSim.SnapBuilding(n.pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (n.radius + out_), 2f);
                     bool near = false; foreach (var u in used) if ((u - at).magnitude < 5f) near = true;
                     if (near) continue;
                     var ask = new PlaceBuilding { kind = "lumber_camp", pos = at, byPlayer = true };
                     string ans = null;
                     for (int f = 0; f < 30 && ans == null; f++) { if (ui.TryCheck(ask, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) ans = r.ok ? "ok" : r.reason; yield return null; }
-                    if (ans != "ok") continue;
+                    if (ans != "ok") { string why = ans ?? "no answer"; refused[why] = refused.TryGetValue(why, out var c) ? c + 1 : 1; continue; }
                     string sent = null; ui.Send(ask, r => sent = r.ok ? "ok" : r.reason);
                     yield return WaitFor(() => sent != null, 3f);
                     if (sent == "ok") { built++; used.Add(at); }
+                    else { string why = "sent: " + (sent ?? "no answer"); refused[why] = refused.TryGetValue(why, out var c) ? c + 1 : 1; }
                     break;
                 }
             }
-            Check("four lumber camps built at fire level 1", built == 4, $"{built} built");
+            var whys = new List<string>(); foreach (var kv in refused) whys.Add($"{kv.Key} x{kv.Value}");
+            Check("four lumber camps built at fire level 1", built == 4, $"{built} built from {trees.Count} trees; refused: {(whys.Count > 0 ? string.Join(", ", whys) : "none")}");
             if (built < 4) yield break;
             yield return new WaitForSeconds(1f);   // the counts refresh four times a second; the camps may still be rising
             yield return WaitFor(() => hud.BarCountOn(group) == "4/4", 10f);
@@ -2344,6 +2349,7 @@ namespace Hollowtide.World
 
         IEnumerator SinkingScene()
         {
+            // parade limit: 150 (23 Nov: each like kind beside its parent adds 6 s; the 90 s default stopped it at 17:15)
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             Send(new DebugHeroGodMode { on = true }, "hero immortal");

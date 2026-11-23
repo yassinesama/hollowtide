@@ -90,6 +90,7 @@ map_of() {
     walkbuild) echo maps/abbey ;;
     edges-*) echo "maps/${1#edges-}" ;;
     lake) echo maps/test-frozen-lake ;;
+    buildcap) echo maps/first ;;   # 23 Nov: needs woods for four lumber camps; the flat arena has none
     spots) echo "${PARADE_MAP:-maps/abbey}" ;;
     *) echo "" ;;
   esac

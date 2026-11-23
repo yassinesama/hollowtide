@@ -13,18 +13,14 @@ The session that writes the bot's body for the concept learner: the needs' scrip
 
 Needs and facts (6f8aa1eb, fixed FactNames), supply lines (d8ebb359), walls (22006e6d), stages "allow" and hero "aside" (f8a95b46), per night numbers (cb4c16eb), 4 own trees (e857e273), dusk building (ea70a8e2), needs that say no and act at night (9b97b8ea), camp spots picture (bots-where), faults D to J, camps by purpose (7e0480bb), economy planner one day (f30a1210), need:planks sawmill (e1ee6af2), camps always joined (7e724c27), tower stand times (ff4b847e), lines off the road and real ends (054140c4), hero stand / step back / guard / weapon / facts (c835ab3a, 609e9360, e111554d), every item's facts (cd935f43), the hero's night from the brain with "scripted" kept (284a7775), hero places and per place arithmetic with hero:wall (4cde0370).
 
-## Uncommitted in the tree right now (tests were running at compaction)
+## Since the compact note
 
-- PlanBot.Lines.cs: a maker the game counted at under a quarter of its row's rate over the last minute counts 0 in its line (night 2 fault: lines "giving 420" fed nothing); a line's branch now starts with an overflow junction whose front is the branch (towers first, the rest on to the fire). With both, the abbey's two-day test passes and the guard showed night 2 towers 8 of 8 fired (was 8 of 28); night 2 still falls (fire 500 in a 26 s fight).
-- PlanBot.Needs.cs: the camp cap read from the rules (core's rules 109: State.BuildCap("lumber_camp")) in spots:income and spots:supply.
-- PlanBot.Facts.cs and PlanBot.cs: Facts() measured once a game tick (cached), measured again after any act (Did clears the cache); FactsFresh() for the test. Test "facts cache-changes-nothing". The learner measured Facts() at 42 to 44 percent of a training round: tell it the seconds per round after.
-- BotTests.cs: the cache test; the day 2 test prints a trail on failure.
-Next step: when make bots-test passes, one guard run, commit these as two commits (lines and cap; facts cache), tell the learner and design.
+Committed: night 2 lines count real delivery and branches start with an overflow junction, camp cap from rules 109 (f8d59ec7); Facts() once a tick (cdf360f3); hero:forward and hero:wall actually carried out (the move list lacked hero:wall in 4cde0370). Nothing of mine uncommitted.
 
 ## Queue, in order (design's)
 
-1. Night 2 faults: lines counting real delivery (above), sawmills only where wood flows and not one per storage line, towers east of the road fed or not built; the volley tower on a line with what it eats.
-2. Facts() cheap with identical values (above; then per family caches if still slow).
+1. Night 2 faults: sawmills only where wood flows and not one per storage line, towers east of the road fed or not built; the volley tower on a line with what it eats.
+2. Facts(): per family caches if the learner still finds it slow after cdf360f3.
 3. Coverage arithmetic: towers missing per kind tonight and next night, from the rows and the wave, with the hero's share, and the materials gap (planks for volleys); make bots-counter; tests on a temp content copy.
 4. The economy planner over two days (day lengths from the clock, a minimum night length).
 5. Belt merging of base belts and overflow; the belts must look right in Replays (one belt, towers both sides, makers merged): send design the make bots-where picture when fit to be watched.

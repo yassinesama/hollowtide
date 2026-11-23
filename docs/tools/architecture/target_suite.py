@@ -100,6 +100,44 @@ def t_enemy_names_world():
     return literal_count(WORLD, rows("enemies.json"))
 
 
+BOT_DECIDES = "tools/headless"
+BOT_DECIDES_FILES = re.compile(r"^(PlanBot.*|StyleBase|RulesBot|SenseRules|Sight|WhereNeed|Codex(Bot|Plan|Policy))\.cs$")
+
+
+def t_enemy_names_bot():
+    """23 Nov (audit of the new monsters, shift-game-design): the bot's decision code typed "bone_archer", so the blue archer was
+    invisible to its archer logic. The bot asks a word on the row (its target, its class), never a kind by name. Benches and test
+    scenes (BotTests, NightBench, BossBench...) name kinds on purpose and are not counted."""
+    ids = rows("enemies.json")
+    pat = re.compile(r'"(' + "|".join(re.escape(k) for k in sorted(ids, key=len, reverse=True)) + r')"')
+    per = collections.Counter()
+    base = os.path.join(ROOT, BOT_DECIDES)
+    for f in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        if BOT_DECIDES_FILES.match(f):
+            n = sum(len(pat.findall(line)) for _, line in code_lines(os.path.join(base, f)))
+            if n:
+                per[f] += n
+    return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
+
+
+def t_monster_colours_typed():
+    """23 Nov (audit of the new monsters): content/night_bars.py kept its own colour per monster, so the blue archer and the baby runner
+    were drawn grey; the row in content/enemies.json already has "colour". A page or tool reads the row, it never types
+    "<monster>": "#rrggbb" again. Counted in the Python and script files of content/, docs/tools/ and tools/."""
+    ids = rows("enemies.json")
+    pat = re.compile(r'["\'](' + "|".join(re.escape(k) for k in sorted(ids, key=len, reverse=True)) + r')["\']\s*:\s*\(?\s*["\']#[0-9a-fA-F]{6}')
+    per = collections.Counter()
+    for top in ("content", "docs/tools", "tools"):
+        for d, dirs, fs in os.walk(os.path.join(ROOT, top)):
+            dirs[:] = [x for x in dirs if x not in ("bin", "obj", "out", "__pycache__", "node_modules")]
+            for f in fs:
+                if f.endswith((".py", ".js")):
+                    n = len(pat.findall(open(os.path.join(d, f), errors="ignore").read()))
+                    if n:
+                        per[os.path.relpath(os.path.join(d, f), ROOT)] += n
+    return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
+
+
 def t_building_names_world():
     return literal_count(WORLD, rows("buildings.json"))
 
@@ -657,6 +695,8 @@ TARGETS = [
     ("B1i", "Lines typing a projectile's name in drawing, screen or bridge code", t_projectile_names, 0, "jam"),
     ("B1j", "Drawn skinned bodies read back outside EnemyPresence.BakeDrawn (a BakeMesh call anywhere else)", t_bakes_outside_door, 0, "jam"),
     ("B1k", "Unity objects (MaterialPropertyBlock, Material, Mesh...) made in a field's initialiser, where loading the script throws", t_engine_objects_in_fields, 0, "jam"),
+    ("B1m", "Monster names typed in the bot's decision code (tools/headless PlanBot, StyleBase, RulesBot...)", t_enemy_names_bot, 0, "jam"),
+    ("B1n", "Monster colours typed in a page or tool instead of read from the monster's row (content/enemies.json \"colour\")", t_monster_colours_typed, 0, "jam"),
     ("B1l", "Rules test files that time something with a clock outside the Alone collection, so a busy machine turns them red", t_timed_tests_beside_others, 0, "jam"),
     ("B2a", "Drawers keeping their own kind number", t_hand_kind_caches, 0, "jam"),
     ("B2b", "Unknown monster silently drawn as a runner", t_silent_default_look, 0, "jam"),

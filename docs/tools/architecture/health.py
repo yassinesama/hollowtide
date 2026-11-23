@@ -287,10 +287,51 @@ def lock_order():
     return ["LOCK   " + (run.stdout.strip() or run.stderr.strip() or "lock check failed")[:180] + "  (make lock-check)"], "lock out of order"
 
 
+def renamed():
+    """23 Nov (audit of the Red archer rename): a commit that changes a thing's shown name or plural must not leave the old word in any
+    content text (advice, tutorial, Book lines): "Bone archers" stayed in two texts until map caught it by hand. Compares the staged
+    tables with the last commit's, then reads every staged content/*.json for the old words (whole words, any case)."""
+    import json as _json
+    def staged(rev, path):
+        r = subprocess.run(["git", "-C", ROOT, "show", f"{rev}:{path}"], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
+    changed = subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only", "--", "content"], capture_output=True, text=True).stdout.split()
+    old_words = {}
+    for table in ("enemies.json", "buildings.json", "units.json", "items.json"):
+        if "content/" + table not in changed:
+            continue
+        before, after = staged("HEAD", "content/" + table), staged("", "content/" + table)
+        if not before or not after:
+            continue
+        b, a = _json.loads(before), _json.loads(after)
+        for tid, row in a.items():
+            if isinstance(row, dict) and isinstance(b.get(tid), dict):
+                for field in ("displayName", "name", "plural"):
+                    was, now = str(b[tid].get(field, "")).strip(), str(row.get(field, "")).strip()
+                    if was and now and was.lower() != now.lower():
+                        old_words[was] = (tid, now)
+    if not old_words:
+        return [], "no rename"
+    current = set()   # an old word that is still some thing's shown name elsewhere is not stale
+    for table in ("enemies.json", "buildings.json", "units.json", "items.json"):
+        rows = _json.loads(staged("", "content/" + table) or "{}")
+        current |= {str(r.get(f, "")).strip().lower() for r in rows.values() if isinstance(r, dict) for f in ("displayName", "name", "plural")}
+    found = []
+    listing = subprocess.run(["git", "-C", ROOT, "ls-files", "--cached", "content/*.json"], capture_output=True, text=True).stdout.split()
+    for path in listing:
+        text = staged("", path) or ""
+        for was, (tid, now) in old_words.items():
+            if was.lower() in current:
+                continue
+            if re.search(r"\b" + re.escape(was) + r"\b", text, re.I):
+                found.append(f"RENAME {tid} is now \"{now}\", but {path} still says \"{was}\"")
+    return found, ("renames carried into the texts" if not found else f"{len(found)} texts keep an old name")
+
+
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True)]
+        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([lock_order, tests] if full else [])

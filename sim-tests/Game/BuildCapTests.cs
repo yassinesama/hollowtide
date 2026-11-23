@@ -54,7 +54,7 @@ namespace Hollowtide.Sim.Tests.Game
             output.WriteLine($"level 1: {laid} laid, then {why}; State.BuildCap {sim.State.BuildCap("storehouse")}");
             Assert.Equal(4, laid);
             Assert.Equal(Reasons.AtLimit, why);
-            Assert.Equal((4, 4), sim.State.BuildCap("storehouse"));
+            Assert.Equal((4, 4, 6), sim.State.BuildCap("storehouse"));
         }
 
         [Fact]
@@ -63,13 +63,17 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(6, LayCamps(Make(new JArray(4, 6, 8), startLevel: 2)).laid);
             Assert.Equal(8, LayCamps(Make(new JArray(4, 6, 8), startLevel: 3)).laid);
             Assert.Equal(6, LayCamps(Make(new JArray(4, 6), startLevel: 3)).laid);
+            var top = Make(new JArray(4, 6, 8), startLevel: 3);
+            Assert.Equal(8, top.State.BuildCap("storehouse").next);   // at the top level the next is the same: no "grow the fire" hint
+            var flat = Make(new JArray(4, 6), startLevel: 2);
+            Assert.Equal(6, flat.State.BuildCap("storehouse").next);  // past the list growing gives no more
         }
 
         [Fact]
         public void No_list_or_before_rules_109_no_cap()
         {
             Assert.Equal(10, LayCamps(Make(null)).laid);
-            Assert.Equal((0, -1), Make(null).State.BuildCap("storehouse"));
+            Assert.Equal((0, -1, -1), Make(null).State.BuildCap("storehouse"));
             Assert.Equal(10, LayCamps(Make(new JArray(4), World.RulesBuildCap - 1)).laid);
         }
     }

@@ -74,13 +74,16 @@ namespace Hollowtide.Game
         /// How many of this kind may stand now: its row's "maxPerMap" and, from rules 109, its "maxByLevel" at the fire's level (past the list's
         /// end its last), the smaller; -1 for no cap.
         /// </summary>
-        internal int CapOf(int kind)
+        internal int CapOf(int kind) => CapAt(kind, hearthfireLevel);
+
+        /// <summary>The same at this fire level (the screens' "grow the fire for more" asks the next one).</summary>
+        internal int CapAt(int kind, int level)
         {
             var k = Content.Tables.Buildings[kind];
             int cap = k.MaxPerMap > 0 ? k.MaxPerMap : -1;
             if (World.Rules >= World.RulesBuildCap && k.MaxByLevel is int[] byLevel && byLevel.Length > 0)
             {
-                int atLevel = byLevel[Math.Min(Math.Max(1, hearthfireLevel), byLevel.Length) - 1];
+                int atLevel = byLevel[Math.Min(Math.Max(1, level), byLevel.Length) - 1];
                 cap = cap < 0 ? atLevel : Math.Min(cap, atLevel);
             }
             return cap;

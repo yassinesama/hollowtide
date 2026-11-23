@@ -198,8 +198,17 @@ namespace Hollowtide.Game
         /// <summary>Includes the hero (Special is true for him); skip special units in a plain unit list.</summary>
         public UnitStore Units => sim.World.Units;
         public StructStore<Building> Buildings => sim.World.Buildings;
-        /// <summary>23 Nov, rules 109: how many of this building kind stand (frames and ruins counted) and how many may now (-1 no cap): for the build button.</summary>
-        public (int have, int cap) BuildCap(string kind) { int k = sim.Content.Tables.FindBuilding(kind); return k < 0 ? (0, -1) : (sim.CountOf(k), sim.CapOf(k)); }
+        /// <summary>
+        /// 23 Nov, rules 109: how many of this building kind stand (frames and ruins counted), how many may now (-1 no cap), and how many may at
+        /// the next fire level (the same at the top level, or when growing changes nothing): for the build button and its "grow the fire" hint.
+        /// </summary>
+        public (int have, int cap, int next) BuildCap(string kind)
+        {
+            int k = sim.Content.Tables.FindBuilding(kind);
+            if (k < 0) return (0, -1, -1);
+            int level = sim.hearthfireLevel, top = sim.Content.HearthfireLevels.Count;
+            return (sim.CountOf(k), sim.CapAt(k, level), sim.CapAt(k, Math.Min(level + 1, Math.Max(level, top))));
+        }
         /// <summary>World units in one tile: divide a world length by it to show it in tiles.</summary>
         public float TileSize => sim.World.Grid.CellSize;
         /// <summary>How fast belts run now: the belt's own speed, and the season's scale on it.</summary>

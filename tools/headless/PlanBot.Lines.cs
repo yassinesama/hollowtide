@@ -106,13 +106,23 @@ namespace Hollowtide.Headless
             if (room.Count == 0) { Blocked(concept, "no line with flow to spare: " + string.Join(", ", lines.Select(l => $"gives {l.Given:0} uses {l.Used:0} a minute"))); return; }
             float half = T.Buildings[k].Size / 2;
             string why = "no free tile beside a line";
+            // his "preferable on height and cover the most walking distance of monsters": a spot scores the metres of the monsters' road
+            // (every live road, walls aside) inside its reach, half again on high ground
+            var walk = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            float Covers(Vec2 p)
+            {
+                var probe = new Building { Kind = k, Pos = p };
+                float reach = sim.World.TowerReach(probe);
+                float metres = walk.Count(q => Vec2.DistSq(q, p) <= reach * reach);
+                return sim.World.HighestReach(probe, reach) > reach ? metres * 1.5f : metres;
+            }
             foreach (var line in room)
             {
                 var set = new HashSet<int>(line.Cells);
                 var candidates = line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).Select(c => (c, at: grid.CellCentre(c)))
-                    .OrderBy(x => road.Count == 0 ? 0 : road.Min(q => Vec2.Dist(q, x.at))).Take(40);
+                    .OrderBy(x => road.Count == 0 ? 0 : road.Min(q => Vec2.Dist(q, x.at))).Take(60);
+                var spots = new List<(Vec2 at, Vec2 p, float score)>();
                 foreach (var (cell, at) in candidates)
-                {
                     foreach (var side in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) })
                         foreach (float along in new[] { 0.5f, -0.5f })
                         {
@@ -121,6 +131,11 @@ namespace Hollowtide.Headless
                             if (Blind(kind, p)) continue;
                             var chk = sim.Check(new PlaceBuilding(kind, p, 0));
                             if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) why = chk.Reason!; continue; }
+                            spots.Add((at, p, Covers(p)));
+                        }
+                foreach (var (at, p, score) in spots.OrderByDescending(x => x.score))
+                {
+                        {
                             var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
                             if (!j.Ok) { why = "junction: " + j.Reason; continue; }
                             var r = sim.Apply(new PlaceBuilding(kind, p, 0));

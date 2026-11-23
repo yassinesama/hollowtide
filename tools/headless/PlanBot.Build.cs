@@ -65,18 +65,14 @@ namespace Hollowtide.Headless
         /// <summary>Each round (Mend): every generated concept the bot knows and the chooser picks, one act each.</summary>
         void Generated()
         {
+            if (plan.Scorer != null) { RunNeeds(); return; }   // his decide, execute, optimise: the learner scores needs (PlanBot.Needs.cs)
             generated ??= ConceptsOf(T, plan.Exclude).Where(c => IsGenerated(c.Name)).ToList();
-            // with a Scorer: highest score first, and once one has acted the round is over (one act a round, the next best when the best cannot)
-            var order = plan.Scorer == null ? generated.Select(g => g.Name).ToList()
-                : generated.Select(g => (g.Name, score: plan.Scorer(this, g.Name))).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Name).ToList();
-            foreach (var name in order)
+            foreach (var name in generated.Select(g => g.Name))
             {
                 if (!Knows(name)) continue;
-                int before = Log.Count;
                 if (name == "line:maker") Run(name, () => LineMaker(name));
                 else if (name.StartsWith("upgrade:")) Run(name, () => UpgradeKind(name, name.Substring(8)));
                 else if (St.Clock.Phase == Phase.Day && !LateDay) Run(name, () => BuildKind(name, name.Substring(6)));
-                if (plan.Scorer != null && Log.Skip(before).Any(l => l.StartsWith("[" + name + "]"))) return;
             }
         }
 

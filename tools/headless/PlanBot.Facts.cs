@@ -14,7 +14,61 @@ namespace Hollowtide.Headless
     /// </summary>
     public sealed partial class PlanBot
     {
+        /// <summary>The game this bot plays (read only for a Scorer: the pile, the fire, the day).</summary>
+        public Sim Game => sim;
+
+        /// <summary>
+        /// The facts' names, fixed before the game starts (the learner's weights are by name): per item that a maker gives or a tower eats
+        /// (wood, plank, stone and what the rows add) supply, projected, lands and covers; dusk; towers; lines; need:&lt;need&gt; and
+        /// acted:&lt;need&gt; for every need. Facts() gives exactly these, in this order.
+        /// </summary>
+        public static IReadOnlyList<(string Name, string What)> FactNames(Tables T, ICollection<string>? exclude = null)
+        {
+            var items = new List<string> { "wood", "plank", "stone" };
+            foreach (var k in Buildable(T).Where(k => exclude == null || !exclude.Contains(T.Buildings[k].Name)))
+            {
+                var b = T.Buildings[k];
+                if (b.Role == BuildingRole.Tower && b.FeedByItem != null)
+                {
+                    int wood = T.Items.Find("wood");
+                    int f = wood >= 0 && wood < b.FeedByItem.Length && b.FeedByItem[wood] != null ? wood : Array.FindIndex(b.FeedByItem, x => x != null);
+                    if (f >= 0 && !items.Contains(T.Items[f])) items.Add(T.Items[f]);
+                }
+                if (b.Role == BuildingRole.Refiner && b.Recipes.Length > 0) foreach (int o in b.Recipes[0].Out) if (!items.Contains(T.Items[o])) items.Add(T.Items[o]);
+            }
+            var names = new List<(string, string)>();
+            foreach (var i in items)
+            {
+                names.Add(("supply:" + i, "what makers give a minute over what towers use while shooting (1 when neither)"));
+                names.Add(("projected:" + i, "the same once everything ordered stands (rising makers and towers counted)"));
+                names.Add(("lands:" + i, "minutes until what is ordered stands"));
+                names.Add(("covers:" + i, "minutes the pile covers what towers use beyond what makers give (99: no gap)"));
+            }
+            names.Add(("dusk", "minutes to the next dusk (0 at dusk and night)"));
+            names.Add(("towers", "towers standing"));
+            names.Add(("towers:ready", "towers holding shots"));
+            names.Add(("towers:fighting", "towers holding shots with a target now"));
+            names.Add(("towers:ask", "towers the coming night asks for (one for every 8 of its monsters, 2 at least)"));
+            names.Add(("lines", "supply lines standing"));
+            foreach (var l in new[] { "balance", "full", "stuck" })
+                foreach (var m in new[] { "worst", "mean" }) names.Add(($"line:{l}:{m}", $"the {m} over the lines of: " + (l == "balance" ? "makers give over towers use" : l == "full" ? "share of towers with a full store of shots" : "share of makers idle with their output full")));
+            foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
+            foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
+            return names;
+        }
+        static float NeutralOf(string name) =>
+            name.StartsWith("supply:") || name.StartsWith("projected:") || name.StartsWith("line:balance") ? 1f : name.StartsWith("covers:") ? 99f : 0f;
+
+        IReadOnlyList<(string Name, string What)>? factNames;
+        /// <summary>The facts now, exactly FactNames in its order; a neutral value where there is nothing yet (ratio 1, covers 99, else 0).</summary>
         public IReadOnlyList<(string Name, string What, float Value)> Facts()
+        {
+            factNames ??= FactNames(T, plan.Exclude);
+            var have = Measure().GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
+            return factNames.Select(n => (n.Name, n.What, have.TryGetValue(n.Name, out float v) ? v : NeutralOf(n.Name))).ToList();
+        }
+
+        List<(string Name, string What, float Value)> Measure()
         {
             var facts = new List<(string, string, float)>();
             var w = sim.World;
@@ -73,6 +127,9 @@ namespace Hollowtide.Headless
             facts.Add(("towers:ready", "towers holding shots", ready));
             facts.Add(("towers:fighting", "towers holding shots with a target now", fighting));
             facts.Add(("towers", "towers standing", towers));
+            int ask = TowersAsked();
+            facts.Add(("towers:ask", "towers the coming night asks for (one for every 8 of its monsters, 2 at least)", ask));
+            facts.Add(("need:towers", "towers ready (holding shots) over what the coming night asks for", ready / (float)ask));
             var lines = LinesOf(sim);
             facts.Add(("lines", "supply lines standing", lines.Count));
             if (lines.Count > 0)
@@ -87,9 +144,32 @@ namespace Hollowtide.Headless
                 facts.Add(("line:stuck:worst", "the highest share of a line's makers idle with their output full", stuck.Max()));
                 facts.Add(("line:stuck:mean", "the mean of the same", stuck.Average()));
             }
-            // need of line:maker: the worst line's makers (built and rising) against its towers' use
-            facts.Add(("need:line:maker", "the worst line's makers give over its towers use (1 or more: met)", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));
-            foreach (var kv in actedDay) facts.Add(("acted:" + kv.Key, "1 when it acted today", kv.Value == St.Clock.Day ? 1f : 0f));
+            // how far each need is met, ordered things counted
+            facts.Add(("need:supply", "", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));
+            int wood = T.Items.Find("wood");
+            facts.Add(("need:income", "", Ratio(giveAll.GetValueOrDefault(wood), useAll.GetValueOrDefault(wood))));
+            facts.Add(("need:walls", "", 0f));
+            int ours = 0, whole = 0, standing = 0, top = 0, laddered = 0;
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.items[s]; var k = T.Buildings[b.Kind];
+                if (k.Role == BuildingRole.Sink || k.Role == BuildingRole.Merge) continue;
+                ours++;
+                if (!b.Wrecked) standing++;
+                if (!b.Wrecked && b.Hp >= SenseRules.RepairBelow * b.MaxHp) whole++;
+                if (k.Role == BuildingRole.Tower && k.Tiers != null && k.Tiers.Length > 0) { laddered++; if (w.TierCount(b.Id) >= k.Tiers.Length) top++; }
+            }
+            facts.Add(("need:repair", "", ours == 0 ? 1f : whole / (float)ours));
+            facts.Add(("need:rebuild", "", ours == 0 ? 1f : standing / (float)ours));
+            facts.Add(("need:grow", "", sim.Check(new GrowHearthfire()).Ok ? 0f : 1f));
+            facts.Add(("need:upgrade", "", laddered == 0 ? 1f : top / (float)laddered));
+            foreach (var (n, _) in Needs)
+            {
+                bool acted = actedDay.TryGetValue(n, out int d) && d == St.Clock.Day
+                    || NeedOfConcept.Any(kv => kv.Value == n && actedDay.TryGetValue(kv.Key, out int d2) && d2 == St.Clock.Day);
+                facts.Add(("acted:" + n, "", acted ? 1f : 0f));
+            }
             return facts;
         }
 

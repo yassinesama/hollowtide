@@ -86,6 +86,17 @@ namespace Hollowtide.Headless
             for (int t = 0; t < seconds * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
             return (sim, bot);
         }
+        /// <summary>Plays the scene the needs' way (his decide, execute, optimise): score(bot, need) is the learner's Scorer.</summary>
+        static (Sim sim, PlanBot bot) PlayNeeds(ContentSet set, Scene scene, Func<PlanBot, string, double> score, int seconds)
+        {
+            var sim = scene.Make(set);
+            var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = score });
+            for (int t = 0; t < seconds * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+            return (sim, bot);
+        }
+        /// <summary>Only this need, until it has acted so many times.</summary>
+        static Func<PlanBot, string, double> NeedTimes(string need, int n) => (b, c) => c == need && Acts(b, need) < n ? 1 : 0;
+
         /// <summary>Only these concepts, always.</summary>
         static Func<PlanBot, string, bool> Only(params string[] concepts) => (_, c) => concepts.Contains(c);
         /// <summary>Only this concept, until it has acted so many times.</summary>
@@ -190,12 +201,48 @@ namespace Hollowtide.Headless
                 var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
                 return f["projected:wood"] > f["supply:wood"] + 0.01f ? null : $"projected:wood {f["projected:wood"]:0.00} does not count the rising camp (supply:wood {f["supply:wood"]:0.00})";
             }),
+            // The learner's weights are by name: Facts() is exactly FactNames, in order, from the first second.
+            ("facts fixed-names", set =>
+            {
+                var (sim, bot) = Play(set, FullLine(50), Only(), 1);
+                var names = PlanBot.FactNames(sim.Content.Tables).Select(n => n.Name).ToList();
+                var got = bot.Facts().Select(f => f.Name).ToList();
+                return names.SequenceEqual(got) ? null : $"Facts has {got.Count} names, FactNames {names.Count}; first difference: " + names.Zip(got).FirstOrDefault(x => x.First != x.Second);
+            }),
             ("facts nothing-ordered-projects-the-same", set =>
             {
                 var (sim, bot) = Play(set, FullLine(50), Only(), 10);
                 var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
                 if (Math.Abs(f["supply:wood"] - 1f) > 0.01f) return $"the full line (one camp, two arrow towers) gives supply:wood {f["supply:wood"]:0.00}, not 1";
                 return Math.Abs(f["projected:wood"] - f["supply:wood"]) < 0.01f ? null : $"projected:wood {f["projected:wood"]:0.00} with nothing ordered, supply:wood {f["supply:wood"]:0.00}";
+            }),
+            // His "preferable on height and cover the most walking distance of monsters": on the start line (fire to y -16.5 along x -4.5,
+            // the road along x 2 from y -44), the tower goes toward the monsters' side, not by the fire.
+            ("need:towers covers-the-most-road", set =>
+            {
+                var (sim, bot) = PlayNeeds(set, OpenLine(200), NeedTimes("need:towers", 1), 60);
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 1) return $"{fresh.Count} towers: " + string.Join("; ", bot.Skipped);
+                return fresh[0].at.y <= -10 ? null : $"the tower stands at ({fresh[0].at.x:0},{fresh[0].at.y:0}), by the fire, not down the line toward the road";
+            }),
+            // His "lumber jack only by trees out of the archers' reach ... a static value of grid on the map": the camp is out of reach of every road, walls aside.
+            ("need:income camp-on-the-safe-grid", set =>
+            {
+                var (sim, bot) = PlayNeeds(set, Scene.Start(45), NeedTimes("need:income", 1), 60);
+                var fresh = New(sim, "lumber_camp", StartCamp);
+                if (fresh.Count != 1) return $"{fresh.Count} new camps: " + string.Join("; ", bot.Skipped);
+                var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
+                return SenseRules.CampSafe(fresh[0].at, road, SenseRules.ArcherReach(sim)) ? null : $"camp at ({fresh[0].at.x:0},{fresh[0].at.y:0}) in an archer's reach ({SenseRules.ArcherReach(sim):0} m) of the road, nearest road point {road.Min(q => Vec2.Dist(q, fresh[0].at)):0.0} m: " + string.Join("; ", bot.Log.Where(l => l.Contains("camp")).Take(4));
+            }),
+            // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
+            ("optimise belts-with-every-need-off", set =>
+            {
+                var scene = Scene.Start(100);
+                scene.Belts.RemoveAt(0);
+                var (sim, bot) = PlayNeeds(set, scene, (_, _) => 0, 60);
+                var camp = Standing(sim, "lumber_camp").First();
+                var (js, cs) = (new List<int>(), new List<int>()); sim.World.OutputNetwork(camp.id, js, cs);
+                return cs.Count > 0 || js.Count > 0 ? null : "the start camp is still without a belt: " + string.Join("; ", bot.Log.TakeLast(3));
             }),
             // Combined (map, 23 Nov: the rules bot's day 1 wood went before the first camp): with no camp and wood for one, a tower said yes
             // to first must not leave the first camp unpaid.

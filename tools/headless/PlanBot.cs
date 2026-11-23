@@ -204,7 +204,7 @@ namespace Hollowtide.Headless
         }
         readonly HashSet<string> off;
         /// <summary>The bot knows this concept (its file's flag, and PLAN_OFF for a test) and its plan's Chooser, when it has one, says yes now.</summary>
-        bool Knows(string concept) => !off.Contains(concept) && !(concept == "depot" && plan.Exclude.Contains("storehouse")) && (plan.Chooser == null || plan.Chooser(sim, concept)) && (plan.Scorer == null || plan.Scorer(this, concept) > 0);
+        bool Knows(string concept) => !off.Contains(concept) && !(concept == "depot" && plan.Exclude.Contains("storehouse")) && (plan.Chooser == null || plan.Chooser(sim, concept)) && (plan.Scorer == null || KnowsByNeed(concept));
         /// <summary>What a concept did: a log line tagged with its name ("[repair] ..."), counted by make bots-concepts.</summary>
         void Did(string concept, string what) { Log.Add($"[{concept}] {what}"); actedDay[concept] = St.Clock.Day; }
         /// <summary>The last day each concept acted (Facts: "acted:&lt;concept&gt;").</summary>
@@ -507,7 +507,8 @@ namespace Hollowtide.Headless
             if (!Knows("belts")) return;
             var hungry = new List<(int id, Vec2 at)>();
             var stuck = new List<(int id, Vec2 at)>();
-            foreach (var id in ids.Values)
+            // with needs (a Scorer) belts are an optimising loop over every building of ours, the start set too (test optimise belts-with-every-need-off)
+            foreach (var id in plan.Scorer == null ? ids.Values.ToList() : AllBuildingIds())
             {
                 if (!St.Buildings.TryResolve(id, out int s)) continue;
                 var b = St.Buildings.Items[s];
@@ -524,7 +525,8 @@ namespace Hollowtide.Headless
             if (Knows("depot")) Depot(hungry, stuck);
             foreach (var (tid, tat) in hungry)
             {
-                if (campFor.Contains(tid) || stuck.Any(c => Vec2.Dist(c.at, tat) <= 20)) continue;
+                // with needs (a Scorer) a tower's supply is its line's: no camp a tower (his "otherwise it rapidly becomes madness")
+                if (plan.Scorer != null || campFor.Contains(tid) || stuck.Any(c => Vec2.Dist(c.at, tat) <= 20)) continue;
                 campFor.Add(tid);
                 if (NewCampNear(tat, "a hungry tower")) Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a camp for the hungry tower at ({tat.x:0},{tat.y:0})");
             }
@@ -784,6 +786,13 @@ namespace Hollowtide.Headless
 
         readonly HashSet<int> sightChecked = new HashSet<int>();
         public int TakenDown;
+
+        List<int> AllBuildingIds()
+        {
+            var l = new List<int>();
+            for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s)) l.Add(St.Buildings.Items[s].Id);
+            return l;
+        }
 
         /// <summary>Concept "sight": a tower of ours that stands and reaches no road point it can see is taken down (its price partly back), once.</summary>
         void Sight()

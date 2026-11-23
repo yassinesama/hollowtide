@@ -37,6 +37,12 @@ namespace Hollowtide.ConceptLearner
             if (a.TryGetValue("hidden", out var hid)) { var hs = hid.Split(','); Policy.Hidden = int.Parse(hs[0]); Policy.Hidden2 = hs.Length > 1 ? int.Parse(hs[1]) : 0; }   // --hidden 24 or 24,12 (two layers)
             Policy.Profile = a.GetValueOrDefault("profile", "no") == "yes";
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
+            // reward.json (the reward's terms in plain words, read by the brain page) must carry the code's reward version, so it cannot go stale
+            {
+                string rf = Path.Combine(Here(), "reward.json");
+                string rv = File.Exists(rf) ? (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(rf))["version"] : null;
+                if (rv != Games.RewardVersion) { Console.WriteLine($"reward.json is stale: its version is \"{rv}\", the code's is \"{Games.RewardVersion}\". Bring tools/concept-learner/reward.json up to date with Games.Reward."); return 2; }
+            }
             if (a.TryGetValue("camp-cap", out var cap)) Policy.CampCap = int.Parse(cap);
             if (a.TryGetValue("stage", out var stg)) Games.StageOverride = stg;   // --stage 2: this run's stage, whatever stages.json says
             // a number of a building row to try (never the real content): --tweak lumber_camp.secondsPerItem=2,lumber_camp.cost.wood=90 plays on a copy with it

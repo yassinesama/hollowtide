@@ -37,6 +37,7 @@ CSS_EXTRA = """
 .wt th { text-align:left; font-weight:600; padding:2px 6px; white-space:nowrap; } .wt th.lv { text-align:center; border-radius:5px 5px 0 0; }
 .wt td.w { text-align:center; border-radius:3px; padding:2px 0; color:#fff; font-variant-numeric:tabular-nums; }
 .wt .grp2 td { color:#aab2bc; font-size:12px; font-weight:700; padding:8px 0 1px 6px; text-transform:uppercase; }
+.jump { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; } .jump a { background:#4b8fc9; color:#fff; border-radius:999px; padding:5px 14px; font-size:15px; font-weight:700; text-decoration:none; }
 .nline { display:grid; grid-template-columns:34px repeat(3,0.9fr) 1.2fr 1fr 1.2fr 0.9fr; gap:4px 12px; align-items:end; background:#14171c; border-radius:8px; padding:6px 10px; margin-top:6px; box-sizing:border-box; }
 .nline .c { min-width:0; font-size:15px; } .nline .lab { display:block; font-size:12px; color:#aab2bc; } .nline .nn { font-size:26px; font-weight:800; line-height:1; align-self:center; } .nline .no { color:#8b939d; }
 .nline .tw { white-space:nowrap; margin-right:8px; } .nline img { vertical-align:-6px; } .nline > .pop { left:0; right:auto; width:min(520px, 100%); box-sizing:border-box; }
@@ -308,7 +309,7 @@ def curves_section():
     blocks = "".join(curve_block(f) for f in files)
     if not blocks:
         return ""
-    return ('<h3>How training went</h3><p class="sub">One graph per standard run. The bot is tested at the same rounds every time, on games it never trained on.</p>' + blocks)
+    return ('<h3 id="training">How training went</h3><p class="sub">One graph per standard run. The bot is tested at the same rounds every time, on games it never trained on.</p>' + blocks)
 
 
 def band(colour, big, name, title, body):
@@ -368,19 +369,21 @@ def build():
 <style>{css}</style></head><body><main>
 <h1>Designing each night without you</h1>
 <p class="sub">How a night's wave, its reward, the training and the test can run alone, and what I need from you first. Hover or tap anything for the detail.</p>
-<div class="wide">{loop_drawing()}{loop_legend}</div>
+<nav class="jump"><a href="#loop">The loop</a><a href="#training">How training went</a><a href="#nights">The nine nights</a><a href="#brain">The brain: inputs and choices</a><a href="#reward">The reward</a></nav>
+<div class="wide" id="loop">{loop_drawing()}{loop_legend}</div>
 {curves_section()}
 <h3>You give this once, the rest runs alone</h3>
 {cols}
-<h3>The nine nights, one card each</h3>
+<h3 id="nights">The nine nights, one card each</h3>
 <p class="sub">You agreed the cards on 23 Nov, with fire moved before the ox. Night 1 is tuned; the others get their counts from the loop.</p>
 {nights}
 <h3>What keeps it correct</h3>
 {chips(GUARDS)}
 <h3>Your calls</h3>
 {question_cards()}
-<h3>The brain it trains</h3>
+<h3 id="brain">The brain it trains</h3>
 {brain_html}
+<div id="reward"></div>
 {band(ECON, "+", "The reward", "The same every night; only the computed targets change.", REWARD)}
 <details><summary>Where this comes from</summary><ul>
 <li>Your decisions: docs/DESIGN.md, entries of 23 Nov 2026.</li>

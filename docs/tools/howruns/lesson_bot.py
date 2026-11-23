@@ -413,6 +413,7 @@ CSS = ""
 def lesson():
     p = ['<h2 id="bot-learning">How we teach a bot to play the game</h2>',
          '<p class="lead">Lessons from 23 Nov. A bot learns to hold the nights, and we use it to balance the game. Seventeen ideas, each with its data engineering twin. Tap a title for the detail.</p>',
+         '<p class="lead">See the real brain, every input and every choice: <a href="bot-training.html#brain">the brain it trains</a>.</p>',
          '<div class="ls">']
     for i, (title, game, data, gtext, dtext, more) in enumerate(STEPS, 1):
         p.append(f'<div class="par">{tip(f"<span class=q><span class=num>{i}</span>{E(title)}</span>", E(more))}<div class="two">'

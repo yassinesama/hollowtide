@@ -59,7 +59,7 @@ a { color:#8cc4ff; }
 .slow .n { display:inline-block; background:#d9a441; color:#14171c; font-weight:800; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; margin-right:6px; }
 .slow b { font-size:15px; } .slow .l { display:block; font-size:13px; color:#aab2bc; margin-top:4px; }
 details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:12px 0; } summary { cursor:pointer; font-weight:700; }
-details li { font-size:14px; margin:6px 0; overflow-wrap:anywhere; }
+details:not(.chap) li { font-size:14px; margin:6px 0; overflow-wrap:anywhere; }
 @media (max-width:860px) {
   .steps, .cards { grid-template-columns:1fr; } .facts { grid-template-columns:repeat(2,1fr); } .slow { grid-template-columns:1fr; }
   .idea { grid-template-columns:1fr; } .bar { grid-template-columns:104px 1fr 52px; font-size:12px; }

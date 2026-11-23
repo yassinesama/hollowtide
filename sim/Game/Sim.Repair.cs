@@ -18,6 +18,7 @@ namespace Hollowtide.Game
             ref Building b = ref World.Buildings.items[bs];
             var k = Content.Tables.Buildings[b.Kind];
             if (b.Wrecked) return Result.Fail("wrecked");
+            if (c.Id == hearthfireId && World.Rules >= World.RulesFireNoMend) return Result.Fail(Reasons.FireNoMend);   // rules 105: the fire's wounds are for good
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             float missing = b.MaxHp - b.Hp;
             if (missing <= 0.01f || b.MaxHp <= 0) return Result.Fail(Reasons.NotDamaged);

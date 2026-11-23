@@ -466,7 +466,7 @@ namespace Hollowtide.Game
         public const string MaxLevel = "max_level";
         public const string NotARuin = "not_a_ruin";
         public const string UnderAttack = "under_attack";
-        public const string NotDamaged = "not_damaged";
+        public const string NotDamaged = "not_damaged", FireNoMend = "fire_cannot_be_mended";   // FireNoMend: 23 Nov, rules 105 (Yassine: "We can't mend the fire ... once it takes dmg, it's forever"), a repair on the fire
         public const string NoStore = "no_store";
         /// <summary>Outside every build circle: the hero's and those of the outposts.</summary>
         public const string TooFar = "too_far";

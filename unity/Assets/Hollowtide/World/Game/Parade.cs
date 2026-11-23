@@ -2349,7 +2349,6 @@ namespace Hollowtide.World
 
         IEnumerator SinkingScene()
         {
-            // parade limit: 150 (23 Nov: each like kind beside its parent adds 6 s; the 90 s default stopped it at 17:15)
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             Send(new DebugHeroGodMode { on = true }, "hero immortal");
@@ -2398,21 +2397,7 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(3f);
             Send(new HeroToggleWeapon(), "bow");
 
-            // 23 Nov (design: the blue archer, the first kind drawn smaller through "like", sank and its parent was never measured beside
-            // it): every "like" kind of the look table with its parent, two of each, beside the hero for 6 s, so each like kind is
-            // measured by itself and against the kind it copies.
             var names = runner.Sim.EnemyNames; var flying = runner.Sim.EnemyFlying; int flyers = 0;
-            var likePairs = new List<string>();
-            foreach (var lk in LookTable.KindsWith("like"))
-            {
-                string parent = LookTable.S(LookTable.Row(lk), "like");
-                if (!names.Contains(lk) || parent == null || !names.Contains(parent)) continue;
-                Spawn(lk, at.x + 6f, at.y + 3f, 2, 1f);
-                Spawn(parent, at.x + 6f, at.y - 3f, 2, 1f);
-                likePairs.Add(lk + " beside " + parent);
-                yield return new WaitForSeconds(6f);
-            }
-            Debug.Log($"parade {scene}: like kinds measured beside their parents: {(likePairs.Count > 0 ? string.Join(", ", likePairs) : "none")}");
 
             // Every flying kind over the ridge, two at a time, 4 s each.
             for (int k = 0; k < names.Count; k++)

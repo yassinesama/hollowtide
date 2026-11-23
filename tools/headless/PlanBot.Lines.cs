@@ -113,12 +113,16 @@ namespace Hollowtide.Headless
             string why = "no free tile beside a line";
             // his "preferable on height and cover the most walking distance of monsters": a spot scores the metres of the monsters' road
             // (every live road, walls aside) inside its reach, half again on high ground
-            var walk = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            // only the road 10 m or more from the fire counts: a tower that reaches only the road's end shoots once the runners are at the fire
+            // (concept learner, fault F: 9 of 12 towers in a ring round the fire)
+            var fireAt = St.Hearthfire.Pos;
+            var walk = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live).Where(q => Vec2.Dist(q, fireAt) >= 10).ToList();
             float Covers(Vec2 p)
             {
                 var probe = new Building { Kind = k, Pos = p };
                 float reach = sim.World.TowerReach(probe);
-                float metres = walk.Count(q => Vec2.DistSq(q, p) <= reach * reach);
+                // each metre of road in reach counts its distance from the fire: the further out, the longer the runners walk under fire
+                float metres = walk.Where(q => Vec2.DistSq(q, p) <= reach * reach).Sum(q => Vec2.Dist(q, fireAt)) / 10f;
                 return sim.World.HighestReach(probe, reach) > reach ? metres * 1.5f : metres;
             }
             foreach (var line in room)
@@ -143,6 +147,10 @@ namespace Hollowtide.Headless
                             if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) why = chk.Reason!; continue; }
                             spots.Add((at, p, Covers(p)));
                         }
+                // the best spot here reaches under 10 m of that road: lengthen the line toward the road first (his one straight belt down the road)
+                // the best spot here stands within 10 m of the fire: lengthen the line toward the road first (his one straight belt down the road)
+                var bestAt = spots.OrderByDescending(x => x.score).Select(x => x.p).FirstOrDefault();
+                if ((spots.Count == 0 || Vec2.Dist(bestAt, fireAt) < 10) && Lengthen(concept, line, road)) return;
                 foreach (var (at, p, score) in spots.OrderByDescending(x => x.score))
                 {
                         {
@@ -177,7 +185,8 @@ namespace Hollowtide.Headless
             // toward the road where the monsters still come (12 to 35 m from the fire), not its end at the fire (test need:towers lengthens-a-full-line)
             var outer = road.Where(q => Vec2.Dist(q, fire) >= 12 && Vec2.Dist(q, fire) <= 35).ToList();
             if (outer.Count == 0) return false;
-            var free = line.Cells.Where(c => !w.TouchesJunction(c) && Vec2.Dist(grid.CellCentre(c), fire) >= 4).Select(c => grid.CellCentre(c)).OrderBy(c => outer.Min(q => Vec2.Dist(q, c))).Take(6).ToList();
+            // the line's tile furthest out from the fire first, so it grows down the road (his one straight belt down the road)
+            var free = line.Cells.Where(c => !w.TouchesJunction(c) && Vec2.Dist(grid.CellCentre(c), fire) >= 4).Select(c => grid.CellCentre(c)).OrderByDescending(c => Vec2.Dist(c, fire)).Take(6).ToList();
             foreach (var at in free)
             {
                 var near = outer.OrderBy(q => Vec2.Dist(q, at)).First();
@@ -186,7 +195,9 @@ namespace Hollowtide.Headless
                 var set = new HashSet<int>(line.Cells);
                 bool In(Vec2 o) => set.Contains(grid.CellOf(at + o));
                 var axes = new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) };
-                var dirs = axes.Where(o => !In(o)).OrderByDescending(o => o.x * d.x + o.y * d.y).Take(2).ToArray();
+                // outward from the fire first (along the road, not into it)
+                var away = at - fire;
+                var dirs = axes.Where(o => !In(o)).OrderByDescending(o => o.x * away.x + o.y * away.y).Take(2).ToArray();
                 foreach (var dir in dirs)
                 {
                     int len = 8;

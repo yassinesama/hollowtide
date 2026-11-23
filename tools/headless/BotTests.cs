@@ -361,19 +361,42 @@ namespace Hollowtide.Headless
             {
                 var sim = Scene.Start(300).Make(set);
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:income" && Acts(bot!, c) < 1 ? 1 : 0 });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:income" && Acts(bot!, c) < 1 ? 1 : 0 });
                 for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Phase == Phase.Night && Acts(bot, "need:income") > 0); t++) { bot.Step(); sim.Tick(); }
                 return Acts(bot, "need:income") > 0 ? null : "income never acted at night: " + string.Join("; ", bot.Skipped);
             }),
-            // Concept learner, 23 Nov, fault D ("no free tile beside a line" with flow to spare): the line is lengthened, the towers go on it.
-            ("need:towers lengthens-a-full-line", set =>
+            // Concept learner, 23 Nov, fault F (9 of 12 towers in a ring round the fire): with the line only round the base, the next towers
+            // still each reach the road 10 m or more from the fire (the line lengthened toward the road).
+            ("need:towers reach-the-road-ahead", set =>
             {
-                var scene = OpenLine(200); scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -2.5f) };
-                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 3), 150);
+                // fault D too ("no free tile beside a line"): the line is a stub by the fire, so it must be lengthened for the towers
+                var scene = OpenLine(400); scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -4.5f) };
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:towers", 4), 200);
                 var fresh = New(sim, "arrow_tower", StartTower);
-                if (fresh.Count != 2) return $"{fresh.Count} towers, not 2, on a line with no straight tile and 60 a minute: " + string.Join("; ", bot.Skipped) + " " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[")).Take(4));
+                if (fresh.Count < 2) return $"{fresh.Count} towers at {At(fresh)}: " + string.Join("; ", bot.Skipped) + " | " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need")).Take(6));
+                var near = fresh.Where(t => Vec2.Dist(t.at, sim.State.Hearthfire.Pos) < 10).ToList();
+                if (near.Count > 0) return "towers by the fire: " + At(near);
                 var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
                 return hungry.Count == 0 ? null : "unfed: " + At(hungry);
+            }),
+            // Concept learner, 23 Nov, fault G: the hero aside still killed (9 and 21) on the abbey. A night of 40 runners at the fire: 0 kills.
+            ("hero aside-kills-nothing-when-they-reach-the-fire", set =>
+            {
+                var scene = OpenLine(100);
+                scene.Night1.Add(("runner", 40));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (_, c) => c == "need:towers" ? 1 : 0 });
+                var lastBy = new Dictionary<int, int>(); int heroKills = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step();
+                    foreach (var e in sim.Tick())
+                    {
+                        if (e.Type == CoreEvents.Hit && Ids.Kind(e.Id) == Ids.KindEnemy && e.Other != 0) lastBy[e.Id] = e.Other;
+                        if (e.Type == CoreEvents.Died && Ids.Kind(e.Id) == Ids.KindEnemy && lastBy.TryGetValue(e.Id, out int by) && Ids.Kind(by) == Ids.KindUnit) heroKills++;
+                    }
+                }
+                return heroKills == 0 ? null : $"the hero aside killed {heroKills}; he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
             }),
             // Concept learner, 23 Nov, fault E: in a stage that allows no wall kind, walls say so (and have no spot).
             ("need:walls stage-without-walls-says-so", set =>

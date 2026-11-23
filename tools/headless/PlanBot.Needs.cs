@@ -50,6 +50,8 @@ namespace Hollowtide.Headless
         void RunNeeds()
         {
             // an unavailable need is never scored (his "it should say no"): the highest available need acts
+            // with the hero aside nothing is built at night: every build walks him back into the fight (fault G)
+            if (plan.Hero == "aside" && St.Clock.Phase == Phase.Night) return;
             foreach (var need in Needs.Where(n => SpotsLeft(n.Name) > 0).Select(n => (n.Name, score: plan.Scorer!(this, n.Name))).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Name))
             {
                 int before = Log.Count;
@@ -184,7 +186,8 @@ namespace Hollowtide.Headless
                 {
                     var p = new Vec2((float)Math.Round(fire.x) + x, (float)Math.Round(fire.y) + y);
                     float d = Vec2.Dist(p, fire);
-                    if (d < 12 || d >= bd || road.Any(q => Vec2.DistSq(q, p) < 18 * 18) || !sim.Check(new HeroMove(p)).Ok) continue;
+                    // 22 m from the fire: the runners crowd round it, and his bow reaches 12 m (concept learner, fault G: 9 and 21 kills aside)
+                    if (d < 22 || d >= bd || road.Any(q => Vec2.DistSq(q, p) < 18 * 18) || !sim.Check(new HeroMove(p)).Ok) continue;
                     best = p; bd = d;
                 }
             if (best is Vec2 b) Did("offroad", $"day {St.Clock.Day} the hero stands aside at ({b.x:0},{b.y:0}), out of the fight");

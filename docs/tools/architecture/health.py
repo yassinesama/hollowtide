@@ -187,12 +187,25 @@ def head_copy(paths, tree="HEAD"):
     return None
 
 
-def facts(of_head=False):
-    """of_head (the push): the facts of the last commit, not of the working tree, which holds other sessions' half done edits."""
+FACT_INPUTS = ["content", "docs/art/enemies/poses", "docs/tools/architecture/golden", "unity/Assets/Hollowtide"]
+
+
+def facts(of_head=False, of_index=False):
+    """of_head (the push): the facts of the last commit, not of the working tree, which holds other sessions' half done edits.
+    of_index (the commit gate, 23 Nov: twice in one day the push found the golden file stale, a commit before it had moved the facts):
+    the facts of what is staged, checked only when the commit stages one of their inputs. The commit that moves a fact carries the
+    golden file written again (python3 -I docs/tools/architecture/world_facts.py --write, its diff read), whatever its area."""
     tmp = None
-    if of_head and not os.environ.get("HEALTH_TREE"):
+    if of_index and not os.environ.get("HEALTH_TREE"):
+        staged = subprocess.run(["git", "-C", ROOT, "diff", "--cached", "--name-only", "--"] + FACT_INPUTS, capture_output=True, text=True).stdout.split()
+        if not staged:
+            return [], "facts not touched"
+        tmp = head_copy(FACT_INPUTS, "index")
+        if not tmp:
+            return ["FACTS  could not copy the staged files to read the world facts"], "facts unknown"
+    elif of_head and not os.environ.get("HEALTH_TREE"):
         # The whole game folder (about 250 MB, a few seconds): the facts also list the model and picture files.
-        tmp = head_copy(["content", "docs/art/enemies/poses", "docs/tools/architecture/golden", "unity/Assets/Hollowtide"])
+        tmp = head_copy(FACT_INPUTS)
     keep = (world_facts.ROOT, world_facts.CONTENT, world_facts.UNITY, world_facts.GOLDEN)
     if tmp:
         world_facts.ROOT = tmp
@@ -212,7 +225,9 @@ def facts(of_head=False):
     if was == now:
         return [], "facts same"
     a, b = set(was.splitlines()), set(now.splitlines())
-    return [f"FACTS  {len(a - b)} lines gone, {len(b - a)} new: python3 -I docs/tools/architecture/world_facts.py"], "facts changed"
+    fix = (": python3 -I docs/tools/architecture/world_facts.py shows them; read the diff, then --write and stage"
+           " docs/tools/architecture/golden/world-facts.txt in this commit (it travels with any area)") if of_index else ": python3 -I docs/tools/architecture/world_facts.py"
+    return [f"FACTS  {len(a - b)} lines gone, {len(b - a)} new" + fix], "facts changed"
 
 
 def tests():
@@ -331,7 +346,7 @@ def renamed():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed]
+        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True)]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, things, data_model, (lambda: facts(of_head=True)) if full else facts] + ([lock_order, tests] if full else [])

@@ -126,12 +126,6 @@ namespace Hollowtide.Headless
                 float metres = walk.Where(q => Vec2.DistSq(q, p) <= reach * reach).Sum(q => Vec2.Dist(q, fireAt)) / 10f;
                 return sim.World.HighestReach(probe, reach) > reach ? metres * 1.5f : metres;
             }
-            int Reaches(Vec2 p)
-            {
-                var probe = new Building { Kind = k, Pos = p };
-                float reach = sim.World.TowerReach(probe);
-                return walk.Count(q => Vec2.DistSq(q, p) <= reach * reach);
-            }
             foreach (var line in room)
             {
                 var set = new HashSet<int>(line.Cells);
@@ -163,12 +157,7 @@ namespace Hollowtide.Headless
                 // the pile cannot pay this kind: no lengthening for it (test line-to-the-fire-feeds-towers-first: a volley tower with no planks lengthened the line twice)
                 if (cannotPay) { Blocked(concept, why); return; }
                 if ((spots.Count == 0 || Vec2.Dist(bestAt, fireAt) < 10) && Lengthen(concept, line, road)) return;
-                // the line could not be lengthened: still no tower by the fire, where it only shoots once the monsters are there (bench fault K:
-                // a third tower at (-5,3) beside the fire, fed and never a target, while the crowd stood at the wall)
-                // nor one that reaches under 8 m of the road 10 m or more out (the bench's third tower at (-8,8): 10 m from the fire, never a target)
-                bool Useful((Vec2 at, Vec2 p, float score) x) => Vec2.Dist(x.p, fireAt) >= 10 && Reaches(x.p) >= 8;
-                if (spots.Count > 0 && !spots.Any(Useful)) { why = "no free spot on the line reaches 8 m of the road out from the fire, and it cannot be lengthened"; continue; }
-                foreach (var (at, p, score) in spots.Where(Useful).OrderByDescending(x => x.score))
+                foreach (var (at, p, score) in spots.OrderByDescending(x => x.score))
                 {
                         {
                             bool stands = junctionAt.Any(c => Vec2.Dist(c, at) < 0.1f);

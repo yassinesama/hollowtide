@@ -8,6 +8,7 @@ learner's reports of that day. The night ladder below is shift-game-design's pro
 """
 import base64
 import functools
+import html
 import json
 import pathlib
 import subprocess
@@ -293,6 +294,9 @@ def curve_block(path):
     rec, last = d.get("recipe", {}), pts[-1]
     title = f'Night {d.get("night", "?")}: {path.stem.replace("-", " ")}'
     state = "flat from round " + str(d["saturatedAt"]) if d.get("saturatedAt") is not None else "still running or not flat yet"
+    paused = d.get("paused")
+    if paused:
+        state = "not known yet"
     out_sizes = ", ".join(f'x{h["scale"]}: {"held" if h.get("falls", 0) >= 99 else "falls on night " + str(h["falls"])}, {h.get("towers", "?")} towers' for h in last.get("heldOut", []))
     info = [(lab, pop, col) for _, lab, col, _, pop in CURVE_LINES] + [
         (f'Round {last["round"]}: {last["score"]:.0f}', f'Last test point: after {last["round"]} rounds, {last.get("games", 0):,} games and {last.get("seconds", 0) / 60:.0f} minutes of training. Score at the start: {pts[0]["score"]:.0f}.'),
@@ -300,6 +304,8 @@ def curve_block(path):
         ("Other wave sizes", "The same brain on waves it never trained on, at the last test point: " + (out_sizes or "not measured") + "."),
         ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, started from {rec.get("startedFrom", rec.get("weights", "?"))}, day 1 lasts {rec.get("day1Seconds", "?")} s. Run it again and you get the same curve.'),
     ]
+    if paused:
+        info.insert(0, (f'Paused at round {paused["atRound"]}', html.escape(paused["why"]), STOP))
     result = d.get("result") or ""
     return (f'<div class="wide" style="margin-bottom:12px"><div class="line"><b>{title}</b><span class="lab">{result}</span></div>'
             f'{curve_chart(d)}{chips(info)}{nights_table(d)}</div>')
@@ -377,7 +383,7 @@ def build():
 <h3 id="brain">The brain it trains</h3>
 {brain_html}
 <div id="reward"></div>
-{band(ECON, "+", "The reward", ("The learner's own list of terms." if not reward.stale() else "OUT OF DATE: the learner's list is for another version of the reward."), reward_band() + DECIDED)}
+{band(ECON, "+", "The reward", "The learner's own list of terms.", reward_band() + DECIDED)}
 <details><summary>Where this comes from</summary><ul>
 <li>Your decisions: docs/DESIGN.md, entries of 23 Nov 2026.</li>
 <li>The network, the reward and the stages: tools/concept-learner.</li>

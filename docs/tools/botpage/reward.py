@@ -1,5 +1,5 @@
 """The reward on the bot page, read from tools/concept-learner/reward.json: the coin and the lines on the brain's nodes, and the
-reward band with one line per term. No points are typed here.
+reward band with one line per term. The learner's code reads its points from the same file. No points are typed here.
 """
 import html
 import json
@@ -10,7 +10,6 @@ from kit import DOWN, ECON, FACTS, SCRIPT, UP, tip
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 FILE = ROOT / "tools/concept-learner/reward.json"
-CODE = ROOT / "tools/concept-learner/Program.cs"
 
 
 def load():
@@ -21,12 +20,6 @@ def load():
 
 
 REWARD = load()
-
-
-def stale():
-    """True when the file speaks of another reward than the code's."""
-    m = re.search(r'RewardVersion\s*=\s*"([^"]*)"', CODE.read_text())
-    return bool(m) and m.group(1) != REWARD["version"]
 
 
 def node_id(name, kind):

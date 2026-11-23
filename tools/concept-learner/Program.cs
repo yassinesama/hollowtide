@@ -26,6 +26,8 @@ namespace Hollowtide.ConceptLearner
             var a = new Dictionary<string, string>();
             for (int i = 0; i < args.Length - 1; i++) if (args[i].StartsWith("--")) a[args[i].Substring(2)] = args[i + 1];
             string content = a.GetValueOrDefault("content", Path.Combine(Root(), "content"));
+            // a wave idea to try (never the real content): --wave "runner:3@0,husk:1@25,runner:5@50,husk:2@50" plays night 1 as those groups, from a copy
+            if (a.TryGetValue("wave", out var wave) && mode != "bench-time") content = Bench.WaveContent(content, Path.Combine(Here(), "out", "wave-content"), Bench.ParseWave(wave), false, false, 0);
             // the needs and the facts of this content and stage, from a game and a bot made once to read them
             Policy.Use(new PlanBot(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1), Games.BasePlan()));
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
@@ -33,6 +35,7 @@ namespace Hollowtide.ConceptLearner
             {
                 case "same": return Same(content, a);
                 case "bench": return Bench.Run(content, a);
+                case "bench-time": return Bench.Time(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
                 case "films": return Report.Films(content, a);

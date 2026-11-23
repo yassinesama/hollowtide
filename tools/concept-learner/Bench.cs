@@ -90,7 +90,15 @@ namespace Hollowtide.ConceptLearner
         sealed class Cell { public string Error, Row; public double Fire, Dealt, WallTaken; public int Kills, WallsLost, Shots; }
 
         /// <summary>A copy of the content with night 1 of the abbey replaced by the test wave, no monsters by day, and wood to spare.</summary>
-        static string Copy(string content, string dir, (string enemy, int count)[] groups, bool removeWalls)
+        static string Copy(string content, string dir, (string enemy, int count)[] groups, bool removeWalls) =>
+            WaveContent(content, dir, groups.Select((g, i) => (g.enemy, g.count, 10 * i)).ToArray(), removeWalls, false, 3000);
+
+        /// <summary>
+        /// A copy of the content (the real one is never touched) where night 1 of the abbey is the given groups (kind, how many, seconds
+        /// after the night starts), with no monsters by day. Options: the map's own walls out, its own tower out, a start pile of wood and
+        /// planks (0 keeps the map's own).
+        /// </summary>
+        public static string WaveContent(string content, string dir, (string enemy, int count, int delay)[] groups, bool removeWalls, bool removeTowers, int pile)
         {
             Directory.CreateDirectory(Path.Combine(dir, "maps"));
             foreach (var f in Directory.GetFiles(content, "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), true);
@@ -99,12 +107,93 @@ namespace Hollowtide.ConceptLearner
             var rifts = (JObject)night["byRift"];
             string open = rifts.Properties().First(p => ((JArray)p.Value).Count > 0).Name;
             foreach (var p in rifts.Properties().ToList()) rifts[p.Name] = new JArray();
-            rifts[open] = new JArray(groups.Select((g, i) => new JObject { ["enemy"] = g.enemy, ["count"] = g.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = 10 * i }));
+            rifts[open] = new JArray(groups.Select(g => new JObject { ["enemy"] = g.enemy, ["count"] = g.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = g.delay }));
             night.Remove("day");
-            map["startPile"] = new JObject { ["wood"] = 3000 };
-            if (removeWalls && map["prebuilt"] is JObject pre) pre["walls"] = new JArray();
+            if (pile > 0) map["startPile"] = new JObject { ["wood"] = pile, ["plank"] = pile / 6 };
+            if (map["prebuilt"] is JObject pre)
+            {
+                if (removeWalls) pre["walls"] = new JArray();
+                if (removeTowers) pre["buildings"] = new JArray(((JArray)pre["buildings"]).Where(b => !((string)b["kind"]).Contains("tower")));
+            }
             File.WriteAllText(Path.Combine(dir, "maps", Games.Map + ".json"), map.ToString());
             return dir;
+        }
+
+        /// <summary>"runner:3@0,husk:1@25,runner:5@50,husk:2@50" as groups (kind, how many, seconds after the night starts).</summary>
+        public static (string enemy, int count, int delay)[] ParseWave(string s) =>
+            s.Split(',').Select(p => { var kd = p.Split('@'); var kc = kd[0].Split(':'); return (kc[0], int.Parse(kc[1]), kd.Length > 1 ? int.Parse(kd[1]) : 0); }).ToArray();
+
+        /// <summary>
+        /// The timed bench (his "did you time it? If the volley cleans the swarm in 5 sec instead of 30, the wall takes less dmg"): a crowd
+        /// held at the map's wall, against 1, 2 or 3 towers of one kind fed with plain wood (the map's own tower taken out, the bench
+        /// allows the kind whatever the stage). Per run: seconds from the first tower with a target to the last monster dead, the damage the
+        /// wall took, pieces lost, damage to the fire. Towers are compared by this from now on, not by total damage.
+        ///   make concept-learner-chunk ARGS="bench-time"   adds its table to out/bench-time.txt
+        /// With --wave "runner:3@0,husk:1@25,runner:5@50,husk:2@50" --towers arrow_tower --counts 2,3 --keep-tower yes it times one wave idea.
+        /// </summary>
+        public static int Time(string content, Dictionary<string, string> a)
+        {
+            var kinds = a.GetValueOrDefault("towers", "arrow_tower,volley_tower,ballista_mast").Split(',');
+            var counts = a.GetValueOrDefault("counts", "1,2,3").Split(',').Select(int.Parse).ToArray();
+            bool keep = a.GetValueOrDefault("keep-tower", "no") == "yes";
+            var waves = new List<(string name, (string, int, int)[] groups)>();
+            if (a.TryGetValue("wave", out var given)) waves.Add((given, ParseWave(given)));
+            else
+            {
+                foreach (int n in new[] { 10, 20, 40 }) waves.Add(($"runner x{n}", new[] { ("runner", n, 0) }));
+                foreach (int n in new[] { 1, 3, 5 }) waves.Add(($"husk x{n}", new[] { ("husk", n, 0) }));
+            }
+            string root = Path.Combine(Program.Here(), "out", "bench-content");
+            var dirs = waves.Select((w, wi) => WaveContent(content, Path.Combine(root, $"t{wi}"), w.groups, false, !keep, 3000)).ToArray();
+            var jobs = (from wi in Enumerable.Range(0, waves.Count) from k in kinds from c in counts select (wi, k, c)).ToList();
+            var rows = new string[jobs.Count];
+            Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, j => rows[j] = Timed(dirs[jobs[j].wi], waves[jobs[j].wi].name, jobs[j].k, jobs[j].c));
+            var sb = new StringBuilder();
+            sb.AppendLine($"Timed bench, abbey night 1, a crowd held at the map's wall, hero not fighting, towers fed with wood{(keep ? ", the map's own arrow tower kept" : ", the map's own tower taken out")}, {DateTime.Now:yyyy-MM-dd HH:mm}");
+            sb.AppendLine("wave | tower kind | towers asked | towers that fired | seconds from the first target to the last monster killed | monsters left alive at dawn | the field was empty at (seconds into the night) | wall damage | wall pieces lost | fire damage | killed by towers | watched every (s)");
+            foreach (var r in rows) sb.AppendLine(r);
+            File.AppendAllText(Path.Combine(Program.Here(), "out", "bench-time.txt"), sb.ToString() + "\n");
+            Console.Write(sb.ToString());
+            return 0;
+        }
+
+        static string Timed(string contentDir, string wave, string kind, int towers)
+        {
+            var plan = Games.BasePlan();
+            plan.Allow = new HashSet<string> { "lumber_camp", kind };
+            var rec = new Recorder { Light = true };
+            int nightStart = -1, first = -1, last = -1, looks = 0, lastLook = -1, peak = 0, prev = 0, left = 0; bool wasAlive = false;
+            var emptyAt = new List<double>();
+            void Look(Sim sim)
+            {
+                if (sim.TickCount == lastLook || sim.State.Clock.Phase != Phase.Night) return;
+                lastLook = sim.TickCount; looks++;
+                if (nightStart < 0) nightStart = sim.TickCount;
+                var st = sim.State; bool fighting = false;
+                for (int s = 0; s < st.Buildings.High && !fighting; s++)
+                    if (st.Buildings.IsAlive(s) && st.IsTower(st.Buildings.Items[s]) && st.Buildings.Items[s].TargetId != 0) fighting = true;
+                int alive = 0; var e = st.Enemies;
+                for (int s = 0; s < e.High; s++) if (e.IsAlive(s)) alive++;
+                if (fighting && first < 0) first = sim.TickCount;
+                if (peak >= 0 && alive < prev) last = sim.TickCount;   // the last moment a monster died
+                peak = Math.Max(peak, alive); prev = alive; left = alive;
+                if (alive > 0) wasAlive = true;
+                else if (wasAlive) { wasAlive = false; emptyAt.Add((sim.TickCount - nightStart) / 20.0); }
+            }
+            plan.Chooser = (sim, concept) => { Look(sim); return true; };
+            plan.Scorer = (bot, need) =>
+            {
+                rec.Bot = bot; Look(bot.Game);
+                if (need == "need:towers") return bot.Facts().First(f => f.Name == "towers").Value < towers ? 2 : -1;
+                return need == "need:supply" ? 1 : -1;
+            };
+            var r = Tournament.Play(contentDir, ContentSet.FromDirectory(contentDir), "concept", Games.Map, 1, 1, plan: plan);
+            if (r.Error != null) return $"{wave} | {kind} | {towers} | error: {r.Error}";
+            var n = r.Nights.FirstOrDefault(); var b = rec.Bot?.Nights.FirstOrDefault();
+            if (n == null || b == null) return $"{wave} | {kind} | {towers} | no night played";
+            double every = looks > 1 && nightStart >= 0 ? (lastLook - nightStart) / 20.0 / looks : 0;
+            string time = r.LostNight > 0 ? "the fire fell" : first < 0 ? "no tower had a target" : last > first ? ((last - first) / 20.0).ToString("0") : "none died";
+            return $"{wave} | {kind} | {towers} | {b.Towers.Values.Count(t => t.Shots > 0)} of {b.Towers.Count} | {time} | {left} | {string.Join(" ", emptyAt.Select(t => t.ToString("0")))} | {b.WallsTaken:0} | {b.WallsLost} | {n.CoreDamage:0} | {Games.TowerKills(n)} | {every:0.0}";
         }
 
         static Cell One(string contentDir, int sent, int towers, bool scriptWall)

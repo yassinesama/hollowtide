@@ -7,6 +7,8 @@ set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 minutes="${1:-4}"
+# EXTRA: more arguments for every train and eval, for example EXTRA='--wave runner:3@0,husk:1@25' to learn a wave idea
+extra="${EXTRA:-}"
 rm -f "$here/out/stop"
 i=0
 while true; do
@@ -16,8 +18,8 @@ while true; do
   # one night at a time (23 Nov): games stop at the dawn after the first night not yet held by all four test games
   stage=$(python3 -c "import json; print(min(9, min(json.load(open('$here/out/record.json'))['held']) + 1))" 2>/dev/null || echo 1)
   echo "$(date +%H:%M:%S) learning night $stage"
-  make -C "$root" concept-learner-chunk ARGS="train --minutes $minutes --pop 48 --seeds 3 --nights $stage" 2>&1 | grep --line-buffered -E "generation|chunk|failed|error"
-  make -C "$root" concept-learner-chunk ARGS="eval --nights $stage" 2>&1 | grep --line-buffered -E "falls on|seed [0-9]+:|night [0-9]+|NEW RECORD|films:|failed|error"
+  make -C "$root" concept-learner-chunk ARGS="train --minutes $minutes --pop 48 --seeds 3 --nights $stage $extra" 2>&1 | grep --line-buffered -E "generation|chunk|failed|error"
+  make -C "$root" concept-learner-chunk ARGS="eval --nights $stage $extra" 2>&1 | grep --line-buffered -E "falls on|seed [0-9]+:|night [0-9]+|NEW RECORD|films:|failed|error"
   if python3 -c "import json,sys; sys.exit(0 if min(json.load(open('$here/out/record.json'))['held']) >= 8 else 1)" 2>/dev/null; then
     echo "$(date +%H:%M:%S) goal reached: every test game holds nights 1 to 8"
     break

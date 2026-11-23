@@ -2,10 +2,11 @@
  "stage": 1,
  "stages": {
   "1": {
-   "what": "wood first: lumber camps, belts and supply lines, arrow towers only (his words: wood first supply + arrow towers only); repair and grow as needed",
+   "what": "wood first: lumber camps, belts and supply lines, arrow towers, and a wooden wall (the map's own wall stays, one more on top is accepted: his answer of 23 Nov); repair and grow as needed",
    "allow": [
     "lumber_camp",
-    "arrow_tower"
+    "arrow_tower",
+    "palisade"
    ]
   },
   "2": {
@@ -13,6 +14,7 @@
    "allow": [
     "lumber_camp",
     "arrow_tower",
+    "palisade",
     "sawmill",
     "volley_tower"
    ]

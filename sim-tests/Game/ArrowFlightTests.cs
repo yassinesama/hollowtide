@@ -24,7 +24,7 @@ namespace Hollowtide.Sim.Tests.Game
         const int Ticks = SimTime.TicksPerSecond;
 
         /// <summary>Hits on the one held monster in 6 s by the shooter ("tower": an arrow tower on the low ground; "hero": the hero standing there).</summary>
-        int Hits(string shooter, float setBack, int rules = World.RulesNow)
+        int Hits(string shooter, float setBack, int rules = World.RulesNow, bool ordered = false)
         {
             var c = G.Content();
             var limits = (JObject)c.Limits;
@@ -61,14 +61,32 @@ namespace Hollowtide.Sim.Tests.Game
             int e = w.SpawnEnemy(sim.Content.Tables.FindEnemy("husk"), at, -1);
             Assert.True(g.level[g.CellOf(at)] == 1, "the monster stands on the plateau");
             int hits = 0;
+            if (ordered) Assert.True(sim.Apply(new AttackTarget(new System.Collections.Generic.List<int> { shooterId }, e)).Ok);   // the player's order: shoot that one
+            closest = float.MaxValue;
             for (int tick = 0; tick < Ticks * 6; tick++)
             {
                 if (w.Enemies.TryResolve(e, out int es)) { w.Enemies.hp[es] = w.Enemies.maxHp[es] = 1e6f; w.Enemies.x[es] = at.x; w.Enemies.y[es] = at.y; }
-                if (shooter == "hero" && w.Units.TryResolve(shooterId, out int hs)) { w.Units.x[hs] = stand.x; w.Units.y[hs] = stand.y; }
+                if (shooter == "hero" && w.Units.TryResolve(shooterId, out int hs))
+                {
+                    if (!ordered) { w.Units.x[hs] = stand.x; w.Units.y[hs] = stand.y; }
+                    closest = System.Math.Min(closest, Vec2.Dist(new Vec2(w.Units.x[hs], w.Units.y[hs]), at));
+                }
                 foreach (var ev in sim.Tick().ToArray()) if (ev.Type == CoreEvents.Hit && ev.Id == e && ev.Other == shooterId) hits++;
             }
-            output.WriteLine($"rules {rules}, {shooter} on the low ground 8 m from a 12 m cliff, the monster {setBack} m in from the rim ({Vec2.Dist(stand, at):0.0} m off): {hits} hits");
+            output.WriteLine($"rules {rules}, {(ordered ? "ordered " : "")}{shooter} on the low ground 8 m from a 12 m cliff, the monster {setBack} m in from the rim ({Vec2.Dist(stand, at):0.0} m off): {hits} hits, came within {closest:0.0} m");
             return hits;
+        }
+
+        float closest;
+
+        /// <summary>23 Nov (design: "a hero target the player orders is shot only when the flight clears ... when it does not, the hero walks toward it until it does"): an order is no way through the rock.</summary>
+        [Fact]
+        public void An_ordered_target_behind_the_rim_is_not_shot_through_the_rock_he_walks_toward_it()
+        {
+            Assert.Equal(0, Hits("hero", 3f, ordered: true));
+            Assert.True(closest < 10.5f, $"he walked toward it (came within {closest:0.0} m; he stood 11 m off)");
+            Assert.True(Hits("hero", 1f, ordered: true) > 0, "one at the rim, its flight clear, is shot on the order");
+            Assert.True(Hits("hero", 3f, World.RulesAllArrowsFly - 1, ordered: true) > 0, "before: the order shot it through the rock");
         }
 
         /// <summary>Map: a map that loads a ring's slice shoots none of some names the full game lists; such a name is passed over.</summary>

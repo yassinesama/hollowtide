@@ -164,6 +164,9 @@ namespace Hollowtide.Core
                 u.orderX[s] = stand.x; u.orderY[s] = stand.y;
                 return false;
             }
+            // 23 Nov, rules 113 (design: an ordered target is no way through the rock): its arrow's flight blocked, it walks toward it.
+            int flight = UnitFlightOf(s);
+            if (flight >= 0 && !OurFlightClear(pos, Tables.UnitShotFromMetres, flight, es)) { u.orderX[s] = ep.x; u.orderY[s] = ep.y; return false; }
             u.orderX[s] = pos.x; u.orderY[s] = pos.y;
             u.state[s] = (byte)UnitState.Attacking;
             u.targetId[s] = u.focus[s];

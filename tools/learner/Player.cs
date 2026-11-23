@@ -38,9 +38,18 @@ namespace Hollowtide.Learner
 
         void Say(string s) => Log?.Add($"day {St.Clock.Day} {St.Clock.Phase} t={St.Clock.Tick / 20}s {s}");
 
+        public readonly System.Diagnostics.Stopwatch Thinking = new System.Diagnostics.Stopwatch();
+        public readonly Dictionary<string, double> ThinkMs = new Dictionary<string, double>();
+
         public void Step()
         {
             if (sim.TickCount % SimTime.TicksPerSecond != 0) return;
+            Thinking.Start();
+            try { StepInner(); } finally { Thinking.Stop(); }
+        }
+
+        void StepInner()
+        {
             if (!read) { if (sim.TickCount < 40) return; ReadMap(); }
             var ph = St.Clock.Phase;
             bool fight = ph == Phase.Night || (ph == Phase.Dusk && St.Clock.SecondsLeftInPhase < 12);
@@ -151,7 +160,9 @@ namespace Hollowtide.Learner
             var opts = new List<(double score, Option o)>();
             for (int a = 0; a < L.Actions.Count; a++)
             {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 var o = OptionFor(a);
+                ThinkMs[L.Actions[a]] = ThinkMs.GetValueOrDefault(L.Actions[a]) + (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 if (o.Try == null) continue;
                 double sc = Score(a, o.Quality);
                 if (sc > 0) opts.Add((sc, o));

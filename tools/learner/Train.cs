@@ -15,7 +15,9 @@ namespace Hollowtide.Learner
     public sealed class Outcome1
     {
         public ulong Seed;
-        public int Held, LostNight, Kills;
+        public int Held, LostNight, Kills, Ticks;
+        public double Seconds, ThinkSeconds;
+        public Dictionary<string, double> ThinkMs;
         public float LastNightShare;
         public readonly List<float> LowestFire = new List<float>();
         public Dictionary<string, int> Done, Refused, Tried;
@@ -28,6 +30,8 @@ namespace Hollowtide.Learner
 
     public static class Games
     {
+        /// <summary>A game that has run this long on the clock stops where it is and is scored there (a chunk must stay a few minutes).</summary>
+        public static double MaxSeconds = 60;
         static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>();
 
         public static Outcome1 Play(string contentDir, string map, ulong seed, int nights, double[] w, Layout layout, bool log = false)
@@ -39,9 +43,10 @@ namespace Hollowtide.Learner
             var sim = Sim.Create(md, Sets.Value, seed, options);
             var res = new Outcome1 { Seed = seed, Log = log ? new List<string>() : null };
             var player = new Player(sim, new Policy(layout, w), res.Log);
+            var watch = Stopwatch.StartNew();
             int nightStart = -1; float nightLen = 1; float lowest = 101; int lastDay = 0;
             int maxTicks = 20 * 60 * 15 * nights;
-            while (sim.Outcome == Hollowtide.Game.Outcome.Running && sim.TickCount < maxTicks)
+            while (sim.Outcome == Hollowtide.Game.Outcome.Running && sim.TickCount < maxTicks && (sim.TickCount % 200 != 0 || watch.Elapsed.TotalSeconds < MaxSeconds))
             {
                 player.Step();
                 sim.Tick();
@@ -64,6 +69,7 @@ namespace Hollowtide.Learner
                 if (nightStart >= 0) res.LastNightShare = Math.Min(1f, (sim.TickCount - nightStart) / nightLen);
                 res.LowestFire.Add(0);
             }
+            res.Seconds = watch.Elapsed.TotalSeconds; res.ThinkSeconds = player.Thinking.Elapsed.TotalSeconds; res.ThinkMs = player.ThinkMs; res.Ticks = sim.TickCount;
             res.Kills = sim.World.Stats.EnemiesKilled;
             res.Done = player.Done; res.Refused = player.Refused; res.Tried = player.Tried;
             return res;
@@ -106,7 +112,7 @@ namespace Hollowtide.Learner
             string map = a.GetValueOrDefault("map", "abbey");
             string stateFile = a.GetValueOrDefault("state", Path.Combine(Here(), "out", "state.json"));
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
-            int pop = int.Parse(a.GetValueOrDefault("pop", "32")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
+            int pop = int.Parse(a.GetValueOrDefault("pop", "24")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
             int nights = int.Parse(a.GetValueOrDefault("nights", "7"));
             var layout = Layout.From(ContentSet.FromDirectory(contentDir) is var cs ? Sim.Create(MapData.FromFile(Path.Combine(contentDir, "maps", map + ".json")), cs, 1).Content.Tables : null);
             Directory.CreateDirectory(Path.GetDirectoryName(stateFile));
@@ -124,8 +130,10 @@ namespace Hollowtide.Learner
             var watch = Stopwatch.StartNew();
             int elite = Math.Max(2, pop / 4);
             Console.WriteLine($"{Stamp()} chunk starts at generation {gen}: {layout.Size} weights, {layout.Actions.Count} actions, {pop} policies x {seedsPer} seeds a generation, {minutes} min");
-            while (watch.Elapsed.TotalMinutes < minutes)
+            double lastGen = 0;
+            while (watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)   // no round starts that would end past the chunk's minutes
             {
+                double genStart = watch.Elapsed.TotalSeconds;
                 var rnd = new Random(1000 + gen);
                 var seeds = Enumerable.Range(0, seedsPer).Select(i => (ulong)(10000 + gen * seedsPer + i)).ToList();   // fresh seeds each generation, never the test seeds 1 to 12
                 var cands = new List<double[]>();
@@ -158,6 +166,7 @@ namespace Hollowtide.Learner
                 history.Add(new JObject { ["gen"] = gen, ["top"] = Math.Round(rewards[order[0]], 1), ["mean"] = Math.Round(rewards.Average(), 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(held.Average(), 2) });
                 Console.WriteLine($"{Stamp()} generation {gen}: best {rewards[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), population mean {rewards.Average():0.0} (held {held.Average():0.00}); {jobs.Count} games in {watch.Elapsed.TotalSeconds:0} s so far");
                 Save(stateFile, layout, gen, best, mean, spread, bestW, history);
+                lastGen = watch.Elapsed.TotalSeconds - genStart;
             }
             Console.WriteLine($"{Stamp()} chunk ends at generation {gen}, best so far {best:0.0}");
             return 0;

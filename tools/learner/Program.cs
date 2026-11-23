@@ -52,7 +52,8 @@ namespace Hollowtide.Learner
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, i => outs[i] = Games.Play(content, map, seeds[i], nights, w, layout, play));
             foreach (var o in outs)
             {
-                Console.WriteLine($"seed {o.Seed}: {(o.LostNight > 0 ? $"fire out on night {o.LostNight} ({o.LastNightShare * 100:0}% into it)" : $"held all {nights} nights")}, held {o.Held}, kills {o.Kills}; fire lowest per night {string.Join(" ", o.LowestFire.Select(f => $"{f:0}%"))}; moves {string.Join(", ", o.Done.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}"))}");
+                Console.WriteLine($"seed {o.Seed}: {(o.LostNight > 0 ? $"fire out on night {o.LostNight} ({o.LastNightShare * 100:0}% into it)" : $"held all {nights} nights")}, held {o.Held}, kills {o.Kills}; fire lowest per night {string.Join(" ", o.LowestFire.Select(f => $"{f:0}%"))}; {o.Seconds:0.0} s, thinking {o.ThinkSeconds:0.0} s; moves {string.Join(", ", o.Done.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}"))}");
+                if (o.Log != null) Console.WriteLine($"    {o.Seconds:0.0} s for {o.Ticks} ticks, thinking {o.ThinkSeconds:0.0} s: " + string.Join(", ", o.ThinkMs.OrderByDescending(kv => kv.Value).Take(6).Select(kv => $"{kv.Key} {kv.Value / 1000:0.0} s")));
                 if (o.Log != null) Console.WriteLine("    tried " + string.Join(", ", o.Tried.Select(kv => $"{kv.Key} {kv.Value}")) + "; refused " + string.Join(", ", o.Refused.Select(kv => $"{kv.Key} {kv.Value}")));
                 if (o.Log != null) foreach (var l in o.Log) Console.WriteLine("    " + l);
             }

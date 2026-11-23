@@ -212,8 +212,8 @@ namespace Hollowtide.World
             if (feelTrees)
             {
                 var pal = Oak.Picture("oak_palette");
-                feelPine ??= new ModelStamp("tree_conifer", pal, Color.white, 3.8f, true);
-                feelPineLit ??= new ModelStamp("tree_conifer", pal, Color.white, 3.8f, true);
+                feelPine ??= LeafyStamp.Pine(3.8f);
+                feelPineLit ??= LeafyStamp.Pine(3.8f);
                 feelStump ??= new ModelStamp("tree_stump", pal, Color.white, 0.6f, true);
                 leafyLit ??= new LeafyStamp(3.4f);
                 feelPine.Clear(); feelPineLit.Clear(); feelStump.Clear(); leafyLit.Clear();

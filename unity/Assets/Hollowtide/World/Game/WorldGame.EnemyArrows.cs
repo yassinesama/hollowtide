@@ -17,7 +17,7 @@ namespace Hollowtide.World
         // live crossbow's nose) to the target FeelHooks resolved (a unit's chest, a building, a wall piece's nearest point),
         // in a shallow arc at 26 m/s; a fire arrow burns on the way (the fireball and its tail); where it lands a spark, and on
         // a wall or the ground the arrow stays stuck. All arrows in one instanced draw, so 30 archers cost one call.
-        struct EnemyArrow { public Vector3 From, To; public float Age, Flight; public bool Fire; public int Target; }
+        struct EnemyArrow { public Vector3 From, To; public float Age, Flight, Size; public bool Fire; public int Target; }
         readonly List<EnemyArrow> enemyArrows = new List<EnemyArrow>();
         readonly List<(int id, int target, Vector3 from, Vector3 to, bool fire)> enemyLoosed = new List<(int, int, Vector3, Vector3, bool)>();
         readonly HashSet<int> fireThisFrame = new HashSet<int>();
@@ -61,7 +61,9 @@ namespace Hollowtide.World
                 bool seen = FogRenderer.Revealed(cur, from.x, from.z) || FogRenderer.Revealed(cur, l.to.x, l.to.z);
                 if (!seen || enemyArrows.Count >= EnemyArrowMax) continue;
                 float dist = Vector3.Distance(from, l.to);
-                enemyArrows.Add(new EnemyArrow { From = from, To = l.to, Flight = Mathf.Max(0.08f, dist / EnemyArrowSpeed), Fire = l.fire, Target = l.target });
+                // 23 Nov (Yassine, the small blue archers: "it should be small"): the arrow is drawn at its shooter's size share (LookTable.SizeShare,
+                // 1 for a kind with no "like"), so a half size archer looses a half size arrow, and a half size flame when it burns.
+                enemyArrows.Add(new EnemyArrow { From = from, To = l.to, Flight = Mathf.Max(0.08f, dist / EnemyArrowSpeed), Fire = l.fire, Target = l.target, Size = ShooterShare(cur, l.id) });
                 EnemyArrowsLoosed++;
                 if (l.fire && SimIds.IsWall(l.target)) FireArrowsAtWalls++;
             }
@@ -76,7 +78,7 @@ namespace Hollowtide.World
                 if (a.Age >= a.Flight)
                 {
                     // Landed: a spark on a body or a building; stuck in a wall piece or the ground.
-                    marks.Spawn(a.Fire ? GroundMarks.Kind.FireBurst : GroundMarks.Kind.Spark, a.To, a.Fire ? 0.5f : 0.35f, 0.1f, 0.18f, 0.18f, 0.12f);
+                    marks.Spawn(a.Fire ? GroundMarks.Kind.FireBurst : GroundMarks.Kind.Spark, a.To, (a.Fire ? 0.5f : 0.35f) * a.Size, 0.1f, 0.18f, 0.18f, 0.12f);
                     if (!SimIds.IsUnit(a.Target) && !buildings.Find(a.Target)) StickArrow(a.To.x, a.To.z);
                     enemyArrows.RemoveAt(i);
                     continue;
@@ -88,15 +90,28 @@ namespace Hollowtide.World
                 var along = (a.To - a.From) + Vector3.up * (4f * lift * (1f - 2f * u));
                 if (along.sqrMagnitude < 1e-6f) along = Vector3.forward;
                 along.Normalize();
-                enemyArrowBatch.Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * enemyArrowTurn, enemyArrowScale));
+                enemyArrowBatch.Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * enemyArrowTurn, enemyArrowScale * a.Size));
                 if (a.Fire)
                 {
-                    const float fb = 0.35f;
+                    float fb = 0.35f * a.Size;
                     marks.Now(GroundMarks.Kind.Fireball, pos - Vector3.up * fb * 0.5f, fb);
                     for (int b = 1; b <= 4; b++) { float k2 = 1f - b / 5f; marks.Now(GroundMarks.Kind.FireTail, pos - along * (fb * 0.45f * b) - Vector3.up * fb * 0.5f * k2, fb * (0.25f + 0.7f * k2), k2); }
                 }
             }
             enemyArrowBatch.Draw();
         }
+
+        // The shooter's size share (its kind's look), 1 for anything that is not a known enemy.
+        float ShooterShare(RenderSnapshot cur, int id)
+        {
+            if (!SimIds.IsEnemy(id)) return 1f;
+            int s = SimIds.Slot(id);
+            if (s < 0 || s >= cur.Enemies.High) return 1f;
+            int kind = cur.Enemies.Kind[s];
+            return kind >= 0 && kind < runner.Sim.EnemyNames.Count ? LookTable.SizeShare(runner.Sim.EnemyNames[kind]) : 1f;
+        }
+
+        // The size of the last arrow loosed, for the proof scene (0 before any).
+        public float LastEnemyArrowSize => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Size : 0f;
     }
 }

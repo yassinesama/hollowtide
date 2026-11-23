@@ -15,6 +15,9 @@ namespace Hollowtide.World
         readonly List<(InstancedBatch b, Matrix4x4 local)> patch = new List<(InstancedBatch, Matrix4x4)>();
         public static readonly Color Green = new Color(0.30f, 0.68f, 0.20f), Yellow = new Color(0.95f, 0.82f, 0.30f), Orange = new Color(0.98f, 0.52f, 0.16f);
         public bool Ready => shapes.Count > 0;
+        // feel's pine, the one way it is stamped: its needles sit on a pale cell of the colour sheet (cream and white, measured
+        // 23 Nov), so drawn plain they came out white with black shadow sides; they take the summer green, all year (pines keep them).
+        public static ModelStamp Pine(float height) => new ModelStamp("tree_conifer", Oak.Picture("oak_palette"), Color.white, height, true).Colour("_leaves", Green);
         public int ClumpsTurned, ClumpsFallen, TreesAdded;   // last frame: the seasons scene and the autumn rustle (sound's "near": "trees")
 
         public LeafyStamp(float height)

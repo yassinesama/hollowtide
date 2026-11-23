@@ -10,6 +10,7 @@ namespace Hollowtide.World
     public sealed class ModelStamp
     {
         readonly List<(InstancedBatch batch, Matrix4x4 local)> parts = new List<(InstancedBatch, Matrix4x4)>();
+        readonly List<string> partNames = new List<string>();
 
         public ModelStamp(string path, Texture tex, Color tint, float size, bool byHeight = false)
         {
@@ -22,8 +23,31 @@ namespace Hollowtide.World
                 if (mf.sharedMesh == null || r == null) continue;
                 var mat = new Material(r.sharedMaterial) { enableInstancing = true };
                 parts.Add((new InstancedBatch(mf.sharedMesh, mat, true), toRoot * mf.transform.localToWorldMatrix));
+                partNames.Add(mf.name);
             }
             Object.Destroy(temp);
+        }
+
+        // 23 Nov (Yassine's 19:17 screenshot: a gatherable pine drawn black and white): a part painted on a pale cell of its colour
+        // sheet that gets its colour in the game (feel's pine needles) is given that colour here, kept under the season tint and blink.
+        public ModelStamp Colour(string partNameHas, Color c)
+        {
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (!partNames[i].Contains(partNameHas)) continue;
+                var m = parts[i].batch.Material;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            }
+            baseColors.Clear();
+            return this;
+        }
+
+        // The colour a part named so is drawn with now (white when none is named so): for the proof scene's check.
+        public Color ColourOf(string partNameHas)
+        {
+            for (int i = 0; i < parts.Count; i++)
+                if (partNames[i].Contains(partNameHas) && parts[i].batch.Material.HasProperty("_BaseColor")) return parts[i].batch.Material.GetColor("_BaseColor");
+            return Color.white;
         }
 
         // A season tint over every part (design, 10 Nov: orange leaves in autumn), multiplied with each part's own colour.

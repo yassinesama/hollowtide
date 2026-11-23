@@ -72,8 +72,8 @@ namespace Hollowtide.World
             feelSet = Oak.Has("tree_conifer") && Oak.Has("tree_leafy") && Oak.Has("tree_stump");
             if (!feelSet) return;
             var pal = Oak.Picture("oak_palette");
-            pineLying = new ModelStamp("tree_conifer", pal, Color.white, LyingLength, true);
-            pineSapling = new ModelStamp("tree_conifer", pal, Color.white, PineHeight, true);
+            pineLying = LeafyStamp.Pine(LyingLength);
+            pineSapling = LeafyStamp.Pine(PineHeight);
             stumpModel = new ModelStamp("tree_stump", pal, Color.white, StumpModel, true);
             leafyLying = new LeafyStamp(LyingLength);
             leafySapling = new LeafyStamp(LeafyHeight);

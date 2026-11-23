@@ -23,7 +23,7 @@ namespace Hollowtide.World
         static MaterialPropertyBlock clumpBlock => clumpBlockMade ??= new MaterialPropertyBlock();   // made on first use: Unity refuses one made while a MonoBehaviour is being constructed (health B1k)
         readonly List<SeasonTree> seasonTrees = new List<SeasonTree>();
         Material leafMat; Color leafShown = new Color(-1, 0, 0); int leafStage = -1;
-        static readonly Color LeafSummer = new Color(0.30f, 0.68f, 0.20f), LeafTurning = new Color(0.95f, 0.82f, 0.30f), LeafOrange = new Color(0.98f, 0.52f, 0.16f);
+        static readonly Color LeafSummer = LeafyStamp.Green, LeafTurning = LeafyStamp.Yellow, LeafOrange = LeafyStamp.Orange;
         public int SeasonTreesBare { get; private set; }
         public bool LeavesFalling => leaves.Count > 0;
         public static float SeasonProgressShown = -1f;   // the seasons scene's pictures only: a point in the season to draw (-1: the sim's)

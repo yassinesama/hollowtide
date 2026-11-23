@@ -124,6 +124,7 @@ namespace Hollowtide.World
                 "meteor" => MeteorScene(),
                 "nightmend" => NightMendScene(),
                 "twoarchers" => TwoArchersScene(),
+                "bluearrow" => BlueArrowScene(),
                 "archerground" => ArcherGroundScene(),
                 "buildcap" => BuildCapScene(),
                 "ghostground" => GhostGroundScene(),
@@ -6796,6 +6797,55 @@ namespace Hollowtide.World
         // 18 Nov (sim 86b6817a, rules 33: wooden walls take the fire arrow and burn): a palisade, bone archers beyond it; a fire arrow
         // drawn flying at the wall and the wall piece drawn burning (the burning list feel draws from). Pictured. Runs once in the pass
         // that adds it, then in FULL.
+        // 23 Nov (Yassine on the 19:08 build, card blue-archer-shots): the blue archers' shot "should be small", and the black and white
+        // spiky thing beside them was a gatherable pine drawn with white needles. On the first map at night: the pine nearest the fire
+        // from four sides (its needles green), then one blue archer shooting a palisade in its road, paused as its arrow flies, from
+        // four sides; the arrow is drawn at the archer's size share.
+        IEnumerator BlueArrowScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugGive { item = "wood", count = 900 }, "wood");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            string dir = ShotDir("bluearrow");
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            var wg = WorldGame.Current;
+            // The pine: its needles take the summer leaf green, and the one nearest the fire is pictured.
+            var needles = LeafyStamp.Pine(3.8f).ColourOf("_leaves");
+            bool green = Mathf.Abs(needles.r - LeafyStamp.Green.r) < 0.02f && Mathf.Abs(needles.g - LeafyStamp.Green.g) < 0.02f && Mathf.Abs(needles.b - LeafyStamp.Green.b) < 0.02f;
+            Check("a gatherable pine's needles are drawn leaf green, not white", green, $"needles {needles}, leaf green {LeafyStamp.Green}");
+            Vector2? pine = null; float best = float.MaxValue;
+            foreach (var nd in runner.Map.Nodes)
+            {
+                if (nd.Kind == null || !(nd.Kind.Contains("wood") || nd.Kind.Contains("tree")) || !WorldGame.IsPine(nd.SimId)) continue;
+                float d = (nd.X - Cur.HearthX) * (nd.X - Cur.HearthX) + (nd.Y - Cur.HearthY) * (nd.Y - Cur.HearthY);
+                if (d < best) { best = d; pine = new Vector2(nd.X, nd.Y); }
+            }
+            Check("the map has a gatherable pine", pine.HasValue, pine.HasValue ? $"nearest at {pine.Value}, {Mathf.Sqrt(best):0} m from the fire" : "none");
+            yield return new WaitForSeconds(1f);
+            if (pine.HasValue) yield return PhotoAround(dir, "pine", WorldKit.ToWorld(pine.Value.x, pine.Value.y) + Vector3.up * 1.8f, 9f);
+            // The archer: a palisade across its road 12 m east of the fire, the archer 24 m east.
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            var w0 = new Vector2(hx + 12f, hy - 5f); var w1 = new Vector2(hx + 12f, hy + 5f);
+            string wallWhy = null;
+            ui.Send(new PlaceWall { kind = "palisade", from = w0, to = w1, points = new List<Vector2> { w0, w1 } }, r => wallWhy = r.ok ? "ok" : r.reason);
+            for (int f = 0; f < 120 && wallWhy == null; f++) yield return null;
+            yield return new WaitForSeconds(5f);   // the wall rises
+            Spawn("bone_archer_blue", hx + 24f, hy, 1, 1f);
+            var rig = wg.Rig;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 270f; rig.Jump(WorldKit.ToWorld(hx + 17f, hy), 12f); }
+            int loosed0 = wg.EnemyArrowsLoosed;
+            yield return WaitFor(() => wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0, 40f);
+            bool shot = wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0;
+            float size = wg.LastEnemyArrowSize, share = LookTable.SizeShare("bone_archer_blue");
+            Check("the blue archer shoots the wall in its road", wallWhy == "ok" && shot, $"wall {wallWhy}, arrows loosed {wg.EnemyArrowsLoosed - loosed0}");
+            Check("its arrow is drawn at the archer's size share", shot && share < 0.95f && Mathf.Abs(size - share) < 0.01f, $"arrow size {size:0.00}, blue archer's share {share:0.00}");
+            if (shot) yield return PhotoAround(dir, "arrow", WorldKit.ToWorld(hx + 18f, hy) + Vector3.up * 0.8f, 7f);
+        }
+
         IEnumerator FireWallScene()
         {
             // 18 Nov, sim's layout (ArcherOrderTests, ring 16): a building or unit in range comes before any wall and archers shoot over

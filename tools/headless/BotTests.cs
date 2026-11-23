@@ -564,6 +564,42 @@ namespace Hollowtide.Headless
                 var best = PlanBot.Best(rows)!;
                 return best.Camps == 0 ? null : $"the plan takes {best.Camps} camps with 20 s left and the towers' wood in hand: " + string.Join(", ", rows.Select(r => $"k{r.Camps}: {r.WoodAtNightfall:0} wood {r.TowersFed} fed"));
             }),
+            // His "the sawmill on the line of a lumberjack to storage": one camp belted to the base, a sawmill asked: it stands by that belt,
+            // planks reach the pile, and wood still does.
+            ("need:planks sawmill-on-the-storage-belt", set =>
+            {
+                var scene = OpenLine(80); scene.Belts.RemoveAt(1);   // the start camp's belt to the fire only, no tower line
+                var sim = scene.Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" && Acts(bot!, c) < 1 ? 1 : 0 });
+                int wood0 = sim.State.PileByItem[sim.State.ItemIndex("wood")];
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (!Standing(sim, "sawmill").Any()) return "no sawmill: " + string.Join("; ", bot.Skipped);
+                int planks = sim.State.PileByItem[sim.State.ItemIndex("plank")], wood = sim.State.PileByItem[sim.State.ItemIndex("wood")];
+                if (planks <= 0) return $"no planks reached the pile in 150 s (wood {wood})";
+                return wood > wood0 - 60 + 5 ? null : $"wood stopped reaching the pile: {wood0} at the start, {wood} now (the sawmill cost 60)";
+            }),
+            ("need:planks never-on-a-tower-line", set =>
+            {
+                var sim = FullLine(200).Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" ? 1 : 0 });
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                return Standing(sim, "sawmill").Any() ? "a sawmill on a tower line" : null;
+            }),
+            // His "1 belt per use case won't do ... merge them" (the brown spaghetti of where-towers-abbey.png): two new camps near the start camp's belt
+            // join it, so the base has one belt network, not a belt per camp.
+            ("optimise camps-join-one-belt", set =>
+            {
+                var scene = Scene.Start(200);
+                scene.Grove(new Vec2(-16, 6), 3); scene.Buildings.Add(("lumber_camp", new Vec2(-12, 9), 0));
+                scene.Grove(new Vec2(-16, -14), 3); scene.Buildings.Add(("lumber_camp", new Vec2(-12, -11), 0));
+                var (sim, bot) = PlayNeeds(set, scene, (_, _) => 0, 120);
+                var lines = PlanBot.LinesOf(sim);
+                var camps = Standing(sim, "lumber_camp").ToList();
+                var lone = camps.Where(c => !lines.Any(l => l.Makers.Contains(c.id) && l.Makers.Count > 1)).ToList();
+                return lone.Count == 0 ? null : $"{lines.Count} belt networks for {camps.Count} camps; camps on a belt of their own: {At(lone)}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[belts]")).Take(3));
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

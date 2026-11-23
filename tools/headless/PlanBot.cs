@@ -561,6 +561,9 @@ namespace Hollowtide.Headless
                     continue;
                 }
                 bool unloader = St.Buildings.TryResolve(id, out int us) && T.Buildings[St.Buildings.Items[us].Kind].Role == BuildingRole.Unloader;
+                // with needs: his "1 belt per use case won't do ... merge them": a stuck camp or maker joins the nearest junction of a belt
+                // network standing within JoinReach before any belt of its own to the fire
+                if (plan.Scorer != null && !unloader && JoinNearest(id, at)) { Relinks++; relinkTries.Remove(id); continue; }
                 var targets = hungry.Where(h => Vec2.Dist(h.at, at) <= (unloader ? 30 : 20)).OrderBy(h => Vec2.Dist(h.at, at)).Select(h => h.id);
                 foreach (var to in unloader ? targets : targets.Append(St.Hearthfire.Id))   // wood from the pile back into the fire is no use
                 {

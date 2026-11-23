@@ -255,6 +255,23 @@ namespace Hollowtide.Headless
             return (e && wv && !n && !so) || (n && so && !e && !wv);
         }
 
+        /// <summary>A maker with nowhere to send its goods joins the nearest junction of another belt network within JoinReach (merged, not a belt of its own).</summary>
+        bool JoinNearest(int maker, Vec2 at)
+        {
+            var w = sim.World;
+            foreach (var line in LinesOf(sim).Where(l => !l.Makers.Contains(maker)))
+                foreach (int jid in line.Junctions.Where(j => w.Buildings.TryResolve(j, out int x) && Vec2.Dist(w.Buildings.items[x].Pos, at) <= JoinReach)
+                                                  .OrderBy(j => w.Buildings.TryResolve(j, out int x) ? Vec2.Dist(w.Buildings.items[x].Pos, at) : 999))
+                {
+                    var r = sim.RouteBelt(maker, jid);
+                    if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
+                    w.Buildings.TryResolve(jid, out int jx);
+                    Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the maker at ({at.x:0},{at.y:0}) joins the belt at its junction ({w.Buildings.items[jx].Pos.x:0.#},{w.Buildings.items[jx].Pos.y:0.#}): {r.Points.Count} belt points");
+                    return true;
+                }
+            return false;
+        }
+
         /// <summary>A camp put up for a line, waiting to stand and be joined to it: its key, and the line's first maker (the line's name).</summary>
         readonly List<(string key, int lineMaker)> joining = new List<(string, int)>();
         readonly HashSet<string> newJunctionFor = new HashSet<string>();

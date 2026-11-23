@@ -23,6 +23,7 @@ namespace Hollowtide.Headless
             ("need:supply", "a supply line whose towers use more than its makers give gets one more lumber camp near its start, joined to its belt"),
             ("need:walls", "a wall across the road where the most towers shoot (none where no tower reaches): wood, stone from the day before burners come, iron as soon as the pile pays it; a gate in its middle once planks allow"),
             ("need:income", "one more lumber camp on a spot out of the archers' reach (the map's safe grid) with 4 trees of its own (his minimum), nearest the fire; the belts then bring its wood"),
+            ("need:planks", "a sawmill beside the belt of a lumber camp that feeds the base (never a tower line), through a junction: it takes wood from that belt and its planks go on to the base"),
             ("need:repair", "mends by day what is under 60 percent of its life, the most hurt first"),
             ("need:rebuild", "rebuilds wrecked buildings before anything new"),
             ("need:grow", "grows the fire with spare wood"),
@@ -66,6 +67,7 @@ namespace Hollowtide.Headless
                     case "need:supply": Run(need, () => LineMaker(need)); break;
                     case "need:income": Run(need, () => IncomeCamp(need)); break;
                     case "need:walls": Run(need, () => WallNeed(need)); break;
+                    case "need:planks": Run(need, () => PlanksNeed(need)); break;
                     default: continue;   // repair, rebuild, grow, upgrade: their concepts run in the loop
                 }
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]"))) return;
@@ -265,6 +267,7 @@ namespace Hollowtide.Headless
                 // a line already getting a camp is covered from the moment it is ordered
                 "need:supply" => joining.Count > 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),
                 "need:walls" => WallRoom(),
+                "need:planks" => Barred("sawmill") || T.FindBuilding("sawmill") < 0 ? 0 : StorageLines().Count(l => !RefinerBeside(l)),
                 "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink),
                 "need:rebuild" => CountBuildings(b => b.Wrecked),
                 "need:grow" => sim.Check(new GrowHearthfire()).Ok ? 1 : 0,
@@ -315,6 +318,57 @@ namespace Hollowtide.Headless
             var camps = SenseRules.Camps(sim);
             foreach (var (key, kind, at) in extras) if (kind == "lumber_camp" && !ids.ContainsKey(key) && !camps.Any(c => Vec2.Dist(c, at) < 0.6f)) camps.Add(at);
             return camps;
+        }
+
+        /// <summary>His "the sawmill ... on the line of a lumberjack to storage", "not lumberjack that feed towers": the lines that feed the base only (no tower takes from them).</summary>
+        List<SupplyLine> StorageLines() => LinesOf(sim).Where(l => l.Towers.Count == 0 && l.Makers.Count > 0 && l.Makers.All(m => St.Buildings.TryResolve(m, out int s) && T.Buildings[St.Buildings.Items[s].Kind].Role == BuildingRole.Extractor)).ToList();
+        /// <summary>A refiner already stands beside one of this line's junctions (it takes from it).</summary>
+        bool RefinerBeside(SupplyLine l)
+        {
+            var w = sim.World;
+            foreach (int j in l.Junctions)
+            {
+                if (!w.Buildings.TryResolve(j, out int js)) continue;
+                var jp = w.Buildings.items[js].Pos;
+                for (int s = 0; s < w.Buildings.High; s++)
+                    if (w.Buildings.IsAlive(s) && T.Buildings[w.Buildings.items[s].Kind].Role == BuildingRole.Refiner && Vec2.Dist(w.Buildings.items[s].Pos, jp) <= 2.6f) return true;
+            }
+            return extras.Any(x => x.kind == "sawmill" && !ids.ContainsKey(x.key));   // one on its way
+        }
+
+        /// <summary>
+        /// need:planks: a sawmill beside a straight tile of a storage line, a junction on that tile; turned so its output faces away from the
+        /// belt (the belts then take its planks to the base). No storage line: it says no (the plan can ask for a storage camp first).
+        /// </summary>
+        void PlanksNeed(string need)
+        {
+            var w = sim.World; var grid = w.Grid; int k = T.FindBuilding("sawmill");
+            var lines = StorageLines().Where(l => !RefinerBeside(l)).ToList();
+            if (lines.Count == 0) { Blocked(need, "no belt from a lumber camp to the base without a sawmill (tower lines are never used)"); return; }
+            float half = T.Buildings[k].Size / 2; var fire = St.Hearthfire.Pos;
+            string why = "no free place beside a storage belt";
+            foreach (var line in lines)
+            {
+                var set = new HashSet<int>(line.Cells);
+                foreach (var at in line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).Select(c => grid.CellCentre(c)).OrderBy(c => Vec2.Dist(c, fire)))
+                    foreach (var (side, rot) in new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) })
+                    {
+                        if (set.Contains(grid.CellOf(at + side)) || set.Contains(grid.CellOf(at - side))) continue;   // beside the run only
+                        var p = at + side * (half + 0.5f);
+                        var chk = sim.Check(new PlaceBuilding("sawmill", p, rot));
+                        if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) { Blocked(need, chk.Reason!); return; } continue; }
+                        var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
+                        if (!j.Ok) { why = "junction: " + j.Reason; continue; }
+                        var r = sim.Apply(new PlaceBuilding("sawmill", p, rot));
+                        if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
+                        string key = need + "#" + extras.Count;
+                        extras.Add((key, "sawmill", p));
+                        if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
+                        Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a sawmill at ({p.x:0.#},{p.y:0.#}) on the storage belt (junction at ({at.x:0.#},{at.y:0.#}))");
+                        return;
+                    }
+            }
+            Blocked(need, why);
         }
 
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>

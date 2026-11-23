@@ -72,6 +72,7 @@ namespace Hollowtide.UI
             ["already_coming_down"] = "Already coming down",   // a second Take down is ignored (sim, 12 Nov)
             ["not_coming_down"] = "It is not coming down",   // Keep it after the take down ended (sim e1dbc97)
             ["no_ember"] = "No ember to spend: level up the Hearthfire",
+            ["fire_cannot_be_mended"] = "The fire cannot be mended",   // RepairBuilding on the Hearthfire (sim 0cdd390d, rules 105)
             ["already"] = "Already learnt",
             ["needs_first"] = "Learn the one above it first",
             ["not_water"] = "A water belt lays only over water",

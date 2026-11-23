@@ -4,11 +4,14 @@
 # so it survives a restart. Started by with-lock.sh for every granted run and stopped when the run ends.
 # Usage: machine-recorder.sh <what this run is>   (stops by itself when its parent with-lock.sh is gone)
 set -u
-DIR="$HOME/Library/Logs/hollowtide/machine"
+# 23 Nov: HT_RECORDER_WATCH is the process number of the with-lock.sh run to follow (its parent when unset), HT_RECORDER_DIR the
+# folder to write to (tests point it at their own lock folder).
+DIR="${HT_RECORDER_DIR:-$HOME/Library/Logs/hollowtide/machine}"
 mkdir -p "$DIR"
 OUT="$DIR/$(date +%Y-%m-%d).log"
-PARENT=$PPID
+PARENT="${HT_RECORDER_WATCH:-$PPID}"
 echo "$(date +%H:%M:%S) recorder started for: $*" >> "$OUT"
+trap 'echo "$(date +%H:%M:%S) recorder stopped" >> "$OUT"; exit 0' TERM
 
 step() {
   # What is running, read from the processes: the Unity build, its shader step, the smoke or a scene of the test game.

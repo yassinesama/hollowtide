@@ -84,7 +84,8 @@ until my_turn && mkdir "$LOCK" 2>/dev/null; do
 done
 rm -f "$ticket"
 echo "$(whoami) $$ $(date +%H:%M:%S) $*" > "$LOCK/owner"
-trap 'find "$LOCK" -delete 2>/dev/null' EXIT
+recorder=""
+trap '[ -n "$recorder" ] && kill "$recorder" 2>/dev/null; find "$LOCK" -delete 2>/dev/null' EXIT
 trap 'exit 143' TERM INT HUP
 if [ "$need_grant" -eq 1 ]; then
   # The grant may have gone while this run waited for the lock; mv lets only one run have it.
@@ -92,9 +93,16 @@ if [ "$need_grant" -eq 1 ]; then
   say "grant: $(tr '\n' ' ' < "$LOCK/grant")"
 fi
 say "taken for: $*"
-# 18 Nov: the Mac's state every 5 s for the whole run (machine-recorder.sh stops when this script ends).
-[ -z "${BUILD_LOCK_DIR:-}" ] && bash "$(dirname "$0")/machine-recorder.sh" "$*" &
-say "machine record: $HOME/Library/Logs/hollowtide/machine/$(date +%Y-%m-%d).log"
+# 18 Nov: the Mac's state every 5 s for the whole run (machine-recorder.sh stops when this script ends, and is stopped by the
+# EXIT trap above). 23 Nov: started as a plain command, never as "test && command &": that form forks a copy of this script that
+# waits on the recorder while the recorder watches that copy, so the pair never ended and held the caller's pipe open for hours.
+# The recorder is told this script's process number (HT_RECORDER_WATCH) instead of guessing it from its parent.
+# Under BUILD_LOCK_DIR (tests) it writes to that folder, so lock_order_check.sh checks it stops too.
+rec_dir="$HOME/Library/Logs/hollowtide/machine"
+[ -n "${BUILD_LOCK_DIR:-}" ] && rec_dir="$BUILD_LOCK_DIR/machine"
+HT_RECORDER_WATCH=$$ HT_RECORDER_DIR="$rec_dir" bash "$(dirname "$0")/machine-recorder.sh" "$*" &
+recorder=$!
+say "machine record: $rec_dir/$(date +%Y-%m-%d).log"
 # 18 Nov (his Mac froze at 23:29 under a build plus test games): the run's peak memory, the biggest single program it started
 # (Unity's build, usually), printed by time -l as "maximum resident set size" in bytes, then said in MB.
 # 21 Nov (bots: a stray bash and tee stayed alive after a run): no tee. The command's own errors go to the terminal through fd 3,

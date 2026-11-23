@@ -358,28 +358,35 @@ namespace Hollowtide.UI
             // Forks and towers: a click lays one, a drag lays a row, both on release.
             if (DrawsRow) { RowFrame(input, ground.Value, game); ghost.End(); WallLooks.End(); return; }
 
-            p = PointSpot(ground.Value, game);
+            PointFrame(input, ground.Value, game);
+            ghost.End(); WallLooks.End();
+        }
+
+        // One building on one spot: its ghost and words, and a click sends it.
+        void PointFrame(UiInput input, Vector2 g, IUiGame game)
+        {
+            var p = PointSpot(g, game);
             UiCommand cmd = PointCommand(p);
             bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
-            // At its cap (rules 109; 23 Nov, camp-cap: "red the whole time and say 4/4"): no question to the game, a click places nothing.
-            if (MovingId == 0 && game.State.buildCaps.TryGetValue(Row.kind, out var cap) && cap.Full)
-            {
-                DrawPointGhost(p, RedGhost);
-                GhostTop = Ghost.Foot(p, Row.size / 2f, Row.height + 0.4f);
-                CursorText = ReasonWords.CapGhost(Row.label, cap.have, cap.cap, cap.next); CursorColor = UiKit.Bad;
-                if (place) OnCapRefused?.Invoke(Row.kind, ReasonWords.CapFull(cap.have, cap.cap, cap.next));
-                ghost.End(); WallLooks.End();
-                return;
-            }
+            if (CapFrame(p, place, game)) return;
             ShowSpot(p, cmd, game);
-            if (place)
-            {
-                if (cmd is PlaceWall gw) { var g = new Pending { line = true, size = 0.6f, height = 1.6f }; g.pts.Add(gw.from); g.pts.Add(gw.to); SendNow(game, cmd, p, g); }
-                else SendNow(game, cmd, p, new Pending { a = p, size = Row.size, height = Row.height * 0.6f });
-                if (MovingId != 0) Cancel();   // one move, then hands free
-            }
-            ghost.End(); WallLooks.End();
+            if (!place) return;
+            if (cmd is PlaceWall gw) { var w = new Pending { line = true, size = 0.6f, height = 1.6f }; w.pts.Add(gw.from); w.pts.Add(gw.to); SendNow(game, cmd, p, w); }
+            else SendNow(game, cmd, p, new Pending { a = p, size = Row.size, height = Row.height * 0.6f });
+            if (MovingId != 0) Cancel();   // one move, then hands free
+        }
+
+        // At its cap (rules 109; 23 Nov, camp-cap: "red the whole time and say 4/4"): no question to the game, a click places nothing.
+        // True when the kind is at its cap and this frame is done.
+        bool CapFrame(Vector2 p, bool place, IUiGame game)
+        {
+            if (MovingId != 0 || !game.State.buildCaps.TryGetValue(Row.kind, out var cap) || !cap.Full) return false;
+            DrawPointGhost(p, RedGhost);
+            GhostTop = Ghost.Foot(p, Row.size / 2f, Row.height + 0.4f);
+            CursorText = ReasonWords.CapGhost(Row.label, cap.have, cap.cap, cap.next); CursorColor = UiKit.Bad;
+            if (place) OnCapRefused?.Invoke(Row.kind, ReasonWords.CapFull(cap.have, cap.cap, cap.next));
+            return true;
         }
 
         // A click with a kind at its cap: its kind and the words ("4 of 4 built, grow the fire for more"). HollowtideUI says them.

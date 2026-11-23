@@ -189,14 +189,26 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     plan -> concepts: "one concept off"
   }
 
-  conceptlearner: "Concept learner (tools/concept-learner, planned)\nmake concept-learner-chunk: its runs in chunks,\neach holding the build lock in arrival order" {
+  conceptlearner: "Concept learner (tools/concept-learner, feed-the-towers-concept-learner)\nmake concept-learner-chunk: runs in chunks, each holding the build lock in arrival order" {
     class: check
-    style.stroke-dash: 4
+    chooser: "Chooser (Chooser.cs)\nIn: the situation (night, pile, fire's life, towers, what comes)\nOut: yes or no for each of the plan bot's 16 concepts;\nstarts as the lane bot, not from zero" {class: tool}
+    learn: "Learn (train)\nchoosers drawn from a bell curve per weight play fresh seeds;\nthe curves move to the best quarter" {class: tool}
+    advice: "Advice (eval)\nthe best chooser against lane on the test seeds:\nwhen each concept ran and which weighs most" {class: tool}
+    films: "Films (films)\nits best and worst test game, filmed\nby the bots' film writer" {class: tool}
+    learn -> chooser: "weights"
+    chooser -> advice
+    chooser -> films
   }
 
-  learner: "Learner (tools/learner, planned)\nmake learner-chunk: a bot that learns the game by trial and reward,\ntrained overnight in chunks; each chunk holds the build lock\nso a build and a chunk never run at once" {
+  learner: "Brute force learner (tools/learner, feed-the-towers-learner)\nmake learner-chunk: trained in chunks, each holding the build lock\nso a build and a chunk never run at once" {
     class: check
-    style.stroke-dash: 4
+    player: "Player (Player.cs)\nOnly a player's commands: build, belts, walls, upgrade, repair,\nthe hero; each second the best scored action is tried;\nabout 250 weights, all starting at zero" {class: tool}
+    train: "Train (Train.cs)\npolicies drawn from a bell curve per weight play fresh seeds;\nreward: nights held, the fire's life, kills" {class: tool}
+    night: "Night loop (night.sh)\nchunk after chunk until a set hour,\nqueued on the build lock" {class: tool}
+    films: "Films (films.sh)\nthe best policy plays the test seeds through\nthe bots' game loop (Tournament.Play)" {class: tool}
+    night -> train: "one chunk at a time"
+    train -> player: "weights"
+    player -> films: "best policy"
   }
 
   thing.all -> commit
@@ -244,3 +256,6 @@ checks.proof.swap -> people.him: "the build he plays"
 people.audit -> checks.proof.side
 people.helpers -> checks.commit: "their commits"
 checks.bots.films -> people.him: "films he watches in Replays"
+checks.learner.films -> people.him: "best and worst game in Replays as Brute force learner"
+checks.conceptlearner.films -> people.him: "best and worst game in Replays as Concept learner"
+checks.conceptlearner.chooser -> checks.bots.plan: "asked before each concept runs"

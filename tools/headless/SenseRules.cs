@@ -32,13 +32,15 @@ namespace Hollowtide.Headless
     ///   repair   nothing is left wrecked or under HurtShare of its life into the night when the pile could have mended it by day
     ///            (repair at night is 10 to 15 times slower)
     ///   snipe    on a night that sends archers, half the towers that reach furthest up the road are arrow towers set to shoot archers first
+    /// 23 Nov (map: the rules bot's night 1 on seeds 2 and 9, its day 1 wood spent before the first camp): one more hard one.
+    ///   opening  a lumber camp of ours stands at the first dusk (the bots keep the first camp's wood: FirstCampWood)
     /// Each broken rule is one line "rule: what, where".
     /// </summary>
     public static class SenseRules
     {
         public static readonly string[] Names = { "near", "fed", "belts", "faces", "spends", "safe", "counter", "trunk", "guarded" };
         /// <summary>His rules (22 Nov): a search may never trade these for a score; they come before every other measure.</summary>
-        public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone", "grove", "repair", "snipe" };
+        public static readonly string[] Hard = { "safe", "counter", "trunk", "guarded", "stone", "grove", "repair", "snipe", "opening" };
         /// <summary>repair: a building or wall under this share of its life at nightfall counts as left hurt (his "repair by day"); half, since a
         /// day monster's last blow before nightfall nicks what was just mended (the bots mend from RepairBelow).</summary>
         public const float HurtShare = 0.5f, RepairBelow = 0.6f;
@@ -169,6 +171,14 @@ namespace Hollowtide.Headless
             return share;
         }
 
+        /// <summary>The wood the first lumber camp needs while no camp stands (nothing else may take the pile under it); null once one stands.</summary>
+        public static int? FirstCampWood(Sim sim)
+        {
+            if (Camps(sim).Count > 0) return null;
+            var T = sim.Content.Tables; int k = T.FindBuilding("lumber_camp");
+            return k < 0 ? null : T.Buildings[k].Cost.Count(sim.State.ItemIndex("wood"));
+        }
+
         /// <summary>The lumber camps standing, by position.</summary>
         public static List<Vec2> Camps(Sim sim)
         {
@@ -243,6 +253,7 @@ namespace Hollowtide.Headless
         {
             var bad = new List<string>();
             var w = sim.World; var T = sim.Content.Tables;
+            if (night == 1 && Camps(sim).Count == 0) bad.Add("opening: no lumber camp stands at the first dusk");
             float reach = ArcherReach(sim);
             var open = OpenRoad(sim, WallsStanding(sim), live);
             List<Vec2>? trees = null;

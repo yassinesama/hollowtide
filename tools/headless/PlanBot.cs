@@ -22,7 +22,7 @@ namespace Hollowtide.Headless
     /// kept in Skipped. A locked move (locked_2: the fire's level) tries to grow the fire first. By day the hero unloads, gathers wood, and
     /// the ruins and broken wall lines of the plan are put back; at dusk he stands among the towers.
     /// </summary>
-    public sealed class PlanBot
+    public sealed partial class PlanBot
     {
         public sealed class Move
         {
@@ -107,7 +107,7 @@ namespace Hollowtide.Headless
                 {
                     foreach (var kv in c)
                     {
-                        if (!Concepts.Any(x => x.Name == kv.Key)) throw new ArgumentException($"{file}: \"{kv.Key}\" is no concept ({string.Join(", ", Concepts.Select(x => x.Name))})");
+                        if (!IsGenerated(kv.Key) && !Concepts.Any(x => x.Name == kv.Key)) throw new ArgumentException($"{file}: \"{kv.Key}\" is no concept ({string.Join(", ", Concepts.Select(x => x.Name))})");
                         if (!(bool)kv.Value!) off.Add(kv.Key);
                     }
                     return off;
@@ -165,7 +165,7 @@ namespace Hollowtide.Headless
         {
             this.sim = sim; this.plan = plan; WaitLimit = plan.Wait * 20; Ahead = plan.Ahead;
             off = new HashSet<string>(plan.Off.Concat(Off));
-            foreach (var o in Off) if (!Concepts.Any(c => c.Name == o)) throw new ArgumentException($"PLAN_OFF: \"{o}\" is no concept");
+            foreach (var o in Off) if (!IsGenerated(o) && !Concepts.Any(c => c.Name == o)) throw new ArgumentException($"PLAN_OFF: \"{o}\" is no concept");
             Credit.PlacedBy = PlacedBy;
         }
         /// <summary>23 Nov (his concepts page): what each concept earned this game, from the game's events (Tournament feeds it).</summary>
@@ -180,7 +180,7 @@ namespace Hollowtide.Headless
             if (Ids.Kind(id) != Ids.KindBuilding) return null;
             foreach (var kv in ids)
                 if (kv.Value == id)
-                    return keyConcept.TryGetValue(kv.Key, out var c) ? c : kv.Key.StartsWith("spare") ? "spare" : kv.Key == "depot" || kv.Key.StartsWith("unloader") ? "depot" : kv.Key.StartsWith("extra") ? "belts" : "plan";
+                    return keyConcept.TryGetValue(kv.Key, out var c) ? c : IsGenerated(kv.Key) ? kv.Key.Split('#')[0] : kv.Key.StartsWith("spare") ? "spare" : kv.Key == "depot" || kv.Key.StartsWith("unloader") ? "depot" : kv.Key.StartsWith("extra") ? "belts" : "plan";
             return "start";
         }
         int PileOf(params string[] items) => items.Sum(i => St.ItemIndex(i) is int x && x >= 0 && x < St.PileByItem.Length ? St.PileByItem[x] : 0);
@@ -975,6 +975,7 @@ namespace Hollowtide.Headless
         void Mend()
         {
             Run("spare", Spare);
+            Generated();
             Run("grow", Grow);
             Run("upgrade", Upgrade);
             Run("sight", Sight);

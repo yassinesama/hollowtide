@@ -410,6 +410,12 @@ bots-build:
 # The bot tests (23 Nov, his rule for each concept fault: a small copy of the situation, failing before the fix): make bots-test [ONLY=name]
 bots-test: bots-build
 	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- bot-tests $(if $(ONLY),--only $(ONLY),)
+# Where a need's script would build, in order, on a map at its start (23 Nov, his "show me on the map where the lumber jack are going to be built"):
+# make bots-where [NEED=need:income] [MAP=abbey] writes docs/bots/where-<need>-<map>.png
+bots-where: bots-build
+	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- where --need $(or $(NEED),need:income) --map $(or $(MAP),abbey) --json $(CURDIR)/tmp/where.json
+	mkdir -p docs/bots
+	python3 -I tools/headless/where_picture.py tmp/where.json docs/bots/where-$(subst need:,,$(or $(NEED),need:income))-$(or $(MAP),abbey).png
 bots-quick:
 	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- plan-play --plan $(PLAN) $(if $(MAP),--map $(MAP),) --seeds $(or $(SEED),1) --nights $(or $(NIGHTS),3) $(if $(WHY),--why,)
 

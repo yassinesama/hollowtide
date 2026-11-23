@@ -296,6 +296,46 @@ def d_run():
                  "a checkpoint after every batch", "a crash or a pause loses nothing")
 
 
+# 14 one brain, several jobs
+def g_heads():
+    return tree("one brain", "the same facts", ["base needs", "hero jobs", "sword or bow"], "an output", "every output reads all the facts", "the hero sees the towers, the towers see the hero")
+
+
+def d_heads():
+    return tree("one cleaned layer", "built once", ["sales tables", "stock tables", "finance tables"], "an output", "every output reads the same clean data", "fix a source once and every output gains")
+
+
+# 15 who earned the win
+def g_credit():
+    return two_into_one("the towers", "killed 40", "the hero", "killed 16", "one score", "who earned it? train some games with the hero silent")
+
+
+def d_credit():
+    return two_into_one("the email", "opened", "the advert", "clicked", "one sale", "who caused it? switch one off and measure")
+
+
+# 16 learning new without forgetting old
+def g_forget():
+    return stairs("each new night is added, none is dropped", [("night 1", "still played", GREEN), ("night 2", "still played", AMBER), ("night 3", "the new one", RED)],
+                  [(84, "every training game replays the earlier nights", WHITE, 7.5, True), (98, "so night 3 cannot quietly lose night 1", TXT, 7, False)])
+
+
+def d_forget():
+    return stairs("a pipeline that keeps growing", [("report 1", "still checked", GREEN), ("report 2", "still checked", AMBER), ("report 3", "the new one", RED)],
+                  [(84, "old reports are rerun on every change", WHITE, 7.5, True), (98, "so a new one cannot quietly break them", TXT, 7, False)])
+
+
+# 17 apart or together
+def g_apart():
+    return choice("a brain for the base and the hero: two ways", "one brain, trained together", "each learns what the other does", "our way",
+                  "two brains, joined later", "each learned beside a partner who changed", "they clash", "if apart: freeze one, then train the other")
+
+
+def d_apart():
+    return choice("two services that must work together", "one contract, tested together", "drift shows the same day", "safe",
+                  "built apart, joined at the end", "the interfaces have drifted", "painful", "integrate early and often")
+
+
 STEPS = [
     ("A bot that learns by playing", g_loop, d_loop,
      "This is reinforcement learning. Nobody shows the bot how to play. It plays, each game gets a score, and the ways of playing that scored best are kept and mixed. We run 48 versions a round and keep the best quarter, about 1,048 games a minute on 10 processor cores. The method has a name: the cross-entropy method.",
@@ -349,6 +389,22 @@ STEPS = [
      "There is no fixed number of rounds. Training runs in chunks of 4 minutes, about 16 rounds each, and never stops by itself. A round is 48 versions playing 3 new games each, 144 games. After every chunk the best version is tested on 4 games it never trained on. The weights are saved after each round and the next chunk carries on from them. It starts from fresh weights only when the list of choices changes, because old weights mean nothing for new choices. It ends when the goal is reached.",
      "A long job that works in batches, saves a checkpoint after each, and is checked on rows it never used.",
      "The 4 test games are the held back set: a good test is then not memory. The spread of tries is never allowed to shrink under a third of its start, so it keeps exploring. Chunks are short so builds and tests get their turn between them."),
+    ("One brain, several jobs", g_heads, d_heads,
+     "The base (what to build) and the hero (where to stand, sword or bow) are different jobs, but they depend on each other: a hero holding the gate means one tower less. So they share one network: the same facts go in, and there is one group of outputs per job. This is called multi task learning, and the groups of outputs are called heads. Because the facts are shared, what one job learns about the situation helps the others.",
+     "One cleaned layer of data feeding several sets of tables: clean a source once and every output gains.",
+     "Multi task learning: one model, several jobs. Head: the outputs of one job. Our network has the building needs and the hero's needs side by side, ranked together."),
+    ("Who earned the win?", g_credit, d_credit,
+     "When the night is held, the score does not say whether the towers or the hero earned it. This is the credit assignment problem. If it is not handled, the brain leans on whichever is easiest, here the hero, and the base stays weak. Three habits fix it: one shared score for the team, a small score of their own for each (tower damage, hero damage), and some training games with the hero not attacking, so the base must also hold alone.",
+     "Two campaigns and one sale: to know which one worked, switch one off and measure.",
+     "Our mix: some games in each round have the towers alone, some have the hero fighting. A night held clean by the base scores more than the same night carried by the hero."),
+    ("Learning the new without forgetting the old", g_forget, d_forget,
+     "A network trained only on the new thing overwrites what it knew: train on night 3 alone and it can lose night 1. This is called catastrophic forgetting. The cure is rehearsal: every training game replays the earlier nights, and every test checks them again. Weights are kept between changes, and a clean run from fresh weights proves each night at the end.",
+     "A growing pipeline: old reports are rerun on every change so a new one cannot quietly break them.",
+     "Also called continual learning. Our balance rules do the same job on the game's numbers: every earlier night's rule must stay green."),
+    ("Train apart or together?", g_apart, d_apart,
+     "You can train two brains apart and join them, but each learned beside a partner that has since changed, so they clash: the hero expects towers that are not there. Trained together in one brain, each learns what the other really does. If parts must be trained apart, the usual way is to train one, freeze it, then train the other against it, and swap. Researchers call the joint way centralised training.",
+     "Two services built apart and joined at the end have drifted interfaces. Integrate early and often.",
+     "Words: multi agent reinforcement learning when there are several learners; fine tuning when a trained brain is trained further; freezing when part of it is held still. For our small case one brain is simpler and enough."),
 ]
 
 CSS = ""
@@ -356,7 +412,7 @@ CSS = ""
 
 def lesson():
     p = ['<h2 id="bot-learning">How we teach a bot to play the game</h2>',
-         '<p class="lead">Lessons from 23 Nov. A bot learns to hold the nights, and we use it to balance the game. Thirteen ideas, each with its data engineering twin. Tap a title for the detail.</p>',
+         '<p class="lead">Lessons from 23 Nov. A bot learns to hold the nights, and we use it to balance the game. Seventeen ideas, each with its data engineering twin. Tap a title for the detail.</p>',
          '<div class="ls">']
     for i, (title, game, data, gtext, dtext, more) in enumerate(STEPS, 1):
         p.append(f'<div class="par">{tip(f"<span class=q><span class=num>{i}</span>{E(title)}</span>", E(more))}<div class="two">'

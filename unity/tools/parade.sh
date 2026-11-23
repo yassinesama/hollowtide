@@ -90,6 +90,7 @@ map_of() {
     walkbuild) echo maps/abbey ;;
     edges-*) echo "maps/${1#edges-}" ;;
     lake) echo maps/test-frozen-lake ;;
+    spots) echo "${PARADE_MAP:-maps/abbey}" ;;
     *) echo "" ;;
   esac
 }
@@ -176,6 +177,8 @@ for scene in $scenes; do
   # a data folder of its own (its films/ read instead of his Replays, its saves and logs kept there too).
   [ -n "${PARADE_FILMSHOT:-}" ] && extra+=(-filmshot "$PARADE_FILMSHOT")
   [ -n "${PARADE_DATADIR:-}" ] && extra+=(-datadir "$PARADE_DATADIR")
+  # spots (22 Nov, map's grey-floor and level1-slope): PARADE_SPOTS is "name@x,y,distance;..." pictured from four sides on PARADE_MAP (abbey).
+  [ "$scene" = spots ] && extra+=(-spots "${PARADE_SPOTS:-}")
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" ${extra[@]+"${extra[@]}"}
   pid=""
   for _ in $(seq 1 60); do

@@ -26,7 +26,7 @@ namespace Hollowtide.ConceptLearner
             bool brain = a.GetValueOrDefault("brain", "no") == "yes";
             string live = Bench.WaveContent(content, Path.Combine(Program.Here(), "out", "bench-content", "live"), null, false, false, 3000);
             var sb = new StringBuilder();
-            sb.AppendLine($"Balance rules on the live content {Program.ContentStamp(content)}, day 1 lasts {Program.Day1Seconds:0} s, {DateTime.Now:yyyy-MM-dd HH:mm}");
+            sb.AppendLine($"Balance rules on {(a.ContainsKey("content") || Environment.GetEnvironmentVariable("PROOF_SRC") != null ? "the content" : "the live content")} {Program.ContentStamp(content)}, day 1 lasts {Program.Day1Seconds:0} s, {DateTime.Now:yyyy-MM-dd HH:mm}");
             int red = 0, gated = 0;   // gated: rules marked "gate": true (settled with him) that are out of range: the command then fails, and the push refuses
             BrainNumbers bn = null;
             foreach (JObject rule in rules)

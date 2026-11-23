@@ -120,10 +120,14 @@ namespace Hollowtide.ConceptLearner
             // a pinned run (proof.sh) plays one commit's own files: the pin says which, in a small file at its root
             string pinned = Path.Combine(Root(), "PINNED");
             if (File.Exists(pinned)) { var w = File.ReadAllText(pinned).Trim().Split(' '); return $"{w[1]} (pinned at commit {w[0]})"; }
+            // a copy of a commit's files with no pin file (the push check): PROOF_COMMIT names the commit when the caller sets it
+            string named = Environment.GetEnvironmentVariable("PROOF_COMMIT");
+            if (!string.IsNullOrEmpty(named)) return $"of commit {named}";
             try
             {
                 var psi = new ProcessStartInfo("git", $"-C \"{Root()}\" log -1 --format=%h -- content") { RedirectStandardOutput = true, UseShellExecute = false };
                 using var pr = Process.Start(psi); string h = pr.StandardOutput.ReadToEnd().Trim(); pr.WaitForExit();
+                if (h == "") return "of a copy of a commit's files (no commit id given: set PROOF_COMMIT)";
                 return h + (Path.GetFullPath(content) == Path.GetFullPath(Path.Combine(Root(), "content")) ? "" : " (a copy with a test wave)");
             }
             catch { return "unknown"; }

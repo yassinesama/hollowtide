@@ -10,10 +10,10 @@ namespace Hollowtide.Sim.Tests.Game
     // The game state saved whole (11 Nov 2026): Continue in an instant instead of replaying every tick.
     public class SnapshotTests
     {
-        static SimOptions Keep => new SimOptions { FireCannotGoOut = true };
+        internal static SimOptions Keep => new SimOptions { FireCannotGoOut = true };
 
         /// <summary>A game a bot has played into its first night: buildings, belts, units, enemies on the way, a wave still coming out.</summary>
-        static Hollowtide.Game.Sim Played(out Bot bot)
+        internal static Hollowtide.Game.Sim Played(out Bot bot)
         {
             var sim = Hollowtide.Game.Sim.Create(G.Map(), G.Content(), 7, Keep);
             bot = new Bot(sim);
@@ -129,27 +129,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void Loading_takes_well_under_a_second()
-        {
-            var sim = Played(out _);
-            var bytes = sim.SaveState();
-            Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);              // the first read builds the type caches
-            // 12 Nov: the best of three loads, so a busy Mac (his game open beside the tests) does not fail it; a slow load is slow every time.
-            double best = double.MaxValue;
-            Hollowtide.Game.Sim back = null;
-            for (int i = 0; i < 3; i++)
-            {
-                var clock = Stopwatch.StartNew();
-                back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, Keep);
-                clock.Stop();
-                best = System.Math.Min(best, clock.Elapsed.TotalSeconds);
-            }
-            Assert.Equal(sim.Hash(), back.Hash());
-            Assert.True(best < 1.0, $"{best:0.00} s at best of three for {bytes.Length / 1024} KB");
-            Assert.True(bytes.Length < 8 * 1024 * 1024, $"{bytes.Length / 1024} KB is a lot to write at every dawn");
-        }
-
-        [Fact]
         public void The_state_copies_arrays_the_way_unity_allows_and_a_game_with_units_saves()
         {
             // 13 Nov (world): the app's dawn save threw "Object must be an array of primitives": Unity will not block copy an enum array, .NET
@@ -233,6 +212,32 @@ namespace Hollowtide.Sim.Tests.Game
             grown.Enemies["runner_twin"] = grown.Enemies["runner"].DeepClone();                // content with one more enemy kind
             var e = Assert.Throws<SnapshotRefused>(() => Hollowtide.Game.Sim.ResumeState(G.Map(), grown, bytes, Keep));
             Assert.StartsWith("old_save", e.Message);
+        }
+    }
+
+    /// <summary>The loading time, timed: alone, never beside the parallel tests (a busy test run made it red, 22 Nov).</summary>
+    [Collection(Alone.Name)]
+    public class SnapshotLoadTimeTests
+    {
+        [Fact]
+        public void Loading_takes_well_under_a_second()
+        {
+            var sim = SnapshotTests.Played(out _);
+            var bytes = sim.SaveState();
+            Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, SnapshotTests.Keep);              // the first read builds the type caches
+            // 12 Nov: the best of three loads, so a busy Mac (his game open beside the tests) does not fail it; a slow load is slow every time.
+            double best = double.MaxValue;
+            Hollowtide.Game.Sim back = null;
+            for (int i = 0; i < 3; i++)
+            {
+                var clock = Stopwatch.StartNew();
+                back = Hollowtide.Game.Sim.ResumeState(G.Map(), G.Content(), bytes, SnapshotTests.Keep);
+                clock.Stop();
+                best = System.Math.Min(best, clock.Elapsed.TotalSeconds);
+            }
+            Assert.Equal(sim.Hash(), back.Hash());
+            Assert.True(best < 1.0, $"{best:0.00} s at best of three for {bytes.Length / 1024} KB");
+            Assert.True(bytes.Length < 8 * 1024 * 1024, $"{bytes.Length / 1024} KB is a lot to write at every dawn");
         }
     }
 }

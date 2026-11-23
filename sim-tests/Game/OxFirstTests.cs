@@ -46,10 +46,10 @@ namespace Hollowtide.Sim.Tests.Game
             while (next < cmds.Count && cmds[next].tick < sim.TickCount) next++;
             int end = cmds[cmds.Count - 1].tick + 20 * 60;
             int ready = 0, charges = 0;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            int budget = end - sim.TickCount + 20;   // a tick budget, not the clock (22 Nov): every turn moves the game on a tick or ends the loop
             while (sim.TickCount < end && sim.State.Outcome == Outcome.Running)
             {
-                Assert.True(clock.Elapsed.TotalSeconds < 240, $"rules {rules}: stuck at tick {sim.TickCount}");
+                Assert.True(--budget >= 0, $"rules {rules}: stuck at tick {sim.TickCount}");
                 while (next < cmds.Count && cmds[next].tick <= sim.TickCount) sim.Apply(cmds[next++].cmd);
                 int was = sim.TickCount;
                 var evs = sim.Tick().ToArray();

@@ -282,20 +282,6 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         [Fact]
-        public void The_range_starts_in_well_under_a_second()
-        {
-            // 19 Nov night (world: "world made 2527 ms" on the Range, the game seemed frozen): its 225 rock outlines each tested all 400,000
-            // cells; now each tests the cells under its own outline (956 ms here before, about 150 after; Unity's runtime is slower)
-            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
-            var gc = GameContent.Build(G.RealContent());
-            Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions());   // warm up
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions());
-            output.WriteLine($"range made in {sw.ElapsedMilliseconds} ms");
-            Assert.True(sw.ElapsedMilliseconds < 500, $"{sw.ElapsedMilliseconds} ms");
-        }
-
-        [Fact]
         public void Without_lanes_nothing_comes()
         {
             var j = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.ContentDir, "maps", "test-flat-arena.json")));
@@ -379,6 +365,28 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.False(back.ResumeDiffers);
             for (int i = 0; i < 200; i++) { sim.Tick(); back.Tick(); }
             Assert.Equal(sim.Hash(), back.Hash());
+        }
+    }
+
+    /// <summary>The Range's start, timed: alone, never beside the parallel tests (22 Nov).</summary>
+    [Collection(Alone.Name)]
+    public class RangeStartTimeTests
+    {
+        readonly ITestOutputHelper output;
+        public RangeStartTimeTests(ITestOutputHelper output) { this.output = output; }
+
+        [Fact]
+        public void The_range_starts_in_well_under_a_second()
+        {
+            // 19 Nov night (world: "world made 2527 ms" on the Range, the game seemed frozen): its 225 rock outlines each tested all 400,000
+            // cells; now each tests the cells under its own outline (956 ms here before, about 150 after; Unity's runtime is slower)
+            var map = MapData.FromFile(Path.Combine(Fixtures.ContentDir, "maps", "range.json"));
+            var gc = GameContent.Build(G.RealContent());
+            Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions());   // warm up
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            Hollowtide.Game.Sim.Create(map, gc, 1, new SimOptions());
+            output.WriteLine($"range made in {sw.ElapsedMilliseconds} ms");
+            Assert.True(sw.ElapsedMilliseconds < 500, $"{sw.ElapsedMilliseconds} ms");
         }
     }
 }

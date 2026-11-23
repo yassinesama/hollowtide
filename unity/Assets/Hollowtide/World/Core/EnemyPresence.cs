@@ -292,7 +292,7 @@ namespace Hollowtide.World
         /// <summary>A live enemy's mesh parts as drawn this frame, by its slot, from whichever drawer draws it; empty when none does.</summary>
         public static void EnemyParts(int slot, List<(Mesh mesh, Matrix4x4 place)> into)
         {
-            into.Clear(); baked = 0;
+            into.Clear(); baked = 0; PartNames.Clear();
             if (shown.TryGetValue(slot, out var posed) && posed != null && posed.activeInHierarchy) { RendererParts(posed.transform, into); return; }
             foreach (var s in partSources) if (s(slot, into)) return;
         }
@@ -307,6 +307,8 @@ namespace Hollowtide.World
             return true;
         }
         /// <summary>Every renderer under a model as drawn: a plain mesh with its world placing, a skinned one baked as posed now.</summary>
+        /// <summary>The renderer name of each part EnemyParts last gave, in its order (the sinking scene names the part that dips).</summary>
+        public static readonly List<string> PartNames = new List<string>();
         public static void RendererParts(Transform root, List<(Mesh mesh, Matrix4x4 place)> into)
         {
             foreach (var r in root.GetComponentsInChildren<Renderer>())
@@ -316,9 +318,9 @@ namespace Hollowtide.World
                 {
                     if (baked == bakes.Count) bakes.Add(new Mesh { name = "sinking check bake" });
                     var m = bakes[baked++];
-                    into.Add((m, BakeDrawn(sk, m)));
+                    into.Add((m, BakeDrawn(sk, m))); PartNames.Add(r.name);
                 }
-                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) into.Add((mf.sharedMesh, r.transform.localToWorldMatrix));
+                else if (r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) { into.Add((mf.sharedMesh, r.transform.localToWorldMatrix)); PartNames.Add(r.name); }
             }
         }
         static readonly List<Mesh> bakes = new List<Mesh>();

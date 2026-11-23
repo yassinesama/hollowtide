@@ -2450,6 +2450,18 @@ namespace Hollowtide.World
                     {
                         EnemyPresence.EnemyParts(foundSlot, liveMeshes);
                         Debug.Log($"parade {scene} picture of {found.What}: slot {foundSlot} alive {Cur.Enemies.Alive[foundSlot]}, {liveMeshes.Count} parts drawn at the picture");
+                        // 23 Nov (the blue archer 9 cm under, cause not found by reading): each part's lowest point against the ground under it.
+                        var lows = new List<string>(); var vs = new List<Vector3>();
+                        for (int i = 0; i < liveMeshes.Count; i++)
+                        {
+                            var (pm, pl) = liveMeshes[i];
+                            if (pm == null || !pm.isReadable) continue;
+                            pm.GetVertices(vs); float under = float.MinValue; Vector3 at = default;
+                            foreach (var v in vs) { var w = pl.MultiplyPoint3x4(v); float d = Ground.At(w.x, w.z) - w.y; if (d > under) { under = d; at = w; } }
+                            string pn = i < EnemyPresence.PartNames.Count ? EnemyPresence.PartNames[i] : "?";
+                            lows.Add($"{pn} {under * 100f:+0;-0} cm at height {at.y:0.00}");
+                        }
+                        Debug.Log($"parade {scene} parts of {found.What}, how far each reaches under the ground (+ is under): {string.Join("; ", lows)}");
                         foundSlot = -1;
                     }
                     bool back = found.Under == "his back" || found.Under == "air off his back";

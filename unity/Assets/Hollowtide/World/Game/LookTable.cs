@@ -214,10 +214,9 @@ namespace Hollowtide.World
                 {
                     m.HasGait = true;
                     m.Period = F(g, "period", 1.5f); m.Thigh = F(g, "thigh", 20f); m.Knee = F(g, "knee", 30f); m.Arm = F(g, "arm", 0f);
-                    // Leg lengths are metres of the drawn body, so a "like" kind drawn smaller has shorter legs (23 Nov: the blue archer at
-                    // 0.66 walked on the red one's legs and sank 9 cm, sinking scene).
-                    float legs = SizeShare(kind);
-                    m.L1 = F(g, "l1", 0.4f) * legs; m.L2 = F(g, "l2", 0.4f) * legs; m.ArmL = Flag(g, "armL"); m.ArmR = Flag(g, "armR");
+                    // Leg lengths are in the body's own units (the hips move in their parent's frame, which carries the body's scale), so a
+                    // "like" kind drawn smaller needs no change here (b293e7e7 scaled them twice; reverted 23 Nov).
+                    m.L1 = F(g, "l1", 0.4f); m.L2 = F(g, "l2", 0.4f); m.ArmL = Flag(g, "armL"); m.ArmR = Flag(g, "armR");
                     m.Up = Turns(g["up"]); m.Hit = Turns(g["hit"]);
                 }
                 m.Heavy = Flag(o, "heavy"); m.Shield = Flag(o, "shield"); m.Bow = Flag(o, "bow"); m.Crossbow = Flag(o, "crossbow");
@@ -226,7 +225,6 @@ namespace Hollowtide.World
                 m.Follow = F(o, "follow", 6f); m.FollowWalk = F(o, "followWalk", -1f);
                 m.DeathEvent = (string)o["deathEvent"];
             }
-            if (ContentSize == null) return m;   // the sizes are not known yet: not kept, asked again later
             return motions[kind] = m;
         }
 

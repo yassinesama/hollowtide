@@ -103,12 +103,15 @@ namespace Hollowtide.ConceptLearner
             Directory.CreateDirectory(Path.Combine(dir, "maps"));
             foreach (var f in Directory.GetFiles(content, "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), true);
             var map = JObject.Parse(File.ReadAllText(Path.Combine(content, "maps", Games.Map + ".json")));
-            var night = (JObject)((JArray)map["waves"]["nights"])[0];
-            var rifts = (JObject)night["byRift"];
-            string open = rifts.Properties().First(p => ((JArray)p.Value).Count > 0).Name;
-            foreach (var p in rifts.Properties().ToList()) rifts[p.Name] = new JArray();
-            rifts[open] = new JArray(groups.Select(g => new JObject { ["enemy"] = g.enemy, ["count"] = g.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = g.delay }));
-            night.Remove("day");
+            if (groups != null)   // null: night 1 stays as the content has it
+            {
+                var night = (JObject)((JArray)map["waves"]["nights"])[0];
+                var rifts = (JObject)night["byRift"];
+                string open = rifts.Properties().First(p => ((JArray)p.Value).Count > 0).Name;
+                foreach (var p in rifts.Properties().ToList()) rifts[p.Name] = new JArray();
+                rifts[open] = new JArray(groups.Select(g => new JObject { ["enemy"] = g.enemy, ["count"] = g.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = g.delay }));
+                night.Remove("day");
+            }
             if (pile > 0) map["startPile"] = new JObject { ["wood"] = pile, ["plank"] = pile / 6 };
             if (map["prebuilt"] is JObject pre)
             {
@@ -171,9 +174,7 @@ namespace Hollowtide.ConceptLearner
             var dirs = tweaks.Select(t => t == "none" || t.StartsWith("cap=") ? content : Program.Tweaked(content, t)).ToArray();
             Parallel.For(0, tweaks.Length, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i =>
             {
-                var plan = Games.BasePlan();
-                plan.Hero = "fight";
-                plan.Allow = new HashSet<string> { "lumber_camp" };
+                var plan = EcoPlan();
                 int cap = tweaks[i].StartsWith("cap=") ? int.Parse(tweaks[i].Substring(4)) : 0;   // "cap=3": no more camps once 3 stand
                 plan.Scorer = (bot, need) => need == "need:income" && (cap == 0 || Policy.Extractors(bot.Game) < cap) ? 2 : -1;
                 var r = Tournament.Play(dirs[i], ContentSet.FromDirectory(dirs[i]), "concept", Games.Map, 1, 2, plan: plan);
@@ -194,10 +195,24 @@ namespace Hollowtide.ConceptLearner
             return 0;
         }
 
-        static string Timed(string contentDir, string wave, string kind, int towers)
+        static PlanBot.Plan EcoPlan() { var p = Games.BasePlan(); p.Hero = "fight"; p.Allow = new HashSet<string> { "lumber_camp" }; return p; }
+        /// <summary>The pure economy play on a content: wood into the pile on day 1 and on day 2 (-1 when the night before was lost).</summary>
+        public static (int day1, int day2) EcoWood(string contentDir)
+        {
+            var plan = EcoPlan();
+            plan.Scorer = (bot, need) => need == "need:income" ? 2 : -1;
+            var r = Tournament.Play(contentDir, ContentSet.FromDirectory(contentDir), "concept", Games.Map, 1, 2, plan: plan);
+            int Day(int n) => r.Nights.FirstOrDefault(y => y.Night == n)?.PileAdded ?? -1;
+            return (Day(1), Day(2));
+        }
+
+        /// <summary>The numbers of the last Timed run on this thread, for the balance rules.</summary>
+        [ThreadStatic] public static (double fire, int wallsLost, double wallTaken, double seconds, bool fell) LastTimed;
+        public static string Timed(string contentDir, string wave, string kind, int towers)
         {
             var plan = Games.BasePlan();
             plan.Allow = new HashSet<string> { "lumber_camp", kind };
+            plan.Hero = "extra";
             var rec = new Recorder { Light = true };
             int nightStart = -1, first = -1, last = -1, looks = 0, lastLook = -1, peak = 0, prev = 0, left = 0; bool wasAlive = false;
             var emptyAt = new List<double>();
@@ -231,6 +246,7 @@ namespace Hollowtide.ConceptLearner
             if (n == null || b == null) return $"{wave} | {kind} | {towers} | no night played";
             double every = looks > 1 && nightStart >= 0 ? (lastLook - nightStart) / 20.0 / looks : 0;
             string time = r.LostNight > 0 ? "the fire fell" : first < 0 ? "no tower had a target" : last > first ? ((last - first) / 20.0).ToString("0") : "none died";
+            LastTimed = (n.CoreDamage, b.WallsLost, b.WallsTaken, r.LostNight == 0 && last > first && first >= 0 ? (last - first) / 20.0 : -1, r.LostNight > 0);
             return $"{wave} | {kind} | {towers} | {b.Towers.Values.Count(t => t.Shots > 0)} of {b.Towers.Count} | {time} | {left} | {string.Join(" ", emptyAt.Select(t => t.ToString("0")))} | {b.WallsTaken:0} | {b.WallsLost} | {n.CoreDamage:0} | {Games.TowerKills(n)} | {every:0.0} | stuck monsters the game saw: {(r.Stuck.Count == 0 ? "none" : string.Join("; ", r.Stuck.Skip(Math.Max(0, r.Stuck.Count - 2))))} | towers (place, shots, seconds empty): {string.Join("; ", b.Towers.Values.Select(t => $"({t.At.x:0.#},{t.At.y:0.#}) {t.Shots} {t.EmptySeconds}"))}";
         }
 

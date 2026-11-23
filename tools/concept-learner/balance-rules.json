@@ -1,0 +1,80 @@
+[
+ {
+  "id": "night1-two-towers",
+  "date": "2026-11-23",
+  "words": "Make it so with 2 towers, it is a win, no wall destroyed.",
+  "way": "BENCH",
+  "measure": "night1-towers",
+  "towers": 2,
+  "expect": "clean",
+  "what": "night 1 as the content has it, 2 fed arrow towers behind the map's wall, hero not attacking: no damage to the fire, no wall piece lost"
+ },
+ {
+  "id": "night1-one-tower",
+  "date": "2026-11-23",
+  "words": "1 tower should NOT pass clean (otherwise it is too easy).",
+  "way": "BENCH",
+  "measure": "night1-towers",
+  "towers": 1,
+  "expect": "not clean",
+  "what": "the same with 1 tower: the fire is hurt or a wall piece falls"
+ },
+ {
+  "id": "volley-clears-swarm",
+  "date": "2026-11-23",
+  "words": "If the volley cleans the swarm in 5 sec instead of 30 from the others, the wall takes less dmg.",
+  "way": "BENCH",
+  "measure": "tower-speed",
+  "wave": "runner:20@0",
+  "towers": 2,
+  "fastest": "volley_tower",
+  "what": "20 runners held at the wall, 2 towers of each kind fed with wood: the volley tower has the shortest time from first target to last kill"
+ },
+ {
+  "id": "ballista-clears-big",
+  "date": "2026-11-23",
+  "words": "the ballista is fastest on the big ones",
+  "way": "BENCH",
+  "measure": "tower-speed",
+  "wave": "husk:3@0",
+  "towers": 2,
+  "fastest": "ballista_mast",
+  "what": "3 husks held at the wall, 2 towers of each kind: the ballista has the shortest time"
+ },
+ {
+  "id": "economy-reaches-stone-day-2",
+  "date": "2026-11-23",
+  "words": "stone can be reached day 2 let's say but if they don't build tower at all.",
+  "way": "BENCH",
+  "measure": "economy-ceiling",
+  "rows": [
+   "sawmill",
+   "mine",
+   "mason"
+  ],
+  "notBeforeDay": 2,
+  "byDay": 2,
+  "what": "only lumber camps, the hero fighting: the wood earned pays the makers of stone (the rows listed, planks priced at the sawmill's rate) during day 2, not during day 1"
+ },
+ {
+  "id": "balanced-wood-left",
+  "date": "2026-11-23",
+  "words": "a perfect player 4 camps, 3 fed arrow towers and 200 to 300 wood left, so about 1,000 wood earned over day 1",
+  "way": "BRAIN",
+  "measure": "balanced-wood",
+  "leftMin": 200,
+  "leftMax": 300,
+  "earnedMin": 800,
+  "earnedMax": 1200,
+  "what": "the trained chooser on night 1: wood left at nightfall and wood into the pile over day 1"
+ },
+ {
+  "id": "no-camp-delivers-nothing",
+  "date": "2026-11-23",
+  "words": "a maker built for a return that delivers 0 means something is wrong",
+  "way": "BRAIN",
+  "measure": "camps-joined",
+  "max": 0,
+  "what": "the trained chooser's test games: camps and makers not joined to anything at dusk"
+ }
+]

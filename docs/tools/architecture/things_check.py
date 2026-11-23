@@ -58,6 +58,7 @@ def context():
     return {
         "unknown": open(unknown, "rb").read() if os.path.exists(unknown) else None,
         "look_rows": look_rows,
+        "look_sections": {s: looks_all.get(s, {}) for s in ("clips", "effects")},
         "building_looks": looks_all.get("buildings", {}),
         "unit_looks": looks_all.get("units", {}),
         "belt_shapes": looks_all.get("beltShapes", []),
@@ -217,6 +218,12 @@ def look(kind, tid, row, spec, ctx):
     row, why = resolved_look(ctx["look_rows"], tid)
     if why:
         return (False, why)
+    like = ctx["look_rows"].get(tid, {}).get("like")
+    if like:   # 23 Nov (world 8f13eb3e): "like" covers sounds and effects too, so a copied row says nothing and drifts from the parent
+        same = [s for s in ("clips", "effects") if tid in ctx["look_sections"].get(s, {})
+                and ctx["look_sections"][s][tid] == ctx["look_sections"][s].get(like)]
+        if same:
+            return (False, f"its {' and '.join(same)} row is a copy of {like}'s: take it out, \"like\" gives it (keep only words that differ)")
     if row and row.get("by") in ("crowd", "creature", "boss"):
         like = ctx["look_rows"].get(tid, {}).get("like")
         return (True, "its row in the look table (World/Looks.json): drawn by the " + row["by"] + " code" + (f", like {like}" if like else ""))

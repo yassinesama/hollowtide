@@ -122,6 +122,14 @@ def import_folder(root, folder, new_id=None):
     wrote = []
     insert_row(os.path.join(root, ENEMIES), None, tid, thing["rules"])
     wrote.append(ENEMIES)
+    looks_now = load(root, LOOKS)
+    parent = thing["id"]
+    if new_id and new_id != parent and parent in looks_now.get("enemies", {}):
+        # 23 Nov (world 8f13eb3e: "like" covers the look, its sounds and its effects): a copy of a kind already in this game is ONE
+        # look line, {"like": parent}; it is drawn at the ratio of the two content sizes and lays its own words over the parent's later.
+        insert_row(os.path.join(root, LOOKS), "enemies", tid, {"like": parent})
+        wrote.append(f"{LOOKS} enemies (like {parent})")
+        thing = dict(thing, look=None, effects=None, clips=None)
     for key, section in (("look", "enemies"), ("effects", "effects"), ("clips", "clips")):
         if thing.get(key):
             insert_row(os.path.join(root, LOOKS), section, tid, thing[key])

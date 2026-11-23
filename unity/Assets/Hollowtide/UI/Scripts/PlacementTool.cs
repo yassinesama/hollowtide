@@ -360,9 +360,19 @@ namespace Hollowtide.UI
 
             p = PointSpot(ground.Value, game);
             UiCommand cmd = PointCommand(p);
-            ShowSpot(p, cmd, game);
             bool place = ConfirmMode ? confirmRequested : input.leftDown && !input.overUi;
             confirmRequested = false;
+            // At its cap (rules 109; 23 Nov, camp-cap: "red the whole time and say 4/4"): no question to the game, a click places nothing.
+            if (MovingId == 0 && game.State.buildCaps.TryGetValue(Row.kind, out var cap) && cap.Full)
+            {
+                DrawPointGhost(p, RedGhost);
+                GhostTop = Ghost.Foot(p, Row.size / 2f, Row.height + 0.4f);
+                CursorText = ReasonWords.CapGhost(Row.label, cap.have, cap.cap, cap.next); CursorColor = UiKit.Bad;
+                if (place) OnCapRefused?.Invoke(Row.kind, ReasonWords.CapFull(cap.have, cap.cap, cap.next));
+                ghost.End(); WallLooks.End();
+                return;
+            }
+            ShowSpot(p, cmd, game);
             if (place)
             {
                 if (cmd is PlaceWall gw) { var g = new Pending { line = true, size = 0.6f, height = 1.6f }; g.pts.Add(gw.from); g.pts.Add(gw.to); SendNow(game, cmd, p, g); }
@@ -371,6 +381,9 @@ namespace Hollowtide.UI
             }
             ghost.End(); WallLooks.End();
         }
+
+        // A click with a kind at its cap: its kind and the words ("4 of 4 built, grow the fire for more"). HollowtideUI says them.
+        public static System.Action<string, string> OnCapRefused;
 
         // ----- drag to lay a row, one per tile -----
         // Same gesture as the belt: press, drag, and nothing is laid before the button lifts. The

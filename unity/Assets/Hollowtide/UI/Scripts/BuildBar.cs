@@ -35,8 +35,8 @@ namespace Hollowtide.UI
             public Text count;              // "2/4" for a kind with a cap (rules 109), empty without one
         }
 
-        // A kind with a cap (rules 109, State.BuildCap): its "have/cap" on the button, and at the cap it greys like a short one and
-        // a press says "4 of 4 built, grow the fire for more" (feed-the-towers-core, 23 Nov).
+        // A kind with a cap (rules 109, State.BuildCap): its "have/cap" on the button, red at the cap. The button stays live (23 Nov,
+        // camp-cap: not a dead grey button): picking it up shows a red ghost with "4/4", and a click places nothing (PlacementTool).
         static bool Full(UiState s, string kind) => s != null && kind != null && s.buildCaps.TryGetValue(kind, out var c) && c.Full;
         static string CapCount(UiState s, string kind) => s != null && kind != null && s.buildCaps.TryGetValue(kind, out var c) ? ReasonWords.CapCount(c.have, c.cap) : "";
 
@@ -88,16 +88,19 @@ namespace Hollowtide.UI
                 {
                     if (IsTool(r) || !catalog.Unlocked(r.kind)) continue;
                     anyOpen = true;
-                    if (Missing(r, state, catalog, out _) == null && !Full(state, r.kind)) { anyPays = true; break; }
+                    if (Missing(r, state, catalog, out _) == null) { anyPays = true; break; }
                 }
                 s.allShort = anyOpen && !anyPays;
                 string miss = s.open && s.row != null && !IsTool(s.row) ? Missing(s.row, state, catalog, out _) : null;
-                bool full = s.open && s.row != null && !IsTool(s.row) && Full(state, s.row.kind);
                 if (s.need != null) ShowNeed(s.need, miss);
-                if (s.icon != null && s.row != null && s.open && !IsTool(s.row)) s.icon.color = miss != null || full ? ShortIcon : s.iconColor;
-                s.shortNow = miss != null || full;
-                if (s.name != null && s.open) s.name.color = miss != null || full ? UiKit.TextDim : UiKit.Text;
-                if (s.count != null) s.count.text = s.open && s.row != null ? CapCount(state, s.row.kind) : "";
+                if (s.icon != null && s.row != null && s.open && !IsTool(s.row)) s.icon.color = miss != null ? ShortIcon : s.iconColor;
+                s.shortNow = miss != null;
+                if (s.name != null && s.open) s.name.color = miss != null ? UiKit.TextDim : UiKit.Text;
+                if (s.count != null)
+                {
+                    s.count.text = s.open && s.row != null ? CapCount(state, s.row.kind) : "";
+                    s.count.color = s.row != null && Full(state, s.row.kind) ? UiKit.Bad : UiKit.Gold;
+                }
             }
         }
         // A member the pile cannot pay, picked by a click or a key (19 Nov, design: one behaviour): nothing in hand, the one line of
@@ -105,7 +108,6 @@ namespace Hollowtide.UI
         public bool RefuseShort(BarRow row)
         {
             if (row == null || IsTool(row) || lastState == null || !catalog.Unlocked(row.kind)) return false;
-            if (lastState.buildCaps.TryGetValue(row.kind, out var cap) && cap.Full) { OnShort?.Invoke(ReasonWords.CapFull(cap.have, cap.cap, cap.next)); return true; }
             string miss = Missing(row, lastState, catalog, out int shortBy);
             if (miss == null) return false;
             OnShort?.Invoke(ShortWords(row, miss, shortBy));
@@ -363,11 +365,11 @@ namespace Hollowtide.UI
                 else UiIcons.Apply(e.icon, UiIcons.Group.Buildings, e.row.kind, e.row.icon);
                 if (!open) e.icon.color = LockedIcon;
                 string miss = open && !IsTool(e.row) ? Missing(e.row, state, catalog, out _) : null;
-                bool full = open && !IsTool(e.row) && Full(state, e.row.kind);
-                if (miss != null || full) e.icon.color = ShortIcon;
+                if (miss != null) e.icon.color = ShortIcon;
                 ShowNeed(e.need, miss);
-                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : NewGlow(e.row.kind) ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : miss != null || full ? UiKit.TextDim : UiKit.Text;
+                e.name.color = !open ? UiKit.TextDim : e.row == (Active ?? listFor.row) ? UiKit.Gold : NewGlow(e.row.kind) ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : miss != null ? UiKit.TextDim : UiKit.Text;
                 string count = open ? CapCount(state, e.row.kind) : "";
+                if (count.Length > 0 && Full(state, e.row.kind)) count = "<color=#" + ColorUtility.ToHtmlStringRGB(UiKit.Bad) + ">" + count + "</color>";
                 string words = BarKeys.Highlighted(e.row) + (count.Length > 0 ? "  " + count : "");
                 if (e.name.text != words) e.name.text = words;
             }

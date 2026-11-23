@@ -39,7 +39,9 @@ namespace Hollowtide.UI
             wave.OnFind = p => OnMinimapGo?.Invoke(p);
             sizeCard = new SizeCard(safeRoot, Catalog);
             bar = new BuildBar(safeRoot, Catalog, PickRow, IsTouch);
-            BuildBar.OnShort = w => { Say(w); Refused("short", null); };   // a greyed member pressed (19 Nov)
+            BuildBar.OnShort = w => { Say(w, UiKit.Bad); Refused("short", null); };   // a greyed member pressed (19 Nov), in red (23 Nov)
+            // A click with a capped kind at its cap (23 Nov, camp-cap): nothing is placed, the words in red until the cap rises.
+            PlacementTool.OnCapRefused = (kind, w) => { Say(w, UiKit.Bad); capToastFor = kind; Refused("at_limit", null); };
             builtRing = Catalog.maxRing;
             BuildSelectionAndCards();
             admin = new AdminPanel(safeRoot, Catalog, 50f, bar.Root.sizeDelta.y + 14f, () => Game.State,

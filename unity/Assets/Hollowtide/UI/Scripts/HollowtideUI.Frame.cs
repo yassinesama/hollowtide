@@ -196,6 +196,7 @@ namespace Hollowtide.UI
                 if (keyed != null && !bar.RefuseShort(keyed)) PickRow(keyed);   // a key on a greyed member: as a click (19 Nov)
             }
             if (Input.GetKeyDown(KeyCode.F12)) SaveScreenshot();
+            ClearCapToast(Game.State);
             ToastFrame();
             if (input.admin) admin.Toggle();
         }

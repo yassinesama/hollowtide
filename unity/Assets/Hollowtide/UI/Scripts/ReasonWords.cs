@@ -194,6 +194,9 @@ namespace Hollowtide.UI
         // more, else "4 of 4 built".
         public static string CapFull(int have, int cap, int next) => have + " of " + cap + " built" + (next > cap ? ", grow the fire for more" : "");
 
+        // Beside the placing ghost of a kind at its cap: "Lumber camp 4/4: grow the fire for more", else "...: no more can be built".
+        public static string CapGhost(string label, int have, int cap, int next) => label + " " + CapCount(have, cap) + (next > cap ? ": grow the fire for more" : ": no more can be built");
+
         // "Builds in 4 s", or nothing while the row has no time.
         public static string BuildTime(float seconds) => seconds > 0f ? "Builds in " + System.Math.Ceiling(seconds) + " s" : "";
 

@@ -836,7 +836,7 @@ namespace Hollowtide.UI
                 string pose = Game?.CameraPose ?? (cam != null ? "camera at " + cam.transform.position.ToString("F1") + ", angles " + cam.transform.eulerAngles.ToString("F1") : "camera unknown");
                 Debug.Log("[ui] screenshot " + file + "  " + pose);   // the pose too, so a picture can be taken again from his spot
                 ToastFrame();
-                toast.text = "Saved";
+                toast.text = "Saved"; toast.color = UiKit.Gold; FitToast(); capToastFor = null;
                 toastShowAt = Time.unscaledTime + 0.15f;   // after the capture, so the toast is not in the picture
                 toastUntil = toastShowAt + 1.5f;
             }
@@ -906,11 +906,16 @@ namespace Hollowtide.UI
 
         // A short word in the middle of the screen, the same place F12 says Saved.
         string heldToast;   // a toast waiting while a mission shows big
-        void Say(string words)
+        // A refusal says it in red (23 Nov, camp-cap: "it should be red"); anything else in gold.
+        void Say(string words) => Say(words, UiKit.Gold);
+        void Say(string words, Color color)
         {
+            capToastFor = null;
             if (questLog != null && questLog.Plan.HoldsOthers) { heldToast = words; return; }
             ToastFrame();
             toast.text = words;
+            toast.color = color;
+            FitToast();
             toast.transform.SetAsLastSibling();   // above the ember tree and the menus
             toastShowAt = Time.unscaledTime;
             toastUntil = toastShowAt + 2f;
@@ -1085,6 +1090,26 @@ namespace Hollowtide.UI
                 MessageScreenRect = new Rect(corners[0].x, corners[0].y, corners[2].x - corners[0].x, corners[2].y - corners[0].y);
             }
             else MessageScreenRect = null;
+        }
+
+        // The line is as wide as its words (23 Nov, camp-cap: "4 OF" hung outside a 200 wide box), up to the screen less a margin,
+        // where it wraps onto more lines; the plate follows it in ToastFrame.
+        void FitToast()
+        {
+            float most = Mathf.Max(200f, safeRoot.rect.width - 120f);
+            toast.horizontalOverflow = HorizontalWrapMode.Wrap;
+            toast.rectTransform.sizeDelta = new Vector2(Mathf.Min(toast.preferredWidth + 8f, most), 30f);
+            toast.rectTransform.sizeDelta = new Vector2(toast.rectTransform.sizeDelta.x, Mathf.Max(30f, toast.preferredHeight + 4f));
+        }
+
+        // A cap refusal's message goes as soon as that kind is no longer full (the fire grew: "4/7", no old "4 of 4 built").
+        string capToastFor;
+        void ClearCapToast(UiState s)
+        {
+            if (capToastFor == null) return;
+            if (s.buildCaps.TryGetValue(capToastFor, out var c) && c.Full) return;
+            capToastFor = null;
+            toastUntil = Mathf.Min(toastUntil, Time.unscaledTime);
         }
 
         // The floating message's box in screen pixels while it shows, null otherwise. World hides its tags that overlap it.

@@ -52,7 +52,7 @@ if [ "$rules_needed" = 1 ] && [ -f "$root/tools/concept-learner/chunk.sh" ]; the
   sha=$(awk '$2 !~ /^0+$/ {s=$2} END {print s}' "$root/unity/Logs/.push-refs" 2>/dev/null); [ -z "$sha" ] && sha=HEAD
   pushed=$(mktemp -d "${TMPDIR:-/tmp}/ht-push-rules-XXXXXX")
   if git -C "$root" archive "$sha" sim tools/headless tools/concept-learner content | tar -x -C "$pushed"; then
-    r=$(PROOF_SRC="$pushed" bash "$root/tools/concept-learner/chunk.sh" rules --content "$pushed/content" 2>&1); rc=$?
+    r=$(PROOF_SRC="$pushed" PROOF_COMMIT="${sha:0:8}" bash "$root/tools/concept-learner/chunk.sh" rules --content "$pushed/content" 2>&1); rc=$?
   else
     r="could not take the pushed commit's files (git archive $sha)"; rc=1
   fi

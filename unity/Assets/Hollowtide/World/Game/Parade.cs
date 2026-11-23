@@ -123,6 +123,7 @@ namespace Hollowtide.World
                 "sinking" => SinkingScene(),
                 "meteor" => MeteorScene(),
                 "nightmend" => NightMendScene(),
+                "twoarchers" => TwoArchersScene(),
                 "ghostground" => GhostGroundScene(),
                 "beltramp" => BeltRampScene(),
                 "pausequiet" => PauseQuietScene(),
@@ -2130,6 +2131,39 @@ namespace Hollowtide.World
             Check("both end whole with the scaffold gone", Hp(tower) > 0.99f && Hp(wall) > 0.99f && wg.Buildings.FrameTop(tower) == 0f && wg.Buildings.ShownHeight(tower) > 0.99f,
                 $"tower {towerHp0:0.00} then {mid:0.00} then {Hp(tower):0.00}, wall {wallHp0:0.00} then {Hp(wall):0.00}; scaffold top {wg.Buildings.FrameTop(tower):0.0}");
             yield return PhotoAround(dir, "3-tower-mended", WorldKit.ToWorld(spot.x, spot.y) + Vector3.up * 2f, 14f);
+        }
+
+        // twoarchers (cards two-archers and baby-runner, 23 Nov): runner, baby runner, red archer and blue archer in one row, 2.5 m apart,
+        // pictured from four sides. The baby runner and the blue archer are "like" rows (their parent's look at the ratio of the content
+        // sizes); the red archer is the bone archer with its blue hood repainted, the blue one keeps the blue.
+        IEnumerator TwoArchersScene()
+        {
+            // parade limit: 90
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            yield return new WaitForSeconds(0.5f);
+            var kinds = new[] { "runner", "runner_baby", "bone_archer", "bone_archer_blue" };
+            var names = runner.Sim.EnemyNames; var have = new List<string>();
+            foreach (var k in kinds) for (int i = 0; i < names.Count; i++) if (names[i] == k) have.Add(k);
+            Check("the four kinds are in this run", have.Count == 4, "found: " + string.Join(", ", have));
+            if (have.Count < 4) yield break;
+            float babyShare = LookTable.SizeShare("runner_baby"), blueShare = LookTable.SizeShare("bone_archer_blue");
+            bool redPaint = LookTable.Repaint("bone_archer", out _, out _, out _), bluePaint = LookTable.Repaint("bone_archer_blue", out _, out _, out _);
+            Check("the baby runner and the blue archer are drawn smaller by their content sizes, only the red one repainted",
+                babyShare > 0.4f && babyShare < 0.95f && blueShare > 0.4f && blueShare < 0.95f && redPaint && !bluePaint,
+                $"baby runner {babyShare:0.00} of the runner, blue archer {blueShare:0.00} of the red; repaint red {redPaint}, blue {bluePaint}");
+            // A spot 22 m out from the fire, the row across the line to it.
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            var mid = new Vector2(hx + 22f, hy); var across = new Vector2(0f, 1f);
+            for (int i = 0; i < kinds.Length; i++) { var at = mid + across * ((i - 1.5f) * 2.5f); Spawn(kinds[i], at.x, at.y, 1, 1f); }
+            int seen = 0;
+            yield return WaitFor(() => { seen = 0; var e = Cur.Enemies; for (int i = 0; i < e.High; i++) if (e.Alive[i]) seen++; return seen >= 4; }, 5f);
+            Check("all four stand on the field", seen >= 4, $"{seen} alive");
+            yield return new WaitForSeconds(0.3f);
+            var at3 = WorldKit.ToWorld(mid.x, mid.y);
+            yield return PhotoAround(ShotDir("twoarchers"), "row", at3 + Vector3.up * 0.8f, 9f);
         }
 
         IEnumerator SinkingScene()

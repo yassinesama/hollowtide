@@ -148,7 +148,12 @@ namespace Hollowtide.Headless
             facts.Add(("need:supply", "", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));
             int wood = T.Items.Find("wood");
             facts.Add(("need:income", "", Ratio(giveAll.GetValueOrDefault(wood), useAll.GetValueOrDefault(wood))));
-            facts.Add(("need:walls", "", 0f));
+            // walls: 1 once a wall across the monsters' road stands where a tower reaches it
+            var fullRoad = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            var reachers = new List<(Vec2 at, float r)>();
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && St.IsTower(w.Buildings.items[s])) reachers.Add((w.Buildings.items[s].Pos, w.TowerReach(w.Buildings.items[s])));
+            bool held = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).Any(m => fullRoad.Any(q => Vec2.DistSq(q, m) < 2.25f) && reachers.Any(t => Vec2.Dist(t.at, m) <= t.r));
+            facts.Add(("need:walls", "", held ? 1f : 0f));
             int ours = 0, whole = 0, standing = 0, top = 0, laddered = 0;
             for (int s = 0; s < w.Buildings.High; s++)
             {

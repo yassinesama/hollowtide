@@ -21,7 +21,7 @@ namespace Hollowtide.Headless
         {
             ("need:towers", "the towers the coming night asks for: the kind counter gives (a ballista when a tank comes, a volley tower for a crowd of runners, else an arrow tower), on a supply line with flow to spare, on the spot that covers the most of the monsters' road, high ground first"),
             ("need:supply", "a supply line whose towers use more than its makers give gets one more lumber camp near its start, joined to its belt"),
-            ("need:walls", "a wall across the road inside the towers' reach (to come: says so in Skipped)"),
+            ("need:walls", "a wall across the road where the most towers shoot (none where no tower reaches): wood, stone from the day before burners come, iron as soon as the pile pays it; a gate in its middle once planks allow"),
             ("need:income", "one more lumber camp on a tree spot out of the archers' reach (the map's safe grid), nearest the fire; the belts then bring its wood"),
             ("need:repair", "mends by day what is under 60 percent of its life, the most hurt first"),
             ("need:rebuild", "rebuilds wrecked buildings before anything new"),
@@ -57,7 +57,7 @@ namespace Hollowtide.Headless
                     case "need:towers": if (St.Clock.Phase == Phase.Day && !LateDay) Run(need, () => TowersNeed(need)); break;
                     case "need:supply": Run(need, () => LineMaker(need)); break;
                     case "need:income": if (St.Clock.Phase == Phase.Day && !LateDay) Run(need, () => IncomeCamp(need)); break;
-                    case "need:walls": Blocked(need, "walls are not scripted yet"); break;
+                    case "need:walls": if (St.Clock.Phase == Phase.Day && !LateDay) Run(need, () => WallNeed(need)); break;
                     default: continue;   // repair, rebuild, grow, upgrade: their concepts run in the loop
                 }
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]"))) return;
@@ -92,6 +92,55 @@ namespace Hollowtide.Headless
             // the kind counter asks cannot be paid yet: an arrow tower now rather than nothing (test need:towers covers-the-most-road)
             if (kind != "arrow_tower" && !Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
                 BuildOnLine(need, T.FindBuilding("arrow_tower"), RoadNear(45));
+        }
+
+        /// <summary>
+        /// need:walls (his "you have to have towers shooting otherwise the wall only slow"): on the open road (up to the first wall), 6 to 40 m
+        /// from the fire, the point the most of our towers reach, at least one, not within 6 m of a wall already standing; a wall 8 m across
+        /// the road there (square to its way), the material by his rule: reinforced when the pile pays it, else stone from the day before the
+        /// first burners, else wood. Its middle piece becomes a gate when planks allow (the hero's way through).
+        /// </summary>
+        void WallNeed(string need)
+        {
+            var w = sim.World; var fire = St.Hearthfire.Pos;
+            var walls = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+            var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
+            var towers = new List<(Vec2 at, float reach)>();
+            for (int s = 0; s < w.Buildings.High; s++)
+                if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && !w.Buildings.items[s].Rising && St.IsTower(w.Buildings.items[s]))
+                    towers.Add((w.Buildings.items[s].Pos, w.TowerReach(w.Buildings.items[s])));
+            if (towers.Count == 0) { Blocked(need, "no tower stands to shoot at what a wall would hold"); return; }
+            // a spot counts the towers that reach the whole wall (both its ends), so what it holds is shot all along it (test need:walls inside-the-towers-reach)
+            (Vec2 a, Vec2 b, Vec2 c) Across(int i)
+            {
+                var dir = road[i + 1] - road[i - 1]; bool alongX = Math.Abs(dir.x) > Math.Abs(dir.y);
+                var c = new Vec2((float)Math.Round(road[i].x), (float)Math.Round(road[i].y));
+                return alongX ? (c + new Vec2(0, -4), c + new Vec2(0, 4), c) : (c + new Vec2(-4, 0), c + new Vec2(4, 0), c);
+            }
+            var spots = new List<(int i, int n, float near)>();
+            for (int i = 1; i < road.Count - 1; i++)
+            {
+                var q = road[i]; float d = Vec2.Dist(q, fire);
+                if (d < 6 || d > 40 || walls.Any(m => Vec2.Dist(m, q) < 6)) continue;
+                var (a, b, _) = Across(i);
+                var reaching = towers.Where(t => Vec2.Dist(t.at, a) <= t.reach && Vec2.Dist(t.at, b) <= t.reach).ToList();
+                if (reaching.Count > 0) spots.Add((i, reaching.Count, reaching.Min(t => Vec2.Dist(t.at, q))));
+            }
+            if (spots.Count == 0) { Blocked(need, "no point of the open road inside a tower's reach"); return; }
+            if (burnNight == 0) burnNight = SenseRules.BurnNight(sim);
+            foreach (var (i, n, _) in spots.OrderByDescending(x => x.n).ThenByDescending(x => Vec2.Dist(road[x.i], fire)).Take(20))
+            {
+                var (a, b, c) = Across(i);
+                foreach (var kind in new[] { "reinforced", St.Clock.Day >= burnNight - 1 ? "stone" : null, "palisade" })
+                {
+                    if (kind == null || sim.Check(new PlaceWall(a, b, kind)) is var chk && !chk.Ok && chk.Reason != Reasons.WalkToBuild) continue;
+                    if (!sim.Apply(new PlaceWall(a, b, kind)).Ok) continue;
+                    pendingGates.Add(c);
+                    Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a {kind} wall across the road at ({c.x:0},{c.y:0}), {n} towers reach it");
+                    return;
+                }
+            }
+            Blocked(need, "no wall fits across the road where the towers reach");
         }
 
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>

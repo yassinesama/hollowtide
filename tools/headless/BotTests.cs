@@ -234,6 +234,27 @@ namespace Hollowtide.Headless
                 var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), null);
                 return SenseRules.CampSafe(fresh[0].at, road, SenseRules.ArcherReach(sim)) ? null : $"camp at ({fresh[0].at.x:0},{fresh[0].at.y:0}) in an archer's reach ({SenseRules.ArcherReach(sim):0} m) of the road, nearest road point {road.Min(q => Vec2.Dist(q, fresh[0].at)):0.0} m: " + string.Join("; ", bot.Log.Where(l => l.Contains("camp")).Take(4));
             }),
+            // His "you have to have towers shooting otherwise the wall only slow": no tower, no wall.
+            ("need:walls no-tower-no-wall", set =>
+            {
+                var scene = OpenLine(200); scene.Walls.Clear();
+                int before = SenseRules.WallsStanding(scene.Make(set)).Count;
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:walls", 1), 30);
+                int after = SenseRules.WallsStanding(sim).Count;
+                return after == before ? null : $"{after - before} wall pieces with no tower standing";
+            }),
+            // ... and with a tower, the wall stands across the road inside its reach.
+            ("need:walls inside-the-towers-reach", set =>
+            {
+                var scene = Scene.Start(200); scene.Walls.Clear();
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:walls", 1), 60);
+                var walls = SenseRules.WallsStanding(sim);
+                if (walls.Count == 0) return "no wall: " + string.Join("; ", bot.Skipped);
+                var tower = Standing(sim, "arrow_tower").First();
+                float reach = sim.World.TowerReach(sim.World.Buildings.items[sim.World.Buildings.TryResolve(tower.id, out int ts) ? ts : 0]);
+                var far = walls.Where(x => Vec2.Dist((x.Item1 + x.Item2) * 0.5f, tower.at) > reach).ToList();
+                return far.Count == 0 ? null : $"{far.Count} wall pieces out of the tower's reach ({reach:0} m)";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

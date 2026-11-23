@@ -220,7 +220,7 @@ namespace Hollowtide.World.Editor
                     }
                 }
             }
-            if (System.Array.IndexOf(CreatureLook.Names, kind) >= 0 && ArtTable.Model(kind) != null) return r => CreatureLook.Picture(r, kind);
+            if (System.Array.IndexOf(CreatureLook.Names, kind) >= 0 && CreatureLook.PortraitSource(kind) != null) return r => CreatureLook.Picture(r, kind);   // its skinned or "like" model, as the game draws it (23 Nov: the blue archer came out "?")
             if (BossLook.Picture(stage, kind) is GameObject probe) { UnityEngine.Object.DestroyImmediate(probe); return r => BossLook.Picture(r, kind); }
             // A crowd body from its look row (model, tint), with its prop on it when the row names one (the exploder's TNT belt).
             var erow = LookTable.Row(kind);

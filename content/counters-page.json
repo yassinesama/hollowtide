@@ -387,5 +387,35 @@
   "how": "Ballista mast with iron arrow: 450 a hit against 600 hp, 2 hits, 4 s each, 0.33 ammo a kill | Knight: 15 a hit against 600 hp, 40 hits, 50 s each | Hero's sword: 57 a hit against 600 hp, 11 hits, 8.8 s each",
   "needsSim": [],
   "measuredFights": {}
+ },
+ "runner_baby": {
+  "best": [
+   "ballista_mast+iron_arrow",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron arrow: 135 a hit against 20 hp, 1 hit, 0.4 s each, 0.02 ammo a kill in a swarm, hurts 7 of a swarm at once | Pyromancer: 9 a hit against 20 hp, 3 hits, 1.5 s each, hurts 5 of a swarm at once | Hero's sword: 38 a hit against 20 hp, 1 hit, 0.4 s each, hurts 4 of a swarm at once",
+  "needsSim": [
+   "catapult+stone"
+  ],
+  "measuredFights": {}
+ },
+ "bone_archer_blue": {
+  "best": [
+   "arrow_tower+iron_arrow",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [],
+  "measured": false,
+  "computed": true,
+  "how": "Arrow tower with iron arrow: 72 a hit against 23 hp, 1 hit, 0.2 s each, 0.17 ammo a kill in a swarm, hurts 2 of a swarm at once | Pyromancer: 6 a hit against 23 hp, 4 hits, 2.6 s each, hurts 5 of a swarm at once | Hero's sword: 38 a hit against 23 hp, 1 hit, 0.5 s each, hurts 4 of a swarm at once",
+  "needsSim": [
+   "catapult+stone"
+  ],
+  "measuredFights": {}
  }
 }

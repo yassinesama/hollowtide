@@ -28,7 +28,9 @@
   "valley": 8,
   "abbey": 4
  },
- "ember_drake": {},
+ "ember_drake": {
+  "abbey": 7
+ },
  "skull_colossus": {
   "valley": 8,
   "abbey": 9
@@ -59,17 +61,19 @@
   "abbey": 4
  },
  "ram_carrier": {
-  "abbey": 6
+  "abbey": 10
  },
  "bone_clogger": {
-  "abbey": 3
+  "abbey": 6
  },
  "exploder": {
   "abbey": 3
  },
  "skeleton_catapult": {
-  "abbey": 6
+  "abbey": 9
  },
+ "runner_baby": {},
+ "bone_archer_blue": {},
  "_notes": {
   "mire_eel": {
    "valley": "roams by a rift from the start"

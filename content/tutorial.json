@@ -1381,7 +1381,7 @@
         {
           "id": "towerFocus",
           "icon": "Enemies/bone_archer",
-          "text": "Bone archers shoot your towers from afar. Tell a tower to shoot them first.",
+          "text": "Red archers shoot your towers from afar. Tell a tower to shoot them first.",
           "pass": {
             "trigger": "focusSet",
             "focus": "ranged"
@@ -1434,7 +1434,7 @@
             "groups": 1,
             "secondsApart": 0,
             "from": "outsideGate",
-            "text": "Bone archers! The tower set to Ranged shoots them first."
+            "text": "Red archers! The tower set to Ranged shoots them first."
           },
           "mission": "Hold until dawn",
           "helper": {

@@ -72,6 +72,9 @@ namespace Hollowtide.ConceptLearner
                         ["towersByKind"] = new JObject(bs.SelectMany(b => b.Towers.Values).GroupBy(t => t.Kind).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)bs.Count, 1)))),
                         ["wallDamage"] = Mean(bs, b => b.WallsTaken), ["piecesLost"] = Mean(bs, b => b.WallsLost), ["heroKills"] = Mean(ns, n => Games.HeroKills(n)), ["towerKills"] = Mean(ns, n => Games.TowerKills(n)),
                         ["planksAtDawn"] = Mean(recs.Where(r => r.AtDawn.ContainsKey(nn)).ToList(), r => r.AtDawn[nn].planks),
+                        ["sawmillsAtDusk"] = Mean(ns, n => n.StandingAtDusk.TryGetValue("sawmill", out int sm) ? sm : 0),
+                        ["towersThatFiredByKind"] = new JObject(bs.SelectMany(b => b.Towers.Values).Where(t => t.Shots > 0).GroupBy(t => t.Kind).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)bs.Count, 1)))),
+                        ["towerEmptySecondsWorst"] = Mean(bs, b => b.Towers.Count == 0 ? 0 : b.Towers.Values.Max(t => t.EmptySeconds)),
                         ["woodAtNightfall"] = Mean(woodFall, r => r.WoodAtNightfall[nn]), ["woodAtDawnAfter"] = Mean(woodDawn, r => r.WoodAtDawn[nn]),
                         // the hero's damage by weapon (from the game's hit events, never the seconds a weapon is in hand)
                         ["heroDamageByWeapon"] = new JObject(ns.SelectMany(n => n.DamageBy.Where(kv => kv.Key.StartsWith("hero"))).GroupBy(kv => kv.Key).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Sum(kv => kv.Value) / ns.Count)))),
@@ -79,6 +82,8 @@ namespace Hollowtide.ConceptLearner
                     });
                 }
                 point[key0 + "Nights"] = perNight;
+                // the first sawmill of each test game (the bot's own log line: the day and the second it was placed), "none" when never
+                point[key0 + "FirstSawmill"] = new JArray(g.Select(x => { string l = x.PlanLog.FirstOrDefault(y => y.StartsWith("[need:planks]") && y.Contains("sawmill")); if (l == null) return "none"; var w = l.Split(' '); return w.Length > 3 ? $"{w[1]} {w[2]} {w[3]}" : l; }));
                 total += kd.Weight / weights * score;
                 string key = kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together";
                 point[key] = Math.Round(score, 1);
@@ -148,6 +153,16 @@ namespace Hollowtide.ConceptLearner
                 : $"round {st.Generation}: night {night} to his bar on {bar.Count(x => x >= night)} of {bar.Count} test games (towers alone); score {point["score"]}";
             File.WriteAllText(file, j.ToString());
             Console.WriteLine("nights: " + string.Join(" | ", new[] { "base", "hero", "together" }.Select(k => k + " " + string.Join(", ", ((JArray)point[k + "Nights"]).Select(x => $"n{x["night"]} held {x["held"]}/{x["of"]} {x["towersByKind"].ToString(Newtonsoft.Json.Formatting.None)}")))));
+            {
+                // the brief he reads in ten seconds, numbers only
+                JToken N(string k, int nn, string f) => ((JArray)point[k + "Nights"]).FirstOrDefault(x => (int)x["night"] == nn)?[f];
+                string Kinds(JToken t) => t == null ? "-" : t.ToString(Newtonsoft.Json.Formatting.None).Replace("\"", "").Replace("_tower", "");
+                int last = night;
+                double hk = (double?)N("together", last, "heroKills") ?? 0, tk = (double?)N("together", last, "towerKills") ?? 0;
+                Console.WriteLine($"brief: round {st.Generation} | sawmill (full game, per test game): {string.Join(", ", point["togetherFirstSawmill"])} | sawmills standing night {last}: {N("together", last, "sawmillsAtDusk")} | towers night {last}: {Kinds(N("together", last, "towersByKind"))}, that fired: {Kinds(N("together", last, "towersThatFiredByKind"))}, worst seconds empty {N("together", last, "towerEmptySecondsWorst")} | camp first {point["campFirst"]?["passes"]} of {point["campFirst"]?["of"]} | "
+                    + string.Join(" | ", new[] { "base", "hero", "together" }.Select(k => k + ": " + string.Join(", ", ((JArray)point[k + "Nights"]).Select(x => $"n{x["night"]} {x["held"]}/{x["of"]}"))))
+                    + $" | towers alone night {last}: {Kinds(N("base", last, "towersByKind"))}, sawmill {string.Join(", ", point["baseFirstSawmill"])} | wood unspent at nightfall {last}: {N("together", last, "woodAtNightfall")} | hero's share of kills night {last}: {(hk + tk > 0 ? 100 * hk / (hk + tk) : 0):0}%");
+            }
             Console.WriteLine($"proof point: round {st.Generation}, {st.Games} games, {st.Seconds:0} s trained: score {point["score"]} (base {point["base"]}, hero {point["hero"]}, together {point["together"]}); to his bar {string.Join(",", bar)}; towers {point["towers"]}, camps {point["camps"]}, wood left {point["woodLeft"]}; hero drill: fire damage {point["heroFireDamage"]}, life lost {point["heroLifeLost"]}, sword {point["heroSwordSeconds"]} s, at the wall {point["heroWallSeconds"]} s; saturated at {(saturated < 0 ? "not yet" : saturated.ToString())}");
             return 0;
         }

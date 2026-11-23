@@ -113,20 +113,21 @@ namespace Hollowtide.ConceptLearner
         public static float FireLow(Tournament.GameResult r) => r.Nights.Where(n => n.Night <= Held(r)).Select(n => n.LowestCorePct).DefaultIfEmpty(100f).Min();
 
         /// <summary>
-        /// The reward (23 Nov), two lists together. Steps on the way, so there is something to climb before a night is ever held, per night
-        /// played: up to 20 for towers holding shots when its night starts against what that night asks for, 5 when a tower killed at all, a quarter
-        /// point per tower kill up to 25, up to 30 for the fire's lowest life. His list, "high is good, low is good": up to 20 for damage
-        /// dealt by towers, up to 10 for damage per item of ammo ("better supply, better opti"); and taken away: up to 20 for damage to the
-        /// fire, up to 15 for damage taken by walls ("means we kill before they land") and 5 per wall piece lost up to 15, up to 10 for the
-        /// day's repair cost, up to 15 for the time towers stood empty. A night lost is worth 110 at most; a night held adds 300 on top, so
-        /// holding always wins. A fiftieth of a point per second lasted tells equal games apart. The hero's kills earn nothing.
+        /// The reward (23 Nov), two lists together. Everything is added up over the whole night and read when it ends or the fire goes
+        /// out, never at a moment before (his "things are counted when the game is lost or the night end, because they can build during
+        /// night too"): a tower built and fed in the night earns from then on. Steps on the way, per night played: 4 per tower that fired
+        /// up to 20, 5 when a tower killed at all, a quarter point per tower kill up to 25, up to 30 for the fire's lowest life. His list,
+        /// "high is good, low is good": up to 20 for damage dealt by towers, up to 10 for damage per item of ammo ("better supply, better
+        /// opti"); and taken away: up to 20 for damage to the fire, up to 15 for damage taken by walls ("means we kill before they land")
+        /// and 5 per wall piece lost up to 15, up to 10 for the day's repair cost, up to 15 for the time towers stood empty. A night lost
+        /// is worth 110 at most; a night held adds 300 on top, so holding always wins. A fiftieth of a point per second lasted tells equal
+        /// games apart. The hero's kills earn nothing.
         /// </summary>
         public static double Reward(Tournament.GameResult r, Recorder rec = null)
         {
             double s = 300.0 * Held(r) + 0.02 * r.Ticks / 20.0;
             foreach (var n in r.Nights)
             {
-                if (rec != null && rec.AtDusk.TryGetValue(n.Night, out var d)) s += 20.0 * Math.Min(1.0, d.ready / (double)Math.Max(1, d.ask));
                 int kills = TowerKills(n);
                 s += (kills > 0 ? 5 : 0) + Math.Min(25, 0.25 * kills) + 0.3 * Math.Max(0, Math.Min(100, n.LowestCorePct));
                 s -= Math.Min(20, n.CoreDamage / 25.0);
@@ -134,7 +135,7 @@ namespace Hollowtide.ConceptLearner
                 if (b == null) continue;
                 double dealt = b.Towers.Values.Sum(t => t.Dealt), ammo = b.Towers.Values.Sum(t => t.Ammo);
                 double perAmmo = dealt / Math.Max(1, ammo);
-                s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20);
+                s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20) + Math.Min(20, 4.0 * b.Towers.Values.Count(t => t.Shots > 0));
                 s -= Math.Min(15, b.WallsTaken / 100.0) + Math.Min(15, 5.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
                 s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
             }

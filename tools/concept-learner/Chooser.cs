@@ -269,24 +269,13 @@ namespace Hollowtide.ConceptLearner
         public readonly Dictionary<(int concept, string tag), Cell> Cells = new Dictionary<(int, string), Cell>();
         public readonly Dictionary<(int concept, int night), Cell> ByNight = new Dictionary<(int, int), Cell>();
 
-        /// <summary>
-        /// Per day, at the moment its night starts (the end of dusk: towers may go up through dusk, so this is when "ready" is counted and
-        /// paid): towers holding shots, towers standing, towers that night asks for (the bots' facts towers:ready, towers, towers:ask).
-        /// </summary>
-        public readonly SortedDictionary<int, (int ready, int towers, int ask)> AtDusk = new SortedDictionary<int, (int, int, int)>();
-        /// <summary>Light: only the nightfall counts are kept (training games: the reward reads them), not the advice cells.</summary>
+        /// <summary>Light: no advice cells are kept (training games: only the bot is kept, for its per night numbers).</summary>
         public bool Light;
         /// <summary>The bot of this game (its per night numbers are read after the game: towers empty, ammo, damage dealt, walls, repair).</summary>
         public PlanBot Bot;
 
         public void Add(int day, int concept, double score, double hidden, bool yes, double[] f)
         {
-            if (!AtDusk.ContainsKey(day) && f[Situation.Index("nightfall")] <= 0)
-            {
-                int ready = Situation.Index("towers:ready"), towers = Situation.Index("towers"), ask = Situation.Index("towers:ask");
-                if (ready >= 0 && towers >= 0 && ask >= 0)
-                    AtDusk[day] = ((int)Math.Round(Situation.Raw(f[ready])), (int)Math.Round(Situation.Raw(f[towers])), (int)Math.Round(Situation.Raw(f[ask])));
-            }
             if (Light) return;
             var tags = Situation.Tags(day, f).ToList();
             foreach (var tag in tags) Put(Cells, (concept, tag), score, hidden, yes);

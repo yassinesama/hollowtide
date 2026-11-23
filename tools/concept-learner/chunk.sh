@@ -9,6 +9,8 @@ mkdir -p "$here/out"
 dotnet="$HOME/.dotnet/dotnet"
 echo "$(date +%H:%M:%S) concept learner chunk: ${*:-train}"
 repo="$(cd "$here/../.." && pwd)"
+# PROOF_BIN: a proof run plays a copy of the built program kept in that folder, so a commit landing during the run cannot change it
+if [ -n "${PROOF_BIN:-}" ]; then "$dotnet" "$PROOF_BIN/Hollowtide.ConceptLearner.dll" "$@"; exit $?; fi
 # build-step.sh holds a small mutex: in a paired lock turn the brute force learner builds tools/headless too, and two builds of one
 # project trip on each other's files (MSB3030, 23 Nov), so the two learners build one after the other, then play side by side.
 "$repo/unity/tools/build-step.sh" "$dotnet" build -c Release "$here/Hollowtide.ConceptLearner.csproj" -v q -nologo > "$here/out/build.log" 2>&1

@@ -45,6 +45,7 @@ namespace Hollowtide.ConceptLearner
                 case "bench-time": return Bench.Time(content, a);
                 case "bench-eco": return Bench.Eco(content, a);
                 case "rules": return Rules.Run(content, a);
+                case "proof-point": return Proof.Point(content, a);
                 case "bench-hero": return Bench.Hero(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
@@ -173,6 +174,8 @@ namespace Hollowtide.ConceptLearner
         /// round). A, the base alone: the hero does not attack, all building needs open. B, the hero drill: the hero's choices plus walls and
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
+        /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
+        public const string RewardVersion = "2026-11-23 tiers, no overbuilding, hero, three kinds";
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),

@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Hollowtide.Headless;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.ConceptLearner
+{
+    /// <summary>
+    /// A standard run and its curve (23 Nov, his "come up with a number that is enough so that we do the same number each time ... plot a
+    /// graph"). A run is counted in rounds and tested at fixed rounds (proof.sh: 0, 5, 10, 20, 40, 80, 120, 160, 200): the four test games in
+    /// the three kinds of game on the real wave, and held out variants of the wave. Each test adds a point to a tracked file,
+    /// tools/concept-learner/proofs/night N-name.json: the recipe (content and code commits, stage, reward version, population, seeds,
+    /// kinds, variant range, fresh or kept weights), the points, the training curve, where it saturated (the first point after which the
+    /// test score gains less than 2 percent of its range over the next two points), the standard amount (that round plus a quarter), and
+    /// the result in one plain line.
+    ///   proof-point --name N --night 1 --state S [--fresh yes --code C]   one test of the state S, added to the file
+    /// </summary>
+    public static class Proof
+    {
+        public static int Point(string content, Dictionary<string, string> a)
+        {
+            int night = int.Parse(a.GetValueOrDefault("night", "1"));
+            string name = a["name"], dir = Path.Combine(Program.Here(), "proofs"), file = Path.Combine(dir, $"night{night}-{name}.json");
+            Directory.CreateDirectory(dir);
+            var basePlan = Games.BasePlan();
+            var st = Learn.State.Load(basePlan);
+            var mine = new Policy(st.BestW ?? st.Mean).Into(basePlan);
+            var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-4"));
+            var j = File.Exists(file) ? JObject.Parse(File.ReadAllText(file)) : new JObject
+            {
+                ["night"] = night,
+                ["recipe"] = new JObject
+                {
+                    ["content"] = a.GetValueOrDefault("content-commit", Program.ContentStamp(content)), ["code"] = a.GetValueOrDefault("code", "working tree"),
+                    ["stage"] = Games.Stage, ["allow"] = Games.Stages["stages"][Games.Stage]["allow"], ["campCap"] = Policy.CampCap, ["reward"] = Games.RewardVersion,
+                    ["population"] = int.Parse(a.GetValueOrDefault("pop", "48")), ["seedsPerRound"] = int.Parse(a.GetValueOrDefault("train-seeds", "3")),
+                    ["kinds"] = new JArray(Games.Kinds.Select(k => $"{k.Name} x{k.Weight}")), ["variants"] = "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
+                    ["weights"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh" : "kept", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
+                },
+                ["points"] = new JArray(),
+            };
+            // the test: every kind of game on the real wave
+            var point = new JObject { ["round"] = st.Generation, ["games"] = st.Games, ["seconds"] = Math.Round(st.Seconds) };
+            double total = 0, weights = Games.Kinds.Sum(k => k.Weight);
+            var held = new JObject();
+            foreach (var kd in Games.Kinds)
+            {
+                var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
+                var g = new Tournament.GameResult[seeds.Count];
+                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, mine, seeds[i], night, recs[i], kd.Hero, kd.Drill));
+                double score = Enumerable.Range(0, seeds.Count).Average(i => Games.Reward(g[i], recs[i]));
+                total += kd.Weight / weights * score;
+                string key = kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together";
+                point[key] = Math.Round(score, 1);
+                held[key] = new JArray(g.Select(x => x.LostNight > 0 ? x.LostNight : 99));   // 99: held every night played
+                var firsts = g.Select(x => x.Nights.LastOrDefault()).Where(n => n != null).ToList();
+                var bots = recs.Select(r => r.Bot?.Nights.LastOrDefault()).Where(b => b != null).ToList();
+                if (kd.Name == "base alone")
+                {
+                    point["toBar"] = new JArray(Enumerable.Range(0, seeds.Count).Select(i => Games.HeldToBar(g[i], recs[i], out _)));
+                    point["fireDamage"] = Math.Round(g.Average(x => x.Nights.Sum(n => n.CoreDamage)), 1);
+                    point["wallDamage"] = bots.Count == 0 ? 0 : Math.Round(bots.Average(b => b.WallsTaken), 1);
+                    point["towers"] = bots.Count == 0 ? 0 : Math.Round(bots.Average(b => (double)b.Towers.Count), 1);
+                    point["camps"] = firsts.Count == 0 ? 0 : Math.Round(firsts.Average(n => (double)(n.StandingAtDusk.TryGetValue("lumber_camp", out int c) ? c : 0)), 1);
+                    point["woodLeft"] = Math.Round(recs.Average(r => (double)(r.WoodAtNightfall.Count == 0 ? 0 : r.WoodAtNightfall.Values.Last())), 1);
+                }
+                if (kd.Name == "hero drill")
+                {
+                    point["heroLifeLost"] = firsts.Count == 0 ? 0 : Math.Round(firsts.Average(n => n.HeroDamageTaken), 1);
+                    point["heroSwordSeconds"] = Math.Round(recs.Average(r => (double)r.SwordSeconds), 1);
+                    point["heroWallSeconds"] = Math.Round(recs.Average(r => (double)(r.HeroSeconds.TryGetValue("hero:wall", out int w) ? w : 0)), 1);
+                    point["heroFireDamage"] = Math.Round(g.Average(x => x.Nights.Sum(n => n.CoreDamage)), 1);
+                }
+            }
+            point["score"] = Math.Round(total, 1);
+            point["held"] = held;
+            // held out variants of the wave (never trained on), the base alone on the first test seed: towers built and held or not
+            var outs = new JArray();
+            foreach (var sc in a.GetValueOrDefault("scales", "0.75,1.25,1.5").Split(','))
+            {
+                double x = double.Parse(sc, System.Globalization.CultureInfo.InvariantCulture);
+                string vdir = Games.Variant(content, Path.Combine(Program.Here(), "out", "variant-content", $"proof-{name}-{sc}"), night, x, _ => 1.0);
+                var vrec = new Recorder { Light = true };
+                var vg = Games.Play(vdir, mine, seeds[0], night, vrec, Games.Kinds[0].Hero, false);
+                var vb = vrec.Bot?.Nights.LastOrDefault();
+                outs.Add(new JObject { ["scale"] = x, ["falls"] = vg.LostNight > 0 ? vg.LostNight : 99, ["towers"] = vb?.Towers.Count ?? 0, ["fireDamage"] = Math.Round(vg.Nights.Sum(n => n.CoreDamage)), ["wallsLost"] = vb?.WallsLost ?? 0 });
+            }
+            point["heldOut"] = outs;
+            var points = (JArray)j["points"];
+            foreach (var old in points.Where(p => (int)p["round"] == st.Generation).ToList()) points.Remove(old);
+            points.Add(point);
+            j["trainBest"] = new JArray(st.History.Select(h => h["top"]));
+            j["trainMean"] = new JArray(st.History.Select(h => h["mean"]));
+            // saturation: the first point after which the test score gains less than 2 percent of its range over the next two points
+            var sc2 = points.Select(p => (round: (int)p["round"], score: (double)p["score"])).OrderBy(p => p.round).ToList();
+            double range = sc2.Count == 0 ? 0 : sc2.Max(p => p.score) - sc2.Min(p => p.score);
+            int saturated = -1;
+            for (int i = 0; i + 2 < sc2.Count && saturated < 0; i++)
+                if (range > 0 && sc2[i + 1].score - sc2[i].score < 0.02 * range && sc2[i + 2].score - sc2[i].score < 0.02 * range) saturated = sc2[i].round;
+            j["saturatedAt"] = saturated < 0 ? null : saturated;
+            j["standardRounds"] = saturated < 0 ? null : (int)(Math.Ceiling(saturated * 1.25 / 5.0) * 5);
+            var bar = ((JArray)point["toBar"]).Select(x => (int)x).ToList();
+            j["result"] = bar.All(x => x >= night)
+                ? $"round {st.Generation}: night {night} held to his bar on all {bar.Count} test games (towers alone); score {point["score"]}"
+                : $"round {st.Generation}: night {night} to his bar on {bar.Count(x => x >= night)} of {bar.Count} test games (towers alone); score {point["score"]}";
+            File.WriteAllText(file, j.ToString());
+            Console.WriteLine($"proof point: round {st.Generation}, {st.Games} games, {st.Seconds:0} s trained: score {point["score"]} (base {point["base"]}, hero {point["hero"]}, together {point["together"]}); to his bar {string.Join(",", bar)}; towers {point["towers"]}, camps {point["camps"]}, wood left {point["woodLeft"]}; hero drill: fire damage {point["heroFireDamage"]}, life lost {point["heroLifeLost"]}, sword {point["heroSwordSeconds"]} s, at the wall {point["heroWallSeconds"]} s; saturated at {(saturated < 0 ? "not yet" : saturated.ToString())}");
+            return 0;
+        }
+    }
+}

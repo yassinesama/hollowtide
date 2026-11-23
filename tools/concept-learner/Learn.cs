@@ -24,6 +24,8 @@ namespace Hollowtide.ConceptLearner
         public sealed class State
         {
             public int Generation; public double Best = double.MinValue;
+            /// <summary>Games played and seconds trained so far (for the curves of a run).</summary>
+            public long Games; public double Seconds;
             public double[] Mean, Spread, BestW;
             public JArray History = new JArray();
 
@@ -34,6 +36,7 @@ namespace Hollowtide.ConceptLearner
                 if (!File.Exists(StateFile)) return s;
                 var j = JObject.Parse(File.ReadAllText(StateFile));
                 s.Generation = (int)j["generation"]; s.Best = (double)j["best"];
+                s.Games = (long?)j["games"] ?? 0; s.Seconds = (double?)j["seconds"] ?? 0;
                 s.Mean = Policy.Read((JObject)j["mean"], start);
                 s.Spread = Policy.Read((JObject)j["spread"], s.Spread);
                 s.BestW = j["bestPolicy"] is JObject b ? Policy.Read(b, start) : null;
@@ -46,7 +49,7 @@ namespace Hollowtide.ConceptLearner
                 Directory.CreateDirectory(Path.GetDirectoryName(StateFile));
                 var o = new JObject
                 {
-                    ["generation"] = Generation, ["best"] = Best,
+                    ["generation"] = Generation, ["best"] = Best, ["games"] = Games, ["seconds"] = Math.Round(Seconds, 1),
                     ["mean"] = new Policy(Mean).Json(), ["spread"] = new Policy(Spread).Json(),
                     ["bestPolicy"] = BestW == null ? null : new Policy(BestW).Json(), ["history"] = History,
                 };
@@ -133,8 +136,9 @@ namespace Hollowtide.ConceptLearner
                 else if (st.BestW != null) st.Best = reward[0];
                 st.Generation++;
                 st.History.Add(new JObject { ["gen"] = st.Generation, ["top"] = Math.Round(reward[order[0]], 1), ["mean"] = Math.Round(reward.Average(), 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(held.Average(), 2), ["bestHeld"] = held[0] });
-                st.Save();
                 lastGen = watch.Elapsed.TotalSeconds - genStart;
+                st.Games += jobs.Count; st.Seconds += lastGen;
+                st.Save();
                 var failed = outs.Where(o => o.Error != null).ToList();
                 if (failed.Count > 0) Console.WriteLine($"{Program.Stamp()} error in {failed.Count} of {outs.Length} games, the first: {failed[0].Error}");
                 Console.WriteLine($"{Program.Stamp()} generation {st.Generation}: best {reward[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), mean {reward.Average():0.0} (held {held.Average():0.00}); falls on night {outs.Min(o => o.LostNight > 0 ? o.LostNight : 99)} to {outs.Max(o => o.LostNight > 0 ? o.LostNight : 99)}, {outs.Select(o => o.Ticks).Distinct().Count()} different lengths; {jobs.Count} games in {lastGen:0} s");

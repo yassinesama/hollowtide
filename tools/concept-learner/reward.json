@@ -1,5 +1,5 @@
 {
- "version": "2026-11-23 evening e: as d, with coverage from the bots' arithmetic (up to 60 as tonight's gap is closed at nightfall, up to 40 for the next night's at the dawn after once tonight was covered) in place of the planks stand-in",
+ "version": "2026-11-23 night f: as e, plus a cost for the seconds camps and sawmills stand without delivering",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -311,6 +311,27 @@
     "need:supply",
     "hero:carry"
    ]
+  },
+  {
+   "key": "makers-idle",
+   "name": "makers standing idle",
+   "plain": "Costs up to {most} points a day when camps or sawmills stand without delivering.",
+   "what": "Every second of the day that a camp or a sawmill stands without delivering costs a little: it is not joined to a belt, its output is full, or it has nothing left to work on. Counted from the game's own reason for each maker, added up over all makers.",
+   "points": "a point per {per} seconds a maker stood idle that day (all makers added up), up to {most}",
+   "numbers": {
+    "per": 10
+   },
+   "most": 20,
+   "sign": "costs",
+   "when": "every night played, for the day before it",
+   "inputs": [
+    "line:stuck:mean"
+   ],
+   "choices": [
+    "need:income",
+    "need:supply"
+   ],
+   "note": "The count is the game's own idle reason per maker, by day. The brain's nearest input is the share of makers stuck on a line."
   },
   {
    "key": "cover-tonight",

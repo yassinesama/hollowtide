@@ -30,7 +30,7 @@ namespace Hollowtide.ConceptLearner
                 if (only != null && kd.Name != only) continue;
                 var rec = new Recorder { Light = true, Trace = new List<Recorder.Ask>() };
                 var g = Games.Play(content, mine, seed, nights, rec, kd.Hero, kd.Drill);
-                sb.AppendLine().AppendLine($"=== {kd.Name} (hero {kd.Hero}{(kd.Drill ? ", drill" : "")}): {(g.LostNight > 0 ? "the fire falls on night " + g.LostNight : "holds to night " + g.LastNight)}; reward {Games.Reward(g, rec):R}, with the drill's own slope {Games.DrillReward(g, rec):R}");
+                sb.AppendLine().AppendLine($"=== {kd.Name} (hero {kd.Hero}{(kd.Drill ? ", drill" : "")}): {(g.LostNight > 0 ? "the fire falls on night " + g.LostNight : "holds to night " + g.LastNight)}; reward {Games.Reward(g, rec):R}, with the drill's own slope {Games.DrillReward(g, rec):R}; seconds makers stood idle per day: {string.Join(", ", g.Nights.Select(n => $"day {n.Night} {n.IdleProducerSeconds.Values.Sum()} ({string.Join(" ", n.IdleProducerSeconds.Select(kv => kv.Key + " " + kv.Value))})"))}");
 
                 // the building needs on the chosen day (dusk counts as day: he allows building through dusk)
                 var dayAsks = rec.Trace.Where(x => x.Day == day && !x.Night && x.Need.StartsWith("need:")).ToList();
@@ -52,6 +52,14 @@ namespace Hollowtide.ConceptLearner
                         var shown = Situation.Parts.Select((p, i) => (p.Name, i)).Where(p => p.Name.StartsWith("cover:") || p.Name.StartsWith("spots:") || p.Name.Contains("plank") || p.Name == "pile:wood")
                             .Select(p => p.Name.StartsWith("pile:") ? $"{p.Name} {Math.Exp(f[p.i] * Math.Log(1001)) - 1:0}" : $"{p.Name} {Situation.Raw(Math.Abs(f[p.i])) * Math.Sign(f[p.i]):0.##}");
                         sb.AppendLine($"  facts {label} (tick {tick}): {string.Join(", ", shown)}");
+                    }
+                    // --asks N: every ask of the day's first N seconds, each need offered with its score (a need not listed was not offered at that ask)
+                    if (a.TryGetValue("asks", out var asksFor))
+                    {
+                        int first = byTick[0].Key;
+                        sb.AppendLine($"  each ask of the first {asksFor} s of day {day} (second of the day: the needs offered, highest score first; wood in the pile):");
+                        foreach (var t in byTick.Where(t => t.Key - first <= int.Parse(asksFor) * 20))
+                            sb.AppendLine($"    {(t.Key - first) / 20,4} s: {string.Join(", ", t.OrderByDescending(x => x.Score).Select(x => $"{x.Need.Replace("need:", "")} {x.Score:0.00}"))}; wood {Math.Exp(rec.TraceFacts[t.Key][Situation.Index("pile:wood")] * Math.Log(1001)) - 1:0}");
                     }
                     sb.AppendLine($"  the bot's own log of day {day}:");
                     foreach (string l in g.PlanLog.Where(l => l.Contains($" day {day} "))) sb.AppendLine("    " + l);

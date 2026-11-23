@@ -274,6 +274,9 @@ namespace Hollowtide.ConceptLearner
                 double heroDealt = n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value);
                 s += RW.HeroDamageMost * heroDealt / (heroDealt + RW.HeroDamageHalf) + Math.Min(RW.HeroKillsMost, RW.PerHeroKill * HeroKills(n));
                 fireSoFar += n.CoreDamage;
+                // a maker that stands without delivering (23 Nov, "a lumberjack created but not supplying should probably accumulate some
+                // negative point"): the seconds of the day camps and sawmills stood idle, by the game's own reason, all makers added up
+                s -= Math.Min(RW.MakersIdleMost, n.IdleProducerSeconds.Values.Sum() / RW.MakersIdlePer);
                 var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
                 if (b != null)
                 {

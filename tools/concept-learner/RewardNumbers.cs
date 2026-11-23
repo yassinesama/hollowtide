@@ -18,7 +18,7 @@ namespace Hollowtide.ConceptLearner
         public double KillFirst, PerTowerKill, TowerKillsMost, FireLowestMost, FireDamagePer, FireDamageMost, HeroLifePer, HeroLifeMost, HeroDeathEach,
             HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, TowerPriceOneIn,
             WoodInPer, WoodInMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, EmptyPer, EmptyMost,
-            CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, WoodLeftPer, WoodLeftMost, PerSecond, DrillHeroDamagePer;
+            CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, WoodLeftPer, WoodLeftMost, PerSecond, DrillHeroDamagePer, MakersIdlePer, MakersIdleMost;
 
         public static RewardNumbers Load(string file = null)
         {
@@ -66,6 +66,7 @@ namespace Hollowtide.ConceptLearner
                 WoodLeftPer = N("wood-left", "per"), WoodLeftMost = N("wood-left", "most"),
                 PerSecond = N("seconds-lasted", "perSecond"),
                 DrillHeroDamagePer = N("drill-hero-damage", "per"),
+                MakersIdlePer = N("makers-idle", "per"), MakersIdleMost = N("makers-idle", "most"),
             };
             // nothing in the file the code does not read: a term, a number of a term, or a cap
             foreach (var (key, t) in terms.Select(kv => (kv.Key, kv.Value)))

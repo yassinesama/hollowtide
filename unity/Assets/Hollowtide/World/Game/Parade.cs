@@ -2087,6 +2087,9 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(0.5f);
             float towerHp0 = Hp(tower), wallHp0 = Hp(wall);
             Check("both dented at night", towerHp0 < 0.9f && wallHp0 < 0.9f, $"tower {towerHp0:0.00}, wall {wallHp0:0.00} of 1");
+            // b666b19e run: with no waves the night ended between the dent and the repair, so the repair was a day one, whole at once.
+            // Night again right before each repair, sent in the same frame (the mend's length is fixed when it starts).
+            Send(new DebugSetPhase { phase = "Night" }, "night for the repair");
             Send(new RepairBuilding { id = tower }, "repair tower");
             yield return WaitFor(() => Row(tower) >= 0 || Hp(tower) > 0.99f, 5f);
             int tr = Row(tower);
@@ -2097,6 +2100,7 @@ namespace Hollowtide.World
             for (float t = 0f; t < 1.5f; t += Time.deltaTime) { FrameCap.Stir(); lowest = Mathf.Min(lowest, wg.Buildings.ShownHeight(tower)); seen++; yield return null; }
             Check("the tower stands whole while it mends", lowest > 0.99f && wg.Buildings.MendsDrawn > 0, $"lowest drawn height {lowest:0.00} over {seen} frames, {wg.Buildings.MendsDrawn} mend draws");
             yield return PhotoAround(dir, "1-tower-mending", WorldKit.ToWorld(spot.x, spot.y) + Vector3.up * 2f, 14f);
+            Send(new DebugSetPhase { phase = "Night" }, "night for the wall");
             Send(new RepairWall { id = wall }, "repair wall");
             yield return WaitFor(() => Row(wall) >= 0, 5f);
             yield return WaitFor(() => wg.Walls.MendsDrawn > 0, 3f);

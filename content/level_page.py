@@ -50,16 +50,19 @@ def drawn(svg, name, words):
 SHIELD = '<path d="M16 3 L28 7 V16 C28 23 22 27 16 30 C10 27 4 23 4 16 V7 Z" fill="#9aa3ad" stroke="#fff" stroke-width="2"/>'
 TIP = '<path d="M4 28 L20 12" stroke="#d6a76b" stroke-width="4"/><path d="M28 4 L14 10 L22 18 Z" fill="#9aa3ad" stroke="#fff"/>'
 
-MONSTERS = {
-    "runner": ("#d7d9dc", "Runner", "Fast and weak. Arrows stop it."),
-    "bat": ("#b072d6", "Bat", "Flies over walls and goes for your camps. Arrows stop it."),
-    "husk": ("#e0b84b", "Husk", "Armoured, smashes walls. Plain arrows do nothing. Catapult or iron arrows stop it."),
-    "ice_elemental": ("#7fd3f0", "Ice elemental", "Freezes towers it walks past. Fire stops it."),
-    "fire_elemental": ("#f0743a", "Fire elemental", "Sets wood on fire. Frost stops it best."),
-    "golem": ("#a07a58", "Golem", "Huge, breaks a wall in three hits. Catapult and lightning stop it."),
-    "ghost": ("#f4f0ff", "Ghost", "Walks through walls. Flame and light stop it."),
-    "rift_mother": ("#ff3b6b", "Rift mother", "The boss. Slow, and spawns runners as she walks."),
-}
+def monster_rows(ids):
+    """23 Nov (shift-audit B1n): each monster's colour, shown name and words come from its row in content/enemies.json, never typed
+    here; an id the game does not have (a planned kind) shows grey with its id as its name."""
+    with open(f"{REPO}/content/enemies.json") as f:
+        rows = json.load(f)
+    out = {}
+    for k in ids:
+        r = rows.get(k, {})
+        out[k] = (r.get("colour", "#757575"), r.get("displayName", k.replace("_", " ").capitalize()), r.get("special", "Planned, not in the game yet."))
+    return out
+
+
+MONSTERS = monster_rows(["runner", "bat", "husk", "ice_elemental", "fire_elemental", "golem", "ghost", "rift_mother"])
 
 LEVELS = [
     dict(n=1, name="Wood", col="#8a5a2b", ink="#fff", goal="Survive 3 nights with wood arrows.", sight=8, cost=[],

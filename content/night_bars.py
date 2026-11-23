@@ -14,10 +14,8 @@ import matplotlib.pyplot as plt   # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 ENEMIES = json.load(open(os.path.join(HERE, "enemies.json")))
-# dark, readable colours, one per kind; a kind not listed gets grey
-COLOURS = {"runner": "#8d6e63", "bat": "#5e35b1", "bone_archer": "#c62828", "exploder": "#ef6c00", "bone_clogger": "#6d4c41",
-           "shield_husk": "#1565c0", "husk": "#2e7d32", "ram_carrier": "#ad1457", "carrion_kite": "#00838f",
-           "skeleton_catapult": "#4e342e", "bone_drakeling": "#d84315", "golem": "#455a64"}
+# 23 Nov (shift-audit B1n): each kind's colour is its row's "colour" in enemies.json, never typed here; one without gets grey
+COLOURS = {k: r["colour"] for k, r in ENEMIES.items() if isinstance(r, dict) and r.get("colour")}
 
 
 def nights(m):

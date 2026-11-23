@@ -28,6 +28,11 @@ import world_facts  # noqa: E402
 
 ROOT = target_suite.ROOT
 DOTNET = os.environ.get("DOTNET", os.path.expanduser("~/.dotnet/dotnet"))
+# 23 Nov (design): the check never needs the network. At 01:37 a push's tests "did not run" on NU1900: the package audit could not reach
+# nuget.org, and the rules build treats every warning as an error. The packages are already in the local cache, so every dotnet run
+# here skips the audit and carries on past a package source it cannot reach (MSBuild reads these from the environment).
+os.environ["NuGetAudit"] = "false"
+os.environ["RestoreIgnoreFailedSources"] = "true"
 COVER = os.path.join(ROOT, "docs", "architecture-coverage.json")
 MAX_LINES = 12
 

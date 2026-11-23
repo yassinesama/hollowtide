@@ -1,3 +1,11 @@
+## 2026-11-23
+
+**Shipped**
+- The health check and every make target work with no network (design, after the 01:37 push check said the tests "did not run"). The NuGet package audit asks nuget.org for known security holes; with the WiFi down it warns NU1900, and the rules build turns every warning into an error, so the package setup failed before a single test. health.py and the Makefile now set NuGetAudit=false and RestoreIgnoreFailedSources=true (the packages are already in the local cache). Proven on a copy of HEAD pointed at a package source that does not answer: before, "Failed to restore" Hollowtide.Game and Hollowtide.View; after, all four projects restored.
+
+**Next**
+- Rules 104 (core's c891c7e9, the hero stuck at a ramp foot corner) goes in the next side build; his Replays wait for bots' fresh films on the 22:46 build.
+
 ## 2026-11-22
 
 **Shipped**

@@ -52,6 +52,10 @@ LOCK_ONLY := $(LOCKED) --no-grant
 export MSBUILDDISABLENODEREUSE := 1
 export DOTNET_CLI_USE_MSBUILD_SERVER := 0
 export UseSharedCompilation := false
+# 23 Nov (design): no make target needs the network. The package audit (NU1900 when nuget.org is out of reach, an error under the rules'
+# warnings as errors) is off, and a package source that cannot be reached is skipped: the packages sit in the local cache.
+export NuGetAudit := false
+export RestoreIgnoreFailedSources := true
 # 21 Nov (design): a bot run (tournament, sweeps, plan films) is a heavy CPU job: it holds the same lock as a Unity build, so the push
 # gate's guided games and a build wait for it instead of failing beside it. Start bot runs through these targets, never a bare dotnet run.
 comma := ,

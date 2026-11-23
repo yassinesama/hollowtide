@@ -2162,6 +2162,35 @@ namespace Hollowtide.World
             int seen = 0;
             yield return WaitFor(() => { seen = 0; var e = Cur.Enemies; for (int i = 0; i < e.High; i++) if (e.Alive[i]) seen++; return seen >= 4; }, 5f);
             Check("all four stand on the field", seen >= 4, $"{seen} alive");
+            // 23 Nov (his rule: "the weapon should also be resized on the smaller unit"): each archer's held parts against its body, as
+            // drawn now: the crossbow's longest side over the body's height must be the same for the red and the blue (5 percent).
+            var ratios = new Dictionary<string, float>(); var said = new List<string>();
+            foreach (var k in new[] { "bone_archer", "bone_archer_blue" })
+            {
+                int kindIndex = -1; for (int i = 0; i < names.Count; i++) if (names[i] == k) kindIndex = i;
+                int slot = -1; var en = Cur.Enemies; for (int i = 0; i < en.High; i++) if (en.Alive[i] && en.Kind[i] == kindIndex) { slot = i; break; }
+                if (slot < 0) { said.Add(k + ": none alive"); continue; }
+                var parts = new List<(Mesh mesh, Matrix4x4 place)>(); EnemyPresence.EnemyParts(slot, parts);
+                Bounds body = default, held = default; bool anyBody = false, anyHeld = false; var vs = new List<Vector3>();
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    var (pm, pl) = parts[i]; if (pm == null || !pm.isReadable) continue;
+                    string pn = i < EnemyPresence.PartNames.Count ? EnemyPresence.PartNames[i] : "";
+                    bool isHeld = pn.ToLowerInvariant().Contains("crossbow");
+                    pm.GetVertices(vs);
+                    foreach (var v in vs)
+                    {
+                        var w = pl.MultiplyPoint3x4(v);
+                        if (isHeld) { if (anyHeld) held.Encapsulate(w); else { held = new Bounds(w, Vector3.zero); anyHeld = true; } }
+                        else { if (anyBody) body.Encapsulate(w); else { body = new Bounds(w, Vector3.zero); anyBody = true; } }
+                    }
+                }
+                float len = anyHeld ? Mathf.Max(held.size.x, held.size.y, held.size.z) : 0f, tall = anyBody ? body.size.y : 0f;
+                if (len > 0f && tall > 0f) ratios[k] = len / tall;
+                said.Add($"{k}: crossbow {len:0.00} m, body {tall:0.00} m, ratio {(tall > 0f ? len / tall : 0f):0.00}");
+            }
+            bool same = ratios.Count == 2 && Mathf.Abs(ratios["bone_archer"] - ratios["bone_archer_blue"]) <= 0.05f * ratios["bone_archer"];
+            Check("what each archer holds is sized with its body (crossbow length over body height, red and blue within 5 percent)", same, string.Join("; ", said));
             yield return new WaitForSeconds(0.3f);
             var at3 = WorldKit.ToWorld(mid.x, mid.y);
             yield return PhotoAround(ShotDir("twoarchers"), "row", at3 + Vector3.up * 0.8f, 9f);
@@ -2217,8 +2246,23 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(3f);
             Send(new HeroToggleWeapon(), "bow");
 
-            // Every flying kind over the ridge, two at a time, 4 s each.
+            // 23 Nov (design: the blue archer, the first kind drawn smaller through "like", sank and its parent was never measured beside
+            // it): every "like" kind of the look table with its parent, two of each, beside the hero for 6 s, so each like kind is
+            // measured by itself and against the kind it copies.
             var names = runner.Sim.EnemyNames; var flying = runner.Sim.EnemyFlying; int flyers = 0;
+            var likePairs = new List<string>();
+            foreach (var lk in LookTable.KindsWith("like"))
+            {
+                string parent = LookTable.S(LookTable.Row(lk), "like");
+                if (!names.Contains(lk) || parent == null || !names.Contains(parent)) continue;
+                Spawn(lk, at.x + 6f, at.y + 3f, 2, 1f);
+                Spawn(parent, at.x + 6f, at.y - 3f, 2, 1f);
+                likePairs.Add(lk + " beside " + parent);
+                yield return new WaitForSeconds(6f);
+            }
+            Debug.Log($"parade {scene}: like kinds measured beside their parents: {(likePairs.Count > 0 ? string.Join(", ", likePairs) : "none")}");
+
+            // Every flying kind over the ridge, two at a time, 4 s each.
             for (int k = 0; k < names.Count; k++)
             {
                 if (flying == null || k >= flying.Count || !flying[k] || best <= 1f) continue;

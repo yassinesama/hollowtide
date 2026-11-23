@@ -125,6 +125,7 @@ namespace Hollowtide.World
                 "nightmend" => NightMendScene(),
                 "twoarchers" => TwoArchersScene(),
                 "archerground" => ArcherGroundScene(),
+                "buildcap" => BuildCapScene(),
                 "ghostground" => GhostGroundScene(),
                 "beltramp" => BeltRampScene(),
                 "pausequiet" => PauseQuietScene(),
@@ -2138,6 +2139,63 @@ namespace Hollowtide.World
         // twoarchers (cards two-archers and baby-runner, 23 Nov): runner, baby runner, red archer and blue archer in one row, 2.5 m apart,
         // pictured from four sides. The baby runner and the blue archer are "like" rows (their parent's look at the ratio of the content
         // sizes); the red archer is the bone archer with its blue hood repainted, the blue one keeps the blue.
+        // buildcap (23 Nov, screens, rules 109: a kind's count at each fire level, lumber camps [4, 7, 10]): at fire level 1 four lumber
+        // camps built on woods, then the Gather button reads "4/4" and is greyed, pressing it says "grow the fire for more", and at
+        // level 2 it reads "4/7" and is no longer grey. Pictures of the bar at each step.
+        IEnumerator BuildCapScene()
+        {
+            // parade limit: 90
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            if (hud == null) { Check("HUD", false, "no HollowtideUI"); yield break; }
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugSetCoreLevel { level = 1 }, "fire level 1");
+            Send(new DebugBuildRadius { tiles = 80f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
+            yield return new WaitForSeconds(0.5f);
+            string dir = ShotDir("buildcap"); const string group = "gather";
+            // Four camps on woods: around each tree nearest the fire, spots 3 m off it in eight ways, the first the rules take.
+            var trees = new List<UiNode>();
+            foreach (var n in ui.State.nodes) if (n.kind == "woods" && n.remaining > 0) trees.Add(n);
+            var fire = new Vector2(Cur.HearthX, Cur.HearthY);
+            trees.Sort((p, q) => (p.pos - fire).sqrMagnitude.CompareTo((q.pos - fire).sqrMagnitude));
+            int built = 0; var used = new List<Vector2>();
+            foreach (var n in trees)
+            {
+                if (built >= 4) break;
+                for (int k = 0; k < 8 && built < 4; k++)
+                {
+                    float a = k * Mathf.PI / 4f;
+                    var at = RealSim.SnapBuilding(n.pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (n.radius + 3f), 2f);
+                    bool near = false; foreach (var u in used) if ((u - at).magnitude < 5f) near = true;
+                    if (near) continue;
+                    var ask = new PlaceBuilding { kind = "lumber_camp", pos = at, byPlayer = true };
+                    string ans = null;
+                    for (int f = 0; f < 30 && ans == null; f++) { if (ui.TryCheck(ask, out var r) && (r.ok || !string.IsNullOrEmpty(r.reason))) ans = r.ok ? "ok" : r.reason; yield return null; }
+                    if (ans != "ok") continue;
+                    string sent = null; ui.Send(ask, r => sent = r.ok ? "ok" : r.reason);
+                    yield return WaitFor(() => sent != null, 3f);
+                    if (sent == "ok") { built++; used.Add(at); }
+                    break;
+                }
+            }
+            Check("four lumber camps built at fire level 1", built == 4, $"{built} built");
+            if (built < 4) yield break;
+            yield return new WaitForSeconds(1f);   // the counts refresh four times a second; the camps may still be rising
+            yield return WaitFor(() => hud.BarCountOn(group) == "4/4", 10f);
+            Check("the Gather button reads 4/4 and is greyed", hud.BarCountOn(group) == "4/4" && hud.BarGroupGreyed(group), $"count \"{hud.BarCountOn(group)}\", greyed {hud.BarGroupGreyed(group)}");
+            FrameCap.Stir(); yield return null; Photo(System.IO.Path.Combine(dir, "1-bar-4-of-4.png")); yield return new WaitForEndOfFrame();
+            hud.PressBarGroup(group);
+            yield return null; FrameCap.Stir(); yield return null;
+            Check("pressing it says grow the fire for more", hud.ToastText.ToLowerInvariant().Contains("grow the fire for more"), $"toast \"{hud.ToastText}\"");
+            Photo(System.IO.Path.Combine(dir, "2-pressed.png")); yield return new WaitForEndOfFrame();
+            Send(new DebugSetCoreLevel { level = 2 }, "fire level 2");
+            yield return WaitFor(() => hud.BarCountOn(group) == "4/7", 5f);
+            Check("at fire level 2 it reads 4/7 and is not grey", hud.BarCountOn(group) == "4/7" && !hud.BarGroupGreyed(group), $"count \"{hud.BarCountOn(group)}\", greyed {hud.BarGroupGreyed(group)}");
+            FrameCap.Stir(); yield return null; Photo(System.IO.Path.Combine(dir, "3-bar-4-of-7.png")); yield return new WaitForEndOfFrame();
+        }
+
         // archerground (23 Nov, design: the smallest scene for the blue archer's crossbow under the ground, before any more fixes): one
         // red and one blue archer on flat ground, 20 m out, a stone wall and a sawmill 7 m ahead of them to shoot at (so they stand,
         // aim and reload). Each is measured 8 s as a LIVE body (camera close) and 8 s as the BAKED crowd body (camera far): every

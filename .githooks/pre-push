@@ -7,32 +7,11 @@ fi
 # Before a push (19 Nov, shift-audit): the whole health check. Structure counts, the record of special cases, copied
 # code, hard functions, then the safety net tests with coverage. About half a minute; prints one line when all is
 # well, one line per problem otherwise, and refuses the push.
-# Never while a Unity build runs (dotnet beside a build froze the Mac twice): the quiet gate decides.
+# Never beside a Unity build or a bot run (dotnet beside a build froze the Mac twice): it queues for the build lock, then the quiet gate.
 # Override, only when the owner said so for this push: HOLLOWTIDE_HEALTH_OVERRIDE=1 git push ...
 [ -n "$HOLLOWTIDE_HEALTH_OVERRIDE" ] && exit 0
 root=$(git rev-parse --show-toplevel)
-# ALLOW_BESIDE_GAME=1, passed on purpose (19 Nov, Yassine: tests may run while he plays): the check runs even with his game open.
-if [ -z "${ALLOW_BESIDE_GAME:-}" ] && [ -x "$root/tools/quiet.sh" ] && ! bash "$root/tools/quiet.sh" >/dev/null 2>&1; then
-  echo "Push held: something heavy is running (make quiet says what). Push again when it is over." >&2
-  exit 1
-fi
-if ! out=$(caffeinate -i python3 -I "$root/docs/tools/architecture/health.py" --full 2>&1); then
-  echo "Refused by the health check:" >&2
-  echo "$out" >&2
-  exit 1
-fi
-echo "$out"
-# Throwaway output outside tmp/ (21 Nov, his rule in docs/DESIGN.md: pictures, captures and logs go under tmp/, which git
-# ignores): make tidy lists any such file git neither tracks nor ignores, and the push waits until its tool writes under tmp/
-# or its owner commits it. Override, only when the owner said so for this push: HOLLOWTIDE_TIDY_OVERRIDE=1 git push ...
-if [ -z "${HOLLOWTIDE_TIDY_OVERRIDE:-}" ] && ! t=$(python3 -I "$root/docs/tools/tidy_check.py" 2>&1); then
-  echo "Refused: throwaway output outside tmp/:" >&2
-  echo "$t" >&2
-  exit 1
-fi
-# The guided games (20 Nov, his rule: a tutorial step that cannot pass is a bug that must not ship): the play bot plays every guided
-# chapter on three seeds; a step called STUCK or a game not finished refuses the push. About five minutes, so only when the push
-# touches what the tutorial runs on: the rules, the content, or the bot itself.
+# Which refs go out, and whether the push touches what the tutorial runs on (the rules, the content, the play bot).
 guided_needed=0
 mkdir -p "$root/unity/Logs"; : > "$root/unity/Logs/.push-refs"
 while read -r lref lsha rref rsha; do
@@ -41,16 +20,18 @@ while read -r lref lsha rref rsha; do
   git diff --name-only "$base" "$lsha" | grep -qE '^(sim/|content/|unity/Assets/Hollowtide/UI/Newcomer~/)' && guided_needed=1
   echo "$lref $lsha $rref $rsha" >> "$root/unity/Logs/.push-refs"
 done
-if [ "$guided_needed" = 1 ] && [ -z "${HOLLOWTIDE_GUIDED_OVERRIDE:-}" ]; then
-  # Under the build lock: a Unity build or a bot run going makes it wait its turn instead of refusing the push (21 Nov).
-  if ! g=$(bash "$root/unity/tools/with-lock.sh" --no-grant make -C "$root" --no-print-directory ui-newcomer-guided 2>&1); then
-    # 21 Nov: when the bot never ran (another heavy run going), its own lines say why; never an empty reason.
-    why=$(echo "$g" | grep -E '^guided:' | tail -1); [ -z "$why" ] && why=$(echo "$g" | grep -vE '^\s*[0-9]+ ' | tail -3 | tr '\n' ' ')
-    echo "Refused by the guided games: $why" >&2
-    exit 1
-  fi
-  echo "$g" | grep -E '^guided:' | tail -1
+# Throwaway output outside tmp/ (21 Nov, his rule in docs/DESIGN.md: pictures, captures and logs go under tmp/, which git
+# ignores): make tidy lists any such file git neither tracks nor ignores, and the push waits until its tool writes under tmp/
+# or its owner commits it. Cheap, so before the queue. Override, only when the owner said so for this push: HOLLOWTIDE_TIDY_OVERRIDE=1 git push ...
+if [ -z "${HOLLOWTIDE_TIDY_OVERRIDE:-}" ] && ! t=$(python3 -I "$root/docs/tools/tidy_check.py" 2>&1); then
+  echo "Refused: throwaway output outside tmp/:" >&2
+  echo "$t" >&2
+  exit 1
 fi
+# 23 Nov (design: a push waited 3 hours for an empty Mac): the heavy half (quiet gate, whole health check with the safety net
+# tests, guided games) runs under the build lock, so the push takes a ticket and gets its turn in arrival order like every other
+# heavy run. docs/tools/architecture/push_heavy.sh says what it does inside.
+bash "$root/unity/tools/with-lock.sh" --no-grant bash "$root/docs/tools/architecture/push_heavy.sh" "$guided_needed" || exit 1
 # The reviewer (guard 3): Codex reads the code being pushed against CLAUDE.md and may refuse it (docs/tools/architecture/review_push.sh).
 while read -r lref lsha rref rsha; do
   [ -z "$lsha" ] && continue

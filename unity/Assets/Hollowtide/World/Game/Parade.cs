@@ -2027,10 +2027,27 @@ namespace Hollowtide.World
             bool Flying() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) return true; return false; }
             yield return WaitFor(Flying, 5f);
             bool flew = Flying();
-            if (flew) { yield return new WaitForSeconds(0.25f); Photo(System.IO.Path.Combine(dir, "flight.png")); }
+            if (flew)
+            {
+                // aab36132 run: the meteor left the picture at once; the camera now rides with it for half a second, then shoots.
+                for (float t0 = Time.time; Time.time - t0 < 0.5f; )
+                {
+                    for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) rig.Jump(WorldKit.ToWorld(Cur.ProjX[i], Cur.ProjY[i]), 18f);
+                    yield return null;
+                }
+                Photo(System.IO.Path.Combine(dir, "flight.png"));
+            }
             Check("thrown from the ball", flew, flew ? "in the air" : "no meteor shot seen in 5 s after the wind-up");
             int debrisBefore = WorldGame.DebrisThrown;
-            yield return WaitFor(() => WorldGame.DebrisThrown > debrisBefore, 8f);
+            // aab36132 run: impact.png showed the necromancer, not the landing (the meteor lands near the fire, off the picture). The
+            // camera follows the meteor down and stays where it was last seen.
+            Vector2 last = default; bool seen = false;
+            yield return WaitFor(() =>
+            {
+                for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { last = new Vector2(Cur.ProjX[i], Cur.ProjY[i]); seen = true; }
+                if (seen) rig.Jump(WorldKit.ToWorld(last.x, last.y), 16f);
+                return WorldGame.DebrisThrown > debrisBefore;
+            }, 8f);
             if (WorldGame.DebrisThrown > debrisBefore) { yield return new WaitForSeconds(0.2f); Photo(System.IO.Path.Combine(dir, "impact.png")); }
             Check("lands with its stones thrown out", WorldGame.DebrisThrown > debrisBefore, $"{WorldGame.DebrisThrown - debrisBefore} pieces thrown");
         }

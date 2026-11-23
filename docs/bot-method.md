@@ -114,6 +114,7 @@ In the code on 23 Nov evening (from the concept learner, commit 671db26c):
 - Among clean nights: speed up to 30; planks made ready by the dawn after (in the pile or already spent on a plank tower) up to 60, plus 15 for a refiner standing.
 - Every tower standing is charged a fifth of its price. Wood that reached the pile that day earns up to 30 and wood in the pile at the end up to 20. This took the bot from 18 towers to 2 on night 1, like for like on the 180 s day.
 - A fiftieth of a point per second lasted, to tell equal games apart.
+- The hero drill only, added 23 Nov (commit e05f2b7b) because the common reward did not see the hero (his drill score sat at 353 whatever he did: with no tower the walls lost pieces every game, so never clean, and his damage was worth 10 points): a point per 20 damage he actually deals (from the hit events, uncapped), up to 100 for a shorter fight, walls in full (a point per 50 damage up to 300, 30 per piece lost up to 150). A hero game at his best lands near 700 to 800, the scale of a clean base game; a lazy one near 0 to 350. The drill's waves are drawn from x1.25 to x1.5. No points for seconds with a weapon in hand.
 
 Decided by him but NOT in the code yet (each waits for numbers from the bots session):
 

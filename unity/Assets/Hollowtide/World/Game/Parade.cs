@@ -1889,6 +1889,7 @@ namespace Hollowtide.World
         readonly List<(string kind, Mesh mesh, Matrix4x4 place)> deadMeshes = new List<(string kind, Mesh mesh, Matrix4x4 place)>();
         readonly List<(Mesh mesh, Matrix4x4 place)> liveMeshes = new List<(Mesh mesh, Matrix4x4 place)>();
         readonly List<Vector3> meshVerts = new List<Vector3>(), partPoints = new List<Vector3>(), enemyPoints = new List<Vector3>();
+        readonly Dictionary<string, float> crossbowUnder = new Dictionary<string, float>();   // parked 23 Nov: reported, not failed
         int cornersOnly;
 
         // The points of a drawn mesh in the world: every vertex when the mesh is readable, else its bounds' 8 corners (a glb import
@@ -2264,7 +2265,8 @@ namespace Hollowtide.World
             }
             var lines = new List<string>(); float deepest = 0f;
             foreach (var kv in worst) { lines.Add($"{kv.Key}: {kv.Value.part} {kv.Value.deep * 100f:+0;-0} cm"); deepest = Mathf.Max(deepest, kv.Value.deep); }
-            Check("each archer, live and baked, keeps everything it holds out of the ground (2 cm)", worst.Count >= 4 && deepest <= 0.02f, string.Join("; ", lines));
+            // Parked 23 Nov (his words: "Just park it for now."): a report, not a check, until the crossbow work is taken up again.
+            Debug.Log($"parade {scene}: REPORT, not a check: each archer, live and baked, deepest part under the ground: " + string.Join("; ", lines));
             yield return PhotoAround(ShotDir("archerground"), "pair", WorldKit.ToWorld(spot.x, spot.y) + Vector3.up * 0.6f, 6f);
         }
 
@@ -2337,7 +2339,7 @@ namespace Hollowtide.World
             // The bodies' heights change with their pose, so the crossbows are compared with the size share the bodies are drawn at.
             float share = LookTable.SizeShare("bone_archer_blue"), got = ratios.Count == 2 ? ratios["bone_archer_blue"] / ratios["bone_archer"] : 0f;
             bool same = ratios.Count == 2 && Mathf.Abs(got - share) <= 0.05f * share;
-            Check("what each archer holds is sized with its body (the blue crossbow over the red, against the blue body's size share, 5 percent)", same, $"blue crossbow {got:0.00} of the red's, body share {share:0.00}; " + string.Join("; ", said));
+            Debug.Log($"parade {scene}: REPORT, not a check (crossbow work parked 23 Nov): what each archer holds against its body, {(same ? "matches" : "differs")} (the blue crossbow over the red, against the blue body's size share, 5 percent): " + $"blue crossbow {got:0.00} of the red's, body share {share:0.00}; " + string.Join("; ", said));
         }
 
         IEnumerator SinkingScene()
@@ -2432,6 +2434,7 @@ namespace Hollowtide.World
             }
             Check("dead bodies stay out of the ground and the rock as they fall and lie", sinkFrames > 200 && deadIn.Count == 0, deadIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", deadIn));
             bool measured = sinkFrames > 200;
+            { var cl = new List<string>(); foreach (var kv in crossbowUnder) cl.Add($"{kv.Key} {kv.Value * 100f:+0;-0} cm"); Debug.Log($"parade {scene}: REPORT, not a check (parked 23 Nov): deepest crossbow under the ground per archer kind (+ is under): {(cl.Count > 0 ? string.Join("; ", cl) : "none seen")}"); }
             Debug.Log($"parade {scene}: {sinkFrames} frames measured by mesh points; {cornersOnly} mesh reads fell back to their 8 corners (not readable); a crowd kind drawn by a texture is measured in its rest pose");
             Check("the hero stays out of the ground (body, tools, the stack touching his back)", measured && heroIn.Count == 0, heroIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", heroIn));
             Check("monsters and soldiers stay out of the ground", measured && walkIn.Count == 0, walkIn.Count == 0 ? $"{sinkFrames} frames measured" : string.Join("; ", walkIn));
@@ -2603,7 +2606,24 @@ namespace Hollowtide.World
                     EnemyPresence.EnemyParts(s, liveMeshes);
                     if (liveMeshes.Count == 0) continue;   // not drawn this frame (off view or in fog)
                     enemyPoints.Clear();
-                    foreach (var (mesh, place) in liveMeshes) { PointsOf(mesh, place, partPoints); enemyPoints.AddRange(partPoints); }
+                    // 23 Nov, parked by him ("Forget about this because we're wasting a lot of time on that. Just park it for now."): an
+                    // archer's crossbow under the ground is reported, not failed. Measured that day: only the crossbow goes under (red archer
+                    // 13 cm live, blue 9 cm, the same share as their sizes, so it is sized with the body; legs at 0). The crossbow pose (its
+                    // stand clip and the 40 degree reload tilt) puts it below the feet; the blue's readings came from the crowd's BAKED body
+                    // (one unnamed mesh), which a live body fix does not reach. A tried fix is set aside in tmp/crossbow-baked-lift.patch;
+                    // the scene archerground measures live and baked side by side. A crossbow holder drawn as one baked mesh cannot have its
+                    // crossbow told apart, so its whole body is reported too.
+                    bool holdsCrossbow = !flies && LookTable.MotionOf(kind).Crossbow;
+                    bool oneBaked = holdsCrossbow && EnemyPresence.PartNames.Count == 0;
+                    for (int pi = 0; pi < liveMeshes.Count; pi++)
+                    {
+                        var (mesh, place) = liveMeshes[pi];
+                        PointsOf(mesh, place, partPoints);
+                        bool crossbowPart = oneBaked || (holdsCrossbow && pi < EnemyPresence.PartNames.Count && EnemyPresence.PartNames[pi].ToLowerInvariant().Contains("crossbow"));
+                        if (!crossbowPart) { enemyPoints.AddRange(partPoints); continue; }
+                        foreach (var q in partPoints) { float d = Ground.At(q.x, q.z) - q.y; if (!crossbowUnder.TryGetValue(kind, out var was) || d > was) crossbowUnder[kind] = d; }
+                    }
+                    if (enemyPoints.Count == 0) continue;
                     var n = MeshFinding((flies ? "fly " : "walk ") + kind, kind, enemyPoints, flies ? 0.05f : 0.08f, flies, out var at);
                     if (n != null && found == null) { found = n; where = at; foundSlot = s; }
                 }

@@ -274,47 +274,14 @@ namespace Hollowtide.World
         {
             if (armL == null || armR == null || body == null) return;
             Twist(dt);
-            var level = Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right;
             float step = dt / Ease;
             wReload = Mathf.MoveTowards(wReload, phase == 1 ? 1f : 0f, step);
             wAim = Mathf.MoveTowards(wAim, phase == 2 || phase == 3 ? 1f : 0f, step);   // held through the shot, the kick on top
             float kickTarget = phase == 3 ? 1f : 0f;
             wShot = Mathf.MoveTowards(wShot, kickTarget, dt / (kickTarget > wShot ? 0.08f : 0.25f));
-            if (wReload + wAim + wShot < 0.001f) { KeepOffGround(level); return; }   // the clip's own stand holds it tipped down too (15:30 run)
+            if (wReload + wAim + wShot < 0.001f) return;
             lean = Mathf.MoveTowards(lean, AimChest * wAim + ReloadChest * wReload, ChestRate * dt);
-            var right = Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right;
-            Turn(armL, armR, chest, handR, crossbow, noseLocal, right, AimDir(), wReload, wAim, wShot, lean);
-            KeepOffGround(right);
-        }
-
-        // 23 Nov, measured (d2d32848): the pose dips any holder's crossbow under its feet, the red archer's 13 cm, the blue's 9 (the
-        // same share as their sizes, so the crossbow is sized with the body); the red was only never caught before.
-        // (sinking scene: the small blue archer's crossbow 9 cm under the ground while it reloaded, the nose tipped 40 degrees
-        // down from hands only 30 cm up): the hand is turned, 8 degrees at a time and at most eight times, the way that lifts the
-        // crossbow's lowest drawn point, while that point is under the feet. Every frame, posed or standing. A tall body never needs it.
-        Renderer[] crossbowParts;
-        void KeepOffGround(Vector3 right)
-        {
-            if (handR == null || crossbow == null) return;
-            crossbowParts ??= crossbow.GetComponentsInChildren<Renderer>(true);
-            float floor = body.position.y + 0.02f;
-            float low = Lowest();
-            if (low >= floor) return;
-            // The way that lifts the lowest point (the nose or the stock may be the low end): tried once, then kept.
-            float step = -8f;
-            handR.rotation = Quaternion.AngleAxis(step, right) * handR.rotation;
-            float now = Lowest();
-            if (now < low) { handR.rotation = Quaternion.AngleAxis(-2f * step, right) * handR.rotation; step = -step; now = Lowest(); }
-            for (int k = 1; k < 8 && now < floor; k++) { handR.rotation = Quaternion.AngleAxis(step, right) * handR.rotation; now = Lowest(); }
-            Lifted = Mathf.Max(Lifted, floor - now);
-        }
-        /// <summary>For the parade: how far under the feet a crossbow still was after the lift, worst so far (0 when always clear).</summary>
-        public static float Lifted;
-        float Lowest()
-        {
-            float low = float.MaxValue;
-            foreach (var r in crossbowParts) if (r != null && r.enabled) low = Mathf.Min(low, r.bounds.min.y);
-            return low;
+            Turn(armL, armR, chest, handR, crossbow, noseLocal, Quaternion.AngleAxis(TwistYaw, Vector3.up) * body.right, AimDir(), wReload, wAim, wShot, lean);
         }
 
         // The torso toward the aim point while there is one, back to the hips when it lapses.

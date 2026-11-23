@@ -140,7 +140,8 @@ namespace Hollowtide.Core
         /// </summary>
         float HurtAround(Vec2 at, float radius, float damage, int except, EventBuffer events, int by = 0)
         {
-            var hit = new List<int>();
+            var hit = hurtAround ??= new List<int>(16);   // 23 Nov: one list kept, a night tick allocates nothing
+            hit.Clear();
             for (int b = 0; b < Buildings.High; b++)
                 if (Buildings.IsAlive(b) && !Buildings.items[b].Wrecked && b != goalSlot && RectGap(at, Buildings.items[b]) <= radius) hit.Add(Buildings.items[b].Id);
             for (int w = 0; w < Walls.High; w++)
@@ -151,6 +152,8 @@ namespace Hollowtide.Core
             foreach (int hid in hit) if (hid != except && ForceHit(hid, damage, false, events, by)) dealt += damage;
             return dealt;
         }
+
+        [NotSaved] List<int>? hurtAround, flameLit;   // the splash's and the sweeping flame's (World.Bosses.cs) lists, kept
 
         /// <summary>
         /// 22 Nov, rules 99 (board hollowtide/necro-meteor, his meteor "of stones and fire"): an enemy whose shot has a splash (content

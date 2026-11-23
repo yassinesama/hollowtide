@@ -933,7 +933,7 @@ namespace Hollowtide.Core
         /// <summary>The walls in the flame: wood catches fire, stone takes its share at once. Gives the pieces lit, for a sweeping flame of rules 67 (null otherwise).</summary>
         List<int> FlameOnWalls(in Flame f, EventBuffer events)
         {
-            List<int> litNow = f.WoodBurnsDown && Rules >= RulesFlameAlong && f.Sweeps ? new List<int>() : null;
+            List<int> litNow = f.WoodBurnsDown && Rules >= RulesFlameAlong && f.Sweeps ? (flameLit ??= new List<int>(16)) : null; litNow?.Clear();   // 23 Nov: one list kept (World.Throw.cs)
             for (int w = 0; w < Walls.High; w++)
             {
                 if (!Walls.IsAlive(w)) continue;

@@ -749,7 +749,8 @@ ABBEY_WOOD_EAST = (6, 2.5, 9)    # touching the clearing's east side, 16 m from 
 ABBEY_WOOD_WEST = (-5, 6, 6)
 # 16 Nov: the wood chapter runs three days and wood stays useful all game, so more groves in and round the clearing.
 ABBEY_WOOD_MORE = [("woods_north", (1, 6.5, 7)), ("woods_south", (-5, -2, 8)), ("woods_south_east", (5, -3, 7)),
-                   ("woods_pad", (7, -13.5, 3))]   # 19 Nov: three trees on the wider plateau's east edge, so the road beside it has wood in sight   # woods_south holds the prebuilt lumber camp (18 Nov)
+                   ("woods_pad", (7, -13.5, 3)),
+                   ("woods_east_field", (14, 6, 3)), ("woods_east_field_south", (17, 0, 3))]   # 22 Nov (grey-floor): two groves on the field opened where the bare rock floor was, east of the quarry (found with grove_try.py: no tile without a tree in sight). 19 Nov: three trees on the wider plateau's east edge, so the road beside it has wood in sight   # woods_south holds the prebuilt lumber camp (18 Nov)
 ABBEY_QUARRIES = [("quarry_ne", (10.5, 14.5), 1.5), ("quarry_west", (-10, -5.5), 2.0), ("quarry_east", (11.5, 2), 2.0)]   # id, old tiles, purity
 ABBEY_ORES = [("iron_ne", "iron", 15, 16.5), ("coal_ne", "coal", 17.5, 13),
               ("copper_ne", "copper", 14.5, 10.5)]   # 17 Nov: the lightning tower opens at level 3 with iron, so its copper sits by the iron
@@ -1032,6 +1033,60 @@ def abbey_no_thin(rows, W, H):
             gone += len(group)
 
 
+def abbey_open_bare(rows, W, H):
+    """22 Nov, card grey-floor (his shot: where the rocks were taken off, "a flat grey floor" he wants as green field to build on): rock
+    the world draws as bare grey floor, under no peak (content/bare_rock.py copies its rule), becomes open ground, raised when raised
+    ground rings it, where there is room to build (a 4 by 4 m square). Rock stays on the map's border (the frame) and within
+    bare_rock.ROAD_BAND of a monster road (the built map's tracks: the pockets and roads keep their width), the same cells the map
+    check leaves (check.py check_bare_rock). His rims and every block a rift needs to stay out of his walls come back after
+    (abbey_ramps_out, the refill below). Again until none is left: opening one patch can leave the rock behind it bare."""
+    bm = load_module("bare_rock")
+    band = bm.ROAD_BAND
+    road = set()
+    built = os.path.join(HERE, "maps", "abbey.json")
+    for tr in (json.load(open(built)).get("tracks", []) if os.path.exists(built) else []):
+        pts = tr["points"]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            n = max(1, int(math.hypot(bx - ax, by - ay)))
+            for k in range(n + 1):
+                x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
+                c, r = int(x + W / 2), int(H / 2 - y)
+                road |= {(c + dc, r + dr) for dc in range(-band, band + 1) for dr in range(-band, band + 1)}
+    total = 0
+    for _ in range(5):
+        opened = abbey_open_bare_once(rows, W, H, bm, road)
+        total += opened
+        if not opened:
+            break
+    print(f"abbey: {total} cells of bare grey rock floor opened as ground", flush=True)
+
+
+def abbey_open_bare_once(rows, W, H, bm, road):
+    rock = {(c, H - 1 - r) for r in range(H) for c in range(W) if rows[r][c] == "#"}
+    cells = {(i, H - 1 - j) for i, j in bm.bare(rock, W, H)}   # back to (column, row)
+    opened = 0
+    for group in terrain.pieces(cells):
+        if any(c in (0, W - 1) or r in (0, H - 1) for c, r in group):
+            continue
+        group = [(c, r) for c, r in group if (c, r) not in road]   # cell by cell, as the map check judges it
+        # a cell opens only inside a 4 by 4 m square all open once it is: a thin strip along a cliff would be a trench nobody builds in
+        free = lambda c, r: 0 <= c < W and 0 <= r < H and (rows[r][c] != "#" or (c, r) in gset)
+        gset = set(group)
+        def room(c0, r0):   # all open, and at least 12 of its 16 cells from this patch (a 2 m strip beside a road is not room)
+            sq = [(c0 + i, r0 + j) for i in range(4) for j in range(4)]
+            return all(free(*q) for q in sq) and sum(q in gset for q in sq) >= 12
+        group = [(c, r) for c, r in group if any(room(c0, r0) for c0 in range(c - 3, c + 1) for r0 in range(r - 3, r + 1))]
+        if not group:
+            continue
+        ring = {rows[r + dr][c + dc] for c, r in group for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                if 0 <= r + dr < H and 0 <= c + dc < W and (c + dc, r + dr) not in cells}
+        k = "^" if ring - {"#"} and ring - {"#"} <= {"^", "/"} else "."
+        for c, r in group:
+            rows[r][c] = k
+        opened += len(group)
+    return opened
+
+
 def abbey_apply_rows(m, mfd, d, pad):
     """The abbey's rock and raised ground from design rows: the designer's builder, then each plateau's ramp and its slope."""
     _, dm, _ = mfd.build(d)
@@ -1163,6 +1218,7 @@ def abbey_terrain_from_design(m):
             k = "^" if ring <= {"^", "/"} else "."
             for c, r in group:
                 rows[r][c] = k
+    abbey_open_bare(rows, W, H)
     pad = m["plateaus"][0]
     leak = load_module("wall_leak")
     bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]

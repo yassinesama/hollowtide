@@ -7,10 +7,13 @@ Written 23 Nov 2026 by shift-game-design, for any agent picking this work up. It
 - Purpose of the bot: measure and balance the game night by night. It is a tool, not a feature of the game.
 - Map: the abbey only.
 - Goal: every test game arrives at night 9 (the last winter night). Losing on night 9 counts.
-- Where it stands (23 Nov evening): night 1 held to his bar by the base alone with the cap of 4 camps; the hero's choices just wired into the brain; nights 2 to 9 not tuned.
-- Who decides: Yassine handed the loop over on 23 Nov. shift-game-design decides in his place inside his logged rules; each such choice is in DESIGN.md marked "Decided for him, to review".
-- Standard training amount: ??? (being measured: the first run to saturation on night 1).
-- Open with him: which monster the hero shoots first (board card hero-target); the catapult against the volley.
+- Where it stands (23 Nov, late): night 1 held to his bar by the base alone with the cap of 4 camps (first curve: from 354 at round 0 to 697 at round 5, then flat); the hero's choices are wired into the brain but his drill score is flat at 353 over 10 rounds, cause being looked for; nights 2 to 9 not tuned.
+- His plan until he reviews: the small network (12 hidden units) step by step to night 4 (nights 1 to 2, then 1 to 3, then 1 to 4), 20 rounds per step by day, a quick look at bigger networks; the long runs and the comparison of shapes at night. He reviews by replaying the games.
+- In flight when the sessions were compacted on 23 Nov: night 1's first run going to round 20 (proofs/night1-first.json); next, the saturation run on nights 1 to 2 with the current night 2 wave (proofs/nights1-2-saturation.json), which he asked to see; the bench tuning candidate waves for night 2; the bots session on the night 2 line faults, a cheaper Facts() and the coverage arithmetic; map writing the camp caps 4, 7, 10 ("maxByLevel") and the fire's level 2 price of 500 wood and 300 planks; shift-audit building his game.
+- Who decides: Yassine handed the loop over on 23 Nov. shift-game-design decides in his place inside his logged rules; each such choice is in DESIGN.md marked "Decided for him, to review". He can be pinged on his phone when his word is needed.
+- Standard training amount: ??? (to come from the saturation run).
+- Open with him: which monster the hero shoots first (board card hero-target); the catapult against the volley; whether every building is charged its price in the reward like towers.
+- Parked by him on 23 Nov: the archer's crossbow going into the ground (what is known is in DESIGN.md).
 
 ## Words
 

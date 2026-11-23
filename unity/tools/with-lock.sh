@@ -167,6 +167,14 @@ while true; do
   fi
   sleep 5
   waited=$((waited + 5))
+  # 23 Nov (a bots commit held git's index for minutes: its pre-commit's bots-test waited here behind a Unity build, and every
+  # session's commit was blocked meanwhile). LOCK_MAX_WAIT=<seconds>: give up after that long in the queue, exit 75, so a commit gate
+  # refuses ("commit again after the build") instead of holding the index for a whole build.
+  if [ -n "${LOCK_MAX_WAIT:-}" ] && [ "$waited" -ge "$LOCK_MAX_WAIT" ]; then
+    rm -f "$ticket"
+    say "gave up waiting after ${waited}s (LOCK_MAX_WAIT): held by $(cat "$LOCK/owner" 2>/dev/null | cut -c1-120)"
+    exit 75
+  fi
 done
 rm -f "$ticket"
 

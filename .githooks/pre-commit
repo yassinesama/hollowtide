@@ -4,7 +4,7 @@
 if [ -z "${HOOK_FROM_HEAD:-}" ] && ! git diff --quiet HEAD -- .githooks/pre-commit 2>/dev/null; then
   HOOK_FROM_HEAD=1 exec bash <(git show HEAD:.githooks/pre-commit) "$@"
 fi
-# Two gates on every commit.
+# Three gates on every commit (the third only when tools/headless changes).
 #
 # 1. One owner per commit (CONTRACT.md section 1). The staged files must all sit in one owner's area:
 # sim (sim/, sim-tests/, tools/ except the two learners), learner (tools/learner/), concept-learner (tools/concept-learner/), ui (unity/Assets/Hollowtide/UI/), world (the rest of unity/),
@@ -51,6 +51,17 @@ if [ -z "$HOLLOWTIDE_HEALTH_OVERRIDE" ]; then
     echo "Refused by the health gate:" >&2
     echo "$out" >&2
     echo "A count went up. Put the new case into the shared mechanism, or see: make health-why" >&2
+    exit 1
+  fi
+fi
+# 3. The bots' fault tests (23 Nov, his ask: every concept fault found in a lost game becomes a small test, run on every bot change in
+# seconds): a commit that touches tools/headless runs make bots-test (a light lock run, beside the learners' chunks; about half a
+# minute) and is refused when one fails. Override, only when the owner said so for this commit: HOLLOWTIDE_BOTS_OVERRIDE=1 git commit ...
+if [ -z "${HOLLOWTIDE_BOTS_OVERRIDE:-}" ] && git diff --cached --name-only | grep -q '^tools/headless/'; then
+  root=$(git rev-parse --show-toplevel)
+  if ! bt=$(make -C "$root" --no-print-directory bots-test 2>&1); then
+    echo "Refused by the bots' fault tests (make bots-test):" >&2
+    echo "$bt" | grep -viE 'warning|^\s*$' | tail -15 >&2
     exit 1
   fi
 fi

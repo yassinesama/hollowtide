@@ -1,35 +1,56 @@
 #!/usr/bin/env bash
 # The build lock serves in arrival order (23 Nov, design: bots took the lock back to back for over an hour while the learner,
-# waiting since before, never got a turn). On a lock of its own (BUILD_LOCK_DIR, never the real one): run "a" takes the lock and,
-# the moment it ends, asks again ("a2"), like a bot run in a loop; "b" and "c" arrived while "a" held it. Right is a, b, c, a2.
-# 23 Nov: and every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept
-# a copy of with-lock.sh alive for hours, holding the caller's pipe and the quiet gate).
-# Exit 0 when the order is right and every recorder stopped. make lock-check; health.py --full runs it before a push.
+# waiting since before, never got a turn). Everything runs on a lock of its own (BUILD_LOCK_DIR, never the real one).
+#
+# 1. Order: run "a" takes the lock and, the moment it ends, asks again ("a2"), like a bot run in a loop; "b" and "c" arrived while
+#    "a" held it. Right is a, b, c, a2.
+# 2. The learners' shared turn (23 Nov, his decision: both learners train at once, 6 games each): learner chunk L1 holds the turn,
+#    concept learner chunk C1 arrives and joins it at once; then a build B arrives, then learner chunk L2. L1 ends first; L2 must
+#    not join beside C1 while B waits: B goes when the turn is empty, L2 after it. Right is "L1 starts, C1 starts, L1 ends, C1 ends,
+#    B, L2".
+# 3. Every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept a copy of
+#    with-lock.sh alive for hours, holding the caller's pipe and the quiet gate).
+# Exit 0 when all three hold. make lock-check; health.py --full runs it before a push.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 dir="$(mktemp -d -t ht-lock-check)"
 trap 'find "$dir" -delete 2>/dev/null' EXIT
-order="$dir/order.txt"
-: > "$order"
+mkdir -p "$dir/one" "$dir/two"
 locker="${WITH_LOCK:-$HERE/with-lock.sh}"   # WITH_LOCK: another copy of the lock script to try
-run() { BUILD_LOCK_DIR="$dir" bash "$locker" --no-grant bash -c "echo $1 >> '$order'; sleep ${2:-1}" > /dev/null 2>&1; }
+# run <lock folder> <name> <seconds> [lock options]
+run() {
+  local d="$1" name="$2" secs="$3"; shift 3
+  BUILD_LOCK_DIR="$d" bash "$locker" --no-grant "$@" bash -c "echo s$name >> '$d/order.txt'; sleep $secs; echo e$name >> '$d/order.txt'" > /dev/null 2>&1
+}
 
-( run a 7; run a2 1 ) &
-sleep 2; run b 1 &
-sleep 2; run c 1 &
+( run "$dir/one" a 7; run "$dir/one" a2 1 ) &
+sleep 2; run "$dir/one" b 1 &
+sleep 2; run "$dir/one" c 1 &
 wait
 
-got="$(tr '\n' ' ' < "$order" | sed 's/ $//')"
+( run "$dir/two" L1 3 --pair learner ) &
+sleep 1; run "$dir/two" C1 8 --pair concept-learner &
+sleep 1; run "$dir/two" B 1 &
+sleep 1; run "$dir/two" L2 1 --pair learner &
+wait
+
+starts() { grep '^s' "$1" | sed 's/^s//' | tr '\n' ' ' | sed 's/ $//'; }
+got="$(starts "$dir/one/order.txt")"
 if [ "$got" != "a b c a2" ]; then
   echo "lock order: FAIL, served $got; right is a b c a2 (the run that asked again went before runs already waiting)"
   exit 1
 fi
-sleep 6   # a recorder looks every 5 s whether its run is gone
-started=$(cat "$dir"/machine/*.log 2>/dev/null | grep -c "recorder started")
-stopped=$(cat "$dir"/machine/*.log 2>/dev/null | grep -c "recorder stopped")
-if [ "$started" -ne 4 ] || [ "$stopped" -ne 4 ]; then
-  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 4 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
+shared="$(tr '\n' ' ' < "$dir/two/order.txt" | sed 's/ $//')"
+if [ "$shared" != "sL1 sC1 eL1 eC1 sB eB sL2 eL2" ]; then
+  echo "lock order: FAIL, the learners' shared turn went $shared; right is sL1 sC1 eL1 eC1 sB eB sL2 eL2 (s starts, e ends: C1 beside L1, the build before L2)"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), every run ended with its recorder"
+sleep 6   # a recorder looks every 5 s whether its run is gone
+started=$(cat "$dir"/one/machine/*.log "$dir"/two/machine/*.log 2>/dev/null | grep -c "recorder started")
+stopped=$(cat "$dir"/one/machine/*.log "$dir"/two/machine/*.log 2>/dev/null | grep -c "recorder stopped")
+if [ "$started" -ne 8 ] || [ "$stopped" -ne 8 ]; then
+  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 8 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
+  exit 1
+fi
+echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, every run ended with its recorder"
 exit 0

@@ -76,11 +76,11 @@ namespace Hollowtide.Headless
             return l;
         }
         /// <summary>
-        /// need:income is the base's (storage) camp: it asks while the pile holds under StorageFloor wood, one camp at a time (a camp counts
+        /// need:income is the base's (storage) camp: it asks while the pile holds under StorageFloor wood, or no camp of the bot's own is up or ordered, one camp at a time (a camp counts
         /// from the moment it is ordered: his "it shouldn't have 12 camps to start with"). A line's camps are need:supply's.
         /// </summary>
         public const int StorageFloor = 100;
-        bool StorageWants() => St.PileByItem[St.ItemIndex("wood")] < StorageFloor && !extras.Any(x => x.kind == "lumber_camp" && x.key.StartsWith("need:income") && !(ids.TryGetValue(x.key, out int id) && St.Buildings.TryResolve(id, out int s) && !St.Buildings.Items[s].Rising));
+        bool StorageWants() => (St.PileByItem[St.ItemIndex("wood")] < StorageFloor || !extras.Any(x => x.kind == "lumber_camp")) && !extras.Any(x => x.kind == "lumber_camp" && x.key.StartsWith("need:income") && !(ids.TryGetValue(x.key, out int id) && St.Buildings.TryResolve(id, out int s) && !St.Buildings.Items[s].Rising));
 
         /// <summary>The camps need:income would still put up, in order, if asked again and again (his "once we reached the max, it should say no"): the next spot taken each time, until none is left.</summary>
         public List<(Vec2 p, float share)> IncomeOrder(int most = 40)
@@ -115,61 +115,268 @@ namespace Hollowtide.Headless
             return camps;
         }
 
-        /// <summary>His "the sawmill ... on the line of a lumberjack to storage", "not lumberjack that feed towers": the lines that feed the base only (no tower takes from them).</summary>
-        List<SupplyLine> StorageLines() => LinesOf(sim).Where(l => l.Towers.Count == 0 && l.Makers.Count > 0 && l.Makers.All(m => St.Buildings.TryResolve(m, out int s) && T.Buildings[St.Buildings.Items[s].Kind].Role == BuildingRole.Extractor)).ToList();
-        /// <summary>A refiner already stands beside one of this line's junctions (it takes from it).</summary>
-        bool RefinerBeside(SupplyLine l)
+        /// <summary>Where the goods on this belt cell still go: a tower takes from it or from a belt or junction after it, the fire does.</summary>
+        (bool tower, bool fire) Downstream(int start)
         {
-            var w = sim.World;
-            foreach (int j in l.Junctions)
+            var w = sim.World; bool tower = false, fire = false;
+            var seen = new HashSet<int>(); var queue = new Queue<int>();
+            seen.Add(start); queue.Enqueue(start);
+            void Go(int n, int back, bool runsIn)
             {
-                if (!w.Buildings.TryResolve(j, out int js)) continue;
-                var jp = w.Buildings.items[js].Pos;
-                for (int s = 0; s < w.Buildings.High; s++)
-                    if (w.Buildings.IsAlive(s) && T.Buildings[w.Buildings.items[s].Kind].Role == BuildingRole.Refiner && Vec2.Dist(w.Buildings.items[s].Pos, jp) <= 2.6f) return true;
+                if (n < 0) return;
+                int bo = w.BuildingOn(n);
+                if (bo >= 0)
+                {
+                    var role = T.Buildings[w.Buildings.items[bo].Kind].Role;
+                    if (role == BuildingRole.Tower) tower = true;   // a tower takes from a belt running past its side too (rules 23)
+                    else if (runsIn && w.Buildings.items[bo].Id == St.Hearthfire.Id) fire = true;
+                    else if (runsIn && role == BuildingRole.Merge && seen.Add(n)) queue.Enqueue(n);
+                    return;
+                }
+                if (!runsIn || w.BeltOn(n) < 0) return;
+                int p = w.PieceTouching(n, back);
+                if (w.BeltPieces.items[p].Out == back) return;   // it runs into this side
+                if (w.BeltPieces.items[p].In != back) return;    // it only passes by
+                if (seen.Add(n)) queue.Enqueue(n);
             }
-            return extras.Any(x => x.kind == "sawmill" && !ids.ContainsKey(x.key));   // one on its way
+            while (queue.Count > 0 && seen.Count < 4000)
+            {
+                int c = queue.Dequeue(); bool junction = w.BuildingOn(c) >= 0;
+                int o = junction ? -1 : w.BeltPieces.items[w.BeltOn(c)].Out;
+                for (int side = 0; side < 4; side++) Go(w.Neighbour(c, side), World.Opposite(side), junction || side == o);
+            }
+            return (tower, fire);
         }
 
         /// <summary>
-        /// need:planks: a sawmill beside a straight tile of a storage line, a junction on that tile; turned so its output faces away from the
-        /// belt (the belts then take its planks to the base). No storage line: it says no (the plan can ask for a storage camp first).
+        /// His "the sawmill ... on the line of a lumberjack to storage", "not lumberjack that feed towers": the belt tiles whose goods go on to
+        /// the fire and pass no tower any more. On a network that also feeds towers that is the stretch after the last one, so a sawmill there
+        /// takes only from what the towers left (learner, day 2: every camp had merged with a tower line and no sawmill was ever offered).
+        /// </summary>
+        List<int> BaseStretch(SupplyLine l) => l.Cells.Where(c => Downstream(c) is var d && d.fire && !d.tower).ToList();
+        /// <summary>Each network in a few words, for a test's message: its makers, towers, tiles, and the stretch to the base past its last tower.</summary>
+        public string BaseStretchText() => string.Join("; ", LinesOf(sim).Select(l => $"{l.Makers.Count} makers {l.Towers.Count} towers {l.Cells.Count} tiles, base stretch " + string.Join(" ", BaseStretch(l).Select(c => sim.World.Grid.CellCentre(c)).Select(c => $"({c.x:0.#},{c.y:0.#})"))));
+        /// <summary>A network carrying wood with no sawmill of its own yet.</summary>
+        List<SupplyLine> LinesWithoutMill()
+        {
+            int camp = T.FindBuilding("lumber_camp");
+            return LinesOf(sim).Where(l => l.Makers.Any(m => St.Buildings.TryResolve(m, out int s) && St.Buildings.Items[s].Kind == camp)).ToList();
+        }
+        /// <summary>A sawmill stands, rises or is ordered.</summary>
+        bool MillThere()
+        {
+            int k = T.FindBuilding("sawmill");
+            return CountBuildings(b => b.Kind == k && !b.Wrecked) > 0 || extras.Any(x => x.kind == "sawmill" && !ids.ContainsKey(x.key));
+        }
+
+        /// <summary>
+        /// The places a sawmill can take: a junction on a base stretch tile, a straight branch of 1 to 6 tiles out of its free side, the sawmill
+        /// at the branch's end, touching no other belt (touching one it drinks all its wood: test sawmill-on-the-storage-belt). Nearest the fire first.
+        /// </summary>
+        IEnumerable<(Vec2 at, int rot, Vec2 p, List<Vec2> branch)> MillSpots(bool shared = false)
+        {
+            var w = sim.World; var grid = w.Grid; int k = T.FindBuilding("sawmill");
+            if (k < 0) yield break;
+            float half = T.Buildings[k].Size / 2; var fire = St.Hearthfire.Pos;
+            var sides = new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) };
+            foreach (var line in LinesWithoutMill())
+            {
+                var set = new HashSet<int>(line.Cells);
+                foreach (var at in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).OrderByDescending(c => Straight(grid, c, set)).ThenBy(c => Vec2.Dist(grid.CellCentre(c), fire)).Select(c => grid.CellCentre(c)))
+                    for (int len = 1; len <= 6; len++)
+                        foreach (var (side, rot) in sides)
+                        {
+                            if (Enumerable.Range(1, len).Any(i => !w.TileEmpty(grid.CellOf(at + side * i)))) continue;
+                            var p = at + side * (half + 0.5f + len);
+                            if (Enumerable.Range(1, len).Any(i => i > 1 && BesideBelt(at + side * i, at))) continue;
+                            if (MillTouches(p, half, at + side * len)) continue;
+                            if (w.CheckBuilding(k, p, out _) != null) continue;
+                            yield return (at, rot, p, len == 1 ? new List<Vec2> { at + side } : new List<Vec2> { at + side, at + side * len });
+                        }
+            }
+            if (shared) yield break;
+            // no straight branch fits (the abbey's stretch is 3 tiles by the fire): a routed branch of at most 14 m to a free place 4 to 10 m off
+            var towers = new List<int>(); var tiles = new List<int>();
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && St.IsTower(w.Buildings.items[s]) && w.TilesOfThing(w.Buildings.items[s].Id, tiles)) towers.AddRange(tiles);
+            foreach (var line in LinesWithoutMill())
+                foreach (int c0 in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).OrderByDescending(c => Vec2.Dist(grid.CellCentre(c), fire)).Take(3))
+                {
+                    var at = grid.CellCentre(c0); var piece = w.BeltPieces.items[w.BeltOn(c0)]; int tried = 0;
+                    var places = new List<(Vec2 p, Vec2 side, int rot)>();
+                    for (int x = -10; x <= 10; x++)
+                        for (int y = -10; y <= 10; y++)
+                        {
+                            var p = at + new Vec2(x, y); float d = Vec2.Dist(p, at);
+                            if (d < 4 || d > 10) continue;
+                            foreach (var (side, rot) in sides)
+                            {
+                                var feed = p - side * (half + 0.5f);
+                                if (w.TileEmpty(grid.CellOf(feed)) && !MillTouches(p, half, feed) && w.CheckBuilding(k, p, out _) == null) places.Add((p, side, rot));
+                            }
+                        }
+                    foreach (var (p, side, rot) in places.OrderBy(q => Vec2.Dist(q.p, at)))
+                    {
+                        if (++tried > 24) break;
+                        var feed = p - side * (half + 0.5f); var before = feed - side;
+                        if (!w.TileEmpty(grid.CellOf(before))) continue;
+                        var avoid = new HashSet<int> { grid.CellOf(feed) };
+                        for (float x = -half - 0.5f; x <= half + 0.6f; x++) for (float y = -half - 0.5f; y <= half + 0.6f; y++) avoid.Add(grid.CellOf(p + new Vec2(x, y)));
+                        foreach (int t in towers) for (int sd = 0; sd < 4; sd++) avoid.Add(w.Neighbour(t, sd));   // a tower drinks from a belt beside it
+                        bool bridges = w.RouteWithoutBridges; w.RouteWithoutBridges = true;
+                        var pts = w.RouteTiles(new List<int> { c0 }, new List<int> { grid.CellOf(before) }, 15 & ~(1 << piece.In) & ~(1 << piece.Out), avoid);
+                        w.RouteWithoutBridges = bridges;
+                        if (pts == null || pts.Count < 2) continue;
+                        float run = 0; for (int i = 1; i < pts.Count; i++) run += Vec2.Dist(pts[i - 1], pts[i]);
+                        if (run > 13) continue;
+                        // the junction stands on the first point: the branch starts one tile on
+                        var dir = pts[1] - pts[0]; float l = Math.Max(0.1f, (float)Math.Sqrt(dir.x * dir.x + dir.y * dir.y));
+                        var branch = new List<Vec2> { pts[0] + dir * (1 / l) }; branch.AddRange(pts.Skip(1).Where(q => Vec2.Dist(q, branch[0]) > 0.1f));
+                        branch.Add(feed);
+                        // its last tile must head into the sawmill: a straight run ends the same point twice over, so a corner in line is left out
+                        for (int i = branch.Count - 2; i > 0; i--) { var u = branch[i] - branch[i - 1]; var v = branch[i + 1] - branch[i]; if (Math.Abs(u.x * v.y - u.y * v.x) < 0.01f) branch.RemoveAt(i); }
+                        yield return (at, rot, p, branch);
+                        if (tried > 12) break;
+                    }
+                }
+        }
+        /// <summary>
+        /// The stretch after the last tower has no room (learner's abbey, day 2: three tiles by the fire, towers all round): a sawmill on a belt
+        /// that also feeds towers, paused by night and while one of that network's towers is short of a full store (MillWatch), so it still
+        /// takes only what the towers left.
+        /// </summary>
+        readonly HashSet<string> sharedMills = new HashSet<string>();
+        void MillWatch()
+        {
+            foreach (string key in sharedMills)
+            {
+                if (!ids.TryGetValue(key, out int id) || !St.Buildings.TryResolve(id, out int s) || St.Buildings.Items[s].Rising || St.Buildings.Items[s].Wrecked) continue;
+                var b = St.Buildings.Items[s];
+                var line = LinesOf(sim).FirstOrDefault(l => l.Towers.Count > 0 && l.Cells.Any(c => Vec2.Dist(sim.World.Grid.CellCentre(c), b.Pos) <= 9));
+                bool want = St.Clock.Phase == Phase.Night || (line != null && line.Towers.Any(t => !Full(t)));
+                if (b.Paused != want) sim.Apply(new SetPaused(id, want));
+            }
+        }
+        /// <summary>A belt or junction other than the one at the branch's own start touches this branch tile.</summary>
+        bool BesideBelt(Vec2 c, Vec2 own)
+        {
+            var w = sim.World; int cell = w.Grid.CellOf(c), o = w.Grid.CellOf(own);
+            for (int side = 0; side < 4; side++) { int n = w.Neighbour(cell, side); if (n >= 0 && n != o && (w.BeltOn(n) >= 0 || w.BuildingOn(n) >= 0)) return true; }
+            return false;
+        }
+        /// <summary>A belt or junction other than its own feed tile touches a sawmill here.</summary>
+        bool MillTouches(Vec2 p, float half, Vec2 feed)
+        {
+            var w = sim.World; int f = w.Grid.CellOf(feed); float r = half + 0.5f;
+            for (float x = -r; x <= r + 0.01f; x++)
+                for (float y = -r; y <= r + 0.01f; y++)
+                {
+                    int c = w.Grid.CellOf(p + new Vec2(x, y));
+                    if (c != f && (w.BeltOn(c) >= 0 || w.BuildingOn(c) >= 0)) return true;
+                }
+            return false;
+        }
+        /// <summary>A camp for the base may go up: it delivers to the fire itself, so its belt is a base stretch.</summary>
+        bool PlanksCampWanted() => !extras.Any(x => x.key.StartsWith("need:planks") && x.kind == "lumber_camp") && CampRoom() > 0 && SecondsToNight() >= 45 && !Barred("lumber_camp");
+        List<Vec2> FireOnly() => new List<Vec2> { St.Hearthfire.Pos };
+
+        /// <summary>need:planks can act now: 1 with a sawmill's place or a base camp's place the pile pays, else 0 and why (once a day, in Skipped).</summary>
+        int PlanksRoom()
+        {
+            MillWatch(); MillCheck();
+            int k = T.FindBuilding("sawmill");
+            if (k < 0 || Barred("sawmill")) return 0;
+            if (MillThere()) return 0;
+            int wood = St.ItemIndex("wood"), pile = St.PileByItem[wood];
+            if (MillSpots().Any())
+            {
+                int price = T.Buildings[k].Cost.Count(wood) + 8;   // its junction and branch
+                if (pile >= price) return 1;
+                Blocked("need:planks", $"not_enough_wood ({pile} of {price})"); return 0;
+            }
+            bool camp = PlanksCampWanted() && IncomeSpots(CampsKnown(), FireOnly()).Count > 0;
+            if (!camp && MillSpots(true).Any())
+            {
+                int price = T.Buildings[k].Cost.Count(wood) + 8;
+                if (pile >= price) return 1;
+                Blocked("need:planks", $"not_enough_wood ({pile} of {price})"); return 0;
+            }
+            if (!PlanksCampWanted()) { Blocked("need:planks", "no belt has room for a sawmill, and no base camp can go up (" + (CampRoom() <= 0 ? "camp cap" : SecondsToNight() < 45 ? "too late in the day" : "one was ordered") + ")"); return 0; }
+            if (IncomeSpots(CampsKnown(), FireOnly()).Count == 0) { Blocked("need:planks", "no belt stretch to the base past the last tower has room for a sawmill, and no spot for a base camp"); return 0; }
+            int cp = T.Buildings[T.FindBuilding("lumber_camp")].Cost.Count(wood);
+            if (pile >= cp) return 1;
+            Blocked("need:planks", $"not_enough_wood for a base camp ({pile} of {cp})"); return 0;
+        }
+
+        /// <summary>
+        /// need:planks: a sawmill on a base stretch (MillSpots), fed through a junction, turned so its output faces away; the belts then take its
+        /// planks to the base. No stretch with room: a camp for the base first, belted to the fire itself.
         /// </summary>
         void PlanksNeed(string need)
         {
-            var w = sim.World; var grid = w.Grid; int k = T.FindBuilding("sawmill");
-            var lines = StorageLines().Where(l => !RefinerBeside(l)).ToList();
-            if (lines.Count == 0) { Blocked(need, "no belt from a lumber camp to the base without a sawmill (tower lines are never used)"); return; }
-            float half = T.Buildings[k].Size / 2; var fire = St.Hearthfire.Pos;
-            string why = "no free place beside a storage belt";
-            foreach (var line in lines)
+            if (MillThere()) return;
+            string why = "no free place beside a belt to the base";
+            var own = MillSpots().Take(12).ToList();
+            if (own.Count == 0 && PlanksCampWanted() && IncomeSpots(CampsKnown(), FireOnly()).Count > 0) { IncomeCamp(need, FireOnly()); return; }
+            bool shared = own.Count == 0;
+            foreach (var (at, rot, p, branch) in shared ? MillSpots(true).Take(12).ToList() : own)
             {
-                var set = new HashSet<int>(line.Cells);
-                foreach (var at in line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).Select(c => grid.CellCentre(c)).OrderBy(c => Vec2.Dist(c, fire)))
-                    foreach (var (side, rot) in new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) })
-                    {
-                        if (set.Contains(grid.CellOf(at + side)) || set.Contains(grid.CellOf(at - side))) continue;   // beside the run only
-                        // one tile off the belt, fed through the junction by one belt piece: touching the belt it took all the wood from it (test
-                        // sawmill-on-the-storage-belt: the start camp alone brings 235 wood in 240 s, with the sawmill beside its belt 2)
-                        var p = at + side * (half + 1.5f);
-                        var gap = at + side;
-                        int toSide = side.y > 0 ? 0 : side.x > 0 ? 1 : side.y < 0 ? 2 : 3;
-                        if (set.Contains(grid.CellOf(gap))) continue;
-                        var chk = sim.Check(new PlaceBuilding("sawmill", p, rot));
-                        if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) { Blocked(need, chk.Reason!); return; } continue; }
-                        var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
-                        if (!j.Ok) { why = "junction: " + j.Reason; continue; }
-                        var r = sim.Apply(new PlaceBuilding("sawmill", p, rot));
-                        if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
-                        sim.Apply(new PlaceBeltPiece(gap, toSide));
-                        string key = need + "#" + extras.Count;
-                        extras.Add((key, "sawmill", p));
-                        if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
-                        Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a sawmill at ({p.x:0.#},{p.y:0.#}) on the storage belt (junction at ({at.x:0.#},{at.y:0.#}))");
-                        return;
-                    }
+                var chk = sim.Check(new PlaceBuilding("sawmill", p, rot));
+                if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { if ((chk.Reason ?? "").StartsWith("not_enough")) { Blocked(need, chk.Reason!); return; } why = chk.Reason ?? "refused"; continue; }
+                var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
+                if (!j.Ok) { why = "junction: " + j.Reason; continue; }
+                var r = sim.Apply(new PlaceBuilding("sawmill", p, rot));
+                if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
+                var side = branch[0] - at;
+                var pb = branch.Count == 1 ? sim.Apply(new PlaceBeltPiece(branch[0], side.y > 0.5f ? 0 : side.x > 0.5f ? 1 : side.y < -0.5f ? 2 : 3)) : sim.Apply(new PlaceBelt(branch));
+                if (!pb.Ok) Blocked(need, "the branch to the sawmill: " + pb.Reason);
+                string key = need + "#" + extras.Count;
+                extras.Add((key, "sawmill", p)); if (shared) sharedMills.Add(key);
+                if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
+                Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a sawmill at ({p.x:0.#},{p.y:0.#}) on the belt {(shared ? "that also feeds towers, paused while they need wood" : "to the base")} (junction at ({at.x:0.#},{at.y:0.#}), branch to ({branch[^1].x:0.#},{branch[^1].y:0.#}))");
+                return;
             }
             Blocked(need, why);
+        }
+
+        /// <summary>His "a sawmill that stands and gets no wood": seconds each sawmill has stood with no wood in it; said once a day from 30 s on.</summary>
+        readonly Dictionary<int, long> millDry = new Dictionary<int, long>();
+        float MillCheck()
+        {
+            int k = T.FindBuilding("sawmill"); float worst = 0;
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s) || St.Buildings.Items[s].Kind != k) continue;
+                var b = St.Buildings.Items[s];
+                if (b.Wrecked || b.Rising || b.Stall != StallReason.NoInput) { millDry.Remove(b.Id); continue; }
+                if (!millDry.TryGetValue(b.Id, out long since)) { millDry[b.Id] = since = sim.TickCount; }
+                float sec = (sim.TickCount - since) / (float)SimTime.TicksPerSecond; worst = Math.Max(worst, sec);
+                if (sec >= 30) Blocked("need:planks", $"the sawmill at ({b.Pos.x:0.#},{b.Pos.y:0.#}) stands and gets no wood");
+            }
+            return worst;
+        }
+
+        /// <summary>Towers the pile can put up a step now (the game's own check): what spots:upgrade reads, 0 and the reason when it can pay none.</summary>
+        List<int> UpgradeIds() => AllBuildingIds().Where(i => St.Buildings.TryResolve(i, out int s) && !St.Buildings.Items[s].Wrecked && !St.Buildings.Items[s].Rising && St.IsTower(St.Buildings.Items[s])
+                                      && T.Buildings[St.Buildings.Items[s].Kind].Tiers != null && sim.World.TierCount(i) < T.Buildings[St.Buildings.Items[s].Kind].Tiers.Length).OrderBy(i => sim.World.TierCount(i)).ToList();
+        int UpgradeRoom()
+        {
+            int n = 0; string why = "";
+            foreach (int i in UpgradeIds()) { var c = sim.Check(new UpgradeBuilding(i)); if (c.Ok || c.Reason == Reasons.WalkToBuild) n++; else if (why == "") why = c.Reason ?? "refused"; }
+            if (n == 0 && why != "") Blocked("need:upgrade", why);
+            return n;
+        }
+        /// <summary>need:upgrade when the brain asks: one standing tower up a step, the lowest first, or why not.</summary>
+        void UpgradeNeed()
+        {
+            string why = "no tower has a step left";
+            foreach (int id in UpgradeIds())
+            {
+                var r = sim.Apply(new UpgradeBuilding(id));
+                if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
+                St.Buildings.TryResolve(id, out int s); Credit.Touched(id, "upgrade");
+                Did("upgrade", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the tower at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) up a step"); return;
+            }
+            Blocked("need:upgrade", why);
         }
 
         /// <summary>
@@ -234,11 +441,11 @@ namespace Hollowtide.Headless
         /// need:income: one more lumber camp on a safe cell of the map's grid with trees of its own in reach (his rule of 4 trees a camp:
         /// at least 2 of its own share, the share counted up to 4), most trees first, then nearest the fire. The belts bring its wood.
         /// </summary>
-        void IncomeCamp(string need)
+        void IncomeCamp(string need, List<Vec2>? deliver = null)
         {
             int k = T.FindBuilding("lumber_camp");
             if (k < 0 || Barred("lumber_camp")) { Blocked(need, "lumber camps are not allowed"); return; }
-            var spots = IncomeSpots(CampsKnown()).Take(40);
+            var spots = IncomeSpots(CampsKnown(), deliver).Take(40);
             string why = $"no safe spot with {SenseRules.TreesPerCamp:0} trees of its own (his minimum)";
             foreach (var (p, share) in spots)
             {

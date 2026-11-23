@@ -110,11 +110,11 @@ namespace Hollowtide.Headless
                 // a line already getting a camp is covered from the moment it is ordered
                 "need:supply" => joining.Count > 0 || CampRoom() == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),
                 "need:walls" => WallRoom(),
-                "need:planks" => Barred("sawmill") || T.FindBuilding("sawmill") < 0 ? 0 : StorageLines().Count(l => !RefinerBeside(l)),
+                "need:planks" => PlanksRoom(),
                 "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink),
                 "need:rebuild" => CountBuildings(b => b.Wrecked),
                 "need:grow" => sim.Check(new GrowHearthfire()).Ok ? 1 : 0,
-                "need:upgrade" => CountBuildings(b => !b.Wrecked && !b.Rising && St.IsTower(b) && T.Buildings[b.Kind].Tiers != null && sim.World.TierCount(b.Id) < T.Buildings[b.Kind].Tiers.Length),
+                "need:upgrade" => UpgradeRoom(),
                 _ => 1,
             };
             return availCache[need] = n;

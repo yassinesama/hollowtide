@@ -135,6 +135,9 @@ namespace Hollowtide.Headless
                 while (len > 2 && road.Any(q => Vec2.Dist(q, end + dir * len) < 5)) len--;
                 // never within 5 m of the monsters' road, not even its first metres (night 2 trail: a line run along x 5.5, 3.5 m from the road)
                 if (Enumerable.Range(1, len).Any(i => fullRoad.Any(q => Vec2.Dist(q, end + dir * i) < 5))) continue;
+                // an end that runs into a building does not go on past it: the belt on the far side is fed by nothing (test need:planks
+                // abbey-day-2-gives-planks: a belt laid on through the sawmill blocked its planks; fight session: the same past the start tower)
+                if (Enumerable.Range(1, len).Any(i => !w.TileEmpty(grid.CellOf(end + dir * i)))) continue;
                 var pts = new List<Vec2> { end + dir, end + dir * len };
                 var pc = sim.Check(new PlaceBelt(pts));
                 if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) continue;
@@ -195,8 +198,15 @@ namespace Hollowtide.Headless
         bool JoinNearest(int maker, Vec2 at)
         {
             var w = sim.World;
+            // a base camp's wood and a sawmill's planks go to the fire itself: never onto a belt that feeds towers
+            bool baseOnly = extras.Any(x => x.key.StartsWith("need:planks") && ids.TryGetValue(x.key, out int xid) && xid == maker);
+            if (baseOnly)
+            {
+                var rb = sim.RouteBelt(maker, St.Hearthfire.Id);
+                if (rb.Ok && sim.Apply(new PlaceBelt(new List<Vec2>(rb.Points))).Ok) { Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the maker at ({at.x:0},{at.y:0}) belted to the fire"); return true; }
+            }
             foreach (var line in LinesOf(sim).Where(l => !l.Makers.Contains(maker)))
-                foreach (int jid in line.Junctions.Where(j => w.Buildings.TryResolve(j, out int x) && Vec2.Dist(w.Buildings.items[x].Pos, at) <= JoinReach)
+                foreach (int jid in line.Junctions.Where(j => w.Buildings.TryResolve(j, out int x) && (!baseOnly || !Downstream(w.Grid.CellOf(w.Buildings.items[x].Pos)).tower) && Vec2.Dist(w.Buildings.items[x].Pos, at) <= JoinReach)
                                                   .OrderBy(j => w.Buildings.TryResolve(j, out int x) ? Vec2.Dist(w.Buildings.items[x].Pos, at) : 999))
                 {
                     var r = sim.RouteBelt(maker, jid);

@@ -844,6 +844,7 @@ namespace Hollowtide.Headless
         void Upgrade()
         {
             if (!Knows("upgrade") || (St.Clock.Phase != Phase.Day && plan.Scorer == null)) return;
+            if (plan.Scorer != null) { UpgradeNeed(); return; }   // the brain asked: act or say why (PlanBot.Needs.Economy.cs)
             if (next < plan.Moves.Count)
             {
                 if (waitSince < 0 || lastWait.Contains("plank") || depotWants) return;

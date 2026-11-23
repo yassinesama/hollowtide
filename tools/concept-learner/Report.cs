@@ -20,7 +20,7 @@ namespace Hollowtide.ConceptLearner
         /// <summary>The best chooser so far, or the mean when none is kept yet.</summary>
         /// <summary>--policy file: an older chooser kept in a file (a record's "policy", read by name) instead of the current best, for a like for like look.</summary>
         public static string PolicyFile;
-        static PlanBot.Plan Best(PlanBot.Plan basePlan, out Policy policy)
+        internal static PlanBot.Plan Best(PlanBot.Plan basePlan, out Policy policy)
         {
             var st = Learn.State.Load(basePlan);
             policy = new Policy(st.BestW ?? st.Mean);

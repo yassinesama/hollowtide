@@ -52,6 +52,7 @@ namespace Hollowtide.ConceptLearner
                 case "bench-hero": return Bench.Hero(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
+                case "trace": return Trace.Run(content, a);
                 case "films": return Report.Films(content, a);
                 default: Console.WriteLine("modes: train, eval, films"); return 2;
             }

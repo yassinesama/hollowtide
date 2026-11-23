@@ -288,6 +288,7 @@ namespace Hollowtide.ConceptLearner
                 if (Profile) System.Threading.Interlocked.Add(ref NetTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
                 ctx.Said[c] = s;
                 Recorder.Current?.HeroAsk(tick, need, s);
+                Recorder.Current?.TraceAsk(bot, need, s, ctx.F);
                 Recorder.Current?.Add(bot.Game.State.Clock.Day, c, s, hidden, s > 0, ctx.F);
                 return s;
             };
@@ -337,6 +338,19 @@ namespace Hollowtide.ConceptLearner
         /// Seconds of the nights the hero spent on each of his choices, as the chooser ranked them (the top one above zero each second he was
         /// asked; sword and bow apart from the places), and seconds with the sword in hand.
         /// </summary>
+        /// <summary>The trace of one game (the trace mode only): every score the chooser gave, with the situation and where the hero stood at that tick.</summary>
+        public sealed class Ask { public int Tick, Day; public bool Night; public string Need; public double Score; }
+        public List<Ask> Trace;
+        public readonly Dictionary<int, double[]> TraceFacts = new Dictionary<int, double[]>();
+        public readonly Dictionary<int, (double x, double y)> TraceHero = new Dictionary<int, (double, double)>();
+        public void TraceAsk(PlanBot bot, string need, double score, double[] f)
+        {
+            if (Trace == null) return;
+            var st = bot.Game.State; int tick = bot.Game.TickCount;
+            Trace.Add(new Ask { Tick = tick, Day = st.Clock.Day, Night = st.Clock.Phase == Phase.Night, Need = need, Score = score });
+            if (!TraceFacts.ContainsKey(tick)) { TraceFacts[tick] = f; TraceHero[tick] = (st.Hero.Pos.x, st.Hero.Pos.y); }
+        }
+
         public readonly SortedDictionary<string, int> HeroSeconds = new SortedDictionary<string, int>(StringComparer.Ordinal);
         public int SwordSeconds;
         int heroTick = -1; string heroBest; double heroBestScore;

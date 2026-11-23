@@ -80,9 +80,15 @@ namespace Hollowtide.Headless
             /// concept's name; false skips it this time. Null: always on. Not saved in the file; the learner sets it.
             /// </summary>
             public Func<Sim, string, bool>? Chooser;
+            /// <summary>
+            /// 23 Nov (the concept learner, his "a concept's priority must drop once its need is met"): the score of a concept now, asked of
+            /// every concept that could act; those above 0 act highest first, and when one cannot act yet the next one does (no stall).
+            /// Null: the Chooser alone. Not saved in the file.
+            /// </summary>
+            public Func<PlanBot, string, double>? Scorer;
             /// <summary>22 Nov (the rules bot): its dials; the game's moves are written from them and the map at the start (RulesBot.Expand). Null: a plan of moves.</summary>
             public JObject? Rules;
-            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Exclude = new HashSet<string>(Exclude), Chooser = Chooser, Rules = (JObject?)Rules?.DeepClone() };
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Exclude = new HashSet<string>(Exclude), Chooser = Chooser, Scorer = Scorer, Rules = (JObject?)Rules?.DeepClone() };
             public string Json()
             {
                 var o = new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom };
@@ -198,9 +204,11 @@ namespace Hollowtide.Headless
         }
         readonly HashSet<string> off;
         /// <summary>The bot knows this concept (its file's flag, and PLAN_OFF for a test) and its plan's Chooser, when it has one, says yes now.</summary>
-        bool Knows(string concept) => !off.Contains(concept) && !(concept == "depot" && plan.Exclude.Contains("storehouse")) && (plan.Chooser == null || plan.Chooser(sim, concept));
+        bool Knows(string concept) => !off.Contains(concept) && !(concept == "depot" && plan.Exclude.Contains("storehouse")) && (plan.Chooser == null || plan.Chooser(sim, concept)) && (plan.Scorer == null || plan.Scorer(this, concept) > 0);
         /// <summary>What a concept did: a log line tagged with its name ("[repair] ..."), counted by make bots-concepts.</summary>
-        void Did(string concept, string what) => Log.Add($"[{concept}] {what}");
+        void Did(string concept, string what) { Log.Add($"[{concept}] {what}"); actedDay[concept] = St.Clock.Day; }
+        /// <summary>The last day each concept acted (Facts: "acted:&lt;concept&gt;").</summary>
+        readonly Dictionary<string, int> actedDay = new Dictionary<string, int>();
 
         Tables T => sim.Content.Tables;
         /// <summary>The longest a move waits for its price before the bot gives it up (two minutes of game; the moves behind it go on meanwhile).</summary>

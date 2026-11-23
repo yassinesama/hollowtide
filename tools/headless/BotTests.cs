@@ -174,6 +174,29 @@ namespace Hollowtide.Headless
                 var hungry = fresh.Where(t => Hungry(sim, t.id)).ToList();
                 return hungry.Count == 0 ? null : "new towers unfed: " + At(hungry);
             }),
+            // Facts (the concept learner's Scorer reads them; his "supply takes time to arrive"): a camp still rising counts in projected:wood, not in supply:wood.
+            ("facts projected-counts-a-rising-camp", set =>
+            {
+                var sim = FullLine(50).Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Chooser = (_, c) => c == "build:lumber_camp" && Acts(bot!, c) < 1 });
+                bool rising = false;
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond && !rising; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    rising = Enumerable.Range(0, sim.World.Buildings.High).Any(x => sim.World.Buildings.IsAlive(x) && sim.World.Buildings.items[x].Rising && sim.Content.Tables.Buildings[sim.World.Buildings.items[x].Kind].Name == "lumber_camp");
+                }
+                if (!rising) return "no camp rose in 60 s: " + string.Join("; ", bot.Skipped);
+                var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                return f["projected:wood"] > f["supply:wood"] + 0.01f ? null : $"projected:wood {f["projected:wood"]:0.00} does not count the rising camp (supply:wood {f["supply:wood"]:0.00})";
+            }),
+            ("facts nothing-ordered-projects-the-same", set =>
+            {
+                var (sim, bot) = Play(set, FullLine(50), Only(), 10);
+                var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                if (Math.Abs(f["supply:wood"] - 1f) > 0.01f) return $"the full line (one camp, two arrow towers) gives supply:wood {f["supply:wood"]:0.00}, not 1";
+                return Math.Abs(f["projected:wood"] - f["supply:wood"]) < 0.01f ? null : $"projected:wood {f["projected:wood"]:0.00} with nothing ordered, supply:wood {f["supply:wood"]:0.00}";
+            }),
             // Combined (map, 23 Nov: the rules bot's day 1 wood went before the first camp): with no camp and wood for one, a tower said yes
             // to first must not leave the first camp unpaid.
             ("build:arrow_tower+build:lumber_camp opening-keeps-camp-wood", set =>

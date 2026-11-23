@@ -70,21 +70,21 @@
     },
     {
      "enemy": "bone_archer_blue",
-     "count": 10,
+     "count": 6,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25
     },
     {
      "enemy": "runner_baby",
-     "count": 16,
+     "count": 14,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "bone_archer_blue",
-     "count": 8,
+     "count": 4,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50

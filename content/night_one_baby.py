@@ -1,5 +1,5 @@
 """The abbey's night 1 as baby monsters (his yes 23 Nov, docs/DESIGN.md: "for now, but we might tweak the wave"). Night 1 sends only
-from rift_b (the south rift): 12 baby runners at 0 s, 10 blue archers at 25 s, then 16 baby runners and 8 blue archers together at
+from rift_b (the south rift): 12 baby runners at 0 s, 6 blue archers at 25 s, then 14 baby runners and 4 blue archers together at
 50 s; no runner, no bat, no boss. Its day roamers send baby runners in place of runners (same count and timing); the day bats stay.
 Nights 2 and on are untouched. Writes content/maps/abbey-waves-design.json; build the map after with content/safe_map.py abbey.
 Usage: python3 -I content/night_one_baby.py"""
@@ -14,7 +14,9 @@ def row(enemy, count, delay):
     return {"enemy": enemy, "count": count, "groups": 1, "secondsApart": 0, "delaySeconds": delay}
 
 
-NIGHT = [row("runner_baby", 12, 0), row("bone_archer_blue", 10, 25), row("runner_baby", 16, 50), row("bone_archer_blue", 8, 50)]
+# 23 Nov, design's bench once the blue archer hit only walls: 10 and 8 archers broke a wall piece and put the fire out with 2 towers;
+# with 6 and 4, 2 towers win with the fire untouched and no wall piece lost, 1 tower loses.
+NIGHT = [row("runner_baby", 12, 0), row("bone_archer_blue", 6, 25), row("runner_baby", 14, 50), row("bone_archer_blue", 4, 50)]
 
 
 def main():

@@ -19,9 +19,11 @@ here. After an import, `make things` says what is still missing (a cast row and 
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -34,6 +36,10 @@ POSES_GAME = "unity/Assets/Hollowtide/World/Resources/World/Poses"
 POSES_SOURCE = "docs/art/enemies/poses"
 ICONS = "unity/Assets/Hollowtide/UI/Resources/Icons/Enemies"
 MODELS = "unity/Assets/Hollowtide/Art/Feel/enemies"
+
+
+def read_or_empty(path):
+    return open(path).read() if os.path.exists(path) else ""
 
 
 def load(root, rel):
@@ -99,6 +105,15 @@ def insert_row(path, section, tid, row):
     open(path, "w").write(text)
 
 
+def name_row(path, tid, shown, plural=None):
+    """The recipe's own shown name for a copied row (on the COPY of the data only, so the file's layout does not matter)."""
+    whole = json.load(open(path))
+    whole[tid]["displayName"] = shown
+    if plural and "plural" in whole[tid]:
+        whole[tid]["plural"] = plural
+    json.dump(whole, open(path, "w"), indent=1)
+
+
 def import_folder(root, folder, new_id=None):
     thing = json.load(open(os.path.join(folder, "thing.json")))
     tid = new_id or thing["id"]
@@ -122,12 +137,15 @@ def import_folder(root, folder, new_id=None):
         wrote.append(f"{POSES_GAME}/{tid}.json and its source copy")
     for name, out in (("icon.png", tid + ".png"), ("icon.png.meta", tid + ".png.meta")):
         src = os.path.join(folder, name)
-        # Under a new id in the real game, Unity must give the picture its own .meta (the old one carries the old file's identity).
-        if name.endswith(".meta") and new_id and new_id != thing["id"] and os.path.samefile(root, REPO):
-            continue
         if os.path.exists(src):
             os.makedirs(os.path.join(root, ICONS), exist_ok=True)
-            shutil.copy(src, os.path.join(root, ICONS, out))
+            if name.endswith(".meta") and new_id and new_id != thing["id"]:
+                # 23 Nov (map): under a new id the picture keeps its parent's import settings with a fresh identity (two files must
+                # never share a Unity guid). Before, the .meta was left out and make thing said NO icon.
+                text = re.sub(r"^guid: [0-9a-f]{32}$", f"guid: {uuid.uuid4().hex}", open(src).read(), count=1, flags=re.M)
+                open(os.path.join(root, ICONS, out), "w").write(text)
+            else:
+                shutil.copy(src, os.path.join(root, ICONS, out))
             wrote.append(f"{ICONS}/{out}")
     for f in os.listdir(folder):
         if f.startswith("model."):
@@ -179,6 +197,7 @@ def roundtrip(quiet=False):
             copy_of_the_data(root)
             new_id = source + "_copy"
             import_folder(root, folder, new_id)
+            name_row(os.path.join(root, ENEMIES), new_id, new_id.replace("_", " ").capitalize(), new_id.replace("_", " ") + "s")
             for need, ok, detail in check_copy(root, new_id):
                 if ok or need in ("cast", "wave", "model"):   # a map sends it; the art table is refilled by a build
                     continue
@@ -206,7 +225,13 @@ def recipe(quiet=False):
         source = sorted(k for k, v in looks.items() if v.get("by") == "crowd")[0]
         export(REPO, source, folder)
         import_folder(root, folder, "throwaway_monster")
-        say(f"a throwaway monster, copied from {source} as a folder:")
+        if "name" not in {need for need, ok, _ in lines(root, "throwaway_monster") if not ok}:
+            problems.append("monster: the checklist did not ask a copied row for its own shown name")
+        guids = [re.findall(r"^guid: (\w+)$", read_or_empty(os.path.join(at, ICONS, f"{t}.png.meta")), re.M) for at, t in ((REPO, source), (root, "throwaway_monster"))]
+        if guids[0] and (not guids[1] or guids[1] == guids[0]):
+            problems.append("monster: the imported icon has no import settings (.meta) of its own, or shares its parent's Unity id")
+        name_row(os.path.join(root, ENEMIES), "throwaway_monster", "Throwaway monster", "throwaway monsters")
+        say(f"a throwaway monster, copied from {source} as a folder, then given its own name:")
         for need, ok, detail in lines(root, "throwaway_monster"):
             say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
             if not ok and need not in ("cast", "wave", "model"):   # a map sends it; the art table is refilled by a build
@@ -220,9 +245,10 @@ def recipe(quiet=False):
         for need, ok, detail in before:
             say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
         missing = {need for need, ok, _ in before if not ok}
-        if not {"icon", "look", "steps"} & missing or not {"icon", "look"} <= missing:
-            problems.append(f"building: the checklist did not ask for an icon and a look on a bare row (it asked for: {sorted(missing)})")
-        # ... then what the checklist asked for: an icon and a look row
+        if not {"icon", "look", "name"} <= missing:
+            problems.append(f"building: the checklist did not ask for a name, an icon and a look on a copied row (it asked for: {sorted(missing)})")
+        # ... then what the checklist asked for: its own name, an icon and a look row
+        name_row(os.path.join(root, "content/buildings.json"), "throwaway_building", "Throwaway building")
         icons = os.path.join(root, "unity/Assets/Hollowtide/UI/Resources/Icons/Buildings")
         shutil.copy(os.path.join(icons, model + ".png"), os.path.join(icons, "throwaway_building.png"))
         # (in the real game the picture is drawn by Hollowtide > Render icons and Unity writes its .meta; here both are copies)
@@ -238,7 +264,7 @@ def recipe(quiet=False):
                     shutil.copy(src + ".meta", os.path.join(icons, f"throwaway_building_{mat}.png.meta"))
         look_row = load(REPO, LOOKS).get("buildings", {}).get(model) or {"made": "saw_bench"}
         insert_row(os.path.join(root, LOOKS), "buildings", "throwaway_building", look_row)
-        say("the same building after filling what the checklist asked for (an icon, a look row, its step icons):")
+        say("the same building after filling what the checklist asked for (its name, an icon, a look row, its step icons):")
         for need, ok, detail in lines(root, "throwaway_building"):
             say(f"  {'yes' if ok else 'NO '}  {need}: {detail}")
             if not ok:

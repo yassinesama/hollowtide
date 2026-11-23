@@ -65,6 +65,7 @@ def context():
         "art": set(re.findall(r"^  - (\S+)$", read(os.path.join(UNITY, "World", "Resources", "World", "ArtTable.asset")), re.M)),
         "cast": cast,
         "sent": {k for k, v in cast.items() if isinstance(v, dict) and v},
+        "advised": {a.get("enemy") for a in table("advice.json").get("advice", []) if isinstance(a, dict) and a.get("enemy")},
         "counters": table("counters.json").get("enemies", {}),
         "classes": {v.get("class") for v in enemies.values() if v.get("class")},
         "items": {k for k, v in table("items.json").items() if isinstance(v, dict)},
@@ -156,6 +157,42 @@ def steps(kind, tid, row, spec, ctx):
     return (True, "every step has its icon" + (f"; drawn with no model of its own: {', '.join(own_none)}" if own_none else ""))
 
 
+def resolved_look(rows, tid):
+    """A look row as the game reads it (LookTable, 23 Nov world 57590049): "like" copies another kind's row, its own words laid over it,
+    a word set to null taken away. Returns (row or None, why it is wrong or None). A like row that types its own size is refused: the
+    size of a like kind comes from the ratio of the two content sizes (LookTable.SizeShare), so a typed one would drift from content."""
+    seen, chain, at = set(), [], tid
+    while at in rows and at not in seen:
+        seen.add(at)
+        chain.append(rows[at])
+        at = rows[at].get("like")
+        if at is None:
+            break
+        if at not in rows:
+            return None, f"its look row is \"like\" {at}, which has no look row"
+    else:
+        if at in seen:
+            return None, f"its look rows are \"like\" each other in a loop ({' > '.join(seen)})"
+    if not chain:
+        return None, None
+    own = chain[0]
+    if own.get("like") and any(k in own for k in ("size", "scale")) or own.get("like") and any(k in (own.get("skinned") or {}) for k in ("size", "scale")):
+        return None, f"its look row is like {own['like']} and also types its own size: drop it, the drawing takes the ratio of the content sizes"
+    def over(onto, words):   # LookTable.Over: a block over a block word by word, null takes a word away
+        for k, v in words.items():
+            if v is None:
+                onto.pop(k, None)
+            elif isinstance(v, dict) and isinstance(onto.get(k), dict):
+                onto[k] = dict(onto[k])
+                over(onto[k], v)
+            else:
+                onto[k] = v
+    out = {}
+    for r in reversed(chain):
+        over(out, r)
+    return out, None
+
+
 @need("look")
 def look(kind, tid, row, spec, ctx):
     if kind == "unit":
@@ -176,9 +213,12 @@ def look(kind, tid, row, spec, ctx):
         return (False, f"drawn as a plain block: give it a model file called {tid} in the art table, or a row in Looks.json \"buildings\" (hex, made or oak)")
     if tid in ctx["posed"] and "present" in ctx["posed"][tid]:
         return (True, "a pose table with a present block")
-    row = ctx["look_rows"].get(tid)
+    row, why = resolved_look(ctx["look_rows"], tid)
+    if why:
+        return (False, why)
     if row and row.get("by") in ("crowd", "creature", "boss"):
-        return (True, "its row in the look table (World/Looks.json): drawn by the " + row["by"] + " code")
+        like = ctx["look_rows"].get(tid, {}).get("like")
+        return (True, "its row in the look table (World/Looks.json): drawn by the " + row["by"] + " code" + (f", like {like}" if like else ""))
     return (False, "nothing draws it: give it a row in unity/Assets/Hollowtide/World/Resources/World/Looks.json, or a present block in its pose table")
 
 
@@ -205,9 +245,34 @@ def cast(kind, tid, row, spec, ctx):
     return (tid in ctx["cast"], "row in cast.json" if tid in ctx["cast"] else "no row in content/cast.json: run python3 -I content/cast.py")
 
 
+@need("name")
+def name(kind, tid, row, spec, ctx):
+    """23 Nov (map, after the baby runner and the blue archer came in by thing-import): a copied row keeps its parent's shown name,
+    plural and texts, and nothing said so. Two things of one table never share a shown name or plural."""
+    rows = {k: v for k, v in table(spec["table"]).items() if isinstance(v, dict) and not k.startswith("_") and k != tid
+            and k not in spec.get("skip", []) and not v.get("retired")}
+    same = [f"{field} \"{row[field]}\" is also {k}'s" for field in ("displayName", "name", "plural") if str(row.get(field, "")).strip()
+            for k, v in rows.items() if str(v.get(field, "")).strip().lower() == str(row[field]).strip().lower()]
+    if not (row.get("displayName") or row.get("name")):
+        return None
+    return (not same, "its shown name is its own" if not same else "; ".join(same) + " (a copied row: write its own name, plural and texts)")
+
+
+@need("advice")
+def advice(kind, tid, row, spec, ctx):
+    """23 Nov (map): content/check.py refuses a monster a map sends with no advice line, and make thing did not list it."""
+    if tid not in ctx["sent"]:
+        return None
+    return (tid in ctx["advised"], "an advice line for when it is first seen" if tid in ctx["advised"]
+            else f"no advice line: add {{\"when\": \"first_seen\", \"enemy\": \"{tid}\", ...}} to content/advice.json (its counter, for the first night it comes)")
+
+
 @need("wave")
 def wave(kind, tid, row, spec, ctx):
     if tid in ctx["sent"]:
+        if tid in spec.get("unused", {}):
+            # a note, not a refusal: the map's cast commit and the schema line belong to two owners, so a refusal would block the map
+            return (True, "a playable map sends it (things.schema.json still names it under \"unused\": that line is stale, ask shift-audit to take it out)")
         return (True, "a playable map sends it")
     why = spec.get("unused", {}).get(tid)
     return (why is not None, "no map sends it, on purpose: " + why if why else "no playable map sends it: add it to a wave, or name it under \"unused\" in things.schema.json with the reason")

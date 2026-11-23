@@ -126,6 +126,7 @@ namespace Hollowtide.World
                 "twoarchers" => TwoArchersScene(),
                 "bluearrow" => BlueArrowScene(),
                 "arrowcliff" => ArrowCliffScene(),
+                "hallcorners" => HallCornersScene(),
                 "archerground" => ArcherGroundScene(),
                 "buildcap" => BuildCapScene(),
                 "ghostground" => GhostGroundScene(),
@@ -6909,6 +6910,7 @@ namespace Hollowtide.World
                 foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                     if (r.enabled && r.gameObject.activeInHierarchy && r.bounds.size.magnitude > 0.5f && r.bounds.size.magnitude < 4f && Vector3.Distance(r.bounds.center, near) < 6f)
                         Debug.Log($"parade {scene} near the archer: {r.name} under {(r.transform.parent != null ? r.transform.parent.name : "-")}, {r.bounds.size}, {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
+                LogRound(wg.LastEnemyArrowAt);
                 foreach (var (kind, at, size) in wg.Marks.BigLastFrame)
                     if (Vector3.Distance(at, wg.LastEnemyArrowAt) < 6f) Debug.Log($"parade {scene} mark near the arrow: {kind}, {size:0.00} m, {Vector3.Distance(at, wg.LastEnemyArrowAt):0.0} m from it");
                 yield return PhotoAround(dir, "arrow", wg.LastEnemyArrowAt, 6f);
@@ -6924,6 +6926,54 @@ namespace Hollowtide.World
             // Then a few more shots in play: the lowest any drawn arrow came over the ground.
             yield return new WaitForSeconds(6f);
             Check("no drawn arrow goes under the ground", shot && wg.LowestArrowClearance > 0f, $"lowest {wg.LowestArrowClearance:0.00} m over the ground, {wg.EnemyArrowsLoosed - loosed0} arrows");
+        }
+
+        // 23 Nov (a white ball a metre wide by the fire's hall at night, in the arrowcliff pictures, not a mark and not the archer):
+        // every shot in the air and every round thing drawn within 15 m of a point, by name, so the next run says what it is.
+        void LogRound(Vector3 near)
+        {
+            var c = Cur;
+            for (int i = 0; c != null && i < c.ProjectileCount; i++)
+            {
+                var at = WorldKit.ToWorld(c.ProjX[i], c.ProjY[i]);
+                string kind = c.ProjKind[i] >= 0 && c.ProjKind[i] < runner.Sim.ProjectileNames.Count ? runner.Sim.ProjectileNames[c.ProjKind[i]] : "?";
+                if (Vector3.Distance(at, near) < 15f) Debug.Log($"parade {scene} shot in the air: {kind} from {c.ProjSource[i]} at {at}, {Vector3.Distance(at, near):0.0} m away");
+            }
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || Vector3.Distance(r.bounds.center, near) > 15f) continue;
+                var mf = r.GetComponent<MeshFilter>(); var b = r.bounds.size;
+                bool round = (mf != null && mf.sharedMesh != null && mf.sharedMesh.name.Contains("Sphere")) || (b.x > 0.3f && b.x < 2f && Mathf.Abs(b.x - b.y) < 0.15f * b.x && Mathf.Abs(b.x - b.z) < 0.15f * b.x);
+                if (!round) continue;
+                string path = r.name; for (var t = r.transform.parent; t != null && path.Length < 160; t = t.parent) path = t.name + "/" + path;
+                Debug.Log($"parade {scene} round thing: {path}, {b}, {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}, {Vector3.Distance(r.bounds.center, near):0.0} m away");
+            }
+        }
+
+        // 23 Nov (design: the white ball hangs on the fire's hall's corner post at level 3): the hall's four corners at levels 1, 2 and 3,
+        // by night (four pictures each, from outside the corner) and once by day, with every round thing near the hall named.
+        IEnumerator HallCornersScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            string dir = ShotDir("hallcorners");
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            var hall = WorldKit.ToWorld(Cur.HearthX, Cur.HearthY);
+            foreach (int level in new[] { 1, 2, 3 })
+            {
+                Send(new DebugSetCoreLevel { level = level }, "level " + level);
+                Send(new DebugSetPhase { phase = "Day" }, "day");
+                yield return new WaitForSeconds(3f);
+                yield return PhotoAround(dir, $"level{level}-day", hall + Vector3.up * 2f, 14f);
+                Send(new DebugSetPhase { phase = "Night" }, "night");
+                yield return new WaitForSeconds(3f);
+                LogRound(hall);
+                foreach (var (corner, cx, cy) in new[] { ("ne", 1f, 1f), ("se", 1f, -1f), ("sw", -1f, -1f), ("nw", -1f, 1f) })
+                    yield return PhotoAround(dir, $"level{level}-night-{corner}", hall + new Vector3(cx * 3f, 2.5f, cy * 3f), 7f);
+            }
+            Check("the hall pictured at levels 1 to 3", true, dir);
         }
 
         IEnumerator FireWallScene()

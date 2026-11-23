@@ -440,7 +440,7 @@ namespace Hollowtide.Game
         /// <summary>Node id to its tree kind ("tree": pine...), for the nodes that say one; null when no node of the map does.</summary>
         public Dictionary<string, string> NodeTree;
 
-        public static readonly float DefaultPlateauHeight = 6f;
+        public static readonly float DefaultPlateauHeight = Hollowtide.Core.Grid.DefaultLevelHeight;   // one number: the rules grid's
         static readonly string NoName = new MapData().Name;
 
         /// <summary>The row of a map the rules already loaded (a running game's own MapData).</summary>

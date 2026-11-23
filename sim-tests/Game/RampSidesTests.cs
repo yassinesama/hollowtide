@@ -110,6 +110,36 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal("too_steep", high);
         }
 
+        public static IEnumerable<object[]> Maps()
+        {
+            foreach (var f in System.IO.Directory.GetFiles(System.IO.Path.Combine(Fixtures.ContentDir, "maps"), "*.json"))
+            {
+                string name = System.IO.Path.GetFileName(f);
+                if (name.StartsWith("test-") || name.EndsWith("-design.json")) continue;
+                yield return new object[] { name };
+            }
+        }
+
+        /// <summary>One ground height (the push reviewer, 22 Nov): the drawing's MapView.HeightAt and the rules' Grid.GroundHeight agree at every tile's centre, on every map.</summary>
+        [Theory]
+        [MemberData(nameof(Maps))]
+        public void The_drawing_and_the_rules_read_the_same_ground_height(string mapFile)
+        {
+            string file = System.IO.Path.Combine(Fixtures.ContentDir, "maps", mapFile);
+            var sim = Hollowtide.Game.Sim.Create(MapData.FromFile(file), GameContent.Build(G.RealContent()), 1, new SimOptions { IgnoreFog = true });
+            var view = new Hollowtide.Bridge.MapView();
+            Hollowtide.View.MapFill.Fill(view, sim, MapData.FromFile(file), System.IO.File.ReadAllText(file));
+            var g = sim.World.Grid;
+            int raised = 0;
+            for (int c = 0; c < g.CellCount; c++)
+            {
+                var p = g.CellCentre(c);
+                Assert.Equal(g.GroundHeight(c), view.HeightAt(p.x, p.y), 2);
+                if (g.GroundHeight(c) > 0) raised++;
+            }
+            output.WriteLine($"{mapFile}: {raised} raised tiles, the same height in the drawing and the rules");
+        }
+
         [Fact]
         public void The_ground_height_the_rules_use_is_the_maps()
         {

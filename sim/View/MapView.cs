@@ -71,15 +71,15 @@ namespace Hollowtide.Bridge
             int cx = (int)System.Math.Floor((x - GridOriginX) / GridCell), cy = (int)System.Math.Floor((y - GridOriginY) / GridCell);
             if (cx < 0 || cy < 0 || cx >= GridWidth || cy >= GridHeight) return 0f;
             int c = cy * GridWidth + cx;
-            if (GridLevel[c] > 0) return PlateauHeight(GridLevel[c] - 1);   // a plateau's cells carry its number plus one
+            if (GridLevel[c] > 0) return Hollowtide.Core.Grid.HeightOf(GridLevel[c], false, 0f, PlateauHeight(GridLevel[c] - 1), 0f);   // a plateau's cells carry its number plus one
             if (GridRamp.Length != GridLevel.Length || !GridRamp[c] || GridRampRise.Length != GridLevel.Length) return 0f;
             if (rampPlateau == null) FindRampPlateaus();
             int p = rampPlateau[c];
             float mx = GridOriginX + (cx + 0.5f) * GridCell, my = GridOriginY + (cy + 0.5f) * GridCell;
             float up = (x - mx) * GridRampUpX[c] + (y - my) * GridRampUpY[c];
             float run = PlateauRun(p);
-            float share = GridRampRise[c] + up / System.Math.Max(0.01f, run);
-            return PlateauHeight(p) * (share < 0f ? 0f : share > 1f ? 1f : share);
+            // the rules' one height rule (Grid.HeightOf), at this point of the tile: its rise plus how far up the slope the point is past the centre
+            return Hollowtide.Core.Grid.HeightOf(0, true, GridRampRise[c] + up / System.Math.Max(0.01f, run), 0f, PlateauHeight(p));
         }
 
         /// <summary>The highest ground under a square footprint (its centre and half side): what stands there stands on it, no corner buried on a slope or an edge.</summary>

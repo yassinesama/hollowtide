@@ -79,7 +79,15 @@ namespace Hollowtide.Core
         /// Rules 102: the ground's height at a cell in metres: its level's height on a plateau, how far up times the plateau's height on a
         /// slope, 0 on the low ground. The rules' own copy of what MapView.HeightAt works out per point for the drawing.
         /// </summary>
-        public float GroundHeight(int c) => level[c] > 0 ? LevelHeight[level[c]] : ramp[c] && rampTop[c] > 0 ? RampRise[c] * LevelHeight[rampTop[c]] : 0f;
+        public float GroundHeight(int c) => HeightOf(level[c], ramp[c], RampRise[c], LevelHeight[level[c]], rampTop[c] > 0 ? LevelHeight[rampTop[c]] : 0f);
+
+        /// <summary>
+        /// The one ground height rule (rules and drawing alike; MapView.HeightAt reads it per point): on a plateau (level above 0) its top's
+        /// height; on a slope tile below, how far up it is (0 at the foot to 1 at the edge, clamped) times the height of the plateau it
+        /// climbs to; 0 on the low ground.
+        /// </summary>
+        public static float HeightOf(int level, bool ramp, float rise, float levelHeight, float topHeight)
+            => level > 0 ? levelHeight : ramp ? topHeight * (rise < 0f ? 0f : rise > 1f ? 1f : rise) : 0f;
 
         /// <summary>16 Nov, rules 20: the slope's sides are walls too (see CliffBetween). World keeps it in step with its Rules.</summary>
         [SaveAdded(8)] public bool RampAxisOnly;

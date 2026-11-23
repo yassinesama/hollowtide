@@ -60,7 +60,13 @@ fi
 # minute) and is refused when one fails. Override, only when the owner said so for this commit: HOLLOWTIDE_BOTS_OVERRIDE=1 git commit ...
 if [ -z "${HOLLOWTIDE_BOTS_OVERRIDE:-}" ] && git diff --cached --name-only | grep -q '^tools/headless/'; then
   root=$(git rev-parse --show-toplevel)
-  if ! bt=$(make -C "$root" --no-print-directory bots-test 2>&1); then
+  # LOCK_MAX_WAIT (23 Nov): waits at most a minute for the build lock, so this commit never holds git's index for a whole Unity build.
+  if ! bt=$(LOCK_MAX_WAIT="${LOCK_MAX_WAIT:-60}" make -C "$root" --no-print-directory bots-test 2>&1); then
+    if echo "$bt" | grep -q "gave up waiting"; then
+      echo "Refused for now: the bots' fault tests need the build lock and a long run holds it; commit again when it ends:" >&2
+      echo "$bt" | grep "gave up waiting" | tail -1 >&2
+      exit 1
+    fi
     echo "Refused by the bots' fault tests (make bots-test):" >&2
     echo "$bt" | grep -viE 'warning|^\s*$' | tail -15 >&2
     exit 1

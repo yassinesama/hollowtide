@@ -193,11 +193,14 @@ def curve_chart(d):
     xmax = max(xmin + 10, pts[-1]["round"])
     top = max(max(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), 100)
     ymax = (int(top / 100) + 1) * 100
+    low = min(min(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), 0)      # a score can be below zero
+    step = int(max(100, (ymax - low) // 5 // 100 * 100))
+    ymin = int(low // step) * step
     X = lambda rnd: L + (W - L - R) * (rnd - xmin) / (xmax - xmin)
-    Y = lambda v: T + (H - T - B) * (1 - v / ymax)
+    Y = lambda v: T + (H - T - B) * (1 - (v - ymin) / (ymax - ymin))
     s = ""
-    for v in range(0, ymax + 1, max(100, ymax // 5 // 100 * 100)):
-        s += f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="#2d343d"/><text x="{L - 8}" y="{Y(v) + 4:.1f}" fill="#aab2bc" font-size="12" text-anchor="end">{v}</text>'
+    for v in range(ymin, ymax + 1, step):
+        s += f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="{"#8b939d" if v == 0 and ymin < 0 else "#2d343d"}"/><text x="{L - 8}" y="{Y(v) + 4:.1f}" fill="#aab2bc" font-size="12" text-anchor="end">{v}</text>'
     for p in pts:
         x = X(p["round"])
         s += f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" stroke="#232932"/>'

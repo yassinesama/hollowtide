@@ -81,6 +81,7 @@ SINGLES = {
     "line:full:mean": ("towers", "Average line: share of towers full", "The share of towers full of shots, averaged over all belts to towers.||One belt with all full and one with none read 0.5."),
     "line:stuck:worst": ("towers", "Worst line: share of makers blocked", "On the belt that does worst: the share of camps standing idle because the belt is full.||1 idle camp out of 2 reads 0.5."),
     "line:stuck:mean": ("towers", "Average line: share of makers blocked", "The share of camps idle because the belt is full, averaged over all belts to towers.||One belt with 1 idle camp of 2 and one with none idle read 0.25."),
+    "mill:dry": ("towers", "Seconds the sawmill had no wood", "How many seconds the worst sawmill has stood without wood.||30 seconds without wood reads 30. All getting wood, or no sawmill: 0."),
     # last night
     "night:empty:worst": ("lastnight", "Longest a tower stood empty", "The longest time one tower had nothing to shoot, this night or the last.||40 seconds empty reads 40."),
     "night:empty:mean": ("lastnight", "Average time towers stood empty", "How long towers had nothing to shoot, on average, this night or the last.||One tower 0 seconds and one 20 seconds read 10."),
@@ -118,7 +119,7 @@ MET = {
     "supply": ("wood brought against used on the worst belt", "On the belt that does worst: wood brought, divided by wood its towers use.||20 brought and 40 used reads 0.5."),
     "walls": ("a wall already helps", "Does a wall stand across the road where a tower can shoot?||Yes reads 1, no reads 0."),
     "income": ("wood made against used", "All the wood the base makes, divided by all the wood its towers use.||40 made and 20 used reads 2."),
-    "planks": ("not measured yet", "The scripts do not measure this one yet.||It reads 0 whatever happens."),
+    "planks": ("a sawmill works", "Is there a sawmill, standing or ordered, that gets wood?||Yes reads 1. None, or one that has been without wood for 30 seconds, reads 0."),
     "repair": ("share of buildings in good shape", "The share of our buildings that are not badly hurt.||9 good ones out of 10 read 0.9."),
     "rebuild": ("share of buildings standing", "The share of our buildings that still stand.||9 standing out of 10 read 0.9."),
     "grow": ("nothing to pay for now", "Can the fire be grown right now?||It can: reads 0. It cannot: reads 1."),

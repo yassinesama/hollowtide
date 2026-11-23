@@ -93,6 +93,9 @@ def cover_words(night, rest):
         "hero:sword": ("what the hero's sword adds", f"How much damage each second the hero's sword adds against {night}'s hardest group.||A swing that hits 3 monsters adds 3 times as much as one that hits 1."),
         "payable": ("can it be paid", f"Will there be enough wood and planks to build what is missing for {night}?||Yes reads 1, no reads 0."),
     }
+    if rest.startswith("lacks:"):
+        item = ITEMS.get(rest[6:], rest[6:].replace("_", " "))
+        return (f"{night.capitalize()}, still lacking", f"{item} still lacking", f"The {item} the pile still lacks for the towers that would close {night}'s biggest gap.||The towers cost 80 and the pile holds 50: 30. Enough, or no gap: 0.")
     if rest in whole:
         label, tipt = whole[rest]
         return f"{night.capitalize()}, all together", label, tipt

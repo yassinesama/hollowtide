@@ -30,6 +30,10 @@ CSS_EXTRA = """
 .st.ok { background:#2fa35a; color:#fff; } .st.prop { background:#d08e12; color:#14171c; }
 .band { grid-template-columns:150px 1fr; } .head .big { font-size:30px; } .mid h2 { font-size:18px; }
 .grp { display:grid; grid-template-columns:150px 1fr; gap:6px 10px; align-items:center; margin-top:8px; font-size:14px; } .grp .chips { margin:0; }
+.scroll { overflow-x:auto; margin-top:8px; } .wt { border-collapse:separate; border-spacing:2px; font-size:12px; min-width:760px; width:100%; }
+.wt th { text-align:left; font-weight:600; padding:2px 6px; white-space:nowrap; } .wt th.lv { text-align:center; border-radius:5px 5px 0 0; }
+.wt td.w { text-align:center; border-radius:3px; padding:2px 0; color:#fff; font-variant-numeric:tabular-nums; }
+.wt .grp2 td { color:#aab2bc; font-size:12px; font-weight:700; padding:8px 0 1px 6px; text-transform:uppercase; }
 .night .top { flex-wrap:wrap; } .chips .tip { max-width:100%; } .chip { white-space:normal; overflow-wrap:anywhere; } .grp > * { min-width:0; }
 @media (min-width:1001px) { .chips { position:relative; } .chips > .tip { position:static; } .chips > .tip > .pop { left:0; right:auto; width:min(420px, 100%); } }
 @media (max-width:1000px) { .cols, .nights { grid-template-columns:1fr; } .band { grid-template-columns:96px 1fr; } .grp { grid-template-columns:1fr; } }
@@ -213,6 +217,69 @@ NET_CHIPS = [
 ]
 
 
+# ---------------- the real weights: every input against every need ----------------
+WEIGHTS = HERE.parents[2] / "tools/concept-learner/out/best-chooser.json"
+MATERIALS = ("wood", "plank", "stone")
+NEED_NAMES = ("towers", "supply", "walls", "income", "planks", "repair", "rebuild", "grow", "upgrade")
+# (group, [(key in the weights file, plain words)])
+INPUT_GROUPS = [
+    ("The moment", [("always", "its own leaning, whatever happens"), ("night", "which night it is"), ("to night", "time left before the night"), ("dusk", "it is dusk"), ("nightfall", "the night has started"),
+                    ("fire", "the fire's life"), ("hurt", "buildings badly hurt")]),
+    ("In the pile", [("wood", "wood in the pile"), ("planks", "planks in the pile"), ("stone", "stone in the pile")]),
+    ("What comes", [("runners", "a crowd of runners tonight"), ("tank", "a tank by the next night"), ("burners", "wood burners from tomorrow"), ("boss", "a boss next night")]),
+    ("Supply, per material", [(f"{kind}:{m}", f"{m}: {words}") for m in MATERIALS for kind, words in
+                              (("supply", "supply against use now"), ("projected", "supply once orders land"), ("lands", "minutes until orders stand"), ("covers", "minutes the stock covers"))]),
+    ("Towers", [("towers", "towers standing"), ("towers:ready", "towers holding shots"), ("towers:fighting", "towers shooting"), ("towers:ask", "towers tonight asks for"),
+                ("towers:firstshot", "time for a new tower to get its first shots")]),
+    ("Supply lines", [("lines", "supply lines"), ("line:balance:worst", "worst line: makers give over towers use"), ("line:balance:mean", "average line: makers give over towers use"),
+                      ("line:full:worst", "worst line: towers full"), ("line:full:mean", "average line: towers full"),
+                      ("line:stuck:worst", "worst line: makers blocked"), ("line:stuck:mean", "average line: makers blocked")]),
+    ("Last night", [("night:empty:worst", "longest a tower stood empty"), ("night:empty:mean", "average time towers stood empty"), ("night:ammo", "ammo used"), ("night:dealt", "damage by towers"),
+                    ("night:walls:taken", "damage the walls took"), ("night:walls:lost", "wall pieces lost"), ("night:repair", "repair cost")]),
+    ("The plan's arithmetic", [("plan:camps", "camps still worth adding"), ("plan:camp:net", "what one more camp nets before the night"),
+                               ("plan:towers:best", "fed towers reachable with the best plan"), ("plan:towers:none", "fed towers reachable with no more camps")]),
+    ("How far each need is met", [(f"need:{n}", f"{n}: how far it is met") for n in NEED_NAMES]),
+    ("What acted today", [(f"acted:need:{n}", f"{n} acted today") for n in NEED_NAMES]),
+    ("Spots left", [(f"spots:{n}", f"{n}: spots left") for n in NEED_NAMES]),
+]
+
+
+def weight_cell(w):
+    """A cell coloured by the weight: green pushes the need up, red pushes it down, stronger colour for a bigger push."""
+    strength = min(1.0, abs(w) / 2.0)
+    r_, g_, b_ = (47, 163, 90) if w >= 0 else (208, 74, 58)
+    bg = f"rgba({r_},{g_},{b_},{0.12 + 0.88 * strength:.2f})"
+    return f'<td class="w" style="background:{bg}">{w:+.1f}</td>'
+
+
+def weights_table():
+    """Rows are the inputs, columns the needs, each cell the saved direct weight. Empty when the weights file is not there."""
+    if not WEIGHTS.exists():
+        return ""
+    import json
+    d = json.loads(WEIGHTS.read_text())
+    head = "<tr><th></th>" + "".join(f'<th class="lv" style="background:{SCRIPT};color:#fff">{n}</th>' for n in NEED_NAMES) + "</tr>"
+    rows, shown = [head], 0
+    for title, items in INPUT_GROUPS:
+        body = ""
+        for key, words in items:
+            if f"need:{NEED_NAMES[0]}|{key}" not in d:
+                continue
+            body += f"<tr><th>{words}</th>" + "".join(weight_cell(d.get(f"need:{n}|{key}", 0.0)) for n in NEED_NAMES) + "</tr>"
+            shown += 1
+        if body:
+            rows.append(f'<tr class="grp2"><td colspan="{len(NEED_NAMES) + 1}">{title}</td></tr>{body}')
+    legend = chips([
+        ("One input, one number", "Wood, planks and stone are three separate inputs, not a sum. All inputs together are one list of numbers, each brought to about 0 to 1 so a weight means the same on each."),
+        ("One weight per input per need", "A need's score is every input times its weight, added up, plus what the 12 hidden units add. Green pushes the need up, red pushes it down, a stronger colour pushes harder."),
+        ("Read a row", "A row shows what one input does to all the needs. Example: if 'towers holding shots' is red under towers, having fed towers lowers the wish for more."),
+        ("Read a column", "A column is one need's recipe: what makes it want to act."),
+        ("A snapshot", "These are the weights as saved when this page was built. They move with every round of training, and they come from a try run, not yet a proof run."),
+    ])
+    return (f'<h3>What goes in, and how hard it pushes each need</h3><p class="sub">{shown} inputs, 9 needs, the real saved weights.</p>'
+            f'<div class="wide">{legend}<div class="scroll"><table class="wt">{"".join(rows)}</table></div></div>')
+
+
 def band(colour, big, name, title, body):
     fg = "#14171c" if colour in DARK_ON else "#fff"
     return f'<section class="band" style="border-color:{colour}"><div class="head" style="background:{colour};color:{fg}"><div class="big">{big}</div><div class="nm">{name}</div></div><div class="mid"><h2>{title}</h2>{body}</div></section>'
@@ -278,6 +345,7 @@ def build():
 {question_cards()}
 <h3>The brain it trains</h3>
 <div class="wide">{network_drawing()}{chips(NET_CHIPS)}</div>
+{weights_table()}
 {band(ECON, "+", "The reward", "The same every night; only the computed targets change.", REWARD)}
 <details><summary>Where this comes from</summary><ul>
 <li>Your decisions: docs/DESIGN.md, entries of 23 Nov 2026.</li>

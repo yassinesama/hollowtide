@@ -14,5 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="../../sim/Core/Hollowtide.Core.csproj" />
     <ProjectReference Include="../../sim/Game/Hollowtide.Game.csproj" />
+    <!-- 23 Nov: the films play through the bots' game loop (Tournament.Play, its outside bot hook) so they are the bots' film format -->
+    <ProjectReference Include="../headless/Hollowtide.Headless.csproj" />
   </ItemGroup>
 </Project>

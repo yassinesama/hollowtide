@@ -26,4 +26,5 @@ The cross-entropy method, a kind of reinforcement learning that needs no gradien
 - `make learner-chunk ARGS="eval --seeds 1-12"`: the best policy so far on the test seeds, one line per game
 - `make learner-chunk ARGS="play --seed 1"`: one game with every move it made
 - `bash tools/learner/night.sh 08:00`: chunks until 08:00 with a pause between them, each waiting for `make quiet`; an eval every 5 chunks into out/evals.log; `touch tools/learner/out/stop` ends it after the chunk under way
+- `bash tools/learner/films.sh --seeds 1-4`: the best policy plays the test seeds through the bots' own game loop (Tournament.Play, its outside bot hook), filmed in their format; its best and worst game join the films already in his Replays menu as "Brute force learner" (merge_films.py keeps the others)
 - The bar: lane.json on the same seeds, out/lane-bar.txt

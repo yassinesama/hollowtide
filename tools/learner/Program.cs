@@ -25,14 +25,14 @@ namespace Hollowtide.Learner
                 for (int i = 1; i + 1 < args.Length; i += 2) a[args[i].TrimStart('-')] = args[i + 1];
                 string content = FindContent();
                 if (mode == "train") return Train.Run(content, a);
-                if (mode == "eval" || mode == "play") return Eval(content, a, mode == "play");
-                Console.WriteLine("modes: train, eval, play");
+                if (mode == "eval" || mode == "play" || mode == "films") return Eval(content, a, mode);
+                Console.WriteLine("modes: train, eval, play, films");
                 return 1;
             }
             catch (Exception e) { Console.WriteLine("FAILED: " + e); return 1; }
         }
 
-        static int Eval(string content, Dictionary<string, string> a, bool play)
+        static int Eval(string content, Dictionary<string, string> a, string mode)
         {
             string map = a.GetValueOrDefault("map", "abbey");
             int nights = int.Parse(a.GetValueOrDefault("nights", "7"));
@@ -46,7 +46,9 @@ namespace Hollowtide.Learner
             }
             else if (which == "zero") w = new double[layout.Size];
             else w = Policy.FromFile(layout, which).W;
-            var seeds = Games.Seeds(play ? a.GetValueOrDefault("seed", "1") : a.GetValueOrDefault("seeds", "1-12"));
+            bool play = mode == "play";
+            var seeds = Games.Seeds(play ? a.GetValueOrDefault("seed", "1") : a.GetValueOrDefault("seeds", mode == "films" ? "1-4" : "1-12"));
+            if (mode == "films") return Films.Run(content, map, nights, seeds, new Policy(layout, w));
             var watch = Stopwatch.StartNew();
             var outs = new Outcome1[seeds.Count];
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, i => outs[i] = Games.Play(content, map, seeds[i], nights, w, layout, play));

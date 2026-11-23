@@ -543,6 +543,27 @@ namespace Hollowtide.Headless
                 var far = fresh.Where(t => Vec2.Dist(t.at, crowd) > 20).ToList();
                 return far.Count == 0 ? null : "towers that cannot reach the crowd at the wall (2,-18): " + At(far);
             }),
+            // His economy planner ("the more you build early, the more you make along the way"), the pure arithmetic:
+            ("economy one-more-camp-pays-with-time", set =>
+            {
+                var T = Scene.Start(0).Make(set).Content.Tables;
+                var rows = PlanBot.PlanDay(T, 600, 50, 0, 0, new float[] { 5, 5, 5 });
+                return rows[1].WoodAtNightfall > rows[0].WoodAtNightfall ? null : $"a camp with 600 s left does not pay: {rows[0].WoodAtNightfall:0} without, {rows[1].WoodAtNightfall:0} with";
+            }),
+            ("economy one-more-camp-too-late", set =>
+            {
+                var T = Scene.Start(0).Make(set).Content.Tables;
+                var rows = PlanBot.PlanDay(T, 30, 100, 1, 0, new float[] { 5 });
+                return rows[1].WoodAtNightfall < rows[0].WoodAtNightfall ? null : $"a camp with 30 s left pays: {rows[0].WoodAtNightfall:0} without, {rows[1].WoodAtNightfall:0} with";
+            }),
+            ("economy camp-refused-when-it-costs-a-tower", set =>
+            {
+                var T = Scene.Start(0).Make(set).Content.Tables;
+                // 20 s left, wood for 3 towers and camps that already feed 3: one more camp would leave too little wood for the third tower
+                var rows = PlanBot.PlanDay(T, 20, 125, 1.5f, 0, new float[] { 5, 5, 5 });
+                var best = PlanBot.Best(rows)!;
+                return best.Camps == 0 ? null : $"the plan takes {best.Camps} camps with 20 s left and the towers' wood in hand: " + string.Join(", ", rows.Select(r => $"k{r.Camps}: {r.WoodAtNightfall:0} wood {r.TowersFed} fed"));
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

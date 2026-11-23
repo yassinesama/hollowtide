@@ -61,6 +61,10 @@ namespace Hollowtide.Headless
             names.Add(("night:walls:taken", "damage the walls took this night or the last"));
             names.Add(("night:walls:lost", "wall pieces lost this night or the last"));
             names.Add(("night:repair", "what the day's repairs cost before this night or the last (wood, planks and stone)"));
+            names.Add(("plan:camps", "the economy planner: more camps the best plan adds today (the most fed towers at nightfall)"));
+            names.Add(("plan:camp:net", "wood one more camp now adds by nightfall, its price and belt paid (negative: too late)"));
+            names.Add(("plan:towers:best", "towers fed at nightfall with the best plan"));
+            names.Add(("plan:towers:none", "towers fed at nightfall with no more camps"));
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));
@@ -168,6 +172,14 @@ namespace Hollowtide.Headless
                 facts.Add(("night:walls:lost", "", nl.WallsLost));
                 facts.Add(("night:repair", "", nl.RepairCost));
             }
+            if (St.Clock.Phase != Phase.Night && (planTick < 0 || sim.TickCount - planTick >= 10 * SimTime.TicksPerSecond)) { planRows = PlanToday(); planTick = sim.TickCount; }
+            if (planRows != null && planRows.Count > 0 && Best(planRows) is EconomyRow best)
+            {
+                facts.Add(("plan:camps", "", best.Camps));
+                facts.Add(("plan:camp:net", "", planRows.Count > 1 && !float.IsNaN(planRows[1].WoodAtNightfall) ? planRows[1].WoodAtNightfall - planRows[0].WoodAtNightfall : -99));
+                facts.Add(("plan:towers:best", "", best.TowersFed));
+                facts.Add(("plan:towers:none", "", planRows[0].TowersFed));
+            }
             // how far each need is met, ordered things counted
             facts.Add(("need:supply", "", lines.Count == 0 ? 1f : lines.Min(l => Ratio(l.Given, l.Used))));
             int wood = T.Items.Find("wood");
@@ -204,6 +216,7 @@ namespace Hollowtide.Headless
         }
 
         float duskSeconds;
+        List<EconomyRow>? planRows; int planTick = -1;
 
         /// <summary>
         /// Seconds an arrow tower asked now would take to hold its first shots: the hero's walk from where he is to the line's cell nearest

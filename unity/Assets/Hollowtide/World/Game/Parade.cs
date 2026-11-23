@@ -2188,18 +2188,41 @@ namespace Hollowtide.World
             var whys = new List<string>(); foreach (var kv in refused) whys.Add($"{kv.Key} x{kv.Value}");
             Check("four lumber camps built at fire level 1", built == 4, $"{built} built from {trees.Count} trees; refused: {(whys.Count > 0 ? string.Join(", ", whys) : "none")}");
             if (built < 4) yield break;
-            yield return new WaitForSeconds(1f);   // the counts refresh four times a second; the camps may still be rising
-            yield return WaitFor(() => hud.BarCountOn(group) == "4/4", 10f);
-            Check("the Gather button reads 4/4 and is greyed", hud.BarCountOn(group) == "4/4" && hud.BarGroupGreyed(group), $"count \"{hud.BarCountOn(group)}\", greyed {hud.BarGroupGreyed(group)}");
+            // Round 2 (screens, 23 Nov): the four camps stand finished (no scaffold) before the first picture.
+            int Standing() { int n = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "lumber_camp" && !b.rising) n++; return n; }
+            yield return WaitFor(() => Standing() >= 4, 60f);
+            Check("the four camps stand finished", Standing() >= 4, $"{Standing()} finished");
+            yield return WaitFor(() => hud.BarCountOn(group) == "4/4", 5f);
+            Check("the Gather button reads 4/4", hud.BarCountOn(group) == "4/4", $"count \"{hud.BarCountOn(group)}\"");
             FrameCap.Stir(); yield return null; Photo(System.IO.Path.Combine(dir, "1-bar-4-of-4.png")); yield return new WaitForEndOfFrame();
+            // The camp picked up at the cap: its ghost red by a fifth tree, "4/4" beside it.
             hud.PressBarGroup(group);
-            yield return null; FrameCap.Stir(); yield return null;
-            Check("pressing it says grow the fire for more", hud.ToastText.ToLowerInvariant().Contains("grow the fire for more"), $"toast \"{hud.ToastText}\"");
-            Photo(System.IO.Path.Combine(dir, "2-pressed.png")); yield return new WaitForEndOfFrame();
+            yield return null;
+            var fifth = trees.Count > 4 ? trees[4] : trees[trees.Count - 1];
+            var ghostAt = RealSim.SnapBuilding(fifth.pos + new Vector2(fifth.radius + 3f, 0f), 2f);
+            var rig = WorldGame.Current.Rig; rig.Locked = false; rig.Jump(WorldKit.ToWorld(ghostAt.x, ghostAt.y), 16f);
+            for (int f = 0; f < 6; f++) { FrameCap.Stir(); yield return null; }
+            var cam = Camera.main; var sp = cam.WorldToScreenPoint(WorldKit.ToWorld(ghostAt.x, ghostAt.y));
+            for (int f = 0; f < 10; f++) { hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) }; FrameCap.Stir(); yield return null; }
+            string cursor = hud.Placement != null ? hud.Placement.CursorText ?? "" : "";
+            Check("the camp's ghost at the cap says 4/4", cursor.Contains("4/4"), $"cursor \"{cursor}\"");
+            Photo(System.IO.Path.Combine(dir, "2-ghost-at-cap.png")); yield return new WaitForEndOfFrame();
+            // A click to place: nothing new, and the toast says why.
+            int campsBefore = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "lumber_camp") campsBefore++;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = true, leftHeld = true }; yield return null;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftUp = true }; yield return null;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y) };
+            for (int f = 0; f < 10; f++) { FrameCap.Stir(); yield return null; }
+            int campsAfter = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "lumber_camp") campsAfter++;
+            Check("a click at the cap builds nothing and says grow the fire for more", campsAfter == campsBefore && hud.ToastText.ToLowerInvariant().Contains("grow the fire for more"),
+                $"camps {campsBefore} then {campsAfter}, toast \"{hud.ToastText}\"");
+            Photo(System.IO.Path.Combine(dir, "3-clicked-at-cap.png")); yield return new WaitForEndOfFrame();
+            hud.ScriptedInput = null; if (hud.Placement != null) hud.Placement.Cancel();
+            // Fire level 2: room for three more, the message gone.
             Send(new DebugSetCoreLevel { level = 2 }, "fire level 2");
-            yield return WaitFor(() => hud.BarCountOn(group) == "4/7", 5f);
-            Check("at fire level 2 it reads 4/7 and is not grey", hud.BarCountOn(group) == "4/7" && !hud.BarGroupGreyed(group), $"count \"{hud.BarCountOn(group)}\", greyed {hud.BarGroupGreyed(group)}");
-            FrameCap.Stir(); yield return null; Photo(System.IO.Path.Combine(dir, "3-bar-4-of-7.png")); yield return new WaitForEndOfFrame();
+            yield return WaitFor(() => hud.BarCountOn(group) == "4/7" && hud.ToastText == "", 6f);
+            Check("at fire level 2 it reads 4/7 and the message is gone", hud.BarCountOn(group) == "4/7" && hud.ToastText == "", $"count \"{hud.BarCountOn(group)}\", toast \"{hud.ToastText}\"");
+            FrameCap.Stir(); yield return null; Photo(System.IO.Path.Combine(dir, "4-bar-4-of-7.png")); yield return new WaitForEndOfFrame();
         }
 
         // archerground (23 Nov, design: the smallest scene for the blue archer's crossbow under the ground, before any more fixes): one

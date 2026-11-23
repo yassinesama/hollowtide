@@ -309,8 +309,11 @@ def curve_block(path):
         (f'Round {last["round"]}: {last["score"]:.0f}', f'Last test point: after {last["round"]} rounds, {last.get("games", 0):,} games and {last.get("seconds", 0) / 60:.0f} minutes of training. Score at the start: {pts[0]["score"]:.0f}.'),
         ("Saturation: " + state, "The curve counts as flat at the first test point after which the score gains less than 2 percent of its range over the next two points. That point plus a quarter becomes the standard training amount."),
         ("Other wave sizes", "The same brain on waves it never trained on, at the last test point: " + (out_sizes or "not measured") + "."),
-        ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, started from {rec.get("startedFrom", rec.get("weights", "?"))}, day 1 lasts {rec.get("day1Seconds", "?")} s. Run it again and you get the same curve.'),
+        ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, started from {rec.get("startedFrom", rec.get("weights", "?"))}, day 1 lasts {rec.get("day1Seconds", "?")} s. The best day for wood: {html.escape(str(rec.get("lostEarningsFrom", "not used in this run")))}. Run it again and you get the same curve.'),
     ]
+    camp = last.get("campFirst")
+    if camp:
+        info.append((f'Lumber camp wanted first: {camp["passes"]} of {camp["of"]} games', "Your rule: in the first seconds of day 1 the bot should want a lumber camp most. One line per test game: " + html.escape("; ".join(camp["asks"])) + ".", DONE if camp["passes"] == camp["of"] else STOP))
     if paused:
         info.insert(0, (f'Paused at round {paused["atRound"]}', html.escape(paused["why"]), STOP))
     result = d.get("result") or ""
@@ -337,7 +340,6 @@ def group(rows):
 
 DECIDED = group([
     ("Decided, not built yet", [("Safer", "Closed wall lines still standing between the monsters and the base; a line with one piece gone counts as down. It will count more than speed."),
-                                ("No flat charge per tower", "Covering the night is paid already; dropping the charge on every tower is not done yet."),
                                 ("Economy carries the night", "Makers gave at least what the towers used; a few points when the flow grows and per upgrade that works."),
                                 ("Losses and repairs", "A tower or wall lost costs by its price; repairing or rebuilding quickly earns a good part back."),
                                 ("Bosses", "A wall broken by a wall breaker boss counts lightly, and a boss night held is worth more.")]),

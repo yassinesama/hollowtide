@@ -2,11 +2,12 @@
 
 The method is in /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/bot-method.md and the folder's files are listed in README.md here. Orders come from shift-game-design (he decides in the owner's place; unsure choices go to it in two lines with a pick). The board card is concept-learner (start, ping every 15 minutes, stop; one note at a real result). Commit only this folder, by path, plain messages, never push. Heavy runs only through `make concept-learner-chunk ARGS="..."` (the scripts here do that).
 
-## Running now, and how to check
+## Running now, and how to check (updated 23 Nov, late evening)
 
-- Night 1's standard run from fresh weights (`bash proof.sh first 1 200`), to be stopped at round 20: log out/proof-night1-first.log (lines "proof point: round N ..."), curve proofs/night1-first.json. A background waiter kills it when the round 20 point is written. NOTE: this run used the hero drill's old reward (flat at 353) and an emulated camp cap of 4.
-- After it: the saturation run on nights 1 to 2 with the content as it stands: `FROM=out/proof-first.json FILE=nights1-2-saturation STAGE=2 bash proof.sh saturation 2 200`, log out/proof-saturation.log, curve proofs/nights1-2-saturation.json. Tested at rounds 0, 5, 10, 20, 40, 80, 120, 160, 200; stops by the saturation rule. Send shift-game-design one line at each test point (round, minutes, score, the three kinds, where each night stands).
-- Night 2's wave on the bench: out/night2-bench.log (first three candidates: too big, the hero alone loses the fire) and out/night2-bench-b.log (three smaller ones). Script: night-bench.sh.
+- Night 1 is settled: 5 rounds are enough (proofs/night1-first.json, tracked; to his bar on all four test games with towers alone). Its weights after 30 rounds: out/proof-first.json.
+- The saturation run on nights 1 to 2 is going (`FROM=out/proof-first.json FILE=nights1-2-saturation STAGE=2 bash proof.sh saturation 2 200`, log out/proof-saturation.log, curve proofs/nights1-2-saturation.json, rounds counted from 30). It plays the OLD night 2 wave on reward version "evening c". Finding: that wave cannot be held by any build (8 volley towers lose on the bench), so the run only learns to save wood. It must be restarted on the tuned night 2 wave and reward version "evening d" once shift-game-design approves a wave: stop it with `pkill -f "proof.sh saturation"; pkill -f "proof-bin/saturation"` (careful: never run that from a shell whose own command line contains those words, it kills itself), then start the same command again (it copies the program and content afresh).
+- Night 2's wave: benches in out/night2-bench.log and out/night2-bench-b.log. My pick sent to design: 20, 25, 25 full runners at 0, 30, 60 s (2 volleys win clean, 1 loses, arrow towers alone need 8); the hero alone line and the candidate with babies were still on the bench. Design approves, map writes it.
+- Send design one line at each test point of a run (round, minutes, score, the three kinds, each night apart).
 
 ## Next, in order
 
@@ -27,6 +28,10 @@ Per night played: 5 when a tower killed; a quarter point per tower kill up to 25
 - Night 1 with towers alone holds to his bar with 2 arrow towers and 4 camps. The hero alone (scripted) holds night 1 with 140 fire damage.
 - Balance rules: `make balance-rules` (BRAIN=yes for the trained ones). No rule is marked "gate" yet; mark one when design calls it settled.
 - Never start from fresh weights on my own decision outside proof runs; a reward change keeps the weights.
+
+## Landed from bots since, to wire or check
+
+hero:gather and hero:carry by day and hero:forward are needs now (they arrive by name; by day the hero does only what is scored, so until hero:gather is learnt night 1 has less wood); five day facts for him. Still to add on my side: a tiny reward per item he delivers by hand (needs a count from bots).
 
 ## Open asks to feed-the-towers-bots
 

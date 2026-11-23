@@ -160,13 +160,6 @@
      "delaySeconds": 25
     },
     {
-     "enemy": "bat",
-     "count": 3,
-     "groups": 1,
-     "secondsApart": 0,
-     "delaySeconds": 30
-    },
-    {
      "enemy": "exploder",
      "count": 6,
      "groups": 1,

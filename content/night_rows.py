@@ -27,7 +27,7 @@ NIGHTS = {
 }
 
 
-# design for him, to review (23 Nov): no flyer in the days before nights 1 to 3; a flying kind is one whose row says "flies"
+# design for him, to review (23 Nov): no flyer on nights 1 to 3, by day or by night; a flying kind is one whose row says "flies"
 NO_FLYING_DAYS_BEFORE_NIGHT = 4
 
 
@@ -41,7 +41,9 @@ def main():
         d = json.load(f)
     flyers = flying_kinds()
     for w in d["waves"]:
-        if w["night"] < NO_FLYING_DAYS_BEFORE_NIGHT:
+        if w["night"] < NO_FLYING_DAYS_BEFORE_NIGHT:   # 23 Nov: the night's own rows too ("by day or by night")
+            for side in ("rift_a", "rift_b"):
+                w[side] = [r for r in w.get(side, []) if r["enemy"] not in flyers]
             for side, rows in w.get("day", {}).items():
                 w["day"][side] = [r for r in rows if r["enemy"] not in flyers]
     for night, (rows, day_swap, day_rows) in NIGHTS.items():

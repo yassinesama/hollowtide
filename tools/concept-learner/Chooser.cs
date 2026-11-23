@@ -358,6 +358,19 @@ namespace Hollowtide.ConceptLearner
         /// <summary>Per night, at the dawn after it: planks in the pile and sawmills standing (what was made ready for the next night).</summary>
         public readonly Dictionary<int, (int planks, int sawmills)> AtDawn = new Dictionary<int, (int, int)>();
         int nightSeen;
+        /// <summary>
+        /// Coverage, from the bots' arithmetic (cover:tonight:have over cover:tonight:need, in damage, no tower kind named): the share of the
+        /// coming night's hardest need that fed towers cover, 1 when covered or nothing comes. Read as a night starts (for that night) and at
+        /// the dawn after it (for the next night).
+        /// </summary>
+        public readonly Dictionary<int, double> CoverAtNightfall = new Dictionary<int, double>(), CoverNextAtDawn = new Dictionary<int, double>();
+        double Cover(string when)
+        {
+            if (Bot == null) return -1;
+            double need = -1, have = 0;
+            foreach (var f in Bot.Facts()) { if (f.Name == $"cover:{when}:need") need = f.Value; else if (f.Name == $"cover:{when}:have") have = f.Value; }
+            return need < 0 ? -1 : need <= 0 ? 1 : Math.Min(1.0, have / need);
+        }
         /// <summary>Per night: wood in the pile when the night starts (what the day left unspent).</summary>
         public readonly Dictionary<int, int> WoodAtNightfall = new Dictionary<int, int>();
         public void Watch(Sim sim)
@@ -380,13 +393,18 @@ namespace Hollowtide.ConceptLearner
                             for (int i = 0; i < cost.Items.Length; i++) if (cost.Items[i] == pl) ready += (int)cost.Counts[i];
                         }
                     AtDawn[nightSeen] = (ready, mills);
+                    CoverNextAtDawn[nightSeen] = Cover("tonight");   // at the dawn after a night, "tonight" is the next night: what was made ready for it
                 }
                 return;
             }
             if (sim.TickCount % 20 == 0 && sim.State.Hero.Weapon == Weapon.Sword) SwordSeconds++;
             watched = sim.TickCount;
             var st = sim.State; int day = st.Clock.Day;
-            if (nightSeen != day) { int w = st.ItemIndex("wood"); WoodAtNightfall[day] = w < 0 ? 0 : st.PileByItem[w]; }
+            if (nightSeen != day)
+            {
+                int w = st.ItemIndex("wood"); WoodAtNightfall[day] = w < 0 ? 0 : st.PileByItem[w];
+                CoverAtNightfall[day] = Cover("tonight");   // how far tonight's need of damage is covered as the night starts
+            }
             nightSeen = day;
             Fight.TryGetValue(day, out var f);
             if (f.first == 0)

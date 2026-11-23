@@ -179,7 +179,7 @@ namespace Hollowtide.ConceptLearner
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
         /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
-        public const string RewardVersion = "2026-11-23 evening d: as c (clean is the fire untouched that night; speed up to 100 on every held night; wall damage graded, 60 per piece lost; no overbuilding; hero; three kinds), and wood saved pays only on nights held";
+        public const string RewardVersion = "2026-11-23 evening e: as d, with coverage from the bots' arithmetic (up to 60 as tonight's gap is closed at nightfall, up to 40 for the next night's at the dawn after once tonight was covered) in place of the planks stand-in";
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
@@ -290,8 +290,14 @@ namespace Hollowtide.ConceptLearner
                     s -= Math.Min(40, b.WallsTaken / 50.0) + Math.Min(180, 60.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
                     s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
                 }
+                // coverage (23 Nov, "it should have an idea of the gap"): up to 60 as tonight's gap is closed when the night starts, capped at
+                // closed, so a tower past the need earns nothing here and still costs its price; no tower kind is named
+                double cover = rec != null && rec.CoverAtNightfall.TryGetValue(n.Night, out double cv) ? cv : -1;
+                if (cover >= 0) s += 60.0 * cover;
                 if (n.Night > Held(r)) continue;
                 s += 300;
+                // and once tonight was covered, up to 40 for the next night's gap closed by the dawn after (its towers and what they need)
+                if (cover >= 1 && rec.CoverNextAtDawn.TryGetValue(n.Night, out double nx) && nx >= 0) s += 40.0 * nx;
                 // the faster the night is closed, the better (23 Nov): up to 100 for the seconds from the first monster seen to the last one
                 // dead, against the night's length; only when the night is held, in every kind of game
                 double closed = rec?.HeroFightSeconds(n.Night) ?? -1;
@@ -300,10 +306,6 @@ namespace Hollowtide.ConceptLearner
                 // "otherwise it would focus too much on not losing a wall"), and an earlier night's damage does not spoil a later clean night
                 if (n.CoreDamage > 0) continue;
                 s += 300;
-                // getting the next night ready (his go of 23 Nov, only once this night is held clean): planks in the pile at the dawn after
-                // it, up to what three of the plank towers this stage allows cost (60 points at that many), and 15 for a refiner standing
-                if (rec != null && rec.AtDawn.TryGetValue(n.Night, out var dawn) && PlanksForNext > 0)
-                    s += 60.0 * Math.Min(1.0, dawn.planks / (double)PlanksForNext) + (dawn.sawmills > 0 ? 15 : 0);
 
             }
             // and the wood in the pile when the game ends (a point per 20, up to 20)

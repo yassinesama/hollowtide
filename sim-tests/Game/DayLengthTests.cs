@@ -25,7 +25,8 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             c.Seasons["duskSeconds"] = 1;
-            if (byNight != null) c.Seasons["daySecondsByNight"] = byNight;
+            foreach (var season in ((JObject)c.Seasons["seasons"]!).Properties()) ((JObject)season.Value)["dayScale"] = 0.75;
+            if (byNight != null) c.Seasons["daySecondsByNight"] = byNight; else c.Seasons.Remove("daySecondsByNight");
             if (after != null) c.Seasons["daySecondsAfterList"] = after;
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
@@ -67,9 +68,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Without_the_list_or_before_rules_108_the_season_scales_the_day()
         {
-            var c = G.Content();
-            float day = (float)c.Seasons["daySeconds"];
-            float scale = (float)c.Seasons["seasons"]["summer"]["dayScale"];
+            float day = (float)G.Content().Seasons["daySeconds"], scale = 0.75f;   // the test's own scale (23 Nov: content dropped dayScale with the list)
             Assert.InRange(DayLengths(1, null, null)[0], day * scale - 0.2f, day * scale + 0.2f);
             Assert.InRange(DayLengths(1, new JArray(9, 7, 5), "repeat", World.RulesDayByNight - 1)[0], day * scale - 0.2f, day * scale + 0.2f);
         }

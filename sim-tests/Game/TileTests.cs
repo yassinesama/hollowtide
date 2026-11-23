@@ -978,7 +978,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_wrecked_outpost_sees_no_wave_and_a_closed_rift_shows_none()
         {
-            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 300; });
+            var sim = G.New(o: new SimOptions { IgnoreFog = true }, tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 300; });
             sim.Apply(new DebugGive("wood", 900)); sim.Apply(new DebugGive("plank", 900)); sim.Apply(new DebugGive("block", 900));
             var rift = sim.State.Rifts[0];
             var outpost = sim.Apply(new PlaceBuilding("outpost", rift.Pos + new Vec2(4, 8), 0));

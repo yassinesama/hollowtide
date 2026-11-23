@@ -181,7 +181,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Fire_immortal_and_god_mode()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; });
             sim.Apply(new DebugFireImmortal(true));
             sim.Apply(new DebugHeroGodMode(true));
             sim.Apply(new DebugSpawnEnemy("runner", -1, 30));

@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         (List<SimEvent> ev, Hollowtide.Game.Sim sim, int bossNight, int boss) RunToBossNight(int rules)
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true, Rules = rules },
-                tweak: c => { c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 2; c.Calendar.NightSeconds = 60; c.NightCapSeconds = 60; });
+                tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 2; c.Calendar.NightSeconds = 60; c.NightCapSeconds = 60; });
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);   // the boss stays one
             int bossNight = -1, boss = -1;
             for (int n = 1; n <= 12 && bossNight < 0; n++)
@@ -74,7 +74,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void No_boss_no_alert_and_dawn_clears_it()
         {
             var sim = G.New(o: new SimOptions { IgnoreFog = true, FireCannotGoOut = true },
-                tweak: c => { c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 2; c.Calendar.NightSeconds = 4; c.NightCapSeconds = 4; });
+                tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 2; c.Calendar.NightSeconds = 4; c.NightCapSeconds = 4; });
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             sim.ComingWave(1, out int b1);
             Assert.True(b1 < 0, "night 1 has no boss");

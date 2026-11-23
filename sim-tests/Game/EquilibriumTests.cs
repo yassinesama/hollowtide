@@ -76,7 +76,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var j = MapJson(1);
             var gc = GameContent.Build(G.Content(), 3);
-            gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 0.5f; gc.NightCapSeconds = 0.5f;
+            gc.Calendar.DaySecondsByNight.Clear(); gc.Calendar.DaySeconds = 0.5f; gc.Calendar.DuskSeconds = 0.5f; gc.Calendar.NightSeconds = 0.5f; gc.NightCapSeconds = 0.5f;
             var sim = Hollowtide.Game.Sim.Create(MapData.FromJson(j.ToString(), "maps/first"), gc, 1, new SimOptions { FireCannotGoOut = true });
             G.Run(sim, 30 * 13 + 10); // a day is 1.5 s (30 ticks): into day 14
             Assert.Equal(Outcome.Running, sim.State.Outcome);  // the twelfth night passed without a win

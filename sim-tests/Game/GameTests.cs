@@ -224,7 +224,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Day_then_dusk_then_night_then_the_next_day()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 3; c.NightCapSeconds = 3; });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 2; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 3; c.NightCapSeconds = 3; });
             var ev = G.Run(sim, 20 * 2 + 2);
             Assert.Equal(Phase.Dusk, sim.State.Clock.Phase);
             ev = G.Run(sim, 20 * 1 + 2);
@@ -388,7 +388,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Winter_freezes_the_lake_and_opens_a_shorter_road_from_the_east()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; c.Calendar.NightSeconds = 0.5f; c.NightCapSeconds = 0.5f; c.Waves.Nights.Clear(); });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; c.Calendar.NightSeconds = 0.5f; c.NightCapSeconds = 0.5f; c.Waves.Nights.Clear(); });
             G.Run(sim, 2);
             int east = sim.World.Grid.CellOf(new Vec2(80, 0));
             int summer = sim.World.Flow.Distance[east];
@@ -404,7 +404,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_run_with_no_enemies_is_won_at_dawn_after_the_last_night()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; c.Calendar.NightSeconds = 0.5f; c.NightCapSeconds = 0.5f; c.Waves.Nights.Clear(); });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; c.Calendar.NightSeconds = 0.5f; c.NightCapSeconds = 0.5f; c.Waves.Nights.Clear(); });
             var ev = G.Run(sim, 20 * 24);                                                             // twelve days of 1.5 s each (four seasons of three nights)
             Assert.Equal(Outcome.Won, sim.State.Outcome);
             Assert.Contains(ev, e => e.Type == (int)EventType.RunWon);
@@ -414,7 +414,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void An_undefended_fire_goes_out_and_the_run_is_lost()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 0.5f; c.Calendar.DuskSeconds = 0.5f; });
             sim.Apply(new HeroMove(new Vec2(-60, 60))); // out of the way: on his own he holds night one with the bow
             var ev = G.Run(sim, 20 * 120);
             Assert.Equal(Outcome.Lost, sim.State.Outcome);
@@ -428,7 +428,7 @@ namespace Hollowtide.Sim.Tests.Game
     {
         static ulong Play(ulong seed)
         {
-            var sim = G.New(seed, tweak: c => { c.Calendar.DaySeconds = 5; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 20; c.NightCapSeconds = 20; });
+            var sim = G.New(seed, tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 5; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 20; c.NightCapSeconds = 20; });
             sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, -2), 0));
             sim.Apply(new HeroGather(G.NodeId(sim, "woods_n")));
             G.Run(sim, 20 * 30);
@@ -445,7 +445,7 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_night_tick_allocates_nothing()
         {
-            var sim = G.New(tweak: c => { c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; c.NightCapSeconds = 200; });
+            var sim = G.New(tweak: c => { c.Calendar.DaySecondsByNight.Clear(); c.Calendar.DaySeconds = 1; c.Calendar.DuskSeconds = 1; c.Calendar.NightSeconds = 200; c.NightCapSeconds = 200; });
             var tower = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-8, -2), 0));
             sim.World.AddToPile(sim.State.ItemIndex("arrow"), 10);
             G.Run(sim, 20 * 5); // into the night, waves started

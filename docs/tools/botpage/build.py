@@ -339,7 +339,7 @@ DECIDED = group([
     ("Decided, not built yet", [("Safer", "Closed wall lines still standing between the monsters and the base; a line with one piece gone counts as down. It will count more than speed."),
                                 ("No flat charge per tower", "Covering the night is paid already; dropping the charge on every tower is not done yet."),
                                 ("Economy carries the night", "Makers gave at least what the towers used; a few points when the flow grows and per upgrade that works."),
-                                ("Losses and repairs", "A tower or wall lost costs by its price; repairing or rebuilding quickly earns a good part back. A maker that delivers nothing is a small minus."),
+                                ("Losses and repairs", "A tower or wall lost costs by its price; repairing or rebuilding quickly earns a good part back."),
                                 ("Bosses", "A wall broken by a wall breaker boss counts lightly, and a boss night held is worth more.")]),
 ])
 

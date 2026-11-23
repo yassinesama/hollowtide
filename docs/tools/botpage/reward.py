@@ -78,7 +78,7 @@ def example(t):
 
 def short(t):
     """The file's plain sentence without its points (they have a column of their own)."""
-    out = re.sub(r"^(Earns|Costs)( up to)? [\d.]+ points? ", "", t["plain"])
+    out = re.sub(r"^(Earns|Costs)( up to)? [\d.]+ points? (a day )?", "", t["plain"])
     out = re.sub(r"^Costs ", "Loses ", out).rstrip(".")
     return html.escape(out[0].upper() + out[1:])
 

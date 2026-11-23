@@ -98,12 +98,6 @@
       "count": 1,
       "groups": 1,
       "everySeconds": 9
-     },
-     {
-      "enemy": "bat",
-      "count": 3,
-      "groups": 3,
-      "delaySeconds": 80
      }
     ]
    }
@@ -236,11 +230,6 @@
       "enemy": "runner",
       "count": 10,
       "groups": 3
-     },
-     {
-      "enemy": "bat",
-      "count": 2,
-      "groups": 2
      },
      {
       "enemy": "bone_archer",

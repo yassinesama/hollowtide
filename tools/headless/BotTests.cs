@@ -508,6 +508,28 @@ namespace Hollowtide.Headless
                 if (heroKills > 0) return $"the hero killed {heroKills}";
                 return Acts(bot, "need:towers") > 0 ? null : "no tower ordered at night with the hero an extra: " + string.Join("; ", bot.Skipped);
             }),
+            // His stage 1, "to build one more on top of it is accepted too": with the map's own palisade and gate standing and a palisade allowed,
+            // walls asked add a piece inside the towers' reach and never rebuild a standing one.
+            ("need:walls adds-to-the-maps-wall", set =>
+            {
+                var scene = Scene.Start(300);
+                scene.Buildings.Add(("belt_junction", new Vec2(-4.5f, -9.5f), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(-3, -9), 0));
+                scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -9.5f) };
+                scene.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -9.5f), new Vec2(-4.5f, -16.5f) });
+                var sim = scene.Make(set);
+                var before = SenseRules.WallsStanding(sim);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:walls" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 90 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var after = SenseRules.WallsStanding(sim);
+                var added = after.Where(x => !before.Any(y => Vec2.Dist(x.Item1, y.Item1) < 0.1f && Vec2.Dist(x.Item2, y.Item2) < 0.1f)).ToList();
+                if (added.Count == 0) return "no new wall piece: " + string.Join("; ", bot.Skipped);
+                var doubled = added.Where(x => before.Any(y => Vec2.Dist((x.Item1 + x.Item2) * 0.5f, (y.Item1 + y.Item2) * 0.5f) < 0.6f)).ToList();
+                if (doubled.Count > 0) return $"{doubled.Count} standing pieces built again";
+                var towers = Standing(sim, "arrow_tower").ToList();
+                var far = added.Where(x => !towers.Any(t => Vec2.Dist(t.at, (x.Item1 + x.Item2) * 0.5f) <= 20)).ToList();
+                return far.Count == 0 ? null : $"{far.Count} new pieces out of every tower's reach";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

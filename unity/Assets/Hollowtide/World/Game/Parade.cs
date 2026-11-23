@@ -4808,7 +4808,7 @@ namespace Hollowtide.World
                     if (!drawnElsewhere && !hasModel) { if (ArtTable.Model(r.kind) != null) bad.Add("its model not used " + r.kind); else listed.Add("no model yet " + r.kind); }
                 }
                 if (wgs != null) foreach (var k in wgs.Buildings.Boxed) { if (ArtTable.Model(k) != null) bad.Add("drawn as a box with a model " + k); else if (!listed.Contains("no model yet " + k)) listed.Add("no model yet " + k); }
-                foreach (var k in WorldGame.StandIns) listed.Add(k);
+                foreach (var k in WorldGame.StandIns) (k.StartsWith("projectile ") ? bad : listed).Add(k);   // a shot drawn as the plain ball fails (23 Nov, boneArrow)
                 Check("nothing drawn falls back to the stand-in box or the ? icon", bad.Count == 0, (bad.Count == 0 ? "every bar row has its icon and model" : string.Join(", ", bad)) + (listed.Count > 0 ? "; listed, not failed: " + string.Join(", ", listed) : ""));
             }
 
@@ -6693,7 +6693,9 @@ namespace Hollowtide.World
                 bool hasModel = r.contentKind == "trap" ? ArtTable.Model(r.kind) != null : wg != null && wg.Buildings.HasModel(r.kind);
                 if (!drawnElsewhere && !hasModel) { if (ArtTable.Model(r.kind) != null) bad.Add("its model not used " + r.kind); else listed.Add("no model yet " + r.kind); }
             }
-            foreach (var k in WorldGame.StandIns) listed.Add(k);
+            // 23 Nov (the red archer's boneArrow, a shot the rules make up with no look row, drawn as a white ball since 8 Nov): a shot
+            // drawn as the plain ball fails; other stand-ins are listed.
+            foreach (var k in WorldGame.StandIns) (k.StartsWith("projectile ") ? bad : listed).Add(k);
             Check("every bar row has its icon and model", bad.Count == 0, (bad.Count == 0 ? "ok" : string.Join(", ", bad)) + (listed.Count > 0 ? "; listed, not failed: " + string.Join(", ", listed) : ""));
             // 18 Nov (Yassine on the 00:36 build: a level 1 tower's card goes straight to iron): a fresh arrow tower's own card, its
             // upgrade button's real text read off the screen (SelectionPanel), at each level: stone, then iron, then no button.
@@ -6926,6 +6928,8 @@ namespace Hollowtide.World
             // Then a few more shots in play: the lowest any drawn arrow came over the ground.
             yield return new WaitForSeconds(6f);
             Check("no drawn arrow goes under the ground", shot && wg.LowestArrowClearance > 0f, $"lowest {wg.LowestArrowClearance:0.00} m over the ground, {wg.EnemyArrowsLoosed - loosed0} arrows");
+            var balls = new List<string>(); foreach (var k in WorldGame.StandIns) if (k.StartsWith("projectile ")) balls.Add(k);
+            Check("no shot is drawn as the plain white ball (the archer's boneArrow had no look row)", balls.Count == 0, balls.Count == 0 ? "none" : string.Join(", ", balls));
         }
 
         // 23 Nov (a white ball a metre wide by the fire's hall at night, in the arrowcliff pictures, not a mark and not the archer):

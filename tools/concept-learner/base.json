@@ -11,14 +11,14 @@
  ],
  "leanings": [
   {
-   "need": "need:towers",
+   "need": "need:damage",
    "part": "always",
    "weight": 0.8,
    "why": "towers for the coming night are the first thing to have"
   },
   {
-   "need": "need:towers",
-   "part": "need:towers",
+   "need": "need:damage",
+   "part": "need:damage",
    "weight": -1.6,
    "why": "the need for towers falls as towers ready reach what tonight asks for (at met it is zero)"
   },
@@ -47,7 +47,7 @@
    "why": "the need for income falls as the pile of wood fills"
   },
   {
-   "need": "need:towers",
+   "need": "need:damage",
    "part": "to night",
    "weight": -0.6,
    "why": "towers may wait while wood piles up in the morning and go up as nightfall nears (he allows building through dusk)"

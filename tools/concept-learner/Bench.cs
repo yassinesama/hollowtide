@@ -341,7 +341,7 @@ namespace Hollowtide.ConceptLearner
             plan.Scorer = (bot, need) =>
             {
                 rec.Bot = bot; Look(bot.Game);
-                if (need == "need:towers") return bot.Facts().First(f => f.Name == "towers").Value < towers ? 2 : -1;
+                if (need == "need:damage") return bot.Facts().First(f => f.Name == "towers").Value < towers ? 2 : -1;
                 return need == "need:supply" ? 1 : -1;
             };
             var r = Tournament.Play(contentDir, ContentSet.FromDirectory(contentDir), "concept", Games.Map, 1, 1, plan: plan);
@@ -365,7 +365,7 @@ namespace Hollowtide.ConceptLearner
             {
                 rec.Bot = bot;
                 if (nightStart < 0 && bot.Game.State.Clock.Phase == Phase.Night) nightStart = bot.Game.TickCount;
-                if (need == "need:towers") return bot.Facts().First(f => f.Name == "towers").Value < towers ? 2 : -1;
+                if (need == "need:damage") return bot.Facts().First(f => f.Name == "towers").Value < towers ? 2 : -1;
                 if (need == "need:walls") return scriptWall ? 1.5 : -1;
                 return need == "need:supply" ? 1 : -1;
             };

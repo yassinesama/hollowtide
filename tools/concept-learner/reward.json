@@ -17,7 +17,7 @@
     "towers:fighting"
    ],
    "choices": [
-    "need:towers"
+    "need:damage"
    ]
   },
   {
@@ -36,7 +36,7 @@
     "night:dealt"
    ],
    "choices": [
-    "need:towers"
+    "need:damage"
    ]
   },
   {
@@ -171,7 +171,7 @@
     "night:dealt"
    ],
    "choices": [
-    "need:towers",
+    "need:damage",
     "need:upgrade"
    ]
   },
@@ -211,7 +211,7 @@
     "towers"
    ],
    "choices": [
-    "need:towers",
+    "need:damage",
     "need:walls"
    ],
    "note": "Charged again each night the thing still stands. A tower is counted from the towers that fought that night; everything else from what stands at nightfall and was not there when the game began."
@@ -351,7 +351,7 @@
     "cover:tonight:gap"
    ],
    "choices": [
-    "need:towers",
+    "need:damage",
     "need:planks"
    ]
   },

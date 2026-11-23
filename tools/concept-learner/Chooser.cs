@@ -260,6 +260,9 @@ namespace Hollowtide.ConceptLearner
                 // the three pile parts typed by hand until 23 Nov keep what they learnt under their new names
                 string was = n[i].EndsWith("pile:wood") ? n[i].Replace("pile:wood", "wood") : n[i].EndsWith("pile:plank") ? n[i].Replace("pile:plank", "planks") : n[i].EndsWith("pile:stone") ? n[i].Replace("pile:stone", "stone") : null;
                 if (was != null && j[was] is JToken old) w[i] = (double)old;
+                // need:towers became need:damage (23 Nov, "add damage where tonight's gap is biggest"): the weights learnt under the old names carry over
+                string before = n[i].Replace("need:damage", "need:towers").Replace("spots:damage", "spots:towers");
+                if (before != n[i] && j[before] is JToken kept) w[i] = (double)kept;
             }
             return w;
         }

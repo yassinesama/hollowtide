@@ -112,7 +112,7 @@ namespace Hollowtide.ConceptLearner
 
         /// <summary>"1-4" or "1,3,7-9" as a list of seeds.</summary>
         public static List<ulong> Seeds(string s) => s.Split(',').SelectMany(part => { var ab = part.Split('-'); ulong lo = ulong.Parse(ab[0]), hi = ab.Length > 1 ? ulong.Parse(ab[1]) : lo; var l = new List<ulong>(); for (ulong x = lo; x <= hi; x++) l.Add(x); return l; }).ToList();
-        /// <summary>Games played at once: 12 by default (all the cores, his call of 23 Nov once the brute force learner stopped), --threads to change it. Measured with the same check: 6 threads 1067 games a minute, 12 threads 1010, one by one 180; the per core memory cleanup (ServerGarbageCollection) doubled it from 550.</summary>
-        public static int Threads = 12;
+        /// <summary>Games played at once: 10 by default (his call of 23 Nov: two slow cores stay free for his Mac, since 12 gave no more than 6), --threads to change it. Measured with the same check: 6 threads 1067 games a minute, 12 threads 1010, one by one 180; the per core memory cleanup (ServerGarbageCollection) doubled it from 550.</summary>
+        public static int Threads = 10;
     }
 }

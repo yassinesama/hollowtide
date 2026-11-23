@@ -16,7 +16,13 @@ while true; do
   i=$((i + 1))
   echo "$(date +%H:%M:%S) chunk $i"
   # one night at a time (23 Nov): games stop at the dawn after the first night not yet held by all four test games
-  stage=$(python3 -c "import json; print(min(9, min(json.load(open('$here/out/record.json'))['held']) + 1))" 2>/dev/null || echo 1)
+  # and never past stages.json "stayOnNight" (his "stay on night N until told")
+  stage=$(python3 -c "
+import json
+stay = json.load(open('$here/stages.json')).get('stayOnNight', 9)
+try: held = min(json.load(open('$here/out/record.json'))['held'])
+except Exception: held = 0
+print(min(9, stay, held + 1))" 2>/dev/null || echo 1)
   echo "$(date +%H:%M:%S) learning night $stage"
   make -C "$root" concept-learner-chunk ARGS="train --minutes $minutes --pop 48 --seeds 3 --nights $stage $extra" 2>&1 | grep --line-buffered -E "generation|chunk|failed|error"
   make -C "$root" concept-learner-chunk ARGS="eval --nights $stage $extra" 2>&1 | grep --line-buffered -E "falls on|seed [0-9]+:|night [0-9]+|NEW RECORD|films:|failed|error"

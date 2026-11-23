@@ -27,5 +27,7 @@
   "wallDamageMax": 1000,
   "heroKillShareMax": 0.5,
   "towerEmptySecondsMax": 5
- }
+ },
+ "stayOnNight": 1,
+ "stayOnNightWhy": "his order of 23 Nov: stay on night 1 until told (night 2 is not his subject yet); the loop never moves past this night by itself"
 }

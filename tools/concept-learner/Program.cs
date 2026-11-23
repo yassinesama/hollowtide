@@ -119,14 +119,16 @@ namespace Hollowtide.ConceptLearner
         /// <summary>
         /// The reward (23 Nov), in tiers, each clearly above the last, so it wins his way ("with 2 towers a win and no wall destroyed, with 3
         /// or 4 a quick win"). Everything is added up over the whole night and read when it ends or the fire goes out.
-        /// 1. A night lost: the steps on the way, 110 at most (4 per tower that fired up to 20, 5 when a tower killed, a quarter point per
+        /// 1. A night lost: the steps on the way, about 100 at most (5 when a tower killed, a quarter point per
         ///    tower kill up to 25, up to 30 for the fire's lowest life, up to 20 for tower damage, up to 10 for damage per item of ammo; taken
         ///    away: fire damage up to 20, wall damage up to 15, 5 per wall piece lost up to 15, repair cost up to 10, towers empty up to 15).
         /// 2. A night held (the fire stands): 300 on top.
         /// 3. A night held clean, his bar: no damage to the fire in the whole game so far (its damage is permanent: no repair, no healing)
         ///    and no wall piece lost that night: 300 more.
-        /// 4. Speed, only among clean nights: up to 100 for a shorter fight (first tower with a target to the last monster dead, against the
-        ///    night's length), so 3 or 4 towers read better than 2 when the wood allows, and never worth a wall piece.
+        /// 4. Speed, only among clean nights: up to 30 for a shorter fight (first tower with a target to the last monster dead, against the
+        ///    night's length): small, never worth a wall piece.
+        /// 5. No overbuilding: each tower standing that night costs a fifth of its price (an arrow tower 8), and the economy left pays: wood
+        ///    that reached the pile that day (up to 30) and wood in the pile at the end (up to 20). Nothing pays for a tower as such.
         /// A fiftieth of a point per second lasted tells equal games apart. The hero's kills earn nothing.
         /// </summary>
         public static double Reward(Tournament.GameResult r, Recorder rec = null)
@@ -143,7 +145,18 @@ namespace Hollowtide.ConceptLearner
                 {
                     double dealt = b.Towers.Values.Sum(t => t.Dealt), ammo = b.Towers.Values.Sum(t => t.Ammo);
                     double perAmmo = dealt / Math.Max(1, ammo);
-                    s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20) + Math.Min(20, 4.0 * b.Towers.Values.Count(t => t.Shots > 0));
+                    s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20);
+                    // no overbuilding (23 Nov, "the more tower we build the less economy we do"): every tower standing that night is charged a
+                    // fifth of its price in wood (an arrow tower: 8), and nothing pays for a tower as such, so the cheapest clean win scores best
+                    var T = rec.Bot.Game.Content.Tables; int wood = T.Items.Find("wood");
+                    foreach (var t in b.Towers.Values)
+                    {
+                        int k = T.FindBuilding(t.Kind); if (k < 0) continue;
+                        var cost = T.Buildings[k].Cost;
+                        for (int i = 0; i < cost.Items.Length; i++) s -= cost.Counts[i] / 5.0;
+                    }
+                    // the economy left for the next days: wood that reached the pile that day (a point per 10, up to 30)
+                    s += Math.Min(30, n.PileAdded / 10.0);
                     s -= Math.Min(15, b.WallsTaken / 100.0) + Math.Min(15, 5.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
                     s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
                 }
@@ -152,8 +165,10 @@ namespace Hollowtide.ConceptLearner
                 if (fireSoFar > 0 || b == null || b.WallsLost > 0) continue;
                 s += 300;
                 double fight = rec.FightSeconds(n.Night);
-                if (fight >= 0) s += 100.0 * Math.Max(0, 1 - fight / NightSeconds);
+                if (fight >= 0) s += 30.0 * Math.Max(0, 1 - fight / NightSeconds);
             }
+            // and the wood in the pile when the game ends (a point per 20, up to 20)
+            if (rec?.Bot != null) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += Math.Min(20, st.PileByItem[w] / 20.0); }
             return s;
         }
         /// <summary>A night's length, for the speed part (the content's 120 s; a longer one only flattens that part).</summary>

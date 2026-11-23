@@ -218,8 +218,37 @@ namespace Hollowtide.Headless
                 .Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp && camps.All(c => Vec2.Dist(c, p) >= size + 1) && Connect(p) <= JoinReach)
                 .Select(p => (p, share: SenseRules.GroveShare(p, trees, camps, radius)))
                 .Where(x => x.share >= SenseRules.TreesPerCamp - 0.01f && !Starves(x.p, trees, camps, radius) && sim.World.CheckBuilding(k, x.p, out _) == null)
-                .OrderBy(x => Math.Round(Connect(x.p))).ThenBy(x => Vec2.Dist(x.p, fire)).ToList();
+                .OrderBy(x => Math.Round(Connect(x.p))).ThenBy(x => Vec2.Dist(x.p, fire))
+                // a camp that could not be joined is not built (concept learner: 4 of 13 camps joined to nothing; test abbey-camps-all-joined-at-dusk)
+                .Where(x => Joinable(x.p, size, deliver)).ToList();
         }
+        /// <summary>
+        /// A belt could run from a building at p to one of the 3 nearest points it delivers to: an L shaped belt (either corner first) from
+        /// its edge to the tile beside that point, as the rules would lay it now. Only a first check; the belts concept lays the real route.
+        /// </summary>
+        bool Joinable(Vec2 p, float size, List<Vec2> deliver)
+        {
+            foreach (var d in deliver.OrderBy(d => Vec2.Dist(d, p)).Take(3))
+            {
+                var to = d - p; float half = size / 2 + 0.5f;
+                foreach (bool xFirst in new[] { true, false })
+                {
+                    var dir = xFirst ? new Vec2(Math.Sign(to.x), 0) : new Vec2(0, Math.Sign(to.y));
+                    if (dir.x == 0 && dir.y == 0) continue;
+                    var a = p + dir * half;
+                    var corner = xFirst ? new Vec2(d.x, a.y) : new Vec2(a.x, d.y);
+                    var end = d - new Vec2(Math.Sign(d.x - corner.x), Math.Sign(d.y - corner.y));
+                    var pts = new List<Vec2> { a, corner, end };
+                    var c = sim.Check(new PlaceBelt(pts));
+                    if (c.Ok || c.Reason == Reasons.WalkToBuild) return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Seconds to the night: the day's rest plus the dusk (its length from the first dusk seen, 0 before).</summary>
+        float SecondsToNight() => St.Clock.Phase == Phase.Night ? 0 : St.Clock.Phase == Phase.Dusk ? St.Clock.SecondsLeftInPhase : St.Clock.SecondsLeftInPhase + duskSeconds;
+
         /// <summary>The longest belt a new camp may need to reach where it delivers (metres).</summary>
         public const float JoinReach = 20;
         /// <summary>Where a camp for the base delivers: every tile of a belt network standing (they all end at the fire or a tower) and the fire's edge.</summary>
@@ -262,7 +291,9 @@ namespace Hollowtide.Headless
             if (availCache.TryGetValue(need, out int n)) return n;
             n = need switch
             {
-                "need:income" => StorageWants() ? Math.Min(1, IncomeSpots(CampsKnown()).Count) : 0,
+                // a camp ordered under 45 s before the night has no time to be built and joined (test abbey-camps-all-joined-at-dusk: camps at
+                // 190 and 200 s stood unjoined at nightfall)
+                "need:income" => StorageWants() && SecondsToNight() >= 45 ? Math.Min(1, IncomeSpots(CampsKnown()).Count) : 0,
                 "need:towers" => TowerRoom(),
                 // a line already getting a camp is covered from the moment it is ordered
                 "need:supply" => joining.Count > 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),

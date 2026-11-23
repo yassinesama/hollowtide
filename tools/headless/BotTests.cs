@@ -600,6 +600,18 @@ namespace Hollowtide.Headless
                 var lone = camps.Where(c => !lines.Any(l => l.Makers.Contains(c.id) && l.Makers.Count > 1)).ToList();
                 return lone.Count == 0 ? null : $"{lines.Count} belt networks for {camps.Count} camps; camps on a belt of their own: {At(lone)}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[belts]")).Take(3));
             }),
+            // Concept learner, 23 Nov, two nights: 4 of 13 camps joined to nothing at dusk 1. The abbey itself, income asked all day: every camp
+            // standing at dusk sends its wood somewhere.
+            ("need:income abbey-camps-all-joined-at-dusk", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (_, c) => c == "need:income" ? 2 : c == "need:towers" ? 1 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 400 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                var lone = Standing(sim, "lumber_camp").Where(c => { var (js, cs) = (new List<int>(), new List<int>()); sim.World.OutputNetwork(c.id, js, cs); return js.Count == 0 && cs.Count == 0; }).ToList();
+                return lone.Count == 0 ? null : $"{lone.Count} of {Standing(sim, "lumber_camp").Count()} camps joined to nothing at nightfall: {At(lone)}; " + string.Join("; ", bot.Log.Where(l => lone.Any(c => l.Contains($"({c.at.x:0},{c.at.y:0})"))).Take(6)) + " | " + string.Join("; ", bot.Skipped.TakeLast(3));
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {
@@ -622,11 +634,15 @@ namespace Hollowtide.Headless
             }),
         };
 
+        static string contentDir = "";
+        static string FindContentDir() => contentDir;
+
         /// <summary>make bots-test [ONLY=name]: every test, or the one named.</summary>
         public static int Run(string contentDir, string[] args)
         {
             string? only = null;
             for (int i = 1; i < args.Length; i++) if (args[i] == "--only" && i + 1 < args.Length) only = args[++i];
+            BotTests.contentDir = contentDir;
             var set = ContentSet.FromDirectory(contentDir);
             int failed = 0;
             foreach (var (name, run) in Tests)

@@ -527,7 +527,7 @@ namespace Hollowtide.Headless
                 var b = St.Buildings.Items[s];
                 if (b.Wrecked || b.Rising) continue;   // a frame still rising has no belt yet by right
                 if (!standingSince.TryGetValue(id, out int since)) { standingSince[id] = sim.TickCount; continue; }
-                if (sim.TickCount - since < 15 * SimTime.TicksPerSecond) continue;   // its own planned belt may still be coming
+                if (sim.TickCount - since < (plan.Scorer != null ? 3 : 15) * SimTime.TicksPerSecond) continue;   // its own planned belt may still be coming (with needs there is none: join at once)
                 sim.World.LightOfId(id, out var why);
                 var role = T.Buildings[b.Kind].Role;
                 if (role == BuildingRole.Tower && (why == LightReason.EmptyShots || why == LightReason.NoBelt)) hungry.Add((id, b.Pos));

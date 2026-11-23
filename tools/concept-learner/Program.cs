@@ -179,7 +179,7 @@ namespace Hollowtide.ConceptLearner
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
         /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
-        public const string RewardVersion = "2026-11-23 evening: tiers, no overbuilding, hero, three kinds, the drill without the map tower and with its own slope, speed up to 100 on every held night";
+        public const string RewardVersion = "2026-11-23 evening b: tiers, no overbuilding, hero, three kinds, the drill without the map tower paying his damage, speed up to 100 on every held night, wall damage graded up to 40 and 60 per piece lost";
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
@@ -227,7 +227,7 @@ namespace Hollowtide.ConceptLearner
         /// or 4 a quick win"). Everything is added up over the whole night and read when it ends or the fire goes out.
         /// 1. A night lost: the steps on the way, about 100 at most (5 when a tower killed, a quarter point per
         ///    tower kill up to 25, up to 30 for the fire's lowest life, up to 20 for tower damage, up to 10 for damage per item of ammo; taken
-        ///    away: fire damage up to 80, the hero's life up to 15 and 60 per death, wall damage up to 15, 5 per wall piece lost up to 15, repair cost up to 10, towers empty up to 15).
+        ///    away: fire damage up to 80, the hero's life up to 15 and 60 per death, wall damage a point per 50 up to 40, 60 per wall piece lost up to 180, repair cost up to 10, towers empty up to 15).
         /// 2. A night held (the fire stands): 300 on top.
         /// 3. A night held clean, his bar: no damage to the fire in the whole game so far (its damage is permanent: no repair, no healing)
         ///    and no wall piece lost that night: 300 more.
@@ -240,8 +240,7 @@ namespace Hollowtide.ConceptLearner
         /// <summary>
         /// The hero drill's own slope (23 Nov, "doing more damage should be already something that makes it switch weapon and strategy"):
         /// in that kind of game only, on top of the reward below (which already pays a shorter night): a point per 20 damage he deals
-        /// (uncapped), and the walls count fully: a point per 50 damage they take up to 300, 30 per piece lost up to
-        /// 150. Clean (no fire damage, no piece lost) is reachable by good play and pays its 300 as everywhere.
+        /// (uncapped); the walls count as in every kind (damage graded, a piece lost a big step). Clean (no fire damage, no piece lost) is reachable by good play and pays its 300 as everywhere.
         /// </summary>
         public static double DrillReward(Tournament.GameResult r, Recorder rec)
         {
@@ -249,8 +248,6 @@ namespace Hollowtide.ConceptLearner
             foreach (var n in r.Nights)
             {
                 s += n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value) / 20.0;
-                var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
-                if (b != null) s -= Math.Min(300, b.WallsTaken / 50.0) + Math.Min(150, 30.0 * b.WallsLost);
             }
             return s;
         }
@@ -287,7 +284,9 @@ namespace Hollowtide.ConceptLearner
                     }
                     // the economy left for the next days: wood that reached the pile that day (a point per 10, up to 30)
                     s += Math.Min(30, n.PileAdded / 10.0);
-                    s -= Math.Min(15, b.WallsTaken / 100.0) + Math.Min(15, 5.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
+                    // walls (23 Nov, "count the damage but then once a piece is lost, is like a big loss"): the damage is a graded, modest term
+                    // (a point per 50, up to 40 at 2,000: it tells 300 from 1,500), a piece lost is a big step on its own: 60 each, up to 180
+                    s -= Math.Min(40, b.WallsTaken / 50.0) + Math.Min(180, 60.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
                     s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
                 }
                 if (n.Night > Held(r)) continue;

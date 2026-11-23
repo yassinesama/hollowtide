@@ -99,16 +99,23 @@ namespace Hollowtide.ConceptLearner
 
         /// <summary>
         /// The reward: 100 per night held, up to 50 for the fire's mean lowest life over the nights played, a quarter point per second the
-        /// game lasted (so a night that falls later scores more), and a twentieth of a point per kill (a quarter on the night it fell). Without
+        /// game lasted (so a night that falls later scores more), and a twentieth of a point per kill not by the hero (a quarter on the night it fell). Without
         /// the last two, every chooser fell on night 4 alike and the learning had nothing to tell them apart (23 Nov, first chunk).
         /// </summary>
         public static double Reward(Tournament.GameResult r)
         {
             double low = r.Nights.Count == 0 ? 0 : r.Nights.Average(n => Math.Max(0, n.LowestCorePct));
             double lasted = 0.25 * r.Ticks / 20.0;
-            double kills = r.Nights.Sum(n => n.KillsBy.Values.Sum() * (n.Night == r.LostNight ? 0.25 : 0.05));
+            double kills = r.Nights.Sum(n => TowerKills(n) * (n.Night == r.LostNight ? 0.25 : 0.05));   // the hero's kills earn nothing
             return 100.0 * Held(r) + 0.5 * low + lasted + kills;
         }
+
+        /// <summary>
+        /// Kills by the hero and kills by everything else (towers, traps, soldiers), apart: 23 Nov, his "let's take the hero as an extra so
+        /// the game really learns", a night carried by the hero must show. The hero's kills are the kill sources named hero_*.
+        /// </summary>
+        public static int HeroKills(Tournament.NightStats n) => n.KillsBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value);
+        public static int TowerKills(Tournament.NightStats n) => n.KillsBy.Values.Sum() - HeroKills(n);
 
         /// <summary>"1-4" or "1,3,7-9" as a list of seeds.</summary>
         public static List<ulong> Seeds(string s) => s.Split(',').SelectMany(part => { var ab = part.Split('-'); ulong lo = ulong.Parse(ab[0]), hi = ab.Length > 1 ? ulong.Parse(ab[1]) : lo; var l = new List<ulong>(); for (ulong x = lo; x <= hi; x++) l.Add(x); return l; }).ToList();

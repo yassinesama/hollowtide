@@ -15,7 +15,7 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
   },
   "golem": {
-    "displayName": "Golem", "what": "A huge stone brute that breaks walls and buildings in a few blows.", "special": "Arrows barely hurt it; catapult rocks hit it twice as hard, and lightning helps.", "plural": "golems",
+    "displayName": "Golem", "what": "A huge stone brute that breaks walls and buildings in a few blows.", "special": "Arrows hit it in full; catapult rocks hit it twice as hard, and lightning helps.", "plural": "golems",
     "behaviour": "breaker", "class": "armoured", "colour": "#8c8c8c", "specialName": "Wall breaker", "counter": "Catapult rocks", "beats": "Walls and buildings", "ring": 3, "wallDamageScale": 1.5, "hp": 1200, "speed": 1.2, "size": 2, "range": 0.4, "noStagger": true, "damage": 39, "damageToBuildings": 140, "attacksPerSecond": 0.33, "windupSeconds": 0.8,
     "flies": false, "climbs": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
   },

@@ -47,7 +47,7 @@ namespace Hollowtide.Headless
         /// <summary>snipe: on an archer night this many towers furthest up the road are arrow towers shooting archers first, one more per ArchersPerSniper archers, SnipersAtMost in all.</summary>
         public const int SnipersAtLeast = 2, ArchersPerSniper = 6, SnipersAtMost = 5;
         /// <summary>His "tree regrow and the max amount of lumberjack around a place": a camp's own share of the trees in its reach (a tree two camps reach counts half to each), bare ones included since they grow back.</summary>
-        public const float TreesPerCamp = 3.5f;   // his "about 4 trees per lumberjack"; his own camps that held 5 nights have 3.5 (22 Nov)
+        public const float TreesPerCamp = 4f;   // 23 Nov, his "4 trees ... it's the minimum !": a camp only with 4 trees of its own; was 3.5   // his "about 4 trees per lumberjack"; his own camps that held 5 nights have 3.5 (22 Nov)
         /// <summary>
         /// His "one belt, or just a few": this many separate belt lines at most (a line: belt pieces that touch), plus one for every
         /// TowersPerLine towers standing (22 Nov: a flat 3 made the first search cut the strong plan to 18 moves and fall on night 2).

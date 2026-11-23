@@ -47,6 +47,10 @@ namespace Hollowtide.Headless
             var w = sim.World; var T = sim.Content.Tables; var grid = w.Grid;
             var lines = new List<SupplyLine>();
             var cellLine = new Dictionary<int, SupplyLine>();
+            // his "4 trees ... it's the minimum": a lumber camp's wood counts only while it has 4 trees of its own (a thin grove cannot be crowded)
+            int campKind = T.FindBuilding("lumber_camp");
+            var trees = SenseRules.Trees(sim, true); var camps = SenseRules.Camps(sim);
+            float radius = campKind >= 0 ? T.Buildings[campKind].WorkRadius : 0;
             var js = new List<int>(); var cells = new List<int>();
             for (int s = 0; s < w.Buildings.High; s++)
             {
@@ -66,7 +70,8 @@ namespace Hollowtide.Headless
                     foreach (int j in other.Junctions) if (!line.Junctions.Contains(j)) line.Junctions.Add(j);
                     lines.Remove(other);
                 }
-                line.Makers.Add(b.Id); line.Given += GivesPerMinute(T.Buildings[b.Kind]);
+                bool thin = b.Kind == campKind && SenseRules.GroveShare(b.Pos, trees, camps.Where(c => Vec2.Dist(c, b.Pos) > 0.5f).ToList(), radius) < SenseRules.TreesPerCamp - 0.01f;
+                line.Makers.Add(b.Id); line.Given += thin ? 0 : GivesPerMinute(T.Buildings[b.Kind]);
                 foreach (int c in cells) if (!cellLine.ContainsKey(c)) { cellLine[c] = line; line.Cells.Add(c); }
                 foreach (int j in js) if (!line.Junctions.Contains(j)) line.Junctions.Add(j);
             }
@@ -192,7 +197,7 @@ namespace Hollowtide.Headless
             // nearest the line's start first (a camp across the base reaches the line over a bridge, which the line's network does not follow)
             foreach (float within in new[] { 10f, 15f, 25f })
             {
-                foreach (float least in new[] { SenseRules.TreesPerCamp, 2f })
+                foreach (float least in new[] { SenseRules.TreesPerCamp })
                     if ((spot = SenseRules.SafeCampSpot(sim, near, within, least, road, reach)) != null) break;
                 if (spot != null) break;
             }

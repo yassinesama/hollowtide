@@ -308,6 +308,24 @@ namespace Hollowtide.Headless
                 var far = walls.Where(x => Vec2.Dist((x.Item1 + x.Item2) * 0.5f, tower.at) > reach).ToList();
                 return far.Count == 0 ? null : $"{far.Count} wall pieces out of the tower's reach ({reach:0} m)";
             }),
+            // His "4 trees ... it's the minimum !" (23 Nov): a camp only with 4 trees of its own. The start camp keeps its own grove; the only
+            // other trees stand in a safe grove of 3 (no camp) or 8 (two camps, a third refused).
+            ("need:income three-trees-no-camp", set =>
+            {
+                var scene = Scene.Start(300); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
+                scene.Trees.AddRange(new[] { new Vec2(6, 18), new Vec2(8, 18), new Vec2(10, 18) });
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:income", 3), 60);
+                var fresh = New(sim, "lumber_camp", StartCamp);
+                return fresh.Count == 0 ? null : $"a camp on 3 trees at {At(fresh)}";
+            }),
+            ("need:income eight-trees-two-camps", set =>
+            {
+                var scene = Scene.Start(300); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(6 + 2 * x, 18 + 2 * y));
+                var (sim, bot) = PlayNeeds(set, scene, NeedTimes("need:income", 3), 90);
+                var fresh = New(sim, "lumber_camp", StartCamp);
+                return fresh.Count == 2 ? null : $"{fresh.Count} camps on a grove of 8, not 2: {At(fresh)}; " + string.Join("; ", bot.Skipped);
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

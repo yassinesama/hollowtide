@@ -168,7 +168,7 @@ namespace Hollowtide.Headless
             // spots out of an archer's shot now, a lumber camp among the trees (the most trees of its own first), never on one
             if (bk.Name == "lumber_camp")
             {
-                foreach (float least in new[] { SenseRules.TreesPerCamp, 2f, 1f })
+                foreach (float least in new[] { SenseRules.TreesPerCamp })
                     if (SenseRules.SafeCampSpot(sim, fire, 45, least, road, reach) is Vec2 grove) { yield return grove; yield break; }
                 yield break;
             }

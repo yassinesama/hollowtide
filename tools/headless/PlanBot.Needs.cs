@@ -22,7 +22,7 @@ namespace Hollowtide.Headless
             ("need:towers", "the towers the coming night asks for: the kind counter gives (a ballista when a tank comes, a volley tower for a crowd of runners, else an arrow tower), on a supply line with flow to spare, on the spot that covers the most of the monsters' road, high ground first"),
             ("need:supply", "a supply line whose towers use more than its makers give gets one more lumber camp near its start, joined to its belt"),
             ("need:walls", "a wall across the road where the most towers shoot (none where no tower reaches): wood, stone from the day before burners come, iron as soon as the pile pays it; a gate in its middle once planks allow"),
-            ("need:income", "one more lumber camp on a tree spot out of the archers' reach (the map's safe grid), nearest the fire; the belts then bring its wood"),
+            ("need:income", "one more lumber camp on a spot out of the archers' reach (the map's safe grid) with 4 trees of its own (his minimum), nearest the fire; the belts then bring its wood"),
             ("need:repair", "mends by day what is under 60 percent of its life, the most hurt first"),
             ("need:rebuild", "rebuilds wrecked buildings before anything new"),
             ("need:grow", "grows the fire with spare wood"),
@@ -186,6 +186,25 @@ namespace Hollowtide.Headless
             return best ?? fire;
         }
 
+        /// <summary>A new camp here would leave a camp near it with fewer than 4 trees of its own (test need:income eight-trees-two-camps: the third took the first two's share).</summary>
+        static bool Starves(Vec2 p, List<Vec2> trees, List<Vec2> camps, float radius)
+        {
+            foreach (var c in camps.Where(c => Vec2.Dist(c, p) <= 2 * radius))
+            {
+                var others = camps.Where(o => Vec2.Dist(o, c) > 0.5f).Append(p).ToList();
+                if (SenseRules.GroveShare(c, trees, others, radius) < SenseRules.TreesPerCamp - 0.01f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The camps standing and the ones ordered that the hero is still walking to (test need:income eight-trees-two-camps: a third went up on a grove of 8 while the second was only ordered).</summary>
+        List<Vec2> CampsKnown()
+        {
+            var camps = SenseRules.Camps(sim);
+            foreach (var (key, kind, at) in extras) if (kind == "lumber_camp" && !ids.ContainsKey(key) && !camps.Any(c => Vec2.Dist(c, at) < 0.6f)) camps.Add(at);
+            return camps;
+        }
+
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>
         HashSet<(int, int)>? safeGrid;
         HashSet<(int, int)> SafeGrid()
@@ -215,11 +234,11 @@ namespace Hollowtide.Headless
             int k = T.FindBuilding("lumber_camp");
             if (k < 0 || Barred("lumber_camp")) { Blocked(need, "lumber camps are not allowed"); return; }
             var grid = SafeGrid(); var fire = St.Hearthfire.Pos;
-            var trees = SenseRules.Trees(sim, true); var camps = SenseRules.Camps(sim); float radius = T.Buildings[k].WorkRadius;
+            var trees = SenseRules.Trees(sim, true); var camps = CampsKnown(); float radius = T.Buildings[k].WorkRadius;
             var spots = grid.Select(c => new Vec2(c.Item1, c.Item2))
                 .Select(p => (p, share: Math.Min(4f, SenseRules.GroveShare(p, trees, camps, radius))))
-                .Where(x => x.share >= 2f).OrderByDescending(x => x.share).ThenBy(x => Vec2.Dist(x.p, fire)).Take(40);
-            string why = "no safe spot with 2 trees of its own";
+                .Where(x => x.share >= SenseRules.TreesPerCamp - 0.01f && !Starves(x.p, trees, camps, radius)).OrderBy(x => Vec2.Dist(x.p, fire)).Take(40);
+            string why = $"no safe spot with {SenseRules.TreesPerCamp:0} trees of its own (his minimum)";
             foreach (var (p, share) in spots)
             {
                 var r = sim.Apply(new PlaceBuilding("lumber_camp", p, 0));

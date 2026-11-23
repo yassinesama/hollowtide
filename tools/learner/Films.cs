@@ -29,8 +29,7 @@ namespace Hollowtide.Learner
             foreach (var seed in seeds)   // one at a time: a film holds every frame in memory until it is written
             {
                 string path = Path.Combine(all, $"learner-{map}-{seed}.film");
-                var r = Tournament.Play(content, set, "optimiser", map, seed, nights,   // a real name: Play looks one up even for an outside bot (told bots, 23 Nov); only the dials label reads it, written below as "outside"
-                    filmPath: path, outside: sim => new Player(sim, policy, null).Step);
+                var r = Tournament.Play(content, set, "learner", map, seed, nights, filmPath: path, outside: sim => new Player(sim, policy, null).Step);
                 Console.WriteLine($"seed {seed}: {(r.LostNight > 0 ? $"fire out on night {r.LostNight}" : "held to the end")}, fire lowest {r.LowestCorePct:0}%, film {new FileInfo(path).Length / 1048576.0:0.0} MB");
                 games.Add((r, path));
             }
@@ -45,7 +44,7 @@ namespace Hollowtide.Learner
                 string held = r.LostNight > 0 ? $"holds {r.LostNight - 1} nights, falls on night {r.LostNight}" : $"holds all {r.LastNight} nights";
                 index.Add(new JObject
                 {
-                    ["id"] = id, ["file"] = id + ".film", ["personality"] = ShownAs, ["map"] = r.Map, ["seed"] = r.Seed, ["dials"] = "outside", ["bot_version"] = r.Version,
+                    ["id"] = id, ["file"] = id + ".film", ["personality"] = ShownAs, ["map"] = r.Map, ["seed"] = r.Seed, ["dials"] = r.Dials, ["bot_version"] = r.Version,
                     ["result"] = r.Won ? "won" : r.LostNight > 0 ? "lost" : "cut", ["last_night"] = r.LastNight, ["lowest_core_pct"] = Math.Round(r.LowestCorePct, 1),
                     ["why"] = $"{which} of {games.Count} test games: {held}",
                     ["ticks"] = r.Ticks, ["end_tick"] = r.Ticks, ["hash"] = r.SimHash.ToString("x16"), ["sim"] = "unknown", ["content"] = "unknown",

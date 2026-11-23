@@ -364,7 +364,7 @@ namespace Hollowtide.World
             if (pose != null && AttackPoses.TryGetValue(pose, out var attackPose)) CrowdRenderer.NextAttackPose = attackPose;
             return CrowdRenderer.Bake((string)row["model"], skel, LookTable.Colour(row["tint"], Color.white), LookTable.Colour(row["glow"], Color.black),
                 LookTable.Clip((string)row["walk"]) ?? Clips.WalkA, LookTable.Clip((string)row["attack"]) ?? atk, LookTable.Clip((string)row["die"]) ?? die,
-                s * LookTable.F(row, "scale", 1f), LookTable.F(row, "lift", 0f));
+                s * LookTable.F(row, "scale", 1f) * LookTable.SizeShare(name), LookTable.F(row, "lift", 0f));
         }
 
         // What a baked kind holds, named in its look row ("prop"): added to the model before it is baked.

@@ -22,8 +22,63 @@ namespace Hollowtide.World
                 var text = Resources.Load<TextAsset>("World/Looks");
                 if (text == null) { Debug.LogError("look table: Resources/World/Looks.json is missing; every enemy is drawn as the stand-in"); table = new JObject(); }
                 else table = JObject.Parse(text.text);
-                return enemies = table["enemies"] as JObject ?? new JObject();
+                enemies = table["enemies"] as JObject ?? new JObject();
+                foreach (var p in enemies.Properties().ToArray()) Like(p.Name, 0);
+                return enemies;
             }
+        }
+
+        // 23 Nov (two archers, baby runner: one body, two kinds): an enemy row may say "like": another kind. It is that kind's row
+        // with its own words laid over it (a block over a block word by word; a word set to null is taken away), so the second kind
+        // types only what differs. Its drawn size follows the content: SizeShare below.
+        static JObject Like(string kind, int depth)
+        {
+            if (!(enemies[kind] is JObject own) || !(own["like"] is JValue v) || own["_likeDone"] != null || depth > 8) return enemies[kind] as JObject;
+            string like = (string)v;
+            var basis = like != kind ? Like(like, depth + 1) : null;
+            if (basis == null) { Debug.LogError($"look table: {kind} is like {like}, which has no row"); return own; }
+            var made = (JObject)basis.DeepClone();
+            made.Remove("like");
+            Over(made, own);
+            made["like"] = like;
+            made["_likeDone"] = true;
+            enemies[kind] = made;
+            return made;
+        }
+
+        static void Over(JObject onto, JObject words)
+        {
+            foreach (var w in words.Properties())
+            {
+                if (w.Name == "_likeDone") continue;
+                if (w.Value.Type == JTokenType.Null) onto.Remove(w.Name);
+                else if (w.Value is JObject block && onto[w.Name] is JObject under) Over(under, block);
+                else onto[w.Name] = w.Value.DeepClone();
+            }
+        }
+
+        /// <summary>A skinned kind's "repaint" (23 Nov, two archers): the span of hues turned and the hue they become, in degrees. False when it has none.</summary>
+        public static bool Repaint(string kind, out float from, out float till, out float to)
+        {
+            var r = Block(Block(Row(kind), "skinned"), "repaint");
+            to = F(r, "to", float.NaN);
+            if (!Pair(r, "hues", out from, out till) || float.IsNaN(to)) return false;
+            return true;
+        }
+
+        /// <summary>The rules' size of an enemy kind by name (content "size"), set by the game at start; null in the editor.</summary>
+        public static System.Func<string, float> ContentSize;
+
+        /// <summary>
+        /// How much bigger a "like" kind is drawn than the kind it copies: the ratio of their content sizes (a baby runner at two thirds
+        /// of the runner's size is drawn at two thirds). 1 for any other kind, or when the sizes are not known.
+        /// </summary>
+        public static float SizeShare(string kind)
+        {
+            string like = S(Row(kind), "like");
+            if (like == null || ContentSize == null) return 1f;
+            float mine = ContentSize(kind), theirs = ContentSize(like);
+            return mine > 0f && theirs > 0f ? mine / theirs : 1f;
         }
 
         /// <summary>The row of a building kind ("buildings"), null when it has none: such a kind is drawn from the model file of its own name.</summary>

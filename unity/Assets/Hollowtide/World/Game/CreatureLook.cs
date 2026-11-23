@@ -60,7 +60,7 @@ namespace Hollowtide.World
         public static (string model, string tex, float size) SkinnedSource(string file)
         {
             var sk = LookTable.Row(file)?["skinned"];
-            return sk == null ? (null, null, 1f) : ((string)sk["model"], (string)sk["texture"], LookTable.F(sk, "size", 1f));
+            return sk == null ? (null, null, 1f) : ((string)sk["model"], (string)sk["texture"], LookTable.F(sk, "size", 1f) * LookTable.SizeShare(file));
         }
         static readonly Color EyeGlow = new Color(0.44f, 0.85f, 1f);   // 6fd8ff
 
@@ -80,7 +80,7 @@ namespace Hollowtide.World
         {
             var sk = SkinnedSource(file);
             if (!skinnedBody.TryGetValue(file, out var body))
-                skinnedBody[file] = body = WorldKit.BodySnow(WorldKit.Toon(Color.white, Resources.Load<Texture2D>(sk.tex), 3f));
+                skinnedBody[file] = body = WorldKit.BodySnow(WorldKit.Toon(Color.white, Repainted(Resources.Load<Texture2D>(sk.tex), file), 3f));
             eyes ??= WorldKit.NoSnow(WorldKit.Toon(EyeGlow, null, 0f, EyeGlow * 1.3f));
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
@@ -108,6 +108,31 @@ namespace Hollowtide.World
             }
         }
         static readonly HashSet<string> saidNoAnim = new HashSet<string>();
+
+        // 23 Nov, two archers (Yassine: the red one is "exact same with a repaint of the blue side of the other one"): a skinned kind's
+        // look row may say "repaint": {"hues": [from, to], "to": hue}, degrees on the colour wheel. Its picture is copied once and every
+        // coloured pixel whose hue lies in that span takes the new hue, its lightness and strength kept, so the gradients stay. Two kinds
+        // then share one model and one picture file and differ only by this word in their rows.
+        public static Texture2D Repainted(Texture2D src, string kind)
+        {
+            if (src == null || !LookTable.Repaint(kind, out float fromDeg, out float tillDeg, out float toDeg)) return src;
+            float lo = fromDeg / 360f, hi = tillDeg / 360f, to = Mathf.Repeat(toDeg / 360f, 1f);
+            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(src, rt);
+            var was = RenderTexture.active; RenderTexture.active = rt;
+            var copy = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false, false) { name = src.name + "-repainted", filterMode = src.filterMode, wrapMode = src.wrapMode };
+            copy.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0);
+            RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt);
+            var px = copy.GetPixels32();
+            for (int i = 0; i < px.Length; i++)
+            {
+                Color.RGBToHSV(px[i], out float h, out float s, out float v);
+                if (s < 0.15f || h < lo || h > hi) continue;
+                var c = (Color32)Color.HSVToRGB(to, s, v); c.a = px[i].a; px[i] = c;
+            }
+            copy.SetPixels32(px); copy.Apply(false, true);
+            return copy;
+        }
 
         // Bodies stay (feel, 10 Nov): a dead creature lies on its last death frame CorpseSeconds after it died (the
         // sim's corpse lifetime once it keeps corpses), sinking SinkDepth into the ground over the last SinkSeconds.

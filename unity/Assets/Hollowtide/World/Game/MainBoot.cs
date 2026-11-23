@@ -245,6 +245,7 @@ namespace Hollowtide.World
             Ghost.FootAt = (p, half) => Ground.Footprint(p.x, p.y, half);
             SoundPlayer.JunkKind = k => (runner?.Sim as RealSim)?.ThrowsJunk(k) ?? false;
             BossLook.KindRadius = k => (runner?.Sim as RealSim)?.EnemyRadius(k) ?? 0f;
+            LookTable.ContentSize = name => { var sim = runner?.Sim as RealSim; if (sim == null) return 0f; int k = -1; var names = sim.EnemyNames; for (int i = 0; i < names.Count; i++) if (names[i] == name) k = i; return k >= 0 ? sim.EnemyRadius(k) : 0f; };   // "like" rows' drawn size (23 Nov)
             UiGameBridge.Pose = () => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; return r == null ? null : $"focus x {r.Focus.x:0.0} z {r.Focus.z:0.0}, yaw {r.Yaw:0}, distance {r.Distance:0.0}"; };
             UiGameBridge.LookAt = p => { var r = Camera.main != null ? Camera.main.GetComponent<CameraRig>() : null; if (r != null) r.Jump(WorldKit.ToWorld(p.x, p.y), r.Distance); };
             Ghost.GroundTile = (p, yaw, size, lift) => WorldKit.GhostTile(Ground.At, p, yaw, size, lift);   // 20 Nov: a unit cube of this size on the slope, measured at its own ends   // 19 Nov (ui a469e44e): the ghost's belt pieces on the slope, as built   // 19 Nov: a placing ghost stands where its building will (ui 3be73a70)

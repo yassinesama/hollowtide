@@ -118,6 +118,7 @@ namespace Hollowtide.World
             go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // facing the camera
             if (crowdLook != null && crowdLook.SourceTex != null)
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = WorldKit.Toon(crowdLook.SourceTint, crowdLook.SourceTex, 3f);
+            else if (CreatureLook.SkinnedSource(kind).model != null) CreatureLook.DressSkinned(go, kind);   // its own picture and repaint, as in the game (two archers, 23 Nov)
             else Dress(go);
             stageAnim = go.GetComponentInChildren<Animation>(true);
             if (stageAnim != null)

@@ -162,6 +162,18 @@ namespace Hollowtide.Headless
             int camp = T.FindBuilding("lumber_camp");
             return LinesOf(sim).Where(l => l.Makers.Any(m => St.Buildings.TryResolve(m, out int s) && St.Buildings.Items[s].Kind == camp)).ToList();
         }
+        bool OwnCampStands() => extras.Any(x => x.kind == "lumber_camp" && ids.TryGetValue(x.key, out int id) && St.Buildings.TryResolve(id, out int s) && !St.Buildings.Items[s].Rising && !St.Buildings.Items[s].Wrecked);
+        /// <summary>
+        /// Wood is left over on this network now: its delivering camps give 30 a minute (half a sawmill's food) more than its towers that still
+        /// take some use, and wood lies on its stretch to the base (on a network without one, on its belts).
+        /// </summary>
+        bool WoodFlows(SupplyLine l)
+        {
+            float taking = l.Towers.Where(t => !Full(t) && St.Buildings.TryResolve(t, out _)).Sum(t => { St.Buildings.TryResolve(t, out int s); return UsesPerMinute(T, T.Buildings[St.Buildings.Items[s].Kind]); });
+            if (l.Given - taking < 30) return false;
+            var w = sim.World; var cells = BaseStretch(l); if (cells.Count == 0) cells = l.Cells;
+            return cells.Any(c => w.BeltOn(c) >= 0 && w.BeltPieces.items[w.BeltOn(c)].ItemCount > 0);
+        }
         /// <summary>A sawmill stands, rises or is ordered.</summary>
         bool MillThere()
         {
@@ -179,7 +191,7 @@ namespace Hollowtide.Headless
             if (k < 0) yield break;
             float half = T.Buildings[k].Size / 2; var fire = St.Hearthfire.Pos;
             var sides = new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) };
-            foreach (var line in LinesWithoutMill())
+            foreach (var line in LinesWithoutMill().Where(WoodFlows))
             {
                 var set = new HashSet<int>(line.Cells);
                 foreach (var at in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).OrderByDescending(c => Straight(grid, c, set)).ThenBy(c => Vec2.Dist(grid.CellCentre(c), fire)).Select(c => grid.CellCentre(c)))
@@ -198,7 +210,7 @@ namespace Hollowtide.Headless
             // no straight branch fits (the abbey's stretch is 3 tiles by the fire): a routed branch of at most 14 m to a free place 4 to 10 m off
             var towers = new List<int>(); var tiles = new List<int>();
             for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && St.IsTower(w.Buildings.items[s]) && w.TilesOfThing(w.Buildings.items[s].Id, tiles)) towers.AddRange(tiles);
-            foreach (var line in LinesWithoutMill())
+            foreach (var line in LinesWithoutMill().Where(WoodFlows))
                 foreach (int c0 in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).OrderByDescending(c => Vec2.Dist(grid.CellCentre(c), fire)).Take(3))
                 {
                     var at = grid.CellCentre(c0); var piece = w.BeltPieces.items[w.BeltOn(c0)]; int tried = 0;
@@ -232,6 +244,10 @@ namespace Hollowtide.Headless
                         var dir = pts[1] - pts[0]; float l = Math.Max(0.1f, (float)Math.Sqrt(dir.x * dir.x + dir.y * dir.y));
                         var branch = new List<Vec2> { pts[0] + dir * (1 / l) }; branch.AddRange(pts.Skip(1).Where(q => Vec2.Dist(q, branch[0]) > 0.1f));
                         branch.Add(feed);
+                        // a branch that turns on its first tile takes nothing from the junction: that tile's way in faces along the belt, not back to it
+                        // (guard, stage 2: sawmills at (-8.5,2.5) on such a branch stood dry all day)
+                        var d0 = pts[1] - pts[0]; var d1 = branch[1] - branch[0];
+                        if (d0.x * d1.x + d0.y * d1.y < 0.1f) continue;
                         // its last tile must head into the sawmill: a straight run ends the same point twice over, so a corner in line is left out
                         for (int i = branch.Count - 2; i > 0; i--) { var u = branch[i] - branch[i - 1]; var v = branch[i + 1] - branch[i]; if (Math.Abs(u.x * v.y - u.y * v.x) < 0.01f) branch.RemoveAt(i); }
                         yield return (at, rot, p, branch);
@@ -286,6 +302,10 @@ namespace Hollowtide.Headless
             int k = T.FindBuilding("sawmill");
             if (k < 0 || Barred("sawmill")) return 0;
             if (MillThere()) return 0;
+            // his "need:income comes first": no sawmill from the opening wood while a first camp of its own is still to come (guard, stage 2: a
+            // sawmill at second 5 took 60 wood and stood dry, night 2 lost on 4 of 4)
+            if (!OwnCampStands() && SpotsLeft("need:income") > 0) { Blocked("need:planks", "no camp of its own stands yet: the wood goes to one first"); return 0; }
+            if (!LinesWithoutMill().Any(WoodFlows)) { Blocked("need:planks", "no wood is left over on a belt to the base (the towers before it take what the camps give)"); return 0; }
             int wood = St.ItemIndex("wood"), pile = St.PileByItem[wood];
             if (MillSpots().Any())
             {

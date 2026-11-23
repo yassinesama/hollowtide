@@ -194,7 +194,7 @@ namespace Hollowtide.Headless
                 scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
                 var sim = scene.Make(set);
                 PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" && Acts(bot!, c) < 1 ? 1 : 0 });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" && Acts(bot!, c) < 1 ? 1 : c == "need:income" && Acts(bot!, c) < 1 ? 2 : 0 });
                 int woodAtMill = -1, tMill = 0;
                 for (int t = 0; t < 240 * SimTime.TicksPerSecond; t++)
                 {
@@ -216,9 +216,9 @@ namespace Hollowtide.Headless
                 scene.Buildings.Add(("belt_overflow", new Vec2(-4.5f, -0.5f), 0));
                 scene.Belts[2] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, 8.5f), new Vec2(-3.5f, 8.5f), new Vec2(-3.5f, 1.5f) };
                 var sim = scene.Make(set); PlanBot? bot = null;
-                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" ? 1 : 0 });
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "sawmill" }, Scorer = (b, c) => c == "need:planks" ? 1 : c == "need:income" && Acts(bot!, c) < 1 ? 2 : 0 });
                 bool offered = false;
-                for (int t = 0; t < 170 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); if (t == 100) offered = bot.SpotsLeft("need:planks") > 0 || Standing(sim, "sawmill").Any(); }
+                for (int t = 0; t < 170 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); if (!offered) offered = bot.SpotsLeft("need:planks") > 0 || Standing(sim, "sawmill").Any(); }
                 if (!offered) return "never offered: " + string.Join("; ", bot.Skipped);
                 if (!Standing(sim, "sawmill").Any()) return "no sawmill: " + string.Join("; ", bot.Skipped);
                 var hungry = Standing(sim, "arrow_tower").Where(x => Hungry(sim, x.id)).ToList();
@@ -246,6 +246,15 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 15 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 if (bot.Log.Any(l => l.Contains("that also feeds towers")) && Standing(sim, "sawmill").Any(m => sim.World.Buildings.TryResolve(m.id, out int x) && !sim.World.Buildings.items[x].Paused)) return "the sawmill on a tower belt is not paused 15 s into the night";
                 return planks > 0 ? null : $"offered {(offeredAt < 0 ? "never" : "at " + offeredAt / 20 + " s")}, sawmills {At(Standing(sim, "sawmill"))}, planks 0: " + string.Join("; ", bot.Log.Where(l => l.Contains("sawmill") || l.StartsWith("[need:planks]")).TakeLast(4)) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("planks")).TakeLast(6)) + " | " + bot.BaseStretchText();
+            }),
+            // Guard, stage 2: the sawmill went up at second 5 of day 1, before any camp.
+            ("need:planks never-before-a-camp-of-its-own", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (b, c) => c == "need:planks" ? 1 : 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                return Standing(sim, "sawmill").Any() ? "a sawmill in the first minute, with no camp of its own" : null;
             }),
             // His "a sawmill that stands and gets no wood": it says so and mill:dry counts.
             ("need:planks dry-mill-says-so", set =>

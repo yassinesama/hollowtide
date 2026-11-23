@@ -326,6 +326,23 @@ namespace Hollowtide.Headless
                 var fresh = New(sim, "lumber_camp", StartCamp);
                 return fresh.Count == 2 ? null : $"{fresh.Count} camps on a grove of 8, not 2: {At(fresh)}; " + string.Join("; ", bot.Skipped);
             }),
+            // His "Build the towers at dusk maybe. That's ok" (23 Nov): a tower asked at mid dusk on a line with room holds shots when the night starts.
+            ("need:towers dusk-tower-holds-shots-at-night", set =>
+            {
+                var sim = OpenLine(200).Make(set);
+                bool ask = false; float duskStart = -1;
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => ask && c == "need:towers" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 1200 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++)
+                {
+                    if (sim.State.Clock.Phase == Phase.Dusk) { if (duskStart < 0) duskStart = sim.State.Clock.SecondsLeftInPhase; ask = sim.State.Clock.SecondsLeftInPhase <= duskStart / 2; }
+                    bot.Step(); sim.Tick();
+                }
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count != 1) return $"{fresh.Count} towers at nightfall (dusk {duskStart:0} s): " + string.Join("; ", bot.Skipped);
+                var w = sim.World; w.Buildings.TryResolve(fresh[0].id, out int s);
+                return w.Buildings.items[s].Shots != null && w.Buildings.items[s].Shots.Sum() > 0 ? null : $"the dusk tower at {At(fresh)} holds no shots at nightfall (dusk {duskStart:0} s, rising {w.Buildings.items[s].Rising})";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

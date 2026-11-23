@@ -54,10 +54,12 @@ namespace Hollowtide.Headless
                 int before = Log.Count;
                 switch (need)
                 {
-                    case "need:towers": if (St.Clock.Phase == Phase.Day && !LateDay) Run(need, () => TowersNeed(need)); break;
+                    // his "Build the towers at dusk maybe. That's ok": the needs build through the day and the dusk, the learner reads
+                    // nightfall against towers:firstshot to know when a tower is too late
+                    case "need:towers": if (Day) Run(need, () => TowersNeed(need)); break;
                     case "need:supply": Run(need, () => LineMaker(need)); break;
-                    case "need:income": if (St.Clock.Phase == Phase.Day && !LateDay) Run(need, () => IncomeCamp(need)); break;
-                    case "need:walls": if (St.Clock.Phase == Phase.Day && !LateDay) Run(need, () => WallNeed(need)); break;
+                    case "need:income": if (Day) Run(need, () => IncomeCamp(need)); break;
+                    case "need:walls": if (Day) Run(need, () => WallNeed(need)); break;
                     default: continue;   // repair, rebuild, grow, upgrade: their concepts run in the loop
                 }
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]"))) return;

@@ -45,6 +45,8 @@ namespace Hollowtide.Headless
                 names.Add(("covers:" + i, "minutes the pile covers what towers use beyond what makers give (99: no gap)"));
             }
             names.Add(("dusk", "minutes to the next dusk (0 at dusk and night)"));
+            names.Add(("nightfall", "seconds to the night (the dusk's length counted from the first dusk seen; 0 at night)"));
+            names.Add(("towers:firstshot", "seconds a tower asked now would take to hold its first shots: the hero's walk, its build, the wood's way along the line (0: no line with room)"));
             names.Add(("towers", "towers standing"));
             names.Add(("towers:ready", "towers holding shots"));
             names.Add(("towers:fighting", "towers holding shots with a target now"));
@@ -131,6 +133,9 @@ namespace Hollowtide.Headless
             }
             float dusk = St.Clock.Phase == Phase.Day ? St.Clock.SecondsLeftInPhase / 60f : 0;
             facts.Add(("dusk", "minutes to the next dusk (0 at dusk and night)", dusk));
+            if (St.Clock.Phase == Phase.Dusk) duskSeconds = Math.Max(duskSeconds, St.Clock.SecondsLeftInPhase);
+            facts.Add(("nightfall", "", St.Clock.Phase == Phase.Night ? 0 : St.Clock.Phase == Phase.Dusk ? St.Clock.SecondsLeftInPhase : St.Clock.SecondsLeftInPhase + duskSeconds));
+            facts.Add(("towers:firstshot", "", FirstShotSeconds()));
             facts.Add(("towers:ready", "towers holding shots", ready));
             facts.Add(("towers:fighting", "towers holding shots with a target now", fighting));
             facts.Add(("towers", "towers standing", towers));
@@ -194,6 +199,28 @@ namespace Hollowtide.Headless
                 facts.Add(("acted:" + n, "", acted ? 1f : 0f));
             }
             return facts;
+        }
+
+        float duskSeconds;
+
+        /// <summary>
+        /// Seconds an arrow tower asked now would take to hold its first shots: the hero's walk from where he is to the line's cell nearest
+        /// the road (6 m a second), its build, then the wood's way from the line's nearest maker along the belt (the belt's speed). 0 when
+        /// no line has room for one.
+        /// </summary>
+        float FirstShotSeconds()
+        {
+            int k = T.FindBuilding("arrow_tower");
+            if (k < 0) return 0;
+            float use = UsesPerMinute(T, T.Buildings[k]);
+            var line = LinesOf(sim).Where(l => l.Spare >= use && l.Cells.Count > 0).OrderByDescending(l => l.Spare).FirstOrDefault();
+            if (line == null) return 0;
+            var grid = sim.World.Grid; var road = RoadNear(45);
+            var cell = line.Cells.Select(c => grid.CellCentre(c)).OrderBy(c => road.Count == 0 ? 0 : road.Min(q => Vec2.Dist(q, c))).First();
+            var maker = line.Makers.Select(m => St.Buildings.TryResolve(m, out int s) ? St.Buildings.Items[s].Pos : cell).OrderBy(p => Vec2.Dist(p, cell)).First();
+            float walk = Vec2.Dist(St.Hero.Pos, cell) / 6f;
+            float travel = Vec2.Dist(maker, cell) * 1.3f / Math.Max(0.1f, T.Belt.Speed);
+            return walk + T.Buildings[k].BuildSeconds + travel;
         }
 
         static float Ratio(float a, float b) => b <= 0 ? (a > 0 ? 9.99f : 1f) : Math.Min(9.99f, a / b);

@@ -98,13 +98,22 @@ namespace Hollowtide.Headless
             name.StartsWith("supply:") || name.StartsWith("projected:") || name.StartsWith("line:balance") ? 1f : name.StartsWith("covers:") ? 99f : 0f;
 
         IReadOnlyList<(string Name, string What)>? factNames;
+        List<(string Name, string What, float Value)>? factsCache; long factsTick = -1;
         /// <summary>The facts now, exactly FactNames in its order; a neutral value where there is nothing yet (ratio 1, covers 99, else 0).</summary>
         public IReadOnlyList<(string Name, string What, float Value)> Facts()
         {
+            // one measure a game tick: the learner's Scorer asks for the facts once per need it scores, all in the same tick (42 to 44 percent of
+            // a training round was spent here); the same tick gives the same list, value for value
+            if (factsTick == sim.TickCount && factsCache != null) return factsCache;
             factNames ??= FactNames(T, BarredKinds());
             var have = Measure().GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
-            return factNames.Select(n => (n.Name, n.What, have.TryGetValue(n.Name, out float v) ? v : NeutralOf(n.Name))).ToList();
+            factsCache = factNames.Select(n => (n.Name, n.What, have.TryGetValue(n.Name, out float v) ? v : NeutralOf(n.Name))).ToList();
+            factsTick = sim.TickCount;
+            return factsCache;
         }
+
+        /// <summary>The facts measured now, past the tick's cache (for the test that the cache changes no value).</summary>
+        public IReadOnlyList<(string Name, string What, float Value)> FactsFresh() { factsCache = null; return Facts(); }
 
         List<(string Name, string What, float Value)> Measure()
         {

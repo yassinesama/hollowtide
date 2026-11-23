@@ -630,7 +630,7 @@ namespace Hollowtide.Headless
                 int now = (int)sim.TickCount;
                 var empty = stoodAt.Where(kv => now - kv.Value >= 30 * SimTime.TicksPerSecond && sim.World.Buildings.TryResolve(kv.Key, out int x) && (sim.World.Buildings.items[x].Shots == null || sim.World.Buildings.items[x].Shots.Sum() == 0))
                                    .Select(kv => { sim.World.Buildings.TryResolve(kv.Key, out int x); return sim.World.Buildings.items[x].Pos; }).ToList();
-                return empty.Count == 0 ? null : $"{empty.Count} of {stoodAt.Count} towers empty at the second nightfall: " + string.Join(", ", empty.Select(p => $"({p.x:0},{p.y:0})")) + " | " + string.Join("; ", bot.Skipped.TakeLast(3));
+                return empty.Count == 0 ? null : $"{empty.Count} of {stoodAt.Count} towers empty at the second nightfall: " + string.Join(", ", empty.Select(p => $"({p.x:0},{p.y:0})")) + " | " + string.Join("; ", bot.Log.Where(l => (l.StartsWith("[need:towers]") || l.StartsWith("[belts]") || l.StartsWith("[need:supply]")) && (l.Contains("(7,") || l.Contains("(10,") || l.Contains("lengthen") || l.Contains("(7.5") || l.Contains("(8.5"))).Take(10))+ " | " + string.Join("; ", bot.Skipped.TakeLast(3));
             }),
             // Concept learner, night 2 trail: the line was lengthened along x 5.5, 3.5 m from the road (x 2), and towers put up at x 4, beside the
             // road; none of them ever got wood. X
@@ -775,6 +775,23 @@ namespace Hollowtide.Headless
                 if (seen == 0) return "never 5 monsters piled at a wall piece on night 1";
                 if (wall.dpsSword <= stand.dpsBow) return $"at the wall the sword deals {wall.dpsSword:0} a second, at the stand the bow {stand.dpsBow:0}";
                 return wall.taken <= 0.01f ? null : $"at the wall he would take {wall.taken:0} a second ({wall.sword} at the wall)";
+            }),
+            // Facts are measured once a game tick (the learner's Scorer asked them once per need it scored): the cached list equals a fresh one,
+            // value for value, through a day and a night with the needs acting.
+            ("facts cache-changes-nothing", set =>
+            {
+                var scene = FullLine(300); scene.Night1.Add(("runner", 12));
+                var sim = scene.Make(set);
+                PlanBot? bot = null; int checks = 0; string? bad = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => { var f = b.Facts(); return c == "need:towers" ? 1 : c == "hero:stand" ? 1 : 0; } });
+                for (int t = 0; t < 600 * SimTime.TicksPerSecond && bad == null && sim.State.Clock.Day < 2; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (t % 97 != 0) continue;
+                    var a = bot.Facts().Select(x => x.Value).ToList(); var b = bot.FactsFresh().Select(x => x.Value).ToList(); checks++;
+                    for (int i = 0; i < a.Count; i++) if (!(a[i] == b[i] || (float.IsNaN(a[i]) && float.IsNaN(b[i])))) { bad = $"{bot.Facts()[i].Name}: cached {a[i]} fresh {b[i]} at tick {t}"; break; }
+                }
+                return bad;
             }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>

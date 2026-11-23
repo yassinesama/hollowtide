@@ -217,7 +217,7 @@ namespace Hollowtide.Headless
         /// <summary>The bot knows this concept (its file's flag, and PLAN_OFF for a test) and its plan's Chooser, when it has one, says yes now.</summary>
         bool Knows(string concept) => !off.Contains(concept) && !(concept == "depot" && plan.Exclude.Contains("storehouse")) && (plan.Chooser == null || plan.Chooser(sim, concept)) && (plan.Scorer == null || KnowsByNeed(concept));
         /// <summary>What a concept did: a log line tagged with its name ("[repair] ..."), counted by make bots-concepts.</summary>
-        void Did(string concept, string what) { Log.Add($"[{concept}] {what}"); actedDay[concept] = St.Clock.Day; }
+        void Did(string concept, string what) { Log.Add($"[{concept}] {what}"); actedDay[concept] = St.Clock.Day; factsCache = null; }   // an act changes the game: measure again
         /// <summary>The last day each concept acted (Facts: "acted:&lt;concept&gt;").</summary>
         readonly Dictionary<string, int> actedDay = new Dictionary<string, int>();
 

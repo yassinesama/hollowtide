@@ -394,10 +394,17 @@ namespace Hollowtide.ConceptLearner
                     if (st.Buildings.IsAlive(s) && st.IsTower(st.Buildings.Items[s]) && st.Buildings.Items[s].TargetId != 0) { f.first = sim.TickCount; break; }
             int alive = 0; var e = st.Enemies;
             for (int s = 0; s < e.High; s++) if (e.IsAlive(s)) alive++;
+            HeroFight.TryGetValue(day, out var hf);
+            if (hf.first == 0 && alive > 0) hf.first = sim.TickCount;
+            if (alive < alivePrev) hf.last = sim.TickCount;
+            HeroFight[day] = hf;
             if (alive < alivePrev) f.last = sim.TickCount;
             alivePrev = alive;
             Fight[day] = f;
         }
+        /// <summary>Per night: the tick the first monster was seen and the tick the last one died (the fight's length where no tower stands: the hero drill).</summary>
+        public readonly Dictionary<int, (int first, int last)> HeroFight = new Dictionary<int, (int, int)>();
+        public double HeroFightSeconds(int night) => HeroFight.TryGetValue(night, out var f) && f.first > 0 && f.last >= f.first ? (f.last - f.first) / 20.0 : -1;
         /// <summary>Seconds from the first tower with a target to the last monster killed that night; -1 when no tower fought.</summary>
         public double FightSeconds(int night) => Fight.TryGetValue(night, out var f) && f.first > 0 && f.last >= f.first ? (f.last - f.first) / 20.0 : -1;
 

@@ -38,6 +38,7 @@ namespace Hollowtide.ConceptLearner
             Policy.Profile = a.GetValueOrDefault("profile", "no") == "yes";
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
             if (a.TryGetValue("camp-cap", out var cap)) Policy.CampCap = int.Parse(cap);
+            if (a.TryGetValue("stage", out var stg)) Games.StageOverride = stg;   // --stage 2: this run's stage, whatever stages.json says
             // a number of a building row to try (never the real content): --tweak lumber_camp.secondsPerItem=2,lumber_camp.cost.wood=90 plays on a copy with it
             if (a.TryGetValue("tweak", out var tweak)) content = Tweaked(content, tweak);
             switch (mode)
@@ -141,7 +142,8 @@ namespace Hollowtide.ConceptLearner
         /// the building kinds allowed (the bots' scripts read the list from the plan: Plan.Allow), and "bar" is his bar for a night properly held.
         /// </summary>
         public static readonly JObject Stages = JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), "stages.json")));
-        public static string Stage => (string)Stages["stage"];
+        public static string StageOverride;
+        public static string Stage => StageOverride ?? (string)Stages["stage"];
         /// <summary>The base plan (no moves, the hero aside at night) with this stage's allowed kinds.</summary>
         public static PlanBot.Plan BasePlan()
         {
@@ -235,6 +237,26 @@ namespace Hollowtide.ConceptLearner
         ///    that reached the pile that day (up to 30) and wood in the pile at the end (up to 20). Nothing pays for a tower as such.
         /// A fiftieth of a point per second lasted tells equal games apart. The hero's kills earn nothing.
         /// </summary>
+        /// <summary>
+        /// The hero drill's own slope (23 Nov, "doing more damage should be already something that makes it switch weapon and strategy"):
+        /// in that kind of game only, on top of the reward below: a point per 20 damage he deals (uncapped), up to 100 for a shorter fight
+        /// (first monster seen to last kill), and the walls count fully: a point per 50 damage they take up to 300, 30 per piece lost up to
+        /// 150. Clean (no fire damage, no piece lost) is reachable by good play and pays its 300 as everywhere.
+        /// </summary>
+        public static double DrillReward(Tournament.GameResult r, Recorder rec)
+        {
+            double s = Reward(r, rec);
+            foreach (var n in r.Nights)
+            {
+                s += n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value) / 20.0;
+                double fight = rec?.HeroFightSeconds(n.Night) ?? -1;
+                if (fight >= 0 && n.Night <= Held(r)) s += 100.0 * Math.Max(0, 1 - fight / NightSeconds);
+                var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
+                if (b != null) s -= Math.Min(300, b.WallsTaken / 50.0) + Math.Min(150, 30.0 * b.WallsLost);
+            }
+            return s;
+        }
+
         public static double Reward(Tournament.GameResult r, Recorder rec = null)
         {
             double s = 0.02 * r.Ticks / 20.0, fireSoFar = 0;

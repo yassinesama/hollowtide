@@ -102,6 +102,21 @@ namespace Hollowtide.ConceptLearner
                         contents[i] = Games.Variant(content, Path.Combine(root, $"{StateName}-g{st.Generation}", $"s{i}"), nights, total, k => kinds.TryGetValue(k, out double x) ? x : kinds[k] = 0.75 + 0.75 * vr.NextDouble());
                     }
                 }
+                // the hero drill draws its waves from the top of the range (x1.25 to x1.5), so there is something to hold
+                var drillContents = new List<string>(contents);
+                if (a.GetValueOrDefault("variants", "no") == "yes" && a.GetValueOrDefault("hero", "") == "three")
+                {
+                    string root = Path.Combine(Program.Here(), "out", "variant-content");
+                    string drillRoot = Path.Combine(Program.Here(), "out", "drill-content");
+                    if (Directory.Exists(drillRoot)) foreach (var old in Directory.GetDirectories(drillRoot, $"*{StateName}-g*")) if (!old.Contains($"{StateName}-g{st.Generation}-")) Directory.Delete(old, true);
+                    for (int i = 0; i < seeds.Count; i++)
+                    {
+                        var vr = new Random(19000 + st.Generation * 31 + i);
+                        double total = 1.25 + 0.25 * vr.NextDouble();
+                        var kinds = new Dictionary<string, double>();
+                        drillContents[i] = Games.Variant(content, Path.Combine(root, $"{StateName}-g{st.Generation}", $"d{i}"), nights, total, k => kinds.TryGetValue(k, out double x) ? x : kinds[k] = 0.9 + 0.2 * vr.NextDouble());
+                    }
+                }
                 var plans = cands.Select(w => new Policy(w).Into(basePlan)).ToList();
                 // --hero three: every chooser plays each seed three ways (Games.Kinds) and its reward is their weighted mean
                 bool three = a.GetValueOrDefault("hero", "") == "three";
@@ -109,14 +124,14 @@ namespace Hollowtide.ConceptLearner
                 var jobs = cands.SelectMany((_, ci) => seeds.SelectMany(s => Enumerable.Range(0, kindsN).Select(kd => (ci, s, kd)))).ToList();
                 var outs = new Tournament.GameResult[jobs.Count];
                 var dusks = new Recorder[jobs.Count];   // towers ready at each dusk, for the reward
-                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(contents[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true },
+                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play((three && Games.Kinds[jobs[k].kd].Drill ? drillContents : contents)[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true },
                     three ? Games.Kinds[jobs[k].kd].Hero : HeroOf(a, seeds.IndexOf(jobs[k].s)), three && Games.Kinds[jobs[k].kd].Drill));
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
                 double weights = three ? Games.Kinds.Sum(kd => kd.Weight) : 1;
                 for (int k = 0; k < jobs.Count; k++)
                 {
                     double wgt = three ? Games.Kinds[jobs[k].kd].Weight / weights : 1;
-                    reward[jobs[k].ci] += wgt * Games.Reward(outs[k], dusks[k]) / seedsPer;
+                    reward[jobs[k].ci] += wgt * (three && Games.Kinds[jobs[k].kd].Drill ? Games.DrillReward(outs[k], dusks[k]) : Games.Reward(outs[k], dusks[k])) / seedsPer;
                     if (jobs[k].kd == 0) held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer;   // nights held: the base alone
                 }
                 // --dump yes: every game of the round (chooser, seed, game hash, length, reward), to find what differs between two runs of one recipe

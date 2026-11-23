@@ -680,6 +680,21 @@ namespace Hollowtide.Headless
                 }
                 return heroKills >= 10 ? null : $"the hero killed {heroKills} of 15 (fire {sim.State.Hearthfire.Hp:0}); he stood at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0})";
             }),
+            // The hero bench: 40 runners drained his whole life with the 40 percent step back. He keeps some life through the night.
+            ("hero steps-back-in-time", set =>
+            {
+                var scene = Scene.Start(100); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                scene.Night1.Add(("runner", 40));
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                float lowest = float.MaxValue;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2 && sim.State.Hearthfire.Hp > 0; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (sim.State.Clock.Phase == Phase.Night) lowest = Math.Min(lowest, sim.State.Hero.Hp);
+                }
+                return lowest > 0.2f * sim.State.Hero.MaxHp ? null : $"the hero fell to {lowest:0} of {sim.State.Hero.MaxHp:0} life";
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

@@ -416,13 +416,21 @@ namespace Hollowtide.Headless
             var mids = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
             var crossing = road.Where(q => mids.Any(m => Vec2.DistSq(m, q) < 2.25f)).OrderBy(q => Vec2.Dist(q, fire)).Select(q => (Vec2?)q).FirstOrDefault();
             float want = crossing is Vec2 c ? Vec2.Dist(c, fire) - 5 : 10;
-            if (h.MaxHp > 0 && h.Hp < 0.4f * h.MaxHp) want -= 8;
-            want = Math.Max(3, want);
-            var at = road.OrderBy(q => Math.Abs(Vec2.Dist(q, fire) - want)).First();
+            // hurt: back from 60 percent until 85 again (the hero bench: 40 runners drained his whole life with a 40 percent step back), to the
+            // fire's far side from the road, out of the crowd's way
+            if (h.MaxHp > 0) { if (h.Hp < 0.6f * h.MaxHp) heroBack = true; else if (h.Hp > 0.85f * h.MaxHp) heroBack = false; }
+            Vec2 at;
+            if (heroBack)
+            {
+                var from = road.OrderBy(q => Vec2.Dist(q, fire)).First();
+                var away = fire - from; float len = Math.Max(0.1f, (float)Math.Sqrt(away.x * away.x + away.y * away.y));
+                at = fire + away * (8f / len);
+            }
+            else at = road.OrderBy(q => Math.Abs(Vec2.Dist(q, fire) - Math.Max(3, want))).First();
             if (lastStand is Vec2 ls && Vec2.Dist(ls, at) < 2 && Vec2.Dist(h.Pos, at) < 3) return;
             if (sim.Apply(new HeroMove(at)).Ok) { lastStand = at; Did("offroad", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero stands at ({at.x:0},{at.y:0}) behind the wall"); }
         }
-        Vec2? lastStand;
+        Vec2? lastStand; bool heroBack;
 
         /// <summary>The map's safe cells for a camp, worked out once: within 45 m of the fire and out of the archers' reach of every road the monsters walk (walls aside).</summary>
         HashSet<(int, int)>? safeGrid;

@@ -114,7 +114,7 @@ namespace Hollowtide.Learner
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
             int pop = int.Parse(a.GetValueOrDefault("pop", "24")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
             int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
-            var layout = Layout.From(ContentSet.FromDirectory(contentDir) is var cs ? Sim.Create(MapData.FromFile(Path.Combine(contentDir, "maps", map + ".json")), cs, 1).Content.Tables : null);
+            var layout = Layout.From(ContentSet.FromDirectory(contentDir) is var cs ? Sim.Create(MapData.FromFile(Path.Combine(contentDir, "maps", map + ".json")), cs, 1).Content : null);
             Directory.CreateDirectory(Path.GetDirectoryName(stateFile));
 
             int gen = 0; double best = double.MinValue; double[] mean = new double[layout.Size], spread = Enumerable.Repeat(1.0, layout.Size).ToArray(), bestW = null;
@@ -125,7 +125,7 @@ namespace Hollowtide.Learner
                 gen = (int)j["generation"]; best = (double)j["best"];
                 mean = Policy.Read(layout, (JObject)j["mean"]); spread = Policy.Read(layout, (JObject)j["spread"]); bestW = Policy.Read(layout, (JObject)j["bestPolicy"]);
                 history = (JArray)j["history"] ?? new JArray();
-                for (int i = 0; i < spread.Length; i++) if (!(((JObject)j["spread"]["weights"])[layout.Name(i)] is JToken)) spread[i] = 1.0;   // a new action: a fresh spread
+                for (int i = 0; i < spread.Length; i++) if (!(((JObject)j["spread"]["weights"])[layout.Name(i)] is JToken)) spread[i] = 0.5;   // a new action: a fresh spread (23 Nov: half, so 30 new actions at once do not drown what it knows)
             }
             var watch = Stopwatch.StartNew();
             int elite = Math.Max(2, pop / 4);

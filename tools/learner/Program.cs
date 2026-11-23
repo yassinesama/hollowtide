@@ -36,7 +36,7 @@ namespace Hollowtide.Learner
         {
             string map = a.GetValueOrDefault("map", "abbey");
             int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
-            var layout = Layout.From(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", map + ".json")), ContentSet.FromDirectory(content), 1).Content.Tables);
+            var layout = Layout.From(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", map + ".json")), ContentSet.FromDirectory(content), 1).Content);
             string which = a.GetValueOrDefault("policy", "best");
             double[] w;
             if (which == "best" || which == "mean")

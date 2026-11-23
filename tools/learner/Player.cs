@@ -31,7 +31,8 @@ namespace Hollowtide.Learner
         readonly List<Vec2> grid = new List<Vec2>();          // candidate spots
         readonly List<float> gridRoadDist = new List<float>();
         readonly Dictionary<int, List<int>[]> cover = new Dictionary<int, List<int>[]>();   // tower kind: per grid spot, road points in reach
-        readonly HashSet<(int, int)> walled = new HashSet<(int, int)>();
+        readonly Dictionary<string, HashSet<(int, int)>> walledBy = new Dictionary<string, HashSet<(int, int)>>();   // per wall or trap kind: (road, distance) done
+        HashSet<(int, int)> Walled(string kind) => walledBy.TryGetValue(kind, out var h) ? h : walledBy[kind] = new HashSet<(int, int)>();
         int heroNight = -1;
 
         public Player(Sim sim, Policy pol, List<string> log = null) { this.sim = sim; this.pol = pol; L = pol.L; Log = log; }
@@ -139,11 +140,13 @@ namespace Hollowtide.Learner
             looks[0] = 1; looks[1] = St.Clock.Day / 7.0; looks[2] = Pile("wood") / 200.0; looks[3] = Pile("plank") / 50.0; looks[4] = (Pile("stone") + Pile("block")) / 50.0;
             looks[5] = towers / 8.0; looks[6] = camps / 6.0; looks[7] = hungry / 4.0; looks[8] = St.Hearthfire.Level / 3.0;
             looks[9] = St.Clock.Phase == Phase.Day ? St.Clock.SecondsLeftInPhase / 120.0 : 0;
+            looks[11] = sim.Embers / 3.0; looks[12] = (Pile("iron") + Pile("copper")) / 20.0;
         }
 
+        static readonly int QualityLook = Array.IndexOf(Layout.Looks, "quality");
         double Score(int action, double quality)
         {
-            looks[Layout.Looks.Length - 1] = quality;
+            looks[QualityLook] = quality;
             double s = 0;
             for (int i = 0; i < looks.Length; i++) s += pol.W[L.ActionAt(action, i)] * looks[i];
             return s;
@@ -187,15 +190,19 @@ namespace Hollowtide.Learner
                 if (role == BuildingRole.Tower) return TowerOption(o, k);
                 if (role == BuildingRole.Extractor) return ExtractorOption(o, k);
                 if (role == BuildingRole.Refiner) return RefinerOption(o, k);
-                return o;
+                return NearFireOption(o, k);   // 23 Nov: every other kind (store, barracks, merge, unloader, outpost, belt pieces...): a spot near the fire
             }
+            if (name.StartsWith("wall:")) return WallOption(o, name.Substring(5));
+            if (name.StartsWith("trap:")) return TrapOption(o, name.Substring(5));
             switch (name)
             {
                 case "belt_fire": return BeltOption(o, 0);
                 case "belt_tower": return BeltOption(o, 1);
                 case "belt_maker": return BeltOption(o, 2);
-                case "wall": return WallOption(o);
-                case "upgrade": return UpgradeOption(o);
+                case "upgrade": return UpgradeOption(o, true);
+                case "upgrade_other": return UpgradeOption(o, false);
+                case "upgrade_wall": return UpgradeWallOption(o);
+                case "research": return ResearchOption(o);
                 case "repair": return RepairOption(o);
                 case "rebuild": return RebuildOption(o);
                 case "grow":
@@ -360,9 +367,12 @@ namespace Hollowtide.Learner
         }
 
         /// <summary>A wooden wall line square across each road at a distance from the fire, the policy's favourite distances first.</summary>
-        Option WallOption(Option o)
+        Option WallOption(Option o, string kind)
         {
             if (roads.Count == 0) return o;
+            int wk = T.Walls.FindIndex(w => w.Name == kind);
+            if (wk < 0 || T.Walls[wk].Level > St.Hearthfire.Level) return o;
+            var walled = Walled(kind);
             var order = Enumerable.Range(0, Layout.WallAt.Length).OrderByDescending(i => pol.W[L.Wall(i)]).ToList();
             var todo = new List<(int road, int at)>();
             foreach (int i in order) for (int rd = 0; rd < roads.Count; rd++) if (!walled.Contains((rd, i))) todo.Add((rd, i));
@@ -380,8 +390,9 @@ namespace Hollowtide.Learner
                     var c = new Vec2((float)Math.Round(pts[j].x), (float)Math.Round(pts[j].y));
                     var a = alongX ? c + new Vec2(0, -4) : c + new Vec2(-4, 0);
                     var b = alongX ? c + new Vec2(0, 4) : c + new Vec2(4, 0);
-                    var r = sim.Apply(new PlaceWall(a, b, "palisade"));
-                    if (r.Ok) { walled.Add((rd, i)); Say($"wall across road {rd} at {Layout.WallAt[i]} m"); return true; }
+                    var r = sim.Apply(new PlaceWall(a, b, kind));
+                    if (r.Ok) { walled.Add((rd, i)); Say($"{kind} wall across road {rd} at {Layout.WallAt[i]} m"); return true; }
+                    Refused[r.Reason ?? "?"] = Refused.GetValueOrDefault(r.Reason ?? "?") + 1;
                     if (r.Reason != null && r.Reason.StartsWith("not_enough_")) return false;
                     walled.Add((rd, i));
                 }
@@ -390,12 +401,18 @@ namespace Hollowtide.Learner
             return o;
         }
 
-        Option UpgradeOption(Option o)
+        /// <summary>Towers (or every other building with tiers), nearest the road first.</summary>
+        Option UpgradeOption(Option o, bool towersOnly)
         {
             var ids = new List<(float d, int id)>();
             var bs = St.Buildings;
             for (int s = 0; s < bs.High; s++)
-                if (bs.IsAlive(s) && !bs.Items[s].Wrecked && St.IsTower(bs.Items[s]) && !noUpgrade.Contains(bs.Items[s].Id)) ids.Add((RoadDist(bs.Items[s].Pos), bs.Items[s].Id));
+            {
+                if (!bs.IsAlive(s) || bs.Items[s].Wrecked || noUpgrade.Contains(bs.Items[s].Id)) continue;
+                var kb = T.Buildings[bs.Items[s].Kind];
+                if (kb.Tiers == null || kb.Tiers.Length == 0 || St.IsTower(bs.Items[s]) != towersOnly) continue;
+                ids.Add((RoadDist(bs.Items[s].Pos), bs.Items[s].Id));
+            }
             if (ids.Count == 0) return o;
             ids.Sort();
             o.Quality = ids.Count / 8.0;
@@ -404,15 +421,122 @@ namespace Hollowtide.Learner
                 foreach (var (_, id) in ids.Take(3))
                 {
                     var r = sim.Apply(new UpgradeBuilding(id));
-                    if (r.Ok) { Say($"upgrades tower {id}"); return true; }
-                    if (r.Reason != null && r.Reason.StartsWith("not_enough_")) return false;
-                    if (r.Reason != "busy" && (r.Reason == null || !r.Reason.StartsWith("too_far"))) noUpgrade.Add(id);
+                    if (r.Ok) { Say($"upgrades {(towersOnly ? "tower" : "building")} {id}"); return true; }
+                    Refused[r.Reason ?? "?"] = Refused.GetValueOrDefault(r.Reason ?? "?") + 1;
+                    if (ForGood(r.Reason)) noUpgrade.Add(id);   // 23 Nov: only a top tier is for good; "no_stone" or "locked at level 3" used to end a tower's upgrades for the game
                 }
                 return false;
             };
             return o;
         }
         readonly HashSet<int> noUpgrade = new HashSet<int>();
+        static bool ForGood(string why) => why == Reasons.TopTier || why == Reasons.TopLevel || why == "already_stone" || why == Reasons.UnknownKind || why == "no_target";
+
+        /// <summary>A wall line whose kind upgrades (wood to stone), nearest the fire first.</summary>
+        Option UpgradeWallOption(Option o)
+        {
+            var ids = new List<(float d, int id)>();
+            var ws = St.Walls;
+            for (int s = 0; s < ws.High; s++)
+            {
+                if (!ws.IsAlive(s) || ws.Items[s].Hp <= 0 || ws.Items[s].Rising || noUpgrade.Contains(ws.Items[s].Id)) continue;
+                var k = ws.Items[s].Kind;
+                if (k < 0 || k >= T.Walls.Count || T.Walls[k].UpgradeTo < 0) continue;
+                ids.Add((Vec2.Dist((ws.Items[s].From + ws.Items[s].To) * 0.5f, fire), ws.Items[s].Id));
+            }
+            if (ids.Count == 0) return o;
+            ids.Sort();
+            o.Quality = ids.Count / 16.0;
+            o.Try = () =>
+            {
+                foreach (var (_, id) in ids.Take(4))
+                {
+                    var r = sim.Apply(new UpgradeBuilding(id));
+                    if (r.Ok) { Say($"upgrades wall {id}"); return true; }
+                    Refused[r.Reason ?? "?"] = Refused.GetValueOrDefault(r.Reason ?? "?") + 1;
+                    if (r.Reason != null && (r.Reason.StartsWith("not_enough_") || r.Reason == "no_stone")) return false;
+                    if (ForGood(r.Reason)) noUpgrade.Add(id);
+                }
+                return false;
+            };
+            return o;
+        }
+
+        /// <summary>An ember on the ember tree: the technologies the rules sell now, the policy's favourite first.</summary>
+        Option ResearchOption(Option o)
+        {
+            if (sim.Embers <= 0) return o;
+            var open = new List<int>();
+            for (int i = 0; i < L.Techs.Count; i++) if (sim.ResearchWhy(L.Techs[i]) == null) open.Add(i);
+            if (open.Count == 0) return o;
+            open.Sort((x, y) => pol.W[L.Tech(y)].CompareTo(pol.W[L.Tech(x)]));
+            o.Quality = 1;
+            o.Try = () =>
+            {
+                var r = sim.Apply(new Research(L.Techs[open[0]]));
+                if (r.Ok) Say($"researches {L.Techs[open[0]]}");
+                return r.Ok;
+            };
+            return o;
+        }
+
+        /// <summary>A trap strip across each road, 2 m outside a wall distance (in front of the walls), the policy's favourite distances first.</summary>
+        Option TrapOption(Option o, string kind)
+        {
+            if (roads.Count == 0) return o;
+            var tk = T.Traps.FirstOrDefault(x => x.Name == kind);
+            if (tk == null || tk.Level > St.Hearthfire.Level) return o;
+            int len = tk.MaxTiles <= 0 ? 4 : Math.Min(tk.MaxTiles, 6);
+            var done = Walled("trap:" + kind);
+            var order = Enumerable.Range(0, Layout.WallAt.Length).OrderByDescending(i => pol.W[L.Wall(i)]).ToList();
+            var todo = new List<(int road, int at)>();
+            foreach (int i in order) for (int rd = 0; rd < roads.Count; rd++) if (!done.Contains((rd, i))) todo.Add((rd, i));
+            if (todo.Count == 0) return o;
+            o.Quality = todo.Count / (double)(roads.Count * Layout.WallAt.Length);
+            o.Try = () =>
+            {
+                foreach (var (rd, i) in todo.Take(3))
+                {
+                    var pts = roads[rd];
+                    int j = pts.FindIndex(p => Vec2.Dist(p, fire) <= Layout.WallAt[i] + 2);
+                    if (j < 1) { done.Add((rd, i)); continue; }
+                    var dir = pts[j] - pts[j - 1];
+                    bool alongX = Math.Abs(dir.x) > Math.Abs(dir.y);
+                    var c = new Vec2((float)Math.Floor(pts[j].x) + 0.5f, (float)Math.Floor(pts[j].y) + 0.5f);
+                    float h = (len - 1) / 2f;
+                    var a = alongX ? c + new Vec2(0, -h) : c + new Vec2(-h, 0);
+                    var b = alongX ? c + new Vec2(0, len - 1 - h) : c + new Vec2(len - 1 - h, 0);
+                    var r = sim.Apply(new PlaceTrap(kind, a, b));
+                    if (r.Ok) { done.Add((rd, i)); Say($"{kind} across road {rd} at {Layout.WallAt[i] + 2} m"); return true; }
+                    Refused[r.Reason ?? "?"] = Refused.GetValueOrDefault(r.Reason ?? "?") + 1;
+                    if (r.Reason != null && (r.Reason.StartsWith("not_enough_") || r.Reason == "busy" || r.Reason.StartsWith("too_far"))) return false;
+                    done.Add((rd, i));
+                }
+                return false;
+            };
+            return o;
+        }
+
+        /// <summary>Any other kind: a spot 5 to 14 m from the fire, away from the roads; quality falls with each one of its kind standing.</summary>
+        Option NearFireOption(Option o, int k)
+        {
+            int have = 0;
+            var bs = St.Buildings;
+            for (int s = 0; s < bs.High; s++) if (bs.IsAlive(s) && bs.Items[s].Kind == k) have++;
+            if (T.Buildings[k].MaxPerMap > 0 && have >= T.Buildings[k].MaxPerMap) return o;
+            var spots = new List<(float d, Vec2 at)>();
+            for (int g = 0; g < grid.Count; g++)
+            {
+                float d = Vec2.Dist(grid[g], fire);
+                if (d < 5 || d > 14 || gridRoadDist[g] < 4) continue;
+                spots.Add((-gridRoadDist[g] + d * 0.3f, grid[g]));
+            }
+            if (spots.Count == 0) return o;
+            spots.Sort((x, y) => x.d.CompareTo(y.d));
+            o.Quality = 1.0 / (1 + have);
+            o.Try = () => Place(k, spots.Select(x => x.at), 6);
+            return o;
+        }
 
         Option RepairOption(Option o)
         {
@@ -515,6 +639,8 @@ namespace Hollowtide.Learner
             var perp = new Vec2(-dir.y / len, dir.x / len);
             var spot = at + perp * side;
             if (!sim.Apply(new HeroMove(spot)).Ok) sim.Apply(new HeroMove(fire + perp * side));
+            for (int s = 0; s < bs.High; s++)   // 23 Nov: soldiers from any barracks gather where the hero stands
+                if (bs.IsAlive(s) && !bs.Items[s].Wrecked && T.Buildings[bs.Items[s].Kind].Role == BuildingRole.Barracks) sim.Apply(new SetRally(bs.Items[s].Id, spot));
         }
     }
 }

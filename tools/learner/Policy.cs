@@ -18,33 +18,43 @@ namespace Hollowtide.Learner
     public sealed class Layout
     {
         /// <summary>What the learner looks at, the same for every action.</summary>
-        public static readonly string[] Looks = { "bias", "day", "wood", "plank", "stone", "towers", "camps", "hungry", "fire_level", "day_left", "quality" };
-        public static readonly string[] Fixed = { "belt_fire", "belt_tower", "belt_maker", "wall", "upgrade", "repair", "rebuild", "grow" };
+        public static readonly string[] Looks = { "bias", "day", "wood", "plank", "stone", "towers", "camps", "hungry", "fire_level", "day_left", "quality", "embers", "iron" };
+        /// <summary>23 Nov (his rule: "they should have all the choices"): besides one build action per building kind, one wall action per wall
+        /// kind and one trap action per trap kind (all read from the content), these: belts three ways, upgrade a tower, upgrade any other
+        /// building, upgrade a wall line, repair, rebuild, grow the fire, spend an ember on the ember tree.</summary>
+        public static readonly string[] Fixed = { "belt_fire", "belt_tower", "belt_maker", "upgrade", "upgrade_other", "upgrade_wall", "repair", "rebuild", "grow", "research" };
         /// <summary>How a tower spot is weighed: road in its reach, road no other tower reaches yet, near the fire, near the road.</summary>
         public static readonly string[] SpotLooks = { "cover", "new_cover", "near_fire", "near_road" };
-        /// <summary>Where a belt goes: the fire, a tower, a maker; and how far.</summary>
         public static readonly string[] BeltLooks = { };   // 22 Nov: the belt kinds are three actions now, each weighed on everything it looks at
         public static readonly float[] WallAt = { 10, 14, 18, 22 };
         /// <summary>The focus a tower or the hero shoots first (the rules' own words; "" its own rule).</summary>
         public static readonly string[] Focus = { "", "ranged", "boss", "lowest_hp" };
 
         public readonly List<string> Actions = new List<string>();
-        public int Size => Actions.Count * Looks.Length + SpotLooks.Length + BeltLooks.Length + WallAt.Length + 3 + 2 * Focus.Length;
+        /// <summary>The ember tree's technologies, read from the content: one weight each says which is bought first.</summary>
+        public readonly List<string> Techs = new List<string>();
+        public int Size => Actions.Count * Looks.Length + SpotLooks.Length + BeltLooks.Length + WallAt.Length + 3 + 2 * Focus.Length + Techs.Count;
 
-        /// <summary>Every building kind the content offers up to the fire's third level, as "build:kind". Sorted, so the layout is stable.</summary>
-        public static Layout From(Tables t)
+        /// <summary>Every building kind a player can place (not retired, not free: the fire and plain belts are not placed with a price), every
+        /// wall kind and trap kind, then the fixed actions. Sorted, so the layout is stable; weights are saved by name, so a new kind is a new
+        /// action that starts at zero.</summary>
+        public static Layout From(GameContent c)
         {
+            var t = c.Tables;
             var l = new Layout();
             var kinds = new List<string>();
             for (int i = 0; i < t.Buildings.Count; i++)
             {
                 var k = t.Buildings[i];
-                if (k.Retired || k.Cost.IsFree || k.Level > 3) continue;
-                if (k.Role == BuildingRole.Tower || k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Refiner) kinds.Add(k.Name);
+                if (k.Retired || k.Cost.IsFree || k.Role == BuildingRole.Sink) continue;
+                kinds.Add("build:" + k.Name);
             }
+            foreach (var w in t.Walls) if (!w.Retired) kinds.Add("wall:" + w.Name);
+            foreach (var tr in t.Traps) kinds.Add("trap:" + tr.Name);
             kinds.Sort(StringComparer.Ordinal);
-            l.Actions.AddRange(kinds.Select(k => "build:" + k));
+            l.Actions.AddRange(kinds);
             l.Actions.AddRange(Fixed);
+            l.Techs.AddRange(c.Techs.Select(x => x.Id));
             return l;
         }
 
@@ -59,6 +69,7 @@ namespace Hollowtide.Learner
         public int HeroFeed => HeroOut + 2;
         public int TowerFocus(int i) => HeroOut + 3 + i;
         public int HeroFocus(int i) => HeroOut + 3 + Focus.Length + i;
+        public int Tech(int i) => HeroOut + 3 + 2 * Focus.Length + i;
 
         public string Name(int p)
         {
@@ -69,8 +80,12 @@ namespace Hollowtide.Learner
             if (q < WallAt.Length) return $"wall_at.{WallAt[q]}m"; q -= WallAt.Length;
             if (q == 0) return "hero.out"; if (q == 1) return "hero.side"; if (q == 2) return "hero.feed"; q -= 3;
             if (q < Focus.Length) return "tower_focus." + (Focus[q] == "" ? "own" : Focus[q]); q -= Focus.Length;
-            return "hero_focus." + (Focus[q] == "" ? "own" : Focus[q]);
+            if (q < Focus.Length) return "hero_focus." + (Focus[q] == "" ? "own" : Focus[q]); q -= Focus.Length;
+            return "tech." + Techs[q];
         }
+
+        /// <summary>22 Nov names that changed on 23 Nov: the old palisade action is the palisade wall kind's action now.</summary>
+        public static string OldName(string name) => name.StartsWith("wall:palisade.") ? "wall." + name.Substring("wall:palisade.".Length) : null;
     }
 
     /// <summary>A policy: the layout and one number per weight. Saved as JSON with the weights by name.</summary>
@@ -92,7 +107,13 @@ namespace Hollowtide.Learner
         public static double[] Read(Layout l, JObject o)
         {
             var w = new double[l.Size];
-            if (o?["weights"] is JObject ws) for (int i = 0; i < w.Length; i++) if (ws[l.Name(i)] is JToken t) w[i] = (double)t;
+            if (o?["weights"] is JObject ws)
+                for (int i = 0; i < w.Length; i++)
+                {
+                    string n = l.Name(i);
+                    if (ws[n] is JToken t) w[i] = (double)t;
+                    else if (Layout.OldName(n) is string old && ws[old] is JToken t2) w[i] = (double)t2;
+                }
             return w;
         }
 

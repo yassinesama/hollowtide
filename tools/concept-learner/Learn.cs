@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Hollowtide.Headless;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.ConceptLearner
+{
+    /// <summary>
+    /// The learning, the same shape as tools/learner (the cross-entropy method): a bell curve over every weight, each generation a
+    /// population drawn from it plays the same fresh seeds, the curve moves to the best quarter. The difference is what it starts from and
+    /// what it chooses: it starts as the lane bot (every concept lane knows on) and only chooses when each concept runs, so it begins
+    /// where a good player is, not from zero. State in out/state.json, so training goes in chunks of a few minutes.
+    /// </summary>
+    public static class Learn
+    {
+        public static string StateFile => Path.Combine(Program.Here(), "out", "state.json");
+
+        public sealed class State
+        {
+            public int Generation; public double Best = double.MinValue;
+            public double[] Mean, Spread, BestW;
+            public JArray History = new JArray();
+
+            public static State Load(PlanBot.Plan lane)
+            {
+                var start = Policy.Start(lane);
+                var s = new State { Mean = start, Spread = Enumerable.Repeat(0.5, start.Length).ToArray(), BestW = null };
+                if (!File.Exists(StateFile)) return s;
+                var j = JObject.Parse(File.ReadAllText(StateFile));
+                s.Generation = (int)j["generation"]; s.Best = (double)j["best"];
+                s.Mean = Policy.Read((JObject)j["mean"], start);
+                s.Spread = Policy.Read((JObject)j["spread"], s.Spread);
+                s.BestW = j["bestPolicy"] is JObject b ? Policy.Read(b, start) : null;
+                s.History = (JArray)j["history"] ?? new JArray();
+                return s;
+            }
+
+            public void Save()
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(StateFile));
+                var o = new JObject
+                {
+                    ["generation"] = Generation, ["best"] = Best,
+                    ["mean"] = new Policy(Mean).Json(), ["spread"] = new Policy(Spread).Json(),
+                    ["bestPolicy"] = BestW == null ? null : new Policy(BestW).Json(), ["history"] = History,
+                };
+                File.WriteAllText(StateFile + ".tmp", o.ToString());
+                File.Move(StateFile + ".tmp", StateFile, true);
+            }
+        }
+
+        public static int Run(string content, Dictionary<string, string> a)
+        {
+            double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
+            int pop = int.Parse(a.GetValueOrDefault("pop", "16")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
+            int nights = int.Parse(a.GetValueOrDefault("nights", "7"));
+            var lane = PlanBot.Plan.Read(Games.Lane);
+            var st = State.Load(lane);
+            int elite = Math.Max(2, pop / 4);
+            var watch = Stopwatch.StartNew();
+            Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} concepts x {Situation.Size} parts of the situation), {pop} choosers x {seedsPer} seeds, {minutes} min");
+            double lastGen = 0;
+            while (watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)
+            {
+                double genStart = watch.Elapsed.TotalSeconds;
+                var rnd = new Random(7000 + st.Generation);
+                var seeds = Enumerable.Range(0, seedsPer).Select(i => (ulong)(10000 + st.Generation * seedsPer + i)).ToList();   // fresh each generation, never the test seeds
+                var cands = new List<double[]>();
+                if (st.BestW != null) cands.Add(st.BestW);   // the best so far plays again on the new seeds
+                cands.Add((double[])st.Mean.Clone());
+                while (cands.Count < pop)
+                {
+                    var w = new double[st.Mean.Length];
+                    for (int i = 0; i < w.Length; i++) w[i] = st.Mean[i] + st.Spread[i] * Gauss(rnd);
+                    cands.Add(w);
+                }
+                var plans = cands.Select(w => new Policy(w).Into(lane)).ToList();
+                var jobs = cands.SelectMany((_, ci) => seeds.Select(s => (ci, s))).ToList();
+                var outs = new Tournament.GameResult[jobs.Count];
+                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(content, plans[jobs[k].ci], jobs[k].s, nights));
+                var reward = new double[cands.Count]; var held = new double[cands.Count];
+                for (int k = 0; k < jobs.Count; k++) { reward[jobs[k].ci] += Games.Reward(outs[k]) / seedsPer; held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer; }
+                var order = Enumerable.Range(0, cands.Count).OrderByDescending(i => reward[i]).ToList();
+                var top = order.Take(elite).ToList();
+                for (int i = 0; i < st.Mean.Length; i++)
+                {
+                    double m = top.Average(t => cands[t][i]);
+                    double v = top.Average(t => (cands[t][i] - m) * (cands[t][i] - m));
+                    st.Mean[i] = 0.7 * m + 0.3 * st.Mean[i];
+                    st.Spread[i] = Math.Max(0.15, 0.7 * Math.Sqrt(v) + 0.3 * st.Spread[i]) + 0.02;   // a floor so it keeps trying: the first chunk shrank to one chooser in 6 generations
+                }
+                // the best so far is kept only while it stays best on new seeds (no luck kept)
+                if (reward[order[0]] > st.Best || (st.BestW != null && order[0] == 0)) { st.Best = reward[order[0]]; st.BestW = cands[order[0]]; }
+                else if (st.BestW != null) st.Best = reward[0];
+                st.Generation++;
+                st.History.Add(new JObject { ["gen"] = st.Generation, ["top"] = Math.Round(reward[order[0]], 1), ["mean"] = Math.Round(reward.Average(), 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(held.Average(), 2), ["bestHeld"] = held[0] });
+                st.Save();
+                lastGen = watch.Elapsed.TotalSeconds - genStart;
+                Console.WriteLine($"{Program.Stamp()} generation {st.Generation}: best {reward[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), mean {reward.Average():0.0} (held {held.Average():0.00}); {jobs.Count} games in {lastGen:0} s");
+            }
+            Console.WriteLine($"{Program.Stamp()} chunk ends at generation {st.Generation}");
+            return 0;
+        }
+
+        static double Gauss(Random r) => Math.Sqrt(-2 * Math.Log(1 - r.NextDouble())) * Math.Cos(2 * Math.PI * r.NextDouble());
+    }
+}

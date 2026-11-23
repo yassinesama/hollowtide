@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The concept learner (23 Nov, his "reinforce based on concept being used and not starting from zero"): learns when each of the plan
+       bot's concepts should run. It calls the concepts through tools/headless (PlanBot's Chooser hook), never a copy of them. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Hollowtide.ConceptLearner</AssemblyName>
+    <RootNamespace>Hollowtide.ConceptLearner</RootNamespace>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../headless/Hollowtide.Headless.csproj" />
+  </ItemGroup>
+</Project>

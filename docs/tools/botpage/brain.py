@@ -142,8 +142,10 @@ class Model:
 
 
 def load_model():
-    """The newest saved state of the brain, or None."""
-    files = sorted(list(OUT.glob("proof-*.json")) + list(OUT.glob("state.json")), key=lambda p: p.stat().st_mtime, reverse=True)
+    """The newest saved state of the brain that has a curve on the page, or None."""
+    curves = [p.stem for p in (ROOT / "tools/concept-learner/proofs").glob("*.json")]
+    runs = [p for p in OUT.glob("proof-*.json") if any(c.endswith("-" + p.stem[6:]) for c in curves)]     # a run with a curve, never a test's leftover
+    files = sorted(runs + list(OUT.glob("state.json")), key=lambda p: p.stat().st_mtime, reverse=True)
     for p in files:
         d = json.loads(p.read_text())
         if isinstance(d, dict) and "mean" in d:

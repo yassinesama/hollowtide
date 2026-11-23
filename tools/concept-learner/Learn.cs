@@ -28,7 +28,7 @@ namespace Hollowtide.ConceptLearner
             public static State Load(PlanBot.Plan basePlan)
             {
                 var start = Policy.Start(basePlan);
-                var s = new State { Mean = start, Spread = Enumerable.Repeat(0.5, start.Length).ToArray(), BestW = null };
+                var s = new State { Mean = start, Spread = Policy.StartSpread(), BestW = null };
                 if (!File.Exists(StateFile)) return s;
                 var j = JObject.Parse(File.ReadAllText(StateFile));
                 s.Generation = (int)j["generation"]; s.Best = (double)j["best"];
@@ -56,13 +56,14 @@ namespace Hollowtide.ConceptLearner
         public static int Run(string content, Dictionary<string, string> a)
         {
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
-            int pop = int.Parse(a.GetValueOrDefault("pop", "16")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
+            int pop = int.Parse(a.GetValueOrDefault("pop", "48")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
             int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
             var basePlan = PlanBot.Plan.Read(Games.Base);
             var st = State.Load(basePlan);
             int elite = Math.Max(2, pop / 4);
+            var floor = Policy.StartSpread().Select(x => x / 3).ToArray();   // the bell curve never narrows under a third of its start, so it keeps exploring
             var watch = Stopwatch.StartNew();
-            Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} concepts x {Situation.Size} parts of the situation), {pop} choosers x {seedsPer} seeds, {minutes} min");
+            Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} concepts x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
             double lastGen = 0;
             while (watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)
             {
@@ -91,7 +92,7 @@ namespace Hollowtide.ConceptLearner
                     double m = top.Average(t => cands[t][i]);
                     double v = top.Average(t => (cands[t][i] - m) * (cands[t][i] - m));
                     st.Mean[i] = 0.7 * m + 0.3 * st.Mean[i];
-                    st.Spread[i] = Math.Max(0.15, 0.7 * Math.Sqrt(v) + 0.3 * st.Spread[i]) + 0.02;   // a floor so it keeps trying: the first chunk shrank to one chooser in 6 generations
+                    st.Spread[i] = Math.Max(floor[i], 0.7 * Math.Sqrt(v) + 0.3 * st.Spread[i]);   // a floor so it keeps trying: the first chunk shrank to one chooser in 6 generations
                 }
                 // the best so far is kept only while it stays best on new seeds (no luck kept)
                 if (reward[order[0]] > st.Best || (st.BestW != null && order[0] == 0)) { st.Best = reward[order[0]]; st.BestW = cands[order[0]]; }

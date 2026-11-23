@@ -95,12 +95,21 @@ namespace Hollowtide.ConceptLearner
             }
             sb.AppendLine();
             sb.AppendLine("Which concepts weigh most in which situation (mean score when asked; above 0 means it runs)");
-            foreach (var tag in rec.Cells.Keys.Select(k => k.tag).Distinct().OrderBy(TagOrder))
+            foreach (var tag in rec.Cells.Keys.Select(k => k.tag).Where(t => !t.Contains(" and ")).Distinct().OrderBy(TagOrder))
             {
                 var top = rec.Cells.Where(kv => kv.Key.tag == tag && kv.Value.Asks > 0).Select(kv => (c: kv.Key.concept, s: kv.Value.Score / kv.Value.Asks)).OrderByDescending(x => x.s).ToList();
                 var off = top.Where(x => x.s <= 0).Select(x => cs[x.c]).ToList();
                 sb.AppendLine($"  {tag,-18} first {string.Join(", ", top.Take(3).Select(x => $"{cs[x.c]} {x.s:0.0}"))}{(off.Count > 0 ? "; off: " + string.Join(", ", off) : "")}");
             }
+            // The combinations: where the hidden layer moves a concept's score most (its mean push in that situation, pairs of situations
+            // included), so what it learnt beyond one weight per part shows. The order above already counts it.
+            var moved = rec.Cells.Where(kv => kv.Value.Asks >= 20).Select(kv => (kv.Key.tag, c: kv.Key.concept, h: kv.Value.Hidden / kv.Value.Asks, s: kv.Value.Score / kv.Value.Asks))
+                                 .OrderByDescending(x => Math.Abs(x.h)).Take(12).ToList();
+            sb.AppendLine();
+            sb.AppendLine("Combinations it learnt (where the hidden layer pushes a concept most; flips means it changes on to off or back)");
+            if (moved.Count == 0 || Math.Abs(moved[0].h) < 0.05) sb.AppendLine("  none yet: the hidden layer moves no score by 0.05 or more");
+            else foreach (var x in moved.Where(x => Math.Abs(x.h) >= 0.05))
+                sb.AppendLine($"  {x.tag,-34} {cs[x.c],-22} pushed {(x.h >= 0 ? "on" : "off")} by {Math.Abs(x.h):0.00}, score {x.s:+0.0;-0.0}{((x.s > 0) != (x.s - x.h > 0) ? ", flips" : "")}");
             return sb.ToString();
         }
 

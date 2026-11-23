@@ -40,4 +40,6 @@ Never edit without asking feed-the-towers-bots first (shared): PlanBot.cs, PlanB
 5. The gate rule: a wall line that closes a road always has one gate where the hero crosses; facts hero:at:<place>:reach and walls:gate-missing.
 6. Closed wall lines as a safety fact; tower spots that use the east plateau of the abbey.
 
+Two notes for the start. The file split is in (6fc275b7). feed-the-towers-bots holds PlanBot.Needs.cs (SpotsLeft) until its sawmill and upgrade fixes land: if an item of yours needs that file, ask it first. And the choice the code calls need:towers now means "add damage where tonight's gap is biggest": rename it (need:damage) in the same commit as item 1, and tell the concept learner the commit id so it carries the learnt weights over to the new name before it restarts its run.
+
 Start with a one line message to shift-game-design saying you have read the three files and which item you take.

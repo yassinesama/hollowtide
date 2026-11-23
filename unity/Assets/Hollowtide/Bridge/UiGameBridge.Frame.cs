@@ -121,7 +121,7 @@ namespace Hollowtide.Bridge
             if (!siteRow.TryGetValue(id, out int i)) return;
             var s = runner.Cur;
             if (s.SiteDown[i]) down = s.SiteProgress[i];
-            else { rising = true; up = s.SiteProgress[i]; }
+            else if (!s.SiteMend[i]) { rising = true; up = s.SiteProgress[i]; }   // rules 101: a night repair stands; it is not a new frame
         }
 
         // The hero's build circle, or the Hearthfire's while he is dead, then each outpost that has risen. Empty when the circle is off.

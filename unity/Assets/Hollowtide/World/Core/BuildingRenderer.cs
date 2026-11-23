@@ -42,7 +42,7 @@ namespace Hollowtide.World
         public IReadOnlyCollection<string> Boxed => boxed;   // kinds drawn as the stand-in box this run (the stand-in gate)
         public IReadOnlyList<string> KindNames;
 
-        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public int Level, Tier; public string TierModel; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; public Plinth Base; }
+        sealed class Entry { public Transform Root, Model; public bool Wrecked, Stone; public int Level, Tier; public string TierModel; public Vector3 Home; public float Shake; public GameObject Frame; public float FrameTop; public bool OnSite, Mending; public Transform Hammer; public int SiteStamp; public bool Measured; public float Top; public Vector3 Mid; public Plinth Base; }
         // Set while a maker runs: the building being made is stone (level 2), not the wooden level 1.
         public bool MakingStone;
         // 18 Nov (feel cf2dc17c): the level being made, 1 wood, 2 stone, 3 iron (RenderSnapshot.BuildingLevel).
@@ -75,6 +75,8 @@ namespace Hollowtide.World
         public Transform Find(int id) => byId.TryGetValue(id, out var e) ? e.Root : null;
 
         // How high the scaffold round this building reaches, or 0 when it has none.
+        /// <summary>How high a building is drawn, 1 standing whole (a frame or a thing coming down is lower). 0 when it is not drawn.</summary>
+        public float ShownHeight(int id) => byId.TryGetValue(id, out var e) && e.Root != null ? e.Root.localScale.y : 0f;
         public float FrameTop(int id) => byId.TryGetValue(id, out var e) && e.Frame != null ? e.FrameTop : 0f;
 
         // Where a standing building's roof is, for its lantern: the middle and top of its solid parts,
@@ -416,9 +418,12 @@ namespace Hollowtide.World
             for (int i = 0; i < s.SiteCount; i++)
             {
                 if (!byId.TryGetValue(s.SiteId[i], out var e)) continue;
-                if (e.Frame == null) MakeFrame(e);
+                bool mend = s.SiteMend[i];
+                if (e.Frame != null && e.Mending != mend) DropFrame(e);
+                if (e.Frame == null) { if (mend) MakeMend(e); else MakeFrame(e); e.Mending = mend; }
                 e.SiteStamp = siteStamp;
                 if (!e.OnSite) { e.OnSite = true; onSite.Add(e); }
+                if (mend) { e.Root.localScale = Vector3.one; WorldKit.MendTap(e.Hammer, s.SiteId[i]); MendsDrawn++; continue; }
                 float high = s.SiteDown[i] ? 1f - s.SiteProgress[i] : s.SiteProgress[i];
                 e.Root.localScale = new Vector3(1f, Mathf.Max(0.03f, high), 1f);
             }
@@ -426,12 +431,47 @@ namespace Hollowtide.World
             {
                 var e = onSite[i];
                 if (e.SiteStamp == siteStamp) continue;
-                if (e.Frame != null) { batcher.Drop(e.Frame.transform); Destroy(e.Frame); }
-                e.Frame = null; e.OnSite = false;
+                DropFrame(e);
+                e.OnSite = false;
                 if (e.Root != null) e.Root.localScale = Vector3.one;
                 onSite.RemoveAt(i);
             }
         }
+
+        void DropFrame(Entry e)
+        {
+            if (e.Frame != null) { if (!e.Mending) batcher.Drop(e.Frame.transform); Destroy(e.Frame); }
+            e.Frame = null; e.Hammer = null; e.Mending = false;
+        }
+
+        /// <summary>Mend sites drawn this frame, summed since the scene began (the nightmend proof reads it).</summary>
+        public int MendsDrawn { get; private set; }
+
+        // Rules 101 (night repair): a building mended at night stands whole the whole time. One side gets a short scaffold, two poles
+        // and a plank at half height, with a hammer on the plank that taps the wall; the bar above fills as the health comes back.
+        // Measured like the frame, so the bar sits at the same place.
+        void MakeMend(Entry e)
+        {
+            frameMat ??= WorldKit.Toon(new Color(0.58f, 0.58f, 0.6f), null, 0f);
+            plankMat ??= WorldKit.Toon(new Color(0.55f, 0.38f, 0.2f), null, 0f);
+                        var bb = WorldKit.Bounds(e.Root);
+            float halfX = Mathf.Max(bb.size.x, 0.8f) / 2f, halfZ = Mathf.Max(bb.size.z, 0.8f) / 2f + 0.35f;
+            float tall = Mathf.Clamp(bb.size.y, 1.2f, 6f), ground = e.Root.position.y, deck = Mathf.Min(tall * 0.5f, 2.2f);
+            var mid = new Vector3(bb.center.x, ground, bb.center.z);
+            var root = new GameObject("mend").transform;
+            root.SetParent(transform, false);
+            void Bar(Vector3 at, Vector3 size, Material m) => WorldKit.Box(root, mid + at, Quaternion.identity, size, m);
+            float span = Mathf.Min(halfX, 1.2f);
+            foreach (float x in new[] { -span, span }) Bar(new Vector3(x, (deck + 0.5f) / 2f, -halfZ - 0.25f), new Vector3(0.12f, deck + 0.5f, 0.12f), frameMat);
+            Bar(new Vector3(0f, deck, -halfZ - 0.12f), new Vector3(span * 2f + 0.2f, 0.08f, 0.45f), plankMat);
+            Bar(new Vector3(0f, deck + 0.45f, -halfZ - 0.25f), new Vector3(span * 2f, 0.07f, 0.07f), frameMat);
+            var pivot = WorldKit.MendHammer(root);
+            pivot.position = mid + new Vector3(0f, deck + 0.35f, -halfZ - 0.2f);
+            e.Frame = root.gameObject;
+            e.Hammer = pivot;
+            e.FrameTop = ground + tall + 0.2f;
+        }
+        Material plankMat;
 
         // Measured from the model at full height: four poles, two rings of rails and a grey floor, beside
         // the building's root and not in it, so it does not shrink with the building.

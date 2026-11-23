@@ -219,15 +219,36 @@ namespace Hollowtide.World
         {
             (scaled, scaledBefore) = (scaledBefore, scaled);
             scaled.Clear();
+            hammersUsed = 0;
             for (int i = 0; i < s.SiteCount; i++)
             {
                 if (!holders.TryGetValue(s.SiteId[i], out var holder)) continue;
+                // Rules 101: a piece mended at night stays standing; a hammer taps on its top while the health comes back.
+                if (s.SiteMend[i]) { holder.localScale = Vector3.one; Hammer(hammersUsed++, holder, s.SiteId[i]); MendsDrawn++; continue; }
                 float high = s.SiteDown[i] ? 1f - s.SiteProgress[i] : s.SiteProgress[i];
                 holder.localScale = new Vector3(1f, Mathf.Max(0.05f, high), 1f);
                 scaled.Add(s.SiteId[i]);
             }
             foreach (int id in scaledBefore)
                 if (!scaled.Contains(id) && holders.TryGetValue(id, out var holder)) holder.localScale = Vector3.one;
+            for (int i = hammersUsed; i < hammers.Count; i++) if (hammers[i] != null) hammers[i].gameObject.SetActive(false);
+        }
+
+        /// <summary>Wall pieces drawn as mended this frame, summed since the scene began (the nightmend proof reads it).</summary>
+        public int MendsDrawn { get; private set; }
+        readonly List<Transform> hammers = new List<Transform>();
+        int hammersUsed;
+
+        // One hammer per piece on a mend site, kept and reused; it sits on the piece's top, tilted down onto it.
+        void Hammer(int n, Transform holder, int id)
+        {
+            if (n == hammers.Count) hammers.Add(null);
+            if (hammers[n] == null) hammers[n] = WorldKit.MendHammer(transform);
+            var h = hammers[n];
+            h.gameObject.SetActive(true);
+            var bb = WorldKit.Bounds(holder);
+            h.position = new Vector3(bb.center.x, bb.max.y + 0.3f, bb.center.z - 0.3f);
+            WorldKit.MendTap(h, id, 25f);
         }
 
         void Rebuild(RenderSnapshot s)

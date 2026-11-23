@@ -249,6 +249,28 @@ namespace Hollowtide.World
             return go;
         }
 
+        // Rules 101 (night repair): the one mending hammer, for buildings and walls alike. It turns on a pivot at the end of its handle,
+        // head along +Z; MendTap lifts and drops it about twice a second, things side by side out of step.
+        static Material hammerHead, hammerHandle;
+        public static Transform MendHammer(Transform parent)
+        {
+            hammerHead ??= Toon(new Color(0.3f, 0.3f, 0.33f), null, 0f);
+            hammerHandle ??= Toon(new Color(0.55f, 0.38f, 0.2f), null, 0f);
+            var pivot = new GameObject("mend-hammer").transform;
+            pivot.SetParent(parent, false);
+            Box(pivot, pivot.position + new Vector3(0f, 0f, 0.2f), Quaternion.identity, new Vector3(0.06f, 0.06f, 0.4f), hammerHandle);
+            Box(pivot, pivot.position + new Vector3(0f, 0f, 0.4f), Quaternion.identity, new Vector3(0.12f, 0.22f, 0.12f), hammerHead);
+            return pivot;
+        }
+
+        public static void MendTap(Transform hammer, int id, float rest = 0f)
+        {
+            if (hammer == null) return;
+            float t = Mathf.Repeat(Time.time * 2.2f + (id & 7) * 0.13f, 1f);
+            float lift = t < 0.7f ? t / 0.7f : 1f - (t - 0.7f) / 0.3f;
+            hammer.rotation = Quaternion.Euler(rest - 55f * lift, 0f, 0f);
+        }
+
         public static Bounds Bounds(Transform t, string skipUnder = null)
         {
             Bounds? b = null;

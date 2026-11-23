@@ -178,6 +178,7 @@ namespace Hollowtide.World
         public BarLayer Bars => bars;
         public UnitLook Units => units;
         public BuildingRenderer Buildings => buildings;
+        public WallRenderer Walls => walls;
         public CameraRig Rig => rig;
         HearthLook hearth;
         TileGrid tileGrid;

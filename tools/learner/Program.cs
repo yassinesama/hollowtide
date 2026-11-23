@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+
+namespace Hollowtide.Learner
+{
+    /// <summary>
+    ///   train  [--minutes 4] [--pop 32] [--seeds 4] [--map abbey] [--state out/state.json]   one chunk of training, resumed from the state
+    ///   eval   [--policy best|mean|file.json] [--seeds 1-12] [--map abbey] [--nights 7]       the policy on the test seeds, one line per game
+    ///   play   --seed 1 [--policy ...] [--map abbey]                                           one game with every move it made
+    /// </summary>
+    public static class Program
+    {
+        public static int Main(string[] args)
+        {
+            try
+            {
+                string mode = args.Length > 0 ? args[0] : "train";
+                var a = new Dictionary<string, string>();
+                for (int i = 1; i + 1 < args.Length; i += 2) a[args[i].TrimStart('-')] = args[i + 1];
+                string content = FindContent();
+                if (mode == "train") return Train.Run(content, a);
+                if (mode == "eval" || mode == "play") return Eval(content, a, mode == "play");
+                Console.WriteLine("modes: train, eval, play");
+                return 1;
+            }
+            catch (Exception e) { Console.WriteLine("FAILED: " + e); return 1; }
+        }
+
+        static int Eval(string content, Dictionary<string, string> a, bool play)
+        {
+            string map = a.GetValueOrDefault("map", "abbey");
+            int nights = int.Parse(a.GetValueOrDefault("nights", "7"));
+            var layout = Layout.From(Sim.Create(MapData.FromFile(Path.Combine(content, "maps", map + ".json")), ContentSet.FromDirectory(content), 1).Content.Tables);
+            string which = a.GetValueOrDefault("policy", "best");
+            double[] w;
+            if (which == "best" || which == "mean")
+            {
+                var j = JObject.Parse(File.ReadAllText(a.GetValueOrDefault("state", Path.Combine(Train.Here(), "out", "state.json"))));
+                w = Policy.Read(layout, (JObject)j[which == "best" ? "bestPolicy" : "mean"]);
+            }
+            else if (which == "zero") w = new double[layout.Size];
+            else w = Policy.FromFile(layout, which).W;
+            var seeds = Games.Seeds(play ? a.GetValueOrDefault("seed", "1") : a.GetValueOrDefault("seeds", "1-12"));
+            var watch = Stopwatch.StartNew();
+            var outs = new Outcome1[seeds.Count];
+            Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, i => outs[i] = Games.Play(content, map, seeds[i], nights, w, layout, play));
+            foreach (var o in outs)
+            {
+                Console.WriteLine($"seed {o.Seed}: {(o.LostNight > 0 ? $"fire out on night {o.LostNight} ({o.LastNightShare * 100:0}% into it)" : $"held all {nights} nights")}, held {o.Held}; fire lowest per night {string.Join(" ", o.LowestFire.Select(f => $"{f:0}%"))}; moves {string.Join(", ", o.Done.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}"))}");
+                if (o.Log != null) foreach (var l in o.Log) Console.WriteLine("    " + l);
+            }
+            Console.WriteLine($"{seeds.Count} games, nights held {outs.Sum(o => o.Held)} ({outs.Average(o => o.Held):0.00} a game), worst {outs.Min(o => o.Held)}, reward {outs.Average(o => o.Reward):0.0}, {watch.Elapsed.TotalSeconds:0} s");
+            return 0;
+        }
+
+        static string FindContent()
+        {
+            var d = new DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !File.Exists(Path.Combine(d.FullName, "content", "buildings.json"))) d = d.Parent;
+            if (d == null) throw new FileNotFoundException("content/ not found above " + AppContext.BaseDirectory);
+            return Path.Combine(d.FullName, "content");
+        }
+    }
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The learner (22 Nov, his ask: a bot that starts from the rules and learns to play better from its own games). Player commands only. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Hollowtide.Learner</AssemblyName>
+    <RootNamespace>Hollowtide.Learner</RootNamespace>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../sim/Core/Hollowtide.Core.csproj" />
+    <ProjectReference Include="../../sim/Game/Hollowtide.Game.csproj" />
+  </ItemGroup>
+</Project>

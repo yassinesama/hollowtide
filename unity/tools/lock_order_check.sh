@@ -10,9 +10,12 @@
 #    B, L2".
 # 3. One build at a time inside a shared turn (23 Nov: both learners built tools/headless at once, MSB3030): two build steps
 #    (build-step.sh) started together run one after the other. Right is "start, end, start, end".
-# 4. Every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept a copy of
+# 4. A light run (a bot build or a short test game, --light) joins beside a learner chunk at once: L1 holds, X arrives; right is
+#    "L1 starts, X starts, X ends, L1 ends". A light run that goes past LIGHT_MAX is stopped: Z sleeps 8 s with LIGHT_MAX=2, and its
+#    end is never written.
+# 5. Every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept a copy of
 #    with-lock.sh alive for hours, holding the caller's pipe and the quiet gate).
-# Exit 0 when all four hold. make lock-check; health.py --full runs it before a push.
+# Exit 0 when all five hold. make lock-check; health.py --full runs it before a push.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 dir="$(mktemp -d -t ht-lock-check)"
@@ -55,12 +58,27 @@ if [ "$builds" != "s e s e" ]; then
   echo "lock order: FAIL, two learner builds went $builds; right is s e s e (one build at a time, build-step.sh)"
   exit 1
 fi
-sleep 6   # a recorder looks every 5 s whether its run is gone
-started=$(cat "$dir"/one/machine/*.log "$dir"/two/machine/*.log 2>/dev/null | grep -c "recorder started")
-stopped=$(cat "$dir"/one/machine/*.log "$dir"/two/machine/*.log 2>/dev/null | grep -c "recorder stopped")
-if [ "$started" -ne 8 ] || [ "$stopped" -ne 8 ]; then
-  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 8 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
+mkdir -p "$dir/four" "$dir/five"
+( run "$dir/four" L1 6 --pair learner ) &
+sleep 1; run "$dir/four" X 1 --light &
+wait
+light="$(tr '\n' ' ' < "$dir/four/order.txt" | sed 's/ $//')"
+if [ "$light" != "sL1 sX eX eL1" ]; then
+  echo "lock order: FAIL, a light run beside a learner chunk went $light; right is sL1 sX eX eL1 (it joins at once)"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, every run ended with its recorder"
+LIGHT_MAX=2 run "$dir/five" Z 8 --light
+capped="$(tr '\n' ' ' < "$dir/five/order.txt" | sed 's/ $//')"
+if [ "$capped" != "sZ" ]; then
+  echo "lock order: FAIL, a light run past LIGHT_MAX went $capped; right is sZ (stopped before its end)"
+  exit 1
+fi
+sleep 6   # a recorder looks every 5 s whether its run is gone
+started=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder started")
+stopped=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder stopped")
+if [ "$started" -ne 11 ] || [ "$stopped" -ne 11 ]; then
+  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 11 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
+  exit 1
+fi
+echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder"
 exit 0

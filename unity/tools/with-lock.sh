@@ -16,12 +16,17 @@
 # as the turn is empty, so the learners never starve anyone. Everything else is one run at a time, as before. While anyone is in the
 # turn the lock directory exists; each run inside has a file run-<process> in it, and the last one out removes the lock.
 #
+# 23 Nov (his ask: "quick fixes for the bots so we can iterate quicker"; bots: a headless build and a 1 seed test game sat 10 minutes
+# behind learner chunks): a light run. A run started with --light (make bots-build, make bots-quick) may join a turn held only by
+# learner chunks, one light run at a time, on the same rule (only when every run waiting ahead of it is a chunk of a learner already
+# inside). It is stopped after LIGHT_MAX seconds (300), so light stays light: a build or a short test game, never a sweep.
+#
 # Every heavy run also needs a grant: the file unity/.build-grant, written by shift-game-design
 # (first line the session name, second the purpose). Without it the run is refused. The grant is
 # moved into the lock when the lock is taken, so it is gone when the run ends, however it ends: one
 # grant, one run. Several steps that make one run go under one call (make mac does).
 #
-# Usage: unity/tools/with-lock.sh [--no-grant] [--pair <name>] <command> [arguments...]
+# Usage: unity/tools/with-lock.sh [--no-grant] [--pair <name> | --light] <command> [arguments...]
 # --no-grant holds the lock only, for what starts no Unity work: the upload after a web build, and
 # Yassine's own make play.
 # BUILD_LOCK_DIR (tests only): a folder holding the lock and the queue instead of unity/.
@@ -52,10 +57,13 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --no-grant) need_grant=0; shift ;;
     --pair) pair="${2:-}"; shift 2 ;;
+    --light) light=1; shift ;;
     *) break ;;
   esac
 done
 tag="${pair:+pair:$pair}"; tag="${tag:-solo}"
+[ "${light:-0}" = 1 ] && tag="light"
+LIGHT_MAX="${LIGHT_MAX:-300}"
 if [ "$need_grant" -eq 1 ] && [ ! -f "$GRANT" ] && [ ! -f "$STANDING" ]; then refuse "$*"; fi
 
 # The small mutex: taking, joining and leaving the turn happen one at a time, so a run never joins a lock that is being made or
@@ -110,13 +118,22 @@ try_enter() {
   fi
   # A shared turn: only a pair run, only beside exactly one run of another pair name, and only when every run waiting ahead
   # of me is a chunk of a learner already inside (it waits for its own learner's chunk to end, not for me).
+  # A light run: beside learner chunks only, one light at a time, same rule for who waits ahead.
   [ "$tag" = solo ] && return 1
+  local tags_in pairs_in lights_in all_in a
   now_in="$(inside)"
-  [ "$(echo "$now_in" | grep -c .)" -eq 1 ] || return 1
-  case "$(echo "$now_in" | awk '{print $2}')" in pair:*) ;; *) return 1 ;; esac
-  [ "$(echo "$now_in" | awk '{print $2}')" = "$tag" ] && return 1
-  local a
-  for a in $ahead; do echo "$now_in" | awk '{print $2}' | grep -qx "$a" || return 1; done
+  tags_in="$(echo "$now_in" | awk 'NF {print $2}')"
+  all_in=$(echo "$tags_in" | grep -c .)
+  pairs_in=$(echo "$tags_in" | grep -c '^pair:')
+  lights_in=$(echo "$tags_in" | grep -cx light)
+  [ "$all_in" -eq $((pairs_in + lights_in)) ] || return 1          # nobody else shares: a build, a test run, the push
+  if [ "$tag" = light ]; then
+    [ "$pairs_in" -ge 1 ] && [ "$lights_in" -eq 0 ] || return 1
+  else
+    [ "$pairs_in" -eq 1 ] || return 1
+    echo "$tags_in" | grep -qx "$tag" && return 1
+  fi
+  for a in $ahead; do echo "$tags_in" | grep -qx "$a" || return 1; done
   return 0
 }
 
@@ -174,7 +191,11 @@ if [ "$need_grant" -eq 1 ]; then
   mv "$GRANT" "$LOCK/grant-$$" 2>/dev/null || cp "$STANDING" "$LOCK/grant-$$" 2>/dev/null || refuse "$*"
   say "grant: $(tr '\n' ' ' < "$LOCK/grant-$$")"
 fi
-if [ "$tag" = solo ]; then say "taken for: $*"; else say "taken ($tag, may share with the other learner) for: $*"; fi
+case "$tag" in
+  solo) say "taken for: $*" ;;
+  light) say "taken (light, may run beside learner chunks, stopped after ${LIGHT_MAX}s) for: $*" ;;
+  *) say "taken ($tag, may share with the other learner) for: $*" ;;
+esac
 # 18 Nov: the Mac's state every 5 s for the whole run (machine-recorder.sh stops when this script ends, and is stopped by the
 # EXIT trap above). 23 Nov: started as a plain command, never as "test && command &": that form forks a copy of this script that
 # waits on the recorder while the recorder watches that copy, so the pair never ended and held the caller's pipe open for hours.
@@ -189,8 +210,23 @@ say "machine record: $rec_dir/$(date +%Y-%m-%d).log"
 # (Unity's build, usually), printed by time -l as "maximum resident set size" in bytes, then said in MB.
 # 21 Nov (bots: a stray bash and tee stayed alive after a run): no tee. The command's own errors go to the terminal through fd 3,
 # time's report alone goes to the file; dotnet's helper processes that outlive the run held tee's pipe open, so tee never ended.
-/usr/bin/time -l bash -c '"$@" 2>&3' with-lock "$@" 3>&2 2> "$LOCK/time-$$.txt"
-status=$?
+if [ "$tag" != light ]; then
+  /usr/bin/time -l bash -c '"$@" 2>&3' with-lock "$@" 3>&2 2> "$LOCK/time-$$.txt"
+  status=$?
+else
+  # A light run is timed: it runs in the background, a watchdog stops its whole tree after LIGHT_MAX seconds. The watchdog's
+  # output is closed (a sleeping child holding the caller's pipe is the 23 Nov hang), and it is stopped with its sleep when the run ends.
+  kill_tree() { local c; for c in $(pgrep -P "$1"); do kill_tree "$c"; done; kill -TERM "$1" 2>/dev/null; }
+  /usr/bin/time -l bash -c '"$@" 2>&3' with-lock "$@" 3>&2 2> "$LOCK/time-$$.txt" &
+  cmd=$!
+  trap 'kill_tree "$cmd"; exit 143' TERM INT HUP
+  ( exec > /dev/null 2>&1 < /dev/null; sleep "$LIGHT_MAX"; touch "$LOCK/light-over-$$"; kill_tree "$cmd" ) &
+  dog=$!
+  wait "$cmd"
+  status=$?
+  pkill -P "$dog" 2>/dev/null; kill "$dog" 2>/dev/null
+  [ -f "$LOCK/light-over-$$" ] && say "light run stopped after ${LIGHT_MAX}s: light is for a bot build or a short test game"
+fi
 sleep 1
 peak=$(awk '/maximum resident set size/ {print int($1 / 1048576)}' "$LOCK/time-$$.txt" 2>/dev/null)
 [ -n "$peak" ] && say "peak memory of one program in this run: ${peak} MB"

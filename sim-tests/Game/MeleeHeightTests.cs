@@ -35,7 +35,9 @@ namespace Hollowtide.Sim.Tests.Game
         float TowerLoss(string kind, Ground ground, int rules = World.RulesNow)
         {
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, Rules = rules, StartLevel = 5 };
-            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            var c0 = G.Content();
+            ((Newtonsoft.Json.Linq.JObject)c0.Limits)["rampSideStepMetres"] = 1;   // rules 102 as the game plays it: a slope's side open where the step is a metre or less
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c0, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "stone", "plank", "block" }) Assert.True(sim.Apply(new DebugGive(item, 9000)).Ok);
             var h = sim.State.Hearthfire.Pos;

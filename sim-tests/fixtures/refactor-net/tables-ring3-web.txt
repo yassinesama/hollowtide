@@ -8554,6 +8554,7 @@ Tables.Projectiles[9] = "stoneBolt"
 Tables.Projectiles[10] = "ironBolt"
 Tables.Projectiles[11] = "volley"
 Tables.Projectiles[12] = "stoneVolley"
+Tables.RampSideStepMetres = 0
 Tables.RampSurchargeItem = 1
 Tables.RampSurchargeMin = 2
 Tables.RampSurchargePct = 20

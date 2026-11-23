@@ -445,6 +445,8 @@ namespace Hollowtide.Core
             bool rampStrict = Rules >= RulesRampFootprint;
             if (Grid.RampAxisStrict != rampStrict) { Grid.RampAxisStrict = rampStrict; flowDirty = true; structureVersion++; }
             Grid.JoinByRise = Rules >= RulesMeleeHeight;   // rules 100: who touches whom, not the roads
+            bool sides = Rules >= RulesRampSides && Tables.RampSideStepMetres > 0;   // rules 102: off a slope's side by height
+            if (Grid.SideByHeight != sides || Grid.SideStep != Tables.RampSideStepMetres) { Grid.SideByHeight = sides; Grid.SideStep = Tables.RampSideStepMetres; flowDirty = true; structureVersion++; }
             if (Tick % SimTime.TicksPerSecond == 0) CheckBlockingUnits();
             if (clearedNodes.Count > 0) SayClearedNodes(events);
             if (siteCount > 0) StepSites(events);

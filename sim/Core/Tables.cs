@@ -666,6 +666,8 @@ namespace Hollowtide.Core
         [SaveAdded(27)] public int RampSurchargeMin = 2;
         /// <summary>22 Nov, rules 101 (limits.json "nightWorkSlow"): how many times slower a repair, a rebuild and mending go at night (World.WorkSlow); 1 changes nothing.</summary>
         [SaveAdded(28)] public float NightWorkSlow = 1f;
+        /// <summary>22 Nov, rules 102 (limits.json "rampSideStepMetres"): the highest step off a slope's side a walker or a belt takes, in metres; 0 keeps the sides shut.</summary>
+        [SaveAdded(28)] public float RampSideStepMetres;
         /// <summary>19 Nov, rules 58: the monster classes content names (enemies.json "class"), in order of first use.</summary>
         [NotSaved] public readonly List<string> EnemyClasses = new List<string>();   // from content at every start
         public readonly List<UnitKind> Units = new List<UnitKind>();

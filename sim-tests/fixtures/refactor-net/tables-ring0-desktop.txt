@@ -5788,6 +5788,7 @@ Tables.Projectiles[0] = "arrow"
 Tables.Projectiles[1] = "stoneArrow"
 Tables.Projectiles[2] = "volley"
 Tables.Projectiles[3] = "stoneVolley"
+Tables.RampSideStepMetres = 0
 Tables.RampSurchargeItem = 1
 Tables.RampSurchargeMin = 2
 Tables.RampSurchargePct = 20

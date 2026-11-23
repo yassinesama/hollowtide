@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -31,6 +32,17 @@ namespace Hollowtide.Core
 
         public bool CliffBetween(int a, int b)
         {
+            if (!Shut(a, b)) return false;
+            // 22 Nov, rules 102 (Yassine: "It can step off a ramp side if close enough so it's not too high. Make it respect normal
+            // physics"): a step between a slope tile and a tile off the slope, shut above, is open where the ground's heights differ by at
+            // most SideStep metres. Up and down the slope itself is decided above, as before.
+            if (SideByHeight && ramp[a] != ramp[b] && (Sloped(a) || Sloped(b))) return Math.Abs(GroundHeight(a) - GroundHeight(b)) > SideStep + 1e-3f;
+            return true;
+        }
+
+        /// <summary>The floor rule before rules 102: another level is a cliff unless the step is on a ramp; rules 20 shuts the slope's sides.</summary>
+        bool Shut(int a, int b)
+        {
             if (level[a] != level[b]) return RampBothEnds ? !(ramp[a] && ramp[b]) : !ramp[a] && !ramp[b];
             if (!RampAxisOnly || ramp[a] == ramp[b]) return false;
             // 16 Nov, rules 20 (Yassine: "Never in the game can a unit go from floor 0 to floor 1 without the ramp ... it should act like a wall"):
@@ -41,6 +53,33 @@ namespace Hollowtide.Core
             float along = Math.Abs(dx * RampUpX[r] + dy * RampUpY[r]) / (float)Math.Sqrt(dx * dx + dy * dy);
             return along < (RampAxisStrict ? 0.75f : 0.7f);   // rules 84: a diagonal step (0.707) onto the slope is over its side, a wall
         }
+
+        /// <summary>Rules 102: steps off a slope's side are judged by height (CliffBetween). World keeps it in step with its Rules and the content.</summary>
+        [SaveAdded(28)] public bool SideByHeight;
+        /// <summary>Rules 102: the highest step, in metres, a walker or a belt takes off a slope's side (limits "rampSideStepMetres").</summary>
+        [SaveAdded(28)] public float SideStep;
+        /// <summary>A plateau's height when its map gives none, in metres (the maps' own default).</summary>
+        public const float DefaultLevelHeight = 6f;
+        /// <summary>Rules 102: per level, the height of its top in metres (MarkPlateau); level 0 is the low ground.</summary>
+        [SaveAdded(28)] public readonly float[] LevelHeight = DefaultHeights();
+        /// <summary>Rules 102: per slope tile on the low ground, the level its slope climbs to (0 off slopes).</summary>
+        [SaveAdded(28)] public readonly byte[] rampTop;
+
+        static float[] DefaultHeights()
+        {
+            var h = new float[256];
+            for (int i = 1; i < h.Length; i++) h[i] = DefaultLevelHeight;
+            return h;
+        }
+
+        /// <summary>A ramp cell with a slope drawn (an uphill way).</summary>
+        bool Sloped(int c) => ramp[c] && (RampUpX[c] != 0 || RampUpY[c] != 0);
+
+        /// <summary>
+        /// Rules 102: the ground's height at a cell in metres: its level's height on a plateau, how far up times the plateau's height on a
+        /// slope, 0 on the low ground. The rules' own copy of what MapView.HeightAt works out per point for the drawing.
+        /// </summary>
+        public float GroundHeight(int c) => level[c] > 0 ? LevelHeight[level[c]] : ramp[c] && rampTop[c] > 0 ? RampRise[c] * LevelHeight[rampTop[c]] : 0f;
 
         /// <summary>16 Nov, rules 20: the slope's sides are walls too (see CliffBetween). World keeps it in step with its Rules.</summary>
         [SaveAdded(8)] public bool RampAxisOnly;
@@ -143,6 +182,7 @@ namespace Hollowtide.Core
             Height = Math.Max(1, (int)Math.Ceiling(worldHeight / cellSize));
             terrain = new byte[Width * Height];
             level = new byte[Width * Height];
+            rampTop = new byte[Width * Height];
             ramp = new bool[Width * Height];
             RampRise = new float[Width * Height];
             RampUpX = new float[Width * Height];
@@ -205,6 +245,13 @@ namespace Hollowtide.Core
             foreach (int c in CellsInside(polygon)) level[c] = id;
         }
 
+        /// <summary>The same with its top's height in metres (rules 102 measures steps off a slope's side with it).</summary>
+        public void MarkPlateau(Vec2[] polygon, byte id, float height)
+        {
+            MarkPlateau(polygon, id);
+            LevelHeight[id] = height > 0 ? height : DefaultLevelHeight;
+        }
+
         /// <summary>A ramp: the cells on both sides of this stretch of cliff (centres within 1.5 m of it) can be walked up and down.</summary>
         public void MarkRamp(Vec2 a, Vec2 b) => MarkRamp(a, b, null);
 
@@ -212,10 +259,10 @@ namespace Hollowtide.Core
         /// A ramp on the edge of this plateau (11 Nov night): as above, and on the low side the whole drawn slope too, RampRunMetres out along the
         /// segment's length, with each cell's rise (0 at the foot, 1 at the edge) and the uphill direction. polygon null: the short ramp only.
         /// </summary>
-        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon) => MarkRamp(a, b, polygon, RampRunMetres);
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[]? polygon) => MarkRamp(a, b, polygon, RampRunMetres);
 
         /// <summary>The same with the slope's own length (16 Nov: the map's plateau "slope", foot to top; the abbey's is 5 m).</summary>
-        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon, float run) => MarkRamp(a, b, polygon, run, false);
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[]? polygon, float run) => MarkRamp(a, b, polygon, run, false);
 
         /// <summary>
         /// 19 Nov night, rules 84 (Yassine: "why isn't it plane anymore? the path of the monsters is curved somehow"): footprintOnly marks a
@@ -223,7 +270,7 @@ namespace Hollowtide.Core
         /// the one plateau row along the top line (rise 1, the plateau's own height) that the slope's top steps onto. No band round the segment,
         /// nothing past its ends: open ground and roads next to a ramp stay flat.
         /// </summary>
-        public void MarkRamp(Vec2 a, Vec2 b, Vec2[] polygon, float run, bool footprintOnly)
+        public void MarkRamp(Vec2 a, Vec2 b, Vec2[]? polygon, float run, bool footprintOnly)
         {
             if (run <= 0) run = RampRunMetres;
             var ab = b - a;
@@ -231,6 +278,8 @@ namespace Hollowtide.Core
             // Uphill: the segment's normal that points into the plateau (tested a little inside from the middle).
             var n = len < 1e-3f ? new Vec2(0, 0) : new Vec2(-ab.y / len, ab.x / len);
             if (polygon != null && len >= 1e-3f && !PointInPolygon((a + b) * 0.5f + n * 0.5f, polygon)) n = new Vec2(-n.x, -n.y);
+            int topCell = CellOf((a + b) * 0.5f + n * (CellSize * 0.5f));
+            byte top = topCell >= 0 ? level[topCell] : (byte)0;   // rules 102: the level this slope climbs to
             // 20 Nov (the Range took 2.2 s to start in the app: 60 ramps, each walking all 463,000 cells): only the cells a ramp can
             // mark are walked. A marked cell's centre lies within 1.5 m of the stretch, or within the slope's run of it on the low side,
             // or within a cell of it on the top: so inside the stretch's box grown by the largest of those (and one cell more).
@@ -252,7 +301,7 @@ namespace Hollowtide.Core
                     ramp[cell] = true;
                     if (polygon == null) continue;
                     float rise = into >= 0 ? 1f : Math.Max(0f, 1f + into / run);
-                    if (rise >= RampRise[cell]) { RampRise[cell] = rise; RampUpX[cell] = n.x; RampUpY[cell] = n.y; }
+                    if (rise >= RampRise[cell]) { RampRise[cell] = rise; RampUpX[cell] = n.x; RampUpY[cell] = n.y; rampTop[cell] = top; }
                 }
         }
 
@@ -527,8 +576,8 @@ namespace Hollowtide.Core
         /// </summary>
         public float ClearRadius;
         /// <summary>The point walker's field to use where this wide field has no road (a wide body is never stuck).</summary>
-        public FlowField Fallback;
-        bool[] wide;
+        public FlowField? Fallback;
+        bool[]? wide;
 
         void MarkWide(bool lakesFrozen)
         {
@@ -568,7 +617,7 @@ namespace Hollowtide.Core
         /// <summary>The same for a wall or a building on the way. 0: they are not there as far as the road goes, the walker just breaks what it meets.</summary>
         public float WallCostPerHp = 0f;
         /// <summary>18 Nov, rules 46: a multiplier on one wall's cost by its id (null: 1). The shooters' road makes walls their arrows cannot burn dear.</summary>
-        [NotSaved] public Func<int, float> WallScale;
+        [NotSaved] public Func<int, float>? WallScale;
 
         /// <summary>19 Nov night, rules 63: a wall on this road costs at least this (a detour this long is taken before a wall is broken); 0 none.</summary>
         [NotSaved] public int WallMinCost;   // set at every build of the road (World.BuildClass)
@@ -840,7 +889,7 @@ namespace Hollowtide.Core
         public int Query(Vec2 centre, float radius, int[] result) => Collect(centre, radius, null, null, result, result.Length);
 
         /// <summary>The two queries' one walk: the squares the circle touches, in rows; with positions (xs, ys) only the slots really inside it. Stops at max or a full result.</summary>
-        int Collect(Vec2 centre, float radius, float[] xs, float[] ys, int[] result, int max)
+        int Collect(Vec2 centre, float radius, float[]? xs, float[]? ys, int[] result, int max)
         {
             int x0 = Cx(centre.x - radius), x1 = Cx(centre.x + radius);
             int y0 = Cy(centre.y - radius), y1 = Cy(centre.y + radius);
@@ -855,7 +904,7 @@ namespace Hollowtide.Core
                     {
                         if (n >= max || n >= result.Length) return n;
                         int slot = sorted[i];
-                        if (xs != null)
+                        if (xs != null && ys != null)
                         {
                             float dx = xs[slot] - centre.x, dy = ys[slot] - centre.y;
                             if (dx * dx + dy * dy > r2) continue;

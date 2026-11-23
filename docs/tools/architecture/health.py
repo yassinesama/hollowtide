@@ -54,7 +54,7 @@ def head_counts(tools, tree="HEAD", checks=None):
     try:
         run = subprocess.run([sys.executable, "-I", "-c",
                               "import sys, json; sys.path.insert(0, 'docs/tools/architecture'); import target_suite as T;"
-                              "print(json.dumps([list(r) for r in T.measure(tools=%s)]))" % bool(tools)],
+                              "print(json.dumps([list(r) for r in T.measure(tools=%r)]))" % (tools if tools == "lizard" else bool(tools))],
                              cwd=tmp, capture_output=True, text=True)
         rows = _json.loads(run.stdout.strip().splitlines()[-1]) if run.returncode == 0 and run.stdout.strip() else None
     finally:
@@ -363,7 +363,7 @@ def ceilings_only_fall():
 def main():
     problems, notes = [], []
     if "--quick" in sys.argv:   # the commit gate: two seconds, only the counts that must not rise
-        steps = [lambda: structure(tools=False, of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True), ceilings_only_fall]
+        steps = [lambda: structure(tools="lizard", of_index=True), lambda: things(of_index=True), lambda: data_model(of_index=True), renamed, lambda: facts(of_index=True), ceilings_only_fall]
     else:
         full = "--full" in sys.argv
         steps = [(lambda: structure(of_head=True)) if full else structure, (lambda: things(of_head=True)) if full else things,

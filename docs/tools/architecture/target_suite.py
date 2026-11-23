@@ -732,7 +732,10 @@ def measure(tools):
     """Every target as (id, name, count, goal, when, ceiling, examples). goal None: no goal, only the ceiling."""
     ceiling = json.load(open(COUNTS)) if os.path.exists(COUNTS) else {}
     out = []
-    for tid, name, fn, goal, when in TARGETS + (TOOL_TARGETS if tools else []):
+    # tools="lizard" (23 Nov, the commit gate): the lizard counts only (T2, T3, T4, under two seconds), not T1 through npx. T4 rose
+    # 118 to 119 in a screens commit (PlacementTool.cs, Pending::Update) and only the push saw it: the gate measured no tool count.
+    extra = TOOL_TARGETS if tools is True else [t for t in TOOL_TARGETS if t[0] != "T1"] if tools == "lizard" else []
+    for tid, name, fn, goal, when in TARGETS + extra:
         count, examples = fn()
         out.append((tid, name, count, goal, when, ceiling.get(tid), examples))
     return out

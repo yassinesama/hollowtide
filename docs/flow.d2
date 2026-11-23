@@ -161,7 +161,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
   }
 
   commit: "Commit gate\nRefuses a commit that makes a count\ngo up or leaves a thing incomplete;\na commit touching the bots runs their\nfault tests (make bots-test); a rename\nleaving the old name in a text is refused;\na commit that moves the world facts\ncarries their golden file" {class: gate}
-  push: "Push gate\nThe whole check on a copy of the last commit:\ncounts, things, facts, safety net tests;\nthe heavy half (push_heavy.sh) takes a ticket\nin the build lock queue and waits its turn" {class: gate}
+  push: "Push gate\nThe whole check on a copy of the last commit:\ncounts, things, facts, safety net tests;\nthe heavy half (push_heavy.sh) takes a ticket\nin the build lock queue and waits its turn;\na push changing content or rules plays\nhis balance rules (report only for now)" {class: gate}
   guided: "Guided games bot in the push gate\nPlays the tutorial on 3 seeds; a step\nthat cannot pass blocks the push" {class: gate}
   review: "Reviewer on every push\nCodex, read only, free: reads the pushed code\nagainst CLAUDE.md, may refuse with the rule" {class: gate}
 

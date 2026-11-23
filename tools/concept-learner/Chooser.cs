@@ -277,11 +277,26 @@ namespace Hollowtide.ConceptLearner
         /// <summary>Per night: the tick a tower first had a target and the tick the last monster died (the fight's length, for the speed part of the reward).</summary>
         public readonly Dictionary<int, (int first, int last)> Fight = new Dictionary<int, (int, int)>();
         int watched = -1, alivePrev;
+        /// <summary>Per night, at the dawn after it: planks in the pile and sawmills standing (what was made ready for the next night).</summary>
+        public readonly Dictionary<int, (int planks, int sawmills)> AtDawn = new Dictionary<int, (int, int)>();
+        int nightSeen;
         public void Watch(Sim sim)
         {
-            if (sim.TickCount == watched || sim.State.Clock.Phase != Phase.Night) return;
+            if (sim.TickCount == watched) return;
+            if (sim.State.Clock.Phase != Phase.Night)
+            {
+                if (nightSeen > 0 && !AtDawn.ContainsKey(nightSeen))
+                {
+                    var s0 = sim.State; int pl = s0.ItemIndex("plank"), mills = 0;
+                    for (int s = 0; s < s0.Buildings.High; s++)
+                        if (s0.Buildings.IsAlive(s) && !s0.Buildings.Items[s].Wrecked && s0.BuildingKindOf(s0.Buildings.Items[s]).Role == BuildingRole.Refiner) mills++;
+                    AtDawn[nightSeen] = (pl < 0 ? 0 : s0.PileByItem[pl], mills);
+                }
+                return;
+            }
             watched = sim.TickCount;
             var st = sim.State; int day = st.Clock.Day;
+            nightSeen = day;
             Fight.TryGetValue(day, out var f);
             if (f.first == 0)
                 for (int s = 0; s < st.Buildings.High; s++)

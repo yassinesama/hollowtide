@@ -164,6 +164,10 @@ namespace Hollowtide.ConceptLearner
                 s += 300;
                 if (fireSoFar > 0 || b == null || b.WallsLost > 0) continue;
                 s += 300;
+                // getting the next night ready (his go of 23 Nov, only once this night is held clean): planks in the pile at the dawn after
+                // it, up to what three of the plank towers this stage allows cost (60 points at that many), and 15 for a refiner standing
+                if (rec.AtDawn.TryGetValue(n.Night, out var dawn) && PlanksForNext > 0)
+                    s += 60.0 * Math.Min(1.0, dawn.planks / (double)PlanksForNext) + (dawn.sawmills > 0 ? 15 : 0);
                 double fight = rec.FightSeconds(n.Night);
                 if (fight >= 0) s += 30.0 * Math.Max(0, 1 - fight / NightSeconds);
             }
@@ -171,6 +175,22 @@ namespace Hollowtide.ConceptLearner
             if (rec?.Bot != null) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += Math.Min(20, st.PileByItem[w] / 20.0); }
             return s;
         }
+        /// <summary>Planks that three of the dearest plank tower this stage allows cost (from the rows; 0 when the stage allows none).</summary>
+        static int planksForNext = -1;
+        static int PlanksForNext
+        {
+            get
+            {
+                if (planksForNext >= 0) return planksForNext;
+                var rows = JObject.Parse(File.ReadAllText(Path.Combine(Program.Root(), "content", "buildings.json")));
+                var allow = ((JArray)Stages["stages"][Stage]["allow"]).Select(x => (string)x);
+                double most = 0;
+                foreach (var k in allow)
+                    if (rows[k] is JObject row && (string)row["kind"] == "tower" && row["cost"]?["plank"] != null) most = Math.Max(most, (double)row["cost"]["plank"]);
+                return planksForNext = (int)(3 * most);
+            }
+        }
+
         /// <summary>A night's length, for the speed part (the content's 120 s; a longer one only flattens that part).</summary>
         const double NightSeconds = 120;
 

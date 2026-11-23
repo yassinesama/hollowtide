@@ -1,5 +1,5 @@
 {
- "stage": 1,
+ "stage": 2,
  "stages": {
   "1": {
    "what": "wood first: lumber camps, belts and supply lines, arrow towers, and a wooden wall (the map's own wall stays, one more on top is accepted: his answer of 23 Nov); repair and grow as needed",
@@ -28,6 +28,6 @@
   "heroKillShareMax": 0.5,
   "towerEmptySecondsMax": 5
  },
- "stayOnNight": 1,
- "stayOnNightWhy": "his order of 23 Nov: stay on night 1 until told (night 2 is not his subject yet); the loop never moves past this night by itself"
+ "stayOnNight": 2,
+ "stayOnNightWhy": "his go of 23 Nov: train up to day 3 (the end of night 2), no further until told; the loop never moves past this night by itself"
 }

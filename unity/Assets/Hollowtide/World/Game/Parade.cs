@@ -124,6 +124,7 @@ namespace Hollowtide.World
                 "meteor" => MeteorScene(),
                 "nightmend" => NightMendScene(),
                 "twoarchers" => TwoArchersScene(),
+                "archerground" => ArcherGroundScene(),
                 "ghostground" => GhostGroundScene(),
                 "beltramp" => BeltRampScene(),
                 "pausequiet" => PauseQuietScene(),
@@ -2137,6 +2138,78 @@ namespace Hollowtide.World
         // twoarchers (cards two-archers and baby-runner, 23 Nov): runner, baby runner, red archer and blue archer in one row, 2.5 m apart,
         // pictured from four sides. The baby runner and the blue archer are "like" rows (their parent's look at the ratio of the content
         // sizes); the red archer is the bone archer with its blue hood repainted, the blue one keeps the blue.
+        // archerground (23 Nov, design: the smallest scene for the blue archer's crossbow under the ground, before any more fixes): one
+        // red and one blue archer on flat ground, 20 m out, a stone wall and a sawmill 7 m ahead of them to shoot at (so they stand,
+        // aim and reload). Each is measured 8 s as a LIVE body (camera close) and 8 s as the BAKED crowd body (camera far): every
+        // frame, each drawn part's deepest point under the ground, kept per kind, path and part. The log says which part, which
+        // path, how deep. The check: nothing deeper than 2 cm.
+        IEnumerator ArcherGroundScene()
+        {
+            // parade limit: 120
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var it in new[] { "wood", "plank", "stone", "block", "iron" }) Send(new DebugGive { item = it, count = 9000 }, it);
+            yield return new WaitForSeconds(0.5f);
+            var names = runner.Sim.EnemyNames;
+            int red = -1, blue = -1; for (int i = 0; i < names.Count; i++) { if (names[i] == "bone_archer") red = i; if (names[i] == "bone_archer_blue") blue = i; }
+            Check("both archers in this run", red >= 0 && blue >= 0, $"red {red}, blue {blue}");
+            if (red < 0 || blue < 0) yield break;
+            // Flat ground: the first spot 18 to 30 m out whose 12 m square varies under 5 cm.
+            float hx = Cur.HearthX, hy = Cur.HearthY; Vector2 spot = default; bool flat = false; Vector2 dir = default;
+            foreach (var d in new[] { new Vector2(1, 0), new Vector2(-1, 0), new Vector2(0, 1), new Vector2(0, -1), new Vector2(0.7f, 0.7f), new Vector2(-0.7f, 0.7f), new Vector2(0.7f, -0.7f), new Vector2(-0.7f, -0.7f) })
+                for (float r = 18f; r <= 30f && !flat; r += 4f)
+                {
+                    var c = new Vector2(hx, hy) + d * r; float lo = 1e9f, hi = -1e9f;
+                    for (float ox = -6f; ox <= 6f; ox += 1f) for (float oy = -6f; oy <= 6f; oy += 1f) { float g = Ground.At(c.x + ox, c.y + oy); lo = Mathf.Min(lo, g); hi = Mathf.Max(hi, g); }
+                    if (hi - lo < 0.05f) { spot = c; dir = d; flat = true; }
+                }
+            Check("flat ground found", flat, flat ? $"({spot.x:0}, {spot.y:0})" : "none 18 to 30 m out");
+            if (!flat) yield break;
+            // Something for each to shoot at, between them and the fire: a stone wall for the blue, a sawmill for the red.
+            var ahead = spot - dir * 7f; var side = new Vector2(-dir.y, dir.x);
+            Send(new PlaceWall { kind = "stone", from = ahead + side * 1f, to = ahead + side * 4f }, "wall");
+            Send(new PlaceBuilding { kind = "sawmill", pos = RealSim.SnapBuilding(ahead - side * 3f, 3f), byPlayer = true }, "sawmill");
+            yield return new WaitForSeconds(6f);
+            Spawn("bone_archer", (spot - side * 2f).x, (spot - side * 2f).y, 1, 1f);
+            Spawn("bone_archer_blue", (spot + side * 2f).x, (spot + side * 2f).y, 1, 1f);
+            yield return new WaitForSeconds(1f);
+            var rig = WorldGame.Current.Rig; rig.Locked = false;
+            var worst = new Dictionary<string, (float deep, string part)>();
+            var parts = new List<(Mesh mesh, Matrix4x4 place)>(); var vs = new List<Vector3>();
+            foreach (var (path, distance) in new[] { ("live", 8f), ("baked", 70f) })
+            {
+                rig.Jump(WorldKit.ToWorld(spot.x, spot.y), distance);
+                for (float t0 = Time.time; Time.time - t0 < 8f; )
+                {
+                    FrameCap.Stir();
+                    var en = Cur.Enemies;
+                    for (int s = 0; s < en.High; s++)
+                    {
+                        if (!en.Alive[s] || (en.Kind[s] != red && en.Kind[s] != blue)) continue;
+                        EnemyPresence.EnemyParts(s, parts);
+                        string who = (en.Kind[s] == red ? "red" : "blue") + " " + path + (parts.Count > 1 ? "" : " (one mesh)");
+                        for (int i = 0; i < parts.Count; i++)
+                        {
+                            var (pm, pl) = parts[i]; if (pm == null || !pm.isReadable) continue;
+                            pm.GetVertices(vs); float under = float.MinValue;
+                            foreach (var v in vs) { var w = pl.MultiplyPoint3x4(v); under = Mathf.Max(under, Ground.At(w.x, w.z) - w.y); }
+                            string pn = i < EnemyPresence.PartNames.Count ? EnemyPresence.PartNames[i] : "the baked body";
+                            if (!worst.TryGetValue(who, out var was) || under > was.deep) worst[who] = (under, pn);
+                        }
+                    }
+                    yield return null;
+                }
+            }
+            var lines = new List<string>(); float deepest = 0f;
+            foreach (var kv in worst) { lines.Add($"{kv.Key}: {kv.Value.part} {kv.Value.deep * 100f:+0;-0} cm"); deepest = Mathf.Max(deepest, kv.Value.deep); }
+            Check("each archer, live and baked, keeps everything it holds out of the ground (2 cm)", worst.Count >= 4 && deepest <= 0.02f, string.Join("; ", lines));
+            yield return PhotoAround(ShotDir("archerground"), "pair", WorldKit.ToWorld(spot.x, spot.y) + Vector3.up * 0.6f, 6f);
+        }
+
         IEnumerator TwoArchersScene()
         {
             // parade limit: 90
@@ -2190,12 +2263,23 @@ namespace Hollowtide.World
                         else { if (anyBody) body.Encapsulate(w); else { body = new Bounds(w, Vector3.zero); anyBody = true; } }
                     }
                 }
-                float len = anyHeld ? Mathf.Max(held.size.x, held.size.y, held.size.z) : 0f, tall = anyBody ? body.size.y : 0f;
-                if (len > 0f && tall > 0f) ratios[k] = len / tall;
+                // The crossbow's true length (its two farthest points), which no turn of it changes; 17:02 run: its box measured 7 percent off.
+                float len = 0f;
+                if (anyHeld)
+                {
+                    var pts = new List<Vector3>();
+                    for (int i = 0; i < parts.Count; i++) if (i < EnemyPresence.PartNames.Count && EnemyPresence.PartNames[i].ToLowerInvariant().Contains("crossbow")) { parts[i].mesh.GetVertices(vs); foreach (var v in vs) pts.Add(parts[i].place.MultiplyPoint3x4(v)); }
+                    for (int a = 0; a < pts.Count; a++) for (int b = a + 1; b < pts.Count; b++) len = Mathf.Max(len, (pts[a] - pts[b]).sqrMagnitude);
+                    len = Mathf.Sqrt(len);
+                }
+                float tall = anyBody ? body.size.y : 0f;
+                if (len > 0f) ratios[k] = len;
                 said.Add($"{k}: crossbow {len:0.00} m, body {tall:0.00} m, ratio {(tall > 0f ? len / tall : 0f):0.00}");
             }
-            bool same = ratios.Count == 2 && Mathf.Abs(ratios["bone_archer"] - ratios["bone_archer_blue"]) <= 0.05f * ratios["bone_archer"];
-            Check("what each archer holds is sized with its body (crossbow length over body height, red and blue within 5 percent)", same, string.Join("; ", said));
+            // The bodies' heights change with their pose, so the crossbows are compared with the size share the bodies are drawn at.
+            float share = LookTable.SizeShare("bone_archer_blue"), got = ratios.Count == 2 ? ratios["bone_archer_blue"] / ratios["bone_archer"] : 0f;
+            bool same = ratios.Count == 2 && Mathf.Abs(got - share) <= 0.05f * share;
+            Check("what each archer holds is sized with its body (the blue crossbow over the red, against the blue body's size share, 5 percent)", same, $"blue crossbow {got:0.00} of the red's, body share {share:0.00}; " + string.Join("; ", said));
         }
 
         IEnumerator SinkingScene()

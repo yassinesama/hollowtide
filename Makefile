@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
 
 # Open the cast showcase in a Godot window.
 run:
@@ -399,6 +399,16 @@ bots-concepts: quiet
 bots-concepts-page:
 	$(MAKE) bots-concepts PLAN=$(or $(PLAN),tools/headless/bots/lane.json) SEEDS=$(or $(SEEDS),4) NIGHTS=$(or $(NIGHTS),5) JSON=$(CURDIR)/tmp/bot-concepts.json
 	python3 -I tools/headless/concepts_page.py tmp/bot-concepts.json docs/bot-concepts.html
+
+# 23 Nov (his ask: "quick fixes for the bots so we can iterate quicker"): the bots' fast lane. Both hold the build lock as a light run
+# (unity/tools/with-lock.sh --light): it may run beside the learners' chunks instead of queueing behind them, never ahead of a build, a
+# test run or the push already waiting, and it is stopped after 5 minutes. No quiet gate (the learners' games always look busy).
+# make bots-build: builds tools/headless (one build at a time beside the learners, unity/tools/build-step.sh).
+# make bots-quick PLAN=<plan> [SEED=1] [NIGHTS=3] [MAP=...] [WHY=1]: one short test game on that build (no rebuild).
+bots-build:
+	$(LOCK_ONLY) --light bash unity/tools/build-step.sh $(DOTNET) build -c Release tools/headless -v q -nologo
+bots-quick:
+	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- plan-play --plan $(PLAN) $(if $(MAP),--map $(MAP),) --seeds $(or $(SEED),1) --nights $(or $(NIGHTS),3) $(if $(WHY),--why,)
 
 # One plan bot's games, night by night: make bots-play PLAN=tools/headless/bots/strong.json [LOG=1] [WHY=1: sense, empty towers, hero, breaches] [SEED=1 TRACE=4: every 5 s of nights 1 to 4] [SEED=1 MOMENTS=<dir> NIGHT=4: the board every 5 s of that night, for bot_why_shots.py]
 bots-play: quiet

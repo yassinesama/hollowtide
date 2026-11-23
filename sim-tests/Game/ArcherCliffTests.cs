@@ -52,11 +52,13 @@ namespace Hollowtide.Sim.Tests.Game
             return shots;
         }
 
+        /// <summary>23 Nov, rules 111 (board blue-archer-shots, his "no archer shoots through a cliff"): rules 69's shot up the cliff face is over.</summary>
         [Fact]
-        public void An_archer_shoots_up_the_cliff_at_the_tower_on_top()
+        public void An_archer_shot_up_the_cliff_at_the_tower_on_top_from_rules_69_to_110()
         {
             Assert.Equal(0, Shots(World.RulesShootUp - 1, true));
-            Assert.True(Shots(World.RulesNow, true) > 0, "it shoots up");
+            Assert.True(Shots(World.RulesShotNoCliff - 1, true) > 0, "it shot up");
+            Assert.Equal(0, Shots(World.RulesNow, true));
         }
 
         [Fact]

@@ -226,9 +226,12 @@ namespace Hollowtide.Core
                 // 19 Nov night, rules 69 (his night 6: archers stood under his tower plateau 3 m from the towers and never shot, while the towers
                 // shot down at them): an arrow climbs onto higher ground toward its target, over the rock face of the cliff (up to CliffFaceCells of
                 // rock that end on higher ground); rock on level ground, or a step down after a step up (a ridge), still stops it.
+                // 23 Nov, rules 111 (board blue-archer-shots: archers at the foot of the abbey's plateau shot its wall over the cliff; his "no archer
+                // shoots through a cliff", the melee-height rule for shots): a step between floors that no slope joins stops an arrow, up or down.
+                if (Rules >= RulesShotNoCliff && Grid.level[c] != Grid.level[prev] && !Grid.Joined(prev, c)) return false;
                 if (Grid.terrain[c] == Grid.Mountain)
                 {
-                    if (Rules < RulesShootUp || ++rockRun > CliffFaceCells) return false;
+                    if (Rules < RulesShootUp || Rules >= RulesShotNoCliff || ++rockRun > CliffFaceCells) return false;
                     continue;   // prev stays the last open cell before the rock
                 }
                 if (rockRun > 0 && Grid.level[c] <= Grid.level[prev]) return false;   // rock that leads nowhere higher: an outcrop
@@ -299,6 +302,17 @@ namespace Hollowtide.Core
             if (best == 0) return false;
             AttackBlocker(s, k, best, events);
             return true;
+        }
+
+        /// <summary>
+        /// 23 Nov, rules 111 (board blue-archer-shots): a wall piece a shooter finds on its road (the road's points within its reach) is shot only
+        /// when the piece itself is within that reach and the line to it is clear; a road that winds up a slope no longer lets it shoot over the cliff.
+        /// </summary>
+        bool PieceInShot(EnemyKind k, Vec2 pos, float range, int wallId)
+        {
+            if (Rules < RulesShotNoCliff || !Shooter(k) || !Walls.TryResolve(wallId, out int ws)) return true;
+            var at = ClosestOnSegment(pos, Walls.items[ws].From, Walls.items[ws].To);
+            return Vec2.Dist(pos, at) <= range && ShotClear(k, pos, at);
         }
 
         bool ShooterPick(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)

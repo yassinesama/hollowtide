@@ -18,7 +18,7 @@ namespace Hollowtide.Core
                 var mid = (Grid.CellCentre(a) + Grid.CellCentre(b)) * 0.5f;
                 if (Vec2.Dist(pos, mid) > range) return 0;
                 int bl = ThingAhead(k, a, b);
-                if (bl != 0) return Ids.Kind(bl) == Ids.KindWall ? bl : 0;
+                if (bl != 0) return Ids.Kind(bl) == Ids.KindWall && PieceInShot(k, pos, range, bl) ? bl : 0;   // rules 111: a shooter's piece in reach and in a clear line
                 a = b; b = field.NextCell(a);
             }
             return 0;

@@ -9,6 +9,19 @@ mkdir -p "$here/out"
 dotnet="$HOME/.dotnet/dotnet"
 echo "$(date +%H:%M:%S) concept learner chunk: ${*:-train}"
 repo="$(cd "$here/../.." && pwd)"
+# PROOF_SRC: a proof run plays the code of one commit: a folder holding that commit's files (git archive: sim, tools/headless,
+# tools/concept-learner, content), built there once, so neither a later commit nor another session's unsaved edit can ride along.
+# The program finds its own folder from where it was built, so its stages, base plan, reward and content are that commit's too.
+if [ -n "${PROOF_SRC:-}" ]; then
+  dll="$PROOF_SRC/tools/concept-learner/bin/Release/net8.0/Hollowtide.ConceptLearner.dll"
+  if [ ! -f "$dll" ]; then
+    "$repo/unity/tools/build-step.sh" "$dotnet" build -c Release "$PROOF_SRC/tools/concept-learner/Hollowtide.ConceptLearner.csproj" -v q -nologo > "$here/out/build-proof.log" 2>&1
+    s=$?
+    if [ $s -ne 0 ]; then grep -E 'error' "$here/out/build-proof.log" | sort -u | head -20; echo "build failed (the pinned commit)"; exit $s; fi
+    echo "$(date +%H:%M:%S) built the pinned commit"
+  fi
+  "$dotnet" "$dll" "$@"; exit $?
+fi
 # PROOF_BIN: a proof run plays a copy of the built program kept in that folder, so a commit landing during the run cannot change it
 if [ -n "${PROOF_BIN:-}" ]; then "$dotnet" "$PROOF_BIN/Hollowtide.ConceptLearner.dll" "$@"; exit $?; fi
 # build-step.sh holds a small mutex: in a paired lock turn the brute force learner builds tools/headless too, and two builds of one

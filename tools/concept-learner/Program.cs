@@ -117,6 +117,9 @@ namespace Hollowtide.ConceptLearner
         public static double Day1Seconds;
         public static string ContentStamp(string content)
         {
+            // a pinned run (proof.sh) plays one commit's own files: the pin says which, in a small file at its root
+            string pinned = Path.Combine(Root(), "PINNED");
+            if (File.Exists(pinned)) { var w = File.ReadAllText(pinned).Trim().Split(' '); return $"{w[1]} (pinned at commit {w[0]})"; }
             try
             {
                 var psi = new ProcessStartInfo("git", $"-C \"{Root()}\" log -1 --format=%h -- content") { RedirectStandardOutput = true, UseShellExecute = false };

@@ -1,28 +1,40 @@
 #!/bin/bash
 # A standard run from fresh weights with its curve (his "nice, complete graphs with how it went, and then the result").
-# The program and the content are copied once at the start, so the whole run plays one code and one content whatever lands meanwhile.
+# The program and the content are one commit's own files, taken once at the start (git archive), so the whole run plays one code and
+# one content whatever lands meanwhile and whatever sits unsaved in the working folder.
 # Usage: bash tools/concept-learner/proof.sh <name> <night> [last round, default 200]     the curve: tools/concept-learner/proofs/night<N>-<name>.json
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 name="${1:?a short name}"; night="${2:-1}"; last="${3:-200}"
-bin="$here/out/proof-bin/$name"; content="$here/out/proof-content/$name"; state="proof-$name"
+state="proof-$name"
 # FROM: a state file to start from (kept weights; default: fresh). FILE: the curve's file name without .json (default night<N>-<name>). STAGE: the stage of this run (default stages.json).
+# COMMIT: the commit the run plays (default: HEAD now). The pin is that commit's own files (git archive), never the working folder:
+# the run's stamp is exactly what it played, and another session's unsaved edit cannot ride along (23 Nov, after an uncommitted cast.json).
 file="${FILE:-night$night-$name}"
-rm -rf "$bin" "$content" "$here/out/$state.json" "$here/proofs/$file.json"; mkdir -p "$bin" "$content"
+commit="$(git -C "$root" rev-parse "${COMMIT:-HEAD}")"
+src="$here/out/proof-src/$name"; content="$src/content"
+[ -d "$src" ] && find "$src" -delete
+rm -f "$here/out/$state.json" "$here/proofs/$file.json"; mkdir -p "$src"
+git -C "$root" archive "$commit" sim tools/headless tools/concept-learner content | tar -x -C "$src" || { echo "could not take the commit's files"; exit 1; }
+# the pinned program writes its weights and its curve in the real folders
+find "$src/tools/concept-learner/proofs" -delete 2>/dev/null
+ln -s "$here/out" "$src/tools/concept-learner/out"; ln -s "$here/proofs" "$src/tools/concept-learner/proofs"
 fresh=yes; [ -n "${FROM:-}" ] && { cp "$FROM" "$here/out/$state.json"; fresh=no; }
-make -C "$root" concept-learner-chunk ARGS="rules --brain no" > /dev/null 2>&1   # builds the program once
-cp -R "$here/bin/Release/net8.0/." "$bin/"
-cp -R "$root/content/." "$content/"
-code="$(git -C "$root" log -1 --format=%h -- tools/headless tools/concept-learner sim)"; ccommit="$(git -C "$root" log -1 --format=%h -- content)"
+export PROOF_SRC="$src"
+make -C "$root" concept-learner-chunk ARGS="trace --kind none" 2>&1 | grep -E "built|failed|rror"   # builds the pinned commit once
+[ -f "$src/tools/concept-learner/bin/Release/net8.0/Hollowtide.ConceptLearner.dll" ] || { echo "the pinned commit did not build: see $here/out/build-proof.log"; exit 1; }
+code="$(git -C "$root" rev-parse --short "$commit")"; ccommit="$(git -C "$root" log -1 --format=%h "$commit" -- content)"
+echo "$code $ccommit" > "$src/PINNED"
+echo "pinned: commit $code, content $ccommit, in $src"
 # HIDDEN: hidden units (12, or two layers as 24,12), POP: versions a round (48), DRAW: which set of random draws (0; the repeats of a comparison use 1, 2); all go in the recipe. CAMP_CAP: the emulated cap, 0 since the cap is a real rule (rules 109, maxByLevel on the row)
 common="--state $state --content $content --camp-cap ${CAMP_CAP:-0} --nights $night --hidden ${HIDDEN:-12} --pop ${POP:-48} --draw ${DRAW:-0} --file $file --fresh $fresh${STAGE:+ --stage $STAGE}"
-point() { PROOF_BIN="$bin" make -C "$root" concept-learner-chunk ARGS="proof-point --name $name --night $night $common --code $code --content-commit $ccommit" 2>&1 | grep -E "proof point|nights:|rror|xception"; }
+point() { make -C "$root" concept-learner-chunk ARGS="proof-point --name $name --night $night $common --code $code --content-commit $ccommit" 2>&1 | grep -E "proof point|nights:|rror|xception"; }
 round=0; point
 for target in 5 10 20 40 80 120 160 200 240 280 320; do
   [ "$target" -gt "$last" ] && break
   while [ "$round" -lt "$target" ]; do
     step=$((target - round)); [ "$step" -gt 10 ] && step=10
-    PROOF_BIN="$bin" make -C "$root" concept-learner-chunk ARGS="train --generations $step --seeds 3 --variants yes --hero three $common" 2>&1 | grep -E "rror|xception|failed"
+    make -C "$root" concept-learner-chunk ARGS="train --generations $step --seeds 3 --variants yes --hero three $common" 2>&1 | grep -E "rror|xception|failed"
     round=$((round + step))
   done
   point

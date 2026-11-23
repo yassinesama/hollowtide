@@ -195,6 +195,61 @@ namespace Hollowtide.ConceptLearner
             return 0;
         }
 
+        /// <summary>
+        /// The hero bench (23 Nov, "maybe we should also balance him"): the hero alone, no tower (the map's own taken out), nothing built,
+        /// against night 1 as the content has it and against single groups. Per run: his kills, damage to the fire, his own life lost and
+        /// deaths, seconds from the first monster seen to the last one killed. He stands where the bots' default night stand puts him.
+        ///   make concept-learner-chunk ARGS="bench-hero"   writes out/bench-hero.txt
+        /// </summary>
+        public static int Hero(string content, Dictionary<string, string> a)
+        {
+            var waves = new List<(string name, (string, int, int)[] groups)> { ("night 1 as the content has it", null) };
+            foreach (var w in a.GetValueOrDefault("waves", "runner:10@0;runner:20@0;runner:40@0;husk:3@0;husk:5@0").Split(';')) waves.Add((w, ParseWave(w)));
+            string root = Path.Combine(Program.Here(), "out", "bench-content");
+            var rows = new string[waves.Count];
+            Parallel.For(0, waves.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i =>
+            {
+                string dir = WaveContent(content, Path.Combine(root, $"h{i}"), waves[i].groups, false, true, 0);
+                var plan = Games.BasePlan(); plan.Hero = "fight"; plan.Allow = new HashSet<string>();
+                int seen = -1, last = -1, prev = 0, lastLook = -1;
+                void Look(Sim sim)
+                {
+                    if (sim.TickCount == lastLook || sim.State.Clock.Phase != Phase.Night) return;
+                    lastLook = sim.TickCount;
+                    int alive = 0; var e = sim.State.Enemies;
+                    for (int s = 0; s < e.High; s++) if (e.IsAlive(s)) alive++;
+                    if (alive > 0 && seen < 0) seen = sim.TickCount;
+                    if (alive < prev) last = sim.TickCount;
+                    prev = alive;
+                }
+                plan.Chooser = (sim, concept) => { Look(sim); return true; };
+                plan.Scorer = (bot, need) => { Look(bot.Game); return -1; };
+                var r = Tournament.Play(dir, ContentSet.FromDirectory(dir), "concept", Games.Map, 1, 1, plan: plan);
+                if (r.Error != null) { rows[i] = $"{waves[i].name} | error: {r.Error}"; return; }
+                var n = r.Nights.FirstOrDefault();
+                if (n == null) { rows[i] = $"{waves[i].name} | no night played"; return; }
+                rows[i] = $"{waves[i].name} | {Games.HeroKills(n)} | {Games.TowerKills(n)} | {n.CoreDamage:0} | {(r.LostNight > 0 ? "the fire fell" : "held")} | {n.HeroDamageTaken:0} | {n.HeroDeaths} | {(last > seen && seen >= 0 ? ((last - seen) / 20.0).ToString("0") : "-")} | {prev}";
+            });
+            var sb = new StringBuilder();
+            sb.AppendLine($"Hero bench, abbey night 1, the hero alone (no tower, nothing built), content {Program.ContentStamp(content)}, {DateTime.Now:yyyy-MM-dd HH:mm}");
+            sb.AppendLine("wave | hero kills | other kills | fire damage | night | hero life lost | hero deaths | seconds from first monster seen to last kill | monsters left at dawn");
+            foreach (var r in rows) sb.AppendLine(r);
+            File.WriteAllText(Path.Combine(Program.Here(), "out", "bench-hero.txt"), sb.ToString());
+            Console.Write(sb.ToString());
+            return 0;
+        }
+
+        /// <summary>The hero alone on night 1 of a content (no tower, nothing built): does the fire stand, its damage, his kills.</summary>
+        public static (bool held, double fire, int kills) HeroAlone(string content)
+        {
+            string dir = WaveContent(content, Path.Combine(Program.Here(), "out", "bench-content", "hero-alone"), null, false, true, 0);
+            var plan = Games.BasePlan(); plan.Hero = "fight"; plan.Allow = new HashSet<string>();
+            plan.Scorer = (bot, need) => -1;
+            var r = Tournament.Play(dir, ContentSet.FromDirectory(dir), "concept", Games.Map, 1, 1, plan: plan);
+            var n = r.Nights.FirstOrDefault();
+            return (r.Error == null && r.LostNight == 0, n?.CoreDamage ?? 0, n == null ? 0 : Games.HeroKills(n));
+        }
+
         static PlanBot.Plan EcoPlan() { var p = Games.BasePlan(); p.Hero = "fight"; p.Allow = new HashSet<string> { "lumber_camp" }; return p; }
         /// <summary>The pure economy play on a content: wood into the pile on day 1 and on day 2 (-1 when the night before was lost).</summary>
         public static (int day1, int day2) EcoWood(string contentDir)

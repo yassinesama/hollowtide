@@ -76,5 +76,15 @@
   "measure": "camps-joined",
   "max": 0,
   "what": "the trained chooser's test games: camps and makers not joined to anything at dusk"
+ },
+ {
+  "id": "hero-carries-night-1",
+  "date": "2026-11-23",
+  "words": "hero can carry up to night 3 then proper defense should be in place also.",
+  "way": "BENCH",
+  "measure": "hero-alone",
+  "night": 1,
+  "expect": "holds",
+  "what": "night 1 as the content has it, the hero alone (no tower, nothing built): the fire stands. Nights 2 and 3: the same, to add when their waves exist; nights 4 and 5: the hero alone does not hold; from night 6 (the ox) the hero alone fails and the towers alone fail, both together hold"
  }
 ]

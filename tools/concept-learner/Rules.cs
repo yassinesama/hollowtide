@@ -66,6 +66,13 @@ namespace Hollowtide.ConceptLearner
                             ok = w.day1 + start < cost && w.day2 >= 0 && w.day1 + start + w.day2 >= cost;
                             break;
                         }
+                        case "hero-alone":
+                        {
+                            var h = Bench.HeroAlone(content);
+                            measured = $"the hero alone on night {rule["night"]}: {(h.held ? "the fire stands" : "the fire falls")}, fire damage {h.fire:0}, his kills {h.kills}";
+                            ok = ((string)rule["expect"] == "holds") == h.held;
+                            break;
+                        }
                         case "balanced-wood":
                         case "camps-joined":
                         {

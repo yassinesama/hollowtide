@@ -45,6 +45,10 @@ Every bot keeps these, whatever its plan or dials say, and a search ranks any pl
 - grove: "the strong bot didn't pay attention to the tree regrow and to the max amount of lumberjack around a place". Every lumber camp has about 4 trees of its own in reach (3.5 or more: his own camps in the game that held 5 nights have 3.5) (a tree two camps reach counts half to each; a bare tree counts, it grows back), and none stands on a grove cut bare. A camp that cannot have that within 12 m is not built.
 - stone: from night 7 or 8 stone is a must (wood arrows weak, stone arrows strong, drakes that burn wood). From the first night a monster that burns wood comes, at its dusk no wooden wall stands, every tower that has a stone step has taken it (the arrow tower has none), and half the towers or more shoot stone ammo.
 
+## Concepts (his 22 Nov design: "each concept is a function")
+
+Each piece of game knowledge is one named function the plan bot runs in its loop, switched on or off by a flag in the bot's file ("concepts": {"upgrade": true, ...}), so a bot can play like a player who does not know it. The sixteen, in loop order: rebuild, repair, upgrade, grow, spare, counter, aim, stone, stonearrows, junctions, overflow, belts, camps, depot, sight, offroad (PlanBot.Concepts says what each does). Each logs what it does with its name ("[repair] ..."). make bots-concepts PLAN=<bot> [CONCEPT=<one>] plays the bot, then the bot with each concept off, and prints the nights held with and without it plus its test: it acted with it on, and never with it off. PLAN_OFF=<concept> switches one off for a single run.
+
 ## How
 
 - Build it as dials plus rules (one bot, its numbers in a plan file like strong.json), never positions typed for one map. Every rule reads the map (trees, roads, gaps, plateaus) and the waves.

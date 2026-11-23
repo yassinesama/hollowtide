@@ -1,13 +1,16 @@
 """Plain words of the brain's nodes. A tooltip is "what it is||one tiny example". Read by brain.py."""
 NEW = " Not used yet: the saved brain was trained before this was measured."
 
+# a choice renamed in the code: a brain saved before still speaks the old name
+RENAMED = {"need:towers": "need:damage", "acted:need:towers": "acted:need:damage", "spots:towers": "spots:damage"}
+
 ITEMS = {"wood": "wood", "stone": "stone", "iron_ore": "iron ore", "coal": "coal", "copper": "copper", "silver": "silver", "iron": "iron",
          "plank": "planks", "block": "stone blocks", "arrow": "arrows", "skull": "skulls", "stone_arrow": "stone arrows",
          "iron_arrow": "iron arrows", "stick": "sticks", "stone_point": "stone points", "arrow_bundle": "arrow bundles"}
 
 # what the brain can choose: the base's needs, then the hero's choices. name -> (plain name, what the script then does||example)
 NEEDS = {
-    "towers": ("Add damage for tonight", "The bot closes the biggest gap in damage for the coming night. A script picks the cheapest way: today a new tower of the best kind, later also an upgrade.||25 is missing against a crowd: it picks the tower that hits crowds best for its price."),
+    "damage": ("Add damage for tonight", "The bot closes the biggest gap in damage for the coming night. A script picks the cheapest way: today a new tower of the best kind, later also an upgrade.||25 is missing against a crowd: it picks the tower that hits crowds best for its price."),
     "supply": ("Feed a starving line", "Adds one lumber camp to a belt whose towers shoot more wood than its camps bring.||Towers use 60 wood a minute and the camps bring 40: one more camp joins that belt."),
     "walls": ("Build a wall", "Builds a wall across the monsters' road, where towers can shoot what it stops.||8 m of wall, 10 m from a tower that reaches 20 m."),
     "income": ("Add a lumber camp", "Builds one more lumber camp for the base's own pile, in a safe place with trees.||A camp by 4 trees of its own, with a belt to the fire."),
@@ -111,7 +114,7 @@ SINGLES = {
 }
 # how far each base choice is answered: key -> (name after the choice, what||example)
 MET = {
-    "towers": ("share of tonight's damage already covered", "Of the damage needed tonight, the share the towers can already do, for the kind that is worst covered.||50 damage a second needed and 25 ready reads 0.5."),
+    "damage": ("share of tonight's damage already covered", "Of the damage needed tonight, the share the towers can already do, for the kind that is worst covered.||50 damage a second needed and 25 ready reads 0.5."),
     "supply": ("wood brought against used on the worst belt", "On the belt that does worst: wood brought, divided by wood its towers use.||20 brought and 40 used reads 0.5."),
     "walls": ("a wall already helps", "Does a wall stand across the road where a tower can shoot?||Yes reads 1, no reads 0."),
     "income": ("wood made against used", "All the wood the base makes, divided by all the wood its towers use.||40 made and 20 used reads 2."),

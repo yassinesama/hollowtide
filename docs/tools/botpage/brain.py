@@ -11,7 +11,7 @@ import pathlib
 import re
 
 import reward
-from words import COVER_KINDS, HERO_DO, ITEM_MEASURES, ITEMS, MET, NEEDS, NEW, PLACE_MEASURES, PLACES, SINGLES
+from words import COVER_KINDS, HERO_DO, ITEM_MEASURES, ITEMS, MET, NEEDS, NEW, PLACE_MEASURES, PLACES, RENAMED, SINGLES
 from kit import DOWN, ECON, FACTS, NET, SCRIPT, UP, chip, chips, tabs, tip
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -37,7 +37,7 @@ THEME = {g[0]: g[2] for g in GROUPS}
 
 
 def out_words(name):
-    """Plain name and what it does, for a choice such as need:towers or hero:wall."""
+    """Plain name and what it does, for a choice such as need:damage or hero:wall."""
     kind, _, key = name.partition(":")
     table = NEEDS if kind == "need" else HERO_DO
     return table.get(key, (name.replace(":", " "), "A choice the brain can rank."))
@@ -121,9 +121,10 @@ class Model:
         for k, v in d["mean"].items():
             if "|" not in k:
                 h, i = k.split("<", 1)
+                i = RENAMED.get(i, i)
                 self.hin[(h, i)] = v
                 continue
-            o, i = k.split("|", 1)
+            o, i = (RENAMED.get(x, x) for x in k.split("|", 1))
             if o not in self.outs:
                 self.outs.append(o)
             if re.fullmatch(r"h\d+", i):

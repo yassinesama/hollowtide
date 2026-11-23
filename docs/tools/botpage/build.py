@@ -42,7 +42,7 @@ CSS_EXTRA = """
 .jump { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; } .jump a { background:#4b8fc9; color:#fff; border-radius:999px; padding:5px 14px; font-size:15px; font-weight:700; text-decoration:none; }
 .nline { display:grid; grid-template-columns:34px repeat(3,0.9fr) 1.2fr 1fr 1.2fr 0.9fr; gap:4px 12px; align-items:end; background:#14171c; border-radius:8px; padding:6px 10px; margin-top:6px; box-sizing:border-box; }
 .nline .c { min-width:0; font-size:15px; } .nline .lab { display:block; font-size:12px; color:#aab2bc; } .nline .nn { font-size:26px; font-weight:800; line-height:1; align-self:center; } .nline .no { color:#8b939d; }
-.nline .tw { white-space:nowrap; margin-right:8px; } .nline img { vertical-align:-6px; } .nline > .pop { left:0; right:auto; width:min(520px, 100%); box-sizing:border-box; }
+.nline .fired { display:block; color:#aab2bc; font-size:12px; } .nline .tw { white-space:nowrap; margin-right:8px; } .nline img { vertical-align:-6px; } .nline > .pop { left:0; right:auto; width:min(520px, 100%); box-sizing:border-box; }
 .dot { display:inline-block; width:12px; height:12px; border-radius:50%; border:2px solid; margin-right:4px; box-sizing:border-box; }
 .night .top { flex-wrap:wrap; } .chips .tip { max-width:100%; } .chip { white-space:normal; overflow-wrap:anywhere; } .grp > * { min-width:0; }
 @media (min-width:1001px) { .chips { position:relative; } .chips > .tip { position:static; } .chips > .tip > .pop { left:0; right:auto; width:min(420px, 100%); } }
@@ -261,6 +261,10 @@ def night_line(p, n, last):
         means = "over" in row          # newer curves: means over the test games; older ones kept the first game only
         num = lambda v: f"{v:,.0f}" if v >= 100 or v == int(v) else f"{v:,.1f}"
         towers = " ".join(f'<span class="tw">{icon(k)} {num(c)}</span>' for k, c in row["towersByKind"].items()) or "none"
+        fired = row.get("towersThatFiredByKind")
+        if fired is not None and row["towersByKind"]:
+            towers += f'<small class="fired">{num(sum(fired.values()))} fired</small>'
+            pop.append(f"Towers that shot at least once: {num(sum(fired.values()))}. The longest a tower stood empty: {num(row['towerEmptySecondsWorst'])} s. Sawmills at dusk: {num(row['sawmillsAtDusk'])}.")
         names = ", ".join(f'{num(c)} {BUILDINGS.get(k, {}).get("displayName", k).lower()}' for k, c in row["towersByKind"].items()) or "no tower"
         weapons = ", ".join(f'{k.replace("hero_", "").replace("_", " ")} {v:,.0f}' for k, v in row["heroDamageByWeapon"].items()) or "none"
         fell = row["held"] == 0 if means else fell
@@ -276,7 +280,7 @@ def night_line(p, n, last):
     wood = f'{p["woodLeft"]:.0f}' if last and "woodLeft" in p else "not recorded"
     if row and "woodAtNightfall" in row:
         wood = num(row["woodAtNightfall"])
-        pop.append(f"Wood in the pile when the night began, mean of the everything together games; at the dawn after: {num(row['woodAtDawnAfter'])}.")
+        pop.append(f"Wood in the pile when the night began, mean of the everything together games" + ("." if last else f"; at the dawn after: {num(row['woodAtDawnAfter'])}."))
     elif last:
         pop.append("Wood: in the pile when this last night began, mean of the base alone games. It is not the wood left after the fight.")
     else:
@@ -313,6 +317,9 @@ def curve_block(path):
     camp = last.get("campFirst")
     if camp:
         info.append((f'Lumber camp wanted first: {camp["passes"]} of {camp["of"]} games', "Your rule: in the first seconds of day 1 the bot should want a lumber camp most. One line per test game: " + html.escape("; ".join(camp["asks"])) + ".", DONE if camp["passes"] == camp["of"] else STOP))
+    saws = [(lab, last[k + "FirstSawmill"]) for k, lab, _ in KINDS if k + "FirstSawmill" in last]
+    if saws:
+        info.append(("First sawmill", "When the first sawmill stood, one per test game. " + ". ".join(f"{lab}: {html.escape(', '.join(v))}" for lab, v in saws) + "."))
     if paused:
         info.insert(0, (f'Paused at round {paused["atRound"]}', html.escape(paused["why"]), STOP))
     result = d.get("result") or ""

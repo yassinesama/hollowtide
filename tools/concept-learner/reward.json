@@ -1,5 +1,5 @@
 {
- "version": "2026-11-23 night g: as f; every building is charged a share of its price, as towers already were (walls, camps, sawmills, anything built); and wood brought in is now counted as lost earnings against the best a day can bring, so a late first camp costs points",
+ "version": "2026-11-23 night h: as g, with lost earnings counting for more (a steeper slope and a higher cap, so an early camp is clearly worth it)",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -220,12 +220,12 @@
    "key": "lost-earnings",
    "name": "lost earnings",
    "plain": "Costs up to {most} points a day for wood that was not earned because camps came late or were missing.",
-   "what": "Building camps as early as possible brings more wood later. Each day, the wood that reached the pile is compared with the best that day can bring (a game where the bots' scripts build only camps, from the first second). The wood missing costs points, so each second a first camp is late costs a little. The cap is under what covering tonight's wave pays, so it never pays to starve the night to chase wood.",
+   "what": "Building camps as early as possible brings more wood later. Each day, the wood that reached the pile is compared with the best that day can bring (a game where the bots' scripts build only camps, from the first second). The wood missing costs points, so each second a first camp is late costs a little. Holding the night and keeping the fire untouched pay far more than this can cost, so it never pays to starve the night to chase wood.",
    "points": "a point per {per} wood missing against the day's best, up to {most}",
    "numbers": {
-    "per": 15
+    "per": 8
    },
-   "most": 55,
+   "most": 100,
    "sign": "costs",
    "when": "every night played, for the day before it",
    "inputs": [

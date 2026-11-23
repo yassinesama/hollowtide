@@ -70,7 +70,8 @@ namespace Hollowtide.ConceptLearner
                         {
                             var h = Bench.HeroAlone(content);
                             measured = $"the hero alone on night {rule["night"]}: {(h.held ? "the fire stands" : "the fire falls")}, fire damage {h.fire:0}, his kills {h.kills}";
-                            ok = ((string)rule["expect"] == "holds") == h.held;
+                            string want = (string)rule["expect"];   // "holds", "holds, not clean" (the fire stands but is hurt), or "fails"
+                            ok = want == "fails" ? !h.held : want == "holds, not clean" ? h.held && h.fire > 0 : h.held;
                             break;
                         }
                         case "balanced-wood":

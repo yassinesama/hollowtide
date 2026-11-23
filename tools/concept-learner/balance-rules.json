@@ -84,7 +84,7 @@
   "way": "BENCH",
   "measure": "hero-alone",
   "night": 1,
-  "expect": "holds",
-  "what": "night 1 as the content has it, the hero alone (no tower, nothing built): the fire stands. Nights 2 and 3: the same, to add when their waves exist; nights 4 and 5: the hero alone does not hold; from night 6 (the ox) the hero alone fails and the towers alone fail, both together hold"
+  "expect": "holds, not clean",
+  "what": "night 1 as the content has it, the hero alone (no tower, nothing built): the fire stands but is hurt (the pressure to build, since its damage is permanent). Each early night gets this pair on the same wave: the card's towers alone win clean and one fewer loses; the hero alone holds but not clean. Nights 4 and 5: the hero alone fails. From night 6: each alone fails, both together hold. (Decided for him by design, 23 Nov, to review.)"
  }
 ]

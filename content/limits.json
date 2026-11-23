@@ -4,6 +4,8 @@
   "burnSecondsWood": 10,
   "_nightWorkSlow": "22 Nov (his rule, card night-repair): repair and rebuild at night take this many times longer than by day (sim rules 101; 1 when absent)",
   "nightWorkSlow": 12,
+  "_rampSideStepMetres": "22 Nov (his rule, card level1-slope: 'It can step off a ramp side if close enough so it's not too high. Make it respect normal physics. Same for the belts'): a walker or a belt may leave a ramp over its side where the step down is this many metres or less (sim rules 102; 0 when absent, sides shut)",
+  "rampSideStepMetres": 1,
   "_rampSurcharge": "20 Nov (his pick B): a building over a ramp tile pays an extra in this item, this percent of its whole price's count rounded up, at least the min (sim rules 92; the rules default to these values when absent, written here so he can tune them)",
   "rampSurchargeItem": "stone",
   "rampSurchargePct": 20,

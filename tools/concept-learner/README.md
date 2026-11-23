@@ -1,5 +1,9 @@
 # The concept learner (23 Nov)
 
+**The method lives in docs/bot-method.md** (the architecture, his rules, the night loop, the training protocol, the reward, the balance rules, where things are). Read that first; this file only lists what is in this folder. What follows below the list is the first day's description and is partly out of date.
+
+In this folder: Chooser.cs (the situation, the network, the recorder), Learn.cs (training by rounds), Program.cs (the modes, the games, the reward), Report.cs (the test report, the advice, the films), Why.cs (why a test game was lost), Bench.cs (the tower, timed, hero and economy benches), Rules.cs and balance-rules.json (his balance rules as tests), Proof.cs and proof.sh (the standard run and its curve, kept in proofs/), chunks.sh (the try loop from kept weights), chunk.sh (one turn under the build lock), tune.sh (a row's number tried on a copy of the content), same-twice.sh (the check that training repeats bit for bit), stages.json (what may be built per stage, the night it stays on, his bar), base.json (the empty plan and the starting leanings), held.json (needs held off while a script fault is fixed). Outputs, not tracked: out/.
+
 His idea: "having the different concepts of the game understood by the bot. But then it's kind of adding a weight on it. Like what's more important between two concepts at this moment? ... So it reinforce based on concept being used and not starting from zero." (docs/DESIGN.md, "Three bots side by side").
 
 His goal since the afternoon of 23 Nov: every test game on the abbey arrives at night 9, the last winter night (holds nights 1 to 8). "Drop lane bot", "they should have all the choices", and never a total as the measure.

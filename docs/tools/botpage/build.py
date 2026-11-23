@@ -259,19 +259,26 @@ def night_line(p, n, last):
     fell = falls[0] <= n
     towers = weapons = secs = "not recorded"
     if row:
-        towers = " ".join(f'<span class="tw">{icon(k)} {c}</span>' for k, c in row["towersByKind"].items()) or "none"
-        names = ", ".join(f'{c} {BUILDINGS.get(k, {}).get("displayName", k).lower()}' for k, c in row["towersByKind"].items()) or "no tower"
+        means = "over" in row          # newer curves: means over the test games; older ones kept the first game only
+        num = lambda v: f"{v:,.0f}" if v >= 100 or v == int(v) else f"{v:,.1f}"
+        towers = " ".join(f'<span class="tw">{icon(k)} {num(c)}</span>' for k, c in row["towersByKind"].items()) or "none"
+        names = ", ".join(f'{num(c)} {BUILDINGS.get(k, {}).get("displayName", k).lower()}' for k, c in row["towersByKind"].items()) or "no tower"
         weapons = ", ".join(f'{k.replace("hero_", "").replace("_", " ")} {v:,.0f}' for k, v in row["heroDamageByWeapon"].items()) or "none"
+        fell = row["held"] == 0 if means else fell
         secs = "lost" if fell else f'{row["secondsToClear"]:.0f} s'
-        pop.append(f"The first everything together game alone: {names}; the hero killed {row['heroKills']}, the towers {row['towerKills']}; the walls took {row['wallDamage']:,.0f} damage and lost {row['piecesLost']} pieces.")
+        pop.append(f"{'Mean of the everything together games' if means else 'The first everything together game alone'}: {names}; the hero killed {num(row['heroKills'])}, the towers {num(row['towerKills'])}; "
+                   f"the walls took {row['wallDamage']:,.0f} damage and lost {num(row['piecesLost'])} pieces.")
         pop.append(f"Fire damage this night, mean of the everything together games: {row['fireDamage']:.0f}.")
-        pop.append("That game was lost, so its seconds say nothing." if fell else "Seconds: from the first monster seen to the last one dead in that game.")
+        pop.append("It was lost, so its seconds say nothing." if fell else "Seconds: from the first monster seen to the last one dead" + (", over the games that held." if means else " in that game."))
     else:
         if "towers" in p and last:
             towers = f'{p["towers"]:.0f}, base alone'
         pop.append("This older curve did not keep the towers by kind, the hero's damage or the seconds of each night.")
     wood = f'{p["woodLeft"]:.0f}' if last and "woodLeft" in p else "not recorded"
-    if last:
+    if row and "woodAtNightfall" in row:
+        wood = num(row["woodAtNightfall"])
+        pop.append(f"Wood in the pile when the night began, mean of the everything together games; at the dawn after: {num(row['woodAtDawnAfter'])}.")
+    elif last:
         pop.append("Wood: in the pile when this last night began, mean of the base alone games. It is not the wood left after the fight.")
     else:
         pop.append("Wood is only kept for the last night.")

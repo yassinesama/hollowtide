@@ -1,0 +1,123 @@
+"""Plain words of the brain's nodes. A tooltip is "what it is||one tiny example". Read by brain.py."""
+NEW = " Not used yet: the saved brain was trained before this was measured."
+
+ITEMS = {"wood": "wood", "stone": "stone", "iron_ore": "iron ore", "coal": "coal", "copper": "copper", "silver": "silver", "iron": "iron",
+         "plank": "planks", "block": "stone blocks", "arrow": "arrows", "skull": "skulls", "stone_arrow": "stone arrows",
+         "iron_arrow": "iron arrows", "stick": "sticks", "stone_point": "stone points", "arrow_bundle": "arrow bundles"}
+
+# what the brain can choose: the base's needs, then the hero's choices. name -> (plain name, what the script then does||example)
+NEEDS = {
+    "towers": ("Add damage for tonight", "The bot closes the biggest gap in damage for the coming night. A script picks the cheapest way: today a new tower of the best kind, later also an upgrade.||25 is missing against a crowd: it picks the tower that hits crowds best for its price."),
+    "supply": ("Feed a starving line", "Adds one lumber camp to a belt whose towers shoot more wood than its camps bring.||Towers use 60 wood a minute and the camps bring 40: one more camp joins that belt."),
+    "walls": ("Build a wall", "Builds a wall across the monsters' road, where towers can shoot what it stops.||8 m of wall, 10 m from a tower that reaches 20 m."),
+    "income": ("Add a lumber camp", "Builds one more lumber camp for the base's own pile, in a safe place with trees.||A camp by 4 trees of its own, with a belt to the fire."),
+    "planks": ("Build a sawmill", "Puts a sawmill next to a belt that brings wood to the base, so it makes planks.||1 belt of wood passing, 1 sawmill beside it."),
+    "repair": ("Repair by day", "Mends the most damaged building, during the day.||A wall at 50 percent of its life is mended. One at 80 percent is left alone."),
+    "rebuild": ("Rebuild what was destroyed", "Puts back buildings the monsters destroyed.||2 wall pieces fell last night: they are built again."),
+    "grow": ("Grow the fire", "Spends materials to raise the fire by one level, which allows more buildings.||Level 1 to level 2."),
+    "upgrade": ("Upgrade a tower", "Makes a standing tower one step stronger, with wood or planks to spare.||A tower on step 1 goes to step 2."),
+}
+HERO_DO = {
+    "stand": ("Hero: stand behind the wall", "The hero stands on the road just inside the wall and fights from there.||5 m behind the innermost wall."),
+    "guard": ("Hero: guard the fire", "Once a monster is past the wall, the hero stands between it and the fire.||A monster is 10 m from the fire: he stands 3 m in front of it."),
+    "back": ("Hero: step back", "The hero goes to the safe side of the fire, away from the road.||The crowd comes from the north: he stands south of the fire."),
+    "forward": ("Hero: go out on the road", "The hero goes out past the towers to hit monsters first. No wall protects him.||Towers reach 20 m: he stands just beyond that."),
+    "wall": ("Hero: fight at the wall", "The hero stands behind the wall piece where the most monsters are piled up.||6 monsters hit one piece: he fights right behind it."),
+    "carry": ("Hero: carry to a tower", "The hero takes what he holds to the tower with the fewest shots.||One tower has 2 shots left, another 30: he goes to the first."),
+    "gather": ("Hero: gather wood by hand", "By day, the hero collects wood himself and brings it to the pile.||He fills his hands, walks to the fire and empties them."),
+    "sword": ("Hero: take the sword", "The hero switches to the sword, which hits every monster close in front of him.||4 monsters in front: one swing hits all 4."),
+    "bow": ("Hero: take the bow", "The hero switches to the bow, which hits one monster from far away.||4 monsters far away: one arrow hits 1 of them."),
+}
+PLACES = {
+    "stand": ("behind the wall", "just inside the wall"),
+    "wall": ("at the wall", "right behind the wall piece with the most monsters"),
+    "guard": ("guarding the fire", "between the fire and the nearest monster"),
+    "back": ("behind the fire", "on the safe side of the fire"),
+    "forward": ("out on the road", "out on the road, past the towers"),
+}
+PLACE_MEASURES = {
+    "in-sword": ("monsters in sword reach", "How many monsters his sword could hit if he stood {where}.||6 monsters close enough reads 6."),
+    "in-bow": ("monsters in bow reach", "How many monsters his bow could reach if he stood {where}.||12 monsters near enough reads 12."),
+    "dps-sword": ("sword damage a second", "The damage his sword would do each second if he stood {where}.||Twice as many monsters close by, twice the damage."),
+    "dps-bow": ("bow damage a second", "The damage his bow would do each second if he stood {where}.||It hits 1 monster at a time, so 10 monsters there change nothing."),
+    "taken": ("damage he would take", "The damage the hero would take each second if he stood {where}.||0 means nothing can hit him there. 20 means he loses 20 life a second."),
+}
+ITEM_MEASURES = {
+    "pile": ("in the pile", "The {item} in the base's pile.||Going from 0 to 50 changes this more than going from 900 to 950."),
+    "supply": ("made against used", "The {item} made each minute, divided by what the towers shoot.||40 made and 20 used a minute reads 2. Nothing made and nothing used reads 1."),
+    "projected": ("made against used, later", "Made divided by used for {item}, once everything being built is ready.||Reads 1 today, but 2 once the new maker stands."),
+    "lands": ("minutes until orders stand", "How many minutes until what was ordered for {item} is built.||0 when nothing is on its way. 0.5 means half a minute."),
+    "covers": ("minutes the pile lasts", "How many minutes the pile of {item} lasts if the towers use more than is made.||A pile of 60, short by 20 a minute: 3 minutes. 99 means nothing is short."),
+}
+COVER_KINDS = {"single": "one target", "blast": "a blast on a crowd", "air": "flyers"}
+
+SINGLES = {
+    # the moment
+    "always": ("moment", "Its own leaning", "How much the bot likes a choice before it looks at anything.||Always reads 1, like a starting mood."),
+    "night": ("moment", "Which day it is", "The number of the day, so the bot can act differently early and late.||Day 3 reads 0.3. Day 10 reads 1."),
+    "to night": ("moment", "Time left before the night", "How long until the night starts.||10 minutes reads 1, 5 minutes reads 0.5, at night 0."),
+    "dusk": ("moment", "Minutes to the next dusk", "How many minutes until the sky turns dark.||2 minutes reads 2. At dusk and at night it reads 0."),
+    "nightfall": ("moment", "Seconds to nightfall", "How many seconds until the monsters come.||30 seconds reads 30. At night it reads 0."),
+    "fire": ("moment", "The fire's life", "How much life the fire has left. When it reaches zero the game is lost.||Full life reads 1, half reads 0.5."),
+    "hurt": ("moment", "Buildings badly hurt", "How many buildings have lost a big part of their life (under 60 percent left).||2 hurt buildings read 0.4. 5 or more read 1."),
+    # what comes
+    "runners": ("coming", "A crowd of fast small monsters tonight", "Does a crowd of fast small monsters come tonight?||Yes reads 1, no reads 0."),
+    "tank": ("coming", "A tank by the next night", "Does a very tough monster come, one that only the big bolt tower beats?||Yes, tonight or tomorrow, reads 1. No reads 0."),
+    "burners": ("coming", "Wood burners from tomorrow", "Do monsters that burn wooden walls come from tomorrow on?||Yes reads 1, no reads 0."),
+    "boss": ("coming", "A boss tonight", "Does a boss come on the coming night?||Yes reads 1, no reads 0."),
+    "crowd": ("coming", "How many monsters tonight", "How many monsters come tonight, all kinds together.||25 monsters read 0.5. 50 or more read 1."),
+    # towers and lines
+    "towers": ("towers", "Towers standing", "How many towers stand, with or without shots.||3 towers read 3."),
+    "towers:ready": ("towers", "Towers holding shots", "How many towers have something to shoot with.||3 towers, one of them empty, read 2."),
+    "towers:fighting": ("towers", "Towers shooting now", "How many towers have a monster in reach and something to shoot with.||2 of 3 towers shooting read 2."),
+    "towers:firstshot": ("towers", "Seconds until a new tower could shoot", "If a tower were ordered now, how long until it fires: walk, build, and wood arriving.||60 seconds reads 60. With 40 seconds left before night, that is too late."),
+    "lines": ("towers", "Supply lines standing", "How many belts carry wood from lumber camps to towers.||2 belts read 2."),
+    "line:balance:worst": ("towers", "Worst line: made against used", "On the belt that does worst: wood brought, divided by wood its towers use.||20 brought and 40 used reads 0.5: its towers will run dry."),
+    "line:balance:mean": ("towers", "Average line: made against used", "Wood brought divided by wood used, averaged over all belts to towers.||One belt at 0.5 and one at 1.5 read 1."),
+    "line:full:worst": ("towers", "Worst line: share of towers full", "On the belt that does worst: the share of its towers that are full of shots.||1 full tower out of 2 reads 0.5."),
+    "line:full:mean": ("towers", "Average line: share of towers full", "The share of towers full of shots, averaged over all belts to towers.||One belt with all full and one with none read 0.5."),
+    "line:stuck:worst": ("towers", "Worst line: share of makers blocked", "On the belt that does worst: the share of camps standing idle because the belt is full.||1 idle camp out of 2 reads 0.5."),
+    "line:stuck:mean": ("towers", "Average line: share of makers blocked", "The share of camps idle because the belt is full, averaged over all belts to towers.||One belt with 1 idle camp of 2 and one with none idle read 0.25."),
+    # last night
+    "night:empty:worst": ("lastnight", "Longest a tower stood empty", "The longest time one tower had nothing to shoot, this night or the last.||40 seconds empty reads 40."),
+    "night:empty:mean": ("lastnight", "Average time towers stood empty", "How long towers had nothing to shoot, on average, this night or the last.||One tower 0 seconds and one 20 seconds read 10."),
+    "night:ammo": ("lastnight", "Items the towers shot", "How many items (wood, arrows) the towers shot, this night or the last.||60 items read 60."),
+    "night:dealt": ("lastnight", "Damage the towers dealt", "How much damage all towers did, this night or the last.||Two towers with 500 each read 1,000."),
+    "night:walls:taken": ("lastnight", "Damage the walls took", "How much damage the walls took, this night or the last.||Two pieces hit for 400 each read 800."),
+    "night:walls:lost": ("lastnight", "Wall pieces lost", "How many wall pieces were destroyed, this night or the last.||3 pieces gone read 3."),
+    "night:repair": ("lastnight", "What repairs cost", "What the day's repairs cost, in wood, planks and stone together.||20 wood and 5 planks read 25."),
+    "night:hero:dealt": ("lastnight", "Damage the hero dealt", "How much damage the hero did, this night or the last.||10 hits of 20 read 200."),
+    # the planner
+    "plan:camps": ("plan", "Camps still worth adding today", "A small calculation says how many more lumber camps pay off before tonight.||2 more camps read 2."),
+    "plan:camp:net": ("plan", "What one more camp nets before the night", "The wood one more camp would bring before tonight, after paying for it.||Brings 120, costs 80: reads 40. Below 0 means too late."),
+    "plan:towers:best": ("plan", "Fed towers reachable with the best plan", "How many towers could stand with shots tonight, if the right camps are added.||4 towers read 4."),
+    "plan:towers:none": ("plan", "Fed towers reachable with no more camps", "How many towers could stand with shots tonight, with no new camp.||3 towers read 3. If the best plan gives 4, camps are worth 1 tower."),
+    # the hero now
+    "hero:life": ("hero", "The hero's life", "How much life the hero has left.||100 life points read 100."),
+    "hero:sword": ("hero", "Sword in hand", "Does the hero hold his sword?||Sword reads 1, bow reads 0."),
+    "hero:in-sword": ("hero", "Monsters in his sword's reach", "How many monsters his sword can hit from where he stands.||4 close monsters read 4."),
+    "hero:in-bow": ("hero", "Monsters in his bow's reach", "How many monsters his bow can reach from where he stands.||12 monsters read 12."),
+    "hero:nearest-to-fire": ("hero", "How close a monster is to the fire", "How far the nearest monster is from the fire, in metres.||8 means one is 8 m away. 99 means there is none."),
+    "hero:to-nearest": ("hero", "His distance to that monster", "How far the hero is from the monster nearest the fire, in metres.||5 means 5 m. 99 means there is none."),
+    "hero:to-fire": ("hero", "His distance to the fire", "How far the hero is from the fire, in metres.||12 means 12 m."),
+    "hero:dps:sword": ("hero", "Sword damage a second, here", "The damage his sword would do each second where the monsters are now.||3 monsters close together take 3 times the damage of 1."),
+    "hero:dps:bow": ("hero", "Bow damage a second, here", "The damage his bow would do each second where the monsters are now.||It hits 1 monster at a time."),
+    "hero:past-wall": ("hero", "A monster is past the wall", "Has a walking monster got past the innermost wall?||Yes reads 1, no reads 0."),
+    "hero:carrying": ("hero", "Items in his hands", "How many items the hero carries.||6 wood reads 6."),
+    "hero:room": ("hero", "Room left in his hands", "How many more items the hero can pick up.||He holds 6 and can hold 10: reads 4."),
+    "tower:emptiest:shots": ("hero", "Shots in the emptiest tower", "How many shots the emptiest tower has left.||2 shots read 2. With no tower it reads 0."),
+    "tower:emptiest:walk": ("hero", "His walk to the emptiest tower", "How many seconds the hero needs to walk to the emptiest tower.||5 seconds read 5. 99 means there is no tower."),
+    "wood:near:walk": ("hero", "His walk to the nearest wood", "How many seconds the hero needs to walk to wood he can pick by hand.||4 seconds read 4. 99 means there is none."),
+}
+# how far each base choice is answered: key -> (name after the choice, what||example)
+MET = {
+    "towers": ("share of tonight's damage already covered", "Of the damage needed tonight, the share the towers can already do, for the kind that is worst covered.||50 damage a second needed and 25 ready reads 0.5."),
+    "supply": ("wood brought against used on the worst belt", "On the belt that does worst: wood brought, divided by wood its towers use.||20 brought and 40 used reads 0.5."),
+    "walls": ("a wall already helps", "Does a wall stand across the road where a tower can shoot?||Yes reads 1, no reads 0."),
+    "income": ("wood made against used", "All the wood the base makes, divided by all the wood its towers use.||40 made and 20 used reads 2."),
+    "planks": ("not measured yet", "The scripts do not measure this one yet.||It reads 0 whatever happens."),
+    "repair": ("share of buildings in good shape", "The share of our buildings that are not badly hurt.||9 good ones out of 10 read 0.9."),
+    "rebuild": ("share of buildings standing", "The share of our buildings that still stand.||9 standing out of 10 read 0.9."),
+    "grow": ("nothing to pay for now", "Can the fire be grown right now?||It can: reads 0. It cannot: reads 1."),
+    "upgrade": ("share of towers fully upgraded", "The share of towers already at their last step.||1 of 4 towers reads 0.25."),
+}

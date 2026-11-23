@@ -62,5 +62,19 @@ namespace Hollowtide.Sim.Tests.Game
             sim.World.Buildings.TryResolve(fire, out int s);
             Assert.Equal(sim.World.Buildings.items[s].MaxHp, sim.World.Buildings.items[s].Hp);
         }
+
+        /// <summary>23 Nov (map: with no day heal a fire hurt on night 1 held the tutorial's repair step, "nothingHurt", for good): a hurt fire alone is not "something hurt"; a hurt tower is.</summary>
+        [Fact]
+        public void A_hurt_fire_alone_does_not_hold_the_repair_lesson()
+        {
+            var (sim, fire, tower) = Make();
+            Hurt(sim, fire);
+            Assert.False(sim.SomethingHurt());
+            Hurt(sim, tower);
+            Assert.True(sim.SomethingHurt());
+            var (old, oldFire, _) = Make(World.RulesFireNoMend - 1);
+            Hurt(old, oldFire);
+            Assert.True(old.SomethingHurt());   // before: the fire counted, it could be repaired
+        }
     }
 }

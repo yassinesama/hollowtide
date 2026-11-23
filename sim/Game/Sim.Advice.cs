@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using Hollowtide.Core;
@@ -66,7 +67,10 @@ namespace Hollowtide.Game
             events.Add((int)EventType.AdviceFired, which, side, 0, 0, at);
         }
 
-        /// <summary>19 Nov night (content, the repair lesson): a wall or gate piece, tower or building below full health, or a ruin.</summary>
+        /// <summary>
+        /// 19 Nov night (content, the repair lesson): a wall or gate piece, tower or building below full health, or a ruin. From rules 105 the
+        /// fire is left out: nothing mends it, so a hurt fire would hold the repair lesson for good (map, 23 Nov).
+        /// </summary>
         internal bool SomethingHurt()
         {
             var w = World.Walls;
@@ -76,6 +80,7 @@ namespace Hollowtide.Game
             {
                 if (!b.IsAlive(i)) continue;
                 ref readonly Building x = ref b.items[i];
+                if (x.Id == hearthfireId && World.Rules >= World.RulesFireNoMend) continue;   // it cannot be repaired
                 if (x.Wrecked || (x.Hp < x.MaxHp && !x.Rising)) return true;
             }
             return false;

@@ -1,3 +1,4 @@
+#nullable enable
 using Hollowtide.Core;
 
 namespace Hollowtide.Game

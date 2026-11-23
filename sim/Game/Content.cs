@@ -865,6 +865,11 @@ namespace Hollowtide.Game
                 DaySeconds = J.F(s, "daySeconds", 120), DuskSeconds = J.F(s, "duskSeconds", 20), NightSeconds = J.F(s, "nightSeconds", 120),
                 NightsPerSeason = J.I(s, "nightsPerSeason", 3),
             };
+            // 23 Nov, rules 108: each day's own length, and what comes past the list
+            if (s["daySecondsByNight"] is JArray byNight) foreach (var d in byNight) g.Calendar.DaySecondsByNight.Add((float)d);
+            string after = J.S(s, "daySecondsAfterList") ?? "repeat";
+            if (after != "repeat" && after != "last") throw new ContentException($"seasons.json: daySecondsAfterList \"{after}\" (repeat or last)");
+            g.Calendar.DaySecondsRepeat = after == "repeat";
             var seasonsObj = s["seasons"] as JObject ?? new JObject();
             var order = new List<string>();
             if (s["order"] is JArray ord) foreach (var o in ord) order.Add((string)o);

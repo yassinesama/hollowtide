@@ -516,7 +516,7 @@ namespace Hollowtide.Game
         int PhaseTicks(Phase p)
         {
             var c = Content.Calendar;
-            float sec = p == Phase.Day ? c.DaySeconds * Season.DayScale : p == Phase.Dusk ? c.DuskSeconds : NightOf(day)?.MaxSeconds > 0 ? NightOf(day).MaxSeconds : c.NightSeconds * Season.NightScale;
+            float sec = p == Phase.Day ? (World.Rules >= World.RulesDayByNight && c.DaySecondsBefore(day) is float byNight ? byNight : c.DaySeconds * Season.DayScale) : p == Phase.Dusk ? c.DuskSeconds : NightOf(day)?.MaxSeconds > 0 ? NightOf(day).MaxSeconds : c.NightSeconds * Season.NightScale;
             if (p == Phase.Night && World.Rules >= World.RulesNightClear && !Guided)   // 16 Nov, rules 19: the night lasts until cleared, the cap at most
                 sec = NightOf(day)?.MaxSeconds > 0 ? Math.Min(NightOf(day).MaxSeconds, Content.NightCapSeconds) : Content.NightCapSeconds;
             return Math.Max(1, (int)Math.Round(sec * SimTime.TicksPerSecond));

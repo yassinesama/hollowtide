@@ -23,6 +23,20 @@ namespace Hollowtide.Game
     {
         public float DaySeconds = 120, DuskSeconds = 20, NightSeconds = 120;
         public int NightsPerSeason = 3;
+        /// <summary>
+        /// 23 Nov, rules 108 (seasons.json "daySecondsByNight", "daySecondsAfterList"): the day before night n lasts DaySecondsByNight[n - 1]
+        /// seconds; past the list's end it starts again (DaySecondsRepeat) or keeps its last length. Empty: DaySeconds times the season's dayScale.
+        /// </summary>
+        public readonly List<float> DaySecondsByNight = new List<float>();
+        public bool DaySecondsRepeat;
+
+        /// <summary>Rules 108: the length of the day before this night from the list (null with no list).</summary>
+        public float? DaySecondsBefore(int night)
+        {
+            if (DaySecondsByNight.Count == 0) return null;
+            int i = Math.Max(1, night) - 1;
+            return DaySecondsByNight[DaySecondsRepeat ? i % DaySecondsByNight.Count : Math.Min(i, DaySecondsByNight.Count - 1)];
+        }
         public readonly List<SeasonConfig> Seasons = new List<SeasonConfig>();
         public int TotalNights => NightsPerSeason * Math.Max(1, Seasons.Count);
     }

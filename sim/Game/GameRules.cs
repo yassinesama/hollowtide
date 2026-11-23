@@ -1,3 +1,4 @@
+#nullable enable
 namespace Hollowtide.Game
 {
     /// <summary>

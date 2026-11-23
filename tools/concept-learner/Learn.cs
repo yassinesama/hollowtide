@@ -12,8 +12,8 @@ namespace Hollowtide.ConceptLearner
     /// <summary>
     /// The learning, the same shape as tools/learner (the cross-entropy method): a bell curve over every weight, each generation a
     /// population drawn from it plays the same fresh seeds, the curve moves to the best quarter. The difference is what it starts from and
-    /// what it chooses: it starts as the lane bot (every concept lane knows on) and only chooses when each concept runs, so it begins
-    /// where a good player is, not from zero. State in out/state.json, so training goes in chunks of a few minutes.
+    /// what it chooses: every concept the plan bot has (no plan of moves underneath since 23 Nov, his "drop lane bot"), each on or off by the situation; it begins
+    /// with every concept leaning on. State in out/state.json, so training goes in chunks of a few minutes.
     /// </summary>
     public static class Learn
     {
@@ -25,9 +25,9 @@ namespace Hollowtide.ConceptLearner
             public double[] Mean, Spread, BestW;
             public JArray History = new JArray();
 
-            public static State Load(PlanBot.Plan lane)
+            public static State Load(PlanBot.Plan basePlan)
             {
-                var start = Policy.Start(lane);
+                var start = Policy.Start(basePlan);
                 var s = new State { Mean = start, Spread = Enumerable.Repeat(0.5, start.Length).ToArray(), BestW = null };
                 if (!File.Exists(StateFile)) return s;
                 var j = JObject.Parse(File.ReadAllText(StateFile));
@@ -57,9 +57,9 @@ namespace Hollowtide.ConceptLearner
         {
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
             int pop = int.Parse(a.GetValueOrDefault("pop", "16")), seedsPer = int.Parse(a.GetValueOrDefault("seeds", "4"));
-            int nights = int.Parse(a.GetValueOrDefault("nights", "7"));
-            var lane = PlanBot.Plan.Read(Games.Lane);
-            var st = State.Load(lane);
+            int nights = int.Parse(a.GetValueOrDefault("nights", "9"));
+            var basePlan = PlanBot.Plan.Read(Games.Base);
+            var st = State.Load(basePlan);
             int elite = Math.Max(2, pop / 4);
             var watch = Stopwatch.StartNew();
             Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} concepts x {Situation.Size} parts of the situation), {pop} choosers x {seedsPer} seeds, {minutes} min");
@@ -78,7 +78,7 @@ namespace Hollowtide.ConceptLearner
                     for (int i = 0; i < w.Length; i++) w[i] = st.Mean[i] + st.Spread[i] * Gauss(rnd);
                     cands.Add(w);
                 }
-                var plans = cands.Select(w => new Policy(w).Into(lane)).ToList();
+                var plans = cands.Select(w => new Policy(w).Into(basePlan)).ToList();
                 var jobs = cands.SelectMany((_, ci) => seeds.Select(s => (ci, s))).ToList();
                 var outs = new Tournament.GameResult[jobs.Count];
                 Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play(content, plans[jobs[k].ci], jobs[k].s, nights));

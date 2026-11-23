@@ -1,15 +1,23 @@
 #!/bin/bash
-# Several training chunks in a row, each queuing on the build lock on its own (so a build or a test run gets its turn between them),
-# then an eval. Usage: bash tools/concept-learner/chunks.sh <chunks> [minutes each]. touch tools/concept-learner/out/stop ends it after the chunk under way.
+# Training with no end: a chunk, then the test games (a new record is written to out/records.log and re-filmed into his Replays), again
+# and again. Each chunk queues on the build lock on its own, so a build, a test run or the brute force learner gets its turn between them.
+# It ends when every test game holds nights 1 to 8 (arrives at night 9, his goal of 23 Nov), or when tools/concept-learner/out/stop exists.
+# Usage: bash tools/concept-learner/chunks.sh [minutes each]
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-n="${1:?how many chunks}"; minutes="${2:-4}"
+minutes="${1:-4}"
 rm -f "$here/out/stop"
-for i in $(seq 1 "$n"); do
+i=0
+while true; do
   [ -f "$here/out/stop" ] && { echo "$(date +%H:%M:%S) stop file: ending"; break; }
-  echo "$(date +%H:%M:%S) chunk $i of $n"
+  i=$((i + 1))
+  echo "$(date +%H:%M:%S) chunk $i"
   make -C "$root" concept-learner-chunk ARGS="train --minutes $minutes" 2>&1 | grep -E "generation|chunk|failed|error"
+  make -C "$root" concept-learner-chunk ARGS="eval" 2>&1 | grep -E "falls on|NEW RECORD|films:|failed|error"
+  if python3 -c "import json,sys; sys.exit(0 if min(json.load(open('$here/out/record.json'))['held']) >= 8 else 1)" 2>/dev/null; then
+    echo "$(date +%H:%M:%S) goal reached: every test game holds nights 1 to 8"
+    break
+  fi
   sleep 20
 done
-make -C "$root" concept-learner-chunk ARGS="eval" 2>&1 | grep -v "build lock"

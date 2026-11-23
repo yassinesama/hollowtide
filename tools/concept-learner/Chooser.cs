@@ -14,7 +14,10 @@ namespace Hollowtide.ConceptLearner
     /// </summary>
     public static class Situation
     {
-        public static readonly (string Name, string What)[] Parts =
+        /// <summary>The building roles counted as parts of the situation, from the rules' own list (towers have their own part), so a new role arrives by itself.</summary>
+        static readonly BuildingRole[] Roles = Enum.GetValues(typeof(BuildingRole)).Cast<BuildingRole>().Where(r => r != BuildingRole.Plain && r != BuildingRole.Tower).ToArray();
+
+        public static readonly (string Name, string What)[] Parts = new (string Name, string What)[]
         {
             ("always", "a constant: the concept's own leaning, whatever the situation"),
             ("night", "the day number, 1 to 10 as 0.1 to 1"),
@@ -28,8 +31,9 @@ namespace Hollowtide.ConceptLearner
             ("runners", "a crowd of fast small monsters comes tonight"),
             ("burners", "monsters that burn wood come from tomorrow on"),
             ("boss", "a boss comes on the next night"),
-        };
+        }.Concat(Roles.Select(r => (r.ToString().ToLowerInvariant(), $"buildings of the {r.ToString().ToLowerInvariant()} kind standing, 10 as 1"))).ToArray();
         public static int Size => Parts.Length;
+
 
         /// <summary>The situation now. Pure: the same game at the same tick gives the same numbers.</summary>
         public static double[] Read(Sim sim)
@@ -37,11 +41,13 @@ namespace Hollowtide.ConceptLearner
             var st = sim.State; var t = sim.Content.Tables;
             double Log(string item) { int i = st.ItemIndex(item); return i < 0 ? 0 : Math.Log(1 + Math.Max(0, st.PileByItem[i])) / Math.Log(1001); }
             int towers = 0, hurt = 0;
+            var byRole = new int[Roles.Length];
             for (int s = 0; s < st.Buildings.High; s++)
             {
                 if (!st.Buildings.IsAlive(s)) continue;
                 var b = st.Buildings.Items[s];
                 if (!b.Wrecked && st.IsTower(b)) towers++;
+                if (!b.Wrecked) { int r = Array.IndexOf(Roles, st.BuildingKindOf(b).Role); if (r >= 0) byRole[r]++; }
                 if (b.Wrecked || (b.MaxHp > 0 && b.Hp / b.MaxHp < SenseRules.RepairBelow)) hurt++;
             }
             int day = st.Clock.Day;
@@ -57,7 +63,7 @@ namespace Hollowtide.ConceptLearner
                 SenseRules.RunnerNight(sim, day) ? 1 : 0,
                 day >= SenseRules.BurnNight(sim) - 1 ? 1 : 0,
                 st.NextNight.Any(g => g.Boss && g.Count > 0) ? 1 : 0,
-            };
+            }.Concat(byRole.Select(n => Math.Min(1.0, n / 10.0))).ToArray();
         }
 
         /// <summary>The situation in a few words, for the advice table: which buckets this moment falls in.</summary>
@@ -77,7 +83,7 @@ namespace Hollowtide.ConceptLearner
 
     /// <summary>
     /// The chooser: a weight per concept per part of the situation. A concept runs when its score (the weights times the situation,
-    /// summed) is above zero. It starts as the lane bot: the concepts lane knows lean +1, the others -1, every other weight 0; learning
+    /// summed) is above zero. It starts from the base file: a concept it knows leans +1, one it turns off -1, every other weight 0; learning
     /// moves the weights from there.
     /// </summary>
     public sealed class Policy

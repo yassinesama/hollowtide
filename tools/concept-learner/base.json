@@ -1,0 +1,9 @@
+{
+ "name": "concept-learner",
+ "wait": 40,
+ "growWait": 120,
+ "ahead": 4,
+ "growFrom": 4,
+ "concepts": {},
+ "moves": []
+}

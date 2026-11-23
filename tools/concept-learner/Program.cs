@@ -49,7 +49,8 @@ namespace Hollowtide.ConceptLearner
     public static class Games
     {
         public const string Map = "abbey";
-        public static string Lane => Path.Combine(Program.Root(), "tools", "headless", "bots", "lane.json");
+        /// <summary>The base the chooser drives: no moves of its own, every concept known (tools/concept-learner/base.json); the chooser alone decides what is done.</summary>
+        public static string Base => Path.Combine(Program.Here(), "base.json");
         static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>();
 
         public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null)

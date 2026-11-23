@@ -150,7 +150,8 @@ namespace Hollowtide.ConceptLearner
             return n;
         }
 
-        public const int Hidden = 12;
+        /// <summary>Hidden units: 12 by default; --hidden N for a run that measures another size (the names of the weights follow it).</summary>
+        public static int Hidden = 12;
         static int S => Situation.Size;
         static int C => Concepts.Length;
         static int InAt => C * S;

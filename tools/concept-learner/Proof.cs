@@ -36,9 +36,9 @@ namespace Hollowtide.ConceptLearner
                 {
                     ["content"] = a.GetValueOrDefault("content-commit", Program.ContentStamp(content)), ["code"] = a.GetValueOrDefault("code", "working tree"),
                     ["stage"] = Games.Stage, ["allow"] = Games.Stages["stages"][Games.Stage]["allow"], ["campCap"] = Policy.CampCap, ["reward"] = Games.RewardVersion,
-                    ["population"] = int.Parse(a.GetValueOrDefault("pop", "48")), ["seedsPerRound"] = int.Parse(a.GetValueOrDefault("train-seeds", "3")),
+                    ["hiddenUnits"] = Policy.Hidden, ["weights"] = Policy.Size, ["population"] = int.Parse(a.GetValueOrDefault("pop", "48")), ["seedsPerRound"] = int.Parse(a.GetValueOrDefault("train-seeds", "3")),
                     ["kinds"] = new JArray(Games.Kinds.Select(k => $"{k.Name} x{k.Weight}")), ["variants"] = "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
-                    ["weights"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh" : "kept", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
+                    ["startedFrom"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh weights" : "kept weights", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
                 },
                 ["points"] = new JArray(),
             };

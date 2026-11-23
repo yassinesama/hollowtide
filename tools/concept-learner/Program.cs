@@ -34,6 +34,7 @@ namespace Hollowtide.ConceptLearner
             Policy.Use(new PlanBot(probe, Games.BasePlan()));
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             if (a.TryGetValue("policy", out var pf)) Report.PolicyFile = pf;
+            if (a.TryGetValue("hidden", out var hid)) Policy.Hidden = int.Parse(hid);
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
             if (a.TryGetValue("camp-cap", out var cap)) Policy.CampCap = int.Parse(cap);
             // a number of a building row to try (never the real content): --tweak lumber_camp.secondsPerItem=2,lumber_camp.cost.wood=90 plays on a copy with it

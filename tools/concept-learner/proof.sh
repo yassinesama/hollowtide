@@ -11,14 +11,15 @@ make -C "$root" concept-learner-chunk ARGS="rules --brain no" > /dev/null 2>&1  
 cp -R "$here/bin/Release/net8.0/." "$bin/"
 cp -R "$root/content/." "$content/"
 code="$(git -C "$root" log -1 --format=%h -- tools/headless tools/concept-learner sim)"; ccommit="$(git -C "$root" log -1 --format=%h -- content)"
-common="--state $state --content $content --camp-cap ${CAMP_CAP:-4} --nights $night"
+# HIDDEN: hidden units (12), POP: versions a round (48); both go in the recipe
+common="--state $state --content $content --camp-cap ${CAMP_CAP:-4} --nights $night --hidden ${HIDDEN:-12} --pop ${POP:-48}"
 point() { PROOF_BIN="$bin" make -C "$root" concept-learner-chunk ARGS="proof-point --name $name --night $night $common --code $code --content-commit $ccommit" 2>&1 | grep -E "proof point|rror|xception"; }
 round=0; point
 for target in 5 10 20 40 80 120 160 200 240 280 320; do
   [ "$target" -gt "$last" ] && break
   while [ "$round" -lt "$target" ]; do
     step=$((target - round)); [ "$step" -gt 10 ] && step=10
-    PROOF_BIN="$bin" make -C "$root" concept-learner-chunk ARGS="train --generations $step --pop 48 --seeds 3 --variants yes --hero three $common" 2>&1 | grep -E "rror|xception|failed"
+    PROOF_BIN="$bin" make -C "$root" concept-learner-chunk ARGS="train --generations $step --seeds 3 --variants yes --hero three $common" 2>&1 | grep -E "rror|xception|failed"
     round=$((round + step))
   done
   point

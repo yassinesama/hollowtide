@@ -20,7 +20,7 @@ namespace Hollowtide.Learner
         State St => sim.State;
         Tables T => sim.Content.Tables;
         public readonly List<string> Log;
-        public readonly Dictionary<string, int> Tried = new Dictionary<string, int>(), Done = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> Tried = new Dictionary<string, int>(), Done = new Dictionary<string, int>(), Refused = new Dictionary<string, int>();
 
         // the map as read once at the start
         bool read;
@@ -44,7 +44,7 @@ namespace Hollowtide.Learner
             if (!read) { if (sim.TickCount < 40) return; ReadMap(); }
             var ph = St.Clock.Phase;
             bool fight = ph == Phase.Night || (ph == Phase.Dusk && St.Clock.SecondsLeftInPhase < 12);
-            if (fight) { Night(); return; }
+            if (fight) { Night(); if (St.BuildQueue.Count < 2) Decide(); return; }   // it may still act at night (repairs, belts), the hero kept at his spot unless a build walks him
             heroNight = -1;
             Hero();
             if (St.BuildQueue.Count >= 2) return;
@@ -180,7 +180,9 @@ namespace Hollowtide.Learner
             }
             switch (name)
             {
-                case "belt": return BeltOption(o);
+                case "belt_fire": return BeltOption(o, 0);
+                case "belt_tower": return BeltOption(o, 1);
+                case "belt_maker": return BeltOption(o, 2);
                 case "wall": return WallOption(o);
                 case "upgrade": return UpgradeOption(o);
                 case "repair": return RepairOption(o);
@@ -199,16 +201,18 @@ namespace Hollowtide.Learner
         bool Place(int kind, IEnumerable<Vec2> spots, int tries = 4)
         {
             var k = T.Buildings[kind];
-            foreach (var sp in spots.Take(tries))
+            foreach (var at in spots.Select(sp => Snap(sp, k.Size)).Where(at => !badSpots.Contains((kind, at.x, at.y))).Take(tries))
             {
-                var at = Snap(sp, k.Size);
                 var r = sim.Apply(new PlaceBuilding(k.Name, at, 0));
                 if (r.Ok) { Say($"builds {k.Name} at ({at.x:0.#},{at.y:0.#}){(r.Reason == Reasons.WalkToBuild ? ", walks there" : "")}"); return true; }
+                Refused[r.Reason ?? "?"] = Refused.GetValueOrDefault(r.Reason ?? "?") + 1;
+                if (r.Reason != "busy" && r.Reason != null && !r.Reason.StartsWith("too_far")) badSpots.Add((kind, at.x, at.y));   // the rules said no for good: not again
                 if (r.Reason != null && r.Reason.StartsWith("not_enough_")) return false;
             }
             return false;
         }
 
+        readonly HashSet<(int, float, float)> badSpots = new HashSet<(int, float, float)>();
         int[] coveredCount;
         void CountCover()
         {
@@ -297,7 +301,8 @@ namespace Hollowtide.Learner
             return o;
         }
 
-        Option BeltOption(Option o)
+        /// <summary>A belt from a camp or maker with nowhere to send its goods to the fire (0), a tower with no belt in (1) or a maker (2), the nearest pair first.</summary>
+        Option BeltOption(Option o, int type)
         {
             if (idleProducers.Count == 0) return o;
             var bs = St.Buildings;
@@ -318,15 +323,15 @@ namespace Hollowtide.Learner
                 var from = bs.Items[ps];
                 foreach (var t in targets)
                 {
-                    if (t.id == p) continue;
+                    if (t.id == p || t.type != type) continue;
                     if (t.type == 2 && T.Buildings[from.Kind].Role != BuildingRole.Extractor) continue;
-                    double s = pol.W[L.Belt(t.type)] + pol.W[L.Belt(3)] * Vec2.Dist(from.Pos, t.at) / 30.0;
+                    double s = -Vec2.Dist(from.Pos, t.at);
                     pairs.Add((s, p, t.id));
                 }
             }
             if (pairs.Count == 0) return o;
             pairs.Sort((x, y) => y.s.CompareTo(x.s));
-            o.Quality = idleProducers.Count / 4.0;
+            o.Quality = type == 1 ? hungry / 4.0 : idleProducers.Count / 4.0;
             o.Try = () =>
             {
                 foreach (var (_, a, b) in pairs.Take(4))
@@ -448,6 +453,7 @@ namespace Hollowtide.Learner
             var h = St.Hero;
             if (h.Hp <= 0 || St.BuildQueue.Count > 0) return;
             if (h.State == HeroState.Gathering || h.State == HeroState.Unloading || h.State == HeroState.Loading || h.State == HeroState.Walking) return;
+            if (h.StackCount > 0 && pol.W[L.HeroFeed] > 0 && HungriestTower() is int t && t != 0 && sim.Apply(new HeroUnload(t)).Ok) return;   // the learned habit: carry wood to a tower low on shots
             if (h.StackCount > 0 && sim.Apply(new HeroUnload(St.Hearthfire.Id)).Ok) return;
             int best = 0; float bd = float.MaxValue;
             for (int s = 0; s < St.Nodes.High; s++)
@@ -459,6 +465,19 @@ namespace Hollowtide.Learner
                 if (d < bd) { bd = d; best = n.Id; }
             }
             if (best != 0) sim.Apply(new HeroGather(best));
+        }
+
+        /// <summary>The standing tower with the fewest shots in store under 20, 0 when none.</summary>
+        int HungriestTower()
+        {
+            int best = 0, low = 20;
+            var bs = St.Buildings;
+            for (int s = 0; s < bs.High; s++)
+            {
+                if (!bs.IsAlive(s) || bs.Items[s].Wrecked || bs.Items[s].Rising || !St.IsTower(bs.Items[s])) continue;
+                if (bs.Items[s].StockTotal < low) { low = bs.Items[s].StockTotal; best = bs.Items[s].Id; }
+            }
+            return best;
         }
 
         static double Sigmoid(double x) => 1 / (1 + Math.Exp(-x));

@@ -15,13 +15,15 @@ namespace Hollowtide.Learner
     public sealed class Outcome1
     {
         public ulong Seed;
-        public int Held, LostNight;
+        public int Held, LostNight, Kills;
         public float LastNightShare;
         public readonly List<float> LowestFire = new List<float>();
-        public Dictionary<string, int> Done;
+        public Dictionary<string, int> Done, Refused, Tried;
         public List<string> Log;
-        /// <summary>The reward: 100 per night held, up to 50 for how far into the losing night it lasted, up to 50 for the fire's mean lowest life.</summary>
-        public double Reward => 100.0 * Held + 50.0 * LastNightShare + 0.5 * (LowestFire.Count == 0 ? 0 : LowestFire.Average());
+        /// <summary>The reward: 100 per night held, up to 50 for how far into the losing night it lasted, up to 50 for the fire's mean lowest life,
+        /// and a quarter point per monster killed (a hint on the way: without it the first generations learn that walls alone last longest and never
+        /// find that a fed tower kills).</summary>
+        public double Reward => 0.25 * Kills + 100.0 * Held + 50.0 * LastNightShare + 0.5 * (LowestFire.Count == 0 ? 0 : LowestFire.Average());
     }
 
     public static class Games
@@ -45,6 +47,7 @@ namespace Hollowtide.Learner
                 sim.Tick();
                 var st = sim.State;
                 if (st.Clock.Day > nights) break;
+                if (log && st.Clock.Phase != Phase.Day && sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) res.Log.Add(Trace(sim));
                 if (st.Clock.Phase == Phase.Night)
                 {
                     if (nightStart < 0) { nightStart = sim.TickCount; nightLen = Math.Max(1, st.Clock.SecondsLeftInPhase * SimTime.TicksPerSecond); lowest = 101; lastDay = st.Clock.Day; }
@@ -61,8 +64,19 @@ namespace Hollowtide.Learner
                 if (nightStart >= 0) res.LastNightShare = Math.Min(1f, (sim.TickCount - nightStart) / nightLen);
                 res.LowestFire.Add(0);
             }
-            res.Done = player.Done;
+            res.Kills = sim.World.Stats.EnemiesKilled;
+            res.Done = player.Done; res.Refused = player.Refused; res.Tried = player.Tried;
             return res;
+        }
+
+        /// <summary>A line every 5 s of dusk and night when a game is logged: the fire, the hero, monsters alive and near the fire, each tower's store.</summary>
+        static string Trace(Sim sim)
+        {
+            var st = sim.State; var f = st.Hearthfire.Pos; int alive = 0, near = 0;
+            for (int s = 0; s < st.Enemies.High; s++) if (st.Enemies.IsAlive(s)) { alive++; if (Vec2.Dist(new Vec2(st.Enemies.X[s], st.Enemies.Y[s]), f) < 8) near++; }
+            var towers = new List<string>();
+            for (int s = 0; s < st.Buildings.High; s++) if (st.Buildings.IsAlive(s) && st.IsTower(st.Buildings.Items[s])) towers.Add($"{st.Buildings.Items[s].StockTotal}{(st.Buildings.Items[s].Wrecked ? "w" : "")}");
+            return $"  {st.Clock.Phase} {st.Clock.SecondsLeftInPhase:0}s left: fire {st.Hearthfire.Hp:0}/{st.Hearthfire.MaxHp:0}, hero {st.Hero.Hp:0} {st.Hero.State} at ({st.Hero.Pos.x:0},{st.Hero.Pos.y:0}), monsters {alive} ({near} by the fire), tower stores [{string.Join(" ", towers)}], wood {(st.Pile.TryGetValue("wood", out int w) ? w : 0)}";
         }
 
         public static List<ulong> Seeds(string s)

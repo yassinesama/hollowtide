@@ -19,17 +19,17 @@ namespace Hollowtide.Learner
     {
         /// <summary>What the learner looks at, the same for every action.</summary>
         public static readonly string[] Looks = { "bias", "day", "wood", "plank", "stone", "towers", "camps", "hungry", "fire_level", "day_left", "quality" };
-        public static readonly string[] Fixed = { "belt", "wall", "upgrade", "repair", "rebuild", "grow" };
+        public static readonly string[] Fixed = { "belt_fire", "belt_tower", "belt_maker", "wall", "upgrade", "repair", "rebuild", "grow" };
         /// <summary>How a tower spot is weighed: road in its reach, road no other tower reaches yet, near the fire, near the road.</summary>
         public static readonly string[] SpotLooks = { "cover", "new_cover", "near_fire", "near_road" };
         /// <summary>Where a belt goes: the fire, a tower, a maker; and how far.</summary>
-        public static readonly string[] BeltLooks = { "to_fire", "to_tower", "to_maker", "far" };
+        public static readonly string[] BeltLooks = { };   // 22 Nov: the belt kinds are three actions now, each weighed on everything it looks at
         public static readonly float[] WallAt = { 10, 14, 18, 22 };
         /// <summary>The focus a tower or the hero shoots first (the rules' own words; "" its own rule).</summary>
         public static readonly string[] Focus = { "", "ranged", "boss", "lowest_hp" };
 
         public readonly List<string> Actions = new List<string>();
-        public int Size => Actions.Count * Looks.Length + SpotLooks.Length + BeltLooks.Length + WallAt.Length + 2 + 2 * Focus.Length;
+        public int Size => Actions.Count * Looks.Length + SpotLooks.Length + BeltLooks.Length + WallAt.Length + 3 + 2 * Focus.Length;
 
         /// <summary>Every building kind the content offers up to the fire's third level, as "build:kind". Sorted, so the layout is stable.</summary>
         public static Layout From(Tables t)
@@ -56,8 +56,9 @@ namespace Hollowtide.Learner
         /// <summary>The hero's night spot: how far from the fire toward the road (0 to 20 m), and how far off it to the side.</summary>
         public int HeroOut => Tail + SpotLooks.Length + BeltLooks.Length + WallAt.Length;
         public int HeroSide => HeroOut + 1;
-        public int TowerFocus(int i) => HeroOut + 2 + i;
-        public int HeroFocus(int i) => HeroOut + 2 + Focus.Length + i;
+        public int HeroFeed => HeroOut + 2;
+        public int TowerFocus(int i) => HeroOut + 3 + i;
+        public int HeroFocus(int i) => HeroOut + 3 + Focus.Length + i;
 
         public string Name(int p)
         {
@@ -66,7 +67,7 @@ namespace Hollowtide.Learner
             if (q < SpotLooks.Length) return "spot." + SpotLooks[q]; q -= SpotLooks.Length;
             if (q < BeltLooks.Length) return "belt_to." + BeltLooks[q]; q -= BeltLooks.Length;
             if (q < WallAt.Length) return $"wall_at.{WallAt[q]}m"; q -= WallAt.Length;
-            if (q == 0) return "hero.out"; if (q == 1) return "hero.side"; q -= 2;
+            if (q == 0) return "hero.out"; if (q == 1) return "hero.side"; if (q == 2) return "hero.feed"; q -= 3;
             if (q < Focus.Length) return "tower_focus." + (Focus[q] == "" ? "own" : Focus[q]); q -= Focus.Length;
             return "hero_focus." + (Focus[q] == "" ? "own" : Focus[q]);
         }

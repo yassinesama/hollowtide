@@ -11,7 +11,7 @@ n=0
 echo "$(date +%H:%M:%S) night starts, until $until_hm" >> "$log"
 if ! grep -q "^score" "$here/out/lane-bar.txt" 2>/dev/null; then   # the bar: the lane bot on the same test seeds, once
   until make -s -C "$repo" quiet > /dev/null 2>&1; do sleep 30; done
-  make -C "$repo" bots-play PLAN=tools/headless/bots/lane.json SEEDS=1-12 > "$here/out/lane-bar.txt" 2>&1
+  make -C "$repo" bots-play PLAN=tools/headless/bots/lane.json SEEDS=12 > "$here/out/lane-bar.txt" 2>&1
 fi
 while [ ! -e "$here/out/stop" ]; do
   now=$(date +%H:%M)

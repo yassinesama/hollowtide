@@ -52,7 +52,8 @@ namespace Hollowtide.Learner
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, i => outs[i] = Games.Play(content, map, seeds[i], nights, w, layout, play));
             foreach (var o in outs)
             {
-                Console.WriteLine($"seed {o.Seed}: {(o.LostNight > 0 ? $"fire out on night {o.LostNight} ({o.LastNightShare * 100:0}% into it)" : $"held all {nights} nights")}, held {o.Held}; fire lowest per night {string.Join(" ", o.LowestFire.Select(f => $"{f:0}%"))}; moves {string.Join(", ", o.Done.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}"))}");
+                Console.WriteLine($"seed {o.Seed}: {(o.LostNight > 0 ? $"fire out on night {o.LostNight} ({o.LastNightShare * 100:0}% into it)" : $"held all {nights} nights")}, held {o.Held}, kills {o.Kills}; fire lowest per night {string.Join(" ", o.LowestFire.Select(f => $"{f:0}%"))}; moves {string.Join(", ", o.Done.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}"))}");
+                if (o.Log != null) Console.WriteLine("    tried " + string.Join(", ", o.Tried.Select(kv => $"{kv.Key} {kv.Value}")) + "; refused " + string.Join(", ", o.Refused.Select(kv => $"{kv.Key} {kv.Value}")));
                 if (o.Log != null) foreach (var l in o.Log) Console.WriteLine("    " + l);
             }
             Console.WriteLine($"{seeds.Count} games, nights held {outs.Sum(o => o.Held)} ({outs.Average(o => o.Held):0.00} a game), worst {outs.Min(o => o.Held)}, reward {outs.Average(o => o.Reward):0.0}, {watch.Elapsed.TotalSeconds:0} s");

@@ -38,6 +38,7 @@ namespace Hollowtide.Core
         TowerOrRefiner = 5, // the nearest tower or maker (the bone archer, the second wave)
         Refiners = 6,       // the nearest maker (the carrion kite goes for one to dive on)
         LeastGuarded = 7,   // 19 Nov, rules 53 (the saboteur bat): the building, not a tower, with the fewest towers that shoot the sky in reach of it; the nearest of those
+        Walls = 8,          // 23 Nov, rules 107 (the blue cape archer, "only the wall"): wall and gate pieces only, on its road to the goal; the goal at the end
     }
 
     /// <summary>How a tower or a unit picks between enemies in range.</summary>

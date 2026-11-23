@@ -1077,7 +1077,8 @@ namespace Hollowtide.Game
                 case "none": return EnemyTarget.Nothing;
                 case "tower_or_refiner": return EnemyTarget.TowerOrRefiner;
                 case "least_guarded": return EnemyTarget.LeastGuarded;
-                default: throw new ContentException($"{where}: unknown targets value {name} (hearthfire, extractor, units, nearest_building, tower_or_refiner, least_guarded, none)");
+                case "walls": return EnemyTarget.Walls;   // rules 107
+                default: throw new ContentException($"{where}: unknown targets value {name} (hearthfire, extractor, units, nearest_building, tower_or_refiner, least_guarded, walls, none)");
             }
         }
 

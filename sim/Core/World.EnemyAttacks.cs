@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -266,6 +267,38 @@ namespace Hollowtide.Core
             for (int b = 0; b < Buildings.High; b++) if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) return true;
             for (int w = 0; w < Walls.High; w++) if (Walls.IsAlive(w) && Vec2.Dist(pos, ClosestOnSegment(pos, Walls.items[w].From, Walls.items[w].To)) <= reach && CanHurt(s, k, Walls.items[w].Id)) return true;
             return false;
+        }
+
+        /// <summary>
+        /// 23 Nov, rules 107 (the blue cape archer, "don't attack the towers, only the wall"): one whose row says "targets": "walls" shoots the
+        /// nearest wall or gate piece in reach that burns (or any, for one that lobs), never a building or a unit; else a piece of any stuff that
+        /// stands across its road within its reach (stone too: it never shoots the goal over a wall, nor stands idle). With no wall on its way it
+        /// walks the road and shoots the goal.
+        /// </summary>
+        bool WallsOnlyPick(int s, EnemyKind k, Vec2 pos, float reach, EventBuffer events)
+        {
+            if (Rules >= RulesStuckLob && k.Lobs(Rules) && (Enemies.stillFor[s] >= StuckLobSeconds || Enemies.state[s] == (byte)EnemyState.Attacking)) reach += StuckLobMetres;
+            int best = 0; float bestD = float.MaxValue;
+            for (int w = 0; w < Walls.High; w++)
+            {
+                if (!Walls.IsAlive(w)) continue;
+                ref readonly Wall ww = ref Walls.items[w];
+                if (ww.Id == Enemies.ignoreUnit[s] || (!k.Lobs(Rules) && !Tables.Walls[ww.Kind].Burns)) continue;
+                var at = ClosestOnSegment(pos, ww.From, ww.To);
+                float d = Vec2.Dist(pos, at);
+                if (d <= reach && d < bestD && ShotClear(k, pos, at) && CanHurt(s, k, ww.Id)) { bestD = d; best = ww.Id; }
+            }
+            if (best == 0 && !k.Flies)
+            {
+                int c = Grid.CellOf(pos);
+                var field = FieldAt(Enemies.kind[s], c);
+                int next = field.NextCell(c);
+                int onRoad = next >= 0 ? WallOnRoad(k, field, c, next, pos, reach + k.Radius) : 0;
+                if (onRoad != 0 && onRoad != Enemies.ignoreUnit[s] && CanHurt(s, k, onRoad)) best = onRoad;
+            }
+            if (best == 0) return false;
+            AttackBlocker(s, k, best, events);
+            return true;
         }
 
         bool ShooterPick(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)

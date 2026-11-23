@@ -39,6 +39,7 @@ Hollowtide.Core.EnemyTarget.Nothing = 4
 Hollowtide.Core.EnemyTarget.TowerOrRefiner = 5
 Hollowtide.Core.EnemyTarget.Refiners = 6
 Hollowtide.Core.EnemyTarget.LeastGuarded = 7
+Hollowtide.Core.EnemyTarget.Walls = 8
 Hollowtide.Core.HoldFire.None = 0
 Hollowtide.Core.HoldFire.OnlyImmune = 1
 Hollowtide.Core.HoldFire.TooClose = 2

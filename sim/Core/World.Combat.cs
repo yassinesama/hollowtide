@@ -146,7 +146,8 @@ namespace Hollowtide.Core
             bool rolling = Hooks.PressesOn(this, s, k, pos, reach, events, out bool acted);
             if (acted) return;
             bool lobFirst = !rolling && Rules >= RulesStuckLob && k.Lobs(Rules) && LobHasMark(s, k, pos, reach);
-            int victim = k.AttacksNothing || onSoil || lobFirst || rolling ? -1 : NearestUnit(pos, reach + 0.5f, k);
+            bool wallsOnly = Rules >= RulesWallsOnly && k.Targets == EnemyTarget.Walls;   // rules 107: walls and gates, then the goal; never a unit
+            int victim = k.AttacksNothing || onSoil || lobFirst || rolling || wallsOnly ? -1 : NearestUnit(pos, reach + 0.5f, k);
             if (FightUnit(s, k, pos, victim, events)) return;
             if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }
 
@@ -154,7 +155,7 @@ namespace Hollowtide.Core
             if (Rules >= RulesPace && paceBreak != null && paceBreak.Count > 0 && PaceHolds(s, pos, ref speed)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }   // rules 96: with its group
             float step = F32.Mul(speed, dt);
             if (e.homeR[s] > 0) { StepRoamer(s, k, pos, reach, step, events); return; }
-            if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && ShooterPick(s, k, pos, reach, step, events)) return;
+            if (!rolling && Rules >= RulesShooterOrder && Shooter(k) && !k.Breaker && !onSoil && (wallsOnly ? WallsOnlyPick(s, k, pos, reach, events) : ShooterPick(s, k, pos, reach, step, events))) return;
 
             // 2a. A breaker smashes the nearest wall or building it sees on its way (looked up again once a second).
             if (k.Breaker && !k.Flies && !k.Ethereal && !onSoil && BreakerStep(s, k, pos, reach, step, events)) return;
@@ -346,7 +347,7 @@ namespace Hollowtide.Core
                 if (cid != 0 && Buildings.TryResolve(cid, out int cb) && Working(cb)) { destBuilding = cb; dest = Buildings.items[cb].Pos; destHalf = Buildings.items[cb].Half; chasing = true; }
                 else e.chaseId[s] = 0; // what it went for is down: back on the road
             }
-            else if (targets != EnemyTarget.Goal && targets != EnemyTarget.Nothing)
+            else if (targets != EnemyTarget.Goal && targets != EnemyTarget.Nothing && targets != EnemyTarget.Walls)   // rules 107: walls only walks the goal's road
             {
                 e.retargetIn[s] -= dt;
                 if (e.retargetIn[s] <= 0 || !ChaseAlive(e.chaseId[s]))

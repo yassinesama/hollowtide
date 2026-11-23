@@ -102,7 +102,8 @@ namespace Hollowtide.Sim.Tests.Game
             Until(sim, "grow", 120);
             Assert.Equal("grow", v.Id);
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);                                     // no day timer: still day after minutes
-            sim.Apply(new DebugGive("plank", 200));                                             // content 77b3db4: level 2 asks planks too; this file's game has no sawmill step
+            foreach (var line in sim.State.Hearthfire.Bill)                                     // the fire's own bill, whatever content asks (23 Nov: 500 wood + 300 planks)
+                sim.Apply(new DebugGive(sim.State.ItemName(line.Item), line.Count));            // this file's game gathers for the scripted steps, not for the bill
             var grow = sim.Apply(new GrowHearthfire());
             Assert.True(grow.Ok, grow.Reason);
             Until(sim, "surprise", 10);

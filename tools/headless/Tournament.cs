@@ -378,7 +378,7 @@ namespace Hollowtide.Headless
             if (human != null) { options.MaxRing = human.Ring; options.Tutorial = human.Tutorial; options.GuidedGame = human.GuidedGame; options.GuidedId = human.GuidedId; }
             var sim = Hollowtide.Game.Sim.Create(map, set, seed, options);
             if (human != null) { sim.World.LegacyBeltJoins = human.LegacyBelts; human.RulesOn(sim); }   // his log plays by the rules it was begun under
-            var p = human != null || plan != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
+            var p = human != null || plan != null || outside != null ? null : family == 2 ? Personality.Named(who).Scaled() : Personality.Named(who);
             StreamWriter commandLog = null;
             string logPath = recordDir != null ? Path.Combine(recordDir, "log.txt") : logCommands;
             if (recordDir != null) Directory.CreateDirectory(Path.Combine(recordDir, "keys"));

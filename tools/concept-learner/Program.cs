@@ -117,34 +117,47 @@ namespace Hollowtide.ConceptLearner
         public static float FireLow(Tournament.GameResult r) => r.Nights.Where(n => n.Night <= Held(r)).Select(n => n.LowestCorePct).DefaultIfEmpty(100f).Min();
 
         /// <summary>
-        /// The reward (23 Nov), two lists together. Everything is added up over the whole night and read when it ends or the fire goes
-        /// out, never at a moment before (his "things are counted when the game is lost or the night end, because they can build during
-        /// night too"): a tower built and fed in the night earns from then on. Steps on the way, per night played: 4 per tower that fired
-        /// up to 20, 5 when a tower killed at all, a quarter point per tower kill up to 25, up to 30 for the fire's lowest life. His list,
-        /// "high is good, low is good": up to 20 for damage dealt by towers, up to 10 for damage per item of ammo ("better supply, better
-        /// opti"); and taken away: up to 20 for damage to the fire, up to 15 for damage taken by walls ("means we kill before they land")
-        /// and 5 per wall piece lost up to 15, up to 10 for the day's repair cost, up to 15 for the time towers stood empty. A night lost
-        /// is worth 110 at most; a night held adds 300 on top, so holding always wins. A fiftieth of a point per second lasted tells equal
-        /// games apart. The hero's kills earn nothing.
+        /// The reward (23 Nov), in tiers, each clearly above the last, so it wins his way ("with 2 towers a win and no wall destroyed, with 3
+        /// or 4 a quick win"). Everything is added up over the whole night and read when it ends or the fire goes out.
+        /// 1. A night lost: the steps on the way, 110 at most (4 per tower that fired up to 20, 5 when a tower killed, a quarter point per
+        ///    tower kill up to 25, up to 30 for the fire's lowest life, up to 20 for tower damage, up to 10 for damage per item of ammo; taken
+        ///    away: fire damage up to 20, wall damage up to 15, 5 per wall piece lost up to 15, repair cost up to 10, towers empty up to 15).
+        /// 2. A night held (the fire stands): 300 on top.
+        /// 3. A night held clean, his bar: no damage to the fire in the whole game so far (its damage is permanent: no repair, no healing)
+        ///    and no wall piece lost that night: 300 more.
+        /// 4. Speed, only among clean nights: up to 100 for a shorter fight (first tower with a target to the last monster dead, against the
+        ///    night's length), so 3 or 4 towers read better than 2 when the wood allows, and never worth a wall piece.
+        /// A fiftieth of a point per second lasted tells equal games apart. The hero's kills earn nothing.
         /// </summary>
         public static double Reward(Tournament.GameResult r, Recorder rec = null)
         {
-            double s = 300.0 * Held(r) + 0.02 * r.Ticks / 20.0;
-            foreach (var n in r.Nights)
+            double s = 0.02 * r.Ticks / 20.0, fireSoFar = 0;
+            foreach (var n in r.Nights.OrderBy(x => x.Night))
             {
                 int kills = TowerKills(n);
                 s += (kills > 0 ? 5 : 0) + Math.Min(25, 0.25 * kills) + 0.3 * Math.Max(0, Math.Min(100, n.LowestCorePct));
                 s -= Math.Min(20, n.CoreDamage / 25.0);
+                fireSoFar += n.CoreDamage;
                 var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
-                if (b == null) continue;
-                double dealt = b.Towers.Values.Sum(t => t.Dealt), ammo = b.Towers.Values.Sum(t => t.Ammo);
-                double perAmmo = dealt / Math.Max(1, ammo);
-                s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20) + Math.Min(20, 4.0 * b.Towers.Values.Count(t => t.Shots > 0));
-                s -= Math.Min(15, b.WallsTaken / 100.0) + Math.Min(15, 5.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
-                s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
+                if (b != null)
+                {
+                    double dealt = b.Towers.Values.Sum(t => t.Dealt), ammo = b.Towers.Values.Sum(t => t.Ammo);
+                    double perAmmo = dealt / Math.Max(1, ammo);
+                    s += 20.0 * dealt / (dealt + 1500) + 10.0 * perAmmo / (perAmmo + 20) + Math.Min(20, 4.0 * b.Towers.Values.Count(t => t.Shots > 0));
+                    s -= Math.Min(15, b.WallsTaken / 100.0) + Math.Min(15, 5.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
+                    s -= b.Towers.Count == 0 ? 15 : Math.Min(15, b.Towers.Values.Average(t => t.EmptySeconds) / 10.0);
+                }
+                if (n.Night > Held(r)) continue;
+                s += 300;
+                if (fireSoFar > 0 || b == null || b.WallsLost > 0) continue;
+                s += 300;
+                double fight = rec.FightSeconds(n.Night);
+                if (fight >= 0) s += 100.0 * Math.Max(0, 1 - fight / NightSeconds);
             }
             return s;
         }
+        /// <summary>A night's length, for the speed part (the content's 120 s; a longer one only flattens that part).</summary>
+        const double NightSeconds = 120;
 
         /// <summary>
         /// Nights held to his bar (stages.json "bar"), counted from night 1 while each holds and meets it: no damage to the fire, no wall
@@ -154,13 +167,14 @@ namespace Hollowtide.ConceptLearner
         public static int HeldToBar(Tournament.GameResult r, Recorder rec, out string why)
         {
             var bar = Stages["bar"]; why = "";
-            int held = 0;
+            int held = 0; double fireSoFar = 0;
             foreach (var n in r.Nights.OrderBy(x => x.Night))
             {
                 var fails = new List<string>();
                 if (n.Night > Held(r)) fails.Add("the fire fell");
                 var b = rec?.Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
-                if (n.CoreDamage > (double)bar["fireDamageMax"]) fails.Add($"fire damage {n.CoreDamage:0}");
+                fireSoFar += n.CoreDamage;
+                if (fireSoFar > (double)bar["fireDamageMax"]) fails.Add($"fire damage {fireSoFar:0} so far in the game");
                 if (b != null && b.WallsLost > (int)bar["wallsLostMax"]) fails.Add($"{b.WallsLost} wall pieces lost");
                 if (b != null && b.WallsTaken > (double)bar["wallDamageMax"]) fails.Add($"wall damage {b.WallsTaken:0}");
                 int hero = HeroKills(n), all = hero + TowerKills(n);

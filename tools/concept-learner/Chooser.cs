@@ -220,13 +220,13 @@ namespace Hollowtide.ConceptLearner
         {
             var p = plan.Copy();
             p.Off.Clear();
-            p.Chooser = null;
+            p.Chooser = (sim, concept) => { Recorder.Current?.Watch(sim); return true; };   // asked every step: only a watch on the fight's clock, every always-on concept stays on
             var index = Concepts.Select((n, i) => (n, i)).ToDictionary(x => x.n, x => x.i);
             p.Scorer = (bot, need) =>
             {
                 if (!index.TryGetValue(need, out int c)) return -1;
                 var ctx = Ctx.For(bot, this);
-                if (Recorder.Current != null) Recorder.Current.Bot = bot;
+                if (Recorder.Current != null) { Recorder.Current.Bot = bot; Recorder.Current.Watch(bot.Game); }
                 int tick = bot.Game.TickCount;
                 if (ctx.Asked[c] == tick) return ctx.Said[c];
                 ctx.Asked[c] = tick;
@@ -273,6 +273,27 @@ namespace Hollowtide.ConceptLearner
         public bool Light;
         /// <summary>The bot of this game (its per night numbers are read after the game: towers empty, ammo, damage dealt, walls, repair).</summary>
         public PlanBot Bot;
+
+        /// <summary>Per night: the tick a tower first had a target and the tick the last monster died (the fight's length, for the speed part of the reward).</summary>
+        public readonly Dictionary<int, (int first, int last)> Fight = new Dictionary<int, (int, int)>();
+        int watched = -1, alivePrev;
+        public void Watch(Sim sim)
+        {
+            if (sim.TickCount == watched || sim.State.Clock.Phase != Phase.Night) return;
+            watched = sim.TickCount;
+            var st = sim.State; int day = st.Clock.Day;
+            Fight.TryGetValue(day, out var f);
+            if (f.first == 0)
+                for (int s = 0; s < st.Buildings.High; s++)
+                    if (st.Buildings.IsAlive(s) && st.IsTower(st.Buildings.Items[s]) && st.Buildings.Items[s].TargetId != 0) { f.first = sim.TickCount; break; }
+            int alive = 0; var e = st.Enemies;
+            for (int s = 0; s < e.High; s++) if (e.IsAlive(s)) alive++;
+            if (alive < alivePrev) f.last = sim.TickCount;
+            alivePrev = alive;
+            Fight[day] = f;
+        }
+        /// <summary>Seconds from the first tower with a target to the last monster killed that night; -1 when no tower fought.</summary>
+        public double FightSeconds(int night) => Fight.TryGetValue(night, out var f) && f.first > 0 && f.last >= f.first ? (f.last - f.first) / 20.0 : -1;
 
         public void Add(int day, int concept, double score, double hidden, bool yes, double[] f)
         {

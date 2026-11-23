@@ -21,10 +21,10 @@
   }
  },
  "bar": {
-  "what": "a night properly held, his bar of 23 Nov: no damage to the fire, no wall falling and low damage on walls, the hero not doing most of the kills, towers supplied the whole night",
+  "what": "a night properly held, his bar of 23 Nov: no damage to the fire, no wall falling and low damage on walls, the hero not doing most of the kills, towers supplied the whole night; wall damage up to 1000 (his tuned night 1 costs the wall about 800 with 2 towers and good play)",
   "fireDamageMax": 0,
   "wallsLostMax": 0,
-  "wallDamageMax": 150,
+  "wallDamageMax": 1000,
   "heroKillShareMax": 0.5,
   "towerEmptySecondsMax": 5
  }

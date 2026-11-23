@@ -150,7 +150,7 @@ namespace Hollowtide.ConceptLearner
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, j => rows[j] = Timed(dirs[jobs[j].wi], waves[jobs[j].wi].name, jobs[j].k, jobs[j].c));
             var sb = new StringBuilder();
             sb.AppendLine($"Timed bench, abbey night 1, a crowd held at the map's wall, hero not fighting, towers fed with wood{(keep ? ", the map's own arrow tower kept" : ", the map's own tower taken out")}, {DateTime.Now:yyyy-MM-dd HH:mm}");
-            sb.AppendLine("wave | tower kind | towers asked | towers that fired | seconds from the first target to the last monster killed | monsters left alive at dawn | the field was empty at (seconds into the night) | wall damage | wall pieces lost | fire damage | killed by towers | watched every (s)");
+            sb.AppendLine("wave | tower kind | towers asked | towers that fired | seconds from the first target to the last monster killed | monsters left alive at dawn | each group cleared at (seconds into the night; one straggler aside) | wall damage | wall pieces lost | fire damage | killed by towers | watched every (s)");
             foreach (var r in rows) sb.AppendLine(r);
             File.AppendAllText(Path.Combine(Program.Here(), "out", "bench-time.txt"), sb.ToString() + "\n");
             Console.Write(sb.ToString());
@@ -177,7 +177,8 @@ namespace Hollowtide.ConceptLearner
                 if (fighting && first < 0) first = sim.TickCount;
                 if (peak >= 0 && alive < prev) last = sim.TickCount;   // the last moment a monster died
                 peak = Math.Max(peak, alive); prev = alive; left = alive;
-                if (alive > 0) wasAlive = true;
+                // a group counts as cleared when one monster or none is left: in every bench run one straggler stays alive to dawn and never reaches the fire
+                if (alive > 1) wasAlive = true;
                 else if (wasAlive) { wasAlive = false; emptyAt.Add((sim.TickCount - nightStart) / 20.0); }
             }
             plan.Chooser = (sim, concept) => { Look(sim); return true; };

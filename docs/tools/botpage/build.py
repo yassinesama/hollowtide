@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Build docs/bot-training.html: how each night gets designed, trained and tested without Yassine, and how the brain works.
+
+Usage: build.py [<output html>]
+One static dark page in the visual-review-page style (styles from ~/.claude/skills/visual-review-page/template.html).
+Facts: docs/DESIGN.md entries of 23 Nov 2026; tools/concept-learner (the network, the reward, stages.json); the concept
+learner's reports of that day. The night ladder below is shift-game-design's proposal except night 1, which he decided.
+"""
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+TEMPLATE = pathlib.Path.home() / ".claude/skills/visual-review-page/template.html"
+
+# One colour per kind of step, used in the drawing, the chips and the bands.
+YOU, WAVE, ECON, TRAIN, TEST, VERD, DONE, STOP = "#c9ced6", "#2fa35a", "#d9c23a", "#d04a8a", "#4b8fc9", "#d9822b", "#2fb59a", "#d04a3a"
+FACTS, NET, SCRIPT = "#4b8fc9", "#d9822b", "#8e6bd1"
+DARK_ON = {YOU, ECON, VERD}   # colours that need dark text on them
+
+CSS_EXTRA = """
+.wide { background:#1c2128; border-radius:10px; padding:10px 14px; } svg.pic { width:100%; display:block; }
+.sw { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .col2 { background:#1c2128; border-radius:10px; padding:10px 14px; }
+.col2 h4 { margin:0 0 6px; font-size:16px; } .col2 .chips { margin-top:4px; }
+.nights { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.night { display:block; box-sizing:border-box; background:#1c2128; border-radius:10px; padding:10px 12px; border-left:6px solid; min-width:0; }
+.night .top { display:flex; align-items:baseline; gap:8px; } .night .n { font-size:30px; font-weight:800; line-height:1; }
+.night .les { font-size:16px; font-weight:700; } .night .row { display:block; margin-top:6px; } .night .lab { display:block; font-size:12px; color:#aab2bc; }
+.st { font-size:11px; font-weight:800; border-radius:8px; padding:1px 8px; margin-left:auto; white-space:nowrap; }
+.st.ok { background:#2fa35a; color:#fff; } .st.prop { background:#d08e12; color:#14171c; }
+.band { grid-template-columns:150px 1fr; } .head .big { font-size:30px; } .mid h2 { font-size:18px; }
+.grp { display:grid; grid-template-columns:150px 1fr; gap:6px 10px; align-items:center; margin-top:8px; font-size:14px; } .grp .chips { margin:0; }
+.night .top { flex-wrap:wrap; } .chips .tip { max-width:100%; } .chip { white-space:normal; overflow-wrap:anywhere; } .grp > * { min-width:0; }
+@media (min-width:1001px) { .chips { position:relative; } .chips > .tip { position:static; } .chips > .tip > .pop { left:0; right:auto; width:min(420px, 100%); } }
+@media (max-width:1000px) { .cols, .nights { grid-template-columns:1fr; } .band { grid-template-columns:96px 1fr; } .grp { grid-template-columns:1fr; } }
+"""
+
+
+def tip(shown, pop, cls=""):
+    return f'<span class="tip {cls}" tabindex="0">{shown}<span class="pop">{pop}</span></span>'
+
+
+def chip(label, pop, cls="", colour=None):
+    sw = f'<i class="sw" style="background:{colour}"></i>' if colour else ""
+    return tip(f'<b class="chip">{sw}{label}</b>', pop, cls)
+
+
+def chips(items):
+    """items: (label, tooltip) or (label, tooltip, colour). A chip's tooltip opens under the whole row of chips, so it never leaves the screen."""
+    return '<div class="chips">' + "".join(chip(it[0], it[1], "", it[2] if len(it) > 2 else None) for it in items) + "</div>"
+
+
+# ---------------- drawing: the loop for one night ----------------
+
+def sbox(x, y, colour, title, lines, w=230, h=96):
+    fg = "#14171c" if colour in DARK_ON else "#fff"
+    s = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#1c2128" stroke="{colour}" stroke-width="2.5"/>'
+    s += f'<rect x="{x}" y="{y}" width="{w}" height="30" rx="10" fill="{colour}"/><rect x="{x}" y="{y + 18}" width="{w}" height="12" fill="{colour}"/>'
+    s += f'<text x="{x + w / 2}" y="{y + 21}" fill="{fg}" font-size="15" font-weight="700" text-anchor="middle">{title}</text>'
+    for i, ln in enumerate(lines):
+        s += f'<text x="{x + w / 2}" y="{y + 54 + i * 19}" fill="#e6e8eb" font-size="13.5" text-anchor="middle">{ln}</text>'
+    return s
+
+
+def arrow(pts, colour="#aab2bc", dash=False):
+    d = "M" + " L".join(f"{x},{y}" for x, y in pts)
+    extra = ' stroke-dasharray="6 5"' if dash else ""
+    return f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="2.5" marker-end="url(#ah)"{extra}/>'
+
+
+STEPS = [
+    (YOU, "1 Your card for the night", ["the lesson, the answer tower,", "what unlocks, the targets"]),
+    (WAVE, "2 Draft the wave", ["monsters the answer tower", "is made to beat"]),
+    (WAVE, "3 Tune it on the bench", ["the answer wins clean,", "one tower fewer loses"]),
+    (ECON, "4 Check the economy", ["can a good player afford it,", "is the ceiling respected"]),
+    (TRAIN, "5 Train", ["from the kept weights,", "nights 1 to this one"]),
+    (TEST, "6 Test", ["4 unseen games, your bar,", "every earlier rule still green"]),
+    (VERD, "7 Verdict", ["brain, body or wave"]),
+    (DONE, "8 Night report", ["replay and numbers,", "then the next night"]),
+]
+XS = [20, 290, 560, 830]
+
+
+def loop_drawing():
+    s = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#aab2bc"/></marker></defs>'
+    for i, (col, title, lines) in enumerate(STEPS[:4]):
+        s += sbox(XS[i], 20, col, title, lines)
+        if i:
+            s += arrow([(XS[i] - 40, 68), (XS[i] - 2, 68)])
+    s += arrow([(945, 116), (945, 178)])
+    for i, (col, title, lines) in enumerate(STEPS[4:]):
+        x = XS[3 - i]
+        s += sbox(x, 180, col, title, lines)
+        if i:
+            s += arrow([(x + 270, 228), (x + 232, 228)])
+    # the three ways back, and the way out
+    s += arrow([(405, 276), (405, 322), (945, 322), (945, 278)], TRAIN, True) + f'<text x="675" y="316" fill="{TRAIN}" font-size="13" text-anchor="middle">brain or body: fix, then train again</text>'
+    s += arrow([(360, 180), (360, 150), (675, 150), (675, 118)], WAVE, True) + f'<text x="520" y="143" fill="{WAVE}" font-size="13" text-anchor="middle">wave: retune the counts</text>'
+    s += arrow([(310, 276), (310, 366), (150, 366)], STOP, True) + f'<rect x="20" y="346" width="130" height="40" rx="8" fill="#1c2128" stroke="{STOP}" stroke-width="2.5"/>'
+    s += f'<text x="85" y="371" fill="{STOP}" font-size="14" font-weight="700" text-anchor="middle">ask you</text>'
+    s += f'<text x="330" y="386" fill="{STOP}" font-size="13">outside your limits, or stuck after 3 tries</text>'
+    return f'<svg viewBox="0 0 1100 400" class="pic" role="img" aria-label="The loop that designs one night">{s}</svg>'
+
+
+LOOP_CHIPS = [
+    ("Draft: by arithmetic", "The coverage arithmetic reads the monsters' and towers' own rows and proposes a wave that needs exactly the answer you named, for example 3 volley towers. No number is typed by hand.", WAVE),
+    ("Tune: by measuring", "The bench plays the wave against 1, 2, 3, 4 towers behind the wall and times each group. Counts and spacing move until the answer wins clean and one tower fewer loses. Night 1 was tuned this way.", WAVE),
+    ("Economy: two anchors", "The planner checks that a good balanced player can pay for the answer and ends with a little to spare, and that a pure economy player does not run away. If the wave fits but the wood does not, that is a lever only you move.", ECON),
+    ("Train: nothing forgotten", "Training carries on from the weights it has, on all nights up to this one, so earlier nights are replayed every game. A fresh start needs your word.", TRAIN),
+    ("Test: on games it never saw", "4 games kept apart from training. Your bar is checked per night, and every balance rule from earlier nights must still be green.", TEST),
+    ("Verdict: brain, body or wave", "Brain: the network chose badly though the scripts could do it. Body: a script could not do what was asked, so it gets a small failing test and a fix. Wave: no play can pass, so the counts are retuned.", VERD),
+    ("New facts when the brain is blind", "When the verdict is brain and nothing the network sees could have told it, a script computes the missing answer and feeds it in as a new fact, like towers missing tonight or what one more camp nets before the night. That is how the smart features get added without you.", VERD),
+    ("Ask you", "It stops and asks when a fix would need something outside the limits you gave (a tower's damage, a price, a new monster), when two of your rules cannot both hold, or after 3 tuning rounds that still miss the night's target.", STOP),
+]
+
+GIVE = [
+    ("A card per night", "One line each: the lesson, which tower is the answer and how many, what unlocks, boss or not. The nine cards below are my proposal for you to edit."),
+    ("Your bar", "Already given: fire untouched, no wall piece lost (a wall broken by a wall breaker boss does not count), the hero not doing most of the killing, towers fed all night."),
+    ("Two economy anchors", "Per night: what a good balanced player has left, and how far a pure economy player may get. Night 1: 200 to 300 wood left; stone reachable on day 2 only with no towers."),
+    ("The levers I may move alone", "My proposal: wave counts and spacing, which monsters of the night's own list, reward weights inside the tiers, script fixes with their tests. Never alone: a tower's or monster's numbers, prices, day length, a new monster or building."),
+    ("When to stop and ask", "Outside those limits, two rules in conflict, or 3 tuning rounds without meeting the target."),
+]
+ALONE = [
+    ("The wave's counts and timing", "Drafted by arithmetic, tuned on the bench, written into the map by the map session."),
+    ("The reward", "The same tiers every night: lost, held, held clean, safer. Per night only the targets change, and they are computed: towers missing tonight, then for the next night, then the materials for them."),
+    ("Training and testing", "About 2,300 games per 4 minute chunk. Retraining night 1 from kept weights after a reward change took one chunk; from nothing it took 123 rounds."),
+    ("Script fixes", "Each fault found in a lost game becomes a small failing test, then a fix. The bot's best version is replayed before any script change is kept."),
+    ("The night report", "The replay in your game, the numbers per test game, the balance rules green or red, and what was changed and why, in the design log."),
+]
+
+# ---------------- the nine nights ----------------
+# (night, season colour, lesson, monsters, answer, unlocks, pass when, decided?, detail)
+SUMMER, AUTUMN, WINTER = "#2fa35a", "#d9822b", "#4b8fc9"
+NIGHTS = [
+    (1, SUMMER, "Feed your towers", "baby runners, blue archers", "2 fed arrow towers and the wall", "lumber camp, belts, arrow tower, wooden wall",
+     "2 arrow towers win clean, 1 loses", True, "Decided by you and tuned on the bench: 12 baby runners, then 6 blue archers, then 14 baby runners with 4 blue archers. The bot holds it to your bar with 2 towers."),
+    (2, SUMMER, "A crowd needs a blast", "full size runners in big groups", "volley towers", "sawmill, planks, volley tower",
+     "volleys win clean, arrow towers alone lose", False, "Your words: night 2 forces the volley with a swarm. Counts not tuned yet: the bench says 40 runners together beat any number of arrow towers and 3 volleys hold them."),
+    (3, SUMMER, "They shoot back", "red archers, exploders", "arrow towers out front, repairs", "braced arrow tower",
+     "towers survive the night, walls are mended by day", False, "My proposal. Red archers attack towers and exploders blow holes in walls: the marksman tower placed ahead picks them off, and repairing becomes part of the day."),
+    (4, AUTUMN, "A big one needs a big bolt", "armoured husks, a few runners", "ballistas", "ballista",
+     "ballistas stop the husks before the wall", False, "My proposal. The ballista is single target since today, so it is the answer to few big monsters and nothing else."),
+    (5, AUTUMN, "Walls will fall", "rift ox boss, husks", "several wall lines, ballistas on the ox", "mine, mason, stone walls",
+     "the ox breaks a wall and the base still holds", False, "My proposal. The first wall breaker boss: a wall it breaks counts lightly in the reward, and the lesson is to have more than one line."),
+    (6, AUTUMN, "Break the dome", "shield husks, archers under the dome", "ballistas and the catapult", "catapult, stone arrows",
+     "the dome carriers die before they reach the wall", False, "My proposal. A dome stops every shot except the ballista's, and the catapult's stone cracks it."),
+    (7, WINTER, "Sky and fire", "bats in flocks, drakelings, an ember drake", "arrow towers by the camps, stone walls", "forge, iron",
+     "no camp is lost to flyers, no wall burns", False, "My proposal. Flyers skip the road and go for the camps; fire monsters burn wooden walls. Days are shorter from here."),
+    (8, WINTER, "The mother of runners", "rift mother boss, carrion kites", "catapults on the boss, volleys on her runners", "iron arrows",
+     "the boss dies before the fire, her runners never pile up", False, "My proposal. A boss that keeps giving birth to runners needs both the boss killer and the crowd killer."),
+    (9, WINTER, "The last winter night", "necromancer, skeleton catapults, all of the above", "everything learned", "nothing new",
+     "the base arrives here: holding it is a bonus", False, "Your goal for the bot: arrive at night 9. Losing on it still counts."),
+]
+
+
+def night_card(n, colour, lesson, monsters, answer, unlocks, passes, decided, detail):
+    status = '<span class="st ok">decided</span>' if decided else '<span class="st prop">my proposal</span>'
+    rows = "".join(f'<span class="row"><span class="lab">{lab}</span>{val}</span>' for lab, val in
+                   (("Monsters", monsters), ("The answer", answer), ("Unlocks", unlocks), ("Passes when", passes)))
+    return tip(f'<span class="top"><span class="n" style="color:{colour}">{n}</span><span class="les">{lesson}</span>{status}</span>{rows}', detail, "night").replace(
+        'class="tip night', f'style="border-color:{colour}" class="tip night')
+
+
+GUARDS = [
+    ("Unseen test games", "The bot is always judged on 4 games it never trained on, so a good result is not memory."),
+    ("Like for like", "Every number is stamped with the game version and the day's length. Today a before and after were compared across a 120 s and a 180 s day; that cannot happen again."),
+    ("Your rules as tests", "Each balance rule you give is one entry with your words, a measure and a range. They run on every change of the game's numbers, so a later tweak that breaks night 1 shows at once."),
+    ("Two measures must agree", "The arithmetic and the bench both say how many towers a wave needs. If they differ by more than one tower, that is a fault to find, not a number to patch."),
+    ("Nothing forgotten", "Weights are kept, and every game replays the earlier nights, so learning night 3 cannot quietly lose night 1."),
+    ("A guard before each script change", "The bot's best version is replayed on the test games before a script fix is kept. Today it caught a fix that made the fight 210 s instead of 60."),
+    ("Every change written down", "What moved, by how much and why, goes in the design log, with the game version."),
+    ("You judge by looking", "Each night ends with its replay in your game and one small table. Nothing is called done from numbers alone."),
+]
+
+# ---------------- drawing: the network ----------------
+INPUTS = ["the night, time to nightfall", "wood, planks, stone", "the fire's life", "what comes tonight", "supply against use, now", "supply once orders land",
+          "the supply lines", "towers missing tonight", "towers missing tomorrow", "materials missing", "camps worth adding", "makers starved or blocked"]
+NEEDS = [("towers", 0.92), ("supply", 0.78), ("income", 0.55), ("planks", 0.44), ("repair", 0.36), ("walls", 0.30), ("grow", 0.20), ("rebuild", 0.14), ("upgrade", 0.08)]
+IX, HX, OX = 250, 560, 850
+
+
+def network_drawing():
+    iy = lambda i: 40 + i * 35
+    hy = lambda i: 62 + i * 31.5
+    oy = lambda i: 62 + i * 42
+    edge = lambda x1, y1, x2, y2, c: f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{c}" stroke-width="0.6" opacity="0.28"/>'
+    s = ""
+    for i in range(len(INPUTS)):
+        s += "".join(edge(IX, iy(i), OX, oy(o), FACTS) for o in range(len(NEEDS))) + "".join(edge(IX, iy(i), HX, hy(h), NET) for h in range(12))
+    for h in range(12):
+        s += "".join(edge(HX, hy(h), OX, oy(o), NET) for o in range(len(NEEDS)))
+    for i, name in enumerate(INPUTS):
+        s += f'<circle cx="{IX}" cy="{iy(i)}" r="9" fill="{FACTS}"/><text x="{IX - 16}" y="{iy(i) + 4}" fill="#e6e8eb" font-size="13" text-anchor="end">{name}</text>'
+    s += "".join(f'<circle cx="{HX}" cy="{hy(h)}" r="9" fill="{NET}"/>' for h in range(12))
+    for o, (name, score) in enumerate(NEEDS):
+        s += f'<circle cx="{OX}" cy="{oy(o)}" r="11" fill="{SCRIPT}"/><text x="{OX + 20}" y="{oy(o) + 5}" fill="#e6e8eb" font-size="14" font-weight="700">{name}</text>'
+        s += f'<rect x="{OX + 95}" y="{oy(o) - 7}" width="{score * 130:.0f}" height="14" rx="3" fill="{SCRIPT}" opacity="0.85"/>'
+    s += f'<text x="{IX}" y="16" fill="{FACTS}" font-size="14" font-weight="700" text-anchor="middle">facts and computed answers in</text>'
+    s += f'<text x="{HX}" y="38" fill="{NET}" font-size="14" font-weight="700" text-anchor="middle">12 hidden units</text>'
+    s += f'<text x="{OX + 60}" y="34" fill="{SCRIPT}" font-size="14" font-weight="700" text-anchor="middle">a score per need</text>'
+    s += f'<text x="{OX + 160}" y="{oy(0) - 14}" fill="#aab2bc" font-size="12" text-anchor="middle">example scores</text>'
+    s += f'<text x="{OX + 95}" y="{oy(len(NEEDS) - 1) + 30}" fill="#aab2bc" font-size="13">highest score acts first</text>'
+    return f'<svg viewBox="0 0 1100 470" class="pic" role="img" aria-label="The neural network">{s}</svg>'
+
+
+NET_CHIPS = [
+    ("Blue: direct weights", "One number per fact per need. They read like advice, so the bot can print what it would tell a player.", FACTS),
+    ("Orange: combinations", "12 hidden units between facts and needs learn that two things together matter, such as a tank coming while wood is low.", NET),
+    ("Purple: the needs", "The network never picks a place. It ranks needs; a script per need builds the right thing at the right spot.", SCRIPT),
+    ("Computed answers", "Beside raw numbers it gets what a script can work out exactly: towers missing tonight, what one more camp nets before the night. It keeps the judgment, not the arithmetic."),
+    ("Hidden choices", "A need that cannot act right now is hidden before the network is asked (no camp spot left, no storage belt for a sawmill)."),
+]
+
+
+def band(colour, big, name, title, body):
+    fg = "#14171c" if colour in DARK_ON else "#fff"
+    return f'<section class="band" style="border-color:{colour}"><div class="head" style="background:{colour};color:{fg}"><div class="big">{big}</div><div class="nm">{name}</div></div><div class="mid"><h2>{title}</h2>{body}</div></section>'
+
+
+def group(rows):
+    return '<div class="grp">' + "".join(f"<b>{label}</b>{chips(items)}" for label, items in rows) + "</div>"
+
+
+REWARD = group([
+    ("The tiers", [("Night lost", "Up to 110 points in small steps, so there is a slope to climb before the first win."), ("Night held", "Plus 300."),
+                   ("Held clean", "Plus 300 more: no damage to the fire in the whole game so far, no wall piece lost to ordinary monsters."),
+                   ("Safer", "Among clean nights: closed wall lines still standing between the monsters and the base. A line with one piece gone counts as down.")]),
+    ("Towers", [("Missing tonight", "Closing the count of towers still missing for tonight pays most. Being wired in: it needs the coverage arithmetic."),
+                ("Missing tomorrow", "Once tonight is covered, towers and materials for the next night pay well, capped at the need."),
+                ("Each tower costs", "A tower past what the night needs costs more than it earns. This took the bot from 18 towers to 2 on night 1.")]),
+    ("Economy", [("Carries tonight", "Makers gave at least what the towers used."), ("Grows", "A few points when delivered wood per minute rises, and per upgrade that then works."),
+                 ("Planks ready", "Planks made through night 1 count, only when night 1 ends clean.")]),
+    ("Losses", [("A tower or a wall lost", "Heavy, by its cost."), ("Broken by a wall breaker boss", "Counts lightly, and a boss night held is worth more."),
+                ("A maker that delivers nothing", "A small minus, and a fault for the scripts.")]),
+])
+
+QUESTIONS = [
+    ("Do the nine night cards fit your game?", "Edit them", "Only night 1 is decided. Tell me which lessons, answers and unlocks to change; the loop then works from your cards.",
+     "The cards are what the automation follows. A wrong lesson on a card gives a well tuned wrong night."),
+    ("May I move those levers alone?", "Yes", "Wave counts, spacing, reward weights, script fixes. Stats, prices and new things stay yours.",
+     "Yes: nights get designed while you do something else, and you review each night's replay. No: every wave change waits for you."),
+    ("Same economy anchors every night?", "Yes", "A balanced player ends with a little to spare; pure economy is one step ahead, not more.",
+     "Yes: I apply night 1's two anchors to every night with the night's main material. No: you give the two numbers per night."),
+    ("The wood lever for day 1?", "Waits", "The trials are running: output rate, price, or lumber camps capped by the fire's level.",
+     "Today the bot banks about 4,400 wood on day 1 against a target near 1,000. You pick the lever from the table when it is in."),
+]
+
+
+def question_cards():
+    out = []
+    for i, (q, pick, line, pop) in enumerate(QUESTIONS, 1):
+        out.append(tip(f'<span class="qn">{i}</span><b class="qt">{q}</b><span class="pills"><span class="pill on">{pick}</span></span><span class="ql">{line}</span>', pop, "q right" if i % 3 == 0 else "q"))
+    return '<div class="cards">' + "".join(out) + "</div>"
+
+
+def build():
+    css = TEMPLATE.read_text().split("<style>")[1].split("</style>")[0] + CSS_EXTRA
+    loop_legend = chips(LOOP_CHIPS)
+    cols = (f'<div class="cols"><div class="col2"><h4>What you give once</h4>{chips(GIVE)}</div>'
+            f'<div class="col2"><h4>What then runs without you</h4>{chips(ALONE)}</div></div>')
+    nights = '<div class="nights">' + "".join(night_card(*n) for n in NIGHTS) + "</div>"
+    s = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nights on autopilot</title>
+<style>{css}</style></head><body><main>
+<h1>Designing each night without you</h1>
+<p class="sub">How a night's wave, its reward, the training and the test can run alone, and what I need from you first. Hover or tap anything for the detail.</p>
+<div class="wide">{loop_drawing()}{loop_legend}</div>
+<h3>You give this once, the rest runs alone</h3>
+{cols}
+<h3>The nine nights, one card each</h3>
+<p class="sub">Night 1 is yours and done. Nights 2 to 9 are my proposal: change any line.</p>
+{nights}
+<h3>What keeps it correct</h3>
+{chips(GUARDS)}
+<h3>Your calls</h3>
+{question_cards()}
+<h3>The brain it trains</h3>
+<div class="wide">{network_drawing()}{chips(NET_CHIPS)}</div>
+{band(ECON, "+", "The reward", "The same every night; only the computed targets change.", REWARD)}
+<details><summary>Where this comes from</summary><ul>
+<li>Your decisions: docs/DESIGN.md, entries of 23 Nov 2026.</li>
+<li>The network, the reward and the stages: tools/concept-learner.</li>
+<li>The scripts, the bench and the small tests: tools/headless and make bots-test.</li>
+<li>The ideas explained one by one, with their data engineering twins: docs/how-the-game-runs.html.</li>
+</ul></details>
+</main></body></html>
+"""
+    for bad in ("—", "–"):
+        assert bad not in s, bad
+    return s
+
+
+def main():
+    out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parents[1] / "bot-training.html"
+    s = build()
+    out.write_text(s)
+    print("wrote", out, len(s) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()

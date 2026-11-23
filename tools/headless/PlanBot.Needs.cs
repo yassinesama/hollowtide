@@ -246,6 +246,9 @@ namespace Hollowtide.Headless
             return false;
         }
 
+        /// <summary>Camps the rules still allow at this fire level (core's rules 109, a row's "maxByLevel"; State.BuildCap counts frames and ruins); 99 without a cap.</summary>
+        int CampRoom() { var (have, cap, _) = St.BuildCap("lumber_camp"); return cap <= 0 ? 99 : Math.Max(0, cap - have); }
+
         /// <summary>Seconds to the night: the day's rest plus the dusk (its length from the first dusk seen, 0 before).</summary>
         float SecondsToNight() => St.Clock.Phase == Phase.Night ? 0 : St.Clock.Phase == Phase.Dusk ? St.Clock.SecondsLeftInPhase : St.Clock.SecondsLeftInPhase + duskSeconds;
 
@@ -293,10 +296,10 @@ namespace Hollowtide.Headless
             {
                 // a camp ordered under 45 s before the night has no time to be built and joined (test abbey-camps-all-joined-at-dusk: camps at
                 // 190 and 200 s stood unjoined at nightfall)
-                "need:income" => StorageWants() && SecondsToNight() >= 45 ? Math.Min(1, IncomeSpots(CampsKnown()).Count) : 0,
+                "need:income" => StorageWants() && SecondsToNight() >= 45 && CampRoom() > 0 ? Math.Min(1, IncomeSpots(CampsKnown()).Count) : 0,
                 "need:towers" => TowerRoom(),
                 // a line already getting a camp is covered from the moment it is ordered
-                "need:supply" => joining.Count > 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),
+                "need:supply" => joining.Count > 0 || CampRoom() == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),
                 "need:walls" => WallRoom(),
                 "need:planks" => Barred("sawmill") || T.FindBuilding("sawmill") < 0 ? 0 : StorageLines().Count(l => !RefinerBeside(l)),
                 "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink),

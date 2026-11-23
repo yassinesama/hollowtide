@@ -52,6 +52,7 @@ namespace Hollowtide.Headless
             var trees = SenseRules.Trees(sim, true); var camps = SenseRules.Camps(sim);
             float radius = campKind >= 0 ? T.Buildings[campKind].WorkRadius : 0;
             var js = new List<int>(); var cells = new List<int>();
+            var rates = new List<ItemRate>();
             for (int s = 0; s < w.Buildings.High; s++)
             {
                 if (!w.Buildings.IsAlive(s)) continue;
@@ -71,7 +72,14 @@ namespace Hollowtide.Headless
                     lines.Remove(other);
                 }
                 bool thin = b.Kind == campKind && SenseRules.GroveShare(b.Pos, trees, camps.Where(c => Vec2.Dist(c, b.Pos) > 0.5f).ToList(), radius) < SenseRules.TreesPerCamp - 0.01f;
-                line.Makers.Add(b.Id); line.Given += thin ? 0 : GivesPerMinute(T.Buildings[b.Kind]);
+                // a maker the game has counted at under a quarter of its row's rate over the last minute delivers nothing to count on (night 2
+                // trail: a line "giving 420" fed 16 towers nothing, its camps on bare groves or blocked; his "we see 0 or less. Something is wrong")
+                sim.State.BuildingStats(b, rates);
+                float made = rates.Sum(r => r.MadePerMinute);
+                bool counted = b.ShotBuckets != null && rates.Any(r => r.MadePerMinute > 0 || r.NeededPerMinute > 0 || r.RatedMadePerMinute > 0);
+                float row = GivesPerMinute(T.Buildings[b.Kind]);
+                bool dead = counted && b.ShotBuckets != null && made < 0.25f * row && sim.State.Clock.Tick > 60 * SimTime.TicksPerSecond;
+                line.Makers.Add(b.Id); line.Given += thin || dead ? 0 : row;
                 foreach (int c in cells) if (!cellLine.ContainsKey(c)) { cellLine[c] = line; line.Cells.Add(c); }
                 foreach (int j in js) if (!line.Junctions.Contains(j)) line.Junctions.Add(j);
             }
@@ -241,7 +249,12 @@ namespace Hollowtide.Headless
                     var pts = new List<Vec2> { at + dir, at + dir * len };
                     var pc = sim.Check(new PlaceBelt(pts));
                     if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pc.Reason}"); continue; }   // no junction left behind for a belt that cannot go
-                    var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
+                    // the branch takes first: an overflow junction with its front on the branch (his overflow, towers first), so the belt on to the
+                    // fire gets only what the branch's towers leave (day 2 test: towers on a branch of a branch, each plain junction halving the
+                    // wood toward the fire, stood empty)
+                    int rot = dir.x > 0 ? 270 : dir.x < 0 ? 90 : dir.y > 0 ? 180 : 0;
+                    string jk = T.FindBuilding("belt_overflow") >= 0 && !Barred("belt_overflow") ? "belt_overflow" : CommandLog.Junction;
+                    var j = sim.Apply(new PlaceBuilding(jk, at, jk == CommandLog.Junction ? 0 : rot));
                     if (!j.Ok) { Blocked(concept, $"lengthen: no junction at ({at.x:0.#},{at.y:0.#}): {j.Reason}"); continue; }
                     var pb = sim.Apply(new PlaceBelt(pts));
                     if (!pb.Ok) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pb.Reason}"); continue; }   // the junction stays (see BuildOnLine)

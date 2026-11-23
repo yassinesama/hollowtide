@@ -8,9 +8,11 @@
 #    concept learner chunk C1 arrives and joins it at once; then a build B arrives, then learner chunk L2. L1 ends first; L2 must
 #    not join beside C1 while B waits: B goes when the turn is empty, L2 after it. Right is "L1 starts, C1 starts, L1 ends, C1 ends,
 #    B, L2".
-# 3. Every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept a copy of
+# 3. One build at a time inside a shared turn (23 Nov: both learners built tools/headless at once, MSB3030): two build steps
+#    (build-step.sh) started together run one after the other. Right is "start, end, start, end".
+# 4. Every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept a copy of
 #    with-lock.sh alive for hours, holding the caller's pipe and the quiet gate).
-# Exit 0 when all three hold. make lock-check; health.py --full runs it before a push.
+# Exit 0 when all four hold. make lock-check; health.py --full runs it before a push.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 dir="$(mktemp -d -t ht-lock-check)"
@@ -45,6 +47,14 @@ if [ "$shared" != "sL1 sC1 eL1 eC1 sB eB sL2 eL2" ]; then
   echo "lock order: FAIL, the learners' shared turn went $shared; right is sL1 sC1 eL1 eC1 sB eB sL2 eL2 (s starts, e ends: C1 beside L1, the build before L2)"
   exit 1
 fi
+mkdir -p "$dir/three"
+step() { BUILD_LOCK_DIR="$dir/three" bash "$(dirname "$locker")/build-step.sh" bash -c "echo s >> '$dir/three/order.txt'; sleep 2; echo e >> '$dir/three/order.txt'" 2> /dev/null; }
+step & step & wait
+builds="$(tr '\n' ' ' < "$dir/three/order.txt" | sed 's/ $//')"
+if [ "$builds" != "s e s e" ]; then
+  echo "lock order: FAIL, two learner builds went $builds; right is s e s e (one build at a time, build-step.sh)"
+  exit 1
+fi
 sleep 6   # a recorder looks every 5 s whether its run is gone
 started=$(cat "$dir"/one/machine/*.log "$dir"/two/machine/*.log 2>/dev/null | grep -c "recorder started")
 stopped=$(cat "$dir"/one/machine/*.log "$dir"/two/machine/*.log 2>/dev/null | grep -c "recorder stopped")
@@ -52,5 +62,5 @@ if [ "$started" -ne 8 ] || [ "$stopped" -ne 8 ]; then
   echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 8 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, every run ended with its recorder"
+echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, every run ended with its recorder"
 exit 0

@@ -387,6 +387,8 @@ namespace Hollowtide.ConceptLearner
         }
         /// <summary>Per night: wood in the pile when the night starts (what the day left unspent).</summary>
         public readonly Dictionary<int, int> WoodAtNightfall = new Dictionary<int, int>();
+        /// <summary>Per night, wood in the pile at the dawn after it.</summary>
+        public readonly Dictionary<int, int> WoodAtDawn = new Dictionary<int, int>();
         public void Watch(Sim sim)
         {
             if (sim.TickCount == watched) return;
@@ -407,6 +409,7 @@ namespace Hollowtide.ConceptLearner
                             for (int i = 0; i < cost.Items.Length; i++) if (cost.Items[i] == pl) ready += (int)cost.Counts[i];
                         }
                     AtDawn[nightSeen] = (ready, mills);
+                    int w0 = s0.ItemIndex("wood"); WoodAtDawn[nightSeen] = w0 < 0 ? 0 : s0.PileByItem[w0];
                     CoverNextAtDawn[nightSeen] = Cover("tonight");   // at the dawn after a night, "tonight" is the next night: what was made ready for it
                 }
                 return;

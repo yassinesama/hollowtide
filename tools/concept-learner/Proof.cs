@@ -57,17 +57,25 @@ namespace Hollowtide.ConceptLearner
                 var perNight = new JArray();
                 for (int nn = 1; nn <= night; nn++)
                 {
-                    var b1 = recs[0].Bot?.Nights.FirstOrDefault(x => x.Night == nn); var n1 = g[0].Nights.FirstOrDefault(x => x.Night == nn);
+                    // means over the test games that played this night (23 Nov, asked by the pages session: the first game alone read wrong);
+                    // seconds to clear over the games that held it only
+                    var bs = recs.Select(r => r.Bot?.Nights.FirstOrDefault(x => x.Night == nn)).Where(b => b != null).ToList();
+                    var ns = g.Select(x => x.Nights.FirstOrDefault(y => y.Night == nn)).Where(n => n != null).ToList();
+                    var heldHere = Enumerable.Range(0, g.Length).Where(i => g[i].LostNight == 0 ? g[i].LastNight >= nn : g[i].LostNight > nn).ToList();
+                    double Mean<T>(List<T> xs, Func<T, double> f) => xs.Count == 0 ? 0 : Math.Round(xs.Average(f), 1);
+                    var woodFall = recs.Where(r => r.WoodAtNightfall.ContainsKey(nn)).ToList(); var woodDawn = recs.Where(r => r.WoodAtDawn.ContainsKey(nn)).ToList();
+                    var clear = heldHere.Select(i => recs[i].HeroFightSeconds(nn)).Where(x => x >= 0).ToList();
                     perNight.Add(new JObject
                     {
-                        ["night"] = nn, ["held"] = g.Count(x => x.LostNight == 0 ? x.LastNight >= nn : x.LostNight > nn), ["of"] = g.Length,
+                        ["night"] = nn, ["held"] = heldHere.Count, ["of"] = g.Length, ["over"] = "means over the test games that played this night; secondsToClear over the games that held it",
                         ["fireDamage"] = Math.Round(g.Average(x => x.Nights.Where(y => y.Night == nn).Sum(y => y.CoreDamage)), 1),
-                        ["towersByKind"] = b1 == null ? new JObject() : new JObject(b1.Towers.Values.GroupBy(t => t.Kind).Select(gr => new JProperty(gr.Key, gr.Count()))),
-                        ["wallDamage"] = b1?.WallsTaken ?? 0, ["piecesLost"] = b1?.WallsLost ?? 0, ["heroKills"] = n1 == null ? 0 : Games.HeroKills(n1), ["towerKills"] = n1 == null ? 0 : Games.TowerKills(n1),
-                        ["planksAtDawn"] = recs[0].AtDawn.TryGetValue(nn, out var dw) ? dw.planks : 0,
-                        // the hero's damage by weapon (from the game's hit events, never the seconds a weapon is in hand) and the seconds to clear
-                        ["heroDamageByWeapon"] = n1 == null ? new JObject() : new JObject(n1.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Select(kv => new JProperty(kv.Key, Math.Round(kv.Value)))),
-                        ["secondsToClear"] = Math.Round(Math.Max(0, recs[0].HeroFightSeconds(nn))),
+                        ["towersByKind"] = new JObject(bs.SelectMany(b => b.Towers.Values).GroupBy(t => t.Kind).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)bs.Count, 1)))),
+                        ["wallDamage"] = Mean(bs, b => b.WallsTaken), ["piecesLost"] = Mean(bs, b => b.WallsLost), ["heroKills"] = Mean(ns, n => Games.HeroKills(n)), ["towerKills"] = Mean(ns, n => Games.TowerKills(n)),
+                        ["planksAtDawn"] = Mean(recs.Where(r => r.AtDawn.ContainsKey(nn)).ToList(), r => r.AtDawn[nn].planks),
+                        ["woodAtNightfall"] = Mean(woodFall, r => r.WoodAtNightfall[nn]), ["woodAtDawnAfter"] = Mean(woodDawn, r => r.WoodAtDawn[nn]),
+                        // the hero's damage by weapon (from the game's hit events, never the seconds a weapon is in hand)
+                        ["heroDamageByWeapon"] = new JObject(ns.SelectMany(n => n.DamageBy.Where(kv => kv.Key.StartsWith("hero"))).GroupBy(kv => kv.Key).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Sum(kv => kv.Value) / ns.Count)))),
+                        ["secondsToClear"] = clear.Count == 0 ? 0 : Math.Round(clear.Average()),
                     });
                 }
                 point[key0 + "Nights"] = perNight;

@@ -24,18 +24,22 @@ namespace Hollowtide.Headless
         /// </summary>
         public static IReadOnlyList<(string Name, string What)> FactNames(Tables T, ICollection<string>? exclude = null)
         {
-            var items = new List<string> { "wood", "plank", "stone" };
-            foreach (var k in Buildable(T).Where(k => exclude == null || !exclude.Contains(T.Buildings[k].Name)))
+            // every item a build, an upgrade, a wall, a belt, a recipe or a tower's feed can need or make, zeros included, in the items' order
+            // (the concept learner, his "why is iron not among the inputs, even if it's 0")
+            var used = new HashSet<int>();
+            void AddCost(Cost? c) { if (c != null) foreach (int it in c.Items) used.Add(it); }
+            for (int k = 0; k < T.Buildings.Count; k++)
             {
                 var b = T.Buildings[k];
-                if (b.Role == BuildingRole.Tower && b.FeedByItem != null)
-                {
-                    int wood = T.Items.Find("wood");
-                    int f = wood >= 0 && wood < b.FeedByItem.Length && b.FeedByItem[wood] != null ? wood : Array.FindIndex(b.FeedByItem, x => x != null);
-                    if (f >= 0 && !items.Contains(T.Items[f])) items.Add(T.Items[f]);
-                }
-                if (b.Role == BuildingRole.Refiner && b.Recipes.Length > 0) foreach (int o in b.Recipes[0].Out) if (!items.Contains(T.Items[o])) items.Add(T.Items[o]);
+                if (b.Retired) continue;
+                AddCost(b.Cost);
+                if (b.Tiers != null) foreach (var tr in b.Tiers) AddCost(tr.Cost);
+                if (b.FeedByItem != null) for (int it = 0; it < b.FeedByItem.Length; it++) if (b.FeedByItem[it] != null) used.Add(it);
+                foreach (var r in b.Recipes) { foreach (int it in r.In) used.Add(it); foreach (int it in r.Out) used.Add(it); }
             }
+            for (int wk = 0; wk < T.Walls.Count; wk++) { AddCost(T.Walls[wk].CostPerTile); AddCost(T.Walls[wk].FixedCost); }
+            AddCost(T.Belt.CostPerTile);
+            var items = used.Where(it => it >= 0 && it < T.Items.Count).OrderBy(it => it).Select(it => T.Items[it]).ToList();
             var names = new List<(string, string)>();
             foreach (var i in items)
             {

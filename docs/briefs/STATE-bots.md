@@ -19,12 +19,31 @@ Committed: night 2 lines count real delivery and branches start with an overflow
 
 Reminders: the gate's shared build breaks when another session leaves half an edit (core's Content.cs once): tell its owner. Hero needs are in PlanBot.HeroNeedList (not NeedsOf); "hero": "scripted" keeps the fixed hero for benches. Guard run: make concept-learner-chunk ARGS="eval --nights 2 --record no".
 
-## Queue, in order (design's, 23 Nov late)
+## Two sessions, one owner per file (23 Nov, commit 6fc275b7)
 
-1. Upgrades as a way to close a coverage gap (the script picks a new tower or upgrading standing ones of that kind, by damage gained per wood, and says which); the catapult test once stone opens.
-2. The gate rule (always on: a wall line closing a road gets one gate on the hero's way to his forward place, when the pile pays it; the map's walls included) and the reach facts (hero:at:<place>:reach 0/1, a place he cannot walk to masked; walls:gate-missing). A gate costs 15 wood and 4 planks a tile.
-3. Belt merging of base belts and overflow; the belts must look right in Replays (one belt, towers both sides through junctions, makers merged): send design the make bots-where picture when fit to be watched.
-4. Makers as one mechanism from the rows (gatherers by node, refiners on a belt carrying what they eat) up to stone and iron arrows; sawmills only where wood flows, not one per storage line.
-5. Closed wall lines fact (walls:lines); per maker state (working, starved, blocked) and delivered against expected; the broken wall piece test for hero "taken"; the learner's night numbers list (losses, deliveries, upgrades).
-6. Tower spots on the east plateau (today no line crosses the road, so the plateau is never offered); towers east of the road fed or not built.
-7. A base fit to be watched: the economy planner over two days; his-layout when he plays one; fault K (an idle third tower by the base) with a narrower rule, guarded.
+All under /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/tools/headless
+
+- Economy and supply (feed-the-towers-bots): PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Lines.cs, PlanBot.Economy.cs, BotTests.Economy.cs.
+- Fight (feed-the-towers-fight): PlanBot.Needs.Fight.cs, PlanBot.Facts.Fight.cs, PlanBot.Hero.cs, PlanBot.Spots.cs, PlanBot.Cover.cs, PlanBot.Nights.cs, BotTests.Fight.cs.
+- Shared, ask the other session before editing: PlanBot.cs, PlanBot.Build.cs, PlanBot.Needs.cs (the list, the run loop, SpotsLeft), PlanBot.Facts.cs (the order, the shared needs), BotTests.cs (the scene and helpers, shared tests), SenseRules.cs, Tournament.cs, Program.cs, WhereNeed.cs and where_picture.py.
+- The hero's night is the fight's; his day carrying (HeroDay, EmptiestTower) is the economy's. A line's belts (Lengthen) are the economy's; where a tower goes on a line (BuildOnLine) is the fight's.
+- The fact order is the learner's: a new fact goes at the end of its area's list. To prove a move changes nothing, play the same game on both versions and compare every fact.
+
+## Fight queue, in order
+
+1. need:towers falls back from a volley to arrow towers silently when planks are missing: log it, and a fact for what the gap's best answer lacks (planks). The learner suggests the new name need:damage in that same commit; tell it the commit so the kept weights follow.
+2. The hero drill: from game second 417 he stands at (-10,-1), "the hero goes to (2,-18)" every second and he walks 0 m. Test: after a forward order his position changes within a few seconds. (Trace in tools/concept-learner/out/trace.txt, the learner overwrites it.)
+3. Wall pieces lost on night 1 are never put back (need:walls, need:repair, need:rebuild never offered). Test: a lost piece of the start wall, palisade allowed, wood in the pile: spots:rebuild above 0.
+4. Upgrades as a way to close a coverage gap (a new tower or an upgrade, by damage per wood, and say which); the catapult test once stone opens.
+5. The gate rule (one gate on the hero's way in a closing wall line, when the pile pays it; 15 wood and 4 planks a tile) and the reach facts (hero:at:<place>:reach, a place he cannot walk to masked; walls:gate-missing).
+6. Closed wall lines fact (walls:lines), the broken wall piece test for hero "taken", the learner's night numbers list.
+7. Tower spots on the east plateau; towers east of the road fed or not built; fault K with a narrower rule, guarded.
+8. Rules 110: with no order the hero shoots the monster nearest the fire in his reach. Read: the place arithmetic counts monsters in reach and one bow target, it assumes no particular target; not measured.
+
+## Economy queue, in order
+
+1. need:planks is never offered once every camp's belt has merged with a network that feeds towers (spots:planks 0 all of day 2): the sawmill goes on the stretch after the last tower, or a base camp is built first. A sawmill that stands and gets no wood says so.
+2. need:upgrade: says why it cannot act; spots read 0 when the pile cannot pay.
+3. Belt merging of base belts and overflow; send design the make bots-where picture when fit to be watched.
+4. Makers as one mechanism from the rows up to stone and iron arrows; sawmills only where wood flows.
+5. Per maker state (working, starved, blocked), delivered against expected; the planner over two days; his-layout when he plays one.

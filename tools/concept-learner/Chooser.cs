@@ -69,6 +69,10 @@ namespace Hollowtide.ConceptLearner
             return f;
         }
 
+        /// <summary>Where a part sits, by its name (-1 when this content has none), and a bots' fact back from its squashed form.</summary>
+        public static int Index(string name) => Array.FindIndex(Parts, p => p.Name == name);
+        public static double Raw(double squashed) => squashed >= 1 ? 99 : squashed / (1 - squashed);
+
         /// <summary>The situation in a few words, for the advice table: which buckets this moment falls in.</summary>
         public static IEnumerable<string> Tags(int day, double[] f)
         {
@@ -247,8 +251,17 @@ namespace Hollowtide.ConceptLearner
         public readonly Dictionary<(int concept, string tag), Cell> Cells = new Dictionary<(int, string), Cell>();
         public readonly Dictionary<(int concept, int night), Cell> ByNight = new Dictionary<(int, int), Cell>();
 
+        /// <summary>Per day, towers holding shots and towers standing at the first moment of its dusk (the bots' facts towers:ready, towers and dusk).</summary>
+        public readonly SortedDictionary<int, (int ready, int towers)> AtDusk = new SortedDictionary<int, (int, int)>();
+
         public void Add(int day, int concept, double score, double hidden, bool yes, double[] f)
         {
+            if (!AtDusk.ContainsKey(day))
+            {
+                int dusk = Situation.Index("dusk"), ready = Situation.Index("towers:ready"), towers = Situation.Index("towers");
+                if (dusk >= 0 && ready >= 0 && towers >= 0 && f[dusk] <= 0)
+                    AtDusk[day] = ((int)Math.Round(Situation.Raw(f[ready])), (int)Math.Round(Situation.Raw(f[towers])));
+            }
             var tags = Situation.Tags(day, f).ToList();
             foreach (var tag in tags) Put(Cells, (concept, tag), score, hidden, yes);
             // pairs of situations at once (the night bucket aside), where combinations show

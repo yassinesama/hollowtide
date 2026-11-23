@@ -53,7 +53,7 @@ namespace Hollowtide.ConceptLearner
             var sb = new StringBuilder();
             sb.AppendLine($"Concept learner, abbey, test seeds {a.GetValueOrDefault("seeds", "1-4")}, generation {gen}: {falls}");
             for (int i = 0; i < seeds.Count; i++)
-                sb.AppendLine($"  seed {seeds[i]}: falls on {FallsOn(games[i])}; fire hurt that night by {Killers(games[i])}; kills per night, towers/hero: {string.Join(" ", games[i].Nights.Select(n => $"{Games.TowerKills(n)}/{Games.HeroKills(n)}"))}");
+                sb.AppendLine($"  seed {seeds[i]}: falls on {FallsOn(games[i])}; fire hurt that night by {Killers(games[i])}; towers ready at each dusk: {string.Join(" ", recs[i].AtDusk.Values.Select(v => $"{v.ready} of {v.towers}"))}; kills per night, towers/hero: {string.Join(" ", games[i].Nights.Select(n => $"{Games.TowerKills(n)}/{Games.HeroKills(n)}"))}");
             sb.AppendLine();
             sb.Append(Advice(policy, rec));
             File.WriteAllText(Out("advice.txt"), sb.ToString());

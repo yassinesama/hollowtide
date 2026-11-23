@@ -7,7 +7,14 @@
     "table": "enemies.json",
     "values": ["displayName", "plural", "what", "counter", "special", "specialName", "class", "behaviour", "targets", "hp", "armor", "speed", "size", "damage", "attacksPerSecond", "range", "ring", "colour", "flies", "ethereal", "beats"],
     "icon": "unity/Assets/Hollowtide/UI/Resources/Icons/Enemies/{id}.png",
-    "needs": ["values", "name", "icon", "look", "model", "poses", "cast", "wave", "advice", "counters", "class", "shots"],
+    "needs": ["values", "name", "icon", "look", "model", "poses", "cast", "wave", "advice", "counters", "class", "shots", "abilities"],
+    "abilities": {"_about": "23 Nov (the blue archer kept the red one's fire arrows through thing-import and burned his walls): a row that sets one of these fields must say so in its special, specialName or what, with one of these words",
+                  "fireArrowEverySeconds": ["fire", "burn", "flam", "light"], "breathEverySeconds": ["fire", "flame", "breath", "burn"],
+                  "pileClimbs": ["climb", "pile"], "shootsOverWalls": ["over"], "siegeWalls": ["wall"], "spawns": ["make", "spawn", "raise", "call", "summon", "birth", "lay"],
+                  "swims": ["swim", "water", "river"], "flies": ["fl", "air", "sky", "wing"], "leapsWallLevel": ["leap", "jump"], "chargeWithinTiles": ["charg"],
+                  "smashEverySeconds": ["smash"], "shield": ["shield", "dome"], "throws": ["throw"], "throwsJunk": ["throw", "junk"],
+                  "blastRadiusTiles": ["explod", "blast", "blow", "boom"], "onDeath": ["die", "death", "dead"], "ethereal": ["ghost", "through", "ethereal", "pass"],
+                  "ignoresTowers": ["tower", "ignore", "past", "building"]},
     "unused": {}
   },
 

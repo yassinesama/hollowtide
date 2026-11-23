@@ -281,6 +281,19 @@ def advice(kind, tid, row, spec, ctx):
             else f"its first_seen advice line does not use its shown name ({row.get('displayName')}): \"{stale[0][:60]}...\" (renamed, and the text kept the old name?)")
 
 
+@need("abilities")
+def abilities(kind, tid, row, spec, ctx):
+    """23 Nov (map, after the blue archer burned walls in his game): thing-import copied the red archer's fire arrows into the blue one
+    and nothing said so, while its text said walls only. A row that sets an ability field (things.schema.json "abilities") must name it
+    in its special, specialName or what, with one of that field's words: a copied ability that nobody meant then shows as a NO."""
+    table = {k: v for k, v in spec.get("abilities", {}).items() if not k.startswith("_")}
+    text = " ".join(str(row.get(f, "")) for f in ("special", "specialName", "what")).lower()
+    silent = [f for f, words in table.items() if row.get(f) and not any(w in text for w in words)]
+    return (not silent, "every ability it has is in its text" if not silent
+            else "; ".join(f"{f} is set but its special says nothing of it (words: {', '.join(table[f][:3])})" for f in silent)
+            + " (copied from a parent by thing-import? take the field out, or say it in the special)")
+
+
 @need("wave")
 def wave(kind, tid, row, spec, ctx):
     if tid in ctx["sent"]:

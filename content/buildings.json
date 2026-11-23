@@ -1,7 +1,7 @@
 {
   "arrow_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
     "displayName": "Arrow tower", "what": "Cheap and quick, and hungry: eats wood, 1 = 3 arrows. Stone arrows hit harder, 1 = 3. Arrow bundles, 1 = 10. Iron arrows, 1 = 3, hit hardest, husks most.", 
-    "kind": "tower", "vs": {"swarm": 0.75, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 0.25, "shielded": 0.25}, "counter": "The marksman: the longest reach, quick and precise; twice as hard on archers, exploders and flyers, weak on crowds.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Braced", "price": {"plank": 20}, "rateScale": 1.4, "damageScale": 1.25, "hp": 250, "model": "arrow_tower_plank"}], "hp": 200, "tiles": 2,
+    "kind": "tower", "vs": {"sapper": 2, "flyer": 2, "archer": 2, "armoured": 0.25, "shielded": 0.25}, "counter": "The marksman: the longest reach, quick and precise; twice as hard on archers, exploders and flyers, full damage on runners and crowds.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Braced", "price": {"plank": 20}, "rateScale": 1.4, "damageScale": 1.25, "hp": 250, "model": "arrow_tower_plank"}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "arrow", "wood"],
     "feeds": {
       "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 100},

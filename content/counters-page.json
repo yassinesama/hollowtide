@@ -13,7 +13,7 @@
   "measuredFights": {
    "catapult+stone": "measured: 10 of 10 in 23.6 s, 4 shots"
   },
-  "ring0": "on ring 0 maps it has 16 hp: Arrow tower with wood: 3 a hit against 16 hp, 6 hits, 3.6 s each, 2 ammo a kill; Arrow tower with stone arrow: 22.5 a hit against 16 hp, 1 hit, 0.5 s each, 0.33 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
+  "ring0": "on ring 0 maps it has 16 hp: Arrow tower with wood: 4 a hit against 16 hp, 4 hits, 2.7 s each, 1.33 ammo a kill; Arrow tower with stone arrow: 30 a hit against 16 hp, 1 hit, 0.4 s each, 0.33 ammo a kill; Hero's sword: 38 a hit against 16 hp, 1 hit, 0.4 s each"
  },
  "bat": {
   "best": [

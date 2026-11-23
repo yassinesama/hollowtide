@@ -90,7 +90,13 @@ namespace Hollowtide.ConceptLearner
     {
         /// <summary>Every concept of this content (the fixed ones and the build: and upgrade: ones generated from the rows), set once by Use.</summary>
         public static string[] Concepts { get; private set; } = PlanBot.Concepts.Select(c => c.Name).ToArray();
-        public static void Use(Tables t) => Concepts = PlanBot.ConceptsOf(t).Select(c => c.Name).ToArray();
+        public static void Use(Tables t) => Concepts = PlanBot.ConceptsOf(t).Select(c => c.Name).Where(n => !Barred.Contains(n)).ToArray();
+
+        /// <summary>
+        /// Concepts it may never choose (always "no"), by name. 23 Nov, his "prevent them from using storehouse, cause I will probably get rid
+        /// of that": the storehouse's build and upgrade, and depot, which puts up a storehouse by the towers.
+        /// </summary>
+        public static readonly HashSet<string> Barred = new HashSet<string> { "build:storehouse", "upgrade:storehouse", "depot" };
         public static int Size => Concepts.Length * Situation.Size;
         public readonly double[] W;
         public Policy(double[] w) { W = w; }
@@ -144,7 +150,7 @@ namespace Hollowtide.ConceptLearner
             p.Chooser = (sim, concept) =>
             {
                 var ctx = Ctx.For(sim);
-                int c = index[concept];
+                if (!index.TryGetValue(concept, out int c)) return false;   // barred (or not in this content): never
                 if (ctx.Asked[c] == sim.TickCount) return ctx.Said[c];
                 ctx.Asked[c] = sim.TickCount;
                 double s = Score(c, ctx.F);

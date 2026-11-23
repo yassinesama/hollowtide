@@ -4,6 +4,13 @@
 if [ -z "${HOOK_FROM_HEAD:-}" ] && ! git diff --quiet HEAD -- .githooks/commit-msg 2>/dev/null; then
   HOOK_FROM_HEAD=1 exec bash <(git show HEAD:.githooks/commit-msg) "$@"
 fi
+# Plain commit messages (CLAUDE.md "Committing": "Plain commit messages, no AI attribution"; 23 Nov, design: 1,037 of 4,353 commits
+# carried such a line). A message with an AI attribution line is refused, whoever commits. From now on only; history is not rewritten.
+if grep -qiE '^(Co-Authored-By:.*(claude|noreply@anthropic\.com)|Claude-Session:)|Generated with \[Claude Code\]' "$1"; then
+  echo "Refused: the message carries an AI attribution line (Co-Authored-By Claude, Claude-Session or Generated with Claude Code)." >&2
+  echo "CLAUDE.md, Committing: plain commit messages, no AI attribution. Take the line out and commit again." >&2
+  exit 1
+fi
 # A test first for each new behaviour (guard 5, his yes on 20 Nov, shift-audit).
 #
 # A commit that changes the rules' code (sim/**/*.cs) must change a test in the same commit (sim-tests/), so a new or changed

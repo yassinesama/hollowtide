@@ -151,11 +151,17 @@ namespace Hollowtide.ConceptLearner
         }
 
         /// <summary>Hidden units: 12 by default; --hidden N for a run that measures another size (the names of the weights follow it).</summary>
+        /// <summary>--profile yes: time spent in the network's own arithmetic and in reading the situation (the bots' facts), summed over all threads, to say where a round's time goes.</summary>
+        public static bool Profile; public static long NetTicks, ReadTicks;
         public static int Hidden = 12;
+        /// <summary>A second hidden layer after the first (--hidden 24,12): 0 for none. The last layer's units weigh on the needs.</summary>
+        public static int Hidden2 = 0;
+        static int Last => Hidden2 > 0 ? Hidden2 : Hidden;
         static int S => Situation.Size;
         static int C => Concepts.Length;
         static int InAt => C * S;
-        static int OutAt => InAt + Hidden * S;
+        static int MidAt => InAt + Hidden * S;
+        static int OutAt => MidAt + Hidden2 * Hidden;
         static string[] names;
         /// <summary>The name of every weight, the only key the state file uses: a new need or part starts fresh, the rest keep what they learnt.</summary>
         public static string[] Names => names ??= BuildNames();
@@ -164,14 +170,16 @@ namespace Hollowtide.ConceptLearner
             var cs = Concepts; var l = new List<string>();
             foreach (var c in cs) foreach (var part in Situation.Parts) l.Add($"{c}|{part.Name}");
             for (int h = 0; h < Hidden; h++) foreach (var part in Situation.Parts) l.Add($"h{h}<{part.Name}");
-            foreach (var c in cs) for (int h = 0; h < Hidden; h++) l.Add($"{c}|h{h}");
+            for (int g = 0; g < Hidden2; g++) for (int h = 0; h < Hidden; h++) l.Add($"g{g}<h{h}");
+            string last = Hidden2 > 0 ? "g" : "h";
+            foreach (var c in cs) for (int h = 0; h < Last; h++) l.Add($"{c}|{last}{h}");
             return l.ToArray();
         }
         public static int Size => Names.Length;
         public readonly double[] W;
         public Policy(double[] w) { W = w; }
 
-        /// <summary>The hidden units now, from the situation.</summary>
+        /// <summary>The last hidden layer's units now, from the situation (through the first layer when there are two).</summary>
         public double[] Units(double[] f)
         {
             var u = new double[Hidden];
@@ -181,7 +189,15 @@ namespace Hollowtide.ConceptLearner
                 for (int i = 0; i < f.Length; i++) x += W[o + i] * f[i];
                 u[h] = Math.Tanh(x);
             }
-            return u;
+            if (Hidden2 == 0) return u;
+            var v = new double[Hidden2];
+            for (int g = 0; g < Hidden2; g++)
+            {
+                int o = MidAt + g * Hidden; double x = 0;
+                for (int h = 0; h < Hidden; h++) x += W[o + h] * u[h];
+                v[g] = Math.Tanh(x);
+            }
+            return v;
         }
         public double Direct(int concept, double[] f)
         {
@@ -191,8 +207,8 @@ namespace Hollowtide.ConceptLearner
         }
         public double HiddenPart(int concept, double[] units)
         {
-            double s = 0; int o = OutAt + concept * Hidden;
-            for (int h = 0; h < Hidden; h++) s += W[o + h] * units[h];
+            double s = 0; int o = OutAt + concept * Last;
+            for (int h = 0; h < Last; h++) s += W[o + h] * units[h];
             return s;
         }
 
@@ -267,7 +283,9 @@ namespace Hollowtide.ConceptLearner
                 int tick = bot.Game.TickCount;
                 if (ctx.Asked[c] == tick) return ctx.Said[c];
                 ctx.Asked[c] = tick;
+                long t0 = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
                 double hidden = HiddenPart(c, ctx.U), s = Direct(c, ctx.F) + hidden;
+                if (Profile) System.Threading.Interlocked.Add(ref NetTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
                 ctx.Said[c] = s;
                 Recorder.Current?.HeroAsk(tick, need, s);
                 Recorder.Current?.Add(bot.Game.State.Clock.Day, c, s, hidden, s > 0, ctx.F);
@@ -291,8 +309,11 @@ namespace Hollowtide.ConceptLearner
                 if (x.tick != bot.Game.TickCount)
                 {
                     x.tick = bot.Game.TickCount;
+                    long t0 = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
                     x.F = Situation.Read(bot);
+                    long t1 = Profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
                     x.U = policy.Units(x.F);
+                    if (Profile) { System.Threading.Interlocked.Add(ref ReadTicks, t1 - t0); System.Threading.Interlocked.Add(ref NetTicks, System.Diagnostics.Stopwatch.GetTimestamp() - t1); }
                 }
                 return x;
             }

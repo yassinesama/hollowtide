@@ -75,7 +75,8 @@ namespace Hollowtide.ConceptLearner
             while (rounds > 0 ? st.Generation - startGen < rounds : watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)
             {
                 double genStart = watch.Elapsed.TotalSeconds;
-                var rnd = new Random(7000 + st.Generation);
+                // --draw N: another set of random draws for the same recipe (the repeats of a fair comparison); the games' seeds do not change
+                var rnd = new Random(7000 + st.Generation + 100003 * int.Parse(a.GetValueOrDefault("draw", "0")));
                 var seeds = Enumerable.Range(0, seedsPer).Select(i => (ulong)(10000 + st.Generation * seedsPer + i)).ToList();   // fresh each generation, never the test seeds
                 var cands = new List<double[]>();
                 if (st.BestW != null) cands.Add(st.BestW);   // the best so far plays again on the new seeds
@@ -138,6 +139,12 @@ namespace Hollowtide.ConceptLearner
                 st.History.Add(new JObject { ["gen"] = st.Generation, ["top"] = Math.Round(reward[order[0]], 1), ["mean"] = Math.Round(reward.Average(), 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(held.Average(), 2), ["bestHeld"] = held[0] });
                 lastGen = watch.Elapsed.TotalSeconds - genStart;
                 st.Games += jobs.Count; st.Seconds += lastGen;
+                if (Policy.Profile)
+                {
+                    double all = lastGen * Games.Threads, net = Policy.NetTicks / (double)Stopwatch.Frequency, read = Policy.ReadTicks / (double)Stopwatch.Frequency;
+                    Console.WriteLine($"{Program.Stamp()} where the round's time went (thread seconds, {Games.Threads} threads): the network's arithmetic {net:0.0} s ({100 * net / all:0.0}%), reading the situation and the bots' facts {read:0.0} s ({100 * read / all:0.0}%), playing the games (rules and bot scripts) and the rest {all - net - read:0.0} s ({100 * (all - net - read) / all:0.0}%)");
+                    Policy.NetTicks = 0; Policy.ReadTicks = 0;
+                }
                 st.Save();
                 var failed = outs.Where(o => o.Error != null).ToList();
                 if (failed.Count > 0) Console.WriteLine($"{Program.Stamp()} error in {failed.Count} of {outs.Length} games, the first: {failed[0].Error}");

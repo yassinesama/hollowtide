@@ -179,7 +179,7 @@ namespace Hollowtide.ConceptLearner
         /// repair only, no tower and no camp beyond what stands at the start. C, everything together, the real game: counts double.
         /// </summary>
         /// <summary>The reward's version, written in every proof's recipe: change it whenever Reward changes.</summary>
-        public const string RewardVersion = "2026-11-23 evening c: clean is the fire untouched that night (walls out of it); speed up to 100 on every held night; wall damage graded up to 40, 60 per piece lost; no overbuilding; hero; three kinds, the drill without the map tower paying his damage";
+        public const string RewardVersion = "2026-11-23 evening d: as c (clean is the fire untouched that night; speed up to 100 on every held night; wall damage graded, 60 per piece lost; no overbuilding; hero; three kinds), and wood saved pays only on nights held";
         public static readonly (string Name, string Hero, bool Drill, double Weight)[] Kinds =
         {
             ("base alone", "extra", false, 1.0), ("hero drill", "fight", true, 1.0), ("together", "fight", false, 2.0),
@@ -282,8 +282,9 @@ namespace Hollowtide.ConceptLearner
                         var cost = T.Buildings[k].Cost;
                         for (int i = 0; i < cost.Items.Length; i++) s -= cost.Counts[i] / 5.0;
                     }
-                    // the economy left for the next days: wood that reached the pile that day (a point per 10, up to 30)
-                    s += Math.Min(30, n.PileAdded / 10.0);
+                    // the economy left for the next days: wood that reached the pile that day (a point per 10, up to 30), only when that night
+                    // was held: on a lost night unspent wood is the fault, not a merit (23 Nov)
+                    if (n.Night <= Held(r)) s += Math.Min(30, n.PileAdded / 10.0);
                     // walls (23 Nov, "count the damage but then once a piece is lost, is like a big loss"): the damage is a graded, modest term
                     // (a point per 50, up to 40 at 2,000: it tells 300 from 1,500), a piece lost is a big step on its own: 60 each, up to 180
                     s -= Math.Min(40, b.WallsTaken / 50.0) + Math.Min(180, 60.0 * b.WallsLost) + Math.Min(10, b.RepairCost / 20.0);
@@ -306,7 +307,8 @@ namespace Hollowtide.ConceptLearner
 
             }
             // and the wood in the pile when the game ends (a point per 20, up to 20)
-            if (rec?.Bot != null) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += Math.Min(20, st.PileByItem[w] / 20.0); }
+            // (only when every night played was held)
+            if (rec?.Bot != null && r.LostNight == 0) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += Math.Min(20, st.PileByItem[w] / 20.0); }
             return s;
         }
         /// <summary>Planks that three of the dearest plank tower this stage allows cost (from the rows; 0 when the stage allows none).</summary>

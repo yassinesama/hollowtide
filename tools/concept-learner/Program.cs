@@ -34,6 +34,9 @@ namespace Hollowtide.ConceptLearner
             Policy.Use(new PlanBot(probe, Games.BasePlan()));
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             if (a.TryGetValue("policy", out var pf)) Report.PolicyFile = pf;
+            if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
+            // a number of a building row to try (never the real content): --tweak lumber_camp.secondsPerItem=2,lumber_camp.cost.wood=90 plays on a copy with it
+            if (a.TryGetValue("tweak", out var tweak)) content = Tweaked(content, tweak);
             switch (mode)
             {
                 case "same": return Same(content, a);
@@ -72,6 +75,24 @@ namespace Hollowtide.ConceptLearner
                 { diff++; Console.WriteLine($"DIFFERENT game {i} seed {seeds[i]}: one by one hash {one[i].SimHash:x16} night {one[i].LostNight} ticks {one[i].Ticks}, in parallel {many[i].SimHash:x16} night {many[i].LostNight} ticks {many[i].Ticks}"); }
             Console.WriteLine($"{n} games: {(diff == 0 ? "the same in parallel as one by one" : diff + " differ")}; one by one {n / t1:0.0} games a minute, on {Games.Threads} threads {n / tn:0.0} games a minute");
             return diff == 0 ? 0 : 1;
+        }
+
+        static string Tweaked(string content, string tweak)
+        {
+            string dir = Path.Combine(Here(), "out", "tweak-content", string.Concat(tweak.Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')));
+            Directory.CreateDirectory(Path.Combine(dir, "maps"));
+            foreach (var f in Directory.GetFiles(content, "*.json")) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), true);
+            foreach (var f in Directory.GetFiles(Path.Combine(content, "maps"), Games.Map + ".json")) File.Copy(f, Path.Combine(dir, "maps", Path.GetFileName(f)), true);
+            var rows = JObject.Parse(File.ReadAllText(Path.Combine(dir, "buildings.json")));
+            foreach (var one in tweak.Split(','))
+            {
+                var kv = one.Split('='); var path = kv[0].Split('.');
+                JToken at = rows[path[0]] ?? rows["buildings"]?[path[0]] ?? throw new ArgumentException($"--tweak: no building row \"{path[0]}\"");
+                for (int i = 1; i < path.Length - 1; i++) at = at[path[i]] ?? throw new ArgumentException($"--tweak: no \"{path[i]}\" in {path[0]}");
+                at[path[path.Length - 1]] = double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture);
+            }
+            File.WriteAllText(Path.Combine(dir, "buildings.json"), rows.ToString());
+            return dir;
         }
 
         /// <summary>How long day 1 lasts in this content (read from a new game's clock), stamped on every report with the content's commit.</summary>

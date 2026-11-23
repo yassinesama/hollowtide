@@ -17,7 +17,9 @@ namespace Hollowtide.ConceptLearner
     /// </summary>
     public static class Learn
     {
-        public static string StateFile => Path.Combine(Program.Here(), "out", "state.json");
+        /// <summary>--state name: a side copy of the training state (out/name.json) for a trial that must not touch the main one.</summary>
+        public static string StateName = "state";
+        public static string StateFile => Path.Combine(Program.Here(), "out", StateName + ".json");
 
         public sealed class State
         {

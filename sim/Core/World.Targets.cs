@@ -80,13 +80,17 @@ namespace Hollowtide.Core
         /// <summary>14 Nov: the damage kind of the unit choosing a target now (-1 none): one immune to it is kept for when nothing else is in range.</summary>
         [SaveAdded] int aimKind = -1;
 
+        /// <summary>23 Nov, rules 110: set while the unit the player steers picks by the default rule; "closest to the goal" is then the straight line to the goal, not the road left.</summary>
+        bool goalByLine;
+
         /// <summary>FindFocused for one of the player's own units: what its shots can hurt first.</summary>
         int FindForUnit(int s, Vec2 pos, float range)
         {
             var u = Units;
             aimKind = u.shot[s] >= 0 && u.shot[s] < shots.Count ? (int)shots[u.shot[s]].DamageKind : -1;
+            goalByLine = u.special[s] && Rules >= RulesSteeredGoalFirst;
             try { return FindFocused(u.focusFirst[s], pos, range, 0f, u.hitsAir[s], (TargetRule)u.rule[s], -1, false); }
-            finally { aimKind = -1; }
+            finally { aimKind = -1; goalByLine = false; }
         }
 
         /// <summary>The same as FindTarget for a unit in this slot (the auto aim of a unit that follows).</summary>
@@ -132,7 +136,7 @@ namespace Hollowtide.Core
                     case TargetRule.Weakest: score = Enemies.hp[s]; break;
                     case TargetRule.Nearest: score = d2; break;
                     case TargetRule.FlyersFirst: score = Math.Min(Enemies.goalDistance[s], 1e9f) - (k.Flies ? 2e9f : 0f); break; // any flyer before the rest (goalDistance is huge for one with no road)
-                    default: score = Enemies.goalDistance[s]; break;
+                    default: score = goalByLine ? Vec2.DistSq(new Vec2(Enemies.x[s], Enemies.y[s]), GoalPos) : Enemies.goalDistance[s]; break;
                 }
                 // 11 Nov: a tower whose shots hit one that holds the night twice as hard or more (the light tower and the necromancer) takes him first, whatever its rule.
                 // 11 Nov evening: then whatever is attacking it (the archer counter), unless the player set it a focus.

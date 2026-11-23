@@ -41,18 +41,17 @@ namespace Hollowtide.Sim.Tests.Game
             sim.Apply(new DebugFireImmortal(true));
             Assert.True(sim.Apply(new DebugSkipNight()).Ok);                                    // night 0 over: day 1
             Assert.Equal(Phase.Day, sim.State.Clock.Phase);
-            int runner = sim.Content.Tables.FindEnemy("runner");
-            int coming = sim.State.ToCome.Where(c => c.kind == runner).Sum(c => c.count);
-            Assert.True(coming > 0, "the day's runners are on their way");
+            int coming = sim.State.ToCome.Sum(c => c.count);   // 23 Nov (content 57b59a4c: the abbey's day sends baby runners): any kind content names
+            Assert.True(coming > 0, "the day's monsters are on their way");
             Assert.True(sim.State.ToCome.All(c => c.seconds > 0), "none comes out at once: from a quarter of the day");
             bool spawnedByDay = false;
             for (int t = 0; t < 20 * 150 && sim.State.Clock.Phase == Phase.Day && !spawnedByDay; t++)
             {
                 sim.Tick();
                 var e = sim.World.Enemies;
-                for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && e.kind[s] == runner && sim.World.FormOf(s) == Forms.Day) spawnedByDay = true;
+                for (int s = 0; s < e.High; s++) if (e.IsAlive(s) && sim.World.FormOf(s) == Forms.Day) spawnedByDay = true;
             }
-            Assert.True(spawnedByDay, "a runner of the day's wave walks in its day form");
+            Assert.True(spawnedByDay, "a monster of the day's wave walks in its day form");
         }
     }
 }

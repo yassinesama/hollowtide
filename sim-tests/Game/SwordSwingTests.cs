@@ -25,6 +25,9 @@ namespace Hollowtide.Sim.Tests.Game
             var e = sim.World.Enemies;
             var all = Enumerable.Range(0, e.High).Where(s => e.IsAlive(s)).ToArray();
             var start = all.ToDictionary(s => s, s => e.hp[s]);
+            // 23 Nov, rules 110: alone he aims at the one nearest the fire (HeroTargetTests); here an order aims the swing at the middle one
+            int middle = all.OrderBy(s => Vec2.Dist(new Vec2(e.x[s], e.y[s]), front[0])).First();
+            Assert.True(sim.Apply(new AttackTarget(new System.Collections.Generic.List<int> { sim.State.Hero.Id }, e.IdOf(middle))).Ok);
             SimEvent swing = default;
             bool swung = false;
             for (int t = 0; t < 20 * 2 && !swung; t++)

@@ -95,7 +95,8 @@ namespace Hollowtide.Sim.Tests.Game
         [InlineData("night")]
         public void Contents_exploder_reaches_the_wall_and_blows(string phase)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            // 23 Nov, rules 110: the hero now shoots the one nearest the fire first and killed an exploder on its way; the scene is the exploder's, he stays out of it
+            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, HeroDoesNotAttack = true };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Content.Tables.FindEnemy("exploder") >= 0, "content's exploder row");
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);

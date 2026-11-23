@@ -109,7 +109,7 @@ namespace Hollowtide.ConceptLearner
             var mine = Best(lane, out _);
             var results = new Tournament.GameResult[seeds.Count];
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => results[i] = Games.Play(content, mine, seeds[i], nights));
-            var ranked = results.OrderByDescending(Games.Held).ThenByDescending(Games.FireLow).ThenBy(r => r.Seed).ToList();
+            var ranked = results.OrderByDescending(Games.Reward).ThenBy(r => r.Seed).ToList();   // the reward, so games that all fall on the same night are told apart by how long they lasted
             string Line(Tournament.GameResult r) => (Games.Held(r) == 0 ? "falls on night 1" : $"holds night {Games.Held(r)}") + (r.LostNight > 0 ? $", falls on night {r.LostNight}" : "") + $", fire never under {Games.FireLow(r):0}%";
             var picks = new List<(Tournament.GameResult, string)> { (ranked[0], $"best of {ranked.Count}: {Line(ranked[0])}"), (ranked[^1], $"worst of {ranked.Count}: {Line(ranked[^1])}") };
             string outDir = Out("films-run");

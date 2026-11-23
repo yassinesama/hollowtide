@@ -280,6 +280,76 @@ def weights_table():
             f'<div class="wide">{legend}<div class="scroll"><table class="wt">{"".join(rows)}</table></div></div>')
 
 
+# ---------------- training curves: one graph per standard run ----------------
+PROOFS = HERE.parents[2] / "tools/concept-learner/proofs"
+# (field in a curve point, label, colour, line width, tooltip)
+CURVE_LINES = [
+    ("score", "All three together", "#e6e8eb", 3.2, "The test score: the four test games played the three ways, mixed as in training (base alone 1, hero drill 1, everything together 2)."),
+    ("base", "Base alone", WAVE, 2, "The hero does not attack: the base must hold by itself."),
+    ("hero", "Hero drill", VERD, 2, "The hero with walls and repairs only, on a map with no tower."),
+    ("together", "Everything together", TEST, 2, "The real game: the base and the hero."),
+]
+
+
+def curve_chart(d):
+    pts = d.get("points", [])
+    if not pts:
+        return ""
+    W, H, L, R, T, B = 1100, 330, 64, 24, 18, 52
+    xmax = max(20, pts[-1]["round"])
+    top = max(max(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), 100)
+    ymax = (int(top / 100) + 1) * 100
+    X = lambda rnd: L + (W - L - R) * rnd / xmax
+    Y = lambda v: T + (H - T - B) * (1 - v / ymax)
+    s = ""
+    for v in range(0, ymax + 1, max(100, ymax // 5 // 100 * 100)):
+        s += f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="#2d343d"/><text x="{L - 8}" y="{Y(v) + 4:.1f}" fill="#aab2bc" font-size="12" text-anchor="end">{v}</text>'
+    for p in pts:
+        x = X(p["round"])
+        s += f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T}" y2="{H - B}" stroke="#232932"/>'
+        s += f'<text x="{x:.1f}" y="{H - B + 16}" fill="#e6e8eb" font-size="12" text-anchor="middle">{p["round"]}</text>'
+        s += f'<text x="{x:.1f}" y="{H - B + 31}" fill="#aab2bc" font-size="11" text-anchor="middle">{p.get("seconds", 0) / 60:.0f} min</text>'
+    for field, _, colour, width, _ in CURVE_LINES:
+        have = [(X(p["round"]), Y(p[field])) for p in pts if field in p]
+        if len(have) > 1:
+            s += f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in have)}" fill="none" stroke="{colour}" stroke-width="{width}" stroke-linejoin="round"/>'
+        s += "".join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="{width + 1.5}" fill="{colour}"/>' for a, b in have)
+    sat = d.get("saturatedAt")
+    if sat is not None:
+        s += f'<line x1="{X(sat):.1f}" x2="{X(sat):.1f}" y1="{T}" y2="{H - B}" stroke="{ECON}" stroke-width="2" stroke-dasharray="6 5"/><text x="{X(sat) + 6:.1f}" y="{T + 12}" fill="{ECON}" font-size="12">flat from here</text>'
+    s += f'<text x="{L}" y="{H - 4}" fill="#aab2bc" font-size="12">rounds of training, and minutes of training time under each test point</text>'
+    return f'<svg viewBox="0 0 {W} {H}" class="pic" role="img" aria-label="Training curve">{s}</svg>'
+
+
+def curve_block(path):
+    import json
+    d = json.loads(path.read_text())
+    pts = d.get("points", [])
+    if not pts:
+        return ""
+    rec, last = d.get("recipe", {}), pts[-1]
+    title = f'Night {d.get("night", "?")}: {path.stem.replace("-", " ")}'
+    state = "flat from round " + str(d["saturatedAt"]) if d.get("saturatedAt") is not None else "still running or not flat yet"
+    out_sizes = ", ".join(f'x{h["scale"]}: {"held" if h.get("falls", 0) >= 99 else "falls on night " + str(h["falls"])}, {h.get("towers", "?")} towers' for h in last.get("heldOut", []))
+    info = [(lab, pop, col) for _, lab, col, _, pop in CURVE_LINES] + [
+        (f'Round {last["round"]}: {last["score"]:.0f}', f'Last test point: after {last["round"]} rounds, {last.get("games", 0):,} games and {last.get("seconds", 0) / 60:.0f} minutes of training. Score at the start: {pts[0]["score"]:.0f}.'),
+        ("Saturation: " + state, "The curve counts as flat at the first test point after which the score gains less than 2 percent of its range over the next two points. That point plus a quarter becomes the standard training amount."),
+        ("Other wave sizes", "The same brain on waves it never trained on, at the last test point: " + (out_sizes or "not measured") + "."),
+        ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, weights: {rec.get("weights", "?")}, day 1 lasts {rec.get("day1Seconds", "?")} s. Run it again and you get the same curve.'),
+    ]
+    result = d.get("result") or ""
+    return (f'<div class="wide" style="margin-bottom:12px"><div class="line"><b>{title}</b><span class="lab">{result}</span></div>'
+            f'{curve_chart(d)}{chips(info)}</div>')
+
+
+def curves_section():
+    files = sorted(PROOFS.glob("*.json")) if PROOFS.exists() else []
+    blocks = "".join(curve_block(f) for f in files)
+    if not blocks:
+        return ""
+    return ('<h3>How training went</h3><p class="sub">One graph per standard run. The bot is tested at the same rounds every time, on games it never trained on.</p>' + blocks)
+
+
 def band(colour, big, name, title, body):
     fg = "#14171c" if colour in DARK_ON else "#fff"
     return f'<section class="band" style="border-color:{colour}"><div class="head" style="background:{colour};color:{fg}"><div class="big">{big}</div><div class="nm">{name}</div></div><div class="mid"><h2>{title}</h2>{body}</div></section>'
@@ -337,6 +407,7 @@ def build():
 <h1>Designing each night without you</h1>
 <p class="sub">How a night's wave, its reward, the training and the test can run alone, and what I need from you first. Hover or tap anything for the detail.</p>
 <div class="wide">{loop_drawing()}{loop_legend}</div>
+{curves_section()}
 <h3>You give this once, the rest runs alone</h3>
 {cols}
 <h3>The nine nights, one card each</h3>

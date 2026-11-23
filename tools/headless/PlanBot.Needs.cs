@@ -43,23 +43,24 @@ namespace Hollowtide.Headless
         bool KnowsByNeed(string concept)
         {
             if (Always.Contains(concept)) return true;
-            return NeedOfConcept.TryGetValue(concept, out var need) && plan.Scorer!(this, need) > 0;
+            return NeedOfConcept.TryGetValue(concept, out var need) && SpotsLeft(need) > 0 && plan.Scorer!(this, need) > 0;
         }
 
         /// <summary>DECIDE then EXECUTE: the scripted needs, highest score first; one act a round, the next when the best cannot act.</summary>
         void RunNeeds()
         {
-            foreach (var need in Needs.Select(n => (n.Name, score: plan.Scorer!(this, n.Name))).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Name))
+            // an unavailable need is never scored (his "it should say no"): the highest available need acts
+            foreach (var need in Needs.Where(n => SpotsLeft(n.Name) > 0).Select(n => (n.Name, score: plan.Scorer!(this, n.Name))).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Name))
             {
                 int before = Log.Count;
                 switch (need)
                 {
                     // his "Build the towers at dusk maybe. That's ok": the needs build through the day and the dusk, the learner reads
                     // nightfall against towers:firstshot to know when a tower is too late
-                    case "need:towers": if (Day) Run(need, () => TowersNeed(need)); break;
+                    case "need:towers": Run(need, () => TowersNeed(need)); break;
                     case "need:supply": Run(need, () => LineMaker(need)); break;
-                    case "need:income": if (Day) Run(need, () => IncomeCamp(need)); break;
-                    case "need:walls": if (Day) Run(need, () => WallNeed(need)); break;
+                    case "need:income": Run(need, () => IncomeCamp(need)); break;
+                    case "need:walls": Run(need, () => WallNeed(need)); break;
                     default: continue;   // repair, rebuild, grow, upgrade: their concepts run in the loop
                 }
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]"))) return;
@@ -188,6 +189,83 @@ namespace Hollowtide.Headless
             return best ?? fire;
         }
 
+        /// <summary>
+        /// The spots need:income may take next, best first (nearest the fire): on the map's safe grid, the ground free, 4 trees of its own
+        /// with the camps given (standing and ordered) and leaving each of them 4. Pure: places nothing.
+        /// </summary>
+        public List<(Vec2 p, float share)> IncomeSpots(List<Vec2> camps)
+        {
+            int k = T.FindBuilding("lumber_camp");
+            if (k < 0 || Barred("lumber_camp")) return new List<(Vec2, float)>();
+            var fire = St.Hearthfire.Pos; float radius = T.Buildings[k].WorkRadius, size = T.Buildings[k].Size;
+            var trees = SenseRules.Trees(sim, true);
+            return SafeGrid().Select(c => new Vec2(c.Item1, c.Item2))
+                .Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp && camps.All(c => Vec2.Dist(c, p) >= size + 1))
+                .Select(p => (p, share: SenseRules.GroveShare(p, trees, camps, radius)))
+                .Where(x => x.share >= SenseRules.TreesPerCamp - 0.01f && !Starves(x.p, trees, camps, radius) && sim.World.CheckBuilding(k, x.p, out _) == null)
+                .OrderBy(x => Vec2.Dist(x.p, fire)).ToList();
+        }
+
+        /// <summary>The camps need:income would still put up, in order, if asked again and again (his "once we reached the max, it should say no"): the next spot taken each time, until none is left.</summary>
+        public List<(Vec2 p, float share)> IncomeOrder(int most = 40)
+        {
+            var camps = CampsKnown(); var order = new List<(Vec2, float)>();
+            while (order.Count < most)
+            {
+                var next = IncomeSpots(camps).FirstOrDefault();
+                if (next.p.x == 0 && next.p.y == 0 && next.share == 0) break;
+                order.Add(next); camps.Add(next.p);
+            }
+            return order;
+        }
+
+        int availTick = -1; readonly Dictionary<string, int> availCache = new Dictionary<string, int>();
+        /// <summary>
+        /// His "it should say no": how many more times each need can act now (0: not available, so it is never scored and the next need
+        /// acts; Facts "spots:&lt;need&gt;"). Worked out at most every 10 s.
+        /// </summary>
+        public int SpotsLeft(string need)
+        {
+            if (sim.TickCount - availTick >= 10 * SimTime.TicksPerSecond || availTick < 0) { availCache.Clear(); availTick = sim.TickCount; }
+            if (availCache.TryGetValue(need, out int n)) return n;
+            n = need switch
+            {
+                "need:income" => IncomeOrder().Count,
+                "need:towers" => TowerRoom(),
+                "need:supply" => IncomeSpots(CampsKnown()).Count == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))])),
+                "need:walls" => WallRoom(),
+                "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp),
+                "need:rebuild" => CountBuildings(b => b.Wrecked),
+                "need:grow" => sim.Check(new GrowHearthfire()).Ok ? 1 : 0,
+                "need:upgrade" => CountBuildings(b => !b.Wrecked && !b.Rising && St.IsTower(b) && T.Buildings[b.Kind].Tiers != null && sim.World.TierCount(b.Id) < T.Buildings[b.Kind].Tiers.Length),
+                _ => 1,
+            };
+            return availCache[need] = n;
+        }
+        int CountBuildings(Func<Building, bool> f)
+        {
+            int n = 0;
+            for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && f(St.Buildings.Items[s])) n++;
+            return n;
+        }
+        /// <summary>Towers the lines can still take: each line's flow to spare over what one tower of the kind counter gives uses.</summary>
+        int TowerRoom()
+        {
+            string kind = CounterKind();
+            int k = T.FindBuilding(kind == "" ? "arrow_tower" : kind);
+            if (k < 0) return 0;
+            float use = Math.Max(0.1f, UsesPerMinute(T, T.Buildings[k]));
+            return LinesOf(sim).Sum(l => (int)Math.Floor(Math.Max(0, l.Spare) / use));
+        }
+        /// <summary>Places a wall may still go: open road points inside a tower's reach, one per 6 m of road.</summary>
+        int WallRoom()
+        {
+            var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live); var fire = St.Hearthfire.Pos;
+            var towers = new List<(Vec2 at, float r)>();
+            for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.IsTower(St.Buildings.Items[s])) towers.Add((St.Buildings.Items[s].Pos, sim.World.TowerReach(St.Buildings.Items[s])));
+            return road.Count(q => Vec2.Dist(q, fire) >= 6 && Vec2.Dist(q, fire) <= 40 && towers.Any(t => Vec2.Dist(t.at, q) <= t.r)) / 6;
+        }
+
         /// <summary>A new camp here would leave a camp near it with fewer than 4 trees of its own (test need:income eight-trees-two-camps: the third took the first two's share).</summary>
         static bool Starves(Vec2 p, List<Vec2> trees, List<Vec2> camps, float radius)
         {
@@ -235,11 +313,7 @@ namespace Hollowtide.Headless
         {
             int k = T.FindBuilding("lumber_camp");
             if (k < 0 || Barred("lumber_camp")) { Blocked(need, "lumber camps are not allowed"); return; }
-            var grid = SafeGrid(); var fire = St.Hearthfire.Pos;
-            var trees = SenseRules.Trees(sim, true); var camps = CampsKnown(); float radius = T.Buildings[k].WorkRadius;
-            var spots = grid.Select(c => new Vec2(c.Item1, c.Item2))
-                .Select(p => (p, share: Math.Min(4f, SenseRules.GroveShare(p, trees, camps, radius))))
-                .Where(x => x.share >= SenseRules.TreesPerCamp - 0.01f && !Starves(x.p, trees, camps, radius)).OrderBy(x => Vec2.Dist(x.p, fire)).Take(40);
+            var spots = IncomeSpots(CampsKnown()).Take(40);
             string why = $"no safe spot with {SenseRules.TreesPerCamp:0} trees of its own (his minimum)";
             foreach (var (p, share) in spots)
             {

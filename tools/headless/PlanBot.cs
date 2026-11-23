@@ -243,7 +243,8 @@ namespace Hollowtide.Headless
                 Log.Add($"day {St.Clock.Day} {St.Clock.Phase} t={St.Clock.Tick / 20}s fire {St.Hearthfire.Hp:0}/{St.Hearthfire.MaxHp:0} hero {St.Hero.State} at ({St.Hero.Pos.x:0},{St.Hero.Pos.y:0}) carrying {St.Hero.StackCount}, queue {St.BuildQueue.Count}, pile " + string.Join(" ", St.Pile.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key} {kv.Value}")));
             Hero();
             NightSecond();
-            if (!Day) return;
+            // his "they can build during night too" (building is slower, not forbidden): with needs, the round runs at night as well
+            if (!Day && plan.Scorer == null) return;
             if (sim.TickCount % (5 * SimTime.TicksPerSecond) == 0) Mend();
             bool waits = false;
             if (Knows("rebuild")) Run("rebuild", () => waits = RebuildWrecks());
@@ -825,7 +826,7 @@ namespace Hollowtide.Headless
         /// </summary>
         void Grow()
         {
-            if (!Knows("grow") || St.Clock.Phase != Phase.Day || next < plan.Moves.Count || St.PileByItem[St.ItemIndex("wood")] < 300) return;
+            if (!Knows("grow") || (St.Clock.Phase != Phase.Day && plan.Scorer == null) || next < plan.Moves.Count || St.PileByItem[St.ItemIndex("wood")] < 300) return;
             if (sim.Apply(new GrowHearthfire()).Ok) { grewAt = sim.TickCount; Did("grow", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s spare wood: the fire grows to level {St.Hearthfire.Level}"); }
         }
         int grewAt = -1;
@@ -838,7 +839,7 @@ namespace Hollowtide.Headless
         /// </summary>
         void Upgrade()
         {
-            if (!Knows("upgrade") || St.Clock.Phase != Phase.Day) return;
+            if (!Knows("upgrade") || (St.Clock.Phase != Phase.Day && plan.Scorer == null)) return;
             if (next < plan.Moves.Count)
             {
                 if (waitSince < 0 || lastWait.Contains("plank") || depotWants) return;
@@ -1041,7 +1042,7 @@ namespace Hollowtide.Headless
         /// </summary>
         void Repair()
         {
-            if (!Knows("repair") || St.Clock.Phase == Phase.Night) return;
+            if (!Knows("repair") || (St.Clock.Phase == Phase.Night && plan.Scorer == null)) return;
             var w = sim.World;
             var hurt = new List<(float share, Command fix, Vec2 at, float missing)>();
             for (int s = 0; s < w.Buildings.High; s++)

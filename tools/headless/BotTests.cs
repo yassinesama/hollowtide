@@ -343,6 +343,28 @@ namespace Hollowtide.Headless
                 var w = sim.World; w.Buildings.TryResolve(fresh[0].id, out int s);
                 return w.Buildings.items[s].Shots != null && w.Buildings.items[s].Shots.Sum() > 0 ? null : $"the dusk tower at {At(fresh)} holds no shots at nightfall (dusk {duskStart:0} s, rising {w.Buildings.items[s].Rising})";
             }),
+            // His "once we reached the max, it should say no": every camp spot taken, income is not available, is never scored, builds nothing.
+            ("need:income says-no-at-the-max", set =>
+            {
+                var scene = Scene.Start(300); scene.Trees.Clear(); scene.Grove(new Vec2(-12, -5), 2); scene.Trees.Add(new Vec2(-12, -1));
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) scene.Trees.Add(new Vec2(6 + 2 * x, 18 + 2 * y));
+                bool askedAtZero = false;
+                PlanBot? bot = null;
+                var (sim, b2) = PlayNeeds(set, scene, (b, c) => { bot = b; if (c == "need:income" && b.SpotsLeft(c) == 0) askedAtZero = true; return c == "need:income" ? 1 : 0; }, 120);
+                int camps = New(sim, "lumber_camp", StartCamp).Count, left = b2.SpotsLeft("need:income");
+                if (camps != 2) return $"{camps} camps on a grove that carries 2";
+                if (left != 0) return $"spots:income reads {left} with the grove full";
+                return askedAtZero ? "income was scored while it had no spot left" : null;
+            }),
+            // His "they can build during night too": a need scored at night still acts (slower, not forbidden).
+            ("needs act-at-night", set =>
+            {
+                var sim = Scene.Start(300).Make(set);
+                PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (b, c) => sim.State.Clock.Phase == Phase.Night && c == "need:income" && Acts(bot!, c) < 1 ? 1 : 0 });
+                for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Phase == Phase.Night && Acts(bot, "need:income") > 0); t++) { bot.Step(); sim.Tick(); }
+                return Acts(bot, "need:income") > 0 ? null : "income never acted at night: " + string.Join("; ", bot.Skipped);
+            }),
             // His "the optimisation one always kicking in and not depending on priority": with every need at 0, a camp with no belt still gets one.
             ("optimise belts-with-every-need-off", set =>
             {

@@ -184,7 +184,7 @@ namespace Hollowtide.Headless
         void LineMaker(string concept)
         {
             JoinMakers(concept);
-            if (!Day || joining.Count > 0 || Barred("lumber_camp")) return;
+            if ((!Day && plan.Scorer == null) || joining.Count > 0 || Barred("lumber_camp")) return;
             int arrow = T.FindBuilding("arrow_tower");
             float one = arrow >= 0 ? UsesPerMinute(T, T.Buildings[arrow]) : 30;
             var lines = LinesOf(sim).Where(l => l.Spare < one).OrderBy(l => l.Spare).ToList();

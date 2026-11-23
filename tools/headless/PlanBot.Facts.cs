@@ -63,6 +63,7 @@ namespace Hollowtide.Headless
             names.Add(("night:repair", "what the day's repairs cost before this night or the last (wood, planks and stone)"));
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
+            foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));
             return names;
         }
         static float NeutralOf(string name) =>
@@ -192,6 +193,7 @@ namespace Hollowtide.Headless
             facts.Add(("need:rebuild", "", ours == 0 ? 1f : standing / (float)ours));
             facts.Add(("need:grow", "", sim.Check(new GrowHearthfire()).Ok ? 0f : 1f));
             facts.Add(("need:upgrade", "", laddered == 0 ? 1f : top / (float)laddered));
+            foreach (var (n, _) in Needs) facts.Add(("spots:" + n.Substring(5), "", SpotsLeft(n)));
             foreach (var (n, _) in Needs)
             {
                 bool acted = actedDay.TryGetValue(n, out int d) && d == St.Clock.Day

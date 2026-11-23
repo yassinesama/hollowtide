@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three bots report</title>
+<style>
+/* One static dark file. Colours are written out, no variables, no library. Rename the state classes for your subject. */
+body { margin:0; background:#14171c; color:#e6e8eb; font:16px/1.4 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+main { max-width:1180px; margin:0 auto; padding:20px 16px 80px; }
+h1 { font-size:28px; margin:0 0 2px; } h3 { font-size:20px; margin:30px 0 10px; } .sub { color:#aab2bc; margin:0 0 14px; }
+
+/* Tooltip: hover on a computer, tap on a phone (tabindex gives it focus). */
+.tip { position:relative; display:inline-flex; align-items:center; cursor:help; outline:none; }
+.pop { display:none; position:absolute; z-index:20; left:0; top:calc(100% + 6px); width:260px; background:#000; color:#fff; border:1px solid #6b7480; border-radius:8px; padding:9px 11px; font-size:14px; font-weight:400; line-height:1.4; text-align:left; box-shadow:0 6px 18px #000; }
+.tip:hover > .pop, .tip:focus > .pop { display:block; }
+.right > .pop, .col:last-child .pop { left:auto; right:0; } /* anything near the right edge opens leftward */
+
+/* Matrix with coloured states */
+.key { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px; } .key .k { padding:3px 12px; border-radius:6px; font-size:13px; }
+.mx { width:100%; border-collapse:separate; border-spacing:2px; table-layout:fixed; font-size:13px; margin-bottom:6px; }
+.mx th { text-align:left; font-weight:600; padding:3px 6px; width:170px; } .mx th.lv { width:auto; border-radius:6px 6px 0 0; text-align:center; }
+.grp td { color:#aab2bc; font-size:12px; font-weight:700; padding:7px 0 1px 6px; text-transform:uppercase; }
+.c { border-radius:4px; text-align:center; padding:0; } .c .tip { display:flex; justify-content:center; width:100%; padding:4px 2px; min-height:18px; }
+.NEW { background:#1f9d4d; color:#fff; font-weight:700; } .USE { background:#2c5a3f; color:#cfead8; } .HELP { background:#d08e12; color:#14171c; font-weight:600; }
+.NO { background:#555c66; color:#d6dae0; } .OFF { background:#0b0d11; color:#6b7480; } .INFO { background:#4b8fc9; color:#0d1620; font-weight:600; }
+.count { text-align:center; font-size:15px; } .tot th { color:#aab2bc; }
+
+/* Bar chart */
+.chart { display:flex; align-items:flex-end; gap:8px; height:84px; background:#1c2128; border-radius:10px; padding:10px 14px 6px; }
+.col { flex-direction:column; justify-content:flex-end; flex:1; height:100%; } .bar { display:block; width:100%; border-radius:4px 4px 0 0; } .bn { font-size:12px; color:#aab2bc; }
+.col .pop { top:auto; bottom:calc(100% + 6px); width:170px; }
+
+/* Bands, one per stage */
+.band { display:grid; grid-template-columns:104px 1fr 220px 270px; border:2px solid; border-radius:12px; margin:14px 0; background:#1c2128; }
+.head { padding:12px; border-radius:9px 0 0 9px; display:flex; flex-direction:column; gap:4px; } .big { font-size:44px; font-weight:800; line-height:1; } .nm { font-weight:700; }
+.mid { padding:9px 12px; min-width:0; } .mid h2 { margin:0 0 4px; font-size:19px; }
+.line { display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; } .lab { color:#aab2bc; font-size:13px; } .icons { display:flex; flex-wrap:wrap; gap:3px; }
+.ico img, svg.d { width:28px; height:28px; display:block; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; } .chip { background:#2d343d; border-radius:12px; padding:3px 10px; font-size:13px; font-weight:600; }
+.sk { padding:10px 0; } svg.map { width:100%; display:block; }
+.press { padding:10px 14px; } .night { display:flex; gap:7px; width:100%; margin:4px 0; } .nn { width:20px; color:#aab2bc; font-size:13px; text-align:right; }
+.row { display:flex; flex-wrap:wrap; gap:2px; align-items:center; } .dot { display:inline-block; width:8px; height:8px; border-radius:50%; }
+
+/* Question cards */
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.q { display:block; background:#1c2128; border:1px solid #39414c; border-radius:10px; padding:11px 13px; }
+.qn { display:inline-block; background:#d9a441; color:#14171c; font-weight:800; width:24px; height:24px; line-height:24px; text-align:center; border-radius:50%; margin-right:7px; }
+.qt { font-size:17px; } .pills { display:flex; gap:6px; margin:8px 0 5px; } .pill { padding:2px 14px; border-radius:12px; background:#2d343d; color:#8b939d; font-weight:700; } .pill.on { background:#2fa35a; color:#fff; }
+.ql { display:block; font-size:14px; color:#cfd3d8; }
+
+/* Collapsed sections */
+details { background:#1c2128; border-radius:10px; padding:10px 14px; margin:12px 0; } summary { cursor:pointer; font-weight:700; } a { color:#8cc4ff; } details li { font-size:14px; margin:4px 0; }
+
+/* Phone: bands stack, tooltips pin to the bottom of the screen so none runs off the edge. */
+@media (max-width:1000px) {
+  .band { grid-template-columns:96px 1fr; } .sk { grid-column:1 / 3; padding:0 12px; } .press { grid-column:1 / 3; }
+  .mx { font-size:11px; } .mx th { width:74px; } .cards { grid-template-columns:1fr; }
+  .pop, .right > .pop, .col .pop, .col:last-child .pop { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; font-size:15px; }
+}
+
+.N4 { background:#1f9d4d; color:#fff; font-weight:700; } .N3 { background:#2c5a3f; color:#cfead8; } .N2 { background:#d08e12; color:#14171c; font-weight:600; } .NA { background:#0b0d11; color:#6b7480; }
+.mx td.c .tip { font-size:17px; padding:8px 2px; } .mx th { width:190px; }
+.sw { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
+.wide { background:#1c2128; border-radius:10px; padding:10px 14px; } svg.curve { width:100%; display:block; }
+.sq { display:inline-block; width:22px; height:14px; border-radius:3px; }
+.band { grid-template-columns:118px 1fr 300px; } .press { grid-column:auto; }
+.sit { display:grid; grid-template-columns:150px 1fr; gap:6px 10px; align-items:center; font-size:14px; } .sit .chip { font-size:12px; } .on1 { background:#1f9d4d; color:#fff; } .offc { background:#0b0d11; color:#8b939d; }
+@media (max-width:1000px) { .band { grid-template-columns:96px 1fr; } .press { grid-column:1 / 3; } .sit { grid-template-columns:1fr; } .mx th { width:86px; } }
+</style></head><body><main>
+<h1>Three bots on the abbey</h1>
+<p class="sub">How many nights each bot keeps the fire alive. Hover or tap anything for the detail.</p>
+
+<div class="key">
+  <span class="k N4"><span class="tip " tabindex="0">4 nights<span class="pop">The bot kept the fire alive for 4 nights, then lost on night 5.</span></span></span>
+  <span class="k N3"><span class="tip " tabindex="0">3 nights<span class="pop">The bot kept the fire alive for 3 nights, then lost on night 4.</span></span></span>
+  <span class="k N2"><span class="tip " tabindex="0">2 nights<span class="pop">The bot kept the fire alive for 2 nights, then lost on night 3.</span></span></span>
+  <span class="k NA"><span class="tip " tabindex="0">Not played<span class="pop">No game played yet, so no number.</span></span></span>
+</div>
+<table class="mx">
+  <tr><th></th><th class="lv" style="background:#39414c;color:#fff">Game 1</th><th class="lv" style="background:#39414c;color:#fff">Game 2</th><th class="lv" style="background:#39414c;color:#fff">Game 3</th><th class="lv" style="background:#39414c;color:#fff">Game 4</th><th class="lv" style="background:#39414c;color:#fff">Total</th></tr>
+  <tr><th><span class="tip " tabindex="0"><span><i class="sw" style="background:#d9822b"></i>Brute force learner</span><span class="pop">Starts knowing nothing. It tries 24 ways of playing, keeps the best ones, mixes them, and tries again. One night of training.</span></span></th><td class="c N2"><span class="tip " tabindex="0"><span>2</span><span class="pop">Fell on night 3. 297 monsters killed. The fire's lowest life each night: 35%, 43%, then out. It rebuilt 65 times: it kept losing buildings.</span></span></td><td class="c N3"><span class="tip " tabindex="0"><span>3</span><span class="pop">Fell on night 4. 411 monsters killed. The fire's lowest life each night: 38%, 37%, 33%, then out.</span></span></td><td class="c N4"><span class="tip right" tabindex="0"><span>4</span><span class="pop">Fell on night 5. 560 monsters killed. The fire's lowest life each night: 39%, 31%, 36%, 6%, then out. Its best game.</span></span></td><td class="c N4"><span class="tip right" tabindex="0"><span>4</span><span class="pop">Fell on night 5. 562 monsters killed. The fire's lowest life each night: 39%, 32%, 36%, 5%, then out.</span></span></td><td class="count"><span class="tip right" tabindex="0"><b>13</b><span class="pop">13 nights over 4 games, 3.25 a game. On all 12 abbey games it holds 41 nights, against 36 for the lane bot.</span></span></td></tr>
+  <tr><th><span class="tip " tabindex="0"><span><i class="sw" style="background:#4b8fc9"></i>Concept learner</span><span class="pop">Your idea. It already knows the 16 concepts of the lane bot. It only learns which concept matters most in which situation.</span></span></th><td class="c N3"><span class="tip " tabindex="0"><span>3</span><span class="pop">Fell early on night 4. The fire never dropped under 100% on nights 1 to 3 (the lane bot dropped to 92% here).</span></span></td><td class="c N3"><span class="tip " tabindex="0"><span>3</span><span class="pop">Fell early on night 4. The fire never dropped under 100% on nights 1 to 3. Its best game.</span></span></td><td class="c N3"><span class="tip right" tabindex="0"><span>3</span><span class="pop">Fell early on night 4. The fire never dropped under 100% on nights 1 to 3. Its worst game.</span></span></td><td class="c N3"><span class="tip right" tabindex="0"><span>3</span><span class="pop">Fell early on night 4. The fire never dropped under 100% on nights 1 to 3.</span></span></td><td class="count"><span class="tip right" tabindex="0"><b>12</b><span class="pop">12 nights over 4 games, the same as the lane bot.</span></span></td></tr>
+  <tr><th><span class="tip " tabindex="0"><span><i class="sw" style="background:#8e6bd1"></i>Lane bot (strong bot today)</span><span class="pop">Written by hand from your base recipe: one straight belt with towers on both sides. No learning.</span></span></th><td class="c N3"><span class="tip " tabindex="0"><span>3</span><span class="pop">Holds nights 1 to 3, falls on night 4 to the fast runners plus the bone dragon. The fire dropped to 92% once.</span></span></td><td class="c N3"><span class="tip " tabindex="0"><span>3</span><span class="pop">Holds nights 1 to 3, falls on night 4 to the fast runners plus the bone dragon.</span></span></td><td class="c N3"><span class="tip right" tabindex="0"><span>3</span><span class="pop">Holds nights 1 to 3, falls on night 4 to the fast runners plus the bone dragon.</span></span></td><td class="c N3"><span class="tip right" tabindex="0"><span>3</span><span class="pop">Holds nights 1 to 3, falls on night 4 to the fast runners plus the bone dragon.</span></span></td><td class="count"><span class="tip right" tabindex="0"><b>12</b><span class="pop">12 nights over 4 games. It is the bar the two learners must beat.</span></span></td></tr>
+  <tr><th><span class="tip " tabindex="0"><span><i class="sw" style="background:#555c66"></i>Strong bot, second lane</span><span class="pop">The next step for the strong bot: a second belt with its own towers. Not built yet, so no game played.</span></span></th>
+    <td class="c NA"><span class="tip " tabindex="0"><span>?</span><span class="pop">Not played yet.</span></span></td><td class="c NA"><span class="tip " tabindex="0"><span>?</span><span class="pop">Not played yet.</span></span></td><td class="c NA"><span class="tip right" tabindex="0"><span>?</span><span class="pop">Not played yet.</span></span></td><td class="c NA"><span class="tip right" tabindex="0"><span>?</span><span class="pop">Not played yet.</span></span></td><td class="count"><b>?</b></td></tr>
+</table>
+<p class="sub">Nights held on the abbey, in 4 games the learners never trained on. Every game is lost in the end: no bot survives night 5 yet.</p>
+
+<h3>How the brute force learner got there</h3>
+<div class="wide">
+<svg viewBox="0 0 720 210" class="curve" role="img" aria-label="Nights held per training round">
+  <line x1="34" x2="710" y1="184.0" y2="184.0" stroke="#2d343d"/><text x="28" y="188.0" fill="#aab2bc" font-size="11" text-anchor="end">0</text><line x1="34" x2="710" y1="141.0" y2="141.0" stroke="#2d343d"/><text x="28" y="145.0" fill="#aab2bc" font-size="11" text-anchor="end">1</text><line x1="34" x2="710" y1="98.0" y2="98.0" stroke="#2d343d"/><text x="28" y="102.0" fill="#aab2bc" font-size="11" text-anchor="end">2</text><line x1="34" x2="710" y1="55.0" y2="55.0" stroke="#2d343d"/><text x="28" y="59.0" fill="#aab2bc" font-size="11" text-anchor="end">3</text><line x1="34" x2="710" y1="12.0" y2="12.0" stroke="#2d343d"/><text x="28" y="16.0" fill="#aab2bc" font-size="11" text-anchor="end">4</text><text x="34.0" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">1</text><text x="115.9" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">5</text><text x="218.4" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">10</text><text x="320.8" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">15</text><text x="423.2" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">20</text><text x="525.6" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">25</text><text x="628.1" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">30</text><text x="710.0" y="202" fill="#aab2bc" font-size="11" text-anchor="middle">34</text>
+  <line x1="34" x2="710" y1="55.0" y2="55.0" stroke="#8e6bd1" stroke-width="2" stroke-dasharray="6 5"/>
+  <polyline points="34.0,171.5 54.5,156.9 75.0,159.9 95.5,138.9 115.9,150.5 136.4,141.0 156.9,127.2 177.4,121.6 197.9,138.4 218.4,119.5 238.8,100.6 259.3,105.3 279.8,101.9 300.3,81.2 320.8,96.7 341.3,79.9 361.8,94.1 382.2,79.1 402.7,87.7 423.2,83.8 443.7,94.6 464.2,94.1 484.7,92.0 505.2,75.2 525.6,91.1 546.1,84.7 566.6,102.7 587.1,87.2 607.6,85.5 628.1,76.5 648.5,79.1 669.0,70.9 689.5,90.3 710.0,67.0" fill="none" stroke="#8a5a2b" stroke-width="2" stroke-linejoin="round"/><polyline points="34.0,108.8 54.5,76.5 75.0,87.2 95.5,76.5 115.9,65.8 136.4,55.0 156.9,44.2 177.4,44.2 197.9,87.2 218.4,65.8 238.8,55.0 259.3,44.2 279.8,44.2 300.3,22.8 320.8,44.2 341.3,44.2 361.8,55.0 382.2,33.5 402.7,44.2 423.2,44.2 443.7,33.5 464.2,33.5 484.7,44.2 505.2,33.5 525.6,33.5 546.1,55.0 566.6,33.5 587.1,44.2 607.6,33.5 628.1,44.2 648.5,44.2 669.0,22.8 689.5,33.5 710.0,33.5" fill="none" stroke="#d9822b" stroke-width="3" stroke-linejoin="round"/>
+  <text x="42" y="48.0" fill="#8e6bd1" font-size="12">lane bot: 3</text>
+</svg>
+<div class="chips">
+  <span class="tip " tabindex="0"><b class="chip"><i class="sw" style="background:#d9822b"></i>Best way of playing</b><span class="pop">Each round, 24 ways of playing each play 4 games. This line is the best of the 24: nights held per game. It went from 1.75 in round 1 to about 3.5.</span></span>
+  <span class="tip " tabindex="0"><b class="chip"><i class="sw" style="background:#8a5a2b"></i>Average of the 24</b><span class="pop">The average of all 24 ways of playing in the round. It went from 0.3 to 2.7 nights. When this line rises, the whole group is learning, not one lucky try.</span></span>
+  <span class="tip " tabindex="0"><b class="chip"><i class="sw" style="background:#8e6bd1"></i>Lane bot</b><span class="pop">The hand written bot holds 3 nights in every game. The learner's best passed it around round 7.</span></span>
+  <span class="tip " tabindex="0"><b class="chip">34 rounds</b><span class="pop">A round is 24 ways of playing times 4 games, 96 games. About 3,500 games in all, on games it is never tested on.</span></span>
+  <span class="tip right" tabindex="0"><b class="chip">First try: 0 nights</b><span class="pop">The first version could only build walls and towers. After 24 rounds it still held 0 nights. It started to work once it could lay belts and act at night too.</span></span>
+</div></div>
+
+<section class="band" style="border-color:#d9822b">
+  <div class="head" style="background:#d9822b;color:#14171c"><div class="big">13</div><div class="nm">Brute force learner</div></div>
+  <div class="mid">
+    <h2>Goes furthest, but lives on the edge.</h2>
+    <div class="chips">
+      <span class="tip " tabindex="0"><b class="chip">13 to 17 arrow towers</b><span class="pop">In every game it builds arrow towers and nothing else to shoot with. It found no use for other towers yet.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">7 walls</b><span class="pop">The same 7 walls in every game.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">4 lumber camps</b><span class="pop">Four camps that cut wood, in every game.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">4 belts to the fire</b><span class="pop">Four belts that carry wood to the fire.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">about 460 repairs</b><span class="pop">In its best games the hero repairs about 460 times. Its real trick: build a small base early, then repair without stopping. In its worst game it repaired only 142 times and rebuilt 65 times.</span></span>
+    </div>
+    <div class="line"><span class="lab">Replays</span>
+      <span class="tip " tabindex="0"><b class="chip">Brute force learner: best is game 3</b><span class="pop">In your game, open Replays. Game 3: holds 4 nights, falls on night 5.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">worst is game 1</b><span class="pop">Game 1: holds 2 nights, falls on night 3.</span></span>
+    </div>
+  </div>
+  <div class="press"><span class="tip right" tabindex="0"><span class="lab">The fire's lowest life, night by night</span><span class="pop">One square per night, one row per game. Green: the fire stayed above 90%. Yellow: it dropped to between 25% and 90%. Red: under 25%. Dark: the fire went out, game lost.</span></span>
+    <span class="tip night right" tabindex="0"><span class="nn">1</span><span class="row"><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 1: 35%, 43%, then out on night 3.</span></span><span class="tip night right" tabindex="0"><span class="nn">2</span><span class="row"><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 2: 38%, 37%, 33%, then out on night 4.</span></span><span class="tip night right" tabindex="0"><span class="nn">3</span><span class="row"><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d04a3a"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 3: 39%, 31%, 36%, 6%, then out on night 5.</span></span><span class="tip night right" tabindex="0"><span class="nn">4</span><span class="row"><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d9c23a"></i><i class="sq" style="background:#d04a3a"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 4: 39%, 32%, 36%, 5%, then out on night 5.</span></span>
+  </div>
+</section>
+<section class="band" style="border-color:#4b8fc9">
+  <div class="head" style="background:#4b8fc9;color:#0d1620"><div class="big">12</div><div class="nm">Concept learner</div></div>
+  <div class="mid">
+    <h2>Safest for 3 nights, then hits the same wall as the lane bot.</h2>
+    <div class="chips">
+      <span class="tip " tabindex="0"><b class="chip">Ties the lane bot</b><span class="pop">3 nights in each of the 4 games, like the lane bot. It falls early on night 4.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">Fire never touched</b><span class="pop">On nights 1 to 3 the fire stays at 100% in all 4 games. The lane bot let it drop to 92% once. So it plays the same base a bit better.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">Why it stops at 3</b><span class="pop">It can only switch the lane bot's 16 concepts on and off. The lane bot builds nothing new after night 3, so there is nothing left to choose. More training will not help: it needs a richer plan to choose from.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">36 rounds</b><span class="pop">It trained for 36 rounds this morning.</span></span>
+    </div>
+    <div class="line"><span class="lab">Replays</span>
+      <span class="tip " tabindex="0"><b class="chip">Concept learner: best is game 2</b><span class="pop">In your game, open Replays. All four games hold 3 nights; game 2 went best.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">worst is game 3</b><span class="pop">Game 3 went worst, still 3 nights held.</span></span>
+    </div>
+  </div>
+  <div class="press"><span class="tip right" tabindex="0"><span class="lab">The fire's lowest life, night by night</span><span class="pop">One square per night, one row per game. Green: the fire stayed above 90%. Yellow: it dropped to between 25% and 90%. Red: under 25%. Dark: the fire went out, game lost.</span></span>
+    <span class="tip night right" tabindex="0"><span class="nn">1</span><span class="row"><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 1: 100% on nights 1 to 3, then out early on night 4.</span></span><span class="tip night right" tabindex="0"><span class="nn">2</span><span class="row"><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 2: 100% on nights 1 to 3, then out early on night 4.</span></span><span class="tip night right" tabindex="0"><span class="nn">3</span><span class="row"><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 3: 100% on nights 1 to 3, then out early on night 4.</span></span><span class="tip night right" tabindex="0"><span class="nn">4</span><span class="row"><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#1f9d4d"></i><i class="sq" style="background:#3a1414"></i></span><span class="pop">Game 4: 100% on nights 1 to 3, then out early on night 4.</span></span>
+  </div>
+</section>
+<section class="band" style="border-color:#8e6bd1">
+  <div class="head" style="background:#8e6bd1;color:#fff"><div class="big">12</div><div class="nm">Strong bot (lane bot)</div></div>
+  <div class="mid">
+    <h2>Steady 3 nights everywhere. Night 4 beats it.</h2>
+    <div class="chips">
+      <span class="tip " tabindex="0"><b class="chip">Your base recipe</b><span class="pop">One straight belt with towers on both sides, written by hand as 16 concepts. Each concept is one function with an on and off switch.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">Night 4: runners plus bone dragon</b><span class="pop">What kills it every time: a crowd of fast small monsters together with the bone dragon.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">Must have: repair, spare, counter</b><span class="pop">Tested on 12 games of 5 nights. The full bot holds 36 nights. Switch off repair, or spare (keeping materials aside), or counter (building the tower that beats tonight's monsters), and it holds only 12.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">No effect yet: rebuild, upgrade, aim</b><span class="pop">With any of these three switched off it still holds 36 nights. In nights 1 to 5 they change nothing.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">Never used early: grow, stone, stone arrows, junctions</b><span class="pop">These four never act in nights 1 to 5, so switching them off changes nothing there.</span></span>
+      <span class="tip right" tabindex="0"><b class="chip">Not tested yet: 5 concepts</b><span class="pop">Overflow, camps, depot, sight and offroad have not been switched off in a test yet.</span></span>
+    </div>
+    <div class="line"><span class="lab">Next</span>
+      <span class="tip " tabindex="0"><b class="chip">Second lane</b><span class="pop">A second belt with its own towers, so it has something new to build after night 3. Not built yet.</span></span>
+      <span class="tip " tabindex="0"><b class="chip">Concepts page</b><span class="pop">The page that explains each concept with its numbers (kills, repairs, materials). The bots worker is building it now.</span></span>
+    </div>
+  </div>
+  <div class="press"><div class="lab">Other bots</div>
+    <div class="chips">
+      <span class="tip right" tabindex="0"><b class="chip">Rules bot: broken</b><span class="pop">It held 6 nights before last night. Now it falls on night 1 in games 2 and 9. The map worker is searching which change caused it.</span></span>
+      <span class="tip right" tabindex="0"><b class="chip">Codex bot: no result yet</b><span class="pop">The bot written by the other AI (Codex). It has not reported a game yet.</span></span>
+    </div>
+  </div>
+</section>
+<h3>What the concept learner would tell a player</h3>
+<p class="sub">For each situation: the three concepts it puts first, and the ones it switches off. Learned on the lane bot, so it only speaks for nights 1 to 4.</p>
+<div class="wide"><div class="sit"><b>Nights 1 to 3</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. counter</b><span class="pop">Build the tower that beats the monsters coming tonight.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. sight</b><span class="pop">Keep the towers able to see: clear what blocks their view.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. camps</b><span class="pop">Build camps that gather wood and stone.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: belts</b><span class="pop">Lay more belts. The learner switches it off here.</span></span></span><b>Nights 4 to 6</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. stone</b><span class="pop">Start gathering and using stone.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. sight</b><span class="pop">Keep the towers able to see: clear what blocks their view.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. offroad</b><span class="pop">Build away from the belt when the belt is full.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: rebuild</b><span class="pop">Build again what was destroyed. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: upgrade</b><span class="pop">Make a building stronger. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: aim</b><span class="pop">Tell towers which monster to shoot first. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: belts</b><span class="pop">Lay more belts. The learner switches it off here.</span></span></span><b>A tank comes</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. counter</b><span class="pop">Build the tower that beats the monsters coming tonight.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. sight</b><span class="pop">Keep the towers able to see: clear what blocks their view.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. stone</b><span class="pop">Start gathering and using stone.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: upgrade</b><span class="pop">Make a building stronger. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: aim</b><span class="pop">Tell towers which monster to shoot first. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: belts</b><span class="pop">Lay more belts. The learner switches it off here.</span></span></span><b>Runners come</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. counter</b><span class="pop">Build the tower that beats the monsters coming tonight.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. sight</b><span class="pop">Keep the towers able to see: clear what blocks their view.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. stone</b><span class="pop">Start gathering and using stone.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: upgrade</b><span class="pop">Make a building stronger. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: aim</b><span class="pop">Tell towers which monster to shoot first. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: belts</b><span class="pop">Lay more belts. The learner switches it off here.</span></span></span><b>Wood under 100</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. counter</b><span class="pop">Build the tower that beats the monsters coming tonight.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. sight</b><span class="pop">Keep the towers able to see: clear what blocks their view.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. camps</b><span class="pop">Build camps that gather wood and stone.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: stone arrows</b><span class="pop">Switch arrow towers to stone arrows. The learner switches it off here.</span></span></span><b>Base hurt</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. counter</b><span class="pop">Build the tower that beats the monsters coming tonight.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. sight</b><span class="pop">Keep the towers able to see: clear what blocks their view.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. depot</b><span class="pop">Build a store for materials.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: upgrade</b><span class="pop">Make a building stronger. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: aim</b><span class="pop">Tell towers which monster to shoot first. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: belts</b><span class="pop">Lay more belts. The learner switches it off here.</span></span></span><b>A boss comes</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. counter</b><span class="pop">Build the tower that beats the monsters coming tonight.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. depot</b><span class="pop">Build a store for materials.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. stone</b><span class="pop">Start gathering and using stone.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: rebuild</b><span class="pop">Build again what was destroyed. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: upgrade</b><span class="pop">Make a building stronger. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: aim</b><span class="pop">Tell towers which monster to shoot first. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: belts</b><span class="pop">Lay more belts. The learner switches it off here.</span></span></span><b>Wood 300 or more</b><span class="chips" style="margin:0"><span class="tip " tabindex="0"><b class="chip on1">1. counter</b><span class="pop">Build the tower that beats the monsters coming tonight.</span></span><span class="tip " tabindex="0"><b class="chip on1">2. depot</b><span class="pop">Build a store for materials.</span></span><span class="tip " tabindex="0"><b class="chip on1">3. stone</b><span class="pop">Start gathering and using stone.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: upgrade</b><span class="pop">Make a building stronger. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: aim</b><span class="pop">Tell towers which monster to shoot first. The learner switches it off here.</span></span><span class="tip right" tabindex="0"><b class="chip offc">off: belts</b><span class="pop">Lay more belts. The learner switches it off here.</span></span></span></div></div>
+
+<h3>My read, and two calls for you</h3>
+<div class="cards">
+  <span class="tip q" tabindex="0"><span class="qn">1</span><b class="qt">Which way is better?</b><span class="pills"><span class="pill on">Both, for different jobs</span></span><span class="ql">Brute force finds new play. Concepts explain it.</span><span class="pop">Brute force went further (4 nights) because it is free to try anything, but nobody can read why it plays that way. The concept learner is readable and steady, but it can never beat the plan it chooses from. My pick: brute force to find what works, concepts to explain and test it.</span></span>
+  <span class="tip q" tabindex="0"><span class="qn">2</span><b class="qt">Keep training brute force tonight?</b><span class="pills"><span class="pill on">Yes</span><span class="pill">No</span></span><span class="ql">It was still improving at round 34.</span><span class="pop">Yes: it trains again tonight and may pass 4 nights. It takes turns with the other heavy runs on this Mac. No: it stops here at 13 nights and the Mac is free for the strong bot.</span></span>
+  <span class="tip q right" tabindex="0"><span class="qn">3</span><b class="qt">Retrain the concept learner on the second lane?</b><span class="pills"><span class="pill on">Yes</span><span class="pill">No</span></span><span class="ql">It needs more to choose from, not more rounds.</span><span class="pop">Yes: once the strong bot has its second lane, the concept learner trains again over the richer plan; that is where it can beat 3 nights. No: it stays as it is, a tie with the lane bot.</span></span>
+</div>
+
+<details><summary>Where the numbers come from</summary><ul>
+<li>Brute force learner, games 1 to 4 and all 12: tools/learner/out/evals.log (test after round 34).</li>
+<li>Training rounds: tools/learner/out/night.log.</li>
+<li>Concept learner and its advice: tools/concept-learner/out/advice.txt (round 36).</li>
+<li>Lane bot and the concept switches: the bots worker's test, 12 games of 5 nights.</li>
+<li>All games on the abbey map, 23 Nov 2026.</li>
+</ul></details>
+
+</main></body></html>

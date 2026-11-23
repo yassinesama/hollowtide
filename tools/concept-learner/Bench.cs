@@ -316,6 +316,7 @@ namespace Hollowtide.ConceptLearner
             plan.Hero = "extra";
             var rec = new Recorder { Light = true };
             int nightStart = -1, first = -1, last = -1, looks = 0, lastLook = -1, peak = 0, prev = 0, left = 0; bool wasAlive = false;
+            string leftWho = "";
             var emptyAt = new List<double>();
             void Look(Sim sim)
             {
@@ -330,6 +331,8 @@ namespace Hollowtide.ConceptLearner
                 if (fighting && first < 0) first = sim.TickCount;
                 if (peak >= 0 && alive < prev) last = sim.TickCount;   // the last moment a monster died
                 peak = Math.Max(peak, alive); prev = alive; left = alive;
+                // who is left, and where (23 Nov: one monster alive at dawn in every bench row, a scene for the core session)
+                leftWho = string.Join("; ", Enumerable.Range(0, e.High).Where(i => e.IsAlive(i)).Take(3).Select(i => $"{sim.Content.Tables.Enemies[e.Kind[i]].Name} at ({e.X[i]:0},{e.Y[i]:0}) hp {e.Hp[i]:0}"));
                 // a group counts as cleared when one monster or none is left: in every bench run one straggler stays alive to dawn and never reaches the fire
                 if (alive > 1) wasAlive = true;
                 else if (wasAlive) { wasAlive = false; emptyAt.Add((sim.TickCount - nightStart) / 20.0); }
@@ -348,7 +351,7 @@ namespace Hollowtide.ConceptLearner
             double every = looks > 1 && nightStart >= 0 ? (lastLook - nightStart) / 20.0 / looks : 0;
             string time = r.LostNight > 0 ? "the fire fell" : first < 0 ? "no tower had a target" : last > first ? ((last - first) / 20.0).ToString("0") : "none died";
             LastTimed = (n.CoreDamage, b.WallsLost, b.WallsTaken, r.LostNight == 0 && last > first && first >= 0 ? (last - first) / 20.0 : -1, r.LostNight > 0);
-            return $"{wave} | {kind} | {towers} | {b.Towers.Values.Count(t => t.Shots > 0)} of {b.Towers.Count} | {time} | {left} | {string.Join(" ", emptyAt.Select(t => t.ToString("0")))} | {b.WallsTaken:0} | {b.WallsLost} | {n.CoreDamage:0} | {Games.TowerKills(n)} | {every:0.0} | stuck monsters the game saw: {(r.Stuck.Count == 0 ? "none" : string.Join("; ", r.Stuck.Skip(Math.Max(0, r.Stuck.Count - 2))))} | towers (place, shots, seconds empty): {string.Join("; ", b.Towers.Values.Select(t => $"({t.At.x:0.#},{t.At.y:0.#}) {t.Shots} {t.EmptySeconds}"))}";
+            return $"{wave} | {kind} | {towers} | {b.Towers.Values.Count(t => t.Shots > 0)} of {b.Towers.Count} | {time} | {left}{(left > 0 ? " (" + leftWho + ")" : "")} | {string.Join(" ", emptyAt.Select(t => t.ToString("0")))} | {b.WallsTaken:0} | {b.WallsLost} | {n.CoreDamage:0} | {Games.TowerKills(n)} | {every:0.0} | stuck monsters the game saw: {(r.Stuck.Count == 0 ? "none" : string.Join("; ", r.Stuck.Skip(Math.Max(0, r.Stuck.Count - 2))))} | towers (place, shots, seconds empty): {string.Join("; ", b.Towers.Values.Select(t => $"({t.At.x:0.#},{t.At.y:0.#}) {t.Shots} {t.EmptySeconds}"))}";
         }
 
         static Cell One(string contentDir, int sent, int towers, bool scriptWall)

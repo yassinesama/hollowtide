@@ -24,9 +24,10 @@
   "what": "a night properly held, his bar of 23 Nov: no damage to the fire, no wall falling and low damage on walls, the hero not doing most of the kills, towers supplied the whole night; wall damage up to 1000 (his tuned night 1 costs the wall about 800 with 2 towers and good play)",
   "fireDamageMax": 0,
   "wallsLostMax": 0,
-  "wallDamageMax": 1000,
+  "wallDamageMax": 1300,
   "heroKillShareMax": 0.5,
-  "towerEmptySecondsMax": 5
+  "towerEmptySecondsMax": 5,
+  "wallDamageWhy": "1,300 since 23 Nov evening (was 1,000): his bar is no wall piece lost; on night 1 as 18, 6, 22+4 two fed arrow towers leave 1,189 wall damage with none lost, which he calls a win"
  },
  "stayOnNight": 3,
  "stayOnNightWhy": "his go of 23 Nov, evening: up to night 3 included (a variety of towers, the hero learning his part); the loop never moves past this night by itself"

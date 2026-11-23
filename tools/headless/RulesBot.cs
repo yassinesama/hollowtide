@@ -228,7 +228,7 @@ namespace Hollowtide.Headless
             var w = new Writer(probe, map, d);
             w.Write(Waves(probe, nights, d.ArcherWeight));
             var p = rules.Copy();
-            p.Moves = w.Moves; p.GrowFrom = d.GrowFrom; p.Wait = d.Wait; p.GrowWait = d.GrowWait; p.Ahead = d.Ahead; p.Smart = true;
+            p.Moves = w.Moves; p.GrowFrom = d.GrowFrom; p.Wait = d.Wait; p.GrowWait = d.GrowWait; p.Ahead = d.Ahead;
             return p;
         }
 

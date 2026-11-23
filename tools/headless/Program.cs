@@ -50,6 +50,7 @@ namespace Hollowtide.Headless
                 if (mode == "difficulty") return Difficulty.Run(content, args);
                 if (mode == "tournament") return Tournament.Run(content, args);
                 if (mode == "plan-play") return PlanSearch.Play(content, args);
+                if (mode == "plan-concepts") return PlanSearch.Concepts(content, args);   // 22 Nov: each concept of a plan bot off in turn (PlanBot.Concepts)
                 if (mode == "plan-search") return PlanSearch.Search(content, args);
                 if (mode == "sense") return PlanSearch.Sense(content, args);
                 if (mode == "plan-films") return PlanSearch.Films(content, args);   // 21 Nov: films of the plan bots for the Replays menu   // 21 Nov: the sense rules over any bots (SenseRules.cs)   // 21 Nov: the base plan bot (PlanBot.cs)

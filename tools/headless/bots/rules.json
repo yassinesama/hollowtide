@@ -4,9 +4,6 @@
   "growWait": 40,
   "ahead": 3,
   "growFrom": 0,
-  "relink": true,
-  "spendSpare": true,
-  "smart": true,
   "rules": {
     "camps": 5,
     "treesPerCamp": 1,
@@ -41,6 +38,24 @@
     "heroRange": 6.693,
     "heroKeep": 2.203,
     "bossAtWall": 6.0
+  },
+  "concepts": {
+    "rebuild": true,
+    "repair": true,
+    "upgrade": true,
+    "grow": true,
+    "spare": true,
+    "counter": true,
+    "aim": true,
+    "stone": true,
+    "stonearrows": true,
+    "junctions": true,
+    "overflow": true,
+    "belts": true,
+    "camps": true,
+    "depot": true,
+    "sight": true,
+    "offroad": true
   },
   "moves": []
 }

@@ -526,6 +526,45 @@ namespace Hollowtide.Headless
         static float FireLow(Tournament.GameResult r) => r.Nights.Where(n => n.Night <= Held(r)).Select(n => n.LowestCorePct).DefaultIfEmpty(100f).Min();
         static string Line(Tournament.GameResult r) => (Held(r) == 0 ? "falls on night 1" : $"holds night {Held(r)}") + (r.LostNight > 0 ? $", falls on night {r.LostNight}" : "") + $", fire never under {FireLow(r):0}%";
 
+        /// <summary>
+        /// 22 Nov (his "a bot that can play in many different ways and I can test the gameplay for someone who doesn't understand a certain
+        /// concept"; DESIGN.md): plan-concepts --plan P [--concept c] [--seeds 1-12] [--nights 7] [--map abbey]. The bot as its file says,
+        /// then the bot with each concept it knows switched off (or the one named), over the same seeds: one line per concept with how often
+        /// it acted, the nights held without it against the full bot, and its test: it acted at least once with it on, and never with it off
+        /// (a FAIL line otherwise; "never used" when these nights gave it nothing to do). Exit 1 on any FAIL.
+        /// </summary>
+        public static int Concepts(string contentDir, string[] args)
+        {
+            string Arg(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
+            var file = Arg("--plan", null) ?? throw new ArgumentException("--plan");
+            var plan = PlanBot.Plan.Read(file);
+            string map = Arg("--map", "abbey"), only = Arg("--concept", null);
+            int nights = int.Parse(Arg("--nights", "7")); TargetNights = nights;
+            var seeds = Tournament.Seeds(Arg("--seeds", "1-12"));
+            if (only != null && !PlanBot.Concepts.Any(c => c.Name == only)) throw new ArgumentException($"\"{only}\" is no concept ({string.Join(", ", PlanBot.Concepts.Select(c => c.Name))})");
+            int Acts(IEnumerable<Tournament.GameResult> gs, string c) => gs.Sum(g => g.PlanLog.Count(l => l.StartsWith("[" + c + "]")));
+            string Nights(Tournament.GameResult[] gs) => $"{gs.Sum(Held)} nights held, worst seed {gs.Min(Held)}";
+            var full = Games(contentDir, plan, map, seeds, nights);
+            Console.WriteLine($"{plan.Name} on {map}, {seeds.Count} seeds, nights 1 to {nights}: the bot as its file says {Nights(full)}");
+            if (plan.Off.Count > 0) Console.WriteLine($"  it does not know: {string.Join(", ", plan.Off)}");
+            int fails = 0;
+            foreach (var (name, what) in PlanBot.Concepts)
+            {
+                if (only != null && name != only) continue;
+                if (plan.Off.Contains(name)) { if (only != null) Console.WriteLine($"{name}: this bot does not know it already"); continue; }
+                var without = plan.Copy(); without.Off.Add(name);
+                var games = Games(contentDir, without, map, seeds, nights);
+                int on = Acts(full, name), leak = Acts(games, name);
+                int diff = games.Sum(Held) - full.Sum(Held);
+                string test = leak > 0 ? $"FAIL it still acted {leak} times with it off" : on == 0 ? "never used on these nights" : "ok";
+                if (leak > 0) fails++;
+                Console.WriteLine($"{name}: acted {on} times; without it {Nights(games)} ({(diff == 0 ? "the same" : diff > 0 ? $"{diff} more" : $"{-diff} fewer")}); test {test}");
+                Console.WriteLine($"    {what}");
+            }
+            if (fails > 0) Console.WriteLine($"FAIL {fails} concepts acted while switched off");
+            return fails > 0 ? 1 : 0;
+        }
+
         static readonly ThreadLocal<ContentSet> Sets = new ThreadLocal<ContentSet>(() => null);
 
         public static Tournament.GameResult[] Games(string contentDir, PlanBot.Plan plan, string map, List<ulong> seeds, int nights, int threads = 0)

@@ -4,7 +4,24 @@
  "growWait": 40,
  "ahead": 1,
  "growFrom": 0,
- "relink": true,
+ "concepts": {
+  "rebuild": true,
+  "repair": true,
+  "upgrade": false,
+  "grow": false,
+  "spare": false,
+  "counter": true,
+  "aim": true,
+  "stone": true,
+  "stonearrows": true,
+  "junctions": true,
+  "overflow": true,
+  "belts": true,
+  "camps": true,
+  "depot": false,
+  "sight": false,
+  "offroad": false
+ },
  "moves": [
   {
    "do": "stand",
@@ -82,6 +99,5 @@
    "from": "camp52798",
    "to": "tower52797"
   }
- ],
- "spendSpare": false
+ ]
 }

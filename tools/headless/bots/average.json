@@ -4,7 +4,24 @@
  "growWait": 40,
  "ahead": 2,
  "growFrom": 2,
- "relink": true,
+ "concepts": {
+  "rebuild": true,
+  "repair": true,
+  "upgrade": true,
+  "grow": true,
+  "spare": false,
+  "counter": true,
+  "aim": true,
+  "stone": true,
+  "stonearrows": true,
+  "junctions": true,
+  "overflow": true,
+  "belts": true,
+  "camps": true,
+  "depot": false,
+  "sight": false,
+  "offroad": false
+ },
  "moves": [
   {
    "do": "stand",

@@ -1,5 +1,23 @@
 {
  "name": "his-game-19nov",
+ "concepts": {
+  "rebuild": true,
+  "repair": true,
+  "upgrade": true,
+  "grow": true,
+  "spare": false,
+  "counter": true,
+  "aim": true,
+  "stone": true,
+  "stonearrows": true,
+  "junctions": true,
+  "overflow": true,
+  "belts": true,
+  "camps": true,
+  "depot": false,
+  "sight": false,
+  "offroad": false
+ },
  "moves": [
   {
    "do": "stand",

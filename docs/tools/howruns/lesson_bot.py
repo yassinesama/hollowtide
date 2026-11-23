@@ -40,23 +40,94 @@ def d_loop():
     return S(b)
 
 
+# ---------------- shapes shared by a game drawing and its data twin ----------------
+
+def lines(rows):
+    """Text lines under a shape: (y, text, colour, size, bold)."""
+    return "".join(t(100, y, s, c, size, weight=700 if bold else 400) for y, s, c, size, bold in rows)
+
+
+def tree(top, topsub, kids, kidsub, mid, foot):
+    """One box on top that picks one of three boxes below."""
+    b = box(60, 8, 80, 24, top, AMBER, topsub)
+    for i, n in enumerate(kids):
+        x = 12 + i * 62
+        b += box(x, 56, 52, 24, n, PURPLE, kidsub) + ar(100, 32, x + 26, 54, LINE, 1)
+    return S(b + lines([(46, mid, TXT, 7, False), (96, foot, WHITE, 7.5, True)]))
+
+
+def two_into_one(a, asub, b2, bsub, out, foot):
+    """Two sources feeding one reader."""
+    b = box(10, 12, 84, 34, a, BLUE, asub) + box(106, 12, 84, 34, b2, GREEN, bsub)
+    b += ar(52, 46, 90, 70, LINE, 1) + ar(148, 46, 110, 70, LINE, 1) + box(60, 70, 80, 24, out, AMBER)
+    return S(b + lines([(106, foot, TXT, 7.5, False)]))
+
+
+def vbars(title, vals, labels, col, foot):
+    """Upright bars in percent; the last one, past the need, is greyed."""
+    b = t(100, 11, title, TXT, 7)
+    for i, (v, lab) in enumerate(zip(vals, labels)):
+        x = 22 + i * 34
+        b += r(x, 84 - v * 0.6, 22, v * 0.6, col if i < len(vals) - 1 else DIM, None, 2) + t(x + 11, 80 - v * 0.6, f"{v}%", WHITE, 7, weight=700)
+        b += t(x + 11, 94, lab, TXT, 6)
+    return S(b + lines([foot]))
+
+
+def choice(title, a, asub, averb, b2, bsub, bverb, foot):
+    """The same thing worth doing in one case and not in the other."""
+    b = t(100, 11, title, TXT, 6.8) + box(10, 20, 84, 44, a, GREEN, asub) + box(106, 20, 84, 44, b2, RED, bsub)
+    b += t(52, 78, averb, GREEN, 8, weight=700) + t(148, 78, bverb, RED, 8, weight=700)
+    return S(b + lines([(100, foot, TXT, 7, False)]))
+
+
+def chain(steps, rows):
+    """Five small boxes in a row, joined by arrows."""
+    b = ""
+    for i, (n, c) in enumerate(steps):
+        x = 6 + i * 39
+        b += r(x, 18, 34, 24, CARD, c, 3) + t(x + 17, 33, n, WHITE, 6.2, weight=700)
+        if i:
+            b += ar(x - 5, 30, x - 1, 30, LINE, 1)
+    return S(b + lines(rows))
+
+
+def hbars(title, rows3, unit, rows):
+    """Three lying bars, a value at the end of each."""
+    b = t(100, 11, title, TXT, 7.5)
+    for i, (n, s, c) in enumerate(rows3):
+        y = 22 + i * 20
+        b += t(64, y + 9, n, TXT, 6.8, "end") + r(68, y, s * 2.4, 13, c, None, 2) + t(72 + s * 2.4, y + 10, f"{s} {unit}", WHITE, 7.5, "start", 700)
+    return S(b + lines(rows))
+
+
+def stairs(title, st, rows):
+    """Three steps that grow: (name, small line or None, colour)."""
+    b = t(100, 11, title, TXT, 7.5)
+    for i, (n, sub, c) in enumerate(st):
+        x, top = 8 + i * 64, 22 + (2 - i) * 10
+        b += r(x, top, 58, 30 + i * 10, CARD, c, 3) + t(x + 29, top + (14 if sub else 18), n, WHITE, 7.5, weight=700)
+        if sub:
+            b += t(x + 29, top + 25, sub, TXT, 6.2)
+    return S(b + lines(rows))
+
+
+def strip(title, label, legend, kept, foot):
+    """Work in equal pieces with a check after each, and what is kept between them."""
+    b = t(100, 11, title, TXT, 7.5)
+    for i in range(4):
+        x = 10 + i * 46
+        b += r(x, 20, 30, 22, CARD, GREEN, 3) + t(x + 15, 34, label, WHITE, 7, weight=700) + r(x + 32, 24, 10, 14, CARD, AMBER, 2)
+    b += t(100, 54, legend, TXT, 6.8) + box(30, 62, 140, 22, kept, PURPLE)
+    return S(b + lines([(100, foot, WHITE, 7.5, True)]))
+
+
 # 2 what and how
 def g_hier():
-    b = box(60, 8, 80, 24, "the network", AMBER, "what matters now")
-    for i, n in enumerate(["towers", "supply", "walls"]):
-        x = 12 + i * 62
-        b += box(x, 56, 52, 24, n, PURPLE, "a script") + ar(100, 32, x + 26, 54, LINE, 1)
-    b += t(100, 46, "picks one need", TXT, 7) + t(100, 96, "each script knows where and how to build", WHITE, 7.5, weight=700)
-    return S(b)
+    return tree("the network", "what matters now", ["towers", "supply", "walls"], "a script", "picks one need", "each script knows where and how to build")
 
 
 def d_hier():
-    b = box(60, 8, 80, 24, "the scheduler", AMBER, "which job, when")
-    for i, n in enumerate(["extract", "load", "report"]):
-        x = 12 + i * 62
-        b += box(x, 56, 52, 24, n, PURPLE, "job code") + ar(100, 32, x + 26, 54, LINE, 1)
-    b += t(100, 46, "starts one job", TXT, 7) + t(100, 96, "the scheduler never writes the SQL itself", WHITE, 7.5, weight=700)
-    return S(b)
+    return tree("the scheduler", "which job, when", ["extract", "load", "report"], "job code", "starts one job", "the scheduler never writes the SQL itself")
 
 
 # 3 one neuron
@@ -109,17 +180,11 @@ def d_hidden():
 
 # 5 facts plus computed answers
 def g_facts():
-    b = box(10, 12, 84, 34, "raw numbers", BLUE, "wood 110, 4 min left") + box(106, 12, 84, 34, "computed", GREEN, "one more camp: +175")
-    b += ar(52, 46, 90, 70, LINE, 1) + ar(148, 46, 110, 70, LINE, 1) + box(60, 70, 80, 24, "the network", AMBER)
-    b += t(100, 106, "it learns the judgment, not the arithmetic", TXT, 7.5)
-    return S(b)
+    return two_into_one("raw numbers", "wood 110, 4 min left", "computed", "one more camp: +175", "the network", "it learns the judgment, not the arithmetic")
 
 
 def d_facts():
-    b = box(10, 12, 84, 34, "raw table", BLUE, "scan every row") + box(106, 12, 84, 34, "summary table", GREEN, "kept up to date")
-    b += ar(52, 46, 90, 70, LINE, 1) + ar(148, 46, 110, 70, LINE, 1) + box(60, 70, 80, 24, "the report", AMBER)
-    b += t(100, 106, "compute once what every reader needs", TXT, 7.5)
-    return S(b)
+    return two_into_one("raw table", "scan every row", "summary table", "kept up to date", "the report", "compute once what every reader needs")
 
 
 # 6 action masking
@@ -165,136 +230,70 @@ def d_reward():
 
 # 8 coverage
 def g_cover():
-    vals = [30, 55, 80, 100, 100]
-    b = t(100, 11, "100 runners come: how much of the wave is covered", TXT, 7)
-    for i, v in enumerate(vals):
-        x = 22 + i * 34
-        b += r(x, 84 - v * 0.6, 22, v * 0.6, GREEN if i < 4 else DIM, None, 2) + t(x + 11, 80 - v * 0.6, f"{v}%", WHITE, 7, weight=700)
-        b += t(x + 11, 94, "arrows" if i == 0 else f"+{i} volley", TXT, 6)
-    b += t(100, 106, "first volley +25, second +25, third +20, fourth 0", AMBER, 7, weight=700)
-    return S(b)
+    return vbars("100 runners come: how much of the wave is covered", [30, 55, 80, 100, 100], ["arrows", "+1 volley", "+2 volley", "+3 volley", "+4 volley"], GREEN,
+                 (106, "first volley +25, second +25, third +20, fourth 0", AMBER, 7, True))
 
 
 def d_cover():
-    vals = [40, 75, 95, 100, 100]
-    b = t(100, 11, "workers added to drain a queue", TXT, 7.5)
-    for i, v in enumerate(vals):
-        x = 22 + i * 34
-        b += r(x, 84 - v * 0.6, 22, v * 0.6, BLUE if i < 4 else DIM, None, 2) + t(x + 11, 80 - v * 0.6, f"{v}%", WHITE, 7, weight=700)
-        b += t(x + 11, 94, f"{i + 1}", TXT, 6.5)
-    b += t(100, 106, "past what the load needs, a worker adds nothing", TXT, 7)
-    return S(b)
+    return vbars("workers added to drain a queue", [40, 75, 95, 100, 100], ["1", "2", "3", "4", "5"], BLUE,
+                 (106, "past what the load needs, a worker adds nothing", TXT, 7, False))
 
 
 # 9 payback
 def g_pay():
-    b = t(100, 11, "one more lumber camp: 45 wood + 10 belt pieces = 65", TXT, 6.8)
-    b += box(10, 20, 84, 44, "4 minutes left", GREEN, "brings 240, net +175") + box(106, 20, 84, 44, "1 minute left", RED, "brings 60, net -5")
-    b += t(52, 78, "build it", GREEN, 8, weight=700) + t(148, 78, "keep the wood", RED, 8, weight=700)
-    b += t(100, 100, "the script counts it; the bot gets the answer", TXT, 7.5)
-    return S(b)
+    return choice("one more lumber camp: 45 wood + 10 belt pieces = 65", "4 minutes left", "brings 240, net +175", "build it",
+                  "1 minute left", "brings 60, net -5", "keep the wood", "the script counts it; the bot gets the answer")
 
 
 def d_pay():
-    b = t(100, 11, "building an index costs 10 minutes", TXT, 7.5)
-    b += box(10, 20, 84, 44, "1,000 lookups ahead", GREEN, "saves hours") + box(106, 20, 84, 44, "3 lookups ahead", RED, "costs more than it saves")
-    b += t(52, 78, "build it", GREEN, 8, weight=700) + t(148, 78, "just scan", RED, 8, weight=700)
-    b += t(100, 100, "worth it only if enough use comes before the end", TXT, 7)
-    return S(b)
+    return choice("building an index costs 10 minutes", "1,000 lookups ahead", "saves hours", "build it",
+                  "3 lookups ahead", "costs more than it saves", "just scan", "worth it only if enough use comes before the end")
 
 
 # 10 fault to test
 def g_test():
-    steps = [("lost game", RED), ("find why", AMBER), ("tiny scene", BLUE), ("test fails", RED), ("fix", GREEN)]
-    b = ""
-    for i, (n, c) in enumerate(steps):
-        x = 6 + i * 39
-        b += r(x, 18, 34, 24, CARD, c, 3) + t(x + 17, 33, n, WHITE, 6.2, weight=700)
-        if i:
-            b += ar(x - 5, 30, x - 1, 30, LINE, 1)
-    b += t(100, 60, "a tower with no arrows: the fire, one camp,", TXT, 7) + t(100, 71, "a road, one tower to build. Not a whole game.", TXT, 7)
-    b += t(100, 90, "build 18 s, test game 6 s, fault tests 16 s", GREEN, 7.5, weight=700) + t(100, 102, "this morning each waited 10 minutes", TXT, 6.5)
-    return S(b)
+    return chain([("lost game", RED), ("find why", AMBER), ("tiny scene", BLUE), ("test fails", RED), ("fix", GREEN)],
+                 [(60, "a tower with no arrows: the fire, one camp,", TXT, 7, False), (71, "a road, one tower to build. Not a whole game.", TXT, 7, False),
+                  (90, "build 18 s, test game 6 s, fault tests 16 s", GREEN, 7.5, True), (102, "this morning each waited 10 minutes", TXT, 6.5, False)])
 
 
 def d_test():
-    steps = [("bad report", RED), ("find why", AMBER), ("5 rows", BLUE), ("test fails", RED), ("fix", GREEN)]
-    b = ""
-    for i, (n, c) in enumerate(steps):
-        x = 6 + i * 39
-        b += r(x, 18, 34, 24, CARD, c, 3) + t(x + 17, 33, n, WHITE, 6.2, weight=700)
-        if i:
-            b += ar(x - 5, 30, x - 1, 30, LINE, 1)
-    b += t(100, 62, "the smallest rows that show the bug,", TXT, 7.5) + t(100, 74, "kept as a test that runs on every change", TXT, 7.5)
-    b += t(100, 96, "the bug cannot come back unseen", WHITE, 7.5, weight=700)
-    return S(b)
+    return chain([("bad report", RED), ("find why", AMBER), ("5 rows", BLUE), ("test fails", RED), ("fix", GREEN)],
+                 [(62, "the smallest rows that show the bug,", TXT, 7.5, False), (74, "kept as a test that runs on every change", TXT, 7.5, False),
+                  (96, "the bug cannot come back unseen", WHITE, 7.5, True)])
 
 
 # 11 the bot as a measuring tool
 def g_bench():
-    rows = [("2 arrow towers", 48, RED), ("2 ballistas", 28, AMBER), ("2 volleys", 14, GREEN)]
-    b = t(100, 11, "10 runners held at a wall: seconds to clear", TXT, 7.5)
-    for i, (n, s, c) in enumerate(rows):
-        y = 22 + i * 20
-        b += t(64, y + 9, n, TXT, 6.8, "end") + r(68, y, s * 2.4, 13, c, None, 2) + t(72 + s * 2.4, y + 10, f"{s} s", WHITE, 7.5, "start", 700)
-    b += t(100, 92, "the wall takes 550, 235 and 125 damage", TXT, 7) + t(100, 104, "numbers decide the wave, not a feeling", WHITE, 7.5, weight=700)
-    return S(b)
+    return hbars("10 runners held at a wall: seconds to clear", [("2 arrow towers", 48, RED), ("2 ballistas", 28, AMBER), ("2 volleys", 14, GREEN)], "s",
+                 [(92, "the wall takes 550, 235 and 125 damage", TXT, 7, False), (104, "numbers decide the wave, not a feeling", WHITE, 7.5, True)])
 
 
 def d_bench():
-    rows = [("4 workers", 48, RED), ("8 workers", 28, AMBER), ("16 workers", 14, GREEN)]
-    b = t(100, 11, "a load test before sizing the cluster", TXT, 7.5)
-    for i, (n, s, c) in enumerate(rows):
-        y = 22 + i * 20
-        b += t(64, y + 9, n, TXT, 6.8, "end") + r(68, y, s * 2.4, 13, c, None, 2) + t(72 + s * 2.4, y + 10, f"{s} min", WHITE, 7.5, "start", 700)
-    b += t(100, 98, "measure first, then choose", WHITE, 7.5, weight=700)
-    return S(b)
+    return hbars("a load test before sizing the cluster", [("4 workers", 48, RED), ("8 workers", 28, AMBER), ("16 workers", 14, GREEN)], "min",
+                 [(98, "measure first, then choose", WHITE, 7.5, True)])
 
 
 # 12 stages
 def g_stage():
-    st = [("stage 1", "wood, arrow towers", GREEN), ("stage 2", "planks, volley", AMBER), ("later", "stone, the rest", DIM)]
-    b = t(100, 11, "what the bot may build, opened step by step", TXT, 7.5)
-    for i, (n, s, c) in enumerate(st):
-        x = 8 + i * 64
-        b += r(x, 22 + (2 - i) * 10, 58, 30 + i * 10, CARD, c, 3) + t(x + 29, 36 + (2 - i) * 10, n, WHITE, 7.5, weight=700) + t(x + 29, 47 + (2 - i) * 10, s, TXT, 6.2)
-    b += t(100, 84, "and one night at a time: night 1 first", WHITE, 7.5, weight=700) + t(100, 98, "then night 2 forces the volley", TXT, 7)
-    return S(b)
+    return stairs("what the bot may build, opened step by step", [("stage 1", "wood, arrow towers", GREEN), ("stage 2", "planks, volley", AMBER), ("later", "stone, the rest", DIM)],
+                  [(84, "and one night at a time: night 1 first", WHITE, 7.5, True), (98, "then night 2 forces the volley", TXT, 7, False)])
 
 
 def d_stage():
-    st = [("1 table", GREEN), ("5 tables", AMBER), ("all", DIM)]
-    b = t(100, 11, "moving a pipeline to a new system", TXT, 7.5)
-    for i, (n, c) in enumerate(st):
-        x = 8 + i * 64
-        b += r(x, 22 + (2 - i) * 10, 58, 30 + i * 10, CARD, c, 3) + t(x + 29, 40 + (2 - i) * 10, n, WHITE, 7.5, weight=700)
-    b += t(100, 84, "prove the small case, then widen", WHITE, 7.5, weight=700) + t(100, 98, "a failure tells you exactly what broke", TXT, 7)
-    return S(b)
+    return stairs("moving a pipeline to a new system", [("1 table", None, GREEN), ("5 tables", None, AMBER), ("all", None, DIM)],
+                  [(84, "prove the small case, then widen", WHITE, 7.5, True), (98, "a failure tells you exactly what broke", TXT, 7, False)])
 
 
 # 13 how a training run is organised
 def g_run():
-    b = t(100, 11, "training never starts over by itself", TXT, 7.5)
-    for i in range(4):
-        x = 10 + i * 46
-        b += r(x, 20, 30, 22, CARD, GREEN, 3) + t(x + 15, 34, "4 min", WHITE, 7, weight=700)
-        b += r(x + 32, 24, 10, 14, CARD, AMBER, 2)
-    b += t(100, 54, "green: train on new games. amber: test on 4 kept apart", TXT, 6.8)
-    b += box(30, 62, 140, 22, "the weights are saved and carried on", PURPLE)
-    b += t(100, 100, "a fresh start only when the choices change", WHITE, 7.5, weight=700)
-    return S(b)
+    return strip("training never starts over by itself", "4 min", "green: train on new games. amber: test on 4 kept apart",
+                 "the weights are saved and carried on", "a fresh start only when the choices change")
 
 
 def d_run():
-    b = t(100, 11, "a long job that saves where it is", TXT, 7.5)
-    for i in range(4):
-        x = 10 + i * 46
-        b += r(x, 20, 30, 22, CARD, GREEN, 3) + t(x + 15, 34, "batch", WHITE, 7, weight=700)
-        b += r(x + 32, 24, 10, 14, CARD, AMBER, 2)
-    b += t(100, 54, "green: process a batch. amber: check on held back rows", TXT, 6.8)
-    b += box(30, 62, 140, 22, "a checkpoint after every batch", PURPLE)
-    b += t(100, 100, "a crash or a pause loses nothing", WHITE, 7.5, weight=700)
-    return S(b)
+    return strip("a long job that saves where it is", "batch", "green: process a batch. amber: check on held back rows",
+                 "a checkpoint after every batch", "a crash or a pause loses nothing")
 
 
 STEPS = [

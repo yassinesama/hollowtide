@@ -405,6 +405,8 @@ namespace Hollowtide.Core
         public int Level = 1;
         /// <summary>At most this many on the map, frames and ruins counted (the barracks, 8 Nov: one). 0: no limit.</summary>
         public int MaxPerMap;
+        /// <summary>23 Nov, rules 109 ("maxByLevel", the wood lever): at most this many at each fire level, index 0 being level 1, past its end the last; null: no cap.</summary>
+        [SaveAdded(28)] public int[] MaxByLevel;
         /// <summary>15 Nov (wood and plank one item): kept so old saves still know it, never built again (content "retired"; from rules level 14 refused, and a standing one passes what it takes straight through).</summary>
         [SaveAdded(3)] public bool Retired;
         /// <summary>The overflow junction (8 Nov night): every item goes out of its front (the side a maker gives from at its rotation); the other ways get items only when the front has no room.</summary>

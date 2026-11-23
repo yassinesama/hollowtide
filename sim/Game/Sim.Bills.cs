@@ -70,8 +70,24 @@ namespace Hollowtide.Game
             return d;
         }
 
+        /// <summary>
+        /// How many of this kind may stand now: its row's "maxPerMap" and, from rules 109, its "maxByLevel" at the fire's level (past the list's
+        /// end its last), the smaller; -1 for no cap.
+        /// </summary>
+        internal int CapOf(int kind)
+        {
+            var k = Content.Tables.Buildings[kind];
+            int cap = k.MaxPerMap > 0 ? k.MaxPerMap : -1;
+            if (World.Rules >= World.RulesBuildCap && k.MaxByLevel is int[] byLevel && byLevel.Length > 0)
+            {
+                int atLevel = byLevel[Math.Min(Math.Max(1, hearthfireLevel), byLevel.Length) - 1];
+                cap = cap < 0 ? atLevel : Math.Min(cap, atLevel);
+            }
+            return cap;
+        }
+
         /// <summary>Buildings of this kind on the map: standing, rising or a ruin.</summary>
-        int CountOf(int kind)
+        internal int CountOf(int kind)
         {
             int n = 0;
             for (int s = 0; s < World.Buildings.High; s++) if (World.Buildings.IsAlive(s) && World.Buildings.items[s].Kind == kind) n++;

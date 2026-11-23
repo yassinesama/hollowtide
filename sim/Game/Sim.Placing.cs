@@ -17,7 +17,7 @@ namespace Hollowtide.Game
             if (t.Buildings[kind].Retired && World.Rules >= World.RulesOneWood) return Result.Fail(Reasons.UnknownKind); // 15 Nov: the sawmill is gone (one wood)
             var k = t.Buildings[kind];
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
-            if (k.MaxPerMap > 0 && CountOf(kind) >= k.MaxPerMap) return Result.Fail(Reasons.AtLimit);
+            if (CapOf(kind) is int cap && cap >= 0 && CountOf(kind) >= cap) return Result.Fail(Reasons.AtLimit);   // maxPerMap, and rules 109's maxByLevel
             if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
             // 17 Nov, rules 26: one junction kind on another swaps it in place.
             int swap = World.Rules >= World.RulesSwapPieces ? World.MergeToSwap(kind, c.Pos) : 0;

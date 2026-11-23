@@ -311,6 +311,8 @@ namespace Hollowtide.UI
             }
             for (int i = rows.Count; i < listEntries.Count; i++) { listEntries[i].row = null; listEntries[i].button.gameObject.SetActive(false); }
             listRoot.gameObject.SetActive(true);
+            // Its pictures and counts at once (23 Nov, buildcap shot: a list opened after this frame's Refresh showed a blank white icon).
+            if (lastState != null) RefreshList(lastState);
         }
 
         ListEntry MakeEntry()

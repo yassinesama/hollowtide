@@ -90,10 +90,11 @@ namespace Hollowtide.World
         ModelStamp feelPine, feelPineLit, feelStump;
         float leafNowP; bool leafNowAutumn, leafNowWinter;
         LeafyStamp leafyLit;
-        // A gatherable tree is a pine (feel's conifer) or leafy: content's "tree" per node when the map carries it (to come), else
+        // A gatherable tree is a pine (feel's conifer) or leafy: the map's "tree" per node when it names any, else
         // one in three from the node id, the same every run.
         public static bool IsPine(int simId) => pineBySim.TryGetValue(simId, out var pine) ? pine : (simId * 2654435761u) % 3 == 0;
         static readonly Dictionary<int, bool> pineBySim = new Dictionary<int, bool>();
+        bool MapNamesTrees() { foreach (var nd in runner.Map.Nodes) if (nd.Tree != null) return true; return false; }
 
         void DecorateNode(NodeView n, Transform root)
         {
@@ -102,7 +103,9 @@ namespace Hollowtide.World
             float scale = n.Purity <= 0.5f ? 0.85f : n.Purity >= 2f ? 1.2f : 1f;
             float spread = Mathf.Min(0.95f * scale, n.Radius * 0.4f);
             if (n.SimId != 0) nodeIndex[n.SimId] = nodeLooks.Count;
-            if (woods && n.SimId != 0 && runner.Sim is RealSim rsP && rsP.PineNodeIds != null) pineBySim[n.SimId] = n.Id != null && rsP.PineNodeIds.Contains(n.Id);   // content's "tree"
+            // The map's "tree" word on the node (sim ad819bf4, NodeView.Tree); a map that names any tree has the unnamed ones leafy.
+            // 23 Nov: before, the words were matched by map node names the drawing never saw, so no named pine was ever drawn.
+            if (woods && n.SimId != 0 && (n.Tree != null || MapNamesTrees())) pineBySim[n.SimId] = n.Tree == "pine";
             if (woods)
             {
                 // One big tree per node, drawn instanced in ShowNodes (thousands on the wooded maps):

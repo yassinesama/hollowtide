@@ -125,6 +125,7 @@ namespace Hollowtide.World
                 "nightmend" => NightMendScene(),
                 "twoarchers" => TwoArchersScene(),
                 "bluearrow" => BlueArrowScene(),
+                "arrowcliff" => ArrowCliffScene(),
                 "archerground" => ArcherGroundScene(),
                 "buildcap" => BuildCapScene(),
                 "ghostground" => GhostGroundScene(),
@@ -6819,8 +6820,8 @@ namespace Hollowtide.World
             bool green = Mathf.Abs(needles.r - LeafyStamp.Green.r) < 0.02f && Mathf.Abs(needles.g - LeafyStamp.Green.g) < 0.02f && Mathf.Abs(needles.b - LeafyStamp.Green.b) < 0.02f;
             Check("a gatherable pine's needles are drawn leaf green, not white", green, $"needles {needles}, leaf green {LeafyStamp.Green}");
             // The game's own pine test (WorldGame.IsPine), the one the drawing uses. 19:34 run: the map named 16 pines and the test
-            // found none, because the map's tree list is keyed by the map's node names and the drawing's nodes by number.
-            var pines = runner.Sim is RealSim rsP ? rsP.PineNodeIds : null;
+            // found none: the map's tree list was keyed by the map's node names and the drawing's nodes by number (sim ad819bf4 fixed it).
+            int pines = 0; foreach (var nd in runner.Map.Nodes) if (nd.Tree == "pine") pines++;
             Vector2? pine = null; float best = float.MaxValue;
             foreach (var nd in runner.Map.Nodes)
             {
@@ -6828,7 +6829,7 @@ namespace Hollowtide.World
                 float d = (nd.X - Cur.HearthX) * (nd.X - Cur.HearthX) + (nd.Y - Cur.HearthY) * (nd.Y - Cur.HearthY);
                 if (d < best) { best = d; pine = new Vector2(nd.X, nd.Y); }
             }
-            Check("the map has a gatherable pine", pine.HasValue, pine.HasValue ? $"nearest at {pine.Value}, {Mathf.Sqrt(best):0} m from the fire" : $"none ({(pines == null ? "no tree list" : pines.Count + " pine ids")})");
+            Check("the map has a gatherable pine", pine.HasValue, pine.HasValue ? $"nearest at {pine.Value}, {Mathf.Sqrt(best):0} m from the fire" : $"none ({pines} nodes the map names pine)");
             yield return new WaitForSeconds(1f);
             if (pine.HasValue) yield return PhotoAround(dir, "pine", WorldKit.ToWorld(pine.Value.x, pine.Value.y) + Vector3.up * 1.8f, 9f);
             // The archer: on the side of the fire with the fewest trees within 30 m (19:34: east of the abbey's fire is forest and hid
@@ -6864,6 +6865,43 @@ namespace Hollowtide.World
             Check("the blue archer shoots the wall in its road", wallWhy == "ok" && shot, $"side {way} with {fewest} trees, wall {wallWhy}, arrows loosed {wg.EnemyArrowsLoosed - loosed0}");
             Check("its arrow is drawn at the archer's size share", shot && share < 0.95f && Mathf.Abs(size - share) < 0.01f, $"arrow size {size:0.00}, blue archer's share {share:0.00}");
             if (shot) { Pause(); for (int f = 0; f < 3; f++) { FrameCap.Stir(); yield return null; } yield return PhotoAround(dir, "arrow", wg.LastEnemyArrowAt, 5f); }
+        }
+
+        // 23 Nov (Yassine: "can you see the arrow going through the map somehow? That's what I don't want"; rules 112): an archer
+        // under the plateau of the cliff test map shoots an arrow tower at its edge. The arrow flies the rules' own flight
+        // (MapView.ShotHeight), so no drawn arrow ever dips under the ground; paused in flight and taken from four sides, east and
+        // west square to the cliff face.
+        IEnumerator ArrowCliffScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 60f }, "radius");
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) Send(new DebugGive { item = item, count = 2000 }, item);
+            yield return new WaitForSeconds(0.5f);
+            string dir = ShotDir("arrowcliff");
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
+            var wg = WorldGame.Current;
+            // The plateau's south edge runs along y = 0 (its ramp at x -3 to 3): the tower just over the edge at x 12.
+            Vector2? towerAt = null;
+            yield return host.StartCoroutine(PlaceFirst("arrow_tower", new[] { new Vector2(12f, 1.5f), new Vector2(12f, 2.5f), new Vector2(13f, 1.5f), new Vector2(11f, 2.5f) }, v => towerAt = v));
+            Check("an arrow tower stands at the plateau's edge", towerAt.HasValue, towerAt.HasValue ? $"at {towerAt.Value}, ground {Ground.At(towerAt.Value.x, towerAt.Value.y):0.0} m against {Ground.At(towerAt.Value.x, -6f):0.0} m below" : "refused everywhere");
+            if (!towerAt.HasValue) yield break;
+            yield return new WaitForSeconds(4f);   // it rises
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Spawn("bone_archer", 12f, -12f, 1, 1f);
+            var rig = wg.Rig;
+            if (rig != null) { rig.Locked = false; rig.Yaw = 270f; rig.Jump(WorldKit.ToWorld(12f, -3f), 14f); }
+            wg.LowestArrowClearance = float.MaxValue;
+            int loosed0 = wg.EnemyArrowsLoosed;
+            yield return WaitFor(() => wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0, 40f);
+            bool shot = wg.EnemyArrowsLoosed > loosed0 && wg.EnemyArrowsFlying > 0;
+            Check("the archer below shoots the tower on the plateau", shot, $"arrows loosed {wg.EnemyArrowsLoosed - loosed0}");
+            if (shot) { Pause(); for (int f = 0; f < 3; f++) { FrameCap.Stir(); yield return null; } yield return PhotoAround(dir, "arrow", wg.LastEnemyArrowAt, 6f); }
+            // Then a few more shots in play: the lowest any drawn arrow came over the ground.
+            yield return new WaitForSeconds(6f);
+            Check("no drawn arrow goes under the ground", shot && wg.LowestArrowClearance > 0f, $"lowest {wg.LowestArrowClearance:0.00} m over the ground, {wg.EnemyArrowsLoosed - loosed0} arrows");
         }
 
         IEnumerator FireWallScene()

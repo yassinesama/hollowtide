@@ -17,7 +17,7 @@ namespace Hollowtide.World
         // live crossbow's nose) to the target FeelHooks resolved (a unit's chest, a building, a wall piece's nearest point),
         // in a shallow arc at 26 m/s; a fire arrow burns on the way (the fireball and its tail); where it lands a spark, and on
         // a wall or the ground the arrow stays stuck. All arrows in one instanced draw, so 30 archers cost one call.
-        struct EnemyArrow { public Vector3 From, To; public float Age, Flight, Size; public Vector3 Pos; public bool Fire; public int Target; }
+        struct EnemyArrow { public Vector3 From, To; public float Age, Flight, Size, RuleFrom, RuleTo, Flat; public Vector3 Pos; public bool Fire; public int Target; }
         readonly List<EnemyArrow> enemyArrows = new List<EnemyArrow>();
         readonly List<(int id, int target, Vector3 from, Vector3 to, bool fire)> enemyLoosed = new List<(int, int, Vector3, Vector3, bool)>();
         readonly HashSet<int> fireThisFrame = new HashSet<int>();
@@ -63,7 +63,13 @@ namespace Hollowtide.World
                 float dist = Vector3.Distance(from, l.to);
                 // 23 Nov (Yassine, the small blue archers: "it should be small"): the arrow is drawn at its shooter's size share (LookTable.SizeShare,
                 // 1 for a kind with no "like"), so a half size archer looses a half size arrow, and a half size flame when it burns.
-                enemyArrows.Add(new EnemyArrow { From = from, To = l.to, Flight = Mathf.Max(0.08f, dist / EnemyArrowSpeed), Fire = l.fire, Target = l.target, Size = ShooterShare(cur, l.id) });
+                // 23 Nov, rules 112 (Yassine: "can you see the arrow going through the map somehow? That's what I don't want"): the arrow
+                // flies the rules' own flight (MapView.ShotHeight with the rules' numbers), from the shooter's ground to the mark's, the
+                // one the rules check clears the ground; the bow's tip and the drawn mark are eased onto it, all of the gap at each end.
+                var arc = ShotArc();
+                float flat = Vector2.Distance(new Vector2(l.from.x, l.from.z), new Vector2(l.to.x, l.to.z));
+                enemyArrows.Add(new EnemyArrow { From = from, To = l.to, Flight = Mathf.Max(0.08f, dist / EnemyArrowSpeed), Fire = l.fire, Target = l.target, Size = ShooterShare(cur, l.id),
+                    RuleFrom = Ground.At(l.from.x, l.from.z) + arc.from, RuleTo = Ground.At(l.to.x, l.to.z) + arc.aim, Flat = flat });
                 EnemyArrowsLoosed++;
                 if (l.fire && SimIds.IsWall(l.target)) FireArrowsAtWalls++;
             }
@@ -85,10 +91,14 @@ namespace Hollowtide.World
                 }
                 enemyArrows[i] = a;
                 float u = a.Age / a.Flight;
-                float lift = Mathf.Min(1.5f, Vector3.Distance(a.From, a.To) * 0.06f);
-                var pos = Vector3.Lerp(a.From, a.To, u) + Vector3.up * (4f * lift * u * (1f - u));
+                var arcN = ShotArc();
+                float FlightY(float t) => MapView.ShotHeight(a.RuleFrom, a.RuleTo, a.Flat, arcN.perMetre, arcN.max, t) + (a.From.y - a.RuleFrom) * (1f - t) + (a.To.y - a.RuleTo) * t;
+                var pos = Vector3.Lerp(a.From, a.To, u); pos.y = FlightY(u);
                 a.Pos = pos; enemyArrows[i] = a;
-                var along = (a.To - a.From) + Vector3.up * (4f * lift * (1f - 2f * u));
+                LowestArrowClearance = Mathf.Min(LowestArrowClearance, pos.y - Ground.At(pos.x, pos.z));
+                var ahead = Vector3.Lerp(a.From, a.To, Mathf.Min(1f, u + 0.02f)); ahead.y = FlightY(Mathf.Min(1f, u + 0.02f));
+                var behind = Vector3.Lerp(a.From, a.To, Mathf.Max(0f, u - 0.02f)); behind.y = FlightY(Mathf.Max(0f, u - 0.02f));
+                var along = ahead - behind;
                 if (along.sqrMagnitude < 1e-6f) along = Vector3.forward;
                 along.Normalize();
                 enemyArrowBatch.Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * enemyArrowTurn, enemyArrowScale * a.Size));
@@ -102,6 +112,9 @@ namespace Hollowtide.World
             enemyArrowBatch.Draw();
         }
 
+        // The rules' arrow flight numbers (RealSim.EnemyShotArc).
+        (float from, float aim, float perMetre, float max) ShotArc() => runner.Sim is RealSim rs ? rs.EnemyShotArc : default;   // no rules: a straight line, numbers kept in the rules only
+
         // The shooter's size share (its kind's look), 1 for anything that is not a known enemy.
         float ShooterShare(RenderSnapshot cur, int id)
         {
@@ -114,6 +127,8 @@ namespace Hollowtide.World
 
         // The size of the last arrow loosed, for the proof scene (0 before any).
         public float LastEnemyArrowSize => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Size : 0f;
+        // The least height over the ground any drawn enemy arrow has had since a proof scene set it to a big number (the cliff scene).
+        public float LowestArrowClearance = float.MaxValue;
         public Vector3 LastEnemyArrowAt => enemyArrows.Count > 0 ? enemyArrows[enemyArrows.Count - 1].Pos : Vector3.zero;
     }
 }

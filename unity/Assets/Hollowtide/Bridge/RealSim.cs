@@ -101,6 +101,9 @@ namespace Hollowtide.Bridge
 
         // 19 Nov (the dragon to content's size): a kind's body radius in metres (content "size" / 2), 0 for an unknown kind.
         public bool ThrowsJunk(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count && sim.Content.Tables.Enemy(kind).JunkItem >= 0;   // rules 86
+        // 23 Nov, rules 112: an enemy arrow's flight, the numbers the rules check it with (Tables.Shot*): from this high over the
+        // shooter's ground to this high over its mark's, lifted this much per metre, at most this much (Hollowtide.View.MapView.ShotHeight).
+        public (float from, float aim, float perMetre, float max) EnemyShotArc => (sim.Content.Tables.ShotFromMetres, sim.Content.Tables.ShotAimMetres, sim.Content.Tables.ShotArcPerMetre, sim.Content.Tables.ShotArcMaxMetres);
         public float EnemyRadius(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count ? sim.Content.Tables.Enemies[kind].Radius : 0f;
 
         public EnemyAnswer EnemyKindCardOf(int kind)
@@ -260,9 +263,6 @@ namespace Hollowtide.Bridge
         public readonly List<float> RiftWidths = new List<float>();
         // Each rift's first night (sim Rift.OpensNight, the map's rifts[].opensNight; 0 from the start), in the order of Map.Rifts.
         public readonly List<int> RiftOpensNight = new List<int>();
-        // 18 Nov (content a4d4d8c1): the woods nodes whose "tree" is "pine" (feel's conifer), by node id; the rest are leafy. Null when
-        // the map writes no "tree" at all (the world then picks from the node id).
-        public HashSet<string> PineNodeIds;
         Hollowtide.View.SnapshotFiller filler;
         public G.Sim Sim => sim;
 
@@ -401,14 +401,6 @@ namespace Hollowtide.Bridge
 
             Hollowtide.View.MapFill.Fill(Map, sim, mapData, mapText);   // the map's static parts (sim/View, shared with the film header)
             // Each rift's portal width, in the order of Map.Rifts (15 Nov, sim bbbebb3: ranks walk out as wide as it; the world draws the arch that wide).
-            // The catalog's row of this map (sim/Game/Catalog.cs): a node's tree, which only the drawing reads.
-            var mapRow = G.MapRow.Of(mapData);
-            PineNodeIds = null;
-            if (mapRow.NodeTree != null)
-            {
-                PineNodeIds = new HashSet<string>();
-                foreach (var kv in mapRow.NodeTree) if (kv.Value == "pine") PineNodeIds.Add(kv.Key);
-            }
             RiftWidths.Clear();
             foreach (var r in st.Rifts) RiftWidths.Add(sim.World.PortalWidthAt(r.Pos));
             RiftOpensNight.Clear();

@@ -205,34 +205,56 @@ namespace Hollowtide.ConceptLearner
         {
             var waves = new List<(string name, (string, int, int)[] groups)> { ("night 1 as the content has it", null) };
             foreach (var w in a.GetValueOrDefault("waves", "runner:10@0;runner:20@0;runner:40@0;husk:3@0;husk:5@0").Split(';')) waves.Add((w, ParseWave(w)));
+            // where he stands at night: "default" (the bots' own stand) or "x,y" (a stand move, for example 2,-7: on the road behind the gate)
+            var stands = a.GetValueOrDefault("stands", "default;2,-7").Split(';');
+            var heroRow = JObject.Parse(File.ReadAllText(Path.Combine(content, "hero.json")));
+            double bowDps = (double)heroRow["bowDamage"] * (double)heroRow["bowShotsPerSecond"], reach = (double)heroRow["bowRange"];
             string root = Path.Combine(Program.Here(), "out", "bench-content");
-            var rows = new string[waves.Count];
-            Parallel.For(0, waves.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i =>
+            var jobs = (from st in stands from wi in Enumerable.Range(0, waves.Count) select (st, wi)).ToList();
+            var rows = new string[jobs.Count];
+            Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, j =>
             {
-                string dir = WaveContent(content, Path.Combine(root, $"h{i}"), waves[i].groups, false, true, 0);
+                var (stand, i) = jobs[j];
+                string dir = WaveContent(content, Path.Combine(root, $"h{j}"), waves[i].groups, false, true, 0);
                 var plan = Games.BasePlan(); plan.Hero = "fight"; plan.Allow = new HashSet<string>();
-                int seen = -1, last = -1, prev = 0, lastLook = -1;
+                if (stand != "default") { var xy = stand.Split(','); plan.Moves.Add(new PlanBot.Move { Do = "stand", At = new Hollowtide.Core.Vec2(float.Parse(xy[0]), float.Parse(xy[1])) }); }
+                int firstReach = -1, last = -1, prev = 0, lastLook = -1, shooting = 0, idleInReach = 0, noneInReach = 0, walking = 0, looks = 0;
+                double nearestEver = 1e9;
                 void Look(Sim sim)
                 {
                     if (sim.TickCount == lastLook || sim.State.Clock.Phase != Phase.Night) return;
-                    lastLook = sim.TickCount;
-                    int alive = 0; var e = sim.State.Enemies;
-                    for (int s = 0; s < e.High; s++) if (e.IsAlive(s)) alive++;
-                    if (alive > 0 && seen < 0) seen = sim.TickCount;
+                    lastLook = sim.TickCount; looks++;
+                    var st = sim.State; var h = st.Hero; var e = st.Enemies;
+                    int alive = 0; double nearest = 1e9;
+                    for (int s = 0; s < e.High; s++)
+                        if (e.IsAlive(s)) { alive++; double dx = e.X[s] - h.Pos.x, dy = e.Y[s] - h.Pos.y; nearest = Math.Min(nearest, Math.Sqrt(dx * dx + dy * dy)); }
+                    nearestEver = Math.Min(nearestEver, nearest);
+                    bool inReach = nearest <= reach;
+                    if (inReach && firstReach < 0) firstReach = sim.TickCount;
                     if (alive < prev) last = sim.TickCount;
                     prev = alive;
+                    if (firstReach < 0) return;
+                    if (h.State == HeroState.Shooting) shooting++;
+                    else if (h.State == HeroState.Walking) walking++;
+                    else if (inReach) idleInReach++;
+                    else noneInReach++;
                 }
                 plan.Chooser = (sim, concept) => { Look(sim); return true; };
                 plan.Scorer = (bot, need) => { Look(bot.Game); return -1; };
                 var r = Tournament.Play(dir, ContentSet.FromDirectory(dir), "concept", Games.Map, 1, 1, plan: plan);
-                if (r.Error != null) { rows[i] = $"{waves[i].name} | error: {r.Error}"; return; }
+                if (r.Error != null) { rows[j] = $"{stand} | {waves[i].name} | error: {r.Error}"; return; }
                 var n = r.Nights.FirstOrDefault();
-                if (n == null) { rows[i] = $"{waves[i].name} | no night played"; return; }
-                rows[i] = $"{waves[i].name} | {Games.HeroKills(n)} | {Games.TowerKills(n)} | {n.CoreDamage:0} | {(r.LostNight > 0 ? "the fire fell" : "held")} | {n.HeroDamageTaken:0} | {n.HeroDeaths} | {(last > seen && seen >= 0 ? ((last - seen) / 20.0).ToString("0") : "-")} | {prev}";
+                if (n == null) { rows[j] = $"{stand} | {waves[i].name} | no night played"; return; }
+                double dealt = n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value);
+                double perLook = looks > 0 ? 1.0 / 20.0 * (lastLook - (firstReach < 0 ? lastLook : firstReach)) / Math.Max(1, shooting + walking + idleInReach + noneInReach) : 0;
+                double window = firstReach < 0 ? 0 : ((r.LostNight > 0 || last < firstReach ? r.Ticks : last) - firstReach) / 20.0;
+                double expected = bowDps * window;
+                rows[j] = $"{stand} | {waves[i].name} | {Games.HeroKills(n)} | {dealt:0} | {expected:0} | {(expected > 0 ? 100 * dealt / expected : 0):0}% | {window:0} | shooting {shooting * perLook:0} s, idle with a monster in reach {idleInReach * perLook:0} s, none in reach {noneInReach * perLook:0} s, walking {walking * perLook:0} s | {(nearestEver > 1e8 ? "-" : nearestEver.ToString("0.#"))} | {n.CoreDamage:0} | {(r.LostNight > 0 ? "the fire fell" : "held")} | {n.HeroDamageTaken:0} | {n.HeroDeaths}";
             });
             var sb = new StringBuilder();
             sb.AppendLine($"Hero bench, abbey night 1, the hero alone (no tower, nothing built), content {Program.ContentStamp(content)}, {DateTime.Now:yyyy-MM-dd HH:mm}");
-            sb.AppendLine("wave | hero kills | other kills | fire damage | night | hero life lost | hero deaths | seconds from first monster seen to last kill | monsters left at dawn");
+            sb.AppendLine($"his bow: {bowDps:0.#} damage a second, reach {reach:0.#} m (hero.json); expected damage = that times the seconds from the first monster in his reach to the last kill (or the fire falling)");
+            sb.AppendLine("stand | wave | hero kills | damage he dealt | expected | share | seconds in the fight | what he did | nearest a monster came (m) | fire damage | night | hero life lost | hero deaths");
             foreach (var r in rows) sb.AppendLine(r);
             File.WriteAllText(Path.Combine(Program.Here(), "out", "bench-hero.txt"), sb.ToString());
             Console.Write(sb.ToString());

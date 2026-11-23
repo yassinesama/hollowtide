@@ -5,13 +5,14 @@
 #   ARGS="play --seed 1"         one game with every move it made
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
+repo="$(cd "$here/../.." && pwd)"
 mkdir -p "$here/out"
 dotnet="$HOME/.dotnet/dotnet"
 echo "$(date +%H:%M:%S) learner chunk: ${*:-train}"
-# 23 Nov: the concept learner shares this lock turn and builds the bots' project too; two builds of it at once can trip over each other's
-# files, so a failed build waits a little and tries again before giving up
+# 23 Nov: the concept learner shares this lock turn and builds the bots' project too: build-step.sh (shift-audit) makes the two builds go
+# one after the other while the games still run side by side; a failed build still waits a little and tries again before giving up
 for try in 1 2 3; do
-  "$dotnet" build -c Release "$here/Hollowtide.Learner.csproj" -v q -nologo > "$here/out/build.log" 2>&1
+  "$repo/unity/tools/build-step.sh" "$dotnet" build -c Release "$here/Hollowtide.Learner.csproj" -v q -nologo > "$here/out/build.log" 2>&1
   s=$?
   [ $s -eq 0 ] && break
   sleep 20

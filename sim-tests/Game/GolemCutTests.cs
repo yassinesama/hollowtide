@@ -19,13 +19,19 @@ namespace Hollowtide.Sim.Tests.Game
         static float M(Tables t, DamageKind k) => t.Enemies[t.FindEnemy("golem")].DamageMultiplier[(int)k];
 
         [Fact]
-        public void The_shipping_golem_lets_a_quarter_of_an_arrow_through()
+        public void The_shipping_golem_takes_just_the_arrow_tower_s_number_for_its_class()
         {
-            // 19 Nov, rules 58 to 60 (content's class numbers replace resist and weakTo): the golem is armoured; an arrow does a quarter, a rock more.
+            // 19 Nov, rules 58 to 60 (content's class numbers replace resist and weakTo): the golem is armoured; an arrow did a quarter, a rock more.
+            // 23 Nov, his call: "It shouldn't do a quarter, have it full" (the arrow tower's armour number, 1 on the live content), and the golem keeps
+            // no penalty of its own: an arrow does to it just what the tower's row says for its class, whatever content is loaded.
             var t = Golem(_ => { });
             var golem = t.Enemies[t.FindEnemy("golem")];
             float V(string tower, string item) { var f = t.Buildings[t.FindBuilding(tower)].FeedByItem[t.Items.Find(item)]; return f.Vs != null && golem.Class >= 0 ? f.Vs[golem.Class] : 1f; }
-            Assert.Equal(0.25f, V("arrow_tower", "wood"), 3);
+            var row = (JObject)G.RealContent().Buildings["arrow_tower"];
+            var cls = t.EnemyClasses[golem.Class];
+            float rowVs = row["vs"]?[cls] != null ? (float)row["vs"][cls] : 1f;
+            Assert.Equal(rowVs, V("arrow_tower", "wood"), 3);
+            Assert.Equal(1f, golem.DamageMultiplier[(int)DamageKind.Physical], 3);   // no cut of its own on top
             Assert.True(V("catapult", "stone") >= 1.5f);
         }
 

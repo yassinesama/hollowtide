@@ -123,12 +123,12 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Each_fire_level_heals_at_its_own_rate()
         {
-            var sim = G.New(o: new SimOptions { StartLevel = 1 });
-            var levels = sim.Content.HearthfireLevels;
-            Assert.Equal(levels[0].HealPerSecondByDay, sim.HealPerSecondByDay);
+            // 23 Nov (his "fire does not heal by day": the content's rates go to 0, the mechanism stays, "keep the code that does"): the test
+            // gives each level its own rate and checks the fire reads its level's.
+            var sim = G.New(o: new SimOptions { StartLevel = 1 }, tweak: gc => { gc.HearthfireLevels[0].HealPerSecondByDay = 2f; gc.HearthfireLevels[1].HealPerSecondByDay = 3f; });
+            Assert.Equal(2f, sim.HealPerSecondByDay);
             Assert.True(sim.Apply(new DebugSetCoreLevel(2)).Ok);
-            Assert.Equal(levels[1].HealPerSecondByDay, sim.HealPerSecondByDay);
-            Assert.NotEqual(levels[0].HealPerSecondByDay, levels[1].HealPerSecondByDay); // content gives each level its own
+            Assert.Equal(3f, sim.HealPerSecondByDay);
         }
 
         [Fact]

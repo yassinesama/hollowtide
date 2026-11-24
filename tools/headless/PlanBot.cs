@@ -994,11 +994,31 @@ namespace Hollowtide.Headless
             {
                 if (!St.Buildings.TryResolve(id, out int s) || !St.Buildings.Items[s].Wrecked) continue;
                 var before = St.PileByItem[St.ItemIndex("wood")];
-                var rb = sim.Apply(new Rebuild(id));
+                var rb = AskRebuild(id, s);
+                if (rb.Ok) rb = sim.Apply(new Rebuild(id));
                 if (rb.Ok) { WoodSpentRebuilding += Math.Max(0, before - St.PileByItem[St.ItemIndex("wood")]); Credit.Touched(id, "rebuild"); Did("rebuild", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the wrecked {T.Buildings[St.Buildings.Items[s].Kind].Name} at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) rebuilt"); }
                 else { if ((rb.Reason ?? "").StartsWith("not_enough")) waits = true; if (rebuildRefused.Add((id, St.Clock.Day, rb.Reason ?? ""))) Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s rebuild of {T.Buildings[St.Buildings.Items[s].Kind].Name} at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) refused {rb.Reason}"); }
             }
             return waits;
+        }
+
+        readonly Dictionary<int, (RebuildAsked asked, Result answer)> rebuildAnswers = new Dictionary<int, (RebuildAsked, Result)>();
+        /// <summary>What the game's answer to a rebuild depends on: the pile, the phase, the hero's place and life, the layout (an outpost's circle), the fire's level.</summary>
+        sealed record RebuildAsked(string Pile, Phase Phase, int Day, Vec2 Hero, string HeroState, int Layout, int Level, bool OnIt);
+        /// <summary>
+        /// The game's answer to a rebuild, before it is ordered (24 Nov, his record of night 8: 4,182 of 5,228 refused orders were the same wrecks ordered
+        /// again every second): a wreck out of reach or short of its price is asked again only when something that answer depends on changed. Any other
+        /// answer is asked each time.
+        /// </summary>
+        Result AskRebuild(int id, int slot)
+        {
+            ref readonly var b = ref sim.World.Buildings.items[slot]; var en = sim.World.Enemies; bool onIt = false;
+            for (int e = 0; e < en.High && !onIt; e++) onIt = en.IsAlive(e) && Math.Abs(en.x[e] - b.Pos.x) <= b.Half && Math.Abs(en.y[e] - b.Pos.y) <= b.Half;
+            var now = new RebuildAsked(string.Join(",", St.PileByItem.ToArray()), St.Clock.Phase, St.Clock.Day, St.Hero.Pos, St.Hero.State.ToString(), sim.World.LayoutVersion, St.Hearthfire.Level, onIt);
+            if (rebuildAnswers.TryGetValue(id, out var had) && had.asked == now) return had.answer;
+            var r = sim.Check(new Rebuild(id));
+            if (!r.Ok && ((r.Reason ?? "").StartsWith("too_far") || (r.Reason ?? "").StartsWith("not_enough"))) rebuildAnswers[id] = (now, r); else rebuildAnswers.Remove(id);
+            return r;
         }
 
         /// <summary>
@@ -1184,7 +1204,7 @@ namespace Hollowtide.Headless
             if (!Knows("rebuild") || LateDay || St.Clock.Phase != Phase.Day || sim.TickCount - replaceTick < 3 * SimTime.TicksPerSecond) return;
             // a wrecked junction anywhere (the start set's overflow is not one of the plan's own buildings) is mended
             for (int s = 0; s < St.Buildings.High; s++)
-                if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Wrecked && T.Buildings[St.Buildings.Items[s].Kind].Name.StartsWith("belt_") && sim.Apply(new Rebuild(St.Buildings.Items[s].Id)).Ok)
+                if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Wrecked && T.Buildings[St.Buildings.Items[s].Kind].Name.StartsWith("belt_") && sim.Check(new Rebuild(St.Buildings.Items[s].Id)).Ok && sim.Apply(new Rebuild(St.Buildings.Items[s].Id)).Ok)
                 {
                     replaceTick = sim.TickCount; Replaced++;
                     Did("rebuild", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a wrecked {T.Buildings[St.Buildings.Items[s].Kind].Name.Replace('_', ' ')} at ({St.Buildings.Items[s].Pos.x:0.#},{St.Buildings.Items[s].Pos.y:0.#}) rebuilt");

@@ -1109,6 +1109,30 @@ namespace Hollowtide.Headless
                 string got = $"400 blocks: spots {rich.spots}, {rich.acts} acts, volley at step {rich.tier}; {rich.said}; no blocks: spots {poor.spots}, step {poor.tier}, {poor.said}; no stone in the stage: step {barred.tier}"; Console.WriteLine("     upgrade: " + got);
                 return rich.spots > 0 && rich.acts > 0 && rich.tier > 0 && poor.tier == 0 && barred.tier == 0 ? null : got;
             }),
+            // His record of night 8 (24 Nov): 4,182 of the bot's orders were Rebuild the game refused, the same wrecks every second. Towers the bot put up fall at
+            // nightfall, the pile empty then filled twenty seconds later, a wreck out of the hero's night reach: no order the game refuses, and what can go up does.
+            ("need:rebuild orders-only-what-the-game-takes", set =>
+            {
+                var scene = Scene.Start(600);
+                var sim = scene.Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:income" && Acts(bot!, c) < 1 ? 3 : c == "need:damage" && Acts(bot!, c) < 3 ? 2 : c == "need:rebuild" ? 1 : 0 });
+                var before = Enumerable.Range(0, sim.State.Buildings.High).Where(i => sim.State.Buildings.IsAlive(i)).Select(i => sim.State.Buildings.Items[i].Id).ToHashSet();
+                int sent = 0, refused = 0; var why = new Dictionary<string, int>();
+                sim.Recorder = (_, c) => { if (c is not Rebuild) return; sent++; var r = sim.Check(c); if (!r.Ok) { refused++; why[r.Reason ?? ""] = why.GetValueOrDefault(r.Reason ?? "") + 1; } };
+                for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                var ours = Enumerable.Range(0, sim.State.Buildings.High).Where(i => sim.State.Buildings.IsAlive(i) && !before.Contains(sim.State.Buildings.Items[i].Id) && (sim.State.IsTower(sim.State.Buildings.Items[i]) || sim.Content.Tables.Buildings[sim.State.Buildings.Items[i].Kind].Name == "lumber_camp")).Select(i => sim.State.Buildings.Items[i].Id).ToList();
+                bool Down(int id) => sim.State.Buildings.TryResolve(id, out int x) && sim.State.Buildings.Items[x].Wrecked;
+                foreach (int id in ours) if (sim.World.Buildings.TryResolve(id, out int x)) sim.World.Buildings.items[x].Hp = 0;
+                int wood = sim.State.ItemIndex("wood"), woodItem = sim.Content.Tables.Items.Find("wood");
+                sim.World.AddToPile(woodItem, -sim.World.Pile[woodItem]);
+                for (int t = 0; t < 20 * 20; t++) { sim.World.AddToPile(woodItem, -sim.World.Pile[woodItem]); bot.Step(); sim.Tick(); }
+                int downPoor = ours.Count(Down), sentPoor = sent;
+                sim.World.AddToPile(woodItem, 500);
+                for (int t = 0; t < 10 * 20; t++) { bot.Step(); sim.Tick(); }
+                int downRich = ours.Count(Down);
+                string got = $"{ours.Count} buildings of its own: {downPoor} down with no wood ({sentPoor} orders), {downRich} down after wood came, {sent} orders, {refused} refused ({string.Join(", ", why.Select(k => k.Key + " " + k.Value))})"; Console.WriteLine("     rebuild: " + got);
+                return ours.Count >= 2 && downPoor == ours.Count && downRich < downPoor && sent > 0 && refused == 0 ? null : got;
+            }),
         };
     }
 }

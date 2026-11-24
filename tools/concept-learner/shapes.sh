@@ -32,15 +32,11 @@ block() {   # one block of 10 rounds and its point for one draw of one shape
   FROM="$start" FILE="$file" STAGE="$stage" HIDDEN="$(hidden_of "$shape")" MASKS="$(masks_of "$shape")" DRAW="$draw" SEEDS="$test" POINTS=10 KEEP="$keep" SKIP_START="$skip" COMMIT="$pin" FULL=yes BRAINS=yes \
     bash "$here/proof.sh" "$name" "$night" 10 2>&1 | grep --line-buffered -E "proof point|rror|xception|did not build|could not"
 }
-film() {   # one full game film of a shape's average brain (draw 0) into his Replays; a film takes its own lock turns, training goes on
-  local shape="$1" rounds="$2" t label masks; t="$(tag "$shape")"; label="$(echo "$shape" | tr ',' ' ')"; masks="$(masks_of "$shape")"
+film() {   # film and record of a shape's average brain (try 1) into his Replays and records, names as judge.py's shown(); in its own lock turns
+  local shape="$1" rounds="$2"
   [ "${FILMS:-yes}" = yes ] || return 0
-  [ -f "$here/out/film-shape-$t-$rounds.log" ] && return 0   # recorded already (a run that resumed)
-  cp "$here/out/proof-shape-$t-d0.json" "$here/out/film-shape-$t.json"
-  [ -n "$masks" ] && masks="$here/out/masks-frozen-shape-$t-$masks"
-  ( COMMIT="$pin" bash "$here/pinned.sh" "film-$t" films --seeds 1 --nights 20 --hero fight --name "Brain_size_${label// /_},_${rounds}_rounds:_full_game,_all_nights" --state "film-shape-$t" --stage "$stage" --camp-cap 0 --hidden "$(hidden_of "$shape")" ${masks:+--masks "$masks"} > "$here/out/film-shape-$t-$rounds.log" 2>&1
-    echo "$(date +%H:%M:%S) shapes: film of $shape at $rounds rounds: $(grep -h 'films:' "$here/out/film-shape-$t-$rounds.log" | tail -1 | cut -c1-160)"
-    find "$here/out/proof-src/film-$t" -type l -delete 2>/dev/null; find "$here/out/proof-src/film-$t" -delete 2>/dev/null ) &
+  [ -f "$here/out/film-shape-$(tag "$shape")-$rounds.log" ] && return 0   # recorded already, or being recorded by out/film-now.sh
+  ( bash "$here/out/film-now.sh" "$shape" 0 "$rounds" 2>&1 | while read -r l; do say "film of $shape at $rounds rounds: $l"; done ) &
 }
 confirm() {   # a shape's end: its best round by nights and its last round on 40 fresh seeds, each draw (confirm.py); beside the training, in its own lock turns
   local shape="$1" t masks; t="$(tag "$shape")"; masks="$(masks_of "$shape")"; [ -n "$masks" ] && masks="$here/out/masks-frozen-shape-$t-$masks"

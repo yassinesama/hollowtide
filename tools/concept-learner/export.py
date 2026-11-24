@@ -10,21 +10,25 @@ fresh seed result (out/shapes-confirm/<tag>-d<draw>.json), the films (out/film-s
 tests and verdict (out/shapes-drops/<tag>-d<draw>-*.json).
 """
 import glob, json, os, re, subprocess, sys, time
-from judge import series, key
+from judge import series, key, shown
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def layout(tag): return {"none": "no hidden layer", "reduced": "12 hidden units, reduced inputs (masks-reduced.json)"}.get(tag, tag.replace("-", " then ") + " hidden units")
 
 def main(night, tags):
-    out = {"what": "the shapes comparison on all the written nights: fresh weights, the same recipe, pin and test seeds for every shape", "night": night,
+    out = {"reference": "Iterative 12 (91 rounds): the brain trained stage by stage (nights 1 to 8), kept as the reference, never a start of these runs", "what": "the shapes comparison on all the written nights: fresh weights, the same recipe, pin and test seeds for every shape", "night": night,
            "written": time.strftime("%Y-%m-%d %H:%M"), "judge": "nights held first (test games, both settings), then the mean night it falls, then wall pieces lost, points last", "shapes": []}
     for t in tags:
-        shape = {"shape": t, "layout": layout(t), "draws": []}
+        shape = {"shape": t, "name": shown(t), "layout": layout(t), "draws": []}
         sat = os.path.join(HERE, "out", f"saturation-{t}.txt")
         if os.path.exists(sat): shape["saturationLines"] = open(sat).read().splitlines()
         films = []
         for f in sorted(glob.glob(os.path.join(HERE, "out", f"film-shape-{t}-*.log"))):
-            m = re.search(r"films: .*", open(f).read()); films.append({"rounds": int(re.search(r"-(\d+)\.log$", f).group(1)), "name": f"Brain size {t.replace('-', ' ')}, {re.search(r'-(\d+)[.]log$', f).group(1)} rounds: full game, all nights", "log": m.group(0)[:300] if m else "not recorded yet"})
+            m = re.search(rf"film-shape-{re.escape(t)}-(\d+)(?:-d(\d))?[.]log$", f)
+            if not m: continue
+            text = open(f).read(); fm = re.search(r"films: 1 films added.*: (\S+[.]film)", text); rm = re.search(r"records: 1 records added.*: (\S+) [\d.]+ MB, end hash (\w+)", text)
+            films.append({"rounds": int(m.group(1)), "try": int(m.group(2) or 0) + 1, "name": shown(t, int(m.group(1)), int(m.group(2) or 0)) + ": full game",
+                          "film": fm.group(1) if fm else None, "record": rm.group(1) if rm else None, "endHash": rm.group(2) if rm else None})
         shape["films"] = films
         for d in (0, 1):
             curve = os.path.join(HERE, "proofs", f"shape-n{night}-{t}-draw{d}.json")
@@ -33,7 +37,7 @@ def main(night, tags):
             rows = os.path.join(HERE, "out", "brains", f"{t}-d{d}", "rows.jsonl"); br = {}
             if os.path.exists(rows):
                 for l in open(rows): x = json.loads(l); br[x["round"]] = x
-            draw = {"draw": d, "recipe": c.get("recipe"), "pins": c.get("pins"), "points": []}
+            draw = {"draw": d, "try": d + 1, "name": shown(t, None, d), "recipe": c.get("recipe"), "pins": c.get("pins"), "points": []}
             last = br[max(br)] if br else {}
             draw["openWeights"] = last.get("openWeights"); draw["games"] = last.get("games")
             prev = None

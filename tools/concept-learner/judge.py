@@ -30,3 +30,13 @@ def at(path, rounds, night):
     return f
 
 def series(path, night): return [facts(p, night) for p in points(path)]
+
+
+NAMES = {"none": "Blank none", "12": "Blank 12", "24-12": "Blank 24-12", "reduced": "Blank 12 fewer inputs", "48": "Blank 48", "24-24-24": "Blank 24-24-24"}
+def shown(tag, rounds=None, draw=None):
+    """The name of a brain of the comparison everywhere (his order of 24 Nov, less confusing names): "Blank 12, 10 rounds, try 1".
+    Blank = trained from blank weights on all nights; the brain trained stage by stage before is "Iterative 12 (91 rounds)"."""
+    s = NAMES.get(tag, "Blank " + tag)
+    if rounds is not None: s += f", {rounds} rounds"
+    if draw is not None: s += f", try {draw + 1}"
+    return s

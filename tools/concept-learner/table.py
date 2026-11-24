@@ -13,7 +13,7 @@ share of that kind's total and the points per night held; a term marked ROSE wen
 held did not.
 """
 import os, sys
-from judge import at, key
+from judge import at, key, shown
 
 def main(rounds, night, tags):
     here = os.environ.get("DECIDE_HERE") or os.path.dirname(os.path.abspath(__file__)); rows = []
@@ -27,7 +27,7 @@ def main(rounds, night, tags):
     rows.sort(key=lambda x: key(x[2]), reverse=True)
     for t, d, r, b in rows:
         fg, ta = r["together"], r["base"]; of = fg["games"] * night * 2
-        line = (f"table: {t.replace('-', ' then ')} draw {d} | nights held {r['nights']} of {of} | full game: {' '.join(map(str, fg['byNight']))}, falls on night {fg['fallsOn']:.2f}"
+        line = (f"table: {shown(t, rounds, d)} | nights held {r['nights']} of {of} | full game: {' '.join(map(str, fg['byNight']))}, falls on night {fg['fallsOn']:.2f}"
                 f" | towers alone: {' '.join(map(str, ta['byNight']))}, falls on night {ta['fallsOn']:.2f} | wall pieces lost {r['walls']:.1f} | points {r['score']:.1f} | {r['secondsARound']:.0f} s a round")
         if r["err"]: line += f" | {r['err']} error games"
         if b and rounds > 10 or (b and b["round"] != r["round"]):
@@ -46,7 +46,7 @@ def main(rounds, night, tags):
                 s += ")"
                 if b and (b["terms"].get(kind) or {}).get(name) is not None and v - b["terms"][kind][name] > 0.5 and r["nights"] <= b["nights"]: s += " ROSE"
                 parts.append(s)
-            print(f"breakdown: {t.replace('-', ' then ')} draw {d}, {word}, total {total:.0f} a game: " + "; ".join(parts))
+            print(f"breakdown: {shown(t, rounds, d)}, {word}, total {total:.0f} a game: " + "; ".join(parts))
 
 if __name__ == "__main__":
     if len(sys.argv) < 4: print(__doc__); sys.exit(2)

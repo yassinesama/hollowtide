@@ -8,7 +8,8 @@ Steps, each one logged:
    "tap to play full screen" cover on other phones. No passphrase: the address is not guessable
    and the pages are noindex (Yassine, 2026-11-04).
 3. The manifest and its two icons, for the home screen app.
-4. The Mac's installed films in films/ (big ones in parts), downloaded by the game only when played.
+4. The Mac's installed films in films/ (big ones in parts), downloaded by the game only when played; and the bots' command
+   records named in RECORDS_SHIPPED in records/ (24 Nov), played from their commands.
 5. A _headers file: noindex, and the game files as plain bytes that the game's loader unpacks.
 6. The iPhone memory check (game/tools/phone_memory_check.py): the folder played in WebKit at iPhone size, from the menu
    to a playing replay; a crash or too much memory stops here, nothing goes up.
@@ -133,6 +134,52 @@ def ship_films():
             row["parts"] = parts
     json.dump(rows, open(os.path.join(out, "index.json"), "w"), indent=1)
     say(f"films: {len(rows)} shipped, {total / 1e6:.0f} MB, {sum(1 for r in rows if r.get('parts'))} cut in parts")
+
+
+# The bots' command records (24 Nov, his order: "the replay from commands, in the web version, on his phone"; he said yes to
+# publishing these). Only the rows named here go up, never every record of the Mac (61 on 24 Nov). Beside the page in records/:
+# index.json (those rows, each with "keys", the ticks of its key states, since the web cannot list a folder), and per record its
+# log.txt and every keys/<tick>.state. The marks come from the row; marks.json and nights.jsonl stay home. Each file is far under
+# Cloudflare's 25 MiB, so none is cut. --records id1,id2 ships other rows instead.
+RECORDS = os.path.expanduser("~/Library/Application Support/hollowtide/Hollowtide/records")
+RECORDS_SHIPPED = ["brain-that-passed-night-8-rules-of-24-nov-full-game-all-nights-abbey-1",   # "Iterative 12 (91 rounds): full game"
+                   "blank-none-10-rounds-try-1-full-game-abbey-1"]                              # "Blank none, 10 rounds, try 1: full game"
+
+
+def ship_records():
+    import json
+    wanted = RECORDS_SHIPPED
+    if "--records" in sys.argv:
+        wanted = sys.argv[sys.argv.index("--records") + 1].split(",")
+    index = os.path.join(RECORDS, "index.json")
+    if not os.path.exists(index):
+        say("no records installed on this Mac (" + RECORDS + "), Replays on the web will list no record")
+        return
+    rows = [r for r in json.load(open(index)) if r.get("id") in wanted]
+    missing = sorted(set(wanted) - {r["id"] for r in rows})
+    if missing:
+        raise SystemExit("web deploy: records not installed on this Mac: " + ", ".join(missing))
+    out = os.path.join(OUT, "records")
+    os.makedirs(out, exist_ok=True)
+    total = 0
+    for row in rows:
+        src = os.path.join(RECORDS, row.get("file") or row["id"])
+        dst = os.path.join(out, row.get("file") or row["id"])
+        os.makedirs(os.path.join(dst, "keys"), exist_ok=True)
+        shutil.copyfile(os.path.join(src, "log.txt"), os.path.join(dst, "log.txt"))
+        ticks = []
+        for name in os.listdir(os.path.join(src, "keys")):
+            if name.endswith(".state") and name[:-6].isdigit():
+                shutil.copyfile(os.path.join(src, "keys", name), os.path.join(dst, "keys", name))
+                ticks.append(int(name[:-6]))
+        row["keys"] = sorted(ticks)
+        size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(dst) for f in fs)
+        if max(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(dst) for f in fs) > PART:
+            raise SystemExit(f"web deploy: a file of record {row['id']} is over {PART} bytes; records are not cut in parts")
+        total += size
+        say(f"record {row['id']}: {len(ticks)} key states, {size / 1e6:.1f} MB")
+    json.dump(rows, open(os.path.join(out, "index.json"), "w"), indent=1)
+    say(f"records: {len(rows)} shipped, {total / 1e6:.0f} MB")
 
 
 def phone_check():
@@ -261,6 +308,7 @@ def main():
     draw_icon(os.path.join(OUT, "icon-512.png"), 512)
 
     ship_films()
+    ship_records()
 
     say("writing _headers")
     # No Content-Encoding header: Cloudflare then gzipped the gzip again (measured 2026-11-03).
@@ -282,6 +330,8 @@ def main():
 /TemplateData/*
   Cache-Control: no-cache
 /films/*
+  Cache-Control: no-cache
+/records/*
   Cache-Control: no-cache
 /Build/*
   Cache-Control: public, max-age=31536000, immutable

@@ -33,7 +33,22 @@ NIGHTS = {
     # No bat, no shield husk, no bone dragon (domes are night 7's card, the sky night 8's, where the dragon can come back)
     4: ([row("runner", 28, 0), row("runner", 32, 30), row("runner", 32, 60), row("bone_archer", 6, 40), row("exploder", 6, 45),
          row("husk", 2, 80)], {}, None),
+    # his "Go up to night 6" (23 Nov), provisional, not benched: counts from design for him, to review. No boss (both rift oxen
+    # leave this night), no bats; the drakelings are the first flyer after the flyer-free nights
+    5: ([row("runner", 30, 0), row("runner", 36, 30), row("runner", 36, 60), row("bone_archer", 7, 40), row("exploder", 7, 45),
+         row("bone_drakeling", 3, 50), row("husk", 3, 80)], {}, None),
+    # as night 5: one rift ox, its runners at 30 s go with it ("leaves": "with", as the old night 5's escort; a bare "follows" means
+    # keeping under a dome). No shield husk, bone clogger or bats
+    6: ([row("runner", 32, 0), dict(row("runner", 40, 30), leaves="with", follows="rift_ox"), row("runner", 40, 60),
+         row("bone_archer", 8, 40), row("exploder", 8, 45), row("bone_drakeling", 4, 50), row("husk", 4, 80),
+         {"enemy": "rift_ox", "count": 1, "hpScale": 1.0}], {}, None),
 }
+
+
+# his "Go up to night 6" (23 Nov, design for him): the days before nights 4 to 6 send only monsters met by then; rows of other
+# kinds leave, the counts of what stays unchanged
+DAY_KINDS = {4: {"runner", "bone_archer", "exploder", "husk"}, 5: {"runner", "bone_archer", "exploder", "husk"},
+             6: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling"}}
 
 
 # design for him, to review (23 Nov): no flyer on nights 1 to 3, by day or by night; a flying kind is one whose row says "flies"
@@ -55,6 +70,9 @@ def main():
                 w[side] = [r for r in w.get(side, []) if r["enemy"] not in flyers]
             for side, rows in w.get("day", {}).items():
                 w["day"][side] = [r for r in rows if r["enemy"] not in flyers]
+        if w["night"] in DAY_KINDS:
+            for side, rows in w.get("day", {}).items():
+                w["day"][side] = [r for r in rows if r["enemy"] in DAY_KINDS[w["night"]]]
     for night, (rows, day_swap, day_rows) in NIGHTS.items():
         w = next(w for w in d["waves"] if w["night"] == night)
         w["rift_a"], w["rift_b"] = [], rows

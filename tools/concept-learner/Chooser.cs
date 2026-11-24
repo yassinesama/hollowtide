@@ -186,7 +186,7 @@ namespace Hollowtide.ConceptLearner
         {
             var o = Enumerable.Repeat(true, Size).ToArray();
             string file = Path.Combine(Program.Here(), "masks.json");
-            if (!File.Exists(file) || !(JObject.Parse(File.ReadAllText(file))["masks"] is JArray masks) || masks.Count == 0) return o;
+            if (!File.Exists(file) || !(JObject.Parse(File.ReadAllText(file))["masks"] is JArray masks)) return o;
             var cs = Concepts;
             for (int c = 0; c < cs.Length; c++)
             {
@@ -197,6 +197,19 @@ namespace Hollowtide.ConceptLearner
                 for (int i = 0; i < S; i++) o[c * S + i] = starts.Any(pre => Situation.Parts[i].Name.StartsWith(pre, StringComparison.Ordinal));
                 if ((bool?)m["hidden"] == false) for (int h = 0; h < Last; h++) o[OutAt + c * Last + h] = false;
             }
+            // inputs kept for some choices only ("reserved"): closed for every other choice and for the hidden units, so a block of facts
+            // made for a few choices (a tower kind's aim facts) does not add a weight to every other choice
+            if (JObject.Parse(File.ReadAllText(file))["reserved"] is JArray reserved)
+                foreach (var r in reserved)
+                {
+                    string pre = (string)r["inputsStartingWith"], only = (string)r["onlyForChoicesStartingWith"];
+                    for (int i = 0; i < S; i++)
+                    {
+                        if (!Situation.Parts[i].Name.StartsWith(pre, StringComparison.Ordinal)) continue;
+                        for (int c = 0; c < cs.Length; c++) if (!cs[c].StartsWith(only, StringComparison.Ordinal)) o[c * S + i] = false;
+                        for (int h = 0; h < Hidden; h++) o[InAt + h * S + i] = false;
+                    }
+                }
             return o;
         }
         public readonly double[] W;

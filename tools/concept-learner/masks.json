@@ -1,6 +1,6 @@
 {
  "why": "A choice normally reads every input (about 230) and every hidden unit. A mask gives a group of choices only the few inputs that matter to it, so a new choice adds a handful of weights to search, not hundreds (design's order of 24 Nov for the aim choices; from a Codex review: fewer weights, an easier search). A closed weight stays at zero and is never nudged; its name stays in the weights file.",
- "how": "Each mask: choicesStartingWith (the start of the choices' names), inputsStartingWith (the starts of the input names the choice may read; {2} stands for the second part of the choice's own name, split at the colons, for example the tower kind in aim:arrow_tower:ranged), hidden (false: the choice does not read the hidden units). The first mask that fits a choice is used.",
+ "how": "Each mask: choicesStartingWith (the start of the choices' names), inputsStartingWith (the starts of the input names the choice may read; {2} stands for the second part of the choice's own name, split at the colons, for example the tower kind in aim:arrow_tower:ranged), hidden (false: the choice does not read the hidden units). The first mask that fits a choice is used. A second list, reserved: inputs (by the start of their name) kept for the choices named (by the start of theirs); every other choice and the hidden units do not read them.",
  "masks": [
   {
    "choicesStartingWith": "hero:heal",
@@ -69,6 +69,13 @@
     "aim:{2}:"
    ],
    "hidden": false
+  }
+ ],
+ "reserved": [
+  {
+   "inputsStartingWith": "aim:",
+   "onlyForChoicesStartingWith": "aim:",
+   "why": "the aim facts (11 a tower kind, 55 in all) are made for the aim choices; read by everything they would add about 1,700 weights to the other choices and the hidden units for nothing"
   }
  ]
 }

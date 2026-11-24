@@ -41,7 +41,9 @@ namespace Hollowtide.Headless
                 var k = T.Buildings[b.Kind]; int step = sim.World.TierCount(b.Id);
                 if (k.Tiers == null || step >= k.Tiers.Length) continue;
                 var tier = k.Tiers[step];
-                if (tier.Material != 0) continue;   // a stronger material is need:reinforce's
+                // a step to a stronger material that adds damage is a step like any other (design, 24 Nov: 300 to 640 blocks stood unspent at nightfalls 7 to 9
+                // while the night asked more), where the stage allows the wall of that material; what stands on the road stays need:reinforce's too
+                if (tier.Material != 0 && Barred(Materials.Names[tier.Material] == "iron" ? "reinforced" : "stone")) continue;
                 float adds = TowerDps(T, k, e, count, FeedNow(b)) * (tier.DamageScale * tier.RateScale - StepScale(b)) * able * (known ? ShotShare(b, e, NightFloor) : 1);
                 if (adds <= 0.01f) continue;
                 string why = "";

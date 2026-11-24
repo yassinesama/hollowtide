@@ -1088,6 +1088,27 @@ namespace Hollowtide.Headless
                 string got = $"with a quarry: spots {with.spots}, {with.masts} catapults, {with.shots} stones in them, {with.said}; with none: {none.masts}, {none.said}"; Console.WriteLine("     lane: " + got);
                 return with.spots > 0 && with.masts > 0 && with.shots > 0 && none.masts == 0 && none.said.Contains("catapult") ? null : got;
             }),
+            // Design, 24 Nov (seed 9 of night 9: 8 to 19 stone steps payable at every look and none taken): a volley tower with no plank step left, blocks and planks
+            // above what the night's towers and the fire ask, no fire monsters coming: before, upgrade reads 0 spots and nothing is spent; now it takes the stone
+            // step, the damage it adds in the log, and with no blocks it says why. A stage with no stone walls takes none.
+            ("need:upgrade stone-step-that-adds-damage", set =>
+            {
+                (int spots, int acts, string said, int tier) Play(int block, string[]? allow)
+                {
+                    var scene = FullLine(300); scene.Pile["plank"] = 400; scene.Pile["block"] = block; scene.Night1.Add(("runner", 60));
+                    scene.Buildings.RemoveAll(b => b.kind == "arrow_tower"); scene.Buildings.Add(("volley_tower", new Vec2(-3, -13), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(-4, -17), 0));
+                    var sim = scene.Make(set); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = allow == null ? null : new HashSet<string>(allow), Scorer = (b, c) => c == "need:upgrade" ? 1 : 0 });
+                    int volley = -1; for (int t = 0; t < 400; t++) { bot.Step(); sim.Tick(); }
+                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b) && sim.Content.Tables.Buildings[sim.State.Buildings.Items[b].Kind].Name == "volley_tower") volley = b;
+                    int spots = bot.SpotsLeft("need:upgrade");
+                    for (int t = 0; t < 40 * 20; t++) { bot.Step(); sim.Tick(); }
+                    return (spots, bot.Log.Count(l => l.StartsWith("[upgrade]")), string.Join(" | ", bot.Log.Where(l => l.StartsWith("[upgrade]")).Take(2)) + " / " + string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:upgrade")).TakeLast(1)), sim.World.TierCount(sim.State.Buildings.Items[volley].Id));
+                }
+                var rich = Play(400, null); var poor = Play(0, null); var barred = Play(400, new[] { "lumber_camp", "arrow_tower", "volley_tower" });
+                string got = $"400 blocks: spots {rich.spots}, {rich.acts} acts, volley at step {rich.tier}; {rich.said}; no blocks: spots {poor.spots}, step {poor.tier}, {poor.said}; no stone in the stage: step {barred.tier}"; Console.WriteLine("     upgrade: " + got);
+                return rich.spots > 0 && rich.acts > 0 && rich.tier > 0 && poor.tier == 0 && barred.tier == 0 ? null : got;
+            }),
         };
     }
 }

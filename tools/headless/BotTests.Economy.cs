@@ -553,6 +553,20 @@ namespace Hollowtide.Headless
                 recipe.Seconds = was * 2; int slower = Masons(); recipe.Seconds = was;
                 return slower > before ? null : $"a mason half as fast asks for {slower} masons, {before} before";
             }),
+            // The stone facts on the abbey, read from the rules: with the fire at level 1 no mine may go up, at level 2 some quarry takes one; with no mason no
+            // blocks and never the fire's; nothing is kept while no chain is ordered.
+            ("facts stone-from-the-rules", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
+                float F(string n) => bot.FactsFresh().First(f => f.Name == n).Value;
+                void Play(int sec) { for (int t = 0; t < sec * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
+                Play(8); if (F("stone:mines:spots") != 0) return $"{F("stone:mines:spots")} mine spots at fire level 1";
+                sim.Apply(new DebugSetCoreLevel(2)); Play(12);
+                if (F("stone:mines:spots") <= 0) return "no mine spot on any quarry at fire level 2";
+                if (F("stone:blocks:rate") != 0 || F("stone:blocks:seconds") != 999) return $"no mason stands: rate {F("stone:blocks:rate")}, seconds {F("stone:blocks:seconds")}";
+                return bot.StoneKept(sim.Content.Tables.Items.Find("block")) == 0 ? null : "blocks are kept with no chain ordered";
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

@@ -18,7 +18,7 @@ namespace Hollowtide.Headless
         int LeftOver(int item, Coverage tonight)
         {
             int at = St.ItemIndex(T.Items[item]); if (at < 0) return 0;
-            int left = St.PileByItem[at];
+            int left = St.PileByItem[at] - StoneKept(item);   // what the ordered stone chain still has to pay
             if (WidestGap(tonight) is string dk && BestFor(T, tonight, dk, TowerKinds()) is var (kind, n) && kind >= 0) left -= n * T.Buildings[kind].Cost.Count(item);
             var levels = sim.Content.HearthfireLevels;
             if (St.Hearthfire.Level < St.Hearthfire.MaxLevel && levels.Count > 0)

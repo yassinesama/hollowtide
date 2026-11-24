@@ -62,6 +62,82 @@ namespace Hollowtide.Headless
             return best;
             void Keep(ChainNode n) { if (best == null || n.All().Sum(x => x.Count) < best.All().Sum(x => x.Count)) best = n; }
         }
+        /// <summary>The makers need:stone has ordered and not yet paid for (none until the layout planner's LayChain exists).</summary>
+        readonly List<int> chainOrdered = new List<int>();
+        /// <summary>What the ordered makers of the stone chain still have to pay of this item: nothing else may spend it (fight's LeftOver asks).</summary>
+        public int StoneKept(int item) => chainOrdered.Sum(k => T.Buildings[k].Cost.Count(item));
+
+        static void StoneNames(List<(string, string)> names)
+        {
+            names.Add(("stone:blocks:rate", "blocks a minute the standing masons give, held to what the standing mines bring"));
+            names.Add(("stone:blocks:seconds", "seconds until the pile holds the blocks the fire's next level asks, at that rate (0: it holds them or asks none, 999: never)"));
+            names.Add(("stone:mines:spots", "quarries in reach of the camps' ground, out of the archers' reach, that could take a mine now (the fire's level counts)"));
+        }
+        int stoneTick0 = -1; float stoneRate, stoneSeconds, stoneSpots;
+        void MeasureStone(List<(string, string, float)> facts)
+        {
+            if (stoneTick0 < 0 || sim.TickCount - stoneTick0 >= 10 * SimTime.TicksPerSecond)
+            {
+                stoneTick0 = sim.TickCount;
+                int block = T.Items.Find("block"), stone = T.Items.Find("stone");
+                stoneRate = Math.Min(ChainGives(block), BlocksFrom(ChainGives(stone), block, stone));
+                int lacks = 0; var missing = sim.Check(new GrowHearthfire()).Missing;
+                if (missing != null && block >= 0) missing.TryGetValue(T.Items[block], out lacks);
+                stoneSeconds = lacks <= 0 ? 0 : stoneRate <= 0 ? 999 : Math.Min(999, 60f * lacks / stoneRate);
+                stoneSpots = MineSpots(stone);
+            }
+            facts.Add(("stone:blocks:rate", "", stoneRate)); facts.Add(("stone:blocks:seconds", "", stoneSeconds)); facts.Add(("stone:mines:spots", "", stoneSpots));
+        }
+        /// <summary>What the standing makers of an item could give of it a minute, all fed.</summary>
+        float ChainGives(int item)
+        {
+            float sum = 0;
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (item < 0 || !St.Buildings.IsAlive(s)) continue;
+                var b = St.Buildings.Items[s]; var k = T.Buildings[b.Kind];
+                if (b.Wrecked || b.Rising || b.Paused) continue;
+                if (k.Role == BuildingRole.Extractor && b.NodeSlot >= 0 && St.Nodes.IsAlive(b.NodeSlot) && St.Nodes.Items[b.NodeSlot].Item == item)
+                {
+                    var g = St.Nodes.Items[b.NodeSlot];
+                    sum += 60f * (k.FewNodes > 0 ? 1f : sim.World.ExtractSpeedScale) * g.Purity / Math.Max(0.01f, g.SecondsPerItem > 0 ? g.SecondsPerItem : k.SecondsPerItem);
+                }
+                if (k.Role == BuildingRole.Refiner)
+                    foreach (var r in k.Recipes) { int o = Array.IndexOf(r.Out, item); if (o >= 0) { sum += 60f * sim.World.RefinerSpeedScale / Math.Max(0.1f, r.Seconds) * r.OutCount[o]; break; } }
+            }
+            return sum;
+        }
+        /// <summary>The blocks that much stone a minute becomes, by the row that makes blocks of it (0 when none does).</summary>
+        float BlocksFrom(float stoneRate, int block, int stone)
+        {
+            if (block < 0 || stone < 0) return 0;
+            foreach (int k in Enumerable.Range(0, T.Buildings.Count).Where(i => !T.Buildings[i].Retired && T.Buildings[i].Role == BuildingRole.Refiner))
+                foreach (var r in T.Buildings[k].Recipes)
+                {
+                    int o = Array.IndexOf(r.Out, block), i = Array.IndexOf(r.In, stone);
+                    if (o >= 0 && i >= 0) return stoneRate / Math.Max(1, r.InCount[i]) * r.OutCount[o];
+                }
+            return 0;
+        }
+        /// <summary>Grounds of the item that a mine row could stand on now, on a safe cell, with the fire's level.</summary>
+        int MineSpots(int item)
+        {
+            int n = 0; var safe = SafeGrid();
+            for (int i = 0; item >= 0 && i < St.Nodes.High; i++)
+            {
+                if (!St.Nodes.IsAlive(i) || St.Nodes.Items[i].Item != item) continue;
+                var p = St.Nodes.Items[i].Pos;
+                if (!safe.Contains(((int)Math.Round(p.x), (int)Math.Round(p.y)))) continue;
+                foreach (int k in Enumerable.Range(0, T.Buildings.Count))
+                {
+                    var row = T.Buildings[k];
+                    if (row.Retired || row.Role != BuildingRole.Extractor || Barred(row.Name) || !row.Works(St.Nodes.Items[i].Kind)) continue;
+                    var c = sim.Check(new PlaceBuilding(row.Name, p, 0));
+                    if (c.Ok || c.Reason == Reasons.WalkToBuild || (c.Reason ?? "").StartsWith("not_enough")) { n++; break; }
+                }
+            }
+            return n;
+        }
         static int Times(float asked, float each) => Math.Max(1, (int)Math.Ceiling(asked / Math.Max(0.001f, each) - 0.0001f));
 
         /// <summary>

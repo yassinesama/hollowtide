@@ -45,19 +45,21 @@ def main(label, night, stage, hidden, commit, good_file, bad_file, curve, good_r
     night, good_round, bad_round = int(night), int(good_round), int(bad_round)
     good, bad = json.load(open(good_file)), json.load(open(bad_file)); pin = "droptest"
     os.makedirs(os.path.join(OUT, "shapes-drops"), exist_ok=True); res_path = os.path.join(OUT, "shapes-drops", label + ".json")
+    done = json.load(open(res_path)) if os.path.exists(res_path) else {}   # a run that was stopped goes on: the parts already played are kept
     res = {"label": label, "goodRound": good_round, "badRound": bad["generation"], "measuredBadRound": bad_round, "commit": commit, "night": night,
            "note": None if bad["generation"] == bad_round else f"the weights kept of the bad side are those of round {bad['generation']}, not of the measured point at round {bad_round} (that round's file was not kept)"}
     def save(): json.dump(res, open(res_path, "w"), indent=1)
     keys = list(good["mean"].keys())
     # (a) the step test
-    res["stepTest"] = []
-    for pct in (0, 25, 50, 75, 100):
+    res["stepTest"] = done.get("stepTest", []) if len(done.get("stepTest", [])) == 5 else []
+    for pct in (() if res["stepTest"] else (0, 25, 50, 75, 100)):
         m = {k: good["mean"][k] + (bad["mean"].get(k, good["mean"][k]) - good["mean"][k]) * pct / 100 for k in keys}
         res["stepTest"].append({"percent": pct, **play(pin, commit, with_centre(good, m), f"step{pct}", night, stage, hidden, masks)}); save()
     # (b) the noise test
-    rng = random.Random(20261124); res["noiseTest"] = []
+    res["noiseTest"] = list(done.get("noiseTest", []))
     for scale in (1.0, 0.5, 0.25):
-        got = []
+        if any(x["stepSize"] == scale for x in res["noiseTest"]): continue
+        rng = random.Random(20261124 + int(scale * 100)); got = []   # each size has its own draws, so a size played later does not depend on the ones before
         for i in range(8):
             # only the weights the run itself searches: open in the good file and present in the bad one (a shape with no hidden layer has no hidden weights)
             m = {k: good["mean"][k] + (rng.gauss(0, 1) * good["spread"].get(k, 0) * scale if good["spread"].get(k, 0) > 0 and k in bad["mean"] else 0) for k in keys}

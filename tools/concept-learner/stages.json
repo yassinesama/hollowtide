@@ -30,6 +30,21 @@
     "ballista_mast"
    ]
   },
+  "4": {
+   "what": "stone comes in from night 5, the day before the fire monsters (stage 3 plus the mine, the mason, and plank and stone walls); only once the bots' and the fight session's stone scripts have landed. Nights 1 to 4 stay on stage 3",
+   "allow": [
+    "lumber_camp",
+    "arrow_tower",
+    "palisade",
+    "sawmill",
+    "volley_tower",
+    "ballista_mast",
+    "mine",
+    "mason",
+    "plank",
+    "stone"
+   ]
+  },
   "all": {
    "what": "every kind the scripts can build, nothing held back (for a film of the whole game; never a training stage unless he says so)",
    "allow": null
@@ -43,6 +58,6 @@
   "towerEmptySecondsMax": 5,
   "why": "his bar in his words (23 Nov): the fire untouched, no wall piece lost, the hero not doing most of the kills, towers fed all night. There is no wall damage limit: it was never his, and chasing a number each time the content moves is the wrong fix; wall damage is printed beside the bar for information"
  },
- "stayOnNight": 6,
- "stayOnNightWhy": "his order of 23 Nov, night: 'make it pass the next nights ... Go up to night 6 ! With the plank not ammo fix it should reach far'. Nights 4 to 6 train on stage 3 (the ballista). A night counts as passed when the full game holds it in 4 of 4 test games; his bar is printed beside it and does not stop the move. The loop never moves past night 6 by itself"
+ "stayOnNight": 8,
+ "stayOnNightWhy": "his words of 24 Nov: 'Ok so I let you continue until night 8 included. ... Figure out what the best combination is once we reach night 8 with our rules. And also train the model up until we saturate for each, whatever the number of games it take.' The loop may move up to night 8 by itself. A night counts as passed when the full game holds it in 4 of 4 test games; his bar is printed beside it and does not stop the move. Nights 1 to 4 on stage 3, from night 5 on stage 4 once the stone scripts have landed. Never past night 8 by itself (night 9, the necromancer, may be lost: his word of 21 Nov)"
 }

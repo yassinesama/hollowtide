@@ -21,6 +21,7 @@ while [ ! -f "$here/out/stop-nights" ]; do
   keep=no; [ -f "$here/proofs/$file.json" ] && keep=yes
   skip=no; [ "$head" = "$last" ] && [ "$keep" = yes ] && skip=yes
   cp "$from" "$here/out/$name-carry.json" || { echo "nights: no weights file $from"; exit 1; }
+  carried=yes   # the copy the widenings below are written into; the first run of this turn must play IT, not a fresh copy
   # one time widenings waiting for a commit (widen*.json with "afterCommit"): done on the newest commit, once (the weights file keeps their id)
   for wf in $([ -z "$hold" ] && ls "$here"/widen*.json); do
     wid="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['id'], d.get('afterCommit',''))" "$wf")"; wcommit="${wid##* }"; wid="${wid%% *}"
@@ -50,7 +51,7 @@ PY
     night=$((night + 1))
   }
   run() {   # $1: rounds (0: the start point only), $2: skip the start point (yes or no)
-    cp "$from" "$here/out/$name-carry.json"
+    [ "$carried" = yes ] || cp "$from" "$here/out/$name-carry.json"; carried=no
     FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$2" COMMIT="$pin" WIDE="$wide" bash "$here/proof.sh" "$name" "$night" "$1"
     [ -f "$here/out/proof-$name.json" ] || { echo "nights: the run left no weights: stopped"; exit 1; }
     from="$here/out/proof-$name.json"; keep=yes

@@ -420,7 +420,7 @@ def curve_block(path):
     if did:
         rep = last.get("repairs", {})
         info.append(("What the base did", "How many things each choice did, counted from the bot log, mean per everything together game. " + ". ".join(f"{out_words(c)[0]}: {v:g}" for c, v in did.items()) + "."
-                     + (f' Repairs: {rep["perGame"]:g} a game, of walls: {rep["ofWalls"]:g}.' if rep else "")))
+                     + (f' Repair by day acted {rep["perGame"]:g} times a game, on walls {rep["ofWalls"]:g}; mending paid any other way is in the points under repair cost.' if rep else "")))
     eco = last.get("economyFirst")
     if eco:
         info.append((f'First camp at {", ".join(str(x) for x in sorted(set(eco["secondsToFirstCamp"])))} s of day 1',

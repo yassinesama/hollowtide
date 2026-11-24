@@ -19,6 +19,7 @@ NEEDS = {
     "rebuild": ("Rebuild what was destroyed", "Puts back buildings the monsters destroyed.||2 wall pieces fell last night: they are built again."),
     "grow": ("Grow the fire", "Spends materials to raise the fire by one level, which allows more buildings.||Level 1 to level 2."),
     "upgrade": ("Upgrade a tower", "Makes a standing tower one step stronger, with wood or planks to spare.||A tower on step 1 goes to step 2."),
+    "stone": ("Build a stone chain", "Plans and builds everything that brings stone blocks to the pile: a mine on a safe quarry, a mason that cuts the stone, and belts to the fire.||1 mine, 1 mason and the belts, planned whole before the first piece."),
     "reinforce": ("Make the road stronger", "Puts a wall or tower on the monsters' road into a stronger material, with goods left over. What burns goes first.||A wooden wall piece on the road becomes stone."),
 }
 HERO_DO = {
@@ -134,6 +135,7 @@ MET = {
     "repair": ("share of buildings in good shape", "The share of our buildings that are not badly hurt.||9 good ones out of 10 read 0.9."),
     "rebuild": ("share of buildings standing", "The share of our buildings that still stand.||9 standing out of 10 read 0.9."),
     "grow": ("nothing to pay for now", "Can the fire be grown right now?||It can: reads 0. It cannot: reads 1."),
+    "stone": ("how far the chain is", "How far the stone chain is.||Nothing laid reads 0, begun reads 0.5, done reads 1."),
     "reinforce": ("share that does not burn", "Of the wall pieces on the road and the towers there that can, the share that does not burn.||2 of 8: 0.25."),
     "upgrade": ("share of towers fully upgraded", "The share of towers already at their last step.||1 of 4 towers reads 0.25."),
 }

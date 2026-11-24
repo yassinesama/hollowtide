@@ -18,7 +18,7 @@ NEEDS = {
     "repair": ("Repair by day", "Mends the most damaged building, during the day.||A wall at 50 percent of its life is mended. One at 80 percent is left alone."),
     "rebuild": ("Rebuild what was destroyed", "Puts back buildings the monsters destroyed.||2 wall pieces fell last night: they are built again."),
     "grow": ("Grow the fire", "Spends materials to raise the fire by one level, which allows more buildings.||Level 1 to level 2."),
-    "upgrade": ("Upgrade a tower", "Makes a standing tower one step stronger, with wood or planks to spare.||A tower on step 1 goes to step 2."),
+    "upgrade": ("Upgrade a tower", "Makes a standing tower one step stronger, with wood or planks to spare. When monsters that burn wood come, it also takes the step in stone.||A tower on step 1 goes to step 2."),
 }
 HERO_DO = {
     "stand": ("Hero: stand behind the wall", "The hero stands on the road just inside the wall and fights from there.||5 m behind the innermost wall."),
@@ -30,6 +30,7 @@ HERO_DO = {
     "gather": ("Hero: gather wood by hand", "By day, the hero collects wood himself and brings it to the pile.||He fills his hands, walks to the fire and empties them."),
     "sword": ("Hero: take the sword", "The hero switches to the sword, which hits every monster close in front of him.||4 monsters in front: one swing hits all 4."),
     "bow": ("Hero: take the bow", "The hero switches to the bow, which hits one monster from far away.||4 monsters far away: one arrow hits 1 of them."),
+    "heal": ("Hero: go to the fire to heal", "The hero walks to a calm place in the fire's warmth, by the way where the fewest monsters can hit him, and heals.||He has half his life left: he goes to the fire and stays until he is whole."),
 }
 PLACES = {
     "stand": ("behind the wall", "just inside the wall"),

@@ -3,7 +3,7 @@ lines as thick as the weight, and a reading of each hidden unit.
 
 Everything comes from files, nothing is typed twice: the weights from the newest saved state under tools/concept-learner/out
 (their names are "choice|input", "hN<input" and "choice|hN"), the inputs the code defines but the saved brain has not met yet
-from tools/headless (PlanBot.Facts.cs, PlanBot.Cover.cs, PlanBot.Needs.cs). The plain words for each family of inputs are below.
+from tools/headless (the PlanBot files). The plain words for each family of inputs are below.
 """
 import html
 import json
@@ -186,12 +186,15 @@ def code_inputs():
             for var, values in here.items():
                 got = [(n.replace("{%s}" % var, v), w) for n, w in got for v in (values if "{%s}" % var in n else [""])]
             found += [(n, "" if "{" in w else w) for n, w in got if "{" not in n]
+    for c in code_choices():      # each choice brings its own inputs
+        found += [(f"acted:{c}", "")] + ([(c, ""), (f"spots:{c[5:]}", "")] if c.startswith("need:") else [])
     return found
 
 
-def code_hero_choices():
-    src = (HEADLESS / "PlanBot.Needs.cs").read_text() if (HEADLESS / "PlanBot.Needs.cs").exists() else ""
-    return re.findall(r'\("(hero:[a-z]+)",\s*"', src)
+def code_choices():
+    """Choices the scripts offer now, the base's and the hero's: one line each in the lists of the PlanBot files."""
+    src = "\n".join(p.read_text() for p in sorted(HEADLESS.glob("PlanBot*.cs")))
+    return list(dict.fromkeys(re.findall(r'^\s*\("((?:need|hero):[a-z]+)",\s*"', src, re.M)))
 
 
 # ---------------- tab 1: everything it reads ----------------
@@ -473,7 +476,7 @@ def brain_section():
     found = code_inputs()
     words = {n: w for n, w in found if w}
     arriving = [n for n, _ in found if n not in model.ins]
-    new_choices = [c for c in code_hero_choices() if c not in model.outs]
+    new_choices = [c for c in code_choices() if c not in model.outs]
     choice_tabs, css_choices = tabs("bc", [(out_words(o)[0], choice_panel(model, o, words)) for o in model.outs])
     ruler = chips([
         ("A line's width is the weight", f"Every line is drawn with the same ruler on every tab: the biggest weight in this brain ({model.ruler:.2f}) gets the widest line. A weight is a multiplier: the input's value times the weight is added to the choice's score.", FACTS),

@@ -8,8 +8,8 @@ Steps, each one logged:
    "tap to play full screen" cover on other phones. No passphrase: the address is not guessable
    and the pages are noindex (Yassine, 2026-11-04).
 3. The manifest and its two icons, for the home screen app.
-4. The Mac's installed films in films/ (big ones in parts), downloaded by the game only when played; and the bots' command
-   records named in RECORDS_SHIPPED in records/ (24 Nov), played from their commands.
+4. The bots' command records named in RECORDS_SHIPPED in records/ (24 Nov), played from their commands. The Mac's films
+   (films/, big ones in parts) only with --films: since 24 Nov the web shows records only.
 5. A _headers file: noindex, and the game files as plain bytes that the game's loader unpacks.
 6. The iPhone memory check (game/tools/phone_memory_check.py): the folder played in WebKit at iPhone size, from the menu
    to a playing replay; a crash or too much memory stops here, nothing goes up.
@@ -307,7 +307,12 @@ def main():
     draw_icon(os.path.join(OUT, "icon-180.png"), 180)
     draw_icon(os.path.join(OUT, "icon-512.png"), 512)
 
-    ship_films()
+    # 24 Nov (his word through design: only records on the web): no films go up unless --films is asked; Replays on the web lists
+    # the command records alone.
+    if "--films" in sys.argv:
+        ship_films()
+    else:
+        say("films: none shipped (records only on the web; --films ships them)")
     ship_records()
 
     say("writing _headers")

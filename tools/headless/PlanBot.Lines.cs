@@ -45,6 +45,34 @@ namespace Hollowtide.Headless
             var goods = GoodsOf(sim, maker).ToList();
             return goods.Count > 0 && !goods.Any(shot.Contains);
         }
+        /// <summary>
+        /// What a refiner gives a minute, held to what its own feeders bring (a combiner with one mine of 10 gives 30, not its row's 90): by the rows, every
+        /// input from an extractor whose belts reach it. The wood it takes out of its line is not taken off the line here.
+        /// </summary>
+        static float RefinerGives(Sim sim, Building b)
+        {
+            var T = sim.Content.Tables; var w = sim.World; var row = T.Buildings[b.Kind]; float most = 0;
+            foreach (var rec in row.Recipes)
+            {
+                if (rec.Out.Length == 0 || rec.UnitKind >= 0) continue;
+                float times = 60f * w.RefinerSpeedScale / Math.Max(0.1f, rec.Seconds);
+                for (int i = 0; i < rec.In.Length; i++)
+                {
+                    float fed = 0; var js = new List<int>(); var cells = new List<int>(); var tiles = new List<int>(); w.TilesOfThing(b.Id, tiles);
+                    for (int q = 0; q < w.Buildings.High; q++)
+                    {
+                        if (!w.Buildings.IsAlive(q) || w.Buildings.items[q].Wrecked || T.Buildings[w.Buildings.items[q].Kind].Role != BuildingRole.Extractor) continue;
+                        var m = w.Buildings.items[q]; if (!GoodsOf(sim, m).Contains(rec.In[i])) continue;
+                        w.OutputNetwork(m.Id, js, cells);
+                        if (!cells.Any(c => w.BeltOn(c) >= 0 && tiles.Contains(w.Neighbour(c, w.BeltPieces.items[w.BeltOn(c)].Out))) && !js.Any(j => w.Buildings.TryResolve(j, out int jx) && Enumerable.Range(0, 4).Any(d => tiles.Contains(w.Neighbour(w.Grid.CellOf(w.Buildings.items[jx].Pos), d))))) continue;
+                        fed += m.NodeSlot >= 0 && m.NodeSlot < w.Nodes.High && w.Nodes.IsAlive(m.NodeSlot) && T.Buildings[m.Kind].FewNodes == 0 ? 60f * w.ExtractSpeedScale * w.Nodes.Items[m.NodeSlot].Purity / Math.Max(0.01f, w.Nodes.Items[m.NodeSlot].SecondsPerItem > 0 ? w.Nodes.Items[m.NodeSlot].SecondsPerItem : T.Buildings[m.Kind].SecondsPerItem) : GivesPerMinute(T.Buildings[m.Kind]);
+                    }
+                    times = Math.Min(times, fed / Math.Max(1, rec.InCount[i]));
+                }
+                most = Math.Max(most, times * rec.OutCount[0]);
+            }
+            return most;
+        }
         /// <summary>The items a standing tower's row shoots, or one open from the first fire level.</summary>
         static HashSet<int> ItemsShotHere(Sim sim)
         {
@@ -107,7 +135,7 @@ namespace Hollowtide.Headless
                 sim.State.BuildingStats(b, rates);
                 float made = rates.Sum(r => r.MadePerMinute);
                 bool counted = b.ShotBuckets != null && rates.Any(r => r.MadePerMinute > 0 || r.NeededPerMinute > 0 || r.RatedMadePerMinute > 0);
-                float row = GivesPerMinute(T.Buildings[b.Kind]);
+                float row = T.Buildings[b.Kind].Role == BuildingRole.Refiner ? RefinerGives(sim, b) : GivesPerMinute(T.Buildings[b.Kind]);
                 bool dead = counted && b.ShotBuckets != null && made < 0.25f * row && sim.State.Clock.Tick > 60 * SimTime.TicksPerSecond;
                 line.Makers.Add(b.Id); line.Given += thin || dead ? 0 : row; gives[b.Id] = thin || dead ? 0 : row;
                 foreach (int c in cells) if (!cellLine.ContainsKey(c)) { cellLine[c] = line; line.Cells.Add(c); }

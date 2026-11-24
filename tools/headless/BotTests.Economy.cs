@@ -884,6 +884,37 @@ namespace Hollowtide.Headless
                 // the winter's wood is made up to what day 5's camps make, then it stops
                 return On(5, 6) > 0 && On(2, 4) == 0 && On(7, 8) == 0 && Standing(sim, "lumber_camp").Count() > 2 ? null : got;
             }),
+            // His stone arrows (design, 24 Nov): three arrow towers on one wood line; the chain ends on that line. Cover reads the rows' ratio, the towers hold
+            // both goods, no wrong goods are led to a tower, and when the stone ends they go on with wood.
+            ("economy arrow-chain-ends-on-the-line", set =>
+            {
+                var s = OpenLine(900); s.Pile["block"] = 10; s.Pile["plank"] = 30; s.Rift = new Vec2(2, -58); s.Walls.Clear(); foreach (var q in new[] { new Vec2(-22, -4), new Vec2(-20, -14), new Vec2(18, 4), new Vec2(10, 10), new Vec2(-16, 8) }) s.Quarries.Add(q); s.Night1.Add(("runner", 4000)); s.Options = new SimOptions { HeroDoesNotAttack = true };
+                s.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -19.5f) }; float y = -19.5f;
+                foreach (float ty in new[] { -19.5f, -23.5f, -27.5f }) { s.Buildings.Add(("belt_junction", new Vec2(-4.5f, ty), 0)); s.Buildings.Add(("arrow_tower", new Vec2(-3, ty + 0.5f), 0)); if (ty != y) s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, y), new Vec2(-4.5f, ty) }); y = ty; }
+                s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -27.5f), new Vec2(-4.5f, -30.5f), new Vec2(8.5f, -30.5f), new Vec2(8.5f, -1.5f), new Vec2(3.5f, -1.5f) });
+                var sim = s.Make(set); var T = sim.Content.Tables; int wi = T.Items.Find("wood"), ai = T.Items.Find("stone_arrow");
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
+                void Go(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
+                Go(60); for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = 99; float wood = bot.CoverNight(0).Have; if (Standing(sim, "arrow_tower").Count() != 3 || wood <= 0) return "the scene is wrong";
+                var root = PlanBot.PlanChain(sim, ai, 1); var last = PlanBot.LayoutStep.Waiting; string why = ""; int laid = 0;
+                for (int t = 0; t < 90 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) { last = bot.LayLineChain("need:arrows", root, out why); if (last == PlanBot.LayoutStep.Laid) laid++; } sim.Tick(); if (last == PlanBot.LayoutStep.Refused) return $"refused after {laid}: {why} ({bot.LastLineWhy}); " + string.Join("; ", bot.Log.TakeLast(4)); }
+                if (last != PlanBot.LayoutStep.Done) return $"not done: {last} {why}";
+                (int w, int a)[] Held() => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); var b = sim.World.Buildings.items[q]; return (b.Shots[wi], b.Shots[ai]); }).ToArray();
+                for (int i = 0; i < 260 && Held().Any(h => h.w == 0 || h.a < 50) && Standing(sim, "arrow_tower").Count() == 3; i++) Go(1);
+                float arrows = bot.CoverNight(0).Have; var held = Held(); var lines = PlanBot.LinesOf(sim).Where(l => l.Towers.Count > 0).Select(l => $"{l.Given:0}").ToList(); if (held.Length != 3) return "a tower fell before the arrows came";
+                ShotKind fw = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[wi], fa = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[ai]; float ratio = fa.Damage * fa.ShotsPerSecond / (fw.Damage * fw.ShotsPerSecond);
+                string got = $"lines give {string.Join(" ", lines)}; cover {wood:0.0} on wood, {arrows:0.0} with the chain (rows {ratio:0.00}), held " + string.Join(" ", held.Select(h => $"w{h.w}/a{h.a}")) + $", combiner {Stall(sim, "combiner")}, mine {Stall(sim, "mine")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:arrows]") || l.StartsWith("[red]")).Select(l => l.Substring(0, Math.Min(100, l.Length))));
+                Console.WriteLine("     " + got);
+                if (Math.Abs(arrows / wood - ratio) > 0.1f * ratio || held.Any(h => h.w == 0 || h.a == 0)) return got;
+                if (PlanBot.WrongRoutes(sim).Count > 0) return "a wrong route: " + got;
+                // the combiner counts at what its one mine feeds, not at its row
+                float rowsum = PlanBot.GivesPerMinute(T.Buildings[T.FindBuilding("lumber_camp")]) + PlanBot.GivesPerMinute(T.Buildings[T.FindBuilding("combiner")]);
+                if (lines.Any(l => float.Parse(l) > rowsum - 5)) return $"a line counts the combiner at its row ({rowsum:0}): " + got;
+                // the stone ends: the mine goes; wood must still come (the towers' wood emptied once, it refills)
+                foreach (var m in Standing(sim, "mine").ToList()) sim.Apply(new Remove(m.id));
+                for (int i = 0; i < 60; i++) { sim.Apply(new DebugFireImmortal(true)); sim.Apply(new DebugKillAllEnemies()); Go(1); } for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) { sim.State.Buildings.Items[q].Shots[wi] = 0; sim.State.Buildings.Items[q].Shots[ai] = 0; }
+                for (int i = 0; i < 90; i++) { sim.Apply(new DebugFireImmortal(true)); sim.Apply(new DebugKillAllEnemies()); Go(1); } var after = Held(); Console.WriteLine($"     after the stone ended: {sim.State.Clock.Phase} {string.Join(" ", after.Select(h => $"w{h.w}/a{h.a}"))} camp {Stall(sim, "lumber_camp")} combiner {Stall(sim, "combiner")}"); return after.Length > 0 && after.Count(h => h.w > 0) >= 2 ? null : "no wood after the stone ended: " + string.Join(" ", after.Select(h => $"w{h.w}/a{h.a}")) + " " + got;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

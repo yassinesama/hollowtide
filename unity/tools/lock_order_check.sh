@@ -15,7 +15,8 @@
 #    end is never written.
 # 5. Every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept a copy of
 #    with-lock.sh alive for hours, holding the caller's pipe and the quiet gate).
-# Exit 0 when all five hold. make lock-check; health.py --full runs it before a push.
+# 6. A locked command called under the lock finishes in the same turn (see the case at the end).
+# Exit 0 when all six hold. make lock-check; health.py --full runs it before a push.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 dir="$(mktemp -d -t ht-lock-check)"
@@ -80,5 +81,16 @@ if [ "$started" -ne 11 ] || [ "$stopped" -ne 11 ]; then
   echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 11 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder"
+# 6. A locked command called by a run that already holds the lock finishes in that same turn (23 Nov 20:56: make sim-on-live-content
+#    took the lock itself since 74f070ac, a caller wrapped it in with-lock, and it waited for its own parent's lock with everyone
+#    queued behind). The inner run is given LOCK_MAX_WAIT so a broken lock fails this check in seconds instead of hanging it.
+mkdir -p "$dir/six"
+t0=$(date +%s)
+BUILD_LOCK_DIR="$dir/six" bash "$locker" --no-grant bash -c "LOCK_MAX_WAIT=10 BUILD_LOCK_DIR='$dir/six' bash '$locker' --no-grant bash -c 'echo inner >> \"$dir/six/order.txt\"'" > /dev/null 2>&1
+took=$(( $(date +%s) - t0 ))
+if ! grep -q inner "$dir/six/order.txt" 2>/dev/null || [ "$took" -ge 10 ]; then
+  echo "lock order: FAIL, a locked command called under the lock did not finish in the same turn (${took}s); it waits for its own parent's lock"
+  exit 1
+fi
+echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn"
 exit 0

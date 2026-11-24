@@ -61,6 +61,13 @@ while [ $# -gt 0 ]; do
     *) break ;;
   esac
 done
+# 23 Nov (74f070ac put the rules test targets under the lock, and a caller that wrapped make sim-on-live-content in with-lock then
+# waited for the lock its own parent held, from 20:56, with everyone queued behind): re-entrant for the holder's own command. A run
+# whose command was started by a run inside the lock (HT_LOCK_HOLDER, set below) runs at once in that same turn, no ticket, no wait.
+if [ -n "${HT_LOCK_HOLDER:-}" ] && [ -f "$LOCK/run-$HT_LOCK_HOLDER" ] && kill -0 "$HT_LOCK_HOLDER" 2>/dev/null; then
+  say "already inside the lock turn of process $HT_LOCK_HOLDER: running at once: $*"
+  exec "$@"
+fi
 tag="${pair:+pair:$pair}"; tag="${tag:-solo}"
 [ "${light:-0}" = 1 ] && tag="light"
 LIGHT_MAX="${LIGHT_MAX:-300}"
@@ -213,6 +220,7 @@ rec_dir="$HOME/Library/Logs/hollowtide/machine"
 [ -n "${BUILD_LOCK_DIR:-}" ] && rec_dir="$BUILD_LOCK_DIR/machine"
 HT_RECORDER_WATCH=$$ HT_RECORDER_DIR="$rec_dir" bash "$(dirname "$0")/machine-recorder.sh" "$*" &
 recorder=$!
+export HT_LOCK_HOLDER=$$   # what this run starts is inside this turn (the re-entrant check at the top)
 say "machine record: $rec_dir/$(date +%Y-%m-%d).log"
 # 18 Nov (his Mac froze at 23:29 under a build plus test games): the run's peak memory, the biggest single program it started
 # (Unity's build, usually), printed by time -l as "maximum resident set size" in bytes, then said in MB.

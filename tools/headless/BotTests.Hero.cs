@@ -59,6 +59,24 @@ namespace Hollowtide.Headless
             return sim;
         }
 
+        static Sim sim0(ContentSet set) => Scene.Start(0).Make(set);
+        /// <summary>At night, one walker of this kind 3 m from the hero, the sword in hand, this need scored ("" none: he stands by it): damage dealt and life lost.</summary>
+        static (float dealt, float lost) SwordFight(ContentSet set, string kind, string need, int seconds)
+        {
+            var sim = NightScene(set); Put(sim, new Vec2(2, -14)); if (sim.State.Hero.Weapon != Weapon.Sword) sim.Apply(new HeroToggleWeapon());
+            int id = sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy(kind), new Vec2(2, -17));
+            var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == need || c == "hero:sword" ? 1 : 0 });
+            float dealt = 0, lost = 0, life = sim.State.Hero.Hp;
+            for (int t = 0; t < seconds * SimTime.TicksPerSecond; t++)
+            {
+                if (need == "" && t % 10 == 0 && sim.World.Enemies.TryResolve(id, out int s)) sim.Apply(new HeroMove(new Vec2(sim.World.Enemies.x[s], sim.World.Enemies.y[s] + 1.8f)));
+                bot.Step();
+                foreach (var ev in sim.Tick()) if (ev.Type == CoreEvents.Hit && ev.Id == id && ev.Other == sim.State.Hero.Id) dealt += ev.Amount;
+                float hp = sim.State.Hero.Hp; if (hp < life) lost += life - hp; life = hp;
+            }
+            return (dealt, lost);
+        }
+
         static readonly (string Name, Func<ContentSet, string?> Run)[] HeroTests =
         {
             // His "maybe an hp missing as a feature" (24 Nov): the brain reads the share of life he misses and the seconds the fire needs.
@@ -266,6 +284,41 @@ namespace Hollowtide.Headless
                 bot.Step(); float reach = FactOf(bot, "hero:at:guard:reach");
                 for (int t = 0; t < 20; t++) { bot.Step(); sim.Tick(); }
                 return reach == 1 && asked > 0 ? null : $"the guard place reads {reach}, asked {asked} times";
+            }),
+            // His "he goes melee without taking risks" (24 Nov): a slow heavy walker, the sword in hand. Standing by it he is hurt; with the strike he
+            // lands blows of the sword and loses less than a third of that life.
+            ("hero strike-steps-out-of-the-blow", set =>
+            {
+                string got = "";
+                foreach (var kind in new[] { "husk", "golem" })
+                {
+                    var (dealt0, lost0) = SwordFight(set, kind, "", 12); var (dealt1, lost1) = SwordFight(set, kind, "hero:strike", 12);
+                    Console.WriteLine($"     strike on a {kind}, 12 s: dealt {dealt1:0}, life lost {lost1:0}; standing by it: dealt {dealt0:0}, life lost {lost0:0}");
+                    if (dealt1 < sim0(set).Content.Hero.SwordDamage * 4) got += $"{kind}: only {dealt1:0} dealt; ";
+                    if (lost0 > 0 && lost1 > lost0 / 3) got += $"{kind}: {lost1:0} life lost, {lost0:0} standing; ";
+                }
+                return got == "" ? null : got;
+            }),
+            // Back off when the next blow would take him under the share of life he keeps: at a quarter of his life he never enters its reach.
+            ("hero strike-keeps-his-life", set =>
+            {
+                var sim = NightScene(set); int kind = sim.Content.Tables.FindEnemy("golem"); var k = sim.Content.Tables.Enemies[kind];
+                Put(sim, new Vec2(2, -14)); if (sim.State.Hero.Weapon != Weapon.Sword) sim.Apply(new HeroToggleWeapon());
+                Hurt(sim, 0.25f); int id = sim.World.SpawnEnemy(kind, new Vec2(2, -24)); float nearest = 99, reach = k.AttackRange + k.Radius + k.ClubReach + 0.5f;
+                int asked = 0; var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:strike") asked++; return c == "hero:strike" ? 1 : 0; } });
+                for (int t = 0; t < 4 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); if (sim.World.Enemies.TryResolve(id, out int s)) nearest = Math.Min(nearest, Vec2.Dist(sim.State.Hero.Pos, new Vec2(sim.World.Enemies.x[s], sim.World.Enemies.y[s]))); }
+                return nearest > reach && asked == 0 ? null : $"asked {asked} times, nearest {nearest:0.0} m, its reach {reach:0.0}";
+            }),
+            // Offered when there is something on foot to strike, and only then.
+            ("hero strike-only-with-a-target", set =>
+            {
+                var sim = NightScene(set); int asked = 0; Put(sim, new Vec2(2, -10));
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:strike") asked++; return 0; } });
+                for (int t = 0; t < 40; t++) { bot.Step(); sim.Tick(); }
+                if (asked > 0) return $"asked {asked} times with nothing near";
+                sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("husk"), new Vec2(2, -16));
+                for (int t = 0; t < 40; t++) { bot.Step(); sim.Tick(); }
+                return asked > 0 ? null : "a walker near, never asked";
             }),
         };
     }

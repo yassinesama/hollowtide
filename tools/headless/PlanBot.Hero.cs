@@ -131,6 +131,7 @@ namespace Hollowtide.Headless
             ("hero:bow", "take the bow"),
             ("hero:heal", "to the fire's warmth, by the way out of monsters' reach, until he is whole (by day too)"),
             ("hero:behind", "behind the biggest monster whose back is weaker than its front, out of every blow, with the bow"),
+            ("hero:strike", "with the sword on the nearest monster on foot: in when the blade is ready, out before its blow lands"),
         };
 
         void HeroNeeds()
@@ -148,17 +149,21 @@ namespace Hollowtide.Headless
                 "hero:carry" => h.StackCount > 0,
                 "hero:heal" => CanHeal(),
                 "hero:behind" => BehindSpot() != null,
+                "hero:strike" => StrikeTarget() >= 0,
                 _ => SenseRules.RoadsKnown(sim),
             };
             // the weapon is its own choice beside the move
             var wpn = new[] { "hero:sword", "hero:bow" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
-            var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry", "hero:wall", "hero:forward", "hero:heal", "hero:behind" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
+            var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry", "hero:wall", "hero:forward", "hero:heal", "hero:behind", "hero:strike" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
             // behind is the bow's: a blade there draws the blow and turns it
+            if (move.n == "hero:strike") wpn = ("hero:sword", 1);
             if (move.n == "hero:behind") wpn = h.Weapon == Weapon.Bow ? default : ("hero:bow", 1);
             if (wpn.n != null && (wpn.n == "hero:sword") != (h.Weapon == Weapon.Sword) && sim.Apply(new HeroToggleWeapon()).Ok) Did(wpn.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero takes the {(wpn.n == "hero:sword" ? "sword" : "bow")}");
-            if (move.n == null) return;
-            if (move.n == "hero:heal") { HealMove(); return; }
-            if (move.n == "hero:behind") { BehindMove(); return; }
+            if (move.n == null) { strikeOn = false; return; }
+            if (move.n == "hero:heal") { strikeOn = false; HealMove(); return; }
+            if (move.n == "hero:behind") { strikeOn = false; BehindMove(); return; }
+            if (move.n == "hero:strike") { if (!strikeOn) Did("hero:strike", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero strikes with the sword"); strikeOn = true; lastStand = null; return; }
+            strikeOn = false;
             Vec2? at = move.n switch
             {
                 "hero:stand" => StackSpot(),

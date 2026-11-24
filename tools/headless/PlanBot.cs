@@ -240,6 +240,7 @@ namespace Hollowtide.Headless
         /// <summary>One decision step. Call once per tick, before sim.Tick(); it acts once a second.</summary>
         public void Step()
         {
+            StrikeTick();
             if (sim.TickCount % SimTime.TicksPerSecond != 0) return;
             if (DebugBeltsAt > 0 && sim.TickCount == DebugBeltsAt) DebugBelts();
             ResolveIds();

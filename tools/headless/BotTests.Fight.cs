@@ -966,6 +966,22 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     cover: " + string.Join("; ", said));
                 return bad.Count == 0 ? null : string.Join("; ", bad) + " / " + string.Join("; ", said);
             }),
+            // Design, 24 Nov (nights 7 and 8): nothing in the cover knew a dome. 3 shield giants and the runners that keep pace with them: 12 arrow towers
+            // read nothing on the giants nor on what walks under their domes, whatever they deal in the open, and the pick for it goes through a dome.
+            ("cover domes-ask-what-goes-through", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var T = sim.Content.Tables; int arrow = T.FindBuilding("arrow_tower"), volley = T.FindBuilding("volley_tower"), ballista = T.FindBuilding("ballista_mast"); int giant = T.FindEnemy("shield_husk"), runner = T.FindEnemy("runner");
+                var kinds = new List<int> { arrow, volley, ballista };
+                WaveEntry Row(int e, int n, float at, int follows = -1) => new WaveEntry { Enemy = e, Count = n, Groups = 1, DelaySeconds = at, Follows = follows };
+                PlanBot.Coverage Of(int kind, int n, bool domes) => PlanBot.Cover(T, sim.Content.Hero, new List<WaveEntry> { Row(giant, 3, 0), Row(runner, 30, 0, domes ? giant : -1) }, Enumerable.Repeat(kind, n).ToList(), kinds);
+                var open = Of(arrow, 12, false); var dome = Of(arrow, 12, true); var through = Of(ballista, 12, true);
+                var (pick, count) = PlanBot.BestFor(T, dome, "single", kinds); var (crowd, _) = PlanBot.BestFor(T, dome, "blast", kinds);
+                string Show(PlanBot.Coverage c) => $"need {c.Need:0} have {c.Have:0} gap {c.Gap:0} (single gap {c.ByKind["single"].gap:0}, blast gap {c.ByKind["blast"].gap:0})";
+                string got = $"12 arrow towers, runners in the open: {Show(open)}; under the domes: {Show(dome)}; 12 ballistas: {Show(through)}; pick for the giants {(pick < 0 ? "none" : T.Buildings[pick].Name)} x{count}, for the crowd under them {(crowd < 0 ? "none" : T.Buildings[crowd].Name)}";
+                Console.WriteLine("     cover: " + got);
+                return dome.Gap > open.Gap && through.Gap < dome.Gap && pick == ballista && crowd == ballista ? null : got;
+            }),
         };
     }
 }

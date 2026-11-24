@@ -1,3 +1,15 @@
+## NOW, 24 Nov 03:35 (newest; everything below is older)
+
+**Test games are counted by COURSE now** (24 Nov, found by the hero session: many seeds are the same game). A course = the night a game falls on and everything the bot built, in order (Proof.Course); the game's hash differs for every seed and is useless for this. Each point prints "different games among the test seeds" and a WIDE TEST: the seeds in out/wide-seeds (now 1,3,4,8,9,14,15,17 = eight different full games on 2f399031), towers alone and full game. THE PASS of a night (design): the full game holds it in every game of the wide test; nights.sh does that when the point has "wide". Courses move with the code: when a point shows fewer than 8 different, regroup: `COMMIT=HEAD bash pinned.sh <new name> seed-classes --seeds 1-40 --nights <N> --state <weights> --stage <S> --camp-cap 0 --hidden 12` (80 games) and rewrite out/wide-seeds with one seed per full game course. Table of 24 Nov: out/seed-classes2.log.
+
+**My mistake to remember:** I told four sessions a result was on a commit "with" a fix without checking the ancestry (`git merge-base --is-ancestor <fix> <pin>`). Check it every time before saying which commits a run holds.
+
+**Where the game stands (round 90 centre on 2f399031, bots' towers first split 8b13729b in):** the full game holds night 6 on 40 of 40 seeds (13 courses); towers alone on 34 of 40 (the course of seed 9 falls). So night 6 should pass at the round 95 point on the newest pin and the loop goes to nights 1 to 7 by itself (content: night 7 provisional). FLAG it to design and name any wide seed that falls.
+
+**Plan in force (design):** round 95: point on cc6af0b9, then on the newest pin, stage 3, scripts only; if lower by 3 or more of the 8 night 6 games, stop and tell him. Stage 4 (stone, need:reinforce, aim choices: they open with stage 4) at the pin after: out/stage-now is set to 4 by a waiter once the round 95 pin is taken; if the loop has moved to night 7 by then, stage 4 simply starts with its first new pin. At the stage 4 point: night 6 (or the night trained) under 5 of 8 goes back to design with traces.
+
+**Joining at the newest pin, name them:** bots 8b13729b (towers first split), 876b1fa4 (true wrong goods count), 0ce20b0e, 9ebc1598 (split leak count: print per night, red above a few), d00ce959 and 10368f05 already in; fight fca38acc (revert), 102cb67f, 1046f2fc (gate rule, walls:gate-missing); hero 469f9736 (five reach facts), 2e586aca (sword and bow both scored each second).
+
 ## NOW, 24 Nov 02:50 (newest; everything below is older)
 
 **Running: the night loop on nights 1 to 6, centre played, reward night o.** Round 90 on pin cc6af0b9 (stage 3): TOWERS ALONE HOLD NIGHT 6 IN 4 OF 4, full game 2 of 4 (not passed: the pass is the full game 4 of 4). Rounds 91 to 95 train on cc6af0b9. `out/stop-nights` is set: the loop ends after the round 95 point and a waiter restarts it (new nights.sh; `out/pin-hold` with a commit id holds the loop on one commit, no file = newest).

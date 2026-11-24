@@ -199,28 +199,38 @@ namespace Hollowtide.UI
         // Keeps every panel inside the screen's safe area (notches, rounded corners).
         // "-safeinset 0.06" fakes a notch of 6 percent on each side, for testing on a Mac.
         RectTransform turnSign;
+        bool upright;
 
-        // Phone held upright: everything hides behind one sign asking to turn it sideways.
+        // Phone held upright (24 Nov, his iPhone was black upright: the old sign hid the whole interface, and the start menu's
+        // fade then hid the sign too). The interface stays shown and usable; the canvas is scaled by its width so the widest piece
+        // (the replay bar, 980) fits across, and one small line that never takes a touch asks for a wider view.
+        const float UprightWidth = 1000f;
+        static readonly Vector2 TouchReference = new Vector2(1100, 620);   // a sideways phone's canvas size, every panel bigger
+        const string TurnWords = "Turn your phone for a wider view";
         void PortraitSign()
         {
-            bool portrait = IsTouch && Screen.height > Screen.width;
-            if (portrait && turnSign == null)
+            bool now = IsTouch && Screen.height > Screen.width;
+            if (now != upright)
             {
-                var dim = UiKit.Image("TurnYourPhone", transform, new Color(0.06f, 0.05f, 0.04f, 1f));
-                dim.raycastTarget = true;
-                turnSign = dim.rectTransform.Fill();
-                var phone = UiKit.Framed("phone", dim.transform, UiKit.PanelLight);
-                phone.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(150, 90));
-                var t = UiKit.Label("text", dim.transform, "Turn your phone sideways to play", 34, UiKit.Gold, TextAnchor.MiddleCenter, true);
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
-                t.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(-60, 120));
+                upright = now;
+                var scaler = GetComponent<CanvasScaler>();
+                scaler.referenceResolution = upright ? new Vector2(UprightWidth, TouchReference.y) : TouchReference;
+                scaler.matchWidthOrHeight = upright ? 0f : 0.5f;
             }
-            if (turnSign != null)
+            if (upright && turnSign == null)
             {
-                turnSign.gameObject.SetActive(portrait);
-                turnSign.SetAsLastSibling();
+                var back = UiKit.Image("TurnYourPhone", transform, new Color(0.06f, 0.05f, 0.04f, 0.75f));
+                back.raycastTarget = false;
+                turnSign = back.rectTransform;
+                var t = UiKit.Label("text", back.transform, TurnWords, 22, UiKit.Gold, TextAnchor.MiddleCenter, true);
+                t.rectTransform.Fill();
             }
-            safeRoot.gameObject.SetActive(!portrait);
+            if (turnSign == null) return;
+            turnSign.gameObject.SetActive(upright);
+            if (!upright) return;
+            float top = Screen.height > 0 ? Screen.safeArea.yMax / Screen.height : 1f;
+            turnSign.Place(new Vector2(0.5f, top), new Vector2(0.5f, top), new Vector2(0.5f, 1f), new Vector2(0, -6), new Vector2(460, 36));
+            turnSign.SetAsLastSibling();
         }
 
         void FitSafeArea()
@@ -459,7 +469,7 @@ namespace Hollowtide.UI
             {
                 // The menu and what opens from it (the replay view, the leaderboard) stay drawn; the rest of the HUD fades.
                 if (t == safeRoot) { foreach (Transform c in safeRoot) if (c != menu.Root && (replayView == null || c != replayView.Root) && (boardPanel == null || c != boardPanel.Root)) Fade(c, hide); }
-                else Fade(t, hide);
+                else if (t != turnSign) Fade(t, hide);   // the upright line stays readable over the menu
             }
         }
 

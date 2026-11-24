@@ -23,7 +23,7 @@ namespace Hollowtide.UI
             Picked.Reach = IsTouch ? 0.6f : 0f;   // a finger beside a one metre belt still takes it
             // Phone: a smaller reference makes every panel bigger, so even the small buttons
             // (28 units) come out near 60 pixels on a 3x landscape iPhone.
-            if (IsTouch) gameObject.GetComponent<CanvasScaler>().referenceResolution = new Vector2(1100, 620);
+            if (IsTouch) gameObject.GetComponent<CanvasScaler>().referenceResolution = TouchReference;
             safeRoot = UiKit.Rect("Safe", transform).Fill();
             top = new TopStrip(safeRoot, Catalog, speed => Send(new SetSpeed { speed = speed }), () => admin.Toggle());
             // The next level's price, always on screen under "Level N" (16 Nov, design); a click opens the fire's card.

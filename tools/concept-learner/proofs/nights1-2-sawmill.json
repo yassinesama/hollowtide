@@ -27,7 +27,8 @@
   "lostEarningsFrom": "the game record: wood into the pile per day in a camps-only game of the bots' scripts (not yet the bots' plan:lost facts)",
   "startedFrom": "kept weights",
   "day1Seconds": 180.0,
-  "testSeeds": "1-4"
+  "testSeeds": "1-4",
+  "stateFile": "tools/concept-learner/out/nights1-2-stopped.json"
  },
  "points": [
   {

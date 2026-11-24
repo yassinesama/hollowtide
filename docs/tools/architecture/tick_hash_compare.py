@@ -4,8 +4,8 @@
 Reads two text outputs of the same record:
   the browser's console, saved by web_record_check.py --save (lines "tick N: hash H" and "tick N parts: <part> <hash> | ...", from
   the page's &tickhash=<from>-<to>, world's 58f952e9), and
-  headless .NET's replay (tools/headless replay <log.txt> with REPLAY_EVERY=1 REPLAY_FROM=<from> REPLAY_PARTS=1: lines
-  "tick N <hash> phase ..." each followed by "  parts <part>=<hash> ...").
+  headless .NET's replay (make replay FILE="<log.txt> --tickhash <from>-<to>", core's e0ceb6f1: lines
+  "tick N <16 hex hash> <phase>", some followed by "  parts <part>=<hash> ...").
 Prints the first tick both have whose hash differs, the last tick that still agrees, and, at the nearest tick where both printed
 their parts, which parts differ. The parts are the rules' own (World.HashPartNames, then the game's parts), so they name what to read.
 Usage: tick_hash_compare.py <browser.txt> <headless.txt>
@@ -15,7 +15,7 @@ import sys
 
 B_TICK = re.compile(r"\btick (\d+): hash ([0-9a-f]+)")
 B_PARTS = re.compile(r"\btick (\d+) parts: (.*)")
-H_TICK = re.compile(r"^tick (\d+) ([0-9a-f]{16}) phase")
+H_TICK = re.compile(r"^tick (\d+) ([0-9a-f]{16})\b")
 H_PARTS = re.compile(r"^\s+parts (.*)")
 
 

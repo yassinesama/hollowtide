@@ -142,7 +142,7 @@ def ship_films():
 # log.txt and every keys/<tick>.state. The marks come from the row; marks.json and nights.jsonl stay home. Each file is far under
 # Cloudflare's 25 MiB, so none is cut. --records id1,id2 ships other rows instead.
 RECORDS = os.path.expanduser("~/Library/Application Support/hollowtide/Hollowtide/records")
-RECORDS_SHIPPED = ["brain-that-passed-night-8-rules-of-24-nov-full-game-all-nights-abbey-1",   # "Iterative 12 (91 rounds): full game"
+RECORDS_SHIPPED = ["iterative-12-91-rounds-full-game-abbey-1",                                   # "Iterative 12 (91 rounds): full game"
                    "blank-none-10-rounds-try-1-full-game-abbey-1"]                              # "Blank none, 10 rounds, try 1: full game"
 
 

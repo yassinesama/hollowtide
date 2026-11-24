@@ -9,6 +9,13 @@ name="${1:?a pin name}"; shift
 src="$here/out/proof-src/$name"
 if [ ! -f "$src/PINNED" ]; then
   commit="$(git -C "$root" rev-parse "${COMMIT:-HEAD}")"
+  # a FILM pin (name film-...) may play a newer commit of the learner, named in out/film-commit, when the game is the same: the rules,
+  # the bots' scripts and the content do not differ between the two commits (24 Nov: films also write their record, a change of
+  # the learner's film code only, which a long run's pin does not hold). Any difference in the game: the commit asked for is kept.
+  if [ "${name#film-}" != "$name" ] && [ -f "$here/out/film-commit" ]; then
+    newer="$(git -C "$root" rev-parse "$(cat "$here/out/film-commit")" 2>/dev/null)"
+    if [ -n "$newer" ] && git -C "$root" diff --quiet "$commit" "$newer" -- sim tools/headless content; then echo "film pin: the learner of $(git -C "$root" rev-parse --short "$newer") on the same game as $(git -C "$root" rev-parse --short "$commit")"; commit="$newer"; else echo "film pin: out/film-commit is not the same game as the run's commit, the run's commit is kept"; fi
+  fi
   [ -d "$src" ] && find "$src" -delete
   mkdir -p "$src"
   git -C "$root" archive "$commit" sim tools/headless tools/concept-learner content | tar -x -C "$src" || { echo "could not take the commit's files"; exit 1; }

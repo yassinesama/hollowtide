@@ -213,7 +213,52 @@ namespace Hollowtide.ConceptLearner
             string outDir = Out("films-run");
             Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, false,
                                                new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
-            return Install(Path.Combine(outDir, "films"), name);
+            int filmed = Install(Path.Combine(outDir, "films"), name);
+            // 24 Nov, his word "Let's have both for now": every filmed bot game also saves its commands (the record: log.txt with the sim
+            // and content commits, a state at each dusk and dawn, the marks). The bots' writer plays the game again and throws when the
+            // end hash differs, so a record that is written is the same game as the film.
+            Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, true,
+                                               new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
+            int recorded = InstallRecords(Path.Combine(outDir, "records"), Path.Combine(outDir, "films"), name);
+            return filmed != 0 ? filmed : recorded;
+        }
+
+        /// <summary>
+        /// Records from src (an index.json and one folder a record) into his records folder beside the films, each under a folder named
+        /// like its film (FilmId). Rows of the same shown name are replaced, every other row is kept as it is. A record whose end hash
+        /// is not its film's is refused and said.
+        /// </summary>
+        internal static int InstallRecords(string src, string films, string name)
+        {
+            string dst = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "hollowtide", "Hollowtide", "records");
+            Directory.CreateDirectory(dst);
+            var mine = JArray.Parse(File.ReadAllText(Path.Combine(src, "index.json")));
+            var filmRows = JArray.Parse(File.ReadAllText(Path.Combine(films, "index.json")));
+            var index = File.Exists(Path.Combine(dst, "index.json")) ? JArray.Parse(File.ReadAllText(Path.Combine(dst, "index.json"))) : new JArray();
+            foreach (var old in index.Where(e => (string)e["personality"] == name).ToList())
+            {
+                index.Remove(old);
+                string d = Path.Combine(dst, (string)old["file"]);
+                if (Directory.Exists(d) && !index.Any(e => (string)e["file"] == (string)old["file"])) Directory.Delete(d, true);
+            }
+            var sizes = new List<string>();
+            foreach (var e in mine)
+            {
+                var film = filmRows.FirstOrDefault(f => (string)f["map"] == (string)e["map"] && (string)f["seed"] == (string)e["seed"]);
+                if (film == null || (string)film["hash"] != (string)e["hash"]) { Console.WriteLine($"records: NOT written, the record's end hash {(string)e["hash"]} is not its film's {(string)film?["hash"] ?? "(no film)"}"); return 4; }
+                string id = FilmId(e), from = Path.Combine(src, (string)e["file"]), to = Path.Combine(dst, id);
+                if (Directory.Exists(to)) Directory.Delete(to, true);
+                foreach (string f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+                {
+                    string t = Path.Combine(to, Path.GetRelativePath(from, f)); Directory.CreateDirectory(Path.GetDirectoryName(t)); File.Copy(f, t, true);
+                }
+                e["id"] = id; e["file"] = id; index.Add(e);
+                sizes.Add($"{id} {(long)e["bytes"] / 1048576.0:0.0} MB, end hash {(string)e["hash"]} as its film");
+            }
+            if (index.GroupBy(e => (string)e["id"]).Any(g => g.Count() > 1)) { Console.WriteLine("records: the index is NOT written: two rows with one id"); return 3; }
+            File.WriteAllText(Path.Combine(dst, "index.json"), "[\n" + string.Join(",\n", index.Select(e => e.ToString(Newtonsoft.Json.Formatting.None))) + "\n]\n");
+            Console.WriteLine($"records: {mine.Count} records added beside the films ({index.Count} in all) in {dst}: {string.Join("; ", sizes)}");
+            return 0;
         }
 
         /// <summary>A film's own file name and id: its shown name in small letters and hyphens, then the map and the seed (two films never share a file).</summary>

@@ -137,6 +137,8 @@ namespace Hollowtide.ConceptLearner
                     };
                     // what the repair need did, per test game (the bot's own log lines), and of those the wall pieces
                     point["repairs"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => l.StartsWith("[need:repair]"))), 1), ["ofWalls"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => l.StartsWith("[need:repair]") && (l.Contains("wall") || l.Contains("palisade") || l.Contains("gate")))), 1), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(l => l.StartsWith("[need:repair]")) ?? "" };
+                    // what each need DID, from the bot's own log: lines a game, a mean over the test games (a new need shows here the day it first acts)
+                    point["needsDid"] = new JObject(g.SelectMany(x => x.PlanLog).Where(l => l.StartsWith("[need:") && l.Contains(']')).Select(l => l.Substring(1, l.IndexOf(']') - 1)).GroupBy(n => n).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)g.Length, 1))));
                     point["campFirst"] = new JObject { ["passes"] = cf.Count(x => x.ok), ["of"] = cf.Count, ["rule"] = "on day 1 the first thing the bot builds is a lumber camp, nothing else before it (the first five things built are listed)", ["asks"] = new JArray(cf.Select(x => $"seed {x.seed} {(x.ok ? "passes" : "FAILS")}: {x.l}")) };
                 }
                 if (kd.Name == "together") heroTogether = new JObject(recs[0].HeroSeconds.Select(kv => new JProperty(kv.Key.Replace("hero:", ""), kv.Value)));
@@ -223,6 +225,7 @@ namespace Hollowtide.ConceptLearner
                     + string.Join(" | ", new[] { "base", "hero", "together" }.Select(k => k + ": " + string.Join(", ", ((JArray)point[k + "Nights"]).Select(x => $"n{x["night"]} {x["held"]}/{x["of"]}"))))
                     + $" | {point["red"]?["together"]?["brief"]}"
                     + $" | repairs a game: {point["repairs"]?["perGame"]} (walls: {point["repairs"]?["ofWalls"]})"
+                    + $" | what each need did, log lines a game: {string.Join(", ", ((JObject)point["needsDid"] ?? new JObject()).Properties().Select(p => p.Name.Replace("need:", "") + " " + p.Value))}"
                     + $" | goods on a belt to a tower that cannot take them, all days: {((JArray)point["togetherNights"]).Sum(x => (double?)x["wrongGoodsEntered"] ?? 0)}{(((JArray)point["togetherNights"]).Select(x => (string)x["wrongGoodsFirst"]).FirstOrDefault(x => !string.IsNullOrEmpty(x)) is string wf ? " (first: " + wf + ")" : "")}"
                     + $" | towers alone night {last}: {Kinds(N("base", last, "towersByKind"))}, sawmill {string.Join(", ", point["baseFirstSawmill"])} | wood unspent at nightfall {last}: {N("together", last, "woodAtNightfall")} | hero's share of kills night {last}: {(hk + tk > 0 ? 100 * hk / (hk + tk) : 0):0}%");
             }

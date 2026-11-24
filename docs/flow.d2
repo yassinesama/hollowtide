@@ -174,6 +174,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     exact: "Exact build (make exact, make play-exact)\nThe IL2CPP app in its own folder (mac-exact),\nnever his quick game; plays a bot's command\nrecord to its end and checks the end tick and\nhash against headless .NET (24 Nov: 77588 ticks, same)" {class: tool}
     webrec: "Web record check (web_record_check.py)\nPlays a command record in the built web page\nin Chrome and compares its end tick and hash\nwith headless .NET before the deploy ships it\n(24 Nov: same game once the store caps were one set)" {class: tool}
     webtouch: "Web touch check (web_touch_check.py)\nThe live page at iPhone size with touch: a record\nplays, a drag moves the camera, a pinch zooms\nupright and sideways (TOUCH_SIZE), an iPhone agent" {class: tool}
+    webspeed: "Replay speed and clean view (web_speed_check.py,\nweb_clean_view_check.py)\nReal ticks a second at each speed, a record to its\nend at 10x, the bar fading and back on a tap" {class: tool}
     webkitprobe: "iPhone probes (webkit_probe.py, sim_safari_watch.sh)\nThe page in WebKit at iPhone size upright and sideways,\nand in the iOS Simulator's Safari: console, errors,\nmemory, pictures" {class: tool}
     side -> exact: "SIDE_METHOD=MacExact"
   }

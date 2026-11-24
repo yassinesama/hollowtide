@@ -1,6 +1,7 @@
 ## 2026-11-24
 
 **Shipped**
+- The bot's night record counts, for walls: seconds a way in stood open, monsters let in over fallen pieces, pieces put back by dusk, and what the lost pieces cost (1ba6d1af, session feed-the-towers-fight; no choice reads it, games the same to the last number).
 - The bot mends only what the game would take, like its rebuilds (ad07d999, session feed-the-towers-fight): 10 refused orders in the scene to 0, games the same to the last number (6 of 6).
 - The bot orders a rebuild only when the game would take it (01909276, session feed-the-towers-fight): 60 refused orders in the test scene to 0, the games end the same to the last number (6 of 6). The game's answers (what is ready, out of reach, what the pile lacks) are now facts the brain can read at its next widening, closed until then (e800af45).
 - Bot page: plain words for the new choice build a stone chain. Gotcha: at round 95 the repair by day choice never acted, yet repair cost takes 30 points a game, so mending is paid some other way.

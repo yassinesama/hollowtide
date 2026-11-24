@@ -60,4 +60,11 @@ for target in ${POINTS:-5 10 20 40 80 120 160 200 240 280 320}; do
   # stopped by the saturation rule (the test score gains under 2 percent of its range over the next two points) unless FULL=yes
   if [ "${FULL:-no}" != "yes" ] && python3 -c "import json,sys; sys.exit(0 if json.load(open('$here/proofs/$file.json')).get('saturatedAt') is not None else 1)" 2>/dev/null; then echo "saturated: stopping at round $round"; break; fi
 done
+# a shapes run commits its curve at each block's end, with the brains index (24 Nov: an untracked curve in proofs/ refused another
+# session's push). By explicit path; a commit that does not go through is said, never forced.
+if [ "${BRAINS:-no}" = yes ]; then
+  ( cd "$root" && until [ ! -f .git/index.lock ]; do sleep 3; done
+    git add "tools/concept-learner/proofs/$file.json" tools/concept-learner/proofs/brains.csv 2>/dev/null
+    git commit -q -m "concept learner: the curve of $name after a block" -- "tools/concept-learner/proofs/$file.json" tools/concept-learner/proofs/brains.csv > "$here/out/curve-commit.log" 2>&1 || echo "the curve of $name was not committed: see out/curve-commit.log" )
+fi
 echo "curve: $here/proofs/$file.json"

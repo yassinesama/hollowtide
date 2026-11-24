@@ -426,18 +426,11 @@ namespace Hollowtide.ConceptLearner
                     double dealt = b.Towers.Values.Sum(t => t.Dealt), ammo = b.Towers.Values.Sum(t => t.Ammo);
                     double perAmmo = dealt / Math.Max(1, ammo);
                     s += E("tower-damage", RW.TowerDamageMost * dealt / (dealt + RW.TowerDamageHalf)) + E("damage-per-ammo", RW.PerAmmoMost * perAmmo / (perAmmo + RW.PerAmmoHalf));
-                    // no overbuilding (23 Nov, "the more tower we build the less economy we do"): every tower standing that night is charged a
-                    // fifth of its price in wood (an arrow tower: 8), and nothing pays for a tower as such, so the cheapest clean win scores best
-                    var T = rec.Bot.Game.Content.Tables; int wood = T.Items.Find("wood");
-                    foreach (var t in b.Towers.Values)
-                    {
-                        int k = T.FindBuilding(t.Kind); if (k < 0) continue;
-                        var cost = T.Buildings[k].Cost;
-                        for (int i = 0; i < cost.Items.Length; i++) s -= C("building-price", cost.Counts[i] / RW.BuildingPriceOneIn);
-                    }
-                    // and everything else built is charged the same share (23 Nov, decided for him after "it starts first by laying a wall"):
-                    // walls, camps, sawmills standing at nightfall that the map did not start with
-                    if (rec.BuiltPriceAtNightfall.TryGetValue(n.Night, out double built)) s -= C("building-price", built / RW.BuildingPriceOneIn);
+                    // no overbuilding (23 Nov, "the more tower we build the less economy we do"): everything built (towers, walls, camps,
+                    // sawmills; the map's own left out) is charged a fifth of its price, and nothing pays for a building as such, so the
+                    // cheapest clean win scores best. Charged ONCE, the first night it stands (version night l, design for him, 24 Nov:
+                    // charged every night, an early camp paid four times and a late one once, the opposite of economy first)
+                    if (rec.NewPriceAtNightfall.TryGetValue(n.Night, out double fresh)) s -= C("building-price", fresh / RW.BuildingPriceOneIn);
                     // walls (23 Nov, "count the damage but then once a piece is lost, is like a big loss"): the damage is a graded, modest term
                     // (a point per 50, up to 40 at 2,000: it tells 300 from 1,500), a piece lost is a big step on its own: 60 each, up to 180
                     s -= C("wall-damage", Math.Min(RW.WallDamageMost, b.WallsTaken / RW.WallDamagePer)) + C("wall-pieces-lost", Math.Min(RW.WallPiecesMost, RW.WallPieceEach * b.WallsLost)) + C("repair-cost", Math.Min(RW.RepairMost, b.RepairCost / RW.RepairPer));

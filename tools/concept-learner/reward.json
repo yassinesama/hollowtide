@@ -1,5 +1,5 @@
 {
- "version": "2026-11-23 night k: as j; in the hero drill every term that judges a base the hero does not build is off (lost earnings, towers unfed, seconds without a camp, built before the first camp, defence before economy, makers idle, building price, coverage tonight and next): each such term carries inDrill false",
+ "version": "2026-11-24 night l: as k; the price of a building is charged once, the first night it stands, not again every night (the map's own buildings stay out, its own tower too now)",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -198,15 +198,15 @@
   {
    "key": "building-price",
    "name": "the price of what was built",
-   "plain": "Costs one point for every {oneIn} of materials spent on each thing built.",
-   "what": "Everything built and standing when the night starts is charged a share of what it cost (all its materials counted): towers, walls, camps, sawmills. So the cheapest build that wins scores best, and nothing pays for a building as such. What the map starts with is not charged, except its own tower.",
-   "points": "the price of each thing standing that night divided by {oneIn}, no cap",
+   "plain": "Costs one point for every {oneIn} of materials spent on each thing built, charged once.",
+   "what": "Everything built is charged a share of what it cost (all its materials counted): towers, walls, camps, sawmills. It is charged once, the first night it stands, so building early costs no more than building late. The cheapest build that wins scores best, and nothing pays for a building as such. What the map starts with is not charged.",
+   "points": "the price of each thing standing for the first time that night divided by {oneIn}, no cap",
    "numbers": {
     "oneIn": 5
    },
    "most": null,
    "sign": "costs",
-   "when": "every night played",
+   "when": "the first night a thing stands",
    "inputs": [
     "towers"
    ],
@@ -214,7 +214,7 @@
     "need:damage",
     "need:walls"
    ],
-   "note": "Charged again each night the thing still stands. A tower is counted from the towers that fought that night; everything else from what stands at nightfall and was not there when the game began. Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more.",
+   "note": "Since version night l: charged once, not again each night (charged every night, a camp built on day 1 paid four times by night 4 and one built on day 4 paid once, the opposite of economy first). Counted from what stands at nightfall and was not there when the game began; a thing built during a night is charged at the next nightfall. Off in the hero drill (since version night k): the hero does not build that base.",
    "inDrill": false
   },
   {

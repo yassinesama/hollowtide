@@ -466,6 +466,29 @@ namespace Hollowtide.ConceptLearner
         public readonly Dictionary<int, double> BuiltPriceAtNightfall = new Dictionary<int, double>();
         HashSet<int> startIds;
         static double Sum(Cost c) { double x = 0; for (int i = 0; i < c.Counts.Length; i++) x += c.Counts[i]; return x; }
+        /// <summary>Per night: the price of what stands at nightfall for the FIRST time (towers, walls, camps, sawmills; the map's own left out): each thing is charged once, the first night it stands (reward version night l).</summary>
+        public readonly Dictionary<int, double> NewPriceAtNightfall = new Dictionary<int, double>();
+        readonly HashSet<int> chargedBuildings = new HashSet<int>(), chargedWalls = new HashSet<int>();
+        double NewPrice(Sim sim)
+        {
+            var st = sim.State; var T = sim.Content.Tables; double price = 0;
+            for (int s = 0; s < st.Buildings.High; s++)
+            {
+                if (!st.Buildings.IsAlive(s)) continue;
+                var b = st.Buildings.Items[s];
+                if (b.Wrecked || (startIds != null && startIds.Contains(b.Id)) || !chargedBuildings.Add(b.Id)) continue;
+                price += Sum(st.BuildingKindOf(b).Cost);
+            }
+            for (int s = 0; s < st.Walls.High; s++)
+            {
+                if (!st.Walls.IsAlive(s)) continue;
+                var w = st.Walls.Items[s];
+                if ((startIds != null && startIds.Contains(w.Id)) || !chargedWalls.Add(w.Id)) continue;
+                var k = T.Walls[w.Kind];
+                price += Sum(k.FixedCost.IsFree ? k.CostPerTile : k.FixedCost);
+            }
+            return price;
+        }
         double BuiltPrice(Sim sim, bool collect)
         {
             var st = sim.State; var T = sim.Content.Tables; double price = 0;
@@ -523,6 +546,7 @@ namespace Hollowtide.ConceptLearner
             {
                 int w = st.ItemIndex("wood"); WoodAtNightfall[day] = w < 0 ? 0 : st.PileByItem[w];
                 BuiltPriceAtNightfall[day] = BuiltPrice(sim, false);
+                NewPriceAtNightfall[day] = NewPrice(sim);
                 CoverAtNightfall[day] = Cover("tonight");   // how far tonight's need of damage is covered as the night starts
             }
             nightSeen = day;

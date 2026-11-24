@@ -841,6 +841,24 @@ namespace Hollowtide.Headless
                 string got = $"the gap asks {wants}, ordered {Up()}, the gap then {left:0.0} of {first.ByKind["blast"].gap:0.0}"; Console.WriteLine("     " + got);
                 return wants > 0 && Up() == wants && left <= 0.125f * first.ByKind["blast"].need ? null : got;
             }),
+            // Design's queue for night 6 (his "walls will fall"; the ox charges and breaks a piece in one blow, exploders open the line): when a wall breaker
+            // comes by tomorrow and one line stands, the next wall goes behind it, reached by towers; with runners only it goes where it went before.
+            ("need:walls a-second-line-when-breakers-come", set =>
+            {
+                (List<Vec2> added, string log) Of(string enemy)
+                {
+                    var scene = FullLine(400); scene.Pile["plank"] = 40; scene.Night1.Add((enemy, 3)); scene.Night1.Add(("runner", 20));
+                    var sim = scene.Make(set); PlanBot? bot = null;
+                    var before = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:walls" && Acts(bot!, c) < 1 ? 1 : 0 });
+                    for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    return (SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).Where(m => !before.Any(b => Vec2.Dist(b, m) < 0.3f)).ToList(), string.Join(" | ", bot.Log.Where(l => l.Contains("need:walls")).Concat(bot.Skipped.Where(l => l.Contains("need:walls")).TakeLast(1))));
+                }
+                var ox = Of("rift_ox"); var blast = Of("exploder"); var runners = Of("runner");
+                string got = $"the ox: {ox.log}; exploders: {blast.log}; runners: {runners.log}"; Console.WriteLine("     " + got);
+                bool Behind(List<Vec2> w) => w.Count > 0 && w.All(m => m.y > -15);   // the scene's line is at y -16, the fire at y 0
+                return Behind(ox.added) && Behind(blast.added) && runners.added.Count > 0 && runners.added.All(m => m.y < -17) ? null : got;
+            }),
         };
     }
 }

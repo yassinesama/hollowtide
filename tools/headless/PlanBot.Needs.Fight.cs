@@ -89,7 +89,9 @@ namespace Hollowtide.Headless
             var w = sim.World; var fire = St.Hearthfire.Pos;
             if (WallKinds.All(Barred)) { Blocked(need, "this stage allows no wall kind (" + string.Join(", ", WallKinds) + ")"); return; }
             var walls = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
-            var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
+            // a wall breaker comes by tomorrow and nothing stands behind the first line: the road behind it first (one break opens a single line)
+            var behind = SecondLineRoad(); bool second = behind.Count > 2;
+            var road = second ? behind : SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live);
             var towers = new List<(Vec2 at, float reach)>();
             for (int s = 0; s < w.Buildings.High; s++)
                 if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && !w.Buildings.items[s].Rising && St.IsTower(w.Buildings.items[s]))
@@ -111,6 +113,7 @@ namespace Hollowtide.Headless
                 var reaching = towers.Where(t => Vec2.Dist(t.at, a) <= t.reach && Vec2.Dist(t.at, b) <= t.reach).ToList();
                 if (reaching.Count > 0) spots.Add((i, reaching.Count, reaching.Min(t => Vec2.Dist(t.at, q))));
             }
+            if (second && spots.Count == 0) Blocked(need, "no tower reaches the road behind the first line");
             if (spots.Count == 0) { Blocked(need, "no point of the open road inside a tower's reach"); return; }
             if (burnNight == 0) burnNight = SenseRules.BurnNight(sim);
             foreach (var (i, n, _) in spots.OrderByDescending(x => x.n).ThenByDescending(x => Vec2.Dist(road[x.i], fire)).Take(20))
@@ -121,12 +124,36 @@ namespace Hollowtide.Headless
                     if (kind == null || Barred(kind) || sim.Check(new PlaceWall(a, b, kind)) is var chk && !chk.Ok && chk.Reason != Reasons.WalkToBuild) continue;
                     if (!sim.Apply(new PlaceWall(a, b, kind)).Ok) continue;
                     pendingGates.Add(c);
-                    Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a {kind} wall across the road at ({c.x:0},{c.y:0}), {n} towers reach it");
+                    Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a {kind} wall across the road at ({c.x:0},{c.y:0}){(second ? " behind the first line (a wall breaker comes)" : "")}, {n} towers reach it");
                     return;
                 }
             }
             Blocked(need, "no wall fits across the road where the towers reach");
         }
+        /// <summary>
+        /// The road behind the first wall line of the live rifts' ways, from where they are held to the fire, when a wall breaker comes tonight or
+        /// tomorrow (its row: a breaker, a blast on walls, a charge, more damage to walls) and no wall stands on it yet. Empty: nothing to add.
+        /// </summary>
+        List<Vec2> SecondLineRoad()
+        {
+            var none = new List<Vec2>(); int day = Math.Max(1, St.Clock.Day);
+            bool Breaks(EnemyKind e) => e.Breaker || e.BlastWallDamage > 0 || e.ChargeDamage > 0 || e.WallDamageScale > 1.01f;
+            bool comes = false;
+            foreach (int n in new[] { day, day + 1 }) { sim.ComingWave(n, out int boss); comes |= boss >= 0 && Breaks(T.Enemies[boss]) || WaveRows(sim, n).Any(r => Breaks(T.Enemies[r.Enemy])); }
+            if (!comes) return none;
+            var mids = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+            foreach (var way in Ways().Where(x => x.Hold.Count > 0))
+            {
+                var all = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live); var hold = way.Hold[way.Hold.Count - 1];
+                int first = all.FindIndex(q => Vec2.DistSq(q, hold) < 2.25f);
+                if (first < 0) continue;
+                // the innermost wall on the way is the first one: nothing else between it and the fire
+                var rest = all.Skip(first + 1).SkipWhile(q => mids.Any(m => Vec2.DistSq(m, q) < 9)).TakeWhile(q => Vec2.Dist(q, St.Hearthfire.Pos) >= 4).ToList();
+                if (rest.Count > 2 && !rest.Any(q => mids.Any(m => Vec2.DistSq(m, q) < 2.25f))) return rest;
+            }
+            return none;
+        }
+
         /// <summary>Towers the lines can still take: each line's flow to spare over what one tower of the kind counter gives uses.</summary>
         int TowerRoom()
         {
@@ -146,7 +173,7 @@ namespace Hollowtide.Headless
             var road = SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), Live); var fire = St.Hearthfire.Pos;
             var towers = new List<(Vec2 at, float r)>();
             for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.IsTower(St.Buildings.Items[s])) towers.Add((St.Buildings.Items[s].Pos, sim.World.TowerReach(St.Buildings.Items[s])));
-            return road.Count(q => Vec2.Dist(q, fire) >= 6 && Vec2.Dist(q, fire) <= 40 && towers.Any(t => Vec2.Dist(t.at, q) <= t.r)) / 6;
+            return (SecondLineRoad().Count(q => Vec2.Dist(q, fire) >= 6 && towers.Any(t => Vec2.Dist(t.at, q) <= t.r)) > 0 ? 1 : 0) + road.Count(q => Vec2.Dist(q, fire) >= 6 && Vec2.Dist(q, fire) <= 40 && towers.Any(t => Vec2.Dist(t.at, q) <= t.r)) / 6;
         }
 
         /// <summary>

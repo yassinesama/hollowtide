@@ -135,7 +135,9 @@ namespace Hollowtide.Headless
             int k = T.FindBuilding(kind == "" ? "arrow_tower" : kind);
             if (k < 0) return 0;
             float use = Math.Max(0.1f, UsesPerMinute(T, T.Buildings[k]));
-            return LinesOf(sim).Sum(l => (int)Math.Floor(Math.Max(0, SpareFor(l, T.Buildings[k])) / use));
+            int n = LinesOf(sim).Sum(l => (int)Math.Floor(Math.Max(0, SpareFor(l, T.Buildings[k])) / use));
+            // a line full by that count still takes a thrifty kind the pile pays (PlanBot.Flow.cs): the gap's answer, when it is one
+            return n > 0 ? n : GapToClose() is var (_, _, best) && best.Any(b => LinesOf(sim).Any(l => Thrifty(l, b) && RoomFor(l, b))) ? 1 : 0;
         }
         /// <summary>Places a wall may still go: open road points inside a tower's reach, one per 6 m of road.</summary>
         int WallRoom()

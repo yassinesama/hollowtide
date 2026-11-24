@@ -751,6 +751,26 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     fire: " + got);
                 return arrows["fire:road:towers"] == 0 && arrows["fire:tonight:stone-towers"] == 1 && volley["fire:road:towers"] == 1 && volley["fire:road:stone-towers"] == 0 && volley["fire:tonight:stone-towers"] == 0 ? null : got;
             }),
+            // Line room (design, 24 Nov): towers shoot only at night and start it with a full store, so a line at its full count of arrow towers (two a
+            // camp) still takes a volley for a crowd and a ballista for the ox, and no tower stands empty over 5 s of the night; a third arrow tower not.
+            ("need:damage a-full-line-takes-a-thrifty-tower", set =>
+            {
+                var bad = new List<string>();
+                foreach (var (what, enemy, n, want) in new[] { ("a crowd", "runner", 30, "volley tower"), ("the ox", "rift_ox", 1, "ballista mast") })
+                {
+                    var scene = FullLine(60); scene.Pile["plank"] = 12; scene.Night1.Add((enemy, n));
+                    var sim = scene.Make(set); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
+                    int spots = -1;
+                    for (int t = 0; t < 1200 * SimTime.TicksPerSecond && !bot.Log.Any(l => l.StartsWith("[night]")); t++) { bot.Step(); sim.Tick(); if (t == 60) spots = bot.SpotsLeft("need:damage"); }
+                    var night = bot.Nights.FirstOrDefault();
+                    string got = $"{what}: {night?.Line()} / " + string.Join(" | ", bot.Log.Where(l => l.StartsWith("[need"))) + " / " + string.Join(" | ", bot.Skipped.TakeLast(2));
+                    Console.WriteLine("     " + got);
+                    if (!bot.Log.Any(l => l.StartsWith("[need:damage]") && l.Contains(want) && l.Contains(" on the line"))) bad.Add(got);
+                    else if (night == null || night.Towers.Values.Any(x => x.EmptySeconds > 5)) bad.Add("empty: " + got);
+                }
+                return bad.Count == 0 ? null : string.Join("; ", bad);
+            }),
         };
     }
 }

@@ -53,7 +53,7 @@ namespace Hollowtide.Headless
                 repairSpentBefore = spent;
                 Nights.Add(tonight);
             }
-            if (!night && tonight != null) { Log.Add("[night] " + tonight.Line()); tonight = null; }
+            if (!night && tonight != null) { Log.Add("[night] " + tonight.Line()); NoteStarved(tonight); tonight = null; }
             if (tonight == null) return;
             for (int s = 0; s < St.Buildings.High; s++)
             {

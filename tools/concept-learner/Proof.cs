@@ -217,7 +217,9 @@ namespace Hollowtide.ConceptLearner
                     // the repair need's acts are logged under the tag of the concept it runs, "[repair]" (24 Nov, the fight session: counted by
                     // "[need:repair]" they read 0 a game while the need acted 50 to 224 times)
                     bool IsRepair(string l) => NeedOfLine(l) == "need:repair";
-                    point["repairs"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(IsRepair)), 1), ["ofWalls"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => IsRepair(l) && l.Contains("RepairWall"))), 1), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(IsRepair) ?? "" };
+                    // the counts are the night record's own numbers (the fight session's NightLine.WallsMended and BuildingsMended, be800c02), not words in a log line
+                    double Mended(Func<PlanBot.NightLine, int> of) => recs.Any(r => r.Bot != null) ? Math.Round(recs.Where(r => r.Bot != null).Average(r => (double)r.Bot.Nights.Sum(of)), 1) : 0;
+                    point["repairs"] = new JObject { ["perGame"] = Mended(n => n.WallsMended + n.BuildingsMended), ["ofWalls"] = Mended(n => n.WallsMended), ["ofBuildings"] = Mended(n => n.BuildingsMended), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(IsRepair) ?? "" };
                     // what each need DID, from the bot's own log: lines a game, a mean over the test games (a new need shows here the day it first acts)
                     point["needsDid"] = new JObject(g.SelectMany(x => x.PlanLog).Select(NeedOfLine).Where(n => n != null).GroupBy(n => n).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)g.Length, 1))));
                     // what the blocks bought (design, 24 Nov: 80 blocks were spent by nightfall 7 on the fire's next level, not on walls): the
@@ -338,7 +340,7 @@ namespace Hollowtide.ConceptLearner
                     + $" | {point["red"]?["together"]?["brief"]}"
                     + $" | goods leaving a split while a tower behind it is short, per night: {string.Join(", ", ((JArray)point["togetherNights"]).Select(x => $"n{x["night"]} {x["splitLeakItems"]}"))}"
                     + $" | blocks in the pile at each nightfall: {string.Join(", ", ((JArray)point["togetherNights"]).Select(x => $"n{x["night"]} {x["blocksAtNightfall"]}"))}; the fire grew {point["fireGrew"]?["perGame"]} times a game ({string.Join("; ", ((JArray)point["fireGrew"]?["lines"] ?? new JArray()).Select(x => (string)x))})"
-                    + $" | repairs a game: {point["repairs"]?["perGame"]} (walls: {point["repairs"]?["ofWalls"]})"
+                    + $" | repairs a game: {point["repairs"]?["perGame"]} (wall pieces {point["repairs"]?["ofWalls"]}, buildings {point["repairs"]?["ofBuildings"]}; before 24 Nov this line read 0 by a wrong count of mine)"
                     + $" | what each need did, log lines a game: {string.Join(", ", ((JObject)point["needsDid"] ?? new JObject()).Properties().Select(p => p.Name.Replace("need:", "") + " " + p.Value))}"
                     + $" | goods on a belt to a tower that cannot take them, all days: {((JArray)point["togetherNights"]).Sum(x => (double?)x["wrongGoodsEntered"] ?? 0)}{(((JArray)point["togetherNights"]).Select(x => (string)x["wrongGoodsFirst"]).FirstOrDefault(x => !string.IsNullOrEmpty(x)) is string wf ? " (first: " + wf + ")" : "")}"
                     + $" | towers alone night {last}: {Kinds(N("base", last, "towersByKind"))}, sawmill {string.Join(", ", point["baseFirstSawmill"])} | wood unspent at nightfall {last}: {N("together", last, "woodAtNightfall")} | hero's share of kills night {last}: {(hk + tk > 0 ? 100 * hk / (hk + tk) : 0):0}%");

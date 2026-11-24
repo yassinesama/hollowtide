@@ -73,7 +73,10 @@ namespace Hollowtide.World
         // Alerts (Yassine, 10 Nov), heard everywhere: rows Alert.EnemySpotted and Alert.UnderAttack. The bridge decides
         // when (UiGameBridge.FillAlerts: once per group, cooldowns per area) and gives the screen its pings.
         void Alert(string what) { if (this == null) return; string key = what == "spotted" ? "Alert.EnemySpotted" : what == "air" ? (shots.ContainsKey("Alert.AirSpotted") ? "Alert.AirSpotted" : "Alert.EnemySpotted") : what == "attack" ? "Alert.UnderAttack" : null; if (key != null) Play(key, 1f, null); }   // the boss alerts sound from sim's BossComing event, not here   // air: "Aerial attack spotted" (19 Nov), the spotted call until sound adds its row
-        void OnDestroy() { UiGameBridge.Alerted -= Alert; }
+        // 24 Nov (filmvideo, night 7): the static dome event kept the player of a world left behind, whose voices were gone, and threw
+        // on the next pierced dome; every hook on a static event is taken off here with its owner.
+        void OnDestroy() { UiGameBridge.Alerted -= Alert; WorldGame.DomePierced -= Pierced; }
+        void Pierced(Vector2 at) { if (FogRenderer.Revealed(runner.Cur, at.x, at.y)) Play("DomePierced", Near(at.x, at.y), at); }
 
         public void Setup(SimRunner runner, CameraRig rig, IReadOnlyDictionary<string, string> content)
         {
@@ -124,7 +127,7 @@ namespace Hollowtide.World
         bool piercedHooked;
         void Update()
         {
-            if (!piercedHooked) { piercedHooked = true; WorldGame.DomePierced += at => { if (FogRenderer.Revealed(runner.Cur, at.x, at.y)) Play("DomePierced", Near(at.x, at.y), at); }; }
+            if (!piercedHooked) { piercedHooked = true; WorldGame.DomePierced -= Pierced; WorldGame.DomePierced += Pierced; }
             if (runner == null || runner.Sim == null) return;
             var s = runner.Cur;
             var sim = runner.Sim;

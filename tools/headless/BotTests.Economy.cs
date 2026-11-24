@@ -509,6 +509,50 @@ namespace Hollowtide.Headless
                 if (!Standing(sim, "sawmill").Any()) return $"the sawmill was taken down after {dry / 20} s dry while a tower of its line was not full (tower {tower})" + log;
                 return dry < 40 * 20 ? $"the scene is wrong: the sawmill was dry {dry / 20} s only (tower {tower})" + log : null;
             }),
+            // His "no ratio typed anywhere": the makers for an item come from the rows. On the abbey, for blocks and stone arrows: every step is given at least
+            // what the step above eats, one maker fewer would not do, the leaves stand on ground the map has, and a slower extractor row asks for more of them.
+            ("economy chain-from-the-rows", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var T = sim.Content.Tables;
+                string? Wrong(string item, float asked)
+                {
+                    var root = PlanBot.PlanChain(sim, T.Items.Find(item), asked);
+                    if (root == null) return $"no chain gives {item} on the abbey";
+                    if (root.Rate < asked - 0.01f) return $"{item}: {root.Rate:0.#} a minute of {asked:0.#}";
+                    foreach (var n in root.All())
+                    {
+                        var row = T.Buildings[n.Kind]; float each = n.Rate / n.Count;
+                        if (n.Recipe < 0) { if (row.Role != BuildingRole.Extractor) return $"{row.Name} is no extractor"; continue; }
+                        var rec = row.Recipes[n.Recipe]; int o = Array.IndexOf(rec.Out, n.Item);
+                        if (Math.Abs(each - 60f / rec.Seconds * rec.OutCount[o]) > 0.01f) return $"{row.Name} gives {each} {T.Items[n.Item]} a minute";
+                        if (n.Inputs.Count != rec.In.Length) return $"{row.Name} has {n.Inputs.Count} inputs of {rec.In.Length}";
+                    }
+                    if (root.Recipe >= 0)
+                    {
+                        var rec = T.Buildings[root.Kind].Recipes[root.Recipe]; int o = Array.IndexOf(rec.Out, root.Item);
+                        for (int i = 0; i < rec.In.Length; i++)
+                        {
+                            float need = asked / rec.OutCount[o] * rec.InCount[i]; var c = root.Inputs[i];
+                            if (c.Item != rec.In[i] || c.Rate < need - 0.01f) return $"{T.Items[rec.In[i]]}: {c.Rate:0.#} a minute of {need:0.#}";
+                            if (c.Count > 1 && c.Rate / c.Count * (c.Count - 1) >= need) return $"one {T.Buildings[c.Kind].Name} too many for {need:0.#} {T.Items[c.Item]} a minute";
+                        }
+                    }
+                    return null;
+                }
+                foreach (var item in new[] { "block", "stone_arrow" }) foreach (float asked in new[] { 1f, 7f, 30f, 90f }) if (Wrong(item, asked) is string w) return w;
+                if (PlanBot.PlanChain(sim, T.Items.Find("block"), 30, k => T.Buildings[k].Name != "mason") != null) return "blocks with no mason allowed";
+                // the mine's number is the one the rules rate a standing mine at, on the map's own ground
+                var stone = PlanBot.PlanChain(sim, T.Items.Find("stone"), 1)!; float low = 999, high = 0;
+                for (int i = 0; i < sim.State.Nodes.High; i++)
+                    if (sim.State.Nodes.IsAlive(i) && sim.State.Nodes.Items[i] is var g && g.Item == stone.Item && T.Buildings[stone.Kind].Works(g.Kind))
+                    { float m = 60f * sim.World.ExtractSpeedScale * g.Purity / (g.SecondsPerItem > 0 ? g.SecondsPerItem : T.Buildings[stone.Kind].SecondsPerItem); low = Math.Min(low, m); high = Math.Max(high, m); }
+                if (stone.Rate / stone.Count < low - 0.01f || stone.Rate / stone.Count > high + 0.01f) return $"a mine gives {stone.Rate / stone.Count:0.##} a minute by the chain, {low:0.##} to {high:0.##} on the quarries";
+                int Masons() => PlanBot.PlanChain(sim, T.Items.Find("block"), 60)!.Count;
+                var recipe = T.Buildings[T.FindBuilding("mason")].Recipes[0]; int before = Masons(); float was = recipe.Seconds;
+                recipe.Seconds = was * 2; int slower = Masons(); recipe.Seconds = was;
+                return slower > before ? null : $"a mason half as fast asks for {slower} masons, {before} before";
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

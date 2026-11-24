@@ -452,6 +452,7 @@ namespace Hollowtide.Core
             if (siteCount > 0) StepSites(events);
             CheckTreesFelled();
             if (Tick % SimTime.TicksPerSecond == 0) StepRegrow(events);
+            if (Rules >= RulesClosedTile) StepUnitsOut(true);   // rules 114: whatever closed a unit's tile (not another unit), it steps out
             if (linksDirty)
             {
                 long r0 = System.Diagnostics.Stopwatch.GetTimestamp();

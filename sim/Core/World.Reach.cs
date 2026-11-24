@@ -75,22 +75,54 @@ namespace Hollowtide.Core
         /// every unit of ours standing on a tile it cannot stand on (a building's footprint) steps to the nearest tile it can, on the same level.
         /// Its walk order goes with it, so it does not walk back in. Returns how many moved.
         /// </summary>
-        public int StepUnitsOut()
+        public int StepUnitsOut() => StepUnitsOut(false);
+
+        /// <summary>23 Nov, rules 114: closedOnly, every tick: a unit standing still (not walking) on a tile shut by what does not walk (ground, a tree, a building, a wall; not another unit's body) steps out.</summary>
+        int StepUnitsOut(bool closedOnly)
         {
             int moved = 0;
             for (int s = 0; s < Units.High; s++)
             {
                 if (!Units.IsAlive(s)) continue;
                 int start = Grid.CellOf(new Vec2(Units.x[s], Units.y[s]));
-                if (Grid.OpenForUnits(start, lakesFrozen, 0)) continue;
+                if (start < 0 || (closedOnly ? !ShutForUnits(start) || Units.state[s] == (byte)UnitState.Walking : Grid.OpenForUnits(start, lakesFrozen, 0))) continue;   // rules 114: one walking brushes past shut tiles as it always did
                 int free = NearestOpenCell(start);
                 if (free < 0) continue;
                 var p = Grid.CellCentre(free);
+                if (closedOnly)
+                {
+                    // rules 114: spread over that tile by the unit's slot (the golden angle), so two stepping out of one tile do not land on one spot
+                    float a = s * 2.3999632f, r = Grid.CellSize * 0.3f;
+                    p = new Vec2(p.x + r * (float)Math.Cos(a), p.y + r * (float)Math.Sin(a));
+                }
                 Units.x[s] = p.x; Units.y[s] = p.y;
                 Units.orderX[s] = p.x; Units.orderY[s] = p.y;
                 moved++;
             }
             return moved;
+        }
+
+        /// <summary>Rules 114: one of our units or a monster stands on a tile this node holds.</summary>
+        bool SomeoneOnNode(in Node n)
+        {
+            for (int s = 0; s < Units.High; s++) if (Units.IsAlive(s) && NodeHolds(n.Pos, n.Radius, Grid.CellOf(new Vec2(Units.x[s], Units.y[s])))) return true;
+            for (int s = 0; s < Enemies.High; s++) if (Enemies.IsAlive(s) && NodeHolds(n.Pos, n.Radius, Grid.CellOf(new Vec2(Enemies.x[s], Enemies.y[s])))) return true;
+            return false;
+        }
+
+        /// <summary>Rules 114: a tile no unit can stand on for what does not walk: solid ground, a tree, a building or a wall piece (a gate is open).</summary>
+        bool ShutForUnits(int c)
+        {
+            if (Grid.SolidGround(c, lakesFrozen) || Grid.tree[c]) return true;
+            int b = Grid.blocker[c];
+            return b != 0 && !Grid.gate[c] && Ids.Kind(b) != Ids.KindUnit;
+        }
+
+        /// <summary>Rules 114: a unit of ours at "from" can start a walk: it stands on an open tile, or there is one to step out to.</summary>
+        public bool WalkCanStart(Vec2 from)
+        {
+            int c = Grid.CellOf(from);
+            return c >= 0 && (Grid.OpenForUnits(c, lakesFrozen, 0) || NearestOpenCell(c) >= 0);
         }
 
         /// <summary>The nearest cell a unit can stand on, walking out over any cells but never across a cliff; -1 for none.</summary>

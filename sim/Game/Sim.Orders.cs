@@ -136,6 +136,7 @@ namespace Hollowtide.Game
         Result DoHeroMove(HeroMove c, bool apply)
         {
             if (!HeroAlive) return Result.Fail(Reasons.HeroDead);
+            if (World.Rules >= World.RulesClosedTile && !World.WalkCanStart(heroPos)) return Result.Fail(Reasons.Blocked);   // rules 114: an order that cannot start is refused, not taken in silence
             if (!apply) return Result.Success;
             // Into the fog, onto rock, water or a wall, or behind a mountain: he walks to the closest point he can reach and stops there.
             var g = World.Grid;

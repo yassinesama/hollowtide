@@ -1,3 +1,10 @@
+## NOW, 24 Nov 10:15 (newest; everything below is older)
+
+**RUNNING: the shapes on FRESH weights, nights 1 to 3**, started 09:59 by design's go: `PIN=1a486811 SHAPES="none 12 24,12 reduced" bash shapes.sh 3 4 >> out/shapes.log` (stage 4, two draws, kept recipe, 8 wide seeds, every shape to 20 rounds). It STOPS by itself after the decision (decide.py prints "table:" and "decide:" lines into out/shapes.log): SEND DESIGN THE TABLE and wait; saturation only on his word (GO_ON=yes with the same command: it resumes). Pace: 153 s a round, about 7 hours of lock in all. First block (none, draw 0): 500.8 to 1732.2 in 10 rounds, nights 1 to 3 held 8 of 8 both settings.
+- Design's rules: the average brain's score; drop only if both draws are below both of the best's; table with score a second and wall pieces lost; say it if draws differ as much as shapes. Pause for his play, a build or a film: `touch out/stop-shapes` (ends after the running block; restart with the same command).
+- The reduced shape (fourth): its masks file is frozen already (out/masks-frozen-shape-reduced-masks-reduced.json); a check that the pinned program reads it is in out/mcheck.log (open weights with it against out/mcheck0.log without): tell design the two counts. When the reduced shape has its first trained point: play seed 18 on its brain in both settings (eval --seeds 18 --nights 3 is all its nights; note it is a nights 1 to 3 brain, so the night 6 fall cannot be read: say so) and log it.
+- The rule for me: build HEAD in a copy and run learn-test before saying a thing is done.
+
 ## NOW, 24 Nov 09:25 (newest; everything below is older)
 
 **The shapes plan CHANGED (design, 24 Nov 09:20).** The run from the night 8 brain is stopped (10 rounds took its start from 2658 to 2138: it would rank which shape is damaged least). Its curves: proofs/shape-n5-*, weights out/shapes-n5-from-night8/. NEW RUN: FRESH weights, nights 1 to 3, stage 4, shapes none, 12, 24,12, reduced, two draws, kept recipe, the 8 wide seeds, every shape to 20 rounds, decide.py drops losers, the rest to saturation. Pin: the commit in out/shapes-n3-pin (built and learn-test passed first).

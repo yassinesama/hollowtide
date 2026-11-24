@@ -31,6 +31,7 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 ## Refused, with the numbers (patches in tmp/economy-mill)
 
 - Mills at rest at night (held 8 full game 11 to 4 of 16). The camp that joins the fire first (towers alone 12 to 8). Outlet with every junction facing its tower (its scene never went red). Arrow chain beside a line (room in 1 and 2 of 9 games), to the pile (0 of 32 laid, and the bend check that rode along cost games), and kept ground by the fire from day 1 (held 8 32 to 1 of 32): stone arrows stop until after the deadline.
+- A sawmill's overflow turned to towers on its other side (held 8 full game 16 to 15, planks by the dawn after night 8 430 to 322; it was turned in 7 full games and 2 towers alone games). tmp/economy-mill/mill-yields.patch.
 - 06ec31da (fight) cost 5 of 29 games beside a7b5807e and was reverted: a guard's base decides.
 
 ## How to guard now

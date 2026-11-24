@@ -81,6 +81,8 @@ namespace Hollowtide.ConceptLearner
                 if (pins.Count == 0 || (string)pins.Last["code"] != code || (string)pins.Last["content"] != cc)
                     pins.Add(new JObject { ["fromRound"] = st.Generation, ["code"] = code, ["content"] = cc, ["reward"] = Games.RewardVersion, ["stage"] = Games.Stage });
             }
+            // the hero's strike (the hero session's script): the two numbers it works with, kept in every curve's recipe (design, 24 Nov)
+            j["recipe"]["heroStrike"] = $"looks every {PlanBot.StrikeReact} s; strikes only when the blow leaves him {PlanBot.StrikeKeeps:0.##} of his life";
             if (st.Leans.Count > 0) j["recipe"]["leans"] = st.Leans;   // starting leans set by hand on these weights, once each
             // the test: every kind of game on the real wave
             var point = new JObject { ["round"] = st.Generation, ["games"] = st.Games, ["seconds"] = Math.Round(st.Seconds) };

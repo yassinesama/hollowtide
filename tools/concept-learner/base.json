@@ -98,6 +98,13 @@
    "weight": 0.6,
    "whenItExists": true,
    "why": "his pick: the volley tower shoots the lowest life first (24 Nov). The other focuses of the kind start at the common 0.2, so his pick is the top choice until training finds better"
+  },
+  {
+   "need": "hero:strike",
+   "part": "always",
+   "weight": 1.0,
+   "whenItExists": true,
+   "why": "he asked for melee without risk (24 Nov), and the script offers the strike only when the blow is safe (it leaves him 30 percent of his life), so when it is offered it should win over standing; training moves it (design's yes, 24 Nov)"
   }
  ],
  "hero": "extra"

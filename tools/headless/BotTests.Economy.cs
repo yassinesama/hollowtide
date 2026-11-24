@@ -829,6 +829,36 @@ namespace Hollowtide.Headless
                 }
                 return null;
             }),
+            // His "the unloader floods the belt when the attack comes" (design, 24 Nov): a full pile, an empty line, dusk: the towers fill from the pile, the unloader
+            // rests by day and once they are full, and while the pile is under 100; nothing is laid while all are full.
+            ("economy unloader-fills-a-short-line", set =>
+            {
+                string? Run1(int wood, bool empty, out string got)
+                {
+                    var scene = FullLine(wood); scene.Pile["plank"] = 60; scene.Walls.Clear(); scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                    scene.Night1.Add(("runner", 2)); scene.Rift = new Vec2(2, -58);
+                    var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); int at = sim.State.ItemIndex("wood");
+                    void Shots(int n) { for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = n; }
+                    int[] Held() => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return sim.World.Buildings.items[q].Shots[wi]; }).ToArray();
+                    int byDay = 0, dark = 0, filled = -1, low = 9999;
+                    for (int t = 0; t < 700 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2; t++)
+                    {
+                        if (sim.State.Clock.Phase == Phase.Day) { Shots(100); if (Standing(sim, "unloader").Any()) byDay++; }
+                        else if (dark++ == 0) { Shots(empty ? 60 : 100); foreach (var m in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(m.id, true)); }   // the camp rests, so what comes is the pile's
+                        bot.Step(); bot.Credit.Observe(sim.Tick());
+                        low = Math.Min(low, (int)sim.State.PileByItem[at]);
+                        if (dark > 0 && filled < 0 && Held().All(h => h >= 90)) filled = dark / 20;
+                    }
+                    got = $"wood {wood}, empty {empty}: unloaders {Standing(sim, "unloader").Count()} (by day {byDay}), all full after {filled} s of dark ({dark / 20} s), held {string.Join(" ", Held())}, pile lowest {low}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[unloader]")).Select(l => l.Substring(0, Math.Min(120, l.Length)))) + " why " + bot.LastUnloadWhy + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("unloader")).TakeLast(2));
+                    Console.WriteLine("     " + got);
+                    return null;
+                }
+                Run1(900, true, out var a); Run1(900, false, out var b); Run1(0, true, out var c);
+                if (a.Contains("unloaders 0") || a.Contains("after -1")) return a;
+                if (!a.Contains("by day 0")) return "it stood by day: " + a;
+                if (!b.Contains("unloaders 0")) return "laid with every tower full: " + b;
+                return c.Contains("unloaders 0") ? null : "laid with a low pile: " + c;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

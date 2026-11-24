@@ -171,7 +171,7 @@ namespace Hollowtide.Headless
         int redNow;
         void RedWatch()
         {
-            GoodsWatch(); GrownFirst(); StoneOn();
+            GoodsWatch(); GrownFirst(); StoneOn(); UnloadWatch();
             redNow = 0;
             foreach (var (key, kind, at) in extras.ToList())
             {

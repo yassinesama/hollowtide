@@ -66,12 +66,12 @@ namespace Hollowtide.Headless
             return Math.Max(1, Math.Min(count, (float)Math.PI * splash * splash / each));
         }
 
-        /// <summary>A tower kind's damage a second on a group of this monster kind, on its wood feed (else its first feed).</summary>
-        public static float TowerDps(Tables T, BuildingKind k, EnemyKind e, int count)
+        /// <summary>A tower kind's damage a second on a group of this monster kind, on this feed, else its wood feed (else its first).</summary>
+        public static float TowerDps(Tables T, BuildingKind k, EnemyKind e, int count, int item = -1)
         {
             if (k.FeedByItem == null) return 0;
             int wood = T.Items.Find("wood");
-            var f = wood >= 0 && wood < k.FeedByItem.Length && k.FeedByItem[wood] != null ? k.FeedByItem[wood] : k.FeedByItem.FirstOrDefault(x => x != null);
+            var f = item >= 0 ? k.FeedByItem[item] : wood >= 0 && wood < k.FeedByItem.Length && k.FeedByItem[wood] != null ? k.FeedByItem[wood] : k.FeedByItem.FirstOrDefault(x => x != null);
             if (f == null) return 0;
             if (e.Flies && !k.HitsAir) return 0;
             if (!e.Flies && !k.HitsGround) return 0;
@@ -328,6 +328,19 @@ namespace Hollowtide.Headless
         /// <summary>What a line still has for one more tower of this kind, a minute.</summary>
         float SpareFor(SupplyLine line, BuildingKind tower) => Usable(line, tower) - line.Used;
 
+        /// <summary>The feed a standing tower shoots by now: of the items it holds shots of, the one its row gives the most damage a second; none held: the best its line brings; -1: its counted feed.</summary>
+        int FeedNow(in Building b)
+        {
+            var k = T.Buildings[b.Kind]; if (k.FeedByItem == null || b.Shots == null) return -1;
+            int best = -1; float most = 0;
+            void Try(int i) { var f = k.FeedByItem[i]; if (f != null && f.Damage * f.ShotsPerSecond > most) { most = f.Damage * f.ShotsPerSecond; best = i; } }
+            for (int i = 0; i < k.FeedByItem.Length && i < b.Shots.Length; i++) if (b.Shots[i] > 0 || b.Stock != null && i < b.Stock.Length && b.Stock[i] > 0) Try(i);
+            if (best >= 0) return best;
+            int id = b.Id; var line = LinesOf(sim).FirstOrDefault(l => l.Towers.Contains(id));
+            if (line != null) foreach (int m in line.Makers) if (St.Buildings.TryResolve(m, out int s)) foreach (int i in GoodsOf(sim, St.Buildings.Items[s])) if (Takes(k, i)) Try(i);
+            return best;
+        }
+
         /// <summary>What a standing tower's upgrades multiply its damage a second by.</summary>
         float StepScale(in Building b) => sim.World.TowerDamageScale(b) * sim.World.TowerRateScale(b);
 
@@ -339,7 +352,7 @@ namespace Hollowtide.Headless
             var all = WaveRows(sim, night);
             if (boss >= 0) all.Add(new WaveEntry { Enemy = boss, Count = 1 });
             var shooting = Shooting(NightFloor);
-            return Cover(T, sim.Content.Hero, all, (e, n) => shooting.Select(x => TowerDps(T, T.Buildings[x.b.Kind], e, n) * StepScale(x.b) * x.able * ShotShare(x.b, e, NightFloor)).ToArray(), TowerKinds());
+            return Cover(T, sim.Content.Hero, all, (e, n) => shooting.Select(x => TowerDps(T, T.Buildings[x.b.Kind], e, n, FeedNow(x.b)) * StepScale(x.b) * x.able * ShotShare(x.b, e, NightFloor)).ToArray(), TowerKinds());
         }
 
         /// <summary>The coming night's walking kind with the most life in all (its speed is the walk's); with no wave known, the rows' first walker.</summary>

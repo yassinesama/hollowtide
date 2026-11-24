@@ -713,6 +713,29 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     " + got);
                 return dear > 0 && up >= 4 && !bot.Skipped.Any(l => l.Contains("need:damage: not_enough_stone")) ? null : got;
             }),
+            // Design, 24 Nov: a tower on stone arrows read its wood feed. A standing tower counts by the best feed it holds shots of.
+            ("cover a-tower-counts-by-what-it-holds", set =>
+            {
+                static (float wood, float stone) scene0(ContentSet set)
+                {
+                    var T = FullLine(0).Make(set).Content.Tables; var k = T.Buildings[T.FindBuilding("arrow_tower")];
+                    ShotKind w = k.FeedByItem[T.Items.Find("wood")], s = k.FeedByItem[T.Items.Find("stone_arrow")];
+                    return (w.Damage * w.ShotsPerSecond, s.Damage * s.ShotsPerSecond);
+                }
+                float Of(int woodShots, int stoneShots)
+                {
+                    var scene = FullLine(300); scene.Night1.Add(("runner", 4000));
+                    var sim = scene.Make(set); var T = sim.Content.Tables; int wood = T.Items.Find("wood"), stone = T.Items.Find("stone_arrow");
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                    for (int t = 0; t < 40; t++) sim.Tick();
+                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b) && sim.State.IsTower(sim.State.Buildings.Items[b])) { sim.State.Buildings.Items[b].Shots[wood] = woodShots; sim.State.Buildings.Items[b].Shots[stone] = stoneShots; }
+                    return bot.CoverNight(0).Have;
+                }
+                float w = Of(100, 0), s = Of(0, 100), mixed = Of(50, 50);
+                var rows = scene0(set); float ratio = rows.stone / rows.wood;   // from the rows, no ratio typed here
+                string got = $"wood {w:0.0}, stone arrows {s:0.0}, both held {mixed:0.0}"; Console.WriteLine("     cover: " + got);
+                return Math.Abs(s / w - ratio) < 0.02f * ratio && Math.Abs(mixed - Math.Max(w, s)) < 0.1f ? null : got + $"; the rows say {ratio:0.00}";
+            }),
         };
     }
 }

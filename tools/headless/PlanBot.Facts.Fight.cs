@@ -96,6 +96,7 @@ namespace Hollowtide.Headless
             names.Add(("fire:road:stone-towers", "of those, the ones that have taken it"));
             names.Add(("walls:road:closed", "1 when every live rift's way runs into a standing wall"));
             names.Add(("upgrade:adds", "the damage a second the next step of a standing tower adds tonight, paid from what tonight's towers and the fire's next level leave (0: none)"));
+            AimNames(T, names);
         }
 
         void MeasureTowers(List<(string, string, float)> facts)
@@ -241,6 +242,7 @@ namespace Hollowtide.Headless
             facts.Add(("walls:road:closed", "", roadNow.closed ? 1 : 0));
             if (coverTick == sim.TickCount || stepsAdd < 0) stepsAdd = NextStepAdds();   // with the cover, every 2 s
             facts.Add(("upgrade:adds", "", stepsAdd));
+            MeasureAim(facts);
         }
         void MeasureWallsAndSteps(List<(string, string, float)> facts)
         {

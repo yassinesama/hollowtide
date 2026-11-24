@@ -917,6 +917,27 @@ namespace Hollowtide.Headless
                 int towerAt = did.FindIndex(l => l.Contains("ballista"));
                 return rich.spots > 0 && did.Count > 0 && did[0].Contains("wall to") && towerAt > 0 && f["walls:road:wood"] + f["walls:road:plank"] == 0 && f["walls:road:stone"] > 0 && poor.spots == 0 && !poor.bot.Log.Any(l => l.StartsWith("[need:reinforce]")) && poor.bot.Skipped.Any(l => l.Contains("need:reinforce: not_enough")) ? null : got;
             }),
+            // His order, 24 Nov: per tower kind the brain chooses what it shoots first, from his picks; with nothing scored above zero his pick stands, a
+            // choice scored highest is set on every tower of that kind at night, and back to his pick by day.
+            ("aim the-brain-chooses-per-kind", set =>
+            {
+                (List<string> night, List<string> day, HashSet<string> asked) Of(string? choose)
+                {
+                    var scene = FullLine(0); scene.Night1.Add(("runner", 12));
+                    var sim = scene.Make(set); var asked = new HashSet<string>(); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => { if (c.StartsWith("aim:")) asked.Add(c); return c == choose ? 1 : c.StartsWith("aim:") ? -1 : 0; } });
+                    List<string> Now() => Enumerable.Range(0, sim.State.Buildings.High).Where(s => sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s])).Select(s => sim.FocusOf(sim.State.Buildings.Items[s].Id) ?? "none").ToList();
+                    for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                    for (int t = 0; t < 10 * 20; t++) { bot.Step(); sim.Tick(); }
+                    var night = Now();
+                    for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase == Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                    for (int t = 0; t < 10 * 20; t++) { bot.Step(); sim.Tick(); }
+                    return (night, Now(), asked);
+                }
+                var none = Of(null); var pick = Of("aim:arrow_tower:furthest");
+                string got = $"nothing chosen: night {string.Join(",", none.night)}, day {string.Join(",", none.day)}; furthest chosen: night {string.Join(",", pick.night)}, day {string.Join(",", pick.day)}; asked {none.asked.Count}: {string.Join(" ", none.asked.Take(3))}"; Console.WriteLine("     " + got);
+                return none.night.All(x => x == "ranged") && pick.night.All(x => x == "furthest") && pick.day.All(x => x == "ranged") && none.asked.All(x => x.StartsWith("aim:arrow_tower:")) && none.asked.Count == Sim.FocusWords.Length ? null : got;
+            }),
         };
     }
 }

@@ -1013,7 +1013,7 @@ namespace Hollowtide.Headless
                 if (!St.Buildings.IsAlive(fs) || St.Buildings.Items[fs].Wrecked || !St.IsTower(St.Buildings.Items[fs])) continue;
                 int id = St.Buildings.Items[fs].Id;
                 string k = T.Buildings[St.Buildings.Items[fs].Kind].Name;
-                string? rule = k == "catapult" ? (Knows("counter") ? CounterFocus(k, id) : "boss") : FocusOf.GetValueOrDefault(k);
+                string? rule = AimOf(St.Buildings.Items[fs].Kind) ?? (k == "catapult" ? (Knows("counter") ? CounterFocus(k, id) : "boss") : FocusOf.GetValueOrDefault(k));
                 if (rule == null || (focusRule.TryGetValue(id, out var had) && had == rule)) continue;
                 if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) { focusRule[id] = rule; Did("aim", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {k.Replace('_', ' ')} at ({St.Buildings.Items[fs].Pos.x:0},{St.Buildings.Items[fs].Pos.y:0}) shoots {rule} first"); }
             }

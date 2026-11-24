@@ -393,12 +393,15 @@ def curve_block(path):
     ]
     if by_brain(last, True):
         info.append(brains_chip(last))
-    said = rec.get("reward", "").split(":")[0]
+    pins = d.get("pins", [])
+    said = (pins[-1] if pins else rec).get("reward", "").split(":")[0]
     now = reward.REWARD["version"].split(":")[0]
     if said and said != now:
         info.append((f"Scored with an older reward: {said}", f"The reward list further down is version {now}, which counts for the next run. Scores under two versions cannot be compared.", STOP))
-    pins = d.get("pins")
     if pins:
+        for a, b in zip(pins, pins[1:]):
+            if a["reward"] != b["reward"]:
+                info.append((f'The reward changed at round {b["fromRound"]}', f'Points before it were scored with {a["reward"].split(":")[0]}, from it with {b["reward"].split(":")[0]}. Part of any rise or fall there can come from the change alone.', STOP))
         info.append((f"Versions played: {len(pins)}", "Which versions this run played, from which round. " + " ".join(f'From round {p["fromRound"]}: bot code {p["code"]}, game numbers {p["content"]}, reward {p["reward"].split(":")[0]}, buildings of stage {p["stage"]}.' for p in pins)))
     camp = last.get("campFirst")
     if camp:

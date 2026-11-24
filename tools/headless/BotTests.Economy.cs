@@ -347,6 +347,41 @@ namespace Hollowtide.Headless
                 int mill = Standing(sim, "sawmill").First().id;
                 return PlanBot.LinesOf(sim).Any(l => l.Makers.Contains(mill)) ? "the sawmill counts as a tower line's maker" : null;
             }),
+            // His planks rule: the count reads a plank branch that ends at a tower; the branch is cleared, the log says why.
+            ("optimise wrong-goods-cleared", set =>
+            {
+                var scene = FullLine(300);
+                scene.Grove(new Vec2(24, 8), 4);
+                scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
+                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0));
+                scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
+                var sim = scene.Make(set); var w = sim.World; int plank = sim.Content.Tables.Items.Find("plank");
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 9999, Scorer = (_, _) => 0 });
+                var seen = new PlanBot.WrongGoods(); int routes = 0; bool laid = false;
+                for (int t = 0; t < 170 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick(); seen.Observe(sim);
+                    // as a player would: after 10 s a tower at the end of the sawmill's belt
+                    if (!laid && t > 10 * SimTime.TicksPerSecond) { laid = true; var a = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(17, -6), 0)); var r = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -4.5f) })); if (!a.Ok || !r.Ok) return $"the scene is wrong: {a.Reason} {r.Reason}"; }
+                    routes = Math.Max(routes, PlanBot.WrongRoutes(sim).Count);
+                }
+                if (routes == 0) return "a sawmill's belt into a tower is no wrong route";
+                if (PlanBot.WrongRoutes(sim).Count > 0) return $"{PlanBot.WrongRoutes(sim).Count} wrong routes still stand; " + string.Join("; ", bot.Log.TakeLast(3));
+                return bot.Log.Any(l => l.StartsWith("[red]") && l.Contains("wrong item on its branch (plank)")) ? null : "the log does not say why";
+            }),
+            ("facts wrong-goods-counted", set =>
+            {
+                var scene = FullLine(300);
+                scene.Grove(new Vec2(24, 8), 4);
+                scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
+                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(17, -6), 0));
+                scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
+                scene.Belts.Add(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -4.5f) });
+                var sim = scene.Make(set); var seen = new PlanBot.WrongGoods(); var fine = new PlanBot.WrongGoods(); var ok = FullLine(300).Make(set);
+                for (int t = 0; t < 120 * SimTime.TicksPerSecond; t++) { sim.Tick(); seen.Observe(sim); ok.Tick(); fine.Observe(ok); }
+                if (fine.Entered.Count > 0) return "wood on its way to arrow towers is counted: " + fine.First;
+                return seen.Entered.GetValueOrDefault("plank") > 0 && seen.First != "" ? null : "no plank counted on a plank belt that ends at a tower";
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

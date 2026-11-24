@@ -116,7 +116,7 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>Where the goods on this belt cell still go: a tower takes from it or from a belt or junction after it, the fire does.</summary>
-        (bool tower, bool fire) Downstream(int start)
+        (bool tower, bool fire) Downstream(int start, HashSet<int>? towers = null)
         {
             var w = sim.World; bool tower = false, fire = false;
             var seen = new HashSet<int>(); var queue = new Queue<int>();
@@ -128,7 +128,7 @@ namespace Hollowtide.Headless
                 if (bo >= 0)
                 {
                     var role = T.Buildings[w.Buildings.items[bo].Kind].Role;
-                    if (role == BuildingRole.Tower) tower = true;   // a tower takes from a belt running past its side too (rules 23)
+                    if (role == BuildingRole.Tower) { tower = true; towers?.Add(bo); }   // a tower takes from a belt running past its side too (rules 23)
                     else if (runsIn && w.Buildings.items[bo].Id == St.Hearthfire.Id) fire = true;
                     else if (runsIn && role == BuildingRole.Merge && seen.Add(n)) queue.Enqueue(n);
                     return;
@@ -158,6 +158,7 @@ namespace Hollowtide.Headless
         int redNow;
         void RedWatch()
         {
+            GoodsWatch();
             redNow = 0;
             foreach (var (key, kind, at) in extras.ToList())
             {
@@ -170,7 +171,7 @@ namespace Hollowtide.Headless
                 if (sec < plan.RedSeconds) continue;
                 if (!r.cured) { RedCure(id, b); red[id] = (r.since, true); continue; }
                 if (sec < 2 * plan.RedSeconds || St.Clock.Phase != Phase.Day) continue;
-                string what = $"red {sec} s: {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}), {RedWhy(why)}";
+                string what = $"red {sec} s: {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}), {(WrongItemBefore(sim, id) is int wrong && wrong >= 0 ? $"wrong item on its branch ({T.Items[wrong]})" : RedWhy(why))}";
                 if (!sim.Apply(new Remove(id)).Ok) continue;
                 TakenDown++; red.Remove(id); redNow--; extras.RemoveAll(x => x.key == key); ids.Remove(key);
                 Did("red", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s taken down, {what}");

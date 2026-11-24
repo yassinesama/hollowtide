@@ -39,7 +39,7 @@ namespace Hollowtide.Headless
         /// tiles its goods run along (his film game: volley towers on a plank belt, empty all night, planks standing still before them).
         /// </summary>
         static bool GoodsNoTowerShoots(Tables T, BuildingKind k) => k.Role == BuildingRole.Refiner && k.Recipes.Length > 0
-            && !k.Recipes.SelectMany(r => r.Out).Any(o => Enumerable.Range(0, T.Buildings.Count).Any(i => T.Buildings[i].Role == BuildingRole.Tower && T.Buildings[i].FeedByItem is var f && f != null && o < f.Length && f[o] != null));
+            && !k.Recipes.SelectMany(r => r.Out).Any(o => Enumerable.Range(0, T.Buildings.Count).Any(i => T.Buildings[i].Role == BuildingRole.Tower && Takes(T.Buildings[i], o)));
 
         /// <summary>Items a minute a tower row uses while it shoots, on its wood feed (else its first feed).</summary>
         public static float UsesPerMinute(Tables T, BuildingKind k)
@@ -61,6 +61,7 @@ namespace Hollowtide.Headless
             float radius = campKind >= 0 ? T.Buildings[campKind].WorkRadius : 0;
             var js = new List<int>(); var cells = new List<int>();
             var rates = new List<ItemRate>();
+            var gives = new Dictionary<int, float>();
             var foreignCells = new HashSet<int>(); var foreignJunctions = new HashSet<int>();   // where goods no tower shoots run
             for (int s = 0; s < w.Buildings.High; s++)
             {
@@ -89,7 +90,7 @@ namespace Hollowtide.Headless
                 bool counted = b.ShotBuckets != null && rates.Any(r => r.MadePerMinute > 0 || r.NeededPerMinute > 0 || r.RatedMadePerMinute > 0);
                 float row = GivesPerMinute(T.Buildings[b.Kind]);
                 bool dead = counted && b.ShotBuckets != null && made < 0.25f * row && sim.State.Clock.Tick > 60 * SimTime.TicksPerSecond;
-                line.Makers.Add(b.Id); line.Given += thin || dead ? 0 : row;
+                line.Makers.Add(b.Id); line.Given += thin || dead ? 0 : row; gives[b.Id] = thin || dead ? 0 : row;
                 foreach (int c in cells) if (!cellLine.ContainsKey(c)) { cellLine[c] = line; line.Cells.Add(c); }
                 foreach (int j in js) if (!line.Junctions.Contains(j)) line.Junctions.Add(j);
             }
@@ -110,6 +111,12 @@ namespace Hollowtide.Headless
                     line.Towers.Add(b.Id); line.Used += UsesPerMinute(T, T.Buildings[b.Kind]);
                     break;
                 }
+            }
+            // a maker whose goods none of the line's towers takes gives that line nothing
+            foreach (var line in lines.Where(l => l.Towers.Count > 0))
+            {
+                var rows = line.Towers.Select(t => w.Buildings.TryResolve(t, out int x) ? T.Buildings[w.Buildings.items[x].Kind] : null).Where(k => k != null).ToList();
+                line.Given = line.Makers.Sum(m => w.Buildings.TryResolve(m, out int x) && GoodsOf(sim, w.Buildings.items[x]).ToList() is var g && (g.Count == 0 || g.Any(i => rows.Any(k => Takes(k!, i)))) ? gives[m] : 0);
             }
             // taken out last: a tower already on such a tile still counts in what its line's towers use
             foreach (var line in lines) { line.Cells.RemoveAll(foreignCells.Contains); line.Junctions.RemoveAll(foreignJunctions.Contains); }
@@ -300,7 +307,7 @@ namespace Hollowtide.Headless
                 if (rb.Ok && sim.Apply(new PlaceBelt(new List<Vec2>(rb.Points))).Ok) { Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the maker at ({at.x:0},{at.y:0}) belted to the fire"); return true; }
             }
             foreach (var line in LinesOf(sim).Where(l => !l.Makers.Contains(maker)))
-                foreach (int jid in line.Junctions.Where(j => w.Buildings.TryResolve(j, out int x) && (!baseOnly || !Downstream(w.Grid.CellOf(w.Buildings.items[x].Pos)).tower) && Vec2.Dist(w.Buildings.items[x].Pos, at) <= JoinReach)
+                foreach (int jid in line.Junctions.Where(j => w.Buildings.TryResolve(j, out int x) && (!baseOnly || !Downstream(w.Grid.CellOf(w.Buildings.items[x].Pos)).tower) && !LeadsWrong(maker, w.Grid.CellOf(w.Buildings.items[x].Pos)) && Vec2.Dist(w.Buildings.items[x].Pos, at) <= JoinReach)
                                                   .OrderBy(j => w.Buildings.TryResolve(j, out int x) ? Vec2.Dist(w.Buildings.items[x].Pos, at) : 999))
                 {
                     var r = sim.RouteBelt(maker, jid);
@@ -360,7 +367,7 @@ namespace Hollowtide.Headless
                 var w = sim.World; var grid = w.Grid; var cat = St.Buildings.Items[cs].Pos;
                 // a junction the line already has first (the overflow by the fire, a tower's): no new one to place
                 bool joined = false;
-                foreach (int jid in line.Junctions.Where(j => St.Buildings.TryResolve(j, out _)).OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, cat) : 999))
+                foreach (int jid in line.Junctions.Where(j => St.Buildings.TryResolve(j, out int x) && !LeadsWrong(camp, grid.CellOf(St.Buildings.Items[x].Pos))).OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, cat) : 999))
                 {
                     var r0 = sim.RouteBelt(camp, jid);
                     if (!r0.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r0.Points))).Ok) continue;
@@ -373,7 +380,7 @@ namespace Hollowtide.Headless
                 // a new junction on the line only once a camp (each one tried and not taken back adds a junction to the line for good)
                 if (!newJunctionFor.Add(key)) { if (sim.TickCount % (60 * SimTime.TicksPerSecond) == 0) Blocked(concept, $"the camp at ({cat.x:0},{cat.y:0}) finds no way onto its line"); continue; }
                 var set = new HashSet<int>(line.Cells);
-                foreach (int cell in line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set)).OrderBy(c => Vec2.Dist(grid.CellCentre(c), cat)).Take(8))
+                foreach (int cell in line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set) && !LeadsWrong(camp, c)).OrderBy(c => Vec2.Dist(grid.CellCentre(c), cat)).Take(8))
                 {
                     var at = grid.CellCentre(cell);
                     var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));

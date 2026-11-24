@@ -44,6 +44,22 @@
     "pile:plank"
    ],
    "hidden": false
+  },
+  {
+   "choicesStartingWith": "hero:behind",
+   "what": "the hero goes behind a big monster that lets more damage through from behind (the hero session's need, ed7ef618): it reads only what the big one lets through, his life, what is near him and the fire, and the time to night",
+   "inputsStartingWith": [
+    "always",
+    "to night",
+    "hero:big:lets",
+    "hero:hp-missing",
+    "hero:nearest-to-fire",
+    "hero:to-nearest",
+    "hero:in-sword",
+    "hero:in-bow",
+    "hero:past-wall"
+   ],
+   "hidden": false
   }
  ]
 }

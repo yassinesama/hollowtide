@@ -938,6 +938,34 @@ namespace Hollowtide.Headless
                 string got = $"nothing chosen: night {string.Join(",", none.night)}, day {string.Join(",", none.day)}; furthest chosen: night {string.Join(",", pick.night)}, day {string.Join(",", pick.day)}; asked {none.asked.Count}: {string.Join(" ", none.asked.Take(3))}"; Console.WriteLine("     " + got);
                 return none.night.All(x => x == "ranged") && pick.night.All(x => x == "furthest") && pick.day.All(x => x == "ranged") && none.asked.All(x => x.StartsWith("aim:arrow_tower:")) && none.asked.Count == Sim.FocusWords.Length ? null : got;
             }),
+            // Design, 24 Nov: night 8 sends two bosses and the cover added one, in the first window, with nothing of what they spawn. Every boss comes as a
+            // row at its own time with what its row spawns; the ox's need stands beside the crowd's, it does not take its place.
+            ("cover every-boss-and-what-it-spawns", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                for (int t = 0; t < 40; t++) sim.Tick();
+                var T = sim.Content.Tables; int arrow = T.FindBuilding("arrow_tower"); var kinds = new List<int> { arrow, T.FindBuilding("volley_tower"), T.FindBuilding("ballista_mast") };
+                float Walk(EnemyKind e) => T.Buildings[arrow].Range / Math.Max(0.2f, e.Speed);
+                PlanBot.Coverage Of(int night, bool bosses)
+                {
+                    var rows = PlanBot.WaveRows(sim, night); var slow = PlanBot.BossRows(sim, night, Walk);
+                    if (bosses) rows.AddRange(slow.Keys);
+                    return PlanBot.Cover(T, sim.Content.Hero, rows, Enumerable.Repeat(arrow, 8).ToList(), kinds, PlanBot.NightFloor, Walk, bosses ? slow : null);
+                }
+                var listed = new List<(int enemy, string rift, float hpScale)>();
+                var bad = new List<string>(); var said = new List<string>();
+                foreach (int night in new[] { 6, 8 })
+                {
+                    sim.BossesOf(night, listed); var slow = PlanBot.BossRows(sim, night, Walk); var with = Of(night, true); var without = Of(night, false);
+                    said.Add($"night {night}: bosses {string.Join(",", listed.Select(b => T.Enemies[b.enemy].Name))}, rows {string.Join(", ", slow.Select(x => $"{x.Key.Count} {T.Enemies[x.Key.Enemy].Name} at {x.Key.DelaySeconds:0} s for {x.Value.seconds:0} s"))}; need {without.Need:0} to {with.Need:0}, blast {without.ByKind["blast"].need:0} to {with.ByKind["blast"].need:0}, single {without.ByKind["single"].need:0} to {with.ByKind["single"].need:0}");
+                    if (with.Need <= without.Need) bad.Add($"night {night} needs {with.Need:0} with its bosses, {without.Need:0} without");
+                    if (with.ByKind["blast"].gap < without.ByKind["blast"].gap) bad.Add($"night {night}: the crowd's gap fell");
+                    foreach (var b in listed) if (!slow.Keys.Any(r => r.Enemy == b.enemy)) bad.Add(T.Enemies[b.enemy].Name + " not counted");
+                    foreach (var b in listed) if (T.Enemies[b.enemy].SpawnsKind >= 0 && !slow.Keys.Any(r => r.Enemy == T.Enemies[b.enemy].SpawnsKind)) bad.Add("what " + T.Enemies[b.enemy].Name + " spawns is not counted");
+                }
+                Console.WriteLine("     cover: " + string.Join("; ", said));
+                return bad.Count == 0 ? null : string.Join("; ", bad) + " / " + string.Join("; ", said);
+            }),
         };
     }
 }

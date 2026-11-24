@@ -261,8 +261,26 @@ namespace Hollowtide.Headless
         /// takes only what the towers left.
         /// </summary>
         readonly HashSet<string> sharedMills = new HashSet<string>();
+        /// <summary>
+        /// A sawmill's junction shares its wood evenly with the fire, so it ran on a trickle (probe, abbey: 3 camps, the sawmill out of wood
+        /// 109 s of a day). Once a plank is in the pile the junction becomes an overflow facing the sawmill: it is fed first, the fire gets the rest.
+        /// </summary>
+        readonly List<(Vec2 at, int rot, string key)> millJunctions = new List<(Vec2, int, string)>();
+        void MillFirst()
+        {
+            for (int i = millJunctions.Count - 1; i >= 0; i--)
+            {
+                var (at, rot, key) = millJunctions[i];
+                if (!ids.TryGetValue(key, out int id) || !St.Buildings.TryResolve(id, out int s) || St.Buildings.Items[s].Rising || T.FindBuilding("belt_overflow") < 0 || Barred("belt_overflow")) continue;
+                var r = sim.Apply(new PlaceBuilding("belt_overflow", at, rot));
+                if (!r.Ok) { if (!(r.Reason ?? "").StartsWith("not_enough")) { Blocked("need:planks", "the sawmill's overflow: " + r.Reason); millJunctions.RemoveAt(i); } continue; }
+                Did("overflow", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the junction at ({at.x:0.#},{at.y:0.#}) feeds the sawmill first");
+                millJunctions.RemoveAt(i);
+            }
+        }
         void MillWatch()
         {
+            MillFirst();
             foreach (string key in sharedMills)
             {
                 if (!ids.TryGetValue(key, out int id) || !St.Buildings.TryResolve(id, out int s) || St.Buildings.Items[s].Rising || St.Buildings.Items[s].Wrecked) continue;
@@ -350,7 +368,7 @@ namespace Hollowtide.Headless
                 var pb = branch.Count == 1 ? sim.Apply(new PlaceBeltPiece(branch[0], side.y > 0.5f ? 0 : side.x > 0.5f ? 1 : side.y < -0.5f ? 2 : 3)) : sim.Apply(new PlaceBelt(branch));
                 if (!pb.Ok) Blocked(need, "the branch to the sawmill: " + pb.Reason);
                 string key = need + "#" + extras.Count;
-                extras.Add((key, "sawmill", p)); if (shared) sharedMills.Add(key);
+                extras.Add((key, "sawmill", p)); if (shared) sharedMills.Add(key); else { var fs = branch[0] - at; millJunctions.Add((at, fs.x > 0.5f ? 270 : fs.x < -0.5f ? 90 : fs.y > 0.5f ? 180 : 0, key)); }
                 if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
                 Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a sawmill at ({p.x:0.#},{p.y:0.#}) on the belt {(shared ? "that also feeds towers, paused while they need wood" : "to the base")} (junction at ({at.x:0.#},{at.y:0.#}), branch to ({branch[^1].x:0.#},{branch[^1].y:0.#}))");
                 return;

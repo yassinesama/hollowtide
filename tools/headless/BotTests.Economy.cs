@@ -306,6 +306,22 @@ namespace Hollowtide.Headless
                 var far = PlanBot.LinesOf(sim).SelectMany(l => l.Cells).Select(c => sim.World.Grid.CellCentre(c)).Where(c => Vec2.Dist(c, new Vec2(2.5f, -18)) <= 16 && c.y < -12 && !(Math.Abs(c.x + 4.5f) < 0.6f)).ToList();
                 return far.Count >= 3 ? null : $"{far.Count} new tiles near the wall: " + string.Join("; ", bot.Log.TakeLast(3));
             }),
+            // Learner's trace, round 60: the sawmill out of wood 109 s of day 2 while the fire took half of what its junction saw. A whole abbey day 2.
+            ("need:planks mill-fed-first-all-day-2", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var order = new Dictionary<string, double> { ["need:income"] = 6, ["need:planks"] = 5, ["need:damage"] = 4, ["need:supply"] = 3, ["hero:gather"] = 1 };
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => order.GetValueOrDefault(c) }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                int dry = 0, day = 0;
+                for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2 && sim.State.Clock.Phase == Phase.Dusk); t++)
+                {
+                    bot.Step(); bot.Credit.Observe(sim.Tick());
+                    if (t % 20 != 0 || sim.State.Clock.Day < 2 || sim.State.Clock.Phase != Phase.Day) continue;
+                    foreach (var m in Standing(sim, "sawmill")) if (sim.World.Buildings.TryResolve(m.id, out int x)) { day++; if (sim.World.Buildings.items[x].Stall == StallReason.NoInput) dry++; }
+                }
+                return day > 60 && dry * 10 <= day ? null : $"the sawmill had no wood {dry} of {day} s of day 2";
+            }),
             // His "a sawmill that stands and gets no wood": it says so and mill:dry counts.
             ("need:planks dry-mill-says-so", set =>
             {

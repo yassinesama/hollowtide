@@ -179,7 +179,9 @@ namespace Hollowtide.UI
             var rhead = UiKit.Label("head", replays, "Replays", 30, UiKit.Gold, TextAnchor.MiddleCenter, true);
             rhead.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(600, 44));
             replayRows = UiKit.Rect("rows", replays);
-            replayRows.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -92), new Vector2(1100, 680));
+            // The rows fill the card's width and stop above Back, so a small screen neither cuts a row nor hides one under Back.
+            replayRows.anchorMin = new Vector2(0.06f, 0.04f); replayRows.anchorMax = new Vector2(0.94f, 0.97f);
+            replayRows.offsetMin = new Vector2(0, 100); replayRows.offsetMax = new Vector2(0, -92);
             // The rows scroll (mouse wheel or drag) when the groups run past the card.
             var vpImg = UiKit.Image("viewport", replayRows, new Color(0, 0, 0, 0.01f));
             vpImg.raycastTarget = true;
@@ -318,7 +320,7 @@ namespace Hollowtide.UI
             // Each game reads apart (13 Nov, Yassine): "yassine, valley, seed 14", the night reached, the why line;
             // playable first, a heading per bot and map, the greyed ones at the bottom. Three columns, scrolls past the card.
             var rows = ReplayPlan.ListRows(list.ConvertAll(e => new ReplayPlan.Game { id = e.id, personality = e.personality, map = e.map, reached = e.reached, why = e.why, playable = e.playable, notPlayable = e.notPlayable }));
-            const float h = 30f, hh = 28f, gap = 2f;
+            const float h = ReplayPlan.RowHeight, hh = 28f, gap = 2f;
             float y = 0f;
             for (int i = 0; i < rows.Count; i++)
             {
@@ -327,7 +329,9 @@ namespace Hollowtide.UI
                 {
                     if (i > 0) y += 8f;
                     var head = UiKit.Label("group " + i, replayContent, r.title, 17, r.playable ? UiKit.Gold : UiKit.TextDim, TextAnchor.MiddleLeft, true);
-                    head.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(8, -y), new Vector2(1080, hh));
+                    head.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(8, -y), new Vector2(-16, hh));
+                    head.horizontalOverflow = HorizontalWrapMode.Wrap; head.resizeTextForBestFit = true;
+                    head.resizeTextMinSize = ReplayPlan.RowTextMin; head.resizeTextMaxSize = 17;
                     replayLines.Add(head.gameObject);
                     y += hh + gap;
                     continue;
@@ -335,18 +339,21 @@ namespace Hollowtide.UI
                 string id = r.id;
                 var b = UiKit.Button("replay " + id, replayContent, "", 15, () => PickReplay(id));
                 b.interactable = r.playable;
-                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -y), new Vector2(1096, h));
+                b.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, -y), new Vector2(0, h));
                 var own = b.GetComponentInChildren<Text>(); if (own != null) own.enabled = false;
                 Color main = r.playable ? UiKit.Text : UiKit.TextDim;
-                void Col(string name, string words, float x, float w, Color c, bool bold)
+                void Col(int col, string words, Color c, bool bold)
                 {
-                    var t = UiKit.Label(name, b.transform, words, 15, c, TextAnchor.MiddleLeft, bold);
+                    var t = UiKit.Label("col " + col, b.transform, words, ReplayPlan.RowText, c, TextAnchor.MiddleLeft, bold);
                     t.raycastTarget = false;
-                    t.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(x, 0), new Vector2(w, 0));
+                    t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
+                    t.resizeTextForBestFit = true; t.resizeTextMinSize = ReplayPlan.RowTextMin; t.resizeTextMaxSize = ReplayPlan.RowText;
+                    var (from, to) = ReplayPlan.Columns[col];
+                    t.rectTransform.Place(new Vector2(from, 0), new Vector2(to, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
                 }
-                Col("title", r.title, 24, 330, main, r.playable);
-                Col("reached", r.reached, 360, 300, main, false);
-                Col("why", r.why, 670, 420, r.playable ? UiKit.Gold : UiKit.TextDim, false);
+                Col(0, r.title, main, r.playable);
+                Col(1, r.reached, main, false);
+                Col(2, r.why, r.playable ? UiKit.Gold : UiKit.TextDim, false);
                 replayLines.Add(b.gameObject);
                 y += h + gap;
             }

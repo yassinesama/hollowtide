@@ -87,7 +87,25 @@ namespace Hollowtide.UI
             return seed >= 0 ? who + ", " + map + ", seed " + seed : who + ", " + map + ", " + e.id;
         }
 
+        // The reached line without the bot and map the title already names ("Blank none, abbey, lost night 6" reads "lost night 6"),
+        // so a row reads one name (24 Nov, his iPhone sideways).
+        public static string Reached(Game e)
+        {
+            string who = string.IsNullOrEmpty(e.personality) ? "bot" : e.personality;
+            return After(After(e.reached ?? "", who + ", "), (e.map ?? "") + ", ");
+        }
+
+        static string After(string s, string lead) =>
+            lead.Length > 2 && s.Length > lead.Length && s.StartsWith(lead, System.StringComparison.Ordinal) ? s.Substring(lead.Length) : s;
+
         static string Group(Game e) => (string.IsNullOrEmpty(e.personality) ? "bot" : e.personality) + " on " + (string.IsNullOrEmpty(e.map) ? "?" : e.map);
+
+        // A row's three columns (title, reached, why) as shares of the row's width, so they never run into each other at any
+        // screen size (24 Nov, his iPhone sideways: long names ran over the next column). A text wraps and shrinks inside its own
+        // column, from RowText down to RowTextMin, in a row RowHeight tall (two lines fit).
+        public static readonly (float from, float to)[] Columns = { (0.02f, 0.36f), (0.37f, 0.62f), (0.63f, 0.99f) };
+        public const float RowHeight = 36f;
+        public const int RowText = 15, RowTextMin = 9;
 
         public const string OldBuildHead = "Made on an older build: cannot replay";
         // A film this build cannot read (23 Nov, design): a short plain line on its greyed row, never the reader's own error text.
@@ -113,7 +131,7 @@ namespace Hollowtide.UI
                 if (g.playable && gr != group) { group = gr; rows.Add(new Row { heading = true, title = gr }); }
                 rows.Add(new Row
                 {
-                    id = g.id, playable = g.playable, title = Title(g), reached = g.reached ?? "",
+                    id = g.id, playable = g.playable, title = Title(g), reached = Reached(g),
                     why = g.playable ? (g.why ?? "") : (g.notPlayable ?? "cannot replay on this build"),
                 });
             }

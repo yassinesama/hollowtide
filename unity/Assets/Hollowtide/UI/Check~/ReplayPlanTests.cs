@@ -75,6 +75,26 @@ namespace Hollowtide.UI.Check
             Assert.Equal("Recorded by an older version of the game", row.why);
         }
 
+        // 24 Nov, his iPhone sideways: a long name ran over the next column. Columns are shares of the row and never touch.
+        [Fact]
+        public void A_rows_columns_stay_apart_inside_the_row()
+        {
+            var c = ReplayPlan.Columns;
+            Assert.Equal(3, c.Length);
+            Assert.True(c[0].from >= 0f && c[c.Length - 1].to <= 1f);
+            for (int i = 0; i < c.Length; i++) Assert.True(c[i].from < c[i].to);
+            for (int i = 1; i < c.Length; i++) Assert.True(c[i - 1].to < c[i].from);
+            Assert.True(ReplayPlan.RowTextMin * 2 <= ReplayPlan.RowHeight);   // two lines of the smallest text fit
+        }
+
+        [Theory]
+        [InlineData("Blank none", "abbey", "Blank none, abbey, lost night 6", "lost night 6")]
+        [InlineData("Average bot", "abbey", "Average bot, abbey, lost night 1", "lost night 1")]
+        [InlineData("yassine", "valley", "night 4, Hearthfire lost", "night 4, Hearthfire lost")]
+        [InlineData("yassine", "", "yassine, lost night 2", "lost night 2")]
+        public void The_reached_line_does_not_repeat_the_name(string who, string map, string reached, string shown) =>
+            Assert.Equal(shown, ReplayPlan.Reached(new ReplayPlan.Game { personality = who, map = map, reached = reached }));
+
         [Fact]
         public void The_end_names_both_ways_out()
         {

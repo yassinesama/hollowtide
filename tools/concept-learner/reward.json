@@ -521,7 +521,7 @@
     "need:walls",
     "need:upgrade"
    ],
-   "note": "Read from the fight session's facts as the night starts (fire:tonight:need above zero means fire comes). Nothing on a night without fire. Pays nothing until the fight session's facts give the two tower counts behind the share (asked 24 Nov).",
+   "note": "Read from the fight session's facts as the night starts (fire:tonight:need above zero means fire comes). Nothing on a night without fire. The tower counts are the fight session's fire:road:towers and fire:road:stone-towers (42ddbaff); on an older pin without them it pays nothing.",
    "inDrill": false
   },
   {
@@ -542,7 +542,7 @@
     "need:walls",
     "need:upgrade"
    ],
-   "note": "Read from the fight session's facts as the night starts (fire:next:need above zero). Pays nothing until the fight session's facts give the two tower counts behind the share (asked 24 Nov).",
+   "note": "Read from the fight session's facts as the night starts (fire:next:need above zero). The tower counts are the fight session's fire:road:towers and fire:road:stone-towers (42ddbaff); on an older pin without them it pays nothing.",
    "inDrill": false
   },
   {

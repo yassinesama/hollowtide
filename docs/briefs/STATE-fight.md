@@ -132,3 +132,6 @@ Rebuild bound (mkpay.py, 0028e29a): a tower that dealt nothing since it last sto
 LANDED 06ec31da: the rebuild bound (237 to 238 nights held of 31 games to night 8, full game 125 to 126, towers put back 3172 to 992). Next: domes in Cover (catapult: open share from crack seconds and rate, rows only), then the catapult chain with belts (PlanTowerLane) and bots.
 
 REVERTED 86918d84: 06ec31da cost games beside a7b5807e (bots: night 8 held 12 and 12 of 16 with it, 16 and 13 without; round 91 brain, 78d51691). My guard stood on 0028e29a and never had the camps. Rule from design: a guard says its base commit, and from now the newest landed one. Rerun on e9f7582f (pins with wout, s5.sh, round 91 night 8 start brain); back only if it holds. Then domes.
+
+Rebuild bound rerun on e9f7582f, round 91 brain, seeds 1-16, nights to 8, different games: 213 to 209 nights held of 27 (towers alone 104 to 100, hero fighting 109 to 109). Stays out (bots' finding repeats).
+Seed 4 day 8 (round 91): spots:damage 0 because no spot beside a line reaches the hold and no line can grow (forest, rock), 1,400 wood unspent. Fix in work (mkfall.py): the best spot that shoots the road. Domes in Cover (mkdome.py) green on 2e88f30b, lands after.

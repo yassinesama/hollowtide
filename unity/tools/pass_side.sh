@@ -83,6 +83,9 @@ if grep -q "Scripts have compiler errors" "$ROOT/unity/Logs/build-mac-side.log";
 fi
 [ -f "$APP/Contents/MacOS/Hollowtide" ] || { echo "no app built, see unity/Logs/build-mac-side.log"; exit 1; }
 [ "$APP/Contents/MacOS/Hollowtide" -nt "$START" ] || { echo "the app is older than this run: not built by it, see unity/Logs/build-mac-side.log"; exit 1; }
+# 23 Nov (the 21:11 swap was labelled with the HEAD of the moment, a rules commit that landed during the build): the app carries what it
+# was built from, read by last_good.sh for its "sources" label.
+echo "rules $(cat "$ROOT/unity/Assets/Hollowtide/Bridge/Sim/SYNCED_FROM" 2>/dev/null), content ${CH:-given}" > "$APP/Contents/built-from.txt"
 echo "built: $APP"
 if his_game; then echo "pass side: his game is open: built, not proven (no smoke, no scenes until it is closed)"; [ -n "${ALLOW_BESIDE_GAME:-}" ] && exit 76; exit 75; fi
 python3 -I "$ROOT/unity/tools/mac_smoke.py" --quick "$APP"; smoke=$?

@@ -77,6 +77,27 @@
    "weight": -2.0,
    "whenItExists": true,
    "why": "the more of the next night's fire is already covered by what stands on the road, the less the need (the share reads 1 when covered or when no fire comes, so the need sleeps on nights without fire)"
+  },
+  {
+   "need": "aim:ballista_mast:strongest",
+   "part": "always",
+   "weight": 0.6,
+   "whenItExists": true,
+   "why": "his pick: the ballista shoots the strongest first (24 Nov). The other focuses of the kind start at the common 0.2, so his pick is the top choice until training finds better"
+  },
+  {
+   "need": "aim:arrow_tower:ranged",
+   "part": "always",
+   "weight": 0.6,
+   "whenItExists": true,
+   "why": "his pick: the arrow tower shoots the ranged monsters first (24 Nov). The other focuses of the kind start at the common 0.2, so his pick is the top choice until training finds better"
+  },
+  {
+   "need": "aim:volley_tower:lowest_hp",
+   "part": "always",
+   "weight": 0.6,
+   "whenItExists": true,
+   "why": "his pick: the volley tower shoots the lowest life first (24 Nov). The other focuses of the kind start at the common 0.2, so his pick is the top choice until training finds better"
   }
  ],
  "hero": "extra"

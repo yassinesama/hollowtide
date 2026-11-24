@@ -60,6 +60,15 @@
     "hero:past-wall"
    ],
    "hidden": false
+  },
+  {
+   "choicesStartingWith": "aim:",
+   "what": "what a tower kind shoots first (the fight session's aim choices, his order on tower focus of 24 Nov): each reads only the facts of its own kind's reach (how many are in reach, their classes, the share under half life, the strongest) and nothing else",
+   "inputsStartingWith": [
+    "always",
+    "aim:{2}:"
+   ],
+   "hidden": false
   }
  ]
 }

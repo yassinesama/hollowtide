@@ -41,6 +41,8 @@ namespace Hollowtide.ConceptLearner
             public JArray Leans = new JArray();
             /// <summary>The shrinking floor (floor.json, a trial): the round the stage began at (-1: never used), what the stage was (reward version and nights), and per choice the round its floor was last set back.</summary>
             public int FloorFrom = -1; public string FloorKey; public JObject FloorFromByChoice = new JObject();
+            /// <summary>All nudges and their floor times this (1 at the start; halved at each rollback: mode halve).</summary>
+            public double NudgeScale = 1;
 
             public static State Load(PlanBot.Plan basePlan)
             {
@@ -61,6 +63,7 @@ namespace Hollowtide.ConceptLearner
                 // and a weight a mask has opened again must be able to move: it was saved with no nudge while closed
                 var st0 = Policy.StartSpread();
                 for (int i = 0; i < op.Length; i++) if (op[i] && s.Spread[i] <= 0) s.Spread[i] = st0[i];
+                s.NudgeScale = (double?)j["nudgeScale"] ?? 1;
                 s.FloorFrom = (int?)j["floorFrom"] ?? -1; s.FloorKey = (string)j["floorKey"]; s.FloorFromByChoice = (JObject)j["floorFromByChoice"] ?? new JObject();
                 return s;
             }
@@ -73,7 +76,7 @@ namespace Hollowtide.ConceptLearner
                     ["generation"] = Generation, ["best"] = Best, ["games"] = Games, ["seconds"] = Math.Round(Seconds, 1),
                     ["mean"] = new Policy(Mean).Json(), ["spread"] = new Policy(Spread).Json(),
                     ["bestPolicy"] = BestW == null ? null : new Policy(BestW).Json(), ["history"] = History, ["leans"] = Leans,
-                    ["floorFrom"] = FloorFrom, ["floorKey"] = FloorKey, ["floorFromByChoice"] = FloorFromByChoice,
+                    ["nudgeScale"] = NudgeScale, ["floorFrom"] = FloorFrom, ["floorKey"] = FloorKey, ["floorFromByChoice"] = FloorFromByChoice,
                 };
                 File.WriteAllText(StateFile + ".tmp", o.ToString());
                 File.Move(StateFile + ".tmp", StateFile, true);
@@ -174,6 +177,21 @@ namespace Hollowtide.ConceptLearner
             return 0;
         }
 
+        /// <summary>
+        /// halve --state name: after a rollback (design, 24 Nov: a centre that loses nights at a test point is not kept; the accepted one
+        /// is put back and the nudges are halved): every nudge size and the floor under it times one half, recorded in the weights file.
+        /// </summary>
+        public static int Halve(Dictionary<string, string> a)
+        {
+            var st = State.Load(Games.BasePlan());
+            for (int i = 0; i < st.Spread.Length; i++) st.Spread[i] *= 0.5;
+            st.NudgeScale *= 0.5;
+            st.Leans.Add(new JObject { ["id"] = $"nudges-halved-{st.Leans.Count(l => ((string)l["id"]).StartsWith("nudges-halved")) + 1}", ["kind"] = "a rollback: every nudge size and its floor halved", ["atRound"] = st.Generation, ["nudgeScale"] = st.NudgeScale });
+            st.Save();
+            Console.WriteLine($"halve: every nudge size halved at round {st.Generation}; the nudges now stand at {st.NudgeScale:0.###} of the recipe's size");
+            return 0;
+        }
+
         public static int Run(string content, Dictionary<string, string> a)
         {
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));
@@ -192,11 +210,21 @@ namespace Hollowtide.ConceptLearner
             {
                 steps = FloorSteps(floorFile);
                 string key = $"{Games.RewardVersion} | nights {nights}";
-                if (st.FloorKey != key) { st.FloorKey = key; st.FloorFrom = a.TryGetValue("floor-from", out string ff) && st.FloorFrom < 0 ? int.Parse(ff) : st.Generation; st.FloorFromByChoice = new JObject(); }
+                if (st.FloorKey != key)
+                {
+                    st.FloorKey = key; st.FloorFrom = a.TryGetValue("floor-from", out string ff) && st.FloorFrom < 0 ? int.Parse(ff) : st.Generation; st.FloorFromByChoice = new JObject();
+                    // the stage begins: every nudge starts at the floor's first step at most, the widened choices too (design, 24 Nov:
+                    // "the widened choices at the same small size"), so no group of weights is nudged three times harder than the rest
+                    for (int i = 0; i < st.Spread.Length; i++) st.Spread[i] = Math.Min(st.Spread[i], startSpread[i] * steps[0].share * st.NudgeScale);
+                }
                 Console.WriteLine($"{Program.Stamp()} shrinking floor ({floorFile}): the stage began at round {st.FloorFrom}; steps {string.Join(", ", steps.Select(x => $"from round {x.after} of the stage {x.share:0.####} of the start"))}");
             }
             var watch = Stopwatch.StartNew();
             Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights{(Policy.Open.All(x => x) ? "" : $", {Policy.Open.Count(x => x)} of them open to the search (masks.json)")} ({Policy.Concepts.Length} needs x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
+            // --move 0.3: how far the centre goes toward the top quarter each round (0.7 until 24 Nov; 0.3 in the "small steps" recipe:
+            // at eight nights five rounds at 0.7 walked the centre off a brain that held seven nights)
+            double move = double.Parse(a.GetValueOrDefault("move", "0.7"), System.Globalization.CultureInfo.InvariantCulture);
+            if (steps == null && st.NudgeScale != 1) for (int i = 0; i < floor.Length; i++) floor[i] *= st.NudgeScale;
             double lastGen = 0;
             // --generations N: stop after N rounds whatever the clock says (a proof run must not depend on how fast the machine was)
             int rounds = int.Parse(a.GetValueOrDefault("generations", "0")), startGen = st.Generation;
@@ -206,7 +234,7 @@ namespace Hollowtide.ConceptLearner
                 if (steps != null)
                 {
                     var nm = Policy.Names;
-                    for (int i = 0; i < floor.Length; i++) floor[i] = startSpread[i] * FloorShare(steps, st.Generation - Math.Max(st.FloorFrom, (int?)st.FloorFromByChoice[nm[i].Split('|')[0]] ?? -1));
+                    for (int i = 0; i < floor.Length; i++) floor[i] = st.NudgeScale * startSpread[i] * FloorShare(steps, st.Generation - Math.Max(st.FloorFrom, (int?)st.FloorFromByChoice[nm[i].Split('|')[0]] ?? -1));
                 }
                 // --draw N: another set of random draws for the same recipe (the repeats of a fair comparison); the games' seeds do not change
                 var rnd = new Random(7000 + st.Generation + 100003 * int.Parse(a.GetValueOrDefault("draw", "0")));
@@ -320,8 +348,8 @@ namespace Hollowtide.ConceptLearner
                 {
                     double m = top.Average(t => cands[t][i]);
                     double v = top.Average(t => (cands[t][i] - m) * (cands[t][i] - m));
-                    st.Mean[i] = 0.7 * m + 0.3 * st.Mean[i];
-                    st.Spread[i] = Math.Max(floor[i], 0.7 * Math.Sqrt(v) + 0.3 * st.Spread[i]);   // a floor so it keeps trying: the first chunk shrank to one chooser in 6 generations
+                    st.Mean[i] = move * m + (1 - move) * st.Mean[i];
+                    st.Spread[i] = Math.Max(floor[i], move * Math.Sqrt(v) + (1 - move) * st.Spread[i]);   // a floor so it keeps trying: the first chunk shrank to one chooser in 6 generations
                 }
                 // the best so far is kept only while it stays best on new seeds (no luck kept): it played this round's seeds as copy 0, so it
                 // is compared with the others on the SAME seeds (BestOfRound), never with its own score of the round before on other seeds

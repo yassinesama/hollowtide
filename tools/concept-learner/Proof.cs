@@ -82,7 +82,8 @@ namespace Hollowtide.ConceptLearner
                     ["nudges"] = "drawn in mirrored pairs; the best copy is the round's top on the same seeds",
                     ["plays"] = Learn.Play != "best" ? "the centre of the bell curve (since 24 Nov)" : "the best copy so far",
                     ["race"] = a.GetValueOrDefault("race", "no") == "yes" ? "every copy plays the round's first seed, the better half plays the others, the top quarter is taken from those; the two copies not nudged always play every seed" : "no: every copy plays every seed",
-                    ["floor"] = a.TryGetValue("floor", out string fl) ? $"shrinking, {fl} (a trial)" : "a third of the start, constant",
+                    ["floor"] = a.TryGetValue("floor", out string fl) ? $"shrinking, {fl}" : "a third of the start, constant",
+                    ["move"] = a.GetValueOrDefault("move", "0.7") + " of the way to the top quarter each round",
                 },
                 ["points"] = new JArray(),
             };

@@ -65,6 +65,7 @@ namespace Hollowtide.ConceptLearner
                 case "lean": return Learn.Lean(a);
                 case "learn-test": return Learn.SelfTest();
                 case "fresh-hidden": return Learn.FreshHidden(a);
+                case "halve": return Learn.Halve(a);
                 case "widen": return Learn.Widen(a);
                 case "floor-reset": return Learn.FloorReset(a);
                 case "bench-build": return BuildBench.Run(content, a);

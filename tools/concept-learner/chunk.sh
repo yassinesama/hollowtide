@@ -13,6 +13,11 @@ repo="$(cd "$here/../.." && pwd)"
 # tools/concept-learner, content), built there once, so neither a later commit nor another session's unsaved edit can ride along.
 # The program finds its own folder from where it was built, so its stages, base plan, reward and content are that commit's too.
 if [ -n "${PROOF_SRC:-}" ]; then
+  # the folder's real path, with no link and no doubled slash in it: a copy made by mktemp under $TMPDIR is named
+  # /var/folders/.../T//name (a link to /private/var, and $TMPDIR ends with a slash), and built by that name the learner's project
+  # does not find the projects it references (every Hollowtide.* and Newtonsoft name "not found", 24 Nov: the push's balance rules
+  # did not run on c68d9f46). A missing folder is said plainly.
+  PROOF_SRC="$(cd "$PROOF_SRC" 2>/dev/null && pwd -P)" || { echo "build failed (the pinned commit): its folder is not there"; exit 1; }
   dll="$PROOF_SRC/tools/concept-learner/bin/Release/net8.0/Hollowtide.ConceptLearner.dll"
   if [ ! -f "$dll" ]; then
     "$repo/unity/tools/build-step.sh" "$dotnet" build -c Release "$PROOF_SRC/tools/concept-learner/Hollowtide.ConceptLearner.csproj" -v q -nologo > "$here/out/build-proof.log" 2>&1

@@ -371,8 +371,8 @@ namespace Hollowtide.UI
         public void GroupOf(List<int> buildingIds) => group.Set(GroupPanel.From(Game.State, Catalog, buildingIds, new List<int>(), new List<int>(), null));
         public void OpenTech() => tech.Show();
         public bool CardOpen => statsCard.Open;
-        public int CardShownId => statsCard.Card.ShownId;
-        public bool ReplayOverShown => replayView != null && replayView.OverShown;   // shots: the bar says the film is over   // shots: the thing on the one card (a film's click, replay-click)
+        public int CardShownId => statsCard.Card.ShownId;   // shots: the thing on the one card (a film's click, replay-click)
+        public bool ReplayOverShown => replayView != null && replayView.OverShown;   // shots: the bar says the film is over
         public void ShowMapTip(bool on) { if (top != null) top.MapTipForced = on; }   // shots
         public void CloseTech() => tech.Hide();
         public void ForceTooltip(string kind) => bar.ForceTooltip(kind);

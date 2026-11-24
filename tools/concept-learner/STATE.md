@@ -1,3 +1,15 @@
+## Latest (23 Nov, late night): economy first, waiting for shift-audit's word to restart
+
+- Nothing of mine runs or is queued: I freed the lock for his side build (he waits at the screen). RESTART as soon as shift-audit says the build had its turn (do not wait longer than that):
+  1. `cp out/nights1-3-before-economy.json out/econ-start.json` (nights 1 to 3 weights, round 69)
+  2. the lean, once: `bash pinned.sh econ lean --state econ-start` (pin "econ" = the newest commit; lean.json id economy-first-2026-11-23; refused if already applied)
+  3. `FROM=out/econ-start.json FILE=nights1-3-economy STAGE=2 bash proof.sh n13e 3 20 > out/proof-n13e.log 2>&1` in the background, Monitor on "pinned|brief:|proof point|rror|failed|curve:"
+- Reward version "night j" (commit 72698093), all numbers in reward.json: lost earnings for the makers only (a point per 6 wood, up to 200 a day), hero-hands (per 20, up to 15), no-camp-seconds (day 1, a point a second, up to 60), built-before-first-camp (30 each, 1 per belt metre, up to 100), defence-before-economy (15 each, up to 60 a day; first to drop if a test game loses a night), towers-unfed (up to 100 a night).
+- Guard after the first 5 rounds (design): camp first of 4 (his words: the first thing built on day 1 is a lumber camp), nights 1 and 2 still held; if a night is lost by over building economy, lower defence-before-economy first, then lost earnings. Tell design the version string and the first point.
+- The brief line now starts with: first camp second per test game, first five things built, camps at second 60 and 120, wood by camps against the hero's hands, towers fed.
+- Owed: the trace of his film's first 70 seconds (`bash pinned.sh films60 trace --seed 1 --nights 1 --day 1 --asks 75 --kind together --state nights1-2-stopped --stage all --camp-cap 0 --hidden 12`) with the verdict; lost goods per item and blocked belts once bots add the counts; the stronger night 3 and the real night 4 on the build bench; a second pair of films when a point is better to his bar.
+- Then, as below: nights 1 to 4 (STAGE=3), then a night at a time.
+
 ## Latest (23 Nov, night): the trainer never idles (design's order from him)
 
 - RUNNING: nights 1 to 3, 20 rounds, points at 0, 5, 10, 20: `FROM=out/nights1-2-round65.json FILE=nights1-3 STAGE=2 bash proof.sh n13 3 20 > out/proof-n13.log` (background), curve proofs/nights1-3.json, weights out/proof-n13.json, pinned 5a0423ac. Check: `grep -E "brief:|proof point" out/proof-n13.log`. Re-arm the Monitor every 30 minutes.

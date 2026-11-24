@@ -272,6 +272,12 @@ def night_line(p, n, last):
         if fired is not None and row["towersByKind"]:
             towers += f'<small class="fired">{num(sum(fired.values()))} fired</small>'
             pop.append(f"Towers that shot at least once: {num(sum(fired.values()))}. The longest a tower stood empty: {num(row['towerEmptySecondsWorst'])} s. Sawmills at dusk: {num(row['sawmillsAtDusk'])}.")
+        if "wrongGoodsEntered" in row:      # wanted: 0
+            wrong = row["wrongGoodsEntered"]
+            if wrong:
+                towers += f'<small class="fired" style="color:{STOP}">{num(wrong)} wrong goods</small>'
+            first = f" First one: {html.escape(row['wrongGoodsFirst'])}." if row["wrongGoodsFirst"] else ""
+            pop.append(f"Goods that went onto a belt to a tower that cannot take them: {num(wrong)} (wanted 0)" + (f", there for {num(row['wrongGoodsSeconds'])} s." if wrong else ".") + first)
         names = ", ".join(f'{num(c)} {BUILDINGS.get(k, {}).get("displayName", k).lower()}' for k, c in row["towersByKind"].items()) or "no tower"
         weapons = ", ".join(f'{k.replace("hero_", "").replace("_", " ")} {v:,.0f}' for k, v in row["heroDamageByWeapon"].items()) or "none"
         fell = row["held"] == 0 if means else fell
@@ -322,7 +328,7 @@ def terms_rows(p):
     for kind, label, _ in KINDS:
         terms = p.get("terms", {}).get(kind)
         if terms:
-            items = [(f'{html.escape(names[k]["name"] if k in names else k)} {v:+,.0f}', (reward.short(names[k]) + ". " if k in names else "This term is no longer in the reward list. ") + "Mean points per test game, over all its nights.",
+            items = [(f'{html.escape(names[k]["name"] if k in names else k)} {v:+,.{0 if abs(v) >= 1 else 1}f}', (reward.short(names[k]) + ". " if k in names else "This term is no longer in the reward list. ") + "Mean points per test game, over all its nights.",
                       DONE if v > 0 else STOP) for k, v in sorted(terms.items(), key=lambda kv: -abs(kv[1]))]
             out += f'<p class="sub" style="margin:10px 0 4px">Where the points came from, {label.lower()} ({p[kind]:,.0f}):</p>{chips(items)}'
     return out

@@ -90,15 +90,17 @@
   },
   {
    "choicesStartingWith": "need:stone",
-   "what": "a first stone chain to the pile: mine, mason, straight belts (the bots session's need, ecb06a35; it opens with stage 4 and fire level 2): it reads only the stone facts, its own spots, the pile's wood, planks, stone and blocks, tonight's gap and the time to night (list corrected by the bots session from the code: the need is only offered while no chain stands, its price is in the pile and it is day, so its own spots and state, the mason's rate and the pile's stone and blocks never move when it is asked; it competes with tonight's towers, so it reads the towers plan)",
+   "what": "the stone chain to the pile: mine, mason, straight belts, and since b678d811 one more mine at a time until the mason is fed (the bots session's need; it opens with stage 4 and fire level 2): it reads the stone facts (the mason's rate, the seconds to the blocks the fire asks, the mine spots), whether a chain stands, the pile's wood, planks, stone and blocks, tonight's gap, the next night's fire, the towers plan and the time to night",
    "inputsStartingWith": [
     "always",
     "night",
     "to night",
-    "stone:mines:spots",
-    "stone:blocks:seconds",
+    "stone:",
+    "need:stone",
     "pile:wood",
     "pile:plank",
+    "pile:stone",
+    "pile:block",
     "cover:tonight:gap",
     "fire:next:need",
     "plan:towers:"

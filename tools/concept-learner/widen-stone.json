@@ -1,0 +1,9 @@
+{
+ "id": "stone-more-mines-2026-11-24",
+ "why": "the bots session's b678d811: need:stone is offered again after the first chain, once per further mine until the mason is fed, so the choice now also means 'one more mine' and its mask reads more inputs (a chain standing, the mason's rate, the pile's stone and blocks). The nudge size of every open weight of need:stone goes back to its start, once, so the newly opened ones can move.",
+ "commit": "b678d811 (bots, 24 Nov)",
+ "afterCommit": "b678d811",
+ "choicesStartingWith": [
+  "need:stone"
+ ]
+}

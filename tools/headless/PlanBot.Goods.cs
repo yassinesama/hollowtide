@@ -102,25 +102,28 @@ namespace Hollowtide.Headless
             for (int i = 0; i < w.BeltItems.High; i++)
             {
                 if (!w.BeltItems.IsAlive(i) || Takes(k, w.BeltItems.Item[i])) continue;
-                if (EndsAt(w, w.BeltPieces.items[w.BeltItems.Piece[i]].Cell).Contains(ts)) return w.BeltItems.Item[i];
+                if (EndsAt(w, w.BeltItems.Piece[i]).Contains(ts)) return w.BeltItems.Item[i];
             }
             return -1;
         }
-        /// <summary>The towers where a belt tile's own run ends: followed belt by belt to what it runs into, up to and with the first junction.</summary>
-        static List<int> EndsAt(World w, int cell)
+        /// <summary>
+        /// The towers where the run of a belt piece ends: followed piece by piece to what it runs into, up to and with the first junction. On a
+        /// crossed tile the piece the goods ride, never the belt below or above it (test wrong-goods-cross-a-tower-belt).
+        /// </summary>
+        static List<int> EndsAt(World w, int piece)
         {
             var seen = new HashSet<int>();
-            while (seen.Add(cell))
+            while (piece >= 0 && w.BeltPieces.IsAlive(piece) && seen.Add(piece))
             {
-                int p = w.BeltOn(cell); if (p < 0) break;
-                int n = w.Neighbour(cell, w.BeltPieces.items[p].Out); if (n < 0) break;
+                int o = w.BeltPieces.items[piece].Out, n = w.Neighbour(w.BeltPieces.items[piece].Cell, o); if (n < 0) break;
                 int bo = w.BuildingOn(n);
                 if (bo >= 0)
                 {
                     var role = w.Tables.Buildings[w.Buildings.items[bo].Kind].Role;
                     return role == BuildingRole.Tower ? new List<int> { bo } : role == BuildingRole.Merge ? TowersAfter(w, n).ToList() : new List<int>();
                 }
-                cell = n;
+                if (w.BeltOn(n) < 0 && w.BridgeOn(n) < 0) break;
+                piece = w.PieceTouching(n, World.Opposite(o));
             }
             return new List<int>();
         }
@@ -143,7 +146,8 @@ namespace Hollowtide.Headless
                 {
                     if (!w.BeltItems.IsAlive(i)) continue;
                     int cell = w.BeltPieces.items[w.BeltItems.Piece[i]].Cell, item = w.BeltItems.Item[i];
-                    if (!ends.TryGetValue(cell, out var e)) ends[cell] = e = EndsAt(w, cell);
+                    int piece = w.BeltItems.Piece[i];
+                    if (!ends.TryGetValue(piece, out var e)) ends[piece] = e = EndsAt(w, piece);
                     if (e.Count == 0 || !e.Any(t => !Takes(T.Buildings[w.Buildings.items[t].Kind], item))) continue;
                     string name = T.Items[item]; now.Add(i);
                     Seconds[name] = Seconds.TryGetValue(name, out int s) ? s + 1 : 1;

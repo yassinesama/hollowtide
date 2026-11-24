@@ -567,6 +567,24 @@ namespace Hollowtide.Headless
                 if (F("stone:blocks:rate") != 0 || F("stone:blocks:seconds") != 999) return $"no mason stands: rate {F("stone:blocks:rate")}, seconds {F("stone:blocks:seconds")}";
                 return bot.StoneKept(sim.Content.Tables.Items.Find("block")) == 0 ? null : "blocks are kept with no chain ordered";
             }),
+            // Round 90: "planks to a tower", 189 a game, and no wrong route: a plank belt crosses a tower's wood belt on a bridge, the count followed the belt
+            // below. Planks that cross and go on to the fire are none, and they reach the pile.
+            ("facts wrong-goods-cross-a-tower-belt", set =>
+            {
+                var scene = FullLine(300); scene.Trees.Clear();
+                scene.Grove(new Vec2(24, 8), 4);
+                scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
+                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0));
+                scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
+                scene.Belts.Add(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -5.5f), new Vec2(-9.5f, -5.5f), new Vec2(-9.5f, 6.5f), new Vec2(6.5f, 6.5f), new Vec2(6.5f, 0.5f), new Vec2(3.5f, 0.5f) });
+                scene.Buildings.RemoveAll(b => b.kind == "lumber_camp" && b.at.x < 0); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -1), 0)); scene.Grove(new Vec2(-24, -5), 4);
+                scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
+                var sim = scene.Make(set); var w = sim.World; var seen = new PlanBot.WrongGoods(); int had = 0, arrived = 0, pk = sim.State.ItemIndex("plank"), bridges = 0;
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++) { sim.Tick(); seen.Observe(sim); int now = sim.State.PileByItem[pk]; if (now > had) arrived += now - had; had = now; }
+                for (int s = 0; s < w.BeltPieces.High; s++) if (w.BeltPieces.IsAlive(s) && w.BridgeOn(w.BeltPieces.items[s].Cell) >= 0) bridges++;
+                if (bridges == 0 || arrived == 0) return $"the scene is wrong: {bridges} bridge tiles, {arrived} planks in the pile";
+                return seen.Entered.Count == 0 ? null : $"{string.Join(" ", seen.Entered)} counted, first {seen.First}, while {arrived} planks reached the pile and {PlanBot.WrongRoutes(sim).Count} wrong routes stand";
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

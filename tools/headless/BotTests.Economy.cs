@@ -859,6 +859,31 @@ namespace Hollowtide.Headless
                 if (!b.Contains("unloaders 0")) return "laid with every tower full: " + b;
                 return c.Contains("unloaders 0") ? null : "laid with a low pile: " + c;
             }),
+            // Round 91, night 8: a camp's trees grow back a quarter as fast in winter (nights 7 to 9 by seasons.json), its wood falls from 50 to about 20 a minute, and
+            // need:income stayed shut on days 5 and 6 with 649 to 1,280 wood in the pile. With the pile full it opens on the days before a season whose wood is less
+            // than what the camps make now, and shuts again when the next season's wood is made up or no season comes near.
+            ("need:income camps-before-the-winter", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"); var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 1500, ["plank"] = 100 }; mj["startLevel"] = 3;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); PlanBot? bot = null; bool may = false;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp" }, Scorer = (b, c) => c == "need:income" && (may || Acts(bot!, c) < 5) ? 1 : 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                var said = new SortedDictionary<int, int>(); var facts = new SortedDictionary<int, string>(); float now5 = 0, next5 = 0;
+                for (int t = 0; t < 3600 * 20 && sim.State.Clock.Day < 8; t++)
+                {
+                    if (t % 20 == 0 && sim.State.Clock.Phase != Phase.Day) sim.Apply(new DebugSkipNight());
+                    if (t % 20 == 0) sim.Apply(new DebugFireImmortal(true));
+                    if (t % 20 == 0 && sim.State.PileByItem[sim.State.ItemIndex("wood")] < 1200) sim.Apply(new DebugGive("wood", 300));
+                    may = sim.State.Clock.Day >= 5; bot.Step(); sim.Tick();
+                    if (t % 100 == 0 && sim.State.Clock.Phase == Phase.Day && sim.State.Clock.SecondsLeftInPhase > 60) said[sim.State.Clock.Day] = Math.Max(said.GetValueOrDefault(sim.State.Clock.Day), bot.SpotsLeft("need:income"));
+                    if (t % 100 == 0 && sim.State.Clock.Day is 4 or 5 or 6 or 7) { var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value); facts[sim.State.Clock.Day] = $"{f["wood:rate:now"]:0}/{f["wood:rate:next"]:0}"; if (sim.State.Clock.Day == 5 && now5 == 0) { now5 = f["wood:rate:now"]; next5 = f["wood:rate:next"]; } }
+                }
+                string got = "offered by day " + string.Join(" ", said.Select(k => $"{k.Key}:{k.Value}")) + ", wood now/next " + string.Join(" ", facts.Select(k => $"{k.Key}:{k.Value}")) + $", camps {Standing(sim, "lumber_camp").Count()}, acts " + Acts(bot, "need:income") + " | " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:income]")).Select(l => l.Substring(0, Math.Min(60, l.Length)))) + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("need:income")).TakeLast(2));
+                Console.WriteLine("     " + got);
+                if (!(next5 < now5) || now5 <= 0) return "the scene is wrong: " + got;
+                int On(int from, int to) => bot.Log.Count(l => l.StartsWith("[need:income]") && Enumerable.Range(from, to - from + 1).Any(d => l.Contains($"day {d} ")));
+                // the winter's wood is made up to what day 5's camps make, then it stops
+                return On(5, 6) > 0 && On(2, 4) == 0 && On(7, 8) == 0 && Standing(sim, "lumber_camp").Count() > 2 ? null : got;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

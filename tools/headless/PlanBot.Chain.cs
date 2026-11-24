@@ -415,8 +415,10 @@ namespace Hollowtide.Headless
             names.Add(("stone:blocks:rate", "blocks a minute the standing masons give, held to what the standing mines bring"));
             names.Add(("stone:blocks:seconds", "seconds until the pile holds the blocks the fire's next level asks, at that rate (0: it holds them or asks none, 999: never)"));
             names.Add(("stone:mines:spots", "quarries in reach of the camps' ground, out of the archers' reach, that could take a mine now (the fire's level counts)"));
+            names.Add(("wood:rate:now", "wood a minute the standing camps can make this season: their trees' regrowth by the rows, held to a camp's pace"));
+            names.Add(("wood:rate:next", "the same at the first night of the next season (equal when none comes)"));
         }
-        int stoneTick0 = -1; float stoneRate, stoneSeconds, stoneSpots;
+        int stoneTick0 = -1; float stoneRate, stoneSeconds, stoneSpots, woodNow, woodNext;
         void MeasureStone(List<(string, string, float)> facts)
         {
             if (stoneTick0 < 0 || sim.TickCount - stoneTick0 >= 10 * SimTime.TicksPerSecond)
@@ -427,9 +429,9 @@ namespace Hollowtide.Headless
                 int lacks = 0; var missing = sim.Check(new GrowHearthfire()).Missing;
                 if (missing != null && block >= 0) missing.TryGetValue(T.Items[block], out lacks);
                 stoneSeconds = lacks <= 0 ? 0 : stoneRate <= 0 ? 999 : Math.Min(999, 60f * lacks / stoneRate);
-                stoneSpots = MineSpots(stone);
+                stoneSpots = MineSpots(stone); (woodNow, woodNext, _) = WoodRates();
             }
-            facts.Add(("stone:blocks:rate", "", stoneRate)); facts.Add(("stone:blocks:seconds", "", stoneSeconds)); facts.Add(("stone:mines:spots", "", stoneSpots));
+            facts.Add(("stone:blocks:rate", "", stoneRate)); facts.Add(("stone:blocks:seconds", "", stoneSeconds)); facts.Add(("stone:mines:spots", "", stoneSpots)); facts.Add(("wood:rate:now", "", woodNow)); facts.Add(("wood:rate:next", "", woodNext));
         }
         /// <summary>What the standing makers of an item could give of it a minute, all fed.</summary>
         float ChainGives(int item)

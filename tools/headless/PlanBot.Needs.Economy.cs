@@ -93,7 +93,38 @@ namespace Hollowtide.Headless
         /// from the moment it is ordered: his "it shouldn't have 12 camps to start with"). A line's camps are need:supply's.
         /// </summary>
         public const int StorageFloor = 100;
-        bool StorageWants() => (St.PileByItem[St.ItemIndex("wood")] < StorageFloor || !extras.Any(x => x.kind == "lumber_camp")) && !extras.Any(x => x.kind == "lumber_camp" && x.key.StartsWith("need:income") && !(ids.TryGetValue(x.key, out int id) && St.Buildings.TryResolve(id, out int s) && !St.Buildings.Items[s].Rising));
+        bool StorageWants() => (St.PileByItem[St.ItemIndex("wood")] < StorageFloor || !extras.Any(x => x.kind == "lumber_camp") || SeasonShort()) && !extras.Any(x => x.kind == "lumber_camp" && x.key.StartsWith("need:income") && !(ids.TryGetValue(x.key, out int id) && St.Buildings.TryResolve(id, out int s) && !St.Buildings.Items[s].Rising));
+
+        int seasonGoalFor = -1; float seasonGoal;
+        /// <summary>
+        /// The season that starts within two days brings the camps that stand less wood a minute than they made when it came that near (a tree grows back by the
+        /// season's share, seasons.json): more camps while the pile still pays them, until the next season's wood is what it was.
+        /// </summary>
+        bool SeasonShort()
+        {
+            var (now, next, starts) = WoodRates();
+            if (starts < 0 || starts - St.Clock.Day > 2 || next >= now) return false;
+            if (seasonGoalFor != starts) { seasonGoalFor = starts; seasonGoal = now; }
+            return next < seasonGoal - 0.5f;
+        }
+        /// <summary>What the standing camps can make of wood a minute in this season and in the next (their trees' regrowth by the rows, held to the camp's own pace), and the day it starts (-1: none comes).</summary>
+        (float now, float next, int starts) WoodRates()
+        {
+            var cal = sim.Content.Calendar; int per = Math.Max(1, cal.NightsPerSeason), i = St.Clock.SeasonIndex, n = sim.Map.Endless != null ? (i + 1) % Math.Max(1, cal.Seasons.Count) : i + 1;
+            float a = sim.World.RegrowMultiplier, b = n < cal.Seasons.Count && cal.Seasons.Count > 1 && cal.Seasons[i].RegrowMultiplier > 0 ? a * cal.Seasons[n].RegrowMultiplier / cal.Seasons[i].RegrowMultiplier : a;
+            int starts = n < cal.Seasons.Count && cal.Seasons.Count > 1 ? ((St.Clock.Day - 1) / per + 1) * per + 1 : -1;
+            int k = T.FindBuilding("lumber_camp"); if (k < 0) return (0, 0, starts);
+            var row = T.Buildings[k]; var camps = new List<Vec2>(); float pace = 60f / Math.Max(0.1f, row.SecondsPerItem);
+            for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == k && !St.Buildings.Items[s].Wrecked && !St.Buildings.Items[s].Paused) camps.Add(St.Buildings.Items[s].Pos);
+            var grows = new float[camps.Count];
+            for (int q = 0; q < St.Nodes.High && camps.Count > 0; q++)
+            {
+                if (!St.Nodes.IsAlive(q) || !row.Works(St.Nodes.Items[q].Kind)) continue;
+                int at = -1; float best = row.WorkRadius; for (int c = 0; c < camps.Count; c++) { float d = Vec2.Dist(camps[c], St.Nodes.Items[q].Pos); if (d <= best) { best = d; at = c; } }
+                if (at >= 0) grows[at] += 60f * St.Nodes.Items[q].RegrowPerSecond;
+            }
+            return (grows.Sum(g => Math.Min(pace, g * a)), grows.Sum(g => Math.Min(pace, g * b)), starts);
+        }
 
         /// <summary>The camps need:income would still put up, in order, if asked again and again (his "once we reached the max, it should say no"): the next spot taken each time, until none is left.</summary>
         public List<(Vec2 p, float share)> IncomeOrder(int most = 40)

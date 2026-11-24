@@ -38,16 +38,28 @@ namespace Hollowtide.ConceptLearner
             var lines = new List<string>(); int games = 0, threw = 0;
             foreach (var kd in Games.Kinds.Where(k => !k.Drill))
             {
-                var g = new Tournament.GameResult[seeds.Count];
-                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.PlayCaught(content, mine, seeds[i], night, new Recorder { Light = true }, kd.Hero, false));
-                foreach (var r in g)
+                var g = new Tournament.GameResult[seeds.Count]; var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
+                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.PlayCaught(content, mine, seeds[i], night, recs[i], kd.Hero, false));
+                for (int gi = 0; gi < g.Length; gi++)
                 {
+                    var r = g[gi];
                     if (!Games.Ok(r)) { threw++; continue; }
                     games++;
                     foreach (var n in r.Nights)
                     {
                         var j = JObject.Parse(r.NightJson(n));
                         j["setting"] = kd.Name; j["brain"] = brain; j["falls_on"] = r.LostNight; j["nights_asked"] = night; j["breach_count"] = n.Breaches.Count;
+                        // the bot's own night line: the fight session's wall numbers of 24 Nov (1ba6d1af: seconds the road stood open, monsters
+                        // let in, pieces put back, the price of the pieces lost) and the mends. Read by name, so this program also builds on
+                        // scripts older than those numbers (the rows then simply lack them).
+                        var line = recs[gi].Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
+                        if (line != null)
+                            foreach (string f in new[] { "RoadOpen", "RoadClear", "LetIn", "PutBack", "LostWood", "WallsMended", "BuildingsMended", "RepairCost", "LostPrice" })
+                            {
+                                var fi = line.GetType().GetField(f); if (fi == null) continue;
+                                object v = fi.GetValue(line);
+                                j["bot_" + f] = v is System.Collections.IDictionary dct ? JObject.FromObject(dct) : JToken.FromObject(v);
+                            }
                         j.Remove("breaches");   // the list itself is long; its count, its first tick and the monsters alive then are kept
                         lines.Add(j.ToString(Newtonsoft.Json.Formatting.None));
                     }

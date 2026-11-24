@@ -448,14 +448,15 @@ namespace Hollowtide.ConceptLearner
                 // stone against fire (24 Nov, his "stone walls and stone steps of towers must appear against fire"), from the fight session's
                 // facts only: on a night whose monsters breathe fire, the share of the road's walls and of its towers that do not burn (walls
                 // and towers weighed by their number; only towers whose row has a stone step count), times tonight's coverage capped at 1 (so one stone tower alone is not "all stone and done")
+                // the hero's life kept (24 Nov, his order on the hero: "heal during the day also if hurt"): the life he starts the night with,
+                // as a share of full, from the hero session's fact hero:hp-missing; every night played (coming out of a night alive is
+                // already paid by his deaths and his life lost)
+                if (rec != null && rec.HeroLifeAtNightfall.TryGetValue(n.Night, out double life)) s += E("hero-life-at-nightfall", RW.HeroLifeAtNightfallMost * life);
                 bool fireKnown = rec != null && rec.FireTonightAtNightfall.ContainsKey(n.Night);
                 if (fireKnown && rec.FireTonightAtNightfall[n.Night].need > 0)
                     s += E("stone-against-fire-tonight", RW.FireTonightMost * rec.FireTonightAtNightfall[n.Night].stone * Math.Max(0, Math.Min(1, cover)));
                 if (n.Night > Held(r)) continue;
                 s += E("night-held", RW.NightHeld);
-                // the hero's life kept (24 Nov, his order on the hero: "heal during the day also if hurt"): his life at the dawn after a held
-                // night, as a share of full, from the hero session's fact hero:hp-missing
-                if (rec != null && rec.HeroLifeAtDawn.TryGetValue(n.Night, out double life)) s += E("hero-life-at-dawn", RW.HeroLifeAtDawnMost * life);
                 // the walls on the road, by what they are made of (24 Nov; design: by SHARE, never by count, so more pieces earn nothing and
                 // better material does): paid on a held night, only when every rift's way runs into a standing wall
                 if (rec != null && rec.RoadAtNightfall.TryGetValue(n.Night, out var road) && road.closed)

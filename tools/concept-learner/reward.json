@@ -1,5 +1,5 @@
 {
- "version": "2026-11-24 night n: as m; the hero's life kept: up to 15 a day for his life at dawn as a share of full",
+ "version": "2026-11-24 night n: as m; the hero's life kept: up to 15 a night for the life he starts the night with, as a share of full",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -116,15 +116,15 @@
    ]
   },
   {
-   "key": "hero-life-at-dawn",
+   "key": "hero-life-at-nightfall",
    "name": "the hero's life kept",
-   "plain": "Earns up to {most} points a day for the hero's life still there at dawn.",
-   "what": "After each night held, the hero's life at dawn is read as a share of full: whole pays everything, half pays half. So a hero who comes out of the night hurt and stays hurt earns less than one who keeps his life or heals.",
-   "points": "{most} times the hero's life at dawn as a share of full",
+   "plain": "Earns up to {most} points a night for the life the hero starts the night with.",
+   "what": "As each night starts, the hero's life is read as a share of full: whole pays everything, half pays half. So a hero who was hurt and healed during the day earns more than one who goes into the night still hurt.",
+   "points": "{most} times the hero's life as the night starts, as a share of full",
    "numbers": {},
    "most": 15,
    "sign": "earns",
-   "when": "the dawn after every night held",
+   "when": "every night played, as it starts",
    "inputs": [
     "hero:hp-missing",
     "hero:heal:seconds"
@@ -133,7 +133,7 @@
     "hero:back",
     "hero:stand"
    ],
-   "note": "Read from the hero session's fact hero:hp-missing (824d0b8a) at the dawn after the night. Paid in the hero drill too. The hero's damage from behind on a boss or a giant needs no term of its own: it is hero damage like any other."
+   "note": "Read from the hero session's fact hero:hp-missing (824d0b8a) as the night starts. Paid in the hero drill too. Coming out of a night alive is already paid by the terms for his deaths and his life lost. The hero's damage from behind on a boss or a giant needs no term of its own: it is hero damage like any other."
   },
   {
    "key": "hero-damage",

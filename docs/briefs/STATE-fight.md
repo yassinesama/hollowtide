@@ -135,3 +135,5 @@ REVERTED 86918d84: 06ec31da cost games beside a7b5807e (bots: night 8 held 12 an
 
 Rebuild bound rerun on e9f7582f, round 91 brain, seeds 1-16, nights to 8, different games: 213 to 209 nights held of 27 (towers alone 104 to 100, hero fighting 109 to 109). Stays out (bots' finding repeats).
 Seed 4 day 8 (round 91): spots:damage 0 because no spot beside a line reaches the hold and no line can grow (forest, rock), 1,400 wood unspent. Fix in work (mkfall.py): the best spot that shoots the road. Domes in Cover (mkdome.py) green on 2e88f30b, lands after.
+
+LANDED c7b1aed4: the best spot that shoots the road when nothing reaches the hold and no line grows there (221 to 223 nights held of 28, full game 109 to 111, seed 4 held). Guarded on 921bdefd. Next: domes in Cover (mkdome.py, pins dom dom0 on c7b1aed4), makers not put back under bats (mkmak.py), then the catapult chain with belts and bots. land.py: BotTests.cs is merged, the BotTests.X.cs files are appended.

@@ -1,6 +1,7 @@
 ## 2026-11-24
 
 **Shipped**
+- The hero shoots a shielded giant from behind, with the bow, out of its blow (his "hitting giants from the back", session feed-the-towers-hero). On an open scene the giant falls in 15 to 20 s from behind with no life lost, against 80 s or never from in front. Gotcha: meanwhile the runners reach the fire (140 of 500 left with 12 runners, no towers), and nights 1 to 4 send no shield giant, so the guard games are the same and night 7 is its first real test. Next: the safe strike with the sword.
 - Bot page: nights 1 to 6 at round 85, the first point played by the average brain, and a red chip where the reward changed inside a curve. Gotcha: the reward went from night m to night n at round 85, so part of that rise can come from the change.
 - Bot page: the hero's new choice (go to the fire to heal) in plain words. Fixed: new choices were not spotted since the bot scripts were split; the page now reads every PlanBot file. Gotcha: the saved brain (round 85) has not met this choice yet.
 - The hero goes to the fire to heal (his "running to the base to heal and then go again" and "he should heal during the day also if hurt", 9abf47de, session feed-the-towers-hero): a choice of the brain, offered only when life is missing, by a way that goes round monsters' reach. Four scenes failed before and pass now. Untrained it does no harm (drill 575 and 575, together 2479 and 2477 on the round 83 centre weights at dff7dbb8) and shows no gain yet: it needs training. Next: behind a shielded giant with the bow.

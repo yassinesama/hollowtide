@@ -1,3 +1,12 @@
+## NOW, 24 Nov 09:25 (newest; everything below is older)
+
+**The shapes plan CHANGED (design, 24 Nov 09:20).** The run from the night 8 brain is stopped (10 rounds took its start from 2658 to 2138: it would rank which shape is damaged least). Its curves: proofs/shape-n5-*, weights out/shapes-n5-from-night8/. NEW RUN: FRESH weights, nights 1 to 3, stage 4, shapes none, 12, 24,12, reduced, two draws, kept recipe, the 8 wide seeds, every shape to 20 rounds, decide.py drops losers, the rest to saturation. Pin: the commit in out/shapes-n3-pin (built and learn-test passed first).
+- A chained job plays ONLY the first block (no hidden layer, draw 0): then SEND DESIGN the two points, seconds a round (weights file "seconds" over rounds) and the hours to the 20 round decision, and WAIT for his word. If the fresh brain did not rise in 10 rounds: tell him and stop (then the recipe is compared, not the shapes).
+- On his go: `PIN=$(cat out/shapes-n3-pin) SHAPES="none 12 24,12 reduced" nohup bash shapes.sh 3 4 >> out/shapes.log 2>&1 &` (no start file = fresh; it resumes none d0 from its curve). Pause: touch out/stop-shapes.
+- First use of the reduced shape makes out/masks-frozen-shape-reduced-masks-reduced.json: check it exists and tell design it was read (never run yet).
+
+**Other things since 08:10:** the push check could not build the learner in a temp copy (path with a link and a doubled slash): fixed in chunk.sh (95c8cfb0). RULE FROM DESIGN: build HEAD in a copy and run learn-test before saying a thing is done (`bash pinned.sh headcheck learn-test`). Seeds 7, 16, 32: no building choice differs on day or night 1, no verdict; held until the masked brain is played on the 40 seeds at the resume. Fight's e6109700 (stone upgrade steps) and 2860f93a (catapult call, inert) join at the resume.
+
 ## NOW, 24 Nov 08:10 (newest; everything below is older)
 
 Shapes still running (see the 07:30 section). Added since:

@@ -678,6 +678,54 @@ namespace Hollowtide.Headless
                 if (blocks < 8) return $"{blocks} blocks in 150 s: mine {Stall(sim, "mine")}, mason {Stall(sim, "mason")}; {ls}";
                 return null;
             }),
+            // Three mines a mason where the ground gives it (design, 24 Nov): after the first chain the mines come one by one until they give what the mason's
+            // recipe takes; the blocks come faster by about that, and no mine stands with no way out.
+            ("economy stone-chain-takes-more-mines", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 1500, ["plank"] = 200 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2));
+                for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                int block = sim.Content.Tables.Items.Find("block"), at = sim.State.ItemIndex("block"); var root = PlanBot.PlanChain(sim, block, 1); string why = ""; float first = 0, all; int mines0 = 0;
+                // one step a second, waiting 100 s after each whole mine so the two rates are read from blocks in the pile
+                int Blocks(int secs) { int b = sim.State.PileByItem[at]; for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } return sim.State.PileByItem[at] - b; }
+                bool Lay(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { bot.Step(); if (t % 20 == 0 && bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why) == PlanBot.LayoutStep.Done) return true; sim.Tick(); } return false; }
+                if (!Lay(90)) return "the scene is wrong: first chain " + why;
+                mines0 = Standing(sim, "mine").Count(); Blocks(40); first = Blocks(60);
+                int more = 0; while (more < 4 && Lay(40)) more++;
+                string end = why + " / " + bot.LastChainWhy; Blocks(60); all = Blocks(60);
+                string got = $"{mines0} mine {first:0} blocks a minute, {Standing(sim, "mine").Count()} mines {all:0}; phase {sim.State.Clock.Phase}; mines {Stall(sim, "mine")}; mason {Stall(sim, "mason")}; end: {end}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]") || l.StartsWith("[red]")).Skip(6).Select(l => l.Substring(0, Math.Min(90, l.Length))));
+                Console.WriteLine("     " + got);
+                // what the mines give together, held to what the first gave (a tenth for the belts' fill)
+                return Standing(sim, "mine").Count() >= 3 && all >= 0.9f * first * Standing(sim, "mine").Count() && first > 0 ? null : got;
+            }),
+            // Guard, round 90, towers alone, seed 15: the order for a mine was taken (the hero still had to walk there), the chain read as whole and the same mine
+            // was ordered again with belts of its own, six times. A mine of the chain that does not stand yet: no other is planned, that one is ordered again.
+            ("economy stone-chain-waits-for-a-mine-not-built-yet", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 1500, ["plank"] = 200 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2));
+                for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var root = PlanBot.PlanChain(sim, sim.Content.Tables.Items.Find("block"), 1); string why = "";
+                bool Lay(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { bot.Step(); if (t % 20 == 0 && bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why) == PlanBot.LayoutStep.Done) return true; sim.Tick(); } return false; }
+                if (!Lay(60) || !Lay(60)) return "the scene is wrong: " + why;
+                var second = Standing(sim, "mine").OrderBy(m => m.id).Last(); sim.Apply(new Remove(second.id));
+                for (int t = 0; t < 5 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                int before = Standing(sim, "mine").Count(), belts = 0, after = 0; for (int q = 0; q < sim.World.BeltPieces.High; q++) if (sim.World.BeltPieces.IsAlive(q)) belts++;
+                Lay(30);
+                for (int q = 0; q < sim.World.BeltPieces.High; q++) if (sim.World.BeltPieces.IsAlive(q)) after++;
+                string got = $"belt tiles {belts} to {after}, mines {before} to {Standing(sim, "mine").Count()}; {why} / {bot.LastChainWhy}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).TakeLast(4).Select(l => l.Substring(0, Math.Min(90, l.Length))));
+                Console.WriteLine("     " + got);
+                if (after > belts) return got;
+                Lay(60); return Standing(sim, "mine").Any(m => Vec2.Dist(m.at, second.at) < 0.1f) ? null : "the mine was not ordered again: " + got;
+            }),
             // Guard, round 90: by day 3 every free way to the fire is closed by the bot's own belts and the chain found none in 16 games. It joins a belt that
             // leads only to the fire, from the side; blocks still reach the pile, and the belt's own goods too.
             ("economy stone-chain-joins-a-base-belt", set =>

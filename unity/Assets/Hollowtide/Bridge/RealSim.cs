@@ -106,9 +106,11 @@ namespace Hollowtide.Bridge
         public (float from, float aim, float perMetre, float max) EnemyShotArc => (sim.Content.Tables.ShotFromMetres, sim.Content.Tables.ShotAimMetres, sim.Content.Tables.ShotArcPerMetre, sim.Content.Tables.ShotArcMaxMetres);
         public float EnemyRadius(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count ? sim.Content.Tables.Enemies[kind].Radius : 0f;
 
-        public EnemyAnswer EnemyKindCardOf(int kind)
+        public EnemyAnswer EnemyKindCardOf(int kind) => KindCardOf(sim, kind);
+        // A kind as it would come tonight, from any sim's content: the live game's, or a film's never-ticked copy (replay-click).
+        public static EnemyAnswer KindCardOf(G.Sim sim, int kind)
         {
-            if (kind < 0 || kind >= sim.Content.Tables.Enemies.Count) return null;
+            if (sim == null || kind < 0 || kind >= sim.Content.Tables.Enemies.Count) return null;
             var a = new EnemyAnswer();
             a.Card = sim.State.EnemyKindCard(kind, a.Resists, a.WeakTo);
             return a;

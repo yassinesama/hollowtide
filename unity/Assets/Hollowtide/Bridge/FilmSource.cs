@@ -35,6 +35,9 @@ namespace Hollowtide.Bridge
         readonly List<string> items = new List<string>(), buildings = new List<string>(), enemies = new List<string>(), units = new List<string>(), projectiles = new List<string>(), walls = new List<string>();
         readonly List<bool> flying = new List<bool>();
         public MapView Map { get; } = new MapView();
+        // The sim made on the film's own content and map, never ticked (23 Nov, replay-click): what the cards read from content
+        // alone (a kind's card, the hero's health, a wall's material) comes from here, not from the game left behind.
+        public G.Sim ContentSim { get; private set; }
         public string Path { get; private set; }
         public string MetaJson => reader?.MetaJson;
         public int CurrentTick => tick;
@@ -61,6 +64,7 @@ namespace Hollowtide.Bridge
             foreach (var k in files.Keys) if (k.StartsWith("maps/")) mapKey = k;
             if (mapKey == null) throw new Exception("film: no map file in the film");
             var sim = G.Sim.Create(MapData.FromJson(files[mapKey], mapKey), ContentSet.FromJson(set), seed, new SimOptions());
+            ContentSim = sim;
             var st = sim.State;
             for (int i = 0; i < st.ItemCount; i++) items.Add(st.ItemName(i));
             for (int i = 0; i < 256; i++) { var n = st.BuildingKindName(i); if (n == null) break; buildings.Add(n); }

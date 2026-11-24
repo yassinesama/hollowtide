@@ -203,6 +203,7 @@ namespace Hollowtide.Bridge
         // The enemy card (sim 6baec9d): asked on the sim thread and cached like the building card; false until the first answer.
         public bool TryEnemyCard(int enemyId, UiEnemyCard into)
         {
+            if (runner.Sim is FilmSource && into != null) return FilmEnemyCard(enemyId, into);
             if (!(runner.Sim is RealSim real) || into == null) return false;
             bool have = enemyCards.Get(enemyId, out var hit, out bool askNow);
             if (askNow) enemyCards.Ask<RealSim.EnemyAnswer>(enemyId, () => real.EnemyCardOf(enemyId), EnemyCardFrom);
@@ -213,16 +214,33 @@ namespace Hollowtide.Bridge
 
         public bool TryEnemyKindCard(string kind, UiEnemyCard into)
         {
-            if (!(runner.Sim is RealSim real) || into == null || kind == null) return false;
+            var rules = runner.Sim is RealSim real ? real.Sim : runner.Sim is FilmSource film ? film.ContentSim : null;
+            if (rules == null || into == null || kind == null) return false;
             int k = -1;
             var names = runner.Sim.EnemyNames;
             for (int i = 0; i < names.Count; i++) if (names[i] == kind) { k = i; break; }
             if (k < 0) return false;
             bool have = kindCards.Get(k, out var hit, out bool askNow);
-            if (askNow) kindCards.Ask<RealSim.EnemyAnswer>(k, () => real.EnemyKindCardOf(k), EnemyCardFrom);
+            if (askNow) kindCards.Ask<RealSim.EnemyAnswer>(k, () => RealSim.KindCardOf(rules, k), EnemyCardFrom);
             if (!have || hit == null) return false;
             CopyEnemyCard(hit, into);
             return true;
+        }
+
+        // A film has no live rules to ask (23 Nov, replay-click): its kind's card from the film's own content, with the
+        // health the picture holds. The rest of its live part (a special's countdown) waits for core's fields in the picture.
+        bool FilmEnemyCard(int enemyId, UiEnemyCard into)
+        {
+            var st = State;
+            for (int i = 0; i < st.enemyCount; i++)
+            {
+                var e = st.enemies[i];
+                if (e.id != enemyId) continue;
+                if (!TryEnemyKindCard(e.kind, into)) return false;
+                into.id = enemyId; into.hp = e.hp; into.maxHp = e.maxHp;
+                return true;
+            }
+            return false;
         }
 
         UiEnemyCard EnemyCardFrom(RealSim.EnemyAnswer a)

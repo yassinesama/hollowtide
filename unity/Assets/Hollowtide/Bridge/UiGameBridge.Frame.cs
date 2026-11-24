@@ -30,7 +30,7 @@ namespace Hollowtide.Bridge
         // Content's wall kinds are palisade, plank, stone and gate, gate_plank, gate_stone.
         // A wall kind's material from the sim (State.WallMaterial, sim a08df40: "wood", "plank" or "stone"), not from its name's
         // suffix (the sweep of 12 Nov).
-        string MaterialOf(string kind) => kind == null ? null : runner.Sim is RealSim real ? real.Sim.State.WallMaterial(kind) : null;
+        string MaterialOf(string kind) => kind == null ? null : ContentSim?.State.WallMaterial(kind);
 
         // The UI's node list follows the live nodes: a tree cleared or sprouted changes the set.
         int nodeSig;
@@ -39,7 +39,7 @@ namespace Hollowtide.Bridge
             nodeSig = s.NodeSig; nodeLevel = s.HearthLevel;
             State.nodes.Clear();
             // The core level its ore opens at (content's item level, 11 Nov), 0 once open: refilled when the fire levels up.
-            var content = runner.Sim is RealSim real ? real.Sim.Content : null;
+            var content = ContentSim?.Content;
             for (int i = 0; i < s.NodeCount; i++)
             {
                 int open = 0;
@@ -62,14 +62,15 @@ namespace Hollowtide.Bridge
         int standInRun = -1;
         void FillRunFacts()
         {
-            if (standInRun == runner.RunNumber || !(runner.Sim is RealSim real) || real.Sim == null) return;
+            var cs = ContentSim;
+            if (standInRun == runner.RunNumber || cs == null) return;
             standInRun = runner.RunNumber;
-            var w = real.Sim.World; var names = real.Sim.State;
+            var w = cs.World; var names = cs.State;
             var pairs = new List<(string, string)>();
             for (int i = 0; i < w.RawItems.Length && i < w.RefinedItems.Length; i++) pairs.Add((names.ItemName(w.RawItems[i]), names.ItemName(w.RefinedItems[i])));
             Hollowtide.UI.WoodPay.StandIns(pairs);
             // The node facts the screens ask (trees or not, the item a node gives), from the rules' one reading of nodes.json.
-            var c = real.Sim.Content;
+            var c = cs.Content;
             var gives = new List<KeyValuePair<string, string>>();
             foreach (var kv in c.NodeItem) gives.Add(new KeyValuePair<string, string>(kv.Key, c.Tables.Items[kv.Value]));
             Hollowtide.UI.NodePlan.Hand(c.NodeCutSeconds.Keys, gives);
@@ -263,7 +264,7 @@ namespace Hollowtide.Bridge
             if (runner.Cur != null && State.traps != null)
             {
                 var tc = runner.Cur;
-                var trapKinds = runner.Sim is RealSim rsT ? rsT.Sim.Content.Tables.Traps : null;
+                var trapKinds = SimTables?.Traps;
                 while (State.traps.Count > tc.TrapCount) State.traps.RemoveAt(State.traps.Count - 1);
                 while (State.traps.Count < tc.TrapCount) State.traps.Add(new UiTrap());
                 for (int i = 0; i < tc.TrapCount; i++)
@@ -406,8 +407,9 @@ namespace Hollowtide.Bridge
             st.hearthfire.bill.Clear();
             for (int i = 0; i < s.BillCount; i++) st.hearthfire.bill.Add(new UiBillLine { item = Name(sim.ItemNames, s.BillItem[i]), count = s.BillAsked[i], delivered = s.BillDelivered[i] });   // 15 Nov: planks retired, fromPlanks no longer set
             st.hearthfire.nextUnitCap = 0;
-            if (runner.Sim is RealSim growing)
-                foreach (var level in growing.Sim.Content.HearthfireLevels)
+            var growing = ContentSim;
+            if (growing != null)
+                foreach (var level in growing.Content.HearthfireLevels)
                     if (level.Level == s.HearthLevel + 1) st.hearthfire.nextUnitCap = level.UnitCap;
             st.hearthfire.pos = new Vector2(s.HearthX, s.HearthY);
             st.hearthfire.hp = s.HearthHp; st.hearthfire.maxHp = s.HearthMaxHp;
@@ -422,7 +424,7 @@ namespace Hollowtide.Bridge
             st.waveMultiplier = s.WaveMultiplier;
             h.hasMoveTo = s.HeroHasMoveTo; h.moveTo = new Vector2(s.HeroMoveToX, s.HeroMoveToY);
             // 19 Nov night (ui: "1 / 1" on his card): points, not a share; his max from content (sim State.Hero.MaxHp = content's hero hp).
-            float heroMax = runner.Sim is RealSim heroSim && heroSim.Sim != null ? heroSim.Sim.Content.Hero.Hp : 0f;
+            float heroMax = ContentSim?.Content.Hero.Hp ?? 0f;
             if (heroMax > 0f) { h.maxHp = heroMax; h.hp = s.HeroHp01 * heroMax; } else { h.hp = s.HeroHp01; h.maxHp = 1; }
             h.range = s.HeroRange;   // sim 1fe0c79: his reach with the weapon in hand (ui's ring)
             // A recall counting down (sim bd7170c), and "lost" when he cannot be shown: a position that is no number or off the map.
@@ -743,7 +745,10 @@ namespace Hollowtide.Bridge
         readonly Dictionary<int, List<(string, float)>> arrived = new Dictionary<int, List<(string, float)>>();
 
         // The sim's own tables, ring patches applied; null on a sim with none.
-        Hollowtide.Core.Tables SimTables => runner.Sim is RealSim real ? real.Sim.Content.Tables : null;
+        Hollowtide.Core.Tables SimTables => ContentSim?.Content.Tables;
+        // What is read from content alone comes from the rules the picture was made with: the live game's sim, or a film's own
+        // never-ticked copy of its content (23 Nov, replay-click: a film's hero showed "1 of 1"). Null on neither.
+        Hollowtide.Game.Sim ContentSim => runner.Sim is RealSim real ? real.Sim : runner.Sim is FilmSource film ? film.ContentSim : null;
 
         // The build buttons' "have/cap" (rules 109, State.BuildCap): only the kinds with a cap now, asked four times a second.
         float capsAskedAt = -1f;
@@ -779,8 +784,9 @@ namespace Hollowtide.Bridge
             level = maxLevel = 0;
             if (wallLevel == null)
             {
-                if (!(runner.Sim is RealSim rs)) return;
-                var walls = rs.Sim.Content.Tables.Walls;
+                var rs = ContentSim;
+                if (rs == null) return;
+                var walls = rs.Content.Tables.Walls;
                 wallLevel = new int[walls.Count]; wallMaxLevel = new int[walls.Count];
                 for (int k = 0; k < walls.Count; k++)
                 {

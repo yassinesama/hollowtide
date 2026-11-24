@@ -948,6 +948,32 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     " + got);
                 return came >= 20 && bridges > 0 && PlanBot.WrongRoutes(sim).Count == 0 ? null : got;
             }),
+            // Design, 24 Nov (the arrow chain through the pile): the unloader gives its line's towers the best ammunition the pile holds, by the rows' damage an item;
+            // wood when there is none or it has run out, and no arrow is sent to a tower that is full of them.
+            ("economy unloader-gives-the-best-ammunition", set =>
+            {
+                string Run1(int arrows, out int[] held, out int[] wood, out int left)
+                {
+                    var scene = FullLine(900); scene.Pile["plank"] = 60; if (arrows > 0) scene.Pile["stone_arrow"] = arrows; scene.Walls.Clear(); scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                    scene.Night1.Add(("runner", 2)); scene.Rift = new Vec2(2, -58);
+                    var sim = scene.Make(set); var T = sim.Content.Tables; int wi = T.Items.Find("wood"), ai = T.Items.Find("stone_arrow"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
+                    bool dark = false;
+                    for (int t = 0; t < 700 * SimTime.TicksPerSecond && !(dark && sim.State.Clock.Phase == Phase.Day); t++)
+                    {
+                        if (sim.State.Clock.Phase == Phase.Day) { for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = 60; }
+                        else if (!dark) { dark = true; foreach (var m in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(m.id, true)); }
+                        bot.Step(); bot.Credit.Observe(sim.Tick());
+                    }
+                    int[] Of(int item) => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return (int)sim.World.Buildings.items[q].Shots[item]; }).ToArray();
+                    held = Of(ai); wood = Of(wi); left = (int)sim.State.PileByItem[sim.State.ItemIndex("stone_arrow")];
+                    string got = $"arrows in the pile {arrows}: towers hold arrows {string.Join(" ", held)} wood {string.Join(" ", wood)}, left {left}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[unloader]") && !l.Contains("lays")).Select(l => l.Substring(0, Math.Min(110, l.Length))));
+                    Console.WriteLine("     " + got); return got;
+                }
+                string a = Run1(200, out var ha, out var wa, out int la), b = Run1(0, out var hb, out var wb, out _), c = Run1(8, out var hc, out var wc, out int lc);
+                if (ha.Sum() < 60) return "the best in the pile is not given: " + a;
+                if (hb.Any(h => h > 0) || wb.Any(w => w < 90)) return "no arrows: wood as before, " + b;
+                return lc == 0 && hc.Sum() > 0 && wc.Any(w => w >= 90) ? null : "arrows run out, then wood: " + c;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

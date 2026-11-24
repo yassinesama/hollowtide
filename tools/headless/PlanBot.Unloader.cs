@@ -31,19 +31,45 @@ namespace Hollowtide.Headless
                 int s = -1; for (int i = 0; i < St.Buildings.High && s < 0; i++) if (St.Buildings.IsAlive(i) && St.Buildings.Items[i].Kind == kind && Vec2.Dist(St.Buildings.Items[i].Pos, u.Try.Pieces[0].At) < 0.6f) s = i;
                 if (s < 0 || St.Buildings.Items[s].Wrecked || St.Buildings.Items[s].Rising) continue;
                 var b = St.Buildings.Items[s];
-                if (b.UnloaderItem != u.Item) sim.Apply(new SetUnloaderItem(b.Id, u.Item));
-                u.Towers = Reach(sim.World.Grid.CellOf(u.Try.Pieces[u.Try.Pieces.Count - 1].At), u.Item, true);
-                bool shortNow = u.Towers.Any(t => St.Buildings.IsAlive(t) && !Full(St.Buildings.Items[t].Id));
-                bool run = dark && shortNow && pile >= (u.Running ? UnloadUntil : UnloadFrom);
-                if (run != u.Running) { u.Running = run; Log.Add($"[unloader] day {St.Clock.Day} t={St.Clock.Tick / 20}s at ({b.Pos.x:0.#},{b.Pos.y:0.#}) {(run ? "gives" : "rests")}: {pile:0} wood in the pile, {u.Towers.Count(t => St.Buildings.IsAlive(t) && !Full(St.Buildings.Items[t].Id))} of {u.Towers.Count} towers short"); }
+                int end = sim.World.Grid.CellOf(u.Try.Pieces[u.Try.Pieces.Count - 1].At); int best = -1; float most = 0;
+                // the best ammunition the pile holds for the towers it reaches that are short of it, by the rows' damage an item; wood only past what the day keeps
+                for (int item = 0; item < T.Items.Count; item++)
+                {
+                    float have = St.PileByItem[item], floor = item == wood ? (u.Running && u.Item == wood ? UnloadUntil : UnloadFrom) : 1;
+                    if (!dark || have < floor) continue;
+                    var reach = Reach(end, item, true); if (reach.Count == 0) continue;
+                    var want = reach.Where(t => St.Buildings.IsAlive(t) && !FullOf(t, item)).ToList(); if (want.Count == 0) continue;
+                    float each = want.Max(t => T.Buildings[St.Buildings.Items[t].Kind].FeedByItem[item] is ShotKind f ? f.Damage * Math.Max(1, f.ShotsPerItem) : 0);
+                    if (each > most) { most = each; best = item; u.Towers = reach; }
+                }
+                bool run = best >= 0;
+                if (run && (best != u.Item || b.UnloaderItem != best)) { u.Item = best; sim.Apply(new SetUnloaderItem(b.Id, best)); }
+                if (run != u.Running) { u.Running = run; Log.Add($"[unloader] day {St.Clock.Day} t={St.Clock.Tick / 20}s at ({b.Pos.x:0.#},{b.Pos.y:0.#}) {(run ? $"gives {T.Items[best]}" : "rests")}: {St.PileByItem[u.Item]:0} in the pile, {u.Towers.Count} towers reached"); }
                 if (b.Paused == run) sim.Apply(new SetPaused(b.Id, !run));
             }
-            if (!dark || pile < UnloadFrom || unloads.Any(u => !u.Joined) || (unloadTriedAt >= 0 && sim.TickCount - unloadTriedAt < 10 * SimTime.TicksPerSecond)) return;
+            if (!dark || (pile < UnloadFrom && !AmmoInPile(wood)) || unloads.Any(u => !u.Joined) || (unloadTriedAt >= 0 && sim.TickCount - unloadTriedAt < 10 * SimTime.TicksPerSecond)) return;
             unloadTriedAt = sim.TickCount;
             var served = new HashSet<int>(unloads.SelectMany(u => u.Towers));
             var plan = PlanUnload(kind, wood, served);
             if (plan == null) { if (unloadWhy != "") Blocked("unloader", unloadWhy); return; }
             unloads.Add(plan); Reserve("unloader", plan.Try); LayUnload(plan);
+        }
+        /// <summary>The pile holds ammunition other than wood that a standing tower shoots.</summary>
+        bool AmmoInPile(int wood)
+        {
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s) || St.Buildings.Items[s].Wrecked || T.Buildings[St.Buildings.Items[s].Kind].Role != BuildingRole.Tower) continue;
+                for (int i = 0; i < T.Items.Count; i++) if (i != wood && St.PileByItem[i] >= 1 && Takes(T.Buildings[St.Buildings.Items[s].Kind], i)) return true;
+            }
+            return false;
+        }
+        /// <summary>The tower's store of this item has no room for one more.</summary>
+        bool FullOf(int slot, int item)
+        {
+            var b = St.Buildings.Items[slot]; var k = T.Buildings[b.Kind]; if (k.FeedByItem == null || item >= k.FeedByItem.Length || k.FeedByItem[item] is not ShotKind f) return true;
+            int max = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * Math.Max(1, f.ShotsPerItem);
+            return b.Shots[item] + f.ShotsPerItem > max;
         }
         /// <summary>The towers that take the item which goods put on this belt's tile reach; a belt that leads to the fire or into a maker that does not take it: none.</summary>
         HashSet<int> Reach(int cell, int item, bool any = false)

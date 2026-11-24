@@ -212,6 +212,10 @@ namespace Hollowtide.ConceptLearner
             var picks = new List<(Tournament.GameResult, string)> { (ranked[0], $"best of {ranked.Count}: {Line(ranked[0])}") };
             if (ranked.Count > 1) picks.Add((ranked[^1], $"worst of {ranked.Count}: {Line(ranked[^1])}"));
             string outDir = Out("films-run");
+            // the bots' writer names a game's files by who, map and seed, so two recordings of the same seed land in the same folder: a
+            // record's keys folder kept the states of the game recorded before it (24 Nov, found by shift-audit: the Iterative record
+            // held five key states of the Blank none game). The run's folders are emptied before anything is written.
+            foreach (string sub in new[] { "films", "records" }) { string old = Path.Combine(outDir, sub); if (Directory.Exists(old)) Directory.Delete(old, true); }
             int filmed = 0;
             if (film)
             {
@@ -289,8 +293,12 @@ namespace Hollowtide.ConceptLearner
                 {
                     string t = Path.Combine(to, Path.GetRelativePath(from, f)); Directory.CreateDirectory(Path.GetDirectoryName(t)); File.Copy(f, t, true);
                 }
+                // every key state must be one of this game's own: no more keys than its dusks and dawns, and none after its end tick
+                var keys = Directory.Exists(Path.Combine(to, "keys")) ? Directory.GetFiles(Path.Combine(to, "keys")).Select(Path.GetFileNameWithoutExtension).ToList() : new List<string>();
+                var late = keys.Where(k => long.TryParse(new string(k.Where(char.IsDigit).ToArray()), out long tick) && tick > (long)e["end_tick"]).ToList();
+                if (late.Count > 0) { Console.WriteLine($"records: NOT written, {id} holds {late.Count} key states after its own end tick {(long)e["end_tick"]} ({string.Join(", ", late.Take(5))}): another game's"); Directory.Delete(to, true); return 5; }
                 e["id"] = id; e["file"] = id; index.Add(e);
-                sizes.Add($"{id} {(long)e["bytes"] / 1048576.0:0.0} MB, end hash {(string)e["hash"]}{(filmRows != null ? " as its film" : ", end tick " + (string)e["end_tick"])}");
+                sizes.Add($"{id} {(long)e["bytes"] / 1048576.0:0.0} MB, {keys.Count} key states, end hash {(string)e["hash"]}{(filmRows != null ? " as its film" : ", end tick " + (string)e["end_tick"])}");
             }
             if (index.GroupBy(e => (string)e["id"]).Any(g => g.Count() > 1)) { Console.WriteLine("records: the index is NOT written: two rows with one id"); return 3; }
             File.WriteAllText(Path.Combine(dst, "index.json"), "[\n" + string.Join(",\n", index.Select(e => e.ToString(Newtonsoft.Json.Formatting.None))) + "\n]\n");

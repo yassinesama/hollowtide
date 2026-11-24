@@ -428,6 +428,49 @@ namespace Hollowtide.Headless
                 if (!Standing(some.sim, "volley_tower").Any()) return "100 planks: no volley tower: " + string.Join("; ", some.bot.Skipped);
                 return some.bot.Log.Any(l => l.Contains("instead")) ? "100 planks: says it fell back" : null;
             }),
+            // "9 to 11 arrow towers stand, only the map's own fires ... and your coverage facts count them as cover" (23 Nov): a tower counts for the
+            // time the monsters spend in its reach. Eight fed arrow towers behind the fire add nothing to the map tower; eight at the wall add eight.
+            ("cover only-what-can-shoot-them", set =>
+            {
+                // eight free places 2 m apart, nearest "near" first, for which ok holds
+                List<Vec2> Free(Vec2 near, Func<Sim, Vec2, bool> ok)
+                {
+                    var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                    mj["startPile"] = new JObject { ["wood"] = 3000 };
+                    var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1); var got = new List<Vec2>();
+                    for (int t = 0; t < 40; t++) sim.Tick();
+                    foreach (var p in Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-40, 81).Select(y => new Vec2(x, y))).OrderBy(p => Vec2.Dist(p, near)))
+                    {
+                        if (got.Count == 8) break;
+                        if (got.Any(q => Math.Abs(q.x - p.x) < 3 && Math.Abs(q.y - p.y) < 3) || !ok(sim, p)) continue;
+                        var chk = sim.Check(new PlaceBuilding("arrow_tower", p, 0));
+                        if (chk.Ok || chk.Reason == Reasons.WalkToBuild) got.Add(p);
+                    }
+                    return got;
+                }
+                var stack = new Vec2(2.5f, -18);
+                (float have, float worth, int fed) Of(List<Vec2>? at)
+                {
+                    var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                    var bs = (JArray)mj["prebuilt"]!["buildings"]!;
+                    if (at != null) foreach (var p in at) bs.Add(new JObject { ["kind"] = "arrow_tower", ["pos"] = new JArray(p.x, p.y), ["rotation"] = 0, ["fill"] = 1.0 });
+                    var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
+                    for (int t = 0; t < 5 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    var walker = sim.Content.Tables.Enemies[PlanBot.WaveRows(sim, 1)[0].Enemy];
+                    return (bot.CoverNight(0).Have, bot.TowersWorth(walker, PlanBot.NightFloor), Standing(sim, "arrow_tower").Count());
+                }
+                var map = Of(null);
+                // by the fire, none of the road outside the wall in reach (20 m; 25 on high ground); at the wall, on the high ground that sees the stack point
+                var fire = Of(Free(new Vec2(0, 8), (sim, p) => SenseRules.OpenRoad(sim, SenseRules.WallsStanding(sim), null).All(q => Vec2.Dist(q, p) > 26) && Vec2.Dist(p, stack) > 26));
+                var wall = Of(Free(stack, (sim, p) => Vec2.Dist(p, stack) < 18 && sim.World.InSightAt(new Building { Kind = sim.Content.Tables.FindBuilding("arrow_tower"), Pos = p }, stack)));
+                string got = $"towers' worth (and damage a second): the map tower {map.worth:0.00} ({map.have:0.0}), eight more by the fire {fire.worth:0.00} ({fire.have:0.0}), eight more at the wall {wall.worth:0.00} ({wall.have:0.0}); standing {map.fed}, {fire.fed}, {wall.fed}";
+                Console.WriteLine("     cover: " + got);
+                if (fire.fed != map.fed + 8 || wall.fed != map.fed + 8) return "towers missing: " + got;
+                if (map.worth < 0.9f) return "the map tower at the wall does not count: " + got;
+                if (Math.Abs(fire.worth - map.worth) > 0.25f || Math.Abs(fire.have - map.have) > 0.01f) return "towers by the fire count: " + got;
+                return wall.worth - map.worth >= 7 && wall.have > 4 * map.have ? null : "towers at the wall do not count: " + got;
+            }),
         };
     }
 }

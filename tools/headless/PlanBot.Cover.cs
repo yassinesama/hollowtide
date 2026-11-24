@@ -79,8 +79,12 @@ namespace Hollowtide.Headless
             return f.Damage * f.ShotsPerSecond * VsOf(T, k, f, cls) * CrowdHits(f.Splash, e.Radius, count);
         }
 
-        /// <summary>The arithmetic for one night. rows: its wave; towers: the kinds standing and fed; kinds: the tower kinds the bot may build.</summary>
-        public static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, List<int> towers, List<int> kinds, float floor = NightFloor)
+        /// <summary>The arithmetic for one night. rows: its wave; towers: the kinds standing and fed (each counted whole); kinds: the tower kinds the bot may build.</summary>
+        public static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, List<int> towers, List<int> kinds, float floor = NightFloor) =>
+            Cover(T, hero, rows, (e, n, _) => towers.Sum(t => TowerDps(T, T.Buildings[t], e, n)), kinds, floor);
+
+        /// <summary>The same, with what the towers deal a second to a group (its monster kind, its count, the seconds it gives) worked out by the caller.</summary>
+        static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, Func<EnemyKind, int, float, float> deals, List<int> kinds, float floor = NightFloor)
         {
             var c = new Coverage();
             var groups = rows.Where(r => r.Enemy >= 0 && r.Count > 0).OrderBy(r => r.DelaySeconds).ToList();
@@ -92,7 +96,7 @@ namespace Hollowtide.Headless
                 var g = groups[i]; var e = T.Enemies[g.Enemy]; int n = g.Count * Math.Max(1, g.Groups);
                 float time = Math.Max(floor, i + 1 < groups.Count ? groups[i + 1].DelaySeconds - g.DelaySeconds : floor);
                 float need = n * e.Hp / time;
-                float have = towers.Sum(t => TowerDps(T, T.Buildings[t], e, n));
+                float have = deals(e, n, time);
                 if (need - have > worst) { worst = need - have; hardest = g; c.Need = need; c.Have = have; }
             }
             c.Gap = Math.Max(0, c.Need - c.Have);
@@ -101,7 +105,7 @@ namespace Hollowtide.Headless
             {
                 var g = groups[i]; var e = T.Enemies[g.Enemy]; int n = g.Count * Math.Max(1, g.Groups);
                 float time = Math.Max(floor, i + 1 < groups.Count ? groups[i + 1].DelaySeconds - g.DelaySeconds : floor);
-                float need = n * e.Hp / time, have = towers.Sum(t => TowerDps(T, T.Buildings[t], e, n));
+                float need = n * e.Hp / time, have = deals(e, n, time);
                 string dk = KindOfGroup(T, e, n);
                 if (need - have > c.ByKind[dk].need - c.ByKind[dk].have) { c.ByKind[dk] = (need, have, Math.Max(0, need - have)); c.Group[dk] = (g.Enemy, n); }
             }
@@ -181,23 +185,96 @@ namespace Hollowtide.Headless
         List<int> TowerKinds() => Enumerable.Range(0, T.Buildings.Count).Where(k => T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && !Barred(T.Buildings[k].Name)).ToList();
         static List<int> AllTowerKinds(Tables T) => Enumerable.Range(0, T.Buildings.Count).Where(k => T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && (T.Buildings[k] as GameBuildingKind)?.ContentKind != null).ToList();
 
-        /// <summary>This game's coverage for the coming night (0) or the one after (1): the towers standing and fed now.</summary>
-        public Coverage CoverNight(int ahead)
+        /// <summary>One way the monsters come by: its points a metre apart up to the first wall that holds them, then the last 3 m before that wall.</summary>
+        sealed class Way { public readonly List<Vec2> Walk = new List<Vec2>(), Hold = new List<Vec2>(); public Vec2 Rift; }
+        List<Way> ways = new List<Way>(); long waysAt = -1;
+        /// <summary>
+        /// The ways of tonight's live rifts, from the rules' own traced roads. Past the first wall nothing is counted: a tower that only reaches the
+        /// road behind a standing wall has nothing to shoot (23 Nov: 9 to 11 towers stood there, one fired, and all were counted as cover).
+        /// </summary>
+        List<Way> Ways()
         {
-            int night = Math.Max(1, St.Clock.Day + ahead);
-            sim.ComingWave(night, out int boss);
-            var all = WaveRows(sim, night);
-            if (boss >= 0) all.Add(new WaveEntry { Enemy = boss, Count = 1 });
-            var fed = new List<int>();
+            if (waysAt >= 0 && sim.TickCount - waysAt < 2 * SimTime.TicksPerSecond) return ways;
+            ways = new List<Way>(); waysAt = sim.TickCount;
+            var mids = SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).ToList();
+            for (int ri = 0; ri < St.EnemyRoad.Count; ri++)
+            {
+                var r = St.EnemyRoad[ri];
+                if (r.Points.Count < 2 || Live != null && !Live.Contains(r.RiftId) || sim.Dormant(ri)) continue;
+                var way = new Way { Rift = r.Points[0] };
+                foreach (var q in SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), new[] { r.RiftId }))
+                {
+                    way.Walk.Add(q);
+                    if (!mids.Any(m => Vec2.DistSq(m, q) < 2.25f)) continue;
+                    way.Hold.AddRange(way.Walk.Skip(Math.Max(0, way.Walk.Count - 4)));
+                    break;
+                }
+                if (way.Walk.Count > 0) ways.Add(way);
+            }
+            return ways;
+        }
+
+        /// <summary>
+        /// The share of the time a group gives (the seconds its need is counted over) that a tower can shoot it: its walk through the tower's reach
+        /// and sight (the rules' own) at its speed, and the whole time it is held where the tower reaches the hold. A flyer: the straight line from
+        /// the rift to the fire. The mean over the ways, at most 1.
+        /// </summary>
+        float ShotShare(in Building b, EnemyKind e, float time)
+        {
+            var all = Ways(); if (all.Count == 0 || time <= 0) return 0;
+            var w = sim.World; float reach = w.TowerReach(b), sum = 0, speed = Math.Max(0.2f, e.Speed); var fire = St.Hearthfire.Pos;
+            foreach (var way in all)
+            {
+                float seconds = 0;
+                if (e.Flies)
+                {
+                    int n = Math.Max(1, (int)Vec2.Dist(way.Rift, fire));
+                    for (int i = 0; i <= n; i++) if (Vec2.Dist(way.Rift + (fire - way.Rift) * (i / (float)n), b.Pos) <= reach) seconds += 1 / speed;
+                    if (Vec2.Dist(fire, b.Pos) <= reach) seconds = time;   // it stays at the fire it attacks
+                }
+                else
+                {
+                    foreach (var q in way.Walk) if (Vec2.Dist(q, b.Pos) <= w.ReachAt(b, reach, q) && w.InSightAt(b, q)) seconds += 1 / speed;
+                    int held = 0;
+                    foreach (var q in way.Hold) if (Vec2.Dist(q, b.Pos) <= w.ReachAt(b, reach, q) && w.InSightAt(b, q)) held++;
+                    if (held > 0) seconds += time * held / way.Hold.Count;
+                    // no wall on the way: what reaches the fire stays there
+                    if (way.Hold.Count == 0 && Vec2.Dist(fire, b.Pos) <= reach) seconds = time;
+                }
+                sum += Math.Min(1, seconds / time);
+            }
+            return sum / all.Count;
+        }
+
+        /// <summary>The standing towers' worth against a group, in towers shooting it the whole time (the facts multiply it by their damage).</summary>
+        public float TowersWorth(EnemyKind e, float time) => Shooting(time).Sum(x => x.able * ShotShare(x.b, e, time));
+
+        /// <summary>The towers that can shoot over so many seconds: fed ones whole, one with no belt or no shots for the shots it holds.</summary>
+        List<(Building b, float able)> Shooting(float time)
+        {
+            var list = new List<(Building, float)>();
             for (int s = 0; s < St.Buildings.High; s++)
             {
                 if (!St.Buildings.IsAlive(s)) continue;
                 var b = St.Buildings.Items[s];
                 if (b.Wrecked || b.Rising || !St.IsTower(b)) continue;
                 sim.World.LightOfId(b.Id, out var why);
-                if (why != LightReason.NoBelt && why != LightReason.EmptyShots) fed.Add(b.Kind);
+                var k = T.Buildings[b.Kind]; int item = FeedItem(k); float able = 1;
+                if (why == LightReason.NoBelt || why == LightReason.EmptyShots)
+                    able = item < 0 || b.Shots == null ? 0 : Math.Min(1, b.Shots.Sum() / Math.Max(0.01f, k.FeedByItem[item].ShotsPerSecond * time));
+                if (able > 0) list.Add((b, able));
             }
-            return Cover(T, sim.Content.Hero, all, fed, TowerKinds());
+            return list;
+        }
+
+        /// <summary>This game's coverage for the coming night (0) or the one after (1): what the towers standing now can shoot at it.</summary>
+        public Coverage CoverNight(int ahead)
+        {
+            int night = Math.Max(1, St.Clock.Day + ahead);
+            sim.ComingWave(night, out int boss);
+            var all = WaveRows(sim, night);
+            if (boss >= 0) all.Add(new WaveEntry { Enemy = boss, Count = 1 });
+            return Cover(T, sim.Content.Hero, all, (e, n, time) => Shooting(time).Sum(x => TowerDps(T, T.Buildings[x.b.Kind], e, n) * x.able * ShotShare(x.b, e, time)), TowerKinds());
         }
     }
 }

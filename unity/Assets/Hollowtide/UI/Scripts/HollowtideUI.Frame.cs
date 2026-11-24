@@ -145,6 +145,9 @@ namespace Hollowtide.UI
             top.Watch(false);
             LockControls(false);
         }
+        // How far below the top edge a panel hung from the top left reaches (canvas units), 0 when it is not on screen.
+        static float BelowTop(RectTransform r) => r != null && r.gameObject.activeInHierarchy ? -r.anchoredPosition.y + r.sizeDelta.y : 0f;
+
         // In a film the one card and the group panel stand on the play bar, not under it, and every card button hides
         // (CardPlan.Shows); after it they go back down to the build bar's level.
         float groupFoot = -1f;
@@ -413,7 +416,8 @@ namespace Hollowtide.UI
             else if (statsCard.ThingOpen)
             {
                 float sf = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
-                statsCard.Card.Fit(safeRoot.rect.height - TopCoverPx / sf - 12f);
+                float lowest = Mathf.Max(TopCoverPx / sf, Mathf.Max(BelowTop(portrait.Root), watching ? BelowTop(replayView.NumbersBox) : 0f));
+                statsCard.Card.Fit(CardPlan.CardRoom(safeRoot.rect.height, statsCard.Card.Root.anchoredPosition.y, lowest));
             }
             if (!watching) KnownItemsFrame(s);   // a film's pile never adds to the items known in the player's own game
             SpotlightFrame(s);

@@ -20,6 +20,19 @@ namespace Hollowtide.UI.Check
         [Fact]
         public void A_film_card_can_still_be_closed() => Assert.True(CardPlan.Shows("close", true));
 
+        // 23 Nov, design: in a film the tall tower card's title sat under the top left night box (bottom 226 under the top).
+        [Theory]
+        [InlineData(900f, 124f, 226f)]   // a film at 1600x900: foot on the play bar, the numbers box the lowest
+        [InlineData(1080f, 124f, 226f)]
+        [InlineData(900f, 8f, 140f)]     // the live game: the hero's portrait the lowest
+        [InlineData(600f, 124f, 226f)]
+        public void The_card_never_reaches_the_top_left_panels(float screenH, float foot, float lowest)
+        {
+            float room = CardPlan.CardRoom(screenH, foot, lowest);
+            Assert.True(foot + room <= screenH - lowest);
+            Assert.True(room >= 0f);
+        }
+
         [Fact]
         public void A_film_card_stands_on_the_play_bar() => Assert.True(ReplayPlan.DockFoot > ReplayPlan.BarBottom + ReplayPlan.BarHeight);
 

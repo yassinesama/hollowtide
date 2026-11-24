@@ -22,6 +22,8 @@ namespace Hollowtide.UI
         public System.Action<UiReplayCommand> Send;
         public System.Action OnBack;
         public RectTransform Root => root;
+        RectTransform numbersBox;
+        public RectTransform NumbersBox => numbersBox;   // top left: the one card stays under it (CardPlan.CardRoom)
         public bool Shown => root.gameObject.activeSelf;
 
         const float LineWidth = 900f;
@@ -77,6 +79,7 @@ namespace Hollowtide.UI
 
             // The numbers so far, top left, under the top strip and its "a minute" line, which stay on with the film's pile (22 Nov).
             var panel = UiKit.Framed("numbers", root, UiKit.Panel);
+            numbersBox = panel.rectTransform;
             panel.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -76), new Vector2(240, 150));
             numbers = UiKit.Label("lines", panel.transform, "", 15, UiKit.Text, TextAnchor.UpperLeft);
             numbers.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-20, -16));

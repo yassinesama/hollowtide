@@ -14,6 +14,12 @@ namespace Hollowtide.UI
         static readonly HashSet<string> FilmButtons = new HashSet<string> { "close" };
         public static bool Shows(string button, bool film) => !film || FilmButtons.Contains(button);
 
+        // The one card's height room (23 Nov, design: in a film the tall tower card's title sat under the top left night box):
+        // from its docked foot up to the lowest thing hung from the top left (the strip, the hero's portrait, a film's numbers
+        // box), with a gap. Distances in canvas units: screen height, the foot over the bottom edge, the lowest bottom under the top.
+        public const float CardGap = 12f;
+        public static float CardRoom(float screenH, float foot, float lowestTopLeft) => Math.Max(0f, screenH - foot - lowestTopLeft - CardGap);
+
         // The items it eats, once each, in a steady order: the catalog's list first, then recipe
         // inputs, then anything a hopper holds that neither named.
         public static List<string> Eats(IEnumerable<string> eats, IEnumerable<IDictionary<string, int>> recipeInputs, IEnumerable<string> hopperItems)

@@ -25,6 +25,19 @@ namespace Hollowtide.Headless
             public float WallsTaken, RepairCost, HeroDealt; public int WallsLost;
             /// <summary>Wall pieces and buildings mended (need:repair) since the night before began, as RepairCost is counted.</summary>
             public int WallsMended, BuildingsMended;
+            /// <summary>
+            /// His question on wall pieces (24 Nov), counted, nothing judged. RoadOpen: seconds of the night in which a live rift has a way in on foot that
+            /// breaks nothing; RoadClear: seconds in which its road (the rules' own traced way, which runs through a wall when that is quicker) meets no wall or
+            /// gate; both only for a rift on whose road a wall stood at some time of the game. LetIn: monsters on foot that walked over a fallen
+            /// piece toward the fire, each once. PutBack: pieces lost this night that stood again before the next dusk (restored or laid anew, not mended).
+            /// LostPrice: what it costs by the rows to restore the pieces lost, item by item; LostWood: its wood, planks at the rate they stand in for wood.
+            /// Blocks have no wood rate in the game, so they stay in LostPrice.
+            /// </summary>
+            public int RoadOpen, RoadClear, LetIn, PutBack;
+            public float LostWood;
+            public readonly Dictionary<string, int> LostPrice = new Dictionary<string, int>();
+            internal readonly List<(Vec2 mid, bool back)> Lost = new List<(Vec2, bool)>();
+            internal readonly HashSet<int> Inside = new HashSet<int>();
             public string Line() => $"night {Night}: {Towers.Count} towers, empty seconds {(Towers.Count == 0 ? 0 : Towers.Values.Max(t => t.EmptySeconds))} worst {(Towers.Count == 0 ? 0 : Towers.Values.Average(t => t.EmptySeconds)):0} mean, ammo {Towers.Values.Sum(t => t.Ammo):0}, dealt {Towers.Values.Sum(t => t.Dealt):0}; walls took {WallsTaken:0}, lost {WallsLost}; repairs cost {RepairCost:0}"
                 + "; " + string.Join(", ", Towers.Values.Select(t => $"{t.Kind.Replace('_', ' ')} ({t.At.x:0},{t.At.y:0}) stood day {t.StoodDay} t={t.StoodSecond}s, empty {t.EmptySeconds} s, {t.Shots} shots, dealt {t.Dealt:0}"));
         }
@@ -49,15 +62,17 @@ namespace Hollowtide.Headless
                     stood[St.Buildings.Items[s].Id] = (St.Clock.Day, St.Clock.Tick / SimTime.TicksPerSecond);
             NoteDry();
             bool night = St.Clock.Phase == Phase.Night;
+            WallSecond(night);
             if (night && tonight == null)
             {
                 var rp = Credit.Of("repair"); float spent = rp.Wood + rp.Planks + rp.Stone;
                 tonight = new NightLine { Night = St.Clock.Day, RepairCost = spent - repairSpentBefore, WallsMended = wallsMended - wallsMendedBefore, BuildingsMended = Repaired - wallsMended - (repairedBefore - wallsMendedBefore) };
                 repairSpentBefore = spent; wallsMendedBefore = wallsMended; repairedBefore = Repaired;
-                Nights.Add(tonight);
+                Nights.Add(tonight); wereAt.Clear();
             }
             if (!night && tonight != null) { Log.Add("[night] " + tonight.Line()); NoteStarved(tonight); tonight = null; }
             if (tonight == null) return;
+            NightWalls(tonight);
             for (int s = 0; s < St.Buildings.High; s++)
             {
                 if (!St.Buildings.IsAlive(s)) continue;
@@ -86,7 +101,7 @@ namespace Hollowtide.Headless
                     else if (Ids.Kind(e.Id) == Ids.KindWall) tonight.WallsTaken += e.Amount;
                     if (Ids.Kind(e.Id) == Ids.KindEnemy && Ids.Kind(e.Other) == Ids.KindUnit && e.Other == St.Hero.Id) tonight.HeroDealt += e.Amount;
                     break;
-                case CoreEvents.WallDestroyed: tonight.WallsLost++; break;
+                case CoreEvents.WallDestroyed: tonight.WallsLost++; WallLost(tonight, e); break;
             }
         }
     }

@@ -1183,6 +1183,44 @@ namespace Hollowtide.Headless
                 string got = $"no wood: {poorSent} orders, hurt {poorHurt}; after wood: {sent} orders, {refused} refused, hurt {Hurt()}"; Console.WriteLine("     repair: " + got);
                 return poorHurt && !Hurt() && sent > 0 && refused == 0 ? null : got;
             }),
+            // Learner, 24 Nov (his question on wall pieces): the night's record. Night 1 sends runners at a wall across the road; a piece is taken down at
+            // the start of the night: the road reads open, the runners that walk over it are counted, its price is in wood, and it stands again by day. With
+            // the wall whole the road is not open and nobody is let in.
+            ("night walls-open-let-in-put-back", set =>
+            {
+                string Play(bool fall, out PlanBot.NightLine? line)
+                {
+                    var scene = Scene.Start(400); scene.Buildings.RemoveAll(b => b.kind == "arrow_tower"); scene.Night1.Add(("runner", 6)); scene.Pile["plank"] = 60; scene.Belts.RemoveAt(1); scene.Rocks.Add((new Vec2(-60, -17), new Vec2(-2, -15))); scene.Rocks.Add((new Vec2(6, -17), new Vec2(60, -15)));
+                    for (int i = 0; i < scene.Walls.Count; i++) scene.Walls[i] = (scene.Walls[i].a, scene.Walls[i].b, "palisade");
+                    scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                    var sim = scene.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (_, c) => c == "need:rebuild" ? 1 : 0 });
+                    void Go() { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                    for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase != Phase.Night; t++) Go();
+                    for (int t = 0; t < 40; t++) Go();
+                    if (fall) for (int s = 0; s < sim.World.Walls.High; s++) if (sim.World.Walls.IsAlive(s) && sim.World.Walls.items[s].From.y < -10) sim.World.Walls.items[s].Hp = 0;
+                    if (!fall) for (int s = 0; s < sim.World.Walls.High; s++) if (sim.World.Walls.IsAlive(s)) { sim.World.Walls.items[s].MaxHp = 1e6f; sim.World.Walls.items[s].Hp = 1e6f; }
+                    for (int t = 0; t < 60 * 20; t++) Go();
+                    line = bot.Nights.Count > 0 ? bot.Nights[0] : null; if (line == null) return "no night";
+                    return $"lost {line.WallsLost}, open {line.RoadOpen} s (road clear {line.RoadClear}), let in {line.LetIn}, put back {line.PutBack}, price {string.Join(" ", line.LostPrice.Select(k => k.Value + " " + k.Key))} = {line.LostWood:0} wood";
+                }
+                string broken = Play(true, out var a), whole = Play(false, out var b); string got = $"broken: {broken}; whole: {whole}"; Console.WriteLine("     walls: " + got);
+                return a != null && b != null && a.WallsLost > 0 && a.RoadOpen >= 30 && a.RoadClear >= 30 && a.LetIn >= 3 && a.LetIn <= 6 && a.LostWood > 0 && b.WallsLost == 0 && b.RoadOpen == 0 && b.RoadClear == 0 && b.LetIn == 0 && b.PutBack == 0 && b.LostWood == 0 ? null : got;
+            }),
+            // The same record's count of pieces put back: three pieces fall at night, the day after the need puts them up again; counted once, none after dusk.
+            ("night wall-pieces-put-back", set =>
+            {
+                var scene = FullLine(600); scene.Pile["plank"] = 100; scene.Night1.Add(("runner", 2)); scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                var sim = scene.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (_, c) => c == "need:rebuild" ? 1 : 0 });
+                void Go() { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase != Phase.Night; t++) Go();
+                for (int t = 0; t < 40; t++) Go();
+                int fell = 0; for (int s = 0; s < sim.World.Walls.High && fell < 2; s++) if (sim.World.Walls.IsAlive(s)) { sim.World.Walls.items[s].Hp = 0; fell++; }
+                for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase == Phase.Night; t++) Go();
+                int atDawn = bot.Nights.Count > 0 ? bot.Nights[0].PutBack : -1;
+                for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase != Phase.Night; t++) Go();
+                string got = bot.Nights.Count == 0 ? "no night" : $"fell {fell}, lost {bot.Nights[0].WallsLost}, back at dawn {atDawn}, by dusk {bot.Nights[0].PutBack}, ruins left {sim.World.Ruins.Count}"; Console.WriteLine("     walls: " + got);
+                return bot.Nights.Count > 0 && bot.Nights[0].WallsLost == 2 && bot.Nights[0].PutBack == 2 && sim.World.Ruins.Count == 0 ? null : got;
+            }),
         };
     }
 }

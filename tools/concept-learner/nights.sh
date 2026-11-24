@@ -16,6 +16,14 @@ while [ ! -f "$here/out/stop-nights" ]; do
   keep=no; [ -f "$here/proofs/$file.json" ] && keep=yes
   skip=no; [ "$head" = "$last" ] && [ "$keep" = yes ] && skip=yes
   cp "$from" "$here/out/$name-carry.json" || { echo "nights: no weights file $from"; exit 1; }
+  # one time widenings waiting for a commit (widen*.json with "afterCommit"): done on the newest commit, once (the weights file keeps their id)
+  for wf in "$here"/widen*.json; do
+    wid="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['id'], d.get('afterCommit',''))" "$wf")"; wcommit="${wid##* }"; wid="${wid%% *}"
+    grep -q "$wid" "$here/out/$name-carry.json" && continue
+    [ -n "$wcommit" ] && ! git -C "$root" merge-base --is-ancestor "$wcommit" HEAD 2>/dev/null && continue
+    [ -d "$here/out/proof-src/wd-$name" ] && find "$here/out/proof-src/wd-$name" -delete
+    bash "$here/pinned.sh" "wd-$name" widen --state "$name-carry" --file "$(basename "$wf")" 2>&1 | grep -E "^widen|rror|xception"
+  done
   echo "$(date +%H:%M:%S) nights: night $night, stage $stage, newest commit $head, from $from (curve kept: $keep, start point skipped: $skip)"
   FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$skip" bash "$here/proof.sh" "$name" "$night" 5
   [ -f "$here/out/proof-$name.json" ] || { echo "nights: the run left no weights: stopped"; exit 1; }

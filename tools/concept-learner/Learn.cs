@@ -117,17 +117,21 @@ namespace Hollowtide.ConceptLearner
             var w = JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), a.GetValueOrDefault("file", "widen.json"))));
             string id = (string)w["id"];
             if (st.Leans.Any(l => (string)l["id"] == id)) { Console.WriteLine($"widening \"{id}\" is already in these weights: nothing done"); return 0; }
-            var starts = ((JArray)w["inputsStartingWith"]).Select(x => (string)x).ToList();
+            // by the inputs the weights read (inputsStartingWith), or by the choices they belong to (choicesStartingWith: every weight of the choice)
+            var starts = ((JArray)w["inputsStartingWith"] ?? new JArray()).Select(x => (string)x).ToList();
+            var choices = ((JArray)w["choicesStartingWith"] ?? new JArray()).Select(x => (string)x).ToList();
+            var open = Policy.Open;
             var names = Policy.Names; var start = Policy.StartSpread(); int done = 0; double before = 0;
             for (int i = 0; i < names.Length; i++)
             {
                 // a weight's input is the part after "need|" or after "hN<"
                 string input = names[i].Contains('<') ? names[i].Substring(names[i].IndexOf('<') + 1) : names[i].Substring(names[i].IndexOf('|') + 1);
-                if (!starts.Any(pre => input.StartsWith(pre, StringComparison.Ordinal))) continue;
+                string choice = names[i].Contains('|') ? names[i].Substring(0, names[i].IndexOf('|')) : "";
+                if (!open[i] || (!starts.Any(pre => input.StartsWith(pre, StringComparison.Ordinal)) && !(choice != "" && choices.Any(pre => choice.StartsWith(pre, StringComparison.Ordinal))))) continue;
                 before += st.Spread[i] / start[i]; st.Spread[i] = start[i]; done++;
             }
             if (done == 0) { Console.WriteLine("widen: no weight reads such an input: stopped, nothing saved"); return 2; }
-            st.Leans.Add(new JObject { ["id"] = id, ["kind"] = "widening: nudge sizes back to their start, weights untouched", ["atRound"] = st.Generation, ["why"] = w["why"], ["commit"] = w["commit"], ["inputsStartingWith"] = w["inputsStartingWith"], ["weights"] = done });
+            st.Leans.Add(new JObject { ["id"] = id, ["kind"] = "widening: nudge sizes back to their start, weights untouched", ["atRound"] = st.Generation, ["why"] = w["why"], ["commit"] = w["commit"], ["inputsStartingWith"] = w["inputsStartingWith"], ["choicesStartingWith"] = w["choicesStartingWith"], ["weights"] = done });
             st.Save();
             Console.WriteLine($"widening \"{id}\": the nudge size of {done} weights back to its start at round {st.Generation} (it stood at {before / done:0.00} of the start on average)");
             return 0;

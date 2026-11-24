@@ -187,3 +187,4 @@ Open, for design or waiting:
 - Not touched: the other refused orders (busy, PlaceBuilding), spots:rebuild (kept as it is).
 - Tool: hash.sh "<seeds>" <pins> prints the end hash of whole games, both settings, one seed at a time. mkrebA.py, mkcan.py make the pins.
 - Repair asks first too, ad07d999 (design's yes): AskFirst in PlanBot.cs serves both; scene 10 refused orders to 0; on 06a28163 the same 6 of 6 end hashes. The new facts open with the frozen scripts restart (from blank, no widening).
+- Night record of walls, 1ba6d1af (asked by the learner for his wall pieces question, counting only): NightLine RoadOpen, RoadClear, LetIn, PutBack, LostPrice, LostWood (PlanBot.Nights.Walls.cs). Same 6 of 6 end hashes on c638bade. Not in NightStats: Tournament.cs holds another session's unsaved edits. Not checked on the abbey's real nights by me, only in two scenes.

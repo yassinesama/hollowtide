@@ -55,6 +55,13 @@ def main(night, tags):
             draw["lastRound"] = {"round": pts[-1]["round"], "nightsHeld": pts[-1]["nights"], "points": pts[-1]["score"]}
             conf = os.path.join(HERE, "out", "shapes-confirm", f"{t}-d{d}.json")
             if os.path.exists(conf): draw["fortyFreshSeeds"] = json.load(open(conf))
+            fine = os.path.join(HERE, "proofs", f"shape-n{night}-{t}-fine-draw{d}.json")
+            if os.path.exists(fine):
+                fp = series(fine, night)
+                draw["finePhase"] = {"what": "small steps from the best round (a twelfth of the starting nudge, the centre moves 30 percent a round), every point accepted or rolled back on nights",
+                                     "start": {"round": fp[0]["round"], "nightsHeld": fp[0]["nights"], "points": fp[0]["score"]}, "end": {"round": fp[-1]["round"], "nightsHeld": fp[-1]["nights"], "points": fp[-1]["score"]},
+                                     "best": {"round": max(fp, key=key)["round"], "nightsHeld": max(fp, key=key)["nights"]},
+                                     "points": [{"round": p["round"], "nightsHeld": p["nights"], "fullGameHeldByNight": p["together"]["byNight"], "towersAloneHeldByNight": p["base"]["byNight"], "wallPiecesLost": round(p["walls"], 1), "points": p["score"]} for p in fp]}
             draw["drops"] = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "out", "shapes-drops", f"{t}-d{d}-*.json")))]
             shape["draws"].append(draw)
         out["shapes"].append(shape)

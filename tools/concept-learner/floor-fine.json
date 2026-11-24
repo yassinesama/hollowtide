@@ -1,0 +1,11 @@
+{
+ "id": "fine-phase-2026-11-24",
+ "why": "design's fine phase of 24 Nov: after a shape saturates under the kept recipe it trains on from its best round with small steps, so a shape held back by the step size is told apart from one held back by its architecture. The old drop's noise test showed that one throw at the kept recipe's nudge size from a good brain loses 10 nights on average. One size for the whole phase: a twelfth of the starting nudge; with it the centre moves 30 percent of the way to the top quarter (--move 0.3).",
+ "steps": [
+  {
+   "afterRounds": 0,
+   "share": 0.0833,
+   "plain": "a twelfth of the start for the whole fine phase"
+  }
+ ]
+}

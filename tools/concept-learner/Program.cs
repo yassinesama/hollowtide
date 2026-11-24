@@ -38,6 +38,7 @@ namespace Hollowtide.ConceptLearner
             if (a.TryGetValue("hidden", out var hid)) { var hs = hid.Split(','); Policy.Hidden = int.Parse(hs[0]); Policy.Hidden2 = hs.Length > 1 ? int.Parse(hs[1]) : 0; }   // --hidden 24 or 24,12 (two layers)
             Policy.Profile = a.GetValueOrDefault("profile", "no") == "yes";
             Learn.Play = a.GetValueOrDefault("play", "centre");
+            if (a.TryGetValue("throw-seed", out var ths)) Games.ThrowSeed = ulong.Parse(ths);
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
             // the reward's numbers: reward.json beside the built program (a pinned program keeps its own copy), or --reward <file>
             Games.BestWoodContent = content;
@@ -234,6 +235,28 @@ namespace Hollowtide.ConceptLearner
                 Bench.WaveContent(content, d, null, false, true, 0);
                 return drillDirs[content] = d;
             }
+        }
+
+        /// <summary>--throw-seed N: a game on this seed throws on purpose (the check that a throwing game is reported and left out, never counted).</summary>
+        public static ulong ThrowSeed;
+
+        /// <summary>
+        /// A game that throws (a fault in the rules or in a script, 24 Nov: "Sequence contains no elements" in a supply line with no belt
+        /// tile killed a whole test point): caught here and given back as an ERROR GAME (Error set, nothing else), so the point or the
+        /// round goes on. An error game is reported and left out of every average; it is never a night held and never a night lost.
+        /// </summary>
+        public static Tournament.GameResult PlayCaught(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null, string hero = null, bool drill = false)
+        {
+            try { if (ThrowSeed != 0 && seed == ThrowSeed) throw new InvalidOperationException("thrown on purpose (--throw-seed)"); return Play(content, plan, seed, nights, rec, hero, drill); }
+            catch (Exception e) { return new Tournament.GameResult { Who = "concept", Map = Map, Seed = seed, Error = $"{e.GetType().Name}: {e.Message}" + (e.StackTrace is string st ? " | " + string.Join(" < ", st.Split('\n').Take(3).Select(l => l.Trim())) : "") }; }
+        }
+        /// <summary>The games that did not throw.</summary>
+        public static bool Ok(Tournament.GameResult g) => g != null && g.Error == null;
+        /// <summary>In how many of these games a night was held: error games are left out of both the count and the total.</summary>
+        public static (int held, int of) HeldCount(IEnumerable<Tournament.GameResult> games, int night)
+        {
+            var ok = games.Where(Ok).ToList();
+            return (ok.Count(x => x.LostNight == 0 ? x.LastNight >= night : x.LostNight > night), ok.Count);
         }
 
         public static Tournament.GameResult Play(string content, PlanBot.Plan plan, ulong seed, int nights, Recorder rec = null, string hero = null, bool drill = false)

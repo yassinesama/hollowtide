@@ -226,6 +226,7 @@ namespace Hollowtide.ConceptLearner
                 var jobs = new List<(int ci, ulong s, int kd)>(); var outs = new List<Tournament.GameResult>();
                 var dusks = new List<Recorder>();   // towers ready at each dusk, for the reward
                 var kindTicks = new long[kindsN];   // --profile yes: thread time per kind of game
+                var errors = new List<string>();   // games that threw this round: reported, left out, never counted
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
                 double weights = three ? Games.Kinds.Sum(kd => kd.Weight) : 1;
                 // one batch of games: these copies on these seeds, in every kind; each game's reward goes into `into`, divided by `per`
@@ -236,17 +237,27 @@ namespace Hollowtide.ConceptLearner
                     Parallel.For(0, bj.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k =>
                     {
                         long t0 = Policy.Profile ? Stopwatch.GetTimestamp() : 0;
-                        bo[k] = Games.Play((three && Games.Kinds[bj[k].kd].Drill ? drillContents : contents)[seeds.IndexOf(bj[k].s)], plans[bj[k].ci], bj[k].s, nights, bd[k] = new Recorder { Light = true },
+                        bo[k] = Games.PlayCaught((three && Games.Kinds[bj[k].kd].Drill ? drillContents : contents)[seeds.IndexOf(bj[k].s)], plans[bj[k].ci], bj[k].s, nights, bd[k] = new Recorder { Light = true },
                             three ? Games.Kinds[bj[k].kd].Hero : HeroOf(a, seeds.IndexOf(bj[k].s)), three && Games.Kinds[bj[k].kd].Drill);
                         if (Policy.Profile) System.Threading.Interlocked.Add(ref kindTicks[bj[k].kd], Stopwatch.GetTimestamp() - t0);
                     });
+                    // a game that threw is left out of its copy's average (the rest is scaled up to stand for it); a copy with nothing left is cut
+                    var missing = new double[cands.Count]; var missingHeld = new double[cands.Count];
                     for (int k = 0; k < bj.Count; k++)
                     {
                         double wgt = three ? Games.Kinds[bj[k].kd].Weight / weights : 1;
+                        if (!Games.Ok(bo[k])) { missing[bj[k].ci] += wgt / onSeeds.Count; if (bj[k].kd == 0) missingHeld[bj[k].ci] += 1.0 / onSeeds.Count; continue; }
                         into[bj[k].ci] += wgt * (three && Games.Kinds[bj[k].kd].Drill ? Games.DrillReward(bo[k], bd[k]) : Games.Reward(bo[k], bd[k])) / per;
                         if (bj[k].kd == 0) heldInto[bj[k].ci] += Games.Held(bo[k]) / per;   // nights held: the base alone
                     }
-                    jobs.AddRange(bj); outs.AddRange(bo); dusks.AddRange(bd);
+                    foreach (int ci in who.Where(c => missing[c] > 0 || missingHeld[c] > 0))
+                    {
+                        // missing[ci] is the share of this copy's weighted games in the batch that threw
+                        into[ci] = Rescale(into[ci], missing[ci]);
+                        heldInto[ci] = Rescale(heldInto[ci], missingHeld[ci]);
+                    }
+                    // error games are kept out of the lists the round's lines read (lengths, nights, the dump)
+                    for (int k = 0; k < bj.Count; k++) if (Games.Ok(bo[k])) { jobs.Add(bj[k]); outs.Add(bo[k]); dusks.Add(bd[k]); } else errors.Add(bo[k].Error);
                 }
                 // --race yes (23 Nov, design's yes, for speed): every copy plays the round's first seed, then only the better half plays the
                 // other seeds, and the top quarter is taken from those. The copies not nudged (the best so far, the centre) always play every
@@ -302,8 +313,7 @@ namespace Hollowtide.ConceptLearner
                     Policy.NetTicks = 0; Policy.ReadTicks = 0;
                 }
                 st.Save();
-                var failed = outs.Where(o => o.Error != null).ToList();
-                if (failed.Count > 0) Console.WriteLine($"{Program.Stamp()} error in {failed.Count} of {outs.Count} games, the first: {failed[0].Error}");
+                if (errors.Count > 0) Console.WriteLine($"{Program.Stamp()} error in {errors.Count} of {outs.Count + errors.Count} games (left out of the averages, never counted as a night lost or held), the first: {errors[0]}");
                 Console.WriteLine($"{Program.Stamp()} generation {st.Generation}: best {reward[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), mean {meanReward:0.0} (held {meanHeld:0.00}){(race ? $", raced: {ranked.Count} of {cands.Count} copies played every seed, {cutLine} of the top {top.Count} were cut-line cases (ranked 20 to 28 on the first seed)" : "")}; falls on night {outs.Min(o => o.LostNight > 0 ? o.LostNight : 99)} to {outs.Max(o => o.LostNight > 0 ? o.LostNight : 99)}, {outs.Select(o => o.Ticks).Distinct().Count()} different lengths; {jobs.Count} games in {lastGen:0} s");
             }
             Console.WriteLine($"{Program.Stamp()} chunk ends at generation {st.Generation}");
@@ -371,6 +381,12 @@ namespace Hollowtide.ConceptLearner
             return 0;
         }
 
+        /// <summary>
+        /// An average with a share of its games missing (they threw): what is there is scaled up to stand for the whole; with nothing left
+        /// the copy cannot be judged and is cut (minus infinity), never given a zero.
+        /// </summary>
+        public static double Rescale(double sum, double missingShare) => missingShare <= 0 ? sum : missingShare >= 1 - 1e-9 ? double.NegativeInfinity : sum / (1 - missingShare);
+
         /// <summary>learn-test: the small checks of the two functions above (no game played). Exit 0 when all pass.</summary>
         public static int SelfTest()
         {
@@ -388,6 +404,15 @@ namespace Hollowtide.ConceptLearner
             var fs = new[] { (0, 0.3333), (10, 0.1667), (30, 0.0833) };
             Check(FloorShare(fs, 0) == 0.3333 && FloorShare(fs, 9) == 0.3333 && FloorShare(fs, 10) == 0.1667 && FloorShare(fs, 29) == 0.1667 && FloorShare(fs, 30) == 0.0833 && FloorShare(fs, 500) == 0.0833, "the floor falls a step at round 10 and at round 30 of a stage, never between");
             Check(FloorShare(fs, -5) == 0.3333, "a stage not begun yet has the first step");
+            // a game that throws: reported, left out, never a loss
+            Check(Math.Abs(Rescale(100.0 * 2 / 3, 1.0 / 3) - 100) < 1e-9, "one of a copy's three games threw: its average is the average of the two that played (100 and 100 give 100, not 67)");
+            Check(double.IsNegativeInfinity(Rescale(0, 1)), "a copy whose games all threw cannot be judged and is cut, not given a zero");
+            Check(Rescale(55.5, 0) == 55.5, "with no game thrown the average is untouched");
+            var three3 = new[] { new Tournament.GameResult { LostNight = 0, LastNight = 6 }, new Tournament.GameResult { Error = "thrown" }, new Tournament.GameResult { LostNight = 6, LastNight = 6 } };
+            Check(Games.HeldCount(three3, 6) == (1, 2), "of three games, one held night 6, one threw, one fell on it: night 6 reads held in 1 of 2, the thrown game is neither held nor lost");
+            Check(!Games.Ok(three3[1]) && Games.Ok(three3[0]), "a thrown game is told apart by its error");
+            Games.ThrowSeed = 777; var caught = Games.PlayCaught(null, null, 777, 1); Games.ThrowSeed = 0;
+            Check(caught.Error != null && caught.Error.Contains("thrown on purpose"), "a game that throws comes back as an error game with the message, the program goes on");
             return bad == 0 ? 0 : 1;
         }
 

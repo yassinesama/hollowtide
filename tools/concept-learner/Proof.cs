@@ -31,8 +31,10 @@ namespace Hollowtide.ConceptLearner
             foreach (var kd in Games.Kinds.Where(k => !k.Drill))
             {
                 var g = new Tournament.GameResult[seeds.Count];
-                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, mine, seeds[i], night, new Recorder { Light = true }, kd.Hero, false));
-                var classes = Enumerable.Range(0, seeds.Count).GroupBy(i => Course(g[i])).OrderBy(gr => seeds[gr.First()]).ToList();
+                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.PlayCaught(content, mine, seeds[i], night, new Recorder { Light = true }, kd.Hero, false));
+                var threw = Enumerable.Range(0, seeds.Count).Where(i => !Games.Ok(g[i])).ToList();
+                if (threw.Count > 0) Console.WriteLine($"  {threw.Count} games threw (seeds {string.Join(",", threw.Select(i => seeds[i]))}), left out: {g[threw[0]].Error}");
+                var classes = Enumerable.Range(0, seeds.Count).Where(i => Games.Ok(g[i])).GroupBy(i => Course(g[i])).OrderBy(gr => seeds[gr.First()]).ToList();
                 Console.WriteLine($"seed classes, {kd.Name}, {night} nights: {classes.Count} different games among {seeds.Count} seeds");
                 foreach (var c in classes) Console.WriteLine($"  seeds {string.Join(",", c.Select(i => seeds[i]))}: falls on {(g[c.First()].LostNight > 0 ? g[c.First()].LostNight.ToString() : "none")}, {g[c.First()].Ticks} ticks, hash {g[c.First()].SimHash:x16}");
                 Console.WriteLine($"  one seed per different game: {string.Join(",", classes.Select(c => seeds[c.First()]))}");
@@ -47,6 +49,16 @@ namespace Hollowtide.ConceptLearner
         /// </summary>
         public static string Course(Tournament.GameResult g) =>
             g.LostNight + ":" + string.Join("|", g.PlanLog.Where(l => l.StartsWith("[need:") || l.StartsWith("[belts]") || l.StartsWith("[red]") || l.StartsWith("[rebuild]") || l.StartsWith("[grow]")));
+
+        /// <summary>Games of a test point that threw: written into the point (how many, of which part, which seeds, the first message), so they are seen and never read as a result.</summary>
+        static void NoteErrors(JObject point, string part, Tournament.GameResult[] g, List<ulong> seeds)
+        {
+            var e = point["errorGames"] as JObject; if (e == null) point["errorGames"] = e = new JObject { ["count"] = 0, ["parts"] = new JArray() };
+            var bad = Enumerable.Range(0, g.Length).Where(i => !Games.Ok(g[i])).ToList();
+            e["count"] = (int)e["count"] + bad.Count;
+            ((JArray)e["parts"]).Add($"{part}: {bad.Count} of {g.Length} threw (seeds {string.Join(", ", bad.Select(i => seeds[i]))})");
+            if (e["first"] == null) e["first"] = g[bad[0]].Error;
+        }
 
         public static int Point(string content, Dictionary<string, string> a)
         {
@@ -90,18 +102,26 @@ namespace Hollowtide.ConceptLearner
             var held = new JObject(); var heroTogether = new JObject();
             foreach (var kd in Games.Kinds)
             {
-                var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
-                var g = new Tournament.GameResult[seeds.Count];
-                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, mine, seeds[i], night, recs[i], kd.Hero, kd.Drill));
-                // how many of the test games are really different games (24 Nov, found by the hero session: seeds 1 to 12 gave only 5
+                var ks = seeds;   // the seeds whose game of this kind played to its end (a game that throws is reported and left out)
+                var recs = ks.Select(_ => new Recorder { Light = true }).ToArray();
+                var g = new Tournament.GameResult[ks.Count];
+                Parallel.For(0, ks.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.PlayCaught(content, mine, ks[i], night, recs[i], kd.Hero, kd.Drill));
+                if (g.Any(x => !Games.Ok(x)))
+                {
+                    var okAt = Enumerable.Range(0, g.Length).Where(i => Games.Ok(g[i])).ToList();
+                    NoteErrors(point, kd.Name, g, seeds);
+                    if (okAt.Count == 0) throw new InvalidOperationException($"every test game of the kind \"{kd.Name}\" threw, nothing to average: {g[0].Error}");
+                    ks = okAt.Select(i => ks[i]).ToList(); recs = okAt.Select(i => recs[i]).ToArray(); g = okAt.Select(i => g[i]).ToArray();
+                }
+                // how many of the test games are really different games (24 Nov, found by the hero session: ks 1 to 12 gave only 5
                 // different games, so "4 of 4" could be 2 games counted twice): by the game's own hash
                 if (point["distinctGames"] == null) point["distinctGames"] = new JObject();
                 point["distinctGames"][kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = g.Select(Course).Distinct().Count();
                 var termSum = new Dictionary<string, double>();
-                double score = Enumerable.Range(0, seeds.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i], termSum) : Games.Reward(g[i], recs[i], termSum));
+                double score = Enumerable.Range(0, ks.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i], termSum) : Games.Reward(g[i], recs[i], termSum));
                 // the score term by term (reward.json's keys; costs as minus), a mean over the test games: where a kind of game's points come from
                 if (point["terms"] == null) point["terms"] = new JObject();
-                point["terms"][kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = new JObject(termSum.Where(kv => kv.Value != 0).OrderBy(kv => kv.Value).Select(kv => new JProperty(kv.Key, Math.Round(kv.Value / seeds.Count, 1))));
+                point["terms"][kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = new JObject(termSum.Where(kv => kv.Value != 0).OrderBy(kv => kv.Value).Select(kv => new JProperty(kv.Key, Math.Round(kv.Value / ks.Count, 1))));
                 // each night apart: where the test games stand after it, and the towers by kind that fought it (first test game)
                 string key0 = kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together";
                 var perNight = new JArray();
@@ -154,7 +174,7 @@ namespace Hollowtide.ConceptLearner
                 var bots = recs.Select(r => r.Bot?.Nights.LastOrDefault()).Where(b => b != null).ToList();
                 if (kd.Name == "base alone")
                 {
-                    point["toBar"] = new JArray(Enumerable.Range(0, seeds.Count).Select(i => Games.HeldToBar(g[i], recs[i], out _)));
+                    point["toBar"] = new JArray(Enumerable.Range(0, ks.Count).Select(i => Games.HeldToBar(g[i], recs[i], out _)));
                     point["fireDamage"] = Math.Round(g.Average(x => x.Nights.Sum(n => n.CoreDamage)), 1);
                     point["wallDamage"] = bots.Count == 0 ? 0 : Math.Round(bots.Average(b => b.WallsTaken), 1);
                     point["towers"] = bots.Count == 0 ? 0 : Math.Round(bots.Average(b => (double)b.Towers.Count), 1);
@@ -164,7 +184,7 @@ namespace Hollowtide.ConceptLearner
                 if (kd.Name == "together")
                 {
                     // the camp first rule (BRAIN), on the real game, in his words: the first thing built on day 1 is a lumber camp
-                    var cf = Enumerable.Range(0, seeds.Count).Select(i => { bool ok = Games.CampFirst(g[i], out string l); return (seed: seeds[i], ok, l); }).ToList();
+                    var cf = Enumerable.Range(0, ks.Count).Select(i => { bool ok = Games.CampFirst(g[i], out string l); return (seed: ks[i], ok, l); }).ToList();
                     point["economyFirst"] = new JObject
                     {
                         ["secondsToFirstCamp"] = new JArray(g.Select(x => Games.FirstCampSecond(x))),
@@ -205,11 +225,12 @@ namespace Hollowtide.ConceptLearner
                 foreach (var kd in Games.Kinds.Where(k => !k.Drill))
                 {
                     var wr = ws.Select(_ => new Recorder { Light = true }).ToArray(); var wg = new Tournament.GameResult[ws.Count];
-                    Parallel.For(0, ws.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => wg[i] = Games.Play(content, mine, ws[i], night, wr[i], kd.Hero, false));
+                    Parallel.For(0, ws.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => wg[i] = Games.PlayCaught(content, mine, ws[i], night, wr[i], kd.Hero, false));
+                    if (wg.Any(x => !Games.Ok(x))) { NoteErrors(point, "wide test, " + kd.Name, wg, ws); wg = wg.Where(Games.Ok).ToArray(); }
                     string key = kd.Name == "base alone" ? "base" : "together";
                     wide[key] = new JObject
                     {
-                        ["distinct"] = wg.Select(Course).Distinct().Count(), ["of"] = wg.Length,
+                        ["distinct"] = wg.Select(Course).Distinct().Count(), ["of"] = wg.Length, ["threw"] = ws.Count - wg.Length,
                         ["falls"] = new JArray(wg.Select(x => x.LostNight > 0 ? x.LostNight : 99)),
                         ["heldByNight"] = new JArray(Enumerable.Range(1, night).Select(nn => wg.Count(x => x.LostNight == 0 ? x.LastNight >= nn : x.LostNight > nn))),
                     };
@@ -230,13 +251,20 @@ namespace Hollowtide.ConceptLearner
                     {
                         var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
                         var g = new Tournament.GameResult[seeds.Count];
-                        Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, cplan, seeds[i], night, recs[i], kd.Hero, kd.Drill));
-                        double score = Enumerable.Range(0, seeds.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i]) : Games.Reward(g[i], recs[i]));
+                        Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.PlayCaught(content, cplan, seeds[i], night, recs[i], kd.Hero, kd.Drill));
+                        if (g.Any(x => !Games.Ok(x)))
+                        {
+                            var okAt = Enumerable.Range(0, g.Length).Where(i => Games.Ok(g[i])).ToList();
+                            NoteErrors(point, "the other weights, " + kd.Name, g, seeds);
+                            if (okAt.Count == 0) { centre[kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = "every game threw"; continue; }
+                            recs = okAt.Select(i => recs[i]).ToArray(); g = okAt.Select(i => g[i]).ToArray();
+                        }
+                        double score = Enumerable.Range(0, g.Length).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i]) : Games.Reward(g[i], recs[i]));
                         string key = kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together";
                         ctotal += kd.Weight / weights * score; centre[key] = Math.Round(score, 1);
                         cheld[key] = new JArray(g.Select(x => x.LostNight > 0 ? x.LostNight : 99));
-                        if (kd.Name == "base alone") centre["toBar"] = new JArray(Enumerable.Range(0, seeds.Count).Select(i => Games.HeldToBar(g[i], recs[i], out _)));
-                        if (kd.Name == "together") { centre["campFirst"] = Enumerable.Range(0, seeds.Count).Count(i => Games.CampFirst(g[i], out _)); centre["secondsToFirstCamp"] = new JArray(g.Select(x => Games.FirstCampSecond(x))); }
+                        if (kd.Name == "base alone") centre["toBar"] = new JArray(Enumerable.Range(0, g.Length).Select(i => Games.HeldToBar(g[i], recs[i], out _)));
+                        if (kd.Name == "together") { centre["campFirst"] = Enumerable.Range(0, g.Length).Count(i => Games.CampFirst(g[i], out _)); centre["secondsToFirstCamp"] = new JArray(g.Select(x => Games.FirstCampSecond(x))); }
                     }
                     centre["score"] = Math.Round(ctotal, 1); centre["held"] = cheld;
                 }
@@ -251,7 +279,8 @@ namespace Hollowtide.ConceptLearner
                 double x = double.Parse(sc, System.Globalization.CultureInfo.InvariantCulture);
                 string vdir = Games.Variant(content, Path.Combine(Program.Here(), "out", "variant-content", $"proof-{name}-{sc}"), night, x, _ => 1.0);
                 var vrec = new Recorder { Light = true };
-                var vg = Games.Play(vdir, mine, seeds[0], night, vrec, Games.Kinds[0].Hero, false);
+                var vg = Games.PlayCaught(vdir, mine, seeds[0], night, vrec, Games.Kinds[0].Hero, false);
+                if (!Games.Ok(vg)) { outs.Add(new JObject { ["scale"] = x, ["threw"] = vg.Error }); continue; }
                 var vb = vrec.Bot?.Nights.LastOrDefault();
                 outs.Add(new JObject { ["scale"] = x, ["falls"] = vg.LostNight > 0 ? vg.LostNight : 99, ["towers"] = vb?.Towers.Count ?? 0, ["fireDamage"] = Math.Round(vg.Nights.Sum(n => n.CoreDamage)), ["wallsLost"] = vb?.WallsLost ?? 0 });
             }
@@ -299,6 +328,8 @@ namespace Hollowtide.ConceptLearner
             }
             Console.WriteLine($"brief: different games among the {seeds.Count} test seeds (by the game's course: the night it falls on and what was built, in order): towers alone {point["distinctGames"]?["base"]}, full game {point["distinctGames"]?["together"]}, hero drill {point["distinctGames"]?["hero"]}"
                 + (point["wide"] is JObject wd ? $" | wide test, seeds {wd["seeds"]}: full game {wd["together"]["distinct"]} different games of {wd["together"]["of"]}, night {night} held in {((JArray)wd["together"]["heldByNight"]).Last} (each night: {string.Join(", ", (JArray)wd["together"]["heldByNight"])}); towers alone {wd["base"]["distinct"]} different of {wd["base"]["of"]}, night {night} held in {((JArray)wd["base"]["heldByNight"]).Last} (each night: {string.Join(", ", (JArray)wd["base"]["heldByNight"])})" : ""));
+            if (point["errorGames"] is JObject eg)
+                Console.WriteLine($"brief: ERROR GAMES: {eg["count"]} games threw and are left out of every number above (never counted as held or lost): {string.Join("; ", (JArray)eg["parts"])}; the first: {eg["first"]}");
             foreach (var k in new[] { "base", "hero", "together" })
                 Console.WriteLine($"terms {k} ({point[k]}): " + string.Join(", ", ((JObject)point["terms"][k]).Properties().Select(x => $"{x.Name} {x.Value}")));
             Console.WriteLine($"proof point: round {st.Generation}, {st.Games} games, {st.Seconds:0} s trained: score {point["score"]} (base {point["base"]}, hero {point["hero"]}, together {point["together"]}); to his bar {string.Join(",", bar)}; towers {point["towers"]}, camps {point["camps"]}, wood left {point["woodLeft"]}; hero drill: fire damage {point["heroFireDamage"]}, life lost {point["heroLifeLost"]}, sword {point["heroSwordSeconds"]} s, at the wall {point["heroWallSeconds"]} s; saturated at {(saturated < 0 ? "not yet" : saturated.ToString())}");

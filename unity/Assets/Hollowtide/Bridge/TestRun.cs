@@ -13,6 +13,29 @@ namespace Hollowtide.Bridge
 
         public static bool Muted { get; private set; }
 
+        // The launch's switches: the command line, and on the web (no command line there) the page address's query as the same
+        // switches, ?parade=record&replaypick=<id> read as -parade record -replaypick <id> (24 Nov, shift-audit's browser check).
+        public static string[] Args
+        {
+            get
+            {
+                if (args != null) return args;
+                var list = new System.Collections.Generic.List<string>(Environment.GetCommandLineArgs());
+                string url = Application.absoluteURL ?? "";
+                int q = url.IndexOf('?');
+                if (q >= 0)
+                    foreach (var pair in url.Substring(q + 1).Split('#')[0].Split('&'))
+                    {
+                        int eq = pair.IndexOf('=');
+                        if (eq <= 0) continue;
+                        list.Add("-" + Uri.UnescapeDataString(pair.Substring(0, eq)));
+                        list.Add(Uri.UnescapeDataString(pair.Substring(eq + 1)));
+                    }
+                return args = list.ToArray();
+            }
+        }
+        static string[] args;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Apply()
         {

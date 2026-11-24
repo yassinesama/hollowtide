@@ -28,8 +28,12 @@ namespace Hollowtide.Bridge
         // (portable checkpoints, save format 4: start, each dusk and dawn), marks.json, nights.jsonl, and sim's records/index.json; copied in
         // by unity/tools/install_records.sh. Played by simulating the commands from the nearest checkpoint, so only on a build that
         // computes exactly as headless .NET (IL2CPP); Mono rounds floats differently and would drift.
-        public static string RecordsRoot => Path.Combine(DataDir.Data, "records");
-        public sealed class Record { public string id, dir, personality, map, result, why, sim, content, hash; public int lastNight, ticks, endTick; public ulong seed; public List<Mark> marks = new List<Mark>(); }
+        // On the web (24 Nov, his order: a record played from its commands on his phone's browser, the camera free) the records are
+        // files beside the page like the films: records/index.json at launch, a record's log.txt when it is played, a key state
+        // (keys/<tick>.state) only when a jump needs it. Held in the page's memory folder; the record played before is dropped.
+        public static string RecordsRoot => Path.Combine(Web ? Application.temporaryCachePath : DataDir.Data, "records");
+        // file: the record's folder name; keys: its key state ticks (from the index row on the web, from keys/ on the Mac).
+        public sealed class Record { public string id, file, dir, personality, map, result, why, sim, content, hash; public int lastNight, ticks, endTick; public ulong seed; public List<Mark> marks = new List<Mark>(); public List<int> keys = new List<int>(); }
 
         public static bool ExactBuild =>
 #if ENABLE_IL2CPP
@@ -47,17 +51,21 @@ namespace Hollowtide.Bridge
             {
                 foreach (var f in JArray.Parse(File.ReadAllText(index)))
                 {
+                    string file = (string)f["file"] ?? (string)f["id"];
                     var r = new Record
                     {
-                        id = (string)f["id"], dir = Path.Combine(RecordsRoot, (string)f["file"] ?? (string)f["id"]), personality = (string)f["personality"], map = (string)f["map"],
+                        id = (string)f["id"], file = file, dir = Path.Combine(RecordsRoot, file), personality = (string)f["personality"], map = (string)f["map"],
                         result = (string)f["result"], why = (string)f["why"], lastNight = (int?)f["last_night"] ?? 0, ticks = (int?)f["ticks"] ?? 0, seed = (ulong?)f["seed"] ?? 0,
-                        hash = (string)f["hash"], endTick = (int?)f["end_tick"] ?? 0,
+                        hash = (string)f["hash"], endTick = (int?)f["end_tick"] ?? 0, sim = (string)f["sim"], content = (string)f["content"],
                     };
                     if (f["marks"] is JArray marks) r.marks = ParseMarks(marks);
+                    if (f["keys"] is JArray keys) foreach (var k in keys) r.keys.Add((int)k);
+                    else r.keys = Keyframes(r.dir);
+                    r.keys.Sort();
                     string log = Path.Combine(r.dir, "log.txt");
-                    if (!File.Exists(log)) continue;
+                    if (!File.Exists(log)) { if (Web) list.Add(r); continue; }   // the web downloads the log when it is played
                     // The header names the sim and content it was made on ("dev" when the tournament did not stamp them).
-                    try { var head = JObject.Parse(File.ReadLines(log).First()); r.sim = (string)head["sim"]; r.content = (string)head["content"]; } catch { }
+                    try { var head = JObject.Parse(File.ReadLines(log).First()); r.sim = (string)head["sim"] ?? r.sim; r.content = (string)head["content"] ?? r.content; } catch { }
                     list.Add(r);
                 }
             }
@@ -81,9 +89,30 @@ namespace Hollowtide.Bridge
         // Null when this build plays the record exactly, else why not.
         public static string RecordNotPlayable(Record r) =>
             !ExactBuild ? QuickBuildWhy
-            : r.sim != null && r.sim != "dev" && r.sim != SimBuild.Commit ? $"made on sim {r.sim}, this app is sim {SimBuild.Commit}"
-            : r.content != null && r.content != "dev" && r.content != SimBuild.ContentCommit ? $"made on content {r.content}, this app is content {SimBuild.ContentCommit}"
+            : r.sim != null && r.sim != "dev" && r.sim != SimBuild.Commit ? $"Recorded with other game rules than this version (record {r.sim}, this game {SimBuild.Commit})"
+            : r.content != null && r.content != "dev" && r.content != SimBuild.ContentCommit ? $"Recorded with other buildings and monsters than this version (record {r.content}, this game {SimBuild.ContentCommit})"
             : null;
+
+        // The record's commands on disk: downloaded first on the web (only log.txt; its marks and keys come from the index row),
+        // the record played before dropped. done(true) once log.txt is here.
+        public static void RecordReady(Record r, Action<bool> done)
+        {
+            string log = Path.Combine(r.dir, "log.txt");
+            if (!Web || File.Exists(log)) { done(File.Exists(log)); return; }
+            if (Directory.Exists(RecordsRoot)) foreach (var old in Directory.GetDirectories(RecordsRoot)) Directory.Delete(old, true);
+            Debug.Log($"record: downloading {r.file}/log.txt");
+            Fetch(new[] { "records/" + r.file + "/log.txt" }, log, done);
+        }
+
+        // A key state for a jump, downloaded first on the web when it is not here yet. webFolder: the record's folder beside the page
+        // ("records/<file>"), null for a game that only lives on disk.
+        public static void KeyReady(string dir, string webFolder, int tick, Action<bool> done)
+        {
+            string state = Path.Combine(dir, "keys", tick + ".state");
+            if (!Web || webFolder == null || File.Exists(state)) { done(File.Exists(state)); return; }
+            Debug.Log($"record: downloading {webFolder}/keys/{tick}.state");
+            Fetch(new[] { webFolder + "/keys/" + tick + ".state" }, state, done);
+        }
 
         // On the web (21 Nov) the films are files beside the page (web_deploy.py copies the Mac's installed set to films/, a big one
         // cut in parts under Cloudflare's 25 MB a file). The index comes down at launch; a film comes down only when it is played,
@@ -98,6 +127,7 @@ namespace Hollowtide.Bridge
         {
             if (!Web) return;
             Fetch(new[] { "films/index.json" }, Path.Combine(FilmsRoot, "index.json"), ok => Debug.Log("films: index " + (ok ? "fetched, " + Films().Count + " films" : "not on this site")));
+            Fetch(new[] { "records/index.json" }, Path.Combine(RecordsRoot, "index.json"), ok => Debug.Log("records: index " + (ok ? "fetched, " + Records().Count + " records" : "not on this site")));
         }
 
         // The film's file, downloaded first on the web when it is not here yet. done(true) once it is on disk.

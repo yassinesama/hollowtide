@@ -26,7 +26,7 @@ namespace Hollowtide.World
 
         public static string SceneArg()
         {
-            var a = System.Environment.GetCommandLineArgs();
+            var a = TestRun.Args;
             for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-parade") return a[i + 1];
             return null;
         }
@@ -34,9 +34,9 @@ namespace Hollowtide.World
         public Parade(SimRunner runner, UiGameBridge ui, MonoBehaviour host, string scene, bool quitAtEnd = true)
         {
             this.runner = runner; this.ui = ui; this.host = host; this.scene = scene; this.quitAtEnd = quitAtEnd;
-            watch = scene == "watchbuilds" || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-watch") >= 0;
+            watch = scene == "watchbuilds" || System.Array.IndexOf(TestRun.Args, "-watch") >= 0;
             // 18 Nov (his Mac froze at 23:29 under a build plus test games): -fps N caps a test game's frames so it takes less of the graphics chip.
-            var cl = System.Environment.GetCommandLineArgs();
+            var cl = TestRun.Args;
             int fi = System.Array.IndexOf(cl, "-fps");
             if (fi >= 0 && fi + 1 < cl.Length && int.TryParse(cl[fi + 1], out int cap) && cap > 0) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = cap; }
             host.StartCoroutine(Run());
@@ -89,7 +89,7 @@ namespace Hollowtide.World
             // 19 Nov (13:50 run: content's abbey failed to load, every abbey scene ran on maps/first and went green): the map asked for
             // must be the map running, or the whole scene fails at once.
             {
-                var cl = System.Environment.GetCommandLineArgs(); int mi = System.Array.IndexOf(cl, "-map");
+                var cl = TestRun.Args; int mi = System.Array.IndexOf(cl, "-map");
                 if (mi >= 0 && mi + 1 < cl.Length)
                 {
                     string want = cl[mi + 1].Replace("\\", "/"); if (want.EndsWith(".json")) want = want.Substring(0, want.Length - 5); if (!want.StartsWith("maps/")) want = "maps/" + want;
@@ -2895,7 +2895,7 @@ namespace Hollowtide.World
             Check("save off", !SaveSlot.Enabled, $"save slot {(SaveSlot.Enabled ? "ON" : "off for this run")}");
             var games = ReplayStore.All();
             // -replaypick <record id> (parade.sh passes PARADE_REPLAY; 24 Nov, shift-audit's IL2CPP check): that record, else the first playable.
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int ai = System.Array.IndexOf(args, "-replaypick");
             string wanted = ai >= 0 && ai + 1 < args.Length && args[ai + 1].Length > 0 ? args[ai + 1] : null;
             var pick = wanted != null ? games.Find(g => g.meta != null && g.meta.id == wanted) : games.Find(g => ReplayStore.NotPlayable(g.meta) == null);
@@ -3373,7 +3373,7 @@ namespace Hollowtide.World
         // camera on the Hearthfire at his distance, a line per minute, the perf file as in any game. -waitkey waits for a key first.
         IEnumerator PerfResumeScene()
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             bool loaded = false;
             yield return LoadHisSave(ok => loaded = ok);
             if (!loaded) yield break;
@@ -3403,7 +3403,7 @@ namespace Hollowtide.World
         // it close in from two sides, a wall close in, and at night the thickest crowd on screen. Speed 0 for the day pictures.
         IEnumerator CloseShotsScene()
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int sd = System.Array.IndexOf(args, "-shotdir");
             string dir = sd >= 0 && sd + 1 < args.Length ? args[sd + 1] : System.IO.Path.Combine(Application.dataPath, "../../Logs/closeshots");
             System.IO.Directory.CreateDirectory(dir);
@@ -3614,7 +3614,7 @@ namespace Hollowtide.World
 
         static int Arg(string name, int fallback)
         {
-            var a = System.Environment.GetCommandLineArgs();
+            var a = TestRun.Args;
             int i = System.Array.IndexOf(a, name);
             return i >= 0 && i + 1 < a.Length && int.TryParse(a[i + 1], out int v) ? v : fallback;
         }
@@ -3720,7 +3720,7 @@ namespace Hollowtide.World
         // each with its frame time and draw calls; then everything back and checked back, and his F4 choice put back as it was.
         IEnumerator LookShotsScene()
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int sd = System.Array.IndexOf(args, "-shotdir");
             string dir = sd >= 0 && sd + 1 < args.Length ? args[sd + 1] : System.IO.Path.Combine(Application.dataPath, "../../Logs/lookshots");
             System.IO.Directory.CreateDirectory(dir);
@@ -6152,7 +6152,7 @@ namespace Hollowtide.World
         // His save from -savefile, loaded as Continue does (perfresume, closeshots); ok false with the reason in a check.
         IEnumerator LoadHisSave(System.Action<bool> ok)
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int at = System.Array.IndexOf(args, "-savefile");
             string src = at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
             if (src == null || !System.IO.File.Exists(src) || !System.IO.File.Exists(src.Substring(0, src.Length - 4) + ".state"))
@@ -6204,7 +6204,7 @@ namespace Hollowtide.World
             var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
             if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(Cur.HearthX, Cur.HearthY), 46f); }
             // -waitkey: the replayed game stands paused until a key is pressed, so the measurement starts when someone is watching.
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-waitkey") >= 0)
+            if (System.Array.IndexOf(TestRun.Args, "-waitkey") >= 0)
             {
                 runner.SetSpeed(0);
                 caption ??= host.gameObject.AddComponent<WatchCaption>();
@@ -8335,7 +8335,7 @@ namespace Hollowtide.World
             string dir = System.IO.Path.Combine(Application.dataPath, Application.isEditor ? "../Logs/resumecover" : "../../../../Logs/resumecover");
             System.IO.Directory.CreateDirectory(dir);
             foreach (var f in System.IO.Directory.GetFiles(dir, "*.png")) System.IO.File.Delete(f);
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int at = System.Array.IndexOf(args, "-savefile");
             string src = at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
             if (src == null || !System.IO.File.Exists(src)) { Check("a save to resume", false, "-savefile missing"); yield break; }
@@ -10323,7 +10323,7 @@ namespace Hollowtide.World
             // His way out of fullscreen (13 Nov night, "I usually can't get out of the full screen"): fullscreen, then a window that
             // must stay a window at its own size, then back. It covers the whole screen for a few seconds, so only with -fulltest
             // (parade.sh passes it when FULLTEST=1, when nobody is at the Mac). His remembered choice is put back after.
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-fulltest") >= 0)
+            if (System.Array.IndexOf(TestRun.Args, "-fulltest") >= 0)
             {
                 bool hadPref = PlayerPrefs.HasKey(FrameCap.PrefWindowed); int pref = PlayerPrefs.GetInt(FrameCap.PrefWindowed, 0);
                 int dispW = Screen.mainWindowDisplayInfo.width;
@@ -10349,7 +10349,7 @@ namespace Hollowtide.World
 
         static int ArgInt(string name)
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             for (int i = 0; i + 1 < args.Length; i++) if (args[i] == name && int.TryParse(args[i + 1], out var v)) return v;
             return -1;
         }
@@ -10357,6 +10357,8 @@ namespace Hollowtide.World
         IEnumerator RecordScene()
         {
             // parade limit: 1200 (a whole night 8 game is about 77600 ticks, played from its commands to each jump)
+            // On the web the records' index comes down after launch (ReplayStore.FetchFilmIndex).
+            if (Application.platform == RuntimePlatform.WebGLPlayer) yield return WaitFor(() => ReplayStore.Records().Count > 0, 60f);
             var records = ReplayStore.Records();
             Check("records found", records.Count > 0, $"{records.Count} records installed, exact build {ReplayStore.ExactBuild}");
             if (records.Count == 0) yield break;
@@ -10369,7 +10371,7 @@ namespace Hollowtide.World
             }
             // The shortest record, so the check plays a whole game quickly; or the one -replaypick names (parade.sh passes PARADE_REPLAY;
             // 24 Nov, shift-audit: does the IL2CPP build compute the learner's game as headless .NET did?).
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int ai = System.Array.IndexOf(args, "-replaypick");
             string wanted = ai >= 0 && ai + 1 < args.Length && args[ai + 1].Length > 0 ? args[ai + 1] : null;
             var r = wanted != null ? records.Find(x => x.id == wanted) : records.OrderBy(x => x.ticks).First();
@@ -10388,25 +10390,44 @@ namespace Hollowtide.World
             {
                 yield return WaitFor(() => !UiGameBridge.WorldLoading, 60f);
                 float playFrom = Time.realtimeSinceStartup;
-                long simTick = 0; int rounds = 0;
+                long simTick = 0; int rounds = 0, keysSame = 0, keysChecked = 0; int partedAt = -1;
+                // It stops on each of the record's key states too: the game's hash there against the key's own, so a build that
+                // parts from the record says the first key where it does ("record keyframe <tick>: hash <ours>, the key's <theirs>").
+                var keyStops = new List<int>(); foreach (int k in r.keys) if (k > 0 && k < end) keyStops.Add(k);
                 while (simTick < end && rounds < 1000)
                 {
                     rounds++;
                     bool stepped = false; long told = -1;
-                    runner.Advance((int)System.Math.Min(2000, end - simTick), () => stepped = true);
+                    int nextStop = end; foreach (int k in keyStops) if (k > simTick) { nextStop = k; break; }
+                    runner.Advance((int)System.Math.Min(2000, nextStop - simTick), () => stepped = true);
                     yield return WaitFor(() => stepped, 300f);
                     runner.Ask(() => runner.Sim is RealSim real ? (object)real.SimTick : -1L, t => told = t is long l ? l : -1L);
                     yield return WaitFor(() => told != -1, 10f);
                     if (!stepped || told <= simTick) { Debug.Log($"parade record: no progress, sim tick {told} after {simTick} (stepped {stepped})"); simTick = told; break; }
                     simTick = told;
                     if (rounds % 5 == 0) Debug.Log($"parade record: sim tick {simTick} of {end}, {Time.realtimeSinceStartup - playFrom:0} s");
+                    if (keyStops.Contains((int)simTick))
+                    {
+                        int keyTick = (int)simTick; bool keyHere = false, keyAsked = false;
+                        ReplayStore.KeyReady(r.dir, "records/" + r.file, keyTick, ok => { keyHere = ok; keyAsked = true; });
+                        yield return WaitFor(() => keyAsked, 60f);
+                        string ours = null, theirs = null; bool hashedKey = false;
+                        byte[] keyBytes = null;
+                        try { if (keyHere) keyBytes = System.IO.File.ReadAllBytes(System.IO.Path.Combine(r.dir, "keys", keyTick + ".state")); } catch (System.Exception) { }
+                        runner.Ask(() => runner.Sim is RealSim real ? new[] { real.StateHash(), keyBytes != null ? real.KeyframeHash(keyBytes) : null } : null, h => { if (h is string[] two) { ours = two[0]; theirs = two[1]; } hashedKey = true; });
+                        yield return WaitFor(() => hashedKey, 30f);
+                        keysChecked++;
+                        bool same = ours != null && ours == theirs;
+                        if (same) keysSame++; else if (partedAt < 0 && theirs != null) partedAt = keyTick;
+                        Debug.Log($"record keyframe {keyTick}: hash {ours}, the key's {theirs ?? "(not read)"}{(same ? "" : " DIFFERS")}");
+                    }
                 }
                 string fullHash = null; bool hashed = false;
                 runner.Ask(() => runner.Sim is RealSim real ? real.StateHash() : "no sim", h => { fullHash = h as string; hashed = true; });
                 yield return WaitFor(() => hashed, 10f);
                 int wantTick = r.endTick > 0 ? r.endTick : end;
                 Check("record exact", simTick == wantTick && (r.hash == null ? fullHash != null : fullHash == r.hash),
-                    $"played from tick 0 to sim tick {simTick} in {Time.realtimeSinceStartup - playFrom:0} s (the record's end tick {wantTick}); end hash {fullHash}, the record's {r.hash ?? "(not given)"}");
+                    $"end tick {simTick}, the record's {wantTick}; end hash {fullHash}, the record's {r.hash ?? "(not given)"}; played from tick 0 in {Time.realtimeSinceStartup - playFrom:0} s; key states the same {keysSame} of {keysChecked}{(partedAt >= 0 ? ", first parted at key " + partedAt : "")}");
                 bool gone = false; ui.LeaveReplay(() => gone = true); yield return WaitFor(() => gone, 5f);
                 yield break;
             }
@@ -10523,7 +10544,7 @@ namespace Hollowtide.World
         IEnumerator FilmVideoScene()
         {
             // parade limit: 2400
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int ai = System.Array.IndexOf(args, "-filmvideo");
             string spec = ai >= 0 && ai + 1 < args.Length ? args[ai + 1] : "";
             int colon = spec.IndexOf(':');
@@ -10993,7 +11014,7 @@ namespace Hollowtide.World
         // <name>-north.png and so on. A map change gets its pictures without a new scene.
         IEnumerator SpotsScene()
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int ai = System.Array.IndexOf(args, "-spots");
             string spec = ai >= 0 && ai + 1 < args.Length ? args[ai + 1] : "";
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null && !UiGameBridge.WorldLoading, 60f);
@@ -11033,7 +11054,7 @@ namespace Hollowtide.World
         IEnumerator FilmShotScene()
         {
             // parade limit: 240
-            var args = System.Environment.GetCommandLineArgs();
+            var args = TestRun.Args;
             int ai = System.Array.IndexOf(args, "-filmshot");
             var spec = (ai >= 0 && ai + 1 < args.Length ? args[ai + 1] : "strong-best-abbey-1:t58960:ram").Split(':');
             string id = spec[0], when = spec.Length > 1 ? spec[1] : "t0", words = spec.Length > 2 ? spec[2] : "ram";

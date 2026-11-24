@@ -675,6 +675,9 @@ namespace Hollowtide.Bridge
         }
         // The sim's whole-state hash now, for finding the first tick two replays part.
         public string StateHash() => sim.Hash().ToString("x16");
+        // The hash of a key state as written (24 Nov, the record check on the web: where a build parts from the record), read on its
+        // own beside the running game, which it leaves untouched.
+        public string KeyframeHash(byte[] state) => Replay == null || keptMap == null ? null : G.Sim.ResumeState(keptMap, ContentSet.FromJson(keptFiles), state, keptOptions).Hash().ToString("x16");
         // The sim's own tick count, for the proof lines beside the bridge's loop count.
         public long SimTick => sim.TickCount;
         // The state hash part by part (sim 0ecaf39), to find which part two replays differ in.

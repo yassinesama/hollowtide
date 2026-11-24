@@ -308,7 +308,7 @@ namespace Hollowtide.Bridge
         // forward and back (the nearest keyframe loaded, then run forward), to a mark or a night. Exact: the same sim and options
         // as the batchmode run that made it (BotRecord). His own saved game is never read or written while one plays.
         static readonly int[] ReplaySpeeds = { 1, 2, 3, 5, 10 };
-        string replayDir; ReplayStore.Meta replayMeta; List<int> replayKeys; List<ReplayStore.Mark> replayMarks;
+        string replayDir, replayWeb; ReplayStore.Meta replayMeta; List<int> replayKeys; List<ReplayStore.Mark> replayMarks;
         bool replayOn, replaySeeking, replayPlaying; int replaySpeed = 1;
         readonly UiReplay replayView = new UiReplay();
         readonly object killsLock = new object();
@@ -327,10 +327,12 @@ namespace Hollowtide.Bridge
                     list.Add(new UiReplayEntry { id = m.id, personality = m.personality, map = System.IO.Path.GetFileName(m.map), reached = m.reached, why = m.why, playable = why == null, notPlayable = why });
                 }
                 // The tournament's records (13 Nov, event sourced): played from their commands, only on a build that computes as .NET.
+                // On the web (24 Nov) the records come first: they are what he plays there.
+                int recAt = UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer ? 0 : list.Count;
                 foreach (var r in ReplayStore.Records())
                 {
                     string why = ReplayStore.RecordNotPlayable(r);
-                    list.Add(new UiReplayEntry { id = "rec:" + r.id, personality = r.personality, map = r.map, reached = $"{r.personality}, {r.map}, {r.result} night {r.lastNight}", why = r.why, playable = why == null, notPlayable = why });
+                    list.Insert(recAt++, new UiReplayEntry { id = "rec:" + r.id, personality = r.personality, map = r.map, reached = $"{r.personality}, {r.map}, {r.result} night {r.lastNight}", why = r.why, playable = why == null, notPlayable = why });
                 }
                 // The tournament's films (13 Nov): its best and worst games per bot, played like a video.
                 foreach (var f in ReplayStore.Films())
@@ -354,7 +356,12 @@ namespace Hollowtide.Bridge
                 var r = ReplayStore.Records().Find(x => x.id == id.Substring(4));
                 if (r == null || ReplayStore.RecordNotPlayable(r) != null) { Debug.LogWarning("record: cannot play " + id + ": " + (r == null ? "not found" : ReplayStore.RecordNotPlayable(r))); done?.Invoke(); return; }
                 var meta = new ReplayStore.Meta { id = id, personality = r.personality, map = "maps/" + r.map, seed = r.seed, ring = 3, ticks = r.endTick > 0 ? r.endTick : r.ticks, tournamentNights = true, hash = r.hash };
-                StartFromLog(r.dir, meta, r.marks.Count > 0 ? r.marks : ReplayStore.ReadMarks(r.dir), done);
+                // On the web its commands come down first (ReplayStore.RecordReady); on the Mac they are here and this goes on at once.
+                ReplayStore.RecordReady(r, here =>
+                {
+                    if (!here) { Debug.LogWarning("record: cannot play " + id + ": its commands did not download"); done?.Invoke(); return; }
+                    StartFromLog(r.dir, meta, r.marks.Count > 0 ? r.marks : ReplayStore.ReadMarks(r.dir), done, r.keys, "records/" + r.file);
+                });
                 return;
             }
             var found = ReplayStore.All().Find(e => e.meta.id == id);
@@ -363,14 +370,16 @@ namespace Hollowtide.Bridge
         }
 
         // A game played from its command log: the sim made as the log says, the commands applied at their ticks, the checkpoints for jumps.
-        void StartFromLog(string dir, ReplayStore.Meta meta, List<ReplayStore.Mark> marks, Action done)
+        // keys: the key state ticks when known without the folder (a record on the web); webFolder: where a missing key state is
+        // downloaded from beside the page (null: everything is on disk).
+        void StartFromLog(string dir, ReplayStore.Meta meta, List<ReplayStore.Mark> marks, Action done, List<int> keys = null, string webFolder = null)
         {
             ReplayFile file;
             try { file = ReplayFile.Load(System.IO.Path.Combine(dir, "log.txt")); }
             catch (Exception e) { Debug.LogError("replay: log could not load: " + e.Message); done?.Invoke(); return; }
             if (file.EndTick <= 0) file.EndTick = meta.ticks;   // a record's log may end on its last command, with no end line
             replayDir = dir; replayMeta = meta;
-            replayKeys = ReplayStore.Keyframes(dir); replayMarks = marks;
+            replayKeys = keys ?? ReplayStore.Keyframes(dir); replayMarks = marks; replayWeb = webFolder;
             RealSim.NextReplay = file; RealSim.NextTournamentNights = meta.tournamentNights;
             RunLog.Enabled = false;
             TutorialRun = false; TestMapRun = false; GuidedRunId = null;
@@ -499,15 +508,19 @@ namespace Hollowtide.Bridge
             runner.SetSpeed(0);
             void Done() { replaySeeking = false; runner.SetSpeed(replayPlaying ? replaySpeed : 0); }
             if (!load) { runner.Advance(target - now, Done); return; }
-            byte[] state;
-            try { state = System.IO.File.ReadAllBytes(System.IO.Path.Combine(replayDir, "keys", key + ".state")); }
-            catch (Exception e) { Debug.LogError("replay: keyframe " + key + " could not load: " + e.Message); replaySeeking = false; return; }
-            var kills = ReplayStore.KillsAt(replayDir, key);
-            runner.Ask(() => runner.Sim is RealSim real ? real.LoadKeyframe(state) : "no sim", r =>
+            // On the web the key state comes down first, only the one this jump needs.
+            ReplayStore.KeyReady(replayDir, replayWeb, key, here =>
             {
-                if (!"ok".Equals(r)) { Debug.LogError("replay: keyframe load: " + r); replaySeeking = false; return; }
-                WatchKills(kills);
-                runner.Advance(target - key, Done);
+                byte[] state;
+                try { state = System.IO.File.ReadAllBytes(System.IO.Path.Combine(replayDir, "keys", key + ".state")); }
+                catch (Exception e) { Debug.LogError("replay: keyframe " + key + " could not load: " + e.Message); replaySeeking = false; return; }
+                var kills = ReplayStore.KillsAt(replayDir, key);
+                runner.Ask(() => runner.Sim is RealSim real ? real.LoadKeyframe(state) : "no sim", r =>
+                {
+                    if (!"ok".Equals(r)) { Debug.LogError("replay: keyframe load: " + r); replaySeeking = false; return; }
+                    WatchKills(kills);
+                    runner.Advance(target - key, Done);
+                });
             });
         }
 

@@ -22,21 +22,7 @@ namespace Hollowtide.World
 
         void DomeEvent(RenderSnapshot cur, WorldEvent e)
         {
-            if (e.Type == (int)Hollowtide.Game.EventType.DomeUp)   // DomeUp
-            {
-                if (domes.TryGetValue(e.Id, out var old) && old.Died < 0f) { old.Radius = Mathf.Max(0.5f, e.Amount); return; }
-                if (old != null) KillDome(old);
-                var d = new Dome { Holder = e.Id, Radius = Mathf.Max(0.5f, e.Amount), Born = Time.time, At = WorldKit.ToWorld(e.X, e.Y) };
-                var go = new GameObject("dome " + e.Id);
-                go.transform.SetParent(transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = domeMesh ??= MakeDomeMesh();
-                var r = go.AddComponent<MeshRenderer>();
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-                d.Mat = new Material(Resources.Load<Shader>("World/WorldDome"));
-                r.sharedMaterial = d.Mat;
-                d.Root = go.transform;
-                domes[e.Id] = d;
-            }
+            if (e.Type == (int)Hollowtide.Game.EventType.DomeUp) RaiseDome(e.Id, e.Amount, WorldKit.ToWorld(e.X, e.Y));   // DomeUp
             // Rules 90 (sim f4d9123a): a catapult's rock cracks the dome (85): it flashes, flickers and drops, and stays down (a second
             // rock keeps it down) until DomeRestored (86), when it rises again.
             else if (e.Type == (int)Hollowtide.Game.EventType.DomeCracked)
@@ -114,26 +100,69 @@ namespace Hollowtide.World
             {
                 float reach = en.Range != null && s < en.Range.Length ? en.Range[s] : 0f;
                 marks.Now(GroundMarks.Kind.GuideRing, at, Mathf.Max(1.2f, reach * 2f), 0.8f);
-                float dome = 0f;
-                if (runner.Sim is RealSim rs && rs.Sim != null)
-                {
-                    var kinds = rs.Sim.Content.Tables.Enemies; int k = en.Kind[s];
-                    if (k >= 0 && k < kinds.Count) dome = ((Hollowtide.Game.GameEnemyKind)kinds[k]).DomeRadius;
-                }
+                float dome = DomeRadiusOf(en.Kind[s]);
                 if (dome > 0f) marks.Now(GroundMarks.Kind.FrostRing, at, dome * 2f, 0.7f);
                 EnemyRingsDrawn++;
             }
         }
 
+        void RaiseDome(int holder, float radius, Vector3 at)
+        {
+            if (domes.TryGetValue(holder, out var old) && old.Died < 0f) { old.Radius = Mathf.Max(0.5f, radius); return; }
+            if (old != null) KillDome(old);
+            var d = new Dome { Holder = holder, Radius = Mathf.Max(0.5f, radius), Born = Time.time, At = at };
+            var go = new GameObject("dome " + holder);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = domeMesh ??= MakeDomeMesh();
+            var r = go.AddComponent<MeshRenderer>();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            d.Mat = new Material(Resources.Load<Shader>("World/WorldDome"));
+            r.sharedMaterial = d.Mat;
+            d.Root = go.transform;
+            domes[holder] = d;
+        }
+
+        // A kind's dome radius in metres (0: it holds none), from the rules' tables: the live sim's, or in a film the sim made on
+        // the film's own content.
+        float DomeRadiusOf(int kind)
+        {
+            var sim = runner.Sim is RealSim rs ? rs.Sim : runner.Sim is FilmSource fs ? fs.ContentSim : null;
+            if (sim == null) return 0f;
+            var kinds = sim.Content.Tables.Enemies;
+            return kind >= 0 && kind < kinds.Count && kinds[kind] is Hollowtide.Game.GameEnemyKind g ? g.DomeRadius : 0f;
+        }
+
+        // 23 Nov (him, in a bot film: "In the replay I can't see the shield from the giant"): DomeUp comes once, when the dome rises;
+        // a film started or jumped past that moment never saw it. So the picture raises it too: every live holder of a dome kind with
+        // its shield not burnt away (the rules' own HoldsDome) stands under its dome, and a dome whose holder is gone, changed (a
+        // jump back gives the slot to another) or lost its shield comes down. The live game gets the same, so a resumed save does too.
+        void DomesFromPicture(RenderSnapshot cur)
+        {
+            var en = cur.Enemies;
+            if (en.ShieldGone == null) return;
+            for (int s = 0; s < en.High; s++)
+            {
+                if (!en.Alive[s] || en.ShieldGone[s] || en.Hp01[s] <= 0f) continue;
+                float r = DomeRadiusOf(en.Kind[s]);
+                if (r <= 0f) continue;
+                int id = SimIds.Enemy(s, en.Generation[s]);
+                if (domes.TryGetValue(id, out var d) && d.Died < 0f) continue;
+                RaiseDome(id, r, WorldKit.ToWorld(en.X[s], en.Y[s]));
+                DomesFromPictureRaised++;
+            }
+        }
+        public static int DomesFromPictureRaised;   // checks: domes the picture raised with no DomeUp seen
+
         void ShowDomes(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             ShowEnemyRing(prev, cur, alpha);
+            DomesFromPicture(cur);
             if (domes.Count == 0) return;
             List<int> gone = null;
             foreach (var d in domes.Values)
             {
                 int s = SimIds.Slot(d.Holder);
-                if (s >= 0 && s < cur.Enemies.High && cur.Enemies.Alive[s])
+                if (s >= 0 && s < cur.Enemies.High && cur.Enemies.Alive[s] && SimIds.Enemy(s, cur.Enemies.Generation[s]) == d.Holder && !(cur.Enemies.ShieldGone != null && cur.Enemies.ShieldGone[s]))
                 {
                     float x = cur.Enemies.X[s], y = cur.Enemies.Y[s];
                     if (prev != null && s < prev.Enemies.High && prev.Enemies.Alive[s]) { x = Mathf.Lerp(prev.Enemies.X[s], x, alpha); y = Mathf.Lerp(prev.Enemies.Y[s], y, alpha); }

@@ -23,12 +23,30 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 - 1f271385: PlanChain, the makers an item needs from the rows and the ground. 4ca54f43: stone:blocks:rate, stone:blocks:seconds, stone:mines:spots, StoneKept (fight's LeftOver subtracts it, 0 today).
 - 876b1fa4: the wrong goods count follows the belt the goods ride (round 90's 189 were false). 0ce20b0e: a wreck no longer restarts the red watch's clock.
 
+- 374079f0 (belts), 8b13729b, 9ebc1598, ecb06a35 and 159a02df: need:stone (first stone chain to the pile; the brain asks it, out and back on design's sum rule). ced7930e: a mine's stone belt is no tower line. 6b02f1e9: a supply line with no tile left crashed long games. b678d811: more mines until the mason is fed.
+- d5515d59: the unloader, the pile's wood to a short line at dusk and by night (stage 4 must allow unloader). 4fe7956d: it gives the best ammunition the pile holds.
+- a7b5807e: need:income looks ahead at the season (winter regrows a quarter), facts wood:rate:now and wood:rate:next. The largest gain of the day.
+- 797058cc, 8062918f: the outlet at a line's end (PlanOutlet, bridges by the rules' route cut into legs). 860f983a: arrow chain planner beside a line, no caller. b9805408: StoneSources for fight's catapults, no caller.
+
+## Refused, with the numbers (patches in tmp/economy-mill)
+
+- Mills at rest at night (held 8 full game 11 to 4 of 16). The camp that joins the fire first (towers alone 12 to 8). Outlet with every junction facing its tower (its scene never went red). Arrow chain beside a line (room in 1 and 2 of 9 games), to the pile (0 of 32 laid, and the bend check that rode along cost games), and kept ground by the fire from day 1 (held 8 32 to 1 of 32): stone arrows stop until after the deadline.
+- 06ec31da (fight) cost 5 of 29 games beside a7b5807e and was reverted: a guard's base decides.
+
+## How to guard now
+
+guard9.sh in the session scratchpad: tests, then nights to 9, seeds 1 to 16, both settings, brain-night8-passed, stage 4, change against base on one commit. Held 8 may not go lower. A run counts only when the base is the newest commit; say landed or out to fight, and hold when asked.
+
 ## Waiting
 
-- need:stone: asks belts' LayChain(need, ChainNode root, ChainEnd to, out why) and ChainRoom(root, to), its landing 4 (after the street, the trunk, the inline sawmill). Then: the need in Needs, its spots from ChainRoom (the count follows when fewer fit), StoneKept fed from chainOrdered, the stage and fact names to the learner, guard.
-- The red watch's cure belts (patch kept, not landed): tmp/economy-mill/no-cure-belt.patch, until belts' street carries those towers.
+- Nothing of mine waits on others except: belts' bent leg check in the core (then drop TurnedRound), fight's catapult call on StoneSources.
 
 ## Known
+
+- Towers alone and full game hold 8 nights 32 of 32 (guard of 8062918f on c7b1aed4); night 9 0 of 32.
+- The rules lay a belt from what gives to what takes and bend a leg's end into a taker beside it, both with Ok true: Reversed and Points tell.
+- No script but the layout core asks Reserved: kept ground is not respected by towers, camps, mills or routed belts.
+- The eval's log file drops lines of tags it does not know (unloader, outlet): count from the code.
 
 - The sawmill on the base stretch is never paused at night; resting every mill at night did not give the wood back to the empty towers (tmp/economy-mill/rest-mills-at-night-experiment.patch). Handed to belts: towers first at every split.
 - Damage waiting for the first sawmill was tried and withdrawn (tmp/economy-mill/both-rules.patch): walls lost, nights dragged.
@@ -43,4 +61,4 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 
 ## Old patches
 
-tmp/economy-late-belt (the late belt, dropped: the belts session replaces the ways it patched), tmp/economy-trace, tmp/economy-planks, tmp/economy-mill. Side checkouts under the session scratchpad: wt-g, wt-m (free), wt-f (c6c45eea), wt-c2 (5a0423ac), wt-p, wt-h, wt-b8, wt-head.
+See tmp/economy-mill, tmp/economy-late-belt, tmp/economy-trace, tmp/economy-planks. Side checkouts in the session scratchpad: wt-m and wt-p only (two at most).

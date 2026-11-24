@@ -130,3 +130,5 @@ Day 7 wood (mkd7.py, seeds 3 8, 9ffc65be): it is the rebuild of wrecked towers i
 Rebuild bound (mkpay.py, 0028e29a): a tower that dealt nothing since it last stood is not put back that night (tonight.Towers[id].Dealt, needs Credit.Observe); scene red then green, guard on night 8 with rebuild counts (pins pay0c payc, rebuilt8.sh).
 
 LANDED 06ec31da: the rebuild bound (237 to 238 nights held of 31 games to night 8, full game 125 to 126, towers put back 3172 to 992). Next: domes in Cover (catapult: open share from crack seconds and rate, rows only), then the catapult chain with belts (PlanTowerLane) and bots.
+
+REVERTED 86918d84: 06ec31da cost games beside a7b5807e (bots: night 8 held 12 and 12 of 16 with it, 16 and 13 without; round 91 brain, 78d51691). My guard stood on 0028e29a and never had the camps. Rule from design: a guard says its base commit, and from now the newest landed one. Rerun on e9f7582f (pins with wout, s5.sh, round 91 night 8 start brain); back only if it holds. Then domes.

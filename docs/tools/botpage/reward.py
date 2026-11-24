@@ -52,7 +52,7 @@ def example(t):
         return t["example"]
     n, most, sign = t["numbers"], t["most"], "+" if t["sign"] == "earns" else "-"
     pts = lambda v: f"{sign}{v:g}"
-    unit = lambda key, rule: (re.search(r"\{%s\} (?:per )?(\w+)" % key, rule) or [None, ""])[1]
+    unit = lambda key, rule: (re.search(r"\{%s\} (?:per |for each )?(\w+)" % key, rule) or [None, ""])[1]
     if "each" in n:
         return f"2 {unit('each', t['rule'])}s: {pts(2 * n['each'])}"
     if "per" in n:

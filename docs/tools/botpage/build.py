@@ -407,6 +407,20 @@ def curve_block(path):
     if camp:
         built = "first thing the bot builds" in camp["rule"]      # his newer rule; older curves ask what it wants most
         info.append((f'Lumber camp {"built" if built else "wanted"} first: {camp["passes"]} of {camp["of"]} games', "Your rule: " + ("the first thing the bot builds on day 1 is a lumber camp." if built else "in the first seconds of day 1 the bot should want a lumber camp most.") + " One line per test game: " + html.escape("; ".join(camp["asks"])) + ".", DONE if camp["passes"] == camp["of"] else STOP))
+    wide = last.get("wide")
+    if wide:
+        n = d.get("night", 1)
+        info.append((f'More test games: night {n} held {wide["together"]["heldByNight"][-1]} of {wide["together"]["of"]}, base alone {wide["base"]["heldByNight"][-1]} of {wide["base"]["of"]}',
+                     "The same brain on a wider set of test games, to see past the luck of 4. " + " ".join(
+                         f'{lab}: still standing after each night from 1 to {n}: {", ".join(str(x) for x in wide[k]["heldByNight"])} of {wide[k]["of"]}; {wide[k]["distinct"]} of the {wide[k]["of"]} games differ from each other.' for k, lab, _ in KINDS if k in wide)))
+    diff = last.get("distinctGames")
+    if diff:
+        info.append(("Games that differ", "How many of the 4 test games really played out differently. If all are the same game, 4 of 4 says no more than 1 of 1. " + ". ".join(f"{lab}: {diff[k]}" for k, lab, _ in KINDS if k in diff) + "."))
+    did = last.get("needsDid")
+    if did:
+        rep = last.get("repairs", {})
+        info.append(("What the base did", "How many things each choice did, counted from the bot log, mean per everything together game. " + ". ".join(f"{out_words(c)[0]}: {v:g}" for c, v in did.items()) + "."
+                     + (f' Repairs: {rep["perGame"]:g} a game, of walls: {rep["ofWalls"]:g}.' if rep else "")))
     eco = last.get("economyFirst")
     if eco:
         info.append((f'First camp at {", ".join(str(x) for x in sorted(set(eco["secondsToFirstCamp"])))} s of day 1',
@@ -414,7 +428,9 @@ def curve_block(path):
                      f'Wood on day 1: {eco["woodByCampsDay1"]:g} from camps, {eco["woodByHeroHandsDay1"]:g} carried by the hero.'))
     for lean in rec.get("leans", []):
         if not isinstance(lean["weights"], list):      # not a push: the step size of some weights set back to its start
-            info.append((f'Set free by hand at round {lean["atRound"]}: {lean["weights"]:,} weights', f'What some inputs mean changed, so the {lean["weights"]:,} weights that read them may move in big steps again, once. The weights themselves were not changed. Inputs: names starting with {html.escape(", ".join(lean["inputsStartingWith"]))}. Why: {html.escape(lean["why"])}'))
+            what = [f'Inputs: names starting with {html.escape(", ".join(lean["inputsStartingWith"]))}.'] if lean.get("inputsStartingWith") else []
+            what += [f'Choices: {html.escape(", ".join(out_words(c)[0] for c in lean["choicesStartingWith"]))}.'] if lean.get("choicesStartingWith") else []
+            info.append((f'Set free by hand at round {lean["atRound"]}: {lean["weights"]:,} weights', f'What they stand for changed, so these {lean["weights"]:,} weights may move in big steps again, once. The weights themselves were not changed. {" ".join(what)} Why: {html.escape(lean["why"])}'))
             continue
         moved = [(*w["weight"].split("|"), w["add"], w["why"]) for w in lean["weights"]]
         info.append((f'Nudged by hand at round {lean["atRound"]}: {len(moved)} weights', "Done once, for your economy first wish, for you to review; training can still move them. "

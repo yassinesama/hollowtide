@@ -31,6 +31,7 @@ HERO_DO = {
     "gather": ("Hero: gather wood by hand", "By day, the hero collects wood himself and brings it to the pile.||He fills his hands, walks to the fire and empties them."),
     "sword": ("Hero: take the sword", "The hero switches to the sword, which hits every monster close in front of him.||4 monsters in front: one swing hits all 4."),
     "bow": ("Hero: take the bow", "The hero switches to the bow, which hits one monster from far away.||4 monsters far away: one arrow hits 1 of them."),
+    "strike": ("Hero: strike with the sword", "The hero hits the nearest walking monster with the sword: he steps in when the blade is ready, and out before its blow lands.||The blade is ready: he steps in, hits once and steps back out."),
     "behind": ("Hero: go behind a big monster", "Some big monsters are protected from the front. The hero goes behind the biggest one whose back is weaker and shoots it with the bow.||A giant with a shield walks to the wall: he goes round and shoots its back."),
     "heal": ("Hero: go to the fire to heal", "The hero walks to a calm place in the fire's warmth, by the way where the fewest monsters can hit him, and heals.||He has half his life left: he goes to the fire and stays until he is whole."),
 }
@@ -46,6 +47,7 @@ PLACE_MEASURES = {
     "in-bow": ("monsters in bow reach", "How many monsters his bow could reach if he stood {where}.||12 monsters near enough reads 12."),
     "dps-sword": ("sword damage a second", "The damage his sword would do each second if he stood {where}.||Twice as many monsters close by, twice the damage."),
     "dps-bow": ("bow damage a second", "The damage his bow would do each second if he stood {where}.||It hits 1 monster at a time, so 10 monsters there change nothing."),
+    "reach": ("can he walk there", "From dusk to dawn, can the hero walk to that place ({where})?||Yes reads 1, no reads 0. By day it always reads 1."),
     "taken": ("damage he would take", "The damage the hero would take each second if he stood {where}.||0 means nothing can hit him there. 20 means he loses 20 life a second."),
 }
 ITEM_MEASURES = {
@@ -149,6 +151,7 @@ ROAD = {
     "walls:road:stone": ("Walls on the road: in stone", "How many wall pieces in stone stand where the monsters walk.||2 pieces read 2."),
     "walls:road:iron": ("Walls on the road: in iron", "How many wall pieces in iron stand where the monsters walk.||None reads 0."),
     "walls:road:closed": ("Walls on the road: the road is closed", "Does every road the monsters take run into a standing wall?||Yes reads 1. One road open reads 0."),
+    "walls:gate-missing": ("Walls on the road: lines with no gate", "How many wall lines across the road have no gate, so the hero cannot cross them.||2 lines, one without a gate: 1."),
     "fire:road:towers": ("Towers on the road: can be made not to burn", "How many towers on the road are of a kind that can be upgraded so it does not burn.||3 such towers read 3."),
     "fire:road:stone-towers": ("Towers on the road: do not burn now", "How many of those towers do not burn any more.||1 of the 3 is upgraded: 1."),
 }

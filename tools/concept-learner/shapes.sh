@@ -11,7 +11,7 @@
 #   TEST: the test seeds of every point (default: the file out/wide-seeds, else 1-8). MAX=400 rounds at most. PIN: the commit every
 #   run plays (default: HEAD now; give the same one to go on after a stop). DRAWS=2.
 #   It RESUMES: a draw whose curve and weights exist goes on from the round its curve reached (so a stop loses at most one block).
-#   out/stop-shapes ends it after the running block.
+#   out/stop-shapes ends it after the running block. GO_ON=yes: after the decision go on to saturation (default: stop and send the table).
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 night="${1:?the night every shape is trained to}"; stage="${2:?the stage}"; from="${3:-}"
@@ -47,6 +47,8 @@ for shape in $shapes; do upto "$shape" 20; say "$shape has $(done_rounds "shape-
 # 2. the decision at 20 rounds
 python3 "$here/decide.py" 20 "$night" $(for s in $shapes; do tag "$s"; done) | while read -r l; do say "$l"; done
 kept="$(python3 "$here/decide.py" 20 "$night" $(for s in $shapes; do tag "$s"; done) | sed -n 's/^keep: //p')"
+# design, 24 Nov: after the decision the table goes to him and nothing more plays until he says (GO_ON=yes to run on to saturation)
+[ "${GO_ON:-no}" = yes ] || { say "decision made, kept: $kept; stopped before saturation (design's rule): send him the table"; exit 0; }
 # 3. the shapes kept, to saturation
 for shape in $shapes; do
   t="$(tag "$shape")"; echo " $kept " | grep -q " $t " || continue

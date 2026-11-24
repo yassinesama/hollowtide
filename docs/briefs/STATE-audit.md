@@ -4,6 +4,8 @@ shift-audit owns the engine's shape and its checks (docs/tools/architecture), CL
 
 ## His game
 
+- 23 Nov 23:24: build with rules 05e5643e, content 37d9c4dd (screens' 05e5643e: in a film, one rule hides every card action button, cards stand on the play bar). All green, filmclick 7 of 7, replay-click stamped. HELD: sim-sync to f179fa3f (film shape change) for screens' bridge repoint, until design says new films exist. The 22:42 notes below are the build before.
+
 - In his game (unity/build/mac-mono): build 23 Nov 22:42, rules 72698093, content 37d9c4dd. It holds rules 114 (the stuck hero), screens' replay clicking (4868b4c7), the replay end fix (6877d417), film cards from the film's own content (3f0f8fdd) and world's 6d8cba72. Every scene was green. The previous good app (22:00, rules 926ee6c7) is in unity/build/last-good.
 - world's filmclick ran on that app at 22:43: 6 of 6 ok, pictures in unity/Logs/filmclick, lines sent to world.
 - The concept learner, the bots and the fight session were told at 22:43 that his build had its turn; they run again.
@@ -13,7 +15,8 @@ shift-audit owns the engine's shape and its checks (docs/tools/architecture), CL
 
 - Design (23 Nov, he handed the night loop over): keep his game current without asking him. Swap each green side build into mac-mono when his game is closed, send design the stamp and what it holds, stamp the cards, and tell design whenever a push is refused.
 - Standing grant (unity/.build-grant-standing, from him 19 Nov): builds and tests also while he plays, side folder only, never swap while his game is open, muted, no focus, no launch for him.
-- Usual scenes for a swap build: smoke plus arrowcliff bluearrow twoarchers meteor sinking buildcap (sinking always runs). The script that builds and swaps in ONE lock turn is a scratchpad helper: bash <scratchpad>/build-then-swap.sh <scenes>; if it is gone, run: bash unity/tools/with-lock.sh bash -c 'bash unity/tools/pass_side.sh HEAD <scenes> && bash unity/tools/swap_side.sh'. Never swap outside a lock turn (a queued build can rebuild the side folder mid copy).
+- Usual scenes for a swap build: arrowcliff bluearrow twoarchers meteor sinking buildcap (sinking always runs). Smoke runs by itself in pass_side; never name "smoke" as a scene, the parade has no such scene and the build is marked red (23 Nov 23:16). The script that builds and swaps in ONE lock turn is a scratchpad helper: bash <scratchpad>/build-then-swap.sh <scenes>; if it is gone, run: bash unity/tools/with-lock.sh bash -c 'bash unity/tools/pass_side.sh HEAD <scenes> && bash unity/tools/swap_side.sh'. Never swap outside a lock turn (a queued build can rebuild the side folder mid copy).
+- Film shape (design, 23 Nov 23:20): a rules commit that changes RenderSnapshot changes the film shape hash, and Film.cs refuses every older film. Before a swap, check the sim stamp; if it carries such a commit, swap only once new films exist in that shape, or build on the rules commit before it (scratchpad build-then-swap-at.sh <sim commit> <scenes>). Name such a commit in the swap message. f179fa3f is one.
 - When his game is open: no build (pass_side refuses) and no swap; wait for it to close (a watcher: until no Hollowtide app runs, sleep 30, then build and swap).
 - A running script is never edited in place: write a new file and mv it over (bash reads a running script by byte offset).
 - Commit messages are plain: no Co-Authored-By, no Claude-Session, no Generated with (CLAUDE.md, and the commit-msg hook now refuses them, 8e17aeef).

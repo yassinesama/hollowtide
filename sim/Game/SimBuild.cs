@@ -10,5 +10,9 @@ namespace Hollowtide.Game
     {
         public const string Commit = "dev";
         public const string ContentCommit = "dev";
+        /// <summary>24 Nov: a fingerprint of the rules' exact bytes (first 12 hex of sha1 of "&lt;tree of sim/Core&gt; &lt;tree of sim/Game&gt;"), so a record is refused only when the rules really differ; sim_stamp.sh fills it.</summary>
+        public const string RulesTree = "dev";
+        /// <summary>24 Nov: the content's tree (first 12 hex of git rev-parse C:content); sim_stamp.sh fills it.</summary>
+        public const string ContentTree = "dev";
     }
 }

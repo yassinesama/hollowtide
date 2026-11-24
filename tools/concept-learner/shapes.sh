@@ -29,7 +29,7 @@ block() {   # one block of 10 rounds and its point for one draw of one shape
   local name="shape-$t-d$draw" file="shape-n$night-$t-draw$draw" keep=yes skip=yes start
   start="$here/out/proof-$name.json"
   if [ "$(rounds_of "$shape" "$draw")" -eq 0 ]; then keep=no; skip=no; start="$from"; else cp "$start" "$here/out/$name-carry.json"; start="$here/out/$name-carry.json"; fi
-  FROM="$start" FILE="$file" STAGE="$stage" HIDDEN="$(hidden_of "$shape")" MASKS="$(masks_of "$shape")" DRAW="$draw" SEEDS="$test" POINTS=10 KEEP="$keep" SKIP_START="$skip" COMMIT="$pin" FULL=yes \
+  FROM="$start" FILE="$file" STAGE="$stage" HIDDEN="$(hidden_of "$shape")" MASKS="$(masks_of "$shape")" DRAW="$draw" SEEDS="$test" POINTS=10 KEEP="$keep" SKIP_START="$skip" COMMIT="$pin" FULL=yes BRAINS=yes \
     bash "$here/proof.sh" "$name" "$night" 10 2>&1 | grep --line-buffered -E "proof point|rror|xception|did not build|could not"
 }
 film() {   # one full game film of a shape's average brain (draw 0) into his Replays; a film takes its own lock turns, training goes on
@@ -49,7 +49,9 @@ while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-sha
       [ -f "$here/out/stop-shapes" ] && break
       [ "$(rounds_of "$shape" "$draw")" -lt "$target" ] && block "$shape" "$draw"
     done
-    python3 "$here/table.py" "$target" "$night" $(for s in $shapes; do tag "$s"; done) | while read -r l; do say "$l"; done
+    # the table goes to the log, its long breakdown lines to a file of their own (out/shapes-table-<rounds>.txt holds both)
+    python3 "$here/table.py" "$target" "$night" $(for s in $shapes; do tag "$s"; done) > "$here/out/shapes-table-$target.txt"
+    grep -v "^breakdown:" "$here/out/shapes-table-$target.txt" | while read -r l; do say "$l"; done
     if [ "$filmed" = no ] && [ "$draw" -eq 0 ] && [ "$target" -eq 10 ] && [ ! -f "$here/out/stop-shapes" ]; then for shape in $active; do film "$shape" 10; done; fi
     filmed=yes
   done
@@ -63,7 +65,7 @@ while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-sha
     next=""
     for shape in $active; do
       t="$(tag "$shape")"
-      if python3 "$here/saturation.py" "$here/proofs/shape-n$night-$t-draw0.json" "$here/proofs/shape-n$night-$t-draw1.json" > "$here/out/saturation-$t.txt"; then say "$shape at round $target: saturated ($(tr '\n' ';' < "$here/out/saturation-$t.txt"))"; film "$shape" "$target"; else next="$next $shape"; fi
+      if python3 "$here/saturation.py" "$night" "$here/proofs/shape-n$night-$t-draw0.json" "$here/proofs/shape-n$night-$t-draw1.json" > "$here/out/saturation-$t.txt"; then say "$shape at round $target: saturated ($(tr '\n' ';' < "$here/out/saturation-$t.txt"))"; film "$shape" "$target"; else next="$next $shape"; fi
     done
     active="$next"
   fi

@@ -52,8 +52,11 @@ for target in ${POINTS:-5 10 20 40 80 120 160 200 240 280 320}; do
     step=$((target - round)); [ "$step" -gt "${TURN:-1}" ] && step="${TURN:-1}"
     make -C "$root" concept-learner-chunk ARGS="train --generations $step --seeds 3 --variants yes --hero three $common${PROFILE:+ --profile yes}" 2>&1 | grep -E "rror|xception|failed|generation [0-9]+:|where the round|shrinking floor"
     round=$((round + step))
+    # BRAINS=yes (the shapes comparison): every round's centre is kept with a row of facts (brains.py), his order of 24 Nov
+    [ "${BRAINS:-no}" = yes ] && python3 "$here/brains.py" record "$here/out/$state.json" "$name" "$night"
   done
   point
+  [ "${BRAINS:-no}" = yes ] && python3 "$here/brains.py" index "$night"
   # stopped by the saturation rule (the test score gains under 2 percent of its range over the next two points) unless FULL=yes
   if [ "${FULL:-no}" != "yes" ] && python3 -c "import json,sys; sys.exit(0 if json.load(open('$here/proofs/$file.json')).get('saturatedAt') is not None else 1)" 2>/dev/null; then echo "saturated: stopping at round $round"; break; fi
 done

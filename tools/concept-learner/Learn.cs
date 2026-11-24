@@ -58,6 +58,9 @@ namespace Hollowtide.ConceptLearner
                 // a weight closed by a mask stays at zero and is never nudged, whatever an older file held
                 var op = Policy.Open;
                 for (int i = 0; i < op.Length; i++) if (!op[i]) { s.Mean[i] = 0; s.Spread[i] = 0; if (s.BestW != null) s.BestW[i] = 0; }
+                // and a weight a mask has opened again must be able to move: it was saved with no nudge while closed
+                var st0 = Policy.StartSpread();
+                for (int i = 0; i < op.Length; i++) if (op[i] && s.Spread[i] <= 0) s.Spread[i] = st0[i];
                 s.FloorFrom = (int?)j["floorFrom"] ?? -1; s.FloorKey = (string)j["floorKey"]; s.FloorFromByChoice = (JObject)j["floorFromByChoice"] ?? new JObject();
                 return s;
             }

@@ -1,6 +1,7 @@
 ## 2026-11-24
 
 **Shipped**
+- Bot page: plain words for two new choices (the hero goes behind a big monster, make the road stronger) and the damage a tower's next step would add. Gotcha: stone steps of towers belong to make the road stronger now, so the words of upgrade a tower no longer name them.
 - The hero shoots a shielded giant from behind, with the bow, out of its blow (his "hitting giants from the back", session feed-the-towers-hero). On an open scene the giant falls in 15 to 20 s from behind with no life lost, against 80 s or never from in front. Gotcha: meanwhile the runners reach the fire (140 of 500 left with 12 runners, no towers), and nights 1 to 4 send no shield giant, so the guard games are the same and night 7 is its first real test. Next: the safe strike with the sword.
 - Bot page: nights 1 to 6 at round 85, the first point played by the average brain, and a red chip where the reward changed inside a curve. Gotcha: the reward went from night m to night n at round 85, so part of that rise can come from the change.
 - Bot page: the hero's new choice (go to the fire to heal) in plain words. Fixed: new choices were not spotted since the bot scripts were split; the page now reads every PlanBot file. Gotcha: the saved brain (round 85) has not met this choice yet.

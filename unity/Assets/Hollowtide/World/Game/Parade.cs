@@ -10380,6 +10380,36 @@ namespace Hollowtide.World
             ui.StartReplay("rec:" + r.id, () => started = true);
             yield return WaitFor(() => started && ui.ReplayOn && Cur != null, 30f);
             int end = ui.Replay.ticks;
+            // A named record (24 Nov, shift-audit's IL2CPP check): played straight from tick 0 to its end from its commands, no
+            // checkpoint loaded (a checkpoint near the end would prove little: the build must compute the whole game). Steps of 2000
+            // ticks on the sim's own thread, its own tick count read after each. The first try jumped like the default below, and
+            // every jump came back at tick 0 in under half a second, so this path never jumps.
+            if (wanted != null)
+            {
+                yield return WaitFor(() => !UiGameBridge.WorldLoading, 60f);
+                float playFrom = Time.realtimeSinceStartup;
+                long simTick = 0; int rounds = 0;
+                while (simTick < end && rounds < 1000)
+                {
+                    rounds++;
+                    bool stepped = false; long told = -1;
+                    runner.Advance((int)System.Math.Min(2000, end - simTick), () => stepped = true);
+                    yield return WaitFor(() => stepped, 300f);
+                    runner.Ask(() => runner.Sim is RealSim real ? (object)real.SimTick : -1L, t => told = t is long l ? l : -1L);
+                    yield return WaitFor(() => told != -1, 10f);
+                    if (!stepped || told <= simTick) { Debug.Log($"parade record: no progress, sim tick {told} after {simTick} (stepped {stepped})"); simTick = told; break; }
+                    simTick = told;
+                    if (rounds % 5 == 0) Debug.Log($"parade record: sim tick {simTick} of {end}, {Time.realtimeSinceStartup - playFrom:0} s");
+                }
+                string fullHash = null; bool hashed = false;
+                runner.Ask(() => runner.Sim is RealSim real ? real.StateHash() : "no sim", h => { fullHash = h as string; hashed = true; });
+                yield return WaitFor(() => hashed, 10f);
+                int wantTick = r.endTick > 0 ? r.endTick : end;
+                Check("record exact", simTick == wantTick && (r.hash == null ? fullHash != null : fullHash == r.hash),
+                    $"played from tick 0 to sim tick {simTick} in {Time.realtimeSinceStartup - playFrom:0} s (the record's end tick {wantTick}); end hash {fullHash}, the record's {r.hash ?? "(not given)"}");
+                bool gone = false; ui.LeaveReplay(() => gone = true); yield return WaitFor(() => gone, 5f);
+                yield break;
+            }
             // Through the checkpoints: jump to the middle, back to a quarter, then to the end.
             foreach (int target in new[] { end / 2, end / 4, end })
             {

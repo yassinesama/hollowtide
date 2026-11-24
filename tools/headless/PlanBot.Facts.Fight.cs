@@ -89,9 +89,11 @@ namespace Hollowtide.Headless
                 names.Add(($"fire:{when}:have", "the life of the walls and towers on the road against it (what does not burn takes the breath's stone share, so it counts for more)"));
                 names.Add(($"fire:{when}:share", "have over need (1: covered or none comes)"));
                 names.Add(($"fire:{when}:stone-walls", "the share of the road's wall pieces that do not burn, 1 when none of the fire comes"));
-                names.Add(($"fire:{when}:stone-towers", "the share of the road's towers that do not burn (those with no stone step in their row count as wood), 1 when none of the fire comes"));
+                names.Add(($"fire:{when}:stone-towers", "of the road's towers that can take a step that does not burn (their rows), the share that has, 1 when the road has none of them or none of the fire comes"));
             }
             foreach (var m in new[] { "wood", "plank", "stone", "iron" }) names.Add(($"walls:road:{m}", $"wall pieces of {m} where the monsters' way crosses (plank: wood mended with planks)"));
+            names.Add(("fire:road:towers", "towers on the road whose row has a step that does not burn"));
+            names.Add(("fire:road:stone-towers", "of those, the ones that have taken it"));
             names.Add(("walls:road:closed", "1 when every live rift's way runs into a standing wall"));
         }
 
@@ -202,7 +204,10 @@ namespace Hollowtide.Headless
                 if (!w.Buildings.IsAlive(s)) continue;
                 var b = w.Buildings.items[s];
                 if (b.Wrecked || b.Rising || !St.IsTower(b) || !open.Any(q => Vec2.DistSq(q, b.Pos) < 144)) continue;
-                r.towers++; if (b.Material == Materials.Wood) r.towerWood += b.Hp; else { r.stoneTowers++; r.towerStone += b.Hp; }
+                if (b.Material == Materials.Wood) r.towerWood += b.Hp; else r.towerStone += b.Hp;
+                var tiers = T.Buildings[b.Kind].Tiers;
+                if (b.Material == Materials.Wood && (tiers == null || !tiers.Any(t => t.Material != Materials.Wood))) continue;   // its row has no step that does not burn
+                r.towers++; if (b.Material != Materials.Wood) r.stoneTowers++;
             }
             roadNow = r;
         }
@@ -228,9 +233,10 @@ namespace Hollowtide.Headless
                 var (need, have, _) = FireOf(ahead);
                 facts.Add(($"fire:{when}:need", "", need)); facts.Add(($"fire:{when}:have", "", have)); facts.Add(($"fire:{when}:share", "", need <= 0 ? 1 : Math.Min(1, have / need)));
                 facts.Add(($"fire:{when}:stone-walls", "", need <= 0 ? 1 : all == 0 ? 0 : 1 - roadNow.pieces[Materials.Wood] / (float)all));
-                facts.Add(($"fire:{when}:stone-towers", "", need <= 0 ? 1 : roadNow.towers == 0 ? 0 : roadNow.stoneTowers / (float)roadNow.towers));
+                facts.Add(($"fire:{when}:stone-towers", "", need <= 0 || roadNow.towers == 0 ? 1 : roadNow.stoneTowers / (float)roadNow.towers));
             }
             facts.Add(("walls:road:wood", "", roadNow.pieces[Materials.Wood] - roadNow.planks)); facts.Add(("walls:road:plank", "", roadNow.planks)); facts.Add(("walls:road:stone", "", roadNow.pieces[Materials.Stone])); facts.Add(("walls:road:iron", "", roadNow.pieces[Materials.Iron]));
+            facts.Add(("fire:road:towers", "", roadNow.towers)); facts.Add(("fire:road:stone-towers", "", roadNow.stoneTowers));
             facts.Add(("walls:road:closed", "", roadNow.closed ? 1 : 0));
         }
         void MeasureWallsAndSteps(List<(string, string, float)> facts)

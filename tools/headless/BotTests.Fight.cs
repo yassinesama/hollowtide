@@ -736,6 +736,21 @@ namespace Hollowtide.Headless
                 string got = $"wood {w:0.0}, stone arrows {s:0.0}, both held {mixed:0.0}"; Console.WriteLine("     cover: " + got);
                 return Math.Abs(s / w - ratio) < 0.02f * ratio && Math.Abs(mixed - Math.Max(w, s)) < 0.1f ? null : got + $"; the rows say {ratio:0.00}";
             }),
+            // The learner's ask (24 Nov): the stone share of the towers counts only those whose row has a step that does not burn, so arrow towers do not
+            // hold it under 1; the numbers behind it are facts too.
+            ("fire towers-that-can-be-stone", set =>
+            {
+                Dictionary<string, float> Of(string? extra)
+                {
+                    var s = Scene.Start(300); s.Night1.Add(("bone_drakeling", 3)); if (extra != null) s.Buildings.Add((extra, new Vec2(-3, -8), 0));
+                    var sim = s.Make(set); for (int t = 0; t < 40; t++) sim.Tick();
+                    return new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 }).Facts().ToDictionary(x => x.Name, x => x.Value);
+                }
+                var arrows = Of(null); var volley = Of("volley_tower");
+                string got = $"arrow towers alone: share {arrows["fire:tonight:stone-towers"]:0.00} of {arrows["fire:road:towers"]}; with a volley tower: {volley["fire:tonight:stone-towers"]:0.00} of {volley["fire:road:towers"]}, stone {volley["fire:road:stone-towers"]}";
+                Console.WriteLine("     fire: " + got);
+                return arrows["fire:road:towers"] == 0 && arrows["fire:tonight:stone-towers"] == 1 && volley["fire:road:towers"] == 1 && volley["fire:road:stone-towers"] == 0 && volley["fire:tonight:stone-towers"] == 0 ? null : got;
+            }),
         };
     }
 }

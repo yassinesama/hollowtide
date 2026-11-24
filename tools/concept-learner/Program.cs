@@ -163,7 +163,8 @@ namespace Hollowtide.ConceptLearner
         public static PlanBot.Plan BasePlan()
         {
             var p = PlanBot.Plan.Read(Base);
-            p.Allow = new HashSet<string>(((JArray)Stages["stages"][Stage]["allow"]).Select(x => (string)x));
+            // "allow": null opens every kind (the plan bot reads no list as no limit)
+            p.Allow = Stages["stages"][Stage]["allow"] is JArray al ? new HashSet<string>(al.Select(x => (string)x)) : null;
             return p;
         }
 
@@ -205,7 +206,7 @@ namespace Hollowtide.ConceptLearner
         static HashSet<string> DrillAllow()
         {
             var walls = (JObject)JObject.Parse(File.ReadAllText(Path.Combine(Program.Root(), "content", "buildings.json")))["walls"];
-            return new HashSet<string>(((JArray)Stages["stages"][Stage]["allow"]).Select(x => (string)x).Where(k => walls[k] != null));
+            return Stages["stages"][Stage]["allow"] is JArray al ? new HashSet<string>(al.Select(x => (string)x).Where(k => walls[k] != null)) : new HashSet<string>(walls.Properties().Select(p => p.Name));
         }
 
         /// <summary>
@@ -367,7 +368,7 @@ namespace Hollowtide.ConceptLearner
             {
                 if (planksForNext >= 0) return planksForNext;
                 var rows = JObject.Parse(File.ReadAllText(Path.Combine(Program.Root(), "content", "buildings.json")));
-                var allow = ((JArray)Stages["stages"][Stage]["allow"]).Select(x => (string)x);
+                var allow = Stages["stages"][Stage]["allow"] is JArray al ? al.Select(x => (string)x) : rows.Properties().Select(p => p.Name);
                 double most = 0;
                 foreach (var k in allow)
                     if (rows[k] is JObject row && (string)row["kind"] == "tower" && row["cost"]?["plank"] != null) most = Math.Max(most, (double)row["cost"]["plank"]);

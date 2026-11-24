@@ -18,6 +18,21 @@
     "sawmill",
     "volley_tower"
    ]
+  },
+  "3": {
+   "what": "the ballista comes in for the big bodies of night 4 (stage 2 plus the ballista mast)",
+   "allow": [
+    "lumber_camp",
+    "arrow_tower",
+    "palisade",
+    "sawmill",
+    "volley_tower",
+    "ballista_mast"
+   ]
+  },
+  "all": {
+   "what": "every kind the scripts can build, nothing held back (for a film of the whole game; never a training stage unless he says so)",
+   "allow": null
   }
  },
  "bar": {

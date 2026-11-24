@@ -1,3 +1,9 @@
+## NOW, 24 Nov 04:40 (newest; everything below is older)
+
+**The loop is STOPPED, waiting for a crash fix from bots.** On pins with bots' ced7930e some night 8 games throw "Sequence contains no elements" (BuildOnLine, a supply line left with no belt tile). In my program a throwing game kills the whole point or round (nothing is written, weights unchanged): no game was ever miscounted. The night 7 pass (ae2943d3) played whole. The start point of nights 1 to 8 on 527e5b43 died; one training round finished whole (weights at round 91: out/proof-n18.json). A waiter restarts the loop by itself at the first commit to tools/headless/PlanBot.Lines.cs or PlanBot.Spots.cs: `nohup bash nights.sh 8 out/proof-n18.json 4 >> out/proof-n16.log 2>&1 &`. If the waiter is gone (no "nights.sh 8" in ps after bots sent the fix's id), start it by hand with that command (cwd tools/concept-learner; `rm -f out/stop-nights` first).
+
+**Then:** the night 8 start point on the 8 wide seeds, both settings; pass = full game 8 of 8 different games (regroup the seeds at the pass decision); a night 8 wave fault is design's to tune by content, a script fault goes out as a scene. Films for nights 7 and 8 are in his Replays ("Brain round 90 centre with stone, passed night 7: ..." pair: both fall on night 8 on seed 1). Guard weights for stage 4: guard/brain-round-90-stage4-passed-night7.json (corrected reinforce lean in it).
+
 ## NOW, 24 Nov 04:30 (newest; everything below is older)
 
 **NIGHT 7 IS PASSED** at its start point (round 90 centre, stage 4, pin ae2943d3: the full game holds nights 1 to 7 in 8 of 8 different games of the wide test; towers alone hold night 7 in 3 of 8). Nights 5, 6 and 7 needed no training round: the scripts' fixes did it. Weights: out/nights1-7-passed.json.

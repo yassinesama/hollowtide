@@ -213,14 +213,43 @@ namespace Hollowtide.ConceptLearner
             string outDir = Out("films-run");
             Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, false,
                                                new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
+            Stamp(Path.Combine(outDir, "films"), false);
             int filmed = Install(Path.Combine(outDir, "films"), name);
             // 24 Nov, his word "Let's have both for now": every filmed bot game also saves its commands (the record: log.txt with the sim
             // and content commits, a state at each dusk and dawn, the marks). The bots' writer plays the game again and throws when the
             // end hash differs, so a record that is written is the same game as the film.
             Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, true,
                                                new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
+            Stamp(Path.Combine(outDir, "records"), true);
             int recorded = InstallRecords(Path.Combine(outDir, "records"), Path.Combine(outDir, "films"), name);
             return filmed != 0 ? filmed : recorded;
+        }
+
+        /// <summary>
+        /// The sim and content commits of films and records written by a PINNED program. The bots' writer asks git about the folder it
+        /// runs in, and a pin is a copy of a commit's files with no history of its own, so it writes "unknown". pinned.sh knows the
+        /// commits and leaves them in the pin's STAMPS file (the last commit of sim and of content as of the pinned commit): they
+        /// replace "unknown" in the index rows and, for a record, in the first line of its log.txt. Nothing else is touched.
+        /// </summary>
+        static void Stamp(string dir, bool record)
+        {
+            string src = Environment.GetEnvironmentVariable("PROOF_SRC"), file = src == null ? null : Path.Combine(src, "STAMPS");
+            if (file == null || !File.Exists(file)) return;
+            var st = File.ReadAllText(file).Split(new[] { ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (st.Length < 2) return;
+            var rows = JArray.Parse(File.ReadAllText(Path.Combine(dir, "index.json")));
+            foreach (var e in rows)
+            {
+                if ((string)e["sim"] == "unknown") e["sim"] = st[0];
+                if ((string)e["content"] == "unknown") e["content"] = st[1];
+                string log = Path.Combine(dir, (string)e["file"], "log.txt");
+                if (!record || !File.Exists(log)) continue;
+                var lines = File.ReadAllLines(log);
+                if (lines.Length == 0) continue;
+                lines[0] = lines[0].Replace("\"sim\":\"unknown\"", $"\"sim\":\"{st[0]}\"").Replace("\"content\":\"unknown\"", $"\"content\":\"{st[1]}\"");
+                File.WriteAllLines(log, lines);
+            }
+            File.WriteAllText(Path.Combine(dir, "index.json"), "[\n" + string.Join(",\n", rows.Select(e => e.ToString(Newtonsoft.Json.Formatting.None))) + "\n]\n");
         }
 
         /// <summary>

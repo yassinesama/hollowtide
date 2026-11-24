@@ -1,34 +1,18 @@
 {
  "id": "reinforce-lean-corrected-2026-11-24",
- "why": "the first starting lean of need:reinforce kept it asleep for ever: it leaned on fire:next:share, which reads 1 (covered) because the life of wooden walls and towers counts against the fire's need, so the choice scored -0.40 at every ask though 8 to 14 spots were payable (the bots session's trace, round 90, stage 4, seed 3). Design's corrected lean, 24 Nov: lean on the fire's NEED, not its share: base -0.3, +1.2 on fire:next:need (near 1 once squashed when fire comes tomorrow, 0 when not), +0.3 on fire:tonight:need, -1.0 on each stone share of the road's walls and towers; the script itself closes the choice at 0 spots. The nudge sizes of the choice's weights go back to their start with it. One record, applied once.",
- "commit": "72d0cfec (the need) and bffbd24a, 42ddbaff (the fire facts)",
+ "why": "the first starting lean of need:reinforce kept it asleep for ever: it leaned on fire:next:share, which reads 1 (covered) because the life of wooden walls and towers counts against the fire's need, so the choice scored -0.40 at every ask though 8 to 14 spots were payable (the bots session's trace, round 90, stage 4, seed 3). Corrected, design's yes of 24 Nov: the same lean on fire:next:stone-walls, the share of the road's wall pieces that do not burn (1 only when no fire comes): +0.6 when fire comes the night after and no wall on the road is in stone, -0.4 when the walls are in stone or no fire comes. The nudge sizes of the choice's weights go back to their start with it. One record, applied once.",
+ "commit": "72d0cfec (the need) and bffbd24a (the fire facts)",
  "choicesStartingWith": [
   "need:reinforce"
  ],
  "weights": [
   {
-   "weight": "need:reinforce|always",
-   "add": -0.9
-  },
-  {
    "weight": "need:reinforce|fire:next:share",
    "add": 2.0
   },
   {
-   "weight": "need:reinforce|fire:next:need",
-   "add": 1.2
-  },
-  {
-   "weight": "need:reinforce|fire:tonight:need",
-   "add": 0.3
-  },
-  {
    "weight": "need:reinforce|fire:next:stone-walls",
-   "add": -1.0
-  },
-  {
-   "weight": "need:reinforce|fire:next:stone-towers",
-   "add": -1.0
+   "add": -2.0
   }
  ]
 }

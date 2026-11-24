@@ -102,37 +102,16 @@
   {
    "need": "need:reinforce",
    "part": "always",
-   "weight": -0.3,
+   "weight": 0.6,
    "whenItExists": true,
-   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
-  },
-  {
-   "need": "need:reinforce",
-   "part": "fire:next:need",
-   "weight": 1.2,
-   "whenItExists": true,
-   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
-  },
-  {
-   "need": "need:reinforce",
-   "part": "fire:tonight:need",
-   "weight": 0.3,
-   "whenItExists": true,
-   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
+   "why": "stone against fire is wanted while the next night's fire meets a wooden road: with the lean below this reads plus 0.6 then and minus 0.4 when the walls are in stone or no fire comes (design's yes of 24 Nov)"
   },
   {
    "need": "need:reinforce",
    "part": "fire:next:stone-walls",
-   "weight": -1.0,
+   "weight": -2.0,
    "whenItExists": true,
-   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
-  },
-  {
-   "need": "need:reinforce",
-   "part": "fire:next:stone-towers",
-   "weight": -1.0,
-   "whenItExists": true,
-   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
+   "why": "the first starting lean of need:reinforce kept it asleep for ever: it leaned on fire:next:share, which reads 1 (covered) because the life of wooden walls and towers counts against the fire's need, so the choice scored -0.40 at every ask though 8 to 14 spots were payable (the bots session's trace, round 90, stage 4, seed 3). Corrected, design's yes of 24 Nov: the same lean on fire:next:stone-walls, the share of the road's wall pieces that do not burn (1 only when no fire comes): +0.6 when fire comes the night after and no wall on the road is in stone, -0.4 when the walls are in stone or no fire comes."
   }
  ],
  "hero": "extra"

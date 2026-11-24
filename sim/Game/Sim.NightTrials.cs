@@ -90,7 +90,7 @@ namespace Hollowtide.Game
             var last = LastListed();
             var rows = own?.Day;
             float grown = 1f;
-            if (own == null && Endless(day, last) && last.Day != null) { rows = last.Day; grown = (float)Math.Pow(Waves.AfterLast.CountGrowth, day - last.Night); }
+            if (own == null && Endless(day, last) && last.Day != null) { rows = last.Day; grown = DetMath.Pow(Waves.AfterLast.CountGrowth, day - last.Night); }
             if (rows == null) return;
             float dayLen = PhaseTicks(Phase.Day) * SimTime.Dt, first = dayLen * 0.25f, end = Math.Max(first, dayLen - 15f);
             for (int i = 0; i < rifts.Count; i++)

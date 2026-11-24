@@ -98,7 +98,7 @@ namespace Hollowtide.Core
         internal readonly float[] leapLeft, leapFromX, leapFromY, leapToX, leapToY;
         /// <summary>A charge (the ox): seconds of run left (0 not charging) and the wall piece it runs at; leapTo holds the point it aims for.</summary>
         internal readonly float[] chargeLeft;
-        /// <summary>The way it heads, as a unit vector: what the rules use (facing in degrees is for the screen, from Math.Atan2, not the same on every machine).</summary>
+        /// <summary>The way it heads, as a unit vector: what the rules use (facing in degrees is for the screen).</summary>
         internal readonly float[] headX, headY;
         internal readonly int[] chargeWall;
         /// <summary>17 Nov, rules 22: the tick until which a charge's trample does not hurt it again (one hit per charge that runs it over).</summary>

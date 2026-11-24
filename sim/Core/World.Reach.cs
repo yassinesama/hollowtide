@@ -93,7 +93,7 @@ namespace Hollowtide.Core
                 {
                     // rules 114: spread over that tile by the unit's slot (the golden angle), so two stepping out of one tile do not land on one spot
                     float a = s * 2.3999632f, r = Grid.CellSize * 0.3f;
-                    p = new Vec2(p.x + r * (float)Math.Cos(a), p.y + r * (float)Math.Sin(a));
+                    p = new Vec2(p.x + r * DetMath.Cos(a), p.y + r * DetMath.Sin(a));
                 }
                 Units.x[s] = p.x; Units.y[s] = p.y;
                 Units.orderX[s] = p.x; Units.orderY[s] = p.y;

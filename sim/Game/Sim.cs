@@ -372,7 +372,7 @@ namespace Hollowtide.Game
         internal float NightStrength(int night)
         {
             var lastListed = Waves.AfterLast != null ? LastListed() : null;
-            if (Endless(night, lastListed)) return NightStrength(lastListed.Night) * (float)Math.Pow(Waves.AfterLast.StrengthGrowth, night - lastListed.Night);   // 16 Nov: grown nights
+            if (Endless(night, lastListed)) return NightStrength(lastListed.Night) * DetMath.Pow(Waves.AfterLast.StrengthGrowth, night - lastListed.Night);   // 16 Nov: grown nights
             float f = 1f, s = Waves.NightlyStrength;
             for (int i = 1; i < night; i++) f *= s;
             return f;
@@ -591,7 +591,7 @@ namespace Hollowtide.Game
             foreach (var n in Waves.Nights)
                 if (n.Bosses != null && n.Night > handNight)
                     foreach (var b in n.Bosses) if (b.enemy == enemy) { hand = b.hpScale; handNight = n.Night; }
-            list.Add((enemy, rift, hand * (float)Math.Pow(al.BossHpGrowth, k / al.BossPool.Count + 1)));
+            list.Add((enemy, rift, hand * DetMath.Pow(al.BossHpGrowth, k / al.BossPool.Count + 1)));
         }
 
         /// <summary>The map's or ring's row for this night, or null when it has none (a night past the list grows the last).</summary>
@@ -708,7 +708,7 @@ namespace Hollowtide.Game
             found = OverrideOf(night) ?? found;   // 16 Nov: a wave given by RetryNight or SetNightWave
             float grown = 1f;
             bool endless = false;
-            if (found == null && Endless(night, last)) { found = last; endless = true; grown = (float)Math.Pow(Waves.AfterLast.CountGrowth, night - last.Night); }   // 16 Nov: past the last night, it grows
+            if (found == null && Endless(night, last)) { found = last; endless = true; grown = DetMath.Pow(Waves.AfterLast.CountGrowth, night - last.Night); }   // 16 Nov: past the last night, it grows
             if (found != null && found.ByRift != null)
             {
                 // 16 Nov, the abbey's design: this rift's own rows, whole night for it (rift -1: none, the caller sums the rifts).
@@ -722,7 +722,7 @@ namespace Hollowtide.Game
                     foreach (var n in nights)
                         if (n.ByRift != null && (mine == null || n.Night > mine.Night))
                             foreach (var (name, _) in n.ByRift) if (name == rifts[rift].Name) { mine = n; break; }
-                    if (mine != null && mine != last) { own = mine; grown = (float)Math.Pow(Waves.AfterLast.CountGrowth, night - mine.Night); }
+                    if (mine != null && mine != last) { own = mine; grown = DetMath.Pow(Waves.AfterLast.CountGrowth, night - mine.Night); }
                 }
                 foreach (var (name, e) in own.ByRift) if (name == rifts[rift].Name) AddRow(into, e, endless ? (int)Math.Round(e.Count * grown) : e.Count);
                 if (Map.NightCounts != null) foreach (var (n, enemy, count) in Map.NightCounts) if (n == night) SetNightCount(into, night, Content.Tables.FindEnemy(enemy), count, false, ordinal);

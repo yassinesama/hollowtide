@@ -86,7 +86,7 @@ namespace Hollowtide.Game
                 for (int a = 0; a < 24; a++)
                 {
                     float ang = a * (float)Math.PI * 2f / 24f;
-                    var at = SnapBuilding(fire + new Vec2((float)Math.Cos(ang) * r, (float)Math.Sin(ang) * r), size);
+                    var at = SnapBuilding(fire + new Vec2(DetMath.Cos(ang) * r, DetMath.Sin(ang) * r), size);
                     var c = Check(new PlaceBuilding(kind, at, 0));
                     if (!c.Ok || c.Warning != null || (c.Needed > 0 && c.InReach < c.Needed)) continue;
                     if (OnRoad(at, size * 0.5f + 2f)) continue;

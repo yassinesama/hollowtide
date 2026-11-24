@@ -1,3 +1,12 @@
+## NOW, 24 Nov 08:10 (newest; everything below is older)
+
+Shapes still running (see the 07:30 section). Added since:
+- **Seed 18 = BRAIN** (hero session's runs): building needs read where the hero stands (need:walls 0.047 alone, -0.024 full game). Decided by design: (1) the reduced inputs shape closes hero:*, acted:hero:*, night:hero:*, wood:near:walk, tower:emptiest:walk to everything but hero:* choices, hidden units too (masks-reduced.json, 032167ef; proof.sh reads a named masks file from the working tree). WHEN THE REDUCED SHAPE HAS ITS FIRST POINT: play seed 18 on its brain in both settings (eval --seeds 18 --nights 8 --masks <abs path>/masks-reduced.json) and log to design whether it holds. (2) When nights 1 to 8 training resumes after the shapes: point before, the same reserved list into masks.json, point after on the 8 wide seeds and the 40 seeds both settings, kept only by the rollback rule. No hand change to the passed brain before that.
+- **Stage 5** = stage 4 plus catapult (stages.json, ae9a4295): opens at that same resume, point before and after; the pin must hold fight's 2860f93a (check ancestry). No new choice comes with it, so no mask or lean. Combiner stays closed.
+- **Mends** read from NightLine.WallsMended / BuildingsMended (63ee6ff5): 70 a game in four nights on seed 1 (27 wall pieces).
+- **Content 87db48be** eased night 9: films and guards on newer pins read night 9 differently; say the content id.
+- **Owed:** traces of seeds 7, 16, 32 (fall on night 8 in the full game on 62c49d7b): for each, do the towers alone hold, first difference, verdict to the owner. A withdrawal already made: "his flapping costs two thirds of his damage" was a misread (hero drill block); check which block a trace line is in (base alone / hero drill / together) before quoting.
+
 ## NOW, 24 Nov 07:30 (newest; everything below is older)
 
 **RUNNING: the shapes comparison**, started 24 Nov 07:22, commit fb11a66b: `SHAPES="none 12 24,12 reduced" bash shapes.sh 5 4 out/shapes-start.json >> out/shapes.log` (nights 1 to 5, stage 4, three draws a shape in blocks of 10 rounds, kept recipe, test seeds 1,3,4,8,9,14,15,17). Watch out/shapes.log (lines "shapes: <shape> at round N: saturated / not yet", "proof point", "draw N: ..."); curves proofs/shape-n5-<shape>-draw<0|1|2>.json. Each evening tell design the hours used (from 07:22) and the shapes done. Pause: `touch out/stop-shapes`. It restarts every shape from round 0, so on a resume set SHAPES to the ones not done.

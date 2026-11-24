@@ -66,3 +66,9 @@ Queue from design, 24 Nov 00:30, after windows, upgrades (both committing) and l
 
 Then (design, 24 Nov): the hero's own mechanics. Facts hero:hp-missing, hero:heal:seconds (end of the hero family); needs: heal at the fire (no monster in its ring), hit giants from behind (row's shield and back words), kite with the sword, bait a boss to the towers; by day, hurt and nothing else asked: heal first. Failing scenes first: giant from behind; 40 percent life, two bats, fire 20 m away; hurt at dawn.
 In flight (pins in tmp/fight-guard, on 688d3cdf or 9da86170): windows and upgrades (msg-win.txt, commit retrying), line2 (thrifty towers on a full line, PlanBot.Flow.cs), fire (facts), blast (exploders counted over their walk). Guards: pintest.sh, light72.sh, n4s.sh. Finding: night 4's wall is opened by the exploders' blasts after runners wore it.
+
+## State, 24 Nov about 01:30
+
+Landed, one a commit: cc9a5354 windows, bffbd24a and 42ddbaff fire facts, 2b304793 HeldShare cost, 063db191 slope spot, a2729584 real feed, ca2e834a line room (PlanBot.Flow.cs), 24f33673 exploder window; aim picks on every tower landing (msg-aim.txt). Out: upgrades for a gap (lost a night 3), spots beside every junction (drains a line). PlanBot.Hero.cs belongs to feed-the-towers-hero; the tower street (PlanBot.Layouts.cs, BuildOnStreet line in BuildOnLine, yes given) to feed-the-towers-belts.
+Guards: round 81 weights (tools/concept-learner/guard/brain-round-81.json), tmp/fight-guard/r81b.sh <pins> (NIGHTS=5 for night 5), pins from git archive; land.sh lands a pin by merging. Tests of a pin: pintest.sh.
+Running: bisect of round 82's unfed volleys on day 5 (nowin, with5, line5 to night 5). Then a scene: volleys asked on a line that feeds two. Queue after: walls and towers in stone (one need, agree with bots who upgrades; the plank wall exists), repair with a piece's own item, focus per tower kind (aim:<kind>:<focus>), Clear.

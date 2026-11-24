@@ -40,6 +40,7 @@ namespace Hollowtide.Headless
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
             foreach (var (n, _) in Needs) names.Add(("acted:" + n, "1 when it acted today"));
             foreach (var (n, _) in Needs) names.Add(("spots:" + n.Substring(5), "how many more times this need can act now (0: it says no and is not scored)"));
+            AnswerNames(T, names);
             return names;
         }
         static float NeutralOf(string name) =>
@@ -102,6 +103,7 @@ namespace Hollowtide.Headless
                     || NeedOfConcept.Any(kv => kv.Value == n && actedDay.TryGetValue(kv.Key, out int d2) && d2 == St.Clock.Day);
                 facts.Add(("acted:" + n, "", acted ? 1f : 0f));
             }
+            MeasureAnswers(facts);
             return facts;
         }
 

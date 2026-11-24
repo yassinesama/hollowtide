@@ -1133,6 +1133,38 @@ namespace Hollowtide.Headless
                 string got = $"{ours.Count} buildings of its own: {downPoor} down with no wood ({sentPoor} orders), {downRich} down after wood came, {sent} orders, {refused} refused ({string.Join(", ", why.Select(k => k.Key + " " + k.Value))})"; Console.WriteLine("     rebuild: " + got);
                 return ours.Count >= 2 && downPoor == ours.Count && downRich < downPoor && sent > 0 && refused == 0 ? null : got;
             }),
+            // His "Can the brain take the response from the script as input for next action?" (24 Nov): a camp wrecked by day beside the fire. No wood: nothing
+            // ready, and the wood the game says is missing; wood: one ready, nothing missing; the hero far off: out of reach. A hurt tower likewise for repair.
+            ("need:rebuild the-games-answers-as-facts", set =>
+            {
+                var scene = Scene.Start(600); var sim = scene.Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:income" && Acts(bot!, c) < 1 ? 1 : 0 });
+                var before = Enumerable.Range(0, sim.State.Buildings.High).Where(i => sim.State.Buildings.IsAlive(i)).Select(i => sim.State.Buildings.Items[i].Id).ToHashSet();
+                for (int t = 0; t < 60 * 20; t++) { bot.Step(); sim.Tick(); }
+                var fresh = Enumerable.Range(0, sim.State.Buildings.High).Where(i => sim.State.Buildings.IsAlive(i) && !before.Contains(sim.State.Buildings.Items[i].Id) && sim.Content.Tables.Buildings[sim.State.Buildings.Items[i].Kind].Name == "lumber_camp").ToList();
+                if (fresh.Count == 0) return "the scene is wrong: no camp of its own";
+                int camp = sim.State.Buildings.Items[fresh[0]].Id; var campAt = sim.State.Buildings.Items[fresh[0]].Pos;
+                sim.World.Buildings.items[fresh[0]].Hp = 0; sim.Tick();
+                int tower = Enumerable.Range(0, sim.World.Buildings.High).First(i => sim.World.Buildings.IsAlive(i) && sim.State.IsTower(sim.World.Buildings.items[i]));
+                sim.World.Buildings.items[tower].Hp = sim.World.Buildings.items[tower].MaxHp * 0.2f;
+                int wood = sim.Content.Tables.Items.Find("wood");
+                Dictionary<string, float> Read(int pile, Vec2 stand)
+                {
+                    sim.Apply(new HeroMove(stand)); for (int t = 0; t < 60 * 20 && Vec2.Dist(sim.State.Hero.Pos, stand) > 2; t++) sim.Tick();
+                    sim.World.AddToPile(wood, pile - sim.World.Pile[wood]);
+                    return bot.FactsFresh().ToDictionary(x => x.Name, x => x.Value);
+                }
+                var near = campAt * 0.5f; var far = new Vec2(45, 45);
+                var poor = Read(0, near); var rich = Read(500, near); var off = Read(500, far);
+                string F(Dictionary<string, float> f) => string.Join(" ", new[] { "rebuild:ready", "rebuild:far", "rebuild:lacks:wood", "repair:ready", "repair:far", "repair:lacks:wood", "spots:rebuild" }.Select(k => $"{k} {f.GetValueOrDefault(k, -1):0}"));
+                var said = sim.Check(new Rebuild(camp)).Reason;
+                string got = $"poor: {F(poor)}; rich: {F(rich)}; far: {F(off)} (hero at {sim.State.Hero.Pos}, the game says {said})"; Console.WriteLine("     answers: " + got);
+                string[] last = bot.Facts().Select(x => x.Name).ToArray(); int spots = Array.LastIndexOf(last, last.Last(n => n.StartsWith("spots:"))), ans = Array.FindIndex(last, n => n == "rebuild:ready");
+                if (ans < spots) return "not at the end of the list: " + got;
+                return poor.GetValueOrDefault("rebuild:ready", -1) == 0 && poor.GetValueOrDefault("rebuild:lacks:wood") > 0 && poor.GetValueOrDefault("repair:ready", -1) == 0 && poor.GetValueOrDefault("repair:lacks:wood") > 0
+                    && rich.GetValueOrDefault("rebuild:ready") == 1 && rich.GetValueOrDefault("rebuild:lacks:wood", -1) == 0 && rich.GetValueOrDefault("repair:ready") == 1 && rich.GetValueOrDefault("repair:lacks:wood", -1) == 0
+                    && off.GetValueOrDefault("rebuild:far") == 1 && off.GetValueOrDefault("rebuild:ready", -1) == 0 && off.GetValueOrDefault("repair:far") == 1 && off["spots:rebuild"] == 1 ? null : got;
+            }),
         };
     }
 }

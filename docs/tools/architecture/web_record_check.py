@@ -11,6 +11,7 @@ says the first keyframe where the browser parts from the record (compare with th
 
 Usage: web_record_check.py <page url> <record id> <end tick> <end hash> [--query TEMPLATE] [--timeout SECONDS] [--keys FILE]
   TEMPLATE: the address part that starts the check, {id} replaced by the record id (default "parade=record&replaypick={id}&mute=1").
+  --save: every console line to a file, for tick_hash_compare.py (with &tickhash=<from>-<to> in the query).
   --keys: a file of "<tick> <hash>" lines from headless .NET, to name the first tick and value where the browser parts.
 Exit 0 only when the end tick and hash both match; 1 when they differ or the scene says FAIL; 2 when no answer came in time.
 """
@@ -32,6 +33,7 @@ def main():
     ap.add_argument("--query", default="parade=record&replaypick={id}&mute=1")
     ap.add_argument("--timeout", type=float, default=1500)
     ap.add_argument("--keys")
+    ap.add_argument("--save", help="write every console line to this file (for tick_hash_compare.py)")
     a = ap.parse_args()
     url = a.url + ("&" if "?" in a.url else "?") + a.query.format(id=a.record)
     lines, frames = [], {}
@@ -49,7 +51,7 @@ def main():
         while time.time() - t0 < a.timeout and verdict is None:
             page.wait_for_timeout(1000)
             for text in lines[seen:]:
-                if "parade record" in text or "record keyframe" in text or "PAGE ERROR" in text:
+                if ("parade record" in text or "record keyframe" in text or "PAGE ERROR" in text) and not text.startswith("tick "):
                     say(text[:300])
                 m = frame.search(text)
                 if m:
@@ -61,6 +63,9 @@ def main():
             if time.time() - last_say > 60:
                 say(f"still playing, {int(time.time() - t0)} s, {len(frames)} keyframes seen"); last_say = time.time()
         browser.close()
+    if a.save:
+        open(a.save, "w").write("\n".join(lines) + "\n")
+        say(f"console saved: {a.save}, {len(lines)} lines")
     took = int(time.time() - t0)
     if verdict is None:
         say(f"NO ANSWER after {took} s: the page never printed 'record exact' (check the address form with world)")

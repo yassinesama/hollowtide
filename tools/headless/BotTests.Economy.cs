@@ -233,7 +233,10 @@ namespace Hollowtide.Headless
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
                 var order = new Dictionary<string, double> { ["need:damage"] = 4, ["need:supply"] = 3, ["need:income"] = 2 };
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => c == "need:planks" ? (b.Game.State.Clock.Day >= 2 ? 9 : 0) : order.GetValueOrDefault(c) });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => c == "need:planks" ? (b.Game.State.Clock.Day >= 2 ? 9 : 0)
+                    // towers on day 1 only: with a tower street their places never run out and each 40 wood goes before the sawmill's price is there (the
+                    // brain's ranking decides that, design 24 Nov); this test is about the sawmill's place, its feeding and its planks
+                    : c == "need:damage" && b.Game.State.Clock.Day >= 2 ? 0 : order.GetValueOrDefault(c) });
                 bot.Live = SenseRules.LiveRifts(sim, dir);
                 int offeredAt = -1;
                 for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2 && sim.State.Clock.Phase == Phase.Night); t++)

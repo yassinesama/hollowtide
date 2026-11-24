@@ -57,6 +57,7 @@ namespace Hollowtide.ConceptLearner
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
                 case "trace": return Trace.Run(content, a);
+                case "bench-build": return BuildBench.Run(content, a);
                 case "red-report": return Red.Run(content, a);
                 case "films-install": return Report.Install(a["src"]);   // films written elsewhere (a pinned program) into his Replays, each under its own file
                 case "films": return Report.Films(content, a);

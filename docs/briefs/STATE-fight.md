@@ -98,3 +98,5 @@ Focus per tower kind landed: 985d0a3c (PlanBot.Aim.cs; identical games until the
 4. Flyers: towers near camps and the fire that hit the air, counted in cover:air (drakelings, bats, kites).
 5. Clear the way with core's blockers, shared with belts.
 Guard on round 83 centre to the newest night; for 1 and 2 use night 7 and 8 rehearsals.
+
+Landed since: 46d0aa6b bosses, 9eb19710 domes, 102cb67f light towers only by day, 1f0b38c9 no fourth lengthening. Gate rule (mkgateb.py, gatetestb.py, PlanBot.Gates.cs, fact walls:gate-missing): in its guard on that base. Hero session adds hero:at:<place>:reach. Then flyers, then Clear. Watch: round 90's unfed towers (the learner's cover numbers).

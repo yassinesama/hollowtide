@@ -10394,18 +10394,38 @@ namespace Hollowtide.World
                 // It stops on each of the record's key states too: the game's hash there against the key's own, so a build that
                 // parts from the record says the first key where it does ("record keyframe <tick>: hash <ours>, the key's <theirs>").
                 var keyStops = new List<int>(); foreach (int k in r.keys) if (k > 0 && k < end) keyStops.Add(k);
-                while (simTick < end && rounds < 1000)
+                // -tickhash <from>-<to> (24 Nov, shift-audit: the web build parts from the record between two keys): one tick at a time in
+                // that window, "tick N: hash H" for each, and the hash part by part (RealSim.StateParts) at its first tick, every 100th and its last.
+                int hashFrom = -1, hashTo = -1;
+                int th = System.Array.IndexOf(TestRun.Args, "-tickhash");
+                if (th >= 0 && th + 1 < TestRun.Args.Length)
+                {
+                    var ends = TestRun.Args[th + 1].Split('-');
+                    if (ends.Length == 2 && int.TryParse(ends[0], out int a0) && int.TryParse(ends[1], out int a1)) { hashFrom = Mathf.Max(1, a0); hashTo = Mathf.Min(end, a1); }
+                }
+                while (simTick < end && rounds < 100000)
                 {
                     rounds++;
                     bool stepped = false; long told = -1;
                     int nextStop = end; foreach (int k in keyStops) if (k > simTick) { nextStop = k; break; }
+                    if (hashFrom > 0 && simTick < hashFrom) nextStop = Mathf.Min(nextStop, hashFrom);
+                    else if (hashFrom > 0 && simTick < hashTo) nextStop = (int)simTick + 1;
                     runner.Advance((int)System.Math.Min(2000, nextStop - simTick), () => stepped = true);
                     yield return WaitFor(() => stepped, 300f);
                     runner.Ask(() => runner.Sim is RealSim real ? (object)real.SimTick : -1L, t => told = t is long l ? l : -1L);
                     yield return WaitFor(() => told != -1, 10f);
                     if (!stepped || told <= simTick) { Debug.Log($"parade record: no progress, sim tick {told} after {simTick} (stepped {stepped})"); simTick = told; break; }
                     simTick = told;
-                    if (rounds % 5 == 0) Debug.Log($"parade record: sim tick {simTick} of {end}, {Time.realtimeSinceStartup - playFrom:0} s");
+                    if (rounds % 5 == 0 && (hashFrom < 0 || simTick < hashFrom || simTick > hashTo)) Debug.Log($"parade record: sim tick {simTick} of {end}, {Time.realtimeSinceStartup - playFrom:0} s");
+                    if (hashFrom > 0 && simTick >= hashFrom && simTick <= hashTo)
+                    {
+                        bool withParts = simTick == hashFrom || simTick == hashTo || simTick % 100 == 0;
+                        string[] said = null;
+                        runner.Ask(() => runner.Sim is RealSim real ? new[] { real.StateHash(), withParts ? real.StateParts() : null } : null, h => said = h as string[] ?? new string[2]);
+                        yield return WaitFor(() => said != null, 10f);
+                        Debug.Log($"tick {simTick}: hash {said?[0]}");
+                        if (withParts && said?[1] != null) Debug.Log($"tick {simTick} parts: {said[1].Replace("\n", " | ")}");
+                    }
                     if (keyStops.Contains((int)simTick))
                     {
                         int keyTick = (int)simTick; bool keyHere = false, keyAsked = false;

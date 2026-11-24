@@ -180,8 +180,9 @@ namespace Hollowtide.Headless
                 if (b.Wrecked || b.Rising || sim.World.LightOfId(id, out var why) != BuildingLight.Red) { red.Remove(id); continue; }
                 redNow++;
                 // a maker with no input waits: by night and at dusk the towers take the wood first, so only its day seconds count (test red-watch-leaves-a-mill-dry-by-night)
+                // and while a tower of its line is short of a full store (round 83 centre, day 4: seven of nine filled until 940 s, the sawmill worked from 970)
                 bool waits = !St.IsTower(b) && why == LightReason.NoInput;
-                if (waits && St.Clock.Phase != Phase.Day) { red.Remove(id); continue; }
+                if (waits && (St.Clock.Phase != Phase.Day || LinesOf(sim).Any(l => l.Towers.Any(t => !Full(t)) && l.Cells.Any(c => Vec2.Dist(sim.World.Grid.CellCentre(c), b.Pos) <= 9)))) { red.Remove(id); continue; }
                 if (!red.TryGetValue(id, out var r)) { red[id] = (sim.TickCount, false); continue; }
                 int sec = (int)((sim.TickCount - r.since) / SimTime.TicksPerSecond);
                 if (sec < plan.RedSeconds) continue;

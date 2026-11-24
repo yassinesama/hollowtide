@@ -480,6 +480,32 @@ namespace Hollowtide.Headless
                 if (busy.grow >= 0 && busy.grow < busy.tower) return $"the fire grew at {busy.grow / 20} s, the first tower at {busy.tower / 20} s: " + busy.said;
                 return busy.said.Contains("need:grow") ? null : "nothing says why the fire waits: " + busy.said;
             }),
+            // ... and by day while a tower of its line is short of a full store: the sawmill waits its turn, it is not taken down.
+            ("optimise red-watch-leaves-a-mill-while-towers-fill", set =>
+            {
+                var scene = OpenLine(2000); scene.Belts.RemoveAt(1); scene.Buildings.RemoveAll(b => b.kind == "lumber_camp"); scene.Trees.Clear();
+                scene.Grove(new Vec2(-22, -7), 4); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -3), 0));
+                scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 15, Allow = new HashSet<string> { "sawmill" }, Scorer = (_, c) => c == "need:planks" ? 1 : 0 });
+                bool cut = false; int dry = 0; string tower = "";
+                for (int t = 0; t < 175 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    var mills = Standing(sim, "sawmill").ToList();
+                    if (!cut && t > 60 * SimTime.TicksPerSecond && mills.Count == 1)
+                    {
+                        // a tower put up by the player beside the belt, and the camp rests: nothing for either
+                        cut = true; foreach (var c in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(c.id, true));
+                        var r = sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-13, -2), 0)); tower = $"{r.Ok} {r.Reason}";
+                    }
+                    if (cut && mills.Count == 1 && sim.World.Buildings.TryResolve(mills[0].id, out int x) && sim.World.Buildings.items[x].Stall == StallReason.NoInput) dry++;
+                }
+                string log = "; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[red]")).TakeLast(3));
+                if (!cut) return "the scene is wrong: no sawmill was built; " + string.Join("; ", bot.Skipped.TakeLast(3));
+                if (!Standing(sim, "sawmill").Any()) return $"the sawmill was taken down after {dry / 20} s dry while a tower of its line was not full (tower {tower})" + log;
+                return dry < 40 * 20 ? $"the scene is wrong: the sawmill was dry {dry / 20} s only (tower {tower})" + log : null;
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

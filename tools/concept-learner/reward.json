@@ -1,5 +1,5 @@
 {
- "version": "2026-11-24 night n: as m; the hero's life kept: up to 15 a night for the life he starts the night with, as a share of full",
+ "version": "2026-11-24 night o: as n; a tower that stood the whole night with nothing to shoot with costs 20 that night, up to 200 a night",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -421,6 +421,29 @@
     "hero:carry"
    ],
    "note": "The bots count a tower's second as empty when it holds no shot it can use, so the wrong material in a tower counts as empty. Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more.",
+   "inDrill": false
+  },
+  {
+   "key": "towers-never-fed",
+   "name": "towers that never got a shot",
+   "plain": "Costs {each} points a night for each tower that stood the whole night with nothing to shoot with.",
+   "what": "A tower that was built and never received any ammo all night did nothing and still cost wood. Each such tower costs points that night, on top of the towers unfed term. A tower that had ammo but no monster came near is not counted: that is a question of where it stands, not of feeding it.",
+   "points": "{each} for each tower that never fired and stood empty, up to {most} a night",
+   "numbers": {
+    "each": 20
+   },
+   "most": 200,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "supply:wood",
+    "line:balance:mean"
+   ],
+   "choices": [
+    "need:damage",
+    "need:supply"
+   ],
+   "note": "Counted like the red report: a tower with no shot fired all night and empty for 30 seconds or more. Version night o, after round 90: the brain built about 22 towers by night 6, 7 of them never fed, and the score still went up.",
    "inDrill": false
   },
   {

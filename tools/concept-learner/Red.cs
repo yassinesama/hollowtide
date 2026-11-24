@@ -18,7 +18,7 @@ namespace Hollowtide.ConceptLearner
     public static class Red
     {
         /// <summary>A tower counts as starved when it stood empty this many seconds of a night; makers' idle time counts from this many maker-seconds a day.</summary>
-        const int EmptyFrom = 30, IdleFrom = 60;
+        public const int EmptyFrom = 30, IdleFrom = 60;
         static readonly Dictionary<string, string> IdleWords = new Dictionary<string, string>
         {
             ["OutputFull"] = "output full, nothing takes its goods away", ["NoInput"] = "nothing comes in to work on", ["NodeEmpty"] = "nothing left to cut or dig",

@@ -440,6 +440,10 @@ namespace Hollowtide.ConceptLearner
                     s -= C("wall-damage", Math.Min(RW.WallDamageMost, b.WallsTaken / RW.WallDamagePer)) + C("wall-pieces-lost", Math.Min(RW.WallPiecesMost, RW.WallPieceEach * b.WallsLost)) + C("repair-cost", Math.Min(RW.RepairMost, b.RepairCost / RW.RepairPer));
                     // towers unfed (his "turret fed as metric"): in step with the share of tower time with no usable shot; no tower at all pays it in full
                     s -= C("towers-unfed", RW.UnfedMost * (1 - Fed(b, rec).share));
+                    // and each tower that stood the whole night with no usable shot (24 Nov, version night o: at round 90 the brain built 22
+                    // towers of which 7 never got ammo, and the score still rose): counted as the red report counts it, never fired and empty.
+                    // A tower that had ammo and no monster near costs nothing here: that is placing, not feeding
+                    s -= C("towers-never-fed", Math.Min(RW.NeverFedMost, RW.NeverFedEach * b.Towers.Values.Count(t => t.Shots == 0 && t.EmptySeconds >= Red.EmptyFrom)));
                 }
                 // coverage (23 Nov, "it should have an idea of the gap"): up to 60 as tonight's gap is closed when the night starts, capped at
                 // closed, so a tower past the need earns nothing here and still costs its price; no tower kind is named

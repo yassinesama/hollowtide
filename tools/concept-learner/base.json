@@ -109,9 +109,9 @@
   {
    "need": "need:stone",
    "part": "always",
-   "weight": 1.0,
+   "weight": 1.5,
    "whenItExists": true,
-   "why": "stone is a must from night 7 or 8 (his words of 22 Nov) and the script only offers the chain by day when the pile can pay it; taken as soon as offered it held night 7 in 14 of 16 games against 7 of 16 (the bots session's look on the round 90 centre, 24 Nov). A starting lean, training moves it"
+   "why": "his order of 24 Nov, 'First the mines with stone to manufacture blocks': the stone chain starts awake. The script only offers it by day when the pile can pay the whole chain, and with the chain always taken night 7 was held in 7 of 8 different games against 3 to 4 without it (round 90 centre, stage 4; design's lean, 24 Nov). Training moves it"
   }
  ],
  "hero": "extra"

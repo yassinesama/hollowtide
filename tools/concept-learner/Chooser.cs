@@ -527,6 +527,8 @@ namespace Hollowtide.ConceptLearner
         }
         /// <summary>Per night: wood in the pile when the night starts (what the day left unspent).</summary>
         public readonly Dictionary<int, int> WoodAtNightfall = new Dictionary<int, int>();
+        /// <summary>Per night: blocks in the pile when the night starts (what the stone chain made and nothing has bought yet).</summary>
+        public readonly Dictionary<int, int> BlocksAtNightfall = new Dictionary<int, int>();
         /// <summary>Per night, the seconds it lasted (looked at once a second while the phase is night).</summary>
         public readonly Dictionary<int, int> NightLength = new Dictionary<int, int>();
         /// <summary>Per night, wood in the pile at the dawn after it.</summary>
@@ -617,6 +619,7 @@ namespace Hollowtide.ConceptLearner
             if (nightSeen != day)
             {
                 int w = st.ItemIndex("wood"); WoodAtNightfall[day] = w < 0 ? 0 : st.PileByItem[w];
+                int bl = st.ItemIndex("block"); BlocksAtNightfall[day] = bl < 0 ? 0 : st.PileByItem[bl];
                 BuiltPriceAtNightfall[day] = BuiltPrice(sim, false);
                 NewPriceAtNightfall[day] = NewPrice(sim);
                 CoverAtNightfall[day] = Cover("tonight");   // how far tonight's need of damage is covered as the night starts

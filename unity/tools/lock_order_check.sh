@@ -16,7 +16,9 @@
 # 5. Every run ends whole: each machine recorder it started writes "recorder stopped" (a recorder that never stopped kept a copy of
 #    with-lock.sh alive for hours, holding the caller's pipe and the quiet gate).
 # 6. A locked command called under the lock finishes in the same turn (see the case at the end).
-# Exit 0 when all six hold. make lock-check; health.py --full runs it before a push.
+# 7. Two light runs at a time beside a learner chunk, never three (24 Nov, design: five script sessions shared one light place):
+#    L1 holds, X (light, 4 s) and Y (light, 1 s) join it at once, Z (light) arriving while both are inside waits for one to end.
+# Exit 0 when all seven hold. make lock-check; health.py --full runs it before a push.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 dir="$(mktemp -d -t ht-lock-check)"
@@ -74,11 +76,24 @@ if [ "$capped" != "sZ" ]; then
   echo "lock order: FAIL, a light run past LIGHT_MAX went $capped; right is sZ (stopped before its end)"
   exit 1
 fi
+mkdir -p "$dir/seven"
+( run "$dir/seven" L1 10 --pair learner ) &
+sleep 1; run "$dir/seven" X 4 --light &
+sleep 1; run "$dir/seven" Y 2 --light &
+sleep 0.5; run "$dir/seven" Z 1 --light &
+wait
+seven="$(tr '\n' ' ' < "$dir/seven/order.txt" | sed 's/ $//')"
+most=$(awk '/^s[XYZ]$/ {n++; if (n > m) m = n} /^e[XYZ]$/ {n--} END {print m + 0}' "$dir/seven/order.txt")
+case "$seven" in sL1\ sX\ sY*) two=1 ;; *) two=0 ;; esac
+if [ "$two" -ne 1 ] || [ "$most" -ne 2 ]; then
+  echo "lock order: FAIL, light runs beside a learner chunk went $seven ($most at once); right is X and Y together at once, never three"
+  exit 1
+fi
 sleep 6   # a recorder looks every 5 s whether its run is gone
 started=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder started")
 stopped=$(cat "$dir"/*/machine/*.log 2>/dev/null | grep -c "recorder stopped")
-if [ "$started" -ne 11 ] || [ "$stopped" -ne 11 ]; then
-  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 11 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
+if [ "$started" -ne 15 ] || [ "$stopped" -ne 15 ]; then
+  echo "lock order: FAIL, $started machine recorders started and $stopped stopped for 15 runs; a recorder that outlives its run keeps a copy of with-lock.sh alive"
   exit 1
 fi
 # 6. A locked command called by a run that already holds the lock finishes in that same turn (23 Nov 20:56: make sim-on-live-content
@@ -92,5 +107,5 @@ if ! grep -q inner "$dir/six/order.txt" 2>/dev/null || [ "$took" -ge 10 ]; then
   echo "lock order: FAIL, a locked command called under the lock did not finish in the same turn (${took}s); it waits for its own parent's lock"
   exit 1
 fi
-echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn"
+echo "lock order: ok, served in arrival order ($got), the two learners shared a turn and the build went before the next chunk, their builds took turns, a light run joined beside a learner and one too long was stopped, every run ended with its recorder, a locked command called under the lock finished in the same turn, two light runs shared a learner's turn and never three"
 exit 0

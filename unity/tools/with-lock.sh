@@ -20,6 +20,8 @@
 # behind learner chunks): a light run. A run started with --light (make bots-build, make bots-quick) may join a turn held only by
 # learner chunks, one light run at a time, on the same rule (only when every run waiting ahead of it is a chunk of a learner already
 # inside). It is stopped after LIGHT_MAX seconds (300), so light stays light: a build or a short test game, never a sweep.
+# 24 Nov (design: five script sessions shared one light place beside the trainer's 5 minute rounds, and their commits starved): up to
+# LIGHT_SLOTS light runs at a time (2), still only beside learner chunks.
 #
 # Every heavy run also needs a grant: the file unity/.build-grant, written by shift-game-design
 # (first line the session name, second the purpose). Without it the run is refused. The grant is
@@ -71,6 +73,7 @@ fi
 tag="${pair:+pair:$pair}"; tag="${tag:-solo}"
 [ "${light:-0}" = 1 ] && tag="light"
 LIGHT_MAX="${LIGHT_MAX:-300}"
+LIGHT_SLOTS="${LIGHT_SLOTS:-2}"
 if [ "$need_grant" -eq 1 ] && [ ! -f "$GRANT" ] && [ ! -f "$STANDING" ]; then refuse "$*"; fi
 
 # The small mutex: taking, joining and leaving the turn happen one at a time, so a run never joins a lock that is being made or
@@ -125,7 +128,7 @@ try_enter() {
   fi
   # A shared turn: only a pair run, only beside exactly one run of another pair name, and only when every run waiting ahead
   # of me is a chunk of a learner already inside (it waits for its own learner's chunk to end, not for me).
-  # A light run: beside learner chunks only, one light at a time, same rule for who waits ahead.
+  # A light run: beside learner chunks only, up to LIGHT_SLOTS lights at a time, same rule for who waits ahead.
   [ "$tag" = solo ] && return 1
   local tags_in pairs_in lights_in all_in a
   now_in="$(inside)"
@@ -135,7 +138,7 @@ try_enter() {
   lights_in=$(echo "$tags_in" | grep -cx light)
   [ "$all_in" -eq $((pairs_in + lights_in)) ] || return 1          # nobody else shares: a build, a test run, the push
   if [ "$tag" = light ]; then
-    [ "$pairs_in" -ge 1 ] && [ "$lights_in" -eq 0 ] || return 1
+    [ "$pairs_in" -ge 1 ] && [ "$lights_in" -lt "$LIGHT_SLOTS" ] || return 1
   else
     [ "$pairs_in" -eq 1 ] || return 1
     echo "$tags_in" | grep -qx "$tag" && return 1

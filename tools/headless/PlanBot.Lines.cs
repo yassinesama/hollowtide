@@ -109,7 +109,7 @@ namespace Hollowtide.Headless
         /// monsters' road and a straight belt from it 8 m toward that road (stopping 5 m short of it), so towers can stand along it.
         /// </summary>
         string lengthenWhy = "no free tile beside it";
-        bool Lengthen(string concept, SupplyLine line, List<Vec2> road)
+        bool Lengthen(string concept, SupplyLine line, List<Vec2> road, Vec2? want = null)
         {
             var w = sim.World; var grid = w.Grid;
             var fire = St.Hearthfire.Pos;
@@ -162,6 +162,7 @@ namespace Hollowtide.Headless
                     int len = 8;
                     while (len > 3 && road.Any(q => Vec2.Dist(q, at + dir * len) < 5)) len--;
                     if (Enumerable.Range(1, len).Any(i => fullRoad.Any(q => Vec2.Dist(q, at + dir * i) < 5))) continue;
+                    if (Enumerable.Range(1, len).Any(i => !w.TileEmpty(grid.CellOf(at + dir * i)))) continue;   // never on through a building or another belt
                     var pts = new List<Vec2> { at + dir, at + dir * len };
                     var pc = sim.Check(new PlaceBelt(pts));
                     if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pc.Reason}"); continue; }   // no junction left behind for a belt that cannot go
@@ -178,7 +179,85 @@ namespace Hollowtide.Headless
                     return true;
                 }
             }
+            return want is Vec2 wp && GrowTo(concept, line, wp, fullRoad);
+        }
+
+        /// <summary>For a test: the line with the most flow to spare grows toward this place.</summary>
+        public bool GrowLine(Vec2 want) => LinesOf(sim).OrderByDescending(l => l.Spare).FirstOrDefault() is SupplyLine l && Lengthen("belts", l, RoadNear(45), want);
+        /// <summary>
+        /// The fight session's "a line must reach the place the towers are wanted": with no free end and no straight branch, a routed belt from a
+        /// junction standing on the line (else a new one on a free tile) to the free ground nearest the wanted place, 5 m or more off the
+        /// monsters' road, 6 to 16 m from that place. A belt is laid only when the line then holds its tiles.
+        /// </summary>
+        bool GrowTo(string concept, SupplyLine line, Vec2 want, List<Vec2> fullRoad)
+        {
+            var w = sim.World; var grid = w.Grid;
+            var near = new List<(Vec2 p, float d)>();
+            for (int x = -16; x <= 16; x++)
+                for (int y = -16; y <= 16; y++)
+                {
+                    var p = grid.CellCentre(grid.CellOf(want + new Vec2(x, y))); float d = Vec2.Dist(p, want);
+                    if (d < 6 || d > 16 || !w.TileEmpty(grid.CellOf(p)) || !OffRoad(p, fullRoad, 5)) continue;
+                    if (line.Cells.Any(c => Vec2.Dist(grid.CellCentre(c), p) < 4)) continue;   // new ground, not beside what it has
+                    near.Add((p, d));
+                }
+            if (near.Count == 0) { Blocked(concept, $"grow: no free ground 6 to 16 m from ({want.x:0},{want.y:0})"); return false; }
+            var avoid = new HashSet<int>();
+            foreach (var q in fullRoad.Where(q => Vec2.Dist(q, want) <= 40)) for (int x = -4; x <= 4; x++) for (int y = -4; y <= 4; y++) avoid.Add(grid.CellOf(q + new Vec2(x, y)));
+            var starts = line.Junctions.Select(j => w.Buildings.TryResolve(j, out int x) ? grid.CellOf(w.Buildings.items[x].Pos) : -1).Where(c => c >= 0).Select(c => (c, stands: true))
+                .Concat(line.Cells.Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).Select(c => (c, stands: false)))
+                .OrderBy(x => Vec2.Dist(grid.CellCentre(x.c), want)).Take(12).ToList();
+            string why = "no way for a belt";
+            foreach (var band in new[] { 10f, 16f })
+                foreach (var (c0, stands) in starts)
+                {
+                    int sides = stands ? 15 : 15 & ~(1 << w.BeltPieces.items[w.BeltOn(c0)].In) & ~(1 << w.BeltPieces.items[w.BeltOn(c0)].Out);
+                    bool bridges = w.RouteWithoutBridges; w.RouteWithoutBridges = true;
+                    var pts = w.RouteTiles(new List<int> { c0 }, near.Where(n => n.d <= band).Select(n => grid.CellOf(n.p)).ToList(), sides, avoid);
+                    w.RouteWithoutBridges = bridges;
+                    if (pts == null || pts.Count < 2) continue;
+                    float run = 0; for (int i = 1; i < pts.Count; i++) run += Vec2.Dist(pts[i - 1], pts[i]);
+                    if (run > 40) { why = $"the way is {run:0} m"; continue; }
+                    int wood = St.PileByItem[St.ItemIndex("wood")], price = (int)Math.Ceiling(run * T.Belt.CostPerTile.Count(St.ItemIndex("wood"))) + (stands ? 0 : 2);
+                    if (wood < price) { Blocked(concept, $"grow: not_enough_wood ({wood} of {price})"); return false; }
+                    var at = pts[0];
+                    if (!stands) { var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0)); if (!j.Ok) { why = "junction: " + j.Reason; continue; } }
+                    var r = sim.Apply(new PlaceBelt(pts));
+                    if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
+                    Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: a routed belt of {run:0} m from {(stands ? "its junction" : "a new junction")} at ({at.x:0.#},{at.y:0.#}) to ({pts[^1].x:0.#},{pts[^1].y:0.#}); {lengthenWhy}");
+                    return true;
+                }
+            Blocked(concept, $"grow: no belt to ({want.x:0},{want.y:0}): {why}");
             return false;
+        }
+
+        /// <summary>
+        /// His "it goes from a tree to the turret but does nothing besides taking space": belt tiles in no maker's network (nothing can ever
+        /// feed them), empty for 60 s, are taken back, never the ones the map came with. A tile of a live network stays, carrying or not; so does one a wrecked or rising maker feeds.
+        /// </summary>
+        readonly Dictionary<int, long> unfedSince = new Dictionary<int, long>();
+        HashSet<int>? mapBelts;
+        void TakeBackDeadBelts()
+        {
+            if (mapBelts == null) { mapBelts = new HashSet<int>(); for (int s = 0; s < sim.World.BeltPieces.High; s++) if (sim.World.BeltPieces.IsAlive(s)) mapBelts.Add(sim.World.BeltPieces.items[s].Id); }
+            var w = sim.World; var fed = new HashSet<int>(); var js = new List<int>(); var cells = new List<int>();
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var role = T.Buildings[w.Buildings.items[s].Kind].Role;
+                if (role != BuildingRole.Extractor && role != BuildingRole.Refiner && role != BuildingRole.Unloader) continue;
+                w.OutputNetwork(w.Buildings.items[s].Id, js, cells); fed.UnionWith(cells);
+            }
+            for (int s = 0; s < w.BeltPieces.High; s++)
+            {
+                if (!w.BeltPieces.IsAlive(s)) continue;
+                var b = w.BeltPieces.items[s];
+                if (mapBelts.Contains(b.Id) || fed.Contains(b.Cell) || b.ItemCount > 0 || w.Pinned(b.Cell)) { unfedSince.Remove(b.Id); continue; }
+                if (!unfedSince.TryGetValue(b.Id, out long since)) { unfedSince[b.Id] = sim.TickCount; continue; }
+                if (sim.TickCount - since < 60 * SimTime.TicksPerSecond) continue;
+                if (sim.Apply(new RemoveBeltRun(b.Id)).Ok) { Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s takes back a belt at ({b.Pos.x:0.#},{b.Pos.y:0.#}) that no maker feeds"); unfedSince.Remove(b.Id); return; }
+                unfedSince[b.Id] = sim.TickCount;   // out of the hero's reach: asked again later
+            }
         }
 
         /// <summary>

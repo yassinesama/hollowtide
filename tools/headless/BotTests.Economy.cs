@@ -256,6 +256,56 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 return Standing(sim, "sawmill").Any() ? "a sawmill in the first minute, with no camp of its own" : null;
             }),
+            // His "it goes from a tree to the turret but does nothing besides taking space": a belt no maker feeds is taken back, the fed ones stay.
+            ("optimise takes-back-a-belt-nothing-feeds", set =>
+            {
+                int Pieces(Sim x) { int n = 0; for (int s = 0; s < x.World.BeltPieces.High; s++) if (x.World.BeltPieces.IsAlive(s)) n++; return n; }
+                // one dead belt of the map's own (it stays) and one laid in the game (it goes)
+                var scene = OpenLine(200); scene.Belts.Add(new List<Vec2> { new Vec2(-12.5f, -14.5f), new Vec2(-12.5f, -18.5f) });
+                var sim = scene.Make(set); int before = Pieces(sim);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 10 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var r = sim.Apply(new PlaceBelt(new List<Vec2> { new Vec2(-9.5f, -8.5f), new Vec2(-9.5f, -14.5f) })); if (!r.Ok) return "the dead belt: " + r.Reason;
+                for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (Pieces(sim) <= before) return "the dead belt was never laid";
+                for (int t = 0; t < 110 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                int now = Pieces(sim);
+                return now == before ? null : $"{now} belt tiles, {before} at the start; " + string.Join("; ", bot.Log.TakeLast(3));
+            }),
+            // Guard trail, stage 2: a branch from (-4.5,-15.5) was laid on through the start tower; the 6 tiles past it were fed by nothing.
+            ("optimise never-lays-a-belt-nothing-feeds", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 600, ["plank"] = 30 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); var fed = new HashSet<int>(); var js = new List<int>(); var cells = new List<int>();
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:supply" ? 3 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (t % 20 != 0) continue;
+                    fed.Clear();
+                    for (int s = 0; s < sim.World.Buildings.High; s++) if (sim.World.Buildings.IsAlive(s) && sim.Content.Tables.Buildings[sim.World.Buildings.items[s].Kind].Role == BuildingRole.Extractor) { sim.World.OutputNetwork(sim.World.Buildings.items[s].Id, js, cells); fed.UnionWith(cells); }
+                    for (int s = 0; s < sim.World.BeltPieces.High; s++)
+                        if (sim.World.BeltPieces.IsAlive(s) && !sim.World.Pinned(sim.World.BeltPieces.items[s].Cell) && !fed.Contains(sim.World.BeltPieces.items[s].Cell)) return $"at {t / 20} s a belt tile at ({sim.World.BeltPieces.items[s].Pos.x:0.#},{sim.World.BeltPieces.items[s].Pos.y:0.#}) nothing feeds; " + string.Join("; ", bot.Log.Where(l => l.Contains("lengthens")).TakeLast(2));
+                }
+                return null;
+            }),
+            // Fight session: the abbey's start line, its end tile carrying a junction: the line still grows toward where a wall holds the monsters.
+            ("optimise line-grows-from-a-standing-junction", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 3000 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (b, c) => 0 }); bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
+                for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var j = sim.Apply(new PlaceBuilding("belt_junction", new Vec2(-4.5f, -15.5f), 0)); if (!j.Ok) return "junction: " + j.Reason;
+                for (int t = 0; t < 30 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (!bot.GrowLine(new Vec2(2.5f, -18))) return "did not grow: " + string.Join("; ", bot.Skipped.TakeLast(4));
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var far = PlanBot.LinesOf(sim).SelectMany(l => l.Cells).Select(c => sim.World.Grid.CellCentre(c)).Where(c => Vec2.Dist(c, new Vec2(2.5f, -18)) <= 16 && c.y < -12 && !(Math.Abs(c.x + 4.5f) < 0.6f)).ToList();
+                return far.Count >= 3 ? null : $"{far.Count} new tiles near the wall: " + string.Join("; ", bot.Log.TakeLast(3));
+            }),
             // His "a sawmill that stands and gets no wood": it says so and mill:dry counts.
             ("need:planks dry-mill-says-so", set =>
             {

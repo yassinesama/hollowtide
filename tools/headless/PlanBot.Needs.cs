@@ -56,6 +56,7 @@ namespace Hollowtide.Headless
             if (!SenseRules.RoadsKnown(sim)) return;
             // with the hero aside nothing is built at night: every build walks him back into the fight (fault G)
             if (plan.Hero == "aside" && St.Clock.Phase == Phase.Night) return;
+            TakeBackDeadBelts();
             foreach (var need in Needs.Where(n => SpotsLeft(n.Name) > 0).Select(n => (n.Name, score: plan.Scorer!(this, n.Name))).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Name))
             {
                 int before = Log.Count;

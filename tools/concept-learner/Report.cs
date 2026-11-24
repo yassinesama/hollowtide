@@ -200,28 +200,33 @@ namespace Hollowtide.ConceptLearner
             if (a.TryGetValue("hero", out var hero)) mine.Hero = hero;   // --hero fight: the film of the real game, the hero's choices by the chooser
             var results = new Tournament.GameResult[seeds.Count];
             Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => results[i] = Games.Play(content, mine, seeds[i], nights));
-            return Film(content, mine, results, nights, a.GetValueOrDefault("name", "Concept learner").Replace('_', ' '));   // --name with _ for spaces
+            // --films no: the record only (24 Nov, his word: films are not made any more for him, a record is enough)
+            return Film(content, mine, results, nights, a.GetValueOrDefault("name", "Concept learner").Replace('_', ' '), a.GetValueOrDefault("films", "yes") != "no");   // --name with _ for spaces
         }
 
         /// <summary>name: how the films show in his Replays (films of the same name are replaced, every other film stays).</summary>
-        static int Film(string content, PlanBot.Plan mine, Tournament.GameResult[] results, int nights, string name = "Concept learner")
+        static int Film(string content, PlanBot.Plan mine, Tournament.GameResult[] results, int nights, string name = "Concept learner", bool film = true)
         {
             var ranked = results.OrderByDescending(r => Games.Reward(r)).ThenBy(r => r.Seed).ToList();   // the reward, so games that all fall on the same night are told apart by how long they lasted
             string Line(Tournament.GameResult r) => r.LostNight > 0 ? $"falls on night {r.LostNight} (seed {r.Seed})" : $"holds all {r.LastNight} nights (seed {r.Seed})";
             var picks = new List<(Tournament.GameResult, string)> { (ranked[0], $"best of {ranked.Count}: {Line(ranked[0])}") };
             if (ranked.Count > 1) picks.Add((ranked[^1], $"worst of {ranked.Count}: {Line(ranked[^1])}"));
             string outDir = Out("films-run");
-            Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, false,
-                                               new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
-            Stamp(Path.Combine(outDir, "films"), false);
-            int filmed = Install(Path.Combine(outDir, "films"), name);
+            int filmed = 0;
+            if (film)
+            {
+                Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, false,
+                                                   new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
+                Stamp(Path.Combine(outDir, "films"), false);
+                filmed = Install(Path.Combine(outDir, "films"), name);
+            }
             // 24 Nov, his word "Let's have both for now": every filmed bot game also saves its commands (the record: log.txt with the sim
             // and content commits, a state at each dusk and dawn, the marks). The bots' writer plays the game again and throws when the
             // end hash differs, so a record that is written is the same game as the film.
             Console.WriteLine(Tournament.Films(content, outDir, picks.Select(p => p.Item1).ToArray(), new[] { "concept" }, new[] { Games.Map }, 1, nights, Games.Threads, true,
                                                new Dictionary<string, PlanBot.Plan> { ["concept"] = mine }, picks, _ => name));
             Stamp(Path.Combine(outDir, "records"), true);
-            int recorded = InstallRecords(Path.Combine(outDir, "records"), Path.Combine(outDir, "films"), name);
+            int recorded = InstallRecords(Path.Combine(outDir, "records"), film ? Path.Combine(outDir, "films") : null, name);
             return filmed != 0 ? filmed : recorded;
         }
 
@@ -264,7 +269,8 @@ namespace Hollowtide.ConceptLearner
             string dst = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "hollowtide", "Hollowtide", "records");
             Directory.CreateDirectory(dst);
             var mine = JArray.Parse(File.ReadAllText(Path.Combine(src, "index.json")));
-            var filmRows = JArray.Parse(File.ReadAllText(Path.Combine(films, "index.json")));
+            // films == null: a record with no film beside it; the bots' writer has already refused a record whose end hash is not the played game's
+            var filmRows = films == null ? null : JArray.Parse(File.ReadAllText(Path.Combine(films, "index.json")));
             var index = File.Exists(Path.Combine(dst, "index.json")) ? JArray.Parse(File.ReadAllText(Path.Combine(dst, "index.json"))) : new JArray();
             foreach (var old in index.Where(e => (string)e["personality"] == name).ToList())
             {
@@ -275,8 +281,8 @@ namespace Hollowtide.ConceptLearner
             var sizes = new List<string>();
             foreach (var e in mine)
             {
-                var film = filmRows.FirstOrDefault(f => (string)f["map"] == (string)e["map"] && (string)f["seed"] == (string)e["seed"]);
-                if (film == null || (string)film["hash"] != (string)e["hash"]) { Console.WriteLine($"records: NOT written, the record's end hash {(string)e["hash"]} is not its film's {(string)film?["hash"] ?? "(no film)"}"); return 4; }
+                var film = filmRows?.FirstOrDefault(f => (string)f["map"] == (string)e["map"] && (string)f["seed"] == (string)e["seed"]);
+                if (filmRows != null && (film == null || (string)film["hash"] != (string)e["hash"])) { Console.WriteLine($"records: NOT written, the record's end hash {(string)e["hash"]} is not its film's {(string)film?["hash"] ?? "(no film)"}"); return 4; }
                 string id = FilmId(e), from = Path.Combine(src, (string)e["file"]), to = Path.Combine(dst, id);
                 if (Directory.Exists(to)) Directory.Delete(to, true);
                 foreach (string f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
@@ -284,7 +290,7 @@ namespace Hollowtide.ConceptLearner
                     string t = Path.Combine(to, Path.GetRelativePath(from, f)); Directory.CreateDirectory(Path.GetDirectoryName(t)); File.Copy(f, t, true);
                 }
                 e["id"] = id; e["file"] = id; index.Add(e);
-                sizes.Add($"{id} {(long)e["bytes"] / 1048576.0:0.0} MB, end hash {(string)e["hash"]} as its film");
+                sizes.Add($"{id} {(long)e["bytes"] / 1048576.0:0.0} MB, end hash {(string)e["hash"]}{(filmRows != null ? " as its film" : ", end tick " + (string)e["end_tick"])}");
             }
             if (index.GroupBy(e => (string)e["id"]).Any(g => g.Count() > 1)) { Console.WriteLine("records: the index is NOT written: two rows with one id"); return 3; }
             File.WriteAllText(Path.Combine(dst, "index.json"), "[\n" + string.Join(",\n", index.Select(e => e.ToString(Newtonsoft.Json.Formatting.None))) + "\n]\n");

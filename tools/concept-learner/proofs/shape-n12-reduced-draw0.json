@@ -1464,6 +1464,2101 @@
           "wallsLost": 0
         }
       ]
+    },
+    {
+      "round": 10,
+      "games": 2904,
+      "seconds": 4154.0,
+      "distinctGames": {
+        "base": 7,
+        "hero": 2,
+        "together": 8
+      },
+      "terms": {
+        "base": {
+          "wall-pieces-lost": -727.5,
+          "building-price": -504.7,
+          "wall-damage": -176.4,
+          "defence-before-economy": -155.6,
+          "lost-earnings": -153.4,
+          "makers-idle": -113.9,
+          "fire-damage": -80.7,
+          "towers-never-fed": -55.0,
+          "repair-cost": -33.9,
+          "towers-unfed": -31.5,
+          "hero-deaths": -30.0,
+          "hero-life": -8.4,
+          "no-camp-seconds": -5.0,
+          "stone-against-fire-next": 14.5,
+          "stone-against-fire-tonight": 25.3,
+          "hero-hands": 33.3,
+          "tower-kill-first": 36.2,
+          "damage-per-ammo": 42.7,
+          "seconds-lasted": 53.0,
+          "walls-on-the-road": 87.2,
+          "cover-next": 96.6,
+          "hero-life-at-nightfall": 108.8,
+          "tower-damage": 110.6,
+          "short-night": 122.3,
+          "tower-kills": 161.3,
+          "fire-lowest": 184.2,
+          "cover-tonight": 344.2,
+          "clean-night": 1837.5,
+          "night-held": 1875.0
+        },
+        "hero": {
+          "fire-damage": -80.0,
+          "wall-damage": -75.0,
+          "repair-cost": -2.1,
+          "hero-life": -0.8,
+          "hero-kills": 7.6,
+          "walls-on-the-road": 8.8,
+          "hero-damage": 10.9,
+          "seconds-lasted": 14.5,
+          "hero-hands": 15.2,
+          "short-night": 21.9,
+          "fire-lowest": 26.2,
+          "hero-life-at-nightfall": 28.1,
+          "drill-hero-damage": 200.9,
+          "night-held": 262.5,
+          "clean-night": 262.5
+        },
+        "together": {
+          "wall-pieces-lost": -810.0,
+          "building-price": -553.2,
+          "hero-deaths": -217.5,
+          "lost-earnings": -171.5,
+          "defence-before-economy": -163.1,
+          "wall-damage": -155.1,
+          "makers-idle": -127.6,
+          "fire-damage": -80.9,
+          "hero-life": -61.3,
+          "repair-cost": -36.1,
+          "towers-unfed": -15.9,
+          "towers-never-fed": -12.5,
+          "no-camp-seconds": -5.0,
+          "hero-kills": 18.8,
+          "hero-hands": 29.8,
+          "stone-against-fire-next": 30.7,
+          "hero-damage": 37.1,
+          "tower-kill-first": 40.6,
+          "damage-per-ammo": 49.4,
+          "stone-against-fire-tonight": 52.6,
+          "seconds-lasted": 57.4,
+          "walls-on-the-road": 114.7,
+          "hero-life-at-nightfall": 118.7,
+          "short-night": 120.2,
+          "tower-damage": 122.6,
+          "cover-next": 141.5,
+          "tower-kills": 170.9,
+          "fire-lowest": 212.1,
+          "cover-tonight": 415.4,
+          "clean-night": 2062.5,
+          "night-held": 2137.5
+        }
+      },
+      "baseNights": [
+        {
+          "night": 1,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 7.1
+          },
+          "wallDamage": 2108.8,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 58.0,
+          "planksAtDawn": 118.2,
+          "towersFed": 7.0,
+          "towersFedShare": 1.0,
+          "towers": 7.1,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 8.5,
+          "splitLeakFirst": "wood t=174s (-0.5,5.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.1
+          },
+          "towerEmptySecondsWorst": 0.9,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 21.1,
+          "woodAtDawnAfter": 588.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 77.0
+        },
+        {
+          "night": 2,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 7.6,
+            "ballista_mast": 0.4,
+            "volley_tower": 3.9
+          },
+          "wallDamage": 850.6,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 84.0,
+          "planksAtDawn": 153.2,
+          "towersFed": 10.8,
+          "towersFedShare": 0.98,
+          "towers": 11.9,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 16.0,
+          "splitLeakFirst": "wood t=745s (-0.5,5.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.6,
+            "ballista_mast": 0.4,
+            "volley_tower": 3.6
+          },
+          "towerEmptySecondsWorst": 20.8,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 825.9,
+          "woodAtDawnAfter": 771.9,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 102.0
+        },
+        {
+          "night": 3,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 7.8,
+            "ballista_mast": 0.9,
+            "volley_tower": 3.9
+          },
+          "wallDamage": 1092.9,
+          "piecesLost": 2.0,
+          "heroKills": 0.0,
+          "towerKills": 101.4,
+          "planksAtDawn": 243.6,
+          "towersFed": 12.5,
+          "towersFedShare": 1.0,
+          "towers": 12.5,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.4,
+          "splitLeakFirst": "wood t=967s (-0.5,5.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.6,
+            "ballista_mast": 0.9,
+            "volley_tower": 3.9
+          },
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 12.9,
+          "woodAtNightfall": 966.8,
+          "woodAtDawnAfter": 651.8,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 148.0
+        },
+        {
+          "night": 4,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 8.2,
+            "ballista_mast": 0.9,
+            "volley_tower": 8.2
+          },
+          "wallDamage": 1336.9,
+          "piecesLost": 2.9,
+          "heroKills": 0.0,
+          "towerKills": 122.0,
+          "planksAtDawn": 157.6,
+          "towersFed": 16.2,
+          "towersFedShare": 0.99,
+          "towers": 17.4,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 42.4,
+          "splitLeakFirst": "wood t=1517s (-8.5,9.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.5,
+            "ballista_mast": 0.9,
+            "volley_tower": 7.8
+          },
+          "towerEmptySecondsWorst": 43.2,
+          "blocksAtNightfall": 16.4,
+          "woodAtNightfall": 766.9,
+          "woodAtDawnAfter": 205.1,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 107.0
+        },
+        {
+          "night": 5,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 9.6,
+            "ballista_mast": 1.4,
+            "volley_tower": 8.4
+          },
+          "wallDamage": 1333.1,
+          "piecesLost": 2.0,
+          "heroKills": 0.0,
+          "towerKills": 146.6,
+          "planksAtDawn": 160.5,
+          "towersFed": 19.0,
+          "towersFedShare": 0.99,
+          "towers": 19.4,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 53.4,
+          "splitLeakFirst": "wood t=1718s (19.5,-19.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.2,
+            "ballista_mast": 1.2,
+            "volley_tower": 8.0
+          },
+          "towerEmptySecondsWorst": 19.1,
+          "blocksAtNightfall": 19.5,
+          "woodAtNightfall": 355.8,
+          "woodAtDawnAfter": 356.5,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 109.0
+        },
+        {
+          "night": 6,
+          "held": 4,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 268.1,
+          "towersByKind": {
+            "arrow_tower": 9.6,
+            "ballista_mast": 2.4,
+            "volley_tower": 10.2
+          },
+          "wallDamage": 218.8,
+          "piecesLost": 11.9,
+          "heroKills": 0.0,
+          "towerKills": 108.2,
+          "planksAtDawn": 149.0,
+          "towersFed": 18.6,
+          "towersFedShare": 0.84,
+          "towers": 22.2,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 71.2,
+          "splitLeakFirst": "wood t=1939s (8.5,-13.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 9.4,
+            "ballista_mast": 2.1,
+            "volley_tower": 8.2
+          },
+          "towerEmptySecondsWorst": 73.6,
+          "blocksAtNightfall": 39.9,
+          "woodAtNightfall": 547.6,
+          "woodAtDawnAfter": 1104.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 81.0
+        },
+        {
+          "night": 7,
+          "held": 4,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 11.2,
+            "ballista_mast": 4.5,
+            "volley_tower": 13.0
+          },
+          "wallDamage": 5680.8,
+          "piecesLost": 8.8,
+          "heroKills": 0.0,
+          "towerKills": 183.5,
+          "planksAtDawn": 97.0,
+          "towersFed": 26.5,
+          "towersFedShare": 0.98,
+          "towers": 28.8,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 16.0,
+          "splitLeakFirst": "wood t=2171s (8.5,-13.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 10.0,
+            "ballista_mast": 4.0,
+            "volley_tower": 12.8
+          },
+          "towerEmptySecondsWorst": 51.2,
+          "blocksAtNightfall": 135.5,
+          "woodAtNightfall": 1185.0,
+          "woodAtDawnAfter": 1154.5,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 159.0
+        },
+        {
+          "night": 8,
+          "held": 2,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 125.9,
+          "towersByKind": {
+            "arrow_tower": 11.2,
+            "ballista_mast": 3.5,
+            "volley_tower": 12.0
+          },
+          "wallDamage": 19414.2,
+          "piecesLost": 25.5,
+          "heroKills": 0.0,
+          "towerKills": 227.0,
+          "planksAtDawn": 121.5,
+          "towersFed": 15.8,
+          "towersFedShare": 0.82,
+          "towers": 26.8,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 95.0,
+          "splitLeakFirst": "wood t=2415s (8.5,-13.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 11.0,
+            "ballista_mast": 3.5,
+            "volley_tower": 10.8
+          },
+          "towerEmptySecondsWorst": 182.8,
+          "blocksAtNightfall": 168.8,
+          "woodAtNightfall": 1090.5,
+          "woodAtDawnAfter": 802.5,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 222.0
+        },
+        {
+          "night": 9,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 108.8,
+          "towersByKind": {
+            "arrow_tower": 10.5,
+            "ballista_mast": 3.0,
+            "volley_tower": 7.5
+          },
+          "wallDamage": 26475.8,
+          "piecesLost": 38.0,
+          "heroKills": 0.0,
+          "towerKills": 168.5,
+          "planksAtDawn": 0.0,
+          "towersFed": 18.0,
+          "towersFedShare": 0.95,
+          "towers": 21.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 91.5,
+          "splitLeakFirst": "wood t=2841s (-3.5,2.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 10.5,
+            "ballista_mast": 3.0,
+            "volley_tower": 7.5
+          },
+          "towerEmptySecondsWorst": 60.5,
+          "blocksAtNightfall": 209.0,
+          "woodAtNightfall": 885.5,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 10,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 11,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 12,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        }
+      ],
+      "red": {
+        "base": {
+          "from": "the game record (the bots' red watch is not in yet): means over the test games",
+          "rows": [
+            {
+              "night": 2,
+              "count": 0.2,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 2,
+              "count": 0.6,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 2,
+              "count": 1.0,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 2,
+              "count": 96.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 3,
+              "count": 0.1,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 3,
+              "count": 0.9,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 3,
+              "count": 131.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 4,
+              "count": 1.1,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 4,
+              "count": 0.1,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 4,
+              "count": 0.6,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 4,
+              "count": 0.5,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 4,
+              "count": 82.1,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 4,
+              "count": 103.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 5,
+              "count": 2.9,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 5,
+              "count": 0.4,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 5,
+              "count": 1.0,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 5,
+              "count": 82.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 5,
+              "count": 94.9,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 5,
+              "count": 147.6,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 6,
+              "count": 0.5,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 6,
+              "count": 2.0,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 6,
+              "count": 0.9,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 6,
+              "count": 2.9,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 6,
+              "count": 83.2,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 6,
+              "count": 88.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 6,
+              "count": 124.2,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 7,
+              "count": 2.0,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 7,
+              "count": 1.2,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 7,
+              "count": 1.0,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 7,
+              "count": 358.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 7,
+              "count": 116.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 7,
+              "count": 187.2,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 8,
+              "count": 0.2,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 8,
+              "count": 1.2,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 8,
+              "count": 7.5,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 8,
+              "count": 3.2,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 8,
+              "count": 468.2,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 8,
+              "count": 132.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 8,
+              "count": 149.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 9,
+              "count": 2.0,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 9,
+              "count": 2.0,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 9,
+              "count": 491.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 9,
+              "count": 127.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            }
+          ],
+          "brief": "nothing built stood useless"
+        },
+        "together": {
+          "from": "the game record (the bots' red watch is not in yet): means over the test games",
+          "rows": [
+            {
+              "night": 2,
+              "count": 0.5,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 2,
+              "count": 1.0,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 2,
+              "count": 71.1,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 3,
+              "count": 0.9,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 3,
+              "count": 1.1,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 3,
+              "count": 102.2,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 4,
+              "count": 2.0,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 4,
+              "count": 0.4,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 4,
+              "count": 0.5,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 4,
+              "count": 133.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 5,
+              "count": 3.1,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 5,
+              "count": 0.1,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 5,
+              "count": 0.4,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 5,
+              "count": 1.2,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 5,
+              "count": 107.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 5,
+              "count": 83.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 5,
+              "count": 229.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 6,
+              "count": 3.0,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 6,
+              "count": 0.8,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 6,
+              "count": 106.4,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 6,
+              "count": 75.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 6,
+              "count": 282.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 7,
+              "count": 3.0,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 7,
+              "count": 0.1,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 7,
+              "count": 1.9,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 7,
+              "count": 1.4,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 7,
+              "count": 373.1,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 7,
+              "count": 151.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 7,
+              "count": 260.4,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 8,
+              "count": 0.3,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 8,
+              "count": 0.1,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 8,
+              "count": 3.9,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 8,
+              "count": 1.9,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 8,
+              "count": 409.7,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 8,
+              "count": 145.6,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 8,
+              "count": 225.6,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 9,
+              "count": 2.5,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 9,
+              "count": 1.0,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 9,
+              "count": 0.5,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 9,
+              "count": 7.0,
+              "unit": "buildings",
+              "reason": "idle for lack of belt, input or shots at dusk"
+            },
+            {
+              "night": 9,
+              "count": 455.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing left to cut or dig"
+            },
+            {
+              "night": 9,
+              "count": 112.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: nothing comes in to work on"
+            },
+            {
+              "night": 9,
+              "count": 169.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            }
+          ],
+          "brief": "nothing built stood useless"
+        }
+      },
+      "baseFirstSawmill": [
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s"
+      ],
+      "base": 3056.8,
+      "toBar": [
+        1,
+        3,
+        2,
+        1,
+        3,
+        0,
+        1,
+        3
+      ],
+      "fireDamage": 502.8,
+      "wallDamage": 10502.1,
+      "towers": 19.4,
+      "camps": 6.5,
+      "woodLeft": 437.1,
+      "heroNights": [
+        {
+          "night": 1,
+          "held": 7,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 62.5,
+          "towersByKind": {},
+          "wallDamage": 5161.5,
+          "piecesLost": 0.0,
+          "heroKills": 47.4,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 456.8,
+          "woodAtDawnAfter": 732.9,
+          "heroDamageByWeapon": {
+            "hero_sword": 1800.0
+          },
+          "secondsToClear": 90.0
+        },
+        {
+          "night": 2,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 438.1,
+          "towersByKind": {},
+          "wallDamage": 2306.2,
+          "piecesLost": 0.0,
+          "heroKills": 33.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 1038.1,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {
+            "hero_sword": 2535.0
+          },
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 3,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 4,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 5,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 6,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 7,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 8,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 9,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 10,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 11,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 12,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        }
+      ],
+      "heroFirstSawmill": [
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "hero": 701.3,
+      "heroSecondsByChoiceDrill": {
+        "back": 180,
+        "carry": 11,
+        "forward": 204,
+        "gather": 169,
+        "wall": 3
+      },
+      "heroLifeLost": 8.1,
+      "heroSwordSeconds": 346.5,
+      "heroWallSeconds": 8.0,
+      "heroFireDamage": 500.6,
+      "drillWallDamage": 2307.4,
+      "drillPiecesLost": 0.0,
+      "heroDamage": 2389.2,
+      "heroSecondsToClear": 0.0,
+      "togetherNights": [
+        {
+          "night": 1,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 7.1
+          },
+          "wallDamage": 2017.6,
+          "piecesLost": 0.0,
+          "heroKills": 16.1,
+          "towerKills": 41.9,
+          "planksAtDawn": 123.5,
+          "towersFed": 7.1,
+          "towersFedShare": 1.0,
+          "towers": 7.1,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 8.0,
+          "splitLeakFirst": "wood t=174s (-0.5,5.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.1
+          },
+          "towerEmptySecondsWorst": 0.1,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 21.1,
+          "woodAtDawnAfter": 608.4,
+          "heroDamageByWeapon": {
+            "hero_bow": 322.0
+          },
+          "secondsToClear": 75.0
+        },
+        {
+          "night": 2,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 7.9,
+            "ballista_mast": 0.4,
+            "volley_tower": 3.1
+          },
+          "wallDamage": 497.4,
+          "piecesLost": 0.0,
+          "heroKills": 23.5,
+          "towerKills": 60.6,
+          "planksAtDawn": 169.2,
+          "towersFed": 10.8,
+          "towersFedShare": 0.98,
+          "towers": 11.4,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 1.8,
+          "splitLeakFirst": "wood t=740s (-0.5,5.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.9,
+            "ballista_mast": 0.4,
+            "volley_tower": 3.1
+          },
+          "towerEmptySecondsWorst": 19.2,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 767.5,
+          "woodAtDawnAfter": 728.6,
+          "heroDamageByWeapon": {
+            "hero_bow": 665.0,
+            "hero_sword": 496.0
+          },
+          "secondsToClear": 87.0
+        },
+        {
+          "night": 3,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 8.0,
+            "ballista_mast": 1.0,
+            "volley_tower": 4.0
+          },
+          "wallDamage": 444.6,
+          "piecesLost": 1.4,
+          "heroKills": 17.4,
+          "towerKills": 85.5,
+          "planksAtDawn": 144.4,
+          "towersFed": 13.0,
+          "towersFedShare": 1.0,
+          "towers": 13.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.1,
+            "ballista_mast": 1.0,
+            "volley_tower": 4.0
+          },
+          "towerEmptySecondsWorst": 0.1,
+          "blocksAtNightfall": 19.8,
+          "woodAtNightfall": 547.4,
+          "woodAtDawnAfter": 461.4,
+          "heroDamageByWeapon": {
+            "hero_bow": 518.0,
+            "hero_sword": 423.0
+          },
+          "secondsToClear": 134.0
+        },
+        {
+          "night": 4,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 8.0,
+            "ballista_mast": 1.2,
+            "volley_tower": 7.0
+          },
+          "wallDamage": 279.5,
+          "piecesLost": 2.1,
+          "heroKills": 32.2,
+          "towerKills": 91.5,
+          "planksAtDawn": 134.2,
+          "towersFed": 15.9,
+          "towersFedShare": 0.99,
+          "towers": 16.2,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 10.1,
+          "splitLeakFirst": "wood t=1278s (-0.5,5.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.1,
+            "ballista_mast": 1.2,
+            "volley_tower": 6.9
+          },
+          "towerEmptySecondsWorst": 11.2,
+          "blocksAtNightfall": 49.4,
+          "woodAtNightfall": 433.0,
+          "woodAtDawnAfter": 371.9,
+          "heroDamageByWeapon": {
+            "hero_bow": 895.0,
+            "hero_sword": 1390.0
+          },
+          "secondsToClear": 122.0
+        },
+        {
+          "night": 5,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 9.5,
+            "ballista_mast": 1.9,
+            "volley_tower": 8.1
+          },
+          "wallDamage": 231.9,
+          "piecesLost": 1.8,
+          "heroKills": 21.6,
+          "towerKills": 121.5,
+          "planksAtDawn": 121.6,
+          "towersFed": 18.9,
+          "towersFedShare": 0.98,
+          "towers": 19.5,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 4.8,
+          "splitLeakFirst": "wood t=1571s (-8.5,9.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.6,
+            "ballista_mast": 1.9,
+            "volley_tower": 7.8
+          },
+          "towerEmptySecondsWorst": 16.8,
+          "blocksAtNightfall": 76.1,
+          "woodAtNightfall": 431.8,
+          "woodAtDawnAfter": 396.9,
+          "heroDamageByWeapon": {
+            "hero_bow": 335.0,
+            "hero_sword": 1022.0
+          },
+          "secondsToClear": 134.0
+        },
+        {
+          "night": 6,
+          "held": 8,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 20.6,
+          "towersByKind": {
+            "arrow_tower": 9.4,
+            "ballista_mast": 3.5,
+            "volley_tower": 8.6
+          },
+          "wallDamage": 705.0,
+          "piecesLost": 8.5,
+          "heroKills": 23.9,
+          "towerKills": 138.2,
+          "planksAtDawn": 163.8,
+          "towersFed": 21.0,
+          "towersFedShare": 1.0,
+          "towers": 21.5,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 2.2,
+          "splitLeakFirst": "wood t=2064s (-0.5,5.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.8,
+            "ballista_mast": 3.5,
+            "volley_tower": 8.2
+          },
+          "towerEmptySecondsWorst": 4.8,
+          "blocksAtNightfall": 80.1,
+          "woodAtNightfall": 690.5,
+          "woodAtDawnAfter": 735.6,
+          "heroDamageByWeapon": {
+            "hero_bow": 330.0,
+            "hero_sword": 1654.0
+          },
+          "secondsToClear": 135.0
+        },
+        {
+          "night": 7,
+          "held": 7,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 48.8,
+          "towersByKind": {
+            "arrow_tower": 9.4,
+            "ballista_mast": 4.1,
+            "volley_tower": 8.1
+          },
+          "wallDamage": 6806.8,
+          "piecesLost": 6.0,
+          "heroKills": 25.9,
+          "towerKills": 150.1,
+          "planksAtDawn": 176.0,
+          "towersFed": 19.2,
+          "towersFedShare": 0.96,
+          "towers": 21.6,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 7.9,
+          "splitLeakFirst": "wood t=2637s (-8.5,9.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.9,
+            "ballista_mast": 4.1,
+            "volley_tower": 7.5
+          },
+          "towerEmptySecondsWorst": 50.9,
+          "blocksAtNightfall": 104.9,
+          "woodAtNightfall": 794.9,
+          "woodAtDawnAfter": 891.7,
+          "heroDamageByWeapon": {
+            "hero_bow": 241.0,
+            "hero_sword": 1973.0
+          },
+          "secondsToClear": 140.0
+        },
+        {
+          "night": 8,
+          "held": 2,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 307.9,
+          "towersByKind": {
+            "arrow_tower": 9.6,
+            "ballista_mast": 3.7,
+            "volley_tower": 7.1
+          },
+          "wallDamage": 12976.6,
+          "piecesLost": 11.6,
+          "heroKills": 29.4,
+          "towerKills": 150.4,
+          "planksAtDawn": 132.0,
+          "towersFed": 14.7,
+          "towersFedShare": 0.93,
+          "towers": 20.4,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 8.9,
+          "splitLeakFirst": "wood t=2745s (-8.5,9.5)",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 1.9,
+          "towersThatFiredByKind": {
+            "arrow_tower": 9.6,
+            "ballista_mast": 3.7,
+            "volley_tower": 6.7
+          },
+          "towerEmptySecondsWorst": 82.9,
+          "blocksAtNightfall": 204.6,
+          "woodAtNightfall": 868.6,
+          "woodAtDawnAfter": 614.5,
+          "heroDamageByWeapon": {
+            "hero_bow": 794.0,
+            "hero_sword": 2010.0
+          },
+          "secondsToClear": 153.0
+        },
+        {
+          "night": 9,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 126.6,
+          "towersByKind": {
+            "arrow_tower": 10.0,
+            "ballista_mast": 5.5,
+            "volley_tower": 14.0
+          },
+          "wallDamage": 18946.5,
+          "piecesLost": 33.5,
+          "heroKills": 7.5,
+          "towerKills": 222.5,
+          "planksAtDawn": 0.0,
+          "towersFed": 25.0,
+          "towersFedShare": 0.97,
+          "towers": 29.5,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 2.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 10.0,
+            "ballista_mast": 3.0,
+            "volley_tower": 13.0
+          },
+          "towerEmptySecondsWorst": 39.0,
+          "blocksAtNightfall": 174.5,
+          "woodAtNightfall": 415.5,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 790.0,
+            "hero_sword": 561.0
+          },
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 10,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 11,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 12,
+          "held": 0,
+          "of": 8,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "towersFed": 0.0,
+          "towersFedShare": 0.0,
+          "towers": 0.0,
+          "wrongGoodsEntered": 0.0,
+          "wrongGoodsSeconds": 0.0,
+          "splitLeakItems": 0.0,
+          "splitLeakFirst": "",
+          "wrongGoodsFirst": "",
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "blocksAtNightfall": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        }
+      ],
+      "togetherFirstSawmill": [
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s",
+        "day 1 t=180s"
+      ],
+      "together": 3522.6,
+      "economyFirst": {
+        "secondsToFirstCamp": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "campsAt60": 2.0,
+        "campsAt120": 3.0,
+        "woodByCampsDay1": 1310.0,
+        "woodByHeroHandsDay1": 110.0,
+        "firstBuilt": [
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s"
+        ]
+      },
+      "repairs": {
+        "perGame": 90.8,
+        "ofWalls": 40.1,
+        "ofBuildings": 50.6,
+        "first": "[repair] day 1 RepairWall { Id = 1507353 } mended from 56%"
+      },
+      "needsDid": {
+        "need:damage": 36.4,
+        "need:grow": 1.6,
+        "need:income": 6.6,
+        "need:planks": 2.5,
+        "need:rebuild": 163.6,
+        "need:reinforce": 15.5,
+        "need:repair": 105.0,
+        "need:stone": 17.2,
+        "need:supply": 1.0,
+        "need:upgrade": 10.2,
+        "need:walls": 5.4
+      },
+      "fireGrew": {
+        "perGame": 1.6,
+        "lines": [
+          "[grow] day 2 t=680s spare wood: the fire grows to level 2",
+          "[grow] day 4 t=1165s spare wood: the fire grows to level 3"
+        ]
+      },
+      "campFirst": {
+        "passes": 8,
+        "of": 8,
+        "rule": "on day 1 the first thing the bot builds is a lumber camp, nothing else before it (the first five things built are listed)",
+        "asks": [
+          "seed 1 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "seed 3 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "seed 4 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "seed 8 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "seed 9 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "seed 14 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "seed 15 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s",
+          "seed 17 passes: first built: lumber camp at 5 s, arrow tower at 10 s, belt at 20 s, lumber camp at 55 s, belt at 70 s"
+        ]
+      },
+      "score": 2700.8,
+      "plays": "the centre of the bell curve",
+      "bestCopy": {
+        "what": "the best copy so far (one of a round's 48, picked on 3 training seeds) on the same test games; everything else in this point plays the centre of the bell curve",
+        "base": 3944.3,
+        "toBar": [
+          0,
+          0,
+          4,
+          5,
+          0,
+          0,
+          4,
+          4
+        ],
+        "hero": 781.0,
+        "together": 3312.3,
+        "campFirst": 8,
+        "secondsToFirstCamp": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "score": 2837.5,
+        "held": {
+          "base": [
+            9,
+            8,
+            7,
+            8,
+            8,
+            6,
+            8,
+            8
+          ],
+          "hero": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "together": [
+            4,
+            8,
+            6,
+            8,
+            8,
+            8,
+            8,
+            8
+          ]
+        }
+      },
+      "heroSecondsByChoiceTogether": {
+        "back": 101,
+        "carry": 600,
+        "forward": 50,
+        "gather": 161,
+        "heal": 112,
+        "stand": 188,
+        "wall": 259
+      },
+      "held": {
+        "base": [
+          9,
+          6,
+          8,
+          9,
+          6,
+          6,
+          8,
+          6
+        ],
+        "hero": [
+          2,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "together": [
+          9,
+          8,
+          8,
+          8,
+          7,
+          8,
+          9,
+          8
+        ]
+      },
+      "heldOut": [
+        {
+          "scale": 0.75,
+          "falls": 8,
+          "towers": 11,
+          "fireDamage": 506.0,
+          "wallsLost": 25
+        },
+        {
+          "scale": 1.25,
+          "falls": 6,
+          "towers": 16,
+          "fireDamage": 500.0,
+          "wallsLost": 16
+        },
+        {
+          "scale": 1.5,
+          "falls": 2,
+          "towers": 10,
+          "fireDamage": 500.0,
+          "wallsLost": 0
+        }
+      ]
     }
   ],
   "pins": [
@@ -1475,9 +3570,31 @@
       "stage": "4"
     }
   ],
-  "trainBest": [],
-  "trainMean": [],
+  "trainBest": [
+    2561.5,
+    2534.3,
+    2555.7,
+    3104.7,
+    2590.1,
+    2859.0,
+    2933.4,
+    2937.2,
+    3051.9,
+    3175.0
+  ],
+  "trainMean": [
+    894.6,
+    1428.9,
+    1294.1,
+    1885.5,
+    1782.3,
+    2079.7,
+    1957.2,
+    1789.4,
+    2167.9,
+    2449.0
+  ],
   "saturatedAt": null,
   "standardRounds": null,
-  "result": "round 0: night 12 to his bar on 0 of 8 test games (towers alone); score 459"
+  "result": "round 10: night 12 to his bar on 0 of 8 test games (towers alone); score 2700.8"
 }

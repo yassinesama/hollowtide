@@ -1,0 +1,9 @@
+{
+ "id": "upgrade-spots-new-meaning-2026-11-24",
+ "why": "the fight session changed when need:upgrade is offered (spots:upgrade counts the steps the pile can pay after tonight's towers and the fire's next level), so the choice means something new. The nudge size of every weight of need:upgrade goes back to its start, once (the rule of 24 Nov for a choice or facts that change meaning).",
+ "commit": "ffa7d22c (fight, 24 Nov: need:upgrade, spots:upgrade and the new fact upgrade:adds)",
+ "afterCommit": "ffa7d22c",
+ "choicesStartingWith": [
+  "need:upgrade"
+ ]
+}

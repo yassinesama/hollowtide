@@ -173,6 +173,8 @@ namespace Hollowtide.ConceptLearner
         static int InAt => C * S;
         static int MidAt => InAt + Hidden * S;
         static int Mid2At => MidAt + Hidden2 * Hidden;
+        /// <summary>Is this weight part of the hidden layers (into a unit, between layers, or out of the last one)? The direct weights come first.</summary>
+        public static bool IsHidden(int i) => i >= InAt;
         static int OutAt => Mid2At + Hidden3 * Hidden2;
         static string[] names;
         /// <summary>The name of every weight, the only key the state file uses: a new need or part starts fresh, the rest keep what they learnt.</summary>

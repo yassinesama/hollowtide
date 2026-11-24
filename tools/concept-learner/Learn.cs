@@ -148,6 +148,29 @@ namespace Hollowtide.ConceptLearner
             return 0;
         }
 
+        /// <summary>
+        /// fresh-hidden --state name: the start of a shapes comparison (design, 24 Nov): the brain's direct weights are kept, every weight of
+        /// the hidden layers goes back to zero with its starting nudge size, so each shape grows its own hidden layer from the same
+        /// trained base. Written into the weights file's record; refused a second time.
+        /// </summary>
+        public static int FreshHidden(Dictionary<string, string> a)
+        {
+            var st = State.Load(Games.BasePlan());
+            const string id = "fresh-hidden-layer-for-the-shapes";
+            if (st.Leans.Any(l => (string)l["id"] == id)) { Console.WriteLine("fresh-hidden: already done on these weights: nothing done"); return 0; }
+            var start = Policy.StartSpread(); int n = 0;
+            for (int i = 0; i < st.Mean.Length; i++)
+            {
+                if (!Policy.IsHidden(i)) continue;
+                st.Mean[i] = 0; st.Spread[i] = start[i]; n++;
+            }
+            st.BestW = (double[])st.Mean.Clone();
+            st.Leans.Add(new JObject { ["id"] = id, ["kind"] = "the hidden layers' weights back to zero with their starting nudge size; the direct weights kept; the best copy set to the centre", ["atRound"] = st.Generation, ["weights"] = n });
+            st.Save();
+            Console.WriteLine($"fresh-hidden: {n} hidden layer weights back to zero at round {st.Generation}; {st.Mean.Length - n} direct weights kept");
+            return 0;
+        }
+
         public static int Run(string content, Dictionary<string, string> a)
         {
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));

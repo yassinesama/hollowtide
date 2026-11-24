@@ -4,6 +4,9 @@
 # rounds, a test point after each block, until saturation.py says the shape is done. One run at a time: every chunk takes the build
 # lock like any other, and the three draws of a shape take turns block by block so the noise between them can be measured.
 # Usage: bash tools/concept-learner/shapes.sh <night> <stage> [weights file to start every draw from; none: fresh weights]
+#   The start file for the first pass (design, 24 Nov): the night 8 brain with a fresh hidden layer, made once:
+#     cp out/nights1-8-passed.json out/shapes-start.json; bash pinned.sh <pin> fresh-hidden --state shapes-start --stage <stage> --camp-cap 0 --hidden 12
+#   then: bash shapes.sh 8 <stage> out/shapes-start.json. The two best shapes run again from fresh weights (no start file) to confirm.
 #   SHAPES="none 12 24 48 24,12 48,24 24,24,24 reduced" (default: all eight); "reduced" is 12 hidden units with masks-reduced.json.
 #   TEST="1,3,4,8,9,14,15,17" the test seeds of every point (default: the file out/wide-seeds, else 1-8). MAX=400 rounds at most.
 #   out/stop-shapes ends it after the running block. Nothing here starts by itself: design gives the word after night 8.

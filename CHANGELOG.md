@@ -1,6 +1,7 @@
 ## 2026-11-23
 
 **Shipped**
+- Bot page: the economy first curve b (rounds 72 and 74), a dashed line for the average brain beside the best copy, a red chip when a curve was scored with an older reward, and the reward terms that do not count in the hero drill (version night k). It shows the score term by term as soon as a curve point holds it; gotcha: the two points of this curve do not hold it yet.
 - Bot page: the nights 1 to 3 curves (plain and economy first), reward version night j with its 5 new terms, the second of the first camp and the weights nudged by hand. Gotcha: scores of two reward versions cannot be compared.
 - Notebook: the bot chapter has "How the weights are searched" in five pictures (anchor bot-search), and every idea of that chapter has its own anchor. Its numbers are read from the newest curve file and from Learn.cs. Next to it, "Other ways to learn, and why ours" (anchor bot-methods): seven methods and a table; its marks are our reasoning, no comparison is written down.
 - Bot page: the tower spots check (round 60 brain, newer bot code) has its curve, each night lists what stood built and not working in red chips, and the stopped sawmill run says where and why it stopped. The brain drawn is the newest one a curve names in its stateFile, and its two new inputs have plain words.

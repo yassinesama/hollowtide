@@ -149,3 +149,33 @@ Night 9 on the new rows (87db48be): 0 of 32 held (seed 16 alone falls on 8). Pla
 Stone steps in need:upgrade (mkste.py, 599b0221, design's yes): scene red before, green after; guard nights to 9, 16 seeds, both settings, brain-night8-passed, pins ste ste0 (s6.sh, d10.py). Also open: seed 16 alone falling on night 8 on the new rows, says the guard if it is the rows.
 
 LANDED e6109700: need:upgrade takes stone steps (255 to 256 nights held of 32 games to night 9, night 8 not lower, night 9 held by none on 160ef117). Open: night 9 (0 of 32), walls at night 8 (husks' domes), the catapult waits for stage 5.
+
+## HANDOVER, 24 Nov morning (read this first; it replaces the running notes above where they differ)
+
+Nothing of mine is running, nothing is half done in the shared tree. Last job finished: e6109700.
+
+Landed this night and in force: c7b1aed4 (the best spot that shoots the road when nothing reaches the hold), 4231ecbd (domes in the coverage), be800c02 (NightLine.WallsMended, BuildingsMended), 2860f93a (the catapult call, PlanBot.LaneCall.cs, inert), e6109700 (need:upgrade takes stone steps), 1046f2fc (gates), 985d0a3c (aim), 46d0aa6b, 9eb19710, 102cb67f.
+Taken out: 1f0b38c9 by fca38acc (no fourth lengthening), 06ec31da by 86918d84 (rebuild bound).
+
+Dropped, with numbers (nights held, different games once, before to after):
+- Rebuild under a crowd (mkreb2.py): 7 to 10 of 15 on 15b259c4, night 6, but towers alone 5 to 3; alone to night 7 on b2ba8d7b 89 to 89 of 14 (by averages 89.5 to 89.0). To retry after a brain point, design.
+- Rebuild bound, a tower that dealt nothing waits for day (mkpay.py): 237 to 238 on 0028e29a, landed 06ec31da, then 12 and 12 of 16 against 16 and 13 beside a7b5807e (bots); rerun on e9f7582f 213 to 209 of 27. Refused twice.
+- Line pieces always mended (mkjun.py): 125 to 123 of 19; cap dropped by design.
+- Flyers go where their row says (mkfly.py): 162 to 162 of 25 (full game 125 to 124) to night 7; 206 to 206 of 28 (full game 99 to 98) to night 8. Ready on its patch, stays out.
+- Spots judged by the archers that reach them (mkspot.py): 172 to 156 of 27. Out for good, design.
+- Blocks kept for stone before a fire night (mkblk.py): 207 to 196 of 29. Out.
+- Makers not put back under bats (mkmak.py): 216 to 215 of 27 (empty seconds 31244 to 26052). Ready, out.
+Landed work that is measured: road spot 221 to 223 of 28; stone steps 255 to 256 of 32; catapult with the kind allowed 256 to 255 of 32 (night 8 one lost).
+
+Guard recipe (design's rules): newest landed commit on both sides (say its id); ask bots and belts to hold a landing that plays games while it runs; brain-night8-passed (tools/concept-learner/guard), --stage 4 --camp-cap 0 --hidden 12, real games to night 9, seeds 1 to 16 (to 40 when fewer than 8 different games a setting), both settings; each different game counted once (by where and when towers stood); nights held to 8 not lower and the sum not lower lands it, night 9 is the gain, then empty seconds, unspent wood and blocks. An inert change: 16 games line by line the same.
+Tools in tmp/fight-guard (untracked): pin.sh <names> (empties the folder first; a reused pin kept an old program once), pintest.sh <pin> [--only x], s6.sh "<batches>" <pins> (eval to night 9), d10.py <before> <after> (distinct games, nights, empty seconds), d8m.py (group averages), land.sh <pin> <base> <message file> <files> (BotTests.X.cs files are appended, BotTests.cs is merged), cstate.sh "<message>" (commits this file), mk*.py (one per change, makes the pin from HEAD). Pins are deleted after each read; keep two at most. mktr.py and mkn9.py trace a night.
+Never: pkill -f with a word of your own command; trust a pin whose bin is older than its source; land on tests alone when a commit that plays games came after the guard.
+
+Open, for design or waiting:
+- Night 9: 0 of 32 held (87db48be rows). Asks 594 to 1,166 damage a second in the games printed against 15 to 366 the base deals; the base is spent by the rebuild of wrecked towers on night 8 (wood 1,700 to 12 in two minutes) and lines are asked about twice what they give from day 8. Design says nothing more for night 9 from me now.
+- Catapult: opens with stage 5 = stage 4 plus catapult (the learner's file); then guard that brain.
+- need:reinforce's lean (a hair under zero) is the learner's, with stage 5.
+- A tower taken down as wrong goods can be offered again 5 s later at the same spot, nothing remembers the refusal (from bots); mine, not started.
+- Usable in PlanBot.Cover.cs weighs an empty camp's row in its share (small), follows bots' predicate when it is exposed.
+- Clear the way with core's blockers (PlanBot.Clear.cs, 68323f0b) was planned before, not asked since; ask design before starting.
+- Board card bot-rules is started by me; stop it when idle. Never close it.

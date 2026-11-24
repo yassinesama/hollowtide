@@ -140,6 +140,7 @@ namespace Hollowtide.World
                 "nightframe" => NightFrame(),
                 "film" => FilmScene(),
                 "filmclick" => FilmClickScene(),
+                "filmshape" => FilmShapeScene(),
                 "filmsmooth" => FilmSmoothScene(),
                 "filmshot" => FilmShotScene(),
                 "spots" => SpotsScene(),
@@ -10416,6 +10417,57 @@ namespace Hollowtide.World
             Check("film leave", !ui.ReplayOn && UiGameBridge.MenuUp, $"replay {(ui.ReplayOn ? "still on" : "off")}, menu {(UiGameBridge.MenuUp ? "up" : "down")}");
         }
 
+        // ---------- the film's new shape (23 Nov, f179fa3f: every card's numbers in the picture) ----------
+        // Round 72's two films (the full game, the towers alone) open and play past night 1; an older film (round 60) is refused
+        // with its plain line at once, never a hang.
+        IEnumerator FilmShapeScene()
+        {
+            // parade limit: 180
+            var films = ReplayStore.Films();
+            foreach (var file in new[] { "brain-round-72-full-game-all-nights-normal-waves-abbey-1.film", "brain-round-72-towers-alone-all-nights-normal-waves-abbey-1.film" })
+            {
+                var f = films.Find(x => System.IO.Path.GetFileName(x.path) == file);
+                string why = f != null ? ReplayStore.FilmNotPlayable(f) : "not in the films folder";
+                Check($"{file} playable", f != null && why == null, f != null ? $"{f.id}: {why ?? "playable"}, {f.ticks} ticks, last night {f.lastNight}" : why);
+                if (f == null || why != null) continue;
+                bool started = false;
+                ui.StartReplay("film:" + f.id, () => started = true);
+                yield return WaitFor(() => started && ui.ReplayOn && Cur != null, 30f);
+                var rp = ui.Replay;
+                Check($"{file} opens", ui.ReplayOn && runner.Sim is FilmSource && rp != null && rp.ticks > 0, $"on {runner.MapName}, {rp?.ticks} ticks, source {runner.Sim?.GetType().Name}");
+                if (!(runner.Sim is FilmSource) || rp == null) continue;
+                // Past night 1: the first tick of day 2 or later, found by jumps (a jump lands on the film's frame at or before it).
+                int day2 = -1;
+                for (int step = 1; step <= 20 && day2 < 0; step++)
+                {
+                    ui.ReplayControl(new UiReplayCommand { play = false, seekTick = rp.ticks * step / 20 });
+                    yield return null;
+                    yield return WaitFor(() => !ui.Replay.seeking, 10f);
+                    yield return null; yield return null;
+                    if (Cur.Day >= 2) day2 = Cur.Tick;
+                }
+                int t0 = Cur.Tick;
+                ui.ReplayControl(new UiReplayCommand { play = true, speed = 10 });
+                yield return new WaitForSecondsRealtime(2f);
+                ui.ReplayControl(new UiReplayCommand { play = false });
+                Check($"{file} plays past night 1", day2 >= 0 && Cur.Tick - t0 > 200 && Cur.Day >= 2, $"day {Cur.Day} from tick {day2}, played {t0} to {Cur.Tick} in 2 s at 10x, {Cur.BuildingCount} buildings");
+                Photo(System.IO.Path.Combine(ShotDir("filmshape"), file.Replace(".film", ".png")));
+                yield return new WaitForEndOfFrame();
+                bool left = false; ui.LeaveReplay(() => left = true); yield return WaitFor(() => left, 5f);
+            }
+            // An older film: refused in the list with its plain line, and asked to play it answers at once with nothing played.
+            var old = films.Find(x => System.IO.Path.GetFileName(x.path).StartsWith("brain-round-60")) ?? films.Find(x => ReplayStore.FilmNotPlayable(x) == Hollowtide.UI.ReplayPlan.OlderFilm);
+            if (old == null) { Check("an older film to refuse", false, $"no round 60 film among {films.Count}"); yield break; }
+            string oldWhy = ReplayStore.FilmNotPlayable(old);
+            bool answered = false; float asked = Time.realtimeSinceStartup;
+            ui.StartReplay("film:" + old.id, () => answered = true);
+            yield return WaitFor(() => answered, 10f);
+            float took = Time.realtimeSinceStartup - asked;
+            yield return null;
+            Check("an older film is refused with its plain line, no hang", oldWhy == Hollowtide.UI.ReplayPlan.OlderFilm && answered && !ui.ReplayOn && took < 3f,
+                $"{old.id}: \"{oldWhy ?? "playable"}\", answered {(answered ? $"in {took:0.00} s" : "never")}, film {(ui.ReplayOn ? "PLAYING" : "not played")}");
+        }
+
         // ---------- clicks in a film (23 Nov, card replay-click; screens 4868b4c7) ----------
         // A film read like the game: a click on a tower and on a lumber camp opens each one's card, a box dragged over a few
         // buildings opens the group panel with no action buttons (nobody gives orders in a film). Then a shield giant found by
@@ -10426,7 +10478,8 @@ namespace Hollowtide.World
             // parade limit: 240
             var hud = Object.FindFirstObjectByType<HollowtideUI>();
             var films = ReplayStore.Films();
-            var pick = films.Find(f => f.id == "strong-best-abbey-1" && ReplayStore.FilmNotPlayable(f) == null) ?? films.Find(f => ReplayStore.FilmNotPlayable(f) == null);
+            // 23 Nov (f179fa3f changed the film's shape; round 60 is refused now): round 72's full game first.
+            var pick = films.Find(f => System.IO.Path.GetFileName(f.path) == "brain-round-72-full-game-all-nights-normal-waves-abbey-1.film" && ReplayStore.FilmNotPlayable(f) == null) ?? films.Find(f => ReplayStore.FilmNotPlayable(f) == null);
             Check("film found", pick != null && hud != null, $"{films.Count} films, {(pick != null ? "playing " + pick.id : "none playable")}");
             if (pick == null || hud == null) yield break;
             bool started = false;
@@ -10458,17 +10511,49 @@ namespace Hollowtide.World
             string KindOf(int i) { int k = Cur.BuildingKind[i]; return k >= 0 && k < names.Count ? names[k] : "?"; }
             int Find(System.Func<string, bool> want) { for (int i = 0; i < Cur.BuildingCount; i++) if (!Cur.BuildingWrecked[i] && want(KindOf(i))) return i; return -1; }
 
-            // Late in the game, when the base is built.
-            yield return Seek(rp.ticks * 85 / 100);
+            // The words on the open card (test only: ui's own card read through its fields, never written), "label: value" per line.
+            string CardWords()
+            {
+                var f = typeof(HollowtideUI).GetField("statsCard", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var sc = f?.GetValue(hud); var card = sc?.GetType().GetProperty("Card")?.GetValue(sc); var root = card?.GetType().GetProperty("Root")?.GetValue(card) as Transform;
+                if (root == null) return "";
+                var sb = new System.Text.StringBuilder();
+                foreach (var t in root.GetComponentsInChildren<UnityEngine.UI.Text>(false)) if (!string.IsNullOrEmpty(t.text)) sb.Append(t.gameObject.name).Append(": ").Append(t.text.Replace("\n", " ")).Append(" | ");
+                return sb.ToString();
+            }
+            string ValueOf(string words, string name) { int a = words.IndexOf(name + " value: "); if (a < 0) return null; a += name.Length + 8; int b = words.IndexOf(" | ", a); return b < 0 ? words.Substring(a) : words.Substring(a, b - a); }
+            bool HasNumber(string w) => w != null && System.Text.RegularExpressions.Regex.IsMatch(w, "[0-9]");
+
+            // Late in the game, when the base is built; a tower that is firing (its card then shows its shots a minute, not why it
+            // holds fire), found by jumps when none fires at the first one.
+            int firing = -1;
+            for (int step = 0; step < 12 && firing < 0; step++)
+            {
+                yield return Seek(rp.ticks * (85 - step * 6) / 100);
+                firing = -1; for (int i = 0; i < Cur.BuildingCount; i++) if (!Cur.BuildingWrecked[i] && KindOf(i).EndsWith("_tower") && Cur.BuildingIdle[i] == 0) { firing = i; break; }
+            }
             foreach (var (label, want) in new (string, System.Func<string, bool>)[] { ("tower", k => k.EndsWith("_tower")), ("lumber camp", k => k == "lumber_camp") })
             {
-                int i = Find(want);
+                int i = label == "tower" && firing >= 0 ? firing : Find(want);
                 if (i < 0) { Check($"a {label} in the film", false, $"none at tick {Cur.Tick}"); continue; }
                 int id = Cur.BuildingId[i]; float x = Cur.BuildingX[i], y = Cur.BuildingY[i]; string kind = KindOf(i);
                 rig.Locked = false; rig.Jump(WorldKit.ToWorld(x, y), 16f);
                 for (int f = 0; f < 20; f++) yield return null;
                 yield return Click(Scr(x, y));
                 Check($"a click on a {label} opens its card in a film", hud.CardOpen && hud.CardShownId == id, $"{kind} {id} at ({x:0}, {y:0}): card {(hud.CardOpen ? "open" : "shut")} on {hud.CardShownId}");
+                for (int f = 0; f < 10; f++) yield return null;
+                string words = CardWords();
+                Debug.Log($"parade {scene}: {kind} card at tick {Cur.Tick}: {words}");
+                if (label == "tower")
+                {
+                    string rate = ValueOf(words, "Shots a minute"), range = ValueOf(words, "Range");
+                    Check("a film's tower card shows its shots a minute and range", HasNumber(rate) && HasNumber(range), $"{kind} idle {Cur.BuildingIdle[i]}: shots a minute \"{rate ?? "none"}\", range \"{range ?? "none"}\"");
+                }
+                else
+                {
+                    bool made = false; foreach (var part in words.Split('|')) if (part.Contains("minute") && HasNumber(part)) made = true;
+                    Check("a film's lumber camp card shows what it makes a minute", made, $"{kind}: {words}");
+                }
                 Photo(System.IO.Path.Combine(dir, $"{(label == "tower" ? "1" : "2")}-card-{kind}.png"));
                 yield return new WaitForEndOfFrame();
                 hud.ScriptedInput = null;

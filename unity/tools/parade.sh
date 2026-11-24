@@ -17,7 +17,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero|dusk) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units|guided|gatestep|towerstep|menuquiet|pausequiet|play|replay|nightframe|film|filmclick|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided|gatestep|towerstep|menuquiet|pausequiet|play|replay|nightframe|film|filmclick|filmshape|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
     shots|cliffmelee|arrowcliff|hallcorners) echo maps/test-cliff-ramp ;;
     cliffwall|watchbuilds|perfreplay|perfresume|closeshots|perfswitches|perfquick|lookshots|saveplay|savenight6|groupshake|duskglow) echo maps/valley ;;
     fire) echo maps/test-walled-ring ;;

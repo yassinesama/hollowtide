@@ -585,6 +585,25 @@ namespace Hollowtide.Headless
                 if (bridges == 0 || arrived == 0) return $"the scene is wrong: {bridges} bridge tiles, {arrived} planks in the pile";
                 return seen.Entered.Count == 0 ? null : $"{string.Join(" ", seen.Entered)} counted, first {seen.First}, while {arrived} planks reached the pile and {PlanBot.WrongRoutes(sim).Count} wrong routes stand";
             }),
+            // Round 90: front volleys stood empty for days, wrecked and rebuilt in turns; each wreck started the red watch's clock again. A tower with no line
+            // that is wrecked and put back while it counts is taken down in the time one that only stands would be.
+            ("optimise red-watch-a-wreck-is-no-fresh-start", set =>
+            {
+                var scene = Scene.Start(400); var sim = scene.Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 25, Allow = new HashSet<string> { "arrow_tower" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 1 ? 2 : c == "need:rebuild" ? 1 : 0 });
+                bool cut = false; int cutAt = 0, wrecks = 0, gone = -1; int tower = 0;
+                for (int t = 0; t < 178 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    var fresh = New(sim, "arrow_tower", StartTower);
+                    if (!cut && fresh.Count > 0) { cut = true; cutAt = t; tower = fresh[0].id; foreach (var c in Standing(sim, "lumber_camp").ToList()) sim.Apply(new Remove(c.id)); for (int p = 0; p < sim.World.BeltPieces.High; p++) if (sim.World.BeltPieces.IsAlive(p)) sim.Apply(new Remove(sim.World.BeltPieces.items[p].Id)); }
+                    // every 30 s a blow wrecks it, the bot puts it back
+                    if (cut && (t - cutAt) % (30 * SimTime.TicksPerSecond) == 15 * SimTime.TicksPerSecond && t > cutAt && sim.World.Buildings.TryResolve(tower, out int x) && !sim.World.Buildings.items[x].Wrecked) { sim.World.Buildings.items[x].Hp = 0; wrecks++; }
+                    if (cut && gone < 0 && !sim.World.Buildings.TryResolve(tower, out _)) gone = t - cutAt;
+                }
+                if (!cut || wrecks < 2) return $"the scene is wrong: cut {cut}, {wrecks} blows";
+                return gone >= 0 ? null : $"the red tower still stands after {wrecks} wrecks and rebuilds; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[red]") || l.StartsWith("[rebuild]")).TakeLast(4));
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

@@ -167,7 +167,7 @@ namespace Hollowtide.Headless
         /// line to a tower, a maker joined to a line or the fire). Red for RedSeconds more: taken down by day, with a line saying the kind, the
         /// place, the seconds and the reason. A paused building is amber, a frame has no light, the map's own buildings and the fire are never in it.
         /// </summary>
-        readonly Dictionary<int, (long since, bool cured)> red = new Dictionary<int, (long, bool)>();
+        readonly Dictionary<int, (long ticks, long seen, bool cured)> red = new Dictionary<int, (long, long, bool)>();
         int redNow;
         void RedWatch()
         {
@@ -177,16 +177,21 @@ namespace Hollowtide.Headless
             {
                 if (!ids.TryGetValue(key, out int id) || !St.Buildings.TryResolve(id, out int s)) continue;
                 var b = St.Buildings.Items[s];
-                if (b.Wrecked || b.Rising || sim.World.LightOfId(id, out var why) != BuildingLight.Red) { red.Remove(id); continue; }
+                // its red time is added up: a wreck, a rebuild and the game's grace after it hold the clock, only a tower or maker that is lit starts it
+                // over (round 90: front volleys wrecked and put back for days, empty; test red-watch-a-wreck-is-no-fresh-start)
+                var light = sim.World.LightOfId(id, out var why);
+                if (b.Wrecked || b.Rising || (light == BuildingLight.None && why == LightReason.Grace)) { if (red.TryGetValue(id, out var held)) red[id] = (held.ticks, sim.TickCount, held.cured); continue; }
+                if (light != BuildingLight.Red) { red.Remove(id); continue; }
                 redNow++;
                 // a maker with no input waits: by night and at dusk the towers take the wood first, so only its day seconds count (test red-watch-leaves-a-mill-dry-by-night)
                 // and while a tower of its line is short of a full store (round 83 centre, day 4: seven of nine filled until 940 s, the sawmill worked from 970)
                 bool waits = !St.IsTower(b) && why == LightReason.NoInput;
                 if (waits && (St.Clock.Phase != Phase.Day || LinesOf(sim).Any(l => l.Towers.Any(t => !Full(t)) && l.Cells.Any(c => Vec2.Dist(sim.World.Grid.CellCentre(c), b.Pos) <= 9)))) { red.Remove(id); continue; }
-                if (!red.TryGetValue(id, out var r)) { red[id] = (sim.TickCount, false); continue; }
-                int sec = (int)((sim.TickCount - r.since) / SimTime.TicksPerSecond);
+                if (!red.TryGetValue(id, out var r)) { red[id] = (0, sim.TickCount, false); continue; }
+                r = (r.ticks + sim.TickCount - r.seen, sim.TickCount, r.cured); red[id] = r;
+                int sec = (int)(r.ticks / SimTime.TicksPerSecond);
                 if (sec < plan.RedSeconds) continue;
-                if (!r.cured) { if (waits) Did("red", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}) red {plan.RedSeconds} s, no wood reaching it: a belt out is no cure"); else RedCure(id, b); red[id] = (r.since, true); continue; }
+                if (!r.cured) { if (waits) Did("red", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}) red {plan.RedSeconds} s, no wood reaching it: a belt out is no cure"); else RedCure(id, b); red[id] = (r.ticks, r.seen, true); continue; }
                 if (sec < 2 * plan.RedSeconds || St.Clock.Phase != Phase.Day) continue;
                 string what = $"red {sec} s: {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}), {(WrongItemBefore(sim, id) is int wrong && wrong >= 0 ? $"wrong item on its branch ({T.Items[wrong]})" : RedWhy(why))}";
                 if (!sim.Apply(new Remove(id)).Ok) continue;

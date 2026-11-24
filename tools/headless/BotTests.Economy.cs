@@ -13,6 +13,7 @@ namespace Hollowtide.Headless
     /// </summary>
     public static partial class BotTests
     {
+        static string Stall(Sim sim, string kind) => string.Join(" ", Standing(sim, kind).Select(x => sim.World.Buildings.TryResolve(x.id, out int s) ? $"({x.at.x:0.#},{x.at.y:0.#}) {sim.World.Buildings.items[s].Stall} out {sim.World.Buildings.items[s].OutWayCount}" : "?"));
         static readonly (string Name, Func<ContentSet, string?> Run)[] EconomyTests =
         {
             // Concept learner, 23 Nov, fault B: a camp 11 m from the road south of the wall while a safe grove was free.
@@ -654,6 +655,124 @@ namespace Hollowtide.Headless
                 if (plain.leaked < 15) return $"a plain junction beside the fire leaked {plain.leaked:0} (pile {plain.pile}) while its branch's tower was empty: {plain.first}";
                 if (fed.leaked > 5) return $"an overflow facing the branch is counted: {fed.leaked:0} (pile {fed.pile}), {fed.first}";
                 return full.leaked == 0 ? null : $"counted {full.leaked:0} while the tower was full";
+            }),
+            // The first stone chain (design, 24 Nov): on the abbey at fire level 2, one mine and one mason with straight belts, planned whole, blocks reach
+            // the pile; a belt leg is straight, every piece where the plan has it.
+            ("economy first-stone-chain-brings-blocks", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 600, ["plank"] = 60 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2));
+                for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                int block = sim.Content.Tables.Items.Find("block"); var root = PlanBot.PlanChain(sim, block, 1);
+                string why = ""; var last = PlanBot.LayoutStep.Waiting; int pile0 = sim.State.PileByItem[sim.State.ItemIndex("block")];
+                for (int t = 0; t < 120 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) last = bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why); if (last == PlanBot.LayoutStep.Refused) return "refused: " + why + " (" + bot.LastChainWhy + ")"; sim.Tick(); }
+                if (last != PlanBot.LayoutStep.Done) return $"not done: {last} {why}";
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                int blocks = sim.State.PileByItem[sim.State.ItemIndex("block")] - pile0;
+                if (Standing(sim, "mine").Count() != 1 || Standing(sim, "mason").Count() != 1) return $"{Standing(sim, "mine").Count()} mines, {Standing(sim, "mason").Count()} masons";
+                string ls = string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).Select(l => l.Substring(0, Math.Min(110, l.Length))));
+                if (blocks < 8) return $"{blocks} blocks in 150 s: mine {Stall(sim, "mine")}, mason {Stall(sim, "mason")}; {ls}";
+                return null;
+            }),
+            // Guard, round 90: by day 3 every free way to the fire is closed by the bot's own belts and the chain found none in 16 games. It joins a belt that
+            // leads only to the fire, from the side; blocks still reach the pile, and the belt's own goods too.
+            ("economy stone-chain-joins-a-base-belt", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 900, ["plank"] = 60 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2));
+                // a camp to the fire from the east, its belt rings the fire's east and south side
+                var ring = new PlaceBelt(new List<Vec2> { new Vec2(8.5f, 12.5f), new Vec2(8.5f, -3.5f), new Vec2(3.5f, -3.5f) });
+                var r = sim.Apply(ring); string rr = r.Reason ?? "ok";
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var root = PlanBot.PlanChain(sim, sim.Content.Tables.Items.Find("block"), 1); string why = ""; var last = PlanBot.LayoutStep.Waiting; int at = sim.State.PileByItem[sim.State.ItemIndex("block")];
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) last = bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why); sim.Tick(); if (last == PlanBot.LayoutStep.Refused) return $"refused: {why} ({bot.LastChainWhy}), ring {rr}"; }
+                if (last != PlanBot.LayoutStep.Done) return $"not done: {last} {why}, ring {rr}";
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                int blocks = sim.State.PileByItem[sim.State.ItemIndex("block")] - at;
+                return blocks >= 8 ? null : $"{blocks} blocks in 150 s; mine {Stall(sim, "mine")} mason {Stall(sim, "mason")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).Select(l => l.Substring(0, Math.Min(100, l.Length))));
+            }),
+            // Guard, round 90, 5 games of 8: the mason was "blocked" for a moment after the trees for it began to fall, the plan was dropped and a lone mine
+            // stood. Something in the way for 12 s after the mine lies: the chain waits for it and is laid whole.
+            ("economy stone-chain-waits-for-a-blocked-piece", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 900, ["plank"] = 60 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2)); for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var root = PlanBot.PlanChain(sim, sim.Content.Tables.Items.Find("block"), 1); string why = ""; var last = PlanBot.LayoutStep.Waiting; int blocker = 0, until = 0; bool refused = false;
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++)
+                {
+                    bot.Step();
+                    if (t % 20 == 0) last = bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why);
+                    if (last == PlanBot.LayoutStep.Refused) refused = true;
+                    // once the mine is ordered something is put where the mason goes, for 12 s
+                    if (blocker == 0 && bot.Log.Any(l => l.Contains("lays mine")) && bot.ChainPieceAt("mason") is Vec2 m) { var r = sim.Apply(new PlaceBuilding("palisade", m, 0)); r = r.Ok ? r : sim.Apply(new PlaceBuilding("arrow_tower", m + new Vec2(0.5f, 0.5f), 0)); blocker = r.Id == 0 ? -1 : r.Id; until = t + 12 * SimTime.TicksPerSecond; }
+                    if (blocker > 0 && t == until) { sim.Apply(new Remove(blocker)); blocker = -2; }
+                    sim.Tick();
+                }
+                if (blocker != -2 && blocker != 0) return $"the scene is wrong: nothing could be put on the mason's ground ({blocker})";
+                if (blocker == 0) return "the scene is wrong: the mine was never ordered";
+                if (Standing(sim, "mine").Count() != 1) return $"{Standing(sim, "mine").Count()} mines at {At(Standing(sim, "mine"))}, one wanted";
+                return last == PlanBot.LayoutStep.Done ? null : $"{(refused ? "refused" : "not done")}: {last} {why}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).Select(l => l.Substring(0, Math.Min(80, l.Length))));
+            }),
+            // Round 90, 5 games of 8: a tree stood on the mason's ground that the plan did not list (how it came is not known), and the chain stopped on it for
+            // good. A tree on its ground no camp needs is felled whether the plan listed it or not (here the plan's list is emptied).
+            ("economy stone-chain-fells-an-unlisted-tree", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 900, ["plank"] = 60 };
+                // the near quarries to the east are taken away, so the chain goes to one among trees
+                var nodes = (JArray)mj["nodes"]!; foreach (var n in nodes.Where(n => (string)n["kind"]! == "quarry" && (float)n["pos"]![0]! > 15 && (float)n["pos"]![1]! < 20 && (float)n["pos"]![1]! != 9f).ToList()) n.Remove();
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); var w = sim.World;
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2)); for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var root = PlanBot.PlanChain(sim, sim.Content.Tables.Items.Find("block"), 1);
+                if (bot.ChainRoom(root, PlanBot.ChainEnd.Pile) == 0) return "no plan: " + bot.LastChainWhy;
+                var at = bot.ChainPieceAt("mason"); bot.ChainForgetTrees();
+                int inWay = at is Vec2 m ? sim.PlacementBlockers(sim.Content.Tables.FindBuilding("mason"), m).Count(b => b.Kind == "tree") : 0;
+                if (inWay == 0) return $"the scene is wrong: no tree on the mason's ground {at}";
+                string why = ""; var last = PlanBot.LayoutStep.Waiting;
+                for (int t = 0; t < 150 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) last = bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why); sim.Tick(); }
+                if (Standing(sim, "mine").Count() != 1) return $"{Standing(sim, "mine").Count()} mines at {At(Standing(sim, "mine"))}, one wanted; {why}";
+                return last == PlanBot.LayoutStep.Done ? null : $"{last}: {why}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).Select(l => l.Substring(0, Math.Min(80, l.Length))));
+            }),
+            // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
+            // piece; short of planks it says so and waits; barred kinds, no.
+            ("need:stone offered-when-it-can-and-laid-to-its-end", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                (Sim sim, PlanBot bot, int before, int at2) Run(int planks, int level, bool allow)
+                {
+                    var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 400, ["plank"] = planks };
+                    var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string>(allow ? new[] { "lumber_camp", "arrow_tower", "mine", "mason" } : new[] { "lumber_camp", "arrow_tower" }), Scorer = (b, c) => c == "need:stone" && Acts(b, c) < 1 ? 5 : 0 });
+                    bot.Live = SenseRules.LiveRifts(sim, dir);
+                    for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    int before = bot.SpotsLeft("need:stone"); if (level > 1) sim.Apply(new DebugSetCoreLevel(level));
+                    for (int t = 0; t < 12 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    int at2 = Acts(bot, "need:stone");
+                    for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    return (sim, bot, before, at2);
+                }
+                string Said(PlanBot b) => string.Join("; ", b.Skipped.Where(l => l.Contains("need:stone")).TakeLast(3)) + " | " + string.Join("; ", b.Log.Where(l => l.StartsWith("[need:stone]")).TakeLast(2));
+                var go = Run(60, 2, true);
+                if (go.before != 0) return $"offered at fire level 1: {go.before}";
+                if (!Standing(go.sim, "mine").Any() || !Standing(go.sim, "mason").Any()) return "no chain at level 2: " + Said(go.bot);
+                if (!go.bot.Facts().Any(f => f.Name == "need:stone" && f.Value == 1)) return "the chain is not done: " + Said(go.bot);
+                var poor = Run(4, 2, true);
+                if (Standing(poor.sim, "mine").Any() || !Said(poor.bot).Contains("not_enough_plank")) return "with 4 planks: " + Said(poor.bot);
+                return Run(60, 2, false) is var barred && Acts(barred.bot, "need:stone") == 0 && barred.bot.SpotsLeft("need:stone") == 0 ? null : "offered with the kinds barred";
             }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.

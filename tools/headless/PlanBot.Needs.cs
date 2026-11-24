@@ -29,6 +29,7 @@ namespace Hollowtide.Headless
             ("need:grow", "grows the fire with spare wood"),
             ("need:upgrade", "puts towers up a step that adds damage, with goods left over"),
             ("need:reinforce", "puts what stands on the road (walls, towers) to a stronger material, with goods left over: what burns first"),
+            ("need:stone", "a stone chain to the pile: a mine on a safe quarry, a mason, straight belts to the fire, planned whole before the first piece (the fire's level opens it)"),
         };
         /// <summary>The needs the learner scores (the storehouse, or any excluded kind, is never built by their scripts).</summary>
         public static List<(string Name, string What)> NeedsOf(Tables T, ICollection<string>? exclude = null) => Needs.ToList();
@@ -72,6 +73,7 @@ namespace Hollowtide.Headless
                     case "need:walls": Run(need, () => WallNeed(need)); break;
                     case "need:planks": Run(need, () => PlanksNeed(need)); break;
                     case "need:reinforce": Run(need, () => ReinforceNeed(need)); break;
+                    case "need:stone": Run(need, () => StoneNeed(need)); break;
                     default: continue;   // repair, rebuild, grow, upgrade: their concepts run in the loop
                 }
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]"))) return;
@@ -123,6 +125,7 @@ namespace Hollowtide.Headless
                 "need:grow" => GrowRoom(),
                 "need:upgrade" => UpgradeRoom(),
                 "need:reinforce" => ReinforceRoom(),
+                "need:stone" => StoneRoom(),
                 _ => 1,
             };
             return availCache[need] = n;

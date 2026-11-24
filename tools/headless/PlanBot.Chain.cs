@@ -62,6 +62,236 @@ namespace Hollowtide.Headless
             return best;
             void Keep(ChainNode n) { if (best == null || n.All().Sum(x => x.Count) < best.All().Sum(x => x.Count)) best = n; }
         }
+        public enum ChainEnd { Pile, Street }
+        /// <summary>A chain as it lies on the ground: the try, and the owner its ground is reserved under.</summary>
+        int chainRefusedAt = -1; LayoutTry? chainTry; Vec2? chainJoin; string chainWhy = ""; int chainTriedAt = -1; bool chainDone;
+        public string LastChainWhy => chainWhy;
+        /// <summary>For a test: the plan lists no tree.</summary>
+        public void ChainForgetTrees() => chainTry?.Trees.Clear();
+        /// <summary>Where the plan has the first building of this kind (for a test).</summary>
+        public Vec2? ChainPieceAt(string kind) => chainTry?.Pieces.Where(p => p.What == PieceWhat.Building && p.Kind == kind).Select(p => (Vec2?)p.At).FirstOrDefault();
+
+        /// <summary>
+        /// A first chain of one extractor and one refiner to the pile (more makers and the street's end come in later landings): the extractor on
+        /// the ground that holds the refiner's input, two tiles of belt, the refiner with its out side the way the belt goes on, then straight legs to
+        /// the fire's edge. Every piece is checked before the first is laid (TryLayout); the shortest way over all grounds, turns and mirrors.
+        /// </summary>
+        LayoutTry? PlanFirstChain(ChainNode root, string owner)
+        {
+            if (root.Recipe < 0 || root.Inputs.Count != 1 || root.Inputs[0].Recipe >= 0) { chainWhy = "only one extractor and one refiner so far"; return null; }
+            var leaf = root.Inputs[0]; var mk = T.Buildings[leaf.Kind]; var rk = T.Buildings[root.Kind]; var w = sim.World; var grid = w.Grid;
+            if (Barred(mk.Name) || Barred(rk.Name)) { chainWhy = "barred"; return null; }
+            float mh = mk.Size / 2, rh = rk.Size / 2; var fire = St.Hearthfire.Pos; var safe = SafeGrid();
+            // drawn running east: the extractor's centre at the origin, the belt on the half tile row just above its middle, the refiner behind two tiles
+            float row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
+            var lane = new List<LayoutPiece>
+            {
+                LayoutPiece.Building(mk.Name, new Vec2(0, 0)),
+                LayoutPiece.Building(rk.Name, new Vec2(mh + 2 + rh, row), 270),          // its out side east, its back side (in) west
+                LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)),
+                LayoutPiece.Belt(new Vec2(mh + 2 + 2 * rh + 0.5f, row), new Vec2(mh + 2 + 2 * rh + 1.5f, row)),
+            };
+            var heads = new List<Vec2>();
+            for (int i = 0; i < St.Nodes.High; i++)
+                if (St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind) && safe.Contains(((int)Math.Round(St.Nodes.Items[i].Pos.x), (int)Math.Round(St.Nodes.Items[i].Pos.y)))) heads.Add(St.Nodes.Items[i].Pos);
+            if (heads.Count == 0) { chainWhy = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
+            var ends = FireEdge().Concat(BaseJoins()).ToList();
+            chainJoin = null; LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "";
+            foreach (var head in heads.OrderBy(h => Vec2.Dist(h, fire)).Take(8))
+                for (int turn = 0; turn < 8; turn++)
+                {
+                    var first = TryLayout(lane, head, turn & 3, turn >= 4, owner);
+                    if (!first.Ok) { refusal = $"{first.Refused[0].piece}: {first.Refused[0].why}"; continue; }
+                    var outLeg = first.Pieces[3];
+                    foreach (var (beside, away, junction) in ends.OrderBy(e => Vec2.Dist(e.beside, outLeg.To)).Take(6))
+                    {
+                        float straight = Math.Abs(beside.x - outLeg.To.x) + Math.Abs(beside.y - outLeg.To.y);
+                        if (straight >= bestLen) continue;
+                        // the last tile before the fire's edge runs into it, so the way ends one tile out and goes on straight
+                        var corners = BeltWay(outLeg.To, beside + away, new HashSet<int>(first.Cells), 45, owner);
+                        if (corners == null) { refusal = "no way for the belt to the fire"; continue; }
+                        corners.Add(beside);
+                        var legs = LegsOf(corners);
+                        if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
+                        float len = 0; foreach (var l in legs) len += Vec2.Dist(l.At, l.To) + 1;
+                        if (len >= bestLen) continue;
+                        var all = first.Pieces.Concat(legs).ToList();
+                        var t = TryLayout(all, new Vec2(0, 0), 0, false, owner);
+                        if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
+                        best = t; bestLen = len; chainJoin = junction;
+                    }
+                }
+            chainWhy = best == null ? (refusal == "" ? "no place" : refusal) : "";
+            return best;
+        }
+        /// <summary>
+        /// The free tiles beside a belt that carries goods to the fire and past no tower and no refiner (so no block stops in a sawmill's junction), each
+        /// with the way out from it and the belt's own tile, where a junction goes (a belt end does not join another belt's side by itself): his "merge them".
+        /// </summary>
+        List<(Vec2 beside, Vec2 away, Vec2? junction)> BaseJoins()
+        {
+            var w = sim.World; var grid = w.Grid; var list = new List<(Vec2, Vec2, Vec2?)>(); var known = new Dictionary<int, bool>();
+            for (int s = 0; s < w.BeltPieces.High; s++)
+            {
+                if (!w.BeltPieces.IsAlive(s)) continue;
+                // a straight tile with no junction near: a junction on a corner or beside another cuts or doubles the split
+                var b = w.BeltPieces.items[s]; if (w.Pinned(b.Cell) || w.BeltOn(b.Cell) != s || b.In != World.Opposite(b.Out) || w.TouchesJunction(b.Cell)) continue;
+                for (int side = 0; side < 4; side++)
+                {
+                    if (side == b.Out || side == b.In) continue;                       // a side join only: never head on, never from behind into another's end
+                    int z = w.Neighbour(b.Cell, side); if (z < 0 || !w.TileEmpty(z) || w.TouchesJunction(z)) continue;
+                    int away = w.Neighbour(z, side); if (away < 0 || !w.TileEmpty(away)) continue;
+                    if (!known.TryGetValue(s, out bool ok)) known[s] = ok = OnlyFireAfter(b.Cell, s);
+                    if (!ok) continue;
+                    var j = sim.Check(new PlaceBuilding(CommandLog.Junction, grid.CellCentre(b.Cell), 0));
+                    if (j.Ok || j.Reason == Reasons.WalkToBuild || (j.Reason ?? "").StartsWith("not_enough")) list.Add((grid.CellCentre(z), grid.CellCentre(away) - grid.CellCentre(z), grid.CellCentre(b.Cell)));
+                }
+            }
+            return list;
+        }
+        /// <summary>Goods on this belt piece reach the fire, and no tower or refiner is on the way, by the rules' own pieces (a crossed tile: the one ridden).</summary>
+        bool OnlyFireAfter(int cell, int piece)
+        {
+            var w = sim.World; bool fire = false, other = false; var seen = new HashSet<(int, int)>(); var queue = new Queue<(int c, int p)>();
+            seen.Add((cell, piece)); queue.Enqueue((cell, piece));
+            void Go(int n, int back)
+            {
+                if (n < 0) return;
+                int bo = w.BuildingOn(n);
+                if (bo >= 0)
+                {
+                    var b = w.Buildings.items[bo]; var role = T.Buildings[b.Kind].Role;
+                    if (b.Id == St.Hearthfire.Id) fire = true;
+                    else if (role == BuildingRole.Merge) { if (b.Wrecked || b.Rising) other = true; else if (seen.Add((n, -1))) queue.Enqueue((n, -1)); }
+                    else other = true;
+                    return;
+                }
+                if (w.BeltOn(n) < 0 && w.BridgeOn(n) < 0) return;
+                int p = w.PieceTouching(n, back);
+                if (p < 0 || w.BeltPieces.items[p].Out == back || (w.BeltPieces.items[p].In != back && !w.BeltJoins(n, back))) return;
+                if (seen.Add((n, p))) queue.Enqueue((n, p));
+            }
+            while (queue.Count > 0 && seen.Count < 600 && !other)
+            {
+                var (c, p) = queue.Dequeue();
+                if (p < 0) { for (int d = 0; d < 4; d++) Go(w.Neighbour(c, d), World.Opposite(d)); continue; }
+                int o = w.BeltPieces.items[p].Out; Go(w.Neighbour(c, o), World.Opposite(o));
+            }
+            return fire && !other;
+        }
+        /// <summary>The free tiles along the fire's edge, each with the way out from it.</summary>
+        List<(Vec2 beside, Vec2 away, Vec2? junction)> FireEdge()
+        {
+            var w = sim.World; var grid = w.Grid; var list = new List<(Vec2, Vec2, Vec2?)>(); var fire = St.Hearthfire;
+            for (int x = -8; x <= 8; x++)
+                for (int y = -8; y <= 8; y++)
+                {
+                    var c = grid.CellCentre(grid.CellOf(fire.Pos + new Vec2(x, y))); int cell = grid.CellOf(c);
+                    if (!w.TileEmpty(cell)) continue;
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int n = w.Neighbour(cell, side); if (n < 0) continue;
+                        if (w.BuildingOn(n) < 0 || w.Buildings.items[w.BuildingOn(n)].Id != fire.Id) continue;
+                        int away = w.Neighbour(cell, World.Opposite(side)); if (away < 0 || !w.TileEmpty(away)) continue;
+                        list.Add((c, grid.CellCentre(away) - c, null));
+                    }
+                }
+            return list;
+        }
+        /// <summary>Straight legs for these corners: each leg ends on the tile before the next corner, the next one starts on it; null when one is a single tile.</summary>
+        static List<LayoutPiece>? LegsOf(List<Vec2> corners)
+        {
+            var legs = new List<LayoutPiece>(); var tiles = new List<Vec2>();
+            for (int i = 0; i + 1 < corners.Count; i++)
+            {
+                var d = corners[i + 1] - corners[i]; float len = Vec2.Dist(corners[i], corners[i + 1]); if (len < 0.5f) continue;
+                var u = new Vec2(d.x / len, d.y / len);
+                var end = i + 2 < corners.Count ? corners[i + 1] - u : corners[i + 1];
+                if (Vec2.Dist(corners[i], end) < 0.5f) return null;
+                legs.Add(LayoutPiece.Belt(corners[i], end));
+            }
+            return legs;
+        }
+
+        /// <summary>The stone chain the brain asks: blocks to the pile, as the rows make them, one mine and one mason first.</summary>
+        ChainNode? StoneChain() => PlanChain(sim, T.Items.Find("block"), 1, k => !Barred(T.Buildings[k].Name));
+        bool ChainStands() => chainTry != null && chainDone;
+
+        /// <summary>need:stone can start now: by day, 45 s or more before the night, its kinds allowed and open at this fire level, ground for it, the pile pays the first chain's buildings.</summary>
+        int StoneRoom()
+        {
+            if (chainDone || (chainTry != null && chainTry.Next > 0)) return 0;   // it stands or is being laid to its end
+            if (St.Clock.Phase != Phase.Day || SecondsToNight() < 45) return 0;
+            var root = StoneChain();
+            if (root == null) return 0;
+            // the rules' own word on the level: locked kinds are no plan yet, and nothing is planned for them
+            foreach (var n in root.All()) if (St.Hearthfire.Level < T.Buildings[n.Kind].Level) { Blocked("need:stone", $"{Words(T.Buildings[n.Kind].Name)} opens at fire level {T.Buildings[n.Kind].Level}"); return 0; }
+            if (ChainRoom(root, ChainEnd.Pile) == 0) { Blocked("need:stone", chainWhy); return 0; }
+            foreach (var it in chainTry!.Price)
+            {
+                float have = St.PileByItem[it.Key];
+                if (have >= it.Value) continue;
+                Blocked("need:stone", $"not_enough_{T.Items[it.Key]} ({have:0} of {it.Value:0})"); return 0;
+            }
+            return 1;
+        }
+        void StoneNeed(string need) { var step = LayChain(need, StoneChain(), ChainEnd.Pile, out var why); if (step != LayoutStep.Laid && step != LayoutStep.Done) Blocked(need, why); }
+        /// <summary>A chain begun is laid to its end, by day and dusk, whatever the scores say now: half a chain brings nothing.</summary>
+        void StoneOn()
+        {
+            if (chainTry == null || chainDone || chainTry.Next == 0 || St.Clock.Phase == Phase.Night) return;
+            Run("need:stone", () => StoneNeed("need:stone"));
+        }
+
+        /// <summary>How many of the root's makers a plan finds ground for now (0 none, why in LastChainWhy; 1 the first chain). Lays nothing. Kept 10 s.</summary>
+        public int ChainRoom(ChainNode? root, ChainEnd to)
+        {
+            if (root == null) { chainWhy = "no row makes it or no ground of this map holds it"; return 0; }
+            if (to != ChainEnd.Pile) { chainWhy = "only the pile so far"; return 0; }
+            if (chainDone) { chainWhy = "the chain stands"; return 0; }
+            if (chainTry != null) return 1;
+            if (chainTriedAt >= 0 && sim.TickCount - chainTriedAt < 10 * SimTime.TicksPerSecond) return 0;
+            chainTriedAt = sim.TickCount;
+            chainTry = PlanFirstChain(root, "need:stone");
+            if (chainTry == null) return 0;
+            Reserve("need:stone", chainTry); chainOrdered.Clear();
+            foreach (var p in chainTry.Pieces.Where(p => p.What == PieceWhat.Building)) chainOrdered.Add(T.FindBuilding(p.Kind));
+            return 1;
+        }
+        /// <summary>One piece of the chain laid (LayoutStep: Laid, Waiting with why, Done, Refused: the plan is dropped and made again).</summary>
+        public LayoutStep LayChain(string need, ChainNode? root, ChainEnd to, out string why)
+        {
+            if (ChainRoom(root, to) == 0 || chainTry == null) { why = chainWhy; return LayoutStep.Refused; }
+            // all its pieces lie: the junction on the base belt last, then goods run on
+            if (chainTry.Next >= chainTry.Pieces.Count && chainJoin is Vec2 join)
+            {
+                var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, join, 0));
+                if (!j.Ok) { why = "the junction on the base belt: " + j.Reason; return (j.Reason ?? "").StartsWith("not_enough") || j.Reason == Reasons.WalkToBuild ? LayoutStep.Waiting : LayoutStep.Refused; }
+                Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a junction at ({join.x:0.#},{join.y:0.#}) takes the chain onto the base belt");
+                chainJoin = null; why = ""; return LayoutStep.Laid;
+            }
+            // a tree that was cut bare when the chain was planned may have grown back on its ground since: felled too when no camp needs it
+            for (int i = chainTry.Next; i < chainTry.Pieces.Count; i++)
+            {
+                var p = chainTry.Pieces[i]; var trees = new List<Blocker>();
+                if (p.What == PieceWhat.Building) trees.AddRange(sim.PlacementBlockers(T.FindBuilding(p.Kind), p.At)); else if (p.What == PieceWhat.Belt) sim.World.LineBlockers(p.At, p.To, false, 0, 0, trees);
+                foreach (var b in trees) if (b.Kind == "tree" && !chainTry.Trees.Contains(b.Id) && MayFell(b.At)) chainTry.Trees.Add(b.Id);
+            }
+            var step = LayNext(chainTry, need, out why);
+            if (step == LayoutStep.Laid) { var p = chainTry.Pieces[chainTry.Next - 1]; if (p.What == PieceWhat.Building) chainOrdered.Remove(T.FindBuilding(p.Kind)); }
+            if (step == LayoutStep.Done) { chainDone = true; chainOrdered.Clear(); }
+            if (step == LayoutStep.Laid) chainRefusedAt = -1;
+            // a refusal once something lies waits: a tree still falling or a unit passing reads "blocked" for a moment (round 90: a lone mine was left)
+            if (step == LayoutStep.Refused && chainTry.Next > 0)
+            {
+                if (chainRefusedAt < 0) chainRefusedAt = sim.TickCount;
+                if (sim.TickCount - chainRefusedAt < 60 * SimTime.TicksPerSecond) return LayoutStep.Waiting;
+            }
+            // the ground changed: the plan is dropped and made again (what was laid stays, the red watch sees to a maker with no way out)
+            if (step == LayoutStep.Refused) { chainRefusedAt = -1; Release("need:stone"); chainTry = null; chainOrdered.Clear(); chainTriedAt = sim.TickCount; }
+            return step;
+        }
+
         /// <summary>The makers need:stone has ordered and not yet paid for (none until the layout planner's LayChain exists).</summary>
         readonly List<int> chainOrdered = new List<int>();
         /// <summary>What the ordered makers of the stone chain still have to pay of this item: nothing else may spend it (fight's LeftOver asks).</summary>

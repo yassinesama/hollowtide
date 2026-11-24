@@ -65,20 +65,6 @@
    "why": "his order of 24 Nov, 'heal during the day also if hurt': the more life is missing, the more the hero wants the fire. A starting lean for a new choice, set once; training moves it"
   },
   {
-   "need": "need:reinforce",
-   "part": "always",
-   "weight": 0.6,
-   "whenItExists": true,
-   "why": "stone against fire is wanted while the night after's fire is not yet covered: with the lean below this reads plus 0.6 when nothing is covered and minus 0.4 when all is (his 'stone walls and stone steps of towers must appear against fire'; design's yes of 24 Nov)"
-  },
-  {
-   "need": "need:reinforce",
-   "part": "fire:next:share",
-   "weight": -2.0,
-   "whenItExists": true,
-   "why": "the more of the next night's fire is already covered by what stands on the road, the less the need (the share reads 1 when covered or when no fire comes, so the need sleeps on nights without fire)"
-  },
-  {
    "need": "aim:ballista_mast:strongest",
    "part": "always",
    "weight": 0.6,
@@ -112,6 +98,41 @@
    "weight": 1.5,
    "whenItExists": true,
    "why": "his order of 24 Nov, 'First the mines with stone to manufacture blocks': the stone chain starts awake. The script only offers it by day when the pile can pay the whole chain, and with the chain always taken night 7 was held in 7 of 8 different games against 3 to 4 without it (round 90 centre, stage 4; design's lean, 24 Nov). Training moves it"
+  },
+  {
+   "need": "need:reinforce",
+   "part": "always",
+   "weight": -0.3,
+   "whenItExists": true,
+   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
+  },
+  {
+   "need": "need:reinforce",
+   "part": "fire:next:need",
+   "weight": 1.2,
+   "whenItExists": true,
+   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
+  },
+  {
+   "need": "need:reinforce",
+   "part": "fire:tonight:need",
+   "weight": 0.3,
+   "whenItExists": true,
+   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
+  },
+  {
+   "need": "need:reinforce",
+   "part": "fire:next:stone-walls",
+   "weight": -1.0,
+   "whenItExists": true,
+   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
+  },
+  {
+   "need": "need:reinforce",
+   "part": "fire:next:stone-towers",
+   "weight": -1.0,
+   "whenItExists": true,
+   "why": "design's corrected lean of 24 Nov for stone against fire: the need wakes when fire comes the night after (fire:next:need, near 1 once squashed) and sleeps when no fire comes or the road's walls and towers are already in stone; the first lean used fire:next:share, which wooden life keeps at 1, and never woke"
   }
  ],
  "hero": "extra"

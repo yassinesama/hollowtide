@@ -131,7 +131,18 @@ namespace Hollowtide.ConceptLearner
                 before += st.Spread[i] / start[i]; st.Spread[i] = start[i]; done++;
             }
             if (done == 0) { Console.WriteLine("widen: no weight reads such an input: stopped, nothing saved"); return 2; }
-            st.Leans.Add(new JObject { ["id"] = id, ["kind"] = "widening: nudge sizes back to their start, weights untouched", ["atRound"] = st.Generation, ["why"] = w["why"], ["commit"] = w["commit"], ["inputsStartingWith"] = w["inputsStartingWith"], ["choicesStartingWith"] = w["choicesStartingWith"], ["weights"] = done });
+            // a corrected starting lean may ride with the widening (one id, one record): values added to the centre and the best copy
+            var adds = w["weights"] as JArray;
+            if (adds != null)
+                foreach (JObject ad in adds)
+                {
+                    int i = Array.IndexOf(names, (string)ad["weight"]);
+                    if (i < 0) { Console.WriteLine($"widen: no weight named {ad["weight"]}: stopped, nothing saved"); return 2; }
+                    double add = (double)ad["add"];
+                    Console.WriteLine($"  {ad["weight"]}: centre {st.Mean[i]:0.00} to {st.Mean[i] + add:0.00}");
+                    st.Mean[i] += add; if (st.BestW != null) st.BestW[i] += add;
+                }
+            st.Leans.Add(new JObject { ["id"] = id, ["kind"] = "widening: nudge sizes back to their start, weights untouched", ["atRound"] = st.Generation, ["why"] = w["why"], ["commit"] = w["commit"], ["inputsStartingWith"] = w["inputsStartingWith"], ["choicesStartingWith"] = w["choicesStartingWith"], ["weights"] = done, ["added"] = adds });
             st.Save();
             Console.WriteLine($"widening \"{id}\": the nudge size of {done} weights back to its start at round {st.Generation} (it stood at {before / done:0.00} of the start on average)");
             return 0;

@@ -193,7 +193,7 @@ def curve_chart(d):
     xmax = max(xmin + 10, pts[-1]["round"])
     top = max(max(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), 100)
     ymax = (int(top / 100) + 1) * 100
-    low = min(min(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), 0)      # a score can be below zero
+    low = min(min(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), min((p["centre"]["score"] for p in pts if "centre" in p), default=0), 0)      # a score can be below zero
     step = int(max(100, (ymax - low) // 5 // 100 * 100))
     ymin = int(low // step) * step
     X = lambda rnd: L + (W - L - R) * (rnd - xmin) / (xmax - xmin)
@@ -211,6 +211,10 @@ def curve_chart(d):
         if len(have) > 1:
             s += f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in have)}" fill="none" stroke="{colour}" stroke-width="{width}" stroke-linejoin="round"/>'
         s += "".join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="{width + 1.5}" fill="{colour}"/>' for a, b in have)
+    mid = [(X(p["round"]), Y(p["centre"]["score"])) for p in pts if "centre" in p]      # the average brain's score, dashed
+    if mid:
+        s += f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in mid)}" fill="none" stroke="#e6e8eb" stroke-width="2.4" stroke-dasharray="7 5"/>'
+        s += "".join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4" fill="#e6e8eb"/>' for a, b in mid)
     sat = d.get("saturatedAt")
     if sat is not None:
         s += f'<line x1="{X(sat):.1f}" x2="{X(sat):.1f}" y1="{T}" y2="{H - B}" stroke="{ECON}" stroke-width="2" stroke-dasharray="6 5"/><text x="{X(sat) + 6:.1f}" y="{T + 12}" fill="{ECON}" font-size="12">flat from here</text>'
@@ -299,6 +303,31 @@ def nights_table(d):
             + "".join(night_line(p, n, n == top) for n in range(1, top + 1)) + red_rows(p))
 
 
+def centre_chip(p):
+    """The average brain of the training cloud beside the best copy, on the same test games."""
+    c = p["centre"]
+    if "base" not in c:
+        return f'Average brain: {c["score"]:.0f}', html.escape(c.get("same", "")) + ".", "#e6e8eb"
+    held = "; ".join(f'{label.lower()}: still standing after the last night {sum(f >= 99 for f in c["held"][kind])} of {len(c["held"][kind])} (best copy {sum(f >= 99 for f in p["held"][kind])})' for kind, label, _ in KINDS)
+    scores = ", ".join(f'{label.lower()} {c[kind]:.0f} against {p[kind]:.0f}' for kind, label, _ in KINDS)
+    return (f'Average brain {c["score"]:.0f}, best copy {p["score"]:.0f}',
+            "The dashed white line. Each round makes many copies of the brain around one average brain; training moves that average, and everything else here plays the single best copy so far. "
+            f"A wide gap means the best copy is ahead of what the training has really learned. Average against best copy: {scores}. Test games, average brain: {held}.", "#e6e8eb")
+
+
+def terms_rows(p):
+    """The score of the last test point taken apart, one chip per term of reward.json, per kind of game."""
+    names = {t["key"]: t for t in reward.REWARD["terms"]}
+    out = ""
+    for kind, label, _ in KINDS:
+        terms = p.get("terms", {}).get(kind)
+        if terms:
+            items = [(f'{html.escape(names[k]["name"] if k in names else k)} {v:+,.0f}', (reward.short(names[k]) + ". " if k in names else "This term is no longer in the reward list. ") + "Mean points per test game, over all its nights.",
+                      DONE if v > 0 else STOP) for k, v in sorted(terms.items(), key=lambda kv: -abs(kv[1]))]
+            out += f'<p class="sub" style="margin:10px 0 4px">Where the points came from, {label.lower()} ({p[kind]:,.0f}):</p>{chips(items)}'
+    return out
+
+
 RED_UNITS = {"maker-seconds": "idle seconds, camps and sawmills"}
 
 
@@ -339,6 +368,12 @@ def curve_block(path):
         ("Other wave sizes", "The same brain on waves it never trained on, at the last test point: " + (out_sizes or "not measured") + "."),
         ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, started from {rec.get("startedFrom", rec.get("weights", "?"))}, day 1 lasts {rec.get("day1Seconds", "?")} s. The best day for wood: {html.escape(str(rec.get("lostEarningsFrom", "not used in this run")))}. Run it again and you get the same curve.'),
     ]
+    if "centre" in last:
+        info.append(centre_chip(last))
+    said = rec.get("reward", "").split(":")[0]
+    now = reward.REWARD["version"].split(":")[0]
+    if said and said != now:
+        info.append((f"Scored with an older reward: {said}", f"The reward list further down is version {now}, which counts for the next run. Scores under two versions cannot be compared.", STOP))
     camp = last.get("campFirst")
     if camp:
         built = "first thing the bot builds" in camp["rule"]      # his newer rule; older curves ask what it wants most
@@ -361,7 +396,7 @@ def curve_block(path):
         info.insert(0, (f'Stopped at round {stopped["atRound"]}', html.escape(stopped["why"]), STOP))
     result = d.get("result") or ""
     return (f'<div class="wide" style="margin-bottom:12px"><div class="line"><b>{title}</b><span class="lab">{result}</span></div>'
-            f'{curve_chart(d)}{chips(info)}{nights_table(d)}</div>')
+            f'{curve_chart(d)}{chips(info)}{nights_table(d)}{terms_rows(last)}</div>')
 
 
 def curves_section():

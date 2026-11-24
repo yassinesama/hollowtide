@@ -114,9 +114,13 @@ def band_rows(known, plain):
         out += f'<h4 class="fam">{title} <span class="cnt">{len(terms)} terms, the biggest first, those with no cap last</span></h4>'
         for t in terms:
             pop = f'{short(t)}. For example, {html.escape(example(t))}. The exact rule: {html.escape(t["points"])}. When: {html.escape(t["when"])}.' + (f' {html.escape(t["note"])}' if t.get("note") else "")
+            off = ""
+            if t.get("inDrill") is False:
+                off = "<small class=nodrill>not in hero drill</small>"
+                pop += " Not counted in the hero drill."
             chips = links(t["inputs"], "in", FACTS) + links(t["choices"], "ch", SCRIPT)
             name = t["name"][0].upper() + t["name"][1:]
-            out += (f'<div class="term"><b class="most" style="color:{colour}">{at_most(t)}</b>{tip(f"<b>{html.escape(name)}</b>", pop)}'
+            out += (f'<div class="term"><b class="most" style="color:{colour}">{at_most(t)}</b>{tip(f"<b>{html.escape(name)}{off}</b>", pop)}'
                     f'<span class="jns">{chips or "<small>nothing the brain reads or chooses is tied to it</small>"}</span></div>')
     return out
 
@@ -124,7 +128,7 @@ def band_rows(known, plain):
 CSS = f"""
 .coin {{ flex:none; display:inline-block; width:11px; height:11px; border-radius:50%; background:{ECON}; border:2px solid #8a7410; box-sizing:border-box; }}
 .rw {{ display:block; margin-top:5px; }} .pn {{ display:block; font-size:15px; }} .rt {{ display:grid; grid-template-columns:auto auto auto; gap:3px 16px; margin-top:8px; border-top:1px solid #4a525d; padding-top:6px; }} .rt i {{ font-style:normal; color:#8b939d; font-size:12px; }} .rt b {{ white-space:nowrap; }} .term {{ display:grid; grid-template-columns:78px 190px 1fr; gap:4px 12px; align-items:start; border-top:1px solid #2d343d; padding:7px 0; }}
-.term .most {{ font-size:18px; white-space:nowrap; }} .jns {{ display:flex; flex-wrap:wrap; gap:4px; min-width:0; }} .jns small {{ color:#aab2bc; }}
+.term .most {{ font-size:18px; white-space:nowrap; }} .nodrill {{ display:block; font-weight:400; color:#aab2bc; font-size:12px; }} .jns {{ display:flex; flex-wrap:wrap; gap:4px; min-width:0; }} .jns small {{ color:#aab2bc; }}
 .jn {{ font-size:12px; color:#e6e8eb; background:#14171c; border-left:4px solid; border-radius:6px; padding:2px 7px; text-decoration:none; }} a.jn:hover {{ background:#39414c; }}
 .net .tip:target > b {{ background:{ECON}; color:#14171c; border-radius:3px; padding:1px 4px; }} .net .tip {{ scroll-margin-top:45vh; }} .net .pop {{ max-height:60vh; overflow-y:auto; top:100%; box-sizing:border-box; }} 
 .tabs .pop {{ font-size:13px; }} .tip > .pop {{ max-height:70vh; overflow-y:auto; box-sizing:border-box; }}

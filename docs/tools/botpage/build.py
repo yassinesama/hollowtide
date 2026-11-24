@@ -309,7 +309,7 @@ def red_rows(p):
         red = p.get("red", {}).get(kind)
         if not red:
             continue
-        items = [(f'Night {r["night"]}: {r["count"]:g} {RED_UNITS.get(r["unit"], r["unit"])}, {html.escape(r["reason"].split(":")[0])}'
+        items = [(f'Night {r["night"]}: {r["count"]:g} {r["unit"][:-1] if r["count"] == 1 else r["unit"]} {html.escape(r["reason"].split(" (")[0])}'
                   if r["unit"] not in RED_UNITS else f'Night {r["night"]}: {r["count"]:,.0f} {RED_UNITS[r["unit"]]}',
                   html.escape(r["reason"][0].upper() + r["reason"][1:]) + (". Every building's idle seconds added up: 3 camps idle for 24 s each make 72." if r["unit"] in RED_UNITS else ".")
                   + " Read from: " + html.escape(red["from"]) + ".", STOP) for r in red["rows"]]

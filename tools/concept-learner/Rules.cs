@@ -57,13 +57,27 @@ namespace Hollowtide.ConceptLearner
                         }
                         case "economy-ceiling":
                         {
+                            // 24 Nov (design): the rows' price alone (175 wood) is not when stone can be had: a row says the fire's level
+                            // that opens it ("level"), and that level has its own price on the fire's row. So the second is worked out:
+                            // pure economy first pays the fire's level (Level2Second, the same sum the level 2 rule uses, its camps and
+                            // sawmills read from that rule so they are typed once), then earns the gated makers' price.
                             var rows = JObject.Parse(File.ReadAllText(Path.Combine(content, "buildings.json")));
                             var saw = rows["sawmill"]["recipes"][0]; double woodPerPlank = (double)saw["in"]["wood"] / (double)saw["out"]["plank"];
-                            double cost = ((JArray)rule["rows"]).Sum(k => (double)(rows[(string)k]["cost"]["wood"] ?? 0) + woodPerPlank * (double)(rows[(string)k]["cost"]["plank"] ?? 0));
-                            var w = Bench.EcoWood(content);
-                            double start = (double)(JObject.Parse(File.ReadAllText(Path.Combine(content, "maps", Games.Map + ".json")))["startPile"]?["wood"] ?? 0);
-                            measured = $"the move to stone costs {cost:0} wood; pure economy earns {w.day1} on day 1 (plus {start:0} at the start) and {w.day2} on day 2";
-                            ok = w.day1 + start < cost && w.day2 >= 0 && w.day1 + start + w.day2 >= cost;
+                            double Price(string k) => (double)(rows[k]["cost"]["wood"] ?? 0) + woodPerPlank * (double)(rows[k]["cost"]["plank"] ?? 0);
+                            var kinds = ((JArray)rule["rows"]).Select(k => (string)k).ToList();
+                            int gate = kinds.Max(k => (int)(rows[k]["level"] ?? 1));
+                            if (gate > 2) throw new InvalidOperationException($"the rule {rule["id"]} lists a row opened by the fire's level {gate}: the sum here knows the way to level 2 only");
+                            var days = Days(content); double dawn2 = days.day1 + days.dusk + days.night, dusk2 = dawn2 + days.day2;
+                            var level = rules.First(r => (string)r["measure"] == "fire-level-2"); int camps = (int)level["camps"];
+                            double second;
+                            if (gate < 2) { var w = Bench.EcoWood(content); double start = StartWood(content), cost = kinds.Sum(Price); second = w.day1 + start >= cost ? 0 : dawn2; measured = $"no fire level gates these rows; they cost {cost:0} wood, pure economy earns {w.day1} on day 1 (plus {start:0} at the start)"; }
+                            else
+                            {
+                                double atLevel = Level2Second(content, camps, (int)level["sawmills"], 0), after = kinds.Where(k => (int)(rows[k]["level"] ?? 1) == gate).Sum(Price);
+                                second = atLevel + after / (camps * WoodPerCampSecond(content));
+                                measured = $"the fire's level {gate} opens {string.Join(" and ", kinds.Where(k => (int)(rows[k]["level"] ?? 1) == gate))}: pure economy ({camps} camps) has its price at {atLevel:0} s, then earns their {after:0} wood by {second:0} s; day 2 runs from {dawn2:0} to {dusk2:0} s";
+                            }
+                            ok = second >= dawn2 && second <= dusk2;
                             break;
                         }
                         case "fire-level-2":
@@ -134,13 +148,20 @@ namespace Hollowtide.ConceptLearner
         /// trees regrow), then the sawmills, then wood and planks pile up; the second both parts of the fire's level 2 price are there.
         /// spends: wood a balanced player also pays (towers, a wall), taken as soon as it is there after the camps.
         /// </summary>
+        /// <summary>Wood a second one lumber camp sustains (its cutting rate, or what 4 trees regrow if that is less), from the rows.</summary>
+        static double WoodPerCampSecond(string content)
+        {
+            var nodes = JObject.Parse(File.ReadAllText(Path.Combine(content, "nodes.json")));
+            return Math.Min(1.0 / (double)nodes["woods"]["secondsPerItem"], 4 * (double)nodes["woods"]["regrowPerSecond"]);
+        }
+        static double StartWood(string content) => (double)(JObject.Parse(File.ReadAllText(Path.Combine(content, "maps", Games.Map + ".json")))["startPile"]?["wood"] ?? 0);
+
         static double Level2Second(string content, int camps, int sawmills, double spends)
         {
             var rows = JObject.Parse(File.ReadAllText(Path.Combine(content, "buildings.json")));
-            var nodes = JObject.Parse(File.ReadAllText(Path.Combine(content, "nodes.json")));
             var map = JObject.Parse(File.ReadAllText(Path.Combine(content, "maps", Games.Map + ".json")));
             double wood = (double)(map["startPile"]?["wood"] ?? 0), planks = 0;
-            double perCamp = Math.Min(1.0 / (double)nodes["woods"]["secondsPerItem"], 4 * (double)nodes["woods"]["regrowPerSecond"]);
+            double perCamp = WoodPerCampSecond(content);
             double campPrice = (double)rows["lumber_camp"]["cost"]["wood"], millPrice = (double)rows["sawmill"]["cost"]["wood"];
             var recipe = rows["sawmill"]["recipes"][0]; double inWood = (double)recipe["in"]["wood"], outPlank = (double)recipe["out"]["plank"], seconds = (double)recipe["seconds"];
             double needWood = 0, needPlank = 0;

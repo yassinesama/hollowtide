@@ -45,7 +45,7 @@
   "id": "economy-reaches-stone-day-2",
   "date": "2026-11-23",
   "words": "stone can be reached day 2 let's say but if they don't build tower at all.",
-  "way": "BENCH",
+  "way": "ARITHMETIC",
   "measure": "economy-ceiling",
   "rows": [
    "sawmill",
@@ -54,7 +54,7 @@
   ],
   "notBeforeDay": 2,
   "byDay": 2,
-  "what": "only lumber camps, the hero fighting: the wood earned pays the makers of stone (the rows listed, planks priced at the sawmill's rate) during day 2, not during day 1"
+  "what": "from the rows, no game played: the rows listed are opened by a level of the fire (each row's level), so pure economy (the camps and sawmills of the level 2 rule) first pays that level's price, then earns the gated makers' own price (planks at the sawmill's rate): the second it has both falls in day 2, not in day 1"
  },
  {
   "id": "balanced-wood-left",

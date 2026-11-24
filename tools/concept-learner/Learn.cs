@@ -46,6 +46,9 @@ namespace Hollowtide.ConceptLearner
                 s.BestW = j["bestPolicy"] is JObject b ? Policy.Read(b, start) : null;
                 s.History = (JArray)j["history"] ?? new JArray();
                 s.Leans = (JArray)j["leans"] ?? new JArray();
+                // a weight closed by a mask stays at zero and is never nudged, whatever an older file held
+                var op = Policy.Open;
+                for (int i = 0; i < op.Length; i++) if (!op[i]) { s.Mean[i] = 0; s.Spread[i] = 0; if (s.BestW != null) s.BestW[i] = 0; }
                 s.FloorFrom = (int?)j["floorFrom"] ?? -1; s.FloorKey = (string)j["floorKey"]; s.FloorFromByChoice = (JObject)j["floorFromByChoice"] ?? new JObject();
                 return s;
             }
@@ -143,7 +146,7 @@ namespace Hollowtide.ConceptLearner
                 Console.WriteLine($"{Program.Stamp()} shrinking floor ({floorFile}): the stage began at round {st.FloorFrom}; steps {string.Join(", ", steps.Select(x => $"from round {x.after} of the stage {x.share:0.####} of the start"))}");
             }
             var watch = Stopwatch.StartNew();
-            Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} needs x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
+            Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights{(Policy.Open.All(x => x) ? "" : $", {Policy.Open.Count(x => x)} of them open to the search (masks.json)")} ({Policy.Concepts.Length} needs x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
             double lastGen = 0;
             // --generations N: stop after N rounds whatever the clock says (a proof run must not depend on how fast the machine was)
             int rounds = int.Parse(a.GetValueOrDefault("generations", "0")), startGen = st.Generation;

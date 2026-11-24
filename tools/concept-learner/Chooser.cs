@@ -176,6 +176,29 @@ namespace Hollowtide.ConceptLearner
             return l.ToArray();
         }
         public static int Size => Names.Length;
+        static bool[] open;
+        /// <summary>
+        /// Per weight: may it be searched? (masks.json, 24 Nov.) A choice under a mask reads only the inputs the mask names, and the hidden
+        /// units only when the mask says so; every other weight of it is closed: zero, never nudged. With no mask every weight is open.
+        /// </summary>
+        public static bool[] Open => open ??= BuildOpen();
+        static bool[] BuildOpen()
+        {
+            var o = Enumerable.Repeat(true, Size).ToArray();
+            string file = Path.Combine(Program.Here(), "masks.json");
+            if (!File.Exists(file) || !(JObject.Parse(File.ReadAllText(file))["masks"] is JArray masks) || masks.Count == 0) return o;
+            var cs = Concepts;
+            for (int c = 0; c < cs.Length; c++)
+            {
+                var m = masks.FirstOrDefault(x => cs[c].StartsWith((string)x["choicesStartingWith"], StringComparison.Ordinal));
+                if (m == null) continue;
+                var seg = cs[c].Split(':');
+                var starts = ((JArray)m["inputsStartingWith"]).Select(x => ((string)x).Replace("{2}", seg.Length > 1 ? seg[1] : "")).ToList();
+                for (int i = 0; i < S; i++) o[c * S + i] = starts.Any(pre => Situation.Parts[i].Name.StartsWith(pre, StringComparison.Ordinal));
+                if ((bool?)m["hidden"] == false) for (int h = 0; h < Last; h++) o[OutAt + c * Last + h] = false;
+            }
+            return o;
+        }
         public readonly double[] W;
         public Policy(double[] w) { W = w; }
 
@@ -229,6 +252,8 @@ namespace Hollowtide.ConceptLearner
                     if (c < 0 || i < 0) throw new InvalidOperationException($"base.json leaning: no need \"{l["need"]}\" or no part \"{l["part"]}\"");
                     w[c * S + i] = (double)l["weight"];
                 }
+            var op = Open;
+            for (int i = 0; i < w.Length; i++) if (!op[i]) w[i] = 0;
             return w;
         }
 
@@ -236,7 +261,8 @@ namespace Hollowtide.ConceptLearner
         public static double[] StartSpread()
         {
             var w = new double[Size];
-            for (int i = 0; i < w.Length; i++) w[i] = i < InAt ? 0.5 : i < OutAt ? 0.3 : 0.15;
+            var op = Open;
+            for (int i = 0; i < w.Length; i++) w[i] = !op[i] ? 0 : i < InAt ? 0.5 : i < OutAt ? 0.3 : 0.15;
             return w;
         }
 

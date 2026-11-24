@@ -1,0 +1,57 @@
+# feed-the-towers-fight: state, 23 Nov late
+
+The fighting scripts of the bot (tools/headless: PlanBot.Needs.Fight, Facts.Fight, Hero, Spots, Cover, Nights, BotTests.Fight). Brief: docs/briefs/BRIEF-fight.md. Method: docs/bot-method.md. The bots session's side: docs/briefs/STATE-bots.md.
+
+## Committed
+
+- 1c85f3f8: need:towers is need:damage; the fallback from the gap's best tower is logged; facts cover:tonight:lacks:<item> and cover:next:lacks:<item>.
+- f7f7caf5: a tower counts as cover only for the time monsters spend in its reach and sight, up to the first standing wall (Ways, ShotTime, Shooting in PlanBot.Cover.cs). Assumed, not measured: a hold lasts the whole time a group gives; a tower behind an outer wall counts 0 until it falls.
+- 90480211: tower spots scored with the same arithmetic; a spot by the fire is the last resort; fact cover:tonight:held. Guard (stage 2, round 50, seeds 1 to 4, pinned on 79910c75): reward 785, 781, 785, 785 to 1189, 1199, 1184, 1189; night 1 wall pieces lost 8, 8, 5, 5 to 1 each.
+- 157f6677: fallen wall pieces, the map's too, put back by day (RestoreWalls, WallRuinsPayable). Its message says "fire reached after 28 s, 88 s": those are the bench's "cleared in" times.
+- Changelog: 2e3f5a18, 3df6d278. The last one does not cover 157f6677: add it.
+
+## Written, NOT committed (in the working tree; copies in tmp/fight-now, the patch is tmp/fight-now/margin-and-spots.patch, not tracked)
+
+Files: BotTests.Fight.cs, PlanBot.Cover.cs, PlanBot.Needs.Fight.cs, PlanBot.Spots.cs.
+- Spots reading: spots:damage reads 0 once every tower kind was refused for want of a place, until a line, wall or building changes (noPlaceAt, LineShape). Test need:damage never-offered-when-it-cannot-act, seen failing: 165 s on end before, 0 s after.
+- Margin: tonight's gap closed only at zero while the pile pays the best tower; the eighth stays for when it cannot pay and for the next night (GapToClose). Test cover tonight-closes-at-zero-when-paid, written with the code.
+- All bot tests passed with these AND the belt filter in. After the filter came out the tree has not been rebuilt: build and run make bots-test first.
+- Taken out, kept in tmp/fight-item2/v3-PlanBot.Lines.cs.txt and v3-PlanBot.Spots.cs.txt: the belt filter (GrowTo with a fits predicate). It changed nothing visible in the volley game (2 volleys both ways). Never guarded. Do not put it in without numbers; PlanBot.Lines.cs is the bots session's again.
+- Other copies in tmp/fight-item2: older versions of committed work, and the stuck hero probe (probe-stuck-hero-BotTests.Fight.cs.txt).
+- Tournament.cs and the Codex files that show as modified or new in git status are not this session's.
+
+## Guards owed
+
+- Pin e7615b52 (before: the commit itself; after: the spots reading alone; then spots and margin), stage 2, round 50 weights (--state nights1-2-paused-round50), seeds 1 to 4, to night 3 (--nights 3), plus the volley bench (bench-build --nights 3 --seeds 1 --builds "volleyonly=lumber_camp+palisade+sawmill+volley_tower"). All were pulled from the queue for his build; none finished. If HEAD moved, pin the new HEAD instead.
+- How to pin: git archive of the commit (sim, tools/headless, tools/concept-learner, content) into a folder, the changed files copied on top, the state file in its tools/concept-learner/out, then PROOF_SRC=<folder> make concept-learner-chunk ARGS="eval ...". The pins made today sit in the session scratchpad under /private/tmp and may be gone.
+- Before: night 3 is lost in the volley bench (79 of 88 killed, about 1,850 wood unspent, 2 volleys, the gap read 51 of 56).
+
+## Queue, in order
+
+1. Build, test, guard, commit the spots reading and the margin; changelog.
+2. Feed in cover: a tower counts for the shots it holds plus what its branch really delivers of an item it uses; a branch carrying an item it cannot take delivers 0. Test: four volley towers in reach on a planks branch read as no cover. Find first by which path they were counted in the film: an empty or belt-less light already counts only held shots (grace is about 3 s, not the cause). The bots session suspects LinesOf offers a sawmill's plank belt as a line with room and traces it.
+3. The third volley place by the hold: say the limit with the scene, count the tiles only a tree blocks. The abbey's plateau trees near the wall: (-10,-16), (-10,-18), (-8,-18), (-12,-16), (-7,-23). My guess that bad belts shut the way was not confirmed.
+4. Clear the way, new file PlanBot.Clear.cs, owned here and called by the bots session from GrowTo, MillSpots and JoinNearest (send it the signature). Remove what may go, try again, one log line (what, where, what was done), else the next best place or route. A fact for places by the hold that only removable things block. MayFell(tree, trees, camps, radius) goes in SenseRules.cs next to GroveShare with a test: every camp within radius of the tree keeps GroveShare >= TreesPerCamp - 0.01 without it. Never the map's own buildings or belts, never a live network's tile. Dead belts only through the bots session's DeadBelt(int cell), once its Lines commit is in. Core is making a refused placement or route return every blocker; until then use what the rules answer.
+   Remove(tree id), read in the rules, not run: no wood, no cost, 1 s cut (nodes.json cutSeconds), tile free after, must be inside the hero's build circle (else too_far; small at night); the grove may sprout another on a free tile touching one of its trees, never under what was built.
+5. The hero: facts true to the rules (agreed with design): a dome stops tower shots only; the Shield giant's own shield lets a quarter through from the front and 1.5 times from behind for bow and blade alike, read from the row (frontTakes, backTakes, arcDegrees) and its facing; the same in cover:tonight:hero:bow and hero:sword. A place behind the giant in blade reach of the most monsters, masked when none. Facts for the fire being hit now (damage a second, monsters on it); hero:guard's place where his blade reaches them. Tests with a shield giant by the wall. Core: GameHooks.ShelterOf(enemyId), GameHooks.Domes, GameEnemyKind.DomeRadius.
+6. The stuck watch with the automatic gate (hero:stuck, hero:at:<place>:reach, walls:gate-missing). The drill's own stuck hero was a tree's tile in the rules, fixed by core in 926ee6c7 (rules 114): rerun of one scene no longer sticks. Rules code says own units pass a gate and monsters must break it; not run. MakeGate turns a wall piece into a gate.
+7. Upgrades as a way to close a gap; closed wall lines as a safety fact; east plateau spots.
+
+## For after (noted, not traced)
+
+- Night 1 lost one wall piece on item 2's pin; on b713beb7 the guard showed none lost and 3 of 4 seeds to his bar, with night 1's fight 146 s (63 s on item 2's pin); the bots session was asked to trace night 1.
+- A few belts still get no tower; a refused routed belt leaves its new junction behind.
+- The learner reported, not looked at: night 4 lost in 29 s with arrows, volley and ballistas allowed; 2 ballistas built on day 3 fired 0 shots on night 3.
+- BestFor prices only wood and planks: blocks, iron and copper count as nothing, so a catapult or tesla tower looks too cheap once allowed. Not fixed.
+
+## Open questions
+
+- To core (sent, no answer yet): does Check allow a building or belt on a bare tree's tile; does HeroGather fell a tree for good. Partly answered above by reading the code.
+- To bots: DeadBelt(int cell) and its trace of what lies on the plank tiles; its late belt lands after design's night 1 trace.
+
+## Rules that bit
+
+- Trace and guard on a commit, never the shared tree. Name the stage and the weights: stage 2, round 50. Say both numbers. A baseline can carry someone else's fault (1bfa1762 did).
+- Nothing heavy until shift-game-design says shift-audit's side build has had its turn.
+- A half red test in the tree blocks other sessions' commit gates: hold it aside.
+- Commit messages carry no AI attribution. Shared files only with the bots session's yes.

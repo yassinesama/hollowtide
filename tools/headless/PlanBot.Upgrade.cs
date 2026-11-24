@@ -41,6 +41,7 @@ namespace Hollowtide.Headless
                 var k = T.Buildings[b.Kind]; int step = sim.World.TierCount(b.Id);
                 if (k.Tiers == null || step >= k.Tiers.Length) continue;
                 var tier = k.Tiers[step];
+                if (tier.Material != 0) continue;   // a stronger material is need:reinforce's
                 float adds = TowerDps(T, k, e, count, FeedNow(b)) * (tier.DamageScale * tier.RateScale - StepScale(b)) * able * (known ? ShotShare(b, e, NightFloor) : 1);
                 if (adds <= 0.01f) continue;
                 string why = "";

@@ -27,7 +27,8 @@ namespace Hollowtide.Headless
             ("need:repair", "mends by day what is under 60 percent of its life, the most hurt first"),
             ("need:rebuild", "rebuilds wrecked buildings before anything new"),
             ("need:grow", "grows the fire with spare wood"),
-            ("need:upgrade", "puts towers up a step with spare planks or wood, and up their stone step when burners come"),
+            ("need:upgrade", "puts towers up a step that adds damage, with goods left over"),
+            ("need:reinforce", "puts what stands on the road (walls, towers) to a stronger material, with goods left over: what burns first"),
         };
         /// <summary>The needs the learner scores (the storehouse, or any excluded kind, is never built by their scripts).</summary>
         public static List<(string Name, string What)> NeedsOf(Tables T, ICollection<string>? exclude = null) => Needs.ToList();
@@ -35,7 +36,7 @@ namespace Hollowtide.Headless
         /// <summary>The concepts of the loop that serve a need: they run when that need scores above 0.</summary>
         static readonly Dictionary<string, string> NeedOfConcept = new Dictionary<string, string>
         {
-            ["repair"] = "need:repair", ["rebuild"] = "need:rebuild", ["grow"] = "need:grow", ["upgrade"] = "need:upgrade", ["stone"] = "need:upgrade",
+            ["repair"] = "need:repair", ["rebuild"] = "need:rebuild", ["grow"] = "need:grow", ["upgrade"] = "need:upgrade",
         };
         /// <summary>OPTIMISE: always on, never scored (his "the optimisation one always kicking in and not depending on priority").</summary>
         static readonly HashSet<string> Always = new HashSet<string> { "belts", "overflow", "junctions", "aim", "sight", "offroad", "stonearrows", "counter", "camps" };
@@ -70,6 +71,7 @@ namespace Hollowtide.Headless
                     case "need:income": Run(need, () => IncomeCamp(need)); break;
                     case "need:walls": Run(need, () => WallNeed(need)); break;
                     case "need:planks": Run(need, () => PlanksNeed(need)); break;
+                    case "need:reinforce": Run(need, () => ReinforceNeed(need)); break;
                     default: continue;   // repair, rebuild, grow, upgrade: their concepts run in the loop
                 }
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]"))) return;
@@ -120,6 +122,7 @@ namespace Hollowtide.Headless
                 "need:rebuild" => CountBuildings(b => b.Wrecked) + WallRuinsPayable().Count,
                 "need:grow" => GrowRoom(),
                 "need:upgrade" => UpgradeRoom(),
+                "need:reinforce" => ReinforceRoom(),
                 _ => 1,
             };
             return availCache[need] = n;

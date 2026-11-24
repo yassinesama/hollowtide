@@ -258,6 +258,7 @@ namespace Hollowtide.Headless
                 var b = w.Buildings.items[s]; var k = T.Buildings[b.Kind];
                 if (k.Role == BuildingRole.Tower && k.Tiers != null && k.Tiers.Length > 0) { laddered++; if (w.TierCount(b.Id) >= k.Tiers.Length) top++; }
             }
+            facts.Add(("need:reinforce", "", ReinforcedShare()));
             facts.Add(("need:upgrade", "", laddered == 0 ? 1f : top / (float)laddered));
         }
 

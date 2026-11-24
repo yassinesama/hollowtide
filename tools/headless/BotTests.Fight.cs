@@ -894,6 +894,29 @@ namespace Hollowtide.Headless
                 string got = $"24 planks: spots {few.spots} adds {few.adds:0.0} steps {few.steps} ({few.log}); 400 planks: spots {many.spots} adds {many.adds:0.0} steps {many.steps} ({many.log})"; Console.WriteLine("     " + got);
                 return few.spots == 0 && few.steps == 0 && few.adds == 0 && many.spots > 0 && many.adds > 0 && many.steps == 1 ? null : got;
             }),
+            // Design, 24 Nov (stone must appear against fire): the road's walls and a ballista in wood, drakelings tomorrow, blocks in the pile. The piece
+            // they come to first goes up a step, then on to stone, then the tower; spots read 0 with a reason when nothing left can pay.
+            ("need:reinforce the-road-to-stone", set =>
+            {
+                (Sim sim, PlanBot bot, int spots) Of(int block, int plank)
+                {
+                    var scene = Scene.Start(400); scene.Night1.Add(("bone_drakeling", 3)); scene.Buildings.Add(("ballista_mast", new Vec2(-3, -9), 0));
+                    scene.Pile["plank"] = plank; scene.Pile["block"] = block;
+                    var sim = scene.Make(set); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (b, c) => c == "need:reinforce" ? 1 : 0 });
+                    for (int t = 0; t < 40; t++) sim.Tick();
+                    int spots = bot.SpotsLeft("need:reinforce");
+                    for (int t = 0; t < 150 * 20; t++) { bot.Step(); sim.Tick(); }
+                    return (sim, bot, spots);
+                }
+                var rich = Of(600, 600); var poor = Of(0, 0); var T = rich.sim.Content.Tables;
+                var did = rich.bot.Log.Where(l => l.StartsWith("[need:reinforce]")).ToList();
+                var f = rich.bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                string got = $"rich: spots {rich.spots}, {did.Count} acts, first {did.FirstOrDefault()}, tower at act {did.FindIndex(l => l.Contains("ballista")) + 1}, road wood {f["walls:road:wood"]} plank {f["walls:road:plank"]} stone {f["walls:road:stone"]}, need {f["need:reinforce"]:0.00}; poor: spots {poor.spots}, {poor.bot.Log.Count(l => l.StartsWith("[need:reinforce]"))} acts, " + string.Join(" | ", poor.bot.Skipped.Where(l => l.Contains("need:reinforce")).TakeLast(1)) + "; rich last: " + string.Join(" | ", rich.bot.Skipped.Where(l => l.Contains("need:reinforce")).TakeLast(1));
+                Console.WriteLine("     " + got);
+                int towerAt = did.FindIndex(l => l.Contains("ballista"));
+                return rich.spots > 0 && did.Count > 0 && did[0].Contains("wall to") && towerAt > 0 && f["walls:road:wood"] + f["walls:road:plank"] == 0 && f["walls:road:stone"] > 0 && poor.spots == 0 && !poor.bot.Log.Any(l => l.StartsWith("[need:reinforce]")) && poor.bot.Skipped.Any(l => l.Contains("need:reinforce: not_enough")) ? null : got;
+            }),
         };
     }
 }

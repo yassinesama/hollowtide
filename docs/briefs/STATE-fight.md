@@ -104,3 +104,5 @@ Landed since: 46d0aa6b bosses, 9eb19710 domes, 102cb67f light towers only by day
 Gate rule landed: 1046f2fc. Guard from 24 Nov 02:30: tools/concept-learner/guard/brain-round-90-centre.json, r90.sh; until the round 95 point a change that loses a night 6 game in either setting waits (design). In work: rebuild not under monsters (mkreb.py, pins reb reb0), then flyers (air need where they go: a drakeling's row says nearest building; spots for towers that hit the air), then Clear.
 
 Round 90 bisect (24 Nov 03:00): cc6af0b9 4 / 2 (night 6 held, towers alone / hero fighting), 102cb67f 4 / 0, 1f0b38c9 1 / 1, 1046f2fc 1 / 2; 1f0b38c9 reverted in fca38acc (42f9985b without it 3 / 1). Guard on round 90 centre (r90.sh), count night 6 over the 8 games, both settings; a guard on round 83 hid what round 90 shows. Rebuild not under monsters (mkreb.py) not landed: its scene's second half is red, loses a night 6 game. Next: flyers.
+
+Rebuild under a crowd, second version (mkreb2.py, pin rbb on 15b259c4): scene green, round 90 night 6 held hero fighting 1 to 4, towers alone 3 to 1; not landed, design decides. Then flyers, Clear, dry front towers.

@@ -876,6 +876,24 @@ namespace Hollowtide.Headless
                 string got = $"spots {before} to {spots}, the piece at {hurt:0.00} then {after:0.00}"; Console.WriteLine("     " + got);
                 return before == 0 && spots == 1 && after > 0.95f ? null : got;
             }),
+            // Design, 24 Nov (upgrades are the brain's, through need:upgrade): paid only from what tonight's towers and the fire's next level leave, the
+            // step with the most damage an item first, and the fact says what it adds. The fire at its top level, so only the towers claim.
+            ("need:upgrade only-from-what-is-left", set =>
+            {
+                (int spots, float adds, int steps, string log) Of(int planks)
+                {
+                    var scene = FullLine(300); scene.Pile["plank"] = planks; scene.Night1.Add(("runner", 60));
+                    var sim = scene.Make(set); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "arrow_tower", "volley_tower" }, Scorer = (b, c) => c == "need:upgrade" && Acts(bot!, "upgrade") < 1 ? 1 : 0 });
+                    for (int t = 0; t < 20 * 20; t++) sim.Tick();
+                    var f = bot.Facts().ToDictionary(x => x.Name, x => x.Value);
+                    for (int t = 0; t < 30 * 20; t++) { bot.Step(); sim.Tick(); }
+                    return ((int)f["spots:upgrade"], f["upgrade:adds"], bot.Log.Count(l => l.Contains("up a step")), string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:upgrade")).TakeLast(1)));
+                }
+                var few = Of(24); var many = Of(400);
+                string got = $"24 planks: spots {few.spots} adds {few.adds:0.0} steps {few.steps} ({few.log}); 400 planks: spots {many.spots} adds {many.adds:0.0} steps {many.steps} ({many.log})"; Console.WriteLine("     " + got);
+                return few.spots == 0 && few.steps == 0 && few.adds == 0 && many.spots > 0 && many.adds > 0 && many.steps == 1 ? null : got;
+            }),
         };
     }
 }

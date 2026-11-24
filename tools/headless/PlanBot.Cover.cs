@@ -45,6 +45,8 @@ namespace Hollowtide.Headless
             public readonly Dictionary<string, (int enemy, int count)> Group = new Dictionary<string, (int, int)>();
             /// <summary>The kinds of damage whose hardest group walks under a dome: only towers that go through one close it.</summary>
             public readonly HashSet<string> Under = new HashSet<string>();
+            /// <summary>Per kind of damage whose hardest group is under a dome: its holder's kind, the share of the time that is open now, and what the towers that do not go through would deal it open.</summary>
+            public readonly Dictionary<string, (int holder, float open, float raw)> Domes = new Dictionary<string, (int, float, float)>();
             public readonly Dictionary<string, int> Missing = new Dictionary<string, int>();
             public readonly Dictionary<string, (float wood, float plank)> Cost = new Dictionary<string, (float, float)>();
         }
@@ -71,6 +73,11 @@ namespace Hollowtide.Headless
         /// <summary>This kind holds up a dome (its row): shots stop at it, its own shield too, unless the tower's row pierces domes or its shot cracks them.</summary>
         static bool Holds(EnemyKind e) => e is GameEnemyKind g && g.DomeRadius > 0;
         static bool Through(BuildingKind k, ShotKind? f) => k is GameBuildingKind g && g.PiercesDome || f is GameShotKind s && s.CracksDome;
+        /// <summary>Shots go through a dome whole: the row's word (a piercer). One that cracks it opens it for the rest for a time: CracksPerSecond.</summary>
+        static bool Pierces(BuildingKind k) => k is GameBuildingKind g && g.PiercesDome;
+        static float CracksPerSecond(ShotKind? f) => f is GameShotKind s && s.CracksDome ? f.ShotsPerSecond : 0;
+        /// <summary>The share of the time this holder's dome is open under so many cracking shots a second (its row's crack seconds each, at most the whole time).</summary>
+        static float OpenShare(EnemyKind holder, float cracks) => holder is GameEnemyKind g ? Math.Min(1, cracks * g.DomeCrackSeconds) : 0;
         /// <summary>The same for a tower on its counted feed.</summary>
         static bool Through(Tables T, BuildingKind k) => Through(k, CountedFeed(T, k));
 
@@ -96,7 +103,7 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>A tower kind's damage a second on a group of this monster kind, on this feed, else its wood feed (else its first).</summary>
-        public static float TowerDps(Tables T, BuildingKind k, EnemyKind e, int count, int item = -1)
+        public static float TowerDps(Tables T, BuildingKind k, EnemyKind e, int count, int item = -1, bool noDome = false)
         {
             if (k.FeedByItem == null) return 0;
             int wood = T.Items.Find("wood");
@@ -104,14 +111,14 @@ namespace Hollowtide.Headless
             if (f == null) return 0;
             if (e.Flies && !k.HitsAir) return 0;
             if (!e.Flies && !k.HitsGround) return 0;
-            if (Holds(e) && !Through(k, f)) return 0;
+            if (!noDome && Holds(e) && !Through(k, f)) return 0;
             int cls = (e as GameEnemyKind)?.Class ?? -1;
             return f.Damage * f.ShotsPerSecond * VsOf(T, k, f, cls) * CrowdHits(f.Splash, e.Radius, count);
         }
 
         /// <summary>The arithmetic for one night. rows: its wave; towers: the kinds standing and fed (each counted whole); kinds: the tower kinds the bot may build.</summary>
         public static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, List<int> towers, List<int> kinds, float floor = NightFloor, Func<EnemyKind, float>? walk = null, Dictionary<WaveEntry, (float seconds, float scale)>? slow = null) =>
-            Cover(T, hero, rows, (e, n) => towers.Select(t => TowerDps(T, T.Buildings[t], e, n)).ToArray(), kinds, floor, walk, slow, towers.Select(t => Through(T, T.Buildings[t])).ToArray());
+            Cover(T, hero, rows, (e, n) => towers.Select(t => TowerDps(T, T.Buildings[t], e, n, -1, true)).ToArray(), kinds, floor, walk, slow, towers.Select(t => Pierces(T.Buildings[t])).ToArray(), towers.Select(t => CracksPerSecond(CountedFeed(T, T.Buildings[t]))).ToArray());
 
         /// <summary>
         /// The same, with what each tower deals a second to a group (its monster kind, its count) worked out by the caller. The need is the largest
@@ -120,7 +127,7 @@ namespace Hollowtide.Headless
         /// window each tower's time is spent once: on the group it deals the most to, then on the next; alike, the air first, then the single ones, then
         /// the crowd.
         /// </summary>
-        static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, Func<EnemyKind, int, float[]> deals, List<int> kinds, float floor = NightFloor, Func<EnemyKind, float>? walk = null, Dictionary<WaveEntry, (float seconds, float scale)>? slow = null, bool[]? through = null)
+        static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, Func<EnemyKind, int, float[]> deals, List<int> kinds, float floor = NightFloor, Func<EnemyKind, float>? walk = null, Dictionary<WaveEntry, (float seconds, float scale)>? slow = null, bool[]? through = null, float[]? cracks = null)
         {
             var c = new Coverage();
             HashSet<WaveEntry> under; (rows, under) = UnderDomes(T, rows);
@@ -134,7 +141,12 @@ namespace Hollowtide.Headless
             var kindOf = groups.Select(g => KindOfGroup(T, T.Enemies[g.Enemy], N(g))).ToList();
             var rate = groups.Select(g => (float[])deals(T.Enemies[g.Enemy], N(g)).Clone()).ToList();
             int towers = rate[0].Length;
-            for (int i = 0; i < groups.Count; i++) if (under.Contains(groups[i])) for (int t = 0; t < towers; t++) if (through == null || t >= through.Length || !through[t]) rate[i][t] = 0;
+            // a group in a dome: a tower that goes through deals it all; the rest, the share of the time the dome is open under the rocks that crack it
+            var dome = groups.Select(g => under.Contains(g) ? g.Follows : Holds(T.Enemies[g.Enemy]) ? g.Enemy : -1).ToList();
+            float crack = cracks == null ? 0 : cracks.Sum();
+            var raw = rate.Select(r => (float[])r.Clone()).ToList(); var open = dome.Select(h => h < 0 ? 1f : OpenShare(T.Enemies[h], crack)).ToList();
+            bool Goes(int t) => through != null && t < through.Length && through[t];
+            for (int i = 0; i < groups.Count; i++) if (dome[i] >= 0) for (int t = 0; t < towers; t++) if (!Goes(t)) rate[i][t] *= open[i];
             var ends = groups.Select(g => g.DelaySeconds).Append(groups[^1].DelaySeconds + floor).Distinct().ToList();
             WaveEntry hardest = groups[0]; float worst = float.MinValue; var kindWorst = new Dictionary<string, float>();
             // a kind that blows itself up on a wall has to fall on its way: its own window, its life over the seconds it walks in the towers' reach
@@ -170,7 +182,7 @@ namespace Hollowtide.Headless
                         if (kindWorst.TryGetValue(part.Key, out float before) && w <= before) continue;
                         int hardOf = part.OrderByDescending(i => need[i] - have[i]).First();
                         kindWorst[part.Key] = w; c.ByKind[part.Key] = (n, g > 0 ? n - g : h, g); c.Group[part.Key] = (groups[hardOf].Enemy, N(groups[hardOf]));
-                        if (under.Contains(groups[hardOf])) c.Under.Add(part.Key); else c.Under.Remove(part.Key);
+                        if (under.Contains(groups[hardOf]) || dome[hardOf] >= 0) { c.Under.Add(part.Key); c.Domes[part.Key] = (dome[hardOf], open[hardOf], Enumerable.Range(0, towers).Where(t => !Goes(t)).Sum(t => raw[hardOf][t])); } else { c.Under.Remove(part.Key); c.Domes.Remove(part.Key); }
                     }
                 }
             var he = T.Enemies[hardest.Enemy]; int hn = hardest.Count * Math.Max(1, hardest.Groups);
@@ -253,8 +265,15 @@ namespace Hollowtide.Headless
                 var e = T.Enemies[g.enemy]; int woodItem = T.Items.Find("wood"), plankItem = T.Items.Find("plank");
                 foreach (int k in kinds)
                 {
-                    var bk = T.Buildings[k]; float dps = c.Under.Contains(dk) && !Through(T, bk) ? 0 : TowerDps(T, bk, e, g.count);
-                    float price = Math.Max(1, bk.Cost.Count(woodItem) + 2 * (plankItem >= 0 ? bk.Cost.Count(plankItem) : 0));
+                    var bk = T.Buildings[k]; var feed = CountedFeed(T, bk); float own = TowerDps(T, bk, e, g.count, -1, true), dps = own;
+                    // under a dome: a piercer deals its own; a cracker opens it for what stands too; any other only what is open
+                    if (c.Under.Contains(dk) && c.Domes.TryGetValue(dk, out var d) && !Pierces(bk))
+                    {
+                        float after = Math.Min(1, d.open + OpenShare(T.Enemies[d.holder], CracksPerSecond(feed)));
+                        dps = own * after + d.raw * (after - d.open);
+                    }
+                    // the wood, and every other item of the price at the planks' weight
+                    float price = Math.Max(1, bk.Cost.Count(woodItem) + 2 * bk.Cost.Items.Where(i => i != woodItem).Distinct().Sum(i => bk.Cost.Count(i)));
                     if (dps > 0) list.Add((k, dps, dps / price));
                 }
             }
@@ -430,7 +449,7 @@ namespace Hollowtide.Headless
             int night = Math.Max(1, St.Clock.Day + ahead);
             var all = WaveRows(sim, night); var slow = BossRows(sim, night, WalkInReach); all.AddRange(slow.Keys);
             var shooting = Shooting(NightFloor, false, ordered);
-            return Cover(T, sim.Content.Hero, all, (e, n) => shooting.Select(x => TowerDps(T, T.Buildings[x.b.Kind], e, n, FeedNow(x.b)) * StepScale(x.b) * x.able * ShotShare(x.b, e, NightFloor)).ToArray(), TowerKinds(), NightFloor, WalkInReach, slow, shooting.Select(x => Through(T.Buildings[x.b.Kind], FeedNow(x.b) is int fi && fi >= 0 ? T.Buildings[x.b.Kind].FeedByItem[fi] : CountedFeed(T, T.Buildings[x.b.Kind]))).ToArray());
+            return Cover(T, sim.Content.Hero, all, (e, n) => shooting.Select(x => TowerDps(T, T.Buildings[x.b.Kind], e, n, FeedNow(x.b), true) * StepScale(x.b) * x.able * ShotShare(x.b, e, NightFloor)).ToArray(), TowerKinds(), NightFloor, WalkInReach, slow, shooting.Select(x => Pierces(T.Buildings[x.b.Kind])).ToArray(), shooting.Select(x => x.able * CracksPerSecond(FeedNow(x.b) is int fi && fi >= 0 ? T.Buildings[x.b.Kind].FeedByItem[fi] : CountedFeed(T, T.Buildings[x.b.Kind]))).ToArray());
         }
 
         /// <summary>The coming night's walking kind with the most life in all (its speed is the walk's); with no wave known, the rows' first walker.</summary>

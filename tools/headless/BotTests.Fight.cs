@@ -1034,6 +1034,22 @@ namespace Hollowtide.Headless
                 string got = $"{masts.Count} masts {At(masts)}; " + string.Join(" | ", bot.Log.Where(l => l.StartsWith("[need:damage]")).Select(l => l.Length > 150 ? l.Substring(l.Length - 150) : l)) + " | " + string.Join(" | ", bot.Skipped.TakeLast(3)); Console.WriteLine("     spots: " + got);
                 return masts.Count > 0 && bot.Log.Any(l => l.Contains("shooting the road")) ? null : got;
             }),
+            // Design, 24 Nov (night 8: 4 shield husks never fell, 20 to 48 monsters stood under their domes): a rock opens a dome for its row's crack seconds, so what
+            // stands deals the share of the time it is open, and the picker weighs a catapult by what it opens. Forty runners under four domes: the
+            // catapult; one giant with no dome: the ballista. With no rocks the domes stay shut.
+            ("cover domes-open-by-the-rows", set =>
+            {
+                var sc = Scene.Start(0).Make(set).Content; var T = sc.Tables; int K(string n) => T.FindBuilding(n); int E(string n) => Enumerable.Range(0, T.Enemies.Count).First(i => T.Enemies[i].Name == n);
+                var kinds = new List<int> { K("ballista_mast"), K("catapult") };
+                PlanBot.Coverage Of(List<WaveEntry> rows, params string[] towers) => PlanBot.Cover(T, sc.Hero, rows, towers.Select(K).ToList(), kinds);
+                List<WaveEntry> Domed() => new List<WaveEntry> { new WaveEntry { Enemy = E("shield_husk"), Count = 4, Groups = 1 }, new WaveEntry { Enemy = E("runner"), Count = 40, Groups = 1, Follows = E("shield_husk") } };
+                var stand = new[] { "arrow_tower", "arrow_tower", "arrow_tower", "arrow_tower", "arrow_tower", "arrow_tower", "volley_tower", "volley_tower" };
+                var shut = Of(Domed(), stand); var opened = Of(Domed(), stand.Append("catapult").ToArray());
+                string best(PlanBot.Coverage c, string? want = null) { var dk = want ?? c.ByKind.OrderByDescending(x => x.Value.gap).First().Key; var (k, n) = PlanBot.BestFor(T, c, dk, kinds); return k < 0 ? "none" : T.Buildings[k].Name + " x" + n + " for " + dk; }
+                var alone = Of(Domed(), "catapult"); var giant = Of(new List<WaveEntry> { new WaveEntry { Enemy = E("rift_mother"), Count = 1, Groups = 1 } }, "arrow_tower");
+                string got = $"domes shut: have {shut.Have:0.0} of {shut.Need:0.0}, best for the runners {best(shut, "blast")}, for the husks {best(shut, "single")}; one catapult alone: have {alone.Have:0.0}, beside the rest: have {opened.Have:0.0}, gap {shut.Gap:0.0} to {opened.Gap:0.0}; one giant alone, best {best(giant)}"; Console.WriteLine("     domes: " + got);
+                return best(shut, "blast").StartsWith("catapult") && opened.Have > alone.Have + 1 && shut.Have == 0 && best(giant).StartsWith("ballista_mast") ? null : got;
+            }),
         };
     }
 }

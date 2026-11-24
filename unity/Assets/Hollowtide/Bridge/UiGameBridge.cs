@@ -25,8 +25,6 @@ namespace Hollowtide.Bridge
             checks = new AskedCache<string, UiResult>(runner, 512);
             sockets = new AskedCache<int, List<UiSocket>>(runner, 256);
             links = new AskedCache<int, List<UiPieceLink>>(runner, 256);
-            stats = new AskedCache<int, UiBuildingStats>(runner, 64);
-            enemyCards = new AskedCache<int, UiEnemyCard>(runner, 64);
             kindCards = new AskedCache<int, UiEnemyCard>(runner, 64);
             pointRoutes = new AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)>(runner, 512);
             routes = new AskedCache<long, (bool ok, string reason, List<Vector2> points)>(runner, 256);
@@ -154,109 +152,84 @@ namespace Hollowtide.Bridge
             into.AddRange(hit);
             return true;
         }
-        // The building card's numbers, asked of the sim thread and kept a moment like the sockets; false until the first answer.
+        // The building card's numbers (23 Nov, replay-click): read from the picture, which carries every standing building's card
+        // worked out by the rules in one place (State.FillBuildingCard, once a second), so the live game and a film read the same
+        // numbers the same way and nothing is summed here. False until the picture has its card.
         public bool TryBuildingStats(int buildingId, UiBuildingStats into)
         {
-            if (!(runner.Sim is RealSim real) || into == null) return false;
-            bool have = stats.Get(buildingId, out var hit, out bool askNow);
-            if (askNow)
-                stats.Ask<RealSim.CardAnswer>(buildingId, () => real.StatsOf(buildingId), answer =>
-                {
-                    if (answer == null) return null;
-                    var ts = answer.Stats;
-                    var made = new UiBuildingStats { isTower = answer.Tower, shotsPerMinute = ts.ShotsPerMinute, maxShotsPerMinute = ts.MaxShotsPerMinute, range = ts.Range, damagePerShot = ts.DamagePerShot };
-                    made.cookingItem = answer.CookItem >= 0 ? Name(runner.Sim.ItemNames, answer.CookItem) : null;
-                    made.cookingUnit = answer.CookUnit >= 0 ? Name(runner.Sim.UnitNames, answer.CookUnit) : null;
-                    made.progress = answer.Progress; made.secondsLeft = answer.SecondsLeft;
-                    foreach (var m in answer.Missing) made.missing[Name(runner.Sim.ItemNames, m.Item)] = m.Short;
-                    foreach (var r in answer.Rates) made.rates.Add(new UiItemRate { item = Name(runner.Sim.ItemNames, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute, plainMadePerMinute = r.MadePerMinute / Mathf.Max(0.01f, answer.RateScale), ratedMadePerMinute = r.RatedMadePerMinute, ratedNeededPerMinute = r.RatedNeededPerMinute });   // 16 Nov, sim 4c0b10a: at full speed, shown first
-                    // The ember tree on it (11 Nov): the techs that boost it, and the tower's numbers without them.
-                    made.boosts.AddRange(answer.Boosts);
-                    if (answer.Tower) { made.plainRange = ts.Range - answer.RangeAdd; made.plainShotsPerMinute = ts.ShotsPerMinute * answer.ReloadScale; }
-                    // The maker card (sim ebdcc6b), mapped as agreed with ui: the stall is the building's, the queue stays empty.
-                    foreach (var m in answer.Makes)
-                    {
-                        var slot = new UiMakeSlot { item = m.Item >= 0 ? Name(runner.Sim.ItemNames, m.Item) : null, unit = m.Unit >= 0 ? Name(runner.Sim.UnitNames, m.Unit) : null, progress = m.Progress, running = m.Running, queued = m.Queued };
-                        if (m.ShortItem >= 0) { var sn = Name(runner.Sim.ItemNames, m.ShortItem); if (sn != null) slot.missing[sn] = m.ShortOfItem; }
-                        made.making.Add(slot);
-                    }
-                    foreach (var k in answer.Ins) made.stocksIn.Add(new UiStock { item = Name(runner.Sim.ItemNames, k.Item), count = k.Count, cap = k.Cap });
-                    foreach (var k in answer.Outs) made.stocksOut.Add(new UiStock { item = Name(runner.Sim.ItemNames, k.Item), count = k.Count, cap = k.Cap });
-                    return made;
-                });
-            if (!have || hit == null) return false;
-            into.rates.Clear();
-            foreach (var r in hit.rates) into.rates.Add(new UiItemRate { item = r.item, madePerMinute = r.madePerMinute, neededPerMinute = r.neededPerMinute, plainMadePerMinute = r.plainMadePerMinute });
-            into.boosts.Clear(); into.boosts.AddRange(hit.boosts);
-            into.plainRange = hit.plainRange; into.plainShotsPerMinute = hit.plainShotsPerMinute;
-            into.isTower = hit.isTower; into.shotsPerMinute = hit.shotsPerMinute; into.maxShotsPerMinute = hit.maxShotsPerMinute; into.range = hit.range; into.damagePerShot = hit.damagePerShot;
-            into.cookingItem = hit.cookingItem; into.cookingUnit = hit.cookingUnit; into.progress = hit.progress; into.secondsLeft = hit.secondsLeft;
-            into.missing.Clear();
-            foreach (var m in hit.missing) into.missing[m.Key] = m.Value;
-            into.making.Clear(); into.making.AddRange(hit.making);
-            into.stocksIn.Clear(); into.stocksIn.AddRange(hit.stocksIn);
-            into.stocksOut.Clear(); into.stocksOut.AddRange(hit.stocksOut);
-            into.queue.Clear(); into.queueMax = 0;
-            return true;
+            var cards = runner.Cur?.BuildingCards;
+            if (cards == null || into == null) return false;
+            foreach (var c in cards) if (c.Id == buildingId) { StatsInto(c, into); return true; }
+            return false;
         }
 
-        // The enemy card (sim 6baec9d): asked on the sim thread and cached like the building card; false until the first answer.
+        void StatsInto(Hollowtide.Game.BuildingCard c, UiBuildingStats into)
+        {
+            var items = runner.Sim.ItemNames; var units = runner.Sim.UnitNames;
+            var ts = c.Stats;
+            into.isTower = c.Tower; into.shotsPerMinute = ts.ShotsPerMinute; into.maxShotsPerMinute = ts.MaxShotsPerMinute; into.range = ts.Range; into.damagePerShot = ts.DamagePerShot;
+            // The ember tree on it (11 Nov): the techs that boost it, and the tower's numbers without them.
+            into.boosts.Clear(); into.boosts.AddRange(c.Boosts);
+            into.plainRange = c.Tower ? ts.Range - c.RangeAdd : -1f; into.plainShotsPerMinute = c.Tower ? ts.ShotsPerMinute * c.ReloadScale : -1f;
+            into.cookingItem = c.CookItem >= 0 ? Name(items, c.CookItem) : null;
+            into.cookingUnit = c.CookUnit >= 0 ? Name(units, c.CookUnit) : null;
+            into.progress = c.Progress; into.secondsLeft = c.SecondsLeft;
+            into.missing.Clear(); foreach (var m in c.Missing) into.missing[Name(items, m.Item)] = m.Short;
+            into.rates.Clear();
+            foreach (var r in c.Rates) into.rates.Add(new UiItemRate { item = Name(items, r.Item), madePerMinute = r.MadePerMinute, neededPerMinute = r.NeededPerMinute, plainMadePerMinute = r.MadePerMinute / Mathf.Max(0.01f, c.RateScale), ratedMadePerMinute = r.RatedMadePerMinute, ratedNeededPerMinute = r.RatedNeededPerMinute });   // 16 Nov, sim 4c0b10a: at full speed, shown first
+            // The maker card (sim ebdcc6b), mapped as agreed with ui: the stall is the building's, the queue stays empty.
+            into.making.Clear();
+            foreach (var m in c.Makes)
+            {
+                var slot = new UiMakeSlot { item = m.Item >= 0 ? Name(items, m.Item) : null, unit = m.Unit >= 0 ? Name(units, m.Unit) : null, progress = m.Progress, running = m.Running, queued = m.Queued };
+                if (m.ShortItem >= 0) { var sn = Name(items, m.ShortItem); if (sn != null) slot.missing[sn] = m.ShortOfItem; }
+                into.making.Add(slot);
+            }
+            into.stocksIn.Clear(); foreach (var k in c.Ins) into.stocksIn.Add(new UiStock { item = Name(items, k.Item), count = k.Count, cap = k.Cap });
+            into.stocksOut.Clear(); foreach (var k in c.Outs) into.stocksOut.Add(new UiStock { item = Name(items, k.Item), count = k.Count, cap = k.Cap });
+            into.queue.Clear(); into.queueMax = 0;
+        }
+
+        // A live monster's card (23 Nov, replay-click): from the picture like the building card (State.FillEnemyCard, once a
+        // second), its health from this frame's monsters so the bar never lags. The live game and a film alike.
         public bool TryEnemyCard(int enemyId, UiEnemyCard into)
         {
-            if (runner.Sim is FilmSource && into != null) return FilmEnemyCard(enemyId, into);
-            if (!(runner.Sim is RealSim real) || into == null) return false;
-            bool have = enemyCards.Get(enemyId, out var hit, out bool askNow);
-            if (askNow) enemyCards.Ask<RealSim.EnemyAnswer>(enemyId, () => real.EnemyCardOf(enemyId), EnemyCardFrom);
-            if (!have || hit == null) return false;
-            CopyEnemyCard(hit, into);
-            return true;
+            var cards = runner.Cur?.EnemyCards;
+            if (cards == null || into == null) return false;
+            foreach (var v in cards)
+            {
+                if (v.Card.Id != enemyId) continue;
+                EnemyInto(v.Card, v.Resists, v.WeakTo, into);
+                for (int i = 0; i < State.enemyCount; i++) if (State.enemies[i].id == enemyId) { into.hp = State.enemies[i].hp; into.maxHp = State.enemies[i].maxHp; break; }
+                return true;
+            }
+            return false;
         }
 
+        // A kind as it comes tonight, from the rules the picture was made with (the live sim, or a film's own content).
         public bool TryEnemyKindCard(string kind, UiEnemyCard into)
         {
-            var rules = runner.Sim is RealSim real ? real.Sim : runner.Sim is FilmSource film ? film.ContentSim : null;
+            var rules = ContentSim;
             if (rules == null || into == null || kind == null) return false;
             int k = -1;
             var names = runner.Sim.EnemyNames;
             for (int i = 0; i < names.Count; i++) if (names[i] == kind) { k = i; break; }
             if (k < 0) return false;
             bool have = kindCards.Get(k, out var hit, out bool askNow);
-            if (askNow) kindCards.Ask<RealSim.EnemyAnswer>(k, () => RealSim.KindCardOf(rules, k), EnemyCardFrom);
+            if (askNow) kindCards.Ask<RealSim.EnemyAnswer>(k, () => RealSim.KindCardOf(rules, k), a => { if (a == null) return null; var made = new UiEnemyCard(); EnemyInto(a.Card, a.Resists, a.WeakTo, made); return made; });
             if (!have || hit == null) return false;
             CopyEnemyCard(hit, into);
             return true;
         }
 
-        // A film has no live rules to ask (23 Nov, replay-click): its kind's card from the film's own content, with the
-        // health the picture holds. The rest of its live part (a special's countdown) waits for core's fields in the picture.
-        bool FilmEnemyCard(int enemyId, UiEnemyCard into)
+        void EnemyInto(Hollowtide.Game.EnemyCard c, List<Hollowtide.Game.DamageLine> resists, List<Hollowtide.Game.DamageLine> weakTo, UiEnemyCard into)
         {
-            var st = State;
-            for (int i = 0; i < st.enemyCount; i++)
-            {
-                var e = st.enemies[i];
-                if (e.id != enemyId) continue;
-                if (!TryEnemyKindCard(e.kind, into)) return false;
-                into.id = enemyId; into.hp = e.hp; into.maxHp = e.maxHp;
-                return true;
-            }
-            return false;
-        }
-
-        UiEnemyCard EnemyCardFrom(RealSim.EnemyAnswer a)
-        {
-            if (a == null) return null;
-            var c = a.Card;
-            var made = new UiEnemyCard
-            {
-                id = c.Id, kind = Name(runner.Sim.EnemyNames, c.Kind), name = c.Name,
-                hp = c.Hp, maxHp = c.MaxHp, damage = c.Damage, attacksPerSecond = c.AttacksPerSecond, speed = c.Speed, armor = c.Armor, attackRange = c.AttackRange,
-                flies = c.Flies, boss = c.Boss, onlyTowersHurt = c.OnlyTowersHurt,
-                special = c.Special, specialEverySeconds = c.SpecialEverySeconds, specialIn = c.SpecialIn,
-            };
-            foreach (var d in a.Resists) made.resists[d.Kind] = d.Scale;
-            foreach (var d in a.WeakTo) made.weakTo[d.Kind] = d.Scale;
-            return made;
+            into.id = c.Id; into.kind = Name(runner.Sim.EnemyNames, c.Kind); into.name = c.Name;
+            into.hp = c.Hp; into.maxHp = c.MaxHp; into.damage = c.Damage; into.attacksPerSecond = c.AttacksPerSecond; into.speed = c.Speed; into.armor = c.Armor; into.attackRange = c.AttackRange;
+            into.flies = c.Flies; into.boss = c.Boss; into.onlyTowersHurt = c.OnlyTowersHurt;
+            into.special = c.Special; into.specialEverySeconds = c.SpecialEverySeconds; into.specialIn = c.SpecialIn;
+            into.resists.Clear(); foreach (var d in resists) into.resists[d.Kind] = d.Scale;
+            into.weakTo.Clear(); foreach (var d in weakTo) into.weakTo[d.Kind] = d.Scale;
         }
 
         static void CopyEnemyCard(UiEnemyCard from, UiEnemyCard into)
@@ -399,8 +372,7 @@ namespace Hollowtide.Bridge
         readonly AskedCache<string, UiResult> checks;
         readonly AskedCache<int, List<UiSocket>> sockets;
         readonly AskedCache<int, List<UiPieceLink>> links;
-        readonly AskedCache<int, UiBuildingStats> stats;
-        readonly AskedCache<int, UiEnemyCard> enemyCards, kindCards;
+        readonly AskedCache<int, UiEnemyCard> kindCards;
         readonly AskedCache<(int, int, int, int), (bool ok, string reason, List<Vector2> points, bool reversed)> pointRoutes;
         readonly AskedCache<long, (bool ok, string reason, List<Vector2> points)> routes;
         // The buildings whose sockets the UI asked for, and when: the world draws their notches.

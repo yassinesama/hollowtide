@@ -66,37 +66,12 @@ namespace Hollowtide.Bridge
         }
         // A building's sockets, copied out of the sim's reused list: (pos, side 0 north 1 east 2 south
         // 3 west, input, free). Call on the sim thread (SimRunner.Ask).
-        // The building card (sim 1b6cb19): its rates per item over the last minute, and for a tower its shots a minute now
-        // and at most, its range and the damage of a shot. Null when there is no such building. On the sim thread.
-        // One answer for the card, copied on the sim thread. Cooking: the item a recipe makes (-1 none) or the
-        // unit a barracks makes (-1 none), how far along, the seconds left; Missing: what an idle maker waits for.
-        public sealed class CardAnswer
-        {
-            public readonly List<G.ItemRate> Rates = new List<G.ItemRate>();
-            public bool Tower; public G.TowerStatsView Stats;
-            public int CookItem = -1, CookUnit = -1; public float Progress, SecondsLeft;
-            public readonly List<G.ItemShort> Missing = new List<G.ItemShort>();
-            // The maker card (sim ebdcc6b): one line per recipe, the in and out stock with their caps.
-            public readonly List<G.MakeLine> Makes = new List<G.MakeLine>();
-            public readonly List<G.StockLine> Ins = new List<G.StockLine>(), Outs = new List<G.StockLine>();
-            // The ember tree on this building (design, 11 Nov "tech boosts show on the building"): the bought techs that
-            // boost it now, and how its numbers stand without them (rates are measured, so made / RateScale is the plain
-            // rate; a tower's range and shots already carry the techs, so RangeAdd and ReloadScale give the plain ones).
-            public readonly List<string> Boosts = new List<string>();
-            public float RateScale = 1f, RangeAdd, ReloadScale = 1f;
-        }
-
-        // The enemy card (sim 6baec9d): one live enemy by id (null when gone), or a kind as it would come tonight. Asked on the sim thread.
+        // The building and live monster cards come from the picture now (State.FillBuildingCard and FillEnemyCard, replay-click).
+        // A kind's card as it would come tonight (sim 6baec9d). Asked on the sim thread.
         public sealed class EnemyAnswer
         {
             public G.EnemyCard Card;
             public readonly List<G.DamageLine> Resists = new List<G.DamageLine>(), WeakTo = new List<G.DamageLine>();
-        }
-
-        public EnemyAnswer EnemyCardOf(int enemyId)
-        {
-            var a = new EnemyAnswer();
-            return sim.State.EnemyCard(enemyId, out a.Card, a.Resists, a.WeakTo) ? a : null;
         }
 
         // 19 Nov (the dragon to content's size): a kind's body radius in metres (content "size" / 2), 0 for an unknown kind.
@@ -106,44 +81,12 @@ namespace Hollowtide.Bridge
         public (float from, float aim, float perMetre, float max) EnemyShotArc => (sim.Content.Tables.ShotFromMetres, sim.Content.Tables.ShotAimMetres, sim.Content.Tables.ShotArcPerMetre, sim.Content.Tables.ShotArcMaxMetres);
         public float EnemyRadius(int kind) => kind >= 0 && kind < sim.Content.Tables.Enemies.Count ? sim.Content.Tables.Enemies[kind].Radius : 0f;
 
-        public EnemyAnswer EnemyKindCardOf(int kind) => KindCardOf(sim, kind);
         // A kind as it would come tonight, from any sim's content: the live game's, or a film's never-ticked copy (replay-click).
         public static EnemyAnswer KindCardOf(G.Sim sim, int kind)
         {
             if (sim == null || kind < 0 || kind >= sim.Content.Tables.Enemies.Count) return null;
             var a = new EnemyAnswer();
             a.Card = sim.State.EnemyKindCard(kind, a.Resists, a.WeakTo);
-            return a;
-        }
-
-        public CardAnswer StatsOf(int buildingId)
-        {
-            var st = sim.State;
-            // The building by its id, straight from the store.
-            if (!st.Buildings.TryResolve(buildingId, out int slot)) return null;
-            ref readonly var b = ref st.Buildings.Get(slot);
-            var a = new CardAnswer();
-            st.BuildingStats(b, a.Rates);
-            var kind = st.BuildingKindOf(b);
-            a.Tower = kind.FeedByItem != null;
-            if (a.Tower) a.Stats = st.TowerStats(b);
-            st.MakerCard(b, a.Makes, a.Ins, a.Outs);
-            // The sim's own boost list and plain numbers (sim 496ea8e); scales are boosted over plain, 1 where nothing applies.
-            var boostLines = new List<G.BoostLine>();
-            st.Boosts(b, boostLines);
-            foreach (var bl in boostLines) a.Boosts.Add(bl.TechId);
-            var r = st.Rates(b);
-            if (r.PlainPerMinute > 0 && r.PerMinute > 0) a.RateScale = r.PerMinute / r.PlainPerMinute;
-            if (a.Tower) { a.RangeAdd = r.Range - r.PlainRange; if (r.ShotsPerMinute > 0) a.ReloadScale = r.PlainShotsPerMinute / r.ShotsPerMinute; }
-            var job = st.BuildingJob(b, a.Missing);
-            if (job.Recipe >= 0 && job.Recipe < kind.Recipes.Length)
-            {
-                var rec = kind.Recipes[job.Recipe];
-                if (job.UnitKind >= 0) a.CookUnit = job.UnitKind;
-                else if (rec.Out.Length > 0) a.CookItem = rec.Out[0];
-                a.Progress = job.Progress;
-                a.SecondsLeft = rec.Seconds * (1f - job.Progress);
-            }
             return a;
         }
 

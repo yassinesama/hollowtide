@@ -176,8 +176,10 @@ namespace Hollowtide.Bridge
         public static string FilmNotPlayable(Film f)
         {
             if (Web && !File.Exists(f.path)) return null;   // not downloaded yet: checked when played
+            // The reader refuses another format or snapshot shape with InvalidDataException: an older film, greyed with a plain line.
             try { using (new Hollowtide.View.FilmReader(f.path)) return null; }
-            catch (Exception e) { return e.Message; }
+            catch (InvalidDataException) { return Hollowtide.UI.ReplayPlan.OlderFilm; }
+            catch (Exception) { return Hollowtide.UI.ReplayPlan.UnreadableFilm; }
         }
         // The sim this app carries, for the World (which does not see the sim's assembly).
         public static string SimCommit => SimBuild.Commit;

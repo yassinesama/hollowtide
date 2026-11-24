@@ -249,6 +249,7 @@ namespace Hollowtide.ConceptLearner
                 {
                     int c = Array.IndexOf(Concepts, (string)l["need"]), i = Situation.Index((string)l["part"]);
                     if (c < 0 && Held.ContainsKey((string)l["need"])) continue;
+                    if ((c < 0 || i < 0) && (bool?)l["whenItExists"] == true) continue;   // a lean written ahead of a need or fact another session is still landing
                     if (c < 0 || i < 0) throw new InvalidOperationException($"base.json leaning: no need \"{l["need"]}\" or no part \"{l["part"]}\"");
                     w[c * S + i] = (double)l["weight"];
                 }

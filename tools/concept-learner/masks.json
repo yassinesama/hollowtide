@@ -19,6 +19,31 @@
     "hero:at:back:taken"
    ],
    "hidden": false
+  },
+  {
+   "choicesStartingWith": "need:reinforce",
+   "what": "the road's walls and towers put into a stronger material, against fire first (the fight session's need, design's order of 24 Nov): it reads only the fire facts, the road's walls by material, what an upgrade adds, its own spots, the blocks and planks in the pile and the time to night",
+   "inputsStartingWith": [
+    "always",
+    "to night",
+    "fire:tonight:need",
+    "fire:tonight:share",
+    "fire:next:need",
+    "fire:next:share",
+    "fire:tonight:stone-walls",
+    "fire:tonight:stone-towers",
+    "fire:next:stone-walls",
+    "fire:next:stone-towers",
+    "walls:road:wood",
+    "walls:road:plank",
+    "walls:road:stone",
+    "walls:road:closed",
+    "upgrade:adds",
+    "spots:reinforce",
+    "pile:block",
+    "pile:plank"
+   ],
+   "hidden": false
   }
  ]
 }

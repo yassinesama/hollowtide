@@ -63,6 +63,20 @@
    "part": "hero:hp-missing",
    "weight": 2.0,
    "why": "his order of 24 Nov, 'heal during the day also if hurt': the more life is missing, the more the hero wants the fire. A starting lean for a new choice, set once; training moves it"
+  },
+  {
+   "need": "need:reinforce",
+   "part": "always",
+   "weight": 0.6,
+   "whenItExists": true,
+   "why": "stone against fire is wanted while the night after's fire is not yet covered: with the lean below this reads plus 0.6 when nothing is covered and minus 0.4 when all is (his 'stone walls and stone steps of towers must appear against fire'; design's yes of 24 Nov)"
+  },
+  {
+   "need": "need:reinforce",
+   "part": "fire:next:share",
+   "weight": -2.0,
+   "whenItExists": true,
+   "why": "the more of the next night's fire is already covered by what stands on the road, the less the need (the share reads 1 when covered or when no fire comes, so the need sleeps on nights without fire)"
   }
  ],
  "hero": "extra"

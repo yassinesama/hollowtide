@@ -59,7 +59,7 @@ A lean adds a number to the centre of named weights once, by hand, with a reason
 
 | At round | What | Kind | Weights | The script commit or reason |
 |---|---|---|---|---|
-| 69 | economy-first-2026-11-23 | lean on the centre | 4: need:income|always +1.5, need:income|plan:camp:net +1.5, need:damage|to night -1.5, need:walls|to night -1.5 | his word of 23 Nov, night: "tweak the reinforcement learning so the brain learns to ... prioritise lumber jack early game. And economy first before the defense". Design, for him to review: a one time… |
+| 69 | economy-first-2026-11-23 | lean on the centre | 4: need:income reading always +1.5, need:income reading plan:camp:net +1.5, need:damage reading to night -1.5, need:walls reading to night -1.5 | his word of 23 Nov, night: "tweak the reinforcement learning so the brain learns to ... prioritise lumber jack early game. And economy first before the defense". Design, for him to review: a one time… |
 | 82 | cover-facts-new-meaning-2026-11-24 | widening: nudge sizes back to their start, weights untouched | 1470 | cc9a5354 (fight, 24 Nov: a night's need is the largest window of its wave, and a tower's time is spent once in it) |
 | 90 | repair-offered-for-walls-2026-11-24 | widening: nudge sizes back to their start, weights untouched | 286 | e8acfbd9 (fight, 24 Nov: spots:repair counts hurt wall pieces too) |
 | 90 | upgrade-spots-new-meaning-2026-11-24 | widening: nudge sizes back to their start, weights untouched | 286 | ffa7d22c (fight, 24 Nov: need:upgrade, spots:upgrade and the new fact upgrade:adds) |
@@ -99,6 +99,6 @@ Copied from the loop's log, in order (the log itself is not in git).
 
 ## What to keep in mind from it (read off the rows above)
 
-- The recipe changed along the way: mirrored pairs and a floor of a third from round 72, racing from round 76, the centre is what plays from the night 7 stage on; the small steps (a sixth then a twelfth, the centre moving 30 percent) were tried once at round 91 and their point was rolled back.
+- The recipe changed along the way: mirrored pairs and a floor of a third from round 72, racing from somewhere between round 76 and round 81 (the round 76 curve names it, the weights file's history shows it from round 81), the centre is what plays from the night 7 stage on; the small steps (a sixth then a twelfth, the centre moving 30 percent) were tried once at round 91 and their point was rolled back.
 - From round 82 on almost no round was kept: nights 5 to 8 were passed by the same weights as the scripts were fixed under them (the pins list of each stage shows the script commits changing while the round number stays).
 - Each later stage trained on a different reward version and on different script commits than the stage before; that is the main reason this brain cannot be compared round for round with a brain trained from blank on one commit.

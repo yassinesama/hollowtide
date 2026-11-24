@@ -38,7 +38,7 @@ def main():
             "| At round | What | Kind | Weights | The script commit or reason |", "|---|---|---|---|---|"]
     for l in g.get("leans") or []:
         w = l.get("weights"); n = len(w) if isinstance(w, list) else w
-        names = ", ".join(f"{x['weight']} {x['add']:+}" for x in w) if isinstance(w, list) and w and isinstance(w[0], dict) and "add" in w[0] else ""
+        names = ", ".join(f"{x['weight'].replace('|', ' reading ')} {x['add']:+}" for x in w) if isinstance(w, list) and w and isinstance(w[0], dict) and "add" in w[0] else ""
         out.append(f"| {l.get('atRound')} | {l['id']} | {short(l.get('kind', 'lean on the centre'), 70)} | {n}{(': ' + names) if names else ''} | {short(l.get('commit') or l.get('why'), 200)} |")
     out += ["", f"Nudge scale in the file: {g.get('nudgeScale')} (1.0 = the recipe's size; a rollback halves it). The starting leans every blank brain also gets are in tools/concept-learner/base.json (\"leanings\"), the masks (which choice reads which inputs) in tools/concept-learner/masks.json.", ""]
     log = os.path.join(HERE, "out", "proof-n16.log")
@@ -50,7 +50,7 @@ def main():
             if re.search(r"nights: (NIGHT \d+ PASSED|ROLLBACK|restart|restarted|started|loop restarted)|^REJECT|^accept:|^halve:|^widening \"|^lean \"", l) and l not in seen: seen.append(l); out.append("- " + short(l, 260))
         out.append("")
     out += ["## What to keep in mind from it (read off the rows above)", "",
-            "- The recipe changed along the way: mirrored pairs and a floor of a third from round 72, racing from round 76, the centre is what plays from the night 7 stage on; the small steps (a sixth then a twelfth, the centre moving 30 percent) were tried once at round 91 and their point was rolled back.",
+            "- The recipe changed along the way: mirrored pairs and a floor of a third from round 72, racing from somewhere between round 76 and round 81 (the round 76 curve names it, the weights file's history shows it from round 81), the centre is what plays from the night 7 stage on; the small steps (a sixth then a twelfth, the centre moving 30 percent) were tried once at round 91 and their point was rolled back.",
             "- From round 82 on almost no round was kept: nights 5 to 8 were passed by the same weights as the scripts were fixed under them (the pins list of each stage shows the script commits changing while the round number stays).",
             "- Each later stage trained on a different reward version and on different script commits than the stage before; that is the main reason this brain cannot be compared round for round with a brain trained from blank on one commit.", ""]
     open(os.path.join(HERE, "ITERATIVE.md"), "w").write("\n".join(out))

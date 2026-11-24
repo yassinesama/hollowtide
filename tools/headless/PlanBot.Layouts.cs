@@ -51,6 +51,7 @@ namespace Hollowtide.Headless
             public int Next;
             public bool Ok => Refused.Count == 0;
         }
+        const string Backwards = "the rules would lay it the other way round";
         public enum LayoutStep { Laid, Waiting, Done, Refused }
 
         /// <summary>The tiles a piece holds.</summary>
@@ -104,6 +105,7 @@ namespace Hollowtide.Headless
                 {
                     var chk = sim.Check(OrderOf(p));
                     if (!chk.Ok && chk.Reason != Reasons.WalkToBuild && !(chk.Reason ?? "").StartsWith("not_enough")) { t.Refused.Add((p, chk.Reason ?? "refused")); continue; }
+                    if (p.What == PieceWhat.Belt && chk.Reversed) { t.Refused.Add((p, Backwards)); continue; }
                 }
                 var cost = p.What == PieceWhat.Building ? T.Buildings[k].Cost : T.Belt.CostPerTile; int times = p.What == PieceWhat.Belt ? cells.Count : 1;
                 for (int i = 0; i < cost.Items.Length; i++) t.Price[cost.Items[i]] = t.Price.GetValueOrDefault(cost.Items[i]) + cost.Counts[i] * times;
@@ -175,6 +177,8 @@ namespace Hollowtide.Headless
                 else if (cut.Reason != Reasons.AlreadyComingDown) { why = $"the tree at ({tree.At.x:0.#},{tree.At.y:0.#}): {cut.Reason}"; return LayoutStep.Waiting; }
                 why = $"the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) is coming down"; return LayoutStep.Waiting;
             }
+            // the rules lay a belt from what gives to what takes: one that would run the other way is not laid at all
+            if (p.What == PieceWhat.Belt && sim.Check(OrderOf(p)).Reversed) { why = $"{p}: {Backwards}"; return LayoutStep.Refused; }
             var r = sim.Apply(OrderOf(p));
             if (!r.Ok)
             {
@@ -207,9 +211,10 @@ namespace Hollowtide.Headless
 
         /// <summary>
         /// A belt's corners from one tile to another over free tiles, the shortest way, at most so many tiles; null when there is none. Its first
-        /// two tiles run straight away from "from" (a branch that turns on its first tile is not fed by its junction); "from" itself is not laid.
+        /// two tiles run straight away from "from" (a branch that turns on its first tile is not fed by its junction), in the way "along" (one tile
+        /// long) when it goes on from a leg; "from" itself is not laid.
         /// </summary>
-        public List<Vec2>? BeltWay(Vec2 from, Vec2 to, HashSet<int>? avoid = null, int maxTiles = 40, string owner = "")
+        public List<Vec2>? BeltWay(Vec2 from, Vec2 to, HashSet<int>? avoid = null, int maxTiles = 40, string owner = "", Vec2? along = null)
         {
             var w = sim.World; var grid = w.Grid; int a = grid.CellOf(from), z = grid.CellOf(to); var blockers = new List<Blocker>();
             bool Free(int c)
@@ -221,6 +226,7 @@ namespace Hollowtide.Headless
             var back = new Dictionary<int, int> { [a] = -1 }; var depth = new Dictionary<int, int> { [a] = 0 }; var queue = new Queue<int>();
             for (int side = 0; side < 4; side++)
             {
+                if (along is Vec2 go && Vec2.Dist(grid.CellCentre(a) + go, w.Neighbour(a, side) is int nb && nb >= 0 ? grid.CellCentre(nb) : new Vec2(-9999, -9999)) > 0.1f) continue;
                 int one = w.Neighbour(a, side); if (one < 0 || !Step(a, one)) continue;
                 int two = w.Neighbour(one, side); if (two < 0 || !Step(one, two) || back.ContainsKey(two)) continue;
                 back[one] = a; depth[one] = 1; back[two] = one; depth[two] = 2; queue.Enqueue(two);

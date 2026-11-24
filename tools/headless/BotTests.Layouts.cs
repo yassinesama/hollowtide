@@ -144,6 +144,31 @@ namespace Hollowtide.Headless
                 if (bot.TakerAfter(t.Pieces[1]) != mill) return "the wood leg does not name the mill";
                 return bot.TakerAfter(t.Pieces[2]) == 0 ? null : "the planks' leg names something on free ground";
             }),
+            // Bots, 24 Nov: the rules lay a belt from what gives to what takes, so a leg whose last tile lies beside another maker came out backwards with Ok.
+            ("layout refuses-a-leg-laid-backwards", set =>
+            {
+                var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-11.5f, 6.5f), new Vec2(-13.5f, 6.5f), new Vec2(-9.5f, 6.5f), new Vec2(-11.5f, 4.5f) });
+                var put = sim.Apply(new PlaceBuilding("lumber_camp", new Vec2(-10, 10), 0));
+                if (!put.Ok) return "the camp: " + put.Reason;
+                for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }
+                var leg = new[] { PlanBot.LayoutPiece.Belt(new Vec2(0, 0), new Vec2(6, 0)) };
+                var raw = sim.Check(new PlaceBelt(new List<Vec2> { new Vec2(-17.5f, 10.5f), new Vec2(-11.5f, 10.5f) }));
+                if (!raw.Ok || !raw.Reversed) return $"the scene shows nothing: ok {raw.Ok} reversed {raw.Reversed} {raw.Reason}";
+                var t = bot.TryLayout(leg, new Vec2(-17.5f, 10.5f), 0, false);
+                if (t.Ok) return "the try says Ok to a leg the rules lay backwards";
+                // a camp that came after the try: LayNext refuses it too
+                t.Refused.Clear();
+                return bot.LayNext(t, "belts", out string why) == PlanBot.LayoutStep.Refused && why.Contains("other way round") ? null : "laid: " + why;
+            }),
+            // After a leg the way goes straight on: "along" leaves only the leg's own way for its first two tiles.
+            ("layout way-goes-straight-on", set =>
+            {
+                var (sim, bot) = Ground(set, 600, 20);
+                var from = new Vec2(-19.5f, 10.5f); var to = new Vec2(-19.5f, 20.5f);   // the shortest way turns left at once
+                var way = bot.BeltWay(from, to, along: new Vec2(1, 0));
+                if (way == null) return "no way";
+                return Math.Abs(way[0].x - (from.x + 1)) < 0.1f && Math.Abs(way[0].y - from.y) < 0.1f && way[1].x >= from.x + 2 - 0.1f && Math.Abs(way[1].y - from.y) < 0.1f ? null : "turns at once: " + string.Join(" ", way.Select(p => $"({p.x},{p.y})"));
+            }),
             // A belt's way goes round what stands there, straight for its first two tiles, over free tiles only.
             ("layout way-goes-round", set =>
             {

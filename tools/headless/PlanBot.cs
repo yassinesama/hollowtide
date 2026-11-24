@@ -78,6 +78,8 @@ namespace Hollowtide.Headless
             /// <summary>23 Nov (his stages for the concept learner, DESIGN.md: stage 1 "wood first supply + arrow towers only"): the building, trap
             /// and wall kinds this bot may build, its file's "allow" list; null: all. Junctions (a line's belt pieces) are always allowed.</summary>
             public HashSet<string>? Allow;
+            /// <summary>Seconds a building of the bot's may show its red light before the cure, and again before it is taken down (its file's "redSeconds").</summary>
+            public int RedSeconds = 60;
             /// <summary>23 Nov (his "take the hero as an extra so the game really learns"): "aside" parks the hero out of the fight at night,
             /// where his bow reaches no road (his file's "hero"); by day he builds, repairs and carries as ever. "extra": the game's own
             /// SimOptions.HeroDoesNotAttack (core, 2b512a86): he never attacks, and walks to his builds day and night. "fight": as before.</summary>
@@ -95,7 +97,7 @@ namespace Hollowtide.Headless
             public Func<PlanBot, string, double>? Scorer;
             /// <summary>22 Nov (the rules bot): its dials; the game's moves are written from them and the map at the start (RulesBot.Expand). Null: a plan of moves.</summary>
             public JObject? Rules;
-            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Exclude = new HashSet<string>(Exclude), Allow = Allow == null ? null : new HashSet<string>(Allow), Hero = Hero, Chooser = Chooser, Scorer = Scorer, Rules = (JObject?)Rules?.DeepClone() };
+            public Plan Copy() => new Plan { Name = Name, Moves = Moves.Select(m => m.Copy()).ToList(), Wait = Wait, GrowWait = GrowWait, Ahead = Ahead, GrowFrom = GrowFrom, Off = new HashSet<string>(Off), Exclude = new HashSet<string>(Exclude), Allow = Allow == null ? null : new HashSet<string>(Allow), Hero = Hero, RedSeconds = RedSeconds, Chooser = Chooser, Scorer = Scorer, Rules = (JObject?)Rules?.DeepClone() };
             public string Json()
             {
                 var o = new JObject { ["name"] = Name, ["wait"] = Wait, ["growWait"] = GrowWait, ["ahead"] = Ahead, ["growFrom"] = GrowFrom };
@@ -103,6 +105,7 @@ namespace Hollowtide.Headless
                 if (Exclude.Count > 0) o["exclude"] = new JArray(Exclude.OrderBy(x => x));
                 if (Allow != null) o["allow"] = new JArray(Allow.OrderBy(x => x));
                 if (Hero != "fight") o["hero"] = Hero;
+                if (RedSeconds != 60) o["redSeconds"] = RedSeconds;
                 if (Rules != null) o["rules"] = Rules;
                 o["moves"] = new JArray(Rules != null ? Enumerable.Empty<JObject>() : Moves.Select(m => m.Json()));
                 return o.ToString(Newtonsoft.Json.Formatting.Indented);
@@ -113,7 +116,7 @@ namespace Hollowtide.Headless
                 return new Plan { Name = (string?)j["name"] ?? Path.GetFileNameWithoutExtension(file), Moves = (j["moves"] ?? new JArray()).Select(Move.Parse).ToList(), Rules = j["rules"] as JObject,
                                   Wait = (int?)j["wait"] ?? 40, GrowWait = (int?)j["growWait"] ?? 40, Ahead = (int?)j["ahead"] ?? 3, GrowFrom = (int?)j["growFrom"] ?? 0, Off = ReadOff(j, file),
                                   Exclude = new HashSet<string>((j["exclude"] as JArray)?.Select(x => (string)x!) ?? Enumerable.Empty<string>()),
-                                  Allow = j["allow"] is JArray al ? new HashSet<string>(al.Select(x => (string)x!)) : null, Hero = (string?)j["hero"] ?? "fight" };
+                                  Allow = j["allow"] is JArray al ? new HashSet<string>(al.Select(x => (string)x!)) : null, Hero = (string?)j["hero"] ?? "fight", RedSeconds = (int?)j["redSeconds"] ?? 60 };
             }
 
             /// <summary>
@@ -547,7 +550,8 @@ namespace Hollowtide.Headless
             foreach (var (tid, tat) in hungry)
             {
                 hungrySeconds[tid] = hungrySeconds.GetValueOrDefault(tid) + 5;
-                if (hungrySeconds[tid] >= 180 && sim.Apply(new Remove(tid)).Ok) { TakenDown++; Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a tower at ({tat.x:0},{tat.y:0}) empty for 3 minutes of day: taken down"); }
+                // with needs the red watch does this for every kind (PlanBot.Needs.Economy.cs)
+                if (plan.Scorer == null && hungrySeconds[tid] >= 180 && sim.Apply(new Remove(tid)).Ok) { TakenDown++; Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a tower at ({tat.x:0},{tat.y:0}) empty for 3 minutes of day: taken down"); }
             }
             foreach (var k in hungrySeconds.Keys.ToList()) if (!hungry.Any(h => h.id == k)) hungrySeconds.Remove(k);
             foreach (var (id, at) in stuck)

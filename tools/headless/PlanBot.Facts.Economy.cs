@@ -54,6 +54,7 @@ namespace Hollowtide.Headless
             names.Add(("plan:towers:best", "towers fed at nightfall with the best plan"));
             names.Add(("plan:towers:none", "towers fed at nightfall with no more camps"));
             names.Add(("mill:dry", "seconds the worst sawmill has stood with no wood (0: none does)"));
+            names.Add(("built:red", "buildings the bot built that show the red light now"));
         }
         static void CarryNames(List<(string, string)> names)
         {
@@ -142,6 +143,7 @@ namespace Hollowtide.Headless
         void MeasurePlan(List<(string, string, float)> facts)
         {
             float dry = MillCheck();
+            facts.Add(("built:red", "", redNow));
             facts.Add(("mill:dry", "", dry));
             facts.Add(("need:planks", "", MillThere() && dry < 30 ? 1f : 0f));   // 1 once a sawmill stands or is ordered and gets wood
             if (St.Clock.Phase != Phase.Night && (planTick < 0 || sim.TickCount - planTick >= 10 * SimTime.TicksPerSecond)) { planRows = PlanToday(); planTick = sim.TickCount; }

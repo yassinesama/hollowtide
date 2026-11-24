@@ -322,6 +322,31 @@ namespace Hollowtide.Headless
                 }
                 return day > 60 && dry * 10 <= day ? null : $"the sawmill had no wood {dry} of {day} s of day 2";
             }),
+            // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
+            // says why; the map's own tower and a fed one stay.
+            ("optimise red-tower-taken-down", set =>
+            {
+                var sim = Scene.Start(200).Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 20, Allow = new HashSet<string> { "arrow_tower" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
+                bool cut = false; float redFact = 0;
+                for (int t = 0; t < 160 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (!cut && New(sim, "arrow_tower", StartTower).Count > 0) { cut = true; foreach (var c in Standing(sim, "lumber_camp").ToList()) sim.Apply(new Remove(c.id)); for (int p = 0; p < sim.World.BeltPieces.High; p++) if (sim.World.BeltPieces.IsAlive(p)) sim.Apply(new Remove(sim.World.BeltPieces.items[p].Id)); }
+                    if (t % 20 == 0) redFact = Math.Max(redFact, bot.FactsFresh().First(f => f.Name == "built:red").Value);
+                }
+                if (!cut) return "no tower was built: " + string.Join("; ", bot.Skipped.TakeLast(3));
+                var fresh = New(sim, "arrow_tower", StartTower);
+                if (fresh.Count > 0) return $"the red tower still stands at {At(fresh)} (built:red up to {redFact:0}); " + string.Join("; ", bot.Log.TakeLast(3));
+                if (!Standing(sim, "arrow_tower").Any(t => Vec2.Dist(t.at, StartTower) < 1)) return "the map's own tower was taken down";
+                if (redFact < 1) return "built:red never read 1";
+                return bot.Log.Any(l => l.StartsWith("[red]") && l.Contains("taken down") && l.Contains("no wood")) ? null : "the log does not say why: " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[red]")));
+            }),
+            ("optimise red-watch-leaves-a-working-base", set =>
+            {
+                var (sim, bot) = PlayNeeds(set, Scene.Start(300), (b, c) => c == "need:damage" && Acts(b, c) < 1 ? 2 : c == "need:income" ? 1 : 0, 170);
+                return bot.Log.Any(l => l.StartsWith("[red]") && l.Contains("taken down")) ? string.Join("; ", bot.Log.Where(l => l.StartsWith("[red]"))) : null;
+            }),
             // His "a sawmill that stands and gets no wood": it says so and mill:dry counts.
             ("need:planks dry-mill-says-so", set =>
             {

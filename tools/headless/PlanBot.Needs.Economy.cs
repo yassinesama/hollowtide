@@ -149,6 +149,55 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>
+        /// His "if a tower or smtg is red for too long. It should be removed and you should investigate why": every building the bot built,
+        /// towers and makers alike, by the game's own light (World.LightOfId). Red for RedSeconds: the cheap cure once (a belt from the nearest
+        /// line to a tower, a maker joined to a line or the fire). Red for RedSeconds more: taken down by day, with a line saying the kind, the
+        /// place, the seconds and the reason. A paused building is amber, a frame has no light, the map's own buildings and the fire are never in it.
+        /// </summary>
+        readonly Dictionary<int, (long since, bool cured)> red = new Dictionary<int, (long, bool)>();
+        int redNow;
+        void RedWatch()
+        {
+            redNow = 0;
+            foreach (var (key, kind, at) in extras.ToList())
+            {
+                if (!ids.TryGetValue(key, out int id) || !St.Buildings.TryResolve(id, out int s)) continue;
+                var b = St.Buildings.Items[s];
+                if (b.Wrecked || b.Rising || sim.World.LightOfId(id, out var why) != BuildingLight.Red) { red.Remove(id); continue; }
+                redNow++;
+                if (!red.TryGetValue(id, out var r)) { red[id] = (sim.TickCount, false); continue; }
+                int sec = (int)((sim.TickCount - r.since) / SimTime.TicksPerSecond);
+                if (sec < plan.RedSeconds) continue;
+                if (!r.cured) { RedCure(id, b); red[id] = (r.since, true); continue; }
+                if (sec < 2 * plan.RedSeconds || St.Clock.Phase != Phase.Day) continue;
+                string what = $"red {sec} s: {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}), {RedWhy(why)}";
+                if (!sim.Apply(new Remove(id)).Ok) continue;
+                TakenDown++; red.Remove(id); redNow--; extras.RemoveAll(x => x.key == key); ids.Remove(key);
+                Did("red", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s taken down, {what}");
+            }
+        }
+        static string RedWhy(LightReason why) => why switch
+        {
+            LightReason.NoBelt => "no belt", LightReason.EmptyShots or LightReason.NoInput or LightReason.FeedSlow => "no wood reaching it", LightReason.OutputFull => "output full, no way out",
+            LightReason.NoTrees or LightReason.RockEmpty => "no trees left", _ => why.ToString(),
+        };
+        void RedCure(int id, Building b)
+        {
+            string did = "no line near to join";
+            if (St.IsTower(b))
+            {
+                foreach (int j in LinesOf(sim).Where(l => l.Given > 0).SelectMany(l => l.Junctions).Where(j => St.Buildings.TryResolve(j, out int x) && Vec2.Dist(St.Buildings.Items[x].Pos, b.Pos) <= JoinReach)
+                             .OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, b.Pos) : 99).Take(6))
+                {
+                    var r = sim.RouteBelt(j, id);
+                    if (r.Ok && sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) { did = "a belt from the nearest junction"; break; }
+                }
+            }
+            else if (JoinNearest(id, b.Pos)) did = "joined to a line";
+            Did("red", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}) red {plan.RedSeconds} s, cure: {did}");
+        }
+
+        /// <summary>
         /// His "the sawmill ... on the line of a lumberjack to storage", "not lumberjack that feed towers": the belt tiles whose goods go on to
         /// the fire and pass no tower any more. On a network that also feeds towers that is the stretch after the last one, so a sawmill there
         /// takes only from what the towers left (learner, day 2: every camp had merged with a tower line and no sawmill was ever offered).

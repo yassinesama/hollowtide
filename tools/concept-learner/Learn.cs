@@ -169,25 +169,62 @@ namespace Hollowtide.ConceptLearner
                 // --hero three: every chooser plays each seed three ways (Games.Kinds) and its reward is their weighted mean
                 bool three = a.GetValueOrDefault("hero", "") == "three";
                 int kindsN = three ? Games.Kinds.Length : 1;
-                var jobs = cands.SelectMany((_, ci) => seeds.SelectMany(s => Enumerable.Range(0, kindsN).Select(kd => (ci, s, kd)))).ToList();
-                var outs = new Tournament.GameResult[jobs.Count];
-                var dusks = new Recorder[jobs.Count];   // towers ready at each dusk, for the reward
-                Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k => outs[k] = Games.Play((three && Games.Kinds[jobs[k].kd].Drill ? drillContents : contents)[seeds.IndexOf(jobs[k].s)], plans[jobs[k].ci], jobs[k].s, nights, dusks[k] = new Recorder { Light = true },
-                    three ? Games.Kinds[jobs[k].kd].Hero : HeroOf(a, seeds.IndexOf(jobs[k].s)), three && Games.Kinds[jobs[k].kd].Drill));
+                var jobs = new List<(int ci, ulong s, int kd)>(); var outs = new List<Tournament.GameResult>();
+                var dusks = new List<Recorder>();   // towers ready at each dusk, for the reward
+                var kindTicks = new long[kindsN];   // --profile yes: thread time per kind of game
                 var reward = new double[cands.Count]; var held = new double[cands.Count];
                 double weights = three ? Games.Kinds.Sum(kd => kd.Weight) : 1;
-                for (int k = 0; k < jobs.Count; k++)
+                // one batch of games: these copies on these seeds, in every kind; each game's reward goes into `into`, divided by `per`
+                void PlayBatch(List<int> who, List<ulong> onSeeds, double[] into, double[] heldInto, double per)
                 {
-                    double wgt = three ? Games.Kinds[jobs[k].kd].Weight / weights : 1;
-                    reward[jobs[k].ci] += wgt * (three && Games.Kinds[jobs[k].kd].Drill ? Games.DrillReward(outs[k], dusks[k]) : Games.Reward(outs[k], dusks[k])) / seedsPer;
-                    if (jobs[k].kd == 0) held[jobs[k].ci] += Games.Held(outs[k]) / (double)seedsPer;   // nights held: the base alone
+                    var bj = who.SelectMany(ci => onSeeds.SelectMany(sd => Enumerable.Range(0, kindsN).Select(kd => (ci, s: sd, kd)))).ToList();
+                    var bo = new Tournament.GameResult[bj.Count]; var bd = new Recorder[bj.Count];
+                    Parallel.For(0, bj.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, k =>
+                    {
+                        long t0 = Policy.Profile ? Stopwatch.GetTimestamp() : 0;
+                        bo[k] = Games.Play((three && Games.Kinds[bj[k].kd].Drill ? drillContents : contents)[seeds.IndexOf(bj[k].s)], plans[bj[k].ci], bj[k].s, nights, bd[k] = new Recorder { Light = true },
+                            three ? Games.Kinds[bj[k].kd].Hero : HeroOf(a, seeds.IndexOf(bj[k].s)), three && Games.Kinds[bj[k].kd].Drill);
+                        if (Policy.Profile) System.Threading.Interlocked.Add(ref kindTicks[bj[k].kd], Stopwatch.GetTimestamp() - t0);
+                    });
+                    for (int k = 0; k < bj.Count; k++)
+                    {
+                        double wgt = three ? Games.Kinds[bj[k].kd].Weight / weights : 1;
+                        into[bj[k].ci] += wgt * (three && Games.Kinds[bj[k].kd].Drill ? Games.DrillReward(bo[k], bd[k]) : Games.Reward(bo[k], bd[k])) / per;
+                        if (bj[k].kd == 0) heldInto[bj[k].ci] += Games.Held(bo[k]) / per;   // nights held: the base alone
+                    }
+                    jobs.AddRange(bj); outs.AddRange(bo); dusks.AddRange(bd);
+                }
+                // --race yes (23 Nov, design's yes, for speed): every copy plays the round's first seed, then only the better half plays the
+                // other seeds, and the top quarter is taken from those. The copies not nudged (the best so far, the centre) always play every
+                // seed. A mirrored pair is judged by what each of its two played (a pair may be split). Without it: every copy on every seed.
+                var ranked = Enumerable.Range(0, cands.Count).ToList();
+                bool race = a.GetValueOrDefault("race", "no") == "yes" && seedsPer > 1;
+                List<int> firstOrder = null;
+                if (!race) PlayBatch(ranked, seeds, reward, held, seedsPer);
+                else
+                {
+                    var first = new double[cands.Count]; var firstHeld = new double[cands.Count]; var rest = new double[cands.Count]; var restHeld = new double[cands.Count];
+                    PlayBatch(ranked, seeds.Take(1).ToList(), first, firstHeld, 1);
+                    firstOrder = ranked.OrderByDescending(i => first[i]).ToList();
+                    var keep = new HashSet<int>(firstOrder.Take(cands.Count / 2));
+                    for (int i = 0; i < (st.BestW != null ? 2 : 1); i++) keep.Add(i);   // the copies not nudged
+                    ranked = ranked.Where(keep.Contains).ToList();
+                    PlayBatch(ranked, seeds.Skip(1).ToList(), rest, restHeld, 1);
+                    for (int i = 0; i < cands.Count; i++)
+                    {
+                        reward[i] = keep.Contains(i) ? (first[i] + rest[i]) / seedsPer : double.NegativeInfinity;   // a copy cut after the first seed is never taken
+                        held[i] = keep.Contains(i) ? (firstHeld[i] + restHeld[i]) / seedsPer : firstHeld[i];
+                    }
                 }
                 // --dump yes: every game of the round (chooser, seed, game hash, length, reward), to find what differs between two runs of one recipe
                 if (a.GetValueOrDefault("dump", "no") == "yes")
                     File.WriteAllLines(Path.Combine(Program.Here(), "out", $"games-{StateName}-gen{st.Generation + 1}.txt"),
                         Enumerable.Range(0, jobs.Count).Select(k => $"{jobs[k].ci} {jobs[k].s} {jobs[k].kd} {outs[k].SimHash:x16} {outs[k].Ticks} {Games.Reward(outs[k], dusks[k]):0.000} fight {dusks[k].FightSeconds(1):0.00} pile {outs[k].Nights.FirstOrDefault()?.PileAdded}"));
-                var order = Enumerable.Range(0, cands.Count).OrderByDescending(i => reward[i]).ToList();
+                var order = ranked.OrderByDescending(i => reward[i]).ToList();
                 var top = order.Take(elite).ToList();
+                // cut-line cases: copies of the final top quarter that were ranked 20 to 28 on the first seed alone (does one seed's luck decide too much?)
+                int cutLine = firstOrder == null ? -1 : top.Count(t => { int r1 = firstOrder.IndexOf(t) + 1; return r1 >= 20 && r1 <= 28; });
+                double meanReward = ranked.Average(i => reward[i]), meanHeld = ranked.Average(i => held[i]);
                 for (int i = 0; i < st.Mean.Length; i++)
                 {
                     double m = top.Average(t => cands[t][i]);
@@ -199,19 +236,21 @@ namespace Hollowtide.ConceptLearner
                 // is compared with the others on the SAME seeds (BestOfRound), never with its own score of the round before on other seeds
                 { int keep = BestOfRound(reward); st.Best = reward[keep]; st.BestW = cands[keep]; }
                 st.Generation++;
-                st.History.Add(new JObject { ["gen"] = st.Generation, ["top"] = Math.Round(reward[order[0]], 1), ["mean"] = Math.Round(reward.Average(), 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(held.Average(), 2), ["bestHeld"] = held[0] });
+                st.History.Add(new JObject { ["gen"] = st.Generation, ["top"] = Math.Round(reward[order[0]], 1), ["mean"] = Math.Round(meanReward, 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(meanHeld, 2), ["bestHeld"] = held[0] });
+                if (race) { var h = (JObject)st.History.Last; h["raced"] = ranked.Count; h["cutLine"] = cutLine; }
                 lastGen = watch.Elapsed.TotalSeconds - genStart;
                 st.Games += jobs.Count; st.Seconds += lastGen;
                 if (Policy.Profile)
                 {
                     double all = lastGen * Games.Threads, net = Policy.NetTicks / (double)Stopwatch.Frequency, read = Policy.ReadTicks / (double)Stopwatch.Frequency;
                     Console.WriteLine($"{Program.Stamp()} where the round's time went (thread seconds, {Games.Threads} threads): the network's arithmetic {net:0.0} s ({100 * net / all:0.0}%), reading the situation and the bots' facts {read:0.0} s ({100 * read / all:0.0}%), playing the games (rules and bot scripts) and the rest {all - net - read:0.0} s ({100 * (all - net - read) / all:0.0}%)");
+                    if (three) Console.WriteLine($"{Program.Stamp()} where the round's time went by kind of game (thread seconds): " + string.Join(", ", Enumerable.Range(0, kindsN).Select(kd => $"{Games.Kinds[kd].Name} {kindTicks[kd] / (double)Stopwatch.Frequency:0.0} s ({100.0 * kindTicks[kd] / Math.Max(1, kindTicks.Sum()):0.0}%)")));
                     Policy.NetTicks = 0; Policy.ReadTicks = 0;
                 }
                 st.Save();
                 var failed = outs.Where(o => o.Error != null).ToList();
-                if (failed.Count > 0) Console.WriteLine($"{Program.Stamp()} error in {failed.Count} of {outs.Length} games, the first: {failed[0].Error}");
-                Console.WriteLine($"{Program.Stamp()} generation {st.Generation}: best {reward[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), mean {reward.Average():0.0} (held {held.Average():0.00}); falls on night {outs.Min(o => o.LostNight > 0 ? o.LostNight : 99)} to {outs.Max(o => o.LostNight > 0 ? o.LostNight : 99)}, {outs.Select(o => o.Ticks).Distinct().Count()} different lengths; {jobs.Count} games in {lastGen:0} s");
+                if (failed.Count > 0) Console.WriteLine($"{Program.Stamp()} error in {failed.Count} of {outs.Count} games, the first: {failed[0].Error}");
+                Console.WriteLine($"{Program.Stamp()} generation {st.Generation}: best {reward[order[0]]:0.0} (held {held[order[0]]:0.00} nights a game), mean {meanReward:0.0} (held {meanHeld:0.00}){(race ? $", raced: {ranked.Count} of {cands.Count} copies played every seed, {cutLine} of the top {top.Count} were cut-line cases (ranked 20 to 28 on the first seed)" : "")}; falls on night {outs.Min(o => o.LostNight > 0 ? o.LostNight : 99)} to {outs.Max(o => o.LostNight > 0 ? o.LostNight : 99)}, {outs.Select(o => o.Ticks).Distinct().Count()} different lengths; {jobs.Count} games in {lastGen:0} s");
             }
             Console.WriteLine($"{Program.Stamp()} chunk ends at generation {st.Generation}");
             return 0;

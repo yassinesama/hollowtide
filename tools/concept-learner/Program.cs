@@ -368,7 +368,7 @@ namespace Hollowtide.ConceptLearner
 
         public static double DrillReward(Tournament.GameResult r, Recorder rec, Dictionary<string, double> terms = null)
         {
-            double s = Reward(r, rec, terms);
+            double s = Reward(r, rec, terms, drill: true);
             foreach (var n in r.Nights)
             {
                 double d = n.DamageBy.Where(kv => kv.Key.StartsWith("hero")).Sum(kv => kv.Value) / RW.DrillHeroDamagePer;
@@ -378,10 +378,11 @@ namespace Hollowtide.ConceptLearner
         }
 
         /// <summary>terms: when given, every term's points are added into it under its key of reward.json (costs as minus), so a score can be read term by term; the sum itself is worked out exactly as without it.</summary>
-        public static double Reward(Tournament.GameResult r, Recorder rec = null, Dictionary<string, double> terms = null)
+        public static double Reward(Tournament.GameResult r, Recorder rec = null, Dictionary<string, double> terms = null, bool drill = false)
         {
-            double E(string key, double v) { if (terms != null) terms[key] = terms.GetValueOrDefault(key) + v; return v; }   // earns
-            double C(string key, double v) { if (terms != null) terms[key] = terms.GetValueOrDefault(key) - v; return v; }   // costs
+            // drill: the hero drill; a term whose "inDrill" is false in reward.json gives nothing there (it judges a base the hero does not build)
+            double E(string key, double v) { if (drill && RW.OffInDrill.Contains(key)) return 0; if (terms != null) terms[key] = terms.GetValueOrDefault(key) + v; return v; }   // earns
+            double C(string key, double v) { if (drill && RW.OffInDrill.Contains(key)) return 0; if (terms != null) terms[key] = terms.GetValueOrDefault(key) - v; return v; }   // costs
             double s = E("seconds-lasted", RW.PerSecond * r.Ticks / 20.0), fireSoFar = 0;
             foreach (var n in r.Nights.OrderBy(x => x.Night))
             {

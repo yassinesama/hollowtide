@@ -15,6 +15,8 @@ namespace Hollowtide.ConceptLearner
     public sealed class RewardNumbers
     {
         public string Version, FilePath;
+        /// <summary>The terms that do not count in the hero drill (their "inDrill" is false in the file): they judge a base the hero does not build.</summary>
+        public HashSet<string> OffInDrill = new HashSet<string>();
         public double KillFirst, PerTowerKill, TowerKillsMost, FireLowestMost, FireDamagePer, FireDamageMost, HeroLifePer, HeroLifeMost, HeroDeathEach,
             HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, BuildingPriceOneIn,
             LostEarningsPer, LostEarningsMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, UnfedMost, HeroHandsPer, HeroHandsMost, NoCampPerSecond, NoCampMost, BeforeCampEach, BeforeCampPerBeltMetre, BeforeCampMost, DefenceEarlyEach, DefenceEarlyMost,
@@ -72,6 +74,7 @@ namespace Hollowtide.ConceptLearner
                 DrillHeroDamagePer = N("drill-hero-damage", "per"),
                 MakersIdlePer = N("makers-idle", "per"), MakersIdleMost = N("makers-idle", "most"),
             };
+            foreach (var kv in terms) if (kv.Value["inDrill"] != null && !(bool)kv.Value["inDrill"]) r.OffInDrill.Add(kv.Key);
             // nothing in the file the code does not read: a term, a number of a term, or a cap
             foreach (var (key, t) in terms.Select(kv => (kv.Key, kv.Value)))
             {

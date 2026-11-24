@@ -40,6 +40,7 @@ namespace Hollowtide.ConceptLearner
                     ["kinds"] = new JArray(Games.Kinds.Select(k => $"{k.Name} x{k.Weight}")), ["variants"] = "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
                     ["lostEarningsFrom"] = Games.BestWoodFrom, ["stateFile"] = "tools/concept-learner/out/" + Path.GetFileName(Learn.StateFile), ["startedFrom"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh weights" : "kept weights", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
                     ["nudges"] = "drawn in mirrored pairs; the best copy is the round's top on the same seeds",
+                    ["race"] = a.GetValueOrDefault("race", "no") == "yes" ? "every copy plays the round's first seed, the better half plays the others, the top quarter is taken from those; the two copies not nudged always play every seed" : "no: every copy plays every seed",
                     ["floor"] = a.TryGetValue("floor", out string fl) ? $"shrinking, {fl} (a trial)" : "a third of the start, constant",
                 },
                 ["points"] = new JArray(),

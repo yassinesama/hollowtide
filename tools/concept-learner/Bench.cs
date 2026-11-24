@@ -153,7 +153,7 @@ namespace Hollowtide.ConceptLearner
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, j => rows[j] = Timed(dirs[jobs[j].wi], waves[jobs[j].wi].name, jobs[j].k, jobs[j].c));
             var sb = new StringBuilder();
             sb.AppendLine($"Timed bench, abbey night 1, a crowd held at the map's wall, hero not fighting, towers fed with wood{(keep ? ", the map's own arrow tower kept" : ", the map's own tower taken out")}, {DateTime.Now:yyyy-MM-dd HH:mm}");
-            sb.AppendLine("wave | tower kind | towers asked | towers that fired | seconds from the first target to the last monster killed | monsters left alive at dawn | each group cleared at (seconds into the night; one straggler aside) | wall damage | wall pieces lost | fire damage | killed by towers | watched every (s)");
+            sb.AppendLine("wave | tower kind | towers asked | towers that fired | seconds from the first target to the last monster killed | monsters left alive at dawn | each group cleared at (seconds into the night; the last one when the night ends) | wall damage | wall pieces lost | fire damage | killed by towers | watched every (s)");
             foreach (var r in rows) sb.AppendLine(r);
             File.AppendAllText(Path.Combine(Program.Here(), "out", "bench-time.txt"), sb.ToString() + "\n");
             Console.Write(sb.ToString());
@@ -348,6 +348,14 @@ namespace Hollowtide.ConceptLearner
             if (r.Error != null) return $"{wave} | {kind} | {towers} | error: {r.Error}";
             var n = r.Nights.FirstOrDefault(); var b = rec.Bot?.Nights.FirstOrDefault();
             if (n == null || b == null) return $"{wave} | {kind} | {towers} | no night played";
+            // who is really left (23 Nov, the core session): a cleared night ends on the tick of its last kill, so the last look inside the
+            // night always saw one monster alive. The game's own list says who was out when a night reached its time limit; empty: cleared.
+            {
+                var cap = rec.Bot.Game.State.CapSurvivors;
+                left = cap?.Count ?? 0;
+                leftWho = left == 0 ? "" : string.Join("; ", cap.Take(3).Select(c => $"{c.Kind} at ({c.Pos.x:0},{c.Pos.y:0}) {c.State}, still {c.StillSeconds:0} s"));
+                if (left == 0 && r.LostNight == 0 && nightStart >= 0) { last = r.Ticks; emptyAt.Add((r.Ticks - nightStart) / 20.0); }
+            }
             double every = looks > 1 && nightStart >= 0 ? (lastLook - nightStart) / 20.0 / looks : 0;
             string time = r.LostNight > 0 ? "the fire fell" : first < 0 ? "no tower had a target" : last > first ? ((last - first) / 20.0).ToString("0") : "none died";
             LastTimed = (n.CoreDamage, b.WallsLost, b.WallsTaken, r.LostNight == 0 && last > first && first >= 0 ? (last - first) / 20.0 : -1, r.LostNight > 0);

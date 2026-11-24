@@ -747,6 +747,25 @@ namespace Hollowtide.Headless
                 if (Standing(sim, "mine").Count() != 1) return $"{Standing(sim, "mine").Count()} mines at {At(Standing(sim, "mine"))}, one wanted; {why}";
                 return last == PlanBot.LayoutStep.Done ? null : $"{last}: {why}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).Select(l => l.Substring(0, Math.Min(80, l.Length))));
             }),
+            // Round 90, seed 3, day 6 with the stone chain: need:damage ordered 46 volleys in turn on the mine's belt ("the line gives 300") and the goods watch
+            // took them down again, wood 1,874 at nightfall 6 to 33 at nightfall 7. The stone belt is no line: with the chain standing and the towers asked all day none goes on it.
+            ("need:damage never-on-the-stone-belt", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 4000, ["plank"] = 400 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); bool chain = false;
+                PlanBot? bot = null; bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast", "mine", "mason" }, Scorer = (b, c) => c == "need:damage" && chain ? 5 : 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(2)); for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var root = PlanBot.PlanChain(sim, sim.Content.Tables.Items.Find("block"), 1); var last = PlanBot.LayoutStep.Waiting; string why = "";
+                for (int t = 0; t < 120 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) last = bot.LayChain("need:stone", root, PlanBot.ChainEnd.Pile, out why); sim.Tick(); }
+                if (last != PlanBot.LayoutStep.Done) return "the scene is wrong: the chain is " + last + " " + why;
+                chain = true; for (int t = 0; t < 150 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                int mine = Standing(sim, "mine").First().id;
+                if (PlanBot.LinesOf(sim).Any(l => l.Makers.Contains(mine))) return "the mine counts as a tower line's maker";
+                var wrong = bot.Log.Where(l => l.StartsWith("[red]") && l.Contains("wrong item")).ToList();
+                return wrong.Count == 0 ? null : $"{wrong.Count} towers on the stone belt: {wrong[0]}";
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

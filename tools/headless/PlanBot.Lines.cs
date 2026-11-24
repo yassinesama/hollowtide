@@ -35,11 +35,25 @@ namespace Hollowtide.Headless
             : k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Refiner ? 60f / Math.Max(0.1f, k.SecondsPerItem) : 0;
 
         /// <summary>
-        /// A maker whose goods no tower row shoots (a sawmill's planks, a mason's blocks): never a tower line's maker, and no tower goes on the
-        /// tiles its goods run along (his film game: volley towers on a plank belt, empty all night, planks standing still before them).
+        /// A maker whose goods no tower here shoots (a sawmill's planks, a mason's blocks, a mine's stone while no catapult stands): never a tower
+        /// line's maker, and no tower goes on the tiles its goods run along. Here: the towers that stand, and the rows open from the first fire level
+        /// (his film game: volleys on a plank belt; round 90, day 6: 46 volleys ordered in turn on a mine's belt and taken down again, the stone
+        /// being some other row's).
         /// </summary>
-        static bool GoodsNoTowerShoots(Tables T, BuildingKind k) => k.Role == BuildingRole.Refiner && k.Recipes.Length > 0
-            && !k.Recipes.SelectMany(r => r.Out).Any(o => Enumerable.Range(0, T.Buildings.Count).Any(i => T.Buildings[i].Role == BuildingRole.Tower && Takes(T.Buildings[i], o)));
+        static bool GoodsNoTowerShoots(Sim sim, Building maker, HashSet<int> shot)
+        {
+            var goods = GoodsOf(sim, maker).ToList();
+            return goods.Count > 0 && !goods.Any(shot.Contains);
+        }
+        /// <summary>The items a standing tower's row shoots, or one open from the first fire level.</summary>
+        static HashSet<int> ItemsShotHere(Sim sim)
+        {
+            var T = sim.Content.Tables; var w = sim.World; var set = new HashSet<int>(); var rows = new HashSet<int>();
+            for (int k = 0; k < T.Buildings.Count; k++) if (T.Buildings[k].Role == BuildingRole.Tower && !T.Buildings[k].Retired && T.Buildings[k].Level <= 1) rows.Add(k);
+            for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && !w.Buildings.items[s].Wrecked && T.Buildings[w.Buildings.items[s].Kind].Role == BuildingRole.Tower) rows.Add(w.Buildings.items[s].Kind);
+            foreach (int k in rows) for (int i = 0; i < T.Items.Count; i++) if (Takes(T.Buildings[k], i)) set.Add(i);
+            return set;
+        }
 
         /// <summary>Items a minute a tower row uses while it shoots, on its wood feed (else its first feed).</summary>
         public static float UsesPerMinute(Tables T, BuildingKind k)
@@ -66,6 +80,7 @@ namespace Hollowtide.Headless
             var js = new List<int>(); var cells = new List<int>();
             var rates = new List<ItemRate>();
             var gives = new Dictionary<int, float>();
+            var shot = ItemsShotHere(sim);
             var foreignCells = new HashSet<int>(); var foreignJunctions = new HashSet<int>();   // where goods no tower shoots run
             for (int s = 0; s < w.Buildings.High; s++)
             {
@@ -74,7 +89,7 @@ namespace Hollowtide.Headless
                 if (b.Wrecked || GivesPerMinute(T.Buildings[b.Kind]) <= 0) continue;
                 w.OutputNetwork(b.Id, js, cells);
                 if (cells.Count == 0) continue;
-                if (GoodsNoTowerShoots(T, T.Buildings[b.Kind])) { foreignCells.UnionWith(cells); foreignJunctions.UnionWith(js); continue; }
+                if (GoodsNoTowerShoots(sim, b, shot)) { foreignCells.UnionWith(cells); foreignJunctions.UnionWith(js); continue; }
                 // makers whose belts meet are one line
                 var meet = cells.Where(cellLine.ContainsKey).Select(c => cellLine[c]).Concat(lines.Where(l => l.Junctions.Intersect(js).Any())).Distinct().ToList();
                 var line = meet.Count > 0 ? meet[0] : new SupplyLine();

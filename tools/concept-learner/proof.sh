@@ -35,7 +35,13 @@ echo "pinned: commit $code, content $ccommit, in $src"
 # HIDDEN: hidden units (12, or two layers as 24,12), POP: versions a round (48), DRAW: which set of random draws (0; the repeats of a comparison use 1, 2); all go in the recipe. CAMP_CAP: the emulated cap, 0 since the cap is a real rule (rules 109, maxByLevel on the row)
 # a masks file named by MASKS is a recipe file of this folder: it is read from the working tree, not from the pin's copy, so a recipe
 # set after a long comparison's pin was taken still reaches it (24 Nov: the reduced inputs shape closed to the hero's facts)
-[ -n "${MASKS:-}" ] && [ -f "$here/$MASKS" ] && MASKS="$here/$MASKS"
+# and frozen at the run's first use (one copy per run name, the draws of a shape share it: out/masks-frozen-<run>-<file>), so a later
+# edit of the working file cannot change a run in flight (design, 24 Nov)
+if [ -n "${MASKS:-}" ] && [ -f "$here/$MASKS" ]; then
+  frozen="$here/out/masks-frozen-${1%-d[0-9]}-$(basename "$MASKS")"
+  [ -f "$frozen" ] || cp "$here/$MASKS" "$frozen"
+  MASKS="$frozen"
+fi
 common="--state $state --content $content --camp-cap ${CAMP_CAP:-0} --nights $night --hidden ${HIDDEN:-12}${MASKS:+ --masks $MASKS} --pop ${POP:-48} --draw ${DRAW:-0} --file $file --fresh $fresh${STAGE:+ --stage $STAGE} --race ${RACE:-yes}${FLOOR:+ --floor $FLOOR}${FLOOR_FROM:+ --floor-from $FLOOR_FROM}${MOVE:+ --move $MOVE}"
 point() { make -C "$root" concept-learner-chunk ARGS="proof-point --name $name --night $night $common --code $code --content-commit $ccommit${SEEDS:+ --seeds $SEEDS}${WIDE:+ --wide $WIDE}" 2>&1 | grep -E "brief:|proof point|nights:|terms |rror|xception"; }
 round=0; [ "${SKIP_START:-no}" = "yes" ] || point

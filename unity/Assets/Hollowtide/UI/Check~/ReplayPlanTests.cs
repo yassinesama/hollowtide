@@ -65,6 +65,16 @@ namespace Hollowtide.UI.Check
         [InlineData(0, 0, false)]   // not loaded yet: no end
         public void The_last_frame_is_the_end(int tick, int ticks, bool over) => Assert.Equal(over, ReplayPlan.Over(tick, ticks));
 
+        // 23 Nov, design: a film of an older shape is greyed in the list with a short plain line, never the reader's error.
+        [Fact]
+        public void An_older_film_is_greyed_with_a_plain_line()
+        {
+            var rows = ReplayPlan.ListRows(new List<ReplayPlan.Game> { new ReplayPlan.Game { id = "film:a", personality = "bot", map = "valley", playable = false, notPlayable = ReplayPlan.OlderFilm } });
+            var row = rows.Find(r => r.id == "film:a");
+            Assert.False(row.playable);
+            Assert.Equal("Recorded by an older version of the game", row.why);
+        }
+
         [Fact]
         public void The_end_names_both_ways_out()
         {

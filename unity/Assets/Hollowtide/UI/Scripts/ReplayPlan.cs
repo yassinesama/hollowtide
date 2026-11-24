@@ -90,6 +90,9 @@ namespace Hollowtide.UI
         static string Group(Game e) => (string.IsNullOrEmpty(e.personality) ? "bot" : e.personality) + " on " + (string.IsNullOrEmpty(e.map) ? "?" : e.map);
 
         public const string OldBuildHead = "Made on an older build: cannot replay";
+        // A film this build cannot read (23 Nov, design): a short plain line on its greyed row, never the reader's own error text.
+        public const string OlderFilm = "Recorded by an older version of the game";
+        public const string UnreadableFilm = "This film cannot be read";
 
         // The list: playable games first, a heading per bot and map, seeds in order; the greyed ones at the
         // bottom under their own heading, with the reason where the "why" line would be.

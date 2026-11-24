@@ -292,6 +292,7 @@ namespace Hollowtide.ConceptLearner
                 ctx.Said[c] = s;
                 Recorder.Current?.HeroAsk(tick, need, s);
                 Recorder.Current?.NeedAsk(bot, need, s);
+                Recorder.Current?.Econ(bot, ctx.F);
                 Recorder.Current?.TraceAsk(bot, need, s, ctx.F);
                 Recorder.Current?.Add(bot.Game.State.Clock.Day, c, s, hidden, s > 0, ctx.F);
                 return s;
@@ -373,6 +374,38 @@ namespace Hollowtide.ConceptLearner
             return ranked[0].Key == "need:income";
         }
 
+        /// <summary>
+        /// For "economy before defence": per game second asked, whether one more camp was still worth adding (the bots' plan:camp:net over 0),
+        /// and per day the second it began and the second its night fell.
+        /// </summary>
+        readonly Dictionary<int, bool> campWorth = new Dictionary<int, bool>();
+        readonly Dictionary<int, int> dayStart = new Dictionary<int, int>(), nightfall = new Dictionary<int, int>();
+        static int campNetAt = -2;
+        public void Econ(PlanBot bot, double[] f)
+        {
+            int sec = bot.Game.TickCount / 20; if (campWorth.ContainsKey(sec)) return;
+            if (campNetAt == -2) campNetAt = Situation.Index("plan:camp:net");
+            campWorth[sec] = campNetAt >= 0 && f[campNetAt] > 0;
+            var clock = bot.Game.State.Clock; int day = clock.Day;
+            if (clock.Phase == Phase.Night) { if (!nightfall.ContainsKey(day)) nightfall[day] = sec; }
+            else if (!dayStart.ContainsKey(day)) dayStart[day] = sec;
+        }
+        /// <summary>Towers and walls ordered on a day in the first half of its daylight while one more camp was still worth adding.</summary>
+        public int DefenceBeforeEconomy(Tournament.GameResult r, int day)
+        {
+            if (!dayStart.TryGetValue(day, out int from)) return 0;
+            int to = nightfall.TryGetValue(day, out int nf) ? nf : from + 180, half = from + (to - from) / 2, count = 0;
+            foreach (var b in Games.Built(r))
+            {
+                if (b.day != day || b.second > half) continue;
+                if (!(b.what == "wall" || b.what.EndsWith(" tower") || b.what == "ballista")) continue;
+                // the nearest second the chooser was asked at or before the order
+                bool worth = false; for (int k = b.second; k >= b.second - 6; k--) if (campWorth.TryGetValue(k, out worth)) break;
+                if (worth) count++;
+            }
+            return count;
+        }
+
         /// <summary>The trace of one game (the trace mode only): every score the chooser gave, with the situation and where the hero stood at that tick.</summary>
         public sealed class Ask { public int Tick, Day; public bool Night; public string Need; public double Score; }
         public List<Ask> Trace;
@@ -422,6 +455,8 @@ namespace Hollowtide.ConceptLearner
         }
         /// <summary>Per night: wood in the pile when the night starts (what the day left unspent).</summary>
         public readonly Dictionary<int, int> WoodAtNightfall = new Dictionary<int, int>();
+        /// <summary>Per night, the seconds it lasted (looked at once a second while the phase is night).</summary>
+        public readonly Dictionary<int, int> NightLength = new Dictionary<int, int>();
         /// <summary>Per night, wood in the pile at the dawn after it.</summary>
         public readonly Dictionary<int, int> WoodAtDawn = new Dictionary<int, int>();
         /// <summary>
@@ -481,6 +516,7 @@ namespace Hollowtide.ConceptLearner
                 return;
             }
             if (sim.TickCount % 20 == 0 && sim.State.Hero.Weapon == Weapon.Sword) SwordSeconds++;
+            if (sim.TickCount % 20 == 0) { int dn = sim.State.Clock.Day; NightLength[dn] = (NightLength.TryGetValue(dn, out int nl) ? nl : 0) + 1; }
             watched = sim.TickCount;
             var st = sim.State; int day = st.Clock.Day;
             if (nightSeen != day)

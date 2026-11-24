@@ -177,7 +177,7 @@ namespace Hollowtide.ConceptLearner
             return new BrainNumbers
             {
                 Generation = st.Generation,
-                CampFirst = Enumerable.Range(0, seeds.Count).Select(i => { bool ok = recs[i].CampFirst(out string l); return (seeds[i], ok, l); }).ToList(),
+                CampFirst = Enumerable.Range(0, seeds.Count).Select(i => { bool ok = Games.CampFirst(games[i], out string l); return (seeds[i], ok, l); }).ToList(),
                 Left = recs.Average(r => r.WoodAtNightfall.TryGetValue(1, out int w) ? w : 0),
                 Earned = first.Count == 0 ? 0 : first.Average(n => n.PileAdded),
                 NotJoined = first.Count == 0 ? 0 : first.Average(n => n.NotConnectedAtDusk),

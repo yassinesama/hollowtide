@@ -45,7 +45,7 @@ namespace Hollowtide.ConceptLearner
                 if (ns.Count > 0)
                 {
                     double notJoined = ns.Average(n => (double)n.NotConnectedAtDusk);
-                    if (notJoined > 0) found.Add((notJoined, "buildings", "not joined to anything at dusk"));
+                    if (notJoined > 0) found.Add((notJoined, "buildings", "idle for lack of belt, input or shots at dusk"));
                     foreach (string why in ns.SelectMany(n => n.IdleProducerSeconds.Keys).Distinct().OrderBy(x => x))
                     {
                         double secs = ns.Average(n => (double)(n.IdleProducerSeconds.TryGetValue(why, out int s) ? s : 0));

@@ -17,7 +17,7 @@ namespace Hollowtide.ConceptLearner
         public string Version, FilePath;
         public double KillFirst, PerTowerKill, TowerKillsMost, FireLowestMost, FireDamagePer, FireDamageMost, HeroLifePer, HeroLifeMost, HeroDeathEach,
             HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, BuildingPriceOneIn,
-            LostEarningsPer, LostEarningsMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, EmptyPer, EmptyMost,
+            LostEarningsPer, LostEarningsMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, UnfedMost, HeroHandsPer, HeroHandsMost, NoCampPerSecond, NoCampMost, BeforeCampEach, BeforeCampPerBeltMetre, BeforeCampMost, DefenceEarlyEach, DefenceEarlyMost,
             CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, WoodLeftPer, WoodLeftMost, PerSecond, DrillHeroDamagePer, MakersIdlePer, MakersIdleMost;
 
         public static RewardNumbers Load(string file = null)
@@ -57,7 +57,11 @@ namespace Hollowtide.ConceptLearner
                 WallDamagePer = N("wall-damage", "per"), WallDamageMost = N("wall-damage", "most"),
                 WallPieceEach = N("wall-pieces-lost", "each"), WallPiecesMost = N("wall-pieces-lost", "most"),
                 RepairPer = N("repair-cost", "per"), RepairMost = N("repair-cost", "most"),
-                EmptyPer = N("towers-empty", "per"), EmptyMost = N("towers-empty", "most"),
+                UnfedMost = N("towers-unfed", "most"),
+                HeroHandsPer = N("hero-hands", "per"), HeroHandsMost = N("hero-hands", "most"),
+                NoCampPerSecond = N("no-camp-seconds", "perSecond"), NoCampMost = N("no-camp-seconds", "most"),
+                BeforeCampEach = N("built-before-first-camp", "each"), BeforeCampPerBeltMetre = N("built-before-first-camp", "perBeltMetre"), BeforeCampMost = N("built-before-first-camp", "most"),
+                DefenceEarlyEach = N("defence-before-economy", "each"), DefenceEarlyMost = N("defence-before-economy", "most"),
                 CoverTonightMost = N("cover-tonight", "most"),
                 NightHeld = N("night-held", "most"),
                 CoverNextMost = N("cover-next", "most"),

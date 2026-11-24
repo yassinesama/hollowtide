@@ -105,6 +105,6 @@
   "words": "the thing that should be ranked highest is lumberjack in the first seconds",
   "way": "BRAIN",
   "measure": "camp-first",
-  "what": "the trained chooser's four test games, day 1: at the first ask where need:income is offered and no camp stands, need:income has the highest score of all the needs offered (the scores are listed when it fails); it also passes when a camp already stands within the first 15 seconds, built through another need; written in every curve point as campFirst"
+  "what": "the trained chooser's four test games, in his words: on day 1 the first thing the bot builds is a lumber camp, nothing else is ordered before it (belts, walls and towers count as things built); the first five things built are listed with their seconds; also written in every curve point as campFirst, and checked on every stage tested or filmed"
  }
 ]

@@ -28,6 +28,8 @@ namespace Hollowtide.ConceptLearner
             public long Games; public double Seconds;
             public double[] Mean, Spread, BestW;
             public JArray History = new JArray();
+            /// <summary>Starting leans applied to these weights by hand, once each (lean.json): what, when, each weight and the value added.</summary>
+            public JArray Leans = new JArray();
 
             public static State Load(PlanBot.Plan basePlan)
             {
@@ -41,6 +43,7 @@ namespace Hollowtide.ConceptLearner
                 s.Spread = Policy.Read((JObject)j["spread"], s.Spread);
                 s.BestW = j["bestPolicy"] is JObject b ? Policy.Read(b, start) : null;
                 s.History = (JArray)j["history"] ?? new JArray();
+                s.Leans = (JArray)j["leans"] ?? new JArray();
                 return s;
             }
 
@@ -51,11 +54,40 @@ namespace Hollowtide.ConceptLearner
                 {
                     ["generation"] = Generation, ["best"] = Best, ["games"] = Games, ["seconds"] = Math.Round(Seconds, 1),
                     ["mean"] = new Policy(Mean).Json(), ["spread"] = new Policy(Spread).Json(),
-                    ["bestPolicy"] = BestW == null ? null : new Policy(BestW).Json(), ["history"] = History,
+                    ["bestPolicy"] = BestW == null ? null : new Policy(BestW).Json(), ["history"] = History, ["leans"] = Leans,
                 };
                 File.WriteAllText(StateFile + ".tmp", o.ToString());
                 File.Move(StateFile + ".tmp", StateFile, true);
             }
+        }
+
+        /// <summary>
+        /// A one time starting lean (23 Nov, his "tweak the reinforcement learning so the brain learns to ... prioritise lumber jack early
+        /// game. And economy first before the defense"; design: once, written down, repeatable): the values of lean.json are added to the
+        /// centre of the named weights and to the best weights; the spread is left as it is, so training can still move them. A lean file
+        /// already applied to a state (by its id) is refused. Usage: lean --state <name> [--file lean.json]
+        /// </summary>
+        public static int Lean(Dictionary<string, string> a)
+        {
+            var basePlan = Games.BasePlan();
+            var st = State.Load(basePlan);
+            string file = Path.Combine(Program.Here(), a.GetValueOrDefault("file", "lean.json"));
+            var lean = JObject.Parse(File.ReadAllText(file));
+            string id = (string)lean["id"];
+            if (st.Leans.Any(l => (string)l["id"] == id)) { Console.WriteLine($"lean \"{id}\" is already in these weights: nothing done"); return 0; }
+            var names = Policy.Names; int done = 0;
+            foreach (JObject w in (JArray)lean["weights"])
+            {
+                int i = Array.IndexOf(names, (string)w["weight"]);
+                if (i < 0) { Console.WriteLine($"lean: no weight named {w["weight"]}: stopped, nothing saved"); return 2; }
+                double add = (double)w["add"];
+                Console.WriteLine($"  {w["weight"]}: centre {st.Mean[i]:0.00} to {st.Mean[i] + add:0.00}{(st.BestW != null ? $", best {st.BestW[i]:0.00} to {st.BestW[i] + add:0.00}" : "")}");
+                st.Mean[i] += add; if (st.BestW != null) st.BestW[i] += add; done++;
+            }
+            st.Leans.Add(new JObject { ["id"] = id, ["atRound"] = st.Generation, ["why"] = lean["why"], ["weights"] = lean["weights"] });
+            st.Save();
+            Console.WriteLine($"lean \"{id}\": {done} weights moved at round {st.Generation}, spread untouched");
+            return 0;
         }
 
         public static int Run(string content, Dictionary<string, string> a)

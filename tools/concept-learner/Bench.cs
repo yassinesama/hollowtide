@@ -295,7 +295,7 @@ namespace Hollowtide.ConceptLearner
             var plan = EcoPlan();
             plan.Scorer = (bot, need) => need == "need:income" ? 2 : -1;
             var r = Tournament.Play(contentDir, ContentSet.FromDirectory(contentDir), "concept", Games.Map, 1, nights, plan: plan);
-            return r.Nights.OrderBy(n => n.Night).Select(n => n.PileAdded).ToArray();
+            return r.Nights.OrderBy(n => n.Night).Select(n => n.PileAdded - Games.HeroHands(r, n.Night)).ToArray();   // the makers only, the hero's hands taken out
         }
 
         public static (int day1, int day2) EcoWood(string contentDir)

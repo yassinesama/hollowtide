@@ -1,5 +1,5 @@
 {
- "version": "2026-11-23 night h: as g, with lost earnings counting for more (a steeper slope and a higher cap, so an early camp is clearly worth it)",
+ "version": "2026-11-23 night j: as i; economy first: lost earnings weighs twice as much; day 1 loses points for every second without a camp and for each thing built before the first camp; later days lose points for towers and walls ordered early while one more camp is still worth adding",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -220,12 +220,12 @@
    "key": "lost-earnings",
    "name": "lost earnings",
    "plain": "Costs up to {most} points a day for wood that was not earned because camps came late or were missing.",
-   "what": "Building camps as early as possible brings more wood later. Each day, the wood that reached the pile is compared with the best that day can bring (a game where the bots' scripts build only camps, from the first second). The wood missing costs points, so each second a first camp is late costs a little. Holding the night and keeping the fire untouched pay far more than this can cost, so it never pays to starve the night to chase wood.",
+   "what": "Building camps as early as possible brings more wood later. Each day, the wood the camps and makers brought to the pile is compared with the best that day can bring (a game where the bots' scripts build only camps, from the first second). The wood missing costs points, so each second a first camp is late costs a little. What the hero carries in by hand does not count here: only a camp stops the loss.",
    "points": "a point per {per} wood missing against the day's best, up to {most}",
    "numbers": {
-    "per": 8
+    "per": 6
    },
-   "most": 100,
+   "most": 200,
    "sign": "costs",
    "when": "every night played, for the day before it",
    "inputs": [
@@ -233,10 +233,90 @@
     "supply:wood"
    ],
    "choices": [
-    "need:income",
-    "hero:gather"
+    "need:income"
    ],
-   "note": "The day's best is measured once per run from the game record (camps only). It moves to the bots' own lost earnings numbers (plan:lost:today, plan:towers:slack) when they exist; the curve's recipe says which is in use."
+   "note": "The day's best is measured once per run from the game record (camps only, the hero's hands taken out on both sides). It moves to the bots' own lost earnings numbers when they exist; the curve's recipe says which is in use."
+  },
+  {
+   "key": "hero-hands",
+   "name": "wood carried by the hero",
+   "plain": "Earns up to {most} points a day for wood the hero carries to the pile himself.",
+   "what": "Wood the hero gathers and carries to the pile by hand earns a little, far less than a camp saves, so his hands help at the start but never replace a camp.",
+   "points": "a point per {per} wood carried in by hand that day, up to {most}",
+   "numbers": {
+    "per": 20
+   },
+   "most": 15,
+   "sign": "earns",
+   "when": "every night played, for the day before it",
+   "inputs": [
+    "hero:carrying"
+   ],
+   "choices": [
+    "hero:gather"
+   ]
+  },
+  {
+   "key": "no-camp-seconds",
+   "name": "seconds without a camp",
+   "plain": "Costs a point for each second of day 1 before the first lumber camp is ordered, up to {most}.",
+   "what": "On day 1, every second that passes before the bot orders its first lumber camp costs a point. A camp ordered in the first seconds costs almost nothing; no camp all day costs the most.",
+   "points": "a point per {perSecond} second of day 1 before the first camp is ordered, up to {most}",
+   "numbers": {
+    "perSecond": 1
+   },
+   "most": 60,
+   "sign": "costs",
+   "when": "night 1 only, for day 1",
+   "inputs": [
+    "plan:camps"
+   ],
+   "choices": [
+    "need:income"
+   ]
+  },
+  {
+   "key": "built-before-first-camp",
+   "name": "built before the first camp",
+   "plain": "Costs {each} points for each tower or wall built before the first lumber camp, up to {most}.",
+   "what": "On day 1, everything built before the first lumber camp costs points: a tower, a wall or a sawmill each, and a little for every metre of belt that is not a camp's own. So the camp comes first.",
+   "points": "{each} per tower, wall or other building and {perBeltMetre} per metre of belt, built on day 1 before the first camp is ordered, up to {most}",
+   "numbers": {
+    "each": 30,
+    "perBeltMetre": 1
+   },
+   "most": 100,
+   "sign": "costs",
+   "when": "night 1 only, for day 1",
+   "inputs": [
+    "plan:camps"
+   ],
+   "choices": [
+    "need:income",
+    "need:damage"
+   ]
+  },
+  {
+   "key": "defence-before-economy",
+   "name": "defence before economy",
+   "plain": "Costs {each} points for each tower or wall ordered early in a day while one more camp would still pay.",
+   "what": "On every day, a tower or a wall ordered in the first half of the daylight, while one more lumber camp is still allowed and worth adding, costs points. Economy first; the defence goes up as the night comes near.",
+   "points": "{each} per tower or wall ordered in the first half of the day while one more camp was worth adding, up to {most} a day",
+   "numbers": {
+    "each": 15
+   },
+   "most": 60,
+   "sign": "costs",
+   "when": "every night played, for the day before it",
+   "inputs": [
+    "plan:camp:net",
+    "to night"
+   ],
+   "choices": [
+    "need:income",
+    "need:damage"
+   ],
+   "note": "To be dropped first if a test game loses a night at the first points after it came in (design's word)."
   },
   {
    "key": "wall-damage",
@@ -297,15 +377,13 @@
    ]
   },
   {
-   "key": "towers-empty",
-   "name": "towers empty",
-   "plain": "Costs up to {most} points when towers run out of ammo.",
-   "what": "Seconds the towers spent with no ammo cost points; a night with no tower at all pays the full cost.",
-   "points": "a point per {per} seconds empty (the mean over the towers), up to {most}; {most} with no tower",
-   "numbers": {
-    "per": 10
-   },
-   "most": 15,
+   "key": "towers-unfed",
+   "name": "towers not fed",
+   "plain": "Costs up to {most} points a night when towers stand without a shot they can use.",
+   "what": "Over the night, the share of the towers' time spent holding no shot they can use costs points: a tower empty all night costs its full part, a tower fed all night costs nothing. A night with no tower at all pays the full cost. So a tower built and not fed costs clearly more than not building it, and feeding the towers that stand beats adding one.",
+   "points": "{most} x the share of tower time with no usable shot (the mean over the towers); {most} with no tower",
+   "numbers": {},
+   "most": 100,
    "sign": "costs",
    "when": "every night played",
    "inputs": [
@@ -314,7 +392,8 @@
    "choices": [
     "need:supply",
     "hero:carry"
-   ]
+   ],
+   "note": "The bots count a tower's second as empty when it holds no shot it can use, so the wrong material in a tower counts as empty."
   },
   {
    "key": "makers-idle",

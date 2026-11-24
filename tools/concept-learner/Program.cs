@@ -57,6 +57,7 @@ namespace Hollowtide.ConceptLearner
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);
                 case "trace": return Trace.Run(content, a);
+                case "lean": return Learn.Lean(a);
                 case "bench-build": return BuildBench.Run(content, a);
                 case "red-report": return Red.Run(content, a);
                 case "films-install": return Report.Install(a["src"]);   // films written elsewhere (a pinned program) into his Replays, each under its own file
@@ -236,6 +237,84 @@ namespace Hollowtide.ConceptLearner
             finally { Recorder.Current = null; }
         }
 
+        /// <summary>
+        /// The first things the bot built on day 1, in order, from its own log (23 Nov, his "it doesn't start by building lumber jack ...
+        /// It builds many turrets and belt before that"): each with its second and a plain word (lumber camp, belt, arrow tower, wall ...).
+        /// </summary>
+        public static List<(int second, string what)> FirstBuilt(Tournament.GameResult r, int count = 5)
+        {
+            var list = new List<(int, string)>();
+            foreach (string l in r.PlanLog)
+            {
+                if (!(l.StartsWith("[need:") || l.StartsWith("[belts]"))) continue;
+                int d = l.IndexOf(" day 1 t="); if (d < 0) { if (l.Contains(" day ")) break; continue; }
+                int from = d + 9, to = l.IndexOf('s', from); if (to < 0 || !int.TryParse(l.Substring(from, to - from), out int sec)) continue;
+                string rest = l.Substring(to + 1).Trim();
+                string what = rest.Contains("a camp") ? "lumber camp" : rest.Contains("sawmill") ? "sawmill" : rest.Contains("lengthens the line") || rest.Contains("belt") ? "belt"
+                    : rest.Contains("wall") ? "wall" : rest.Contains(" tower") ? rest.Substring(0, rest.IndexOf(" tower") + 6) : rest.Contains("ballista") ? "ballista" : rest.Length > 40 ? rest.Substring(0, 40) : rest;
+                list.Add((sec, what));
+                if (list.Count >= count) break;
+            }
+            return list;
+        }
+        /// <summary>One line of the bot's building log: the day, the game second, and what was built (a plain word), with a belt's length when it is one.</summary>
+        public static IEnumerable<(int day, int second, string what, double metres, string text)> Built(Tournament.GameResult r)
+        {
+            foreach (string l in r.PlanLog)
+            {
+                if (!(l.StartsWith("[need:") || l.StartsWith("[belts]"))) continue;
+                int d = l.IndexOf(" day "); if (d < 0) continue;
+                int t = l.IndexOf(" t=", d); if (t < 0) continue;
+                if (!int.TryParse(l.Substring(d + 5, t - d - 5), out int day)) continue;
+                int to = l.IndexOf('s', t + 3); if (to < 0 || !int.TryParse(l.Substring(t + 3, to - t - 3), out int sec)) continue;
+                string rest = l.Substring(to + 1).Trim();
+                bool belt = rest.Contains("lengthens the line") || (rest.Contains("belt") && !rest.Contains("a camp"));
+                string what = rest.Contains("a camp") ? "lumber camp" : rest.Contains("sawmill") ? "sawmill" : belt ? "belt"
+                    : rest.Contains("wall") ? "wall" : rest.Contains(" tower") ? rest.Substring(0, rest.IndexOf(" tower") + 6) : rest.Contains("ballista") ? "ballista" : rest.Length > 40 ? rest.Substring(0, 40) : rest;
+                double m = 0;
+                if (belt) { var mm = System.Text.RegularExpressions.Regex.Match(rest, @"(\d+) m\b"); m = mm.Success ? double.Parse(mm.Groups[1].Value) : 5; }
+                yield return (day, sec, what, m, rest);
+            }
+        }
+        /// <summary>The game second the first lumber camp was ordered on day 1 (-1: none that day).</summary>
+        public static int FirstCampSecond(Tournament.GameResult r) { foreach (var b in Built(r)) { if (b.day != 1) break; if (b.what == "lumber camp") return b.second; } return -1; }
+        /// <summary>Camps ordered on day 1 by a given second (a camp stands a few seconds after its order).</summary>
+        public static int CampsBy(Tournament.GameResult r, int second) => Built(r).Count(b => b.day == 1 && b.what == "lumber camp" && b.second <= second);
+
+        /// <summary>His words: on day 1 the first thing the bot builds is a lumber camp (nothing else is ordered before it). The line lists the first five things built.</summary>
+        public static bool CampFirst(Tournament.GameResult r, out string line)
+        {
+            var first = FirstBuilt(r);
+            line = first.Count == 0 ? "nothing was built on day 1" : "first built: " + string.Join(", ", first.Select(f => $"{f.what} at {f.second} s"));
+            return first.Count > 0 && first[0].what == "lumber camp";
+        }
+
+        /// <summary>
+        /// Towers fed (23 Nov, his "we really need turret fed as metric"): over a night, the share of each tower's time spent holding a shot
+        /// it can use (the bots count a second as empty when the tower holds no usable shot, so planks in an arrow tower count as empty).
+        /// fed: towers empty 5 seconds or less (his bar); share: the mean over the towers, 0 to 1; no tower: 0 of 0, share 0.
+        /// </summary>
+        public static (int fed, int towers, double share) Fed(PlanBot.NightLine b, Recorder rec)
+        {
+            if (b == null || b.Towers.Count == 0) return (0, 0, 0);
+            double len = rec != null && rec.NightLength.TryGetValue(b.Night, out int nl) && nl > 0 ? nl : Math.Max(1, b.Towers.Values.Max(t => t.EmptySeconds));
+            return (b.Towers.Values.Count(t => t.EmptySeconds <= 5), b.Towers.Count, b.Towers.Values.Average(t => 1 - Math.Min(1.0, t.EmptySeconds / len)));
+        }
+
+        /// <summary>Wood the hero carried into the pile by hand on a day, from the bot's own log ("the hero unloads N into the pile").</summary>
+        public static int HeroHands(Tournament.GameResult r, int day)
+        {
+            int sum = 0; string tag = $" day {day} t=";
+            foreach (string l in r.PlanLog)
+            {
+                if (!l.StartsWith("[hero:") || !l.Contains(tag)) continue;
+                int u = l.IndexOf("the hero unloads "); if (u < 0) continue;
+                int from = u + 17, to = l.IndexOf(' ', from);
+                if (to > from && int.TryParse(l.Substring(from, to - from), out int n)) sum += n;
+            }
+            return sum;
+        }
+
         /// <summary>Nights held: the last night played, or the one before the fire fell.</summary>
         public static int Held(Tournament.GameResult r) => r.LostNight > 0 ? r.LostNight - 1 : r.LastNight;
         public static float FireLow(Tournament.GameResult r) => r.Nights.Where(n => n.Night <= Held(r)).Select(n => n.LowestCorePct).DefaultIfEmpty(100f).Min();
@@ -282,6 +361,9 @@ namespace Hollowtide.ConceptLearner
             return bestWood[Math.Min(day, bestWood.Length) - 1];
         }
 
+        /// <summary>Day 1's length in seconds (for a game where no camp was ever ordered on day 1).</summary>
+        static double Day1Length => Program.Day1Seconds;
+
         public static double DrillReward(Tournament.GameResult r, Recorder rec)
         {
             double s = Reward(r, rec);
@@ -309,8 +391,24 @@ namespace Hollowtide.ConceptLearner
                 fireSoFar += n.CoreDamage;
                 // lost earnings (23 Nov, his "manque a gagner ... building resource as early as possible leads to more resources later"): the
                 // wood missing that day against the best the day can bring (BestWood), a point per so much, capped under what tonight covered pays
-                double bestWood = BestWood(n.Night);
-                if (bestWood > 0) s -= Math.Min(RW.LostEarningsMost, Math.Max(0, bestWood - n.PileAdded) / RW.LostEarningsPer);
+                // economy first (23 Nov night, his "prioritise lumber jack early game. And economy first before the defense"), three terms:
+                if (n.Night == 1)
+                {
+                    // each second of day 1 with no camp of the bot's own ordered yet
+                    int camp = FirstCampSecond(r);
+                    s -= Math.Min(RW.NoCampMost, (camp < 0 ? Day1Length : camp) / RW.NoCampPerSecond);
+                    // each thing built before the first camp: a tower, a wall, a sawmill, and a little per metre of belt that is not a camp's own
+                    double before = 0;
+                    foreach (var bu in Built(r)) { if (bu.day != 1 || bu.what == "lumber camp") break; before += bu.what == "belt" ? bu.metres * RW.BeforeCampPerBeltMetre : RW.BeforeCampEach; }
+                    s -= Math.Min(RW.BeforeCampMost, before);
+                }
+                // and on every day: a tower or a wall ordered in the first half of the day while one more camp was still worth adding
+                if (rec != null) s -= Math.Min(RW.DefenceEarlyMost, RW.DefenceEarlyEach * rec.DefenceBeforeEconomy(r, n.Night));
+                // the makers only: what the hero carries in by hand is taken out (his "it's the hero that feeds everything at the beginning":
+                // counted as earnings, gathering by hand hid the missing camp); his carrying keeps a small term of its own
+                double bestWood = BestWood(n.Night); int hands = HeroHands(r, n.Night);
+                if (bestWood > 0) s -= Math.Min(RW.LostEarningsMost, Math.Max(0, bestWood - (n.PileAdded - hands)) / RW.LostEarningsPer);
+                s += Math.Min(RW.HeroHandsMost, hands / RW.HeroHandsPer);
                 // a maker that stands without delivering (23 Nov, "a lumberjack created but not supplying should probably accumulate some
                 // negative point"): the seconds of the day camps and sawmills stood idle, by the game's own reason, all makers added up
                 s -= Math.Min(RW.MakersIdleMost, n.IdleProducerSeconds.Values.Sum() / RW.MakersIdlePer);
@@ -335,7 +433,8 @@ namespace Hollowtide.ConceptLearner
                     // walls (23 Nov, "count the damage but then once a piece is lost, is like a big loss"): the damage is a graded, modest term
                     // (a point per 50, up to 40 at 2,000: it tells 300 from 1,500), a piece lost is a big step on its own: 60 each, up to 180
                     s -= Math.Min(RW.WallDamageMost, b.WallsTaken / RW.WallDamagePer) + Math.Min(RW.WallPiecesMost, RW.WallPieceEach * b.WallsLost) + Math.Min(RW.RepairMost, b.RepairCost / RW.RepairPer);
-                    s -= b.Towers.Count == 0 ? RW.EmptyMost : Math.Min(RW.EmptyMost, b.Towers.Values.Average(t => t.EmptySeconds) / RW.EmptyPer);
+                    // towers unfed (his "turret fed as metric"): in step with the share of tower time with no usable shot; no tower at all pays it in full
+                    s -= RW.UnfedMost * (1 - Fed(b, rec).share);
                 }
                 // coverage (23 Nov, "it should have an idea of the gap"): up to 60 as tonight's gap is closed when the night starts, capped at
                 // closed, so a tower past the need earns nothing here and still costs its price; no tower kind is named

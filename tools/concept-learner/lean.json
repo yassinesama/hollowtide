@@ -1,0 +1,26 @@
+{
+ "id": "economy-first-2026-11-23",
+ "why": "his word of 23 Nov, night: \"tweak the reinforcement learning so the brain learns to ... prioritise lumber jack early game. And economy first before the defense\". Design, for him to review: a one time lean on the centre of four weights, spread untouched so training can still move them; nothing else is touched.",
+ "weights": [
+  {
+   "weight": "need:income|always",
+   "add": 1.5,
+   "why": "a camp is wanted from the first second"
+  },
+  {
+   "weight": "need:income|plan:camp:net",
+   "add": 1.5,
+   "why": "the more one more camp would bring before the night, the more it is wanted"
+  },
+  {
+   "weight": "need:damage|to night",
+   "add": -1.5,
+   "why": "far from the night towers rank low; near the night the gap facts bring them back"
+  },
+  {
+   "weight": "need:walls|to night",
+   "add": -1.5,
+   "why": "the same for walls"
+  }
+ ]
+}

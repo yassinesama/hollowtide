@@ -38,12 +38,7 @@ namespace Hollowtide.Headless
             // his coverage: the kind of damage with the largest gap tonight (else tomorrow's), and the towers the stage allows that deal it, the
             // best per wood first; with no gap, counter's kind as before
             var kinds = new List<int>(); string forGap = "counter's pick";
-            foreach (var cv in new[] { CoverNight(0), CoverNight(1) })
-            {
-                if (WidestGap(cv) is not string dk) continue;
-                kinds = ClosersOf(T, cv, dk, TowerKinds()).Select(x => x.kind).ToList();
-                if (kinds.Count > 0) { forGap = $"best for the {dk} gap of {cv.ByKind[dk].gap:0} damage a second"; break; }
-            }
+            if (GapToClose() is var (dk, gap, best)) { kinds = best; forGap = $"best for the {dk} gap of {gap:0} damage a second"; }
             if (kinds.Count == 0)
             {
                 string pick = CounterKind();
@@ -51,18 +46,26 @@ namespace Hollowtide.Headless
                 kinds.Add(T.FindBuilding(pick));
                 if (pick != "arrow_tower" && !Barred("arrow_tower")) kinds.Add(T.FindBuilding("arrow_tower"));
             }
+            int acted = Log.Count; refusedForPlace = true;
             // the best cannot go up now (its price, its line): the next best rather than nothing, and it says so (test need:damage fallback-says-what-it-lacks)
             foreach (int k in kinds)
             {
                 int before = Log.Count;
+                lineSaidNoPlace = false;
                 BuildOnLine(need, k, RoadNear(45));
+                refusedForPlace &= lineSaidNoPlace;
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
                 {
                     if (k != kinds[0]) SayFallback(need, kinds[0], k, forGap);
                     return;
                 }
             }
+            // no kind found a place beside any line: its spots read 0 until a line, a wall or a tower changes (his "it should say no")
+            noPlaceAt = refusedForPlace && Log.Count == acted ? LineShape() : -1;
         }
+        bool refusedForPlace, lineSaidNoPlace; long noPlaceAt = -1;
+        /// <summary>What a tower's place depends on: the lines' tiles and junctions, the buildings and the wall pieces standing.</summary>
+        long LineShape() => LinesOf(sim).Sum(l => 1000L * l.Cells.Count + 17 * l.Junctions.Count) * 100000L + CountBuildings(_ => true) * 1000L + SenseRules.WallsStanding(sim).Count;
         /// <summary>The tower need built (or lengthened a line for) another kind than the gap's best: which, and what the best lacked.</summary>
         void SayFallback(string need, int best, int built, string forGap)
         {
@@ -127,11 +130,12 @@ namespace Hollowtide.Headless
         /// <summary>Towers the lines can still take: each line's flow to spare over what one tower of the kind counter gives uses.</summary>
         int TowerRoom()
         {
+            if (noPlaceAt >= 0 && noPlaceAt == LineShape()) return 0;   // nothing has changed since every kind was refused for want of a place
             string kind = CounterKind();
             int k = T.FindBuilding(kind == "" ? "arrow_tower" : kind);
             if (k < 0) return 0;
             float use = Math.Max(0.1f, UsesPerMinute(T, T.Buildings[k]));
-            return LinesOf(sim).Sum(l => (int)Math.Floor(Math.Max(0, l.Spare) / use));
+            return LinesOf(sim).Sum(l => (int)Math.Floor(Math.Max(0, SpareFor(l, T.Buildings[k])) / use));
         }
         /// <summary>Places a wall may still go: open road points inside a tower's reach, one per 6 m of road.</summary>
         int WallRoom()

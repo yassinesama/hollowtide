@@ -544,6 +544,76 @@ namespace Hollowtide.Headless
                 // with nothing in the pile its spots read 0 (a camp earns wood later, so a piece may go up by the end)
                 return poor.spotsAfterFall == 0 && poor.walls < 14 ? null : "an empty pile: " + got;
             }),
+            // "A tower with no shots counts as no cover; a branch that carries planks delivers 0" (design, 23 Nov): four volley towers in reach of the
+            // wall on a sawmill's plank belt, a few shots left in each, count for those few shots; on a wood belt they count whole.
+            ("cover a-plank-branch-feeds-nothing", set =>
+            {
+                (float worth, string lines, int spots) Of(string maker, int shots)
+                {
+                    var s = FullLine(500); s.Trees.Clear(); s.Grove(new Vec2(-18, -7), 4); s.Buildings.RemoveAll(b => b.kind == "arrow_tower" || b.kind == "lumber_camp");
+                    s.Buildings.Add((maker, new Vec2(-9, -3), 0)); if (maker == "sawmill") s.Belts.RemoveAt(0);   // a sawmill gives on other tiles: its belt is routed below
+                    foreach (float y in new[] { -9f, -13f }) foreach (float x in new[] { -6f, -3f }) s.Buildings.Add(("volley_tower", new Vec2(x, y), 0));
+                    s.Pile["wood"] = 500; s.Pile["plank"] = 200; s.Night1.Add(("runner_baby", 30));
+                    var sim = s.Make(set); var T = sim.Content.Tables; int wood = T.Items.Find("wood");
+                    int mill = 0, fork = 0;
+                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b)) { var x = sim.State.Buildings.Items[b]; string n = T.Buildings[x.Kind].Name; if (n == "sawmill") mill = x.Id; if (n == "belt_overflow") fork = x.Id; }
+                    if (mill != 0) { var way = sim.RouteBelt(mill, fork); if (!way.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(way.Points))).Ok) Console.WriteLine("     no plank belt: " + way.Reason); }
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "volley_tower" }, Scorer = (_, _) => 0 });
+                    for (int t = 0; t < 20; t++) { bot.Step(); sim.Tick(); }
+                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b) && sim.State.IsTower(sim.State.Buildings.Items[b])) { sim.State.Buildings.Items[b].Shots[wood] = shots; }
+                    for (int t = 0; t < 5 * 20; t++) { bot.Step(); sim.Tick(); }
+                    var e = T.Enemies[T.FindEnemy("runner_baby")];
+                    return (bot.TowersWorth(e, 30), string.Join(",", PlanBot.LinesOf(sim).Select(l => $"{l.Towers.Count} towers gives {l.Given:0}")), bot.SpotsLeft("need:damage"));
+                }
+                var planks = Of("sawmill", 1); var woods = Of("lumber_camp", 1);
+                string got = $"planks: {planks.worth:0.00} (lines {planks.lines}, spots {planks.spots}), wood: {woods.worth:0.00} (lines {woods.lines}, spots {woods.spots})";
+                Console.WriteLine("     cover: " + got);
+                return planks.worth < 0.5f && woods.worth > 2 * Math.Max(0.1f, planks.worth) && planks.spots == 0 ? null : got;
+            }),
+            // "Every need that cannot act says why, and its spots read 0": the build bench's volley game to the second dusk. The damage need is never
+            // offered for more than 30 s on end while the pile pays a volley and it builds nothing (it read 20 spots for all of day 2).
+            ("need:damage never-offered-when-it-cannot-act", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var order = new Dictionary<string, double> { ["need:income"] = 3, ["need:planks"] = 2.6, ["need:damage"] = 2.4, ["need:supply"] = 2 };
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => order.GetValueOrDefault(c) });
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                int worst = 0, run = 0, acts = 0, at = 0;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2 && sim.State.Clock.Phase == Phase.Dusk); t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (t % 20 != 0) continue;
+                    int n = Acts(bot, "need:damage"); bool pays = sim.State.PileByItem[sim.State.ItemIndex("wood")] >= 100 && sim.State.PileByItem[sim.State.ItemIndex("plank")] >= 20;
+                    // the dusk and the night are for other needs' time too: only by day
+                    if (n == acts && pays && sim.State.Clock.Phase == Phase.Day && bot.SpotsLeft("need:damage") > 0 && bot.Facts().First(f => f.Name == "cover:next:gap").Value > 0) { if (++run > worst) { worst = run; at = t / 20; } } else run = 0;
+                    acts = n;
+                }
+                Console.WriteLine($"     the damage need was offered and idle at most {worst} s on end (at {at} s)");
+                return worst <= 30 ? null : $"offered for {worst} s on end (at {at} s) while it could not act: " + string.Join("; ", bot.Skipped.Where(l => l.Contains("need:damage")).TakeLast(3));
+            }),
+            // Design's yes, 23 Nov: tonight's gap counts as closed only at zero while the pile pays the next answer. A night whose gap lies inside the
+            // old eighth (found by its count of runners): with a pile it is there to close, with an empty one it counts as closed.
+            ("cover tonight-closes-at-zero-when-paid", set =>
+            {
+                for (int n = 1; n <= 60; n++)
+                {
+                    (float gap, float need, bool asks) Of(int wood, int plank)
+                    {
+                        var scene = FullLine(wood); scene.Pile["plank"] = plank; scene.Night1.Add(("runner_baby", n));
+                        var sim = scene.Make(set);
+                        var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower" }, Scorer = (_, _) => 0 });
+                        for (int t = 0; t < 30 * 20; t++) { bot.Step(); sim.Tick(); }
+                        var v = bot.CoverNight(0).ByKind.Values.OrderByDescending(x => x.gap).First();
+                        return (v.gap, v.need, bot.GapToClose() != null);
+                    }
+                    var rich = Of(400, 60);
+                    if (rich.gap <= 0.01f || rich.gap > 0.125f * rich.need) continue;
+                    var poor = Of(0, 0);
+                    return rich.asks && !poor.asks ? null : $"{n} runners, gap {rich.gap:0.0} of {rich.need:0.0}: asked with a pile {rich.asks}, with an empty pile {poor.asks} (gap {poor.gap:0.0})";
+                }
+                return "no count of baby runners leaves a gap inside an eighth";
+            }),
         };
     }
 }

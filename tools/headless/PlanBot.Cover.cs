@@ -153,10 +153,10 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>Every tower kind that deals damage to that gap's group, the most damage a second per wood first (empty when covered).</summary>
-        static List<(int kind, float dps)> ClosersOf(Tables T, Coverage c, string dk, List<int> kinds)
+        static List<(int kind, float dps)> ClosersOf(Tables T, Coverage c, string dk, List<int> kinds, float margin = Eighth)
         {
             var list = new List<(int kind, float dps, float per)>();
-            if (c.ByKind.TryGetValue(dk, out var v) && Open(v) && c.Group.TryGetValue(dk, out var g))
+            if (c.ByKind.TryGetValue(dk, out var v) && Open(v, margin) && c.Group.TryGetValue(dk, out var g))
             {
                 var e = T.Enemies[g.enemy]; int woodItem = T.Items.Find("wood"), plankItem = T.Items.Find("plank");
                 foreach (int k in kinds)
@@ -169,9 +169,10 @@ namespace Hollowtide.Headless
             return list.OrderByDescending(x => x.per).Select(x => (x.kind, x.dps)).ToList();
         }
         /// <summary>A gap over an eighth of the need (the arithmetic is not finer than that).</summary>
-        static bool Open((float need, float have, float gap) v) => v.gap > 0.125f * v.need;
+        static bool Open((float need, float have, float gap) v, float margin = Eighth) => v.gap > Math.Max(0.01f, margin * v.need);
+        const float Eighth = 0.125f;
         /// <summary>The kind of damage with the largest open gap of a night, null when all is covered.</summary>
-        static string? WidestGap(Coverage c) => c.ByKind.Where(x => Open(x.Value)).OrderByDescending(x => x.Value.gap).Select(x => x.Key).FirstOrDefault();
+        static string? WidestGap(Coverage c, float margin = Eighth) => c.ByKind.Where(x => Open(x.Value, margin)).OrderByDescending(x => x.Value.gap).Select(x => x.Key).FirstOrDefault();
         /// <summary>The items the prices of the tower kinds ask, in the items' order (read from the rows: the names of the lacks facts).</summary>
         static List<int> TowerPriceItems(Tables T) => AllTowerKinds(T).SelectMany(k => T.Buildings[k].Cost.Items).Distinct().OrderBy(i => i).ToList();
         /// <summary>What the pile lacks of an item to pay so many of a kind.</summary>
@@ -254,23 +255,54 @@ namespace Hollowtide.Headless
         /// <summary>The standing towers' worth against a group, in towers shooting it the whole time (the facts multiply it by their damage).</summary>
         public float TowersWorth(EnemyKind e, float time) => Shooting(time).Sum(x => x.able * ShotShare(x.b, e, time));
 
-        /// <summary>The towers that can shoot over so many seconds: fed ones whole, one with no belt or no shots for the shots it holds.</summary>
+        /// <summary>
+        /// The towers that can shoot over so many seconds: the shots each holds plus what its line brings it, in shares of those seconds' shots. A line
+        /// brings the items its makers give that the tower's row takes (a sawmill's belt of planks brings 0), shared by the towers on it; an empty
+        /// tower gets nothing whatever the line says.
+        /// </summary>
         List<(Building b, float able)> Shooting(float time)
         {
             var list = new List<(Building, float)>();
+            var lines = LinesOf(sim);
             for (int s = 0; s < St.Buildings.High; s++)
             {
                 if (!St.Buildings.IsAlive(s)) continue;
                 var b = St.Buildings.Items[s];
                 if (b.Wrecked || b.Rising || !St.IsTower(b)) continue;
                 sim.World.LightOfId(b.Id, out var why);
-                var k = T.Buildings[b.Kind]; int item = FeedItem(k); float able = 1;
-                if (why == LightReason.NoBelt || why == LightReason.EmptyShots)
-                    able = item < 0 || b.Shots == null ? 0 : Math.Min(1, b.Shots.Sum() / Math.Max(0.01f, k.FeedByItem[item].ShotsPerSecond * time));
+                var k = T.Buildings[b.Kind]; float able = 1;
+                if (k.FeedByItem != null && b.Shots != null)
+                {
+                    float held = 0;
+                    for (int i = 0; i < k.FeedByItem.Length && i < b.Shots.Length; i++)
+                        if (k.FeedByItem[i] is ShotKind f) held += (b.Shots[i] + (b.Stock != null && i < b.Stock.Length ? b.Stock[i] * f.ShotsPerItem : 0)) / Math.Max(0.01f, f.ShotsPerSecond * time);
+                    var line = why == LightReason.EmptyShots ? null : lines.FirstOrDefault(l => l.Towers.Contains(b.Id));
+                    able = Math.Min(1, held + (line == null ? 0 : Usable(line, k) / Math.Max(UsesPerMinute(T, k), line.Used)));
+                }
                 if (able > 0) list.Add((b, able));
             }
             return list;
         }
+
+        /// <summary>Items a minute a line's makers give that this tower kind takes (its Given counts every item; a maker it reads as giving nothing counts in the same share).</summary>
+        float Usable(SupplyLine line, BuildingKind tower)
+        {
+            if (tower.FeedByItem == null) return 0;
+            bool Takes(int item) => item >= 0 && item < tower.FeedByItem.Length && tower.FeedByItem[item] != null;
+            float all = 0, good = 0;
+            foreach (int m in line.Makers)
+            {
+                if (!St.Buildings.TryResolve(m, out int s)) continue;
+                var b = St.Buildings.Items[s]; var k = T.Buildings[b.Kind]; float row = GivesPerMinute(k);
+                all += row;
+                if (k.Role == BuildingRole.Refiner) { if (k.Recipes.Any(r => r.Out.Any(Takes))) good += row; continue; }
+                int item = b.NodeSlot >= 0 && b.NodeSlot < sim.World.Nodes.High && sim.World.Nodes.IsAlive(b.NodeSlot) ? sim.World.Nodes.Items[b.NodeSlot].Item : ItemOfExtractor(k);
+                if (Takes(item)) good += row;
+            }
+            return all <= 0 ? 0 : line.Given * good / all;
+        }
+        /// <summary>What a line still has for one more tower of this kind, a minute.</summary>
+        float SpareFor(SupplyLine line, BuildingKind tower) => Usable(line, tower) - line.Used;
 
         /// <summary>This game's coverage for the coming night (0) or the one after (1): what the towers standing now can shoot at it.</summary>
         public Coverage CoverNight(int ahead)
@@ -292,6 +324,21 @@ namespace Hollowtide.Headless
             var points = Ways().SelectMany(x => x.Hold.Count > 0 ? x.Hold : x.Walk).ToList();
             var towers = Shooting(NightFloor).Select(x => (x.b, r: sim.World.TowerReach(x.b))).ToList();
             return points.Count == 0 ? 0 : points.Count(q => towers.Any(t => Vec2.Dist(q, t.b.Pos) <= sim.World.ReachAt(t.b, t.r, q) && sim.World.InSightAt(t.b, q))) / (float)points.Count;
+        }
+
+        /// <summary>
+        /// The gap the damage need closes next: tonight's, closed only at zero while the pile pays its best tower (waiting costs nothing then: an
+        /// eighth of night 3's need let about 10 runners through with 1,700 wood unspent); an eighth of the need is let go when it cannot pay, and
+        /// for the night after. Null: nothing to close.
+        /// </summary>
+        public (string kind, float gap, List<int> towers)? GapToClose()
+        {
+            var tonight = CoverNight(0);
+            if (WidestGap(tonight, 0) is string fine && ClosersOf(T, tonight, fine, TowerKinds(), 0) is var c0 && c0.Count > 0
+                && TowerPriceItems(T).All(i => LacksOf(c0[0].kind, 1, i) <= 0)) return (fine, tonight.ByKind[fine].gap, c0.Select(x => x.kind).ToList());
+            foreach (var cv in new[] { tonight, CoverNight(1) })
+                if (WidestGap(cv) is string dk && ClosersOf(T, cv, dk, TowerKinds()) is var c && c.Count > 0) return (dk, cv.ByKind[dk].gap, c.Select(x => x.kind).ToList());
+            return null;
         }
     }
 }

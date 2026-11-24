@@ -23,8 +23,8 @@ namespace Hollowtide.Headless
             float use = UsesPerMinute(T, T.Buildings[k]);
             var lines = LinesOf(sim);
             if (lines.Count == 0) { Blocked(concept, "no supply line stands (a maker with a belt)"); return; }
-            var room = lines.Where(l => l.Spare >= use).OrderByDescending(l => l.Spare).ToList();
-            if (room.Count == 0) { Blocked(concept, "no line with flow to spare: " + string.Join(", ", lines.Select(l => $"gives {l.Given:0} uses {l.Used:0} a minute"))); return; }
+            var room = lines.Where(l => SpareFor(l, T.Buildings[k]) >= use).OrderByDescending(l => SpareFor(l, T.Buildings[k])).ToList();
+            if (room.Count == 0) { Blocked(concept, "no line with flow to spare it can shoot: " + string.Join(", ", lines.Select(l => $"gives {Usable(l, T.Buildings[k]):0} it can shoot, uses {l.Used:0} a minute"))); return; }
             float half = T.Buildings[k].Size / 2;
             string lastRefusal = ""; bool cannotPay = false;
             string why = "no free tile beside a line";
@@ -90,6 +90,7 @@ namespace Hollowtide.Headless
                 // last, with no way to grow: the best spot by the fire that still reaches where a wall holds them (guard run at stage 2: 303 wood
                 // unspent on a night 2 lost with two towers)
                 good = all.Where(x => x.score > 0 && (!anyHeld || x.held)).OrderByDescending(x => x.score).ToList();
+                if (good.Count == 0 && all.Count > 0) lineSaidNoPlace = true;
                 if (good.Count == 0 && all.Count > 0) { Blocked(concept, "no spot beside a line reaches where the monsters are held, and no line can grow toward it"); return; }
             }
             foreach (var (line, at, p, _, _, stands) in good)
@@ -106,6 +107,7 @@ namespace Hollowtide.Headless
                 Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(kind)} at ({p.x:0.#},{p.y:0.#}) on the line (junction at ({at.x:0.#},{at.y:0.#}); the line gives {line.Given:0}, its towers use {line.Used + use:0} a minute)");
                 return;
             }
+            if (why == "no free tile beside a line") lineSaidNoPlace = true;
             if (why == "no free tile beside a line" && lastRefusal != "") why += " (the last spot tried: " + lastRefusal + ")";
             Blocked(concept, why);
         }

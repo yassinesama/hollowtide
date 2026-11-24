@@ -95,6 +95,10 @@ namespace Hollowtide.World
             // -parade <scene>: the headless check plays its scene and quits with its verdict (12 Nov, make parade).
             var paradeScene = Parade.SceneArg();
             if (paradeScene != null) new Parade(runner, ui, this, paradeScene);
+            // &play=<record id> on the page address, -play on the Mac (24 Nov, shift-audit's phone check): that record opened as a player
+            // would from Replays, playing at normal speed, no proof scene driving it.
+            int playAt = Array.IndexOf(TestRun.Args, "-play");
+            if (paradeScene == null && playAt >= 0 && playAt + 1 < TestRun.Args.Length) StartCoroutine(PlayRecord(TestRun.Args[playAt + 1]));
             gameObject.AddComponent<PerfLog>();   // frame, sim step and memory into Player.log (14 Nov: his slow day 7, measured next time)
             UiGameBridge.StartWatch = () => new Parade(runner, ui, this, "watchbuilds", quitAtEnd: false);   // the test menu's "Test: his builds"
             Hollowtide.UI.StartMenu.StartWatch = UiGameBridge.StartWatch;   // ui's start menu shows the entry while this is set (ui ff6ec17)
@@ -325,6 +329,19 @@ namespace Hollowtide.World
         // The UI state built from the snapshot each frame (13 Nov: what a frame costs around the tick, read by the parade).
         public static float AvgRefreshMs;
         static readonly System.Diagnostics.Stopwatch refreshClock = System.Diagnostics.Stopwatch.StartNew();
+
+        System.Collections.IEnumerator PlayRecord(string id)
+        {
+            // On the web the records' index comes down after launch.
+            for (float t = 0f; t < 60f && ReplayStore.Records().Find(r => r.id == id) == null; t += Time.unscaledDeltaTime) yield return null;
+            if (ReplayStore.Records().Find(r => r.id == id) == null) { Debug.LogWarning("play: no record " + id); yield break; }
+            bool started = false;
+            ui.StartReplay("rec:" + id, () => started = true);
+            for (float t = 0f; t < 60f && !(started && ui.ReplayOn); t += Time.unscaledDeltaTime) yield return null;
+            if (!ui.ReplayOn) { Debug.LogWarning("play: record " + id + " did not start"); yield break; }
+            ui.ReplayControl(new UiReplayCommand { play = true, speed = 1 });
+            Debug.Log("play: record " + id + " playing at 1x");
+        }
 
         void LateUpdate()
         {

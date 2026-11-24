@@ -76,6 +76,7 @@ namespace Hollowtide.World
             // Scroll: the wheel, two fingers up and down on the trackpad, and a pinch all zoom. Two
             // fingers slide the map only while Shift is held (or drag with the middle button).
             Touches();
+            CamLog();
             var sc = NoInput ? Vector2.zero : Input.mouseScrollDelta;
             // The mouse over a UI panel (the admin column scrolls) never zooms or slides the map.
             if (UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) sc = Vector2.zero;
@@ -207,6 +208,23 @@ namespace Hollowtide.World
             float pitchNow = Mathf.Lerp(68f, 34f, Mathf.InverseLerp(MaxDistance, MinDistance, Distance));
             var rotNow = Quaternion.Euler(pitchNow, Yaw, 0);
             transform.SetPositionAndRotation(Focus - rotNow * Vector3.forward * Distance, rotNow);
+        }
+
+        // &camlog=1 on the page address, -camlog on the Mac (24 Nov, shift-audit's phone check of a replay): one console line when the
+        // camera settles after a touch gesture, "camera: at X Y zoom Z" (the ground point it looks at, and its distance in metres).
+        static readonly bool camLog = Array.IndexOf(TestRun.Args, "-camlog") >= 0;
+        bool gestured; float stillFor; Vector3 lastFocus; float lastDistance;
+        void CamLog()
+        {
+            if (!camLog) return;
+            if (Panning || pinching || Input.touchCount > 0) { gestured = true; stillFor = 0f; }
+            else if (gestured)
+            {
+                bool still = (Focus - lastFocus).sqrMagnitude < 0.0001f && Mathf.Abs(Distance - lastDistance) < 0.01f;
+                stillFor = still ? stillFor + Time.unscaledDeltaTime : 0f;
+                if (stillFor >= 0.3f) { gestured = false; Debug.Log($"camera: at {Focus.x:0.00} {Focus.z:0.00} zoom {Distance:0.00}"); }
+            }
+            lastFocus = Focus; lastDistance = Distance;
         }
 
         void Touches()

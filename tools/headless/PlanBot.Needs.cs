@@ -116,7 +116,7 @@ namespace Hollowtide.Headless
                 "need:supply" => joining.Count > 0 || CampRoom() == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpotsLazy(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Any()),
                 "need:walls" => WallRoom(),
                 "need:planks" => PlanksRoom(),
-                "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink),
+                "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink) + HurtWalls(),
                 "need:rebuild" => CountBuildings(b => b.Wrecked) + WallRuinsPayable().Count,
                 "need:grow" => GrowRoom(),
                 "need:upgrade" => UpgradeRoom(),

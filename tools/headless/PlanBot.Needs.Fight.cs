@@ -154,6 +154,14 @@ namespace Hollowtide.Headless
             return none;
         }
 
+        /// <summary>The wall pieces standing under the share of their life the repair mends.</summary>
+        int HurtWalls()
+        {
+            int n = 0; var w = sim.World;
+            for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s) && w.Walls.items[s].MaxHp > 0 && w.Walls.items[s].Hp < SenseRules.RepairBelow * w.Walls.items[s].MaxHp) n++;
+            return n;
+        }
+
         /// <summary>Towers the lines can still take: each line's flow to spare over what one tower of the kind counter gives uses.</summary>
         int TowerRoom()
         {

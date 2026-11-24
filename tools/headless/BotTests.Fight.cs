@@ -859,6 +859,23 @@ namespace Hollowtide.Headless
                 bool Behind(List<Vec2> w) => w.Count > 0 && w.All(m => m.y > -15);   // the scene's line is at y -16, the fire at y 0
                 return Behind(ox.added) && Behind(blast.added) && runners.added.Count > 0 && runners.added.All(m => m.y < -17) ? null : got;
             }),
+            // Nothing was mended in six nights while walls took 5,500 (round 83, 24 Nov): spots:repair counted hurt buildings only, so with hurt walls alone
+            // the brain was never offered the need. A wall piece at 40 percent by day: offered, and mended with its own item.
+            ("need:repair hurt-walls-are-offered", set =>
+            {
+                var sim = FullLine(200).Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, c) => c == "need:repair" ? 1 : 0 });
+                for (int t = 0; t < 40; t++) { bot.Step(); sim.Tick(); }
+                int before = bot.SpotsLeft("need:repair"); int piece = -1;
+                for (int s = 0; s < sim.World.Walls.High; s++) if (sim.World.Walls.IsAlive(s)) { piece = s; break; }
+                sim.World.Walls.items[piece].Hp *= 0.4f;
+                for (int t = 0; t < 11 * 20; t++) sim.Tick();   // past the 10 s the spots are kept
+                int spots = bot.SpotsLeft("need:repair"); float hurt = sim.World.Walls.items[piece].Hp / sim.World.Walls.items[piece].MaxHp;
+                for (int t = 0; t < 30 * 20; t++) { bot.Step(); sim.Tick(); }
+                float after = sim.World.Walls.items[piece].Hp / sim.World.Walls.items[piece].MaxHp;
+                string got = $"spots {before} to {spots}, the piece at {hurt:0.00} then {after:0.00}"; Console.WriteLine("     " + got);
+                return before == 0 && spots == 1 && after > 0.95f ? null : got;
+            }),
         };
     }
 }

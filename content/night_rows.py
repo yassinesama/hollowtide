@@ -36,14 +36,15 @@ NIGHTS = {
     4: ([row("runner", 28, 0), row("runner", 32, 30), row("runner", 32, 60), row("bone_archer", 6, 40), row("exploder", 6, 45),
          row("husk", 2, 0)], {}, None),
     # his "Go up to night 6" (23 Nov), provisional, not benched: counts from design for him, to review. No boss (both rift oxen
-    # leave this night), no bats; the drakelings are the first flyer after the flyer-free nights
+    # leave this night), no bats; the drakelings are the first flyer after the flyer-free nights. 24 Nov (design): the husks leave
+    # at 5 s on nights 5 and 6, not 80 s, which brought them to the wall after the fight (58.7 s of road, content/road_time.py)
     5: ([row("runner", 30, 0), row("runner", 36, 30), row("runner", 36, 60), row("bone_archer", 7, 40), row("exploder", 7, 45),
-         row("bone_drakeling", 3, 50), row("husk", 3, 80)], {}, None),
+         row("bone_drakeling", 3, 50), row("husk", 3, 5)], {}, None),
     # as night 5: one rift ox, its runners at 30 s go with it and those at 60 s come after it ("leaves" "with" and "after"; a bare
     # "follows" means keeping under a dome). No shield husk, bone clogger or bats
     6: ([row("runner", 32, 0), dict(row("runner", 40, 30), leaves="with", follows="rift_ox"),
          dict(row("runner", 40, 60), leaves="after", follows="rift_ox"),
-         row("bone_archer", 8, 40), row("exploder", 8, 45), row("bone_drakeling", 4, 50), row("husk", 4, 80),
+         row("bone_archer", 8, 40), row("exploder", 8, 45), row("bone_drakeling", 4, 50), row("husk", 4, 5),
          {"enemy": "rift_ox", "count": 1, "hpScale": 1.0}], {}, None),
     # 24 Nov, his "the loop goes to night 8", the waves design's (docs/DESIGN.md), provisional: the domes' night. Runners go with and
     # after the shield husks, the red archers keep under the dome (a bare "follows"), the ember drake the boss. No dragon, clogger, bats

@@ -318,7 +318,7 @@
      "count": 3,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 80
+     "delaySeconds": 5
     }
    ],
    "day": {
@@ -403,7 +403,7 @@
      "count": 4,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 80
+     "delaySeconds": 5
     },
     {
      "enemy": "rift_ox",

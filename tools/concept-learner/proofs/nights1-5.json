@@ -1049,7 +1049,7 @@
   "standardRounds": null,
   "result": "round 82: night 5 to his bar on 0 of 4 test games (towers alone); score 1985.2",
   "stopped": {
-    "atRound": 82,
-    "why": "night 5 passed at the start point, round 82 (the full game holds nights 1 to 5 in 4 of 4 test games before any training on night 5), so training moved to nights 1 to 6 (proofs/nights1-6.json). Weights kept in tools/concept-learner/out/nights1-5-passed.json."
+    "atRound": 83,
+    "why": "night 5 passed at the start point, round 82 (the full game holds nights 1 to 5 in 4 of 4 test games before any training on night 5), so training moved to nights 1 to 6 (proofs/nights1-6.json). One more round was trained here (83) and not tested. Weights kept in tools/concept-learner/out/nights1-5-passed.json (round 83)."
   }
 }

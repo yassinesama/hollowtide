@@ -124,6 +124,16 @@
     "need:stone"
    ],
    "why": "the wood the camps bring now and next (the bots session's season look ahead, a7b5807e) is for the economy choices; the other choices and the hidden units do not read it"
+  },
+  {
+   "inputsStartingWith": "rebuild:",
+   "onlyForChoicesStartingWith": [],
+   "why": "the fight session's new facts (rebuild:ready, rebuild:far, rebuild:lacks:<item>; design's order of 24 Nov): CLOSED to every choice and to the hidden units until their widening, so a brain trained before them reads nothing new. At the widening they open to need:rebuild, need:repair, need:income, need:planks and the hero's choices (put those names in this list then, with design's yes)."
+  },
+  {
+   "inputsStartingWith": "repair:",
+   "onlyForChoicesStartingWith": [],
+   "why": "the fight session's new facts (repair:ready, repair:far, repair:lacks:<item>; design's order of 24 Nov): CLOSED to every choice and to the hidden units until their widening, so a brain trained before them reads nothing new. At the widening they open to need:rebuild, need:repair, need:income, need:planks and the hero's choices (put those names in this list then, with design's yes)."
   }
  ]
 }

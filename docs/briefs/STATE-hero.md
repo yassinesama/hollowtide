@@ -25,7 +25,7 @@ Open ground, two fed arrow towers, one boss from 30 m, one run each; a scripted 
 
 ## Next, in order
 
-1. Seed 18 (62c49d7b, falls on night 6 in the full game, holds with the towers alone): when the learner sends its trace. A fix only if it names the hero's part, scene first.
+1. Done: seed 18 (62c49d7b, brain-night8-passed, stage 4). Full game lost on night 6; his chosen moves replaced by the simple stand (shots kept): held, 24 towers as with the towers alone; shots off, moves kept: lost. First difference at second 225 of day 1: need:walls 0.047 (towers alone) against -0.024, the differing inputs all the hero's (acted:hero:stand -0.088, wood:near:walk +0.090, tower:emptiest:walk -0.048, hidden -0.021). BRAIN, sent to the learner; no script change. One seed, only the first difference traced.
 2. A look at the wall pieces of night 6 (142 in the full game, 96 alone, eight seeds, 2f399031): does he draw monsters to another piece.
 3. Nothing new until asked.
 

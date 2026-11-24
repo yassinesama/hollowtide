@@ -33,7 +33,7 @@ namespace Hollowtide.Bridge
         // (keys/<tick>.state) only when a jump needs it. Held in the page's memory folder; the record played before is dropped.
         public static string RecordsRoot => Path.Combine(Web ? Application.temporaryCachePath : DataDir.Data, "records");
         // file: the record's folder name; keys: its key state ticks (from the index row on the web, from keys/ on the Mac).
-        public sealed class Record { public string id, file, dir, personality, map, result, why, sim, content, hash; public int lastNight, ticks, endTick; public ulong seed; public List<Mark> marks = new List<Mark>(); public List<int> keys = new List<int>(); }
+        public sealed class Record { public string id, file, dir, personality, map, result, why, sim, content, hash, rulesTree, contentTree; public int lastNight, ticks, endTick; public ulong seed; public List<Mark> marks = new List<Mark>(); public List<int> keys = new List<int>(); }
 
         public static bool ExactBuild =>
 #if ENABLE_IL2CPP
@@ -57,6 +57,7 @@ namespace Hollowtide.Bridge
                         id = (string)f["id"], file = file, dir = Path.Combine(RecordsRoot, file), personality = (string)f["personality"], map = (string)f["map"],
                         result = (string)f["result"], why = (string)f["why"], lastNight = (int?)f["last_night"] ?? 0, ticks = (int?)f["ticks"] ?? 0, seed = (ulong?)f["seed"] ?? 0,
                         hash = (string)f["hash"], endTick = (int?)f["end_tick"] ?? 0, sim = (string)f["sim"], content = (string)f["content"],
+                        rulesTree = (string)f["rules_tree"], contentTree = (string)f["content_tree"],
                     };
                     if (f["marks"] is JArray marks) r.marks = ParseMarks(marks);
                     if (f["keys"] is JArray keys) foreach (var k in keys) r.keys.Add((int)k);
@@ -86,9 +87,13 @@ namespace Hollowtide.Bridge
             return list;
         }
 
-        // Null when this build plays the record exactly, else why not.
+        // Null when this build plays the record exactly, else why not. 24 Nov (design): a row with the rules' fingerprint (rules_tree,
+        // content_tree: the exact bytes of the rules and the content) is matched on those, so a commit that changed nothing in the rules
+        // does not refuse it; an older row without them keeps the commit names.
         public static string RecordNotPlayable(Record r) =>
             !ExactBuild ? QuickBuildWhy
+            : r.rulesTree != null ? (r.rulesTree == SimBuild.RulesTree && r.contentTree == SimBuild.ContentTree ? null
+                : $"Made on other rules than this version (record {r.rulesTree}/{r.contentTree ?? "?"}, this game {SimBuild.RulesTree}/{SimBuild.ContentTree})")
             : r.sim != null && r.sim != "dev" && r.sim != SimBuild.Commit ? $"Recorded with other game rules than this version (record {r.sim}, this game {SimBuild.Commit})"
             : r.content != null && r.content != "dev" && r.content != SimBuild.ContentCommit ? $"Recorded with other buildings and monsters than this version (record {r.content}, this game {SimBuild.ContentCommit})"
             : null;

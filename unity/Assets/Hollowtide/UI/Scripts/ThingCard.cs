@@ -54,6 +54,7 @@ namespace Hollowtide.UI
         public System.Action<int, Vector2> OnPick;
         public int ShownId => shownId;
         public RectTransform Root => root;
+        public const float Foot = 8f;   // its foot over the screen's bottom edge in the game (a film lifts it over the play bar)
         // Shots: the pictures of the Focus first section on show (a tower's or a unit's), to compare with the row's.
         public string FocusPictures
         {
@@ -120,7 +121,7 @@ namespace Hollowtide.UI
             this.catalog = catalog;
             root = UiLook.Frame("ThingCard", parent);
             // Docked bottom left, in the selection card's place: the bottom stays put as the card grows.
-            root.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(8, 8), new Vector2(W, 400));
+            root.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(8, Foot), new Vector2(W, 400));
             root.GetComponent<Image>().color = new Color(UiLook.Ink.r, UiLook.Ink.g, UiLook.Ink.b, 1f);
             title = UiLook.TitlePlate(root, "", -16);
             // Health on the left, the level on the right.
@@ -377,7 +378,7 @@ namespace Hollowtide.UI
             y = ChipRow(0, "Resists", resists, UiKit.Bad, y);
             y = ChipRow(1, "Hurt most by", weakTo, UiKit.Good, y);
             HideButtons();
-            attack.gameObject.SetActive(canAttack);
+            attack.gameObject.SetActive(canAttack && CardPlan.Shows("attack", Film));
             close.gameObject.SetActive(true);
             float bw = (W - 36f - 8f) / 2f;
             if (canAttack) attack.GetComponent<RectTransform>().Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18, -y), new Vector2(bw, 30));
@@ -576,7 +577,7 @@ namespace Hollowtide.UI
             }
             else gateTip = !sure ? "Checking..." : verb;
             GatePreview = gateHover && sure && ans.Value.plan != null && ans.Value.plan.Count > 0 ? ans.Value.plan : null;
-            gateButton.gameObject.SetActive(true);
+            gateButton.gameObject.SetActive(CardPlan.Shows("gate", Film));
         }
 
         // Turn for a building with one in side and one out side (a refiner): the same spot, a quarter clockwise, as R does on
@@ -593,7 +594,7 @@ namespace Hollowtide.UI
             turnButton.interactable = ok;
             turnText.color = ok ? UiKit.Text : UiKit.TextDim;
             turnTip = "Turn it a quarter: its out side is the blue arrow, belts come in at the other three";
-            turnButton.gameObject.SetActive(true);
+            turnButton.gameObject.SetActive(CardPlan.Shows("turn", Film));
         }
 
         // What only a unit, an enemy or the hero shows, put away for anything else.
@@ -664,12 +665,12 @@ namespace Hollowtide.UI
             wideAction = main;
             var up = ruin ? ActionState?.Invoke("rebuild") ?? (null, false, false) : ActionState?.Invoke(main) ?? (null, false, false);
             var info = ruin ? (Restore != null ? Restore() : (null, null, null, false)) : (Upgrade != null ? Upgrade() : (null, null, null, false));
-            bool showUp = up.active && !string.IsNullOrEmpty(up.text);
+            bool showUp = up.active && !string.IsNullOrEmpty(up.text) && CardPlan.Shows(main, Film);
             bool priced = showUp && info.price != null && info.price.Count > 0;
             // A hurt building's Repair (sim RepairBuilding): its price as pictures above, its button in the bottom row with R.
             var rep = ActionState?.Invoke("rebuild") ?? (null, false, false);
             var rinfo = Restore != null ? Restore() : (null, null, null, false);
-            bool repPriced = !ruin && rep.active && rinfo.price != null && rinfo.price.Count > 0;
+            bool repPriced = !ruin && rep.active && rinfo.price != null && rinfo.price.Count > 0 && CardPlan.Shows("rebuild", Film);
             repairRow.Show(repPriced, y, rinfo.label ?? "Repair", rinfo.price);
             if (repPriced) y += 92f;
             priceBox.gameObject.SetActive(priced);
@@ -694,8 +695,8 @@ namespace Hollowtide.UI
             }
             // The bottom row: Pause for anything that works (recipes or a work circle), then Edit, Take down or Keep it.
             var row1 = new List<RectTransform>();
-            pause.gameObject.SetActive(producer);
-            if (producer)
+            pause.gameObject.SetActive(producer && CardPlan.Shows("pause", Film));
+            if (pause.gameObject.activeSelf)
             {
                 shownPaused = paused;
                 pauseText.text = shownPaused ? "Resume" : "Pause";
@@ -704,7 +705,7 @@ namespace Hollowtide.UI
             foreach (var a in actions)
             {
                 var st = ActionState != null ? ActionState(a.id) : (null, false, false);
-                bool on = st.active && !string.IsNullOrEmpty(st.text);
+                bool on = st.active && !string.IsNullOrEmpty(st.text) && CardPlan.Shows(a.id, Film);
                 if (a.button.gameObject.activeSelf != on) a.button.gameObject.SetActive(on);
                 if (!on) continue;
                 a.text.text = st.text;

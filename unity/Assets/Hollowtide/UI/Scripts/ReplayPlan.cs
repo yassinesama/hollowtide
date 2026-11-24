@@ -25,6 +25,11 @@ namespace Hollowtide.UI
         // "4:05 / 31:20".
         // The film reached its last frame (23 Nov, Yassine: "When game replay finish ... I can't click exit or anything"): the
         // bar says so in plain words and Play becomes Watch again, from the start.
+        // The play bar at the bottom centre, and the foot of what docks bottom left in a film (the one card, the group panel):
+        // above the bar, so the bar never covers a card's foot (23 Nov, world's filmclick shot).
+        public const float BarBottom = 10f, BarHeight = 104f;
+        public const float DockFoot = BarBottom + BarHeight + 10f;
+
         public static bool Over(int tick, int ticks) => ticks > 0 && tick >= ticks;
         public const string OverWords = "The film is over: Watch again, or Back to list";
         public const string WatchAgain = "Watch again";

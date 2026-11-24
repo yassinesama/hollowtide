@@ -31,7 +31,7 @@ namespace Hollowtide.UI
             root = UiKit.Rect("ReplayView", parent).Fill();
             var bar = UiKit.Framed("bar", root, UiKit.Panel);
             bar.raycastTarget = true;
-            bar.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(980, 104));
+            bar.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, ReplayPlan.BarBottom), new Vector2(980, ReplayPlan.BarHeight));
             var b = bar.transform;
 
             // Row 1: the buttons.

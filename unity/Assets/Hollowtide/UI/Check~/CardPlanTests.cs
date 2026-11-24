@@ -6,6 +6,23 @@ namespace Hollowtide.UI.Check
 {
     public class CardPlanTests
     {
+        // 23 Nov, world's filmclick shot: a tower's card in a film showed Repair and Edit. One rule for every card button.
+        [Theory]
+        [InlineData("upgrade")] [InlineData("grow")] [InlineData("rebuild")] [InlineData("edit")] [InlineData("dismantle")]
+        [InlineData("keep")] [InlineData("lever")] [InlineData("pause")] [InlineData("gate")] [InlineData("turn")]
+        [InlineData("attack")] [InlineData("pick")] [InlineData("reset")] [InlineData("ammo")]
+        public void A_film_card_hides_every_action_the_game_shows_it(string button)
+        {
+            Assert.False(CardPlan.Shows(button, true));
+            Assert.True(CardPlan.Shows(button, false));
+        }
+
+        [Fact]
+        public void A_film_card_can_still_be_closed() => Assert.True(CardPlan.Shows("close", true));
+
+        [Fact]
+        public void A_film_card_stands_on_the_play_bar() => Assert.True(ReplayPlan.DockFoot > ReplayPlan.BarBottom + ReplayPlan.BarHeight);
+
         [Fact]
         public void The_hero_card_shows_his_health_points_never_one_of_one()
         {

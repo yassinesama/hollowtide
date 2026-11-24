@@ -9,6 +9,11 @@ namespace Hollowtide.UI
     // A row a building does not have is left out; the order never changes.
     public static class CardPlan
     {
+        // A film is read only (23 Nov, world's filmclick shot: a tower's card in a film still showed Repair and Edit): one rule for
+        // every button on every card. In a film only Close shows; in the game every button shows as its own state says.
+        static readonly HashSet<string> FilmButtons = new HashSet<string> { "close" };
+        public static bool Shows(string button, bool film) => !film || FilmButtons.Contains(button);
+
         // The items it eats, once each, in a steady order: the catalog's list first, then recipe
         // inputs, then anything a hopper holds that neither named.
         public static List<string> Eats(IEnumerable<string> eats, IEnumerable<IDictionary<string, int>> recipeInputs, IEnumerable<string> hopperItems)

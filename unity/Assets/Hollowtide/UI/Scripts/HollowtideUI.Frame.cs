@@ -124,6 +124,7 @@ namespace Hollowtide.UI
             var none = default(UiInput);
             // Clicks pick as in the game, read only (23 Nov, replay-click): the group's rows narrow it, its actions are gone.
             group.ReadOnly = true;
+            DockForFilm(true);
             bool escapeTaken = FilmClicks(ScriptedInput ?? UiInput.FromMouse(), s);
             HudFrame(s);
             CardsFrame(s, ended);
@@ -139,9 +140,22 @@ namespace Hollowtide.UI
             if (!watching) return;
             watching = false;
             group.ReadOnly = false;
+            DockForFilm(false);
             ClearPicks();   // the film's buildings are not the game's
             top.Watch(false);
             LockControls(false);
+        }
+        // In a film the one card and the group panel stand on the play bar, not under it, and every card button hides
+        // (CardPlan.Shows); after it they go back down to the build bar's level.
+        float groupFoot = -1f;
+        void DockForFilm(bool on)
+        {
+            ThingCard.Film = on;
+            var card = statsCard.Card.Root;
+            card.anchoredPosition = new Vector2(card.anchoredPosition.x, on ? ReplayPlan.DockFoot : ThingCard.Foot);
+            var g = group.Root;
+            if (groupFoot < 0f) groupFoot = g.anchoredPosition.y;
+            g.anchoredPosition = new Vector2(g.anchoredPosition.x, on ? ReplayPlan.DockFoot : groupFoot);
         }
         // Greys every control on the HUD but the transport bar, the menu and the group panel (read only in a film: its rows narrow
         // the group, its actions are hidden). A panel made meanwhile is caught on the next frame.

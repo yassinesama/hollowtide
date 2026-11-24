@@ -294,6 +294,7 @@ namespace Hollowtide.UI
             public readonly RectTransform rect;
             readonly UiLook.Tile tile;
             readonly Text name;
+            readonly Button pick;
             UiBuilding shown;
 
             public PickSection(ThingCard card, RectTransform parent, string head)
@@ -305,7 +306,7 @@ namespace Hollowtide.UI
                 tile.rect.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -34), new Vector2(52, 52));
                 name = UiLook.Label("name", rect, "", 14, UiKit.Text, TextAnchor.MiddleLeft);
                 name.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(92, -46), new Vector2(-210, 26));
-                var pick = UiKit.Button("card pick", rect, "Pick", 13, () => { if (shown != null) card.OnPick?.Invoke(shown.id, shown.pos); });
+                pick = UiKit.Button("card pick", rect, "Pick", 13, () => { if (shown != null) card.OnPick?.Invoke(shown.id, shown.pos); });
                 pick.GetComponent<RectTransform>().Place(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -44), new Vector2(96, 30));
                 CardKeys.Bind(pick, CardKeyPlan.Pick);
             }
@@ -313,6 +314,7 @@ namespace Hollowtide.UI
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
             {
                 shown = b;
+                pick.gameObject.SetActive(CardPlan.Shows("pick", Film));
                 string item = PickOf(b);
                 tile.pic.enabled = item != null;
                 if (item != null) UiIcons.Apply(tile.pic, UiIcons.Group.Items, item, c.catalog.ItemColor(item));
@@ -378,7 +380,7 @@ namespace Hollowtide.UI
                     var pick = tile.rect.gameObject.AddComponent<Button>();
                     pick.targetGraphic = tile.fill;
                     int towerId = b.id; Vector2 towerAt = b.pos;
-                    pick.onClick.AddListener(() => { if (EndlessAmmo) card.Send?.Invoke(new SetTowerAmmo { id = towerId, item = item }, towerAt); });
+                    pick.onClick.AddListener(() => { if (EndlessAmmo && CardPlan.Shows("ammo", Film)) card.Send?.Invoke(new SetTowerAmmo { id = towerId, item = item }, towerAt); });
                     var held = UiLook.Label("held", rect, "", 14, UiKit.Text, TextAnchor.UpperCenter, true);
                     held.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(x - Gap / 2f, -34f - ItemS - 2f), new Vector2(ItemS + Gap, 20));
                     lines.Add((item, tile, held));
@@ -482,6 +484,7 @@ namespace Hollowtide.UI
         // ----- The Range's readout (19 Nov): this tower's damage and kills by enemy kind, the last 20 s and since built or reset,
         // each kind as its picture; Reset sets this tower's counts back to 0 -----
         public static bool RangeOn, EndlessAmmo;
+        public static bool Film;   // a film plays: every action button hides (CardPlan.Shows)
         public static List<UiTowerCount> Counts;
         public string RangeShown { get; private set; } = "";   // shots
         sealed class RangeSection : Section
@@ -519,6 +522,7 @@ namespace Hollowtide.UI
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
             {
                 id = b.id; at = b.pos;
+                reset.gameObject.SetActive(CardPlan.Shows("reset", Film));
                 float d20 = 0, d = 0; int k20 = 0, k = 0, n = 0;
                 if (Counts != null)
                     foreach (var x in Counts)

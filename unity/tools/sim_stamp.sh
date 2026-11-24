@@ -11,12 +11,14 @@ content="$(git -C "$ROOT" log -1 --format=%h -- content)"
 if [ -n "$(git -C "$ROOT" status --porcelain -- content)" ]; then content="$content+dirty"; fi
 sed -i '' -e "s|public const string Commit = \"[^\"]*\";|public const string Commit = \"$sim\";|" -e "s|public const string ContentCommit = \"[^\"]*\";|public const string ContentCommit = \"$content\";|" "$FILE"
 grep -c "\"$sim\"" "$FILE" >/dev/null || { echo "sim stamp: Commit line not found in $FILE"; exit 1; }
-# 24 Nov (design: a record is refused only when the rules really differ): the rules' fingerprint, the first 12 hex of sha1 of
-# "<tree of sim/Core> <tree of sim/Game>" at the synced commit (sim/View only draws and is not in the state hash), and the content's,
+# 24 Nov (design: a record is refused only when the rules really differ): the rules' fingerprint, the first 12 hex of sha1 of the
+# file list of sim/Core and sim/Game at the synced commit, SimBuild.cs left out (sim/View only draws and is not in the state hash), and the content's,
 # the first 12 hex of the tree of content/ at its commit ("dirty" when content has changes not committed). Filled only when
 # SimBuild.cs has the RulesTree and ContentTree constants; the record writer stamps the same in each index row.
 if grep -q "RulesTree" "$FILE"; then
-  rules_tree="$(printf '%s %s' "$(git -C "$ROOT" rev-parse "$sim:sim/Core")" "$(git -C "$ROOT" rev-parse "$sim:sim/Game")" | shasum -a 1 | cut -c1-12)"
+  # 24 Nov 16:44: SimBuild.cs itself is left out (it holds these stamps; core adding the constants changed the old sum with no rule
+  # changed): the sum is over "git ls-tree -r <commit> sim/Core sim/Game" without that file's line.
+  rules_tree="$(git -C "$ROOT" ls-tree -r "$sim" sim/Core sim/Game | grep -v "sim/Game/SimBuild.cs$" | shasum -a 1 | cut -c1-12)"
   ccommit="${content%+dirty}"
   content_tree="$(git -C "$ROOT" rev-parse "$ccommit:content" | cut -c1-12)"
   [ "$content" != "$ccommit" ] && content_tree="dirty"

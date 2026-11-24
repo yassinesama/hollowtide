@@ -45,6 +45,49 @@ namespace Hollowtide.Headless
             return best;
         }
 
+        /// <summary>The biggest live monster in three bow lengths that lets more through from behind than in front (its row's shield, still up), or -1.</summary>
+        int WeakBack()
+        {
+            var e = sim.World.Enemies; int best = -1; float far = 3 * sim.Content.Hero.BowRange;
+            for (int s = 0; s < e.High; s++)
+                if (e.IsAlive(s) && Vec2.Dist(new Vec2(e.x[s], e.y[s]), St.Hero.Pos) <= far && (best < 0 || e.maxHp[s] > e.maxHp[best]) && LetsThrough(s, BehindOf(s, 1)) > LetsThrough(s, BehindOf(s, -1))) best = s;
+            return best;
+        }
+
+        /// <summary>
+        /// The place to shoot its back from: in the bow's reach and out of every blow's, within 60 degrees of straight behind it, nearest first;
+        /// null when there is none. From outside its blow it does not turn to him.
+        /// </summary>
+        Vec2? BehindSpot()
+        {
+            int s = WeakBack(); if (s < 0) return null;
+            var e = sim.World.Enemies; var at = new Vec2(e.x[s], e.y[s]); var back = new Vec2(-e.headX[s], -e.headY[s]);
+            float reach = sim.Content.Hero.BowRange - 1.5f, bl = float.MaxValue; Vec2? best = null;
+            for (float d = ReachOf(T.Enemies[e.kind[s]]) + 2; d <= reach; d += 1)
+                for (int a = -2; a <= 2; a++)
+                {
+                    float c = (float)Math.Cos(a * Math.PI / 6), n = (float)Math.Sin(a * Math.PI / 6);
+                    var p = at + new Vec2(back.x * c - back.y * n, back.x * n + back.y * c) * d; float l = Vec2.Dist(p, St.Hero.Pos);
+                    if (l >= bl || InReachOf(p) > 0 || !sim.Check(new HeroMove(p)).Ok) continue;
+                    best = p; bl = l;
+                }
+            return best;
+        }
+
+        /// <summary>hero:behind: to that place by the way least in reach; he stays while he is well placed (its back to him, in the bow's reach, out of every blow).</summary>
+        void BehindMove()
+        {
+            int s = WeakBack(); if (s < 0 || BehindSpot() is not Vec2 spot) return;
+            var e = sim.World.Enemies; var at = new Vec2(e.x[s], e.y[s]); var hero = St.Hero.Pos;
+            var off = hero - at; float d = Vec2.Dist(hero, at);
+            bool behind = d > 0 && (off.x * -e.headX[s] + off.y * -e.headY[s]) / d > 0.4f;
+            if (behind && d <= sim.Content.Hero.BowRange - 1 && InReachOf(hero) <= 0) return;
+            var next = SafeWay(hero, spot);
+            if (!sim.Apply(new HeroMove(next)).Ok) return;
+            lastStand = next;
+            Did("hero:behind", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero goes behind the {T.Enemies[e.kind[s]].Name}, by ({next.x:0},{next.y:0})");
+        }
+
         /// <summary>How far a monster's blow or shot lands on a unit: its range, body and club, and the rules' half metre.</summary>
         static float ReachOf(EnemyKind k) => k.AttackRange + k.Radius + k.ClubReach + 0.5f;
 

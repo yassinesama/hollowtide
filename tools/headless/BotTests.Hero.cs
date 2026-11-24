@@ -159,6 +159,40 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }
                 return asked > 0 ? null : "hurt, yet never asked";
             }),
+            // His "hitting giants from the back" (24 Nov, with the bow until he answers about the axe): a shielded giant walks at the fire, the hero
+            // in front with the sword in hand: he goes round it out of its blow, takes the bow, and most of his hits land on its back.
+            ("hero behind-hits-the-back", set =>
+            {
+                var sim = NightScene(set); var k = ShieldKind(sim, out int kind); Put(sim, new Vec2(2, -12));
+                if (sim.State.Hero.Weapon != Weapon.Sword) sim.Apply(new HeroToggleWeapon());
+                int id = sim.World.SpawnEnemy(kind, new Vec2(2, -28));
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:behind" ? 2 : c == "hero:sword" ? 1 : 0 });
+                int back = 0, all = 0; float reach = k.AttackRange + k.Radius + k.ClubReach + 0.5f, nearest = 99;
+                for (int t = 0; t < 12 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step();
+                    foreach (var ev in sim.Tick())
+                        if (ev.Type == CoreEvents.Hit && ev.Id == id && ev.Other == sim.State.Hero.Id) { all++; if (ev.Amount > sim.Content.BowShot.Damage) back++; }
+                    if (!sim.World.Enemies.TryResolve(id, out int s)) break;
+                    nearest = Math.Min(nearest, Vec2.Dist(sim.State.Hero.Pos, new Vec2(sim.World.Enemies.x[s], sim.World.Enemies.y[s])));
+                }
+                string got = $"{back} of {all} hits on its back, nearest {nearest:0.0} m (its blow {reach:0.0}), {sim.State.Hero.Weapon}";
+                Console.WriteLine("     behind: " + got);
+                return all >= 6 && back >= 0.6f * all && nearest > reach ? null : got;
+            }),
+            // Masked when it cannot act: no monster weaker from behind, never asked; one near, asked.
+            ("hero behind-only-a-weak-back", set =>
+            {
+                var sim = NightScene(set); var rows = sim.Content.Tables.Enemies; int asked = 0, plain = -1;
+                for (int i = 0; i < rows.Count; i++) if (rows[i].ShieldArcDegrees <= 0 && rows[i].Great) { plain = i; break; }
+                Put(sim, new Vec2(2, -8)); sim.World.SpawnEnemy(plain, new Vec2(2, -26));
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:behind") asked++; return 0; } });
+                for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }
+                if (asked > 0) return $"asked {asked} times for a {rows[plain].Name}, no weaker from behind";
+                ShieldKind(sim, out int kind); sim.World.SpawnEnemy(kind, new Vec2(-4, -24));
+                for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }
+                return asked > 0 ? null : "a shielded one near, never asked";
+            }),
         };
     }
 }

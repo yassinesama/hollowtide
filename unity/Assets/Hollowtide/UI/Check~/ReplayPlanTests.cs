@@ -58,6 +58,21 @@ namespace Hollowtide.UI.Check
             Assert.False(rows[6].playable);
         }
 
+        // 23 Nov, Yassine: at a film's end he could not click anything. The last frame says so and offers to watch again.
+        [Theory]
+        [InlineData(37600, 37600, true)]
+        [InlineData(37599, 37600, false)]
+        [InlineData(0, 0, false)]   // not loaded yet: no end
+        public void The_last_frame_is_the_end(int tick, int ticks, bool over) => Assert.Equal(over, ReplayPlan.Over(tick, ticks));
+
+        [Fact]
+        public void The_end_names_both_ways_out()
+        {
+            Assert.Contains("over", ReplayPlan.OverWords);
+            Assert.Contains(ReplayPlan.WatchAgain, ReplayPlan.OverWords);
+            Assert.Contains("Back to list", ReplayPlan.OverWords);
+        }
+
         [Fact]
         public void Time_reads_minutes_and_seconds() => Assert.Equal("4:05 / 31:20", ReplayPlan.Time(4900, 37600, 20f));
 

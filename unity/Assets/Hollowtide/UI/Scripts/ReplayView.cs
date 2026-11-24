@@ -44,7 +44,7 @@ namespace Hollowtide.UI
                 return bt;
             }
             backJump = Btn("jump back", "<< 10 s", 84, () => Send?.Invoke(new UiReplayCommand { jumpSeconds = -ReplayPlan.JumpSeconds }));
-            playButton = Btn("play", "Play", 84, () => Send?.Invoke(new UiReplayCommand { play = !(last != null && last.playing) }));
+            playButton = Btn("play", "Play", 84, PressPlay);
             playText = playButton.GetComponentInChildren<Text>();
             fwdJump = Btn("jump forward", "10 s >>", 84, () => Send?.Invoke(new UiReplayCommand { jumpSeconds = ReplayPlan.JumpSeconds }));
             x += 10f;
@@ -93,13 +93,22 @@ namespace Hollowtide.UI
             Send?.Invoke(new UiReplayCommand { seekTick = ReplayPlan.TickAt(x01, last.ticks) });
         }
 
+        // Play or pause; at the film's end, from the start again.
+        void PressPlay()
+        {
+            if (last != null && ReplayPlan.Over(last.tick, last.ticks)) Send?.Invoke(new UiReplayCommand { seekTick = 0, play = true });
+            else Send?.Invoke(new UiReplayCommand { play = !(last != null && last.playing) });
+        }
+        public bool OverShown => momentText != null && momentText.text == ReplayPlan.OverWords;   // shots
+
         // Once a frame while a replay is on. keys: the keyboard belongs to the viewer (not in a scripted shot).
         public void Frame(UiReplay r, bool keys, System.Func<string, string> name)
         {
             last = r;
             if (r == null) { timeText.text = "Loading..."; return; }
             bool busy = r.seeking;
-            playText.text = busy ? "..." : r.playing ? "Pause" : "Play";
+            bool over = ReplayPlan.Over(r.tick, r.ticks);
+            playText.text = busy ? "..." : over ? ReplayPlan.WatchAgain : r.playing ? "Pause" : "Play";
             playButton.interactable = backJump.interactable = fwdJump.interactable = !busy;
             for (int i = 0; i < speedButtons.Count; i++)
             {
@@ -128,12 +137,12 @@ namespace Hollowtide.UI
                 if (!night && gap < nearGap && gap < r.tps * 20f) { nearGap = gap; nearMoment = m.label; }
             }
             for (int i = used; i < markPool.Count; i++) markPool[i].gameObject.SetActive(false);
-            momentText.text = nearMoment ?? "";
+            momentText.text = over ? ReplayPlan.OverWords : nearMoment ?? "";
 
             numbers.text = string.Join("\n", ReplayPlan.Lines(r.night, r.hearthHp, r.hearthMax, r.killsBy, name));
 
             if (!keys || busy) return;
-            if (Input.GetKeyDown(KeyCode.Space)) Send?.Invoke(new UiReplayCommand { play = !r.playing });
+            if (Input.GetKeyDown(KeyCode.Space)) PressPlay();
             else if (Input.GetKeyDown(KeyCode.LeftArrow)) Send?.Invoke(new UiReplayCommand { jumpSeconds = -ReplayPlan.JumpSeconds });
             else if (Input.GetKeyDown(KeyCode.RightArrow)) Send?.Invoke(new UiReplayCommand { jumpSeconds = ReplayPlan.JumpSeconds });
             else if (Input.GetKeyDown(KeyCode.Escape)) OnBack?.Invoke();

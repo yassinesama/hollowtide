@@ -23,6 +23,12 @@ namespace Hollowtide.UI
         public static int Jump(int tick, int ticks, float tps, float seconds) => System.Math.Max(0, System.Math.Min(ticks, tick + (int)System.Math.Round(seconds * tps)));
 
         // "4:05 / 31:20".
+        // The film reached its last frame (23 Nov, Yassine: "When game replay finish ... I can't click exit or anything"): the
+        // bar says so in plain words and Play becomes Watch again, from the start.
+        public static bool Over(int tick, int ticks) => ticks > 0 && tick >= ticks;
+        public const string OverWords = "The film is over: Watch again, or Back to list";
+        public const string WatchAgain = "Watch again";
+
         public static string Time(int tick, int ticks, float tps) => Clock(tick, tps) + " / " + Clock(ticks, tps);
         public static string Clock(int tick, float tps)
         {

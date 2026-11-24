@@ -131,6 +131,7 @@ namespace Hollowtide.UI
             bar.Root.gameObject.SetActive(false);
             LockControls(true);
             replayView.Show(true);
+            replayView.Root.SetAsLastSibling();   // nothing drawn on the HUD ever covers the play bar and Back to list
             replayView.Frame(Game.Replay, ScriptedInput == null && !escapeTaken, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
         }
         void StopWatching()
@@ -385,8 +386,10 @@ namespace Hollowtide.UI
             banners.Under(Mathf.Max(coverUnits, wave.Bottom - 8f));   // under the wave panel
             nightPanel.CanReplay = s.canRetryNight;
             nightPanel.ScoreNext = RunBoardPlan.Counts(s.score, s.clock.nightCount, s.tutorial.active, Game.RunCounts) && Game.RunBoard != null;
-            nightPanel.Refresh(s.nightResult, s.clock.phase);
-            if (!nightPanel.CoversDefeat) runEnd.Refresh(s, Game);
+            // A film never shows the night result or the run end (23 Nov, Yassine: at a film's end "I can't click exit or
+            // anything"): both dim the whole screen over the play bar. The bar's own line says the film is over.
+            nightPanel.Refresh(watching ? null : s.nightResult, s.clock.phase);
+            if (watching) runEnd.Hide(); else if (!nightPanel.CoversDefeat) runEnd.Refresh(s, Game);
             banners.HideEnd = nightPanel.CoversDefeat || nightPanel.ScoreNext;   // a run on the board ends on RunEnd, never the old game over
             banners.HideAll = nightPanel.Showing;   // the dawn banner said the same; it sat on the panel's top edge (16 Nov)
             banners.Refresh(s);

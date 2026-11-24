@@ -58,6 +58,7 @@ namespace Hollowtide.UI
 
         // Proof scenes: a name typed and confirmed, then Menu pressed, as his hands would.
         public void TypeName(string typed) { nameBox.text = typed; Rename(); }
+        public void Hide() => root.gameObject.SetActive(false);   // a film never shows it (replay-click)
         public void PressMenu() => Leave(OnMenu);
 
         // A plain text box in the card look: dark fill, gold edge, the typed name centred, a grey hint while empty.

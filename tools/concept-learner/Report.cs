@@ -251,6 +251,8 @@ namespace Hollowtide.ConceptLearner
             {
                 if ((string)e["sim"] == "unknown") e["sim"] = st[0];
                 if ((string)e["content"] == "unknown") e["content"] = st[1];
+                // what the rules and the content are, whatever their commit is called (pinned.sh works them out; shift-audit's fields)
+                if (st.Length >= 4) { e["rules_tree"] = st[2]; e["content_tree"] = st[3]; }
                 string log = Path.Combine(dir, (string)e["file"], "log.txt");
                 if (!record || !File.Exists(log)) continue;
                 var lines = File.ReadAllLines(log);

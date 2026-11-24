@@ -1,3 +1,8 @@
+## Shapes comparison: design's decision (24 Nov, 05:10), nothing started
+
+Nights 1 to 5 (not 8), stage 4, four shapes: none, 12, 24 then 12, reduced; three draws each; every draw starts from the night 8 brain's direct weights with a fresh hidden layer; the saturation rule as written (saturation.py). 48 and the three layers only if the four differ beyond the noise; the two best again from fresh weights only if two end within the noise. START when night 8 is passed, or on 26 Nov 18:00 if night 8 is still stuck on the scripts. Paused whenever a film, his build or a guard needs the lock (`touch out/stop-shapes` ends it after the running block). Each evening tell design the hours used and the shapes done.
+How to start: `cp <the newest night 8 weights> out/shapes-start.json; bash pinned.sh shp fresh-hidden --state shapes-start --stage 4 --camp-cap 0 --hidden 12; SHAPES="none 12 24,12 reduced" nohup bash shapes.sh 5 4 out/shapes-start.json >> out/shapes.log 2>&1 &` (one run at a time: stop the night loop first with `touch out/stop-nights`, or run the shapes only while it waits). Measured: a round at eight nights is about 8 minutes, at five to six nights about 150 to 290 s; a shape is at least 4 blocks of 10 rounds for 3 draws.
+
 ## NOW, 24 Nov 04:50 (newest; everything below is older)
 
 **Running again: the night loop on nights 1 to 8, stage 4**, restarted by itself on bots' crash fix 6b02f1e9 from the round 91 weights: `nohup bash nights.sh 8 out/proof-n18.json 4 >> out/proof-n16.log 2>&1 &`. First act: the night 8 start point on the 8 wide seeds. Night 8 is the last night; when the full game holds it in 8 of 8 different games the loop ends and the shapes wait for design's word.

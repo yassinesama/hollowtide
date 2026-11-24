@@ -248,6 +248,8 @@ namespace Hollowtide.ConceptLearner
                 if (lines.Length == 0) continue;
                 lines[0] = lines[0].Replace("\"sim\":\"unknown\"", $"\"sim\":\"{st[0]}\"").Replace("\"content\":\"unknown\"", $"\"content\":\"{st[1]}\"");
                 File.WriteAllLines(log, lines);
+                // the header grew by a few letters: the row's size is the record's size on disk again
+                e["bytes"] = Directory.GetFiles(Path.Combine(dir, (string)e["file"]), "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
             }
             File.WriteAllText(Path.Combine(dir, "index.json"), "[\n" + string.Join(",\n", rows.Select(e => e.ToString(Newtonsoft.Json.Formatting.None))) + "\n]\n");
         }

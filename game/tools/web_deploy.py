@@ -143,7 +143,8 @@ def ship_films():
 # Cloudflare's 25 MiB, so none is cut. --records id1,id2 ships other rows instead.
 RECORDS = os.path.expanduser("~/Library/Application Support/hollowtide/Hollowtide/records")
 RECORDS_SHIPPED = ["iterative-12-91-rounds-full-game-abbey-1",                                   # "Iterative 12 (91 rounds): full game"
-                   "blank-none-10-rounds-try-1-full-game-abbey-1"]                              # "Blank none, 10 rounds, try 1: full game"
+                   "blank-none-10-rounds-try-1-full-game-abbey-1",                             # "Blank none, 10 rounds, try 1: full game"
+                   "blank-12-10-rounds-try-1-full-game-abbey-1"]                                # "Blank 12, 10 rounds, try 1: full game"
 
 
 def ship_records():
@@ -156,7 +157,13 @@ def ship_records():
         say("no records installed on this Mac (" + RECORDS + "), Replays on the web will list no record")
         return
     rows = [r for r in json.load(open(index)) if r.get("id") in wanted]
-    missing = sorted(set(wanted) - {r["id"] for r in rows})
+    # 24 Nov: a record made on another sim commit than the build's is refused by the game (Replays.cs, an exact match), so it stays home.
+    synced = open(os.path.join(REPO, "unity", "Assets", "Hollowtide", "Bridge", "Sim", "SYNCED_FROM")).read().strip()
+    for r in [r for r in rows if r.get("sim") not in (None, "dev", synced)]:
+        say(f"record {r['id']}: made on sim {r.get('sim')}, the build is sim {synced}: not shipped")
+    found = {r["id"] for r in rows}
+    rows = [r for r in rows if r.get("sim") in (None, "dev", synced)]
+    missing = sorted(set(wanted) - found)
     if missing:
         raise SystemExit("web deploy: records not installed on this Mac: " + ", ".join(missing))
     out = os.path.join(OUT, "records")

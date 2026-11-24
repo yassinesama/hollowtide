@@ -380,6 +380,9 @@ def curve_block(path):
     now = reward.REWARD["version"].split(":")[0]
     if said and said != now:
         info.append((f"Scored with an older reward: {said}", f"The reward list further down is version {now}, which counts for the next run. Scores under two versions cannot be compared.", STOP))
+    pins = d.get("pins")
+    if pins:
+        info.append((f"Versions played: {len(pins)}", "Which versions this run played, from which round. " + " ".join(f'From round {p["fromRound"]}: bot code {p["code"]}, game numbers {p["content"]}, reward {p["reward"].split(":")[0]}, buildings of stage {p["stage"]}.' for p in pins)))
     camp = last.get("campFirst")
     if camp:
         built = "first thing the bot builds" in camp["rule"]      # his newer rule; older curves ask what it wants most
@@ -390,6 +393,9 @@ def curve_block(path):
                      f'Seconds of day 1 when the first lumber camp was ordered, one per test game: {", ".join(str(x) for x in eco["secondsToFirstCamp"])}. Camps after 60 s: {eco["campsAt60"]:g}, after 120 s: {eco["campsAt120"]:g}. '
                      f'Wood on day 1: {eco["woodByCampsDay1"]:g} from camps, {eco["woodByHeroHandsDay1"]:g} carried by the hero.'))
     for lean in rec.get("leans", []):
+        if not isinstance(lean["weights"], list):      # not a push: the step size of some weights set back to its start
+            info.append((f'Set free by hand at round {lean["atRound"]}: {lean["weights"]:,} weights', f'What some inputs mean changed, so the {lean["weights"]:,} weights that read them may move in big steps again, once. The weights themselves were not changed. Inputs: names starting with {html.escape(", ".join(lean["inputsStartingWith"]))}. Why: {html.escape(lean["why"])}'))
+            continue
         moved = [(*w["weight"].split("|"), w["add"], w["why"]) for w in lean["weights"]]
         info.append((f'Nudged by hand at round {lean["atRound"]}: {len(moved)} weights', "Done once, for your economy first wish, for you to review; training can still move them. "
                      + ". ".join(f"{out_words(o)[0]}, by {describe(i)[1].lower()}: {add:+g} ({html.escape(why)})" for o, i, add, why in moved) + "."))

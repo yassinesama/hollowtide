@@ -11,7 +11,7 @@ import pathlib
 import re
 
 import reward
-from words import COVER_KINDS, HERO_DO, ITEM_MEASURES, ITEMS, MET, NEEDS, NEW, PLACE_MEASURES, PLACES, RENAMED, SINGLES
+from words import COVER_KINDS, FIRE, HERO_DO, ITEM_MEASURES, ITEMS, MET, NEEDS, NEW, PLACE_MEASURES, PLACES, RENAMED, ROAD, SINGLES
 from kit import DOWN, ECON, FACTS, NET, SCRIPT, UP, chip, chips, tabs, tip
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -31,6 +31,7 @@ GROUPS = [
     ("heroacted", "What the hero already did tonight", "what the hero already did"),
     ("needs", "The base's choices: how far done, acted, room left", "what is already done"),
     ("cover", "The night's gap, in damage", "the gap in damage"),
+    ("road", "Walls and towers on the road, and fire", "what the road is made of"),
     ("other", "Others", "other facts"),
 ]
 THEME = {g[0]: g[2] for g in GROUPS}
@@ -71,6 +72,14 @@ def describe(name, code_words=None):
             if prefix == "need:":
                 label, tipt = MET.get(key, ("how far done", "How far this is already done.||Done reads 1, half done reads 0.5."))
             return "needs", f"{plain}: {label}", tipt, plain
+    if name in ROAD:
+        label, tipt = ROAD[name]
+        return "road", label, tipt, label.split(": ")[0]
+    m = re.fullmatch(r"fire:(tonight|next):([\w-]+)", name)
+    if m and m.group(2) in FIRE:
+        night = "tonight" if m.group(1) == "tonight" else "the night after"
+        label, tipt = FIRE[m.group(2)]
+        return "road", f"Fire {night}: {label}", tipt.format(night=night), f"Fire {night}"
     m = re.fullmatch(r"cover:(tonight|next):(.+)", name)
     if m:
         night = "tonight" if m.group(1) == "tonight" else "the night after"
@@ -85,12 +94,12 @@ def describe(name, code_words=None):
 def cover_words(night, rest):
     """(row label, plain name, what||example) for one input of the gap in damage."""
     whole = {
-        "need": ("damage a second needed", f"How much damage each second it takes to kill {night}'s hardest group in time.||A group with 1,500 life and 30 seconds to kill it: 50."),
-        "have": ("damage a second the base can deal", f"How much damage each second the towers with shots can do to {night}'s hardest group.||Two towers of 10 each: 20."),
+        "need": ("damage a second needed", f"How much damage each second it takes to kill the monsters of {night}'s busiest stretch in time, all groups in it added up.||Groups with 900 and 600 life within 30 seconds: 50."),
+        "have": ("damage a second the base can deal", f"How much damage each second the towers with shots can do in {night}'s busiest stretch. Each tower's time is counted once.||Two towers of 10 each: 20."),
         "gap": ("damage a second missing", f"How much damage each second is still missing for {night}.||50 needed and 20 ready: 30. Enough: 0."),
         "gap-hero": ("missing, once the hero helps", f"What is still missing for {night} when the hero fights too.||30 missing and the hero does 10: 20."),
-        "hero:bow": ("what the hero's bow adds", f"How much damage each second the hero's bow adds against {night}'s hardest group.||It hits one monster at a time, so a bigger crowd changes nothing."),
-        "hero:sword": ("what the hero's sword adds", f"How much damage each second the hero's sword adds against {night}'s hardest group.||A swing that hits 3 monsters adds 3 times as much as one that hits 1."),
+        "hero:bow": ("what the hero's bow adds", f"How much damage each second the hero's bow adds in {night}'s busiest stretch.||It hits one monster at a time, so a bigger crowd changes nothing."),
+        "hero:sword": ("what the hero's sword adds", f"How much damage each second the hero's sword adds in {night}'s busiest stretch.||A swing that hits 3 monsters adds 3 times as much as one that hits 1."),
         "held": ("share of the fight in a tower's reach", f"Of the places where {night}'s monsters stand at a wall (or walk, with no wall), the share a tower that can shoot reaches.||6 of 10 places in reach: 0.6."),
         "payable": ("can it be paid", f"Will there be enough wood and planks to build what is missing for {night}?||Yes reads 1, no reads 0."),
     }
@@ -104,7 +113,7 @@ def cover_words(night, rest):
     kw = COVER_KINDS.get(kind, kind)
     against = {"single": "monsters best hit one by one", "blast": "crowds", "air": "flyers"}.get(kind, kw)
     per = {
-        "need": ("needed", f"How much damage each second {night} needs against {against}.||A group with 1,500 life and 30 seconds to kill it: 50. None coming: 0."),
+        "need": ("needed", f"How much damage each second {night} needs against {against}, all groups of its busiest stretch added up.||Groups with 900 and 600 life within 30 seconds: 50. None coming: 0."),
         "have": ("the base can deal", f"How much damage each second the towers with shots can do to {against}, for {night}.||Two towers of 10 each: 20."),
         "share": ("share covered", f"Of the damage {night} needs against {against}, the share the towers can already do.||50 needed and 25 ready: 0.5."),
         "gap": ("missing", f"How much damage each second is still missing against {against}, for {night}.||50 needed and 20 ready: 30. Enough: 0."),
@@ -160,17 +169,23 @@ def load_model():
 
 
 def code_inputs():
-    """Inputs the scripts define now: (name, the code's own words). Plain names from the list in the code, then the gap in damage, which the code builds in loops."""
-    src = (HEADLESS / "PlanBot.Facts.cs").read_text() if (HEADLESS / "PlanBot.Facts.cs").exists() else ""
-    found = [(n, w) for n, w in re.findall(r'names\.Add\(\("([^"{]+)",\s*"([^"]*)"\)\)', src)]
-    if "cover:{when}" in src:
-        cover = (HEADLESS / "PlanBot.Cover.cs").read_text() if (HEADLESS / "PlanBot.Cover.cs").exists() else ""
-        m = re.search(r"DamageKinds\s*=\s*\{([^}]*)\}", cover)
-        kinds = re.findall(r'"(\w+)"', m.group(1)) if m else list(COVER_KINDS)
-        for when in ("tonight", "next"):
-            found += [(f"cover:{when}:{x}", "") for x in ("need", "have", "gap", "gap-hero", "hero:bow", "hero:sword")]
-            found += [(f"cover:{when}:{k}:{x}", "") for k in kinds for x in ("need", "have", "share", "gap")]
-            found.append((f"cover:{when}:payable", ""))
+    """Inputs the scripts define now, from all their Facts files: (name, the code's own words). Names the code builds in loops are unrolled; those
+    with another loop inside (one per item) are left out, the saved brain holds them already."""
+    src = "\n".join(p.read_text() for p in sorted(HEADLESS.glob("PlanBot.Facts*.cs")))
+    cover = (HEADLESS / "PlanBot.Cover.cs").read_text() if (HEADLESS / "PlanBot.Cover.cs").exists() else ""
+    m = re.search(r"DamageKinds\s*=\s*\{([^}]*)\}", cover)
+    loops = {"when": ["tonight", "next"], "dk": re.findall(r'"(\w+)"', m.group(1)) if m else list(COVER_KINDS), "pl": list(PLACES)}
+    found = []
+    for line in src.splitlines():
+        here = dict(loops)
+        each = re.search(r'foreach \(var (\w+) in new\[\] \{([^}]*)\}\)', line)      # a loop and its names on one line
+        if each:
+            here[each.group(1)] = re.findall(r'"([^"]+)"', each.group(2))
+        for name, words in re.findall(r'names\.Add\(\(\$?"([^"]+)",\s*\$?"([^"]*)"', line):
+            got = [(name, words)]
+            for var, values in here.items():
+                got = [(n.replace("{%s}" % var, v), w) for n, w in got for v in (values if "{%s}" % var in n else [""])]
+            found += [(n, "" if "{" in w else w) for n, w in got if "{" not in n]
     return found
 
 

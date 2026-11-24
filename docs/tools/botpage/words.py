@@ -126,3 +126,20 @@ MET = {
     "grow": ("nothing to pay for now", "Can the fire be grown right now?||It can: reads 0. It cannot: reads 1."),
     "upgrade": ("share of towers fully upgraded", "The share of towers already at their last step.||1 of 4 towers reads 0.25."),
 }
+# the walls and towers on the monsters' road, and the fire that burns wood. "{night}" is tonight or the night after
+FIRE = {
+    "need": ("what it can burn", "How much damage the fire breathing monsters of {night} can do to wood.||3 of them, 200 each: 600. None coming: 0."),
+    "have": ("what the road can take", "How much life the walls and towers on the road have against it. Life that does not burn counts for more.||Walls with 800 life and a tower with 200, all in wood: 1,000."),
+    "share": ("share covered", "Of what that fire can burn, the share the road can take.||It can burn 1,000 and the road takes 500: 0.5. Enough, or no fire coming: 1."),
+    "stone-walls": ("share of walls that do not burn", "Of the wall pieces on the road, the share that does not burn.||2 stone pieces out of 8: 0.25. With no fire coming on {night} it reads 1."),
+    "stone-towers": ("share of towers that do not burn", "Of the towers on the road that can be made so they do not burn, the share that already is.||1 of 2: 0.5. With no fire coming on {night}, or no such tower, it reads 1."),
+}
+ROAD = {
+    "walls:road:wood": ("Walls on the road: in plain wood", "How many wall pieces in plain wood stand where the monsters walk.||6 pieces read 6."),
+    "walls:road:plank": ("Walls on the road: in wood mended with planks", "How many wall pieces on the road are the wood kind that is mended with planks.||4 pieces read 4."),
+    "walls:road:stone": ("Walls on the road: in stone", "How many wall pieces in stone stand where the monsters walk.||2 pieces read 2."),
+    "walls:road:iron": ("Walls on the road: in iron", "How many wall pieces in iron stand where the monsters walk.||None reads 0."),
+    "walls:road:closed": ("Walls on the road: the road is closed", "Does every road the monsters take run into a standing wall?||Yes reads 1. One road open reads 0."),
+    "fire:road:towers": ("Towers on the road: can be made not to burn", "How many towers on the road are of a kind that can be upgraded so it does not burn.||3 such towers read 3."),
+    "fire:road:stone-towers": ("Towers on the road: do not burn now", "How many of those towers do not burn any more.||1 of the 3 is upgraded: 1."),
+}

@@ -72,6 +72,10 @@ def example(t):
         return f"won in {n['nightSeconds'] / 2:g} seconds: {pts(most / 2)}"
     if "share of tower time" in t["rule"]:
         return f"towers empty half the time: {pts(most / 2)}"
+    if "wall pieces in stone" in t["rule"]:
+        return f"all walls in plain wood: {pts(most * n['woodCounts'])}, all in stone: {pts(most)}"
+    if "stone share" in t["rule"]:
+        return f"half of them do not burn, the night fully covered: {pts(most / 2)}"
     if "share" in t["rule"]:
         return f"half of it covered: {pts(most / 2)}"
     if "percent of life" in t["rule"]:

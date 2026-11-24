@@ -507,8 +507,8 @@
    "key": "stone-against-fire-tonight",
    "name": "stone against tonight's fire",
    "plain": "Earns up to {most} points on a night with fire breathing monsters for the walls and towers on the road that do not burn.",
-   "what": "Fire burns wood. On a night whose monsters breathe fire, the share of the road's walls that do not burn and the share of its towers that do not burn are averaged, and that pays like coverage. It is multiplied by how far tonight's damage need is covered, so one stone tower standing alone does not count as a base in stone.",
-   "points": "{most} times the mean of the two stone shares, times tonight's coverage (at most 1)",
+   "what": "Fire burns wood. On a night whose monsters breathe fire, the share of what stands on the road that does not burn pays like coverage: wall pieces and towers counted together, and only towers that can take a stone step count (an arrow tower cannot, so it neither helps nor holds the share down). It is multiplied by how far tonight's damage need is covered, so one stone tower standing alone does not count as a base in stone.",
+   "points": "{most} times the stone share of the road's walls and towers, times tonight's coverage (at most 1)",
    "numbers": {},
    "most": 60,
    "sign": "earns",
@@ -521,15 +521,15 @@
     "need:walls",
     "need:upgrade"
    ],
-   "note": "Read from the fight session's facts as the night starts (fire:tonight:need above zero means fire comes). Nothing on a night without fire.",
+   "note": "Read from the fight session's facts as the night starts (fire:tonight:need above zero means fire comes). Nothing on a night without fire. Pays nothing until the fight session's facts give the two tower counts behind the share (asked 24 Nov).",
    "inDrill": false
   },
   {
    "key": "stone-against-fire-next",
    "name": "stone ready for the next night's fire",
    "plain": "Earns up to {most} points on the day before a night of fire for walls and towers already in stone.",
-   "what": "The same as stone against tonight's fire, one day early: as a night starts, the shares of the road's walls and towers that will not burn in the night after are averaged and paid, times tonight's coverage. So the move to stone begins the day before the fire, not during it.",
-   "points": "{most} times the mean of the two stone shares for the night after, times tonight's coverage (at most 1)",
+   "what": "The same as stone against tonight's fire, one day early: as a night starts, the share of the road's walls and towers that will not burn in the night after is paid, times tonight's coverage. So the move to stone begins the day before the fire, not during it.",
+   "points": "{most} times the stone share of the road's walls and towers for the night after, times tonight's coverage (at most 1)",
    "numbers": {},
    "most": 40,
    "sign": "earns",
@@ -542,7 +542,7 @@
     "need:walls",
     "need:upgrade"
    ],
-   "note": "Read from the fight session's facts as the night starts (fire:next:need above zero).",
+   "note": "Read from the fight session's facts as the night starts (fire:next:need above zero). Pays nothing until the fight session's facts give the two tower counts behind the share (asked 24 Nov).",
    "inDrill": false
   },
   {

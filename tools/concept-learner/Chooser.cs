@@ -478,7 +478,9 @@ namespace Hollowtide.ConceptLearner
         /// shares of the road's walls and towers that do not burn. Missing (an older pin): nothing is recorded and the terms pay nothing.
         /// </summary>
         public readonly Dictionary<int, (double wood, double plank, double stone, double iron, bool closed)> RoadAtNightfall = new Dictionary<int, (double, double, double, double, bool)>();
-        public readonly Dictionary<int, (double need, double walls, double towers)> FireTonightAtNightfall = new Dictionary<int, (double, double, double)>(), FireNextAtNightfall = new Dictionary<int, (double, double, double)>();
+        public readonly Dictionary<int, (double need, double stone)> FireTonightAtNightfall = new Dictionary<int, (double, double)>(), FireNextAtNightfall = new Dictionary<int, (double, double)>();
+        /// <summary>The two counts asked of the fight session (names to be confirmed with its commit): the road's towers whose row has a stone step, and those of them standing in stone.</summary>
+        public const string TowersThatCanBeStone = "fire:road:towers", TowersInStone = "fire:road:stone-towers";
         void ReadRoadAndFire(int day)
         {
             if (Bot == null) return;
@@ -487,8 +489,13 @@ namespace Hollowtide.ConceptLearner
             if (!f.ContainsKey("walls:road:closed")) return;
             double G(string k) => f.TryGetValue(k, out double v) ? v : 0;
             RoadAtNightfall[day] = (G("walls:road:wood"), G("walls:road:plank"), G("walls:road:stone"), G("walls:road:iron"), G("walls:road:closed") > 0.5);
-            FireTonightAtNightfall[day] = (G("fire:tonight:need"), G("fire:tonight:stone-walls"), G("fire:tonight:stone-towers"));
-            FireNextAtNightfall[day] = (G("fire:next:need"), G("fire:next:stone-walls"), G("fire:next:stone-towers"));
+            // the fire terms wait for the counts behind the towers share (design, 24 Nov: only towers whose row has a stone step count, and
+            // walls and towers are weighed by their number): until the fight session's facts give them, nothing is recorded and nothing is paid
+            if (!f.ContainsKey(TowersThatCanBeStone)) return;
+            double pieces = G("walls:road:wood") + G("walls:road:plank") + G("walls:road:stone") + G("walls:road:iron"), can = G(TowersThatCanBeStone), are = G(TowersInStone);
+            double Share(string when) => pieces + can <= 0 ? 0 : (G($"fire:{when}:stone-walls") * pieces + are) / (pieces + can);
+            FireTonightAtNightfall[day] = (G("fire:tonight:need"), Share("tonight"));
+            FireNextAtNightfall[day] = (G("fire:next:need"), Share("next"));
         }
         double Cover(string when)
         {

@@ -442,11 +442,11 @@ namespace Hollowtide.ConceptLearner
                 double cover = rec != null && rec.CoverAtNightfall.TryGetValue(n.Night, out double cv) ? cv : -1;
                 if (cover >= 0) s += E("cover-tonight", RW.CoverTonightMost * cover);
                 // stone against fire (24 Nov, his "stone walls and stone steps of towers must appear against fire"), from the fight session's
-                // facts only: on a night whose monsters breathe fire, the share of the road's walls and of its towers that do not burn (the
-                // mean of the two), times tonight's coverage capped at 1 (so one stone tower alone is not "all stone and done")
+                // facts only: on a night whose monsters breathe fire, the share of the road's walls and of its towers that do not burn (walls
+                // and towers weighed by their number; only towers whose row has a stone step count), times tonight's coverage capped at 1 (so one stone tower alone is not "all stone and done")
                 bool fireKnown = rec != null && rec.FireTonightAtNightfall.ContainsKey(n.Night);
                 if (fireKnown && rec.FireTonightAtNightfall[n.Night].need > 0)
-                    s += E("stone-against-fire-tonight", RW.FireTonightMost * (rec.FireTonightAtNightfall[n.Night].walls + rec.FireTonightAtNightfall[n.Night].towers) / 2 * Math.Max(0, Math.Min(1, cover)));
+                    s += E("stone-against-fire-tonight", RW.FireTonightMost * rec.FireTonightAtNightfall[n.Night].stone * Math.Max(0, Math.Min(1, cover)));
                 if (n.Night > Held(r)) continue;
                 s += E("night-held", RW.NightHeld);
                 // the walls on the road, by what they are made of (24 Nov; design: by SHARE, never by count, so more pieces earn nothing and
@@ -458,7 +458,7 @@ namespace Hollowtide.ConceptLearner
                 }
                 // and the day before a night of fire: the same shares for the night after, read as this night starts, times tonight's coverage
                 if (fireKnown && rec.FireNextAtNightfall[n.Night].need > 0)
-                    s += E("stone-against-fire-next", RW.FireNextMost * (rec.FireNextAtNightfall[n.Night].walls + rec.FireNextAtNightfall[n.Night].towers) / 2 * Math.Max(0, Math.Min(1, cover)));
+                    s += E("stone-against-fire-next", RW.FireNextMost * rec.FireNextAtNightfall[n.Night].stone * Math.Max(0, Math.Min(1, cover)));
                 // and once tonight was covered, up to 40 for the next night's gap closed by the dawn after (its towers and what they need)
                 if (cover >= 1 && rec.CoverNextAtDawn.TryGetValue(n.Night, out double nx) && nx >= 0) s += E("cover-next", RW.CoverNextMost * nx);
                 // the faster the night is closed, the better (23 Nov): up to 100 for the seconds from the first monster seen to the last one

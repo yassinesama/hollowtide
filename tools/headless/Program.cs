@@ -67,6 +67,7 @@ namespace Hollowtide.Headless
                 if (mode == "enemy-sweep") return EnemySweep.Run(content);
                 if (mode == "boss-trace" && args.Length > 2) return BossBench.TraceOne(content, args[1], args[2], args.Length > 3 && !args[3].StartsWith("--") ? int.Parse(args[3]) : 120);
                 if (mode == "check-maps") return CheckMaps(content);
+                if (mode == "replay" && args.Length > 1 && Array.IndexOf(args, "--tickhash") > 0) return ReplayTickHash.Run(content, args);   // 24 Nov: the web proof's tick by tick hashes
                 if (mode == "replay" && args.Length > 1) return Replay.Run(content, args[1]);
                 if (mode == "inspect-save" && args.Length > 1) return Inspect.Run(content, args[1], args.Length > 2 && !args[2].StartsWith("--") ? args[2] : null);
                 if (mode == "belt-golden" && args.Length > 2) return BeltGolden.Run(content, args[1], args[2], Array.IndexOf(args, "--bless") >= 0);

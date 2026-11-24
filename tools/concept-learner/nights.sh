@@ -4,6 +4,7 @@
 # one before and adding its points to the same curve. When the full game holds the night in every test game, it moves to the next
 # night (a new curve), up to stayOnNight of stages.json. One run at a time, each chunk under the build lock like every other.
 # Usage: bash tools/concept-learner/nights.sh <night> <weights file to start from> [stage, default 3]
+#   out/pin-hold (a file holding a commit id) keeps the loop on that commit: no new pin until the file is removed.
 #   out/stage-now (a file holding a stage name) changes the stage at the next run; out/stop-nights ends the loop after the running run.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
@@ -12,12 +13,15 @@ while [ ! -f "$here/out/stop-nights" ]; do
   top="$(python3 -c "import json;print(json.load(open('$here/stages.json'))['stayOnNight'])")"
   stage="$(cat "$here/out/stage-now" 2>/dev/null || echo "$stage0")"
   name="n1$night"; file="nights1-$night"
+  # out/pin-hold (a file holding one commit id): the loop stays on that commit, no new pin, until the file is removed
+  hold="$(cat "$here/out/pin-hold" 2>/dev/null)"
   head="$(git -C "$root" log -1 --format=%h -- sim tools/headless content 'tools/concept-learner/*.cs' 'tools/concept-learner/*.json' 'tools/concept-learner/*.sh' 'tools/concept-learner/*.csproj') $stage"
+  [ -n "$hold" ] && head="$hold $stage (held)"
   keep=no; [ -f "$here/proofs/$file.json" ] && keep=yes
   skip=no; [ "$head" = "$last" ] && [ "$keep" = yes ] && skip=yes
   cp "$from" "$here/out/$name-carry.json" || { echo "nights: no weights file $from"; exit 1; }
   # one time widenings waiting for a commit (widen*.json with "afterCommit"): done on the newest commit, once (the weights file keeps their id)
-  for wf in "$here"/widen*.json; do
+  for wf in $([ -z "$hold" ] && ls "$here"/widen*.json); do
     wid="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print(d['id'], d.get('afterCommit',''))" "$wf")"; wcommit="${wid##* }"; wid="${wid%% *}"
     grep -q "$wid" "$here/out/$name-carry.json" && continue
     [ -n "$wcommit" ] && ! git -C "$root" merge-base --is-ancestor "$wcommit" HEAD 2>/dev/null && continue
@@ -25,7 +29,7 @@ while [ ! -f "$here/out/stop-nights" ]; do
     bash "$here/pinned.sh" "wd-$name" widen --state "$name-carry" --file "$(basename "$wf")" 2>&1 | grep -E "^widen|rror|xception"
   done
   echo "$(date +%H:%M:%S) nights: night $night, stage $stage, newest commit $head, from $from (curve kept: $keep, start point skipped: $skip)"
-  FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$skip" bash "$here/proof.sh" "$name" "$night" 5
+  FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$skip" COMMIT="${hold:-HEAD}" bash "$here/proof.sh" "$name" "$night" 5
   [ -f "$here/out/proof-$name.json" ] || { echo "nights: the run left no weights: stopped"; exit 1; }
   last="$head"; from="$here/out/proof-$name.json"
   if python3 - "$here/proofs/$file.json" "$night" <<'PY'

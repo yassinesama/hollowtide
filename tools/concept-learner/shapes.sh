@@ -42,6 +42,12 @@ film() {   # one full game film of a shape's average brain (draw 0) into his Rep
     echo "$(date +%H:%M:%S) shapes: film of $shape at $rounds rounds: $(grep -h 'films:' "$here/out/film-shape-$t-$rounds.log" | tail -1 | cut -c1-160)"
     find "$here/out/proof-src/film-$t" -type l -delete 2>/dev/null; find "$here/out/proof-src/film-$t" -delete 2>/dev/null ) &
 }
+confirm() {   # a shape's end: its best round by nights and its last round on 40 fresh seeds, each draw (confirm.py); beside the training, in its own lock turns
+  local shape="$1" t masks; t="$(tag "$shape")"; masks="$(masks_of "$shape")"; [ -n "$masks" ] && masks="$here/out/masks-frozen-shape-$t-$masks"
+  ( for d in 0 1; do python3 "$here/confirm.py" "$night" "$stage" "$(hidden_of "$shape")" "$pin" "$t" "$d" $masks 2>&1 | tail -1 | while read -r l; do say "$l"; done; done
+    find "$here/out/proof-src/confirm-$t" -type l -delete 2>/dev/null; find "$here/out/proof-src/confirm-$t" -delete 2>/dev/null
+    python3 "$here/export.py" "$night" $(for s in ${ALL:-$shapes}; do tag "$s"; done) ) &
+}
 active="$shapes"; target=10; filmed=no
 while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-shapes" ]; do
   for draw in 0 1; do
@@ -68,7 +74,7 @@ while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-sha
     next=""
     for shape in $active; do
       t="$(tag "$shape")"
-      if python3 "$here/saturation.py" "$night" "$here/proofs/shape-n$night-$t-draw0.json" "$here/proofs/shape-n$night-$t-draw1.json" > "$here/out/saturation-$t.txt"; then say "$shape at round $target: saturated ($(tr '\n' ';' < "$here/out/saturation-$t.txt"))"; film "$shape" "$target"; else next="$next $shape"; fi
+      if python3 "$here/saturation.py" "$night" "$here/proofs/shape-n$night-$t-draw0.json" "$here/proofs/shape-n$night-$t-draw1.json" > "$here/out/saturation-$t.txt"; then say "$shape at round $target: saturated ($(tr '\n' ';' < "$here/out/saturation-$t.txt"))"; film "$shape" "$target"; confirm "$shape"; else next="$next $shape"; fi
     done
     active="$next"
   fi

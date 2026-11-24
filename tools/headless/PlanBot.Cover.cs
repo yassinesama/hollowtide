@@ -219,9 +219,14 @@ namespace Hollowtide.Headless
         /// and sight (the rules' own) at its speed, and the whole time it is held where the tower reaches the hold. A flyer: the straight line from
         /// the rift to the fire. The mean over the ways, at most 1.
         /// </summary>
-        float ShotShare(in Building b, EnemyKind e, float time)
+        float ShotShare(in Building b, EnemyKind e, float time) => time <= 0 ? 0 : ShotTime(b, e, time).capped / time;
+
+        /// <summary>The seconds of ShotShare, uncapped for ranking spots (more of the way in reach is better), and whether a hold is in reach.</summary>
+        (float seconds, bool held) ShotSeconds(in Building b, EnemyKind e, float time) { var x = ShotTime(b, e, time); return (x.seconds, x.held); }
+        (float seconds, float capped, bool held) ShotTime(in Building b, EnemyKind e, float time)
         {
-            var all = Ways(); if (all.Count == 0 || time <= 0) return 0;
+            var all = Ways(); if (all.Count == 0 || time <= 0) return (0, 0, false);
+            bool anyHeld = false; float capped = 0;
             var w = sim.World; float reach = w.TowerReach(b), sum = 0, speed = Math.Max(0.2f, e.Speed); var fire = St.Hearthfire.Pos;
             foreach (var way in all)
             {
@@ -237,13 +242,13 @@ namespace Hollowtide.Headless
                     foreach (var q in way.Walk) if (Vec2.Dist(q, b.Pos) <= w.ReachAt(b, reach, q) && w.InSightAt(b, q)) seconds += 1 / speed;
                     int held = 0;
                     foreach (var q in way.Hold) if (Vec2.Dist(q, b.Pos) <= w.ReachAt(b, reach, q) && w.InSightAt(b, q)) held++;
-                    if (held > 0) seconds += time * held / way.Hold.Count;
+                    if (held > 0) { seconds += time * held / way.Hold.Count; anyHeld = true; }
                     // no wall on the way: what reaches the fire stays there
                     if (way.Hold.Count == 0 && Vec2.Dist(fire, b.Pos) <= reach) seconds = time;
                 }
-                sum += Math.Min(1, seconds / time);
+                sum += seconds; capped += Math.Min(time, seconds);
             }
-            return sum / all.Count;
+            return (sum / all.Count, capped / all.Count, anyHeld);
         }
 
         /// <summary>The standing towers' worth against a group, in towers shooting it the whole time (the facts multiply it by their damage).</summary>
@@ -275,6 +280,18 @@ namespace Hollowtide.Headless
             var all = WaveRows(sim, night);
             if (boss >= 0) all.Add(new WaveEntry { Enemy = boss, Count = 1 });
             return Cover(T, sim.Content.Hero, all, (e, n, time) => Shooting(time).Sum(x => TowerDps(T, T.Buildings[x.b.Kind], e, n) * x.able * ShotShare(x.b, e, time)), TowerKinds());
+        }
+
+        /// <summary>The coming night's walking kind with the most life in all (its speed is the walk's); with no wave known, the rows' first walker.</summary>
+        EnemyKind? MainWalker() => WaveRows(sim, Math.Max(1, St.Clock.Day)).Where(r => r.Count > 0 && !T.Enemies[r.Enemy].Flies).OrderByDescending(r => r.Count * T.Enemies[r.Enemy].Hp).Select(r => T.Enemies[r.Enemy]).FirstOrDefault()
+            ?? Enumerable.Range(0, T.Enemies.Count).Select(i => T.Enemies[i]).FirstOrDefault(e => !e.Flies && e.Speed > 0);
+
+        /// <summary>The share of the time a wall holds the coming night's monsters (no wall: of their walk) in the reach of a tower that can shoot.</summary>
+        public float HeldShare()
+        {
+            var points = Ways().SelectMany(x => x.Hold.Count > 0 ? x.Hold : x.Walk).ToList();
+            var towers = Shooting(NightFloor).Select(x => (x.b, r: sim.World.TowerReach(x.b))).ToList();
+            return points.Count == 0 ? 0 : points.Count(q => towers.Any(t => Vec2.Dist(q, t.b.Pos) <= sim.World.ReachAt(t.b, t.r, q) && sim.World.InSightAt(t.b, q))) / (float)points.Count;
         }
     }
 }

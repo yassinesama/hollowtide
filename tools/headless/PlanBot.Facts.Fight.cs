@@ -81,6 +81,7 @@ namespace Hollowtide.Headless
             foreach (var when in new[] { "tonight", "next" })
                 foreach (int it in TowerPriceItems(T))
                     names.Add(($"cover:{when}:lacks:{T.Items[it]}", $"{T.Items[it]} the pile lacks to pay the best towers for the widest gap of {(when == "tonight" ? "the coming night" : "the night after")} (0: paid, or covered)"));
+            names.Add(("cover:tonight:held", "the share of the time a wall holds the coming night's monsters (no wall: of their walk) in the reach of a tower that can shoot"));
         }
 
         void MeasureTowers(List<(string, string, float)> facts)
@@ -146,6 +147,7 @@ namespace Hollowtide.Headless
         void MeasureCover(List<(string, string, float)> facts)
         {
             if (coverTick < 0 || sim.TickCount - coverTick >= 2 * SimTime.TicksPerSecond) { coverNow = CoverNight(0); coverNext = CoverNight(1); coverTick = sim.TickCount; }
+            facts.Add(("cover:tonight:held", "", HeldShare()));
             foreach (var (when, cv) in new[] { ("tonight", coverNow!), ("next", coverNext!) })
             {
                 facts.Add(($"cover:{when}:need", "", cv.Need)); facts.Add(($"cover:{when}:have", "", cv.Have)); facts.Add(($"cover:{when}:gap", "", cv.Gap));

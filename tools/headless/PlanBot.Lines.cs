@@ -209,8 +209,11 @@ namespace Hollowtide.Headless
                 .OrderBy(x => Vec2.Dist(grid.CellCentre(x.c), want)).Take(12).ToList();
             string why = "no way for a belt";
             foreach (var band in new[] { 10f, 16f })
-                foreach (var (c0, stands) in starts)
+                foreach (var (c0, _) in starts)
                 {
+                    // asked now, not when the list was made: the first band may have put a junction on this tile (no belt piece there any more)
+                    bool stands = w.BuildingOn(c0) >= 0;
+                    if (!stands && w.BeltOn(c0) < 0) continue;
                     int sides = stands ? 15 : 15 & ~(1 << w.BeltPieces.items[w.BeltOn(c0)].In) & ~(1 << w.BeltPieces.items[w.BeltOn(c0)].Out);
                     bool bridges = w.RouteWithoutBridges; w.RouteWithoutBridges = true;
                     var pts = w.RouteTiles(new List<int> { c0 }, near.Where(n => n.d <= band).Select(n => grid.CellOf(n.p)).ToList(), sides, avoid);

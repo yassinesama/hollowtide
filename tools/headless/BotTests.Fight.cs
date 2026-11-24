@@ -471,6 +471,48 @@ namespace Hollowtide.Headless
                 if (Math.Abs(fire.worth - map.worth) > 0.25f || Math.Abs(fire.have - map.have) > 0.01f) return "towers by the fire count: " + got;
                 return wall.worth - map.worth >= 7 && wall.have > 4 * map.have ? null : "towers at the wall do not count: " + got;
             }),
+            // His "he also builds towers at the base itself, instead of where the walls stop enemies" (the round 50 replay): on the abbey at its
+            // start, the first two towers asked reach the stack point, just outside the map's wall on the monsters' road.
+            ("need:damage abbey-first-two-reach-the-stack-point", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 3000 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var old = Standing(sim, "arrow_tower").Select(t => t.id).ToHashSet();
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:supply" ? 1 : 0 });
+                for (int t = 0; t < 600 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                var fresh = Standing(sim, "arrow_tower").Where(t => !old.Contains(t.id)).OrderBy(t => t.id).Take(2).ToList();
+                string log = string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:")).Take(8)) + " | " + string.Join("; ", bot.Skipped.TakeLast(4));
+                if (fresh.Count < 2) return $"{fresh.Count} towers: " + log;
+                var stack = new Vec2(2.5f, -18);
+                float Reach((int id, Vec2 at) x) => sim.World.TowerReach(sim.World.Buildings.items[sim.World.Buildings.TryResolve(x.id, out int s) ? s : 0]);
+                var far = fresh.Where(t => Vec2.Dist(t.at, stack) > Reach(t)).ToList();
+                Console.WriteLine("     the first towers: " + At(Standing(sim, "arrow_tower").Where(t => !old.Contains(t.id))));
+                float heldShare = bot.Facts().First(f => f.Name == "cover:tonight:held").Value;
+                if (heldShare <= 0.5f) return $"cover:tonight:held reads {heldShare:0.00} with fed towers at the wall";
+                return far.Count == 0 ? null : $"towers that cannot reach the stack point (reach {Reach(far[0]):0}): {At(far)}: " + log;
+            }),
+            // The held share is 0 with no tower, and counts the start tower that reaches the wall.
+            ("cover held-share", set =>
+            {
+                float Of(Scene scene) { var sim = scene.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 }); for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } return bot.Facts().First(f => f.Name == "cover:tonight:held").Value; }
+                float none = Of(OpenLine(0)), one = Of(Scene.Start(0));
+                return none == 0 && one > 0.5f ? null : $"no tower {none:0.00}, the start tower {one:0.00}";
+            }),
+            // ... and they go on: the abbey's start line with its end taken by the first wall tower still grows to the wall. Six asked with the wood
+            // there: at least five reach the stack point.
+            ("need:damage abbey-more-towers-reach-the-stack-point", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 3000, ["plank"] = 200 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var old = Standing(sim, "arrow_tower").Select(t => t.id).ToHashSet(); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:supply" ? 1 : c == "need:income" && SenseRules.Camps(sim).Count < 4 ? 3 : 0 });
+                for (int t = 0; t < 600 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                var fresh = Standing(sim, "arrow_tower").Where(t => !old.Contains(t.id)).ToList(); var stack = new Vec2(2.5f, -18);
+                int reach = fresh.Count(x => Vec2.Dist(x.at, stack) <= 20);
+                return reach >= 5 ? null : $"{reach} of {fresh.Count} reach it: {At(fresh)}: " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:damage")).TakeLast(8)) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("damage")).TakeLast(5));
+            }),
         };
     }
 }

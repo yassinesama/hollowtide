@@ -1,3 +1,13 @@
+## NOW, 24 Nov 07:30 (newest; everything below is older)
+
+**RUNNING: the shapes comparison**, started 24 Nov 07:22, commit fb11a66b: `SHAPES="none 12 24,12 reduced" bash shapes.sh 5 4 out/shapes-start.json >> out/shapes.log` (nights 1 to 5, stage 4, three draws a shape in blocks of 10 rounds, kept recipe, test seeds 1,3,4,8,9,14,15,17). Watch out/shapes.log (lines "shapes: <shape> at round N: saturated / not yet", "proof point", "draw N: ..."); curves proofs/shape-n5-<shape>-draw<0|1|2>.json. Each evening tell design the hours used (from 07:22) and the shapes done. Pause: `touch out/stop-shapes`. It restarts every shape from round 0, so on a resume set SHAPES to the ones not done.
+
+**The night loop is ENDED on purpose.** Night 8 passed (guard/brain-night8-passed.json; on 40 seeds: full game 36, towers alone 39 hold all eight nights). The small steps training on nights 1 to 8 is paused: its round 96 point was REJECTED by the rollback rule (towers alone night 8 from 8 to 5 of 8; total 124 against 127); the accepted centre is back in out/n18-accepted.json with halved nudges. Resume only on design's word: `FLOOR=floor.json MOVE=0.3 nohup bash nights.sh 8 out/n18-accepted.json 4 >> out/proof-n16.log 2>&1 &` (he may want racing off and more seeds first).
+
+**A correction I owed and made:** "repairs 0 a game, need:repair refused" in my briefs since e8acfbd9 was FALSE (I counted the log tag "[need:repair]"; the bot logs "[repair]"). A line's need is now read from the bots' own list PlanBot.NeedOfConcept (fb11a66b). Lesson: when a count says 0 and a trace says the need scores above zero, check the count.
+
+**Queued beside the shapes:** seed 18 replay and trace (falls on night 6 with the hero, holds all eight without: for the hero session), then seeds 7, 16, 32 (fall on night 8 in the full game): each a verdict brain, body or wave to its owner. Films of the passed brain are in his Replays ("Brain that passed night 8: ..." pair, both fall on night 9). When fight's catapult or bots' combiner chain is guarded: open the kind in stage 4 (stages.json), mask new needs, lean only with design's yes.
+
 ## NOW, 24 Nov 07:15 (newest; everything below is older)
 
 **NIGHT 8 IS PASSED** (design accepted it): the round 91 centre, untrained since, on commit 62c49d7b (fight's c7b1aed4 in): nights 1 to 8 held in 8 of 8 different games in the full game AND with the towers alone (wide seeds 1,3,4,8,9,14,15,17). The brain: guard/brain-night8-passed.json. The point: proofs/nights1-8-pass-test.json. Nights 5 to 8 were all passed by the scripts' fixes on this brain, not by training. The loop does not go to night 9 by itself (night 9 = a measured bonus in the guards).

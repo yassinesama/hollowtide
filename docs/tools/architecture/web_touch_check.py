@@ -17,7 +17,7 @@ import time
 
 from playwright.sync_api import sync_playwright
 
-W, H = 852, 393
+W, H = (int(v) for v in os.environ.get("TOUCH_SIZE", "852x393").split("x"))   # TOUCH_SIZE=393x852: upright (24 Nov)
 CAM = re.compile(r"camera: at (-?[\d.]+) (-?[\d.]+) zoom (-?[\d.]+)")
 
 
@@ -46,7 +46,10 @@ def main():
     lines = []
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", args=["--use-angle=metal", "--ignore-gpu-blocklist", "--mute-audio"])
-        ctx = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=3, is_mobile=True, has_touch=True)
+        # 24 Nov (screens): an iPhone user agent, so the page takes its phone branch as on his phone.
+        ua = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 "
+              "Mobile/15E148 Safari/604.1")
+        ctx = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=3, is_mobile=True, has_touch=True, user_agent=ua)
         page = ctx.new_page()
         page.on("console", lambda m: lines.append(m.text))
         say(f"opening {url}")

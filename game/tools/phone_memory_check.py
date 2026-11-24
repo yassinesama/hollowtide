@@ -28,7 +28,7 @@ PATH = [
     ("close the iPhone note", 0.724, 0.074, 2),
     ("No, just play", 0.599, 0.623, 20),
     ("game menu", 0.615, 0.046, 3),
-    ("back to the start menu", 0.5, 0.74, 8),
+    ("back to the start menu", 0.5, 0.74, 15),   # 24 Nov 17:38: the menu came back at the 8th second and the Replays tap was missed
     ("Replays", 0.569, 0.916, 4),
     # 24 Nov: the list gained groups and 0.608 fell on a heading; then the first row was a film of the old shape, refused on the
     # web. The row tapped is the first command record ("Blank none, 10 rounds"), the replay he plays on his phone.
@@ -36,6 +36,8 @@ PATH = [
     ("the first record", 0.25, 0.28, 60),   # 24 Nov 16:31: screens' 3947be24 rows: the first row is centred at 0.28
 ]
 W, H = 852, 393
+# The log line each step's screen writes, when it has one (to tap once more when it did not come).
+SIGNS = {"Replays": "replay list shown", "the first record": "replay: rec:"}
 # The game's memory: the WebAssembly memory Unity's code exports, kept when the page instantiates it.
 KEEP = """
 (() => {
@@ -80,6 +82,12 @@ def check(url, out, limit_mb=1000, first_wait=45):
             step[0] = what
             page.touchscreen.tap(fx * W, fy * H)
             wait(seconds)
+            # 24 Nov 17:44: a tap on Replays right after the start menu came back was lost now and then; a step whose screen
+            # has its own log line is tapped once more when that line did not come.
+            sign = SIGNS.get(what)
+            if sign and not any(sign in line for line in log):
+                page.touchscreen.tap(fx * W, fy * H)
+                wait(seconds)
             try:
                 page.screenshot(path=os.path.join(out, f"{i}-{what.replace(' ', '-').replace(',', '')}.png"))
             except Exception:

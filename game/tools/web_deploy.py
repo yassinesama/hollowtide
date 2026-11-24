@@ -101,6 +101,46 @@ JOIN_PARTS = """<script>
 """
 
 
+# 24 Nov (the live game showed a black screen on his iPhone; he cannot open a console there): a small box on the page with the last
+# console lines, every error, the game's memory (the WebAssembly memory the page instantiates) and the seconds since load. It shows
+# itself on the first error or unhandled rejection, or always with ?debug=1, so he can read it out. A tap on it hides it.
+DEBUG_BOX = """<script>
+(function () {
+  const t0 = Date.now(), lines = [], always = /[?&]debug=1/.test(location.search);
+  let box = null, mem = null, shown = always;
+  const keep = r => { const i = r.instance || r; for (const v of Object.values(i.exports || {})) if (v instanceof WebAssembly.Memory) mem = v; return r; };
+  const a = WebAssembly.instantiate, b = WebAssembly.instantiateStreaming;
+  WebAssembly.instantiate = function () { return a.apply(this, arguments).then(keep); };
+  if (b) WebAssembly.instantiateStreaming = function () { return b.apply(this, arguments).then(keep); };
+  function draw() {
+    if (!shown) return;
+    if (!box) {
+      box = document.createElement("div");
+      box.style.cssText = "position:fixed;z-index:200;left:4px;bottom:4px;max-width:96vw;max-height:45vh;overflow:auto;padding:6px 8px;" +
+        "background:rgba(0,0,0,.82);color:#fdd;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;border:1px solid #c33;border-radius:6px";
+      box.addEventListener("click", () => { box.style.display = "none"; });
+      (document.body || document.documentElement).appendChild(box);
+    }
+    const mb = mem ? Math.round(mem.buffer.byteLength / 1048576) + " MB" : "not yet";
+    box.textContent = "memory " + mb + ", " + Math.round((Date.now() - t0) / 1000) + " s, " + innerWidth + "x" + innerHeight + " at " + devicePixelRatio + "x\\n" + lines.slice(-14).join("\\n");
+  }
+  function add(kind, text, error) {
+    lines.push(Math.round((Date.now() - t0) / 1000) + "s " + kind + ": " + String(text).slice(0, 300));
+    if (error) shown = true;
+    draw();
+  }
+  for (const k of ["log", "warn", "error"]) {
+    const f = console[k].bind(console);
+    console[k] = function () { add(k, Array.from(arguments).join(" "), k === "error"); f.apply(null, arguments); };
+  }
+  addEventListener("error", e => add("ERROR", (e.message || e) + (e.filename ? " at " + e.filename.split("/").pop() + ":" + e.lineno : ""), true));
+  addEventListener("unhandledrejection", e => add("REJECTED", e.reason && (e.reason.stack || e.reason.message) || e.reason, true));
+  setInterval(draw, 1000);
+})();
+</script>
+"""
+
+
 def cut_big_build_files():
     """Cuts every file in Build/ over PART into parts; {"Build/<name>": parts} for the page's join script."""
     cut = {}
@@ -236,7 +276,7 @@ def main():
     say("making index.html the phone-ready game page")
     page = open(os.path.join(OUT, "index.html"), encoding="utf-8").read()
     head_extra = """<meta name="robots" content="noindex, nofollow">
-""" + APP_HEAD + """
+""" + APP_HEAD + DEBUG_BOX + """
 <script>
   // A phone (a finger, not a mouse) gets the touch layout for sure: touch=1 in the address.
   try { if (matchMedia("(pointer: coarse)").matches && !/[?&]touch=1/.test(location.search))
@@ -255,10 +295,21 @@ def main():
   #home-note { position: fixed; z-index: 98; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%);
     display: none; max-width: min(560px, 92vw); padding: 10px 40px 10px 14px; border-radius: 10px;
     background: #2a251f; border: 1px solid #6b5a44; color: #f3e6cf; font: 15px/1.45 system-ui, sans-serif; }
+  /* 24 Nov: the game draws nothing in portrait on iPhone (a black screen, WebGL draw errors; landscape draws), so a phone held
+     upright gets this cover until it is turned sideways. */
+  #turn-phone { display: none; }
+  @media (pointer: coarse) and (orientation: portrait) {
+    html:not(.upright-ok) #turn-phone { display: flex; position: fixed; inset: 0; z-index: 150; flex-direction: column; gap: 18px; align-items: center;
+      justify-content: center; text-align: center; padding: 28px; background: #1d1a17; color: #f3e6cf; font: 600 22px system-ui, sans-serif; }
+  }
   #home-note button { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: #f3e6cf; font-size: 22px; padding: 4px 8px; }
 </style>
 """
-    tap = """<div id="go-full"><b>Tap to play full screen</b></div>
+    # --upright: the game draws upright (screens' fix of its own portrait sign), so the cover is off.
+    if "--upright" in sys.argv:
+        head_extra += "<script>document.documentElement.classList.add('upright-ok')</script>\n"
+    tap = """<div id="turn-phone"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#c8892f" stroke-width="3"><rect x="20" y="6" width="24" height="44" rx="4"/><path d="M8 40a24 24 0 0 0 24 18M8 40l-2 7M8 40l7 1"/></svg>Turn your phone sideways to play</div>
+<div id="go-full"><b>Tap to play full screen</b></div>
 <div id="home-note"><b>Full screen on iPhone, two taps:</b> tap Share
   <svg width="16" height="20" viewBox="0 0 18 22" style="vertical-align:-4px" fill="none" stroke="#f3e6cf" stroke-width="1.8"><path d="M9 14V2M5 6l4-4 4 4"/><path d="M6 9H3v11h12V9h-3"/></svg>
   at the bottom of Safari, then <b>Add to Home Screen</b>, and open Hollowtide from its new icon.
@@ -307,6 +358,12 @@ def main():
     # Unity's mobile viewport, plus viewport-fit=cover so the page may use the space round the notch.
     page = page.replace("user-scalable=no, shrink-to-fit=yes'", "user-scalable=no, shrink-to-fit=yes, viewport-fit=cover'")
     page = re.sub(r"<body([^>]*)>", lambda m: "<body" + m.group(1) + ">" + tap, page, count=1)
+    # 24 Nov (screens): the page goes phone size (canvas filling the screen) only for an iPhone, iPad, iPod or Android user agent;
+    # a touch screen with another one got the desktop canvas (1600 x 900) as a band across an upright screen. A coarse pointer counts too.
+    old = "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {"
+    if old not in page:
+        raise SystemExit("web deploy: Unity's phone test line not found in index.html; the page template changed")
+    page = page.replace(old, "if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches) {", 1)
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
 
     say("writing the home screen manifest (full screen, sideways)")

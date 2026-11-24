@@ -341,6 +341,17 @@ def cost(kind, tid, row, spec, ctx):
     return (not wrong, "priced in items that exist" if not wrong else "its price names items that do not exist: " + ", ".join(wrong))
 
 
+@need("shot")
+def shot(kind, tid, row, spec, ctx):
+    """23 Nov (the white ball, world 01e7b06e): the rules gave a row that shoots over walls a shot named in code ("boneArrow"), so
+    no rule saw it had no look and it drew as a plain white ball from 8 Nov. Core dropped that default (27ec1b77); the row names its
+    shot ("projectile"), and the "shots" rule then demands its look row."""
+    if not row.get("shootsOverWalls"):
+        return None
+    return (bool(row.get("projectile")), f"shoots over walls with its \"{row.get('projectile')}\" shot" if row.get("projectile")
+            else "shoots over walls but names no shot: write \"projectile\" in its row (and a Looks.json \"shots\" row for it)")
+
+
 @need("shots")
 def shots(kind, tid, row, spec, ctx):
     """21 Nov (world, after moving projectile looks into Looks.json "shots", e1535394): a projectile with no shots row draws as a

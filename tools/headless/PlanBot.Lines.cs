@@ -139,6 +139,7 @@ namespace Hollowtide.Headless
             }
             // taken out last: a tower already on such a tile still counts in what its line's towers use
             foreach (var line in lines) { line.Cells.RemoveAll(foreignCells.Contains); line.Junctions.RemoveAll(foreignJunctions.Contains); }
+            lines.RemoveAll(l => l.Cells.Count == 0);   // all its tiles carry other goods too: no tower goes there (round 90, night 8: the tower spots threw on it)
             return lines;
         }
 

@@ -766,6 +766,21 @@ namespace Hollowtide.Headless
                 var wrong = bot.Log.Where(l => l.StartsWith("[red]") && l.Contains("wrong item")).ToList();
                 return wrong.Count == 0 ? null : $"{wrong.Count} towers on the stone belt: {wrong[0]}";
             }),
+            // Round 90, towers alone, to night 8: a maker that gives onto a belt stone runs along left a line with no tile of its own, and the tower spots threw on it.
+            ("need:damage a-line-with-no-tile-left", set =>
+            {
+                foreach (float cx in new[] { 8f })
+                {
+                    var s = new Scene(); s.Grove(new Vec2(6, 12), 3); s.Pile["wood"] = 400; s.Pile["plank"] = 50; s.Quarries.Add(new Vec2(18, 6)); s.Night1.Add(("runner", 60));
+                    s.Buildings.Add(("mine", new Vec2(18, 6), 0)); s.Buildings.Add(("lumber_camp", new Vec2(cx, 8), 0));
+                    s.Belts.Add(new List<Vec2> { new Vec2(16.5f, 6.5f), new Vec2(6.5f, 6.5f), new Vec2(6.5f, 0.5f), new Vec2(3.5f, 0.5f) });
+                    var sim = s.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, c) => c == "need:damage" ? 1 : 0 });
+                    int empty = 0; for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); if (t % 100 == 0) empty = Math.Max(empty, PlanBot.LinesOf(sim).Count(l => l.Cells.Count == 0)); }
+                    string got = $"{empty} lines with no tile, {PlanBot.LinesOf(sim).Count} lines, mine {Stall(sim, "mine")}, camp {Stall(sim, "lumber_camp")}"; Console.WriteLine("     " + got);
+                    if (empty > 0) return got;
+                }
+                return null;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

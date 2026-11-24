@@ -25,6 +25,8 @@ namespace Hollowtide.Headless
         {
             public Vec2 Rift = new Vec2(2, -44);
             public readonly List<Vec2> Trees = new List<Vec2>();
+            /// <summary>Quarries (stone in the ground a mine works).</summary>
+            public readonly List<Vec2> Quarries = new List<Vec2>();
             public readonly List<(string kind, Vec2 at, int rot)> Buildings = new List<(string, Vec2, int)>();
             public readonly List<List<Vec2>> Belts = new List<List<Vec2>>();
             public readonly List<(Vec2 a, Vec2 b, string kind)> Walls = new List<(Vec2, Vec2, string)>();
@@ -67,7 +69,7 @@ namespace Hollowtide.Headless
                     ["maxRing"] = 3, ["hearthfire"] = new JObject { ["pos"] = new JArray(0, 0) }, ["startRevealRadius"] = 80, ["fireClearTiles"] = 4,
                     ["startLevel"] = 3, ["riftsAlwaysVisible"] = true,
                     ["startPile"] = new JObject(Pile.Select(kv => new JProperty(kv.Key, kv.Value))),
-                    ["nodes"] = new JArray(Trees.Select((t, i) => new JObject { ["id"] = "tree" + i, ["kind"] = "woods", ["pos"] = P(t), ["radius"] = 1.0, ["amount"] = 40, ["purity"] = 1.0, ["tree"] = "leafy" })),
+                    ["nodes"] = new JArray(Trees.Select((t, i) => new JObject { ["id"] = "tree" + i, ["kind"] = "woods", ["pos"] = P(t), ["radius"] = 1.0, ["amount"] = 40, ["purity"] = 1.0, ["tree"] = "leafy" }).Concat(Quarries.Select((q, i) => new JObject { ["id"] = "quarry" + i, ["kind"] = "quarry", ["pos"] = P(q), ["radius"] = 1.0, ["amount"] = 4000, ["purity"] = 1.0 }))),
                     ["water"] = new JArray(), ["mountains"] = new JArray(), ["forest"] = new JArray(), ["plateaus"] = new JArray(),
                     ["rifts"] = new JArray(new JObject { ["id"] = "rift_1", ["pos"] = P(Rift) }),
                     ["waves"] = new JObject { ["nightlyStrength"] = 1.0, ["nights"] = new JArray(new JObject { ["night"] = 1, ["byRift"] = new JObject { ["rift_1"] = new JArray(Night1.Select(n => new JObject { ["enemy"] = n.enemy, ["count"] = n.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = 0 })) } }) },

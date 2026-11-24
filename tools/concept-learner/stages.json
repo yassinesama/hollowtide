@@ -31,7 +31,7 @@
    ]
   },
   "4": {
-   "what": "stone comes in from night 5, the day before the fire monsters (stage 3 plus the mine, the mason, and plank and stone walls); only once the bots' and the fight session's stone scripts have landed. Nights 1 to 4 stay on stage 3",
+   "what": "stone comes in from night 5, the day before the fire monsters (stage 3 plus the mine, the mason, and plank and stone walls); only once the bots' and the fight session's stone scripts have landed. Nights 1 to 4 stay on stage 3; the aim choices (what each tower kind shoots first) open with this stage too",
    "allow": [
     "lumber_camp",
     "arrow_tower",
@@ -43,11 +43,13 @@
     "mason",
     "plank",
     "stone"
-   ]
+   ],
+   "aimChoices": true
   },
   "all": {
    "what": "every kind the scripts can build, nothing held back (for a film of the whole game; never a training stage unless he says so)",
-   "allow": null
+   "allow": null,
+   "aimChoices": true
   }
  },
  "bar": {

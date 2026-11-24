@@ -31,6 +31,7 @@ namespace Hollowtide.ConceptLearner
             // the needs and the facts of this content and stage, from a game and a bot made once to read them
             var probe = Sim.Create(MapData.FromFile(Path.Combine(content, "maps", Games.Map + ".json")), ContentSet.FromDirectory(content), 1);
             Day1Seconds = probe.State.Clock.SecondsLeftInPhase;
+            if (a.TryGetValue("stage", out var stage0)) Games.StageOverride = stage0;   // known before the brain's list of choices is built (the aim choices open with a stage)
             Policy.Use(new PlanBot(probe, Games.BasePlan()));
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             if (a.TryGetValue("policy", out var pf)) Report.PolicyFile = pf;

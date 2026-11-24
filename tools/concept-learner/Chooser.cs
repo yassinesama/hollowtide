@@ -129,7 +129,8 @@ namespace Hollowtide.ConceptLearner
             Concepts = PlanBot.NeedsOf(probe.Game.Content.Tables, null).Select(c => c.Name).Concat(PlanBot.HeroNeedList.Select(h => h.Name))
                 // what each tower kind shoots first (24 Nov, his order on tower focus; the fight session's aim choices, 985d0a3c): one choice per
                 // kind and focus word, each masked to its own kind's facts (masks.json)
-                .Concat(PlanBot.AimChoices(probe.Game.Content.Tables).Select(h => h.Name)).Where(n => !Held.ContainsKey(n)).ToArray();
+                // they open with a stage (stages.json: "aimChoices": true), so they join training at a pin of their own (design, 24 Nov)
+                .Concat((bool?)Games.Stages["stages"][Games.Stage]["aimChoices"] == true ? PlanBot.AimChoices(probe.Game.Content.Tables).Select(h => h.Name) : Enumerable.Empty<string>()).Where(n => !Held.ContainsKey(n)).ToArray();
             open = null;
         }
 

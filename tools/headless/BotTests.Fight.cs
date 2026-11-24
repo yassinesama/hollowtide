@@ -577,7 +577,7 @@ namespace Hollowtide.Headless
                         var scene = FullLine(wood); scene.Pile["plank"] = plank; scene.Night1.Add(("runner_baby", n));
                         var sim = scene.Make(set);
                         var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower" }, Scorer = (_, _) => 0 });
-                        for (int t = 0; t < 30 * 20; t++) { bot.Step(); sim.Tick(); }
+                        for (int t = 0; t < 75 * 20; t++) { bot.Step(); sim.Tick(); }   // past the minute a fresh tower counts by its line
                         var v = bot.CoverNight(0).ByKind.Values.OrderByDescending(x => x.gap).First();
                         return (v.gap, v.need, bot.GapToClose() != null);
                     }
@@ -824,6 +824,22 @@ namespace Hollowtide.Headless
                 var fed = Of(false); var none = Of(true);
                 string got = $"its tower fed: {fed.built} more, offered {fed.asked}; its tower dry: {none.built} more, offered {none.asked}"; Console.WriteLine("     " + got);
                 return fed.built > 0 && none.built == 0 && !none.asked ? null : got;
+            }),
+            // The learner's day 5 (nine volleys in 45 s) and the belts session's street: a tower counts toward the gap the next one is ordered for from its
+            // order on a line with room, not from its first wood. A gap of so many towers: so many are ordered in the first 45 s, one over at most.
+            ("need:damage an-ordered-tower-counts", set =>
+            {
+                var scene = OpenLine(2000); scene.Pile["plank"] = 200; scene.Night1.Add(("runner", 20));
+                var sim = scene.Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "volley_tower" }, Scorer = (b, c) => c == "need:damage" ? 1 : 0 });
+                for (int t = 0; t < 40; t++) sim.Tick();
+                var first = bot.CoverNight(0); var T = sim.Content.Tables;
+                int wants = (int)Math.Ceiling(first.ByKind["blast"].gap / PlanBot.TowerDps(T, T.Buildings[T.FindBuilding("volley_tower")], T.Enemies[T.FindEnemy("runner")], 20));
+                int Up() => bot!.Log.Count(l => l.StartsWith("[need:damage]") && l.Contains("volley tower at"));
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond && Up() < wants; t++) { bot.Step(); sim.Tick(); }
+                float left = bot.GapToClose() is var (_, gap, _) ? gap : 0;
+                string got = $"the gap asks {wants}, ordered {Up()}, the gap then {left:0.0} of {first.ByKind["blast"].gap:0.0}"; Console.WriteLine("     " + got);
+                return wants > 0 && Up() == wants && left <= 0.125f * first.ByKind["blast"].need ? null : got;
             }),
         };
     }

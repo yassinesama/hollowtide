@@ -286,9 +286,9 @@ namespace Hollowtide.Headless
         /// <summary>
         /// The towers that can shoot over so many seconds: the shots each holds plus what its line brings it, in shares of those seconds' shots. A line
         /// brings the items its makers give that the tower's row takes (a sawmill's belt of planks brings 0), shared by the towers on it; an empty
-        /// tower gets nothing whatever the line says.
+        /// tower gets nothing whatever the line says. ordered: towers rising, ordered, or up under a minute count by their line, for what is ordered next.
         /// </summary>
-        List<(Building b, float able)> Shooting(float time, bool any = false)
+        List<(Building b, float able)> Shooting(float time, bool any = false, bool ordered = false)
         {
             var list = new List<(Building, float)>();
             List<SupplyLine>? lines = null;   // asked only for a tower whose own shots do not last (the facts ask this every tick)
@@ -296,19 +296,22 @@ namespace Hollowtide.Headless
             {
                 if (!St.Buildings.IsAlive(s)) continue;
                 var b = St.Buildings.Items[s];
-                if (b.Wrecked || b.Rising || !St.IsTower(b)) continue;
+                if (b.Wrecked || b.Rising && !ordered || !St.IsTower(b)) continue;
                 sim.World.LightOfId(b.Id, out var why);
+                bool fresh = ordered && (b.Rising || !stood.TryGetValue(b.Id, out var up) || up.day == St.Clock.Day && St.Clock.Tick / SimTime.TicksPerSecond - up.second < 60);
                 var k = T.Buildings[b.Kind]; float able = 1;
                 if (k.FeedByItem != null && b.Shots != null)
                 {
                     float held = 0;
                     for (int i = 0; i < k.FeedByItem.Length && i < b.Shots.Length; i++)
                         if (k.FeedByItem[i] is ShotKind f) held += (b.Shots[i] + (b.Stock != null && i < b.Stock.Length ? b.Stock[i] * f.ShotsPerItem : 0)) / Math.Max(0.01f, f.ShotsPerSecond * time);
-                    var line = why == LightReason.EmptyShots || held >= 1 || any && held > 0 ? null : (lines ??= LinesOf(sim)).FirstOrDefault(l => l.Towers.Contains(b.Id));
+                    var line = why == LightReason.EmptyShots && !fresh || held >= 1 || any && held > 0 ? null : (lines ??= LinesOf(sim)).FirstOrDefault(l => l.Towers.Contains(b.Id));
                     able = Math.Min(1, held + (line == null ? 0 : Usable(line, k) / Math.Max(UsesPerMinute(T, k), line.Used)));
                 }
                 if (able > 0) list.Add((b, able));
             }
+            // ordered and the hero on his way to it: no building yet
+            if (ordered) foreach (var x in extras) if (!ids.ContainsKey(x.key) && T.FindBuilding(x.kind) is int kind && kind >= 0 && T.Buildings[kind].Role == BuildingRole.Tower) list.Add((new Building { Kind = kind, Pos = x.at }, 1));
             return list;
         }
 
@@ -358,13 +361,13 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>This game's coverage for the coming night (0) or the one after (1): what the towers standing now can shoot at it.</summary>
-        public Coverage CoverNight(int ahead)
+        public Coverage CoverNight(int ahead, bool ordered = false)
         {
             int night = Math.Max(1, St.Clock.Day + ahead);
             sim.ComingWave(night, out int boss);
             var all = WaveRows(sim, night);
             if (boss >= 0) all.Add(new WaveEntry { Enemy = boss, Count = 1 });
-            var shooting = Shooting(NightFloor);
+            var shooting = Shooting(NightFloor, false, ordered);
             return Cover(T, sim.Content.Hero, all, (e, n) => shooting.Select(x => TowerDps(T, T.Buildings[x.b.Kind], e, n, FeedNow(x.b)) * StepScale(x.b) * x.able * ShotShare(x.b, e, NightFloor)).ToArray(), TowerKinds(), NightFloor, WalkInReach);
         }
 
@@ -387,10 +390,11 @@ namespace Hollowtide.Headless
         /// </summary>
         public (string kind, float gap, List<int> towers)? GapToClose()
         {
-            var tonight = CoverNight(0);
+            // with what is already ordered: a tower counts from its order, not from its first wood (nine volleys in 45 s on one day 5)
+            var tonight = CoverNight(0, true);
             if (WidestGap(tonight, 0) is string fine && ClosersOf(T, tonight, fine, TowerKinds(), 0) is var c0 && c0.Count > 0
                 && TowerPriceItems(T).All(i => LacksOf(c0[0].kind, 1, i) <= 0)) return (fine, tonight.ByKind[fine].gap, c0.Select(x => x.kind).ToList());
-            foreach (var cv in new[] { tonight, CoverNight(1) })
+            foreach (var cv in new[] { tonight, CoverNight(1, true) })
                 if (WidestGap(cv) is string dk && ClosersOf(T, cv, dk, TowerKinds()) is var c && c.Count > 0) return (dk, cv.ByKind[dk].gap, c.Select(x => x.kind).ToList());
             return null;
         }

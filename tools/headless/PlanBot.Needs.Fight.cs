@@ -37,7 +37,7 @@ namespace Hollowtide.Headless
         {
             // his coverage: the kind of damage with the largest gap tonight (else tomorrow's), and the towers the stage allows that deal it, the
             // best per wood first; with no gap, counter's kind as before
-            var kinds = new List<int>(); string forGap = "counter's pick";
+            var kinds = new List<int>(); string forGap = "covered, the brain asked anyway: counter's pick";
             if (GapToClose() is var (dk, gap, best)) { kinds = best; forGap = $"best for the {dk} gap of {gap:0} damage a second"; }
             if (kinds.Count == 0)
             {

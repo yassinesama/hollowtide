@@ -544,32 +544,6 @@ namespace Hollowtide.Headless
                 // with nothing in the pile its spots read 0 (a camp earns wood later, so a piece may go up by the end)
                 return poor.spotsAfterFall == 0 && poor.walls < 14 ? null : "an empty pile: " + got;
             }),
-            // "A tower with no shots counts as no cover; a branch that carries planks delivers 0" (design, 23 Nov): four volley towers in reach of the
-            // wall on a sawmill's plank belt, a few shots left in each, count for those few shots; on a wood belt they count whole.
-            ("cover a-plank-branch-feeds-nothing", set =>
-            {
-                (float worth, string lines, int spots) Of(string maker, int shots)
-                {
-                    var s = FullLine(500); s.Trees.Clear(); s.Grove(new Vec2(-18, -7), 4); s.Buildings.RemoveAll(b => b.kind == "arrow_tower" || b.kind == "lumber_camp");
-                    s.Buildings.Add((maker, new Vec2(-9, -3), 0)); if (maker == "sawmill") s.Belts.RemoveAt(0);   // a sawmill gives on other tiles: its belt is routed below
-                    foreach (float y in new[] { -9f, -13f }) foreach (float x in new[] { -6f, -3f }) s.Buildings.Add(("volley_tower", new Vec2(x, y), 0));
-                    s.Pile["wood"] = 500; s.Pile["plank"] = 200; s.Night1.Add(("runner_baby", 30));
-                    var sim = s.Make(set); var T = sim.Content.Tables; int wood = T.Items.Find("wood");
-                    int mill = 0, fork = 0;
-                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b)) { var x = sim.State.Buildings.Items[b]; string n = T.Buildings[x.Kind].Name; if (n == "sawmill") mill = x.Id; if (n == "belt_overflow") fork = x.Id; }
-                    if (mill != 0) { var way = sim.RouteBelt(mill, fork); if (!way.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(way.Points))).Ok) Console.WriteLine("     no plank belt: " + way.Reason); }
-                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "volley_tower" }, Scorer = (_, _) => 0 });
-                    for (int t = 0; t < 20; t++) { bot.Step(); sim.Tick(); }
-                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b) && sim.State.IsTower(sim.State.Buildings.Items[b])) { sim.State.Buildings.Items[b].Shots[wood] = shots; }
-                    for (int t = 0; t < 5 * 20; t++) { bot.Step(); sim.Tick(); }
-                    var e = T.Enemies[T.FindEnemy("runner_baby")];
-                    return (bot.TowersWorth(e, 30), string.Join(",", PlanBot.LinesOf(sim).Select(l => $"{l.Towers.Count} towers gives {l.Given:0}")), bot.SpotsLeft("need:damage"));
-                }
-                var planks = Of("sawmill", 1); var woods = Of("lumber_camp", 1);
-                string got = $"planks: {planks.worth:0.00} (lines {planks.lines}, spots {planks.spots}), wood: {woods.worth:0.00} (lines {woods.lines}, spots {woods.spots})";
-                Console.WriteLine("     cover: " + got);
-                return planks.worth < 0.5f && woods.worth > 2 * Math.Max(0.1f, planks.worth) && planks.spots == 0 ? null : got;
-            }),
             // "Every need that cannot act says why, and its spots read 0": the build bench's volley game to the second dusk. The damage need is never
             // offered for more than 30 s on end while the pile pays a volley and it builds nothing (it read 20 spots for all of day 2).
             ("need:damage never-offered-when-it-cannot-act", set =>
@@ -613,6 +587,90 @@ namespace Hollowtide.Headless
                     return rich.asks && !poor.asks ? null : $"{n} runners, gap {rich.gap:0.0} of {rich.need:0.0}: asked with a pile {rich.asks}, with an empty pile {poor.asks} (gap {poor.gap:0.0})";
                 }
                 return "no count of baby runners leaves a gap inside an eighth";
+            }),
+            // "A tower with no shots counts as no cover; a branch that carries planks delivers 0" (design, 23 Nov): four volley towers in reach of the
+            // wall on a sawmill's plank belt, a few shots left in each, count for those few shots; on a wood belt they count whole.
+            ("cover a-plank-branch-feeds-nothing", set =>
+            {
+                (float worth, string lines, int spots) Of(string maker, int shots)
+                {
+                    var s = FullLine(500); s.Trees.Clear(); s.Grove(new Vec2(-18, -7), 4); s.Buildings.RemoveAll(b => b.kind == "arrow_tower" || b.kind == "lumber_camp");
+                    s.Buildings.Add((maker, new Vec2(-9, -3), 0)); if (maker == "sawmill") s.Belts.RemoveAt(0);   // a sawmill gives on other tiles: its belt is routed below
+                    foreach (float y in new[] { -9f, -13f }) foreach (float x in new[] { -6f, -3f }) s.Buildings.Add(("volley_tower", new Vec2(x, y), 0));
+                    s.Pile["wood"] = 500; s.Pile["plank"] = 200; s.Night1.Add(("runner_baby", 30));
+                    var sim = s.Make(set); var T = sim.Content.Tables; int wood = T.Items.Find("wood");
+                    int mill = 0, fork = 0;
+                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b)) { var x = sim.State.Buildings.Items[b]; string n = T.Buildings[x.Kind].Name; if (n == "sawmill") mill = x.Id; if (n == "belt_overflow") fork = x.Id; }
+                    if (mill != 0) { var way = sim.RouteBelt(mill, fork); if (!way.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(way.Points))).Ok) Console.WriteLine("     no plank belt: " + way.Reason); }
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "volley_tower" }, Scorer = (_, _) => 0 });
+                    for (int t = 0; t < 20; t++) { bot.Step(); sim.Tick(); }
+                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b) && sim.State.IsTower(sim.State.Buildings.Items[b])) { sim.State.Buildings.Items[b].Shots[wood] = shots; }
+                    for (int t = 0; t < 5 * 20; t++) { bot.Step(); sim.Tick(); }
+                    var e = T.Enemies[T.FindEnemy("runner_baby")];
+                    return (bot.TowersWorth(e, 30), string.Join(",", PlanBot.LinesOf(sim).Select(l => $"{l.Towers.Count} towers gives {l.Given:0}")), bot.SpotsLeft("need:damage"));
+                }
+                var planks = Of("sawmill", 1); var woods = Of("lumber_camp", 1);
+                string got = $"planks: {planks.worth:0.00} (lines {planks.lines}, spots {planks.spots}), wood: {woods.worth:0.00} (lines {woods.lines}, spots {woods.spots})";
+                Console.WriteLine("     cover: " + got);
+                return planks.worth < 0.5f && woods.worth > 2 * Math.Max(0.1f, planks.worth) && planks.spots == 0 ? null : got;
+            }),
+            // Nights 4 to 6 (his "go up to night 6"): the gap's best tower by the rows for the armoured and the giant (ballista), a flyer is met by a
+            // tower that reaches it, and a crowd beside them does not hide them.
+            ("need:damage big-bodies-get-ballistas", set =>
+            {
+                var bad = new List<string>();
+                foreach (var (name, night, want) in new[]
+                {
+                    ("2 husks", new[] { ("husk", 2) }, "ballista_mast"), ("6 husks", new[] { ("husk", 6) }, "ballista_mast"), ("the ox", new[] { ("rift_ox", 1) }, "ballista_mast"),
+                    ("40 runners and 2 husks", new[] { ("runner", 40), ("husk", 2) }, "ballista_mast"), ("40 runners and the ox", new[] { ("runner", 40), ("rift_ox", 1) }, "ballista_mast"),
+                })
+                {
+                    var scene = OpenLine(600); scene.Pile["plank"] = 200; foreach (var n in night) scene.Night1.Add(n);
+                    var sim = scene.Make(set); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 4 ? 1 : 0 });
+                    for (int t = 0; t < 90 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    var got = bot.Log.Where(l => l.StartsWith("[need:damage]") && l.Contains(" on the line")).Select(l => l.Split("s ", 2).Last()).ToList();
+                    int ball = got.FindIndex(l => l.StartsWith("ballista") || l.Contains("ballista")), arrow = got.FindIndex(l => l.Contains("arrow tower"));
+                    Console.WriteLine($"     {name}: " + string.Join(" | ", bot.Log.Select(l => l.Length > 110 ? l.Substring(0, 110) : l)));
+                    if (ball < 0 || arrow >= 0 && arrow < ball) bad.Add($"{name}: ballista at {ball}, arrow at {arrow}");
+                }
+                return bad.Count == 0 ? null : string.Join("; ", bad);
+            }),
+            ("need:damage drakelings-get-a-tower-that-reaches-them", set =>
+            {
+                var scene = OpenLine(600); scene.Pile["plank"] = 200; scene.Night1.Add(("bone_drakeling", 6));
+                var sim = scene.Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" && Acts(bot!, c) < 1 ? 1 : 0 });
+                var first = bot.CoverNight(0).ByKind["air"];
+                for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var after = bot.CoverNight(0).ByKind["air"];
+                string got = $"air need {first.need:0.0} have {first.have:0.0} to {after.have:0.0}; " + string.Join(" | ", bot.Log);
+                Console.WriteLine("     " + got);
+                return first.need > 0 && after.have > first.have ? null : got + " / " + string.Join(" | ", bot.Skipped.TakeLast(2));
+            }),
+            // "The coverage says night 4 is covered when it is not" (design, 23 Nov): rows that come inside one another's 30 s are one need, and a
+            // tower's time is spent once.
+            ("cover windows-of-the-wave", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var T = sim.Content.Tables; int runner = T.FindEnemy("runner"), arrow = T.FindBuilding("arrow_tower"), volley = T.FindBuilding("volley_tower");
+                var kinds = new List<int> { arrow, volley };
+                PlanBot.Coverage Of(List<WaveEntry> rows, params int[] towers) => PlanBot.Cover(T, sim.Content.Hero, rows, towers.ToList(), kinds);
+                WaveEntry Row(int count, float at) => new WaveEntry { Enemy = runner, Count = count, Groups = 1, DelaySeconds = at };
+                var bad = new List<string>();
+                var n4 = Of(PlanBot.WaveRows(sim, 4)); Console.WriteLine($"     night 4: need {n4.Need:0.0}; by kind " + string.Join(", ", n4.ByKind.Select(x => $"{x.Key} {x.Value.need:0.0}")));
+                float row = PlanBot.WaveRows(sim, 4).Max(r => r.Count * Math.Max(1, r.Groups) * T.Enemies[r.Enemy].Hp / PlanBot.NightFloor);   // the largest row alone: no number of the content here
+                if (n4.Need < 1.2f * row) bad.Add($"night 4 needs {n4.Need:0.0}, its largest row alone {row:0.0}");
+                float close = Of(new List<WaveEntry> { Row(20, 0), Row(20, 5) }).Need, far = Of(new List<WaveEntry> { Row(20, 0), Row(30, 60) }).Need, alone = Of(new List<WaveEntry> { Row(30, 0) }).Need;
+                if (close <= Of(new List<WaveEntry> { Row(20, 0) }).Need * 1.5f) bad.Add($"two rows 5 s apart need {close:0.0}");
+                if (Math.Abs(far - alone) > 0.1f) bad.Add($"two rows 60 s apart need {far:0.0}, the larger alone {alone:0.0}");
+                foreach (var (what, night, towers) in new[] { ("8 arrows", 2, Enumerable.Repeat(arrow, 8).ToArray()), ("2 volleys", 2, new[] { volley, volley }), ("8 arrows", 3, Enumerable.Repeat(arrow, 8).ToArray()), ("8 arrows", 4, Enumerable.Repeat(arrow, 8).ToArray()) })
+                {
+                    var v = Of(PlanBot.WaveRows(sim, night), towers); Console.WriteLine($"     night {night}, {what}: need {v.Need:0.0} have {v.Have:0.0} gap {v.Gap:0.0}; " + string.Join(", ", v.ByKind.Select(x => $"{x.Key} {x.Value.need:0.0}/{x.Value.have:0.0}/{x.Value.gap:0.0}")));
+                    if (night == 2 && v.Gap > 0.15f * v.Need) bad.Add($"night 2 with {what}: gap {v.Gap:0.0} of {v.Need:0.0}");
+                    if (night == 4 && v.Gap <= 0) bad.Add($"night 4 with {what} reads covered");
+                }
+                return bad.Count == 0 ? null : string.Join("; ", bad);
             }),
         };
     }

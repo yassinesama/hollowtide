@@ -81,34 +81,58 @@ namespace Hollowtide.Headless
 
         /// <summary>The arithmetic for one night. rows: its wave; towers: the kinds standing and fed (each counted whole); kinds: the tower kinds the bot may build.</summary>
         public static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, List<int> towers, List<int> kinds, float floor = NightFloor) =>
-            Cover(T, hero, rows, (e, n, _) => towers.Sum(t => TowerDps(T, T.Buildings[t], e, n)), kinds, floor);
+            Cover(T, hero, rows, (e, n) => towers.Select(t => TowerDps(T, T.Buildings[t], e, n)).ToArray(), kinds, floor);
 
-        /// <summary>The same, with what the towers deal a second to a group (its monster kind, its count, the seconds it gives) worked out by the caller.</summary>
-        static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, Func<EnemyKind, int, float, float> deals, List<int> kinds, float floor = NightFloor)
+        /// <summary>
+        /// The same, with what each tower deals a second to a group (its monster kind, its count) worked out by the caller. The need is the largest
+        /// over windows of the wave: from one group's time to a later one's (the last: the floor after it), at least the floor, the life of the
+        /// groups that come in it over its length (23 Nov, night 4: 32 runners, 6 archers and 6 exploders inside 30 s, each was judged alone). In a
+        /// window each tower's time is spent once: on the group it deals the most to, then on the next; alike, the air first, then the single ones, then
+        /// the crowd.
+        /// </summary>
+        static Coverage Cover(Tables T, HeroConfig hero, List<WaveEntry> rows, Func<EnemyKind, int, float[]> deals, List<int> kinds, float floor = NightFloor)
         {
             var c = new Coverage();
             var groups = rows.Where(r => r.Enemy >= 0 && r.Count > 0).OrderBy(r => r.DelaySeconds).ToList();
             if (groups.Count == 0) { foreach (int k in kinds) c.Missing[T.Buildings[k].Name] = 0; return c; }
-            // the hardest group: the most damage a second it needs against what the towers give it
-            WaveEntry hardest = groups[0]; float worst = float.MinValue;
-            for (int i = 0; i < groups.Count; i++)
-            {
-                var g = groups[i]; var e = T.Enemies[g.Enemy]; int n = g.Count * Math.Max(1, g.Groups);
-                float time = Math.Max(floor, i + 1 < groups.Count ? groups[i + 1].DelaySeconds - g.DelaySeconds : floor);
-                float need = n * e.Hp / time;
-                float have = deals(e, n, time);
-                if (need - have > worst) { worst = need - have; hardest = g; c.Need = need; c.Have = have; }
-            }
-            c.Gap = Math.Max(0, c.Need - c.Have);
             foreach (var dk in DamageKinds) c.ByKind[dk] = (0, 0, 0);
-            for (int i = 0; i < groups.Count; i++)
-            {
-                var g = groups[i]; var e = T.Enemies[g.Enemy]; int n = g.Count * Math.Max(1, g.Groups);
-                float time = Math.Max(floor, i + 1 < groups.Count ? groups[i + 1].DelaySeconds - g.DelaySeconds : floor);
-                float need = n * e.Hp / time, have = deals(e, n, time);
-                string dk = KindOfGroup(T, e, n);
-                if (need - have > c.ByKind[dk].need - c.ByKind[dk].have) { c.ByKind[dk] = (need, have, Math.Max(0, need - have)); c.Group[dk] = (g.Enemy, n); }
-            }
+            int N(WaveEntry g) => g.Count * Math.Max(1, g.Groups);
+            var kindOf = groups.Select(g => KindOfGroup(T, T.Enemies[g.Enemy], N(g))).ToList();
+            var rate = groups.Select(g => deals(T.Enemies[g.Enemy], N(g))).ToList();
+            int towers = rate[0].Length;
+            var ends = groups.Select(g => g.DelaySeconds).Append(groups[^1].DelaySeconds + floor).Distinct().ToList();
+            WaveEntry hardest = groups[0]; float worst = float.MinValue; var kindWorst = new Dictionary<string, float>();
+            foreach (float start in groups.Select(g => g.DelaySeconds).Distinct())
+                foreach (float length in ends.Select(x => x - start).Where(x => x > floor).Append(floor))
+                {
+                    var inside = Enumerable.Range(0, groups.Count).Where(i => groups[i].DelaySeconds >= start && groups[i].DelaySeconds < start + length).ToList();
+                    var need = inside.ToDictionary(i => i, i => N(groups[i]) * T.Enemies[groups[i].Enemy].Hp / length);
+                    var have = inside.ToDictionary(i => i, _ => 0f);
+                    var left = Enumerable.Repeat(1f, towers).ToArray();
+                    // each tower to the group it deals the most to, then to the next; what it deals alike goes to the air first, then the single ones, then the crowd
+                    var top = Enumerable.Range(0, towers).Select(t => inside.Max(i => rate[i][t])).ToArray();
+                    foreach (var (i, t) in inside.SelectMany(i => Enumerable.Range(0, towers).Where(t => rate[i][t] > 0).Select(t => (i, t)))
+                        .OrderByDescending(x => Math.Round(rate[x.i][x.t] / top[x.t], 3)).ThenBy(x => kindOf[x.i] == "air" ? 0 : kindOf[x.i] == "single" ? 1 : 2).ThenBy(x => x.i).ThenBy(x => x.t))
+                    {
+                        float part = Math.Min(left[t], (need[i] - have[i]) / rate[i][t]);
+                        if (part <= 0) continue;
+                        have[i] += part * rate[i][t]; left[t] -= part;
+                    }
+                    // what is left over shows as a surplus on the window's largest group it can hit
+                    for (int t = 0; t < towers; t++)
+                        if (left[t] > 0.001f && inside.Where(i => rate[i][t] > 0).OrderByDescending(i => need[i]).Select(i => (int?)i).FirstOrDefault() is int most) { have[most] += left[t] * rate[most][t]; left[t] = 0; }
+                    float gap = inside.Sum(i => Math.Max(0, need[i] - have[i])), all = need.Values.Sum(), dealt = have.Values.Sum();
+                    float by = gap > 0 ? gap : all - dealt;
+                    int hard = inside.OrderByDescending(i => need[i] - have[i]).First();
+                    if (by > worst) { worst = by; c.Need = all; c.Have = gap > 0 ? all - gap : dealt; c.Gap = gap; hardest = groups[hard]; }
+                    foreach (var part in inside.GroupBy(i => kindOf[i]))
+                    {
+                        float n = part.Sum(i => need[i]), h = part.Sum(i => have[i]), g = part.Sum(i => Math.Max(0, need[i] - have[i])), w = g > 0 ? g : n - h;
+                        if (kindWorst.TryGetValue(part.Key, out float before) && w <= before) continue;
+                        int hardOf = part.OrderByDescending(i => need[i] - have[i]).First();
+                        kindWorst[part.Key] = w; c.ByKind[part.Key] = (n, g > 0 ? n - g : h, g); c.Group[part.Key] = (groups[hardOf].Enemy, N(groups[hardOf]));
+                    }
+                }
             var he = T.Enemies[hardest.Enemy]; int hn = hardest.Count * Math.Max(1, hardest.Groups);
             c.HeroBow = hero.BowDamage * hero.BowShotsPerSecond;
             // the sword's arc holds the crowd that fits in it: the arc's area over the room each monster takes
@@ -304,6 +328,9 @@ namespace Hollowtide.Headless
         /// <summary>What a line still has for one more tower of this kind, a minute.</summary>
         float SpareFor(SupplyLine line, BuildingKind tower) => Usable(line, tower) - line.Used;
 
+        /// <summary>What a standing tower's upgrades multiply its damage a second by.</summary>
+        float StepScale(in Building b) => sim.World.TowerDamageScale(b) * sim.World.TowerRateScale(b);
+
         /// <summary>This game's coverage for the coming night (0) or the one after (1): what the towers standing now can shoot at it.</summary>
         public Coverage CoverNight(int ahead)
         {
@@ -311,7 +338,8 @@ namespace Hollowtide.Headless
             sim.ComingWave(night, out int boss);
             var all = WaveRows(sim, night);
             if (boss >= 0) all.Add(new WaveEntry { Enemy = boss, Count = 1 });
-            return Cover(T, sim.Content.Hero, all, (e, n, time) => Shooting(time).Sum(x => TowerDps(T, T.Buildings[x.b.Kind], e, n) * x.able * ShotShare(x.b, e, time)), TowerKinds());
+            var shooting = Shooting(NightFloor);
+            return Cover(T, sim.Content.Hero, all, (e, n) => shooting.Select(x => TowerDps(T, T.Buildings[x.b.Kind], e, n) * StepScale(x.b) * x.able * ShotShare(x.b, e, NightFloor)).ToArray(), TowerKinds());
         }
 
         /// <summary>The coming night's walking kind with the most life in all (its speed is the walk's); with no wave known, the rows' first walker.</summary>

@@ -747,6 +747,33 @@ namespace Hollowtide.Headless
                 if (Standing(sim, "mine").Count() != 1) return $"{Standing(sim, "mine").Count()} mines at {At(Standing(sim, "mine"))}, one wanted; {why}";
                 return last == PlanBot.LayoutStep.Done ? null : $"{last}: {why}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:stone]")).Select(l => l.Substring(0, Math.Min(80, l.Length))));
             }),
+            // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
+            // piece; short of planks it says so and waits; barred kinds, no.
+            ("need:stone offered-when-it-can-and-laid-to-its-end", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                (Sim sim, PlanBot bot, int before, int at2) Run(int planks, int level, bool allow)
+                {
+                    var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 400, ["plank"] = planks };
+                    var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string>(allow ? new[] { "lumber_camp", "arrow_tower", "mine", "mason" } : new[] { "lumber_camp", "arrow_tower" }), Scorer = (b, c) => c == "need:stone" && Acts(b, c) < 1 ? 5 : 0 });
+                    bot.Live = SenseRules.LiveRifts(sim, dir);
+                    for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    int before = bot.SpotsLeft("need:stone"); if (level > 1) sim.Apply(new DebugSetCoreLevel(level));
+                    for (int t = 0; t < 12 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    int at2 = Acts(bot, "need:stone");
+                    for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                    return (sim, bot, before, at2);
+                }
+                string Said(PlanBot b) => string.Join("; ", b.Skipped.Where(l => l.Contains("need:stone")).TakeLast(3)) + " | " + string.Join("; ", b.Log.Where(l => l.StartsWith("[need:stone]")).TakeLast(2));
+                var go = Run(60, 2, true);
+                if (go.before != 0) return $"offered at fire level 1: {go.before}";
+                if (!Standing(go.sim, "mine").Any() || !Standing(go.sim, "mason").Any()) return "no chain at level 2: " + Said(go.bot);
+                if (!go.bot.Facts().Any(f => f.Name == "need:stone" && f.Value == 1)) return "the chain is not done: " + Said(go.bot);
+                var poor = Run(4, 2, true);
+                if (Standing(poor.sim, "mine").Any() || !Said(poor.bot).Contains("not_enough_plank")) return "with 4 planks: " + Said(poor.bot);
+                return Run(60, 2, false) is var barred && Acts(barred.bot, "need:stone") == 0 && barred.bot.SpotsLeft("need:stone") == 0 ? null : "offered with the kinds barred";
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

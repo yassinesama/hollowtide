@@ -145,6 +145,7 @@ namespace Hollowtide.Headless
         {
             float dry = MillCheck();
             MeasureStone(facts);
+            facts.Add(("need:stone", "", chainDone ? 1f : chainTry != null && chainTry.Next > 0 ? 0.5f : 0f));
             facts.Add(("built:red", "", redNow));
             facts.Add(("mill:dry", "", dry));
             facts.Add(("need:planks", "", MillThere() && dry < 30 ? (NoSecondMill() == null ? 0.5f : 1f) : 0f));   // 1 once a sawmill stands or is ordered and gets wood, half while a second is wanted

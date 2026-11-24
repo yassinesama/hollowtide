@@ -22,9 +22,27 @@ def main(rounds, night, tags):
             path = os.path.join(here, "proofs", f"shape-n{night}-{t}-draw{d}.json")
             r = at(path, rounds, night)
             if r: rows.append((t, d, r, at(path, rounds - 10, night) if rounds >= 10 else None))
-    print(f"table at {rounds} rounds, nights 1 to {night}, best first by nights held (games holding each night, night 1 first; a game that holds them all counts as falling on night {night + 1}):")
+    print(f"table at {rounds} rounds, nights 1 to {night}, each shape with its tries (games holding each night, night 1 first; a game that holds them all counts as falling on night {night + 1}):")
     if not rows: print("table: no shape has a point at that round yet"); return
-    rows.sort(key=lambda x: key(x[2]), reverse=True)
+    # design, 24 Nov (two tries of one shape differed by 35 nights, more than the shapes among themselves): no ranking with fewer than
+    # 4 tries a shape. Each shape is shown as the SPREAD of its tries; a difference between two shapes is said only when every try of
+    # one is above every try of the other, or when the gap between their middles is larger than the wider of their two spreads.
+    by = {}
+    for t, d, r, b in rows: by.setdefault(t, []).append(r["nights"])
+    def mid(v): v = sorted(v); n = len(v); return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+    for t in tags:
+        if t in by: print(f"table: spread: {shown(t, rounds)}: {len(by[t])} tries, nights held lowest {min(by[t])}, middle {mid(by[t]):g}, highest {max(by[t])} ({' '.join(map(str, sorted(by[t])))})")
+    ready = [t for t in tags if t in by and len(by[t]) >= 4]
+    if len(ready) < 2: print(f"table: NO RANKING: fewer than two shapes have 4 tries at {rounds} rounds ({', '.join(f'{shown(t)} {len(by[t])}' for t in tags if t in by)}); the rows below are tries, not a ranking")
+    else:
+        said = False
+        for i, a in enumerate(ready):
+            for b2 in ready[i + 1:]:
+                hi, lo = (a, b2) if mid(by[a]) >= mid(by[b2]) else (b2, a)
+                clear = min(by[hi]) > max(by[lo]) or mid(by[hi]) - mid(by[lo]) > max(max(by[hi]) - min(by[hi]), max(by[lo]) - min(by[lo]))
+                if clear: said = True; print(f"table: DIFFERENCE SHOWN: {shown(hi)} above {shown(lo)} (middles {mid(by[hi]):g} and {mid(by[lo]):g}; tries {sorted(by[hi])} against {sorted(by[lo])})")
+        if not said: print("table: no difference shown between any two shapes with 4 tries: the tries of one shape differ as much as the shapes")
+    rows.sort(key=lambda x: (tags.index(x[0]), x[1]))
     for t, d, r, b in rows:
         fg, ta = r["together"], r["base"]; of = fg["games"] * night * 2
         line = (f"table: {shown(t, rounds, d)} | nights held {r['nights']} of {of} | full game: {' '.join(map(str, fg['byNight']))}, falls on night {fg['fallsOn']:.2f}"

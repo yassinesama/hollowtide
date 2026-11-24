@@ -38,9 +38,20 @@ Mine: PlanBot.Needs.Economy.cs, PlanBot.Facts.Economy.cs, PlanBot.Economy.cs, Pl
 
 guard9.sh in the session scratchpad: tests, then nights to 9, seeds 1 to 16, both settings, brain-night8-passed, stage 4, change against base on one commit. Held 8 may not go lower. A run counts only when the base is the newest commit; say landed or out to fight, and hold when asked.
 
-## Waiting
+- A line's Given by the season's regrowth (season-given.patch): held 8 full game 16 to 14, towers alone 15 to 14; empty seconds on night 8 882 to 341 and 476 to 300, but fewer towers stand on night 6. Design: waits until after night 8 is settled, maybe never.
+- A second unloader on a short line while its unloaders give less than its towers use (second-unloader-probe.patch, e6109700 in the base 4fbf85f0): every figure the same in 32 games and no game got more unloaders. Not traced why no plan came.
 
-- Nothing of mine waits on others except: belts' bent leg check in the core (then drop TurnedRound), fight's catapult call on StoneSources.
+## Open
+
+- Winter: the pile holds wood, planks and blocks at nightfall 8 (about 1,000 to 1,300, 400 to 600 and 450 to 530), the lines count 274 to 308 wood a minute given (the summer row; about 135 by the season) against 411 to 520 used. The unloader gives 60 a minute by its row, a belt carries about 200 by its rows (2.5 m a second, 0.75 m apart); while running it waits on a full belt in 18 to 25 percent of samples and reaches about 13 to 14 towers that use about 220.
+- Night 9 holds 0 of 32 (fight reads it; numbers sent). Towers alone seed 16 fell on 8 in the season probe's base (6d32756c), 16 of 16 on 4fbf85f0.
+- belts' 38d25eeb refuses a bent leg in the core: TurnedRound and Beside in PlanBot.Chain.cs may go, each guarded (Beside may keep out more than a reversed leg).
+- fight's catapult call on StoneSources and belts' PlanTowerLane: nothing of mine to do unless they ask.
+- The fire-side leak at (-3.5,2.5) is the first sawmill's overflow (read, refused, not fixed).
+
+## How to guard (scripts kept in tmp/economy-mill/session-scripts, they need the side copies wt-m (change) and wt-p (base) in the scratchpad)
+
+isom.sh <part> builds and tests wt-m; guard9.sh <name> does tests then nights to 9, 16 seeds, both settings, brain-night8-passed, stage 4; land2.py <patch> <message file> <files> lands when green. A run counts only on the newest commit. Newest base at writing: 4fbf85f0.
 
 ## Known
 

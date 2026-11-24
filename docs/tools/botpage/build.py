@@ -296,7 +296,26 @@ def night_line(p, n, last):
 def nights_table(d):
     p, top = d["points"][-1], d.get("night", 1)
     return (f'<p class="sub" style="margin:10px 0 4px">Each night at round {p["round"]}: a full dot is a test game still standing.</p>'
-            + "".join(night_line(p, n, n == top) for n in range(1, top + 1)))
+            + "".join(night_line(p, n, n == top) for n in range(1, top + 1)) + red_rows(p))
+
+
+RED_UNITS = {"maker-seconds": "idle seconds, camps and sawmills"}
+
+
+def red_rows(p):
+    """What stood built and did nothing, per kind of game, one red chip per row of the curve file."""
+    out = ""
+    for kind, label, _ in KINDS:
+        red = p.get("red", {}).get(kind)
+        if not red:
+            continue
+        items = [(f'Night {r["night"]}: {r["count"]:g} {RED_UNITS.get(r["unit"], r["unit"])}, {html.escape(r["reason"].split(":")[0])}'
+                  if r["unit"] not in RED_UNITS else f'Night {r["night"]}: {r["count"]:,.0f} {RED_UNITS[r["unit"]]}',
+                  html.escape(r["reason"][0].upper() + r["reason"][1:]) + (". Every building's idle seconds added up: 3 camps idle for 24 s each make 72." if r["unit"] in RED_UNITS else ".")
+                  + " Read from: " + html.escape(red["from"]) + ".", STOP) for r in red["rows"]]
+        items = items or [("Nothing", "Everything built was working. Read from: " + html.escape(red["from"]) + ".", DONE)]
+        out += f'<p class="sub" style="margin:10px 0 4px">Built and not working, {label.lower()}:</p>{chips(items)}'
+    return out
 
 
 def curve_block(path):
@@ -310,6 +329,9 @@ def curve_block(path):
     paused = d.get("paused")
     if paused:
         state = "not known yet"
+    stopped = d.get("stopped")
+    if stopped:
+        state = f"stopped at round {stopped['atRound']} before it was flat"
     out_sizes = ", ".join(f'x{h["scale"]}: {"held" if h.get("falls", 0) >= 99 else "falls on night " + str(h["falls"])}, {h.get("towers", "?")} towers' for h in last.get("heldOut", []))
     info = [(lab, pop, col) for _, lab, col, _, pop in CURVE_LINES] + [
         (f'Round {last["round"]}: {last["score"]:.0f}', f'Last test point: after {last["round"]} rounds, {last.get("games", 0):,} games and {last.get("seconds", 0) / 60:.0f} minutes of training. Score at the start: {pts[0]["score"]:.0f}.'),
@@ -325,6 +347,8 @@ def curve_block(path):
         info.append(("First sawmill", "When the first sawmill stood, one per test game. " + ". ".join(f"{lab}: {html.escape(', '.join(v))}" for lab, v in saws) + "."))
     if paused:
         info.insert(0, (f'Paused at round {paused["atRound"]}', html.escape(paused["why"]), STOP))
+    if stopped:
+        info.insert(0, (f'Stopped at round {stopped["atRound"]}', html.escape(stopped["why"]), STOP))
     result = d.get("result") or ""
     return (f'<div class="wide" style="margin-bottom:12px"><div class="line"><b>{title}</b><span class="lab">{result}</span></div>'
             f'{curve_chart(d)}{chips(info)}{nights_table(d)}</div>')

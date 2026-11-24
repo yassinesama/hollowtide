@@ -2,7 +2,7 @@ GODOT ?= godot
 GAME := game
 WEB_PORT ?= 8765
 
-.PHONY: sim-test balance-rules bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check
+.PHONY: sim-test balance-rules bots-build bots-quick mac-mono ui-newcomer-guided ui-newcomer parade content-check play-valley belt-golden bosses difficulty colossus-sweep enemy-sweep quiet compile-check docs-deploy play-accepted run shots import web web-build web-serve web-templates balance watch sieve owner-check exact play-exact
 
 # Open the cast showcase in a Godot window.
 run:
@@ -200,6 +200,20 @@ play:
 	bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono   # 16 Nov: only a build that passed its smoke
 
 # Straight into the jam map, The abbey, on the newest build that passed its smoke (16 Nov).
+# The exact build (24 Nov, his "let's have both for now": films and command records). IL2CPP, which computes the same game as headless
+# .NET (24 Nov: the brain's night 8 record, 77588 ticks, same end tick and hash), in its own folder unity/build/mac-exact: never his
+# quick game (mac-mono), never replacing it. It plays the bots' command records (Replays), which the quick build greys out.
+# make exact RECORD=<record id> [SIM=<the record's sim commit>]: builds it (about 5 minutes of Unity) and plays that record to its end.
+# make play-exact: opens it, only when it passed its smoke and the record proof.
+exact: quiet
+	SIDE_DIR=mac-exact SIDE_METHOD=MacExact PARADE_REPLAY=$(RECORD) $(LOCKED) bash unity/tools/pass_side.sh $(or $(SIM),HEAD) record
+	bash unity/tools/last_good.sh passed $(UPROJ)/build/mac-exact "quick and record-exact"
+play-exact:
+	bash tools/one-game.sh
+	@test -f $(UPROJ)/build/mac-exact/smoke-passed.txt || { echo "no exact build that passed its proof yet: make exact RECORD=<id>"; exit 2; }
+	@echo "opening the exact build: $$(tail -1 $(UPROJ)/build/mac-exact/smoke-passed.txt)"
+	open -n $(UPROJ)/build/mac-exact/Hollowtide.app
+
 play-abbey:
 	bash tools/one-game.sh
 	PLAY_ARGS="-map maps/abbey" bash unity/tools/last_good.sh play $(UPROJ)/build/mac $(UPROJ)/build/mac-mono

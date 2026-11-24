@@ -604,6 +604,33 @@ namespace Hollowtide.Headless
                 if (!cut || wrecks < 2) return $"the scene is wrong: cut {cut}, {wrecks} blows";
                 return gone >= 0 ? null : $"the red tower still stands after {wrecks} wrecks and rebuilds; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[red]") || l.StartsWith("[rebuild]")).TakeLast(4));
             }),
+            // Wood probe, round 90, day and night 5: a plain junction laid by the routed growth sent half of 56 wood a minute into the fire while 5 of 7 towers
+            // on its branch were not full, 3 empty. The branch is fed first: while a tower at its end is hungry the pile gets next to nothing.
+            ("optimise grown-branch-is-fed-first", set =>
+            {
+                var scene = OpenLine(300); scene.Pile["plank"] = 10; scene.Belts.RemoveAt(1); scene.Buildings.RemoveAll(b => b.kind == "lumber_camp"); scene.Trees.Clear();
+                scene.Grove(new Vec2(-22, -7), 4); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -3), 0));
+                scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
+                var sim = scene.Make(set); var w = sim.World; var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                void Play(float sec, int tower = 0) { for (int t = 0; t < sec * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); if (tower != 0 && w.Buildings.TryResolve(tower, out int x) && !w.Buildings.items[x].Rising) { ref var b = ref w.Buildings.items[x]; if (b.Shots != null) Array.Clear(b.Shots, 0, b.Shots.Length); if (b.Stock != null) Array.Clear(b.Stock, 0, b.Stock.Length); } } }
+                Play(8); var before = new HashSet<int>(PlanBot.LinesOf(sim).SelectMany(l => l.Cells));
+                if (!bot.GrowRouted(new Vec2(-10, -20))) return "did not grow: " + string.Join("; ", bot.Skipped.TakeLast(3));
+                Play(30); var fresh = PlanBot.LinesOf(sim).SelectMany(l => l.Cells).Where(c => !before.Contains(c)).ToList();
+                if (fresh.Count < 3) return $"the scene is wrong: {fresh.Count} new tiles";
+                // a tower the player puts where the branch runs out, always hungry (its shots are taken each tick); a plank is there for the overflow
+                int tower = 0; Vec2 end = default;
+                foreach (int c in fresh)
+                {
+                    if (w.BeltOn(c) < 0) continue;
+                    int n = w.Neighbour(c, w.BeltPieces.items[w.BeltOn(c)].Out); if (n < 0 || !w.TileEmpty(n)) continue;
+                    end = w.Grid.CellCentre(n);
+                    foreach (var off in new[] { new Vec2(0.5f, 0.5f), new Vec2(-0.5f, 0.5f), new Vec2(0.5f, -0.5f), new Vec2(-0.5f, -0.5f) })
+                        if (tower == 0 && sim.Apply(new PlaceBuilding("arrow_tower", end + off, 0)).Ok) { Play(20); tower = Standing(sim, "arrow_tower").Select(x => x.id).FirstOrDefault(); }
+                }
+                if (tower == 0) return $"the scene is wrong: no tower at the branch's end ({end.x},{end.y})";
+                Play(40, tower); if (Hungry(sim, tower) is var h && w.LightOfId(tower, out var lw) == BuildingLight.Red && lw == LightReason.NoBelt) return "the scene is wrong: the tower has no belt"; int pile = sim.State.PileByItem[sim.State.ItemIndex("wood")]; Play(40, tower); int gained = sim.State.PileByItem[sim.State.ItemIndex("wood")] - pile;
+                return gained <= 6 ? null : $"the pile got {gained} wood in 40 s (the camp makes about 40) while the tower at the branch's end is hungry; " + string.Join("; ", bot.Log.Where(l => l.Contains("lengthens")).TakeLast(1));
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

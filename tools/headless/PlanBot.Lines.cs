@@ -208,6 +208,38 @@ namespace Hollowtide.Headless
         /// <summary>For a test: the line with the most flow to spare grows toward this place.</summary>
         public bool GrowLine(Vec2 want) => LinesOf(sim).OrderByDescending(l => l.Spare).FirstOrDefault() is SupplyLine l && Lengthen("belts", l, RoadNear(45), want);
         /// <summary>
+        /// The junctions the routed growth laid, with their branch's next point: plain at first (an overflow costs a plank, day 1 has none), an overflow
+        /// facing the branch as soon as the pile pays it, so the fire gets what the branch's towers leave (wood probe, round 90: half of 56 wood a
+        /// minute went into the fire beside such a junction while its towers stood empty). Not where another way out leads to towers: they would wait.
+        /// </summary>
+        readonly List<(Vec2 at, Vec2 to)> grown = new List<(Vec2, Vec2)>();
+        void GrownFirst()
+        {
+            var w = sim.World;
+            for (int i = grown.Count - 1; i >= 0; i--)
+            {
+                var (at, to) = grown[i]; int cell = w.Grid.CellOf(at), bo = w.BuildingOn(cell);
+                if (bo < 0 || T.Buildings[w.Buildings.items[bo].Kind].Name != CommandLog.Junction || T.FindBuilding("belt_overflow") < 0 || Barred("belt_overflow")) { grown.RemoveAt(i); continue; }
+                var d = to - at; int front = Math.Abs(d.x) >= Math.Abs(d.y) ? (d.x > 0 ? 1 : 3) : (d.y > 0 ? 0 : 2); bool others = false;
+                for (int side = 0; side < 4; side++)
+                {
+                    int n = w.Neighbour(cell, side);
+                    if (side == front || n < 0) continue;
+                    if (w.BuildingOn(n) >= 0) { others |= T.Buildings[w.Buildings.items[w.BuildingOn(n)].Kind].Role == BuildingRole.Tower; continue; }
+                    if (w.BeltOn(n) < 0 && w.BridgeOn(n) < 0) continue;
+                    int p = w.PieceTouching(n, World.Opposite(side));
+                    if (p >= 0 && w.BeltPieces.items[p].Out != World.Opposite(side)) others |= Downstream(n).tower;
+                }
+                if (others) continue;
+                var r = sim.Apply(new PlaceBuilding("belt_overflow", at, front == 1 ? 270 : front == 3 ? 90 : front == 0 ? 180 : 0));
+                if (!r.Ok) { if (!(r.Reason ?? "").StartsWith("not_enough") && r.Reason != Reasons.WalkToBuild) { Blocked("belts", "the branch's overflow: " + r.Reason); grown.RemoveAt(i); } continue; }
+                Did("overflow", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the junction at ({at.x:0.#},{at.y:0.#}) feeds its branch first");
+                grown.RemoveAt(i);
+            }
+        }
+        /// <summary>For a test: the routed growth alone, on the line with the most flow to spare.</summary>
+        public bool GrowRouted(Vec2 want) => LinesOf(sim).OrderByDescending(l => l.Spare).FirstOrDefault() is SupplyLine l && GrowTo("belts", l, want, SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live));
+        /// <summary>
         /// The fight session's "a line must reach the place the towers are wanted": with no free end and no straight branch, a routed belt from a
         /// junction standing on the line (else a new one on a free tile) to the free ground nearest the wanted place, 5 m or more off the
         /// monsters' road, 6 to 16 m from that place. A belt is laid only when the line then holds its tiles.
@@ -250,6 +282,7 @@ namespace Hollowtide.Headless
                     if (!stands) { var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0)); if (!j.Ok) { why = "junction: " + j.Reason; continue; } }
                     var r = sim.Apply(new PlaceBelt(pts));
                     if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
+                    if (!stands) grown.Add((at, pts[1]));
                     Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: a routed belt of {run:0} m from {(stands ? "its junction" : "a new junction")} at ({at.x:0.#},{at.y:0.#}) to ({pts[^1].x:0.#},{pts[^1].y:0.#}); {lengthenWhy}");
                     return true;
                 }

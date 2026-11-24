@@ -61,7 +61,8 @@ def example(t):
     if "perKill" in n:
         return f"10 kills: {pts(10 * n['perKill'])}"
     if "perSecond" in n:
-        return f"100 seconds: {pts(100 * n['perSecond'])}"
+        secs = 100 if most is None or 100 * n["perSecond"] <= most else most / n["perSecond"] / 2
+        return f"{secs:g} seconds: {pts(secs * n['perSecond'])}"
     if "half" in n:
         return f"{n['half']:g} {'damage per item shot' if 'per ammo' in t['rule'] else 'damage'}: {pts(most / 2)}"
     if "oneIn" in n:
@@ -69,6 +70,8 @@ def example(t):
         return f"an arrow tower of {price}: {pts(price / n['oneIn'])}"
     if "nightSeconds" in n:
         return f"won in {n['nightSeconds'] / 2:g} seconds: {pts(most / 2)}"
+    if "share of tower time" in t["rule"]:
+        return f"towers empty half the time: {pts(most / 2)}"
     if "share" in t["rule"]:
         return f"half of it covered: {pts(most / 2)}"
     if "percent of life" in t["rule"]:
@@ -78,7 +81,8 @@ def example(t):
 
 def short(t):
     """The file's plain sentence without its points (they have a column of their own)."""
-    out = re.sub(r"^(Earns|Costs)( up to)? [\d.]+ points? (a day )?", "", t["plain"])
+    out = re.sub(r"^(Earns|Costs)( up to)? [\d.]+ points? (a day |a night )?", "", t["plain"])
+    out = re.sub(r"^(Earns|Costs) a point ", "", re.sub(r", up to [\d.]+(?=\.?$)", "", out))
     out = re.sub(r"^Costs ", "Loses ", out).rstrip(".")
     return html.escape(out[0].upper() + out[1:])
 

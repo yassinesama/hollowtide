@@ -19,7 +19,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATE = pathlib.Path.home() / ".claude/skills/visual-review-page/template.html"
 
 import reward
-from brain import brain_section, reward_band
+from brain import brain_section, describe, out_words, reward_band
 from kit import BUILDINGS, DARK_ON, DONE, ECON, FACTS, NET, SCRIPT, STOP, TEST, TRAIN, VERD, WAVE, YOU, chip, chips, tip
 
 CSS_EXTRA = """
@@ -341,7 +341,17 @@ def curve_block(path):
     ]
     camp = last.get("campFirst")
     if camp:
-        info.append((f'Lumber camp wanted first: {camp["passes"]} of {camp["of"]} games', "Your rule: in the first seconds of day 1 the bot should want a lumber camp most. One line per test game: " + html.escape("; ".join(camp["asks"])) + ".", DONE if camp["passes"] == camp["of"] else STOP))
+        built = "first thing the bot builds" in camp["rule"]      # his newer rule; older curves ask what it wants most
+        info.append((f'Lumber camp {"built" if built else "wanted"} first: {camp["passes"]} of {camp["of"]} games', "Your rule: " + ("the first thing the bot builds on day 1 is a lumber camp." if built else "in the first seconds of day 1 the bot should want a lumber camp most.") + " One line per test game: " + html.escape("; ".join(camp["asks"])) + ".", DONE if camp["passes"] == camp["of"] else STOP))
+    eco = last.get("economyFirst")
+    if eco:
+        info.append((f'First camp at {", ".join(str(x) for x in sorted(set(eco["secondsToFirstCamp"])))} s of day 1',
+                     f'Seconds of day 1 when the first lumber camp was ordered, one per test game: {", ".join(str(x) for x in eco["secondsToFirstCamp"])}. Camps after 60 s: {eco["campsAt60"]:g}, after 120 s: {eco["campsAt120"]:g}. '
+                     f'Wood on day 1: {eco["woodByCampsDay1"]:g} from camps, {eco["woodByHeroHandsDay1"]:g} carried by the hero.'))
+    for lean in rec.get("leans", []):
+        moved = [(*w["weight"].split("|"), w["add"], w["why"]) for w in lean["weights"]]
+        info.append((f'Nudged by hand at round {lean["atRound"]}: {len(moved)} weights', "Done once, for your economy first wish, for you to review; training can still move them. "
+                     + ". ".join(f"{out_words(o)[0]}, by {describe(i)[1].lower()}: {add:+g} ({html.escape(why)})" for o, i, add, why in moved) + "."))
     saws = [(lab, last[k + "FirstSawmill"]) for k, lab, _ in KINDS if k + "FirstSawmill" in last]
     if saws:
         info.append(("First sawmill", "When the first sawmill stood, one per test game. " + ". ".join(f"{lab}: {html.escape(', '.join(v))}" for lab, v in saws) + "."))
@@ -356,7 +366,10 @@ def curve_block(path):
 
 def curves_section():
     files = sorted(PROOFS.glob("*.json")) if PROOFS.exists() else []
-    blocks = "".join(curve_block(f) for f in files)
+    def order(f):
+        d = json.loads(f.read_text())
+        return d.get("night", 0), (d.get("points") or [{}])[0].get("round", 0)
+    blocks = "".join(curve_block(f) for f in sorted(files, key=order))
     if not blocks:
         return ""
     return ('<h3 id="training">How training went</h3><p class="sub">One graph per standard run. The bot is tested at the same rounds every time, on games it never trained on.</p>' + blocks)

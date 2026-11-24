@@ -1029,6 +1029,7 @@ namespace Hollowtide.Headless
             Run("aim", Aim);
             Run("rebuild", ReplaceLost);
             Run("repair", Repair);
+            Run("rebuild", RestoreWalls);   // after Repair, which clears repairWalk: a ruin out of reach sets it
             var w = sim.World;
             for (int i = pendingGates.Count - 1; i >= 0; i--)
             {

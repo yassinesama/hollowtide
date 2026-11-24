@@ -513,6 +513,37 @@ namespace Hollowtide.Headless
                 int reach = fresh.Count(x => Vec2.Dist(x.at, stack) <= 20);
                 return reach >= 5 ? null : $"{reach} of {fresh.Count} reach it: {At(fresh)}: " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:damage")).TakeLast(8)) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("damage")).TakeLast(5));
             }),
+            // "Wall pieces lost are never put back" (night 3 of the volley game: the map's gate fell on night 2, the runners walked in): the gate's three
+            // pieces fallen on the abbey by day, the need asked, wood and planks in the pile: they stand again within a minute and its spots read 0.
+            ("need:rebuild fallen-gate-goes-back-up", set =>
+            {
+                (int walls, int ruins, int spotsAfterFall, int spotsEnd, float met, float worth, string why) Go(int wood, int plank)
+                {
+                    var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                    mj["startPile"] = new JObject { ["wood"] = wood, ["plank"] = plank };
+                    var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                    PlanBot? bot = null; bool ask = false;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, c) => ask && c == "need:rebuild" ? 1 : 0 });
+                    for (int t = 0; t < 10 * 20; t++) { bot.Step(); sim.Tick(); }
+                    var w = sim.World;
+                    for (int s = 0; s < w.Walls.High; s++)
+                        if (w.Walls.IsAlive(s) && sim.Content.Tables.Walls[w.Walls.items[s].Kind].BeltsCross && w.Walls.items[s].From.y < -10) w.Walls.items[s].Hp = 0;
+                    for (int t = 0; t < 12 * 20; t++) { bot.Step(); sim.Tick(); }
+                    var f = bot.FactsFresh().ToDictionary(x => x.Name, x => x.Value); int spots = (int)f["spots:rebuild"], fell = w.Ruins.Count;
+                    var walker = sim.Content.Tables.Enemies[PlanBot.WaveRows(sim, 1)[0].Enemy]; float worth = bot.TowersWorth(walker, PlanBot.NightFloor);
+                    ask = true;
+                    for (int t = 0; t < 60 * 20; t++) { bot.Step(); sim.Tick(); }
+                    for (int t = 0; t < 12 * 20; t++) { bot.Step(); sim.Tick(); }
+                    return (SenseRules.WallsStanding(sim).Count, w.Ruins.Count * 100 + fell, spots, bot.SpotsLeft("need:rebuild"), f["need:rebuild"], worth, string.Join("; ", bot.Skipped.TakeLast(3)) + " | " + string.Join("; ", bot.Log.TakeLast(4)));
+                }
+                var rich = Go(500, 50); var poor = Go(0, 0);
+                string got = $"rich: {rich.walls} walls, ruins left*100+fell {rich.ruins}, spots after the fall {rich.spotsAfterFall}, at the end {rich.spotsEnd}, met {rich.met:0.00}; poor: {poor.walls} walls, spots {poor.spotsAfterFall}; {rich.why}";
+                if (rich.ruins % 100 != 3) return "the gate's three pieces did not fall: " + got;
+                if (rich.spotsAfterFall != 3 || rich.met >= 1) return "the need does not see them: " + got;
+                if (rich.walls != 14 || rich.ruins / 100 != 0 || rich.spotsEnd != 0) return "not put back: " + got;
+                // with nothing in the pile its spots read 0 (a camp earns wood later, so a piece may go up by the end)
+                return poor.spotsAfterFall == 0 && poor.walls < 14 ? null : "an empty pile: " + got;
+            }),
         };
     }
 }

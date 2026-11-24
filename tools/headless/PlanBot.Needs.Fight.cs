@@ -142,5 +142,44 @@ namespace Hollowtide.Headless
             for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.IsTower(St.Buildings.Items[s])) towers.Add((St.Buildings.Items[s].Pos, sim.World.TowerReach(St.Buildings.Items[s])));
             return road.Count(q => Vec2.Dist(q, fire) >= 6 && Vec2.Dist(q, fire) <= 40 && towers.Any(t => Vec2.Dist(t.at, q) <= t.r)) / 6;
         }
+
+        /// <summary>
+        /// The wall ruins that can be put back now, the map's own walls too (the rules keep a ruin for every piece that fell): the pile pays it and
+        /// nothing stands on its edge. One he must walk to counts. Gates first, then the ones on the monsters' road, then the nearest to the fire.
+        /// </summary>
+        List<(WallRuin ruin, bool far)> WallRuinsPayable()
+        {
+            var list = new List<(WallRuin, bool)>();
+            foreach (var r in sim.World.Ruins)
+            {
+                var chk = sim.Check(new RestoreWall(r.Id));
+                if (chk.Ok) list.Add((r, false));
+                else if ((chk.Reason ?? "").StartsWith("too_far") && sim.World.MissingReason(sim.World.RuinCost(r.Kind)) == null) list.Add((r, true));
+            }
+            var fire = St.Hearthfire.Pos;
+            var road = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live);
+            Vec2 Mid(WallRuin r) => (r.From + r.To) * 0.5f;
+            return list.OrderByDescending(x => T.Walls[x.Item1.Kind].BeltsCross).ThenBy(x => road.Count == 0 ? 0 : road.Min(q => Vec2.Dist(q, Mid(x.Item1)))).ThenBy(x => Vec2.Dist(Mid(x.Item1), fire)).ToList();
+        }
+
+        /// <summary>
+        /// need:rebuild, the wall part (his "wall pieces lost are never put back", the map's too): by day and dusk every ruin the pile pays goes up
+        /// again in that order; for the first one out of the build circle the hero walks over (repairWalk). Says why when the pile lacks.
+        /// </summary>
+        void RestoreWalls()
+        {
+            if (!Knows("rebuild") || St.Clock.Phase == Phase.Night) return;
+            if (sim.World.Ruins.Count == 0) return;
+            var todo = WallRuinsPayable();
+            if (todo.Count == 0) { var first = sim.World.Ruins[0]; Blocked("need:rebuild", $"{sim.World.Ruins.Count} wall pieces lost, none can go up: {sim.Check(new RestoreWall(first.Id)).Reason}"); return; }
+            foreach (var (ruin, _) in todo)
+            {
+                var mid = (ruin.From + ruin.To) * 0.5f;
+                var r = sim.Apply(new RestoreWall(ruin.Id));
+                if (r.Ok) Did("need:rebuild", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a fallen {Words(T.Walls[ruin.Kind].Name)} put back at ({mid.x:0.#},{mid.y:0.#})");
+                else if ((r.Reason ?? "").StartsWith("too_far")) { repairWalk = mid; return; }
+                else if ((r.Reason ?? "").StartsWith("not_enough")) return;
+            }
+        }
     }
 }

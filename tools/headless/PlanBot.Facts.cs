@@ -87,7 +87,8 @@ namespace Hollowtide.Headless
                 if (!b.Wrecked && b.Hp >= SenseRules.RepairBelow * b.MaxHp) whole++;
             }
             facts.Add(("need:repair", "", ours == 0 ? 1f : whole / (float)ours));
-            facts.Add(("need:rebuild", "", ours == 0 ? 1f : standing / (float)ours));
+            int lostWalls = sim.World.Ruins.Count;   // a lost wall piece counts as one thing to put back
+            facts.Add(("need:rebuild", "", ours + lostWalls == 0 ? 1f : standing / (float)(ours + lostWalls)));
             facts.Add(("need:grow", "", sim.Check(new GrowHearthfire()).Ok ? 0f : 1f));
             foreach (var (n, _) in Needs) facts.Add(("spots:" + n.Substring(5), "", SpotsLeft(n)));
             foreach (var (n, _) in Needs)

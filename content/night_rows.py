@@ -25,6 +25,14 @@ NIGHTS = {
         {"runner": "runner_baby"}, None),
     # the day before night 2 (design for him, to review: no flyers on nights 1 to 3, red archers come with night 3): 6 baby runners
     2: ([row("runner", 20, 0), row("runner", 25, 30), row("runner", 25, 60)], {}, [{"enemy": "runner_baby", "count": 6, "groups": 3}]),
+    # provisional, not benched yet: counts scaled from night 2, the bench waits for the tower spots fix (the concept learner, design's
+    # decision for him, 23 Nov). Exploders sent at 45 s, not the 70 s sent: at 70 s they reached the wall at 95 s with nothing behind
+    # them, which the map check refuses (a breach nobody uses); at 45 s the last runner rush at 60 s follows them in
+    3: ([row("runner", 24, 0), row("runner", 28, 30), row("runner", 28, 60), row("bone_archer", 4, 40), row("exploder", 4, 45)], {}, None),
+    # provisional, not benched yet, as night 3; his card "a big one needs a big bolt": the 2 armoured husks, the ballista their answer.
+    # No bat, no shield husk, no bone dragon (domes are night 7's card, the sky night 8's, where the dragon can come back)
+    4: ([row("runner", 28, 0), row("runner", 32, 30), row("runner", 32, 60), row("bone_archer", 6, 40), row("exploder", 6, 45),
+         row("husk", 2, 80)], {}, None),
 }
 
 

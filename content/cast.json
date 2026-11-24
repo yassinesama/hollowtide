@@ -4,10 +4,10 @@
   "abbey": 2
  },
  "bat": {
-  "abbey": 4
+  "abbey": 5
  },
  "husk": {
-  "abbey": 5
+  "abbey": 4
  },
  "golem": {
   "valley": 7
@@ -26,7 +26,7 @@
  },
  "bone_dragon": {
   "valley": 8,
-  "abbey": 4
+  "abbey": 7
  },
  "ember_drake": {
   "abbey": 7
@@ -58,7 +58,7 @@
  },
  "shield_husk": {
   "valley": 5,
-  "abbey": 4
+  "abbey": 6
  },
  "ram_carrier": {
   "abbey": 10

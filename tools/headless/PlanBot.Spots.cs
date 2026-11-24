@@ -64,7 +64,13 @@ namespace Hollowtide.Headless
                             if (Blind(kind, p)) { lastRefusal = "sees no road"; continue; }
                             if (walkAll.Any(q => Vec2.Dist(q, p) < 3 + half)) { lastRefusal = "beside the road"; continue; }   // never beside the monsters' road (night 2 trail: towers at x 4, the road at x 2)
                             var chk = sim.Check(new PlaceBuilding(kind, p, 0));
-                            if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { lastRefusal = chk.Reason ?? "refused"; if ((chk.Reason ?? "").StartsWith("not_enough")) { why = chk.Reason!; cannotPay = true; } continue; }
+                            if (!chk.Ok && chk.Reason != Reasons.WalkToBuild) { lastRefusal = chk.Reason ?? "refused"; if ((chk.Reason ?? "").StartsWith("not_enough"))
+                                {
+                                    // a spot can ask more than the row (a slope asks stone): that spot alone is passed over, and said
+                                    if (T.Buildings[k].Cost.Items.Any(i => chk.Reason == "not_enough_" + T.Items[i] && LacksOf(k, 1, i) > 0)) { why = chk.Reason!; cannotPay = true; }
+                                    else lastRefusal = chk.Reason + " for that ground";
+                                }
+                                continue; }
                             var cov = Covers(p); all.Add((line, at, p, cov.score, cov.held, junctionAt.Any(c => Vec2.Dist(c, at) < 0.1f)));
                         }
                 // the pile cannot pay this kind: no lengthening for it (test line-to-the-fire-feeds-towers-first: a volley tower with no planks lengthened the line twice)

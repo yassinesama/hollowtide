@@ -690,6 +690,29 @@ namespace Hollowtide.Headless
                 return wood["fire:tonight:need"] > 0 && stone["fire:tonight:have"] > wood["fire:tonight:have"] && wood["fire:tonight:stone-walls"] == 0 && stone["fire:tonight:stone-walls"] == 1
                     && wood["walls:road:wood"] > 0 && wood["walls:road:stone"] == 0 && stone["walls:road:stone"] > 0 && plank["walls:road:plank"] > 0 && plank["walls:road:wood"] == 0 && plank["fire:tonight:stone-walls"] == 0 && none["fire:tonight:share"] == 1 && none["fire:tonight:need"] == 0 ? null : got;
             }),
+            // "A pick that cannot be paid never blocks a payable one" (design, 24 Nov; found by the bots session): a spot on a slope asks stone its row does
+            // not, and one such spot ended the whole call ("not_enough_stone", no tower that day). The abbey with its fire at level 2, wood and planks in
+            // the pile, no stone, a belt up the east side where the slope is: towers go up, and no spot's own price ends the search.
+            ("need:damage a-dear-spot-never-blocks-a-payable-one", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 2000, ["plank"] = 200 }; mj["startLevel"] = 2;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
+                int dear = 0; float widest = 0;
+                for (int t = 0; t < 240 * SimTime.TicksPerSecond && sim.State.Clock.Phase == Phase.Day; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (t % 40 != 0) continue;
+                    foreach (var name in new[] { "arrow_tower", "volley_tower" })
+                        for (int x = 4; x <= 12; x++) for (int y = -14; y <= -5; y++) { var c = sim.Check(new PlaceBuilding(name, new Vec2(x, y), 0)); if (c.Reason == "not_enough_stone") dear++; }
+                }
+                int up = New(sim, "arrow_tower", StartTower).Count + Standing(sim, "volley_tower").Count() + Standing(sim, "ballista_mast").Count();
+                string got = $"{up} towers, {dear} checks found a spot that asks stone; " + string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:damage")).TakeLast(4));
+                Console.WriteLine("     " + got);
+                return dear > 0 && up >= 4 && !bot.Skipped.Any(l => l.Contains("need:damage: not_enough_stone")) ? null : got;
+            }),
         };
     }
 }

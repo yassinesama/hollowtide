@@ -269,7 +269,7 @@ namespace Hollowtide.Core
         {
             int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
             if (ca < 0 || cb < 0) return true;
-            float len = Vec2.Dist(a, b);
+            float len = Vec2.Dist(a, b), own = Grid.GroundHeight(ca);
             int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
             int prev = ca, last = ca, rockRun = 0;
             float overRock = float.MaxValue;   // the flight's lowest point over the rock run so far
@@ -291,7 +291,10 @@ namespace Hollowtide.Core
                     if (Grid.level[c] <= Grid.level[prev] || overRock < Grid.GroundHeight(c)) return false;   // an outcrop, or a face it flies into
                     rockRun = 0; overRock = float.MaxValue;
                 }
-                if (c != cb && y < Grid.GroundHeight(c)) return false;
+                // 23 Nov (design, the abbey's tower: the arc grazed its own plateau's rim 0.1 m deep at the cliff foot below): ground no higher than
+                // the shooter's own never stops its arrow; only higher ground does.
+                float ground = Grid.GroundHeight(c);
+                if (c != cb && ground > own && y < ground) return false;
                 prev = c; last = c;
             }
             return true;

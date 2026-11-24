@@ -11,7 +11,7 @@ namespace Hollowtide.ConceptLearner
 {
     /// <summary>
     /// The learning, the same shape as tools/learner (the cross-entropy method): a bell curve over every weight, each generation a
-    /// population drawn from it plays the same fresh seeds, the curve moves to the best quarter. The difference is what it starts from and
+    /// population drawn from it in mirrored pairs plays the same fresh seeds, the curve moves to the best quarter. The difference is what it starts from and
     /// what it chooses: every concept the plan bot has (no plan of moves underneath since 23 Nov, his "drop lane bot"), each on or off by the situation; it begins
     /// with every concept leaning on. State in out/state.json, so training goes in chunks of a few minutes.
     /// </summary>
@@ -113,12 +113,7 @@ namespace Hollowtide.ConceptLearner
                 var cands = new List<double[]>();
                 if (st.BestW != null) cands.Add(st.BestW);   // the best so far plays again on the new seeds
                 cands.Add((double[])st.Mean.Clone());
-                while (cands.Count < pop)
-                {
-                    var w = new double[st.Mean.Length];
-                    for (int i = 0; i < w.Length; i++) w[i] = st.Mean[i] + st.Spread[i] * Gauss(rnd);
-                    cands.Add(w);
-                }
+                cands.AddRange(Nudged(st.Mean, st.Spread, rnd, pop - cands.Count));
                 // --variants yes: each training seed of the round plays a variant of the wave: its size times 0.75 to 1.5 and each monster kind
                 // times 0.75 to 1.5 on its own, drawn from the round's number (a proof run repeats them), in copies of the content
                 var contents = seeds.Select(_ => content).ToList();
@@ -179,9 +174,9 @@ namespace Hollowtide.ConceptLearner
                     st.Mean[i] = 0.7 * m + 0.3 * st.Mean[i];
                     st.Spread[i] = Math.Max(floor[i], 0.7 * Math.Sqrt(v) + 0.3 * st.Spread[i]);   // a floor so it keeps trying: the first chunk shrank to one chooser in 6 generations
                 }
-                // the best so far is kept only while it stays best on new seeds (no luck kept)
-                if (reward[order[0]] > st.Best || (st.BestW != null && order[0] == 0)) { st.Best = reward[order[0]]; st.BestW = cands[order[0]]; }
-                else if (st.BestW != null) st.Best = reward[0];
+                // the best so far is kept only while it stays best on new seeds (no luck kept): it played this round's seeds as copy 0, so it
+                // is compared with the others on the SAME seeds (BestOfRound), never with its own score of the round before on other seeds
+                { int keep = BestOfRound(reward); st.Best = reward[keep]; st.BestW = cands[keep]; }
                 st.Generation++;
                 st.History.Add(new JObject { ["gen"] = st.Generation, ["top"] = Math.Round(reward[order[0]], 1), ["mean"] = Math.Round(reward.Average(), 1), ["topHeld"] = held[order[0]], ["meanHeld"] = Math.Round(held.Average(), 2), ["bestHeld"] = held[0] });
                 lastGen = watch.Elapsed.TotalSeconds - genStart;
@@ -209,6 +204,52 @@ namespace Hollowtide.ConceptLearner
         {
             string h = a.GetValueOrDefault("hero", null);
             return h == "mix" ? (seedIndex % 2 == 0 ? "extra" : "fight") : h;
+        }
+
+        /// <summary>
+        /// Which copy of a round is kept as the best so far: the one with the highest reward on this round's seeds; on a tie the lowest
+        /// number, so the best so far (copy 0) stays. (Until 23 Nov the top copy had to beat the best's score of the round BEFORE, on other
+        /// seeds: a copy that beat the best on the same seeds was refused when the new seeds were harder, and after a change of the
+        /// reward's numbers the old version's score counted once. Found by a Codex review of the method.)
+        /// </summary>
+        public static int BestOfRound(double[] reward)
+        {
+            int best = 0;
+            for (int i = 1; i < reward.Length; i++) if (reward[i] > reward[best]) best = i;
+            return best;
+        }
+
+        /// <summary>
+        /// The nudged copies of a round, drawn in mirrored pairs (centre + n, centre - n; 23 Nov, from the same review): each pair tries a
+        /// step and its opposite, so a round's luck in the draws cancels out of the new centre. An odd count ends on one single copy.
+        /// </summary>
+        public static List<double[]> Nudged(double[] mean, double[] spread, Random rnd, int count)
+        {
+            var list = new List<double[]>();
+            while (list.Count < count)
+            {
+                var plus = new double[mean.Length]; var minus = new double[mean.Length];
+                for (int i = 0; i < mean.Length; i++) { double n = spread[i] * Gauss(rnd); plus[i] = mean[i] + n; minus[i] = mean[i] - n; }
+                list.Add(plus); if (list.Count < count) list.Add(minus);
+            }
+            return list;
+        }
+
+        /// <summary>learn-test: the small checks of the two functions above (no game played). Exit 0 when all pass.</summary>
+        public static int SelfTest()
+        {
+            int bad = 0;
+            void Check(bool ok, string what) { Console.WriteLine((ok ? "passes: " : "FAILS: ") + what); if (!ok) bad++; }
+            Check(BestOfRound(new[] { 100.0, 90, 120 }) == 2, "a copy that beats the best so far on the same seeds is kept, though under the best's 500 of the round before");
+            Check(BestOfRound(new[] { 100.0, 90, 80 }) == 0, "the best so far stays when no copy beats it on the same seeds");
+            Check(BestOfRound(new[] { 100.0, 100, 100 }) == 0, "on a tie the best so far stays");
+            double[] m = { 1, -2, 0.5 }, sp = { 0.3, 0.1, 0.2 };
+            var n = Nudged(m, sp, new Random(1), 46);
+            Check(n.Count == 46, "46 nudged copies asked, 46 drawn");
+            Check(Enumerable.Range(0, 23).All(k => Enumerable.Range(0, 3).All(i => Math.Abs(n[2 * k][i] + n[2 * k + 1][i] - 2 * m[i]) < 1e-12)), "each pair is the centre plus a step and the centre minus the same step");
+            Check(Enumerable.Range(0, 23).Any(k => Math.Abs(n[2 * k][0] - m[0]) > 1e-6), "the steps are not zero");
+            Check(Nudged(m, sp, new Random(1), 47).Count == 47, "an odd count ends on one single copy");
+            return bad == 0 ? 0 : 1;
         }
 
         static double Gauss(Random r) => Math.Sqrt(-2 * Math.Log(1 - r.NextDouble())) * Math.Cos(2 * Math.PI * r.NextDouble());

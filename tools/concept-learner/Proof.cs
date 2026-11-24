@@ -134,6 +134,30 @@ namespace Hollowtide.ConceptLearner
                 }
             }
             point["score"] = Math.Round(total, 1);
+            // the centre of the bell curve on the same test games (23 Nov, from a Codex review of the method): everything above plays the
+            // best so far, one copy picked on three training seeds; the centre is the average the training really moves, never measured before
+            {
+                var centre = new JObject { ["what"] = "the centre of the bell curve (the weights' averages) on the same test games; everything else in this point plays the best copy so far" };
+                if (st.BestW == null) { centre["score"] = point["score"]; centre["same"] = "no best copy yet: the point itself plays the centre"; }
+                else
+                {
+                    var cplan = new Policy(st.Mean).Into(basePlan); double ctotal = 0; var cheld = new JObject();
+                    foreach (var kd in Games.Kinds)
+                    {
+                        var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
+                        var g = new Tournament.GameResult[seeds.Count];
+                        Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, cplan, seeds[i], night, recs[i], kd.Hero, kd.Drill));
+                        double score = Enumerable.Range(0, seeds.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i]) : Games.Reward(g[i], recs[i]));
+                        string key = kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together";
+                        ctotal += kd.Weight / weights * score; centre[key] = Math.Round(score, 1);
+                        cheld[key] = new JArray(g.Select(x => x.LostNight > 0 ? x.LostNight : 99));
+                        if (kd.Name == "base alone") centre["toBar"] = new JArray(Enumerable.Range(0, seeds.Count).Select(i => Games.HeldToBar(g[i], recs[i], out _)));
+                        if (kd.Name == "together") { centre["campFirst"] = Enumerable.Range(0, seeds.Count).Count(i => Games.CampFirst(g[i], out _)); centre["secondsToFirstCamp"] = new JArray(g.Select(x => Games.FirstCampSecond(x))); }
+                    }
+                    centre["score"] = Math.Round(ctotal, 1); centre["held"] = cheld;
+                }
+                point["centre"] = centre;
+            }
             point["heroSecondsByChoiceTogether"] = heroTogether;
             point["held"] = held;
             // held out variants of the wave (never trained on), the base alone on the first test seed: towers built and held or not
@@ -177,6 +201,12 @@ namespace Hollowtide.ConceptLearner
                     + string.Join(" | ", new[] { "base", "hero", "together" }.Select(k => k + ": " + string.Join(", ", ((JArray)point[k + "Nights"]).Select(x => $"n{x["night"]} {x["held"]}/{x["of"]}"))))
                     + $" | {point["red"]?["together"]?["brief"]}"
                     + $" | towers alone night {last}: {Kinds(N("base", last, "towersByKind"))}, sawmill {string.Join(", ", point["baseFirstSawmill"])} | wood unspent at nightfall {last}: {N("together", last, "woodAtNightfall")} | hero's share of kills night {last}: {(hk + tk > 0 ? 100 * hk / (hk + tk) : 0):0}%");
+            }
+            {
+                var c = (JObject)point["centre"];
+                string H(JToken t) => t == null ? "-" : string.Join(",", ((JArray)t).Select(x => (int)x == 99 ? "all" : "falls n" + x));
+                Console.WriteLine(c["held"] == null ? $"brief: best and centre: {c["same"]}"
+                    : $"brief: best copy so far against the centre, same test games: score {point["score"]} against {c["score"]} (base {point["base"]} / {c["base"]}, hero {point["hero"]} / {c["hero"]}, together {point["together"]} / {c["together"]}); the centre holds: base {H(c["held"]["base"])}; hero {H(c["held"]["hero"])}; together {H(c["held"]["together"])}; to his bar {string.Join(",", c["toBar"])}; camp first {c["campFirst"]} of {seeds.Count}, first camp at second {string.Join(", ", c["secondsToFirstCamp"])}");
             }
             Console.WriteLine($"proof point: round {st.Generation}, {st.Games} games, {st.Seconds:0} s trained: score {point["score"]} (base {point["base"]}, hero {point["hero"]}, together {point["together"]}); to his bar {string.Join(",", bar)}; towers {point["towers"]}, camps {point["camps"]}, wood left {point["woodLeft"]}; hero drill: fire damage {point["heroFireDamage"]}, life lost {point["heroLifeLost"]}, sword {point["heroSwordSeconds"]} s, at the wall {point["heroWallSeconds"]} s; saturated at {(saturated < 0 ? "not yet" : saturated.ToString())}");
             return 0;

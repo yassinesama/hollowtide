@@ -144,7 +144,8 @@ def ship_films():
 RECORDS = os.path.expanduser("~/Library/Application Support/hollowtide/Hollowtide/records")
 RECORDS_SHIPPED = ["iterative-12-91-rounds-full-game-abbey-1",                                   # "Iterative 12 (91 rounds): full game"
                    "blank-none-10-rounds-try-1-full-game-abbey-1",                             # "Blank none, 10 rounds, try 1: full game"
-                   "blank-12-10-rounds-try-1-full-game-abbey-1"]                                # "Blank 12, 10 rounds, try 1: full game"
+                   "blank-12-10-rounds-try-1-full-game-abbey-1",                                # "Blank 12, 10 rounds, try 1: full game"
+                   "blank-24-12-10-rounds-try-1-full-game-abbey-1"]                             # "Blank 24-12, 10 rounds, try 1: full game"
 
 
 def ship_records():

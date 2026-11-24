@@ -34,6 +34,7 @@ namespace Hollowtide.Headless
             int extra = nights > 0 ? Math.Max(0, nights - Hollowtide.Game.Sim.Create(map, set, log.Seed).Content.Calendar.TotalNights) : 0;
             var options = new SimOptions { ExtraNights = extra, CrowdSpacingScale = 1f, MaxRing = log.Ring, Tutorial = log.Tutorial, GuidedGame = log.GuidedGame, GuidedId = log.GuidedId };
             if (Array.IndexOf(args, "--hero-extra") >= 0) options.HeroDoesNotAttack = true;
+            if (Array.IndexOf(args, "--web") >= 0) options.Profile = "web";   // limits.json's "web" block, as the browser build plays (RealSim)
             var sim = Hollowtide.Game.Sim.Create(map, set, log.Seed, options);
             sim.World.LegacyBeltJoins = log.LegacyBelts;
             log.RulesOn(sim);

@@ -276,7 +276,9 @@ namespace Hollowtide.ConceptLearner
             // films == null: a record with no film beside it; the bots' writer has already refused a record whose end hash is not the played game's
             var filmRows = films == null ? null : JArray.Parse(File.ReadAllText(Path.Combine(films, "index.json")));
             var index = File.Exists(Path.Combine(dst, "index.json")) ? JArray.Parse(File.ReadAllText(Path.Combine(dst, "index.json"))) : new JArray();
-            foreach (var old in index.Where(e => (string)e["personality"] == name).ToList())
+            // a row of the same shown name, or of the same id (a row whose shown name was changed after it was written), is replaced
+            var ids = new HashSet<string>(mine.Select(e => FilmId(e)));
+            foreach (var old in index.Where(e => (string)e["personality"] == name || ids.Contains((string)e["id"])).ToList())
             {
                 index.Remove(old);
                 string d = Path.Combine(dst, (string)old["file"]);

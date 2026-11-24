@@ -1017,49 +1017,6 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     " + got);
                 return poor.gates == 0 && poor.missing == 1 && rich.gates > 0 && rich.missing == 0 ? null : got;
             }),
-            // Design, 24 Nov (night 6 of round 90: a pile of 2,000 wood spent on towers put back and wrecked again, empty): by night a tower that dealt nothing since
-            // it last stood is not put back; one that dealt goes back up; by day both.
-            ("need:rebuild only-what-paid-its-life", set =>
-            {
-                (int up, bool day) Play(bool deals)
-                {
-                    var scene = FullLine(800); scene.Night1.Add(("husk", 5));
-                    var sim = scene.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, c) => c == "need:rebuild" ? 1 : 0 });
-                    var at = new Vec2(-8, -12); int slot = -1, other = -1;
-                    void Run(int ticks, Func<bool> go) { for (int t = 0; t < ticks && go(); t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); } }
-                    bool Night() => sim.State.Clock.Phase == Phase.Night;
-                    Run(100, () => true); var r = sim.Apply(new PlaceBuilding("arrow_tower", at, 0)); bot.OwnForTest("need:damage#t", "arrow_tower", at, r.Id);
-                    Run(900 * 20, () => !Night());
-                    for (int s = 0; s < sim.World.Buildings.High; s++)
-                    {
-                        if (!sim.World.Buildings.IsAlive(s) || !sim.State.IsTower(sim.World.Buildings.items[s])) continue;
-                        if (Vec2.Dist(sim.World.Buildings.items[s].Pos, at) < 1.1f) slot = s; else other = s;
-                    }
-                    if (slot < 0 || other < 0) return (-1, false);
-                    Run(6 * 20, Night);
-                    // a hit on a monster, by one of these towers, as the rules would report it
-                    void Deal(int tower)
-                    {
-                        var en = sim.World.Enemies; int e = 0; while (e < en.High && !en.IsAlive(e)) e++;
-                        if (e < en.High) bot.Credit.Observe(new[] { new SimEvent { Type = CoreEvents.Hit, Id = en.IdOf(e), Other = sim.World.Buildings.items[tower].Id, Amount = 5 } });
-                    }
-                    Deal(other); int up = 0;
-                    for (int i = 0; i < 3; i++)
-                    {
-                        if (deals) Deal(slot);
-                        sim.World.Buildings.items[slot].Wrecked = true; sim.World.Buildings.items[slot].Hp = 0;
-                        Run(15 * 20, () => Night() && (sim.World.Buildings.items[slot].Wrecked || sim.World.Buildings.items[slot].Rising));
-                        if (!Night() || sim.World.Buildings.items[slot].Wrecked) break;
-                        up++;
-                    }
-                    if (!sim.World.Buildings.items[slot].Wrecked) { sim.World.Buildings.items[slot].Wrecked = true; sim.World.Buildings.items[slot].Hp = 0; }
-                    Run(900 * 20, Night); Run(120 * 20, () => sim.World.Buildings.items[slot].Wrecked);
-                    return (up, !sim.World.Buildings.items[slot].Wrecked);
-                }
-                var dry = Play(false); var fed = Play(true);
-                string got = $"wrecked up to three times in the night: a tower that dealt nothing put back {dry.up} times, by day {dry.day}; one that dealt each time {fed.up} times, by day {fed.day}"; Console.WriteLine("     " + got);
-                return dry.up == 0 && dry.day && fed.up >= 1 && fed.day ? null : got;
-            }),
         };
     }
 }

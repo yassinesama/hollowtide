@@ -672,6 +672,24 @@ namespace Hollowtide.Headless
                 }
                 return bad.Count == 0 ? null : string.Join("; ", bad);
             }),
+            // Stone against fire (his order of 24 Nov): what the night's fire can burn against what stands on the road, from the rows. A stone wall takes
+            // the breath's stone share, so the same line in stone covers more; no fire: covered. A way round the wall: not closed.
+            ("fire the-road-in-wood-and-in-stone", set =>
+            {
+                Dictionary<string, float> Of(string kind, int drakes, bool wide = true)
+                {
+                    var s = Scene.Start(300); s.Walls.Clear();
+                    s.Walls.Add((new Vec2(-2, -16), new Vec2(6, -16), kind));
+                    if (drakes > 0) s.Night1.Add(("bone_drakeling", drakes)); else s.Night1.Add(("runner", 5));
+                    var sim = s.Make(set); for (int t = 0; t < 40; t++) sim.Tick();
+                    return new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 }).Facts().ToDictionary(x => x.Name, x => x.Value);
+                }
+                var wood = Of("palisade", 3); var stone = Of("stone", 3); var none = Of("palisade", 0); var plank = Of("plank", 3);
+                string Show(Dictionary<string, float> f) => $"need {f["fire:tonight:need"]:0} have {f["fire:tonight:have"]:0} share {f["fire:tonight:share"]:0.00} stone walls {f["fire:tonight:stone-walls"]:0.00} towers {f["fire:tonight:stone-towers"]:0.00}, pieces wood {f["walls:road:wood"]} stone {f["walls:road:stone"]} closed {f["walls:road:closed"]}";
+                string got = $"wood: {Show(wood)}; stone: {Show(stone)}; no fire: {Show(none)}"; Console.WriteLine("     fire: " + got);
+                return wood["fire:tonight:need"] > 0 && stone["fire:tonight:have"] > wood["fire:tonight:have"] && wood["fire:tonight:stone-walls"] == 0 && stone["fire:tonight:stone-walls"] == 1
+                    && wood["walls:road:wood"] > 0 && wood["walls:road:stone"] == 0 && stone["walls:road:stone"] > 0 && plank["walls:road:plank"] > 0 && plank["walls:road:wood"] == 0 && plank["fire:tonight:stone-walls"] == 0 && none["fire:tonight:share"] == 1 && none["fire:tonight:need"] == 0 ? null : got;
+            }),
         };
     }
 }

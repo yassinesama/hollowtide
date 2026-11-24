@@ -82,6 +82,17 @@ namespace Hollowtide.Headless
                 foreach (int it in TowerPriceItems(T))
                     names.Add(($"cover:{when}:lacks:{T.Items[it]}", $"{T.Items[it]} the pile lacks to pay the best towers for the widest gap of {(when == "tonight" ? "the coming night" : "the night after")} (0: paid, or covered)"));
             names.Add(("cover:tonight:held", "the share of the time a wall holds the coming night's monsters (no wall: of their walk) in the reach of a tower that can shoot"));
+            foreach (var when in new[] { "tonight", "next" })
+            {
+                string w = when == "tonight" ? "the coming night" : "the night after";
+                names.Add(($"fire:{when}:need", $"damage the fire breathers of {w} can burn on wood, by their rows (count, breaths in the time a wall holds them, burn a second over its seconds)"));
+                names.Add(($"fire:{when}:have", "the life of the walls and towers on the road against it (what does not burn takes the breath's stone share, so it counts for more)"));
+                names.Add(($"fire:{when}:share", "have over need (1: covered or none comes)"));
+                names.Add(($"fire:{when}:stone-walls", "the share of the road's wall pieces that do not burn, 1 when none of the fire comes"));
+                names.Add(($"fire:{when}:stone-towers", "the share of the road's towers that do not burn (those with no stone step in their row count as wood), 1 when none of the fire comes"));
+            }
+            foreach (var m in new[] { "wood", "plank", "stone", "iron" }) names.Add(($"walls:road:{m}", $"wall pieces of {m} where the monsters' way crosses (plank: wood mended with planks)"));
+            names.Add(("walls:road:closed", "1 when every live rift's way runs into a standing wall"));
         }
 
         void MeasureTowers(List<(string, string, float)> facts)
@@ -169,6 +180,58 @@ namespace Hollowtide.Headless
                 var (gk, gn) = WidestGap(cv) is string wide ? BestFor(T, cv, wide, TowerKinds()) : (-1, 0);
                 foreach (int it in TowerPriceItems(T)) facts.Add(($"cover:{when}:lacks:{T.Items[it]}", "", gk < 0 ? 0 : LacksOf(gk, gn, it)));
             }
+            MeasureFire(facts);
+        }
+        (int[] pieces, int planks, float wallWood, float wallStone, int towers, int stoneTowers, float towerWood, float towerStone, bool closed) roadNow; long roadAt = -1;
+        /// <summary>What stands on the monsters' way: wall pieces within 3 m of where they run into one, or of the road past it; towers within 12 m of it.</summary>
+        void MeasureRoad()
+        {
+            if (roadAt >= 0 && sim.TickCount - roadAt < 2 * SimTime.TicksPerSecond) return;
+            roadAt = sim.TickCount;
+            var w = sim.World; var open = SenseRules.OpenRoad(sim, Enumerable.Empty<(Vec2, Vec2)>(), Live); var ways = Ways();
+            var r = (pieces: new int[Materials.Names.Length], planks: 0, wallWood: 0f, wallStone: 0f, towers: 0, stoneTowers: 0, towerWood: 0f, towerStone: 0f, closed: ways.Count > 0 && ways.All(x => x.Hold.Count > 0));
+            for (int s = 0; s < w.Walls.High; s++)
+            {
+                if (!w.Walls.IsAlive(s)) continue;
+                var x = w.Walls.items[s]; var mid = (x.From + x.To) * 0.5f; var k = T.Walls[x.Kind];
+                if (!open.Any(q => Vec2.DistSq(q, mid) < 9)) continue;
+                r.pieces[k.Material]++; if (k.Material == Materials.Wood && k.RepairItem >= 0 && k.RepairItem == T.Items.Find("plank")) r.planks++; if (k.Burns) r.wallWood += x.Hp; else r.wallStone += x.Hp;
+            }
+            for (int s = 0; s < w.Buildings.High; s++)
+            {
+                if (!w.Buildings.IsAlive(s)) continue;
+                var b = w.Buildings.items[s];
+                if (b.Wrecked || b.Rising || !St.IsTower(b) || !open.Any(q => Vec2.DistSq(q, b.Pos) < 144)) continue;
+                r.towers++; if (b.Material == Materials.Wood) r.towerWood += b.Hp; else { r.stoneTowers++; r.towerStone += b.Hp; }
+            }
+            roadNow = r;
+        }
+        /// <summary>The fire of a night against what stands on the road, from the rows of what breathes; each breath counted once on each piece it can set alight is left out.</summary>
+        (float need, float have, float stoneScale) FireOf(int ahead)
+        {
+            MeasureRoad(); float need = 0, scale = 1;
+            int night = Math.Max(1, St.Clock.Day + ahead); var rows = WaveRows(sim, night); sim.ComingWave(night, out int boss);
+            if (boss >= 0) rows.Add(new WaveEntry { Enemy = boss, Count = 1 });
+            foreach (var row in rows)
+            {
+                var e = T.Enemies[row.Enemy]; if (e.BreathLength <= 0 || e.BreathBurnPerSecond <= 0) continue;
+                float breaths = (float)Math.Ceiling(NightFloor / Math.Max(0.5f, e.BreathEverySeconds));
+                need += row.Count * Math.Max(1, row.Groups) * breaths * e.BreathBurnSeconds * e.BreathBurnPerSecond; scale = Math.Min(scale, Math.Max(0.01f, e.BreathStoneScale));
+            }
+            return (need, roadNow.wallWood + roadNow.towerWood + (roadNow.wallStone + roadNow.towerStone) / scale, scale);
+        }
+        void MeasureFire(List<(string, string, float)> facts)
+        {
+            MeasureRoad(); int all = roadNow.pieces.Sum();
+            foreach (var (when, ahead) in new[] { ("tonight", 0), ("next", 1) })
+            {
+                var (need, have, _) = FireOf(ahead);
+                facts.Add(($"fire:{when}:need", "", need)); facts.Add(($"fire:{when}:have", "", have)); facts.Add(($"fire:{when}:share", "", need <= 0 ? 1 : Math.Min(1, have / need)));
+                facts.Add(($"fire:{when}:stone-walls", "", need <= 0 ? 1 : all == 0 ? 0 : 1 - roadNow.pieces[Materials.Wood] / (float)all));
+                facts.Add(($"fire:{when}:stone-towers", "", need <= 0 ? 1 : roadNow.towers == 0 ? 0 : roadNow.stoneTowers / (float)roadNow.towers));
+            }
+            facts.Add(("walls:road:wood", "", roadNow.pieces[Materials.Wood] - roadNow.planks)); facts.Add(("walls:road:plank", "", roadNow.planks)); facts.Add(("walls:road:stone", "", roadNow.pieces[Materials.Stone])); facts.Add(("walls:road:iron", "", roadNow.pieces[Materials.Iron]));
+            facts.Add(("walls:road:closed", "", roadNow.closed ? 1 : 0));
         }
         void MeasureWallsAndSteps(List<(string, string, float)> facts)
         {

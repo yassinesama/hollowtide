@@ -58,6 +58,15 @@ NIGHTS = {
          row("exploder", 10, 45), row("husk", 4, 45), row("shield_husk", 4, 20), row("bone_drakeling", 8, 50),
          row("bat", 6, 30), row("bat", 6, 70), row("carrion_kite", 4, 80),
          {"enemy": "rift_mother", "count": 1, "hpScale": 1.0}, {"enemy": "ember_drake", "count": 1, "hpScale": 1.0}], {}, None),
+    # 24 Nov (design, his rule of 21 Nov "each night a bit bigger, no jump"): the old night 9 sent 312 runners against night 8's 128.
+    # As night 8 a bit bigger, the new threat two skeleton catapults; the necromancer stays at hpScale 0.2. The catapults alone reach
+    # the wall at 168 s with nothing behind them, which the map check refuses, so the old night 9's 3 runners that follow them stay
+    9: ([dict(row("runner", 3, 80), follows="skeleton_catapult"),
+row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves="with"),
+         dict(row("runner", 52, 60), follows="shield_husk", leaves="after"), dict(row("bone_archer", 13, 40), follows="shield_husk"),
+         row("exploder", 11, 45), row("husk", 5, 45), row("shield_husk", 5, 20), row("bone_drakeling", 9, 50),
+         row("bat", 7, 30), row("bat", 7, 70), row("carrion_kite", 5, 80), row("skeleton_catapult", 2, 80),
+         {"enemy": "necromancer", "count": 1, "hpScale": 0.2}, {"enemy": "ember_drake", "count": 1, "hpScale": 1.0}], {}, None),
 }
 
 
@@ -67,7 +76,8 @@ DAY_KINDS = {4: {"runner", "bone_archer", "exploder", "husk"}, 5: {"runner", "bo
              6: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling"},
              # 24 Nov: day 7 as day 6; day 8 adds the shield husk (met on night 7), and bats and kites (his order: only on day 8)
              7: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling"},
-             8: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling", "shield_husk", "bat", "carrion_kite"}}
+             8: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling", "shield_husk", "bat", "carrion_kite"},
+             9: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling", "shield_husk", "bat", "carrion_kite"}}
 
 
 # design for him, to review (23 Nov): no flyer on nights 1 to 3, by day or by night; a flying kind is one whose row says "flies"

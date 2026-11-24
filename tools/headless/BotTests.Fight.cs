@@ -1165,6 +1165,24 @@ namespace Hollowtide.Headless
                     && rich.GetValueOrDefault("rebuild:ready") == 1 && rich.GetValueOrDefault("rebuild:lacks:wood", -1) == 0 && rich.GetValueOrDefault("repair:ready") == 1 && rich.GetValueOrDefault("repair:lacks:wood", -1) == 0
                     && off.GetValueOrDefault("rebuild:far") == 1 && off.GetValueOrDefault("rebuild:ready", -1) == 0 && off.GetValueOrDefault("repair:far") == 1 && off["spots:rebuild"] == 1 ? null : got;
             }),
+            // As need:rebuild (design, 24 Nov): a hurt wall piece and a hurt tower, the pile empty for 30 s, then wood: no mend the game refuses, both mended after.
+            ("need:repair orders-only-what-the-game-takes", set =>
+            {
+                var scene = FullLine(300); var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, c) => c == "need:repair" ? 1 : 0 });
+                for (int t = 0; t < 10 * 20; t++) { bot.Step(); sim.Tick(); }
+                var w = sim.World; int wood = sim.Content.Tables.Items.Find("wood"), sent = 0, refused = 0;
+                sim.Recorder = (_, c) => { if (!(c is RepairBuilding || c is RepairWall)) return; sent++; if (!sim.Check(c).Ok) refused++; };
+                int tower = Enumerable.Range(0, w.Buildings.High).First(i => w.Buildings.IsAlive(i) && sim.State.IsTower(w.Buildings.items[i])), wall = Enumerable.Range(0, w.Walls.High).First(i => w.Walls.IsAlive(i));
+                w.Buildings.items[tower].Hp = w.Buildings.items[tower].MaxHp * 0.2f; w.Walls.items[wall].Hp = w.Walls.items[wall].MaxHp * 0.2f;
+                bool Hurt() => w.Buildings.items[tower].Hp < w.Buildings.items[tower].MaxHp * 0.9f || w.Walls.items[wall].Hp < w.Walls.items[wall].MaxHp * 0.9f;
+                int plank = sim.Content.Tables.Items.Find("plank");
+                for (int t = 0; t < 30 * 20; t++) { foreach (int i in new[] { wood, plank }) w.AddToPile(i, -w.Pile[i]); bot.Step(); sim.Tick(); }
+                bool poorHurt = Hurt(); int poorSent = sent;
+                w.AddToPile(wood, 400); for (int t = 0; t < 60 * 20; t++) { bot.Step(); sim.Tick(); }
+                string got = $"no wood: {poorSent} orders, hurt {poorHurt}; after wood: {sent} orders, {refused} refused, hurt {Hurt()}"; Console.WriteLine("     repair: " + got);
+                return poorHurt && !Hurt() && sent > 0 && refused == 0 ? null : got;
+            }),
         };
     }
 }

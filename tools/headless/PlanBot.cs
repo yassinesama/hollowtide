@@ -1002,23 +1002,27 @@ namespace Hollowtide.Headless
             return waits;
         }
 
-        readonly Dictionary<int, (RebuildAsked asked, Result answer)> rebuildAnswers = new Dictionary<int, (RebuildAsked, Result)>();
-        /// <summary>What the game's answer to a rebuild depends on: the pile, the phase, the hero's place and life, the layout (an outpost's circle), the fire's level.</summary>
-        sealed record RebuildAsked(string Pile, Phase Phase, int Day, Vec2 Hero, string HeroState, int Layout, int Level, bool OnIt);
+        readonly Dictionary<Command, (Asked asked, Result answer)> answers = new Dictionary<Command, (Asked, Result)>();
+        /// <summary>What the game's answer to a rebuild or a mend depends on: the pile, the phase, the hero's place and life, the layout (an outpost's circle), the fire's level, the thing's own life, an enemy on it.</summary>
+        sealed record Asked(string Pile, Phase Phase, int Day, Vec2 Hero, string HeroState, int Layout, int Level, float Hp, float MaxHp, bool OnIt);
         /// <summary>
-        /// The game's answer to a rebuild, before it is ordered (24 Nov, his record of night 8: 4,182 of 5,228 refused orders were the same wrecks ordered
-        /// again every second): a wreck out of reach or short of its price is asked again only when something that answer depends on changed. Any other
-        /// answer is asked each time.
+        /// The game's answer to a rebuild or a mend, before it is ordered (24 Nov, his record of night 8: 4,182 of 5,228 refused orders were the same wrecks
+        /// ordered again every second): a thing out of reach or short of its price is asked again only when something that answer depends on changed. Any
+        /// other answer is asked each time.
         /// </summary>
+        Result AskFirst(Command c, float hp, float maxHp, bool onIt = false)
+        {
+            var now = new Asked(string.Join(",", St.PileByItem.ToArray()), St.Clock.Phase, St.Clock.Day, St.Hero.Pos, St.Hero.State.ToString(), sim.World.LayoutVersion, St.Hearthfire.Level, hp, maxHp, onIt);
+            if (answers.TryGetValue(c, out var had) && had.asked == now) return had.answer;
+            var r = sim.Check(c);
+            if (!r.Ok && ((r.Reason ?? "").StartsWith("too_far") || (r.Reason ?? "").StartsWith("not_enough"))) answers[c] = (now, r); else answers.Remove(c);
+            return r;
+        }
         Result AskRebuild(int id, int slot)
         {
             ref readonly var b = ref sim.World.Buildings.items[slot]; var en = sim.World.Enemies; bool onIt = false;
             for (int e = 0; e < en.High && !onIt; e++) onIt = en.IsAlive(e) && Math.Abs(en.x[e] - b.Pos.x) <= b.Half && Math.Abs(en.y[e] - b.Pos.y) <= b.Half;
-            var now = new RebuildAsked(string.Join(",", St.PileByItem.ToArray()), St.Clock.Phase, St.Clock.Day, St.Hero.Pos, St.Hero.State.ToString(), sim.World.LayoutVersion, St.Hearthfire.Level, onIt);
-            if (rebuildAnswers.TryGetValue(id, out var had) && had.asked == now) return had.answer;
-            var r = sim.Check(new Rebuild(id));
-            if (!r.Ok && ((r.Reason ?? "").StartsWith("too_far") || (r.Reason ?? "").StartsWith("not_enough"))) rebuildAnswers[id] = (now, r); else rebuildAnswers.Remove(id);
-            return r;
+            return AskFirst(new Rebuild(id), b.Hp, b.MaxHp, onIt);
         }
 
         /// <summary>
@@ -1080,26 +1084,27 @@ namespace Hollowtide.Headless
         {
             if (!Knows("repair") || (St.Clock.Phase == Phase.Night && plan.Scorer == null)) return;
             var w = sim.World;
-            var hurt = new List<(float share, Command fix, Vec2 at, float missing)>();
+            var hurt = new List<(float share, Command fix, Vec2 at, float hp, float maxHp)>();
             for (int s = 0; s < w.Buildings.High; s++)
             {
                 if (!w.Buildings.IsAlive(s) || w.Buildings.items[s].Wrecked || w.Buildings.items[s].MaxHp <= 0) continue;
                 // his "We can't mend the fire ... once it takes dmg, it's forever": the fire (the building that takes items, a sink) is never mended
                 if (T.Buildings[w.Buildings.items[s].Kind].Role == BuildingRole.Sink) continue;
                 float share = w.Buildings.items[s].Hp / w.Buildings.items[s].MaxHp;
-                if (share < SenseRules.RepairBelow) hurt.Add((share, new RepairBuilding(w.Buildings.items[s].Id), w.Buildings.items[s].Pos, w.Buildings.items[s].MaxHp - w.Buildings.items[s].Hp));
+                if (share < SenseRules.RepairBelow) hurt.Add((share, new RepairBuilding(w.Buildings.items[s].Id), w.Buildings.items[s].Pos, w.Buildings.items[s].Hp, w.Buildings.items[s].MaxHp));
             }
             for (int s = 0; s < w.Walls.High; s++)
             {
                 if (!w.Walls.IsAlive(s) || w.Walls.items[s].MaxHp <= 0) continue;
                 float share = w.Walls.items[s].Hp / w.Walls.items[s].MaxHp;
-                if (share < SenseRules.RepairBelow) hurt.Add((share, new RepairWall(w.Walls.items[s].Id), (w.Walls.items[s].From + w.Walls.items[s].To) * 0.5f, w.Walls.items[s].MaxHp - w.Walls.items[s].Hp));
+                if (share < SenseRules.RepairBelow) hurt.Add((share, new RepairWall(w.Walls.items[s].Id), (w.Walls.items[s].From + w.Walls.items[s].To) * 0.5f, w.Walls.items[s].Hp, w.Walls.items[s].MaxHp));
             }
             repairWalk = null;
-            foreach (var (share, fix, at, missing) in hurt.OrderBy(h => h.share))
+            foreach (var (share, fix, at, hp, maxHp) in hurt.OrderBy(h => h.share))
             {
-                var r = sim.Apply(fix);
-                if (r.Ok) { Repaired++; if (fix is RepairWall) wallsMended++; Credit.Of("repair").Mended += missing; Did("repair", $"day {St.Clock.Day} {fix} mended from {share:0%}"); return; }
+                var r = AskFirst(fix, hp, maxHp);
+                if (r.Ok) r = sim.Apply(fix);
+                if (r.Ok) { Repaired++; if (fix is RepairWall) wallsMended++; Credit.Of("repair").Mended += maxHp - hp; Did("repair", $"day {St.Clock.Day} {fix} mended from {share:0%}"); return; }
                 if (repairWalk == null && (r.Reason ?? "").StartsWith("too_far")) repairWalk = at;
             }
         }

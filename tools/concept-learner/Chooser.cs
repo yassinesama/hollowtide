@@ -472,6 +472,24 @@ namespace Hollowtide.ConceptLearner
         /// the dawn after it (for the next night).
         /// </summary>
         public readonly Dictionary<int, double> CoverAtNightfall = new Dictionary<int, double>(), CoverNextAtDawn = new Dictionary<int, double>();
+        /// <summary>
+        /// Per night, read as the night starts from the fight session's facts (bffbd24a): the road's wall pieces by material and whether every
+        /// rift's way runs into a standing wall; and for tonight and the night after, what its fire can burn (0: no fire comes) and the
+        /// shares of the road's walls and towers that do not burn. Missing (an older pin): nothing is recorded and the terms pay nothing.
+        /// </summary>
+        public readonly Dictionary<int, (double wood, double plank, double stone, double iron, bool closed)> RoadAtNightfall = new Dictionary<int, (double, double, double, double, bool)>();
+        public readonly Dictionary<int, (double need, double walls, double towers)> FireTonightAtNightfall = new Dictionary<int, (double, double, double)>(), FireNextAtNightfall = new Dictionary<int, (double, double, double)>();
+        void ReadRoadAndFire(int day)
+        {
+            if (Bot == null) return;
+            var f = new Dictionary<string, double>();
+            foreach (var x in Bot.Facts()) if (x.Name.StartsWith("walls:road:", StringComparison.Ordinal) || x.Name.StartsWith("fire:", StringComparison.Ordinal)) f[x.Name] = x.Value;
+            if (!f.ContainsKey("walls:road:closed")) return;
+            double G(string k) => f.TryGetValue(k, out double v) ? v : 0;
+            RoadAtNightfall[day] = (G("walls:road:wood"), G("walls:road:plank"), G("walls:road:stone"), G("walls:road:iron"), G("walls:road:closed") > 0.5);
+            FireTonightAtNightfall[day] = (G("fire:tonight:need"), G("fire:tonight:stone-walls"), G("fire:tonight:stone-towers"));
+            FireNextAtNightfall[day] = (G("fire:next:need"), G("fire:next:stone-walls"), G("fire:next:stone-towers"));
+        }
         double Cover(string when)
         {
             if (Bot == null) return -1;
@@ -574,6 +592,7 @@ namespace Hollowtide.ConceptLearner
                 BuiltPriceAtNightfall[day] = BuiltPrice(sim, false);
                 NewPriceAtNightfall[day] = NewPrice(sim);
                 CoverAtNightfall[day] = Cover("tonight");   // how far tonight's need of damage is covered as the night starts
+                ReadRoadAndFire(day);
             }
             nightSeen = day;
             Fight.TryGetValue(day, out var f);

@@ -1,5 +1,5 @@
 {
- "version": "2026-11-24 night l: as k; the price of a building is charged once, the first night it stands, not again every night (the map's own buildings stay out, its own tower too now)",
+ "version": "2026-11-24 night m: as l; stone: the walls on the road pay by the share of their material when the road is closed (up to 40 a night), and on a night of fire and the day before it the share of the road's walls and towers that do not burn pays times tonight's coverage (up to 60 and 40)",
  "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
@@ -479,6 +479,71 @@
    ],
    "inDrill": false,
    "note": "Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more."
+  },
+  {
+   "key": "walls-on-the-road",
+   "name": "the walls on the road",
+   "plain": "Earns up to {most} points a night for what the walls across the monsters' way are made of.",
+   "what": "When every monster road runs into a standing wall, the wall pieces on the road are looked at by material. All stone or iron pays in full, wood mended with planks pays half, plain wood a quarter. It goes by share, never by count: more pieces earn nothing, better material does.",
+   "points": "{most} times the share of the road's wall pieces in stone or iron, plus {plankCounts} of the share in planks, plus {woodCounts} of the share in wood",
+   "numbers": {
+    "plankCounts": 0.5,
+    "woodCounts": 0.25
+   },
+   "most": 40,
+   "sign": "earns",
+   "when": "every night held, when the road is closed by walls",
+   "inputs": [
+    "walls:road:stone",
+    "walls:road:closed"
+   ],
+   "choices": [
+    "need:walls",
+    "need:upgrade"
+   ],
+   "note": "Read from the fight session's facts as the night starts (walls:road:wood, plank, stone, iron, closed). Paid in the hero drill too: its walls are built. A piece lost still costs as before (the term wall pieces lost)."
+  },
+  {
+   "key": "stone-against-fire-tonight",
+   "name": "stone against tonight's fire",
+   "plain": "Earns up to {most} points on a night with fire breathing monsters for the walls and towers on the road that do not burn.",
+   "what": "Fire burns wood. On a night whose monsters breathe fire, the share of the road's walls that do not burn and the share of its towers that do not burn are averaged, and that pays like coverage. It is multiplied by how far tonight's damage need is covered, so one stone tower standing alone does not count as a base in stone.",
+   "points": "{most} times the mean of the two stone shares, times tonight's coverage (at most 1)",
+   "numbers": {},
+   "most": 60,
+   "sign": "earns",
+   "when": "every night played on which fire breathing monsters come",
+   "inputs": [
+    "fire:tonight:stone-walls",
+    "fire:tonight:stone-towers"
+   ],
+   "choices": [
+    "need:walls",
+    "need:upgrade"
+   ],
+   "note": "Read from the fight session's facts as the night starts (fire:tonight:need above zero means fire comes). Nothing on a night without fire.",
+   "inDrill": false
+  },
+  {
+   "key": "stone-against-fire-next",
+   "name": "stone ready for the next night's fire",
+   "plain": "Earns up to {most} points on the day before a night of fire for walls and towers already in stone.",
+   "what": "The same as stone against tonight's fire, one day early: as a night starts, the shares of the road's walls and towers that will not burn in the night after are averaged and paid, times tonight's coverage. So the move to stone begins the day before the fire, not during it.",
+   "points": "{most} times the mean of the two stone shares for the night after, times tonight's coverage (at most 1)",
+   "numbers": {},
+   "most": 40,
+   "sign": "earns",
+   "when": "every night held, when fire breathing monsters come the night after",
+   "inputs": [
+    "fire:next:stone-walls",
+    "fire:next:stone-towers"
+   ],
+   "choices": [
+    "need:walls",
+    "need:upgrade"
+   ],
+   "note": "Read from the fight session's facts as the night starts (fire:next:need above zero).",
+   "inDrill": false
   },
   {
    "key": "short-night",

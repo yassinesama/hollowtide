@@ -1,3 +1,8 @@
+## 2026-11-24
+
+**Shipped**
+- Planks no longer count as tower food, and fallen walls go back up (688d3cdf with the bots session's 44fb8b59, and 157f6677 of the day before, session feed-the-towers-fight): a tower counts as cover only for the shots it holds plus what its line brings that it can shoot, so four volley towers on a plank belt count 0.31 instead of 3.77; a tower is put on a line only if the line has wood to spare for it; spots:damage reads 0 once every tower kind was refused for want of a place (it was offered 165 s on end for nothing); tonight's gap closes at zero while the pile can pay. Guard: nights 1 to 3 held 4 of 4, fire untouched; round 50 reward 1052 to 1187 up to 1363 to 1369 but more wall pieces lost (0, 0, 2 to 1, 0, 4 a night); round 72 reward about 1486 up to about 1619, no wall piece lost. One night 4 game (seed 1) lost before and held after. Next: the coverage by windows of the wave (night 4 needs 94 damage a second, not 64), then what a line must carry for a tower that shoots only at night. Notes: each half alone weakened the bot, because the sawmill's false 60 a minute hid that the line was full; the 4th camp is asked late (day 2), not capped.
+
 ## 2026-11-23
 
 **Shipped**

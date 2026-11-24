@@ -5,6 +5,7 @@
 # night (a new curve), up to stayOnNight of stages.json. One run at a time, each chunk under the build lock like every other.
 # Usage: bash tools/concept-learner/nights.sh <night> <weights file to start from> [stage, default 3]
 #   out/pin-hold (a file holding a commit id) keeps the loop on that commit: no new pin until the file is removed.
+#   out/wide-seeds (a file holding a seed list, for example 1,3,5,8): the wide test played beside the test seeds at each point.
 #   out/stage-now (a file holding a stage name) changes the stage at the next run; out/stop-nights ends the loop after the running run.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
@@ -29,7 +30,7 @@ while [ ! -f "$here/out/stop-nights" ]; do
     bash "$here/pinned.sh" "wd-$name" widen --state "$name-carry" --file "$(basename "$wf")" 2>&1 | grep -E "^widen|rror|xception"
   done
   echo "$(date +%H:%M:%S) nights: night $night, stage $stage, newest commit $head, from $from (curve kept: $keep, start point skipped: $skip)"
-  FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$skip" COMMIT="${hold:-HEAD}" bash "$here/proof.sh" "$name" "$night" 5
+  FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$skip" COMMIT="${hold:-HEAD}" WIDE="$(cat "$here/out/wide-seeds" 2>/dev/null)" bash "$here/proof.sh" "$name" "$night" 5
   [ -f "$here/out/proof-$name.json" ] || { echo "nights: the run left no weights: stopped"; exit 1; }
   last="$head"; from="$here/out/proof-$name.json"
   if python3 - "$here/proofs/$file.json" "$night" <<'PY'

@@ -55,6 +55,7 @@ namespace Hollowtide.ConceptLearner
                 case "bench-eco": return Bench.Eco(content, a);
                 case "rules": return Rules.Run(content, a);
                 case "proof-point": return Proof.Point(content, a);
+                case "seed-classes": return Proof.SeedClasses(content, a);
                 case "bench-hero": return Bench.Hero(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);

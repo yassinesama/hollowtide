@@ -20,6 +20,26 @@ namespace Hollowtide.ConceptLearner
     /// </summary>
     public static class Proof
     {
+        /// <summary>
+        /// seed-classes --seeds 1-40 --nights N --state S: which seeds give the SAME game (by the game's hash), the towers alone and the full
+        /// game, with the weights that are played. To pick a test set of seeds that are really different games.
+        /// </summary>
+        public static int SeedClasses(string content, Dictionary<string, string> a)
+        {
+            int night = int.Parse(a.GetValueOrDefault("nights", "6")); var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-40"));
+            var basePlan = Games.BasePlan(); var mine = new Policy(Learn.State.Load(basePlan).Played).Into(basePlan);
+            foreach (var kd in Games.Kinds.Where(k => !k.Drill))
+            {
+                var g = new Tournament.GameResult[seeds.Count];
+                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, mine, seeds[i], night, new Recorder { Light = true }, kd.Hero, false));
+                var classes = Enumerable.Range(0, seeds.Count).GroupBy(i => g[i].SimHash).OrderBy(gr => seeds[gr.First()]).ToList();
+                Console.WriteLine($"seed classes, {kd.Name}, {night} nights: {classes.Count} different games among {seeds.Count} seeds");
+                foreach (var c in classes) Console.WriteLine($"  seeds {string.Join(",", c.Select(i => seeds[i]))}: falls on {(g[c.First()].LostNight > 0 ? g[c.First()].LostNight.ToString() : "none")}, {g[c.First()].Ticks} ticks, hash {g[c.First()].SimHash:x16}");
+                Console.WriteLine($"  one seed per different game: {string.Join(",", classes.Select(c => seeds[c.First()]))}");
+            }
+            return 0;
+        }
+
         public static int Point(string content, Dictionary<string, string> a)
         {
             int night = int.Parse(a.GetValueOrDefault("night", "1"));
@@ -63,6 +83,10 @@ namespace Hollowtide.ConceptLearner
                 var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
                 var g = new Tournament.GameResult[seeds.Count];
                 Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, mine, seeds[i], night, recs[i], kd.Hero, kd.Drill));
+                // how many of the test games are really different games (24 Nov, found by the hero session: seeds 1 to 12 gave only 5
+                // different games, so "4 of 4" could be 2 games counted twice): by the game's own hash
+                if (point["distinctGames"] == null) point["distinctGames"] = new JObject();
+                point["distinctGames"][kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = g.Select(x => x.SimHash).Distinct().Count();
                 var termSum = new Dictionary<string, double>();
                 double score = Enumerable.Range(0, seeds.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i], termSum) : Games.Reward(g[i], recs[i], termSum));
                 // the score term by term (reward.json's keys; costs as minus), a mean over the test games: where a kind of game's points come from
@@ -156,6 +180,25 @@ namespace Hollowtide.ConceptLearner
                 }
             }
             point["score"] = Math.Round(total, 1);
+            // the wide test (24 Nov, design): beside the 4 test seeds, a set of seeds chosen to give different games (--wide, from
+            // seed-classes), the towers alone and the full game on the real wave; from round 100 design judges the pass on it
+            if (a.TryGetValue("wide", out string wideArg) && wideArg != "")
+            {
+                var ws = Games.Seeds(wideArg); var wide = new JObject { ["seeds"] = wideArg };
+                foreach (var kd in Games.Kinds.Where(k => !k.Drill))
+                {
+                    var wr = ws.Select(_ => new Recorder { Light = true }).ToArray(); var wg = new Tournament.GameResult[ws.Count];
+                    Parallel.For(0, ws.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => wg[i] = Games.Play(content, mine, ws[i], night, wr[i], kd.Hero, false));
+                    string key = kd.Name == "base alone" ? "base" : "together";
+                    wide[key] = new JObject
+                    {
+                        ["distinct"] = wg.Select(x => x.SimHash).Distinct().Count(), ["of"] = wg.Length,
+                        ["falls"] = new JArray(wg.Select(x => x.LostNight > 0 ? x.LostNight : 99)),
+                        ["heldByNight"] = new JArray(Enumerable.Range(1, night).Select(nn => wg.Count(x => x.LostNight == 0 ? x.LastNight >= nn : x.LostNight > nn))),
+                    };
+                }
+                point["wide"] = wide;
+            }
             // the centre of the bell curve on the same test games (23 Nov, from a Codex review of the method): everything above plays the
             // best so far, one copy picked on three training seeds; the centre is the average the training really moves, never measured before
             {
@@ -235,6 +278,8 @@ namespace Hollowtide.ConceptLearner
                 Console.WriteLine(c["held"] == null ? $"brief: best and centre: {c["same"]}"
                     : $"brief: {a1} against {a2}, same test games: score {point["score"]} against {c["score"]} (base {point["base"]} / {c["base"]}, hero {point["hero"]} / {c["hero"]}, together {point["together"]} / {c["together"]}); {a2} holds: base {H(c["held"]["base"])}; hero {H(c["held"]["hero"])}; together {H(c["held"]["together"])}; to his bar {string.Join(",", c["toBar"])}; camp first {c["campFirst"]} of {seeds.Count}, first camp at second {string.Join(", ", c["secondsToFirstCamp"])}");
             }
+            Console.WriteLine($"brief: different games among the {seeds.Count} test seeds (by the game's hash): towers alone {point["distinctGames"]?["base"]}, full game {point["distinctGames"]?["together"]}, hero drill {point["distinctGames"]?["hero"]}"
+                + (point["wide"] is JObject wd ? $" | wide test, seeds {wd["seeds"]}: full game {wd["together"]["distinct"]} different games of {wd["together"]["of"]}, night {night} held in {((JArray)wd["together"]["heldByNight"]).Last} (each night: {string.Join(", ", (JArray)wd["together"]["heldByNight"])}); towers alone {wd["base"]["distinct"]} different of {wd["base"]["of"]}, night {night} held in {((JArray)wd["base"]["heldByNight"]).Last} (each night: {string.Join(", ", (JArray)wd["base"]["heldByNight"])})" : ""));
             foreach (var k in new[] { "base", "hero", "together" })
                 Console.WriteLine($"terms {k} ({point[k]}): " + string.Join(", ", ((JObject)point["terms"][k]).Properties().Select(x => $"{x.Name} {x.Value}")));
             Console.WriteLine($"proof point: round {st.Generation}, {st.Games} games, {st.Seconds:0} s trained: score {point["score"]} (base {point["base"]}, hero {point["hero"]}, together {point["together"]}); to his bar {string.Join(",", bar)}; towers {point["towers"]}, camps {point["camps"]}, wood left {point["woodLeft"]}; hero drill: fire damage {point["heroFireDamage"]}, life lost {point["heroLifeLost"]}, sword {point["heroSwordSeconds"]} s, at the wall {point["heroWallSeconds"]} s; saturated at {(saturated < 0 ? "not yet" : saturated.ToString())}");

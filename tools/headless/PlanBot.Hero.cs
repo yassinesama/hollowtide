@@ -138,7 +138,8 @@ namespace Hollowtide.Headless
             PickWeaponFacts();
             var fire = St.Hearthfire.Pos; var h = St.Hero;
             bool past = PastTheWall() != null;
-            bool Available(string n) => n switch
+            bool Available(string n) => Acts(n) && (!WalkPlaces.Contains(n.Substring(5)) || CanWalkTo(PlaceOf(n.Substring(5))));
+            bool Acts(string n) => n switch
             {
                 "hero:guard" => past,
                 "hero:wall" => WallSpot() != null,
@@ -298,10 +299,11 @@ namespace Hollowtide.Headless
             float d1 = Cross(c, d, a), d2 = Cross(c, d, b), d3 = Cross(a, b, c), d4 = Cross(a, b, d);
             return ((d1 > 0) != (d2 > 0)) && ((d3 > 0) != (d4 > 0));
         }
-        public (int sword, int bow, float dpsSword, float dpsBow, float taken) HeroAt(string place) => place switch
-        {
-            "stand" => AtPlace(StackSpot()), "wall" => AtPlace(WallSpot()), "forward" => AtPlace(ForwardSpot()), "guard" => AtPlace(GuardSpot()), "back" => AtPlace(BackSpot()), _ => (0, 0, 0, 0, 0),
-        };
+        public (int sword, int bow, float dpsSword, float dpsBow, float taken) HeroAt(string place) => AtPlace(measured[place] = PlaceOf(place));
+        /// <summary>The places as last worked out for the facts (MeasurePlaces), read by the reach facts right after it.</summary>
+        readonly Dictionary<string, Vec2?> measured = new Dictionary<string, Vec2?>();
+        /// <summary>Where one of his places is now, or null.</summary>
+        Vec2? PlaceOf(string place) => place switch { "stand" => StackSpot(), "wall" => WallSpot(), "forward" => ForwardSpot(), "guard" => GuardSpot(), "back" => BackSpot(), _ => null };
 
         /// <summary>The weapon facts (no decision): monsters in each reach and the damage a second each weapon would deal where they stand.</summary>
         void PickWeaponFacts()

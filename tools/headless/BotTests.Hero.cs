@@ -45,6 +45,20 @@ namespace Hollowtide.Headless
             return sim.State.Hero.Hp;
         }
 
+        /// <summary>Night 1, the fire closed all round by a palisade 14 m out, with one gate on the road or none.</summary>
+        static Sim ClosedBase(ContentSet set, bool gate)
+        {
+            var scene = OpenLine(50); scene.Walls.Clear(); scene.Buildings.Clear(); scene.Belts.Clear(); scene.Trees.Clear(); scene.Night1.Add(("runner", 1));
+            for (int i = -14; i < 14; i += 2)
+            {
+                scene.Walls.Add((new Vec2(i, -14), new Vec2(i + 2, -14), gate && i == 2 ? "gate" : "palisade")); scene.Walls.Add((new Vec2(i, 14), new Vec2(i + 2, 14), "palisade"));
+                scene.Walls.Add((new Vec2(-14, i), new Vec2(-14, i + 2), "palisade")); scene.Walls.Add((new Vec2(14, i), new Vec2(14, i + 2), "palisade"));
+            }
+            var sim = scene.Make(set);
+            for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            return sim;
+        }
+
         static readonly (string Name, Func<ContentSet, string?> Run)[] HeroTests =
         {
             // His "maybe an hp missing as a feature" (24 Nov): the brain reads the share of life he misses and the seconds the fire needs.
@@ -205,6 +219,53 @@ namespace Hollowtide.Headless
                     if (swaps > 1 || held < 0.85f * n) return $"{want} scored higher: {swaps} swaps in 10 s, in hand {held * 100 / n} percent of the time";
                 }
                 return null;
+            }),
+            // Design's gate rule (24 Nov): a place he cannot walk to reads 0 and is not offered. The base closed all round by a palisade: the forward
+            // place is out of reach; one gate in the same wall, and it is in reach.
+            ("hero reach-of-his-places", set =>
+            {
+                foreach (bool gate in new[] { false, true })
+                {
+                    int asked = 0; var sim = ClosedBase(set, gate);
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:forward") asked++; return 0; } });
+                    sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), new Vec2(2, -26));
+                    for (int t = 0; t < 40; t++) { bot.Step(); sim.Tick(); }
+                    string what = gate ? "with a gate" : "closed";
+                    float fwd = FactOf(bot, "hero:at:forward:reach"), stand = FactOf(bot, "hero:at:stand:reach");
+                    if (stand != 1) return $"{what}: the stand inside reads {stand}";
+                    if (fwd != (gate ? 1 : 0)) return $"{what}: the forward place reads {fwd}";
+                    if (gate != asked > 0) return $"{what}: forward asked {asked} times";
+                }
+                return null;
+            }),
+            // The same for the places of landings 2 and 3: closed in, he is not offered a giant's back outside; closed out, not the fire's warmth.
+            ("hero reach-of-heal-and-behind", set =>
+            {
+                foreach (bool gate in new[] { false, true })
+                {
+                    int behind = 0, heal = 0; var sim = ClosedBase(set, gate); ShieldKind(sim, out int kind);
+                    sim.World.SpawnEnemy(kind, new Vec2(2, -30)); Put(sim, new Vec2(2, -9));
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:behind") behind++; return 0; } });
+                    for (int t = 0; t < 20; t++) { bot.Step(); sim.Tick(); }
+                    if (gate != behind > 0) return $"{(gate ? "with a gate" : "closed in")}: behind asked {behind} times";
+                    var sim2 = ClosedBase(set, gate); Hurt(sim2, 0.4f);
+                    sim2.World.Units.TryResolve(sim2.State.Hero.Id, out int u); sim2.World.Units.x[u] = 2; sim2.World.Units.y[u] = -24; sim2.Tick(); sim2.State.Refresh();
+                    var bot2 = new PlanBot(sim2, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:heal") heal++; return 0; } });
+                    for (int t = 0; t < 20; t++) { bot2.Step(); sim2.Tick(); }
+                    if (gate != heal > 0) return $"{(gate ? "with a gate" : "closed out")}: heal asked {heal} times, he is at ({sim2.State.Hero.Pos.x:0},{sim2.State.Hero.Pos.y:0})";
+                }
+                return null;
+            }),
+            // The drill's fault (24 Nov, 1214 to 1010): a monster at the fire puts the guard place inside the fire's own footprint: he stands against
+            // it, so the place is in reach and offered.
+            ("hero reach-guard-at-the-fire", set =>
+            {
+                int asked = 0; var sim = ClosedBase(set, true); Put(sim, new Vec2(6, -9));
+                sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("runner"), new Vec2(3.6f, 0));
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:guard") asked++; return 0; } });
+                bot.Step(); float reach = FactOf(bot, "hero:at:guard:reach");
+                for (int t = 0; t < 20; t++) { bot.Step(); sim.Tick(); }
+                return reach == 1 && asked > 0 ? null : $"the guard place reads {reach}, asked {asked} times";
             }),
         };
     }

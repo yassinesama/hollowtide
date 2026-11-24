@@ -14,7 +14,32 @@ namespace Hollowtide.Headless
     public sealed partial class PlanBot
     {
         /// <summary>The heal need can act: life is missing and the fire heals.</summary>
-        bool CanHeal() => St.Hero.Hp > 0 && St.Hero.MaxHp - St.Hero.Hp > 0.5f && sim.Content.HeroHealPerSecond > 0 && sim.Content.HealRadius > 0;
+        bool CanHeal() => St.Hero.Hp > 0 && St.Hero.MaxHp - St.Hero.Hp > 0.5f && sim.Content.HeroHealPerSecond > 0 && (Warm(St.Hero.Pos) || HealSpot() != null);
+        bool Warm(Vec2 p) => Vec2.Dist(p, St.Hearthfire.Pos) <= sim.Content.HealRadius && sim.World.Joined(St.Hearthfire.Pos, p);
+
+        /// <summary>He can walk there now: the rules' own answer to a walk order (round walls, water and cliffs, gates open), to a metre and a half, on the same side of every wall.</summary>
+        bool CanWalkTo(Vec2? place)
+        {
+            if (place is not Vec2 p || St.Hero.Hp <= 0) return false;
+            var end = sim.World.ClosestReachable(St.Hero.Pos, p);
+            return ShortOf(end, p) <= 1.5f && !SenseRules.WallsStanding(sim).Any(w => Crosses(end, p, w.Item1, w.Item2));
+        }
+        /// <summary>How far short of a place a walk ends: to the place, or to the building that stands on it (he stands against it, as at the fire he guards).</summary>
+        float ShortOf(Vec2 end, Vec2 place)
+        {
+            var b = sim.World.Buildings;
+            for (int s = 0; s < b.High; s++)
+            {
+                if (!b.IsAlive(s) || b.items[s].Wrecked) continue;
+                var at = b.items[s].Pos; float half = T.Buildings[b.items[s].Kind].Size * GameContent.TileSize * 0.5f;
+                if (Math.Abs(place.x - at.x) > half || Math.Abs(place.y - at.y) > half) continue;
+                float dx = Math.Max(0, Math.Abs(end.x - at.x) - half), dy = Math.Max(0, Math.Abs(end.y - at.y) - half);
+                return (float)Math.Sqrt(dx * dx + dy * dy);
+            }
+            return Vec2.Dist(end, place);
+        }
+        /// <summary>The first of these places, best first, he can walk to; a few are tried.</summary>
+        Vec2? FirstReached(IEnumerable<Vec2> best) => best.Take(6).Select(p => (Vec2?)p).FirstOrDefault(p => CanWalkTo(p));
 
         /// <summary>hero:heal: to the calmest place of the fire's warmth, by the way least in monsters' reach; he stays when he is already well placed.</summary>
         void HealMove()
@@ -30,19 +55,16 @@ namespace Hollowtide.Headless
         Vec2? HealSpot()
         {
             var fire = St.Hearthfire.Pos; var hero = St.Hero.Pos; float r = sim.Content.HealRadius;
-            bool Warm(Vec2 p) => Vec2.Dist(p, fire) <= r && sim.World.Joined(fire, p);
             if (Warm(hero) && InReachOf(hero) <= 0) return null;
-            Vec2? best = null; float bd = float.MaxValue, bl = float.MaxValue;
+            var spots = new List<Vec2>();
             foreach (float share in new[] { 0.85f, 0.6f })
                 for (int a = 0; a < 16; a++)
                 {
                     var p = fire + new Vec2((float)Math.Cos(a * Math.PI / 8), (float)Math.Sin(a * Math.PI / 8)) * (r * share);
                     if (!Warm(p)) continue;
-                    float d = InReachOf(p), l = Vec2.Dist(p, hero);
-                    if (d > bd || (d == bd && l >= bl) || !sim.Check(new HeroMove(p)).Ok) continue;
-                    best = p; bd = d; bl = l;
+                    spots.Add(p);
                 }
-            return best;
+            return FirstReached(spots.OrderBy(InReachOf).ThenBy(p => Vec2.Dist(p, hero)));
         }
 
         /// <summary>The biggest live monster in three bow lengths that lets more through from behind than in front (its row's shield, still up), or -1.</summary>
@@ -62,16 +84,15 @@ namespace Hollowtide.Headless
         {
             int s = WeakBack(); if (s < 0) return null;
             var e = sim.World.Enemies; var at = new Vec2(e.x[s], e.y[s]); var back = new Vec2(-e.headX[s], -e.headY[s]);
-            float reach = sim.Content.Hero.BowRange - 1.5f, bl = float.MaxValue; Vec2? best = null;
+            float reach = sim.Content.Hero.BowRange - 1.5f; var spots = new List<Vec2>();
             for (float d = ReachOf(T.Enemies[e.kind[s]]) + 2; d <= reach; d += 1)
                 for (int a = -2; a <= 2; a++)
                 {
                     float c = (float)Math.Cos(a * Math.PI / 6), n = (float)Math.Sin(a * Math.PI / 6);
-                    var p = at + new Vec2(back.x * c - back.y * n, back.x * n + back.y * c) * d; float l = Vec2.Dist(p, St.Hero.Pos);
-                    if (l >= bl || InReachOf(p) > 0 || !sim.Check(new HeroMove(p)).Ok) continue;
-                    best = p; bl = l;
+                    var p = at + new Vec2(back.x * c - back.y * n, back.x * n + back.y * c) * d;
+                    if (InReachOf(p) <= 0) spots.Add(p);
                 }
-            return best;
+            return FirstReached(spots.OrderBy(p => Vec2.Dist(p, St.Hero.Pos)));
         }
 
         /// <summary>hero:behind: to that place by the way least in reach; he stays while he is well placed (its back to him, in the bow's reach, out of every blow).</summary>

@@ -19,7 +19,10 @@ namespace Hollowtide.Headless
             names.Add(("hero:heal:seconds", "seconds at the fire to be whole again, by the fire's row (0: whole, 99: the fire heals nothing)"));
             names.Add(("hero:big:lets", "the share of a hit of the weapon in hand the biggest monster in the bow's reach lets through from where he stands (1: none near)"));
             names.Add(("hero:big:lets-behind", "the same from behind it"));
+            foreach (var pl in WalkPlaces) names.Add(($"hero:at:{pl}:reach", $"from dusk to dawn, 1 when he can walk to {pl} now, gates open to him, 0 when he cannot or there is no such place; by day 1, not worked out"));
         }
+
+        static readonly string[] WalkPlaces = { "stand", "wall", "guard", "back", "forward" };
 
         void MeasureHeroLife(List<(string, string, float)> facts)
         {
@@ -30,6 +33,7 @@ namespace Hollowtide.Headless
             int big = BiggestNear(h.Pos, sim.Content.Hero.BowRange);
             facts.Add(("hero:big:lets", "", big < 0 ? 1 : LetsThrough(big, h.Pos)));
             facts.Add(("hero:big:lets-behind", "", big < 0 ? 1 : LetsThrough(big, BehindOf(big, 1))));
+            foreach (var pl in WalkPlaces) facts.Add(($"hero:at:{pl}:reach", "", St.Clock.Phase == Phase.Day || (measured.TryGetValue(pl, out var at) && CanWalkTo(at)) ? 1 : 0));
         }
 
         /// <summary>The slot of the live monster with the most life of its own within r of p, or -1.</summary>

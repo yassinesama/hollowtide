@@ -95,6 +95,7 @@ namespace Hollowtide.Headless
             names.Add(("fire:road:towers", "towers on the road whose row has a step that does not burn"));
             names.Add(("fire:road:stone-towers", "of those, the ones that have taken it"));
             names.Add(("walls:road:closed", "1 when every live rift's way runs into a standing wall"));
+            names.Add(("walls:gate-missing", "wall lines across the monsters' road with no gate (the hero cannot cross them)"));
             names.Add(("upgrade:adds", "the damage a second the next step of a standing tower adds tonight, paid from what tonight's towers and the fire's next level leave (0: none)"));
             AimNames(T, names);
         }
@@ -240,6 +241,8 @@ namespace Hollowtide.Headless
             facts.Add(("walls:road:wood", "", roadNow.pieces[Materials.Wood] - roadNow.planks)); facts.Add(("walls:road:plank", "", roadNow.planks)); facts.Add(("walls:road:stone", "", roadNow.pieces[Materials.Stone])); facts.Add(("walls:road:iron", "", roadNow.pieces[Materials.Iron]));
             facts.Add(("fire:road:towers", "", roadNow.towers)); facts.Add(("fire:road:stone-towers", "", roadNow.stoneTowers));
             facts.Add(("walls:road:closed", "", roadNow.closed ? 1 : 0));
+            if (coverTick == sim.TickCount || gatesMissing < 0) gatesMissing = GatelessLines().Count;
+            facts.Add(("walls:gate-missing", "", gatesMissing));
             if (coverTick == sim.TickCount || stepsAdd < 0) stepsAdd = NextStepAdds();   // with the cover, every 2 s
             facts.Add(("upgrade:adds", "", stepsAdd));
             MeasureAim(facts);
@@ -264,6 +267,6 @@ namespace Hollowtide.Headless
             facts.Add(("need:upgrade", "", laddered == 0 ? 1f : top / (float)laddered));
         }
 
-        Coverage? coverNow, coverNext; int coverTick = -1; float stepsAdd = -1;
+        Coverage? coverNow, coverNext; int coverTick = -1; float stepsAdd = -1; int gatesMissing = -1;
     }
 }

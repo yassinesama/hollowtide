@@ -1000,6 +1000,23 @@ namespace Hollowtide.Headless
                 string got = $"the dead line gives {dead.given}: {dead.built} towers ordered in the night"; Console.WriteLine("     " + got);
                 return dead.built == 0 ? null : got;
             }),
+            // His "maybe make the creation of the gate automatic" (the hero stuck at a closed wall): a line of plain pieces closes the road and nobody laid a
+            // gate. With no planks the fact says one is missing; as soon as the pile pays, it has one, and the fact reads 0.
+            ("gate every-closed-line-has-one", set =>
+            {
+                (int gates, float missing, string log) Of(int planks)
+                {
+                    var scene = FullLine(100); scene.Pile["plank"] = planks; scene.Walls.Clear(); scene.Walls.Add((new Vec2(-2, -16), new Vec2(6, -16), "palisade"));
+                    var sim = scene.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 }); var T = sim.Content.Tables;
+                    for (int t = 0; t < 30 * 20; t++) { bot.Step(); sim.Tick(); }
+                    int n = 0; for (int s = 0; s < sim.World.Walls.High; s++) if (sim.World.Walls.IsAlive(s) && T.Walls[sim.World.Walls.items[s].Kind].FixedLength > 0) n++;
+                    return (n, bot.Facts().First(f => f.Name == "walls:gate-missing").Value, string.Join(" | ", bot.Log.Where(l => l.StartsWith("[gate]")).Concat(bot.Skipped.Where(l => l.Contains("gate:")).TakeLast(1))));
+                }
+                var poor = Of(0); var rich = Of(20);
+                string got = $"no planks: {poor.gates} gates, missing {poor.missing} ({poor.log}); planks: {rich.gates} gates, missing {rich.missing} ({rich.log})";
+                Console.WriteLine("     " + got);
+                return poor.gates == 0 && poor.missing == 1 && rich.gates > 0 && rich.missing == 0 ? null : got;
+            }),
         };
     }
 }

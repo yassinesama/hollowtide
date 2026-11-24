@@ -1035,6 +1035,7 @@ namespace Hollowtide.Headless
             Run("repair", Repair);
             Run("rebuild", RestoreWalls);   // after Repair, which clears repairWalk: a ruin out of reach sets it
             var w = sim.World;
+            if (plan.Scorer != null) GateLines();
             for (int i = pendingGates.Count - 1; i >= 0; i--)
             {
                 int best = -1; float bd = 1.6f;

@@ -44,7 +44,15 @@ if [ -n "${MASKS:-}" ] && [ -f "$here/$MASKS" ]; then
 fi
 common="--state $state --content $content --camp-cap ${CAMP_CAP:-0} --nights $night --hidden ${HIDDEN:-12}${MASKS:+ --masks $MASKS} --pop ${POP:-48} --draw ${DRAW:-0} --file $file --fresh $fresh${STAGE:+ --stage $STAGE} --race ${RACE:-yes}${FLOOR:+ --floor $FLOOR}${FLOOR_FROM:+ --floor-from $FLOOR_FROM}${MOVE:+ --move $MOVE}"
 point() { make -C "$root" concept-learner-chunk ARGS="proof-point --name $name --night $night $common --code $code --content-commit $ccommit${SEEDS:+ --seeds $SEEDS}${WIDE:+ --wide $WIDE}" 2>&1 | grep -E "brief:|proof point|nights:|terms |rror|xception"; }
-round=0; [ "${SKIP_START:-no}" = "yes" ] || point
+# a shapes run commits its curve after EVERY point, the start point too, with the brains index (24 Nov: an untracked curve in
+# proofs/ refused another session's push). By explicit path; a commit that does not go through is said, never forced.
+keep_curve() {
+  [ "${BRAINS:-no}" = yes ] || return 0
+  ( cd "$root" && until [ ! -f .git/index.lock ]; do sleep 3; done
+    git add "tools/concept-learner/proofs/$file.json" tools/concept-learner/proofs/brains.csv 2>/dev/null
+    git commit -q -m "concept learner: the curve of $name after a point" -- "tools/concept-learner/proofs/$file.json" tools/concept-learner/proofs/brains.csv > "$here/out/curve-commit.log" 2>&1 || echo "the curve of $name was not committed: see out/curve-commit.log" )
+}
+round=0; [ "${SKIP_START:-no}" = "yes" ] || { point; keep_curve; }
 for target in ${POINTS:-5 10 20 40 80 120 160 200 240 280 320}; do
   [ "$target" -gt "$last" ] && break
   while [ "$round" -lt "$target" ]; do
@@ -57,14 +65,8 @@ for target in ${POINTS:-5 10 20 40 80 120 160 200 240 280 320}; do
   done
   point
   [ "${BRAINS:-no}" = yes ] && python3 "$here/brains.py" index "$night"
+  keep_curve
   # stopped by the saturation rule (the test score gains under 2 percent of its range over the next two points) unless FULL=yes
   if [ "${FULL:-no}" != "yes" ] && python3 -c "import json,sys; sys.exit(0 if json.load(open('$here/proofs/$file.json')).get('saturatedAt') is not None else 1)" 2>/dev/null; then echo "saturated: stopping at round $round"; break; fi
 done
-# a shapes run commits its curve at each block's end, with the brains index (24 Nov: an untracked curve in proofs/ refused another
-# session's push). By explicit path; a commit that does not go through is said, never forced.
-if [ "${BRAINS:-no}" = yes ]; then
-  ( cd "$root" && until [ ! -f .git/index.lock ]; do sleep 3; done
-    git add "tools/concept-learner/proofs/$file.json" tools/concept-learner/proofs/brains.csv 2>/dev/null
-    git commit -q -m "concept learner: the curve of $name after a block" -- "tools/concept-learner/proofs/$file.json" tools/concept-learner/proofs/brains.csv > "$here/out/curve-commit.log" 2>&1 || echo "the curve of $name was not committed: see out/curve-commit.log" )
-fi
 echo "curve: $here/proofs/$file.json"

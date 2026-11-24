@@ -81,6 +81,7 @@ SINGLES = {
     "line:full:mean": ("towers", "Average line: share of towers full", "The share of towers full of shots, averaged over all belts to towers.||One belt with all full and one with none read 0.5."),
     "line:stuck:worst": ("towers", "Worst line: share of makers blocked", "On the belt that does worst: the share of camps standing idle because the belt is full.||1 idle camp out of 2 reads 0.5."),
     "line:stuck:mean": ("towers", "Average line: share of makers blocked", "The share of camps idle because the belt is full, averaged over all belts to towers.||One belt with 1 idle camp of 2 and one with none idle read 0.25."),
+    "built:red": ("towers", "Buildings showing the red light", "How many buildings the bot added show the red light now.||2 of its 8 buildings show red: 2. None: 0."),
     "mill:dry": ("towers", "Seconds the sawmill had no wood", "How many seconds the worst sawmill has stood without wood.||30 seconds without wood reads 30. All getting wood, or no sawmill: 0."),
     # last night
     "night:empty:worst": ("lastnight", "Longest a tower stood empty", "The longest time one tower had nothing to shoot, this night or the last.||40 seconds empty reads 40."),

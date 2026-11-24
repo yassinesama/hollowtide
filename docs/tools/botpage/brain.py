@@ -91,6 +91,7 @@ def cover_words(night, rest):
         "gap-hero": ("missing, once the hero helps", f"What is still missing for {night} when the hero fights too.||30 missing and the hero does 10: 20."),
         "hero:bow": ("what the hero's bow adds", f"How much damage each second the hero's bow adds against {night}'s hardest group.||It hits one monster at a time, so a bigger crowd changes nothing."),
         "hero:sword": ("what the hero's sword adds", f"How much damage each second the hero's sword adds against {night}'s hardest group.||A swing that hits 3 monsters adds 3 times as much as one that hits 1."),
+        "held": ("share of the fight in a tower's reach", f"Of the places where {night}'s monsters stand at a wall (or walk, with no wall), the share a tower that can shoot reaches.||6 of 10 places in reach: 0.6."),
         "payable": ("can it be paid", f"Will there be enough wood and planks to build what is missing for {night}?||Yes reads 1, no reads 0."),
     }
     if rest.startswith("lacks:"):
@@ -147,8 +148,9 @@ class Model:
 
 def load_model():
     """The newest saved state of the brain that has a curve on the page, or None."""
-    curves = [p.stem for p in (ROOT / "tools/concept-learner/proofs").glob("*.json")]
-    runs = [p for p in OUT.glob("proof-*.json") if any(c.endswith("-" + p.stem[6:]) for c in curves)]     # a run with a curve, never a test's leftover
+    recipes = [json.loads(p.read_text()).get("recipe", {}) for p in (ROOT / "tools/concept-learner/proofs").glob("*.json")]
+    runs = {ROOT / r["stateFile"] for r in recipes if r.get("stateFile")}     # each curve names its own saved brain
+    runs = [p for p in runs if p.exists()]
     files = sorted(runs + list(OUT.glob("state.json")), key=lambda p: p.stat().st_mtime, reverse=True)
     for p in files:
         d = json.loads(p.read_text())

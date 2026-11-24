@@ -502,15 +502,15 @@ namespace Hollowtide.Bridge
         public int Capacity => Alive.Length;
     }
 
-    // How big each list may get. From content/limits.json, desktop or web profile.
+    // How big each list may get. From content/limits.json: the stores the same on every platform (the rules' sizes, 24 Nov), the pace by profile.
     public struct Caps
     {
         public int Enemies, Units, Projectiles, BeltItems, BeltPieces, Buildings, TicksPerFrame;
 
         public static Caps Default(bool web) => new Caps
         {
-            Enemies = web ? 1200 : 2000, Units = web ? 120 : 200, Projectiles = web ? 2000 : 3000,
-            BeltItems = web ? 3000 : 5000, BeltPieces = 8192, Buildings = 2048, TicksPerFrame = web ? 2 : 4,
+            Enemies = 2000, Units = 200, Projectiles = 3000,
+            BeltItems = 5000, BeltPieces = 8192, Buildings = 2048, TicksPerFrame = web ? 2 : 4,
         };
 
         // The same with the numbers content/limits.json gives this profile.
@@ -518,13 +518,12 @@ namespace Hollowtide.Bridge
         {
             var caps = Default(web);
             if (!content.TryGetValue("limits", out var text)) return caps;
-            var limits = Newtonsoft.Json.Linq.JObject.Parse(text)[web ? "web" : "desktop"];
-            if (limits == null) return caps;
-            caps.Enemies = (int?)limits["maxEnemies"] ?? caps.Enemies;
-            caps.Units = (int?)limits["maxUnits"] ?? caps.Units;
-            caps.Projectiles = (int?)limits["maxProjectiles"] ?? caps.Projectiles;
-            caps.BeltItems = (int?)limits["maxBeltItems"] ?? caps.BeltItems;
-            caps.TicksPerFrame = (int?)limits["ticksPerFrameCap"] ?? caps.TicksPerFrame;
+            var all = Newtonsoft.Json.Linq.JObject.Parse(text);
+            int Store(string key, int d) => (int?)all[key] ?? (int?)all["desktop"]?[key] ?? d;   // as GameContent.ReadLimits: never the platform's block
+            caps.Enemies = Store("maxEnemies", caps.Enemies); caps.Units = Store("maxUnits", caps.Units);
+            caps.Projectiles = Store("maxProjectiles", caps.Projectiles); caps.BeltItems = Store("maxBeltItems", caps.BeltItems);
+
+            caps.TicksPerFrame = (int?)all[web ? "web" : "desktop"]?["ticksPerFrameCap"] ?? caps.TicksPerFrame;
             return caps;
         }
     }

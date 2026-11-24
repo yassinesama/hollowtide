@@ -350,14 +350,13 @@ namespace Hollowtide.Game
             t.RampSideStepMetres = J.F(c.Limits, "rampSideStepMetres", 0f);   // 22 Nov, rules 102: off a slope's side
             t.ShotFromMetres = J.F(c.Limits, "enemyShotFromMetres", t.ShotFromMetres); t.ShotAimMetres = J.F(c.Limits, "enemyShotAimMetres", t.ShotAimMetres); t.ShotArcPerMetre = J.F(c.Limits, "enemyShotArcPerMetre", t.ShotArcPerMetre); t.ShotArcMaxMetres = J.F(c.Limits, "enemyShotArcMaxMetres", t.ShotArcMaxMetres);   // 23 Nov, rules 112: an enemy arrow's flight
             g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
-            if (c.Limits[profile] is JObject lp)
-            {
-                lim.MaxEnemies = J.I(lp, "maxEnemies", lim.MaxEnemies);
-                lim.MaxProjectiles = J.I(lp, "maxProjectiles", lim.MaxProjectiles);
-                lim.MaxBeltItems = J.I(lp, "maxBeltItems", lim.MaxBeltItems);
-                lim.MaxUnits = J.I(lp, "maxUnits", lim.MaxUnits);
-                g.TicksPerFrameCap = J.I(lp, "ticksPerFrameCap", g.TicksPerFrameCap);
-            }
+            // 24 Nov (the web replay parted at tick 10989: the browser's smaller store refused belt items the Mac kept): the store sizes are rules,
+            // the same on every platform, read from the top level (the older layout: the desktop block); a platform's block gives only its drawing pace
+            var dk = c.Limits["desktop"] as JObject;
+            int Store(string key, int d) => J.I(c.Limits, key, dk != null ? J.I(dk, key, d) : d);
+            lim.MaxEnemies = Store("maxEnemies", lim.MaxEnemies); lim.MaxProjectiles = Store("maxProjectiles", lim.MaxProjectiles);
+            lim.MaxBeltItems = Store("maxBeltItems", lim.MaxBeltItems); lim.MaxUnits = Store("maxUnits", lim.MaxUnits);
+            if (c.Limits[profile] is JObject lp) g.TicksPerFrameCap = J.I(lp, "ticksPerFrameCap", g.TicksPerFrameCap);
             t.Limits = lim;
         }
 

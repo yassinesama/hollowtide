@@ -21,7 +21,7 @@ namespace Hollowtide.ConceptLearner
     public static class Proof
     {
         /// <summary>
-        /// seed-classes --seeds 1-40 --nights N --state S: which seeds give the SAME game (by the game's hash), the towers alone and the full
+        /// seed-classes --seeds 1-40 --nights N --state S: which seeds give the SAME game (by the game's course: the night it falls on and what was built, in order), the towers alone and the full
         /// game, with the weights that are played. To pick a test set of seeds that are really different games.
         /// </summary>
         public static int SeedClasses(string content, Dictionary<string, string> a)
@@ -32,13 +32,21 @@ namespace Hollowtide.ConceptLearner
             {
                 var g = new Tournament.GameResult[seeds.Count];
                 Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, mine, seeds[i], night, new Recorder { Light = true }, kd.Hero, false));
-                var classes = Enumerable.Range(0, seeds.Count).GroupBy(i => g[i].SimHash).OrderBy(gr => seeds[gr.First()]).ToList();
+                var classes = Enumerable.Range(0, seeds.Count).GroupBy(i => Course(g[i])).OrderBy(gr => seeds[gr.First()]).ToList();
                 Console.WriteLine($"seed classes, {kd.Name}, {night} nights: {classes.Count} different games among {seeds.Count} seeds");
                 foreach (var c in classes) Console.WriteLine($"  seeds {string.Join(",", c.Select(i => seeds[i]))}: falls on {(g[c.First()].LostNight > 0 ? g[c.First()].LostNight.ToString() : "none")}, {g[c.First()].Ticks} ticks, hash {g[c.First()].SimHash:x16}");
                 Console.WriteLine($"  one seed per different game: {string.Join(",", classes.Select(c => seeds[c.First()]))}");
             }
             return 0;
         }
+
+        /// <summary>
+        /// The course of a game: the night it falls on and everything the bot built, in order (its own log without the hero's lines). Two
+        /// seeds with the same course are the same game for a test, even when a few rolls differ (the game's hash differs for every seed:
+        /// on 24 Nov 40 seeds gave 40 hashes and about 9 courses).
+        /// </summary>
+        public static string Course(Tournament.GameResult g) =>
+            g.LostNight + ":" + string.Join("|", g.PlanLog.Where(l => l.StartsWith("[need:") || l.StartsWith("[belts]") || l.StartsWith("[red]") || l.StartsWith("[rebuild]") || l.StartsWith("[grow]")));
 
         public static int Point(string content, Dictionary<string, string> a)
         {
@@ -86,7 +94,7 @@ namespace Hollowtide.ConceptLearner
                 // how many of the test games are really different games (24 Nov, found by the hero session: seeds 1 to 12 gave only 5
                 // different games, so "4 of 4" could be 2 games counted twice): by the game's own hash
                 if (point["distinctGames"] == null) point["distinctGames"] = new JObject();
-                point["distinctGames"][kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = g.Select(x => x.SimHash).Distinct().Count();
+                point["distinctGames"][kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = g.Select(Course).Distinct().Count();
                 var termSum = new Dictionary<string, double>();
                 double score = Enumerable.Range(0, seeds.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i], termSum) : Games.Reward(g[i], recs[i], termSum));
                 // the score term by term (reward.json's keys; costs as minus), a mean over the test games: where a kind of game's points come from
@@ -195,7 +203,7 @@ namespace Hollowtide.ConceptLearner
                     string key = kd.Name == "base alone" ? "base" : "together";
                     wide[key] = new JObject
                     {
-                        ["distinct"] = wg.Select(x => x.SimHash).Distinct().Count(), ["of"] = wg.Length,
+                        ["distinct"] = wg.Select(Course).Distinct().Count(), ["of"] = wg.Length,
                         ["falls"] = new JArray(wg.Select(x => x.LostNight > 0 ? x.LostNight : 99)),
                         ["heldByNight"] = new JArray(Enumerable.Range(1, night).Select(nn => wg.Count(x => x.LostNight == 0 ? x.LastNight >= nn : x.LostNight > nn))),
                     };
@@ -282,7 +290,7 @@ namespace Hollowtide.ConceptLearner
                 Console.WriteLine(c["held"] == null ? $"brief: best and centre: {c["same"]}"
                     : $"brief: {a1} against {a2}, same test games: score {point["score"]} against {c["score"]} (base {point["base"]} / {c["base"]}, hero {point["hero"]} / {c["hero"]}, together {point["together"]} / {c["together"]}); {a2} holds: base {H(c["held"]["base"])}; hero {H(c["held"]["hero"])}; together {H(c["held"]["together"])}; to his bar {string.Join(",", c["toBar"])}; camp first {c["campFirst"]} of {seeds.Count}, first camp at second {string.Join(", ", c["secondsToFirstCamp"])}");
             }
-            Console.WriteLine($"brief: different games among the {seeds.Count} test seeds (by the game's hash): towers alone {point["distinctGames"]?["base"]}, full game {point["distinctGames"]?["together"]}, hero drill {point["distinctGames"]?["hero"]}"
+            Console.WriteLine($"brief: different games among the {seeds.Count} test seeds (by the game's course: the night it falls on and what was built, in order): towers alone {point["distinctGames"]?["base"]}, full game {point["distinctGames"]?["together"]}, hero drill {point["distinctGames"]?["hero"]}"
                 + (point["wide"] is JObject wd ? $" | wide test, seeds {wd["seeds"]}: full game {wd["together"]["distinct"]} different games of {wd["together"]["of"]}, night {night} held in {((JArray)wd["together"]["heldByNight"]).Last} (each night: {string.Join(", ", (JArray)wd["together"]["heldByNight"])}); towers alone {wd["base"]["distinct"]} different of {wd["base"]["of"]}, night {night} held in {((JArray)wd["base"]["heldByNight"]).Last} (each night: {string.Join(", ", (JArray)wd["base"]["heldByNight"])})" : ""));
             foreach (var k in new[] { "base", "hero", "together" })
                 Console.WriteLine($"terms {k} ({point[k]}): " + string.Join(", ", ((JObject)point["terms"][k]).Properties().Select(x => $"{x.Name} {x.Value}")));

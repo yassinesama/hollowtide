@@ -87,6 +87,24 @@
     "hero:big:lets"
    ],
    "hidden": false
+  },
+  {
+   "choicesStartingWith": "need:stone",
+   "what": "a first stone chain to the pile: mine, mason, straight belts (the bots session's need, ecb06a35; it opens with stage 4 and fire level 2): it reads only the stone facts, its own spots, the pile's wood, planks, stone and blocks, tonight's gap and the time to night",
+   "inputsStartingWith": [
+    "always",
+    "to night",
+    "stone:",
+    "spots:stone",
+    "need:stone",
+    "pile:wood",
+    "pile:plank",
+    "pile:stone",
+    "pile:block",
+    "cover:tonight:gap",
+    "fire:next:need"
+   ],
+   "hidden": false
   }
  ],
  "reserved": [

@@ -105,6 +105,13 @@
    "weight": 1.0,
    "whenItExists": true,
    "why": "he asked for melee without risk (24 Nov), and the script offers the strike only when the blow is safe (it leaves him 30 percent of his life), so when it is offered it should win over standing; training moves it (design's yes, 24 Nov)"
+  },
+  {
+   "need": "need:stone",
+   "part": "always",
+   "weight": 1.0,
+   "whenItExists": true,
+   "why": "stone is a must from night 7 or 8 (his words of 22 Nov) and the script only offers the chain by day when the pile can pay it; taken as soon as offered it held night 7 in 14 of 16 games against 7 of 16 (the bots session's look on the round 90 centre, 24 Nov). A starting lean, training moves it"
   }
  ],
  "hero": "extra"

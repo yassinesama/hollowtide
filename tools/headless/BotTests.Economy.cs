@@ -915,6 +915,24 @@ namespace Hollowtide.Headless
                 for (int i = 0; i < 60; i++) { sim.Apply(new DebugFireImmortal(true)); sim.Apply(new DebugKillAllEnemies()); Go(1); } for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) { sim.State.Buildings.Items[q].Shots[wi] = 0; sim.State.Buildings.Items[q].Shots[ai] = 0; }
                 for (int i = 0; i < 90; i++) { sim.Apply(new DebugFireImmortal(true)); sim.Apply(new DebugKillAllEnemies()); Go(1); } var after = Held(); Console.WriteLine($"     after the stone ended: {sim.State.Clock.Phase} {string.Join(" ", after.Select(h => $"w{h.w}/a{h.a}"))} camp {Stall(sim, "lumber_camp")} combiner {Stall(sim, "combiner")}"); return after.Length > 0 && after.Count(h => h.w > 0) >= 2 ? null : "no wood after the stone ended: " + string.Join(" ", after.Select(h => $"w{h.w}/a{h.a}")) + " " + got;
             }),
+            // His overflow rule at the end of a tower line (arrow chain, 24 Nov): a line of full towers stands still, the camp stops, nothing passes. With the outlet
+            // the surplus reaches the pile; a tower that empties is fed first and is full again, the others not left short.
+            ("economy outlet-at-the-end-of-a-line", set =>
+            {
+                var scene = FullLine(400); scene.Pile["plank"] = 60; scene.Walls.Clear(); scene.Belts.RemoveAt(2); scene.Options = new SimOptions { HeroDoesNotAttack = true };   // the camp's belt feeds the towers only
+                scene.Buildings.RemoveAll(b => b.kind == "belt_overflow"); scene.Belts[1] = new List<Vec2> { new Vec2(-8.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-4.5f, -3.5f), new Vec2(-4.5f, -9.5f) }; scene.Belts.RemoveAt(0);
+                var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"), at = sim.State.ItemIndex("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
+                void Go(int s) { for (int t = 0; t < s * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
+                for (int i = 0; i < 100 && !bot.Log.Any(l => l.StartsWith("[outlet]") && l.Contains("gives what")); i++) Go(1);
+                int before = sim.State.PileByItem[at]; Go(40); int came = sim.State.PileByItem[at] - before;
+                string got = $"wood into the pile in 40 s {came}; camp {Stall(sim, "lumber_camp")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[outlet]")).Select(l => l.Substring(0, Math.Min(110, l.Length)))) + " why " + bot.LastOutletWhy + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("outlet")).TakeLast(2));
+                Console.WriteLine("     " + got);
+                if (came < 15) return got;
+                foreach (var x in Standing(sim, "arrow_tower")) if (sim.World.Buildings.TryResolve(x.id, out int q)) sim.World.Buildings.items[q].Shots[wi] = 40;
+                int p0 = sim.State.PileByItem[at]; Go(60);
+                var held = Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return sim.World.Buildings.items[q].Shots[wi]; }).ToArray();
+                return held.All(h => h >= 95) ? null : $"towers not filled first: {string.Join(" ", held)} after 60 s, {sim.State.PileByItem[at] - p0} wood to the pile; " + got;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

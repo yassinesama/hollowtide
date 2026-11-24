@@ -35,7 +35,8 @@ namespace Hollowtide.ConceptLearner
             Policy.Use(new PlanBot(probe, Games.BasePlan()));
             if (a.TryGetValue("threads", out var th)) Games.Threads = int.Parse(th);
             if (a.TryGetValue("policy", out var pf)) Report.PolicyFile = pf;
-            if (a.TryGetValue("hidden", out var hid)) { var hs = hid.Split(','); Policy.Hidden = int.Parse(hs[0]); Policy.Hidden2 = hs.Length > 1 ? int.Parse(hs[1]) : 0; }   // --hidden 24 or 24,12 (two layers)
+            if (a.TryGetValue("hidden", out var hid)) { var hs = hid.Split(','); Policy.Hidden = int.Parse(hs[0]); Policy.Hidden2 = hs.Length > 1 ? int.Parse(hs[1]) : 0; Policy.Hidden3 = hs.Length > 2 ? int.Parse(hs[2]) : 0; }
+            if (a.TryGetValue("masks", out var mf)) Policy.MasksFile = mf;   // --hidden 24 or 24,12 (two layers)
             Policy.Profile = a.GetValueOrDefault("profile", "no") == "yes";
             Learn.Play = a.GetValueOrDefault("play", "centre");
             if (a.TryGetValue("throw-seed", out var ths)) Games.ThrowSeed = ulong.Parse(ths);

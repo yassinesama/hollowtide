@@ -161,12 +161,19 @@ namespace Hollowtide.ConceptLearner
         public static int Hidden = 12;
         /// <summary>A second hidden layer after the first (--hidden 24,12): 0 for none. The last layer's units weigh on the needs.</summary>
         public static int Hidden2 = 0;
-        static int Last => Hidden2 > 0 ? Hidden2 : Hidden;
+        /// <summary>A third hidden layer after the second (--hidden 24,24,24): 0 for none. --hidden 0 is no hidden layer at all: the needs read the situation directly and nothing else.</summary>
+        public static int Hidden3 = 0;
+        /// <summary>The network's shape in words, for a curve's recipe.</summary>
+        public static string Shape => Hidden == 0 ? "no hidden layer" : Hidden3 > 0 ? $"{Hidden} then {Hidden2} then {Hidden3}" : Hidden2 > 0 ? $"{Hidden} then {Hidden2}" : Hidden.ToString();
+        /// <summary>--masks file: another masks file than masks.json (the "reduced inputs" shape of the comparison).</summary>
+        public static string MasksFile = "masks.json";
+        static int Last => Hidden3 > 0 ? Hidden3 : Hidden2 > 0 ? Hidden2 : Hidden;
         static int S => Situation.Size;
         static int C => Concepts.Length;
         static int InAt => C * S;
         static int MidAt => InAt + Hidden * S;
-        static int OutAt => MidAt + Hidden2 * Hidden;
+        static int Mid2At => MidAt + Hidden2 * Hidden;
+        static int OutAt => Mid2At + Hidden3 * Hidden2;
         static string[] names;
         /// <summary>The name of every weight, the only key the state file uses: a new need or part starts fresh, the rest keep what they learnt.</summary>
         public static string[] Names => names ??= BuildNames();
@@ -176,7 +183,8 @@ namespace Hollowtide.ConceptLearner
             foreach (var c in cs) foreach (var part in Situation.Parts) l.Add($"{c}|{part.Name}");
             for (int h = 0; h < Hidden; h++) foreach (var part in Situation.Parts) l.Add($"h{h}<{part.Name}");
             for (int g = 0; g < Hidden2; g++) for (int h = 0; h < Hidden; h++) l.Add($"g{g}<h{h}");
-            string last = Hidden2 > 0 ? "g" : "h";
+            for (int k = 0; k < Hidden3; k++) for (int g = 0; g < Hidden2; g++) l.Add($"k{k}<g{g}");
+            string last = Hidden3 > 0 ? "k" : Hidden2 > 0 ? "g" : "h";
             foreach (var c in cs) for (int h = 0; h < Last; h++) l.Add($"{c}|{last}{h}");
             return l.ToArray();
         }
@@ -190,7 +198,7 @@ namespace Hollowtide.ConceptLearner
         static bool[] BuildOpen()
         {
             var o = Enumerable.Repeat(true, Size).ToArray();
-            string file = Path.Combine(Program.Here(), "masks.json");
+            string file = Path.Combine(Program.Here(), MasksFile);
             if (!File.Exists(file) || !(JObject.Parse(File.ReadAllText(file))["masks"] is JArray masks)) return o;
             var cs = Concepts;
             for (int c = 0; c < cs.Length; c++)
@@ -207,12 +215,15 @@ namespace Hollowtide.ConceptLearner
             if (JObject.Parse(File.ReadAllText(file))["reserved"] is JArray reserved)
                 foreach (var r in reserved)
                 {
-                    string pre = (string)r["inputsStartingWith"], only = (string)r["onlyForChoicesStartingWith"];
+                    string pre = (string)r["inputsStartingWith"];
+                    // one start or a list of starts; "hiddenReads": true leaves the block open to the hidden units
+                    var only = r["onlyForChoicesStartingWith"] is JArray oa ? oa.Select(x => (string)x).ToList() : new List<string> { (string)r["onlyForChoicesStartingWith"] };
+                    bool hiddenReads = (bool?)r["hiddenReads"] == true;
                     for (int i = 0; i < S; i++)
                     {
                         if (!Situation.Parts[i].Name.StartsWith(pre, StringComparison.Ordinal)) continue;
-                        for (int c = 0; c < cs.Length; c++) if (!cs[c].StartsWith(only, StringComparison.Ordinal)) o[c * S + i] = false;
-                        for (int h = 0; h < Hidden; h++) o[InAt + h * S + i] = false;
+                        for (int c = 0; c < cs.Length; c++) if (!only.Any(st => cs[c].StartsWith(st, StringComparison.Ordinal))) o[c * S + i] = false;
+                        if (!hiddenReads) for (int h = 0; h < Hidden; h++) o[InAt + h * S + i] = false;
                     }
                 }
             return o;
@@ -238,7 +249,15 @@ namespace Hollowtide.ConceptLearner
                 for (int h = 0; h < Hidden; h++) x += W[o + h] * u[h];
                 v[g] = Math.Tanh(x);
             }
-            return v;
+            if (Hidden3 == 0) return v;
+            var t = new double[Hidden3];
+            for (int k = 0; k < Hidden3; k++)
+            {
+                int o = Mid2At + k * Hidden2; double x = 0;
+                for (int g = 0; g < Hidden2; g++) x += W[o + g] * v[g];
+                t[k] = Math.Tanh(x);
+            }
+            return t;
         }
         public double Direct(int concept, double[] f)
         {

@@ -184,5 +184,6 @@ Open, for design or waiting:
 
 - A landed 01909276: RebuildWrecks (and the day junction rebuild in ReplaceLost) asks sim.Check first; scene 60 refused orders to 0; end hashes equal on e1989772, seeds 1, 3, 8, both settings (6 of 6), seed 1 full game is the record 39e43b843649b564.
 - B landed e800af45: facts rebuild:ready, far, lacks:<item> and repair:ready, far, lacks:<item> (PlanBot.Facts.Answers.cs, last in FactNames), read from Check; closed for every choice and the hidden units by the learner's 9874e540. Same 6 hashes on 01909276. They open at the next widening, with design's yes, to need:rebuild, need:repair, need:income, need:planks, hero choices.
-- Not touched: the other refused orders (busy, PlaceBuilding), need:repair's own Apply in Repair (still ordered without Check), spots:rebuild (kept as it is).
+- Not touched: the other refused orders (busy, PlaceBuilding), spots:rebuild (kept as it is).
 - Tool: hash.sh "<seeds>" <pins> prints the end hash of whole games, both settings, one seed at a time. mkrebA.py, mkcan.py make the pins.
+- Repair asks first too, ad07d999 (design's yes): AskFirst in PlanBot.cs serves both; scene 10 refused orders to 0; on 06a28163 the same 6 of 6 end hashes. The new facts open with the frozen scripts restart (from blank, no widening).

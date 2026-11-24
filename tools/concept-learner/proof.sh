@@ -27,6 +27,7 @@ code="$(git -C "$root" rev-parse --short "$commit")"; ccommit="$(git -C "$root" 
 echo "$code $ccommit" > "$src/PINNED"
 echo "pinned: commit $code, content $ccommit, in $src"
 # FLOOR: a shrinking floor file (floor.json, a trial; FLOOR_FROM: the round the stage began at). SEEDS: the test games of the points (default 1-4).
+# TURN: rounds per turn of the build lock (1). PROFILE=yes: each round prints where its time went (network, facts, games).
 # HIDDEN: hidden units (12, or two layers as 24,12), POP: versions a round (48), DRAW: which set of random draws (0; the repeats of a comparison use 1, 2); all go in the recipe. CAMP_CAP: the emulated cap, 0 since the cap is a real rule (rules 109, maxByLevel on the row)
 common="--state $state --content $content --camp-cap ${CAMP_CAP:-0} --nights $night --hidden ${HIDDEN:-12} --pop ${POP:-48} --draw ${DRAW:-0} --file $file --fresh $fresh${STAGE:+ --stage $STAGE}${FLOOR:+ --floor $FLOOR}${FLOOR_FROM:+ --floor-from $FLOOR_FROM}"
 point() { make -C "$root" concept-learner-chunk ARGS="proof-point --name $name --night $night $common --code $code --content-commit $ccommit${SEEDS:+ --seeds $SEEDS}" 2>&1 | grep -E "brief:|proof point|nights:|rror|xception"; }
@@ -34,8 +35,9 @@ round=0; point
 for target in ${POINTS:-5 10 20 40 80 120 160 200 240 280 320}; do
   [ "$target" -gt "$last" ] && break
   while [ "$round" -lt "$target" ]; do
-    step=$((target - round)); [ "$step" -gt 10 ] && step=10
-    make -C "$root" concept-learner-chunk ARGS="train --generations $step --seeds 3 --variants yes --hero three $common" 2>&1 | grep -E "rror|xception|failed"
+    # one round per turn of the build lock (TURN), so builds and guards of the other sessions pass between rounds in arrival order
+    step=$((target - round)); [ "$step" -gt "${TURN:-1}" ] && step="${TURN:-1}"
+    make -C "$root" concept-learner-chunk ARGS="train --generations $step --seeds 3 --variants yes --hero three $common${PROFILE:+ --profile yes}" 2>&1 | grep -E "rror|xception|failed|generation [0-9]+:|where the round|shrinking floor"
     round=$((round + step))
   done
   point

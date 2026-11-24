@@ -57,6 +57,12 @@
    "part": "need:income",
    "weight": -1.0,
    "why": "the need for income falls as the wood the camps give, built and ordered, covers what is used (not only as the pile fills: 12 camps were asked for on 23 Nov because the pile stayed empty while camps that delivered nothing kept being added)"
+  },
+  {
+   "need": "hero:heal",
+   "part": "hero:hp-missing",
+   "weight": 2.0,
+   "why": "his order of 24 Nov, 'heal during the day also if hurt': the more life is missing, the more the hero wants the fire. A starting lean for a new choice, set once; training moves it"
   }
  ],
  "hero": "extra"

@@ -1,5 +1,24 @@
 {
  "why": "A choice normally reads every input (about 230) and every hidden unit. A mask gives a group of choices only the few inputs that matter to it, so a new choice adds a handful of weights to search, not hundreds (design's order of 24 Nov for the aim choices; from a Codex review: fewer weights, an easier search). A closed weight stays at zero and is never nudged; its name stays in the weights file.",
  "how": "Each mask: choicesStartingWith (the start of the choices' names), inputsStartingWith (the starts of the input names the choice may read; {2} stands for the second part of the choice's own name, split at the colons, for example the tower kind in aim:arrow_tower:ranged), hidden (false: the choice does not read the hidden units). The first mask that fits a choice is used.",
- "masks": []
+ "masks": [
+  {
+   "choicesStartingWith": "hero:heal",
+   "what": "the hero goes to the fire to heal (the hero session's need, 9abf47de): it reads only his life, the way to the fire, what is near him and the time to night",
+   "inputsStartingWith": [
+    "always",
+    "to night",
+    "hero:hp-missing",
+    "hero:heal:seconds",
+    "hero:to-fire",
+    "hero:nearest-to-fire",
+    "hero:to-nearest",
+    "hero:in-sword",
+    "hero:in-bow",
+    "hero:past-wall",
+    "hero:at:back:taken"
+   ],
+   "hidden": false
+  }
+ ]
 }

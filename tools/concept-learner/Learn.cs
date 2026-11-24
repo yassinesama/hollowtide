@@ -30,6 +30,8 @@ namespace Hollowtide.ConceptLearner
             public JArray History = new JArray();
             /// <summary>Starting leans applied to these weights by hand, once each (lean.json): what, when, each weight and the value added.</summary>
             public JArray Leans = new JArray();
+            /// <summary>The shrinking floor (floor.json, a trial): the round the stage began at (-1: never used), what the stage was (reward version and nights), and per choice the round its floor was last set back.</summary>
+            public int FloorFrom = -1; public string FloorKey; public JObject FloorFromByChoice = new JObject();
 
             public static State Load(PlanBot.Plan basePlan)
             {
@@ -44,6 +46,7 @@ namespace Hollowtide.ConceptLearner
                 s.BestW = j["bestPolicy"] is JObject b ? Policy.Read(b, start) : null;
                 s.History = (JArray)j["history"] ?? new JArray();
                 s.Leans = (JArray)j["leans"] ?? new JArray();
+                s.FloorFrom = (int?)j["floorFrom"] ?? -1; s.FloorKey = (string)j["floorKey"]; s.FloorFromByChoice = (JObject)j["floorFromByChoice"] ?? new JObject();
                 return s;
             }
 
@@ -55,6 +58,7 @@ namespace Hollowtide.ConceptLearner
                     ["generation"] = Generation, ["best"] = Best, ["games"] = Games, ["seconds"] = Math.Round(Seconds, 1),
                     ["mean"] = new Policy(Mean).Json(), ["spread"] = new Policy(Spread).Json(),
                     ["bestPolicy"] = BestW == null ? null : new Policy(BestW).Json(), ["history"] = History, ["leans"] = Leans,
+                    ["floorFrom"] = FloorFrom, ["floorKey"] = FloorKey, ["floorFromByChoice"] = FloorFromByChoice,
                 };
                 File.WriteAllText(StateFile + ".tmp", o.ToString());
                 File.Move(StateFile + ".tmp", StateFile, true);
@@ -98,7 +102,19 @@ namespace Hollowtide.ConceptLearner
             var basePlan = Games.BasePlan();
             var st = State.Load(basePlan);
             int elite = Math.Max(2, pop / 4);
-            var floor = Policy.StartSpread().Select(x => x / 3).ToArray();   // the bell curve never narrows under a third of its start, so it keeps exploring
+            var startSpread = Policy.StartSpread();
+            var floor = startSpread.Select(x => x / 3).ToArray();   // the bell curve never narrows under a third of its start, so it keeps exploring
+            // --floor floor.json (a trial): the floor falls in steps with the rounds since the stage began; a new night or new reward numbers
+            // set it back for every weight (the stage's key changes), floor-reset sets it back for one choice. --floor-from N: the round
+            // the stage began at, for weights that never trained with a shrinking floor.
+            (int after, double share)[] steps = null;
+            if (a.TryGetValue("floor", out string floorFile))
+            {
+                steps = FloorSteps(floorFile);
+                string key = $"{Games.RewardVersion} | nights {nights}";
+                if (st.FloorKey != key) { st.FloorKey = key; st.FloorFrom = a.TryGetValue("floor-from", out string ff) && st.FloorFrom < 0 ? int.Parse(ff) : st.Generation; st.FloorFromByChoice = new JObject(); }
+                Console.WriteLine($"{Program.Stamp()} shrinking floor ({floorFile}): the stage began at round {st.FloorFrom}; steps {string.Join(", ", steps.Select(x => $"from round {x.after} of the stage {x.share:0.####} of the start"))}");
+            }
             var watch = Stopwatch.StartNew();
             Console.WriteLine($"{Program.Stamp()} chunk starts at generation {st.Generation}: {Policy.Size} weights ({Policy.Concepts.Length} needs x {Situation.Size} parts of the situation, plus {Policy.Hidden} hidden units), {pop} choosers x {seedsPer} seeds, {minutes} min");
             double lastGen = 0;
@@ -107,6 +123,11 @@ namespace Hollowtide.ConceptLearner
             while (rounds > 0 ? st.Generation - startGen < rounds : watch.Elapsed.TotalMinutes + lastGen / 60 < minutes)
             {
                 double genStart = watch.Elapsed.TotalSeconds;
+                if (steps != null)
+                {
+                    var nm = Policy.Names;
+                    for (int i = 0; i < floor.Length; i++) floor[i] = startSpread[i] * FloorShare(steps, st.Generation - Math.Max(st.FloorFrom, (int?)st.FloorFromByChoice[nm[i].Split('|')[0]] ?? -1));
+                }
                 // --draw N: another set of random draws for the same recipe (the repeats of a fair comparison); the games' seeds do not change
                 var rnd = new Random(7000 + st.Generation + 100003 * int.Parse(a.GetValueOrDefault("draw", "0")));
                 var seeds = Enumerable.Range(0, seedsPer).Select(i => (ulong)(10000 + st.Generation * seedsPer + i)).ToList();   // fresh each generation, never the test seeds
@@ -235,6 +256,28 @@ namespace Hollowtide.ConceptLearner
             return list;
         }
 
+        public static (int after, double share)[] FloorSteps(string file) =>
+            ((JArray)JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), file)))["steps"]).Select(x => ((int)x["afterRounds"], (double)x["share"])).OrderBy(x => x.Item1).ToArray();
+
+        /// <summary>The floor's share of the starting nudge, so many rounds into the stage: the last step reached.</summary>
+        public static double FloorShare((int after, double share)[] steps, int roundsIn)
+        {
+            double share = steps[0].share;
+            foreach (var x in steps) if (roundsIn >= x.after) share = x.share;
+            return share;
+        }
+
+        /// <summary>floor-reset --state S --choice need:income: one choice's script or fact changed, so the floor of its weights goes back to the first step from this round on.</summary>
+        public static int FloorReset(Dictionary<string, string> a)
+        {
+            var st = State.Load(Games.BasePlan()); string choice = a["choice"];
+            int n = Policy.Names.Count(x => x.Split('|')[0] == choice);
+            if (n == 0) { Console.WriteLine($"floor-reset: no weight belongs to a choice named {choice}: nothing done"); return 2; }
+            st.FloorFromByChoice[choice] = st.Generation; st.Save();
+            Console.WriteLine($"floor-reset: the floor of the {n} weights of {choice} goes back to the first step from round {st.Generation}");
+            return 0;
+        }
+
         /// <summary>learn-test: the small checks of the two functions above (no game played). Exit 0 when all pass.</summary>
         public static int SelfTest()
         {
@@ -249,6 +292,9 @@ namespace Hollowtide.ConceptLearner
             Check(Enumerable.Range(0, 23).All(k => Enumerable.Range(0, 3).All(i => Math.Abs(n[2 * k][i] + n[2 * k + 1][i] - 2 * m[i]) < 1e-12)), "each pair is the centre plus a step and the centre minus the same step");
             Check(Enumerable.Range(0, 23).Any(k => Math.Abs(n[2 * k][0] - m[0]) > 1e-6), "the steps are not zero");
             Check(Nudged(m, sp, new Random(1), 47).Count == 47, "an odd count ends on one single copy");
+            var fs = new[] { (0, 0.3333), (10, 0.1667), (30, 0.0833) };
+            Check(FloorShare(fs, 0) == 0.3333 && FloorShare(fs, 9) == 0.3333 && FloorShare(fs, 10) == 0.1667 && FloorShare(fs, 29) == 0.1667 && FloorShare(fs, 30) == 0.0833 && FloorShare(fs, 500) == 0.0833, "the floor falls a step at round 10 and at round 30 of a stage, never between");
+            Check(FloorShare(fs, -5) == 0.3333, "a stage not begun yet has the first step");
             return bad == 0 ? 0 : 1;
         }
 

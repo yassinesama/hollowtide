@@ -39,6 +39,8 @@ namespace Hollowtide.ConceptLearner
                     ["hiddenUnits"] = Policy.Hidden2 > 0 ? $"{Policy.Hidden} then {Policy.Hidden2}" : Policy.Hidden.ToString(), ["draw"] = int.Parse(a.GetValueOrDefault("draw", "0")), ["weights"] = Policy.Size, ["population"] = int.Parse(a.GetValueOrDefault("pop", "48")), ["seedsPerRound"] = int.Parse(a.GetValueOrDefault("train-seeds", "3")),
                     ["kinds"] = new JArray(Games.Kinds.Select(k => $"{k.Name} x{k.Weight}")), ["variants"] = "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
                     ["lostEarningsFrom"] = Games.BestWoodFrom, ["stateFile"] = "tools/concept-learner/out/" + Path.GetFileName(Learn.StateFile), ["startedFrom"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh weights" : "kept weights", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
+                    ["nudges"] = "drawn in mirrored pairs; the best copy is the round's top on the same seeds",
+                    ["floor"] = a.TryGetValue("floor", out string fl) ? $"shrinking, {fl} (a trial)" : "a third of the start, constant",
                 },
                 ["points"] = new JArray(),
             };

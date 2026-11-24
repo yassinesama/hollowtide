@@ -1,0 +1,9 @@
+{
+ "id": "shrinking-floor-2026-11-23",
+ "why": "his idea, 23 Nov: big nudges early, tiny ones later, 'so we get to the perfect value'. The floor is the smallest size a weight's nudge may shrink to, as a share of its starting size. It falls in steps with the rounds since the stage began, and goes back to the first step when a night is added or the reward's numbers change (for all weights), or when one choice's script or fact changes (for that choice's weights only: mode floor-reset). A TRIAL until judged against the kept recipe (a third, constant).",
+ "steps": [
+  { "afterRounds": 0, "share": 0.3333, "plain": "a third of the start for the first 10 rounds of a stage" },
+  { "afterRounds": 10, "share": 0.1667, "plain": "a sixth from round 10 of the stage" },
+  { "afterRounds": 30, "share": 0.0833, "plain": "a twelfth from round 30 of the stage" }
+ ]
+}

@@ -119,16 +119,35 @@
    "onlyForChoicesStartingWith": [
     "hero:"
    ],
-   "hiddenReads": true,
-   "why": "what the hero sees around him is for the hero's choices; the building needs do not read it"
+   "why": "what the hero sees around him is for the hero's choices; the building needs do not read it (24 Nov, seed 18: the hidden units do not read it either, or the building needs would read where he stands through them: need:walls scored 0.047 with the towers alone and -0.024 in the full game on the hero's facts alone, and the base that came of it fell on night 6)"
   },
   {
    "inputsStartingWith": "acted:hero:",
    "onlyForChoicesStartingWith": [
     "hero:"
    ],
-   "hiddenReads": true,
-   "why": "what the hero did this night is for the hero's choices"
+   "why": "what the hero did this night is for the hero's choices (24 Nov, seed 18: the hidden units do not read it either, or the building needs would read where he stands through them: need:walls scored 0.047 with the towers alone and -0.024 in the full game on the hero's facts alone, and the base that came of it fell on night 6)"
+  },
+  {
+   "inputsStartingWith": "night:hero:",
+   "onlyForChoicesStartingWith": [
+    "hero:"
+   ],
+   "why": "what the hero dealt this night is for the hero's choices; no building need and no hidden unit reads it (seed 18, 24 Nov)"
+  },
+  {
+   "inputsStartingWith": "wood:near:walk",
+   "onlyForChoicesStartingWith": [
+    "hero:"
+   ],
+   "why": "the hero's walk to the wood he can gather by hand is where he stands: for the hero's choices only (seed 18, 24 Nov: +0.090 on need:walls)"
+  },
+  {
+   "inputsStartingWith": "tower:emptiest:walk",
+   "onlyForChoicesStartingWith": [
+    "hero:"
+   ],
+   "why": "the hero's walk to the emptiest tower is where he stands: for the hero's choices only (seed 18, 24 Nov); tower:emptiest:shots is the tower's and stays open"
   },
   {
    "inputsStartingWith": "fire:",

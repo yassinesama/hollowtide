@@ -29,6 +29,29 @@ Open ground, two fed arrow towers, one boss from 30 m, one run each; a scripted 
 2. Done, a look: wall pieces of night 6 (2f399031, round 90 centre, eight seeds, 142 full game, 96 alone). Nearest monster when a piece falls: rift ox 92 and 91; the others 50 and 5. 18 pieces in the full game lie around (18 to 30, -36). The hero within 6 m of 16 of 142, 0.4 monsters within 8 m of him on average: against him drawing a crowd, not excluded. No script fault shown.
 3. Nothing new until asked.
 
+## Numbers to keep
+
+- Heal guard (dff7dbb8, round 83 centre): base alone 2260 and 2260, drill 575 and 575, together 2479 and 2477: no harm, no gain shown untrained.
+- Reach (9eb19710): drill 1214 and together 2545 both ways; its first version refused the guard place (147 of 151 refusals, inside the fire's footprint) and gave 1010. The guard games were not run on the commit it landed on, only the tests.
+- Strike (0ddfaa47, round 90 centre, 4 nights, seeds 1, 3, 4, 8, 9): never chosen and untrained play the same games (drill 1208, together 2576). Hand set hero:strike|always 30: drill 1244, 1244, 1235 and together 2630, 2626, 2617 at 0.05, 0.2, 1 s; life lost in the drill 0, 0, 95, before 260. Golem scene, 12 s: 532 dealt and no life lost, against 570 and 117.
+- Night 6 with and without him (2f399031, eight seeds): full game 8 of 8, alone 7 of 8; score 3590 and 3652.
+
+## Dropped, and why
+
+- The hold (tanking): 12 s for 350 life and 2 deaths; design put it to him as a flag.
+- hero:behind with the sword: the giant turns to him; the bow is used.
+- Splits of night 6 on cc6af0b9: that base's fault was gone on 2f399031. Never quote them for newer code.
+- Holding a choice for some seconds (he changed six times on seed 18's night 1): its cost is not shown, nothing changed.
+
+## With others
+
+- Learner: masks and leans for heal, behind, strike; the hero's facts kept out of the building needs (names sent: wood:near:walk, tower:emptiest:walk, hero:carrying; hero:room was not sent). It says whether he heals by day and how often he goes behind.
+- Pages has the plain words for all the names up to 37423354.
+
+## Open flags with Yassine (through design)
+
+Slower turning giant; StrikeReact 0.2; StrikeKeeps 0.3; the strike against the ox rule; tanking.
+
 ## Rules that bit
 
 - Work in a side copy; a red test in the shared folder cost fight 10 minutes. At most two copies, the disk filled on 24 Nov.

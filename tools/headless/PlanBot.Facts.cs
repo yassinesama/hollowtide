@@ -34,6 +34,7 @@ namespace Hollowtide.Headless
             HeroNames(names);
             CarryNames(names);
             PlaceNames(names);
+            HeroLifeNames(names);
             CoverNames(names);
             LacksNames(T, names);
             foreach (var (n, _) in Needs) names.Add((n, "how far this need is met, ordered things counted (1 or more: met)"));
@@ -77,6 +78,7 @@ namespace Hollowtide.Headless
             MeasureHero(facts);
             MeasureCarry(facts);
             MeasurePlaces(facts);
+            MeasureHeroLife(facts);
             MeasureCover(facts);
             MeasureWallsAndSteps(facts);
             int ours = 0, whole = 0, standing = 0;

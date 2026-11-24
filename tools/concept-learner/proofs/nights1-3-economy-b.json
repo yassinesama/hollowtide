@@ -1259,5 +1259,9 @@
   ],
   "saturatedAt": null,
   "standardRounds": null,
-  "result": "round 74: night 3 to his bar on 0 of 4 test games (towers alone); score 1185.1"
+  "result": "round 74: night 3 to his bar on 0 of 4 test games (towers alone); score 1185.1",
+  "stopped": {
+    "atRound": 76,
+    "why": "stopped at round 76 on shift-game-design's word, 24 Nov: his order is to go up to night 6, and the planks pair landed (44fb8b59, 688d3cdf), so training moved to nights 1 to 4 on stage 3 from these weights (proofs/nights1-4.json). The last test point of this curve is round 74; rounds 75 and 76 were trained and not tested here. It did not saturate. Weights kept in tools/concept-learner/out/nights1-3-end.json."
+  }
 }

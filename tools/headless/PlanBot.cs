@@ -993,9 +993,10 @@ namespace Hollowtide.Headless
             foreach (var id in ids.Values)
             {
                 if (!St.Buildings.TryResolve(id, out int s) || !St.Buildings.Items[s].Wrecked) continue;
+                if (plan.Scorer != null && !PaidItsLife(id)) continue;   // nothing dealt since it last stood: it waits for day (round 90, night 6: 2,500 wood)
                 var before = St.PileByItem[St.ItemIndex("wood")];
                 var rb = sim.Apply(new Rebuild(id));
-                if (rb.Ok) { WoodSpentRebuilding += Math.Max(0, before - St.PileByItem[St.ItemIndex("wood")]); Credit.Touched(id, "rebuild"); Did("rebuild", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the wrecked {T.Buildings[St.Buildings.Items[s].Kind].Name} at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) rebuilt"); }
+                if (rb.Ok) { WoodSpentRebuilding += Math.Max(0, before - St.PileByItem[St.ItemIndex("wood")]); Credit.Touched(id, "rebuild"); LivesAgain(id); Did("rebuild", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the wrecked {T.Buildings[St.Buildings.Items[s].Kind].Name} at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) rebuilt"); }
                 else { if ((rb.Reason ?? "").StartsWith("not_enough")) waits = true; if (rebuildRefused.Add((id, St.Clock.Day, rb.Reason ?? ""))) Log.Add($"day {St.Clock.Day} t={St.Clock.Tick / 20}s rebuild of {T.Buildings[St.Buildings.Items[s].Kind].Name} at ({St.Buildings.Items[s].Pos.x:0},{St.Buildings.Items[s].Pos.y:0}) refused {rb.Reason}"); }
             }
             return waits;

@@ -154,6 +154,23 @@ namespace Hollowtide.Headless
             return none;
         }
 
+        /// <summary>For a test: a building counted as one the bot ordered.</summary>
+        public void OwnForTest(string key, string kind, Vec2 at, int id) { extras.Add((key, kind, at)); ids[key] = id; }
+        readonly Dictionary<int, (int night, float dealt)> putBackAt = new Dictionary<int, (int, float)>();
+        float DealtTonight(int id) => tonight != null && tonight.Towers.TryGetValue(id, out var t) ? t.Dealt : 0;
+        /// <summary>
+        /// Design, 24 Nov (a pile of 2,000 wood went in one night into towers put back as they fell): a tower that dealt nothing in its last life, since it
+        /// was put back or since nightfall, is not put back again that night. By day as before.
+        /// </summary>
+        bool PaidItsLife(int id)
+        {
+            if (St.Clock.Phase != Phase.Night || tonight == null || !St.Buildings.TryResolve(id, out int s) || !St.IsTower(St.Buildings.Items[s])) return true;
+            if (!tonight.Towers.Values.Any(t => t.Dealt > 0)) return true;   // nothing dealt by any tower yet
+            float start = putBackAt.TryGetValue(id, out var r) && r.night == tonight.Night ? r.dealt : 0;
+            return DealtTonight(id) > start;
+        }
+        void LivesAgain(int id) { if (tonight != null) putBackAt[id] = (tonight.Night, DealtTonight(id)); }
+
         /// <summary>The wall pieces standing under the share of their life the repair mends.</summary>
         int HurtWalls()
         {

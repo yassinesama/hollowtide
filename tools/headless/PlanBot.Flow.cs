@@ -84,7 +84,7 @@ namespace Hollowtide.Headless
             var k = T.Buildings[kind];
             if (!Feeds(line)) return false;
             // past the old count only what the pile pays now: else the need is offered for nothing and lays belts (24 Nov: day 1 changed, night 3 burnt)
-            return SpareFor(line, k) >= UsesPerMinute(T, k) || TowerPriceItems(T).All(i => LacksOf(kind, 1, i) <= 0) && Thrifty(line, kind) && Usable(line, k) - LineNeeds(sim, line.Towers) >= NeedPerMinute(kind);
+            return SpareFor(line, k) >= UsesPerMinute(T, k) || St.Clock.Phase != Phase.Night && Usable(line, k) > 0 && TowerPriceItems(T).All(i => LacksOf(kind, 1, i) <= 0) && Thrifty(line, kind) && Usable(line, k) - LineNeeds(sim, line.Towers) >= NeedPerMinute(kind);
         }
 
         /// <summary>Towers with no shots, since when (ticks).</summary>

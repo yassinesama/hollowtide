@@ -982,6 +982,24 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     cover: " + got);
                 return dome.Gap > open.Gap && through.Gap < dome.Gap && pick == ballista && crowd == ballista ? null : got;
             }),
+            // Round 90's night 6 (24 Nov): ballistas and volleys went up in the night on a line that gave 0 ("the line gives 0, its towers use 43"): in the night
+            // the light tower's need read 0, so any line had room for it. A full line whose camp is dead, in the night: none goes up.
+            ("need:damage no-light-tower-on-a-dead-line-at-night", set =>
+            {
+                (int built, float given) Of(bool dead)
+                {
+                    var scene = FullLine(400); scene.Pile["plank"] = 60; scene.Night1.Add(("rift_ox", 1)); if (dead) { scene.Trees.Clear(); scene.Buildings.RemoveAll(b => b.kind == "lumber_camp"); scene.Buildings.Add(("lumber_camp", new Vec2(-9, -3), 0)); scene.Trees.Add(new Vec2(-14, -7)); }
+                    var sim = scene.Make(set); PlanBot? bot = null; bool night = false; int before = 0;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "arrow_tower", "ballista_mast" }, Scorer = (b, c) => night && c == "need:damage" ? 1 : 0 });
+                    for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                    night = true; before = bot.Log.Count(l => l.StartsWith("[need:damage]") && l.Contains(" on the line")); float given = PlanBot.LinesOf(sim).Sum(l => l.Given);
+                    for (int t = 0; t < 25 * 20 && sim.State.Clock.Phase == Phase.Night; t++) { bot.Step(); sim.Tick(); }
+                    return (bot.Log.Count(l => l.StartsWith("[need:damage]") && l.Contains(" on the line")) - before, given);
+                }
+                var dead = Of(true);
+                string got = $"the dead line gives {dead.given}: {dead.built} towers ordered in the night"; Console.WriteLine("     " + got);
+                return dead.built == 0 ? null : got;
+            }),
         };
     }
 }

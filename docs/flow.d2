@@ -176,13 +176,13 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
   bots: "Bots (tools/headless)\nmake bots-films: plays the three bots and puts their films in his Replays menu" {
     class: check
     plan: "Plan bot (PlanBot.cs)\nIn: a plan, an ordered list of player moves (bots/*.json),\nand which concepts it knows (a flag each: upgrade, repair, stone arrows, junctions ...)\nOut: a real game from day 1, the hero walks to build and pays for all;\neach concept is one function in its loop" {class: tool}
-    layouts: "Layout planner (PlanBot.Layouts.cs)\nIn: a list of pieces (belts, buildings) drawn once\nTurns and mirrors it, checks every piece before laying any,\nkeeps its ground, lays it piece by piece as the pile pays;\nnothing calls it yet (feed-the-towers-belts)" {class: tool}
+    layouts: "Layout planner (PlanBot.Layouts.cs)\nIn: a list of pieces (belts, buildings) drawn once\nTurns and mirrors it, checks every piece before laying any,\nkeeps its ground, lays it piece by piece as the pile pays;\nthe stone chain, the outlet and the tower lane\n(PlanBot.Lane.cs) are laid with it (feed-the-towers-belts)" {class: tool}
     concepts: "Concept test (make bots-concepts)\nIn: one bot\nOut: the bot with each concept off in turn, the nights held\nwith and without it, and whether it acts only when on" {class: tool}
     search: "Base search (plan-search)\nIn: his game, his bases, random plans\nOut: the strong plan; plays, keeps the best, nudges, repeats" {class: tool}
     sense: "Sense check (sense)\nIn: any bot's games\nOut: at each dusk, ten plain rules kept or broken, and where;\nhis five hard ones (safe camps, volley before tanks,\none trunk belt, guarded belts, stone in time) rank first in every search" {class: tool}
     films: "Films (plan-films)\nIn: the strong, average and lazy plans\nOut: one film per bot, and each base at each dusk for map shots" {class: tool}
     rules: "Rules bot (RulesBot.cs, bots/rules.json)\nIn: a few dials (how many camps, towers per wave strength,\nwall lines, when stone starts), the map and every wave\nOut: the moves for this map (camps on the richest trees,\ntowers where they reach the most road, kinds by their counters),\nplayed by the plan bot; at night it steers the hero" {class: tool}
-    layouts -> plan: "pieces to lay (planned)" {style.stroke-dash: 4}
+    layouts -> plan: "pieces to lay"
     search -> plan: "plans to try"
     search -> rules: "dials to try (any map, several maps at once)"
     rules -> plan: "moves for this map"

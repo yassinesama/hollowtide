@@ -974,6 +974,24 @@ namespace Hollowtide.Headless
                 if (hb.Any(h => h > 0) || wb.Any(w => w < 90)) return "no arrows: wood as before, " + b;
                 return lc == 0 && hc.Sum() > 0 && wc.Any(w => w >= 90) ? null : "arrows run out, then wood: " + c;
             }),
+            // For fight's catapult lane: each source is a mine the rules take, its stone leaves by the tile and way it says (a belt laid there carries stone), no source
+            // stands on a mine already there, and one says why at fire level 1.
+            ("economy stone-sources-for-a-lane", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"); var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 900, ["plank"] = 60 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                if (bot.StoneSources(new Vec2(0, 0)).Count > 0 || bot.LastStoneWhy == "") return "offered at fire level 1";
+                sim.Apply(new DebugSetCoreLevel(2)); for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                var l = bot.StoneSources(new Vec2(20, 0), 6); if (l.Count == 0) return "none: " + bot.LastStoneWhy;
+                var s = l[0]; int item = sim.Content.Tables.Items.Find("stone");
+                var r = sim.Apply(new PlaceBuilding("mine", s.Mine, s.Rotation)); if (!r.Ok) return $"the mine at ({s.Mine.x:0.#},{s.Mine.y:0.#}): {r.Reason}";
+                var b = sim.Apply(new PlaceBelt(new List<Vec2> { s.From + s.Along, s.From + s.Along * 5 })); if (!b.Ok) return $"a belt from its way out: {b.Reason}";
+                bool carried = false; for (int t = 0; t < 60 * SimTime.TicksPerSecond && !carried; t++) { bot.Step(); sim.Tick(); for (int i = 0; i < sim.World.BeltItems.High; i++) carried |= sim.World.BeltItems.IsAlive(i) && sim.World.BeltItems.Item[i] == item; }
+                var again = bot.StoneSources(new Vec2(20, 0), 6);
+                string got = $"{l.Count} sources, first mine ({s.Mine.x:0.#},{s.Mine.y:0.#}) from ({s.From.x:0.#},{s.From.y:0.#}) along ({s.Along.x:0},{s.Along.y:0}) rate {s.Rate:0}; carried {carried}; afterwards {again.Count}"; Console.WriteLine("     " + got);
+                return carried && s.Rate > 0 && again.All(x => Vec2.Dist(x.Mine, s.Mine) > 0.5f) ? null : got;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

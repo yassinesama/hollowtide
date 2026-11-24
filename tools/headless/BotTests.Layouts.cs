@@ -110,6 +110,15 @@ namespace Hollowtide.Headless
                 if (!t.Ok || t.Trees.Count != 1) return $"ok {t.Ok}, {t.Trees.Count} trees: " + string.Join("; ", t.Refused.Select(r => r.why));
                 return LayAll(sim, bot, t, 90);
             }),
+            // A tree that was not there at the try (bots, ecb06a35: one grown since stopped a piece for good) comes down too.
+            ("layout fells-a-tree-grown-since-the-try", set =>
+            {
+                var (sim, bot) = Ground(set, 600, 20, new[] { new Vec2(-15.5f, 10.5f) });
+                var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 0, false);
+                if (!t.Ok || t.Trees.Count != 1) return $"ok {t.Ok}, {t.Trees.Count} trees";
+                t.Trees.Clear();   // as if it had grown after the try
+                return LayAll(sim, bot, t, 90);
+            }),
             // A camp put up after the try that needs the tree: the tree stays, the piece is refused and says why.
             ("layout keeps-a-tree-a-camp-needs", set =>
             {

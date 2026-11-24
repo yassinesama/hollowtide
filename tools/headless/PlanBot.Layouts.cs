@@ -167,7 +167,7 @@ namespace Hollowtide.Headless
             var cost = p.What == PieceWhat.Building ? T.Buildings[T.FindBuilding(p.Kind)].Cost : T.Belt.CostPerTile;
             // nothing is felled for a piece the pile does not pay
             if (p.What == PieceWhat.Building && sim.World.MissingReason(cost) is string lacks) { why = lacks; return LayoutStep.Waiting; }
-            foreach (var tree in blockers.Where(b => b.Kind == "tree" && t.Trees.Contains(b.Id)))
+            foreach (var tree in blockers.Where(b => b.Kind == "tree"))   // one grown since the try too; a tree a camp needs is refused just below
             {
                 if (!MayFell(tree.At)) { why = $"a camp needs the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) now"; return LayoutStep.Refused; }
                 var cut = sim.Apply(new Remove(tree.Id));

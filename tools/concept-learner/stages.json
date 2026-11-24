@@ -47,6 +47,24 @@
    ],
    "aimChoices": true
   },
+  "5": {
+   "what": "the catapult comes in (stage 4 plus the catapult; the fight session's call, guarded on 11 seeds on 24 Nov: 17 catapults, night 8 128 to 127 nights). No new choice comes with it: the damage need's own picker chooses the kind, so there is nothing to mask or lean. Opens only when the nights 1 to 8 training resumes after the shapes comparison, with a point before and after (design, 24 Nov). The combiner stays closed (its chain did not pass its guard)",
+   "allow": [
+    "lumber_camp",
+    "arrow_tower",
+    "palisade",
+    "sawmill",
+    "volley_tower",
+    "ballista_mast",
+    "mine",
+    "mason",
+    "plank",
+    "stone",
+    "unloader",
+    "catapult"
+   ],
+   "aimChoices": true
+  },
   "all": {
    "what": "every kind the scripts can build, nothing held back (for a film of the whole game; never a training stage unless he says so)",
    "allow": null,

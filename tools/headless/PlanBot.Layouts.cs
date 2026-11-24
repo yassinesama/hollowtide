@@ -212,9 +212,9 @@ namespace Hollowtide.Headless
         /// <summary>
         /// A belt's corners from one tile to another over free tiles, the shortest way, at most so many tiles; null when there is none. Its first
         /// two tiles run straight away from "from" (a branch that turns on its first tile is not fed by its junction), in the way "along" (one tile
-        /// long) when it goes on from a leg; "from" itself is not laid.
+        /// long) when it goes on from a leg; "from" itself is not laid. minRun 2: every straight run is two tiles or more, so each is a leg.
         /// </summary>
-        public List<Vec2>? BeltWay(Vec2 from, Vec2 to, HashSet<int>? avoid = null, int maxTiles = 40, string owner = "", Vec2? along = null)
+        public List<Vec2>? BeltWay(Vec2 from, Vec2 to, HashSet<int>? avoid = null, int maxTiles = 40, string owner = "", Vec2? along = null, int minRun = 1)
         {
             var w = sim.World; var grid = w.Grid; int a = grid.CellOf(from), z = grid.CellOf(to); var blockers = new List<Blocker>();
             bool Free(int c)
@@ -223,6 +223,7 @@ namespace Hollowtide.Headless
                 blockers.Clear(); w.LineBlockers(grid.CellCentre(c), grid.CellCentre(c), false, 0, 0, blockers); return blockers.Count == 0;
             }
             bool Step(int c, int n) => Free(n) && !grid.CliffBetween(c, n) && grid.WallBetween(c, n) == 0;
+            if (minRun > 1) return RunsWay(w, a, z, along, minRun, maxTiles, Step);
             var back = new Dictionary<int, int> { [a] = -1 }; var depth = new Dictionary<int, int> { [a] = 0 }; var queue = new Queue<int>();
             for (int side = 0; side < 4; side++)
             {
@@ -245,10 +246,50 @@ namespace Hollowtide.Headless
             if (!back.ContainsKey(z) || z == a) return null;
             var tiles = new List<Vec2>(); for (int c = z; c != a; c = back[c]) tiles.Add(grid.CellCentre(c));
             tiles.Reverse();
+            return Corners(tiles);
+        }
+        static List<Vec2> Corners(List<Vec2> tiles)
+        {
             var corners = new List<Vec2>();
             for (int i = 0; i < tiles.Count; i++)
                 if (i == 0 || i == tiles.Count - 1 || Vec2.Dist(tiles[i] - tiles[i - 1], tiles[i + 1] - tiles[i]) > 0.1f) corners.Add(tiles[i]);
             return corners;
+        }
+        /// <summary>
+        /// The shortest way whose every straight run is so many tiles or more, so each run is laid as a leg (bots: a jog of one tile refused every way to
+        /// the fire): searched by tile, way and how long the run is already; never over a tile of itself.
+        /// </summary>
+        static List<Vec2>? RunsWay(World w, int a, int z, Vec2? along, int minRun, int maxTiles, Func<int, int, bool> step)
+        {
+            var grid = w.Grid;
+            var seen = new HashSet<(int cell, int side, int run)>(); var nodes = new List<(int cell, int side, int run, int from, int depth)>(); var queue = new Queue<int>();
+            bool OnWay(int node, int cell) { for (int i = node; i >= 0; i = nodes[i].from) if (nodes[i].cell == cell) return true; return cell == a; }
+            void Add(int cell, int side, int run, int from, int depth) { if (seen.Add((cell, side, run))) { nodes.Add((cell, side, run, from, depth)); queue.Enqueue(nodes.Count - 1); } }
+            for (int side = 0; side < 4; side++)
+            {
+                int n = w.Neighbour(a, side);
+                if (n < 0 || !step(a, n) || along is Vec2 go && Vec2.Dist(grid.CellCentre(a) + go, grid.CellCentre(n)) > 0.1f) continue;
+                Add(n, side, 1, -1, 1);
+            }
+            while (queue.Count > 0)
+            {
+                int i = queue.Dequeue(); var (c, dir, run, _, depth) = nodes[i];
+                // the first run is two tiles at least whatever is asked (a branch that turns on its first tile is not fed)
+                if (c == z && run >= minRun)
+                {
+                    var tiles = new List<Vec2>(); for (int k = i; k >= 0; k = nodes[k].from) tiles.Add(grid.CellCentre(nodes[k].cell));
+                    tiles.Reverse(); return Corners(tiles);
+                }
+                if (depth >= maxTiles || c == z) continue;
+                for (int side = 0; side < 4; side++)
+                {
+                    if (side == World.Opposite(dir) || side != dir && run < Math.Max(2, minRun)) continue;
+                    int n = w.Neighbour(c, side);
+                    if (n < 0 || depth >= 2 && w.TouchesJunction(n) || !step(c, n) || OnWay(i, n)) continue;
+                    Add(n, side, side == dir ? Math.Min(run + 1, Math.Max(2, minRun)) : 1, i, depth + 1);
+                }
+            }
+            return null;
         }
     }
 }

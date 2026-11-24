@@ -160,6 +160,38 @@ namespace Hollowtide.Headless
                 t.Refused.Clear();
                 return bot.LayNext(t, "belts", out string why) == PlanBot.LayoutStep.Refused && why.Contains("other way round") ? null : "laid: " + why;
             }),
+            // Bots, 24 Nov: a way with a jog of one tile cannot be laid as legs (a leg is two tiles or more). minRun 2: every straight run is, no tile twice, the rules take it;
+            // without it nothing changes.
+            ("layout way-without-a-one-tile-jog", set =>
+            {
+                var (sim, bot) = Ground(set, 600, 20); var from = new Vec2(-19.5f, 10.5f); var to = new Vec2(-9.5f, 11.5f);
+                // the way as steps from tile to tile, "from" first
+                List<Vec2> Tiles(List<Vec2> corners)
+                {
+                    var l = new List<Vec2> { from };
+                    foreach (var c in corners) while (Vec2.Dist(l[^1], c) > 0.1f) { var d = c - l[^1]; l.Add(l[^1] + new Vec2(Math.Sign(d.x), d.x != 0 ? 0 : Math.Sign(d.y))); }
+                    return l;
+                }
+                List<int> Runs(List<Vec2> tiles)
+                {
+                    var runs = new List<int>(); Vec2 last = new Vec2(9, 9);
+                    for (int i = 1; i < tiles.Count; i++) { var d = tiles[i] - tiles[i - 1]; if (Vec2.Dist(d, last) < 0.1f) runs[^1]++; else runs.Add(1); last = d; }
+                    return runs;
+                }
+                var plain = bot.BeltWay(from, to); if (plain == null) return "no way at all";
+                if (Runs(Tiles(plain)).All(r => r >= 2)) return "the scene shows nothing: the plain way has no jog";
+                foreach (var along in new Vec2?[] { null, new Vec2(1, 0), new Vec2(0, 1) })
+                {
+                    var way = bot.BeltWay(from, to, along: along, minRun: 2); if (way == null) return $"no way with runs of two (along {along})";
+                    var tiles = Tiles(way);
+                    if (Runs(tiles).Any(r => r < 2)) return $"a run of one tile (along {along}): " + string.Join(" ", way.Select(p => $"({p.x},{p.y})"));
+                    if (tiles.Select(p => sim.World.Grid.CellOf(p)).Distinct().Count() != tiles.Count) return "a tile twice: " + string.Join(" ", way.Select(p => $"({p.x},{p.y})"));
+                    if (Vec2.Dist(tiles[^1], to) > 0.1f) return "ends elsewhere";
+                    if (along is Vec2 a && Vec2.Dist(tiles[1] - tiles[0], a) > 0.1f) return "does not go along";
+                    var chk = sim.Check(new PlaceBelt(way)); if (!chk.Ok) return $"the rules refuse it: {chk.Reason}";
+                }
+                return plain.SequenceEqual(bot.BeltWay(from, to, minRun: 1)!) ? null : "minRun 1 is not the way before";
+            }),
             // After a leg the way goes straight on: "along" leaves only the leg's own way for its first two tiles.
             ("layout way-goes-straight-on", set =>
             {

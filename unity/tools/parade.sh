@@ -17,7 +17,7 @@ mkdir -p "$OUT"
 map_of() {
   case "$1" in
     hero|dusk) echo maps/valley ;;
-    legs|bodies|feel|picks|idle|units|guided|gatestep|towerstep|menuquiet|pausequiet|play|replay|nightframe|film|filmclick|filmshape|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
+    legs|bodies|feel|picks|idle|units|guided|gatestep|towerstep|menuquiet|pausequiet|play|replay|nightframe|film|filmclick|filmshape|filmvideo|record|screen|music|hitsound|snow|restart|perf) echo maps/test-flat-arena ;;
     shots|cliffmelee|arrowcliff|hallcorners) echo maps/test-cliff-ramp ;;
     cliffwall|watchbuilds|perfreplay|perfresume|closeshots|perfswitches|perfquick|lookshots|saveplay|savenight6|groupshake|duskglow) echo maps/valley ;;
     fire) echo maps/test-walled-ring ;;
@@ -179,6 +179,9 @@ for scene in $scenes; do
   # a data folder of its own (its films/ read instead of his Replays, its saves and logs kept there too).
   [ -n "${PARADE_FILMSHOT:-}" ] && extra+=(-filmshot "$PARADE_FILMSHOT")
   [ -n "${PARADE_DATADIR:-}" ] && extra+=(-datadir "$PARADE_DATADIR")
+  # filmvideo (24 Nov, design: a film to watch on his phone): PARADE_FILMVIDEO is "<film id>:<out.mp4>" (both may be left out); the
+  # window is 1280 x 720, the video's own size.
+  [ "$scene" = filmvideo ] && { look=(-screen-width 1280 -screen-height 720 -screen-fullscreen 0 -fps 60); extra+=(-filmvideo "${PARADE_FILMVIDEO:-}"); }
   # spots (22 Nov, map's grey-floor and level1-slope): PARADE_SPOTS is "name@x,y,distance;..." pictured from four sides on PARADE_MAP (abbey).
   [ "$scene" = spots ] && extra+=(-spots "${PARADE_SPOTS:-}")
   # 23 Nov 21:15 (arrowcliff "never finished" after 1 s while its own log showed 5 checks passed): the game is the copy that was NOT

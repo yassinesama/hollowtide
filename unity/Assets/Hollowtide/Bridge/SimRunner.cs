@@ -197,7 +197,15 @@ namespace Hollowtide.Bridge
             Started?.Invoke();
         }
 
-        double Now => clock.Elapsed.TotalSeconds;
+        // A film made into a video (24 Nov, the filmvideo proof scene): the scene moves this clock itself, a 30th of a second per video
+        // picture, so the film keeps its speed on the video's clock and not the wall's, and no tick is dropped while a picture is
+        // slow to make. Below zero: the real clock. Microseconds in a long, read and written whole from both threads.
+        long pacedMicros = -1;
+        public double BeginPacedClock() { double t = clock.Elapsed.TotalSeconds; Interlocked.Exchange(ref pacedMicros, (long)(t * 1e6)); return t; }
+        public void PacedClockTo(double seconds) => Interlocked.Exchange(ref pacedMicros, (long)(seconds * 1e6));
+        public void EndPacedClock() => Interlocked.Exchange(ref pacedMicros, -1);
+        bool Paced => Interlocked.Read(ref pacedMicros) >= 0;
+        double Now { get { long p = Interlocked.Read(ref pacedMicros); return p >= 0 ? p / 1e6 : clock.Elapsed.TotalSeconds; } }
 
         // The fastest pace: 3 in a game, 10 while the replay viewer plays (13 Nov).
         public int MaxSpeed = 3;
@@ -400,7 +408,7 @@ namespace Hollowtide.Bridge
                     stepAt = Now;
                 }
                 BehindTicks = (float)Math.Max(0.0, acc / dt - 1.0);   // a leftover under one tick is on time
-                if (steps == Caps.TicksPerFrame && acc > dt) { DroppedTicks += (float)((acc - dt) / dt); acc = dt; }  // fell behind: slow down, never spiral
+                if (!Paced && steps == Caps.TicksPerFrame && acc > dt) { DroppedTicks += (float)((acc - dt) / dt); acc = dt; }  // fell behind: slow down, never spiral
                 loopPhase = 1;
                 AnswerChecks();
                 loopPhase = 2;

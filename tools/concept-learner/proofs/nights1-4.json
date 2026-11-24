@@ -965,5 +965,9 @@
   ],
   "saturatedAt": null,
   "standardRounds": null,
-  "result": "round 76: night 4 to his bar on 0 of 4 test games (towers alone); score 1218.6"
+  "result": "round 76: night 4 to his bar on 0 of 4 test games (towers alone); score 1218.6",
+  "stopped": {
+    "atRound": 81,
+    "why": "stopped at round 81 on shift-game-design's word, 24 Nov: the bots' first ask and goods fixes landed (d168ad5c, c98a98a4, 9da86170), the content moved (night 4's husks leave at 0 s, new ammo damage: 04062310) and the reward became night l (a building's price charged once), so the run restarted from these weights with a new baseline in proofs/nights1-4-b.json. Its only test point is round 76; rounds 77 to 81 were trained and not tested here. Weights kept in tools/concept-learner/out/nights1-4-a-end.json."
+  }
 }

@@ -217,7 +217,7 @@ namespace Hollowtide.ConceptLearner
                     // the repair need's acts are logged under the tag of the concept it runs, "[repair]" (24 Nov, the fight session: counted by
                     // "[need:repair]" they read 0 a game while the need acted 50 to 224 times)
                     bool IsRepair(string l) => NeedOfLine(l) == "need:repair";
-                    point["repairs"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(IsRepair)), 1), ["ofWalls"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => IsRepair(l) && (l.Contains("wall") || l.Contains("palisade") || l.Contains("gate")))), 1), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(IsRepair) ?? "" };
+                    point["repairs"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(IsRepair)), 1), ["ofWalls"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => IsRepair(l) && l.Contains("RepairWall"))), 1), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(IsRepair) ?? "" };
                     // what each need DID, from the bot's own log: lines a game, a mean over the test games (a new need shows here the day it first acts)
                     point["needsDid"] = new JObject(g.SelectMany(x => x.PlanLog).Select(NeedOfLine).Where(n => n != null).GroupBy(n => n).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)g.Length, 1))));
                     // what the blocks bought (design, 24 Nov: 80 blocks were spent by nightfall 7 on the fire's next level, not on walls): the

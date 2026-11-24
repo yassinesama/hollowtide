@@ -181,10 +181,14 @@ for scene in $scenes; do
   [ -n "${PARADE_DATADIR:-}" ] && extra+=(-datadir "$PARADE_DATADIR")
   # spots (22 Nov, map's grey-floor and level1-slope): PARADE_SPOTS is "name@x,y,distance;..." pictured from four sides on PARADE_MAP (abbey).
   [ "$scene" = spots ] && extra+=(-spots "${PARADE_SPOTS:-}")
+  # 23 Nov 21:15 (arrowcliff "never finished" after 1 s while its own log showed 5 checks passed): the game is the copy that was NOT
+  # running before this open, never simply the newest Hollowtide process, which could be the smoke's copy still closing.
+  before=" $(pgrep -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide' | tr '\n' ' ') "
   open -g -n "$APP" --args "${look[@]}" -mute -ApplePersistenceIgnoreState YES -logFile "$log" -map "$map" -parade "$scene" ${extra[@]+"${extra[@]}"}
   pid=""
   for _ in $(seq 1 60); do
-    pid="$(pgrep -n -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide')"
+    pid=""
+    for p in $(pgrep -f 'Hollowtide[.]ap[p]/Contents/MacOS/Hollowtide'); do case "$before" in *" $p "*) ;; *) pid="$p" ;; esac; done
     [ -n "$pid" ] && break
     sleep 0.5
   done

@@ -19,13 +19,21 @@ if [ ! -f "$src/PINNED" ]; then
   fi
   [ -d "$src" ] && find "$src" -delete
   mkdir -p "$src"
-  git -C "$root" archive "$commit" sim tools/headless content | tar -x -C "$src" || { echo "could not take the commit's files"; exit 1; }
+  # out/film-game (a commit, or the word HEAD) for a film pin: the RULES and the CONTENT are that commit's (the game of the next web
+  # build, design 24 Nov: "only one record per brain, on the web game"); the bots' scripts stay the run's own (the commit asked for).
+  game="$commit"
+  if [ "${name#film-}" != "$name" ] && [ -f "$here/out/film-game" ]; then
+    game="$(git -C "$root" rev-parse "$(cat "$here/out/film-game")")" || exit 1
+    echo "film pin: rules and content of $(git -C "$root" rev-parse --short "$game"), bots' scripts of $(git -C "$root" rev-parse --short "$commit")"
+  fi
+  git -C "$root" archive "$game" sim content | tar -x -C "$src" || { echo "could not take the game's files"; exit 1; }
+  git -C "$root" archive "$commit" tools/headless | tar -x -C "$src" || { echo "could not take the commit's files"; exit 1; }
   git -C "$root" archive "$learner" tools/concept-learner | tar -x -C "$src" || { echo "could not take the learner's files"; exit 1; }
   find "$src/tools/concept-learner/proofs" -delete 2>/dev/null
   ln -s "$here/out" "$src/tools/concept-learner/out"; ln -s "$here/proofs" "$src/tools/concept-learner/proofs"
-  echo "$(git -C "$root" rev-parse --short "$commit") $(git -C "$root" log -1 --format=%h "$commit" -- content)" > "$src/PINNED"
+  echo "$(git -C "$root" rev-parse --short "$commit") $(git -C "$root" log -1 --format=%h "$game" -- content)" > "$src/PINNED"
   # the last commit of the rules and of the content as of the pinned commit, for the films and records it writes (Report.Stamp)
-  echo "$(git -C "$root" log -1 --format=%h "$commit" -- sim) $(git -C "$root" log -1 --format=%h "$commit" -- content)" > "$src/STAMPS"
+  echo "$(git -C "$root" log -1 --format=%h "$game" -- sim) $(git -C "$root" log -1 --format=%h "$game" -- content)" > "$src/STAMPS"
   echo "pinned $name: commit $(cat "$src/PINNED")"
 fi
 PROOF_SRC="$src" make -C "$root" concept-learner-chunk ARGS="$* --content $src/content"

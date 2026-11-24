@@ -34,9 +34,9 @@ def play(pin, commit, state_obj, tag, night, stage, hidden, masks):
 def with_centre(frame, mean):
     d = dict(frame); d["mean"] = mean; d["bestPolicy"] = mean; return d
 
-def nights_lines(pin, commit, state_obj, tag, night, stage, hidden, masks):
+def nights_lines(pin, commit, state_obj, tag, night, stage, hidden, masks, seed="1"):
     name = f"droptest-{tag}"; json.dump(state_obj, open(os.path.join(OUT, name + ".json"), "w"))
-    cmd = ["bash", os.path.join(HERE, "pinned.sh"), pin, "eval", "--seeds", "1", "--nights", str(night), "--hero", "fight", "--record", "no", "--state", name, "--stage", str(stage),
+    cmd = ["bash", os.path.join(HERE, "pinned.sh"), pin, "eval", "--seeds", str(seed), "--nights", str(night), "--hero", "fight", "--record", "no", "--state", name, "--stage", str(stage),
            "--camp-cap", "0", "--hidden", str(hidden)] + (["--masks", masks] if masks else [])
     r = subprocess.run(cmd, env={**os.environ, "COMMIT": commit}, capture_output=True, text=True); os.remove(os.path.join(OUT, name + ".json"))
     return [l.strip() for l in r.stdout.splitlines() if re.match(r"\s+night \d+:", l) or re.match(r"\s+seed \d+:", l)]
@@ -74,9 +74,16 @@ def main(label, night, stage, hidden, commit, good_file, bad_file, curve, good_r
             res["terms"][kind] = sorted(({"term": t, "good": a.get(t, 0), "bad": b.get(t, 0), "moved": round(b.get(t, 0) - a.get(t, 0), 1)} for t in set(a) | set(b)), key=lambda x: -abs(x["moved"]))
         res["termsNote"] = "per test game, summed over its nights; the curve does not keep the terms night by night"
     # (d) the game itself, seed 1, full game, night by night
-    g, b = (nights_lines(pin, commit, with_centre(good, x["mean"]), w, night, stage, hidden, masks) for x, w in ((good, "good"), (bad, "bad")))
+    # the seed whose full game lost the most nights between the two measured points (seed 1 showed nothing on the old drop: both brains held there)
+    seeds = [x for part in open(os.path.join(OUT, "wide-seeds")).read().strip().split(",") for x in ([part] if "-" not in part else [str(i) for i in range(int(part.split("-")[0]), int(part.split("-")[1]) + 1)])]
+    worst = "1"
+    if good_round in pts and bad_round in pts:
+        fa, fb = pts[good_round]["held"]["together"], pts[bad_round]["held"]["together"]
+        lost = [(min(a, night + 1) - min(b, night + 1), sd) for a, b, sd in zip(fa, fb, seeds)]
+        if lost and max(lost)[0] > 0: worst = max(lost)[1]
+    g, b = (nights_lines(pin, commit, with_centre(good, x["mean"]), w, night, stage, hidden, masks, worst) for x, w in ((good, "good"), (bad, "bad")))
     diff = next((i for i, (x, y) in enumerate(zip(g, b)) if re.sub(r"reward [\d.-]+", "", x) != re.sub(r"reward [\d.-]+", "", y)), None)
-    res["game"] = {"seed": 1, "good": g, "bad": b, "firstLineThatDiffers": None if diff is None else {"good": g[diff], "bad": b[diff]}}
+    res["game"] = {"seed": int(worst), "why": "the test seed whose full game lost the most nights between the two points", "good": g, "bad": b, "firstLineThatDiffers": None if diff is None else {"good": g[diff], "bad": b[diff]}}
     # the verdict, by rule
     s = res["stepTest"]; n0, n100 = s[0]["nightsHeld"], s[-1]["nightsHeld"]; fall = n0 - n100
     luck = res["noiseTest"][0]; lucky_drop = sum(n0 - x for x in luck["nightsHeld"]) / 8; worst = n0 - min(luck["nightsHeld"])

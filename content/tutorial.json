@@ -1273,7 +1273,7 @@
         {
           "id": "ammo",
           "icon": "Items/stone_arrow",
-          "text": "Better ammo hits harder: {wood} 4, {stone_arrow} 30, {iron_arrow} 36 a shot. Belt {stone_arrow} to your {arrow_tower}.",
+          "text": "Better ammo hits harder: {wood} 4, {stone_arrow} 12, {iron_arrow} 24 a shot. Belt {stone_arrow} to your {arrow_tower}.",
           "pass": {
             "trigger": "ammoChanged",
             "kind": "arrow_tower"

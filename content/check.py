@@ -805,6 +805,22 @@ def check_tutorial(folder, items, buildings, enemies, errors):
             check_guided(folder, g, ids[k], next_guided, items, buildings, enemies, errors)
         else:
             check_first_night(folder, g, items, buildings, enemies, errors)
+        check_ammo_words(g, ids[k], buildings, errors)
+
+
+def check_ammo_words(game, gid, buildings, errors):
+    """24 Nov (his "stone three times wood"; design: no ratio is typed anywhere): a step that waits for a tower's ammo change and
+    writes "{item} N" says the damage that tower's feed row for that item has in buildings.json, so a change of the rows that
+    leaves the words behind is refused."""
+    for s in game.get("steps", []):
+        p = s.get("pass") or {}
+        if p.get("trigger") != "ammoChanged" or p.get("kind") not in buildings:
+            continue
+        feeds = buildings[p["kind"]].get("feeds", {})
+        for item, n in re.findall(r"\{(\w+)\} (\d+(?:\.\d+)?)", s.get("text", "")):
+            dmg = feeds.get(item, {}).get("damage")
+            if dmg is None or float(n) != float(dmg):
+                errors.append(f"tutorial {gid} step {s.get('id')}: says {item} {n} a shot, {p['kind']}'s feed row says {dmg}")
 
 
 def check_opening(folder, g, gid, items, buildings, errors):

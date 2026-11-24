@@ -4,7 +4,8 @@ group on rift_b: shield husks as tanks, with bone drakelings and an ember drake 
 that "follows" a kind and "leaves" "with" it) and breaking off 12 tiles from the base. Their fire burns anything of wood in
 seconds (rules 64); stone and iron barely warm.
 
-The arrow half of the card is in buildings.json: wood ammo weaker, stone arrows much stronger (arrow tower 4 against 30).
+The arrow half of the card lives in buildings.json, read there (this script never writes ammo; 24 Nov, his "stone three times
+wood" replaced the 22 Nov values).
 
 Drakelings now first come on night 7, so the ram moves to night 10 (one new kind a night, slow_nights.py FIRST_NIGHT). Run:
 python3 -I content/stone_must.py [--dry], then python3 -I content/slow_nights.py (prunes, scouts, resizes the runner rows so each

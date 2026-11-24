@@ -1050,6 +1050,23 @@ namespace Hollowtide.Headless
                 string got = $"domes shut: have {shut.Have:0.0} of {shut.Need:0.0}, best for the runners {best(shut, "blast")}, for the husks {best(shut, "single")}; one catapult alone: have {alone.Have:0.0}, beside the rest: have {opened.Have:0.0}, gap {shut.Gap:0.0} to {opened.Gap:0.0}; one giant alone, best {best(giant)}"; Console.WriteLine("     domes: " + got);
                 return best(shut, "blast").StartsWith("catapult") && opened.Have > alone.Have + 1 && shut.Have == 0 && best(giant).StartsWith("ballista_mast") ? null : got;
             }),
+            // Learner, 24 Nov: need:repair acts read as a word of the log; the night's record says how many wall pieces and how many buildings it mended since the
+            // night before, as RepairCost.
+            ("night walls-and-buildings-mended", set =>
+            {
+                var scene = FullLine(400); scene.Night1.Add(("runner", 5));
+                var sim = scene.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "aside", Scorer = (_, c) => c == "need:repair" ? 1 : 0 });
+                for (int t = 0; t < 400; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                // two pieces of wall and one tower hurt by hand
+                int hurt = 0; for (int s = 0; s < sim.World.Walls.High && hurt < 2; s++) if (sim.World.Walls.IsAlive(s) && sim.Content.Tables.Walls[sim.World.Walls.items[s].Kind].Name == "palisade") { sim.World.Walls.items[s].Hp = 100; hurt++; }
+                int tower = -1; for (int s = 0; s < sim.World.Buildings.High; s++) if (sim.World.Buildings.IsAlive(s) && sim.State.IsTower(sim.World.Buildings.items[s])) tower = s;
+                sim.World.Buildings.items[tower].Hp = sim.World.Buildings.items[tower].MaxHp * 0.2f;
+                for (int t = 0; t < 900 * 20 && sim.State.Clock.Phase != Phase.Night; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                for (int t = 0; t < 40; t++) { bot.Step(); bot.Credit.Observe(sim.Tick()); }
+                if (bot.Nights.Count == 0) return "no night line";
+                var n = bot.Nights[0]; string got = $"mended {n.WallsMended} wall pieces and {n.BuildingsMended} buildings ({bot.Repaired} mends in all, repair cost {n.RepairCost})"; Console.WriteLine("     night: " + got);
+                return n.WallsMended == 2 && n.BuildingsMended >= 1 && n.WallsMended + n.BuildingsMended == bot.Repaired ? null : got;
+            }),
         };
     }
 }

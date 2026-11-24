@@ -1079,7 +1079,7 @@ namespace Hollowtide.Headless
             foreach (var (share, fix, at, missing) in hurt.OrderBy(h => h.share))
             {
                 var r = sim.Apply(fix);
-                if (r.Ok) { Repaired++; Credit.Of("repair").Mended += missing; Did("repair", $"day {St.Clock.Day} {fix} mended from {share:0%}"); return; }
+                if (r.Ok) { Repaired++; if (fix is RepairWall) wallsMended++; Credit.Of("repair").Mended += missing; Did("repair", $"day {St.Clock.Day} {fix} mended from {share:0%}"); return; }
                 if (repairWalk == null && (r.Reason ?? "").StartsWith("too_far")) repairWalk = at;
             }
         }

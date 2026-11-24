@@ -23,12 +23,14 @@ namespace Hollowtide.Headless
             public int Night;
             public readonly Dictionary<int, TowerNight> Towers = new Dictionary<int, TowerNight>();
             public float WallsTaken, RepairCost, HeroDealt; public int WallsLost;
+            /// <summary>Wall pieces and buildings mended (need:repair) since the night before began, as RepairCost is counted.</summary>
+            public int WallsMended, BuildingsMended;
             public string Line() => $"night {Night}: {Towers.Count} towers, empty seconds {(Towers.Count == 0 ? 0 : Towers.Values.Max(t => t.EmptySeconds))} worst {(Towers.Count == 0 ? 0 : Towers.Values.Average(t => t.EmptySeconds)):0} mean, ammo {Towers.Values.Sum(t => t.Ammo):0}, dealt {Towers.Values.Sum(t => t.Dealt):0}; walls took {WallsTaken:0}, lost {WallsLost}; repairs cost {RepairCost:0}"
                 + "; " + string.Join(", ", Towers.Values.Select(t => $"{t.Kind.Replace('_', ' ')} ({t.At.x:0},{t.At.y:0}) stood day {t.StoodDay} t={t.StoodSecond}s, empty {t.EmptySeconds} s, {t.Shots} shots, dealt {t.Dealt:0}"));
         }
         public readonly List<NightLine> Nights = new List<NightLine>();
         NightLine? tonight;
-        float repairSpentBefore;
+        float repairSpentBefore; int wallsMended, wallsMendedBefore, repairedBefore;
 
         TowerNight TowerOf(NightLine n, int id)
         {
@@ -50,8 +52,8 @@ namespace Hollowtide.Headless
             if (night && tonight == null)
             {
                 var rp = Credit.Of("repair"); float spent = rp.Wood + rp.Planks + rp.Stone;
-                tonight = new NightLine { Night = St.Clock.Day, RepairCost = spent - repairSpentBefore };
-                repairSpentBefore = spent;
+                tonight = new NightLine { Night = St.Clock.Day, RepairCost = spent - repairSpentBefore, WallsMended = wallsMended - wallsMendedBefore, BuildingsMended = Repaired - wallsMended - (repairedBefore - wallsMendedBefore) };
+                repairSpentBefore = spent; wallsMendedBefore = wallsMended; repairedBefore = Repaired;
                 Nights.Add(tonight);
             }
             if (!night && tonight != null) { Log.Add("[night] " + tonight.Line()); NoteStarved(tonight); tonight = null; }

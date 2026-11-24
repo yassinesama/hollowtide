@@ -58,7 +58,9 @@ def main(night, tags):
             fine = os.path.join(HERE, "proofs", f"shape-n{night}-{t}-fine-draw{d}.json")
             if os.path.exists(fine):
                 fp = series(fine, night)
-                draw["finePhase"] = {"what": "small steps from the best round (a twelfth of the starting nudge, the centre moves 30 percent a round), every point accepted or rolled back on nights",
+                rec = os.path.join(HERE, "out", f"shape-{t}-fine-d{d}-recipe.json")
+                draw["finePhase"] = {"what": "small steps from the best round (every nudge at a quarter of the kept recipe's size, a twelfth after two rollbacks in a row; the centre moves 30 percent a round), every point accepted or rolled back on nights",
+                                     "stepSize": json.load(open(rec)) if os.path.exists(rec) else None,
                                      "start": {"round": fp[0]["round"], "nightsHeld": fp[0]["nights"], "points": fp[0]["score"]}, "end": {"round": fp[-1]["round"], "nightsHeld": fp[-1]["nights"], "points": fp[-1]["score"]},
                                      "best": {"round": max(fp, key=key)["round"], "nightsHeld": max(fp, key=key)["nights"]},
                                      "points": [{"round": p["round"], "nightsHeld": p["nights"], "fullGameHeldByNight": p["together"]["byNight"], "towersAloneHeldByNight": p["base"]["byNight"], "wallPiecesLost": round(p["walls"], 1), "points": p["score"]} for p in fp]}

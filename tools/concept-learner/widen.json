@@ -1,0 +1,6 @@
+{
+ "id": "cover-facts-new-meaning-2026-11-24",
+ "why": "the fight session changed what the coverage facts mean (cover:tonight and cover:next now add up every group arriving in the same window instead of judging each wave row alone), so the weights that read them learnt the old meaning. Their nudge size goes back to its starting size, once, so training can move them again at full speed. The weights themselves are not touched. Design's yes, 23 Nov night.",
+ "commit": "to fill in: the fight session's commit that changed the facts",
+ "inputsStartingWith": [ "cover:" ]
+}

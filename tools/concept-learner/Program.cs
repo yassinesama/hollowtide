@@ -59,6 +59,7 @@ namespace Hollowtide.ConceptLearner
                 case "trace": return Trace.Run(content, a);
                 case "lean": return Learn.Lean(a);
                 case "learn-test": return Learn.SelfTest();
+                case "widen": return Learn.Widen(a);
                 case "floor-reset": return Learn.FloorReset(a);
                 case "bench-build": return BuildBench.Run(content, a);
                 case "red-report": return Red.Run(content, a);

@@ -94,6 +94,33 @@ namespace Hollowtide.ConceptLearner
             return 0;
         }
 
+        /// <summary>
+        /// A one time widening (design's yes, 23 Nov night): when the facts a group of inputs carries change meaning, the nudge size (the
+        /// spread) of every weight reading such an input goes back to its starting size; the weights themselves stay. Written down like a
+        /// lean (widen.json: id, why, the inputs by the start of their name) and refused a second time. Usage: widen --state name [--file widen.json]
+        /// </summary>
+        public static int Widen(Dictionary<string, string> a)
+        {
+            var st = State.Load(Games.BasePlan());
+            var w = JObject.Parse(File.ReadAllText(Path.Combine(Program.Here(), a.GetValueOrDefault("file", "widen.json"))));
+            string id = (string)w["id"];
+            if (st.Leans.Any(l => (string)l["id"] == id)) { Console.WriteLine($"widening \"{id}\" is already in these weights: nothing done"); return 0; }
+            var starts = ((JArray)w["inputsStartingWith"]).Select(x => (string)x).ToList();
+            var names = Policy.Names; var start = Policy.StartSpread(); int done = 0; double before = 0;
+            for (int i = 0; i < names.Length; i++)
+            {
+                // a weight's input is the part after "need|" or after "hN<"
+                string input = names[i].Contains('<') ? names[i].Substring(names[i].IndexOf('<') + 1) : names[i].Substring(names[i].IndexOf('|') + 1);
+                if (!starts.Any(pre => input.StartsWith(pre, StringComparison.Ordinal))) continue;
+                before += st.Spread[i] / start[i]; st.Spread[i] = start[i]; done++;
+            }
+            if (done == 0) { Console.WriteLine("widen: no weight reads such an input: stopped, nothing saved"); return 2; }
+            st.Leans.Add(new JObject { ["id"] = id, ["kind"] = "widening: nudge sizes back to their start, weights untouched", ["atRound"] = st.Generation, ["why"] = w["why"], ["commit"] = w["commit"], ["inputsStartingWith"] = w["inputsStartingWith"], ["weights"] = done });
+            st.Save();
+            Console.WriteLine($"widening \"{id}\": the nudge size of {done} weights back to its start at round {st.Generation} (it stood at {before / done:0.00} of the start on average)");
+            return 0;
+        }
+
         public static int Run(string content, Dictionary<string, string> a)
         {
             double minutes = double.Parse(a.GetValueOrDefault("minutes", "4"));

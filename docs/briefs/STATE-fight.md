@@ -55,3 +55,14 @@ Files: BotTests.Fight.cs, PlanBot.Cover.cs, PlanBot.Needs.Fight.cs, PlanBot.Spot
 - Nothing heavy until shift-game-design says shift-audit's side build has had its turn.
 - A half red test in the tree blocks other sessions' commit gates: hold it aside.
 - Commit messages carry no AI attribution. Shared files only with the bots session's yes.
+
+## New queue, 23 Nov about 23:05 (design: his order is to pass nights 4, 5, 6 of the abbey), after the feed half lands
+
+1. The damage need picks the ballista for husks and the ox when stage 3 allows it (scene: 2 husks, then the ox, planks in the pile: ballista before more arrow towers); towers that reach flyers count for the drakelings.
+2. Upgrades as a second way to close the gap. 3. The zero margin (held). 4. A second wall line behind the first when a wall breaker comes, from the row's word. 5. Repairs after the drakelings' fire.
+Feed half: guard runs in tmp/fight-guard (light.sh; pins before, feed, spots, both on c978f7b0). Bots: PlanBot.Goods.cs will hold Takes and GoodsOf, Usable then uses them.
+
+Queue from design, 24 Nov 00:30, after windows, upgrades (both committing) and line room: (1) facts fire:tonight|next need, have, share (from rows: breath damage x seconds x count, 0.1 on stone, against wood and stone on the road); (2) one need: walls up a step and volley/ballista stone step from the day before a fire night (replaces PlanBot.cs Stone(), agree with bots who applies); (3) a burnt or hurt wall piece repaired with its own item. Line room: tmp/fight-guard/flow. Junction spots are out until line room is in (tree/PlanBot.Spots.cs). HeldShare must not call LinesOf every tick (learner: Facts cost 55%).
+
+Then (design, 24 Nov): the hero's own mechanics. Facts hero:hp-missing, hero:heal:seconds (end of the hero family); needs: heal at the fire (no monster in its ring), hit giants from behind (row's shield and back words), kite with the sword, bait a boss to the towers; by day, hurt and nothing else asked: heal first. Failing scenes first: giant from behind; 40 percent life, two bats, fire 20 m away; hurt at dawn.
+In flight (pins in tmp/fight-guard, on 688d3cdf or 9da86170): windows and upgrades (msg-win.txt, commit retrying), line2 (thrifty towers on a full line, PlanBot.Flow.cs), fire (facts), blast (exploders counted over their walk). Guards: pintest.sh, light72.sh, n4s.sh. Finding: night 4's wall is opened by the exploders' blasts after runners wore it.

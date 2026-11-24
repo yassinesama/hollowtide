@@ -94,14 +94,17 @@ namespace Hollowtide.Headless
             return new HashSet<string>(all.Where(Barred));
         }
 
-        int availTick = -1; readonly Dictionary<string, int> availCache = new Dictionary<string, int>();
+        int availTick = -1; (bool roads, int ordered) availFor; readonly Dictionary<string, int> availCache = new Dictionary<string, int>();
         /// <summary>
         /// His "it should say no": how many more times each need can act now (0: not available, so it is never scored and the next need
         /// acts; Facts "spots:&lt;need&gt;"). Worked out at most every 10 s.
         /// </summary>
         public int SpotsLeft(string need)
         {
-            if (sim.TickCount - availTick >= 10 * SimTime.TicksPerSecond || availTick < 0) { availCache.Clear(); availTick = sim.TickCount; }
+            // an answer from before the monsters' roads were known ends when they are (test need:income offered-at-the-first-ask)
+            // and any answer ends when the bot orders something (test need:income full-pile-asks-none: a second camp on the answer from before the first)
+            var now = (SenseRules.RoadsKnown(sim), extras.Count);
+            if (sim.TickCount - availTick >= 10 * SimTime.TicksPerSecond || availTick < 0 || now != availFor) { availCache.Clear(); availTick = sim.TickCount; availFor = now; }
             if (availCache.TryGetValue(need, out int n)) return n;
             n = need switch
             {

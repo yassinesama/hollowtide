@@ -382,6 +382,19 @@ namespace Hollowtide.Headless
                 if (fine.Entered.Count > 0) return "wood on its way to arrow towers is counted: " + fine.First;
                 return seen.Entered.GetValueOrDefault("plank") > 0 && seen.First != "" ? null : "no plank counted on a plank belt that ends at a tower";
             }),
+            // His "the thing that should be ranked highest is lumberjack in the first seconds": on the abbey the first ask of the game read no camp spot
+            // (worked out before the monsters' roads were known, kept 10 s), so an arrow tower went up at 5 s, the camp at 10 s.
+            ("need:income offered-at-the-first-ask", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var order = new Dictionary<string, double> { ["need:income"] = 9, ["need:damage"] = 5 };
+                string first = ""; var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade" }, Scorer = (b, c) => { if (first == "" && c.StartsWith("need:")) first = $"tick {b.Game.TickCount}: income {b.SpotsLeft("need:income")}, damage {b.SpotsLeft("need:damage")}, roads known {SenseRules.RoadsKnown(b.Game)}"; return order.GetValueOrDefault(c); } });
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                for (int t = 0; t < 40 * SimTime.TicksPerSecond; t++) { bot.Step(); if (t % 20 == 0) bot.FactsFresh(); sim.Tick(); }
+                var acted = bot.Log.FirstOrDefault(l => l.StartsWith("[need:"));
+                return acted != null && acted.StartsWith("[need:income]") ? null : $"first act: {acted}; first ask {first}";
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

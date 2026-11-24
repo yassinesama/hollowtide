@@ -18,7 +18,7 @@ from judge import at, key, shown
 def main(rounds, night, tags):
     here = os.environ.get("DECIDE_HERE") or os.path.dirname(os.path.abspath(__file__)); rows = []
     for t in tags:
-        for d in (0, 1):
+        for d in range(8):
             path = os.path.join(here, "proofs", f"shape-n{night}-{t}-draw{d}.json")
             r = at(path, rounds, night)
             if r: rows.append((t, d, r, at(path, rounds - 10, night) if rounds >= 10 else None))

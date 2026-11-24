@@ -30,7 +30,7 @@ def main(night, tags):
             films.append({"rounds": int(m.group(1)), "try": int(m.group(2) or 0) + 1, "name": shown(t, int(m.group(1)), int(m.group(2) or 0)) + ": full game",
                           "film": fm.group(1) if fm else None, "record": rm.group(1) if rm else None, "endHash": rm.group(2) if rm else None})
         shape["films"] = films
-        for d in (0, 1):
+        for d in range(8):
             curve = os.path.join(HERE, "proofs", f"shape-n{night}-{t}-draw{d}.json")
             if not os.path.exists(curve): continue
             c = json.load(open(curve)); pts = series(curve, night)

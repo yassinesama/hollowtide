@@ -10,15 +10,16 @@
 #   TEST: the test seeds of every point (default: out/wide-seeds, else 1-8). MAX=400 rounds at most (said in the log when reached).
 #   PIN: the commit every run plays (default HEAD now; the same one to go on after a stop). FILMS=yes (default): after the first
 #   table one full game film a shape into his Replays (average brain, seed 1, --nights 20), and one more when a shape saturates.
+#   DRAWS=2: tries a shape (the same shape from blank with other random draws); a later call with DRAWS=4 adds tries 3 and 4.
 #   It RESUMES: a draw whose curve and weights exist goes on from the round its curve reached. out/stop-shapes ends it after the block.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 night="${1:?the night every shape is trained to}"; stage="${2:?the stage}"; from="${3:-}"
-shapes="${SHAPES:-none 12 24,12 reduced}"; max="${MAX:-400}"
+shapes="${SHAPES:-none 12 24,12 reduced}"; max="${MAX:-400}"; draws="${DRAWS:-2}"
 test="${TEST:-$(cat "$here/out/wide-seeds" 2>/dev/null || echo 1-8)}"
 pin="$(git -C "$root" rev-parse "${PIN:-HEAD}")"
 say() { echo "$(date +%H:%M:%S) shapes: $*"; }
-say "night $night, stage $stage, commit $(git -C "$root" rev-parse --short "$pin"), test seeds $test, shapes: $shapes, 2 draws each, interleaved"
+say "night $night, stage $stage, commit $(git -C "$root" rev-parse --short "$pin"), test seeds $test, shapes: $shapes, $draws tries each, interleaved, $max rounds at most"
 tag() { echo "$1" | tr ',' '-'; }
 hidden_of() { case "$1" in none) echo 0;; reduced) echo 12;; *) echo "$1";; esac; }
 masks_of() { [ "$1" = reduced ] && echo "masks-reduced.json"; }
@@ -40,13 +41,13 @@ film() {   # film and record of a shape's average brain (try 1) into his Replays
 }
 confirm() {   # a shape's end: its best round by nights and its last round on 40 fresh seeds, each draw (confirm.py); beside the training, in its own lock turns
   local shape="$1" t masks; t="$(tag "$shape")"; masks="$(masks_of "$shape")"; [ -n "$masks" ] && masks="$here/out/masks-frozen-shape-$t-$masks"
-  ( for d in 0 1; do python3 "$here/confirm.py" "$night" "$stage" "$(hidden_of "$shape")" "$pin" "$t" "$d" $masks 2>&1 | tail -1 | while read -r l; do say "$l"; done; done
+  ( for d in $(seq 0 $((draws - 1))); do python3 "$here/confirm.py" "$night" "$stage" "$(hidden_of "$shape")" "$pin" "$t" "$d" $masks 2>&1 | tail -1 | while read -r l; do say "$l"; done; done
     find "$here/out/proof-src/confirm-$t" -type l -delete 2>/dev/null; find "$here/out/proof-src/confirm-$t" -delete 2>/dev/null
     python3 "$here/export.py" "$night" $(for s in ${ALL:-$shapes}; do tag "$s"; done) ) &
 }
 active="$shapes"; target=10; filmed=no
 while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-shapes" ]; do
-  for draw in 0 1; do
+  for draw in $(seq 0 $((draws - 1))); do
     for shape in $active; do
       [ -f "$here/out/stop-shapes" ] && break
       [ "$(rounds_of "$shape" "$draw")" -lt "$target" ] && block "$shape" "$draw"
@@ -70,7 +71,7 @@ while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-sha
     next=""
     for shape in $active; do
       t="$(tag "$shape")"
-      if python3 "$here/saturation.py" "$night" "$here/proofs/shape-n$night-$t-draw0.json" "$here/proofs/shape-n$night-$t-draw1.json" > "$here/out/saturation-$t.txt"; then say "$shape at round $target: saturated ($(tr '\n' ';' < "$here/out/saturation-$t.txt"))"; film "$shape" "$target"; confirm "$shape"; else next="$next $shape"; fi
+      if python3 "$here/saturation.py" "$night" $(for d in $(seq 0 $((draws - 1))); do echo "$here/proofs/shape-n$night-$t-draw$d.json"; done) > "$here/out/saturation-$t.txt"; then say "$shape at round $target: saturated ($(tr '\n' ';' < "$here/out/saturation-$t.txt"))"; film "$shape" "$target"; confirm "$shape"; else next="$next $shape"; fi
     done
     active="$next"
   fi

@@ -100,3 +100,5 @@ Focus per tower kind landed: 985d0a3c (PlanBot.Aim.cs; identical games until the
 Guard on round 83 centre to the newest night; for 1 and 2 use night 7 and 8 rehearsals.
 
 Landed since: 46d0aa6b bosses, 9eb19710 domes, 102cb67f light towers only by day, 1f0b38c9 no fourth lengthening. Gate rule (mkgateb.py, gatetestb.py, PlanBot.Gates.cs, fact walls:gate-missing): in its guard on that base. Hero session adds hero:at:<place>:reach. Then flyers, then Clear. Watch: round 90's unfed towers (the learner's cover numbers).
+
+Gate rule landed: 1046f2fc. Guard from 24 Nov 02:30: tools/concept-learner/guard/brain-round-90-centre.json, r90.sh; until the round 95 point a change that loses a night 6 game in either setting waits (design). In work: rebuild not under monsters (mkreb.py, pins reb reb0), then flyers (air need where they go: a drakeling's row says nearest building; spots for towers that hit the air), then Clear.

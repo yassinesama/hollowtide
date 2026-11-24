@@ -284,10 +284,10 @@ namespace Hollowtide.Headless
         /// brings the items its makers give that the tower's row takes (a sawmill's belt of planks brings 0), shared by the towers on it; an empty
         /// tower gets nothing whatever the line says.
         /// </summary>
-        List<(Building b, float able)> Shooting(float time)
+        List<(Building b, float able)> Shooting(float time, bool any = false)
         {
             var list = new List<(Building, float)>();
-            var lines = LinesOf(sim);
+            List<SupplyLine>? lines = null;   // asked only for a tower whose own shots do not last (the facts ask this every tick)
             for (int s = 0; s < St.Buildings.High; s++)
             {
                 if (!St.Buildings.IsAlive(s)) continue;
@@ -300,7 +300,7 @@ namespace Hollowtide.Headless
                     float held = 0;
                     for (int i = 0; i < k.FeedByItem.Length && i < b.Shots.Length; i++)
                         if (k.FeedByItem[i] is ShotKind f) held += (b.Shots[i] + (b.Stock != null && i < b.Stock.Length ? b.Stock[i] * f.ShotsPerItem : 0)) / Math.Max(0.01f, f.ShotsPerSecond * time);
-                    var line = why == LightReason.EmptyShots ? null : lines.FirstOrDefault(l => l.Towers.Contains(b.Id));
+                    var line = why == LightReason.EmptyShots || held >= 1 || any && held > 0 ? null : (lines ??= LinesOf(sim)).FirstOrDefault(l => l.Towers.Contains(b.Id));
                     able = Math.Min(1, held + (line == null ? 0 : Usable(line, k) / Math.Max(UsesPerMinute(T, k), line.Used)));
                 }
                 if (able > 0) list.Add((b, able));
@@ -350,7 +350,7 @@ namespace Hollowtide.Headless
         public float HeldShare()
         {
             var points = Ways().SelectMany(x => x.Hold.Count > 0 ? x.Hold : x.Walk).ToList();
-            var towers = Shooting(NightFloor).Select(x => (x.b, r: sim.World.TowerReach(x.b))).ToList();
+            var towers = Shooting(NightFloor, true).Select(x => (x.b, r: sim.World.TowerReach(x.b))).ToList();
             return points.Count == 0 ? 0 : points.Count(q => towers.Any(t => Vec2.Dist(q, t.b.Pos) <= sim.World.ReachAt(t.b, t.r, q) && sim.World.InSightAt(t.b, q))) / (float)points.Count;
         }
 

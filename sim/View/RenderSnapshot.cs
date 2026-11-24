@@ -507,22 +507,22 @@ namespace Hollowtide.Bridge
     {
         public int Enemies, Units, Projectiles, BeltItems, BeltPieces, Buildings, TicksPerFrame;
 
-        public static Caps Default(bool web) => new Caps
+        public static Caps Default(bool web) => Of(new Hollowtide.Core.Limits(), web);
+
+        static Caps Of(Hollowtide.Core.Limits lim, bool web) => new Caps
         {
-            Enemies = 2000, Units = 200, Projectiles = 3000,
-            BeltItems = 5000, BeltPieces = 8192, Buildings = 2048, TicksPerFrame = web ? 2 : 4,
+            Enemies = lim.MaxEnemies, Units = lim.MaxUnits, Projectiles = lim.MaxProjectiles,
+            BeltItems = lim.MaxBeltItems, BeltPieces = 8192, Buildings = 2048, TicksPerFrame = web ? 2 : 4,
         };
 
-        // The same with the numbers content/limits.json gives this profile.
+        // The same with the numbers content/limits.json gives: the store sizes from the rules' one reader (GameContent.StoreSizes), the pace by profile.
         public static Caps FromLimits(IReadOnlyDictionary<string, string> content, bool web)
         {
-            var caps = Default(web);
-            if (!content.TryGetValue("limits", out var text)) return caps;
+            if (!content.TryGetValue("limits", out var text)) return Default(web);
             var all = Newtonsoft.Json.Linq.JObject.Parse(text);
-            int Store(string key, int d) => (int?)all[key] ?? (int?)all["desktop"]?[key] ?? d;   // as GameContent.ReadLimits: never the platform's block
-            caps.Enemies = Store("maxEnemies", caps.Enemies); caps.Units = Store("maxUnits", caps.Units);
-            caps.Projectiles = Store("maxProjectiles", caps.Projectiles); caps.BeltItems = Store("maxBeltItems", caps.BeltItems);
-
+            var lim = new Hollowtide.Core.Limits();
+            Hollowtide.Game.GameContent.StoreSizes(all, lim);
+            var caps = Of(lim, web);
             caps.TicksPerFrame = (int?)all[web ? "web" : "desktop"]?["ticksPerFrameCap"] ?? caps.TicksPerFrame;
             return caps;
         }

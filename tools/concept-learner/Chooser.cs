@@ -126,7 +126,11 @@ namespace Hollowtide.ConceptLearner
             Situation.Use(probe);
             // the needs it ranks: what to build and mend (NeedsOf), and what the hero does each second of the night (HeroNeedList: stand,
             // guard the fire, step back, carry, sword or bow; his "I hope it came from the brain", 23 Nov), asked only when the hero fights
-            Concepts = PlanBot.NeedsOf(probe.Game.Content.Tables, null).Select(c => c.Name).Concat(PlanBot.HeroNeedList.Select(h => h.Name)).Where(n => !Held.ContainsKey(n)).ToArray();
+            Concepts = PlanBot.NeedsOf(probe.Game.Content.Tables, null).Select(c => c.Name).Concat(PlanBot.HeroNeedList.Select(h => h.Name))
+                // what each tower kind shoots first (24 Nov, his order on tower focus; the fight session's aim choices, 985d0a3c): one choice per
+                // kind and focus word, each masked to its own kind's facts (masks.json)
+                .Concat(PlanBot.AimChoices(probe.Game.Content.Tables).Select(h => h.Name)).Where(n => !Held.ContainsKey(n)).ToArray();
+            open = null;
         }
 
         /// <summary>

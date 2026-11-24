@@ -205,6 +205,17 @@
    ],
    "hiddenReads": true,
    "why": "where something can be built is for the building needs"
+  },
+  {
+   "inputsStartingWith": "wood:rate:",
+   "onlyForChoicesStartingWith": [
+    "need:income",
+    "need:supply",
+    "need:planks",
+    "need:grow",
+    "need:stone"
+   ],
+   "why": "the wood the camps bring now and next (the bots session's season look ahead, a7b5807e) is for the economy choices; the other choices and the hidden units do not read it"
   }
  ]
 }

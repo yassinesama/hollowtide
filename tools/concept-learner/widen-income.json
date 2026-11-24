@@ -1,0 +1,9 @@
+{
+ "id": "income-looks-ahead-2026-11-24",
+ "why": "the bots session's a7b5807e: need:income can now be asked with a full pile on days 5 and 6 (the camps of that time lose more than they gain as the trees run out), and reads two new facts, wood:rate:now and wood:rate:next. The choice means something new, so the nudge size of its weights goes back to its start, once; the small steps recipe then brings every nudge to its own small size at the first round (design's order, 24 Nov).",
+ "commit": "a7b5807e (bots, 24 Nov)",
+ "afterCommit": "a7b5807e",
+ "choicesStartingWith": [
+  "need:income"
+ ]
+}

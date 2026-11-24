@@ -113,6 +113,17 @@
    "inputsStartingWith": "aim:",
    "onlyForChoicesStartingWith": "aim:",
    "why": "the aim facts (11 a tower kind, 55 in all) are made for the aim choices; read by everything they would add about 1,700 weights to the other choices and the hidden units for nothing"
+  },
+  {
+   "inputsStartingWith": "wood:rate:",
+   "onlyForChoicesStartingWith": [
+    "need:income",
+    "need:supply",
+    "need:planks",
+    "need:grow",
+    "need:stone"
+   ],
+   "why": "the wood the camps bring now and next (the bots session's season look ahead, a7b5807e) is for the economy choices; the other choices and the hidden units do not read it"
   }
  ]
 }

@@ -45,6 +45,13 @@ namespace Hollowtide.ConceptLearner
                 },
                 ["points"] = new JArray(),
             };
+            // the commits this curve played, in order (a run goes on from the one before on a newer commit, taken only at a test point)
+            {
+                var pins = j["pins"] as JArray; if (pins == null) j["pins"] = pins = new JArray();
+                string code = a.GetValueOrDefault("code", "working tree"), cc = a.GetValueOrDefault("content-commit", Program.ContentStamp(content));
+                if (pins.Count == 0 || (string)pins.Last["code"] != code || (string)pins.Last["content"] != cc)
+                    pins.Add(new JObject { ["fromRound"] = st.Generation, ["code"] = code, ["content"] = cc, ["reward"] = Games.RewardVersion, ["stage"] = Games.Stage });
+            }
             if (st.Leans.Count > 0) j["recipe"]["leans"] = st.Leans;   // starting leans set by hand on these weights, once each
             // the test: every kind of game on the real wave
             var point = new JObject { ["round"] = st.Generation, ["games"] = st.Games, ["seconds"] = Math.Round(st.Seconds) };

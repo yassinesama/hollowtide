@@ -50,6 +50,25 @@ namespace Hollowtide.ConceptLearner
         public static string Course(Tournament.GameResult g) =>
             g.LostNight + ":" + string.Join("|", g.PlanLog.Where(l => l.StartsWith("[need:") || l.StartsWith("[belts]") || l.StartsWith("[red]") || l.StartsWith("[rebuild]") || l.StartsWith("[grow]")));
 
+        /// <summary>
+        /// The need a line of the bot's log belongs to: its own tag "[need:x]", or the need of the concept the line is logged under
+        /// ("[repair]" is need:repair), read from the bots' own list (PlanBot.NeedOfConcept), never typed here. Null for any other line.
+        /// (24 Nov: counted by the bracket's text alone, need:repair read 0 acts a game while it mended 50 to 224 times.)
+        /// </summary>
+        static Dictionary<string, string> needOfConcept;
+        public static string NeedOfLine(string l)
+        {
+            if (needOfConcept == null)
+            {
+                var f = typeof(PlanBot).GetField("NeedOfConcept", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                needOfConcept = f?.GetValue(null) as Dictionary<string, string> ?? throw new InvalidOperationException("the bots' list of which concept serves which need (PlanBot.NeedOfConcept) is not there any more: ask the bots session where it went");
+            }
+            if (l == null || l.Length < 3 || l[0] != '[') return null;
+            int end = l.IndexOf(']'); if (end < 2) return null;
+            string tag = l.Substring(1, end - 1);
+            return tag.StartsWith("need:") ? tag : needOfConcept.TryGetValue(tag, out string need) ? need : null;
+        }
+
         /// <summary>Games of a test point that threw: written into the point (how many, of which part, which seeds, the first message), so they are seen and never read as a result.</summary>
         static void NoteErrors(JObject point, string part, Tournament.GameResult[] g, List<ulong> seeds)
         {
@@ -197,10 +216,10 @@ namespace Hollowtide.ConceptLearner
                     // what the repair need did, per test game (the bot's own log lines), and of those the wall pieces
                     // the repair need's acts are logged under the tag of the concept it runs, "[repair]" (24 Nov, the fight session: counted by
                     // "[need:repair]" they read 0 a game while the need acted 50 to 224 times)
-                    bool IsRepair(string l) => l.StartsWith("[repair]") || l.StartsWith("[need:repair]");
+                    bool IsRepair(string l) => NeedOfLine(l) == "need:repair";
                     point["repairs"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(IsRepair)), 1), ["ofWalls"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => IsRepair(l) && (l.Contains("wall") || l.Contains("palisade") || l.Contains("gate")))), 1), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(IsRepair) ?? "" };
                     // what each need DID, from the bot's own log: lines a game, a mean over the test games (a new need shows here the day it first acts)
-                    point["needsDid"] = new JObject(g.SelectMany(x => x.PlanLog).Where(l => (l.StartsWith("[need:") || l.StartsWith("[repair]") || l.StartsWith("[rebuild]")) && l.Contains(']')).Select(l => l.Substring(1, l.IndexOf(']') - 1)).Select(n => n == "repair" ? "need:repair" : n == "rebuild" ? "need:rebuild" : n).GroupBy(n => n).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)g.Length, 1))));
+                    point["needsDid"] = new JObject(g.SelectMany(x => x.PlanLog).Select(NeedOfLine).Where(n => n != null).GroupBy(n => n).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)g.Length, 1))));
                     // what the blocks bought (design, 24 Nov: 80 blocks were spent by nightfall 7 on the fire's next level, not on walls): the
                     // fire's growth lines of the bot's log, a game, beside what each need did and the blocks left at each nightfall
                     point["fireGrew"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => l.StartsWith("[grow]"))), 1), ["lines"] = new JArray(g[0].PlanLog.Where(l => l.StartsWith("[grow]")).Select(l => l.Length > 90 ? l.Substring(0, 90) : l)) };

@@ -158,5 +158,121 @@ namespace Hollowtide.Headless
                 foreach (int i in on.Keys.Where(i => !now.Contains(i)).ToList()) on.Remove(i);
             }
         }
+
+        /// <summary>
+        /// The other proof for the game record (wood probe, round 90: a junction beside the fire sent half of 56 wood a minute into it while the towers
+        /// of its branch stood empty): goods that leave a split toward the base or a refiner only, while a tower another way out leads to is short of
+        /// them (the game's own low or empty light) and takes them. Wanted none. Counted item by item, only while a tower behind a split is
+        /// short: onto a belt, the tile after the junction; straight into the fire, what its belts bring less what leaves by belts (so one in the junction counts a moment early).
+        /// </summary>
+        public sealed class SplitLeaks
+        {
+            public readonly SortedDictionary<string, float> Items = new SortedDictionary<string, float>(StringComparer.Ordinal);   // by the junction's place
+            public string First = "";
+            readonly Dictionary<(int cell, int side), HashSet<int>> leaks = new Dictionary<(int, int), HashSet<int>>();   // a way out that leaks, and the items the short towers take
+            readonly Dictionary<int, HashSet<int>> direct = new Dictionary<int, HashSet<int>>();                           // a junction beside the fire, the same
+            int readAt = -1;
+            public int Watching => leaks.Count + direct.Count;
+
+            readonly Dictionary<int, int> before = new Dictionary<int, int>();   // belt item slot, the piece it was on the tick before
+            int beforeAt = -1;
+            /// <summary>Every tick. Nothing to do while no tower behind a split is short.</summary>
+            public void Observe(Sim sim)
+            {
+                var w = sim.World;
+                if (readAt < 0 || sim.TickCount - readAt >= 2 * SimTime.TicksPerSecond) { Read(sim); readAt = sim.TickCount; }
+                if (leaks.Count == 0 && direct.Count == 0) { before.Clear(); beforeAt = -1; return; }
+                // the pieces around the splits: what comes onto one out of the junction, what leaves one into it
+                var outOf = new Dictionary<int, (int cell, HashSet<int> items, bool leak)>(); var into = new Dictionary<int, (int cell, HashSet<int> items)>();
+                foreach (var ((cell, side), items) in leaks) { int p = Beside(w, cell, side); if (p >= 0 && w.BeltPieces.items[p].Out != World.Opposite(side)) outOf[p] = (cell, items, true); }
+                foreach (var (cell, items) in direct)
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int p = Beside(w, cell, side); if (p < 0) continue;
+                        if (w.BeltPieces.items[p].Out == World.Opposite(side)) into[p] = (cell, items);
+                        else if (!outOf.ContainsKey(p)) outOf[p] = (cell, items, false);
+                    }
+                var now = new Dictionary<int, int>();
+                for (int i = 0; i < w.BeltItems.High; i++) if (w.BeltItems.IsAlive(i) && (outOf.ContainsKey(w.BeltItems.Piece[i]) || into.ContainsKey(w.BeltItems.Piece[i]))) now[i] = w.BeltItems.Piece[i];
+                if (beforeAt == sim.TickCount - 1)
+                {
+                    foreach (var kv in now)
+                        if (outOf.TryGetValue(kv.Value, out var o) && o.items.Contains(w.BeltItems.Item[kv.Key]) && !(before.TryGetValue(kv.Key, out int was) && was == kv.Value))
+                            Add(sim, o.cell, w.BeltItems.Item[kv.Key], o.leak ? 1 : -1);   // beside the fire an item that leaves by a belt did not go into it
+                    foreach (var kv in before)
+                        if (into.TryGetValue(kv.Value, out var f) && !(now.TryGetValue(kv.Key, out int still) && still == kv.Value)) Add(sim, f.cell, f.items.First(), 1);
+                }
+                before.Clear(); foreach (var kv in now) before[kv.Key] = kv.Value; beforeAt = sim.TickCount;
+            }
+            static int Beside(World w, int cell, int side)
+            {
+                int n = w.Neighbour(cell, side);
+                return n < 0 || w.BuildingOn(n) >= 0 || (w.BeltOn(n) < 0 && w.BridgeOn(n) < 0) ? -1 : w.PieceTouching(n, World.Opposite(side));
+            }
+            void Add(Sim sim, int cell, int item, float n)
+            {
+                var c = sim.World.Grid.CellCentre(cell); string at = $"({c.x:0.#},{c.y:0.#})";
+                // a junction beside the fire: in less out is added up with its sign
+                Items[at] = (Items.TryGetValue(at, out float v) ? v : 0) + n;
+                if (First == "" && Items[at] > 3) First = $"{sim.World.Tables.Items[item]} t={sim.TickCount / SimTime.TicksPerSecond}s {at}";
+            }
+            /// <summary>The splits now: for each junction the ways that lead to a tower that is short, and the ways that lead to none.</summary>
+            void Read(Sim sim)
+            {
+                leaks.Clear(); direct.Clear();
+                var w = sim.World; var T = w.Tables; int fire = sim.State.Hearthfire.Id;
+                for (int s = 0; s < w.Buildings.High; s++)
+                {
+                    if (!w.Buildings.IsAlive(s) || w.Buildings.items[s].Wrecked || w.Buildings.items[s].Rising || T.Buildings[w.Buildings.items[s].Kind].Role != BuildingRole.Merge) continue;
+                    int cell = w.Grid.CellOf(w.Buildings.items[s].Pos); var wanted = new HashSet<int>(); var plain = new List<(int side, bool direct)>();
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int n = w.Neighbour(cell, side); if (n < 0) continue;
+                        var (towers, base_) = Ahead(w, cell, side, fire);
+                        foreach (int t in towers)
+                        {
+                            w.LightOfId(w.Buildings.items[t].Id, out var why);
+                            if (why != LightReason.EmptyShots && why != LightReason.LowShots && why != LightReason.FeedSlow) continue;
+                            var k = T.Buildings[w.Buildings.items[t].Kind];
+                            for (int i = 0; i < T.Items.Count; i++) if (Takes(k, i)) wanted.Add(i);
+                        }
+                        if (towers.Count == 0 && base_) plain.Add((side, w.BuildingOn(n) >= 0 && w.Buildings.items[w.BuildingOn(n)].Id == fire));
+                    }
+                    if (wanted.Count == 0) continue;
+                    foreach (var (side, dir) in plain) if (dir) direct[cell] = wanted; else leaks[(cell, side)] = wanted;
+                }
+            }
+            /// <summary>What a way out of a junction leads to, by the rules' own pieces (a crossed tile: the one ridden): its towers, and the fire or a refiner.</summary>
+            static (HashSet<int> towers, bool base_) Ahead(World w, int cell, int side, int fire)
+            {
+                var T = w.Tables; var towers = new HashSet<int>(); bool end = false; var seen = new HashSet<(int, int)> { (cell, -1) }; var queue = new Queue<(int c, int p)>();
+                void Go(int n, int back)
+                {
+                    if (n < 0) return;
+                    int bo = w.BuildingOn(n);
+                    if (bo >= 0)
+                    {
+                        var b = w.Buildings.items[bo]; var role = T.Buildings[b.Kind].Role;
+                        if (b.Wrecked || b.Rising) return;
+                        if (role == BuildingRole.Tower) towers.Add(bo);
+                        else if (role == BuildingRole.Refiner || b.Id == fire) end = true;
+                        else if (role == BuildingRole.Merge && seen.Add((n, -1))) queue.Enqueue((n, -1));
+                        return;
+                    }
+                    if (w.BeltOn(n) < 0 && w.BridgeOn(n) < 0) return;
+                    int p = w.PieceTouching(n, back);
+                    if (p < 0 || w.BeltPieces.items[p].Out == back || (w.BeltPieces.items[p].In != back && !w.BeltJoins(n, back))) return;
+                    if (seen.Add((n, p))) queue.Enqueue((n, p));
+                }
+                Go(w.Neighbour(cell, side), World.Opposite(side));
+                while (queue.Count > 0 && seen.Count < 3000)
+                {
+                    var (c, p) = queue.Dequeue();
+                    if (p < 0) { for (int d = 0; d < 4; d++) Go(w.Neighbour(c, d), World.Opposite(d)); continue; }
+                    int o = w.BeltPieces.items[p].Out; Go(w.Neighbour(c, o), World.Opposite(o));
+                }
+                return (towers, end);
+            }
+        }
     }
 }

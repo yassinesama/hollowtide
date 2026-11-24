@@ -631,6 +631,30 @@ namespace Hollowtide.Headless
                 Play(40, tower); if (Hungry(sim, tower) is var h && w.LightOfId(tower, out var lw) == BuildingLight.Red && lw == LightReason.NoBelt) return "the scene is wrong: the tower has no belt"; int pile = sim.State.PileByItem[sim.State.ItemIndex("wood")]; Play(40, tower); int gained = sim.State.PileByItem[sim.State.ItemIndex("wood")] - pile;
                 return gained <= 6 ? null : $"the pile got {gained} wood in 40 s (the camp makes about 40) while the tower at the branch's end is hungry; " + string.Join("; ", bot.Log.Where(l => l.Contains("lengthens")).TakeLast(1));
             }),
+            // The general check from the wood probe: a junction beside the fire with a hungry tower on its branch. A plain one leaks to the fire and is counted,
+            // by its place; an overflow facing the branch is not; with the tower kept full nothing is counted.
+            ("facts split-leaks-counted", set =>
+            {
+                (float leaked, string first, int pile) Run(string kind, bool hungry)
+                {
+                    var scene = OpenLine(100); scene.Belts.Clear(); scene.Buildings.Clear(); scene.Trees.Clear();
+                    scene.Grove(new Vec2(-24, -4), 4); scene.Buildings.Add(("lumber_camp", new Vec2(-19, 0), 0));
+                    scene.Buildings.Add((kind, new Vec2(-3.5f, 0.5f), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(-3, -16), 0));
+                    scene.Belts.Add(new List<Vec2> { new Vec2(-18.5f, 0.5f), new Vec2(-3.5f, 0.5f) });
+                    scene.Belts.Add(new List<Vec2> { new Vec2(-3.5f, 0.5f), new Vec2(-3.5f, -15.5f) });
+                    var sim = scene.Make(set); var w = sim.World; var seen = new PlanBot.SplitLeaks(); int tower = Standing(sim, "arrow_tower").First().id;
+                    for (int t = 0; t < 120 * SimTime.TicksPerSecond; t++)
+                    {
+                        sim.Tick(); if (w.Buildings.TryResolve(tower, out int x) && w.Buildings.items[x].Shots != null) { if (hungry) Array.Clear(w.Buildings.items[x].Shots, 0, w.Buildings.items[x].Shots.Length); else for (int i = 0; i < w.Buildings.items[x].Shots.Length; i++) if (PlanBot.Takes(sim.Content.Tables.Buildings[w.Buildings.items[x].Kind], i)) w.Buildings.items[x].Shots[i] = 100; }
+                        seen.Observe(sim);
+                    }
+                    return (seen.Items.Values.Sum(), seen.First, sim.State.PileByItem[sim.State.ItemIndex("wood")]);
+                }
+                var plain = Run("belt_junction", true); var fed = Run("belt_overflow", true); var full = Run("belt_junction", false);
+                if (plain.leaked < 15) return $"a plain junction beside the fire leaked {plain.leaked:0} (pile {plain.pile}) while its branch's tower was empty: {plain.first}";
+                if (fed.leaked > 5) return $"an overflow facing the branch is counted: {fed.leaked:0} (pile {fed.pile}), {fed.first}";
+                return full.leaked == 0 ? null : $"counted {full.leaked:0} while the tower was full";
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

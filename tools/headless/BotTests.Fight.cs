@@ -800,6 +800,31 @@ namespace Hollowtide.Headless
                 var wrong = new[] { "arrow_tower", "volley_tower", "ballista_mast" }.Where(k => !said.Any(l => l.Contains(k.Replace('_', ' ') + " at") && l.Contains("shoots " + want(k) + " first"))).ToList();
                 return wrong.Count == 0 && said.Count(l => l.Contains("arrow tower at")) == 2 ? null : "without his pick: " + string.Join(", ", wrong) + "; " + string.Join(" | ", said);
             }),
+            // Design and the learner, 24 Nov (round 82's day 5: nine volleys on a line "giving 180" whose branch brought nothing, three towers dry on it, one
+            // of them on the very spot a tower was taken down from): while a tower of a line has had no shots for 45 s none is added to it, and none
+            // within 10 m of it that day, though its makers' sum has room.
+            ("need:damage never-a-tower-nothing-feeds", set =>
+            {
+                var scene = OpenLine(600); scene.Pile["plank"] = 200; scene.Night1.Add(("runner", 60));
+                scene.Buildings.Add(("belt_junction", new Vec2(-4.5f, -9.5f), 0)); scene.Buildings.Add(("volley_tower", new Vec2(-3, -9), 0));
+                scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -9.5f) }; scene.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -9.5f), new Vec2(-4.5f, -16.5f) });
+                (int built, bool asked) Of(bool dry)
+                {
+                    var sim = scene.Make(set); PlanBot? bot = null; bool from = false;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "volley_tower" }, Scorer = (b, c) => from && c == "need:damage" ? 1 : 0 });
+                    int spots = 0;
+                    for (int t = 0; t < 110 * SimTime.TicksPerSecond; t++)
+                    {
+                        bot.Step(); sim.Tick(); from = t > 70 * SimTime.TicksPerSecond;
+                        if (from) spots = Math.Max(spots, bot.SpotsLeft("need:damage"));
+                        if (dry) for (int s = 0; s < sim.State.Buildings.High; s++) if (sim.State.Buildings.IsAlive(s) && sim.State.IsTower(sim.State.Buildings.Items[s]) && Vec2.Dist(sim.State.Buildings.Items[s].Pos, new Vec2(-3, -9)) < 1) { Array.Clear(sim.State.Buildings.Items[s].Shots, 0, sim.State.Buildings.Items[s].Shots.Length); Array.Clear(sim.State.Buildings.Items[s].Stock, 0, sim.State.Buildings.Items[s].Stock.Length); }
+                    }
+                    return (Standing(sim, "volley_tower").Count() - 1, spots > 0);
+                }
+                var fed = Of(false); var none = Of(true);
+                string got = $"its tower fed: {fed.built} more, offered {fed.asked}; its tower dry: {none.built} more, offered {none.asked}"; Console.WriteLine("     " + got);
+                return fed.built > 0 && none.built == 0 && !none.asked ? null : got;
+            }),
         };
     }
 }

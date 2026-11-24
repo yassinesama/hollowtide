@@ -45,6 +45,7 @@ namespace Hollowtide.Headless
             for (int s = 0; s < St.Buildings.High; s++)
                 if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Rising && St.IsTower(St.Buildings.Items[s]) && !stood.ContainsKey(St.Buildings.Items[s].Id))
                     stood[St.Buildings.Items[s].Id] = (St.Clock.Day, St.Clock.Tick / SimTime.TicksPerSecond);
+            NoteDry();
             bool night = St.Clock.Phase == Phase.Night;
             if (night && tonight == null)
             {

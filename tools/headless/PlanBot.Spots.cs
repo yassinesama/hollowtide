@@ -24,7 +24,7 @@ namespace Hollowtide.Headless
             var lines = LinesOf(sim);
             if (lines.Count == 0) { Blocked(concept, "no supply line stands (a maker with a belt)"); return; }
             var room = lines.Where(l => RoomFor(l, k)).OrderByDescending(l => SpareFor(l, T.Buildings[k])).ToList();
-            if (room.Count == 0) { Blocked(concept, "no line with flow to spare it can shoot: " + string.Join(", ", lines.Select(l => $"gives {Usable(l, T.Buildings[k]):0} it can shoot, uses {l.Used:0} a minute"))); return; }
+            if (room.Count == 0) { Blocked(concept, (lines.Any(l => !Feeds(l)) ? "a tower of the line stands dry, or no flow to spare it can shoot: " : "no line with flow to spare it can shoot: ") + string.Join(", ", lines.Select(l => $"gives {Usable(l, T.Buildings[k]):0} it can shoot, uses {l.Used:0} a minute"))); return; }
             float half = T.Buildings[k].Size / 2;
             string lastRefusal = ""; bool cannotPay = false;
             string why = "no free tile beside a line";

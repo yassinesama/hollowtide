@@ -82,9 +82,28 @@ namespace Hollowtide.Headless
         bool RoomFor(SupplyLine line, int kind)
         {
             var k = T.Buildings[kind];
+            if (!Feeds(line)) return false;
             // past the old count only what the pile pays now: else the need is offered for nothing and lays belts (24 Nov: day 1 changed, night 3 burnt)
             return SpareFor(line, k) >= UsesPerMinute(T, k) || TowerPriceItems(T).All(i => LacksOf(kind, 1, i) <= 0) && Thrifty(line, kind) && Usable(line, k) - LineNeeds(sim, line.Towers) >= NeedPerMinute(kind);
         }
+
+        /// <summary>Towers with no shots, since when (ticks).</summary>
+        readonly Dictionary<int, long> drySince = new Dictionary<int, long>();
+        /// <summary>Once a second: a standing tower with no shots for 45 s says its branch brings it nothing, whatever the line's sum says.</summary>
+        void NoteDry()
+        {
+            for (int s = 0; s < St.Buildings.High; s++)
+            {
+                if (!St.Buildings.IsAlive(s)) continue;
+                var b = St.Buildings.Items[s];
+                if (St.Clock.Phase == Phase.Night || b.Wrecked || b.Rising || !St.IsTower(b) || b.Shots == null || HeldShots(b) > 0) { drySince.Remove(b.Id); continue; }
+                if (!drySince.ContainsKey(b.Id)) drySince[b.Id] = sim.TickCount;
+            }
+        }
+        bool Dry(int id) => drySince.TryGetValue(id, out long since) && sim.TickCount - since >= 45 * SimTime.TicksPerSecond && St.Buildings.TryResolve(id, out int s) && HeldShots(St.Buildings.Items[s]) == 0;
+        static float HeldShots(in Building b) => b.Shots == null ? 0 : b.Shots.Sum();
+        /// <summary>By day and dusk: none of the line's towers stands dry (in the night they run dry by shooting).</summary>
+        bool Feeds(SupplyLine line) => St.Clock.Phase == Phase.Night || !line.Towers.Any(Dry);
 
         /// <summary>The damage one item of the counted feed deals to a group by this kind's row (its shots an item, the crowd in its splash): what a full line is ranked by.</summary>
         public static float DamagePerItem(Tables T, BuildingKind k, EnemyKind e, int count)

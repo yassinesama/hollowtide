@@ -34,9 +34,10 @@ if [ ! -f "$src/PINNED" ]; then
   echo "$(git -C "$root" rev-parse --short "$commit") $(git -C "$root" log -1 --format=%h "$game" -- content)" > "$src/PINNED"
   # the last commit of the rules and of the content as of the pinned commit, for the films and records it writes (Report.Stamp)
   # third and fourth: what the rules and the content ARE, whatever the commit is called (shift-audit, 24 Nov: the app accepts a record
-  # when the rules' bytes are the same): rules_tree = the first 12 hex of sha1 of "<tree of sim/Core> <tree of sim/Game>", content_tree =
-  # the first 12 hex of the tree of content
-  rules_tree="$(printf '%s %s' "$(git -C "$root" rev-parse "$game:sim/Core")" "$(git -C "$root" rev-parse "$game:sim/Game")" | shasum -a 1 | cut -c1-12)"
+  # when the rules' bytes are the same). rules_tree = the first 12 hex of sha1 of "git ls-tree -r <commit> sim/Core sim/Game" with the
+  # line of sim/Game/SimBuild.cs left out (that file carries the stamps and changes with no rule changed); content_tree = the first
+  # 12 hex of the tree of content.
+  rules_tree="$(git -C "$root" ls-tree -r "$game" sim/Core sim/Game | grep -v "sim/Game/SimBuild.cs$" | shasum -a 1 | cut -c1-12)"
   content_tree="$(git -C "$root" rev-parse "$game:content" | cut -c1-12)"
   echo "$(git -C "$root" log -1 --format=%h "$game" -- sim) $(git -C "$root" log -1 --format=%h "$game" -- content) $rules_tree $content_tree" > "$src/STAMPS"
   echo "pinned $name: commit $(cat "$src/PINNED")"

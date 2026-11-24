@@ -1,3 +1,15 @@
+## NOW, 24 Nov 01:30 (newest; everything below is older)
+
+**NIGHT 5 IS PASSED** at the start point of nights 1 to 5 (round 82, full game 4 of 4 on nights 1 to 5; towers alone 4, 4, 4, 2, 2). Night 4 passed at round 81. Films in his Replays: "Brain round 82: ..." pair, both hold nights 1 to 5 and fall on night 6 (told design and shift-audit).
+
+**Running: the night loop on nights 1 to 6.** `bash nights.sh 6 out/nights1-5-passed.json 3 >> out/proof-n16.log 2>&1` (background). Curve proofs/nights1-6.json, weights out/proof-n16.json, a new pin every 5 rounds, the next night by itself when the full game holds 4 of 4, up to night 8 (then curve nights1-7, name n17, log still out/proof-n16.log). Re-arm the Monitor on out/proof-n16.log every 30 minutes (filter "nights:|^pinned|brief: round|proof point|xception|build failed|could not|did not build"). If the loop is dead, start it again from the newest out/proof-n1N.json. `echo 4 > out/stage-now` when design says the stone parts landed.
+
+**Each brief also says:** the commits that joined at the pin (git log between the two pins for sim, tools/headless, content), and whether TOWERS ALONE slipped against the last point (design: so a change that only helps the hero shows). A commit that hurts goes back to design; no bisect by me unless asked.
+
+**Joined or joining.** At round 82 (pin bffbd24a): 079d0ba6 (cheaper Facts(), checked bit for bit: same 72 games, round 87 s to 41 s), cc9a5354 (windows coverage; cover weights widened once: 1,470 weights), bffbd24a (fire and road facts). Reported to design: since that pin nights 1 to 4 are fought by 8 arrow towers only and towers alone lose night 4 in 2 of 4; fight bisects cc9a5354 on the round 81 guard weights (tools/concept-learner/guard/brain-round-81.json). At the nights 1 to 6 start point: reward "night m" (walls on the road by share; stone against fire tonight and next, weighed by number, from fire:road:towers and fire:road:stone-towers of 42ddbaff), 2b304793, 063db191, a2729584 (cover reads the feed a tower holds), ca2e834a (line room), 24f33673 (exploders counted over their walk).
+
+**Owed now.** The trace of day 5 (queued, out/trace-r82-day5.txt): the 6 to 8 volley towers built for night 5 that no line feeds (7 towers never fired: no ammo reached them); send spots, seconds and line to fight, belts and bots as a scene. Give design the real round length at five and six nights (profile lines in the log). Shrinking floor trial still to judge. Hero terms (life kept at dawn up to 15 a day; hero:hp-missing as input) when the hero session's facts land. Aim choices with masks when fight sends names. After night 8: the shapes.
+
 ## NOW, 24 Nov 01:10 (newest; everything below is older)
 
 **NIGHT 4 IS PASSED** (round 81, full game 4 of 4, towers alone 4 of 4; curve proofs/nights1-4-b.json, pinned 05634cfe, reward night l). Weights: out/nights1-4-passed.json (round 82 after the round in flight).

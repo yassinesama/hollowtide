@@ -179,8 +179,8 @@ for scene in $scenes; do
   # a data folder of its own (its films/ read instead of his Replays, its saves and logs kept there too).
   [ -n "${PARADE_FILMSHOT:-}" ] && extra+=(-filmshot "$PARADE_FILMSHOT")
   [ -n "${PARADE_DATADIR:-}" ] && extra+=(-datadir "$PARADE_DATADIR")
-  # replay (24 Nov, shift-audit): PARADE_REPLAY=<record id> plays that recorded game instead of the first playable one.
-  [ "$scene" = replay ] && [ -n "${PARADE_REPLAY:-}" ] && extra+=(-replaypick "$PARADE_REPLAY")
+  # replay and record (24 Nov, shift-audit): PARADE_REPLAY=<id> plays that recorded game (replays/) or record (records/) instead of the first or shortest.
+  { [ "$scene" = replay ] || [ "$scene" = record ]; } && [ -n "${PARADE_REPLAY:-}" ] && extra+=(-replaypick "$PARADE_REPLAY")
   # filmvideo (24 Nov, design: a film to watch on his phone): PARADE_FILMVIDEO is "<film id>:<out.mp4>" (both may be left out); the
   # window is 1280 x 720, the video's own size.
   [ "$scene" = filmvideo ] && { look=(-screen-width 1280 -screen-height 720 -screen-fullscreen 0 -fps 60); extra+=(-filmvideo "${PARADE_FILMVIDEO:-}"); }

@@ -10356,6 +10356,7 @@ namespace Hollowtide.World
 
         IEnumerator RecordScene()
         {
+            // parade limit: 1200 (a whole night 8 game is about 77600 ticks, played from its commands to each jump)
             var records = ReplayStore.Records();
             Check("records found", records.Count > 0, $"{records.Count} records installed, exact build {ReplayStore.ExactBuild}");
             if (records.Count == 0) yield break;
@@ -10366,8 +10367,14 @@ namespace Hollowtide.World
                 Check("records greyed on Mono", greyed == records.Count, $"{greyed} of {records.Count} greyed: {ReplayStore.RecordNotPlayable(records[0])}");
                 yield break;
             }
-            // The shortest record, so the check plays a whole game quickly.
-            var r = records.OrderBy(x => x.ticks).First();
+            // The shortest record, so the check plays a whole game quickly; or the one -replaypick names (parade.sh passes PARADE_REPLAY;
+            // 24 Nov, shift-audit: does the IL2CPP build compute the learner's game as headless .NET did?).
+            var args = System.Environment.GetCommandLineArgs();
+            int ai = System.Array.IndexOf(args, "-replaypick");
+            string wanted = ai >= 0 && ai + 1 < args.Length && args[ai + 1].Length > 0 ? args[ai + 1] : null;
+            var r = wanted != null ? records.Find(x => x.id == wanted) : records.OrderBy(x => x.ticks).First();
+            Check("record named", r != null, wanted == null ? "the shortest" : $"{wanted} {(r != null ? "found" : "not among " + string.Join(", ", records.Select(x => x.id)))}");
+            if (r == null) yield break;
             Check("record playable", ReplayStore.RecordNotPlayable(r) == null, $"{r.id}: {ReplayStore.RecordNotPlayable(r) ?? "playable"}, {r.ticks} ticks, sim {r.sim}, end hash {r.hash ?? "not in the index"}");
             bool started = false;
             ui.StartReplay("rec:" + r.id, () => started = true);
@@ -10379,14 +10386,15 @@ namespace Hollowtide.World
                 float asked = Time.realtimeSinceStartup;
                 ui.ReplayControl(new UiReplayCommand { play = false, seekTick = target });
                 yield return null;
-                yield return WaitFor(() => !ui.Replay.seeking, 120f);
+                yield return WaitFor(() => !ui.Replay.seeking, 400f);
                 yield return null; yield return null;
                 Check($"record seek {target}", Mathf.Abs(Cur.Tick - target) <= 1, $"asked tick {target}, at {Cur.Tick}, in {(Time.realtimeSinceStartup - asked):F1} s");
             }
             string hash = null; bool asked2 = false;
             runner.Ask(() => runner.Sim is RealSim real ? real.StateHash() : "no sim", h => { hash = h as string; asked2 = true; });
             yield return WaitFor(() => asked2, 5f);
-            Check("record exact", r.hash == null ? hash != null : hash == r.hash, $"end hash {hash}, the record's {r.hash ?? "(not given: only logged)"}, at tick {Cur.Tick}");
+            int wantEnd = r.endTick > 0 ? r.endTick : end;
+            Check("record exact", (r.hash == null ? hash != null : hash == r.hash) && Cur.Tick == wantEnd, $"end tick {Cur.Tick}, the record's {wantEnd}; end hash {hash}, the record's {r.hash ?? "(not given: only logged)"}");
             bool left = false; ui.LeaveReplay(() => left = true); yield return WaitFor(() => left, 5f);
         }
 

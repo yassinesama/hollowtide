@@ -33,7 +33,7 @@ PATH = [
     # 24 Nov: the list gained groups and 0.608 fell on a heading; then the first row was a film of the old shape, refused on the
     # web. The row tapped is the first command record ("Blank none, 10 rounds"), the replay he plays on his phone.
     # 24 Nov evening: the web ships records only, so the first row under the first heading is a record.
-    ("the first record", 0.25, 0.245, 60),
+    ("the first record", 0.25, 0.28, 60),   # 24 Nov 16:31: screens' 3947be24 rows: the first row is centred at 0.28
 ]
 W, H = 852, 393
 # The game's memory: the WebAssembly memory Unity's code exports, kept when the page instantiates it.

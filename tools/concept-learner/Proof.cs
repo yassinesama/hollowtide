@@ -195,9 +195,12 @@ namespace Hollowtide.ConceptLearner
                         ["firstBuilt"] = new JArray(g.Select(x => { Games.CampFirst(x, out string l); return l; })),
                     };
                     // what the repair need did, per test game (the bot's own log lines), and of those the wall pieces
-                    point["repairs"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => l.StartsWith("[need:repair]"))), 1), ["ofWalls"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => l.StartsWith("[need:repair]") && (l.Contains("wall") || l.Contains("palisade") || l.Contains("gate")))), 1), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(l => l.StartsWith("[need:repair]")) ?? "" };
+                    // the repair need's acts are logged under the tag of the concept it runs, "[repair]" (24 Nov, the fight session: counted by
+                    // "[need:repair]" they read 0 a game while the need acted 50 to 224 times)
+                    bool IsRepair(string l) => l.StartsWith("[repair]") || l.StartsWith("[need:repair]");
+                    point["repairs"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(IsRepair)), 1), ["ofWalls"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => IsRepair(l) && (l.Contains("wall") || l.Contains("palisade") || l.Contains("gate")))), 1), ["first"] = g.SelectMany(x => x.PlanLog).FirstOrDefault(IsRepair) ?? "" };
                     // what each need DID, from the bot's own log: lines a game, a mean over the test games (a new need shows here the day it first acts)
-                    point["needsDid"] = new JObject(g.SelectMany(x => x.PlanLog).Where(l => l.StartsWith("[need:") && l.Contains(']')).Select(l => l.Substring(1, l.IndexOf(']') - 1)).GroupBy(n => n).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)g.Length, 1))));
+                    point["needsDid"] = new JObject(g.SelectMany(x => x.PlanLog).Where(l => (l.StartsWith("[need:") || l.StartsWith("[repair]") || l.StartsWith("[rebuild]")) && l.Contains(']')).Select(l => l.Substring(1, l.IndexOf(']') - 1)).Select(n => n == "repair" ? "need:repair" : n == "rebuild" ? "need:rebuild" : n).GroupBy(n => n).OrderBy(gr => gr.Key).Select(gr => new JProperty(gr.Key, Math.Round(gr.Count() / (double)g.Length, 1))));
                     // what the blocks bought (design, 24 Nov: 80 blocks were spent by nightfall 7 on the fire's next level, not on walls): the
                     // fire's growth lines of the bot's log, a game, beside what each need did and the blocks left at each nightfall
                     point["fireGrew"] = new JObject { ["perGame"] = Math.Round(g.Average(x => (double)x.PlanLog.Count(l => l.StartsWith("[grow]"))), 1), ["lines"] = new JArray(g[0].PlanLog.Where(l => l.StartsWith("[grow]")).Select(l => l.Length > 90 ? l.Substring(0, 90) : l)) };

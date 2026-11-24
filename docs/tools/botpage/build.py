@@ -184,6 +184,18 @@ CURVE_LINES = [
 ]
 
 
+def by_brain(p, average):
+    """The scores of one brain at a test point, or None: the average brain or the best copy. Newer points play the average and hold the best copy
+    beside it ("bestCopy"); older ones play the best copy, some with the average beside it ("centre")."""
+    played_average = "bestCopy" in p
+    return p if average == played_average else p.get("bestCopy" if played_average else "centre")
+
+
+def plays_average(d):
+    """A curve's lines show the brain its last point plays, at every point that has it."""
+    return "bestCopy" in d["points"][-1]
+
+
 def curve_chart(d):
     pts = d.get("points", [])
     if not pts:
@@ -191,9 +203,13 @@ def curve_chart(d):
     W, H, L, R, T, B = 1100, 330, 64, 24, 18, 52
     xmin = pts[0]["round"]
     xmax = max(xmin + 10, pts[-1]["round"])
-    top = max(max(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), 100)
+    average = plays_average(d)
+    line = [(p["round"], by_brain(p, average)) for p in pts]             # the solid lines
+    other = [(p["round"], by_brain(p, not average)) for p in pts]        # the dashed one, the score only
+    seen = [c[f] for _, c in line if c for f, *_ in CURVE_LINES if f in c] + [c["score"] for _, c in other if c]
+    top = max(seen + [100])
     ymax = (int(top / 100) + 1) * 100
-    low = min(min(p.get(f, 0) for p in pts for f, *_ in CURVE_LINES), min((p["centre"]["score"] for p in pts if "centre" in p), default=0), 0)      # a score can be below zero
+    low = min(seen + [0])      # a score can be below zero
     step = int(max(100, (ymax - low) // 5 // 100 * 100))
     ymin = int(low // step) * step
     X = lambda rnd: L + (W - L - R) * (rnd - xmin) / (xmax - xmin)
@@ -207,11 +223,11 @@ def curve_chart(d):
         s += f'<text x="{x:.1f}" y="{H - B + 16}" fill="#e6e8eb" font-size="12" text-anchor="middle">{p["round"]}</text>'
         s += f'<text x="{x:.1f}" y="{H - B + 31}" fill="#aab2bc" font-size="11" text-anchor="middle">{p.get("seconds", 0) / 60:.0f} min</text>'
     for field, _, colour, width, _ in CURVE_LINES:
-        have = [(X(p["round"]), Y(p[field])) for p in pts if field in p]
+        have = [(X(r), Y(c[field])) for r, c in line if c and field in c]
         if len(have) > 1:
             s += f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in have)}" fill="none" stroke="{colour}" stroke-width="{width}" stroke-linejoin="round"/>'
         s += "".join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="{width + 1.5}" fill="{colour}"/>' for a, b in have)
-    mid = [(X(p["round"]), Y(p["centre"]["score"])) for p in pts if "centre" in p]      # the average brain's score, dashed
+    mid = [(X(r), Y(c["score"])) for r, c in other if c] if any(by_brain(p, True) for p in pts) else []      # the other brain's score, dashed
     if mid:
         s += f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in mid)}" fill="none" stroke="#e6e8eb" stroke-width="2.4" stroke-dasharray="7 5"/>'
         s += "".join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4" fill="#e6e8eb"/>' for a, b in mid)
@@ -305,20 +321,21 @@ def night_line(p, n, last):
 
 def nights_table(d):
     p, top = d["points"][-1], d.get("night", 1)
-    return (f'<p class="sub" style="margin:10px 0 4px">Each night at round {p["round"]}: a full dot is a test game still standing.</p>'
+    return (f'<p class="sub" style="margin:10px 0 4px">Each night at round {p["round"]}, played by the {"average brain" if "bestCopy" in p else "best copy"}: a full dot is a test game still standing.</p>'
             + "".join(night_line(p, n, n == top) for n in range(1, top + 1)) + red_rows(p))
 
 
-def centre_chip(p):
+def brains_chip(p):
     """The average brain of the training cloud beside the best copy, on the same test games."""
-    c = p["centre"]
-    if "base" not in c:
-        return f'Average brain: {c["score"]:.0f}', html.escape(c.get("same", "")) + ".", "#e6e8eb"
-    held = "; ".join(f'{label.lower()}: still standing after the last night {sum(f >= 99 for f in c["held"][kind])} of {len(c["held"][kind])} (best copy {sum(f >= 99 for f in p["held"][kind])})' for kind, label, _ in KINDS)
-    scores = ", ".join(f'{label.lower()} {c[kind]:.0f} against {p[kind]:.0f}' for kind, label, _ in KINDS)
-    return (f'Average brain {c["score"]:.0f}, best copy {p["score"]:.0f}',
-            "The dashed white line. Each round makes many copies of the brain around one average brain; training moves that average, and everything else here plays the single best copy so far. "
-            f"A wide gap means the best copy is ahead of what the training has really learned. Average against best copy: {scores}. Test games, average brain: {held}.", "#e6e8eb")
+    avg, best, played = by_brain(p, True), by_brain(p, False), "average brain" if "bestCopy" in p else "best copy"
+    title = f'Average brain {avg["score"]:.0f}, best copy {best["score"]:.0f}'
+    what = (f"Solid lines and everything else here: the {played}. Dashed white line: the other one's score. Each round makes many copies of the brain around one average brain. "
+            "Training moves that average; the best copy is the single best one so far, picked on 3 training games. ")
+    if not ("held" in avg and "held" in best):
+        return title, what + html.escape(p.get("bestCopy", p.get("centre", {})).get("same", "")), "#e6e8eb"
+    n = lambda c, kind: f'{sum(f >= 99 for f in c["held"][kind])} of {len(c["held"][kind])}'
+    parts = ". ".join(f'{label}: score {avg[k]:.0f} against {best[k]:.0f}, still standing after the last night {n(avg, k)} against {n(best, k)}' for k, label, _ in KINDS)
+    return title, what + f"Average against best copy. {parts}.", "#e6e8eb"
 
 
 def terms_rows(p):
@@ -369,13 +386,13 @@ def curve_block(path):
         state = f"stopped at round {stopped['atRound']} before it was flat"
     out_sizes = ", ".join(f'x{h["scale"]}: {"held" if h.get("falls", 0) >= 99 else "falls on night " + str(h["falls"])}, {h.get("towers", "?")} towers' for h in last.get("heldOut", []))
     info = [(lab, pop, col) for _, lab, col, _, pop in CURVE_LINES] + [
-        (f'Round {last["round"]}: {last["score"]:.0f}', f'Last test point: after {last["round"]} rounds, {last.get("games", 0):,} games and {last.get("seconds", 0) / 60:.0f} minutes of training. Score at the start: {pts[0]["score"]:.0f}.'),
+        (f'Round {last["round"]}: {last["score"]:.0f}', f'Last test point: after {last["round"]} rounds, {last.get("games", 0):,} games and {last.get("seconds", 0) / 60:.0f} minutes of training. Score at the start: {(by_brain(pts[0], plays_average(d)) or pts[0])["score"]:.0f}.'),
         ("Saturation: " + state, "The curve counts as flat at the first test point after which the score gains less than 2 percent of its range over the next two points. That point plus a quarter becomes the standard training amount."),
         ("Other wave sizes", "The same brain on waves it never trained on, at the last test point: " + (out_sizes or "not measured") + "."),
         ("The recipe", f'Game numbers {rec.get("content", "?")}, bot code {rec.get("code", "?")}, {rec.get("population", "?")} versions a round, {rec.get("seedsPerRound", "?")} games each per kind, started from {rec.get("startedFrom", rec.get("weights", "?"))}, day 1 lasts {rec.get("day1Seconds", "?")} s. The best day for wood: {html.escape(str(rec.get("lostEarningsFrom", "not used in this run")))}. {("To save time: " + html.escape(rec["race"]) + ". ") if rec.get("race") else ""}Run it again and you get the same curve.'),
     ]
-    if "centre" in last:
-        info.append(centre_chip(last))
+    if by_brain(last, True):
+        info.append(brains_chip(last))
     said = rec.get("reward", "").split(":")[0]
     now = reward.REWARD["version"].split(":")[0]
     if said and said != now:

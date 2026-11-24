@@ -212,18 +212,23 @@ namespace Hollowtide.Headless
         /// <summary>
         /// A belt's corners from one tile to another over free tiles, the shortest way, at most so many tiles; null when there is none. Its first
         /// two tiles run straight away from "from" (a branch that turns on its first tile is not fed by its junction), in the way "along" (one tile
-        /// long) when it goes on from a leg; "from" itself is not laid. minRun 2: every straight run is two tiles or more, so each is a leg.
+        /// long) when it goes on from a leg; "from" itself is not laid. minRun 2: every straight run is two tiles or more, so each is a leg. known: the tiles
+        /// whose ground a caller has asked already, kept through the ways of one plan (the game must not change in between). firstRun 3: the first run is a leg of two
+        /// tiles too when a leg stops before its corner ("from" is not of it).
         /// </summary>
-        public List<Vec2>? BeltWay(Vec2 from, Vec2 to, HashSet<int>? avoid = null, int maxTiles = 40, string owner = "", Vec2? along = null, int minRun = 1)
+        public List<Vec2>? BeltWay(Vec2 from, Vec2 to, HashSet<int>? avoid = null, int maxTiles = 40, string owner = "", Vec2? along = null, int minRun = 1, Dictionary<int, bool>? known = null, int firstRun = 2)
         {
             var w = sim.World; var grid = w.Grid; int a = grid.CellOf(from), z = grid.CellOf(to); var blockers = new List<Blocker>();
             bool Free(int c)
             {
                 if (c < 0 || !w.TileEmpty(c) || (avoid != null && avoid.Contains(c)) || (reservedBy.TryGetValue(c, out var o) && o != owner)) return false;
-                blockers.Clear(); w.LineBlockers(grid.CellCentre(c), grid.CellCentre(c), false, 0, 0, blockers); return blockers.Count == 0;
+                if (known != null && known.TryGetValue(c, out bool clear)) return clear;
+                blockers.Clear(); w.LineBlockers(grid.CellCentre(c), grid.CellCentre(c), false, 0, 0, blockers);
+                if (known != null) known[c] = blockers.Count == 0;
+                return blockers.Count == 0;
             }
             bool Step(int c, int n) => Free(n) && !grid.CliffBetween(c, n) && grid.WallBetween(c, n) == 0;
-            if (minRun > 1) return RunsWay(w, a, z, along, minRun, maxTiles, Step);
+            if (minRun > 1) return RunsWay(w, a, z, along, minRun, maxTiles, Step, firstRun);
             var back = new Dictionary<int, int> { [a] = -1 }; var depth = new Dictionary<int, int> { [a] = 0 }; var queue = new Queue<int>();
             for (int side = 0; side < 4; side++)
             {
@@ -259,7 +264,7 @@ namespace Hollowtide.Headless
         /// The shortest way whose every straight run is so many tiles or more, so each run is laid as a leg (bots: a jog of one tile refused every way to
         /// the fire): searched by tile, way and how long the run is already; never over a tile of itself.
         /// </summary>
-        static List<Vec2>? RunsWay(World w, int a, int z, Vec2? along, int minRun, int maxTiles, Func<int, int, bool> step)
+        static List<Vec2>? RunsWay(World w, int a, int z, Vec2? along, int minRun, int maxTiles, Func<int, int, bool> step, int firstRun)
         {
             var grid = w.Grid;
             var seen = new HashSet<(int cell, int side, int run)>(); var nodes = new List<(int cell, int side, int run, int from, int depth)>(); var queue = new Queue<int>();
@@ -283,10 +288,10 @@ namespace Hollowtide.Headless
                 if (depth >= maxTiles || c == z) continue;
                 for (int side = 0; side < 4; side++)
                 {
-                    if (side == World.Opposite(dir) || side != dir && run < Math.Max(2, minRun)) continue;
+                    if (side == World.Opposite(dir) || side != dir && run < (depth == run ? Math.Max(firstRun, minRun) : Math.Max(2, minRun))) continue;   // depth equals run: still the first run
                     int n = w.Neighbour(c, side);
                     if (n < 0 || depth >= 2 && w.TouchesJunction(n) || !step(c, n) || OnWay(i, n)) continue;
-                    Add(n, side, side == dir ? Math.Min(run + 1, Math.Max(2, minRun)) : 1, i, depth + 1);
+                    Add(n, side, side == dir ? Math.Min(run + 1, Math.Max(firstRun, minRun)) : 1, i, depth + 1);
                 }
             }
             return null;

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
 
 namespace Hollowtide.Headless
 {
@@ -36,6 +37,16 @@ namespace Hollowtide.Headless
                 sim.Tick();
             }
             return "not done: " + why;
+        }
+
+        /// <summary>The lane's scene: a quarry to the west, open ground, the road north along x 2; wood, planks and blocks in the pile.</summary>
+        static readonly Vec2 LaneMine = new Vec2(-30, -20), LaneFrom = new Vec2(-29.5f, -19.5f), LaneAlong = new Vec2(1, 0);
+        static (Sim sim, PlanBot bot) LaneGround(ContentSet set)
+        {
+            var s = new Scene(); s.Pile["wood"] = 2000; s.Pile["plank"] = 400; s.Pile["block"] = 400; s.Quarries.Add(LaneMine);
+            var sim = s.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+            for (int i = 0; i < 60; i++) { bot.Step(); sim.Tick(); }
+            return (sim, bot);
         }
 
         static readonly (string Name, Func<ContentSet, string?> Run)[] LayoutTests =
@@ -212,6 +223,90 @@ namespace Hollowtide.Headless
                 if (!sim.Check(new PlaceBelt(way)).Ok) return "the rules refuse it: " + sim.Check(new PlaceBelt(way)).Reason;
                 if (Vec2.Dist(way[0], way[1]) < 0.9f) return "turns on its first tile";
                 return bot.BeltWay(new Vec2(-19.5f, 10.5f), new Vec2(-10.5f, 10.5f), null, 5) == null ? null : "longer than its limit";
+            }),
+            // Design, 24 Nov: a chain that ends at towers. The plan reads only, every place reaches the point, the same state gives the same plan.
+            ("lane plan-reads-only-and-reaches", set =>
+            {
+                var (sim, bot) = LaneGround(set); int kind = sim.Content.Tables.FindBuilding("catapult"), stone = sim.State.ItemIndex("stone"); var point = new Vec2(2, -30);
+                int belts = SenseRules.BeltLines(sim).pieces, trees = SenseRules.Trees(sim).Count; var pile = sim.State.PileByItem.ToArray();
+                var a = bot.PlanTowerLane(kind, 3, LaneFrom, LaneAlong, stone, 20, new[] { point }); var b = bot.PlanTowerLane(kind, 3, LaneFrom, LaneAlong, stone, 20, new[] { point });
+                if (a.Try == null || a.Count != 3) return $"{a.Count} of 3: {a.Why} {a.Has} of {a.Needs}";
+                if (Standing(sim, "catapult").Any() || SenseRules.BeltLines(sim).pieces != belts || SenseRules.Trees(sim).Count != trees || Enumerable.Range(0, pile.Length).Any(i => pile[i] != sim.State.PileByItem[i])) return "the plan changed the game";
+                if (!a.Pieces.SequenceEqual(b.Pieces)) return "two plans differ";
+                var k = sim.Content.Tables.Buildings[kind];
+                foreach (var p in a.Places)
+                {
+                    var probe = new Building { Kind = kind, Pos = p }; float d = Vec2.Dist(p, point);
+                    if (d < k.MinRange || d > sim.World.ReachAt(probe, sim.World.TowerReach(probe), point) || !sim.World.InSightAt(probe, point)) return $"the place ({p.x},{p.y}) does not reach ({point.x},{point.y}): {d:0.#} m";
+                }
+                if (Math.Abs(a.TowersUse - 3 * PlanBot.UsesOf(k, stone)) > 0.01f || Math.Abs(a.LeavesFire - (20 - a.TowersUse)) > 0.01f) return $"uses {a.TowersUse} leaves {a.LeavesFire}";
+                return null;
+            }),
+            // ... and laid piece by piece it is exactly that, and stone put on its first tile reaches all three towers.
+            ("lane laid-it-feeds-every-tower", set =>
+            {
+                var (sim, bot) = LaneGround(set); int kind = sim.Content.Tables.FindBuilding("catapult"), stone = sim.State.ItemIndex("stone");
+                var put = sim.Apply(new PlaceBuilding("mine", LaneMine, 0)); if (!put.Ok) return "the mine: " + put.Reason;
+                for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }
+                var plan = bot.PlanTowerLane(kind, 3, LaneFrom, LaneAlong, stone, 20, new[] { new Vec2(2, -30) });
+                if (plan.Try == null) return $"no plan: {plan.Why} {plan.Has} of {plan.Needs}";
+                if (LayAll(sim, bot, plan.Try, 200) is string bad) return bad + " | " + string.Join("; ", plan.Pieces);
+                foreach (var p in plan.Places) if (!Standing(sim, "catapult").Any(c => Vec2.Dist(c.at, p) < 0.1f)) return $"no catapult at ({p.x},{p.y})";
+                for (int i = 0; i < 400 * SimTime.TicksPerSecond; i++) sim.Tick();
+                var dry = Standing(sim, "catapult").Where(c => sim.World.Buildings.TryResolve(c.id, out int s) && (sim.World.Buildings.items[s].Shots?.Sum() ?? 0) == 0).ToList();
+                return dry.Count == 0 ? null : "no stone at " + At(dry) + ": " + string.Join("; ", plan.Pieces);
+            }),
+            // A lane with a lead: wood from a camp far off to four arrow towers, each way the goods can leave the camp. All four shoot wood, and the outlet finds the lane's end.
+            ("lane with-a-lead-and-an-outlet", set =>
+            {
+                var notes = new List<string>(); int withLead = 0, outlets = 0;
+                foreach (var (edge, along) in new[] { (new Vec2(-29.5f, -19.5f), new Vec2(1, 0)), (new Vec2(-30.5f, -20.5f), new Vec2(0, -1)), (new Vec2(-29.5f, -19.5f), new Vec2(0, 1)) })
+                {
+                    var s = new Scene(); s.Grove(new Vec2(-38, -24), 4); s.Pile["wood"] = 2000; s.Pile["plank"] = 400; s.Buildings.Add(("lumber_camp", LaneMine, 0));
+                    var sim = s.Make(set); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 }); for (int i = 0; i < 60; i++) { bot.Step(); sim.Tick(); }
+                    int kind = sim.Content.Tables.FindBuilding("arrow_tower"), wood = sim.State.ItemIndex("wood");
+                    var plan = bot.PlanTowerLane(kind, 4, edge, along, wood, 120, new[] { new Vec2(2, -18) });
+                    string way = $"way ({along.x},{along.y})";
+                    if (plan.Try == null || plan.Count != 4) return $"{way}: {plan.Count} of 4, {plan.Why} {plan.Has} of {plan.Needs}";
+                    if (plan.Try.Pieces.Count(p => p.What == PlanBot.PieceWhat.Belt) > 1) withLead++;
+                    if (LayAll(sim, bot, plan.Try, 300) is string bad) return $"{way}: {bad}: " + string.Join("; ", plan.Pieces);
+                    for (int i = 0; i < 300 * SimTime.TicksPerSecond; i++) sim.Tick();
+                    var dry = Standing(sim, "arrow_tower").Where(c => sim.World.Buildings.TryResolve(c.id, out int x) && (sim.World.Buildings.items[x].Shots?.Sum() ?? 0) == 0).ToList();
+                    if (dry.Count > 0 || Standing(sim, "arrow_tower").Count() != 4) return $"{way}: no wood at {At(dry)} of {Standing(sim, "arrow_tower").Count()}: " + string.Join("; ", plan.Pieces);
+                    var line = PlanBot.LinesOf(sim).FirstOrDefault(l => l.Towers.Count == 4); if (line == null) return $"{way}: the lines do not see its four towers";
+                    if (bot.PlanOutlet(line, "outlet") != null) outlets++; else notes.Add($"{way}: {bot.LastOutletWhy}");
+                }
+                if (withLead == 0) return "no lane had a corner: the scene shows nothing";
+                return outlets == 3 ? null : $"{outlets} of 3 outlets: " + string.Join("; ", notes);
+            }),
+            // Asked every 5 s by fight: what one plan costs on the abbey, from its quarries (printed; the bound only catches a blow up, 1.1 s at first).
+            ("lane cost-on-the-abbey", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"))); mj["startPile"] = new JObject { ["wood"] = 3000, ["plank"] = 400, ["block"] = 400 }; mj["startLevel"] = 2;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 }); for (int i = 0; i < 100; i++) { bot.Step(); sim.Tick(); }
+                int kind = sim.Content.Tables.FindBuilding("catapult"), stone = sim.State.ItemIndex("stone"); var sb = new List<string>(); double most = 0;
+                foreach (var (from, along) in new[] { (new Vec2(-15.5f, -10.5f), new Vec2(1, 0)), (new Vec2(20.5f, 0.5f), new Vec2(-1, 0)), (new Vec2(22.5f, 4.5f), new Vec2(-1, 0)) })
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew(); var p = bot.PlanTowerLane(kind, 3, from, along, stone, 20, new[] { new Vec2(2.5f, -18) }); double ms = sw.Elapsed.TotalMilliseconds; most = Math.Max(most, ms);
+                    sb.Add($"from ({from.x},{from.y}): {p.Count} of 3 {p.Why} {p.Has:0} of {p.Needs:0}, {ms:0} ms, belt {p.Try?.BeltTiles}");
+                }
+                Console.WriteLine("     " + string.Join("; ", sb));
+                return most < 1000 ? null : $"{most:0} ms for one plan";
+            }),
+            // It says why not, with the number: too little comes down, the pile (after what must stay), the time, no ground.
+            ("lane says-why-not", set =>
+            {
+                var (sim, bot) = LaneGround(set); int kind = sim.Content.Tables.FindBuilding("catapult"), stone = sim.State.ItemIndex("stone"), block = sim.State.ItemIndex("block"); var pt = new[] { new Vec2(2, -30) };
+                var few = bot.PlanTowerLane(kind, 6, LaneFrom, LaneAlong, stone, 20, pt);
+                if (few.Count != 3 || few.Why != "gives_too_little" || Math.Abs(few.Needs - 6 * 6) > 0.01f) return $"20 a minute for 6: {few.Count} {few.Why} {few.Has} of {few.Needs}";
+                var none = bot.PlanTowerLane(kind, 1, LaneFrom, LaneAlong, stone, 2, pt); if (none.Try != null || none.Why != "gives_too_little") return $"2 a minute: {none.Count} {none.Why}";
+                var keep = new Dictionary<int, int> { [block] = sim.State.PileByItem[block] - 12 };
+                var poor = bot.PlanTowerLane(kind, 3, LaneFrom, LaneAlong, stone, 20, pt, keep: keep); if (poor.Count != 1 || !poor.Why.StartsWith("not_enough_")) return $"blocks for one: {poor.Count} {poor.Why} {poor.Has} of {poor.Needs}";
+                var late = bot.PlanTowerLane(kind, 1, LaneFrom, LaneAlong, stone, 20, pt, 1); if (late.Try != null || late.Why != "not_enough_time" || late.Needs <= 1) return $"one second left: {late.Count} {late.Why} {late.Has} of {late.Needs}";
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"))); var young = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1);
+                var shut = new PlanBot(young, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 }).PlanTowerLane(kind, 1, LaneFrom, LaneAlong, stone, 20, pt); if (shut.Try != null || shut.Why != "locked" || shut.Has != 1 || shut.Needs != 2) return $"fire level 1: {shut.Count} {shut.Why} {shut.Has} of {shut.Needs}";
+                var far = bot.PlanTowerLane(kind, 1, LaneFrom, LaneAlong, stone, 20, new[] { new Vec2(400, 400) }); if (far.Try != null || far.Why != "no_ground") return $"a point off the map: {far.Count} {far.Why}";
+                return null;
             }),
         };
     }

@@ -46,12 +46,21 @@ namespace Hollowtide.Headless
                 kinds.Add(T.FindBuilding(pick));
                 if (pick != "arrow_tower" && !Barred("arrow_tower")) kinds.Add(T.FindBuilding("arrow_tower"));
             }
+            // a lane begun goes on, whatever tonight's gap picks now
+            if (laneTry != null && LaneNeed(need, T.FindBuilding(laneKind), 1)) return;
             int acted = Log.Count; refusedForPlace = true;
             // the best cannot go up now (its price, its line): the next best rather than nothing, and it says so (test need:damage fallback-says-what-it-lacks)
             foreach (int k in kinds)
             {
                 int before = Log.Count;
                 lineSaidNoPlace = false;
+                // a kind no line feeds (stone): a lane of its own, from a mine (its count is what closes the gap)
+                if (LaneItem(k) >= 0)
+                {
+                    if (LaneNeed(need, k, LaneCount(k))) { if (k != kinds[0]) SayFallback(need, kinds[0], k, forGap); return; }
+                    refusedForPlace = false;   // it waits for a price or a mine, not for a place beside a line
+                    continue;
+                }
                 BuildOnLine(need, k, RoadNear(45));
                 refusedForPlace &= lineSaidNoPlace;
                 if (Log.Skip(before).Any(l => l.StartsWith("[" + need + "]")))
@@ -172,6 +181,8 @@ namespace Hollowtide.Headless
             float use = Math.Max(0.1f, UsesPerMinute(T, T.Buildings[k]));
             int n = LinesOf(sim).Where(l => Feeds(l)).Sum(l => (int)Math.Floor(Math.Max(0, SpareFor(l, T.Buildings[k])) / use));
             // a line full by that count still takes a thrifty kind the pile pays (PlanBot.Flow.cs): the gap's answer, when it is one
+            if (n == 0 && laneTry != null) return 1;
+            if (n == 0 && GapToClose() is var (_, _, lb) && lb.FirstOrDefault(x => LaneItem(x) >= 0, -1) is int lk && lk >= 0 && LaneRoom(lk) is int lr && lr > 0) return lr;
             return n > 0 ? n : GapToClose() is var (_, _, best) && best.Any(b => LinesOf(sim).Any(l => Thrifty(l, b) && RoomFor(l, b))) ? 1 : 0;
         }
         /// <summary>Places a wall may still go: open road points inside a tower's reach, one per 6 m of road.</summary>

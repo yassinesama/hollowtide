@@ -1067,6 +1067,27 @@ namespace Hollowtide.Headless
                 var n = bot.Nights[0]; string got = $"mended {n.WallsMended} wall pieces and {n.BuildingsMended} buildings ({bot.Repaired} mends in all, repair cost {n.RepairCost})"; Console.WriteLine("     night: " + got);
                 return n.WallsMended == 2 && n.BuildingsMended >= 1 && n.WallsMended + n.BuildingsMended == bot.Repaired ? null : got;
             }),
+            // Design and belts, 24 Nov (night 8: the husks' domes): the damage need asks a catapult, which no line feeds. With a quarry, its price and blocks in the
+            // pile and stone in the fire's reach, a mine goes up and a lane lays catapults that get shots; with no quarry it says why and nothing is built.
+            ("need:damage a-kind-no-line-feeds-gets-a-lane", set =>
+            {
+                (int masts, int shots, string said, int spots) Play(bool quarry)
+                {
+                    var s = new Scene(); s.Pile["wood"] = 2000; s.Pile["plank"] = 400; s.Pile["block"] = 400; if (quarry) s.Quarries.Add(new Vec2(-30, -20));
+                    s.Night1.Add(("shield_husk", 4));
+                    var sim = s.Make(set); PlanBot? bot = null;
+                    bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "catapult", "mine" }, Scorer = (b, c) => c == "need:damage" ? 1 : 0 });
+                    for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }
+                    int spots = bot.SpotsLeft("need:damage");
+                    for (int t = 0; t < 180 * 20; t++) { bot.Step(); sim.Tick(); }
+                    int stone = sim.Content.Tables.Items.Find("stone"); int up = 0, shots = 0;
+                    for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b) && sim.Content.Tables.Buildings[sim.State.Buildings.Items[b].Kind].Name == "catapult") { up++; shots += sim.State.Buildings.Items[b].Shots[stone]; }
+                    return (up, shots, string.Join(" | ", bot.Log.Where(l => l.Contains("need:damage")).Take(3)) + " / " + string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:damage")).TakeLast(2)), spots);
+                }
+                var with = Play(true); var none = Play(false);
+                string got = $"with a quarry: spots {with.spots}, {with.masts} catapults, {with.shots} stones in them, {with.said}; with none: {none.masts}, {none.said}"; Console.WriteLine("     lane: " + got);
+                return with.spots > 0 && with.masts > 0 && with.shots > 0 && none.masts == 0 && none.said.Contains("catapult") ? null : got;
+            }),
         };
     }
 }

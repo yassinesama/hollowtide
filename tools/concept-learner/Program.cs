@@ -58,6 +58,7 @@ namespace Hollowtide.ConceptLearner
                 case "rules": return Rules.Run(content, a);
                 case "proof-point": return Proof.Point(content, a);
                 case "seed-classes": return Proof.SeedClasses(content, a);
+                case "night-rows": return Proof.NightRows(content, a);   // one line per game and night: walls, breaches, fire (his wall pieces question)
                 case "bench-hero": return Bench.Hero(content, a);
                 case "train": return Learn.Run(content, a);
                 case "eval": return Report.Eval(content, a);

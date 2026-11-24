@@ -24,6 +24,40 @@ namespace Hollowtide.ConceptLearner
         /// seed-classes --seeds 1-40 --nights N --state S: which seeds give the SAME game (by the game's course: the night it falls on and what was built, in order), the towers alone and the full
         /// game, with the weights that are played. To pick a test set of seeds that are really different games.
         /// </summary>
+        /// <summary>
+        /// night-rows --seeds S --nights N --state W --file F [--brain "shown name"]: one line per game and night into out/F.jsonl, for his
+        /// question of 24 Nov on wall pieces ("losing wall pieces is actually ok ... how can we weight that correctly?"): the night's
+        /// own record as the bots' runner writes it (walls lost, wall damage, the breach account, fire damage, wood spent rebuilding,
+        /// what stood at dusk) with the setting, the brain's name and the night the game falls on. Measured, nothing judged here.
+        /// </summary>
+        public static int NightRows(string content, Dictionary<string, string> a)
+        {
+            int night = int.Parse(a.GetValueOrDefault("nights", "12")); var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-40"));
+            var basePlan = Games.BasePlan(); var mine = new Policy(Learn.State.Load(basePlan).Played).Into(basePlan);
+            string brain = a.GetValueOrDefault("brain", "").Replace('_', ' '), path = Path.Combine(Program.Here(), "out", a.GetValueOrDefault("file", "night-rows") + ".jsonl");
+            var lines = new List<string>(); int games = 0, threw = 0;
+            foreach (var kd in Games.Kinds.Where(k => !k.Drill))
+            {
+                var g = new Tournament.GameResult[seeds.Count];
+                Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.PlayCaught(content, mine, seeds[i], night, new Recorder { Light = true }, kd.Hero, false));
+                foreach (var r in g)
+                {
+                    if (!Games.Ok(r)) { threw++; continue; }
+                    games++;
+                    foreach (var n in r.Nights)
+                    {
+                        var j = JObject.Parse(r.NightJson(n));
+                        j["setting"] = kd.Name; j["brain"] = brain; j["falls_on"] = r.LostNight; j["nights_asked"] = night; j["breach_count"] = n.Breaches.Count;
+                        j.Remove("breaches");   // the list itself is long; its count, its first tick and the monsters alive then are kept
+                        lines.Add(j.ToString(Newtonsoft.Json.Formatting.None));
+                    }
+                }
+            }
+            File.AppendAllLines(path, lines);
+            Console.WriteLine($"night-rows: {lines.Count} rows of {games} games ({threw} threw, left out) added to {path}");
+            return 0;
+        }
+
         public static int SeedClasses(string content, Dictionary<string, string> a)
         {
             int night = int.Parse(a.GetValueOrDefault("nights", "6")); var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-40"));

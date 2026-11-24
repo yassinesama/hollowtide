@@ -18,7 +18,8 @@ NEEDS = {
     "repair": ("Repair by day", "Mends the most damaged building, during the day.||A wall at 50 percent of its life is mended. One at 80 percent is left alone."),
     "rebuild": ("Rebuild what was destroyed", "Puts back buildings the monsters destroyed.||2 wall pieces fell last night: they are built again."),
     "grow": ("Grow the fire", "Spends materials to raise the fire by one level, which allows more buildings.||Level 1 to level 2."),
-    "upgrade": ("Upgrade a tower", "Makes a standing tower one step stronger, with wood or planks to spare. When monsters that burn wood come, it also takes the step in stone.||A tower on step 1 goes to step 2."),
+    "upgrade": ("Upgrade a tower", "Makes a standing tower one step stronger, with wood or planks to spare.||A tower on step 1 goes to step 2."),
+    "reinforce": ("Make the road stronger", "Puts a wall or tower on the monsters' road into a stronger material, with goods left over. What burns goes first.||A wooden wall piece on the road becomes stone."),
 }
 HERO_DO = {
     "stand": ("Hero: stand behind the wall", "The hero stands on the road just inside the wall and fights from there.||5 m behind the innermost wall."),
@@ -30,6 +31,7 @@ HERO_DO = {
     "gather": ("Hero: gather wood by hand", "By day, the hero collects wood himself and brings it to the pile.||He fills his hands, walks to the fire and empties them."),
     "sword": ("Hero: take the sword", "The hero switches to the sword, which hits every monster close in front of him.||4 monsters in front: one swing hits all 4."),
     "bow": ("Hero: take the bow", "The hero switches to the bow, which hits one monster from far away.||4 monsters far away: one arrow hits 1 of them."),
+    "behind": ("Hero: go behind a big monster", "Some big monsters are protected from the front. The hero goes behind the biggest one whose back is weaker and shoots it with the bow.||A giant with a shield walks to the wall: he goes round and shoots its back."),
     "heal": ("Hero: go to the fire to heal", "The hero walks to a calm place in the fire's warmth, by the way where the fewest monsters can hit him, and heals.||He has half his life left: he goes to the fire and stays until he is whole."),
 }
 PLACES = {
@@ -82,6 +84,7 @@ SINGLES = {
     "line:full:mean": ("towers", "Average line: share of towers full", "The share of towers full of shots, averaged over all belts to towers.||One belt with all full and one with none read 0.5."),
     "line:stuck:worst": ("towers", "Worst line: share of makers blocked", "On the belt that does worst: the share of camps standing idle because the belt is full.||1 idle camp out of 2 reads 0.5."),
     "line:stuck:mean": ("towers", "Average line: share of makers blocked", "The share of camps idle because the belt is full, averaged over all belts to towers.||One belt with 1 idle camp of 2 and one with none idle read 0.25."),
+    "upgrade:adds": ("towers", "Damage a tower's next step would add", "How much damage each second the next upgrade of a standing tower adds tonight, with the goods left over.||A tower goes from 10 to 15: 5. Nothing to upgrade or no goods: 0."),
     "built:red": ("towers", "Buildings showing the red light", "How many buildings the bot added show the red light now.||2 of its 8 buildings show red: 2. None: 0."),
     "mill:dry": ("towers", "Seconds the sawmill had no wood", "How many seconds the worst sawmill has stood without wood.||30 seconds without wood reads 30. All getting wood, or no sawmill: 0."),
     # last night
@@ -129,6 +132,7 @@ MET = {
     "repair": ("share of buildings in good shape", "The share of our buildings that are not badly hurt.||9 good ones out of 10 read 0.9."),
     "rebuild": ("share of buildings standing", "The share of our buildings that still stand.||9 standing out of 10 read 0.9."),
     "grow": ("nothing to pay for now", "Can the fire be grown right now?||It can: reads 0. It cannot: reads 1."),
+    "reinforce": ("share that does not burn", "Of the wall pieces on the road and the towers there that can, the share that does not burn.||2 of 8: 0.25."),
     "upgrade": ("share of towers fully upgraded", "The share of towers already at their last step.||1 of 4 towers reads 0.25."),
 }
 # the walls and towers on the monsters' road, and the fire that burns wood. "{night}" is tonight or the night after

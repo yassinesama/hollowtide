@@ -158,11 +158,20 @@ def ship_records():
         return
     rows = [r for r in json.load(open(index)) if r.get("id") in wanted]
     # 24 Nov: a record made on another sim commit than the build's is refused by the game (Replays.cs, an exact match), so it stays home.
+    # 24 Nov evening: a row with the rules' fingerprint (rules_tree, content_tree) ships when it equals the build's (SimBuild.RulesTree
+    # and ContentTree, filled by sim_stamp.sh), as the game itself checks; an older row without one, when its sim commit is the build's.
     synced = open(os.path.join(REPO, "unity", "Assets", "Hollowtide", "Bridge", "Sim", "SYNCED_FROM")).read().strip()
-    for r in [r for r in rows if r.get("sim") not in (None, "dev", synced)]:
-        say(f"record {r['id']}: made on sim {r.get('sim')}, the build is sim {synced}: not shipped")
+    stamp = open(os.path.join(REPO, "unity", "Assets", "Hollowtide", "Bridge", "Sim", "Game", "SimBuild.cs")).read()
+    tree = {k: (re.search(k + r' = "([^"]*)"', stamp) or [None, None])[1] for k in ("RulesTree", "ContentTree")}
+
+    def fits(r):
+        if r.get("rules_tree"):
+            return r["rules_tree"] == tree["RulesTree"] and r.get("content_tree") == tree["ContentTree"]
+        return r.get("sim") in (None, "dev", synced)
+    for r in [r for r in rows if not fits(r)]:
+        say(f"record {r['id']}: made on other rules (record {r.get('rules_tree') or r.get('sim')}, build {tree['RulesTree'] or synced}): not shipped")
     found = {r["id"] for r in rows}
-    rows = [r for r in rows if r.get("sim") in (None, "dev", synced)]
+    rows = [r for r in rows if fits(r)]
     missing = sorted(set(wanted) - found)
     if missing:
         raise SystemExit("web deploy: records not installed on this Mac: " + ", ".join(missing))

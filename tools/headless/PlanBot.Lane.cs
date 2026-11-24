@@ -34,6 +34,8 @@ namespace Hollowtide.Headless
         /// <summary>Items a minute a tower row shoots of this item.</summary>
         public static float UsesOf(BuildingKind k, int item) => Takes(k, item) ? 60f * k.FeedByItem![item]!.ShotsPerSecond / Math.Max(1, k.FeedByItem[item]!.ShotsPerItem) : 0;
 
+        /// <summary>The tiles kept free straight on from the lane's end, where the outlet starts (PlanOutlet goes up to so many straight on).</summary>
+        const int OutletTiles = 3;
         /// <summary>The longest belt from the maker to the lane, tiles.</summary>
         const int MaxLaneWay = 60;
         (int tick, string ask, TowerLanePlan plan)? laneKept;
@@ -171,7 +173,7 @@ namespace Hollowtide.Headless
                             // a belt from the start reaches the lane's second tile (no bends counted): nearest by that way first
                             if (!grid.InMap(Put(new Vec2(1, 0))) || !scan.Steps.TryGetValue(grid.CellOf(Put(new Vec2(1, 0))), out int steps)) continue;
                             bool ok = true;
-                            for (int i = 0; i < tiles + 2 && ok; i++) ok = Free(Put(new Vec2(i, 0)));   // two free tiles straight on, for the outlet
+                            for (int i = 0; i < tiles + OutletTiles && ok; i++) ok = Free(Put(new Vec2(i, 0)));   // straight on, for the outlet
                             if (!ok) continue;
                             // either side may be the one that stands a tile on (and holds the odd tower)
                             for (int flip = 0; flip < 2; flip++)
@@ -186,7 +188,7 @@ namespace Hollowtide.Headless
                 Vec2 Put(Vec2 v) { for (int i = 0; i < quarter; i++) v = new Vec2(-v.y, v.x); return head + v; }
                 var dir = Put(new Vec2(1, 0)) - head; var avoid = new HashSet<int>();
                 foreach (var v in LanePlaces(n, size, flip)) for (float dx = -k.Size / 2 + 0.5f; dx < k.Size / 2; dx++) for (float dy = -k.Size / 2 + 0.5f; dy < k.Size / 2; dy++) avoid.Add(grid.CellOf(Put(v) + new Vec2(dx, dy)));
-                for (int i = 1; i < tiles + 2; i++) avoid.Add(grid.CellOf(Put(new Vec2(i, 0))));
+                for (int i = 1; i < tiles + OutletTiles; i++) avoid.Add(grid.CellOf(Put(new Vec2(i, 0))));
                 // the way goes on to the lane's second tile, so its last run goes straight into the lane and is one leg with it
                 for (int i = 0; i < 2; i++) avoid.Remove(grid.CellOf(Put(new Vec2(i, 0))));
                 var way = BeltWay(from, Put(new Vec2(1, 0)), avoid, MaxLaneWay, owner, along, 2, known, 3); if (way == null || way.Count < 2) continue;
@@ -197,7 +199,7 @@ namespace Hollowtide.Headless
                 var layout = new List<LayoutPiece>(legs);
                 layout.Add(LayoutPiece.Building(CommandLog.Junction, Put(new Vec2(tiles - 1, 0))));
                 foreach (var v in LanePlaces(n, size, flip)) layout.Add(LayoutPiece.Building(k.Name, Put(v)));
-                for (int i = tiles; i < tiles + 2; i++) layout.Add(LayoutPiece.Keep(Put(new Vec2(i, 0))));
+                for (int i = tiles; i < tiles + OutletTiles; i++) layout.Add(LayoutPiece.Keep(Put(new Vec2(i, 0))));
                 var t = TryLayout(layout, new Vec2(0, 0), 0, false, owner);
                 if (t.Ok && (best == null || t.BeltTiles < best.BeltTiles)) best = t;
             }

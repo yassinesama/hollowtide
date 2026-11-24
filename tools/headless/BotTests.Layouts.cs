@@ -231,6 +231,9 @@ namespace Hollowtide.Headless
                 int belts = SenseRules.BeltLines(sim).pieces, trees = SenseRules.Trees(sim).Count; var pile = sim.State.PileByItem.ToArray();
                 var a = bot.PlanTowerLane(kind, 3, LaneFrom, LaneAlong, stone, 20, new[] { point }); var b = bot.PlanTowerLane(kind, 3, LaneFrom, LaneAlong, stone, 20, new[] { point });
                 if (a.Try == null || a.Count != 3) return $"{a.Count} of 3: {a.Why} {a.Has} of {a.Needs}";
+                // three tiles kept free straight on from its last tile, for the outlet (bots, 8062918f)
+                var end = a.Try.Pieces.Last(p => p.What == PlanBot.PieceWhat.Building && p.Kind == CommandLog.Junction).At; var kept = a.Try.Pieces.Where(p => p.What == PlanBot.PieceWhat.Keep).Select(p => p.At).ToList();
+                if (kept.Count != 3 || kept.Any(p => !sim.World.TileEmpty(sim.World.Grid.CellOf(p))) || kept.Select((p, i) => Vec2.Dist(p, end) - (i + 1)).Any(d => Math.Abs(d) > 0.1f)) return $"{kept.Count} tiles kept past ({end.x},{end.y})";
                 if (Standing(sim, "catapult").Any() || SenseRules.BeltLines(sim).pieces != belts || SenseRules.Trees(sim).Count != trees || Enumerable.Range(0, pile.Length).Any(i => pile[i] != sim.State.PileByItem[i])) return "the plan changed the game";
                 if (!a.Pieces.SequenceEqual(b.Pieces)) return "two plans differ";
                 var k = sim.Content.Tables.Buildings[kind];

@@ -1,3 +1,13 @@
+## NOW, 24 Nov 06:30 (newest; everything below is older)
+
+**Where the game stands:** the round 91 centre on the newest scripts (bots' season look ahead a7b5807e, the unloader) holds ALL EIGHT NIGHTS in the full game on 36 of 40 seeds and with the towers alone on 37 of 40 (b59cbf56). On the 8 wide seeds (1,3,4,8,9,14,15,17; all 40 seeds are different games by course at eight nights): full game 7 of 8 on night 8 (seed 4 falls), towers alone 8 of 8. Night 8 is one game from passed. Films in his Replays: "Brain round 91 centre, holds night 8: ..." pair, both hold nights 1 to 8 and fall on night 9.
+
+**Running: the loop from the round 91 centre with the "small steps" recipe and the rollback rule**, pin 2e88f30b (holds the revert 86918d84 of fight's 06ec31da): `FLOOR=floor.json MOVE=0.3 nohup bash nights.sh 8 out/r91.json 4 >> out/proof-n16.log 2>&1 &`. Its start point = the round 91 centre on that pin = the first accepted centre (out/n18-accepted.json, .totals). Then five rounds, a point, accept or ROLLBACK (log lines "accept:", "REJECT", "nights: ROLLBACK", "halve:"); two rollbacks in a row end the loop: tell design. When night 8 passes (full game 8 of 8 on the wide seeds) the loop ends (night 8 is the last): TELL DESIGN FIRST, then the shapes (see the shapes section below).
+
+**Seed 4's night 8 (the one wide game lost): BODY, sent out.** Fight: the damage need and the upgrade need are never offered on day 8 though the gap is 60 to 80 and 1,500 wood lies in the pile (spots 0 at 130 asks); taken. Bots: two camps outside the walls are rebuilt 28 times in 97 s on day 8. Files: out/trace-r91-seed4-night8.txt, out/eval-r91-seed4.log.
+
+**Each brief still owes:** night 8 first per kind, towers alone against the last point, the commits that joined, towers fed, split leak, what each need did (reinforce, stone, repair), blocks at nightfall, error games, centre against best copy.
+
 ## NOW, 24 Nov 06:15 (newest; everything below is older)
 
 **NOTHING TRAINS. Round 96 hit design's limit:** five rounds on night 8 took nights 6 and 7 from 8 of 8 to 2 of 8 (wide test). The loop is stopped. Kept aside, not to start from: out/nights1-8-round96-worse.json. The good brain: guard/brain-round-91-stage4-night8-start.json (centre at round 91: nights 1 to 7 held 8 of 8 in both settings, night 8 in 1 of 8 full games).

@@ -2894,8 +2894,14 @@ namespace Hollowtide.World
         {
             Check("save off", !SaveSlot.Enabled, $"save slot {(SaveSlot.Enabled ? "ON" : "off for this run")}");
             var games = ReplayStore.All();
-            var pick = games.Find(g => ReplayStore.NotPlayable(g.meta) == null);
-            Check("replay found", pick.meta != null, $"{games.Count} recorded games, {(pick.meta != null ? "playing " + pick.meta.id : "none playable on sim " + ReplayStore.SimCommit)}");
+            // -replaypick <record id> (parade.sh passes PARADE_REPLAY; 24 Nov, shift-audit's IL2CPP check): that record, else the first playable.
+            var args = System.Environment.GetCommandLineArgs();
+            int ai = System.Array.IndexOf(args, "-replaypick");
+            string wanted = ai >= 0 && ai + 1 < args.Length && args[ai + 1].Length > 0 ? args[ai + 1] : null;
+            var pick = wanted != null ? games.Find(g => g.meta != null && g.meta.id == wanted) : games.Find(g => ReplayStore.NotPlayable(g.meta) == null);
+            string whyNot = pick.meta != null ? ReplayStore.NotPlayable(pick.meta) : null;
+            if (whyNot != null) pick = default;
+            Check("replay found", pick.meta != null, $"{games.Count} recorded games, {(pick.meta != null ? "playing " + pick.meta.id : wanted != null ? wanted + (whyNot != null ? " not playable: " + whyNot : " not among them") : "none playable on sim " + ReplayStore.SimCommit)}");
             if (pick.meta == null) yield break;
             var m = pick.meta;
             bool started = false;
@@ -2920,7 +2926,7 @@ namespace Hollowtide.World
             string hash = null; bool asked = false;
             runner.Ask(() => runner.Sim is RealSim real ? real.StateHash() : "no sim", r => { hash = r as string; asked = true; });
             yield return WaitFor(() => asked, 5f);
-            Check("replay exact", hash == m.hash, $"end hash {hash}, recorded {m.hash}, after jumps forward and back");
+            Check("replay exact", hash == m.hash, $"end tick {Cur.Tick} (recorded {m.ticks}), end hash {hash}, recorded {m.hash}, after jumps forward and back");
             bool left = false;
             ui.LeaveReplay(() => left = true);
             yield return WaitFor(() => left, 5f);

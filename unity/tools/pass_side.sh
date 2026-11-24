@@ -62,10 +62,11 @@ if [ -d "$APP" ]; then
   mv "$APP" "$PREV"
 fi
 START="$SIDE/.build-start"; mkdir -p "$SIDE"; touch "$START"
-HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.MainScene.MacMono -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt" &
+# SIDE_METHOD (24 Nov, shift-audit): the build to make, MacMono by default; MacExact is the IL2CPP player, for the same-game check against headless .NET.
+HT_BUILD_DIR="build/${SIDE_DIR:-mac-side}" /usr/bin/time -l /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod "Hollowtide.World.Editor.MainScene.${SIDE_METHOD:-MacMono}" -logFile "$ROOT/unity/Logs/build-mac-side.log" > /dev/null 2> "$ROOT/unity/Logs/build-mac-side.time.txt" &
 build_pid=$!
 while kill -0 $build_pid 2> /dev/null; do
-  if [ -z "${ALLOW_BESIDE_GAME:-}" ] && his_game; then echo "pass side: his game opened during the build: build stopped"; pkill -f "executeMethod Hollowtide.World.Editor.MainScene.MacMono"; kill $build_pid 2> /dev/null; wait $build_pid 2> /dev/null; exit 75; fi
+  if [ -z "${ALLOW_BESIDE_GAME:-}" ] && his_game; then echo "pass side: his game opened during the build: build stopped"; pkill -f "executeMethod Hollowtide.World.Editor.MainScene.${SIDE_METHOD:-MacMono}"; kill $build_pid 2> /dev/null; wait $build_pid 2> /dev/null; exit 75; fi
   sleep 3
 done
 wait $build_pid

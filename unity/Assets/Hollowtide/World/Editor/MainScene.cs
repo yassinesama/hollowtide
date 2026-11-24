@@ -163,15 +163,21 @@ namespace Hollowtide.World.Editor
         public static void Mac() => WithBackend(ScriptingImplementation.IL2CPP, () => { NormalTraces(); MacBuild(); });
 
         // The Mono player, for comparison only, into its own folder (make mac-mono).
-        public static void MacMono() => WithBackend(ScriptingImplementation.Mono2x, () =>
+        public static void MacMono() => WithBackend(ScriptingImplementation.Mono2x, () => SideBuild("build/mac-mono"));
+
+        // The IL2CPP player into a side folder (24 Nov, shift-audit: does today's IL2CPP build still compute the same game as headless
+        // .NET?): HT_BUILD_DIR, else build/mac-exact; never build/mac and no swap.
+        public static void MacExact() => WithBackend(ScriptingImplementation.IL2CPP, () => SideBuild("build/mac-exact"));
+
+        // 18 Nov (he plays while we build): HT_BUILD_DIR builds into a side folder, so the app he is running is never written over.
+        static void SideBuild(string fallback)
         {
             NormalTraces();
-            // 18 Nov (he plays while we build): HT_BUILD_DIR builds into a side folder, so the app he is running is never written over.
             string dir = System.Environment.GetEnvironmentVariable("HT_BUILD_DIR");
-            if (string.IsNullOrEmpty(dir)) dir = "build/mac-mono";
+            if (string.IsNullOrEmpty(dir)) dir = fallback;
             FileUtil.DeleteFileOrDirectory(dir);
             Build(BuildTarget.StandaloneOSX, dir + "/Hollowtide.app");
-        });
+        }
 
         // A failed build inside WithBackend stops by an exception, not by quitting Unity, so the backend is always set back first (an
         // EditorApplication.Exit there would skip the finally and leave the project on IL2CPP). Outside WithBackend (the web) it quits as before.

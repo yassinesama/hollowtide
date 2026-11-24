@@ -19,6 +19,32 @@ namespace Hollowtide.Headless
         }
         static float FactOf(PlanBot bot, string name) => bot.FactsFresh().First(f => f.Name == name).Value;
 
+        static void Hurt(Sim sim, float share) { if (sim.World.Units.TryResolve(sim.State.Hero.Id, out int u)) sim.World.Units.hp[u] = share * sim.World.Units.maxHp[u]; sim.State.Refresh(); }
+        /// <summary>Walks the hero there (30 s at most).</summary>
+        static void Put(Sim sim, Vec2 p) { sim.Apply(new HeroMove(p)); for (int t = 0; t < 600 && Vec2.Dist(sim.State.Hero.Pos, p) > 1; t++) sim.Tick(); }
+        /// <summary>The first second of night 1 on the open line scene, no wall; one far runner so the night lasts.</summary>
+        static Sim NightScene(ContentSet set)
+        {
+            var scene = OpenLine(50); scene.Walls.Clear(); scene.Buildings.Clear(); scene.Belts.Clear(); scene.Night1.Add(("runner", 1));
+            var sim = scene.Make(set);
+            for (int t = 0; t < 900 * SimTime.TicksPerSecond && sim.State.Clock.Phase != Phase.Night; t++) sim.Tick();
+            return sim;
+        }
+        /// <summary>At night, 20 m from the fire, 40 percent of his life, two flyers by him; his life 20 s on with this need scored ("" none).</summary>
+        static float HurtNight(ContentSet set, string need, out float secondsToWarmth, out Sim sim)
+        {
+            sim = NightScene(set); secondsToWarmth = 99;
+            Put(sim, new Vec2(0, -20)); Hurt(sim, 0.4f);
+            for (int i = 0; i < 2; i++) sim.World.SpawnEnemy(sim.Content.Tables.FindEnemy("bat"), new Vec2(-3 + 6 * i, -24));
+            var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == need ? 1 : 0 });
+            for (int t = 0; t < 20 * SimTime.TicksPerSecond; t++)
+            {
+                bot.Step(); sim.Tick();
+                if (secondsToWarmth > 90 && Vec2.Dist(sim.State.Hero.Pos, sim.State.Hearthfire.Pos) <= sim.Content.HealRadius) secondsToWarmth = t / (float)SimTime.TicksPerSecond;
+            }
+            return sim.State.Hero.Hp;
+        }
+
         static readonly (string Name, Func<ContentSet, string?> Run)[] HeroTests =
         {
             // His "maybe an hp missing as a feature" (24 Nov): the brain reads the share of life he misses and the seconds the fire needs.
@@ -80,6 +106,58 @@ namespace Hollowtide.Headless
                     if (hits < 3) return $"{what}: only {hits} hits from there";
                 }
                 return null;
+            }),
+            // His "run to the base to heal, then go again" (24 Nov): at night, 40 percent of his life, two bats and the fire 20 m away: he reaches
+            // the fire's warmth alive and ends with more life than where nothing sends him home.
+            ("hero heal-at-night-two-bats", set =>
+            {
+                float healed = HurtNight(set, "hero:heal", out float inWarmth, out _), left = HurtNight(set, "", out _, out _);
+                Console.WriteLine($"     heal: 20 s on he has {healed:0} with the heal, {left:0} without; {inWarmth:0.0} s to the warmth");
+                if (inWarmth > 8) return $"not in the fire's warmth after {inWarmth:0.0} s";
+                return healed > left ? null : $"{healed:0} life with the heal scored, {left:0} without";
+            }),
+            // "By the way out of reach": a giant between him and the fire: he goes round it, never inside its blow.
+            ("hero heal-goes-round", set =>
+            {
+                var sim = NightScene(set); var k = ShieldKind(sim, out int kind); Hurt(sim, 0.4f);
+                int id = sim.World.SpawnEnemy(kind, new Vec2(0, -16)); Put(sim, new Vec2(0, -26));
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:heal" ? 1 : 0 });
+                float reach = k.AttackRange + k.Radius + k.ClubReach + 0.5f, nearest = 99;
+                for (int t = 0; t < 10 * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (sim.World.Enemies.TryResolve(id, out int s)) nearest = Math.Min(nearest, Vec2.Dist(sim.State.Hero.Pos, new Vec2(sim.World.Enemies.x[s], sim.World.Enemies.y[s])));
+                }
+                if (Vec2.Dist(sim.State.Hero.Pos, sim.State.Hearthfire.Pos) > sim.Content.HealRadius) return $"he is at ({sim.State.Hero.Pos.x:0},{sim.State.Hero.Pos.y:0}), not in the warmth";
+                return nearest > reach ? null : $"he came within {nearest:0.0} m of it, its blow reaches {reach:0.0}";
+            }),
+            // His "he should heal during the day also if hurt": hurt at dawn with nothing to fight, heal above gather: whole before he gathers.
+            ("hero heal-at-dawn-before-gathering", set =>
+            {
+                var sim = Scene.Start(50).Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:heal" ? 2 : c == "hero:gather" ? 1 : 0 });
+                for (int t = 0; t < 20; t++) sim.Tick();
+                Put(sim, new Vec2(0, -22)); Hurt(sim, 0.4f);
+                float need = 0.6f * sim.State.Hero.MaxHp / sim.Content.HeroHealPerSecond;
+                for (int t = 0; t < (need + 5) * SimTime.TicksPerSecond; t++)
+                {
+                    bot.Step(); sim.Tick();
+                    if (sim.State.Hero.Hp < sim.State.Hero.MaxHp - 1 && bot.Log.Any(l => l.StartsWith("[hero:gather]"))) return $"he gathered at {sim.State.Hero.Hp:0} of {sim.State.Hero.MaxHp:0} life";
+                }
+                if (sim.State.Hero.Hp < sim.State.Hero.MaxHp - 1) return $"{sim.State.Hero.Hp:0} of {sim.State.Hero.MaxHp:0} life after {need + 5:0} s";
+                for (int t = 0; t < 10 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                return bot.Log.Any(l => l.StartsWith("[hero:gather]")) ? null : "whole, he never gathered";
+            }),
+            // Masked when it cannot act: a whole hero is never asked, by day or night.
+            ("hero heal-only-when-hurt", set =>
+            {
+                var sim = NightScene(set); int asked = 0;
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => { if (c == "hero:heal") asked++; return 0; } });
+                for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }
+                if (asked > 0) return $"whole, yet asked {asked} times";
+                Hurt(sim, 0.4f);
+                for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }
+                return asked > 0 ? null : "hurt, yet never asked";
             }),
         };
     }

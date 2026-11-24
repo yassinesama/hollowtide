@@ -129,6 +129,7 @@ namespace Hollowtide.Headless
             ("hero:gather", "by day: gather wood by hand into the pile (unloading at the fire when his hands are full)"),
             ("hero:sword", "take the sword"),
             ("hero:bow", "take the bow"),
+            ("hero:heal", "to the fire's warmth, by the way out of monsters' reach, until he is whole (by day too)"),
         };
 
         void HeroNeeds()
@@ -144,13 +145,15 @@ namespace Hollowtide.Headless
                 "hero:sword" => h.Weapon != Weapon.Sword,
                 "hero:bow" => h.Weapon != Weapon.Bow,
                 "hero:carry" => h.StackCount > 0,
+                "hero:heal" => CanHeal(),
                 _ => SenseRules.RoadsKnown(sim),
             };
             // the weapon is its own choice beside the move
             var wpn = new[] { "hero:sword", "hero:bow" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
             if (wpn.n != null && sim.Apply(new HeroToggleWeapon()).Ok) Did(wpn.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero takes the {(wpn.n == "hero:sword" ? "sword" : "bow")}");
-            var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry", "hero:wall", "hero:forward" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
+            var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry", "hero:wall", "hero:forward", "hero:heal" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
             if (move.n == null) return;
+            if (move.n == "hero:heal") { HealMove(); return; }
             Vec2? at = move.n switch
             {
                 "hero:stand" => StackSpot(),

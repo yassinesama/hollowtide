@@ -1,3 +1,13 @@
+## NOW, 24 Nov 04:30 (newest; everything below is older)
+
+**NIGHT 7 IS PASSED** at its start point (round 90 centre, stage 4, pin ae2943d3: the full game holds nights 1 to 7 in 8 of 8 different games of the wide test; towers alone hold night 7 in 3 of 8). Nights 5, 6 and 7 needed no training round: the scripts' fixes did it. Weights: out/nights1-7-passed.json.
+
+**Running: the night loop on nights 1 to 8, stage 4** (it moved on by itself; name n18, curve proofs/nights1-8.json, weights out/proof-n18.json, log still out/proof-n16.log). Night 8 is the LAST night the loop goes to (stayOnNight 8): when it passes, the loop ends; then the shapes (see below) by design's word. Night 8 = the content's provisional one (bats, kites, the rift mother, the ember drake). FLAG the first held night 8. Stuck rule: 10 rounds with no more held games on night 8, then trace one lost game: brain, body or wave.
+
+**Applied at the first pin of nights 1 to 8 (say so in its brief):** the corrected lean of need:reinforce with its widening (widen-reinforce.json, 96358737: +0.6 always, -2.0 on fire:next:stone-walls, the -2.0 on fire:next:share taken off). Tell feed-the-towers-fight that pin's commit id (it waits for it) and what reinforce did at the point.
+
+**Open:** towers alone lose night 7 in 5 of 8 (not the pass, but design reads it beside); 3.5 towers a game with ammo that no monster comes near (placing: fight); split leak on nights 6 and 7 (about 45: bots); repairs 0 a game (need:repair still refused: say when a trained point moves it); the blocks go to the fire's third level, none to walls yet. Coming: bots' combiner chain (stone arrows onto a tower line): add "combiner" and its pieces to stage 4 in stages.json when bots says it is guarded, mask and lean by the same pattern, tell design the numbers of the point before.
+
 ## NOW, 24 Nov 04:15 (newest; everything below is older)
 
 **NIGHT 6 IS PASSED** (round 90 centre, pin 40e7926a, stage 3: the full game holds nights 1 to 6 in 8 of 8 games of the wide test; towers alone 7 of 8). Guard copy: guard/brain-round-90-passed-night6.json. Films for him in Replays: "Brain round 90 centre, passed night 6: ..." pair: the full game holds night 7 and falls on night 8 (seed 1), the towers alone fall on night 7.

@@ -84,6 +84,7 @@ balance-rules:
 # Proven on a lock of its own (never the real one), about 12 seconds; the push check runs it too.
 lock-check:
 	bash unity/tools/lock_order_check.sh
+	bash docs/tools/architecture/bots_stamp_check.sh
 
 # Open the Unity project in the Unity editor.
 unity-open:
@@ -419,8 +420,17 @@ bots-concepts-page:
 bots-build:
 	$(LOCK_ONLY) --light bash unity/tools/build-step.sh $(DOTNET) build -c Release tools/headless -v q -nologo
 # The bot tests (23 Nov, his rule for each concept fault: a small copy of the situation, failing before the fix): make bots-test [ONLY=name]
-bots-test: bots-build
-	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- bot-tests $(if $(ONLY),--only $(ONLY),)
+# 24 Nov (design: the script sessions' commits starved behind the trainer): a whole pass (no ONLY) leaves a stamp named by the hash of every
+# file of tools/headless, sim and content, when none changed during the run (docs/tools/architecture/bots_stamp.sh). The commit gate
+# lets a commit whose own files hash the same through with no run and no lock: test first, then commit.
+BOTS_STAMP := bash docs/tools/architecture/bots_stamp.sh
+bots-test:
+	@h=$$($(BOTS_STAMP) tree-hash); \
+	$(MAKE) --no-print-directory bots-build || exit 1; \
+	$(LOCK_ONLY) --light $(DOTNET) run -c Release --no-build --project tools/headless -- bot-tests $(if $(ONLY),--only $(ONLY),) || exit 1; \
+	if [ -n "$(ONLY)" ]; then echo "bots stamp: none for a part of the tests (ONLY)"; \
+	elif [ "$$($(BOTS_STAMP) tree-hash)" = "$$h" ]; then $(BOTS_STAMP) write $$h "make bots-test on the folder" && echo "bots stamp: $$h written; a commit of exactly these files (tools/headless, sim, content as in the folder now) passes the gate with no run"; \
+	else echo "bots stamp: not written, a file under tools/headless, sim or content changed during the run"; fi
 # Where a need's script would build, in order, on a map at its start (23 Nov, his "show me on the map where the lumber jack are going to be built"):
 # make bots-where [NEED=need:income] [MAP=abbey] writes docs/bots/where-<need>-<map>.png
 bots-where: bots-build

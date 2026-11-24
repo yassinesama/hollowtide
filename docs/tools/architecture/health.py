@@ -283,24 +283,32 @@ def tests():
 
 def lock_order():
     """The build lock serves in arrival order (23 Nov, design: bots held it back to back for over an hour while the learner waited).
-    The committed lock script and its check, run on a lock of their own; about 12 seconds."""
+    The committed lock script and its check, run on a lock of their own; about 12 seconds.
+    24 Nov: also the bots' test stamp and its check (bots_stamp_check.sh: the gate's run keeps its place in the queue), laid out
+    as in the repository (unity/tools beside docs/tools/architecture), which that check copies from."""
     import shutil, tempfile
     tmp = tempfile.mkdtemp(prefix="ht-lock-")
     try:
         # 23 Nov: with the machine recorder too; the check counts the recorders each run starts and stops, and the lock script
         # starts the one beside it (without it here: "0 started", a refused push).
-        for name in ("with-lock.sh", "lock_order_check.sh", "machine-recorder.sh", "build-step.sh"):
-            got = subprocess.run(["git", "-C", ROOT, "show", "HEAD:unity/tools/" + name], capture_output=True)
+        files = ["unity/tools/" + n for n in ("with-lock.sh", "lock_order_check.sh", "machine-recorder.sh", "build-step.sh")]
+        files += ["docs/tools/architecture/" + n for n in ("bots_stamp.sh", "bots_stamp_check.sh")]
+        for path in files:
+            got = subprocess.run(["git", "-C", ROOT, "show", "HEAD:" + path], capture_output=True)
             if got.returncode != 0:
-                return [f"LOCK   unity/tools/{name} is not in the last commit"], "lock ?"
-            open(os.path.join(tmp, name), "wb").write(got.stdout)
-        run = subprocess.run(["bash", os.path.join(tmp, "lock_order_check.sh")], capture_output=True, text=True,
-                             env=dict(os.environ, WITH_LOCK=os.path.join(tmp, "with-lock.sh")))
+                return [f"LOCK   {path} is not in the last commit"], "lock ?"
+            os.makedirs(os.path.join(tmp, os.path.dirname(path)), exist_ok=True)
+            open(os.path.join(tmp, path), "wb").write(got.stdout)
+        tools = os.path.join(tmp, "unity", "tools")
+        runs = [subprocess.run(["bash", os.path.join(tools, "lock_order_check.sh")], capture_output=True, text=True,
+                               env=dict(os.environ, WITH_LOCK=os.path.join(tools, "with-lock.sh")))]
+        runs.append(subprocess.run(["bash", os.path.join(tmp, "docs/tools/architecture/bots_stamp_check.sh")], capture_output=True, text=True))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    if run.returncode == 0:
+    bad = [r for r in runs if r.returncode != 0]
+    if not bad:
         return [], "lock in order"
-    return ["LOCK   " + (run.stdout.strip() or run.stderr.strip() or "lock check failed")[:180] + "  (make lock-check)"], "lock out of order"
+    return ["LOCK   " + (r.stdout.strip() or r.stderr.strip() or "lock check failed")[:180] + "  (make lock-check)" for r in bad], "lock out of order"
 
 
 def renamed():

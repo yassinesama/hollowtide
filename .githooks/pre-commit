@@ -56,20 +56,25 @@ if [ -z "$HOLLOWTIDE_HEALTH_OVERRIDE" ]; then
   fi
 fi
 # 3. The bots' fault tests (23 Nov, his ask: every concept fault found in a lost game becomes a small test, run on every bot change in
-# seconds): a commit that touches tools/headless runs make bots-test (a light lock run, beside the learners' chunks; about half a
-# minute) and is refused when one fails. Override, only when the owner said so for this commit: HOLLOWTIDE_BOTS_OVERRIDE=1 git commit ...
+# seconds): a commit that touches tools/headless is refused when one fails. Override, only when the owner said so for this commit:
+# HOLLOWTIDE_BOTS_OVERRIDE=1 git commit ...
+# 24 Nov (design: the script sessions' commits starved, and another session's half done file refused a good commit): the tests run on
+# exactly HEAD plus what is being committed, never the shared folder, and a pass leaves a stamp (docs/tools/architecture/bots_stamp.sh).
+# A stamp of these exact files (from make bots-test on a folder equal to them, or an earlier commit try) lets the commit through at once
+# with no lock. Without one, the run starts in the background and keeps its place in the lock queue; this gate waits up to a minute,
+# then says "commit again", and the next try finds the stamp or the same run.
 if [ -z "${HOLLOWTIDE_BOTS_OVERRIDE:-}" ] && git diff --cached --name-only | grep -q '^tools/headless/'; then
   root=$(git rev-parse --show-toplevel)
-  # LOCK_MAX_WAIT (23 Nov): waits at most a minute for the build lock, so this commit never holds git's index for a whole Unity build.
-  if ! bt=$(LOCK_MAX_WAIT="${LOCK_MAX_WAIT:-60}" make -C "$root" --no-print-directory bots-test 2>&1); then
-    if echo "$bt" | grep -q "gave up waiting"; then
-      echo "Refused for now: the bots' fault tests need the build lock and a long run holds it; commit again when it ends:" >&2
-      echo "$bt" | grep "gave up waiting" | tail -1 >&2
-      exit 1
-    fi
-    echo "Refused by the bots' fault tests (make bots-test):" >&2
-    echo "$bt" | grep -viE 'warning|^\s*$' | tail -15 >&2
+  bt=$(bash "$root/docs/tools/architecture/bots_stamp.sh" gate 2>&1); st=$?
+  if [ "$st" -eq 75 ]; then
+    echo "Refused for now: the bots' fault tests of exactly these files are queued for the build lock and keep their place; commit again when they end:" >&2
+    echo "$bt" | tail -1 >&2
+    exit 1
+  elif [ "$st" -ne 0 ]; then
+    echo "Refused by the bots' fault tests (run on HEAD plus this commit):" >&2
+    echo "$bt" >&2
     exit 1
   fi
+  echo "$bt" | tail -1
 fi
 exit 0

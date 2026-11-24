@@ -69,7 +69,7 @@ def head_counts(tools, tree="HEAD", checks=None):
 
 
 def structure(tools=True, of_head=False, of_index=False):
-    problems, red, total, unmeasured = [], 0, 0, []
+    problems, red, total, unmeasured, reds = [], 0, 0, [], []
     if os.environ.get("HEALTH_TREE"):
         rows = target_suite.measure(tools=tools)
     elif of_index:
@@ -94,6 +94,7 @@ def structure(tools=True, of_head=False, of_index=False):
             continue
         if goal is not None and count > goal:
             red += 1
+            reds.append(f"{tid} {count} for {goal}" + (f" in {examples[0]}" if examples else ""))
         if top is not None and count > top:
             # The ones not there at the last pushed commit (21 Nov: T4 rose on HeroLook's constructor, and the line named
             # StepMerges, the hardest function, which nobody had touched); the first example when that cannot be told.
@@ -102,7 +103,9 @@ def structure(tools=True, of_head=False, of_index=False):
             problems.append(f"ROSE   {tid} {name}: {top} -> {count}  ({where})")
     if unmeasured:
         problems.append(f"TOOLS  not measured: {', '.join(unmeasured)} (needs npx and lizard)")
-    return problems, f"targets {total - red}/{total} green"
+    # 24 Nov (design: the push said "35/36 green" and named nothing): the targets over their goal are named, as a note only (a goal is
+    # where a count is heading; only a count above its ceiling refuses).
+    return problems, f"targets {total - red}/{total} green" + (f" (not yet: {'; '.join(reds[:4])})" if reds else "")
 
 
 def key_of(example):

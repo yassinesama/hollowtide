@@ -172,7 +172,8 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     swap: "Swap (swap_side.sh)\nPuts a proven build into his game folder,\nonly when his game is closed; keeps the last good one" {class: tool}
     side -> scenes -> swap
     exact: "Exact build (make exact, make play-exact)\nThe IL2CPP app in its own folder (mac-exact),\nnever his quick game; plays a bot's command\nrecord to its end and checks the end tick and\nhash against headless .NET (24 Nov: 77588 ticks, same)" {class: tool}
-    webrec: "Web record check (web_record_check.py)\nPlays a command record in the built web page\nin Chrome and compares its end tick and hash\nwith headless .NET before the deploy ships it\n(24 Nov: the browser parts from .NET)" {class: tool}
+    webrec: "Web record check (web_record_check.py)\nPlays a command record in the built web page\nin Chrome and compares its end tick and hash\nwith headless .NET before the deploy ships it\n(24 Nov: same game once the store caps were one set)" {class: tool}
+    webtouch: "Web touch check (web_touch_check.py)\nThe live page at iPhone size with touch: a record\nplays, a drag moves the camera, a pinch zooms" {class: tool}
     side -> exact: "SIDE_METHOD=MacExact"
   }
 

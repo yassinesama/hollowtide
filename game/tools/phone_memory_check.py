@@ -30,7 +30,9 @@ PATH = [
     ("game menu", 0.615, 0.046, 3),
     ("back to the start menu", 0.5, 0.74, 8),
     ("Replays", 0.569, 0.916, 4),
-    ("the first film", 0.25, 0.608, 60),
+    # 24 Nov: the list gained groups and 0.608 fell on a heading; then the first row was a film of the old shape, refused on the
+    # web. The row tapped is the first command record ("Blank none, 10 rounds"), the replay he plays on his phone.
+    ("the first record", 0.25, 0.426, 60),
 ]
 W, H = 852, 393
 # The game's memory: the WebAssembly memory Unity's code exports, kept when the page instantiates it.
@@ -93,7 +95,7 @@ def check(url, out, limit_mb=1000, first_wait=45):
     for _, s, mb in rows:
         by_step[s] = max(by_step.get(s, 0), mb)
     steps = ", ".join(f"{s} {mb} MB" for s, mb in by_step.items())
-    played = any(" film: " in line and " ticks " in line for line in log)
+    played = any((" film: " in line and " ticks " in line) or "replay: rec:" in line for line in log)   # a film or a command record
     if crashed:
         return False, f"the page crashed at {crashed[0]} s (step: {step[0]}); game memory by step: {steps}"
     if not played:

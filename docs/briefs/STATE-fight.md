@@ -89,3 +89,12 @@ Landed since: e8acfbd9 hurt walls offered for repair (out again if night 6 is un
 need:reinforce landed: 72d0cfec (PlanBot.Reinforce.cs; LeftOver in PlanBot.Upgrade.cs takes bots' StoneKept when it exists). Next: focus per tower kind, aim:<kind>:<focus> (list from content/focus.json, at most every 5 s at night, only kinds that stand, highest above zero else his pick; facts per kind: what is in its reach by class and by low and high life). The learner takes pins every 5 rounds; names to it before.
 
 Focus per tower kind landed: 985d0a3c (PlanBot.Aim.cs; identical games until the learner adds PlanBot.AimChoices to Policy.Concepts). bots' StoneKept is subtracted in LeftOver (4ca54f43). Design's queue is through; asked what is next. Open: BuildOnStreet (belts hold it), Clear the way, watch: repairs (e8acfbd9) at round 95, night 6 on the second wall line (96cde9f5).
+
+## Queue from design, 24 Nov about 02:10
+
+1. Bosses in the cover: every boss at its own time (ComingWave gives one, no delay), life over its seconds in reach plus the wall's hold, what it spawns from the row (rift mother's runners, the ox's at death). Scene: night 8 needs more than without bosses; the ox does not swallow the runners' kind.
+2. Domes: under a standing dome only towers that pierce (row PiercesDome; catapult breaks) deal to what walks under it; need split under and outside; scene: 3 shield husks and runners, today's cover reads covered by arrows, the new asks ballistas.
+3. The gate rule: a closed line always gets one gate where the hero crosses when paid, the second line too; facts hero:at:<place>:reach, walls:gate-missing; check PlanBot.Layouts.
+4. Flyers: towers near camps and the fire that hit the air, counted in cover:air (drakelings, bats, kites).
+5. Clear the way with core's blockers, shared with belts.
+Guard on round 83 centre to the newest night; for 1 and 2 use night 7 and 8 rehearsals.

@@ -322,6 +322,31 @@ namespace Hollowtide.Headless
                 }
                 return day > 60 && dry * 10 <= day ? null : $"the sawmill had no wood {dry} of {day} s of day 2";
             }),
+            // His film game: "it ends up feeding planks to turret", "It built many turrets on the right ... but it fed it planks so they didn't shoot":
+            // the wood line is full, a sawmill's belt runs to the fire with room beside it. No tower goes on it, no junction, no plank stops.
+            ("need:damage never-on-a-plank-belt", set =>
+            {
+                var scene = FullLine(600); scene.Pile["plank"] = 60;
+                scene.Grove(new Vec2(24, 8), 4);
+                scene.Buildings.Add(("lumber_camp", new Vec2(23, 5), 0));
+                scene.Buildings.Add(("sawmill", new Vec2(17, 1), 0));
+                scene.Belts.Add(new List<Vec2> { new Vec2(21.5f, 4.5f), new Vec2(16.5f, 4.5f), new Vec2(16.5f, 2.5f) });
+                scene.Belts.Add(new List<Vec2> { new Vec2(16.5f, -0.5f), new Vec2(16.5f, -12.5f), new Vec2(8.5f, -12.5f), new Vec2(8.5f, 0.5f), new Vec2(3.5f, 0.5f) });
+                var sim = scene.Make(set);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 9999, Allow = new HashSet<string> { "arrow_tower", "volley_tower" }, Scorer = (_, c) => c == "need:damage" ? 1 : 0 });
+                int plank = sim.Content.Tables.Items.Find("plank"), had = sim.State.PileByItem[sim.State.ItemIndex("plank")], arrived = 0;
+                for (int t = 0; t < 170 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); int now = sim.State.PileByItem[sim.State.ItemIndex("plank")]; if (now > had) arrived += now - had; had = now; }
+                var w = sim.World; var still = new List<string>();
+                for (int i = 0; i < w.BeltItems.High; i++)
+                    if (w.BeltItems.IsAlive(i) && w.BeltItems.Item[i] == plank && w.BeltPieces.items[w.BeltItems.Piece[i]] is var pc && pc.Stopped) still.Add($"({pc.Pos.x:0.#},{pc.Pos.y:0.#})");
+                var empty = Standing(sim, "arrow_tower").Concat(Standing(sim, "volley_tower")).Where(x => Hungry(sim, x.id)).ToList();
+                string log = "; " + string.Join("; ", bot.Log.TakeLast(4)) + " | " + string.Join("; ", bot.Skipped.TakeLast(2));
+                if (arrived == 0) return "the scene is wrong: no plank reached the pile" + log;
+                if (empty.Count > 0) return "towers with no shots: " + At(empty) + log;
+                if (still.Count > 0) return "planks stand still at " + string.Join(" ", still.Distinct().Take(8)) + log;
+                int mill = Standing(sim, "sawmill").First().id;
+                return PlanBot.LinesOf(sim).Any(l => l.Makers.Contains(mill)) ? "the sawmill counts as a tower line's maker" : null;
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

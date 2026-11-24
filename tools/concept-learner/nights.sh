@@ -30,20 +30,38 @@ while [ ! -f "$here/out/stop-nights" ]; do
     bash "$here/pinned.sh" "wd-$name" widen --state "$name-carry" --file "$(basename "$wf")" 2>&1 | grep -E "^widen|rror|xception"
   done
   echo "$(date +%H:%M:%S) nights: night $night, stage $stage, newest commit $head, from $from (curve kept: $keep, start point skipped: $skip)"
-  FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$skip" COMMIT="${hold:-HEAD}" WIDE="$(cat "$here/out/wide-seeds" 2>/dev/null)" bash "$here/proof.sh" "$name" "$night" 5
-  [ -f "$here/out/proof-$name.json" ] || { echo "nights: the run left no weights: stopped"; exit 1; }
-  last="$head"; from="$here/out/proof-$name.json"
-  if python3 - "$here/proofs/$file.json" "$night" <<'PY'
+  pin="$(git -C "$root" rev-parse "${hold:-HEAD}")"; wide="$(cat "$here/out/wide-seeds" 2>/dev/null)"
+  # the pass of a night: with a wide test (seeds that give different games) the full game holds the night in every one of them
+  # (design, 24 Nov); without one, in every test game of seeds 1 to 4
+  passed() {
+    python3 - "$here/proofs/$file.json" "$night" <<'PY'
 import json, sys
 p = json.load(open(sys.argv[1]))["points"][-1]; n = int(sys.argv[2])
+w = p.get("wide")
+if w:
+    t = w["together"]; sys.exit(0 if t["heldByNight"][n - 1] == t["of"] else 1)
 row = [x for x in p["togetherNights"] if x["night"] == n]
 sys.exit(0 if row and row[0]["held"] == row[0]["of"] else 1)
 PY
-  then
-    echo "$(date +%H:%M:%S) nights: NIGHT $night PASSED (the full game holds it in every test game)"
-    cp "$from" "$here/out/nights1-$night-passed.json"; from="$here/out/nights1-$night-passed.json"
-    [ "$night" -ge "$top" ] && { echo "nights: night $top is the last one of stages.json: the loop ends"; break; }
-    night=$((night + 1)); last=""
+  }
+  move_on() {
+    echo "$(date +%H:%M:%S) nights: NIGHT $night PASSED (the full game holds it in every test game${wide:+ of the wide test, seeds $wide})"
+    cp "$from" "$here/out/nights1-$night-passed.json"; from="$here/out/nights1-$night-passed.json"; last=""
+    night=$((night + 1))
+  }
+  run() {   # $1: rounds (0: the start point only), $2: skip the start point (yes or no)
+    cp "$from" "$here/out/$name-carry.json"
+    FROM="$here/out/$name-carry.json" FILE="$file" STAGE="$stage" PROFILE=yes POINTS=5 KEEP="$keep" SKIP_START="$2" COMMIT="$pin" WIDE="$wide" bash "$here/proof.sh" "$name" "$night" "$1"
+    [ -f "$here/out/proof-$name.json" ] || { echo "nights: the run left no weights: stopped"; exit 1; }
+    from="$here/out/proof-$name.json"; keep=yes
+  }
+  # on a new commit (or a new night) the weights are first tested as they are: a night already held by all moves on with no round spent
+  if [ "$skip" = no ]; then
+    run 0 no
+    if passed; then move_on; [ "$((night - 1))" -ge "$top" ] && { echo "nights: night $top is the last one of stages.json: the loop ends"; break; }; continue; fi
   fi
+  run 5 yes
+  last="$head"
+  if passed; then move_on; [ "$((night - 1))" -ge "$top" ] && { echo "nights: night $top is the last one of stages.json: the loop ends"; break; }; fi
 done
 echo "$(date +%H:%M:%S) nights: loop ended"

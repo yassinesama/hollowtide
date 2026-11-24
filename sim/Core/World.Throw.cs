@@ -153,7 +153,7 @@ namespace Hollowtide.Core
             return dealt;
         }
 
-        [NotSaved] List<int>? hurtAround, flameLit;   // the splash's and the sweeping flame's (World.Bosses.cs) lists, kept
+        [NotSaved] List<int>? hurtAround, flameLit;   // the splash's and the sweeping flame's lists, kept
 
         /// <summary>
         /// 22 Nov, rules 99 (board hollowtide/necro-meteor, his meteor "of stones and fire"): an enemy whose shot has a splash (content

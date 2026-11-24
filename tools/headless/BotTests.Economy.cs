@@ -395,6 +395,67 @@ namespace Hollowtide.Headless
                 var acted = bot.Log.FirstOrDefault(l => l.StartsWith("[need:"));
                 return acted != null && acted.StartsWith("[need:income]") ? null : $"first act: {acted}; first ask {first}";
             }),
+            // His "we could have a second sawmill to support better the economy": one sawmill stands and is fed, 2,000 wood unspent, the fire's next
+            // level short of planks: a second goes up and both get wood. With a first one that gets no wood, no second.
+            ("need:planks second-sawmill-with-wood-to-spare", set =>
+            {
+                Scene Rich(bool fed)
+                {
+                    var s = OpenLine(2000); s.Belts.RemoveAt(1); s.Buildings.RemoveAll(b => b.kind == "lumber_camp" || b.kind == "belt_overflow"); s.Trees.Clear();
+                    s.Grove(new Vec2(-30, -7), 4); s.Buildings.Add(("lumber_camp", new Vec2(-25, -3), 0)); s.Grove(new Vec2(-30, 9), 4); s.Buildings.Add(("lumber_camp", new Vec2(-25, 9), 0));
+                    s.Belts.Clear();
+                    s.Belts.Add(new List<Vec2> { new Vec2(-24.5f, -3.5f), new Vec2(-4.5f, -3.5f), new Vec2(-4.5f, -0.5f), new Vec2(-3.5f, -0.5f) });
+                    s.Belts.Add(new List<Vec2> { new Vec2(-24.5f, 8.5f), new Vec2(-3.5f, 8.5f), new Vec2(-3.5f, 3.5f) });
+                    if (!fed) s.Buildings.Add(("sawmill", new Vec2(20, 20), 0));
+                    return s;
+                }
+                // at fire level 1, whose next level asks planks (a scene starts at level 3)
+                (Sim sim, PlanBot bot) PlayLow(Scene scene, Func<PlanBot, string, double> score, int seconds)
+                {
+                    var sm = scene.Make(set); sm.Apply(new DebugSetCoreLevel(1));
+                    var b = new PlanBot(sm, new PlanBot.Plan { Name = "test", Scorer = score });
+                    for (int t = 0; t < seconds * SimTime.TicksPerSecond; t++) { b.Step(); sm.Tick(); }
+                    return (sm, b);
+                }
+                string Say(PlanBot b) => string.Join("; ", b.Log.Where(l => l.Contains("need:planks") || l.StartsWith("[belts]")).TakeLast(4)) + " | " + string.Join("; ", b.Skipped.Where(l => l.Contains("planks")).TakeLast(4));
+                Func<PlanBot, string, double> planks = (_, c) => c == "need:planks" ? 1 : 0;
+                var (sim, bot) = PlayLow(Rich(true), (b, c) => c == "need:income" && Acts(b, c) < 1 ? 2 : planks(b, c), 200);
+                var mills = Standing(sim, "sawmill").ToList();
+                if (mills.Count != 2) return $"{mills.Count} sawmills, two wanted; {Say(bot)}";
+                var dry = mills.Where(m => sim.World.Buildings.TryResolve(m.id, out int x) && sim.World.Buildings.items[x].Stall == StallReason.NoInput).ToList();
+                if (dry.Count > 0) return $"a sawmill with no wood at {At(dry)}; {Say(bot)}";
+                var (sim2, bot2) = PlayLow(Rich(false), (b, c) => c == "need:income" && Acts(b, c) < 1 ? 2 : planks(b, c), 120);
+                if (Standing(sim2, "sawmill").Count() != 1) return "a second sawmill while the first gets no wood";
+                return bot2.Skipped.Any(l => l.Contains("need:planks") && l.Contains("first sawmill")) ? null : "nothing says why no second: " + Say(bot2);
+            }),
+            // Round 81 guard: the second sawmill waits at night while the towers take their wood; the red watch counted those seconds, laid it a second
+            // and a third belt to the fire at dawn and took it down on day 4. A bot built sawmill dry through the night only keeps its place and its belts.
+            ("optimise red-watch-leaves-a-mill-dry-by-night", set =>
+            {
+                var scene = OpenLine(2000); scene.Belts.RemoveAt(1); scene.Buildings.RemoveAll(b => b.kind == "lumber_camp"); scene.Trees.Clear();
+                scene.Grove(new Vec2(-22, -7), 4); scene.Buildings.Add(("lumber_camp", new Vec2(-17, -3), 0));
+                scene.Belts[0] = new List<Vec2> { new Vec2(-16.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-6.5f, -0.5f), new Vec2(-4.5f, -0.5f) };
+                var sim = scene.Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", RedSeconds = 20, Allow = new HashSet<string> { "lumber_camp", "sawmill", "arrow_tower" }, Scorer = (b, c) => c == "need:planks" && Acts(bot!, c) < 1 ? 1 : c == "need:income" && Acts(bot!, c) < 1 ? 2 : 0 });
+                int belts = -1, dry = 0; bool night = false, dawn = false;
+                for (int t = 0; t < 900 * SimTime.TicksPerSecond && !(dawn && sim.State.Clock.Phase == Phase.Day && t % 1200 == 0 && sim.TickCount > 280 * 20); t++)
+                {
+                    bot.Step(); bot.Credit.Observe(sim.Tick());
+                    var mills = Standing(sim, "sawmill").ToList();
+                    if (!dawn && sim.State.Clock.Phase != Phase.Day && mills.Count > 0)
+                    {
+                        // the towers take it all: the camps rest from dusk (a night with no monsters is 30 s)
+                        if (!night) { night = true; foreach (var c in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(c.id, true)); var js = new List<int>(); var cs = new List<int>(); sim.World.OutputNetwork(mills[0].id, js, cs); belts = cs.Count; }
+                        if (sim.World.Buildings.TryResolve(mills[0].id, out int x) && sim.World.Buildings.items[x].Stall == StallReason.NoInput) dry++;
+                    }
+                    if (night && !dawn && sim.State.Clock.Phase == Phase.Day) { dawn = true; foreach (var c in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(c.id, false)); }
+                }
+                if (!night || dry < 15 * 20) return $"the scene is wrong: night {night}, dry {dry / 20} s of it";
+                var left = Standing(sim, "sawmill").ToList(); string log = "; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[red]") || l.Contains("belted")).TakeLast(4));
+                if (left.Count != 1) return "the sawmill was taken down" + log;
+                var j2 = new List<int>(); var c2 = new List<int>(); sim.World.OutputNetwork(left[0].id, j2, c2);
+                return c2.Count <= belts ? null : $"its belts went from {belts} to {c2.Count} tiles" + log;
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

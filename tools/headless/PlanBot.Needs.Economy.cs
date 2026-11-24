@@ -179,10 +179,13 @@ namespace Hollowtide.Headless
                 var b = St.Buildings.Items[s];
                 if (b.Wrecked || b.Rising || sim.World.LightOfId(id, out var why) != BuildingLight.Red) { red.Remove(id); continue; }
                 redNow++;
+                // a maker with no input waits: by night and at dusk the towers take the wood first, so only its day seconds count (test red-watch-leaves-a-mill-dry-by-night)
+                bool waits = !St.IsTower(b) && why == LightReason.NoInput;
+                if (waits && St.Clock.Phase != Phase.Day) { red.Remove(id); continue; }
                 if (!red.TryGetValue(id, out var r)) { red[id] = (sim.TickCount, false); continue; }
                 int sec = (int)((sim.TickCount - r.since) / SimTime.TicksPerSecond);
                 if (sec < plan.RedSeconds) continue;
-                if (!r.cured) { RedCure(id, b); red[id] = (r.since, true); continue; }
+                if (!r.cured) { if (waits) Did("red", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}) red {plan.RedSeconds} s, no wood reaching it: a belt out is no cure"); else RedCure(id, b); red[id] = (r.since, true); continue; }
                 if (sec < 2 * plan.RedSeconds || St.Clock.Phase != Phase.Day) continue;
                 string what = $"red {sec} s: {Words(T.Buildings[b.Kind].Name)} at ({b.Pos.x:0.#},{b.Pos.y:0.#}), {(WrongItemBefore(sim, id) is int wrong && wrong >= 0 ? $"wrong item on its branch ({T.Items[wrong]})" : RedWhy(why))}";
                 if (!sim.Apply(new Remove(id)).Ok) continue;
@@ -233,7 +236,7 @@ namespace Hollowtide.Headless
         bool WoodFlows(SupplyLine l)
         {
             float taking = l.Towers.Where(t => !Full(t) && St.Buildings.TryResolve(t, out _)).Sum(t => { St.Buildings.TryResolve(t, out int s); return UsesPerMinute(T, T.Buildings[St.Buildings.Items[s].Kind]); });
-            if (l.Given - taking < 30) return false;
+            if (l.Given - taking - (MillThere() ? MillsTake(l) : 0) < 30) return false;
             var w = sim.World; var cells = BaseStretch(l); if (cells.Count == 0) cells = l.Cells;
             return cells.Any(c => w.BeltOn(c) >= 0 && w.BeltPieces.items[w.BeltOn(c)].ItemCount > 0);
         }
@@ -242,6 +245,36 @@ namespace Hollowtide.Headless
         {
             int k = T.FindBuilding("sawmill");
             return CountBuildings(b => b.Kind == k && !b.Wrecked) > 0 || extras.Any(x => x.kind == "sawmill" && !ids.ContainsKey(x.key));
+        }
+
+        /// <summary>
+        /// His "we could have a second sawmill to support better the economy": one sawmill stands and gets wood, the fire's next level lacks planks
+        /// but no wood, and the pile pays a sawmill above the storage floor. Two at most. Why not, in words (null: yes).
+        /// </summary>
+        string? NoSecondMill()
+        {
+            int k = T.FindBuilding("sawmill");
+            if (CountBuildings(b => b.Kind == k && !b.Wrecked) != 1 || extras.Any(x => x.kind == "sawmill" && !ids.ContainsKey(x.key))) return "two sawmills at most, one at a time";
+            for (int s = 0; s < St.Buildings.High; s++)
+                if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == k && !St.Buildings.Items[s].Wrecked && (St.Buildings.Items[s].Rising || St.Buildings.Items[s].Paused || St.Buildings.Items[s].Stall == StallReason.NoInput || St.Buildings.Items[s].OutWayCount == 0)) return "the first sawmill is not fed and working";
+            var grow = sim.Check(new GrowHearthfire());
+            if (grow.Missing == null || !grow.Missing.ContainsKey("plank")) return "the fire's next level lacks no planks";
+            if (grow.Missing.ContainsKey("wood")) return "the fire's next level lacks wood too";
+            // its junction and its longest straight branch (6 tiles, MillSpots), priced by the rows
+            int wood = St.ItemIndex("wood"), pile = St.PileByItem[wood], jk = T.FindBuilding(CommandLog.Junction);
+            int price = T.Buildings[k].Cost.Count(wood) + (jk >= 0 ? T.Buildings[jk].Cost.Count(wood) : 0) + (int)Math.Ceiling(6f * T.Belt.CostPerTile.Count(wood)) + StorageFloor;
+            return pile >= price ? null : $"not_enough_wood for a second sawmill ({pile} of {price})";
+        }
+        /// <summary>Wood a minute the sawmills standing on this network take from it (their recipe).</summary>
+        float MillsTake(SupplyLine l)
+        {
+            int k = T.FindBuilding("sawmill"), wood = St.ItemIndex("wood"); float take = 0;
+            if (k < 0 || T.Buildings[k].Recipes.Length == 0) return 0;
+            var r = T.Buildings[k].Recipes[0]; float each = 0;
+            for (int i = 0; i < r.In.Length; i++) if (r.In[i] == wood) each += 60f * r.InCount[i] / Math.Max(0.1f, r.Seconds);
+            for (int s = 0; s < St.Buildings.High; s++)
+                if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == k && !St.Buildings.Items[s].Wrecked && l.Cells.Any(c => Vec2.Dist(sim.World.Grid.CellCentre(c), St.Buildings.Items[s].Pos) <= 9)) take += each;
+            return take;
         }
 
         /// <summary>
@@ -382,7 +415,8 @@ namespace Hollowtide.Headless
             MillWatch(); MillCheck();
             int k = T.FindBuilding("sawmill");
             if (k < 0 || Barred("sawmill")) return 0;
-            if (MillThere()) return 0;
+            bool second = MillThere();
+            if (second && NoSecondMill() is string no) { Blocked("need:planks", "no second sawmill: " + no); return 0; }
             // his "need:income comes first": no sawmill from the opening wood while a first camp of its own is still to come (guard, stage 2: a
             // sawmill at second 5 took 60 wood and stood dry, night 2 lost on 4 of 4)
             if (!OwnCampStands() && SpotsLeft("need:income") > 0) { Blocked("need:planks", "no camp of its own stands yet: the wood goes to one first"); return 0; }
@@ -394,13 +428,14 @@ namespace Hollowtide.Headless
                 if (pile >= price) return 1;
                 Blocked("need:planks", $"not_enough_wood ({pile} of {price})"); return 0;
             }
-            bool camp = PlanksCampWanted() && IncomeSpotsLazy(CampsKnown(), FireOnly()).Any();
+            bool camp = !second && PlanksCampWanted() && IncomeSpotsLazy(CampsKnown(), FireOnly()).Any();
             if (!camp && MillSpots(true).Any())
             {
                 int price = T.Buildings[k].Cost.Count(wood) + 8;
                 if (pile >= price) return 1;
                 Blocked("need:planks", $"not_enough_wood ({pile} of {price})"); return 0;
             }
+            if (second) { Blocked("need:planks", "no second sawmill: no belt has room for it"); return 0; }
             if (!PlanksCampWanted()) { Blocked("need:planks", "no belt has room for a sawmill, and no base camp can go up (" + (CampRoom() <= 0 ? "camp cap" : SecondsToNight() < 45 ? "too late in the day" : "one was ordered") + ")"); return 0; }
             if (!IncomeSpotsLazy(CampsKnown(), FireOnly()).Any()) { Blocked("need:planks", "no belt stretch to the base past the last tower has room for a sawmill, and no spot for a base camp"); return 0; }
             int cp = T.Buildings[T.FindBuilding("lumber_camp")].Cost.Count(wood);
@@ -414,10 +449,11 @@ namespace Hollowtide.Headless
         /// </summary>
         void PlanksNeed(string need)
         {
-            if (MillThere()) return;
+            bool second = MillThere();
+            if (second && NoSecondMill() != null) return;
             string why = "no free place beside a belt to the base";
             var own = MillSpots().Take(12).ToList();
-            if (own.Count == 0 && PlanksCampWanted() && IncomeSpotsLazy(CampsKnown(), FireOnly()).Any()) { IncomeCamp(need, FireOnly()); return; }
+            if (own.Count == 0 && !second && PlanksCampWanted() && IncomeSpotsLazy(CampsKnown(), FireOnly()).Any()) { IncomeCamp(need, FireOnly()); return; }
             bool shared = own.Count == 0;
             foreach (var (at, rot, p, branch) in shared ? MillSpots(true).Take(12).ToList() : own)
             {

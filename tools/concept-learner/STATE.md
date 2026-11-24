@@ -1,3 +1,17 @@
+## NOW, 24 Nov 06:15 (newest; everything below is older)
+
+**NOTHING TRAINS. Round 96 hit design's limit:** five rounds on night 8 took nights 6 and 7 from 8 of 8 to 2 of 8 (wide test). The loop is stopped. Kept aside, not to start from: out/nights1-8-round96-worse.json. The good brain: guard/brain-round-91-stage4-night8-start.json (centre at round 91: nights 1 to 7 held 8 of 8 in both settings, night 8 in 1 of 8 full games).
+
+**Design's orders, in this order:**
+1. Regroup the 40 seeds at eight nights with the round 91 centre on the newest pin (running: out/seed-classes-n8.log, pin acc91); write one seed per full game course into out/wide-seeds (8 seeds), delete the pin (links first).
+2. Play the round 91 centre on that pin as a point (unloader in, bots' further mines): `COMMIT=<that pin> bash pinned.sh <name> proof-point --name n18 --night 8 --state r91 --file nights1-8 --stage 4 --camp-cap 0 --hidden 12 --fresh no --seeds 1-4 --wide <the 8> --code <commit> --content-commit 04062310` (out/r91.json is the guard file's copy). Tell design night 8 at that pin before any training. It is the FIRST ACCEPTED centre.
+3. Start the loop from it with the recipe "small steps": `cd tools/concept-learner; rm -f out/stop-nights out/n18-accepted.json out/n18-accepted.totals; FLOOR=floor.json MOVE=0.3 nohup bash nights.sh 8 out/r91.json 4 >> out/proof-n16.log 2>&1 &`. Its start point is judged by accept.py (first accepted), then every point: accepted only if total nights held (wide test, both settings) is not lower by more than 2 and night 7 is not lower in either setting; else ROLLBACK (accepted centre back, nudges halved, same commit, five more rounds); two rollbacks in a row end the loop: tell design. Training seeds stay 10,000 and up.
+4. (c) racing off and 4 seeds a round only if this does not move night 8; design's word first.
+
+**Stopping the loop safely:** `touch out/stop-nights` only works at the top of a turn and can lose a race; to stop NOW: `pkill -f "nights.s[h] 8"; pkill -f "proof.s[h] n18"` while a chunk plays, then wait for the chunk (`pgrep -f "chunk.sh"`), then check `pgrep -fl nights.sh` is empty.
+
+**Open scenes with others:** night 8, a line whose trees ran out leaves six towers dry (bots, after their unloader; fight looks at why the line still reads as giving); split leak on nights 6 to 8; need:repair refused (0 a game). In stage 4 since b749ef6c: the unloader (bots d5515d59).
+
 ## Shapes comparison: design's decision (24 Nov, 05:10), nothing started
 
 Nights 1 to 5 (not 8), stage 4, four shapes: none, 12, 24 then 12, reduced; three draws each; every draw starts from the night 8 brain's direct weights with a fresh hidden layer; the saturation rule as written (saturation.py). 48 and the three layers only if the four differ beyond the noise; the two best again from fresh weights only if two end within the noise. START when night 8 is passed, or on 26 Nov 18:00 if night 8 is still stuck on the scripts. Paused whenever a film, his build or a guard needs the lock (`touch out/stop-shapes` ends it after the running block). Each evening tell design the hours used and the shapes done.

@@ -58,7 +58,57 @@ namespace Hollowtide.Headless
                     }
                 }
             }
+            if (best == null) best = BridgedOutlet(line, owner);
             if (best != null) outletWhy = "";
+            return best;
+        }
+        /// <summary>
+        /// The plain way found none: the same end by the rules' own route, which rides over belts on bridges. The route is only where: it is cut into straight legs of
+        /// two tiles or more, each asked of the rules, and laid by LayNext as our pieces. The base belt is joined by a junction as before.
+        /// </summary>
+        Outlet? BridgedOutlet(SupplyLine line, string owner)
+        {
+            var w = sim.World; var grid = w.Grid; Outlet? best = null; float bestLen = float.MaxValue; var ends = FireEdge().Concat(BaseJoins()).ToList();
+            foreach (int jid in line.Junctions)
+            {
+                if (!w.Buildings.TryResolve(jid, out int js) || w.Buildings.items[js].Wrecked || w.Buildings.items[js].Rising) continue;
+                int cell = grid.CellOf(w.Buildings.items[js].Pos), tower = -1, towers = 0, outs = 0; bool other = false; var stub = new List<(Vec2 at, Vec2 d)>();
+                for (int side = 0; side < 4; side++)
+                {
+                    int n = w.Neighbour(cell, side); if (n < 0) continue; int bo = w.BuildingOn(n);
+                    if (bo >= 0) { if (T.Buildings[w.Buildings.items[bo].Kind].Role == BuildingRole.Tower && !w.Buildings.items[bo].Wrecked) { towers++; tower = side; } else other = true; continue; }
+                    if (w.BeltOn(n) >= 0 || w.BridgeOn(n) >= 0) { int p = w.PieceTouching(n, World.Opposite(side)); if (p >= 0 && w.BeltPieces.items[p].Out != World.Opposite(side)) { if (OpenEnd(n, p) is (Vec2, Vec2) e) stub.Add(e); else outs++; } }
+                }
+                if (outs > 0 || stub.Count != 1 || towers != 1 || other) continue;
+                var (at, d) = stub[0]; if (!grid.InMap(at + d) || !w.TileEmpty(grid.CellOf(at + d))) { outletWhy = "the tile past the line's end is not free"; continue; }
+                foreach (var (beside, away, junction) in ends.OrderBy(e => Vec2.Dist(e.beside, at)).Take(60))
+                for (int k = 1; k <= 3; k++)
+                {
+                    // straight on from the line's end for k tiles, then the route, then straight into the base
+                    if (!grid.InMap(at + d * k) || !w.TileEmpty(grid.CellOf(at + d * k))) break;
+                    var pts = w.RouteBeltPoints(at + d * k, beside + away, out string reason);
+                    if (pts == null || pts.Count < 2) { outletWhy = "no route with bridges: " + reason; continue; }
+                    var corners = new List<Vec2>(); foreach (var q in pts.Prepend(at + d).Append(beside))
+                    {
+                        if (corners.Count > 0 && Vec2.Dist(corners[corners.Count - 1], q) < 0.1f) continue;
+                        if (corners.Count > 1) { var u = corners[corners.Count - 1] - corners[corners.Count - 2]; var v = q - corners[corners.Count - 1]; if (Math.Abs(u.x * v.y - u.y * v.x) < 0.01f && u.x * v.x + u.y * v.y > 0) corners.RemoveAt(corners.Count - 1); }
+                        corners.Add(q);
+                    }
+                    var first = corners[1] - corners[0]; float l0 = Vec2.Dist(corners[0], corners[1]); if (Vec2.Dist(new Vec2(first.x / l0, first.y / l0), d) > 0.1f) { outletWhy = "the route with bridges turns on its first tile"; continue; }
+                    var legs = LegsOf(corners); if (legs == null) { outletWhy = "a leg shorter than two tiles"; continue; }
+                    float len = legs.Sum(x => Vec2.Dist(x.At, x.To) + 1); if (len >= bestLen) continue;
+                    var t = new LayoutTry(); string bad = "";
+                    foreach (var leg in legs)
+                    {
+                        var c = sim.Check(OrderOf(leg)); bool fine = c.Ok || c.Reason == Reasons.WalkToBuild || (c.Reason ?? "").StartsWith("not_enough");
+                        if (!fine || c.Reversed) { bad = $"{leg}: {(c.Reversed ? "the rules would lay it the other way" : c.Reason)}"; break; }
+                        t.Pieces.Add(leg); t.Cells.UnionWith(CellsOf(leg)); t.BeltTiles += CellsOf(leg).Count;
+                        if (CellsOf(leg).Any(q => reservedBy.TryGetValue(q, out var o) && o != owner)) { bad = "reserved ground"; break; }
+                    }
+                    if (bad != "") { outletWhy = bad; continue; }
+                    best = new Outlet { Try = t, End = grid.CellCentre(cell), EndRotation = tower == 1 ? 270 : tower == 3 ? 90 : tower == 0 ? 180 : 0, Join = junction }; bestLen = len;
+                }
+            }
             return best;
         }
         /// <summary>The open end of the belt that begins on this tile: its last tile and its way, null when it hands on to anything.</summary>

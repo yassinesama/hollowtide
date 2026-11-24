@@ -933,6 +933,21 @@ namespace Hollowtide.Headless
                 var held = Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return sim.World.Buildings.items[q].Shots[wi]; }).ToArray();
                 return held.All(h => h >= 95) ? null : $"towers not filled first: {string.Join(" ", held)} after 60 s, {sim.State.PileByItem[at] - p0} wood to the pile; " + got;
             }),
+            // Probe, round 91: 11 of 18 line ends were closed by the bot's own belts and open with one to three bridges. A running belt rings the line's end: the outlet
+            // rides over it, the surplus reaches the pile and the ring's own goods stay on it (no item of the line on the ring, none of the ring's on the outlet).
+            ("economy outlet-rides-over-a-belt", set =>
+            {
+                var scene = FullLine(400); scene.Pile["plank"] = 60; scene.Walls.Clear(); scene.Belts.RemoveAt(2); scene.Options = new SimOptions { HeroDoesNotAttack = true };
+                scene.Buildings.RemoveAll(b => b.kind == "belt_overflow"); scene.Belts[1] = new List<Vec2> { new Vec2(-8.5f, -3.5f), new Vec2(-6.5f, -3.5f), new Vec2(-4.5f, -3.5f), new Vec2(-4.5f, -9.5f) }; scene.Belts.RemoveAt(0);
+                scene.Belts.Add(new List<Vec2> { new Vec2(-5.5f, -5.5f), new Vec2(-6.5f, -5.5f), new Vec2(-6.5f, -22.5f), new Vec2(1.5f, -22.5f), new Vec2(1.5f, -5.5f), new Vec2(-3.5f, -5.5f) });   // a belt all the way round it
+                var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"), at = sim.State.ItemIndex("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
+                void Go(int s) { for (int t = 0; t < s * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
+                for (int i = 0; i < 110 && !bot.Log.Any(l => l.StartsWith("[outlet]") && l.Contains("gives what")); i++) Go(1);
+                int before = sim.State.PileByItem[at]; Go(60); int came = sim.State.PileByItem[at] - before; int bridges = 0; for (int c = 0; c < sim.World.Grid.CellCount; c++) if (sim.World.BridgeOn(c) >= 0) bridges++;
+                string got = $"wood into the pile in 60 s {came}, bridges {bridges}, wrong routes {PlanBot.WrongRoutes(sim).Count}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[outlet]")).Select(l => l.Substring(0, Math.Min(90, l.Length)))) + " why " + bot.LastOutletWhy + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("outlet")).TakeLast(1));
+                Console.WriteLine("     " + got);
+                return came >= 20 && bridges > 0 && PlanBot.WrongRoutes(sim).Count == 0 ? null : got;
+            }),
             // need:stone: at fire level 1 no; at level 2 with the price it is offered and the chain is laid to its end though the score falls after its first
             // piece; short of planks it says so and waits; barred kinds, no.
             ("need:stone offered-when-it-can-and-laid-to-its-end", set =>

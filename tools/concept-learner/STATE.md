@@ -1,3 +1,12 @@
+## PAUSED, 24 Nov 13:42 (newest; read this first)
+
+**Everything of mine on the lock is PAUSED on design's order** (his web command replay takes the Mac alone): no training round, no noise step, no film, until design says GO. All my scripts are stopped (all-shapes, shapes.sh, proof.sh, drop.py, film-when-ready, restart-capped); nothing waits in the lock queue.
+State kept: Blank none try 1 at 10 rounds (curve and point); Blank 12 try 1 at round 7 of its first block, NO point yet (weights out/proof-shape-12-d0.json, copy in out/paused/, brains rounds 1 to 7 kept).
+**ON GO:**
+1. Finish Blank 12 try 1's block WITHOUT losing its 7 rounds (shapes.sh would restart it from blank because its curve has only the start point): `cd tools/concept-learner; cp out/proof-shape-12-d0.json out/shape-12-d0-carry.json; FROM=out/shape-12-d0-carry.json FILE=shape-n12-12-draw0 STAGE=4 HIDDEN=12 MASKS="" DRAW=0 SEEDS="$(cat out/wide-seeds)" POINTS=3 KEEP=yes SKIP_START=yes COMMIT=$(cat out/shapes-n12-pin) FULL=yes BRAINS=yes bash proof.sh shape-12-d0 12 3` (from a script file under out/, in the background), check its point is at round 10.
+2. Then `rm -f out/stop-shapes; nohup bash out/all-shapes.sh > /dev/null 2>&1 &` (the 20 round cap, more tries after) and `nohup bash out/film-when-ready.sh > out/film-when-ready.log 2>&1 &` (films with records of the other shapes at round 10).
+3. The old drop's noise test was cut in its half size set (6 of 8): drop.py has no resume; the full size set is in out/shapes-drops/old-n5-none-d0-101.json. To finish it, run drop.py again (it redoes the step test too) or ask design whether the full size result is enough.
+
 ## NOW, 24 Nov 14:00 (newest; everything below is older)
 
 **His orders of 13:25 changed the plan again:** scripts first ("we need to have stable scripts ... so that you can train the brain on that"). NAMES: the old brain is "Iterative 12 (91 rounds)" (reference and guards only; NO run starts from it again; nights 1 to 8 resume CANCELLED; its history: ITERATIVE.md, made by iterative.py). The new ones: "Blank none", "Blank 12", "Blank 24-12", "Blank 12 fewer inputs", "Blank 48", "Blank 24-24-24", then rounds and try (judge.py shown()). All my rows in his Replays and records are renamed (ids and files untouched).

@@ -4,6 +4,8 @@ shift-audit owns the engine's shape and its checks (docs/tools/architecture), CL
 
 ## His game
 
+- 24 Nov 00:07: build with rules 80a82666, content b9e29fbe, all green (usual scenes plus filmclick filmshape film enemyselect uiscreens). New film shape since f179fa3f: only the round 72 films (and later) play; rounds 50 and 60 are refused with a plain line. Holds the cards read from the picture (1248ff4a), unreadable films greyed out (33ac6001), abbey nights 5 and 6 (provisional) and the escorts. The sim-sync hold below is over. Stamped: replay-click, concept-learner, learner-bot.
+
 - 23 Nov 23:24: build with rules 05e5643e, content 37d9c4dd (screens' 05e5643e: in a film, one rule hides every card action button, cards stand on the play bar). All green, filmclick 7 of 7, replay-click stamped. HELD: sim-sync to f179fa3f (film shape change) for screens' bridge repoint, until design says new films exist. The 22:42 notes below are the build before.
 
 - In his game (unity/build/mac-mono): build 23 Nov 22:42, rules 72698093, content 37d9c4dd. It holds rules 114 (the stuck hero), screens' replay clicking (4868b4c7), the replay end fix (6877d417), film cards from the film's own content (3f0f8fdd) and world's 6d8cba72. Every scene was green. The previous good app (22:00, rules 926ee6c7) is in unity/build/last-good.

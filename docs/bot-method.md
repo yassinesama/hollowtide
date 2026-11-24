@@ -7,11 +7,11 @@ Written 23 Nov 2026 by shift-game-design, for any agent picking this work up. It
 - Purpose of the bot: measure and balance the game night by night. It is a tool, not a feature of the game.
 - Map: the abbey only.
 - Goal: every test game arrives at night 9 (the last winter night). Losing on night 9 counts.
-- Where it stands (23 Nov, late): night 1 held to his bar by the base alone with the cap of 4 camps (first curve: from 354 at round 0 to 697 at round 5, then flat); the hero's choices are wired into the brain but his drill score is flat at 353 over 10 rounds, cause being looked for; nights 2 to 9 not tuned.
-- His plan until he reviews: the small network (12 hidden units) step by step to night 4 (nights 1 to 2, then 1 to 3, then 1 to 4), 20 rounds per step by day, a quick look at bigger networks; the long runs and the comparison of shapes at night. He reviews by replaying the games.
-- In flight when the sessions were compacted on 23 Nov: night 1's first run going to round 20 (proofs/night1-first.json); next, the saturation run on nights 1 to 2 with the current night 2 wave (proofs/nights1-2-saturation.json), which he asked to see; the bench tuning candidate waves for night 2; the bots session on the night 2 line faults, a cheaper Facts() and the coverage arithmetic; map writing the camp caps 4, 7, 10 ("maxByLevel") and the fire's level 2 price of 500 wood and 300 planks; shift-audit building his game.
+- Where it stands (24 Nov, about 03:00): by the average brain (round 85) the full game holds nights 1 to 5 in 4 of 4 unseen test games and night 6 in 2 of 4; the towers alone hold nights 1 to 5 in 4 of 4; the hero drill holds night 2. Night 4 and night 5 are passed. His bar (no wall piece lost and so on) is not met on nights 3 and up. Nights 5 to 8 of the abbey are provisional, not benched.
+- His order of 24 Nov: go on to night 8 included, then compare sizes and numbers of hidden layers, each trained to saturation whatever the number of games. The trainer is never idle.
+- In flight (24 Nov): nights 1 to 6 training by itself (nights.sh); the tower street and the planned layouts (feed-the-towers-belts); the stone chain's arithmetic (bots); stone walls and steps against fire, focus choices (fight); the hero behind giants (hero). His open cards: towers-rock, giant-back.
 - Who decides: Yassine handed the loop over on 23 Nov. shift-game-design decides in his place inside his logged rules; each such choice is in DESIGN.md marked "Decided for him, to review". He can be pinged on his phone when his word is needed.
-- Standard training amount: ??? (to come from the saturation run).
+- Standard training amount: ??? (saturation rule for the comparison of shapes, 24 Nov: tested every 10 rounds on 8 unseen games, saturated when 3 test points in a row bring no new best beyond the gap between draws, never before round 40).
 - Open with him: which monster the hero shoots first (board card hero-target); the catapult against the volley; whether every building is charged its price in the reward like towers.
 - Parked by him on 23 Nov: the archer's crossbow going into the ground (what is known is in DESIGN.md).
 
@@ -102,6 +102,22 @@ Stop and ask shift-game-design (not him) when a night misses its card after 3 tu
 - No fresh start on the learner's own decision. A reward change keeps every weight.
 - Every run's curve is kept in tools/concept-learner/proofs/night<N>-<name>.json (the fields are listed in shift-game-design's message of 23 Nov and in the concept learner's README) and drawn on the page.
 - Every report is stamped with the content commit and the day's length. On 23 Nov a before and after were compared across a 120 s and a 180 s day; that must not happen again.
+
+### Changed on 24 Nov (what a new agent must know, over the lines above)
+
+- What plays is the **average brain** (the centre of the bell curve), not the best copy: the best copy is 1 of 48 picked on 3 seeds and carries luck. Points, passes, films and guards play the centre (837821bc); `--play best` gives the old way; the best copy wins back only by scoring higher at two points in a row.
+- The best copy is compared with the old best on the same seeds; nudges are drawn in mirrored pairs; every point tests both (ac0236f4).
+- Racing (RACE): all 48 copies play the first seed, the better half play the other two, the two copies not nudged always play all three. About a third fewer games.
+- The loop queues itself (tools/concept-learner/nights.sh): runs of 5 rounds, a new pin only at a point with whatever scripts landed, one curve whose "pins" list says which commit played from which round, one round per turn of the build lock. A night is passed when the full game holds it in 4 of 4 unseen test games; the loop then moves to the next night by itself up to stayOnNight in stages.json. His bar is printed beside and stops nothing.
+- Nudges sit on a floor (a third of their start) for more than half the weights; a floor that shrinks with the rounds is written as a trial (floor.json), off. When facts change meaning, the nudges of the weights reading them are widened once (widen.json).
+- A choice may read only some inputs (masks.json), so a new choice adds about 10 weights, not 260. First use: hero:heal. Tower focus choices next.
+- Stage 3 (ballista) for nights 4 to 8 until the stone parts land, then stage 4 (mine, mason, plank and stone walls).
+- The coverage counts time windows of the wave (groups arriving together add up, a tower counts once), a kind that blows itself up is counted over its walk, a tower is counted at the ammo it really holds, from the moment it is ordered.
+- A script change is guarded alone, on the newest landed base, with the weights in tools/concept-learner/guard (read the note beside them: it says which brain each file plays), seeds 1 to 4, both hero settings, nights to the one being trained. It lands when total nights held does not drop and no earlier night gets worse; reward is read second. Numbers measured on an older base do not count.
+- The commit gate tests HEAD plus the commit in a copy, with a stamp for what already passed (e11d7fe9); work in a side copy, never leave a half done test in the shared folder. Two light runs may play beside the trainer.
+- Nothing types a ratio or a number a content row holds (his rule; ammo is stone about 3 times wood, iron about 2 times stone, to be tweaked while playing).
+- Sessions added: feed-the-towers-belts (docs/briefs/BRIEF-belts.md) and feed-the-towers-hero (docs/briefs/BRIEF-hero-bot.md).
+- A change of the film's shape makes older films unreadable (they are greyed in Replays): shift-audit names such a commit before a swap and the learner films again in the same pass.
 
 ## The reward
 

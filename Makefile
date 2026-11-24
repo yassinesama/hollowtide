@@ -307,8 +307,8 @@ sim-fast:
 # The content gate (19 Nov, shift-audit): the rules tests read a frozen copy of the content, so this runs the same tests on the LIVE
 # content folder. Content runs it before landing a change to rows or maps; a red here is the content's, not the code's.
 # After a content change that is meant: python3 -I docs/tools/architecture/freeze_content.py, then the golden files (see that script).
-sim-on-live-content: quiet
-	HOLLOWTIDE_CONTENT=$(CURDIR)/content $(LOCK_ONLY) caffeinate -i $(DOTNET) test sim-tests -c Release --nologo -v q --filter "Suite!=Regression"
+sim-on-live-content:
+	$(LOCK_ONLY) bash docs/tools/architecture/live_content_test.sh HEAD --filter "Suite!=Regression"   # 23 Nov: the last commit's rules code, the tree's content
 
 # shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
 ui-check:

@@ -103,6 +103,13 @@ namespace Hollowtide.UI
             }
         }
 
+        // The first item the pile row shows and its count ("wood 120"), for a touch replay's slim top line; empty when none shows.
+        public string FirstPile(System.Func<string, string> name)
+        {
+            foreach (var (item, go, count) in pile) if (go.activeSelf) return name(item) + " " + count.text;
+            return "";
+        }
+
         // Phone width: the pile gets its own second line, everything else moves to the first.
         public float UseTwoRows()
         {

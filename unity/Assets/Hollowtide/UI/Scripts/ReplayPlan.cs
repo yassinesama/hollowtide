@@ -34,6 +34,30 @@ namespace Hollowtide.UI
         public const string OverWords = "The film is over: Watch again, or Back to list";
         public const string WatchAgain = "Watch again";
 
+        // A touch screen's replay is a clean view (24 Nov, his phone: "I can't see shit like that", the panels covered the film):
+        // one slim top line, one slim play bar under SlimBarHeight (about 12 percent of a sideways phone's 561 tall canvas), which
+        // fades BarFade seconds after the last touch while the film plays and comes back on a tap. The panels and the minimap each
+        // have a small round switch, both off at the start of a film. The Mac keeps its full bar.
+        public const float SlimBarHeight = 64f, BarFade = 3f;
+        public static bool BarShown(float secondsSinceTouch, bool playing) => !playing || secondsSinceTouch < BarFade;
+        // The one speed button: the next speed of the five, back to the first after the last.
+        public static int NextSpeed(int speed)
+        {
+            int i = System.Array.IndexOf(Speeds, speed);
+            return Speeds[(i + 1) % Speeds.Length];
+        }
+        // The slim top line: "Night 3 of 12 · 1:20 left · 14 monsters · fire 480/500 · wood 120". A part the game does not
+        // know yet (monsters by day, the pile) is left out.
+        public static string SlimTop(bool night, int day, int nightCount, float secondsLeft, int monstersLeft, float fire, float fireMax, string pile)
+        {
+            var parts = new List<string> { SeasonWords.StripLabel(night, day, nightCount) };
+            if (secondsLeft > 0f) parts.Add(Clock((int)secondsLeft, 1f) + " left");
+            if (monstersLeft >= 0) parts.Add(monstersLeft + (monstersLeft == 1 ? " monster" : " monsters"));
+            if (fireMax > 0f) parts.Add("fire " + (int)System.Math.Ceiling(fire) + "/" + (int)System.Math.Ceiling(fireMax));
+            if (!string.IsNullOrEmpty(pile)) parts.Add(pile);
+            return string.Join("  ·  ", parts);
+        }
+
         public static string Time(int tick, int ticks, float tps) => Clock(tick, tps) + " / " + Clock(ticks, tps);
         public static string Clock(int tick, float tps)
         {

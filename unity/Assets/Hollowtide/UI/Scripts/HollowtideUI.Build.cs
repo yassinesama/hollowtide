@@ -153,7 +153,9 @@ namespace Hollowtide.UI
             pause.OnExit = () => { Debug.Log("ui: exit game from the pause menu, saving first"); Game.SaveAndLeave(QuitApp); };
             menu.Game = () => Game;
             // The replay viewer (13 Nov): the list starts one, the bar drives it, Back returns to the list.
-            replayView = new ReplayView(safeRoot);
+            replayView = new ReplayView(safeRoot, IsTouch);   // a touch screen gets the clean slim form (24 Nov)
+            replayView.OnPanels = () => filmPanels = !filmPanels;
+            replayView.OnMap = () => filmMap = !filmMap;
             menu.OnReplay = id => Game.StartReplay(id, () => menu.Close());
             replayView.Send = c => Game.ReplayControl(c);
             replayView.OnBack = () => Game.LeaveReplay(() => { replayView.Show(false); menu.ShowReplays(); });

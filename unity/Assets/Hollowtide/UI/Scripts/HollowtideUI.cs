@@ -226,8 +226,9 @@ namespace Hollowtide.UI
                 t.rectTransform.Fill();
             }
             if (turnSign == null) return;
-            turnSign.gameObject.SetActive(upright);
-            if (!upright) return;
+            bool show = upright && !(watching && replayView.Slim);   // a touch film's own top line takes the top
+            turnSign.gameObject.SetActive(show);
+            if (!show) return;
             float top = Screen.height > 0 ? Screen.safeArea.yMax / Screen.height : 1f;
             turnSign.Place(new Vector2(0.5f, top), new Vector2(0.5f, top), new Vector2(0.5f, 1f), new Vector2(0, -6), new Vector2(460, 36));
             turnSign.SetAsLastSibling();

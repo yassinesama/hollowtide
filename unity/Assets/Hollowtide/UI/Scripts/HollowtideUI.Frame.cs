@@ -134,6 +134,24 @@ namespace Hollowtide.UI
             replayView.Show(true);
             replayView.Root.SetAsLastSibling();   // nothing drawn on the HUD ever covers the play bar and Back to list
             replayView.Frame(Game.Replay, ScriptedInput == null && !escapeTaken, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
+            if (replayView.Slim) CleanFilm(s);
+        }
+
+        // A touch screen's film is a clean view (24 Nov, his phone: the panels covered the film): every panel fades but the slim
+        // bar, unless its Panels switch is on; the minimap shows small only with its Map switch. Both start off with each film.
+        bool filmPanels, filmMap;
+        void CleanFilm(UiState s)
+        {
+            var c = s.clock;
+            replayView.SetTop(ReplayPlan.SlimTop(c.phase == UiPhase.Night, c.day, c.nightCount, c.secondsLeftInPhase,
+                s.nightEnemiesLeft, s.hearthfire.hp, s.hearthfire.maxHp, top.FirstPile(k => Catalog.Row(k)?.label ?? k)), filmPanels, filmMap);
+            FadePanels(!filmPanels);
+            minimap.Root.localScale = Vector3.one * (filmPanels ? 1f : 0.6f);
+        }
+        void FadePanels(bool clean)
+        {
+            foreach (Transform t in safeRoot)
+                if (t != menu.Root && t != replayView.Root) Fade(t, clean && !(filmMap && t == minimap.Root));
         }
         void StopWatching()
         {
@@ -144,6 +162,7 @@ namespace Hollowtide.UI
             ClearPicks();   // the film's buildings are not the game's
             top.Watch(false);
             LockControls(false);
+            if (replayView.Slim) { FadePanels(false); minimap.Root.localScale = Vector3.one; filmPanels = filmMap = false; }
         }
         // How far below the top edge a panel hung from the top left reaches (canvas units), 0 when it is not on screen.
         static float BelowTop(RectTransform r) => r != null && r.gameObject.activeInHierarchy ? -r.anchoredPosition.y + r.sizeDelta.y : 0f;

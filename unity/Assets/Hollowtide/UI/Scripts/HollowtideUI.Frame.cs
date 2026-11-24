@@ -122,27 +122,33 @@ namespace Hollowtide.UI
             top.Watch(true);
             top.Known = null;   // every item the film's pile holds, not the ones known in the game left behind
             var none = default(UiInput);
+            // Clicks pick as in the game, read only (23 Nov, replay-click): the group's rows narrow it, its actions are gone.
+            group.ReadOnly = true;
+            bool escapeTaken = FilmClicks(ScriptedInput ?? UiInput.FromMouse(), s);
             HudFrame(s);
             CardsFrame(s, ended);
             PanelsFrame(s, none, ended);
             bar.Root.gameObject.SetActive(false);
             LockControls(true);
             replayView.Show(true);
-            replayView.Frame(Game.Replay, ScriptedInput == null, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
+            replayView.Frame(Game.Replay, ScriptedInput == null && !escapeTaken, k => k == "hero" ? "Hero" : Catalog.Row(k)?.label ?? k);
         }
         void StopWatching()
         {
             if (!watching) return;
             watching = false;
+            group.ReadOnly = false;
+            ClearPicks();   // the film's buildings are not the game's
             top.Watch(false);
             LockControls(false);
         }
-        // Greys every control on the HUD but the transport bar and the menu (a panel made meanwhile is caught on the next frame).
+        // Greys every control on the HUD but the transport bar, the menu and the group panel (read only in a film: its rows narrow
+        // the group, its actions are hidden). A panel made meanwhile is caught on the next frame.
         void LockControls(bool on)
         {
             foreach (Transform c in safeRoot)
             {
-                if (c == menu.Root || c == replayView.Root) continue;
+                if (c == menu.Root || c == replayView.Root || c == group.Root) continue;
                 var g = c.GetComponent<CanvasGroup>();
                 if (g == null) { if (!on) continue; g = c.gameObject.AddComponent<CanvasGroup>(); }
                 g.interactable = !on;

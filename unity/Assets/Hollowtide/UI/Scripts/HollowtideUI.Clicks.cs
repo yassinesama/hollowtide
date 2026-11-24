@@ -46,13 +46,7 @@ namespace Hollowtide.UI
             {
                 hero.CloseLoadMenu();
                 if (OrderClick(input, hit, ground.Value, s)) return;
-                group.Clear();
-                heroPicked = false;
-                if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
-                else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall || hit.kind == Picked.Kind.Ruin || hit.kind == Picked.Kind.Trap) selection.Select(hit.id, false);
-                else selection.Clear();
-                // A tree clump, rock or deposit: its card with what is left (13 Nov).
-                if (hit.kind == Picked.Kind.Node && hit.node != null) nodeCard.Show(hit.node.id); else nodeCard.Hide();
+                PickAt(hit);
             }
             if (hit.kind == Picked.Kind.Gap)
             {
@@ -89,6 +83,37 @@ namespace Hollowtide.UI
             var heroInput = input;
             if (rallyClick) heroInput.rightDown = false;
             hero.World(heroInput, ground, hit, s, ref cursorText);
+        }
+
+        // A left click that was no order: what is under it becomes the selection, or the resource card.
+        void PickAt(Picked hit)
+        {
+            group.Clear();
+            heroPicked = false;
+            if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
+            else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall || hit.kind == Picked.Kind.Ruin || hit.kind == Picked.Kind.Trap) selection.Select(hit.id, false);
+            else selection.Clear();
+            // A tree clump, rock or deposit: its card with what is left (13 Nov).
+            if (hit.kind == Picked.Kind.Node && hit.node != null) nodeCard.Show(hit.node.id); else nodeCard.Hide();
+        }
+
+        // A film plays (23 Nov, Yassine: "in the replay i wanna be able to click things, group selector etc just like in the
+        // game"): the same picks as above (a click, a double click, shift, the box, an enemy's card), and never an order.
+        // Escape lets go of what is picked first; true when it did, so it does not also leave the film.
+        bool FilmClicks(UiInput input, UiState s)
+        {
+            pickScreen = input.mouse;
+            var ground = GroundUnder(input.mouse);
+            EnemyHoverId = ground != null && !input.overUi ? EnemyAt(s, ground.Value, out _) : 0;
+            if (input.cancel && (selection.SelectedId != 0 || group.Active || heroPicked || nodeCard.Open || (enemyCard != null && enemyCard.Shown)))
+            {
+                ClearPicks(); nodeCard.Hide(); enemyGroup?.Clear(); enemyCard?.Close();
+                return true;
+            }
+            if (BoxDrag(input, s) || !input.leftDown || ground == null || input.overUi) return false;
+            var hit = Picked.At(s, ground.Value, Catalog, true);
+            if (!OrderClick(input, hit, ground.Value, s)) PickAt(hit);
+            return false;
         }
 
         // ----- the box selection: left drag with nothing in hand -----

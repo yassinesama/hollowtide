@@ -412,6 +412,7 @@ namespace Hollowtide.UI
             TileWords = tileWords.ToString();
             int lines = (shown + PerLine - 1) / PerLine;
             float y = 36 + lines * (TileH + TileGap) + 4;
+            if (ReadOnly) { ReadOnlyLayout(y); return; }
             // The prices first, as pictures and "have/need" (11 Nov): one line an action that costs.
             var bills = new GroupBill[Acts.Length];
             costLines.Begin(306f);
@@ -484,6 +485,17 @@ namespace Hollowtide.UI
                 placed++;
             }
             root.sizeDelta = new Vector2(330, y + placed * 32 + 8);
+            root.gameObject.SetActive(true);
+        }
+
+        // A film plays (23 Nov, replay-click): the rows still narrow the group, but no action, no price and no question to the game.
+        public bool ReadOnly;
+        public int ActionsShown { get { int n = 0; foreach (var b in actButtons) if (b.gameObject.activeSelf) n++; return n; } }   // shots
+        void ReadOnlyLayout(float y)
+        {
+            costLines.Begin(306f); costLines.End();
+            foreach (var b in actButtons) b.gameObject.SetActive(false);
+            root.sizeDelta = new Vector2(330, y + 8);
             root.gameObject.SetActive(true);
         }
 

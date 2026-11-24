@@ -51,7 +51,17 @@ namespace Hollowtide.Headless
             public int Next;
             public bool Ok => Refused.Count == 0;
         }
-        const string Backwards = "the rules would lay it the other way round";
+        const string Backwards = "the rules would lay it the other way round", Bent = "the rules would bend its end into what stands beside it";
+        /// <summary>What the rules would make of a leg other than the leg drawn (their answer is Ok all the same): laid backwards, or its end bent into a taker beside it. Null when neither; on into a taker straight ahead is right.</summary>
+        static string? LegWrong(LayoutPiece p, Result chk)
+        {
+            if (p.What != PieceWhat.Belt || !chk.Ok) return null;
+            if (chk.Reversed) return Backwards;
+            float len = Vec2.Dist(p.At, p.To);
+            if (chk.Points == null || chk.Points.Count == 0 || len < 0.5f) return null;
+            var last = chk.Points[^1];
+            return Vec2.Dist(last, p.To) < 0.1f || Vec2.Dist(last, p.To + (p.To - p.At) * (1 / len)) < 0.1f ? null : Bent;
+        }
         public enum LayoutStep { Laid, Waiting, Done, Refused }
 
         /// <summary>The tiles a piece holds.</summary>
@@ -105,7 +115,7 @@ namespace Hollowtide.Headless
                 {
                     var chk = sim.Check(OrderOf(p));
                     if (!chk.Ok && chk.Reason != Reasons.WalkToBuild && !(chk.Reason ?? "").StartsWith("not_enough")) { t.Refused.Add((p, chk.Reason ?? "refused")); continue; }
-                    if (p.What == PieceWhat.Belt && chk.Reversed) { t.Refused.Add((p, Backwards)); continue; }
+                    if (LegWrong(p, chk) is string wrong) { t.Refused.Add((p, wrong)); continue; }
                 }
                 var cost = p.What == PieceWhat.Building ? T.Buildings[k].Cost : T.Belt.CostPerTile; int times = p.What == PieceWhat.Belt ? cells.Count : 1;
                 for (int i = 0; i < cost.Items.Length; i++) t.Price[cost.Items[i]] = t.Price.GetValueOrDefault(cost.Items[i]) + cost.Counts[i] * times;
@@ -178,7 +188,7 @@ namespace Hollowtide.Headless
                 why = $"the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) is coming down"; return LayoutStep.Waiting;
             }
             // the rules lay a belt from what gives to what takes: one that would run the other way is not laid at all
-            if (p.What == PieceWhat.Belt && sim.Check(OrderOf(p)).Reversed) { why = $"{p}: {Backwards}"; return LayoutStep.Refused; }
+            if (p.What == PieceWhat.Belt && LegWrong(p, sim.Check(OrderOf(p))) is string wrong) { why = $"{p}: {wrong}"; return LayoutStep.Refused; }
             var r = sim.Apply(OrderOf(p));
             if (!r.Ok)
             {

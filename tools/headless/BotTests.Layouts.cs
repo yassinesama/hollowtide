@@ -203,6 +203,22 @@ namespace Hollowtide.Headless
                 }
                 return plain.SequenceEqual(bot.BeltWay(from, to, minRun: 1)!) ? null : "minRun 1 is not the way before";
             }),
+            // Bots, 24 Nov: the rules bend a leg's last tile into a taker beside it (Ok true, not reversed), and the leg after it is cut off. Such a leg is refused, by the try and
+            // by LayNext when the tower came after it; a leg that ends straight in front of its taker is not.
+            ("layout refuses-a-leg-bent-into-a-tower", set =>
+            {
+                var leg = new[] { PlanBot.LayoutPiece.Belt(new Vec2(0, 0), new Vec2(6, 0)) }; var head = new Vec2(-19.5f, 10.5f);
+                var (sim, bot) = Ground(set, 600, 20); var early = bot.TryLayout(leg, head, 0, false);
+                if (!early.Ok) return "refused on open ground: " + early.Refused[0].why;
+                if (!sim.Apply(new PlaceBuilding("arrow_tower", new Vec2(-13, 12), 0)).Ok) return "no tower"; for (int i = 0; i < 400; i++) { bot.Step(); sim.Tick(); }
+                var raw = sim.Check(new PlaceBelt(new List<Vec2> { head, head + new Vec2(6, 0) }));
+                if (!raw.Ok || raw.Reversed || raw.Points == null || Vec2.Dist(raw.Points[^1], head + new Vec2(6, 0)) < 0.1f) return $"the scene shows nothing: ok {raw.Ok} reversed {raw.Reversed} points {(raw.Points == null ? "none" : string.Join(" ", raw.Points))}";
+                if (bot.TryLayout(leg, head, 0, false).Ok) return "the try says Ok to a leg the rules bend";
+                if (bot.LayNext(early, "belts", out string why) != PlanBot.LayoutStep.Refused || !why.Contains("bend")) return "laid: " + why;
+                var (sim2, bot2) = Ground(set, 600, 20); if (!sim2.Apply(new PlaceBuilding("arrow_tower", new Vec2(-12, 11), 0)).Ok) return "no tower ahead"; for (int i = 0; i < 400; i++) { bot2.Step(); sim2.Tick(); }
+                var ahead = bot2.TryLayout(leg, head, 0, false); if (!ahead.Ok) return "a leg straight into its tower is refused: " + ahead.Refused[0].why;
+                return LayAll(sim2, bot2, ahead, 30);
+            }),
             // After a leg the way goes straight on: "along" leaves only the leg's own way for its first two tiles.
             ("layout way-goes-straight-on", set =>
             {

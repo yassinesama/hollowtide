@@ -110,10 +110,10 @@ namespace Hollowtide.Headless
             {
                 // a camp ordered under 45 s before the night has no time to be built and joined (test abbey-camps-all-joined-at-dusk: camps at
                 // 190 and 200 s stood unjoined at nightfall)
-                "need:income" => StorageWants() && SecondsToNight() >= 45 && CampRoom() > 0 ? Math.Min(1, IncomeSpots(CampsKnown()).Count) : 0,
+                "need:income" => StorageWants() && SecondsToNight() >= 45 && CampRoom() > 0 ? (IncomeSpotsLazy(CampsKnown()).Any() ? 1 : 0) : 0,
                 "need:damage" => TowerRoom(),
                 // a line already getting a camp is covered from the moment it is ordered
-                "need:supply" => joining.Count > 0 || CampRoom() == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpots(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Count > 0),
+                "need:supply" => joining.Count > 0 || CampRoom() == 0 ? 0 : LinesOf(sim).Count(l => l.Spare < UsesPerMinute(T, T.Buildings[Math.Max(0, T.FindBuilding("arrow_tower"))]) && IncomeSpotsLazy(CampsKnown(), l.Cells.Select(c => sim.World.Grid.CellCentre(c)).ToList()).Any()),
                 "need:walls" => WallRoom(),
                 "need:planks" => PlanksRoom(),
                 "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink),

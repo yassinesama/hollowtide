@@ -16,10 +16,12 @@ namespace Hollowtide.Headless
         /// The spots need:income may take next, best first (nearest the fire): on the map's safe grid, the ground free, 4 trees of its own
         /// with the camps given (standing and ordered) and leaving each of them 4. Pure: places nothing.
         /// </summary>
-        public List<(Vec2 p, float share)> IncomeSpots(List<Vec2> camps, List<Vec2>? deliver = null)
+        public List<(Vec2 p, float share)> IncomeSpots(List<Vec2> camps, List<Vec2>? deliver = null) => IncomeSpotsLazy(camps, deliver).ToList();
+        /// <summary>The same, one at a time: whoever wants only the first, or whether there is one, does not pay the belt check of the rest (7.7 s of a game).</summary>
+        IEnumerable<(Vec2 p, float share)> IncomeSpotsLazy(List<Vec2> camps, List<Vec2>? deliver = null)
         {
             int k = T.FindBuilding("lumber_camp");
-            if (k < 0 || Barred("lumber_camp")) return new List<(Vec2, float)>();
+            if (k < 0 || Barred("lumber_camp")) return Enumerable.Empty<(Vec2, float)>();
             var fire = St.Hearthfire.Pos; float radius = T.Buildings[k].WorkRadius, size = T.Buildings[k].Size;
             var trees = SenseRules.Trees(sim, true);
             deliver ??= BaseBelts();
@@ -27,13 +29,24 @@ namespace Hollowtide.Headless
             // spot is within JoinReach of where it delivers (a belt going to its purpose, or the base), the nearest first; the default order
             // (nearest the fire) only breaks ties. Score terms: own trees (a floor), distance to where it delivers, distance to the fire.
             float Connect(Vec2 p) => deliver.Count == 0 ? float.MaxValue : deliver.Min(d => Vec2.Dist(d, p));
-            return SafeGrid().Select(c => new Vec2(c.Item1, c.Item2))
-                .Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp && camps.All(c => Vec2.Dist(c, p) >= size + 1) && Connect(p) <= JoinReach)
-                .Select(p => (p, share: SenseRules.GroveShare(p, trees, camps, radius)))
+            // sorted before the dear checks, and the sort is stable: the same spots in the same order, each checked only when it is asked for
+            return TreeCells(trees, radius)
+                .Where(p => camps.All(c => Vec2.Dist(c, p) >= size + 1))
+                .Select(p => (p, way: Connect(p))).Where(x => x.way <= JoinReach)
+                .OrderBy(x => Math.Round(x.way)).ThenBy(x => Vec2.Dist(x.p, fire))
+                .Select(x => (x.p, share: SenseRules.GroveShare(x.p, trees, camps, radius)))
                 .Where(x => x.share >= SenseRules.TreesPerCamp - 0.01f && !Starves(x.p, trees, camps, radius) && sim.World.CheckBuilding(k, x.p, out _) == null)
-                .OrderBy(x => Math.Round(Connect(x.p))).ThenBy(x => Vec2.Dist(x.p, fire))
                 // a camp that could not be joined is not built (concept learner: 4 of 13 camps joined to nothing; test abbey-camps-all-joined-at-dusk)
-                .Where(x => Joinable(x.p, size, deliver)).ToList();
+                .Where(x => Joinable(x.p, size, deliver));
+        }
+        /// <summary>The safe cells with trees enough in a camp's reach, in the grid's order; worked out again only when the trees or the grid change.</summary>
+        List<Vec2>? treeCells, treeCellsOf; HashSet<(int, int)>? treeCellsGrid;
+        List<Vec2> TreeCells(List<Vec2> trees, float radius)
+        {
+            var grid = SafeGrid();
+            if (treeCells != null && treeCellsGrid == grid && treeCellsOf!.SequenceEqual(trees)) return treeCells;
+            treeCellsOf = trees; treeCellsGrid = grid;
+            return treeCells = grid.Select(c => new Vec2(c.Item1, c.Item2)).Where(p => trees.Count(t => Vec2.Dist(t, p) <= radius) >= SenseRules.TreesPerCamp).ToList();
         }
         /// <summary>
         /// A belt could run from a building at p to one of the 3 nearest points it delivers to: an L shaped belt (either corner first) from
@@ -89,7 +102,7 @@ namespace Hollowtide.Headless
             var deliver = BaseBelts();
             while (order.Count < most)
             {
-                var next = IncomeSpots(camps, deliver).FirstOrDefault();
+                var next = IncomeSpotsLazy(camps, deliver).FirstOrDefault();
                 if (next.p.x == 0 && next.p.y == 0 && next.share == 0) break;
                 order.Add(next); camps.Add(next.p); deliver.Add(next.p);   // its own belt then joins the next camps
             }
@@ -322,7 +335,7 @@ namespace Hollowtide.Headless
             {
                 var (at, rot, key) = millJunctions[i];
                 if (!ids.TryGetValue(key, out int id) || !St.Buildings.TryResolve(id, out int s) || St.Buildings.Items[s].Rising || T.FindBuilding("belt_overflow") < 0 || Barred("belt_overflow")) continue;
-                var r = sim.Apply(new PlaceBuilding("belt_overflow", at, rot));
+                var r = sim.Apply(new PlaceBuilding("belt_overflow", at, rot)); keptLines = null;   // a measure may reach this: the lines it read are old now
                 if (!r.Ok) { if (!(r.Reason ?? "").StartsWith("not_enough")) { Blocked("need:planks", "the sawmill's overflow: " + r.Reason); millJunctions.RemoveAt(i); } continue; }
                 Did("overflow", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the junction at ({at.x:0.#},{at.y:0.#}) feeds the sawmill first");
                 millJunctions.RemoveAt(i);
@@ -337,7 +350,7 @@ namespace Hollowtide.Headless
                 var b = St.Buildings.Items[s];
                 var line = LinesOf(sim).FirstOrDefault(l => l.Towers.Count > 0 && l.Cells.Any(c => Vec2.Dist(sim.World.Grid.CellCentre(c), b.Pos) <= 9));
                 bool want = St.Clock.Phase == Phase.Night || (line != null && line.Towers.Any(t => !Full(t)));
-                if (b.Paused != want) sim.Apply(new SetPaused(id, want));
+                if (b.Paused != want) { sim.Apply(new SetPaused(id, want)); keptLines = null; }
             }
         }
         /// <summary>A belt or junction other than the one at the branch's own start touches this branch tile.</summary>
@@ -381,7 +394,7 @@ namespace Hollowtide.Headless
                 if (pile >= price) return 1;
                 Blocked("need:planks", $"not_enough_wood ({pile} of {price})"); return 0;
             }
-            bool camp = PlanksCampWanted() && IncomeSpots(CampsKnown(), FireOnly()).Count > 0;
+            bool camp = PlanksCampWanted() && IncomeSpotsLazy(CampsKnown(), FireOnly()).Any();
             if (!camp && MillSpots(true).Any())
             {
                 int price = T.Buildings[k].Cost.Count(wood) + 8;
@@ -389,7 +402,7 @@ namespace Hollowtide.Headless
                 Blocked("need:planks", $"not_enough_wood ({pile} of {price})"); return 0;
             }
             if (!PlanksCampWanted()) { Blocked("need:planks", "no belt has room for a sawmill, and no base camp can go up (" + (CampRoom() <= 0 ? "camp cap" : SecondsToNight() < 45 ? "too late in the day" : "one was ordered") + ")"); return 0; }
-            if (IncomeSpots(CampsKnown(), FireOnly()).Count == 0) { Blocked("need:planks", "no belt stretch to the base past the last tower has room for a sawmill, and no spot for a base camp"); return 0; }
+            if (!IncomeSpotsLazy(CampsKnown(), FireOnly()).Any()) { Blocked("need:planks", "no belt stretch to the base past the last tower has room for a sawmill, and no spot for a base camp"); return 0; }
             int cp = T.Buildings[T.FindBuilding("lumber_camp")].Cost.Count(wood);
             if (pile >= cp) return 1;
             Blocked("need:planks", $"not_enough_wood for a base camp ({pile} of {cp})"); return 0;
@@ -404,7 +417,7 @@ namespace Hollowtide.Headless
             if (MillThere()) return;
             string why = "no free place beside a belt to the base";
             var own = MillSpots().Take(12).ToList();
-            if (own.Count == 0 && PlanksCampWanted() && IncomeSpots(CampsKnown(), FireOnly()).Count > 0) { IncomeCamp(need, FireOnly()); return; }
+            if (own.Count == 0 && PlanksCampWanted() && IncomeSpotsLazy(CampsKnown(), FireOnly()).Any()) { IncomeCamp(need, FireOnly()); return; }
             bool shared = own.Count == 0;
             foreach (var (at, rot, p, branch) in shared ? MillSpots(true).Take(12).ToList() : own)
             {

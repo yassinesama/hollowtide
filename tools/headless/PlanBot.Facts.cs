@@ -53,7 +53,10 @@ namespace Hollowtide.Headless
             // a training round was spent here); the same tick gives the same list, value for value
             if (factsTick == sim.TickCount && factsCache != null) return factsCache;
             factNames ??= FactNames(T, BarredKinds());
-            var have = Measure().GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
+            Dictionary<string, float> have;
+            keptFor = sim; keptLines = null;
+            try { have = Measure().GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value); }
+            finally { keptFor = null; keptLines = null; }
             factsCache = factNames.Select(n => (n.Name, n.What, have.TryGetValue(n.Name, out float v) ? v : NeutralOf(n.Name))).ToList();
             factsTick = sim.TickCount;
             return factsCache;

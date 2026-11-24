@@ -50,7 +50,11 @@ namespace Hollowtide.Headless
             return f == null ? 0 : 60f * f.ShotsPerSecond / Math.Max(1, f.ShotsPerItem);
         }
 
-        public static List<SupplyLine> LinesOf(Sim sim)
+        public static List<SupplyLine> LinesOf(Sim sim) => keptFor == sim ? keptLines ??= ReadLines(sim) : ReadLines(sim);
+        /// <summary>While the facts are measured the lines are read once for all of them; what a measure itself changes (the sawmill's overflow, its pause) drops them (17 times a measure before).</summary>
+        [ThreadStatic] static Sim? keptFor;
+        [ThreadStatic] static List<SupplyLine>? keptLines;
+        static List<SupplyLine> ReadLines(Sim sim)
         {
             var w = sim.World; var T = sim.Content.Tables; var grid = w.Grid;
             var lines = new List<SupplyLine>();

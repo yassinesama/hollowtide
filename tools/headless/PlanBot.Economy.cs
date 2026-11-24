@@ -73,7 +73,7 @@ namespace Hollowtide.Headless
             var camps = CampsKnown(); var deliver = BaseBelts(); var joins = new List<float>();
             for (int i = 0; i < most; i++)
             {
-                var next = IncomeSpots(camps, deliver).FirstOrDefault();
+                var next = IncomeSpotsLazy(camps, deliver).FirstOrDefault();
                 if (next.p.x == 0 && next.p.y == 0 && next.share == 0) break;
                 joins.Add(deliver.Min(d => Vec2.Dist(d, next.p)));
                 camps.Add(next.p); deliver.Add(next.p);

@@ -54,7 +54,11 @@ namespace Hollowtide.ConceptLearner
                 var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
                 var g = new Tournament.GameResult[seeds.Count];
                 Parallel.For(0, seeds.Count, new ParallelOptions { MaxDegreeOfParallelism = Games.Threads }, i => g[i] = Games.Play(content, mine, seeds[i], night, recs[i], kd.Hero, kd.Drill));
-                double score = Enumerable.Range(0, seeds.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i]) : Games.Reward(g[i], recs[i]));
+                var termSum = new Dictionary<string, double>();
+                double score = Enumerable.Range(0, seeds.Count).Average(i => kd.Drill ? Games.DrillReward(g[i], recs[i], termSum) : Games.Reward(g[i], recs[i], termSum));
+                // the score term by term (reward.json's keys; costs as minus), a mean over the test games: where a kind of game's points come from
+                if (point["terms"] == null) point["terms"] = new JObject();
+                point["terms"][kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together"] = new JObject(termSum.Where(kv => kv.Value != 0).OrderBy(kv => kv.Value).Select(kv => new JProperty(kv.Key, Math.Round(kv.Value / seeds.Count, 1))));
                 // each night apart: where the test games stand after it, and the towers by kind that fought it (first test game)
                 string key0 = kd.Name == "base alone" ? "base" : kd.Name == "hero drill" ? "hero" : "together";
                 var perNight = new JArray();
@@ -210,6 +214,8 @@ namespace Hollowtide.ConceptLearner
                 Console.WriteLine(c["held"] == null ? $"brief: best and centre: {c["same"]}"
                     : $"brief: best copy so far against the centre, same test games: score {point["score"]} against {c["score"]} (base {point["base"]} / {c["base"]}, hero {point["hero"]} / {c["hero"]}, together {point["together"]} / {c["together"]}); the centre holds: base {H(c["held"]["base"])}; hero {H(c["held"]["hero"])}; together {H(c["held"]["together"])}; to his bar {string.Join(",", c["toBar"])}; camp first {c["campFirst"]} of {seeds.Count}, first camp at second {string.Join(", ", c["secondsToFirstCamp"])}");
             }
+            foreach (var k in new[] { "base", "hero", "together" })
+                Console.WriteLine($"terms {k} ({point[k]}): " + string.Join(", ", ((JObject)point["terms"][k]).Properties().Select(x => $"{x.Name} {x.Value}")));
             Console.WriteLine($"proof point: round {st.Generation}, {st.Games} games, {st.Seconds:0} s trained: score {point["score"]} (base {point["base"]}, hero {point["hero"]}, together {point["together"]}); to his bar {string.Join(",", bar)}; towers {point["towers"]}, camps {point["camps"]}, wood left {point["woodLeft"]}; hero drill: fire damage {point["heroFireDamage"]}, life lost {point["heroLifeLost"]}, sword {point["heroSwordSeconds"]} s, at the wall {point["heroWallSeconds"]} s; saturated at {(saturated < 0 ? "not yet" : saturated.ToString())}");
             return 0;
         }

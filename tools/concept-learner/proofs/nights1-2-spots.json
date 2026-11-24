@@ -1,471 +1,815 @@
 {
- "night": 2,
- "recipe": {
-  "content": "37d9c4dd",
-  "code": "b713beb7",
-  "stage": "2",
-  "allow": [
-   "lumber_camp",
-   "arrow_tower",
-   "palisade",
-   "sawmill",
-   "volley_tower"
-  ],
-  "campCap": 0,
-  "reward": "2026-11-23 night h: as g, with lost earnings counting for more (a steeper slope and a higher cap, so an early camp is clearly worth it)",
-  "hiddenUnits": "12",
-  "draw": 0,
-  "weights": 7236,
-  "population": 48,
-  "seedsPerRound": 3,
-  "kinds": [
-   "base alone x1",
-   "hero drill x1",
-   "together x2"
-  ],
-  "variants": "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
-  "lostEarningsFrom": "the game record: wood into the pile per day in a camps-only game of the bots' scripts (not yet the bots' plan:lost facts)",
-  "startedFrom": "kept weights",
-  "day1Seconds": 180.0,
-  "testSeeds": "1-4",
-  "stateFile": "tools/concept-learner/out/proof-spots12.json"
- },
- "points": [
-  {
-   "round": 60,
-   "games": 25920,
-   "seconds": 4634.0,
-   "baseNights": [
-    {
-     "night": 1,
-     "held": 4,
-     "of": 4,
-     "over": "means over the test games that played this night; secondsToClear over the games that held it",
-     "fireDamage": 0.0,
-     "towersByKind": {
-      "arrow_tower": 6.0
-     },
-     "wallDamage": 305.0,
-     "piecesLost": 0.0,
-     "heroKills": 0.0,
-     "towerKills": 67.0,
-     "planksAtDawn": 13.0,
-     "sawmillsAtDusk": 0.0,
-     "towersThatFiredByKind": {
-      "arrow_tower": 6.0
-     },
-     "towerEmptySecondsWorst": 0.0,
-     "woodAtNightfall": 63.0,
-     "woodAtDawnAfter": 155.0,
-     "heroDamageByWeapon": {},
-     "secondsToClear": 79.0
-    },
-    {
-     "night": 2,
-     "held": 4,
-     "of": 4,
-     "over": "means over the test games that played this night; secondsToClear over the games that held it",
-     "fireDamage": 0.0,
-     "towersByKind": {
-      "arrow_tower": 8.0
-     },
-     "wallDamage": 1580.0,
-     "piecesLost": 0.0,
-     "heroKills": 0.0,
-     "towerKills": 76.0,
-     "planksAtDawn": 0.0,
-     "sawmillsAtDusk": 1.0,
-     "towersThatFiredByKind": {
-      "arrow_tower": 5.0
-     },
-     "towerEmptySecondsWorst": 18.0,
-     "woodAtNightfall": 136.5,
-     "woodAtDawnAfter": 0.0,
-     "heroDamageByWeapon": {},
-     "secondsToClear": 114.0
-    }
-   ],
-   "red": {
-    "base": {
-     "from": "the game record (the bots' red watch is not in yet): means over the test games",
-     "rows": [
-      {
-       "night": 1,
-       "count": 72.0,
-       "unit": "maker-seconds",
-       "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
-      },
-      {
-       "night": 2,
-       "count": 3.0,
-       "unit": "towers",
-       "reason": "never fired: no monster came within reach (it had ammo)"
-      },
-      {
-       "night": 2,
-       "count": 151.8,
-       "unit": "maker-seconds",
-       "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
-      }
-     ],
-     "brief": "built and not working: 3 towers never fired: no monster came within reach (it had ammo); 151.8 maker-seconds camps and sawmills idle by day: output full, nothing takes its goods away"
-    },
-    "together": {
-     "from": "the game record (the bots' red watch is not in yet): means over the test games",
-     "rows": [
-      {
-       "night": 1,
-       "count": 72.0,
-       "unit": "maker-seconds",
-       "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
-      },
-      {
-       "night": 2,
-       "count": 2.0,
-       "unit": "towers",
-       "reason": "never fired: no monster came within reach (it had ammo)"
-      },
-      {
-       "night": 2,
-       "count": 160.0,
-       "unit": "maker-seconds",
-       "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
-      }
-     ],
-     "brief": "built and not working: 2 towers never fired: no monster came within reach (it had ammo); 160 maker-seconds camps and sawmills idle by day: output full, nothing takes its goods away"
-    }
-   },
-   "baseFirstSawmill": [
-    "day 1 t=190s",
-    "day 1 t=190s",
-    "day 1 t=190s",
-    "day 1 t=190s"
-   ],
-   "base": 1054.8,
-   "toBar": [
-    1,
-    1,
-    1,
-    1
-   ],
-   "fireDamage": 0.0,
-   "wallDamage": 1580.0,
-   "towers": 8.0,
-   "camps": 3.0,
-   "woodLeft": 136.5,
-   "heroNights": [
-    {
-     "night": 1,
-     "held": 0,
-     "of": 4,
-     "over": "means over the test games that played this night; secondsToClear over the games that held it",
-     "fireDamage": 501.2,
-     "towersByKind": {},
-     "wallDamage": 440.2,
-     "piecesLost": 3.0,
-     "heroKills": 48.8,
-     "towerKills": 0.0,
-     "planksAtDawn": 0.0,
-     "sawmillsAtDusk": 0.0,
-     "towersThatFiredByKind": {},
-     "towerEmptySecondsWorst": 0.0,
-     "woodAtNightfall": 468.0,
-     "woodAtDawnAfter": 0.0,
-     "heroDamageByWeapon": {
-      "hero_bow": 975.0
-     },
-     "secondsToClear": 0.0
-    },
-    {
-     "night": 2,
-     "held": 0,
-     "of": 4,
-     "over": "means over the test games that played this night; secondsToClear over the games that held it",
-     "fireDamage": 0.0,
-     "towersByKind": {},
-     "wallDamage": 0.0,
-     "piecesLost": 0.0,
-     "heroKills": 0.0,
-     "towerKills": 0.0,
-     "planksAtDawn": 0.0,
-     "sawmillsAtDusk": 0.0,
-     "towersThatFiredByKind": {},
-     "towerEmptySecondsWorst": 0.0,
-     "woodAtNightfall": 0.0,
-     "woodAtDawnAfter": 0.0,
-     "heroDamageByWeapon": {},
-     "secondsToClear": 0.0
-    }
-   ],
-   "heroFirstSawmill": [
-    "none",
-    "none",
-    "none",
-    "none"
-   ],
-   "hero": -378.0,
-   "heroSecondsByChoiceDrill": {
-    "gather": 87,
-    "stand": 72,
-    "wall": 15
-   },
-   "heroLifeLost": 150.0,
-   "heroSwordSeconds": 0.0,
-   "heroWallSeconds": 14.5,
-   "heroFireDamage": 501.2,
-   "drillWallDamage": 440.2,
-   "drillPiecesLost": 3.0,
-   "heroDamage": 975.0,
-   "heroSecondsToClear": 0.0,
-   "togetherNights": [
-    {
-     "night": 1,
-     "held": 4,
-     "of": 4,
-     "over": "means over the test games that played this night; secondsToClear over the games that held it",
-     "fireDamage": 0.0,
-     "towersByKind": {
-      "arrow_tower": 6.0
-     },
-     "wallDamage": 25.0,
-     "piecesLost": 0.0,
-     "heroKills": 30.0,
-     "towerKills": 37.0,
-     "planksAtDawn": 12.0,
-     "sawmillsAtDusk": 0.0,
-     "towersThatFiredByKind": {
-      "arrow_tower": 6.0
-     },
-     "towerEmptySecondsWorst": 0.0,
-     "woodAtNightfall": 63.0,
-     "woodAtDawnAfter": 159.0,
-     "heroDamageByWeapon": {
-      "hero_bow": 700.0
-     },
-     "secondsToClear": 74.0
-    },
-    {
-     "night": 2,
-     "held": 4,
-     "of": 4,
-     "over": "means over the test games that played this night; secondsToClear over the games that held it",
-     "fireDamage": 0.0,
-     "towersByKind": {
-      "arrow_tower": 6.8
-     },
-     "wallDamage": 688.8,
-     "piecesLost": 0.0,
-     "heroKills": 16.0,
-     "towerKills": 60.0,
-     "planksAtDawn": 0.0,
-     "sawmillsAtDusk": 1.0,
-     "towersThatFiredByKind": {
-      "arrow_tower": 4.8
-     },
-     "towerEmptySecondsWorst": 9.8,
-     "woodAtNightfall": 355.0,
-     "woodAtDawnAfter": 0.0,
-     "heroDamageByWeapon": {
-      "hero_bow": 1755.0
-     },
-     "secondsToClear": 96.0
-    }
-   ],
-   "togetherFirstSawmill": [
-    "day 1 t=190s",
-    "day 1 t=190s",
-    "day 1 t=190s",
-    "day 1 t=190s"
-   ],
-   "together": 1105.7,
-   "campFirst": {
-    "passes": 4,
-    "of": 4,
-    "rule": "day 1, the first ask where need:income is offered and no camp stands: it has the highest score of the needs offered",
-    "asks": [
-     "seed 1 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
-     "seed 2 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
-     "seed 3 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
-     "seed 4 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim"
-    ]
-   },
-   "score": 722.0,
-   "heroSecondsByChoiceTogether": {
-    "forward": 17,
-    "gather": 158,
-    "stand": 115,
-    "wall": 63
-   },
-   "held": {
-    "base": [
-     99,
-     99,
-     99,
-     99
+  "night": 2,
+  "recipe": {
+    "content": "37d9c4dd",
+    "code": "b713beb7",
+    "stage": "2",
+    "allow": [
+      "lumber_camp",
+      "arrow_tower",
+      "palisade",
+      "sawmill",
+      "volley_tower"
     ],
-    "hero": [
-     1,
-     1,
-     1,
-     1
+    "campCap": 0,
+    "reward": "2026-11-23 night h: as g, with lost earnings counting for more (a steeper slope and a higher cap, so an early camp is clearly worth it)",
+    "hiddenUnits": "12",
+    "draw": 0,
+    "weights": 7236,
+    "population": 48,
+    "seedsPerRound": 3,
+    "kinds": [
+      "base alone x1",
+      "hero drill x1",
+      "together x2"
     ],
-    "together": [
-     99,
-     99,
-     99,
-     99
-    ]
-   },
-   "heldOut": [
+    "variants": "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
+    "lostEarningsFrom": "the game record: wood into the pile per day in a camps-only game of the bots' scripts (not yet the bots' plan:lost facts)",
+    "startedFrom": "kept weights",
+    "day1Seconds": 180.0,
+    "testSeeds": "1-4",
+    "stateFile": "tools/concept-learner/out/proof-spots12.json"
+  },
+  "points": [
     {
-     "scale": 0.75,
-     "falls": 99,
-     "towers": 10,
-     "fireDamage": 0.0,
-     "wallsLost": 0
+      "round": 60,
+      "games": 25920,
+      "seconds": 4634.0,
+      "baseNights": [
+        {
+          "night": 1,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 6.0
+          },
+          "wallDamage": 305.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 67.0,
+          "planksAtDawn": 13.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.0
+          },
+          "towerEmptySecondsWorst": 0.0,
+          "woodAtNightfall": 63.0,
+          "woodAtDawnAfter": 155.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 79.0
+        },
+        {
+          "night": 2,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 8.0
+          },
+          "wallDamage": 1580.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 76.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 1.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 5.0
+          },
+          "towerEmptySecondsWorst": 18.0,
+          "woodAtNightfall": 136.5,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 114.0
+        }
+      ],
+      "red": {
+        "base": {
+          "from": "the game record (the bots' red watch is not in yet): means over the test games",
+          "rows": [
+            {
+              "night": 1,
+              "count": 72.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 2,
+              "count": 3.0,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 2,
+              "count": 151.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            }
+          ],
+          "brief": "built and not working: 3 towers never fired: no monster came within reach (it had ammo); 151.8 maker-seconds camps and sawmills idle by day: output full, nothing takes its goods away"
+        },
+        "together": {
+          "from": "the game record (the bots' red watch is not in yet): means over the test games",
+          "rows": [
+            {
+              "night": 1,
+              "count": 72.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 2,
+              "count": 2.0,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 2,
+              "count": 160.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            }
+          ],
+          "brief": "built and not working: 2 towers never fired: no monster came within reach (it had ammo); 160 maker-seconds camps and sawmills idle by day: output full, nothing takes its goods away"
+        }
+      },
+      "baseFirstSawmill": [
+        "day 1 t=190s",
+        "day 1 t=190s",
+        "day 1 t=190s",
+        "day 1 t=190s"
+      ],
+      "base": 1054.8,
+      "toBar": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "fireDamage": 0.0,
+      "wallDamage": 1580.0,
+      "towers": 8.0,
+      "camps": 3.0,
+      "woodLeft": 136.5,
+      "heroNights": [
+        {
+          "night": 1,
+          "held": 0,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 501.2,
+          "towersByKind": {},
+          "wallDamage": 440.2,
+          "piecesLost": 3.0,
+          "heroKills": 48.8,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "woodAtNightfall": 468.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 975.0
+          },
+          "secondsToClear": 0.0
+        },
+        {
+          "night": 2,
+          "held": 0,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 0.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "woodAtNightfall": 0.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 0.0
+        }
+      ],
+      "heroFirstSawmill": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "hero": -378.0,
+      "heroSecondsByChoiceDrill": {
+        "gather": 87,
+        "stand": 72,
+        "wall": 15
+      },
+      "heroLifeLost": 150.0,
+      "heroSwordSeconds": 0.0,
+      "heroWallSeconds": 14.5,
+      "heroFireDamage": 501.2,
+      "drillWallDamage": 440.2,
+      "drillPiecesLost": 3.0,
+      "heroDamage": 975.0,
+      "heroSecondsToClear": 0.0,
+      "togetherNights": [
+        {
+          "night": 1,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 6.0
+          },
+          "wallDamage": 25.0,
+          "piecesLost": 0.0,
+          "heroKills": 30.0,
+          "towerKills": 37.0,
+          "planksAtDawn": 12.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.0
+          },
+          "towerEmptySecondsWorst": 0.0,
+          "woodAtNightfall": 63.0,
+          "woodAtDawnAfter": 159.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 700.0
+          },
+          "secondsToClear": 74.0
+        },
+        {
+          "night": 2,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 6.8
+          },
+          "wallDamage": 688.8,
+          "piecesLost": 0.0,
+          "heroKills": 16.0,
+          "towerKills": 60.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 1.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 4.8
+          },
+          "towerEmptySecondsWorst": 9.8,
+          "woodAtNightfall": 355.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 1755.0
+          },
+          "secondsToClear": 96.0
+        }
+      ],
+      "togetherFirstSawmill": [
+        "day 1 t=190s",
+        "day 1 t=190s",
+        "day 1 t=190s",
+        "day 1 t=190s"
+      ],
+      "together": 1105.7,
+      "campFirst": {
+        "passes": 4,
+        "of": 4,
+        "rule": "day 1, the first ask where need:income is offered and no camp stands: it has the highest score of the needs offered",
+        "asks": [
+          "seed 1 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
+          "seed 2 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
+          "seed 3 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
+          "seed 4 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim"
+        ]
+      },
+      "score": 722.0,
+      "heroSecondsByChoiceTogether": {
+        "forward": 17,
+        "gather": 158,
+        "stand": 115,
+        "wall": 63
+      },
+      "held": {
+        "base": [
+          99,
+          99,
+          99,
+          99
+        ],
+        "hero": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "together": [
+          99,
+          99,
+          99,
+          99
+        ]
+      },
+      "heldOut": [
+        {
+          "scale": 0.75,
+          "falls": 99,
+          "towers": 10,
+          "fireDamage": 0.0,
+          "wallsLost": 0
+        },
+        {
+          "scale": 1.25,
+          "falls": 99,
+          "towers": 8,
+          "fireDamage": 0.0,
+          "wallsLost": 0
+        },
+        {
+          "scale": 1.5,
+          "falls": 99,
+          "towers": 10,
+          "fireDamage": 0.0,
+          "wallsLost": 0
+        }
+      ]
     },
     {
-     "scale": 1.25,
-     "falls": 99,
-     "towers": 8,
-     "fireDamage": 0.0,
-     "wallsLost": 0
-    },
-    {
-     "scale": 1.5,
-     "falls": 99,
-     "towers": 10,
-     "fireDamage": 0.0,
-     "wallsLost": 0
+      "round": 65,
+      "games": 28080,
+      "seconds": 5305.0,
+      "baseNights": [
+        {
+          "night": 1,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 7.8
+          },
+          "wallDamage": 1687.9,
+          "piecesLost": 1.5,
+          "heroKills": 0.0,
+          "towerKills": 61.8,
+          "planksAtDawn": 110.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.0
+          },
+          "towerEmptySecondsWorst": 1.0,
+          "woodAtNightfall": 47.0,
+          "woodAtDawnAfter": 216.8,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 128.0
+        },
+        {
+          "night": 2,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 8.8,
+            "volley_tower": 1.0
+          },
+          "wallDamage": 1495.5,
+          "piecesLost": 1.8,
+          "heroKills": 0.0,
+          "towerKills": 81.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 1.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 7.5,
+            "volley_tower": 0.5
+          },
+          "towerEmptySecondsWorst": 80.2,
+          "woodAtNightfall": 681.2,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {},
+          "secondsToClear": 114.0
+        }
+      ],
+      "red": {
+        "base": {
+          "from": "the game record (the bots' red watch is not in yet): means over the test games",
+          "rows": [
+            {
+              "night": 1,
+              "count": 1.8,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 1,
+              "count": 72.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 2,
+              "count": 0.8,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 2,
+              "count": 1.0,
+              "unit": "towers",
+              "reason": "never fired: no ammo reached them"
+            },
+            {
+              "night": 2,
+              "count": 1.0,
+              "unit": "towers",
+              "reason": "fired, then stood empty 30 seconds or more"
+            },
+            {
+              "night": 2,
+              "count": 212.5,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            }
+          ],
+          "brief": "built and not working: 0.8 towers never fired: no monster came within reach (it had ammo); 1 towers never fired: no ammo reached them; 1 towers fired, then stood empty 30 seconds or more; 212.5 maker-seconds camps and sawmills idle by day: output full, nothing takes its goods away"
+        },
+        "together": {
+          "from": "the game record (the bots' red watch is not in yet): means over the test games",
+          "rows": [
+            {
+              "night": 1,
+              "count": 72.0,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            },
+            {
+              "night": 2,
+              "count": 0.2,
+              "unit": "towers",
+              "reason": "never fired: no monster came within reach (it had ammo)"
+            },
+            {
+              "night": 2,
+              "count": 211.8,
+              "unit": "maker-seconds",
+              "reason": "camps and sawmills idle by day: output full, nothing takes its goods away"
+            }
+          ],
+          "brief": "built and not working: 0.3 towers never fired: no monster came within reach (it had ammo); 211.8 maker-seconds camps and sawmills idle by day: output full, nothing takes its goods away"
+        }
+      },
+      "baseFirstSawmill": [
+        "day 1 t=200s",
+        "day 1 t=200s",
+        "day 1 t=200s",
+        "day 1 t=200s"
+      ],
+      "base": 873.4,
+      "toBar": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "fireDamage": 0.0,
+      "wallDamage": 1495.5,
+      "towers": 9.8,
+      "camps": 4.0,
+      "woodLeft": 681.2,
+      "heroNights": [
+        {
+          "night": 1,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 5.0,
+          "towersByKind": {},
+          "wallDamage": 342.9,
+          "piecesLost": 1.8,
+          "heroKills": 67.0,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "woodAtNightfall": 468.0,
+          "woodAtDawnAfter": 557.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 1540.0
+          },
+          "secondsToClear": 87.0
+        },
+        {
+          "night": 2,
+          "held": 0,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 498.9,
+          "towersByKind": {},
+          "wallDamage": 0.0,
+          "piecesLost": 0.0,
+          "heroKills": 14.5,
+          "towerKills": 0.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {},
+          "towerEmptySecondsWorst": 0.0,
+          "woodAtNightfall": 852.2,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 670.0
+          },
+          "secondsToClear": 0.0
+        }
+      ],
+      "heroFirstSawmill": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "hero": 73.9,
+      "heroSecondsByChoiceDrill": {
+        "forward": 29,
+        "gather": 143,
+        "guard": 8,
+        "stand": 78,
+        "wall": 31
+      },
+      "heroLifeLost": 125.0,
+      "heroSwordSeconds": 0.0,
+      "heroWallSeconds": 28.2,
+      "heroFireDamage": 503.9,
+      "drillWallDamage": 0.0,
+      "drillPiecesLost": 0.0,
+      "heroDamage": 670.0,
+      "heroSecondsToClear": 32.2,
+      "togetherNights": [
+        {
+          "night": 1,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 6.0
+          },
+          "wallDamage": 81.2,
+          "piecesLost": 0.0,
+          "heroKills": 34.0,
+          "towerKills": 33.0,
+          "planksAtDawn": 11.0,
+          "sawmillsAtDusk": 0.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 6.0
+          },
+          "towerEmptySecondsWorst": 0.0,
+          "woodAtNightfall": 47.0,
+          "woodAtDawnAfter": 167.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 880.0
+          },
+          "secondsToClear": 79.0
+        },
+        {
+          "night": 2,
+          "held": 4,
+          "of": 4,
+          "over": "means over the test games that played this night; secondsToClear over the games that held it",
+          "fireDamage": 0.0,
+          "towersByKind": {
+            "arrow_tower": 8.0,
+            "volley_tower": 0.2
+          },
+          "wallDamage": 331.2,
+          "piecesLost": 0.0,
+          "heroKills": 14.0,
+          "towerKills": 62.0,
+          "planksAtDawn": 0.0,
+          "sawmillsAtDusk": 1.0,
+          "towersThatFiredByKind": {
+            "arrow_tower": 8.0
+          },
+          "towerEmptySecondsWorst": 1.5,
+          "woodAtNightfall": 394.0,
+          "woodAtDawnAfter": 0.0,
+          "heroDamageByWeapon": {
+            "hero_bow": 1525.0
+          },
+          "secondsToClear": 91.0
+        }
+      ],
+      "togetherFirstSawmill": [
+        "day 1 t=200s",
+        "day 1 t=200s",
+        "day 1 t=200s",
+        "day 1 t=200s"
+      ],
+      "together": 1062.1,
+      "campFirst": {
+        "passes": 4,
+        "of": 4,
+        "rule": "day 1, the first ask where need:income is offered and no camp stands: it has the highest score of the needs offered",
+        "asks": [
+          "seed 1 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
+          "seed 2 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
+          "seed 3 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim",
+          "seed 4 passes: need:income was never offered on day 1 while no camp stood (its first offer was on day 1 at second 10 with 1 camps standing): a camp already stood within the first 15 seconds, built through another need, which is the rule's aim"
+        ]
+      },
+      "score": 767.9,
+      "heroSecondsByChoiceTogether": {
+        "forward": 38,
+        "gather": 202,
+        "stand": 86,
+        "wall": 51
+      },
+      "held": {
+        "base": [
+          99,
+          99,
+          99,
+          99
+        ],
+        "hero": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "together": [
+          99,
+          99,
+          99,
+          99
+        ]
+      },
+      "heldOut": [
+        {
+          "scale": 0.75,
+          "falls": 99,
+          "towers": 10,
+          "fireDamage": 0.0,
+          "wallsLost": 0
+        },
+        {
+          "scale": 1.25,
+          "falls": 99,
+          "towers": 7,
+          "fireDamage": 0.0,
+          "wallsLost": 2
+        },
+        {
+          "scale": 1.5,
+          "falls": 99,
+          "towers": 7,
+          "fireDamage": 0.0,
+          "wallsLost": 1
+        }
+      ]
     }
-   ]
-  }
- ],
- "trainBest": [
-  555.9,
-  572.4,
-  542.6,
-  611.3,
-  609.5,
-  610.6,
-  594.2,
-  547.6,
-  592.7,
-  584.2,
-  607.7,
-  608.3,
-  557.9,
-  615.3,
-  600.6,
-  609.9,
-  558.1,
-  570.2,
-  615.1,
-  573.1,
-  550.3,
-  588.3,
-  521.2,
-  601.1,
-  607.9,
-  604.7,
-  611.6,
-  582.4,
-  614.6,
-  557.7,
-  536.7,
-  695.0,
-  614.8,
-  631.8,
-  749.8,
-  669.5,
-  716.0,
-  711.3,
-  798.2,
-  821.3,
-  765.4,
-  854.9,
-  759.6,
-  785.0,
-  885.5,
-  850.1,
-  864.5,
-  824.6,
-  830.6,
-  908.1,
-  751.6,
-  703.1,
-  774.1,
-  865.8,
-  906.0,
-  816.0,
-  858.8,
-  826.5,
-  724.8,
-  899.9
- ],
- "trainMean": [
-  314.2,
-  338.6,
-  367.4,
-  490.5,
-  537.7,
-  574.6,
-  526.0,
-  476.1,
-  537.9,
-  527.7,
-  578.9,
-  581.6,
-  480.1,
-  603.5,
-  562.8,
-  599.7,
-  487.1,
-  521.7,
-  588.6,
-  568.8,
-  466.9,
-  553.2,
-  467.6,
-  575.5,
-  587.1,
-  566.4,
-  599.7,
-  508.3,
-  604.0,
-  491.3,
-  301.3,
-  342.4,
-  343.9,
-  461.0,
-  442.6,
-  463.8,
-  464.3,
-  392.1,
-  484.9,
-  582.2,
-  581.9,
-  608.4,
-  544.2,
-  609.8,
-  694.8,
-  637.8,
-  651.6,
-  569.5,
-  634.3,
-  653.8,
-  523.0,
-  579.0,
-  589.1,
-  535.2,
-  720.4,
-  591.6,
-  665.6,
-  626.4,
-  565.2,
-  725.9
- ],
- "saturatedAt": null,
- "standardRounds": null,
- "result": "round 60: night 2 to his bar on 0 of 4 test games (towers alone); score 722"
+  ],
+  "trainBest": [
+    555.9,
+    572.4,
+    542.6,
+    611.3,
+    609.5,
+    610.6,
+    594.2,
+    547.6,
+    592.7,
+    584.2,
+    607.7,
+    608.3,
+    557.9,
+    615.3,
+    600.6,
+    609.9,
+    558.1,
+    570.2,
+    615.1,
+    573.1,
+    550.3,
+    588.3,
+    521.2,
+    601.1,
+    607.9,
+    604.7,
+    611.6,
+    582.4,
+    614.6,
+    557.7,
+    536.7,
+    695.0,
+    614.8,
+    631.8,
+    749.8,
+    669.5,
+    716.0,
+    711.3,
+    798.2,
+    821.3,
+    765.4,
+    854.9,
+    759.6,
+    785.0,
+    885.5,
+    850.1,
+    864.5,
+    824.6,
+    830.6,
+    908.1,
+    751.6,
+    703.1,
+    774.1,
+    865.8,
+    906.0,
+    816.0,
+    858.8,
+    826.5,
+    724.8,
+    899.9,
+    793.8,
+    850.6,
+    846.3,
+    843.8,
+    855.7
+  ],
+  "trainMean": [
+    314.2,
+    338.6,
+    367.4,
+    490.5,
+    537.7,
+    574.6,
+    526.0,
+    476.1,
+    537.9,
+    527.7,
+    578.9,
+    581.6,
+    480.1,
+    603.5,
+    562.8,
+    599.7,
+    487.1,
+    521.7,
+    588.6,
+    568.8,
+    466.9,
+    553.2,
+    467.6,
+    575.5,
+    587.1,
+    566.4,
+    599.7,
+    508.3,
+    604.0,
+    491.3,
+    301.3,
+    342.4,
+    343.9,
+    461.0,
+    442.6,
+    463.8,
+    464.3,
+    392.1,
+    484.9,
+    582.2,
+    581.9,
+    608.4,
+    544.2,
+    609.8,
+    694.8,
+    637.8,
+    651.6,
+    569.5,
+    634.3,
+    653.8,
+    523.0,
+    579.0,
+    589.1,
+    535.2,
+    720.4,
+    591.6,
+    665.6,
+    626.4,
+    565.2,
+    725.9,
+    671.7,
+    713.7,
+    718.4,
+    660.8,
+    761.3
+  ],
+  "saturatedAt": null,
+  "standardRounds": null,
+  "result": "round 65: night 2 to his bar on 0 of 4 test games (towers alone); score 767.9"
 }

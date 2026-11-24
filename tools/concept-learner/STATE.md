@@ -1,3 +1,12 @@
+## Latest (23 Nov, night): the trainer never idles (design's order from him)
+
+- RUNNING: nights 1 to 3, 20 rounds, points at 0, 5, 10, 20: `FROM=out/nights1-2-round65.json FILE=nights1-3 STAGE=2 bash proof.sh n13 3 20 > out/proof-n13.log` (background), curve proofs/nights1-3.json, weights out/proof-n13.json, pinned 5a0423ac. Check: `grep -E "brief:|proof point" out/proof-n13.log`. Re-arm the Monitor every 30 minutes.
+- When it ends, straight on, no waiting for anyone: nights 1 to 4 (`FROM=out/proof-n13.json FILE=nights1-4 STAGE=3 bash proof.sh n14 4 20`), then a night at a time (5, 6, ... as far as the content has waves; the old waves stand in for nights 5 to 9: say so on each curve; use STAGE=all from night 5), flagging to design when a test game first reaches night 6, 7, 8. Each run pins the newest commit by itself (proof.sh), which takes in the scripts' fixes; note the commit. Never stop a run mid point.
+- At each point: his ten second brief to shift-game-design (the "brief:" line plus held per kind), one line to feed-the-towers-pages; a reason in the red report at two points in a row goes to bots or the fight session as a scene. Bench work only between points or beside the run.
+- Films in his Replays: "Brain round 60: full game, all nights, normal waves" and "Brain round 60: towers alone, all nights, normal waves" (both fall on night 4). Record a second pair if a later point is better to his bar: `bash pinned.sh <pin> films --seeds 1 --nights 9 --hero fight|extra --name Brain_round_NN:_..._normal_waves --state <state> --stage all --camp-cap 0 --hidden 12`.
+- Owed: a stronger night 3 (the provisional one is held untrained by the night 2 build, with wall pieces lost; his rule wants it to fall short) and the real night 4, benched with the build bench between points; table to design, counts to map.
+- Open scenes with others: bots (wall towers starve: "the line gives 60" for 4 to 5 volleys; the red watch logs nothing), fight (fallen wall pieces put back by day; night 4 falls; ballistas with 0 shots).
+
 ## Latest (23 Nov, late evening): waiting for the fight session's tower spots
 
 - Nothing runs. He said "Go for night 3 and 4 now ... let's move on". The nights 1 to 2 run after the sawmill fix was stopped at round 60 (weights: out/nights1-2-stopped.json; curve proofs/nights1-2-sawmill.json, rounds 55 and 60 read the same: towers alone and full game hold both nights 4 of 4 with 8 arrow towers all firing, to his bar 2 nights in 4 of 4; hero drill loses night 1; sawmill late, no volley, about 1,050 wood unspent).

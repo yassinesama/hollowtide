@@ -30,6 +30,8 @@ namespace Hollowtide.Headless
             public readonly List<(string kind, Vec2 at, int rot)> Buildings = new List<(string, Vec2, int)>();
             public readonly List<List<Vec2>> Belts = new List<List<Vec2>>();
             public readonly List<(Vec2 a, Vec2 b, string kind)> Walls = new List<(Vec2, Vec2, string)>();
+            /// <summary>Rock on the ground, as rectangles from one corner to the other: nothing is built there and nothing walks there.</summary>
+            public readonly List<(Vec2 a, Vec2 b)> Rocks = new List<(Vec2, Vec2)>();
             public readonly Dictionary<string, int> Pile = new Dictionary<string, int>();
             /// <summary>Night 1's monsters from the rift (none when empty): kind and count, in one group.</summary>
             public readonly List<(string enemy, int count)> Night1 = new List<(string, int)>();
@@ -70,7 +72,7 @@ namespace Hollowtide.Headless
                     ["startLevel"] = 3, ["riftsAlwaysVisible"] = true,
                     ["startPile"] = new JObject(Pile.Select(kv => new JProperty(kv.Key, kv.Value))),
                     ["nodes"] = new JArray(Trees.Select((t, i) => new JObject { ["id"] = "tree" + i, ["kind"] = "woods", ["pos"] = P(t), ["radius"] = 1.0, ["amount"] = 40, ["purity"] = 1.0, ["tree"] = "leafy" }).Concat(Quarries.Select((q, i) => new JObject { ["id"] = "quarry" + i, ["kind"] = "quarry", ["pos"] = P(q), ["radius"] = 1.0, ["amount"] = 4000, ["purity"] = 2.0 }))),
-                    ["water"] = new JArray(), ["mountains"] = new JArray(), ["forest"] = new JArray(), ["plateaus"] = new JArray(),
+                    ["water"] = new JArray(), ["mountains"] = new JArray(Rocks.Select((r, i) => new JObject { ["id"] = "rock_" + i, ["passable"] = false, ["polygon"] = new JArray(P(r.a), P(new Vec2(r.b.x, r.a.y)), P(r.b), P(new Vec2(r.a.x, r.b.y))) })), ["forest"] = new JArray(), ["plateaus"] = new JArray(),
                     ["rifts"] = new JArray(new JObject { ["id"] = "rift_1", ["pos"] = P(Rift) }),
                     ["waves"] = new JObject { ["nightlyStrength"] = 1.0, ["nights"] = new JArray(new JObject { ["night"] = 1, ["byRift"] = new JObject { ["rift_1"] = new JArray(Night1.Select(n => new JObject { ["enemy"] = n.enemy, ["count"] = n.count, ["groups"] = 1, ["secondsApart"] = 0, ["delaySeconds"] = 0 })) } }) },
                     ["prebuilt"] = new JObject

@@ -26,7 +26,7 @@ namespace Hollowtide.Headless
             var room = lines.Where(l => RoomFor(l, k)).OrderByDescending(l => SpareFor(l, T.Buildings[k])).ToList();
             if (room.Count == 0) { Blocked(concept, (lines.Any(l => !Feeds(l)) ? "a tower of the line stands dry, or no flow to spare it can shoot: " : "no line with flow to spare it can shoot: ") + string.Join(", ", lines.Select(l => $"gives {Usable(l, T.Buildings[k]):0} it can shoot, uses {l.Used:0} a minute"))); return; }
             float half = T.Buildings[k].Size / 2;
-            string lastRefusal = ""; bool cannotPay = false;
+            string lastRefusal = ""; bool cannotPay = false, roadOnly = false;
             string why = "no free tile beside a line";
             // his "a tower well placed, which is where the monsters actually run ... where they'll stack up on the walls": a spot scores the seconds
             // the monsters spend inside its reach (ShotSeconds, the coverage's own arithmetic: the walk, most where a wall holds them), half again on high ground
@@ -96,6 +96,8 @@ namespace Hollowtide.Headless
                 // last, with no way to grow: the best spot by the fire that still reaches where a wall holds them (guard run at stage 2: 303 wood
                 // unspent on a night 2 lost with two towers)
                 good = all.Where(x => x.score > 0 && (!anyHeld || x.held)).OrderByDescending(x => x.score).ToList();
+                // nothing reaches the hold and no line grows there (round 91's seed 4: 1,400 wood, a gap of 80 and an offer of nothing): what shoots the road
+                if (good.Count == 0) { good = all.Where(x => x.score > 0 && Vec2.Dist(x.p, fireAt) >= 10).OrderByDescending(x => x.score).ToList(); roadOnly = good.Count > 0; }
                 if (good.Count == 0 && all.Count > 0) lineSaidNoPlace = true;
                 if (good.Count == 0 && all.Count > 0) { Blocked(concept, "no spot beside a line reaches where the monsters are held, and no line can grow toward it"); return; }
             }
@@ -110,7 +112,7 @@ namespace Hollowtide.Headless
                 extras.Add((key, kind, p));
                 if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
                 builtByConcept++;
-                Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(kind)} at ({p.x:0.#},{p.y:0.#}) on the line (junction at ({at.x:0.#},{at.y:0.#}); the line gives {line.Given:0}, its towers use {line.Used + use:0} a minute)");
+                Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(kind)} at ({p.x:0.#},{p.y:0.#}) on the line (junction at ({at.x:0.#},{at.y:0.#}); the line gives {line.Given:0}, its towers use {line.Used + use:0} a minute){(roadOnly ? ", shooting the road: nothing reaches the hold and no line can grow there" : "")}");
                 return;
             }
             if (why == "no free tile beside a line") lineSaidNoPlace = true;

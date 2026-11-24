@@ -1017,6 +1017,23 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     " + got);
                 return poor.gates == 0 && poor.missing == 1 && rich.gates > 0 && rich.missing == 0 ? null : got;
             }),
+            // Learner and design, 24 Nov (round 91, seed 4, day 8): a gap of 80 and 1,400 wood with nothing offered, as no spot beside the line reaches where the wall
+            // holds the monsters and rock keeps the line from growing there. The best spot that shoots the road is taken, and the bot says so.
+            ("need:damage shoots-the-road-when-no-line-reaches-the-hold", set =>
+            {
+                var scene = Scene.Start(300); scene.Pile["plank"] = 60; scene.Night1.Add(("runner", 20));
+                scene.Buildings.RemoveAll(b => b.kind == "arrow_tower");
+                // the line goes far round by the west and ends 10 m from the road, north of the hold; rock keeps every belt from going to the hold
+                scene.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -8.5f), new Vec2(-34.5f, -8.5f), new Vec2(-34.5f, -30.5f), new Vec2(-7.5f, -30.5f) };
+                scene.Rocks.Add((new Vec2(-32, -12), new Vec2(-2, -10))); scene.Rocks.Add((new Vec2(-32, -26), new Vec2(-2, -23))); scene.Rocks.Add((new Vec2(-33, -26), new Vec2(-31, -10))); scene.Rocks.Add((new Vec2(-3.9f, -10), new Vec2(-1, -6))); scene.Rocks.Add((new Vec2(-50, -46), new Vec2(-3, -34)));
+                var sim = scene.Make(set); PlanBot? bot = null;
+                bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 1 : 0 });
+                for (int t = 0; t < 40; t++) sim.Tick();
+                for (int t = 0; t < 170 * 20; t++) { bot.Step(); sim.Tick(); }
+                var masts = Standing(sim, "ballista_mast").ToList();
+                string got = $"{masts.Count} masts {At(masts)}; " + string.Join(" | ", bot.Log.Where(l => l.StartsWith("[need:damage]")).Select(l => l.Length > 150 ? l.Substring(l.Length - 150) : l)) + " | " + string.Join(" | ", bot.Skipped.TakeLast(3)); Console.WriteLine("     spots: " + got);
+                return masts.Count > 0 && bot.Log.Any(l => l.Contains("shooting the road")) ? null : got;
+            }),
         };
     }
 }

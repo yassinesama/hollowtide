@@ -82,26 +82,16 @@ namespace Hollowtide.Headless
             var good = all.Where(Good).OrderByDescending(x => x.score).ToList();
             if (good.Count == 0)
             {
-                // three lengthenings with no tower on any of them: this ground takes none today (one day 5: 13 belts in 140 s, no tower)
-                if (lengthenedDay != St.Clock.Day) { lengthenedDay = St.Clock.Day; lengthened = 0; }
-                if (lengthened >= 3)
-                {
-                    good = all.Where(x => x.score > 0 && (!anyHeld || x.held)).OrderByDescending(x => x.score).ToList();
-                    if (good.Count == 0) { lineSaidNoPlace = true; Blocked(concept, "three lengthenings today with no tower on any of them"); return; }
-                }
-            }
-            if (good.Count == 0)
-            {
                 // a belt to the place a wall holds them, from the line nearest it; else straight on toward the road
                 Vec2? want = Ways().Where(x => x.Hold.Count > 0).Select(x => (Vec2?)x.Hold[x.Hold.Count / 2]).FirstOrDefault();
                 if (want is Vec2 wp)
                     foreach (var line in room.OrderBy(l => l.Cells.Min(c => Vec2.Dist(grid.CellCentre(c), wp))))
-                        if (GrowTo(concept, line, wp, walkAll)) { lengthened++; return; }
+                        if (GrowTo(concept, line, wp, walkAll)) return;
                 foreach (var line in room)
                 {
                     var mine = all.Where(x => x.line == line).OrderByDescending(x => x.score).ToList();
                     lengthenWhy = mine.Count == 0 ? $"no tower spot beside it (last refused: {lastRefusal})" : $"its best tower spot ({mine[0].p.x:0},{mine[0].p.y:0}) is by the fire or reaches no place where the monsters are held";
-                    if (Lengthen(concept, line, road, want)) { lengthened++; return; }
+                    if (Lengthen(concept, line, road, want)) return;
                 }
                 // last, with no way to grow: the best spot by the fire that still reaches where a wall holds them (guard run at stage 2: 303 wood
                 // unspent on a night 2 lost with two towers)
@@ -119,7 +109,7 @@ namespace Hollowtide.Headless
                 string key = concept + "#" + extras.Count;
                 extras.Add((key, kind, p));
                 if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
-                builtByConcept++; lengthened = 0;
+                builtByConcept++;
                 Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Words(kind)} at ({p.x:0.#},{p.y:0.#}) on the line (junction at ({at.x:0.#},{at.y:0.#}); the line gives {line.Given:0}, its towers use {line.Used + use:0} a minute)");
                 return;
             }
@@ -128,7 +118,6 @@ namespace Hollowtide.Headless
             Blocked(concept, why);
         }
 
-        int lengthened, lengthenedDay = -1;
         /// <summary>
         /// A line's last tile that runs straight into a tower: a junction there feeds that tower and one beside it (the abbey's start line: the only
         /// place by the wall where a tower can stand beside it, test abbey-first-two-reach-the-stack-point).

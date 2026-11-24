@@ -497,6 +497,8 @@ namespace Hollowtide.ConceptLearner
             FireTonightAtNightfall[day] = (G("fire:tonight:need"), Share("tonight"));
             FireNextAtNightfall[day] = (G("fire:next:need"), Share("next"));
         }
+        /// <summary>Per night held: the hero's life at the dawn after it, as a share of full (the hero session's fact hero:hp-missing, 824d0b8a; nothing on an older pin).</summary>
+        public readonly Dictionary<int, double> HeroLifeAtDawn = new Dictionary<int, double>();
         double Cover(string when)
         {
             if (Bot == null) return -1;
@@ -585,6 +587,7 @@ namespace Hollowtide.ConceptLearner
                         }
                     AtDawn[nightSeen] = (ready, mills);
                     int w0 = s0.ItemIndex("wood"); WoodAtDawn[nightSeen] = w0 < 0 ? 0 : s0.PileByItem[w0];
+                    if (Bot != null) foreach (var x in Bot.Facts()) if (x.Name == "hero:hp-missing") { HeroLifeAtDawn[nightSeen] = Math.Max(0, Math.Min(1, 1 - x.Value)); break; }
                     CoverNextAtDawn[nightSeen] = Cover("tonight");   // at the dawn after a night, "tonight" is the next night: what was made ready for it
                 }
                 return;

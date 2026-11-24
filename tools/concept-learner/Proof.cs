@@ -27,7 +27,7 @@ namespace Hollowtide.ConceptLearner
             Directory.CreateDirectory(dir);
             var basePlan = Games.BasePlan();
             var st = Learn.State.Load(basePlan);
-            var mine = new Policy(st.BestW ?? st.Mean).Into(basePlan);
+            var mine = new Policy(st.Played).Into(basePlan);
             var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-4"));
             var j = File.Exists(file) ? JObject.Parse(File.ReadAllText(file)) : new JObject
             {
@@ -40,6 +40,7 @@ namespace Hollowtide.ConceptLearner
                     ["kinds"] = new JArray(Games.Kinds.Select(k => $"{k.Name} x{k.Weight}")), ["variants"] = "the wave's size and each monster kind times 0.75 to 1.5, drawn per seed from the round's number",
                     ["lostEarningsFrom"] = Games.BestWoodFrom, ["stateFile"] = "tools/concept-learner/out/" + Path.GetFileName(Learn.StateFile), ["startedFrom"] = a.GetValueOrDefault("fresh", "yes") == "yes" ? "fresh weights" : "kept weights", ["day1Seconds"] = Program.Day1Seconds, ["testSeeds"] = a.GetValueOrDefault("seeds", "1-4"),
                     ["nudges"] = "drawn in mirrored pairs; the best copy is the round's top on the same seeds",
+                    ["plays"] = Learn.Play != "best" ? "the centre of the bell curve (since 24 Nov)" : "the best copy so far",
                     ["race"] = a.GetValueOrDefault("race", "no") == "yes" ? "every copy plays the round's first seed, the better half plays the others, the top quarter is taken from those; the two copies not nudged always play every seed" : "no: every copy plays every seed",
                     ["floor"] = a.TryGetValue("floor", out string fl) ? $"shrinking, {fl} (a trial)" : "a third of the start, constant",
                 },
@@ -154,11 +155,13 @@ namespace Hollowtide.ConceptLearner
             // the centre of the bell curve on the same test games (23 Nov, from a Codex review of the method): everything above plays the
             // best so far, one copy picked on three training seeds; the centre is the average the training really moves, never measured before
             {
-                var centre = new JObject { ["what"] = "the centre of the bell curve (the weights' averages) on the same test games; everything else in this point plays the best copy so far" };
-                if (st.BestW == null) { centre["score"] = point["score"]; centre["same"] = "no best copy yet: the point itself plays the centre"; }
+                bool playsCentre = Learn.Play != "best";
+                point["plays"] = playsCentre ? "the centre of the bell curve" : "the best copy so far";
+                var centre = new JObject { ["what"] = playsCentre ? "the best copy so far (one of a round's 48, picked on 3 training seeds) on the same test games; everything else in this point plays the centre of the bell curve" : "the centre of the bell curve (the weights' averages) on the same test games; everything else in this point plays the best copy so far" };
+                if (st.NotPlayed == null) { centre["score"] = point["score"]; centre["same"] = "no best copy yet: the point itself plays the centre"; }
                 else
                 {
-                    var cplan = new Policy(st.Mean).Into(basePlan); double ctotal = 0; var cheld = new JObject();
+                    var cplan = new Policy(st.NotPlayed).Into(basePlan); double ctotal = 0; var cheld = new JObject();
                     foreach (var kd in Games.Kinds)
                     {
                         var recs = seeds.Select(_ => new Recorder { Light = true }).ToArray();
@@ -173,7 +176,7 @@ namespace Hollowtide.ConceptLearner
                     }
                     centre["score"] = Math.Round(ctotal, 1); centre["held"] = cheld;
                 }
-                point["centre"] = centre;
+                point[playsCentre ? "bestCopy" : "centre"] = centre;
             }
             point["heroSecondsByChoiceTogether"] = heroTogether;
             point["held"] = held;
@@ -221,10 +224,10 @@ namespace Hollowtide.ConceptLearner
                     + $" | towers alone night {last}: {Kinds(N("base", last, "towersByKind"))}, sawmill {string.Join(", ", point["baseFirstSawmill"])} | wood unspent at nightfall {last}: {N("together", last, "woodAtNightfall")} | hero's share of kills night {last}: {(hk + tk > 0 ? 100 * hk / (hk + tk) : 0):0}%");
             }
             {
-                var c = (JObject)point["centre"];
+                bool pc = Learn.Play != "best"; var c = (JObject)point[pc ? "bestCopy" : "centre"]; string a1 = pc ? "the centre (played)" : "best copy so far (played)", a2 = pc ? "the best copy so far" : "the centre";
                 string H(JToken t) => t == null ? "-" : string.Join(",", ((JArray)t).Select(x => (int)x == 99 ? "all" : "falls n" + x));
                 Console.WriteLine(c["held"] == null ? $"brief: best and centre: {c["same"]}"
-                    : $"brief: best copy so far against the centre, same test games: score {point["score"]} against {c["score"]} (base {point["base"]} / {c["base"]}, hero {point["hero"]} / {c["hero"]}, together {point["together"]} / {c["together"]}); the centre holds: base {H(c["held"]["base"])}; hero {H(c["held"]["hero"])}; together {H(c["held"]["together"])}; to his bar {string.Join(",", c["toBar"])}; camp first {c["campFirst"]} of {seeds.Count}, first camp at second {string.Join(", ", c["secondsToFirstCamp"])}");
+                    : $"brief: {a1} against {a2}, same test games: score {point["score"]} against {c["score"]} (base {point["base"]} / {c["base"]}, hero {point["hero"]} / {c["hero"]}, together {point["together"]} / {c["together"]}); {a2} holds: base {H(c["held"]["base"])}; hero {H(c["held"]["hero"])}; together {H(c["held"]["together"])}; to his bar {string.Join(",", c["toBar"])}; camp first {c["campFirst"]} of {seeds.Count}, first camp at second {string.Join(", ", c["secondsToFirstCamp"])}");
             }
             foreach (var k in new[] { "base", "hero", "together" })
                 Console.WriteLine($"terms {k} ({point[k]}): " + string.Join(", ", ((JObject)point["terms"][k]).Properties().Select(x => $"{x.Name} {x.Value}")));

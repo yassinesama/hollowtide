@@ -19,6 +19,8 @@ namespace Hollowtide.ConceptLearner
     {
         /// <summary>--state name: a side copy of the training state (out/name.json) for a trial that must not touch the main one.</summary>
         public static string StateName = "state";
+        /// <summary>--play centre (default) or best: which weights of a state the games play.</summary>
+        public static string Play = "centre";
         public static string StateFile => Path.Combine(Program.Here(), "out", StateName + ".json");
 
         public sealed class State
@@ -27,6 +29,13 @@ namespace Hollowtide.ConceptLearner
             /// <summary>Games played and seconds trained so far (for the curves of a run).</summary>
             public long Games; public double Seconds;
             public double[] Mean, Spread, BestW;
+            /// <summary>
+            /// The weights that are PLAYED (test points, briefs, films, the pass of a night, guard weights): the centre of the bell curve
+            /// since 24 Nov (design: the best copy is one of 48 picked on 3 seeds, its luck was in every verdict). --play best gives the old
+            /// way. The other one is printed beside at each point.
+            /// </summary>
+            public double[] Played => Learn.Play == "best" ? (BestW ?? Mean) : Mean;
+            public double[] NotPlayed => Learn.Play == "best" ? (BestW == null ? null : Mean) : BestW;
             public JArray History = new JArray();
             /// <summary>Starting leans applied to these weights by hand, once each (lean.json): what, when, each weight and the value added.</summary>
             public JArray Leans = new JArray();

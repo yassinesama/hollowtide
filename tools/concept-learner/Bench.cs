@@ -209,7 +209,7 @@ namespace Hollowtide.ConceptLearner
             // who moves him: "scripted" (the bots' fixed hero) or "learned" (the chooser ranks his choices each second); or "x,y": scripted from a fixed stand
             var stands = a.GetValueOrDefault("stands", "scripted+learned").Split('+', ';');
             var basePlan = Games.BasePlan();
-            var learned = new Policy(Learn.State.Load(basePlan).BestW ?? Learn.State.Load(basePlan).Mean).Into(basePlan).Scorer;
+            var learned = new Policy(Learn.State.Load(basePlan).Played).Into(basePlan).Scorer;
             var heroRow = JObject.Parse(File.ReadAllText(Path.Combine(content, "hero.json")));
             double bowDps = (double)heroRow["bowDamage"] * (double)heroRow["bowShotsPerSecond"], reach = (double)heroRow["bowRange"];
             string root = Path.Combine(Program.Here(), "out", "bench-content");

@@ -75,7 +75,7 @@ namespace Hollowtide.ConceptLearner
             int night = int.Parse(a.GetValueOrDefault("night", "1"));
             var basePlan = Games.BasePlan();
             var st = Learn.State.Load(basePlan);
-            var mine = new Policy(st.BestW ?? st.Mean).Into(basePlan);
+            var mine = new Policy(st.Played).Into(basePlan);
             var seeds = Games.Seeds(a.GetValueOrDefault("seeds", "1-4"));
             var red = new JObject();
             foreach (var kd in Games.Kinds.Where(k => !k.Drill))

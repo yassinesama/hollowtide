@@ -23,7 +23,7 @@ namespace Hollowtide.ConceptLearner
         internal static PlanBot.Plan Best(PlanBot.Plan basePlan, out Policy policy)
         {
             var st = Learn.State.Load(basePlan);
-            policy = new Policy(st.BestW ?? st.Mean);
+            policy = new Policy(st.Played);
             if (PolicyFile != null)
             {
                 var j = JObject.Parse(File.ReadAllText(PolicyFile));

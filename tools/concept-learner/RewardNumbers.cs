@@ -21,7 +21,7 @@ namespace Hollowtide.ConceptLearner
             HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, BuildingPriceOneIn,
             LostEarningsPer, LostEarningsMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, UnfedMost, HeroHandsPer, HeroHandsMost, NoCampPerSecond, NoCampMost, BeforeCampEach, BeforeCampPerBeltMetre, BeforeCampMost, DefenceEarlyEach, DefenceEarlyMost,
             CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, WoodLeftPer, WoodLeftMost, PerSecond, DrillHeroDamagePer, MakersIdlePer, MakersIdleMost,
-            RoadWallsMost, RoadWallsPlankShare, RoadWallsWoodShare, FireTonightMost, FireNextMost;
+            RoadWallsMost, RoadWallsPlankShare, RoadWallsWoodShare, FireTonightMost, FireNextMost, HeroLifeAtDawnMost;
 
         public static RewardNumbers Load(string file = null)
         {
@@ -75,6 +75,7 @@ namespace Hollowtide.ConceptLearner
                 DrillHeroDamagePer = N("drill-hero-damage", "per"),
                 MakersIdlePer = N("makers-idle", "per"), MakersIdleMost = N("makers-idle", "most"),
                 RoadWallsMost = N("walls-on-the-road", "most"), RoadWallsPlankShare = N("walls-on-the-road", "plankCounts"), RoadWallsWoodShare = N("walls-on-the-road", "woodCounts"),
+                HeroLifeAtDawnMost = N("hero-life-at-dawn", "most"),
                 FireTonightMost = N("stone-against-fire-tonight", "most"), FireNextMost = N("stone-against-fire-next", "most"),
             };
             foreach (var kv in terms) if (kv.Value["inDrill"] != null && !(bool)kv.Value["inDrill"]) r.OffInDrill.Add(kv.Key);

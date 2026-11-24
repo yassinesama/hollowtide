@@ -36,6 +36,7 @@ namespace Hollowtide.ConceptLearner
             if (a.TryGetValue("policy", out var pf)) Report.PolicyFile = pf;
             if (a.TryGetValue("hidden", out var hid)) { var hs = hid.Split(','); Policy.Hidden = int.Parse(hs[0]); Policy.Hidden2 = hs.Length > 1 ? int.Parse(hs[1]) : 0; }   // --hidden 24 or 24,12 (two layers)
             Policy.Profile = a.GetValueOrDefault("profile", "no") == "yes";
+            Learn.Play = a.GetValueOrDefault("play", "centre");
             if (a.TryGetValue("state", out var sn)) Learn.StateName = sn;
             // the reward's numbers: reward.json beside the built program (a pinned program keeps its own copy), or --reward <file>
             Games.BestWoodContent = content;
@@ -223,8 +224,11 @@ namespace Hollowtide.ConceptLearner
             lock (drillDirs)
             {
                 if (drillDirs.TryGetValue(content, out var d)) return d;
-                d = Path.Combine(Program.Here(), "out", "drill-content", string.Concat(Path.GetFullPath(content).Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')).TrimStart('-'));
-                if (d.Length > 200) d = Path.Combine(Program.Here(), "out", "drill-content", d.Substring(d.Length - 120));
+                // the folder's name is the content's path with every other sign as a dash; a long one keeps its last 120 signs (cut from the
+                // NAME, never from the whole path: cut from the path it could begin with a slash and land at the disk's root, seen by the hero session)
+                string name = string.Concat(Path.GetFullPath(content).Select(ch => char.IsLetterOrDigit(ch) ? ch : '-')).TrimStart('-');
+                if (name.Length > 120) name = name.Substring(name.Length - 120).TrimStart('-');
+                d = Path.Combine(Program.Here(), "out", "drill-content", name);
                 Bench.WaveContent(content, d, null, false, true, 0);
                 return drillDirs[content] = d;
             }
@@ -449,6 +453,9 @@ namespace Hollowtide.ConceptLearner
                     s += E("stone-against-fire-tonight", RW.FireTonightMost * rec.FireTonightAtNightfall[n.Night].stone * Math.Max(0, Math.Min(1, cover)));
                 if (n.Night > Held(r)) continue;
                 s += E("night-held", RW.NightHeld);
+                // the hero's life kept (24 Nov, his order on the hero: "heal during the day also if hurt"): his life at the dawn after a held
+                // night, as a share of full, from the hero session's fact hero:hp-missing
+                if (rec != null && rec.HeroLifeAtDawn.TryGetValue(n.Night, out double life)) s += E("hero-life-at-dawn", RW.HeroLifeAtDawnMost * life);
                 // the walls on the road, by what they are made of (24 Nov; design: by SHARE, never by count, so more pieces earn nothing and
                 // better material does): paid on a held night, only when every rift's way runs into a standing wall
                 if (rec != null && rec.RoadAtNightfall.TryGetValue(n.Night, out var road) && road.closed)

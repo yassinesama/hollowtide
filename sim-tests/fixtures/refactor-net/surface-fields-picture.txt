@@ -34,6 +34,7 @@ Single[] BuildingAmmoFraction
 Int32[] BuildingAmmoItem
 Int32[] BuildingAmmoMaxShots
 Int32[] BuildingAmmoShots
+List<BuildingCard> BuildingCards
 Int32[] BuildingChosenAmmo
 Int32 BuildingCount
 Boolean[] BuildingEndBeside
@@ -99,6 +100,7 @@ Single[] BurnLeft
 Byte[] BurnThing
 Single[] BurnX
 Single[] BurnY
+Int32 CardsTick
 Int32 ChecklistCount
 Boolean[] ChecklistDone
 String[] ChecklistId
@@ -119,6 +121,7 @@ Int32 Embers
 Single EndlessPerMinute
 Boolean EndlessPile
 Movers Enemies
+List<EnemyCardView> EnemyCards
 Byte[] Fog
 Single FogCell
 Int32 FogHeight

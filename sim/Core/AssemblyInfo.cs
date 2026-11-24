@@ -1,3 +1,4 @@
+#nullable enable
 using System.Runtime.CompilerServices;
 
 // The game layer, the tests and the headless runner may write into the stores directly.

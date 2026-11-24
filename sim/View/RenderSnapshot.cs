@@ -351,6 +351,11 @@ namespace Hollowtide.Bridge
         public readonly List<Hollowtide.Game.TowerCount> TowerCounts = new List<Hollowtide.Game.TowerCount>();
         /// <summary>19 Nov night (the Range): what all towers did to each lane (Id the map's lane id), for A, B and C side by side.</summary>
         public readonly List<Hollowtide.Game.LaneCount> LaneCounts = new List<Hollowtide.Game.LaneCount>();
+        // 23 Nov (card replay-click, "click things in a replay just like in the game"): every standing building's card and every live monster's,
+        // worked out by State.FillBuildingCard and FillEnemyCard (the live cards' own), refreshed once a second (CardsTick: the tick they were filled).
+        public int CardsTick = -1;
+        public readonly List<Hollowtide.Game.BuildingCard> BuildingCards = new List<Hollowtide.Game.BuildingCard>();
+        public readonly List<Hollowtide.Game.EnemyCardView> EnemyCards = new List<Hollowtide.Game.EnemyCardView>();
         /// <summary>17 Nov: a belt gate open (true for any other building); the item a belt filter turns aside (-1: none, or not a filter).</summary>
         public readonly bool[] BuildingGateOpen;
         public readonly int[] BuildingFilterItem;

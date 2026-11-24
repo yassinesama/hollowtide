@@ -12,7 +12,7 @@ namespace Hollowtide.View
     // exactly what the screen reads. Read only on the sim (shift-sim's test plays a game with and without a filler and wants the
     // same final hash). Its caches (belt, building, wall and road versions, where each belt item stood last tick) are its own,
     // one filler per game, no static mutable state: several games fill at once on several threads.
-    public sealed class SnapshotFiller
+    public sealed partial class SnapshotFiller
     {
         G.Sim sim;
         public SnapshotFiller(G.Sim sim) { this.sim = sim; outpostSees = sim.Content.OutpostSeesRiftWithin; }
@@ -145,6 +145,7 @@ namespace Hollowtide.View
             FillBuildings(s);
             FillSites(s);
             FillFog(s);
+            FillCards(s);
         }
 
         void FillClock(RenderSnapshot s)

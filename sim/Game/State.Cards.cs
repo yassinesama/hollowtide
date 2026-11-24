@@ -1,0 +1,74 @@
+#nullable enable
+using System.Collections.Generic;
+using Hollowtide.Core;
+
+namespace Hollowtide.Game
+{
+    /// <summary>
+    /// 23 Nov (card replay-click, "click things in a replay just like in the game"): everything a building's card shows, in one object: the live
+    /// card (the bridge's StatsOf) and the picture (RenderSnapshot.BuildingCards, which a film keeps) are both filled by State.FillBuildingCard.
+    /// </summary>
+    public sealed class BuildingCard
+    {
+        public int Id;
+        /// <summary>Per item: made and needed a minute, measured now and at full speed (State.BuildingStats).</summary>
+        public readonly List<ItemRate> Rates = new List<ItemRate>();
+        /// <summary>A tower (it is fed ammo): its shots a minute now and at most, range and damage a shot (State.TowerStats).</summary>
+        public bool Tower; public TowerStatsView Stats;
+        /// <summary>The maker card: one line per recipe, the in and out stocks with their caps (State.MakerCard).</summary>
+        public readonly List<MakeLine> Makes = new List<MakeLine>();
+        public readonly List<StockLine> Ins = new List<StockLine>(), Outs = new List<StockLine>();
+        /// <summary>The bought techs boosting it now, and how its numbers stand without them: plain rate = made / RateScale; on a tower, plain range = Range - RangeAdd, plain shots = ShotsPerMinute x ReloadScale.</summary>
+        public readonly List<string> Boosts = new List<string>();
+        public float RateScale = 1f, RangeAdd, ReloadScale = 1f;
+        /// <summary>What it is making now: an item or a unit kind (-1 none), how far (0..1), seconds left, and what it is short of.</summary>
+        public int CookItem = -1, CookUnit = -1; public float Progress, SecondsLeft;
+        public readonly List<ItemShort> Missing = new List<ItemShort>();
+    }
+
+    /// <summary>23 Nov (card replay-click): one live monster's card (State.EnemyCard) with its resists and weaknesses, for the live card and the picture alike.</summary>
+    public sealed class EnemyCardView
+    {
+        public EnemyCard Card;
+        public readonly List<DamageLine> Resists = new List<DamageLine>(), WeakTo = new List<DamageLine>();
+    }
+
+    public sealed partial class State
+    {
+        [NotSaved] readonly List<BoostLine> cardBoosts = new List<BoostLine>();
+
+        /// <summary>Fills a building's card by id (the one place its figures are worked out); false when it is gone. Allocates nothing once the lists have grown.</summary>
+        public bool FillBuildingCard(int buildingId, BuildingCard a)
+        {
+            if (!Buildings.TryResolve(buildingId, out int slot)) return false;
+            ref readonly var b = ref Buildings.Get(slot);
+            var kind = BuildingKindOf(b);
+            a.Id = buildingId;
+            BuildingStats(b, a.Rates);
+            a.Tower = kind.FeedByItem != null;
+            a.Stats = a.Tower ? TowerStats(b) : default;
+            MakerCard(b, a.Makes, a.Ins, a.Outs);
+            Boosts(b, cardBoosts);
+            a.Boosts.Clear();
+            foreach (var bl in cardBoosts) a.Boosts.Add(bl.TechId);
+            var r = Rates(b);
+            a.RateScale = r.PlainPerMinute > 0 && r.PerMinute > 0 ? r.PerMinute / r.PlainPerMinute : 1f;
+            a.RangeAdd = a.Tower ? r.Range - r.PlainRange : 0f;
+            a.ReloadScale = a.Tower && r.ShotsPerMinute > 0 ? r.PlainShotsPerMinute / r.ShotsPerMinute : 1f;
+            var job = BuildingJob(b, a.Missing);
+            a.CookItem = -1; a.CookUnit = -1; a.Progress = 0; a.SecondsLeft = 0;
+            if (kind.Recipes != null && job.Recipe >= 0 && job.Recipe < kind.Recipes.Length)
+            {
+                var rec = kind.Recipes[job.Recipe];
+                if (job.UnitKind >= 0) a.CookUnit = job.UnitKind;
+                else if (rec.Out.Length > 0) a.CookItem = rec.Out[0];
+                a.Progress = job.Progress;
+                a.SecondsLeft = rec.Seconds * (1f - job.Progress);
+            }
+            return true;
+        }
+
+        /// <summary>Fills one live monster's card by id; false when it is gone.</summary>
+        public bool FillEnemyCard(int enemyId, EnemyCardView a) => EnemyCard(enemyId, out a.Card, a.Resists, a.WeakTo);
+    }
+}

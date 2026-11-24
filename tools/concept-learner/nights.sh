@@ -12,7 +12,7 @@ while [ ! -f "$here/out/stop-nights" ]; do
   top="$(python3 -c "import json;print(json.load(open('$here/stages.json'))['stayOnNight'])")"
   stage="$(cat "$here/out/stage-now" 2>/dev/null || echo "$stage0")"
   name="n1$night"; file="nights1-$night"
-  head="$(git -C "$root" log -1 --format=%h -- sim tools/headless tools/concept-learner content) $stage"
+  head="$(git -C "$root" log -1 --format=%h -- sim tools/headless content 'tools/concept-learner/*.cs' 'tools/concept-learner/*.json' 'tools/concept-learner/*.sh' 'tools/concept-learner/*.csproj') $stage"
   keep=no; [ -f "$here/proofs/$file.json" ] && keep=yes
   skip=no; [ "$head" = "$last" ] && [ "$keep" = yes ] && skip=yes
   cp "$from" "$here/out/$name-carry.json" || { echo "nights: no weights file $from"; exit 1; }

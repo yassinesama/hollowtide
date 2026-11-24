@@ -1,0 +1,248 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hollowtide.Core;
+using Hollowtide.Game;
+
+namespace Hollowtide.Headless
+{
+    /// <summary>
+    /// 24 Nov (his "script that actually draw them exactly as they should ... step by step instead of ... let the automatic thing do"): the
+    /// planner core. A layout is a list of relative pieces in the order they are laid, its head at the origin, drawn running east: straight
+    /// legs of belt, buildings with a rotation, tiles kept free. It is turned and mirrored, every piece is checked with the rules' own
+    /// answer before the first is laid, its ground is reserved, and it is laid one piece a call as the pile pays. A belt is always a straight
+    /// PlaceBelt, never one the game routes. Nothing here decides what to build: the needs' scripts call it.
+    /// </summary>
+    public sealed partial class PlanBot
+    {
+        public enum PieceWhat { Belt, Building, Keep }
+
+        /// <summary>One piece: a straight leg of belt from At to To (one tile when they are the same), a building of a kind with a rotation, or a tile kept free.</summary>
+        public readonly struct LayoutPiece
+        {
+            public readonly PieceWhat What; public readonly Vec2 At, To; public readonly string Kind; public readonly int Rotation;
+            LayoutPiece(PieceWhat what, Vec2 at, Vec2 to, string kind, int rotation) { What = what; At = at; To = to; Kind = kind; Rotation = rotation; }
+            public static LayoutPiece Belt(Vec2 from, Vec2 to) => new LayoutPiece(PieceWhat.Belt, from, to, "belt", 0);
+            public static LayoutPiece Building(string kind, Vec2 at, int rotation = 0) => new LayoutPiece(PieceWhat.Building, at, at, kind, rotation);
+            public static LayoutPiece Keep(Vec2 at) => new LayoutPiece(PieceWhat.Keep, at, at, "", 0);
+            /// <summary>This piece turned a quarter to the left so many times (mirrored across its run first), then moved to the head.</summary>
+            public LayoutPiece Placed(Vec2 head, int quarter, bool mirrored)
+            {
+                Vec2 Put(Vec2 p) { if (mirrored) p = new Vec2(p.x, -p.y); for (int i = 0; i < (quarter & 3); i++) p = new Vec2(-p.y, p.x); return head + p; }
+                // rotation 0 faces south, 90 west, 180 north, 270 east: a quarter to the left is 90 less, the mirror swaps north and south
+                int r = mirrored && Rotation % 180 == 0 ? 180 - Rotation : Rotation;
+                return new LayoutPiece(What, Put(At), Put(To), Kind, ((r - 90 * quarter) % 360 + 360) % 360);
+            }
+            public override string ToString() => What == PieceWhat.Building ? $"{Kind} at ({At.x:0.#},{At.y:0.#})" : What == PieceWhat.Belt ? $"belt ({At.x:0.#},{At.y:0.#}) to ({To.x:0.#},{To.y:0.#})" : $"free tile ({At.x:0.#},{At.y:0.#})";
+        }
+
+        /// <summary>A layout tried on the ground: its pieces where they would lie, everything that refuses them, what it costs. Nothing is laid by trying.</summary>
+        public sealed class LayoutTry
+        {
+            public readonly List<LayoutPiece> Pieces = new List<LayoutPiece>();
+            public readonly List<(LayoutPiece piece, string why)> Refused = new List<(LayoutPiece, string)>();
+            /// <summary>The trees that stand in its way and may come down (node ids).</summary>
+            public readonly List<int> Trees = new List<int>();
+            /// <summary>What it costs, by item, and how many tiles of belt it lays.</summary>
+            public readonly Dictionary<int, float> Price = new Dictionary<int, float>(); public int BeltTiles;
+            public readonly HashSet<int> Cells = new HashSet<int>();
+            /// <summary>The next piece to lay.</summary>
+            public int Next;
+            public bool Ok => Refused.Count == 0;
+        }
+        public enum LayoutStep { Laid, Waiting, Done, Refused }
+
+        /// <summary>The tiles a piece holds.</summary>
+        List<int> CellsOf(LayoutPiece p)
+        {
+            var grid = sim.World.Grid; var list = new List<int>();
+            if (p.What == PieceWhat.Building)
+            {
+                float size = T.Buildings[T.FindBuilding(p.Kind)].Size;
+                for (float x = -size / 2 + 0.5f; x < size / 2; x++) for (float y = -size / 2 + 0.5f; y < size / 2; y++) { var q = p.At + new Vec2(x, y); list.Add(grid.InMap(q) ? grid.CellOf(q) : -1); }
+                return list;
+            }
+            int n = (int)Math.Round(Vec2.Dist(p.At, p.To));
+            for (int i = 0; i <= n; i++) { var q = n == 0 ? p.At : p.At + (p.To - p.At) * (i / (float)n); list.Add(grid.InMap(q) ? grid.CellOf(q) : -1); }
+            return list;
+        }
+
+        /// <summary>The layout at this head, turned and mirrored: every piece checked against the rules, the other pieces and the ground others reserved. Lays nothing.</summary>
+        public LayoutTry TryLayout(IReadOnlyList<LayoutPiece> layout, Vec2 head, int quarter, bool mirrored, string owner = "")
+        {
+            var t = new LayoutTry(); var w = sim.World; var grid = w.Grid; var blockers = new List<Blocker>();
+            var taken = new HashSet<int>();
+            foreach (var rel in layout)
+            {
+                var p = rel.Placed(head, quarter, mirrored); t.Pieces.Add(p);
+                int k = p.What == PieceWhat.Building ? T.FindBuilding(p.Kind) : -1;
+                if (p.What == PieceWhat.Building && k < 0) { t.Refused.Add((p, "no such building")); continue; }
+                if (p.What == PieceWhat.Building && Barred(p.Kind)) { t.Refused.Add((p, "barred")); continue; }
+                if (p.What == PieceWhat.Belt && Math.Abs(p.At.x - p.To.x) > 0.1f && Math.Abs(p.At.y - p.To.y) > 0.1f) { t.Refused.Add((p, "a leg is straight")); continue; }
+                var cells = CellsOf(p);
+                if (cells.Contains(-1)) { t.Refused.Add((p, "map_edge")); continue; }
+                if (cells.Any(c => taken.Contains(c))) { t.Refused.Add((p, "on another piece of the layout")); continue; }
+                taken.UnionWith(cells); t.Cells.UnionWith(cells);
+                if (cells.FirstOrDefault(c => reservedBy.TryGetValue(c, out var o) && o != owner, -1) is int held && held >= 0) { t.Refused.Add((p, $"reserved by {reservedBy[held]}")); continue; }
+                // what stands there: everything, with its place
+                blockers.Clear();
+                if (p.What == PieceWhat.Building) blockers.AddRange(sim.PlacementBlockers(k, p.At));
+                else
+                {
+                    w.LineBlockers(p.At, p.To, false, 0, 0, blockers);
+                    foreach (int c in cells) if (w.BeltOn(c) >= 0 && !blockers.Any(b => b.Kind == "belt")) blockers.Add(new Blocker { Kind = "belt", Id = w.BeltPieces.items[w.BeltOn(c)].Id, At = grid.CellCentre(c) });
+                }
+                blockers.RemoveAll(b => b.Kind == "far");   // the hero walks to it
+                var trees = blockers.Where(b => b.Kind == "tree" && MayFell(b.At)).ToList();
+                foreach (var b in trees) if (!t.Trees.Contains(b.Id)) t.Trees.Add(b.Id);
+                blockers.RemoveAll(b => trees.Any(x => x.Id == b.Id));
+                if (blockers.Count > 0) { t.Refused.Add((p, string.Join(" and ", blockers))); continue; }
+                if (p.What == PieceWhat.Keep) continue;
+                // the rules' own answer on clear ground; behind a tree that will be felled it can only be asked once it is down (LayNext asks it again)
+                if (trees.Count == 0)
+                {
+                    var chk = sim.Check(OrderOf(p));
+                    if (!chk.Ok && chk.Reason != Reasons.WalkToBuild && !(chk.Reason ?? "").StartsWith("not_enough")) { t.Refused.Add((p, chk.Reason ?? "refused")); continue; }
+                }
+                var cost = p.What == PieceWhat.Building ? T.Buildings[k].Cost : T.Belt.CostPerTile; int times = p.What == PieceWhat.Belt ? cells.Count : 1;
+                for (int i = 0; i < cost.Items.Length; i++) t.Price[cost.Items[i]] = t.Price.GetValueOrDefault(cost.Items[i]) + cost.Counts[i] * times;
+                if (p.What == PieceWhat.Belt) t.BeltTiles += cells.Count;
+            }
+            return t;
+        }
+        /// <summary>The order that lays a piece: a straight PlaceBelt (a single tile by PlaceBeltPiece has no way of its own, so a leg is two tiles or more), or PlaceBuilding.</summary>
+        static Command OrderOf(LayoutPiece p) => p.What == PieceWhat.Building ? (Command)new PlaceBuilding(p.Kind, p.At, p.Rotation) : new PlaceBelt(new List<Vec2> { p.At, p.To });
+
+        /// <summary>
+        /// What the belt leg hands its goods to when it is laid, read from the ground: the building or belt on the tile after its last one, along
+        /// its way (building id, 0 for none). A leg ends on the tile BESIDE its taker; the try checks the ground it lies on, not that it has one.
+        /// </summary>
+        public int TakerAfter(LayoutPiece leg)
+        {
+            var w = sim.World; var d = leg.To - leg.At; float len = Vec2.Dist(leg.At, leg.To);
+            if (leg.What != PieceWhat.Belt || len < 0.5f) return 0;
+            var q = leg.To + d * (1 / len);
+            if (!w.Grid.InMap(q)) return 0;
+            int c = w.Grid.CellOf(q), b = w.BuildingOn(c);
+            return b >= 0 ? w.Buildings.items[b].Id : w.BeltOn(c) >= 0 ? w.BeltPieces.items[w.BeltOn(c)].Id : 0;
+        }
+
+        /// <summary>The best try over these heads, every turn and mirror, by this score (the caller's); null when none is Ok.</summary>
+        public LayoutTry? BestTry(IReadOnlyList<LayoutPiece> layout, IEnumerable<Vec2> heads, Func<LayoutTry, float> score, string owner = "")
+        {
+            LayoutTry? best = null; float top = float.MinValue;
+            foreach (var h in heads)
+                for (int turn = 0; turn < 8; turn++)
+                {
+                    var t = TryLayout(layout, h, turn & 3, turn >= 4, owner);
+                    if (!t.Ok) continue;
+                    float s = score(t);
+                    if (s > top) { best = t; top = s; }
+                }
+            return best;
+        }
+
+        /// <summary>The ground each owner holds (tile to owner), so no other layout lies on it.</summary>
+        readonly Dictionary<int, string> reservedBy = new Dictionary<int, string>();
+        public void Reserve(string owner, LayoutTry t) { foreach (int c in t.Cells) reservedBy[c] = owner; }
+        public void Release(string owner) { foreach (int c in reservedBy.Where(x => x.Value == owner).Select(x => x.Key).ToList()) reservedBy.Remove(c); }
+        /// <summary>A building of this size here would stand on ground another owner reserved.</summary>
+        public bool Reserved(Vec2 at, float size, string owner = "")
+        {
+            var grid = sim.World.Grid;
+            for (float x = -size / 2 + 0.5f; x < size / 2; x++) for (float y = -size / 2 + 0.5f; y < size / 2; y++) { var q = at + new Vec2(x, y); if (grid.InMap(q) && reservedBy.TryGetValue(grid.CellOf(q), out var o) && o != owner) return true; }
+            return false;
+        }
+
+        /// <summary>Lays the next piece, one a call, in order. Waiting: the pile does not pay it yet or a tree is coming down (why says which). Refused: the ground changed since the try.</summary>
+        public LayoutStep LayNext(LayoutTry t, string concept, out string why)
+        {
+            why = "";
+            while (t.Next < t.Pieces.Count && t.Pieces[t.Next].What == PieceWhat.Keep) t.Next++;
+            if (t.Next >= t.Pieces.Count) return LayoutStep.Done;
+            var p = t.Pieces[t.Next];
+            var blockers = new List<Blocker>();
+            if (p.What == PieceWhat.Building) blockers.AddRange(sim.PlacementBlockers(T.FindBuilding(p.Kind), p.At)); else sim.World.LineBlockers(p.At, p.To, false, 0, 0, blockers);
+            var cost = p.What == PieceWhat.Building ? T.Buildings[T.FindBuilding(p.Kind)].Cost : T.Belt.CostPerTile;
+            // nothing is felled for a piece the pile does not pay
+            if (p.What == PieceWhat.Building && sim.World.MissingReason(cost) is string lacks) { why = lacks; return LayoutStep.Waiting; }
+            foreach (var tree in blockers.Where(b => b.Kind == "tree" && t.Trees.Contains(b.Id)))
+            {
+                if (!MayFell(tree.At)) { why = $"a camp needs the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) now"; return LayoutStep.Refused; }
+                var cut = sim.Apply(new Remove(tree.Id));
+                if (cut.Ok) Log.Add($"[belts] day {St.Clock.Day} t={St.Clock.Tick / 20}s takes down the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) for the {p}");
+                else if (cut.Reason != Reasons.AlreadyComingDown) { why = $"the tree at ({tree.At.x:0.#},{tree.At.y:0.#}): {cut.Reason}"; return LayoutStep.Waiting; }
+                why = $"the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) is coming down"; return LayoutStep.Waiting;
+            }
+            var r = sim.Apply(OrderOf(p));
+            if (!r.Ok)
+            {
+                why = $"{p}: {r.Reason}";
+                return (r.Reason ?? "").StartsWith("not_enough") || r.Reason == Reasons.WalkToBuild ? LayoutStep.Waiting : LayoutStep.Refused;
+            }
+            t.Next++;
+            if (p.What == PieceWhat.Building)
+            {
+                string key = concept + "#" + extras.Count;
+                extras.Add((key, p.Kind, p.At));
+                if (r.Reason != Reasons.WalkToBuild && r.Id != 0) ids[key] = r.Id;
+                builtByConcept++;
+            }
+            Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lays {p}, piece {t.Next} of {t.Pieces.Count}");
+            return LayoutStep.Laid;
+        }
+
+        /// <summary>A tree may come down when every camp that reaches it keeps its 4 own trees without it (the fight session's rule).</summary>
+        public bool MayFell(Vec2 tree)
+        {
+            int k = T.FindBuilding("lumber_camp");
+            if (k < 0) return true;
+            float radius = T.Buildings[k].WorkRadius; var camps = CampsKnown();
+            var near = camps.Where(c => Vec2.Dist(c, tree) <= radius).ToList();
+            if (near.Count == 0) return true;
+            var without = SenseRules.Trees(sim, true).Where(p => Vec2.Dist(p, tree) > 0.1f).ToList();
+            return near.All(c => SenseRules.GroveShare(c, without, camps.Where(o => Vec2.Dist(o, c) > 0.5f).ToList(), radius) >= SenseRules.TreesPerCamp - 0.01f);
+        }
+
+        /// <summary>
+        /// A belt's corners from one tile to another over free tiles, the shortest way, at most so many tiles; null when there is none. Its first
+        /// two tiles run straight away from "from" (a branch that turns on its first tile is not fed by its junction); "from" itself is not laid.
+        /// </summary>
+        public List<Vec2>? BeltWay(Vec2 from, Vec2 to, HashSet<int>? avoid = null, int maxTiles = 40, string owner = "")
+        {
+            var w = sim.World; var grid = w.Grid; int a = grid.CellOf(from), z = grid.CellOf(to); var blockers = new List<Blocker>();
+            bool Free(int c)
+            {
+                if (c < 0 || !w.TileEmpty(c) || (avoid != null && avoid.Contains(c)) || (reservedBy.TryGetValue(c, out var o) && o != owner)) return false;
+                blockers.Clear(); w.LineBlockers(grid.CellCentre(c), grid.CellCentre(c), false, 0, 0, blockers); return blockers.Count == 0;
+            }
+            bool Step(int c, int n) => Free(n) && !grid.CliffBetween(c, n) && grid.WallBetween(c, n) == 0;
+            var back = new Dictionary<int, int> { [a] = -1 }; var depth = new Dictionary<int, int> { [a] = 0 }; var queue = new Queue<int>();
+            for (int side = 0; side < 4; side++)
+            {
+                int one = w.Neighbour(a, side); if (one < 0 || !Step(a, one)) continue;
+                int two = w.Neighbour(one, side); if (two < 0 || !Step(one, two) || back.ContainsKey(two)) continue;
+                back[one] = a; depth[one] = 1; back[two] = one; depth[two] = 2; queue.Enqueue(two);
+            }
+            while (queue.Count > 0 && !back.ContainsKey(z))
+            {
+                int c = queue.Dequeue();
+                if (depth[c] >= maxTiles) continue;
+                for (int side = 0; side < 4; side++)
+                {
+                    int n = w.Neighbour(c, side);
+                    if (n < 0 || back.ContainsKey(n) || w.TouchesJunction(n) || !Step(c, n)) continue;
+                    back[n] = c; depth[n] = depth[c] + 1; queue.Enqueue(n);
+                }
+            }
+            if (!back.ContainsKey(z) || z == a) return null;
+            var tiles = new List<Vec2>(); for (int c = z; c != a; c = back[c]) tiles.Add(grid.CellCentre(c));
+            tiles.Reverse();
+            var corners = new List<Vec2>();
+            for (int i = 0; i < tiles.Count; i++)
+                if (i == 0 || i == tiles.Count - 1 || Vec2.Dist(tiles[i] - tiles[i - 1], tiles[i + 1] - tiles[i]) > 0.1f) corners.Add(tiles[i]);
+            return corners;
+        }
+    }
+}

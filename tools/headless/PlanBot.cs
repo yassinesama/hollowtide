@@ -483,7 +483,7 @@ namespace Hollowtide.Headless
         readonly List<Vec2> pendingGates = new List<Vec2>();
 
         /// <summary>By day: ruins of the plan rebuilt, gates made on their standing lines, broken wall lines laid again over the gaps.</summary>
-        static readonly Dictionary<string, string> FocusOf = new Dictionary<string, string> { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp" };
+        static readonly Dictionary<string, string> FocusOf = new Dictionary<string, string> { ["arrow_tower"] = "ranged", ["volley_tower"] = "lowest_hp", ["ballista_mast"] = "strongest" };
         readonly Dictionary<int, string> focusRule = new Dictionary<int, string>();
 
         /// <summary>The kinds the coming night sends (the game's own preview, as the player reads it by day).</summary>
@@ -1007,11 +1007,13 @@ namespace Hollowtide.Headless
         void Aim()
         {
             if (!Knows("aim")) return;
-            foreach (var id in ids.Values)
+            // every tower standing, the map's own too; his picks (24 Nov): the ballista the strongest, the arrow tower the archers, the volley tower the weakest
+            for (int fs = 0; fs < St.Buildings.High; fs++)
             {
-                if (!St.Buildings.TryResolve(id, out int fs)) continue;
+                if (!St.Buildings.IsAlive(fs) || St.Buildings.Items[fs].Wrecked || !St.IsTower(St.Buildings.Items[fs])) continue;
+                int id = St.Buildings.Items[fs].Id;
                 string k = T.Buildings[St.Buildings.Items[fs].Kind].Name;
-                string? rule = k == "ballista_mast" && plan.Rules != null ? "strongest" : k == "ballista_mast" || k == "catapult" ? (Knows("counter") ? CounterFocus(k, id) : "boss") : FocusOf.GetValueOrDefault(k);
+                string? rule = k == "catapult" ? (Knows("counter") ? CounterFocus(k, id) : "boss") : FocusOf.GetValueOrDefault(k);
                 if (rule == null || (focusRule.TryGetValue(id, out var had) && had == rule)) continue;
                 if (sim.Apply(new SetFocus(new List<int> { id }, rule)).Ok) { focusRule[id] = rule; Did("aim", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {k.Replace('_', ' ')} at ({St.Buildings.Items[fs].Pos.x:0},{St.Buildings.Items[fs].Pos.y:0}) shoots {rule} first"); }
             }

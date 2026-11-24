@@ -786,6 +786,20 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     cover: " + got);
                 return now.Need > before.Need * 1.3f && now.Gap > before.Gap && Math.Abs(runners.Need - 64) < 1 && alone.Need > 3 * 6 * 80 / PlanBot.NightFloor ? null : got;
             }),
+            // His picks (24 Nov): the ballista shoots the strongest first, the arrow tower the archers, the volley tower the lowest life; the map's own
+            // towers too. Each with a strong one, an archer and a weak one in reach takes its pick.
+            ("aim every-tower-takes-his-pick", set =>
+            {
+                var scene = FullLine(0); scene.Buildings.Add(("volley_tower", new Vec2(1, -9), 0)); scene.Buildings.Add(("ballista_mast", new Vec2(1, -12), 0)); scene.Walls.Clear();
+                var sim = scene.Make(set); var T = sim.Content.Tables; int wood = T.Items.Find("wood");
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, _) => 0 });
+                for (int t = 0; t < 10 * 20; t++) { bot.Step(); sim.Tick(); }
+                var got = new Dictionary<string, HashSet<string>>(); string want(string k) => k == "ballista_mast" ? "strongest" : k == "arrow_tower" ? "ranged" : "lowest_hp";
+                var said = bot.Log.Where(l => l.StartsWith("[aim]")).ToList();
+                Console.WriteLine("     " + string.Join(" | ", said));
+                var wrong = new[] { "arrow_tower", "volley_tower", "ballista_mast" }.Where(k => !said.Any(l => l.Contains(k.Replace('_', ' ') + " at") && l.Contains("shoots " + want(k) + " first"))).ToList();
+                return wrong.Count == 0 && said.Count(l => l.Contains("arrow tower at")) == 2 ? null : "without his pick: " + string.Join(", ", wrong) + "; " + string.Join(" | ", said);
+            }),
         };
     }
 }

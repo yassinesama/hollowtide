@@ -116,7 +116,7 @@ namespace Hollowtide.Headless
 
         /// <summary>
         /// His "no hero behaviour is automatic": the hero's night moves are needs the brain ranks each second; the scripts only carry them out.
-        /// Masked when they cannot act: guard with nothing past the walls, sword and bow when already in hand, carry with nothing carried.
+        /// Masked when they cannot act: guard with nothing past the walls, carry with nothing carried.
         /// </summary>
         public static readonly (string Name, string What)[] HeroNeedList =
         {
@@ -143,8 +143,7 @@ namespace Hollowtide.Headless
                 "hero:guard" => past,
                 "hero:wall" => WallSpot() != null,
                 "hero:forward" => ForwardSpot() is Vec2 fp && MonstersNear(fp, sim.Content.Hero.BowRange + 6) > 0,
-                "hero:sword" => h.Weapon != Weapon.Sword,
-                "hero:bow" => h.Weapon != Weapon.Bow,
+                "hero:sword" or "hero:bow" => true,   // both are scored, the one in hand too, or the other would be taken each second
                 "hero:carry" => h.StackCount > 0,
                 "hero:heal" => CanHeal(),
                 "hero:behind" => BehindSpot() != null,
@@ -155,7 +154,7 @@ namespace Hollowtide.Headless
             var move = new[] { "hero:stand", "hero:guard", "hero:back", "hero:carry", "hero:wall", "hero:forward", "hero:heal", "hero:behind" }.Where(Available).Select(n => (n, sc: plan.Scorer!(this, n))).Where(x => x.sc > 0).OrderByDescending(x => x.sc).FirstOrDefault();
             // behind is the bow's: a blade there draws the blow and turns it
             if (move.n == "hero:behind") wpn = h.Weapon == Weapon.Bow ? default : ("hero:bow", 1);
-            if (wpn.n != null && sim.Apply(new HeroToggleWeapon()).Ok) Did(wpn.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero takes the {(wpn.n == "hero:sword" ? "sword" : "bow")}");
+            if (wpn.n != null && (wpn.n == "hero:sword") != (h.Weapon == Weapon.Sword) && sim.Apply(new HeroToggleWeapon()).Ok) Did(wpn.n, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the hero takes the {(wpn.n == "hero:sword" ? "sword" : "bow")}");
             if (move.n == null) return;
             if (move.n == "hero:heal") { HealMove(); return; }
             if (move.n == "hero:behind") { BehindMove(); return; }

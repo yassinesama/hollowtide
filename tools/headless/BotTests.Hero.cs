@@ -193,6 +193,19 @@ namespace Hollowtide.Headless
                 for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }
                 return asked > 0 ? null : "a shielded one near, never asked";
             }),
+            // Night 6 of seed 1 (24 Nov): the sword scored above the bow on all 65 seconds, yet all his damage was the bow's: the weapon in hand was
+            // masked, so the other one was taken each second. The higher score stays in his hand.
+            ("hero weapon-stays-with-the-higher-score", set =>
+            {
+                foreach (var want in new[] { Weapon.Sword, Weapon.Bow })
+                {
+                    var sim = NightScene(set); int swaps = 0, held = 0, n = 0; var last = sim.State.Hero.Weapon;
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Scorer = (_, c) => c == "hero:sword" ? (want == Weapon.Sword ? 2 : 1) : c == "hero:bow" ? (want == Weapon.Bow ? 2 : 1) : 0 });
+                    for (int t = 0; t < 10 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); n++; if (sim.State.Hero.Weapon != last) { swaps++; last = sim.State.Hero.Weapon; } if (sim.State.Hero.Weapon == want) held++; }
+                    if (swaps > 1 || held < 0.85f * n) return $"{want} scored higher: {swaps} swaps in 10 s, in hand {held * 100 / n} percent of the time";
+                }
+                return null;
+            }),
         };
     }
 }

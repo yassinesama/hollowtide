@@ -1,0 +1,35 @@
+wall pieces, measured: 3760 nights of 480 games (5 brains, both settings; 480 nights lost, 3280 held, 480 of them with the next night lost)
+  Blank 12 fewer inputs, 10 rounds, try 1: 96 games, 742 nights
+  Blank 12, 10 rounds, try 1: 96 games, 748 nights
+  Blank 24-12, 10 rounds, try 1: 96 games, 759 nights
+  Blank none, 10 rounds, try 1: 96 games, 650 nights
+  Iterative 12, 91 rounds: 96 games, 861 nights
+1. pieces are lost on 2584 of 3760 nights (69%); on 1480 of those (57%) no monster came through and the fire took nothing; of the nights with pieces lost 18% are lost, of the nights with none 2%
+2. nights LOST, by:
+   pieces lost: this night: none: 2% of 1176; 1 to 3: 1% of 1506; 4 to 9: 22% of 432; 10 or more: 54% of 646
+                the next night (after a night held): none: 1% of 1149; 1 to 3: 13% of 1498; 4 to 9: 32% of 336; 10 or more: 58% of 297
+   price of the pieces lost, in wood: this night: nothing: 3% of 1186; up to 50 wood: 1% of 1366; 50 to 200: 14% of 429; more: 49% of 779
+                                      the next night (after a night held): nothing: 1% of 1156; up to 50 wood: 12% of 1358; 50 to 200: 30% of 367; more: 51% of 399
+   seconds a way in stood open: this night: never: 1% of 2947; up to 30 s: 74% of 300; longer: 47% of 513
+                                the next night (after a night held): never: 10% of 2931; up to 30 s: 46% of 79; longer: 52% of 270
+   seconds the monsters' own road met no wall: this night: never: 1% of 2917; up to 30 s: 70% of 288; longer: 47% of 555
+                                               the next night (after a night held): never: 10% of 2901; up to 30 s: 46% of 85; longer: 54% of 294
+   monsters let in over fallen pieces: this night: none: 0% of 2639; 1 to 9: 2% of 113; 10 to 49: 36% of 379; 50 or more: 54% of 629
+                                       the next night (after a night held): none: 6% of 2634; 1 to 9: 41% of 111; 10 to 49: 41% of 244; 50 or more: 57% of 291
+3. fit: this night is lost: 3760 nights, 480 lost; weights for one standard step of each number (plus = more of it goes with losing), with the noise over games:
+   pieces lost: -0.62 (noise 0.28: clear); left out, the fit gets 2.4 worse
+   price of the pieces lost, in wood: +0.18 (noise 0.35: inside the noise); left out, the fit gets 0.1 worse : ADDS NOTHING once the others are in
+   seconds a way in stood open: +1.77 (noise 0.21: clear); left out, the fit gets 28.4 worse
+   seconds the monsters' own road met no wall: -1.25 (noise 0.21: clear); left out, the fit gets 10.0 worse
+   monsters let in over fallen pieces: +1.67 (noise 0.15: clear); left out, the fit gets 48.3 worse
+   the night's own number: +3.09 (noise 0.19)
+3. fit: the next night is lost (after a night held): 3280 nights, 480 lost; weights for one standard step of each number (plus = more of it goes with losing), with the noise over games:
+   pieces lost: +0.02 (noise 0.21: inside the noise); left out, the fit gets 0.0 worse : ADDS NOTHING once the others are in
+   price of the pieces lost, in wood: +0.36 (noise 0.25: inside the noise); left out, the fit gets 1.2 worse : ADDS NOTHING once the others are in
+   seconds a way in stood open: +0.09 (noise 0.09: inside the noise); left out, the fit gets 0.2 worse : ADDS NOTHING once the others are in
+   seconds the monsters' own road met no wall: +0.09 (noise 0.10: inside the noise); left out, the fit gets 0.2 worse : ADDS NOTHING once the others are in
+   monsters let in over fallen pieces: -0.08 (noise 0.07: inside the noise); left out, the fit gets 0.3 worse : ADDS NOTHING once the others are in
+   the night's own number: +2.77 (noise 0.11)
+4. today's term (60 a piece, at most 3 pieces a night = 180): it takes its full 180 on 1189 nights; on 109 of them (9%) nothing came through, the fire took nothing and neither that night nor the next was lost
+   it takes 60 or 120 on 1395 nights; on 50 of them (4%) monsters did come through
+   beyond 3 pieces it sees nothing: 1078 nights lost more than 3 pieces (up to 87); among them the night is lost in 41%, against 3% at exactly 3

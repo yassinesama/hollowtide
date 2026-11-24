@@ -339,8 +339,30 @@ namespace Hollowtide.World
             ui.StartReplay("rec:" + id, () => started = true);
             for (float t = 0f; t < 60f && !(started && ui.ReplayOn); t += Time.unscaledDeltaTime) yield return null;
             if (!ui.ReplayOn) { Debug.LogWarning("play: record " + id + " did not start"); yield break; }
-            ui.ReplayControl(new UiReplayCommand { play = true, speed = 1 });
-            Debug.Log("play: record " + id + " playing at 1x");
+            // &speed=<1|2|3|5|10>: the speed button pressed at the start (24 Nov, the replay pace check).
+            int sp = Array.IndexOf(TestRun.Args, "-speed"), chosen = 1;
+            if (sp >= 0 && sp + 1 < TestRun.Args.Length) int.TryParse(TestRun.Args[sp + 1], out chosen);
+            ui.ReplayControl(new UiReplayCommand { play = true, speed = Mathf.Max(1, chosen) });
+            Debug.Log("play: record " + id + " playing at " + ui.Replay.speed + "x");
+            // Every 5 s where it is and how fast it really goes; at its end (the last tick, or no tick for 5 s) its tick and hash.
+            int end = ui.Replay.ticks, lastTick = -1; float lastMove = Time.realtimeSinceStartup, nextLine = Time.realtimeSinceStartup + 5f;
+            while (ui.ReplayOn)
+            {
+                var c = runner.Cur;
+                int tick = c != null ? c.Tick : 0;
+                if (tick != lastTick) { lastTick = tick; lastMove = Time.realtimeSinceStartup; }
+                if (Time.realtimeSinceStartup >= nextLine)
+                {
+                    nextLine += 5f;
+                    Debug.Log($"play: tick {tick}, speed {ui.Replay.speed}, {runner.RealTicksPerSecond:0} ticks a second (real)");
+                }
+                if (tick >= end || Time.realtimeSinceStartup - lastMove > 5f) break;
+                yield return null;
+            }
+            string hash = null; bool told = false;
+            runner.Ask(() => runner.Sim is RealSim real ? real.StateHash() : "not a record", h => { hash = h as string; told = true; });
+            for (float t = 0f; t < 10f && !told; t += Time.unscaledDeltaTime) yield return null;
+            Debug.Log($"play: ended at tick {(runner.Cur != null ? runner.Cur.Tick : -1)}, hash {hash}");
         }
 
         void LateUpdate()

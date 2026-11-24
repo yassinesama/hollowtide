@@ -205,6 +205,24 @@ namespace Hollowtide.Bridge
         public void PacedClockTo(double seconds) => Interlocked.Exchange(ref pacedMicros, (long)(seconds * 1e6));
         public void EndPacedClock() => Interlocked.Exchange(ref pacedMicros, -1);
         bool Paced => Interlocked.Read(ref pacedMicros) >= 0;
+        // A replay's pace (24 Nov): no ticks-a-frame cap while it plays (the bridge sets it), a stepping budget a frame instead, and the
+        // speed it really reaches, ticks a second over the last second (RealTicksPerSecond / 20 is the real "x").
+        public bool UncappedPace;
+        public float PaceBudgetMs = 25f;
+        public float RealTicksPerSecond { get; private set; }
+        int paceTicksFrom = -1, paceLines; double paceFrom;
+        void MeasurePace()
+        {
+            double now = clock.Elapsed.TotalSeconds;
+            if (paceTicksFrom < 0 || ticksDone < paceTicksFrom) { paceTicksFrom = ticksDone; paceFrom = now; return; }
+            if (now - paceFrom < 1.0) return;
+            RealTicksPerSecond = (float)((ticksDone - paceTicksFrom) / (now - paceFrom));
+            paceTicksFrom = ticksDone; paceFrom = now;
+            // While a replay plays: one line every 5 s, the speed asked and the speed reached (the phone check reads it).
+            if (UncappedPace && speed > 0 && ++paceLines % 5 == 0)
+                Debug.Log($"replay pace: {speed:0}x asked, {RealTicksPerSecond / 20f:0.0}x real ({RealTicksPerSecond:0} ticks a second), {(IsThreaded ? "own thread" : "budget " + PaceBudgetMs + " ms a frame")}, {1f / Mathf.Max(0.001f, Time.smoothDeltaTime):0} frames a second");
+        }
+
         double Now { get { long p = Interlocked.Read(ref pacedMicros); return p >= 0 ? p / 1e6 : clock.Elapsed.TotalSeconds; } }
 
         // The fastest pace: 3 in a game, 10 while the replay viewer plays (13 Nov).
@@ -464,10 +482,23 @@ namespace Hollowtide.Bridge
             {
                 accumulator += Time.unscaledDeltaTime * speed;
                 int steps = 0;
-                while (!stopped && accumulator >= 0.05 && steps < Caps.TicksPerFrame) { StepOnce(); accumulator -= 0.05; steps++; }
+                if (UncappedPace)
+                {
+                    // A replay (24 Nov, his phone: "When I put x3 or more I can't see it going faster"): the web's 2 ticks a frame held
+                    // every speed under 3x. Here as many ticks as the speed asks, within PaceBudgetMs of stepping a frame; time the frame
+                    // could not use is let go (no debt, so a slow frame never starts a spiral), and every tick still runs in order.
+                    long t0 = clock.ElapsedTicks, budget = (long)(PaceBudgetMs * Stopwatch.Frequency / 1000f);
+                    while (!stopped && accumulator >= 0.05 && clock.ElapsedTicks - t0 < budget) { StepOnce(); accumulator -= 0.05; steps++; }
+                    if (accumulator > 0.05) { DroppedTicks += (float)((accumulator - 0.05) / 0.05); accumulator = 0.05; }
+                }
+                else
+                {
+                    while (!stopped && accumulator >= 0.05 && steps < Caps.TicksPerFrame) { StepOnce(); accumulator -= 0.05; steps++; }
+                    if (steps == Caps.TicksPerFrame && accumulator > 0.05) { DroppedTicks += (float)((accumulator - 0.05) / 0.05); accumulator = 0.05; }
+                }
                 BehindTicks = (float)Math.Max(0.0, accumulator / 0.05 - 1.0);
-                if (steps == Caps.TicksPerFrame && accumulator > 0.05) { DroppedTicks += (float)((accumulator - 0.05) / 0.05); accumulator = 0.05; }
             }
+            MeasurePace();
 
             // Take the newest pair for this frame, and the events since last frame.
             lock (gate)

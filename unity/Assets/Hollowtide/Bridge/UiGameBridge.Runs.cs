@@ -391,7 +391,7 @@ namespace Hollowtide.Bridge
             {
                 WatchKills(new Dictionary<string, int>());
                 runner.SetSpeed(0); replayPlaying = false; replaySpeed = 1;
-                replayOn = true; replaySeeking = false; MenuUp = false;
+                replayOn = true; replaySeeking = false; MenuUp = false; runner.UncappedPace = true;
                 SetCameraFollow?.Invoke(true);
                 Debug.Log($"replay: {meta.id} on {meta.map}, seed {meta.seed}, {file.CommandCount} commands, {replayKeys.Count} keyframes");
                 done?.Invoke();
@@ -428,7 +428,7 @@ namespace Hollowtide.Bridge
                 if (runner.Sim is FilmSource film) replayMeta.ticks = film.LastTick;
                 lock (killsLock) killsNow.Clear();
                 runner.SetSpeed(0); replayPlaying = false; replaySpeed = 1;
-                replayOn = true; filmOn = true; replaySeeking = false; MenuUp = false;
+                replayOn = true; filmOn = true; replaySeeking = false; MenuUp = false; runner.UncappedPace = true;
                 SetCameraFollow?.Invoke(true);
                 Debug.Log($"film: {f.id} on {f.map}, ticks {replayMeta.ticks}");
                 done?.Invoke();
@@ -527,7 +527,7 @@ namespace Hollowtide.Bridge
         // Back to the start menu's replay list: the replay run stays paused behind the menu as its stand-in, never saved.
         public void LeaveReplay(Action done)
         {
-            replayOn = false; replaySeeking = false; replayPlaying = false; filmOn = false;
+            replayOn = false; replaySeeking = false; replayPlaying = false; filmOn = false; runner.UncappedPace = false;
             runner.SetSpeed(0);
             runner.MaxSpeed = 3;
             RunLog.Enabled = true;

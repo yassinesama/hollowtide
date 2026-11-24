@@ -69,6 +69,24 @@
     "aim:{2}:"
    ],
    "hidden": false
+  },
+  {
+   "choicesStartingWith": "hero:strike",
+   "what": "the hero strikes with the sword a monster on foot in the bow's reach whose blow leaves him life enough (the hero session's need, 37423354): it reads only his life, what is near him and the fire, what sword and bow would deal, and the time to night",
+   "inputsStartingWith": [
+    "always",
+    "to night",
+    "hero:hp-missing",
+    "hero:nearest-to-fire",
+    "hero:to-nearest",
+    "hero:in-sword",
+    "hero:in-bow",
+    "hero:dps:sword",
+    "hero:dps:bow",
+    "hero:past-wall",
+    "hero:big:lets"
+   ],
+   "hidden": false
   }
  ],
  "reserved": [

@@ -7,8 +7,11 @@ reports (1,048 games a minute on 10 threads; 2 fed arrow towers kill 19 of 88 ru
 of 500), shift-audit's quick lane (build 18 s, test game 6 s, fault tests 16 s).
 """
 import html
+import re
 
 from lesson_findsmash import (AMBER, BLUE, CARD, DIM, GREEN, LINE, PURPLE, RED, TEAL, TXT, WHITE, S, ar, cross, dot, ln, r, t, tip)
+
+import lesson_search
 
 E = html.escape
 
@@ -386,7 +389,7 @@ STEPS = [
      "Moving a pipeline one table at a time: prove the small case, then widen.",
      "In machine learning this is called curriculum learning."),
     ("How a training run is organised", g_run, d_run,
-     "There is no fixed number of rounds. Training runs in chunks of 4 minutes, about 16 rounds each, and never stops by itself. A round is 48 versions playing 3 new games each, 144 games. After every chunk the best version is tested on 4 games it never trained on. The weights are saved after each round and the next chunk carries on from them. It starts from fresh weights only when the list of choices changes, because old weights mean nothing for new choices. It ends when the goal is reached.",
+     "There is no fixed number of rounds. Training runs in chunks and never stops by itself. A round is 48 versions playing the same new games. After every chunk the best version is tested on 4 games it never trained on. The weights are saved after each round and the next chunk carries on from them. It starts from fresh weights only when the list of choices changes, because old weights mean nothing for new choices. It ends when the goal is reached.",
      "A long job that works in batches, saves a checkpoint after each, and is checked on rows it never used.",
      "The 4 test games are the held back set: a good test is then not memory. The spread of tries is never allowed to shrink under a third of its start, so it keeps exploring. Chunks are short so builds and tests get their turn between them."),
     ("One brain, several jobs", g_heads, d_heads,
@@ -407,16 +410,20 @@ STEPS = [
      "Words: multi agent reinforcement learning when there are several learners; fine tuning when a trained brain is trained further; freezing when part of it is held still. For our small case one brain is simpler and enough."),
 ]
 
-CSS = ""
+CSS = lesson_search.CSS
 
 
 def lesson():
     p = ['<h2 id="bot-learning">How we teach a bot to play the game</h2>',
-         '<p class="lead">Lessons from 23 Nov. A bot learns to hold the nights, and we use it to balance the game. Seventeen ideas, each with its data engineering twin. Tap a title for the detail.</p>',
+         '<p class="lead">Lessons from 23 Nov. A bot learns to hold the nights, and we use it to balance the game. Eighteen ideas, each with its data engineering twin. Tap a title for the detail.</p>',
          '<p class="lead">See the real brain, every input and every choice: <a href="bot-training.html#brain">the brain it trains</a>.</p>',
          '<div class="ls">']
-    for i, (title, game, data, gtext, dtext, more) in enumerate(STEPS, 1):
-        p.append(f'<div class="par">{tip(f"<span class=q><span class=num>{i}</span>{E(title)}</span>", E(more))}<div class="two">'
+    for k, (title, game, data, gtext, dtext, more) in enumerate(STEPS):
+        if k == 1:
+            p.append(lesson_search.item(2))      # right after the first idea
+        i = k + 1 + (k > 0)
+        slug = "bot-" + re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        p.append(f'<div class="par" id="{slug}">{tip(f"<span class=q><span class=num>{i}</span>{E(title)}</span>", E(more))}<div class="two">'
                  f'<div class="half"><b class="ht game">Game</b>{game()}<p class="tx">{E(gtext)}</p></div>'
                  f'<div class="half"><b class="ht data">Data</b>{data()}<p class="tx">{E(dtext)}</p></div></div></div>')
     p.append('</div><div class="oneline">The network decides what, scripts decide how, and the score decides what it becomes: so be careful what you pay for.</div>')

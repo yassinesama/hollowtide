@@ -118,7 +118,7 @@ namespace Hollowtide.Headless
                 "need:planks" => PlanksRoom(),
                 "need:repair" => CountBuildings(b => !b.Wrecked && b.Hp < SenseRules.RepairBelow * b.MaxHp && T.Buildings[b.Kind].Role != BuildingRole.Sink),
                 "need:rebuild" => CountBuildings(b => b.Wrecked) + WallRuinsPayable().Count,
-                "need:grow" => sim.Check(new GrowHearthfire()).Ok ? 1 : 0,
+                "need:grow" => GrowRoom(),
                 "need:upgrade" => UpgradeRoom(),
                 _ => 1,
             };

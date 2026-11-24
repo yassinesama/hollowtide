@@ -145,7 +145,7 @@ namespace Hollowtide.Headless
             float dry = MillCheck();
             facts.Add(("built:red", "", redNow));
             facts.Add(("mill:dry", "", dry));
-            facts.Add(("need:planks", "", MillThere() && dry < 30 ? 1f : 0f));   // 1 once a sawmill stands or is ordered and gets wood
+            facts.Add(("need:planks", "", MillThere() && dry < 30 ? (NoSecondMill() == null ? 0.5f : 1f) : 0f));   // 1 once a sawmill stands or is ordered and gets wood, half while a second is wanted
             if (St.Clock.Phase != Phase.Night && (planTick < 0 || sim.TickCount - planTick >= 10 * SimTime.TicksPerSecond)) { planRows = PlanToday(); planTick = sim.TickCount; }
             if (planRows != null && planRows.Count > 0 && Best(planRows) is EconomyRow best)
             {

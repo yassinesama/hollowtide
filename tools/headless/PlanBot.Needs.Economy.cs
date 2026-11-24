@@ -248,6 +248,32 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>
+        /// need:grow can act now: the rules allow the next level, and its bill does not take what tonight's towers cost: while tonight's gap is
+        /// open and a tower has a place, the pile must pay the bill and that tower too. It says why it waits (test need:grow waits-for-tonights-towers).
+        /// </summary>
+        int GrowRoom()
+        {
+            if (!sim.Check(new GrowHearthfire()).Ok) return 0;
+            // tonight's gap is not known before the monsters' roads are
+            if (!SenseRules.RoadsKnown(sim)) return 0;
+            if (SpotsLeft("need:damage") <= 0) return 1;
+            var tonight = CoverNight(0);
+            if (WidestGap(tonight) is not string dk) return 1;
+            var best = ClosersOf(T, tonight, dk, TowerKinds());
+            if (best.Count == 0) return 1;
+            var bill = sim.Content.HearthfireLevels[Math.Max(1, Math.Min(St.Hearthfire.Level, sim.Content.HearthfireLevels.Count)) - 1].ToNext;
+            var cost = T.Buildings[best[0].kind].Cost;
+            foreach (int item in cost.Items.Distinct())
+            {
+                int left = St.PileByItem[item] - bill.Where(x => x.item == item).Sum(x => x.count);
+                if (left >= cost.Count(item)) continue;
+                Blocked("need:grow", $"waits for tonight's towers: the {dk} gap is {tonight.ByKind[dk].gap:0} damage a second, after the fire's level {left} {T.Items[item]} are left, {Words(T.Buildings[best[0].kind].Name)} costs {cost.Count(item)}");
+                return 0;
+            }
+            return 1;
+        }
+
+        /// <summary>
         /// His "we could have a second sawmill to support better the economy": one sawmill stands and gets wood, the fire's next level lacks planks
         /// but no wood, and the pile pays a sawmill above the storage floor. Two at most. Why not, in words (null: yes).
         /// </summary>

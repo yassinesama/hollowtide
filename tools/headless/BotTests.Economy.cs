@@ -456,6 +456,30 @@ namespace Hollowtide.Headless
                 var j2 = new List<int>(); var c2 = new List<int>(); sim.World.OutputNetwork(left[0].id, j2, c2);
                 return c2.Count <= belts ? null : $"its belts went from {belts} to {c2.Count} tiles" + log;
             }),
+            // Design, round 72 and 81: the fire's next level took 500 wood and 300 planks in the middle of a day that still lacked towers. With the bill in
+            // the pile and tonight's gap open, the towers go first, the fire after; with no monsters coming the fire grows at once.
+            ("need:grow waits-for-tonights-towers", set =>
+            {
+                (int tower, int grow, string said) Run(int husks)
+                {
+                    var scene = OpenLine(505); scene.Pile["plank"] = 305; if (husks > 0) scene.Night1.Add(("husk", husks));
+                    var sim = scene.Make(set); sim.Apply(new DebugSetCoreLevel(1));
+                    var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "arrow_tower" }, Scorer = (_, c) => c == "need:grow" ? 2 : c == "need:damage" && husks > 0 ? 1 : 0 });   // the calm day asks no towers: the counter would spend the wood
+                    int tower = -1, grow = -1;
+                    for (int t = 0; t < 120 * SimTime.TicksPerSecond; t++)
+                    {
+                        bot.Step(); sim.Tick();
+                        if (tower < 0 && Standing(sim, "arrow_tower").Any()) tower = t;
+                        if (grow < 0 && bot.Log.Any(l => l.StartsWith("[grow]"))) grow = t;
+                    }
+                    return (tower, grow, string.Join("; ", bot.Log.Where(l => l.StartsWith("[need") || l.StartsWith("[grow]")).Take(4)) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("need:")).TakeLast(4)));
+                }
+                var busy = Run(40); var calm = Run(0);
+                if (calm.grow < 0) return "with no monsters coming the fire never grew: " + calm.said;
+                if (busy.tower < 0) return "no tower in a day with an open gap: " + busy.said;
+                if (busy.grow >= 0 && busy.grow < busy.tower) return $"the fire grew at {busy.grow / 20} s, the first tower at {busy.tower / 20} s: " + busy.said;
+                return busy.said.Contains("need:grow") ? null : "nothing says why the fire waits: " + busy.said;
+            }),
             // His "if a tower or smtg is red for too long. It should be removed": a tower whose only line has gone goes red, is taken down, the log
             // says why; the map's own tower and a fed one stay.
             ("optimise red-tower-taken-down", set =>

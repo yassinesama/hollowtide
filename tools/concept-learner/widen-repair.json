@@ -1,8 +1,8 @@
 {
  "id": "repair-offered-for-walls-2026-11-24",
  "why": "the fight session's fix: need:repair is now offered for hurt wall pieces too (it was offered for hurt buildings only), so the choice means something new. The nudge size of every weight of need:repair goes back to its start, once (design's order, 24 Nov).",
- "commit": "to fill in: the fight session's commit",
- "afterCommit": "to-fill",
+ "commit": "e8acfbd9 (fight, 24 Nov: spots:repair counts hurt wall pieces too)",
+ "afterCommit": "e8acfbd9",
  "choicesStartingWith": [
   "need:repair"
  ]

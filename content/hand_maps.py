@@ -793,7 +793,9 @@ def read_design(path, rift_ids):
                 apart = row.get("secondsApart", ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)])
                 out = {"enemy": e, "count": c, "groups": max(1, min(g, c)), "secondsApart": apart}
                 # 19 Nov (sim rules 52, a wave is a composed attack): a row may come later and may keep under a dome.
-                for k in ("delaySeconds", "follows"):
+                # 23 Nov: and when it sets off (sim rules 96, "leaves" with or after the kind it follows, "breakOffTiles"); these
+                # were dropped here before, so no escort row of the design file reached the game
+                for k in ("delaySeconds", "follows", "leaves", "breakOffTiles"):
                     if k in row:
                         out[k] = row[k]
                 by_rift[r].append(out)

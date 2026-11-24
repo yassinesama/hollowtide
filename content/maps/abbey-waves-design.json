@@ -373,7 +373,9 @@
      "count": 40,
      "groups": 1,
      "secondsApart": 0,
-     "delaySeconds": 60
+     "delaySeconds": 60,
+     "leaves": "after",
+     "follows": "rift_ox"
     },
     {
      "enemy": "bone_archer",

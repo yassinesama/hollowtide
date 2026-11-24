@@ -37,9 +37,10 @@ NIGHTS = {
     # leave this night), no bats; the drakelings are the first flyer after the flyer-free nights
     5: ([row("runner", 30, 0), row("runner", 36, 30), row("runner", 36, 60), row("bone_archer", 7, 40), row("exploder", 7, 45),
          row("bone_drakeling", 3, 50), row("husk", 3, 80)], {}, None),
-    # as night 5: one rift ox, its runners at 30 s go with it ("leaves": "with", as the old night 5's escort; a bare "follows" means
-    # keeping under a dome). No shield husk, bone clogger or bats
-    6: ([row("runner", 32, 0), dict(row("runner", 40, 30), leaves="with", follows="rift_ox"), row("runner", 40, 60),
+    # as night 5: one rift ox, its runners at 30 s go with it and those at 60 s come after it ("leaves" "with" and "after"; a bare
+    # "follows" means keeping under a dome). No shield husk, bone clogger or bats
+    6: ([row("runner", 32, 0), dict(row("runner", 40, 30), leaves="with", follows="rift_ox"),
+         dict(row("runner", 40, 60), leaves="after", follows="rift_ox"),
          row("bone_archer", 8, 40), row("exploder", 8, 45), row("bone_drakeling", 4, 50), row("husk", 4, 80),
          {"enemy": "rift_ox", "count": 1, "hpScale": 1.0}], {}, None),
 }

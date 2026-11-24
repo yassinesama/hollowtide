@@ -196,6 +196,8 @@ namespace Hollowtide.Headless
             public float WallDamageTaken;
             public int BuildingsLost, WallsLost, BeltTilesLost, UnitsLost, HeroDeaths, PeakEnemies;
             public int HeroDeadSeconds, TowerEmptySeconds, BeltStoppedTileSeconds;
+            /// <summary>Goods on a belt that ends at a tower that cannot take them (wanted: none).</summary>
+            public readonly PlanBot.WrongGoods Wrong = new PlanBot.WrongGoods();
             public int WoodSpentRebuilding, ItemsMade, PileAdded, PileSpent, ItemsStolen;
             public int Embers;
             public readonly List<string> Techs = new List<string>();
@@ -306,6 +308,7 @@ namespace Hollowtide.Headless
                  .N("alive_at_first_breach", n.Breaches.Count > 0 ? n.Breaches[0].alive : 0)
                  .F("breach_to_fire_seconds", n.Breaches.Count > 0 && n.FirstFireHitTick >= n.Breaches[0].tick ? (n.FirstFireHitTick - n.Breaches[0].tick) / 20f : -1f)
                  .Arr("breaches", n.Breaches.Select(b => $"{b.tick}:{b.by}:{b.dist:0}m:{b.alive}alive"))
+                 .MapN("wrong_goods_entered", n.Wrong.Entered).MapN("wrong_goods_seconds", n.Wrong.Seconds).S("wrong_goods_first", n.Wrong.First)
                  .N("planks_at_dusk", n.PlanksAtDusk).N("not_connected_at_dusk", n.NotConnectedAtDusk)
                  .N("planks_delivered", n.PlanksDelivered).MapN("idle_producer_seconds", n.IdleProducerSeconds)
                  .N("wall_layers_at_dusk", n.WallLayersAtDusk).F("share_outside_walls_at_dusk", n.ShareOutsideAtDusk);
@@ -587,6 +590,7 @@ namespace Hollowtide.Headless
                         case CoreEvents.ItemLost: cur.ItemsStolen++; break;
                     }
                 }
+                cur.Wrong.Observe(sim);
                 bool heroDead = st.Hero.State == HeroState.Dead;
                 if (heroDead && !heroWasDead) cur.HeroDeaths++;
                 heroWasDead = heroDead;

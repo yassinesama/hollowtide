@@ -52,6 +52,8 @@ while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-sha
     # the table goes to the log, its long breakdown lines to a file of their own (out/shapes-table-<rounds>.txt holds both)
     python3 "$here/table.py" "$target" "$night" $(for s in $shapes; do tag "$s"; done) > "$here/out/shapes-table-$target.txt"
     grep -v "^breakdown:" "$here/out/shapes-table-$target.txt" | while read -r l; do say "$l"; done
+    # the page's one data file, written from the runs' own files and committed at every pass (ALL: every shape of the comparison, also those of an earlier instance)
+    python3 "$here/export.py" "$night" $(for s in ${ALL:-$shapes}; do tag "$s"; done) && python3 "$here/brains.py" index "$night" && ( cd "$root" && until [ ! -f .git/index.lock ]; do sleep 3; done; git add tools/concept-learner/proofs/shapes-all-nights.json tools/concept-learner/proofs/brains.csv tools/concept-learner/proofs/shape-n$night-*.json 2>/dev/null; git commit -q -m "concept learner: the shapes comparison's data after a pass ($target rounds, draw $draw)" -- tools/concept-learner/proofs/shapes-all-nights.json tools/concept-learner/proofs/brains.csv tools/concept-learner/proofs/shape-n$night-*.json > "$here/out/shapes-commit.log" 2>&1 || say "the pass's data was not committed: see out/shapes-commit.log" )
     if [ "$filmed" = no ] && [ "$draw" -eq 0 ] && [ "$target" -eq 10 ] && [ ! -f "$here/out/stop-shapes" ]; then for shape in $active; do film "$shape" 10; done; fi
     filmed=yes
   done
@@ -59,7 +61,8 @@ while [ "$target" -le "$max" ] && [ -n "$active" ] && [ ! -f "$here/out/stop-sha
   if [ "$target" -eq 20 ]; then
     python3 "$here/decide.py" 20 "$night" $(for s in $active; do tag "$s"; done) | while read -r l; do say "$l"; done
     kept="$(python3 "$here/decide.py" 20 "$night" $(for s in $active; do tag "$s"; done) | sed -n 's/^keep: //p')"
-    next=""; for shape in $active; do echo " $kept " | grep -q " $(tag "$shape") " && next="$next $shape" || say "$shape is dropped at 20 rounds"; done; active="$next"
+    # his order of 24 Nov: NO SHAPE IS DROPPED (DROP=yes to drop); what the rule would have dropped is said, everything plays on
+    next=""; for shape in $active; do if echo " $kept " | grep -q " $(tag "$shape") "; then next="$next $shape"; elif [ "${DROP:-no}" = yes ]; then say "$shape is dropped at 20 rounds"; else say "$shape would have been dropped at 20 rounds by the rule; it plays on (no shape is dropped)"; next="$next $shape"; fi; done; active="$next"
   fi
   if [ "$target" -ge 40 ]; then
     next=""

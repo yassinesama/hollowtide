@@ -84,7 +84,7 @@ namespace Hollowtide.Game
             switch (command)
             {
                 case PlaceBuilding c: return DoPlaceBuildingCommand(c, apply);
-                case PlaceBelt c: return DoPlaceBelt(c, apply);
+                case PlaceBelt c: { var r = DoPlaceBelt(c, apply); if (!r.Ok && c.Points != null && c.Points.Count > 0) { r = r.Copy(); r.Blockers = BeltBlockers(c.Points, c.Kind != null); } return r; }   // 23 Nov: all in its way
                 case PlaceBeltPiece c: return DoPlaceBeltPiece(c, apply);
                 case PlaceSplitter c: return DoPlaceSplitterCommand(c, apply);
                 case PlaceWall c: return DoPlaceWall(c, apply);
@@ -170,6 +170,7 @@ namespace Hollowtide.Game
             var placed = r.Copy();                                                  // every field DoPlaceBuilding set (Missing, Pays, Replaced...) kept
             placed.Links = links; placed.Warning = warning; placed.InReach = inReach; placed.Needed = needed;   // the ghost's "7 trees in reach / 4 needed"
             if (!r.Ok && r.Reason == "blocked") placed.RefusedAt = World.BlockedAt;           // what stands in the way
+            if (!r.Ok) placed.Blockers = PlacementBlockers(pk, c.Pos);                         // 23 Nov: and everything else in its way
             if (warning == Reasons.OutputBlocked) placed.RefusedAt = blockedBy;               // what its output faces
             if (!r.Ok && r.Reason.StartsWith("locked_")) placed.LockedItem = World.LockedItem;
             placed.Spliced = r.Replaced > 0;

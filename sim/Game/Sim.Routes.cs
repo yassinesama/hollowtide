@@ -43,6 +43,8 @@ namespace Hollowtide.Game
             /// from its id), no new junction. False: OutputAt is a belt tile where a new junction has a way to the target.
             /// </summary>
             public bool FromJunction;
+            /// <summary>23 Nov: refused, what stands on the straight line between the two buildings (Sim.BeltBlockers' list). Empty otherwise.</summary>
+            public IReadOnlyList<Blocker> Blockers = new Blocker[0];
         }
 
         readonly Dictionary<(int, int), BeltRoute> routeCache = new Dictionary<(int, int), BeltRoute>();
@@ -60,7 +62,7 @@ namespace Hollowtide.Game
             if (!routeCache.TryGetValue((fromId, toId), out var known))
             {
                 var path = World.RouteBelt(fromId, toId, out string reason);
-                known = path == null ? new BeltRoute { Ok = false, Reason = reason } : new BeltRoute { Ok = true, Points = path.ToArray(), Reversed = World.LastRouteReversed };
+                known = path == null ? new BeltRoute { Ok = false, Reason = reason, Blockers = RouteBlockers(fromId, toId) } : new BeltRoute { Ok = true, Points = path.ToArray(), Reversed = World.LastRouteReversed };
                 routeCache[(fromId, toId)] = known;
             }
             return Laid(known, fromId, toId);

@@ -1,3 +1,4 @@
+IReadOnlyList<Blocker> Blockers (property)
 IReadOnlyDictionary<String, Int32> BridgeCost (property)
 IReadOnlyList<Vec2> Bridges (property)
 IReadOnlyDictionary<String, Int32> Cost (property)

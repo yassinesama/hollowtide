@@ -365,6 +365,8 @@ namespace Hollowtide.Game
         /// "blocked", what stands in the way (a building, a node, a wall or belt tile). Null when the whole thing is the reason (shape, pile).
         /// </summary>
         public Vec2? RefusedAt { get; internal set; }
+        /// <summary>23 Nov: a refused PlaceBuilding or PlaceBelt: everything in its way, each with its kind, id and spot (Sim.PlacementBlockers, BeltBlockers). Null when it was not refused.</summary>
+        public IReadOnlyList<Blocker> Blockers { get; internal set; }
         /// <summary>
         /// 13 Nov evening, PlaceBelt (Check and Apply): every tile of the line as drawn, in order, with its status: "new", "replace" (a belt is
         /// there and the line takes its place), "bridge" (it rides straight over a belt), or the refusal code of a tile that cannot hold the belt

@@ -1,3 +1,11 @@
+## NOW, 24 Nov 04:00 (newest; everything below is older)
+
+**Restarted from the round 90 centre on the newest commit** (design's order: rounds 90 to 95 had trained on code before bots' towers first split and went the wrong way: towers alone 4 to 1 of 4 on night 6). Loop: `nohup bash nights.sh 6 out/nights1-6-from-round90.json 3 >> out/proof-n16.log 2>&1 &`, stage 3 for its first pin, then stage 4 (a waiter sets out/stage-now to 4 once that pin is taken). Round 95 weights kept aside: out/nights1-6-round95-trained-on-old-code.json. On them, newest pin: wide test full game night 6 held 6 of 8 (seeds 3 and 9 fall), towers alone 4 of 8.
+
+**First act of the restart = the pass test:** the round 90 centre on the wide seeds (out/wide-seeds: 1,3,4,8,9,14,15,17). If the full game holds night 6 in all 8, the loop passes night 6 by itself and starts nights 1 to 7 (name n17, curve proofs/nights1-7.json, weights out/nights1-6-passed.json; stage 4, reinforce and the aim choices live from its first pin). FLAG to design either way, name any seed that falls, and say how many of the 8 were different games (regroup only at a pass decision).
+
+**Sent to bots:** split leak on night 6 (129 full game, 262 towers alone at round 95). **Still open:** need:repair offered for walls and refused (0 repairs a game); the hero's part (hero session on days 4 and 5; no reward or weight change of his on it).
+
 ## NOW, 24 Nov 03:35 (newest; everything below is older)
 
 **Test games are counted by COURSE now** (24 Nov, found by the hero session: many seeds are the same game). A course = the night a game falls on and everything the bot built, in order (Proof.Course); the game's hash differs for every seed and is useless for this. Each point prints "different games among the test seeds" and a WIDE TEST: the seeds in out/wide-seeds (now 1,3,4,8,9,14,15,17 = eight different full games on 2f399031), towers alone and full game. THE PASS of a night (design): the full game holds it in every game of the wide test; nights.sh does that when the point has "wide". Courses move with the code: when a point shows fewer than 8 different, regroup: `COMMIT=HEAD bash pinned.sh <new name> seed-classes --seeds 1-40 --nights <N> --state <weights> --stage <S> --camp-cap 0 --hidden 12` (80 games) and rewrite out/wide-seeds with one seed per full game course. Table of 24 Nov: out/seed-classes2.log.

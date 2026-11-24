@@ -31,7 +31,7 @@
    ]
   },
   "4": {
-   "what": "stone comes in from night 5, the day before the fire monsters (stage 3 plus the mine, the mason, and plank and stone walls); only once the bots' and the fight session's stone scripts have landed. Nights 1 to 4 stay on stage 3; the aim choices (what each tower kind shoots first) open with this stage too",
+   "what": "stone comes in from night 5, the day before the fire monsters (stage 3 plus the mine, the mason, and plank and stone walls); only once the bots' and the fight session's stone scripts have landed. Nights 1 to 4 stay on stage 3; the aim choices (what each tower kind shoots first) open with this stage too; the unloader (the pile's wood sent back to a short line at dusk and by night: the bots session's rule, d5515d59, guarded on 16 seeds)",
    "allow": [
     "lumber_camp",
     "arrow_tower",
@@ -42,7 +42,8 @@
     "mine",
     "mason",
     "plank",
-    "stone"
+    "stone",
+    "unloader"
    ],
    "aimChoices": true
   },

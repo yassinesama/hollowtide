@@ -179,3 +179,10 @@ Open, for design or waiting:
 - Usable in PlanBot.Cover.cs weighs an empty camp's row in its share (small), follows bots' predicate when it is exposed.
 - Clear the way with core's blockers (PlanBot.Clear.cs, 68323f0b) was planned before, not asked since; ask design before starting.
 - Board card bot-rules is started by me; stop it when idle. Never close it.
+
+## 24 Nov afternoon (design's job from his night 8 record: the game refused 4,182 Rebuild orders)
+
+- A landed 01909276: RebuildWrecks (and the day junction rebuild in ReplaceLost) asks sim.Check first; scene 60 refused orders to 0; end hashes equal on e1989772, seeds 1, 3, 8, both settings (6 of 6), seed 1 full game is the record 39e43b843649b564.
+- B landed e800af45: facts rebuild:ready, far, lacks:<item> and repair:ready, far, lacks:<item> (PlanBot.Facts.Answers.cs, last in FactNames), read from Check; closed for every choice and the hidden units by the learner's 9874e540. Same 6 hashes on 01909276. They open at the next widening, with design's yes, to need:rebuild, need:repair, need:income, need:planks, hero choices.
+- Not touched: the other refused orders (busy, PlaceBuilding), need:repair's own Apply in Repair (still ordered without Check), spots:rebuild (kept as it is).
+- Tool: hash.sh "<seeds>" <pins> prints the end hash of whole games, both settings, one seed at a time. mkrebA.py, mkcan.py make the pins.

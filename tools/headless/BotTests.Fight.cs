@@ -771,6 +771,21 @@ namespace Hollowtide.Headless
                 }
                 return bad.Count == 0 ? null : string.Join("; ", bad);
             }),
+            // "Who opens the wall" (design, 24 Nov): night 4's exploders blow themselves up on it, so they have to fall on their way in reach, not in 30 s
+            // at the wall. Their rows among the crowd raise the need, and the pick for it is what the rows give the most against them.
+            ("cover exploders-fall-on-their-way", set =>
+            {
+                var sim = Sim.Create(MapData.FromFile(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")), set, 1);
+                var T = sim.Content.Tables; int arrow = T.FindBuilding("arrow_tower"), volley = T.FindBuilding("volley_tower"); var kinds = new List<int> { arrow, volley };
+                WaveEntry Row(string e, int count, float at) => new WaveEntry { Enemy = T.FindEnemy(e), Count = count, Groups = 1, DelaySeconds = at };
+                var rows = new List<WaveEntry> { Row("runner", 32, 30), Row("exploder", 6, 45) }; float reach = T.Buildings[arrow].Range;
+                PlanBot.Coverage Of(List<WaveEntry> r, bool walk) => PlanBot.Cover(T, sim.Content.Hero, r, Enumerable.Repeat(arrow, 8).ToList(), kinds, PlanBot.NightFloor, walk ? e => reach / e.Speed : null);
+                var before = Of(rows, false); var now = Of(rows, true); var alone = Of(new List<WaveEntry> { Row("exploder", 6, 45) }, true); var runners = Of(new List<WaveEntry> { Row("runner", 32, 30) }, true);
+                var (pick, n) = PlanBot.BestFor(T, alone, "blast", kinds); if (pick < 0) (pick, n) = PlanBot.BestFor(T, alone, "single", kinds);
+                string got = $"need {before.Need:0} to {now.Need:0}, gap {before.Gap:0} to {now.Gap:0}; exploders alone need {alone.Need:0} have {alone.Have:0} gap {alone.Gap:0}, pick {(pick < 0 ? "none" : T.Buildings[pick].Name)} x{n}; runners alone {runners.Need:0}";
+                Console.WriteLine("     cover: " + got);
+                return now.Need > before.Need * 1.3f && now.Gap > before.Gap && Math.Abs(runners.Need - 64) < 1 && alone.Need > 3 * 6 * 80 / PlanBot.NightFloor ? null : got;
+            }),
         };
     }
 }

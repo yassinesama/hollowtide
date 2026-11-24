@@ -10551,7 +10551,7 @@ namespace Hollowtide.World
                 }
                 else
                 {
-                    bool made = false; foreach (var part in words.Split('|')) if (part.Contains("minute") && HasNumber(part)) made = true;
+                    bool made = false; foreach (var part in words.Split('|')) if ((part.Contains("minute") || part.Contains("/min")) && HasNumber(part)) made = true;   // the card writes "46/min"
                     Check("a film's lumber camp card shows what it makes a minute", made, $"{kind}: {words}");
                 }
                 Photo(System.IO.Path.Combine(dir, $"{(label == "tower" ? "1" : "2")}-card-{kind}.png"));

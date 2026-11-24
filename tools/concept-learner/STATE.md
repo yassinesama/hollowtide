@@ -1,3 +1,15 @@
+## NOW, 24 Nov 01:45 (newest; everything below is older)
+
+**What is played is the CENTRE of the bell curve** (design, 24 Nov; commit 837821bc): points, briefs, films, traces, rules, the pass in nights.sh, guard weights. The best copy is printed beside in each point ("bestCopy") and wins back only if it scores higher at two points in a row: tell design, never switch alone. `--play best` is the old way. Guard files and which brain each plays: guard/README.md (brain-round-81.json needs --play best; brain-round-83-centre.json plays the same anywhere; make new guard files as centres with bestPolicy set equal to mean).
+
+**Running: the night loop on nights 1 to 6**, restarted at round 85 on the new code: `nohup bash nights.sh 6 out/nights1-6-carry.json 3 >> out/proof-n16.log 2>&1 &` (cwd tools/concept-learner). Check it lives: `ps -axo pid,etime,command | grep nights.sh`. Its start point (round 85, centre, pin 74b098ff or newer) is the regrade design asked for. Night 6 first held by the centre at round 83 (seed 3, 1 of 4). Round length at six nights: about 290 s with racing (facts 12 percent, hero drill 5 percent).
+
+**Reward is "2026-11-24 night n"** (from this pin): night m (walls on the road by share of material when closed; stone against fire tonight and next, walls and towers weighed by number, times tonight's coverage) plus the hero's life as the night starts (up to 15 a night, from hero:hp-missing). First brief on it: give the new terms' sizes.
+
+**Joining at this pin** (name them in the brief; say if towers alone slipped against round 83: centre 4, 4, 4, 4, 4, 0): bots d00ce959 (second sawmill), 10368f05 (need:planks reads 0.5 while a second sawmill is wanted; spots:grow), hero 824d0b8a (hero:hp-missing, hero:heal:seconds, hero:big:lets, hero:big:lets-behind), whatever else landed. Coming: fight's fix for the unfed volleys (my day 5 scene, out/trace-r82-day5.txt), bots' cleared spot memory, hero's need hero:heal (mask it to the 8 to 12 facts they name: masks.json), belts' tower street (they will ask for a towers alone film on the newest centre), fight's aim choices.
+
+**Queued beside the run.** Films "Brain round 83 centre: ..." pair (out/films83c-full.log, -alone.log): check index rows, tell design and shift-audit, nights reached against round 82 (both fell on night 6).
+
 ## NOW, 24 Nov 01:30 (newest; everything below is older)
 
 **NIGHT 5 IS PASSED** at the start point of nights 1 to 5 (round 82, full game 4 of 4 on nights 1 to 5; towers alone 4, 4, 4, 2, 2). Night 4 passed at round 81. Films in his Replays: "Brain round 82: ..." pair, both hold nights 1 to 5 and fall on night 6 (told design and shift-audit).

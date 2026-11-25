@@ -75,6 +75,7 @@ A second Unity beside his running game froze this Mac twice.
 
 - One checkout, one branch (main), several sessions. Commit only your own files, by explicit path: `git commit -m "..." -- <paths>`. Never `git add -A`, never `git commit -a`.
 - One owner per commit (the hook refuses a commit that mixes areas). Plain commit messages, no AI attribution.
+- Since 25 Nov evening every commit message starts with its card key, for example "FTT-058 Rock height in the rules: ...", so the board links the commit to the card. Find the key with `board hollowtide cards`. Work with no card: ask the lead for one.
 - Do not push unless shift-game-design or he tells you to.
 - Nothing is deleted on a guess: `python3 -I docs/tools/architecture/retire.py <group> "<why>" <paths>` sets it aside in retired/ with a line in retired/README.md. He decides what is removed for good.
 - Maps are written by their maker (content/hand_maps.py), not by hand. content/his-bases is an input of the abbey maker: leave it.

@@ -4,11 +4,11 @@
     "kind": "tower", "vs": {"sapper": 2, "flyer": 2, "archer": 2, "shielded": 0.25}, "counter": "The marksman: the longest reach, quick and precise; twice as hard on archers, exploders and flyers, full damage on runners and crowds.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Braced", "price": {"plank": 20}, "rateScale": 1.4, "damageScale": 1.25, "hp": 250, "model": "arrow_tower_plank"}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "arrow", "wood"],
     "feeds": {
-      "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 100},
-      "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 12, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 100},
-      "arrow_bundle": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 12, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 10, "storeMax": 100},
+      "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 30},
+      "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 12, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 30},
+      "arrow_bundle": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 12, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 10, "storeMax": 30},
       "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
-      "iron_arrow": {"projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 24, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 100}
+      "iron_arrow": {"projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 24, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 30}
     }
   },
   "tesla_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
@@ -25,19 +25,19 @@
     "kind": "tower", "vs": {"siege": 2, "archer": 2, "armoured": 2, "swarm": 1, "sapper": 1}, "counter": "Rocks that outrange everything: skeleton catapults, rams, piles. Cannot hit flyers.", "family": "siege", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 60, "block": 12}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 130, "plank": 60}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 100, "block": 60}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false,
     "feeds": {
-      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "cracksDome": true, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20}
+      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "cracksDome": true, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 4}
     }
   },
 
   "ballista_mast": { "passives": [{"icon": "Enemies/runner", "line": "One target per bolt, on the ground and in the air"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes; goes for shield giants first"}],"group": "towers",
-    "displayName": "Ballista mast", "what": "Hits air and ground, slowly. Each bolt hits one monster, through a shield dome: the only tower that pierces one. 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest.", 
+    "displayName": "Ballista mast", "what": "Hits air and ground, slowly. Each bolt hits one monster, through a shield dome: the only tower that pierces one. 1 wood is 1 bolt, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest.", 
     "kind": "tower", "vs": {"swarm": 0.7, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 55, "plank": 8}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 16, "plank": 25}, "damageScale": 1.4, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "plank": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 10, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
-      "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50},
-      "stone_arrow": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 190, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50},
-      "arrow_bundle": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 190, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 20, "storeMax": 50},
-      "iron_arrow": {"projectile": "ironBolt", "vs": {"swarm": 0.6, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 380, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50}
+      "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 1, "storeMax": 6},
+      "stone_arrow": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 190, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 12},
+      "arrow_bundle": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 190, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 20, "storeMax": 20},
+      "iron_arrow": {"projectile": "ironBolt", "vs": {"swarm": 0.6, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 380, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 12}
     }
   },
   "volley_tower": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
@@ -45,10 +45,10 @@
     "kind": "tower", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45, "plank": 8}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 12, "plank": 20}, "damageScale": 1.4, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 60, "block": 30}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 11, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
-      "wood":  {"projectile": "volley", "damageKind": "physical", "damage": 5, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40},
-      "stone_arrow": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 15, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40},
-      "arrow_bundle": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 15, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 7, "storeMax": 40},
-      "iron_arrow": {"projectile": "stoneVolley", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.75, "shielded": 0.5, "giant": 0.5}, "damageKind": "pierce", "damage": 30, "shotsPerSecond": 0.4, "effect": "pierce", "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40}
+      "wood":  {"projectile": "volley", "damageKind": "physical", "damage": 5, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8},
+      "stone_arrow": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 15, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8},
+      "arrow_bundle": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 15, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 7, "storeMax": 8},
+      "iron_arrow": {"projectile": "stoneVolley", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.75, "shielded": 0.5, "giant": 0.5}, "damageKind": "pierce", "damage": 30, "shotsPerSecond": 0.4, "effect": "pierce", "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 8}
     }
   },
   "stake_trap": { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "key": "P", "shape": "trap",

@@ -240,11 +240,11 @@ namespace Hollowtide.Core
         }
 
         /// <summary>What one shot of this kind does to an enemy of this kind, burn included.</summary>
-        static float ExpectedDamage(ShotKind s, EnemyKind e, int rules)
+        float ExpectedDamage(ShotKind s, EnemyKind e, int rules)
         {
             float mult = Mult(e, s, rules);
             float d = s.Damage * mult;
-            if (s.DamageKind == DamageKind.Physical && !s.ArmorPierce) d = Math.Max(0f, d - e.Armor);
+            d = AfterArmor(d, s, e.Armor);
             if (s.Effect == OnHit.Burn && mult > 0)
                 d += (s.EffectAmount > 0 ? s.EffectAmount : s.Damage * 0.5f) * s.EffectSeconds * (rules >= RulesVsAll ? mult : e.DamageMultiplier[(int)DamageKind.Fire]);
             return d;
@@ -409,7 +409,7 @@ namespace Hollowtide.Core
         {
             var k = Tables.Enemies[Enemies.kind[s]];
             float amount = damage * (Rules >= RulesVsAll ? Mult(k, shot, Rules) : k.DamageMultiplier[(int)shot.DamageKind]);
-            if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
+            amount = AfterArmor(amount, shot, k.Armor);
             return amount;
         }
 
@@ -594,7 +594,7 @@ namespace Hollowtide.Core
             // A rock (Yassine, 8 Nov evening): full damage up to FullUpToHp of max health, above that scaled by FullUpToHp over it, never under 4.
             if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, shot.FullUpToFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
             float amount = damage * mult;
-            if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
+            amount = AfterArmor(amount, shot, k.Armor);
             // The shield husk (10 Nov): fire burns its shield away, block and all, for the rest of its life.
             if (k.ShieldBurns && shot.DamageKind == DamageKind.Fire && !Enemies.shieldGone[s] && k.ShieldArcDegrees > 0 && mult > 0f)
             {

@@ -3,6 +3,7 @@ using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Hollowtide.Sim.Tests.Core;
+using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace Hollowtide.Sim.Tests.Game
@@ -129,6 +130,16 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(2f, sim.HealPerSecondByDay);
             Assert.True(sim.Apply(new DebugSetCoreLevel(2)).Ok);
             Assert.Equal(3f, sim.HealPerSecondByDay);
+        }
+
+        [Fact]
+        public void A_fire_level_without_its_heal_is_a_load_error()
+        {
+            // 25 Nov: the heal by day lives on each level only (the building's own value is gone); a level that does not write it is refused.
+            var c = G.Content();
+            ((JObject)((JArray)c.Buildings["hearthfire"]["levels"])[0]).Remove("healPerSecondByDay");
+            var e = Assert.Throws<ContentException>(() => GameContent.Build(c));
+            Assert.Contains("healPerSecondByDay", e.Message);
         }
 
         [Fact]

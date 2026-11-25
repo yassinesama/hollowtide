@@ -149,7 +149,7 @@ namespace Hollowtide.Game
         [Hollowtide.Core.SaveAdded(9)] public float NightShrinkSeconds;
     }
 
-    public sealed class HearthfireLevel { public int Level; public int WoodToReach; public List<(int item, int count)> ToNext = new List<(int, int)>(); public int UnitCap; public float RevealRadius; public float HealPerSecondByDay = -1; }
+    public sealed class HearthfireLevel { public int Level; public int WoodToReach; public List<(int item, int count)> ToNext = new List<(int, int)>(); public int UnitCap; public float RevealRadius; public float HealPerSecondByDay; }
 
     /// <summary>Everything Sim.Create needs, built from a ContentSet: Core tables plus this game's settings.</summary>
     /// <summary>

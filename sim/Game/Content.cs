@@ -207,8 +207,6 @@ namespace Hollowtide.Game
         public int MaxRing = 3;
         /// <summary>rings.json for the ring this content was built for (null when none): the sim lays its map part on the map.</summary>
         public JObject RingPatch;
-        /// <summary>Hit points the Hearthfire gets back per second during the Day phase, never above its maximum.</summary>
-        public float HearthfireHealPerSecondByDay;
         /// <summary>11 Nov: within this many metres of the core the hero heals HeroHealPerSecond and every other unit UnitHealPerSecond; nowhere else.</summary>
         public float HealRadius, HeroHealPerSecond, UnitHealPerSecond;
         /// <summary>The enemy kind marked guardsRift: one sits on each rift and its death closes that rift. -1 when none at this ring.</summary>
@@ -826,7 +824,6 @@ namespace Hollowtide.Game
             // The base: whatever a belt or the hero brings joins the pile, like a storehouse. Growing it is a command.
             bk.Role = BuildingRole.Storehouse;
             bk.Removable = false;
-            g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
             g.HealRadius = NeedLen(b, "healRadius", "buildings.json hearthfire");
             g.HeroHealPerSecond = Need(b, "heroHealPerSecond", "buildings.json hearthfire");
             g.UnitHealPerSecond = Need(b, "unitHealPerSecond", "buildings.json hearthfire");
@@ -838,7 +835,7 @@ namespace Hollowtide.Game
                     var bill = new List<(int, int)>();
                     if (l["toNext"] is JArray toNext)
                         foreach (JObject line in toNext) bill.Add((t.Items.Find(J.S(line, "item")), J.I(line, "count", 0)));
-                    g.HearthfireLevels.Add(new HearthfireLevel { ToNext = bill, Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = l["sightTiles"] != null ? J.F(l, "sightTiles", 10) * TileSize : Len(l, "revealRadius", 20), HealPerSecondByDay = J.F(l, "healPerSecondByDay", -1) });
+                    g.HearthfireLevels.Add(new HearthfireLevel { ToNext = bill, Level = J.I(l, "level", 1), WoodToReach = J.I(l, "woodToReach", 0), UnitCap = J.I(l, "unitCap", 5), RevealRadius = l["sightTiles"] != null ? J.F(l, "sightTiles", 10) * TileSize : Len(l, "revealRadius", 20), HealPerSecondByDay = Need(l, "healPerSecondByDay", "buildings.json hearthfire levels") });
                 }
         }
 

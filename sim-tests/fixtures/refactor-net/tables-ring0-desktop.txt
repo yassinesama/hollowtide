@@ -3005,7 +3005,6 @@ Guided[2].Steps[12].WallBreakPercent = 0
 Guided[2].Steps[12].Weapon = null
 GuidedStart = 0
 HealRadius = 10
-HearthfireHealPerSecondByDay = 2.75
 HearthfireKind = 11
 HearthfireLevels.count = 3
 HearthfireLevels[0].HealPerSecondByDay = 2.75

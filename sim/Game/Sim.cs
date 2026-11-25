@@ -420,14 +420,14 @@ namespace Hollowtide.Game
 
         // ----- Hearthfire -----
 
-        /// <summary>The current level's heal by day (each level has its own); the building's value when the level gives none.</summary>
+        /// <summary>The current level's heal by day: each level writes its own "healPerSecondByDay" (its one home, 25 Nov); no level, no heal.</summary>
         internal float HealPerSecondByDay
         {
             get
             {
                 var levels = Content.HearthfireLevels;
-                if (hearthfireLevel >= 1 && hearthfireLevel <= levels.Count && levels[hearthfireLevel - 1].HealPerSecondByDay >= 0) return levels[hearthfireLevel - 1].HealPerSecondByDay;
-                return Content.HearthfireHealPerSecondByDay;
+                if (hearthfireLevel >= 1 && hearthfireLevel <= levels.Count) return levels[hearthfireLevel - 1].HealPerSecondByDay;
+                return 0;
             }
         }
 

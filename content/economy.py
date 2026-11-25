@@ -1,0 +1,682 @@
+"""Pure economy numbers: what the towers eat, what a kill costs in wood, what a night needs against what the camps make (25 Nov, his words:
+"I just want pure ideal economy numbers to have an idea").
+
+Every number comes from the content rows; none is typed here. Where a rule lives only in sim/ (not in a row) the comment names the file and
+line, and the tables print it under "not a row". No map positions: the abbey map file is read only for its waves, moons and tree purity.
+
+Usage (from the repo root):
+  python3 -I content/economy.py                                  the four tables on today's rows (content/)
+  python3 -I content/economy.py --content unity/build/content-export/content-b41e48cf
+  python3 -I content/economy.py --set buildings.ballista_mast.feeds.wood.shotsPerItem=1 --set enemies.husk.hp=450
+  python3 -I content/economy.py --base arrow_tower=29,volley_tower=19,ballista_mast=15,camps=7,unloaders=0,belts=0
+  python3 -I content/economy.py --check                          the three checks against run A (needs tmp/economy/campprobe.log and
+                                                                  tmp/wood-experiments/logs/A1.log, both made by feed-the-towers-map)
+Other knobs: --fire 1,1,2,2,2,2,2,2,3 (fire level per night), --trees N (trees in a camp's reach), --tech id,id (bought tech),
+--tail S (seconds a night lasts after its last group comes out), --share 0.25,0.5,1 (firing share for table 4), --map abbey.
+"""
+import argparse
+import json
+import math
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Rules that live only in sim/, named once here so every table can print them.
+NOT_A_ROW = [
+    "A hit is damage x the shot's vs for the monster's class (the feed's own vs, else the tower's), minus armour only for physical shots "
+    "without effect pierce, times the monster's share from towers: sim/Core/World.Towers.cs line 591 to 608, sim/Game/Content.cs line 820 and 1136.",
+    "One item opens shotsPerItem shots; a store (storeMax) is counted in shots and an item is refused when its shots would not fit: "
+    "sim/Core/World.Towers.cs line 76 to 78, sim/Core/World.Belts.cs line 202 and 233.",
+    "Reload is 1 / (shotsPerSecond x tier rateScale), times the reload tech: sim/Core/World.Towers.cs line 91.",
+    "A camp cuts purity / secondsPerItem of the tree row (nodes.json) per second while the tree has 1 or more left; the mine speed tech does "
+    "not touch camps: sim/Core/World.Belts.cs line 34.",
+    "A tree grows back regrowPerSecond x the season's regrowMultiplier x the regrow tech, once a second, up to maxAmount: "
+    "sim/Core/World.Structures.cs line 861, sim/Game/Sim.cs line 679.",
+    "Season of night n (and of the day before it): (n - 1) // nightsPerSeason, the last season kept after the list: sim/Game/Sim.cs line 629 to 633.",
+    "The day before night n lasts daySecondsByNight[n - 1] (rules 108): sim/Game/Sim.cs line 518, sim/Game/GameSettings.cs line 33.",
+    "A night ends when its last monster is dead (rules 19), the cap at most: sim/Game/Sim.cs line 520 and 533. Its length here is the last "
+    "group's delay plus --tail seconds, a stand in, not a row.",
+    "A monster's life: row hp x nightlyStrength^(n-1) x limits enemyHpScale x its form's hp (a full or blood moon) x the boss's hpScale: "
+    "sim/Core/World.cs line 1156 to 1158, sim/Game/Sim.cs line 372 and 1197.",
+    "A day row with everySeconds is a trickle: count every everySeconds from its start to 15 s before the day ends: "
+    "sim/Game/Sim.NightTrials.cs line 95 and 106 to 111.",
+    "A belt moves speed x the season's beltSpeedScale x the belt tech metres a second, one item per spacing: sim/Core/World.Belts.cs line 316.",
+]
+
+LEFT_OUT = [
+    "a rift mother's runners (one every spawns.everySeconds while it lives: depends on how long it lives)",
+    "the necromancer's raised dead and summons",
+    "shields (a shield husk takes shield.frontTakes from its front, backTakes from behind; counted here as a plain hit)",
+    "splash, cone, chain and pierce: every number is one target, so a volley or a pierce bolt does better in a crowd than shown",
+    "a tower's tier and tech unless --tech or --tier says so",
+    "the hero, units, walls and traps",
+]
+
+
+# ----- loading -----
+
+def load_rows(folder, map_name):
+    def j(name):
+        with open(os.path.join(folder, name)) as f:
+            return json.load(f)
+    rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech")}
+    rows["map"] = j(os.path.join("maps", map_name + ".json"))
+    return rows
+
+
+def set_path(rows, spec):
+    """--set file.key.key=value: change one row for a what-if (value read as JSON when it can be)."""
+    path, _, raw = spec.partition("=")
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        value = raw
+    keys = path.split(".")
+    node = rows[keys[0]]
+    for k in keys[1:-1]:
+        node = node[k] if not isinstance(node, list) else node[int(k)]
+    node[keys[-1]] = value
+
+
+# ----- what an item costs in raw things -----
+
+def raw_cost(rows, item, seen=()):
+    """{raw item: amount} for one of item, through the refiner recipes (the first that makes it). None: nothing makes it."""
+    it = rows["items"].get(item, {})
+    if it.get("raw"):
+        return {item: 1.0}
+    if item in seen:
+        return None
+    for b in rows["buildings"].values():
+        if not isinstance(b, dict) or b.get("kind") != "refiner" or b.get("retired"):
+            continue
+        for rec in b.get("recipes", []):
+            out = rec.get("out", {})
+            if item not in out:
+                continue
+            total = {}
+            for src, n in rec["in"].items():
+                sub = raw_cost(rows, src, seen + (item,))
+                if sub is None:
+                    total = None
+                    break
+                for k, v in sub.items():
+                    total[k] = total.get(k, 0) + v * n / out[item]
+            if total is not None:
+                return total
+    return None
+
+
+# ----- towers and hits -----
+
+def tech_effects(rows, ids):
+    eff = {}
+    for t in rows["tech"].get("techs", rows["tech"]) if isinstance(rows["tech"], dict) else rows["tech"]:
+        if t.get("id") in ids:
+            eff.setdefault(t["effect"], []).append(t)
+    return eff
+
+
+def towers(rows, tech, tiers):
+    """Every tower and feed with the numbers a shot really has (tier and tech applied)."""
+    out = []
+    for name, t in rows["buildings"].items():
+        if not isinstance(t, dict) or t.get("kind") != "tower" or t.get("retired"):
+            continue
+        tier = tiers.get(name, 0)
+        tr = t.get("tiers", [])[tier - 1] if tier > 0 else {}
+        dmg_scale = tr.get("damageScale", 1.0)
+        rate_scale = tr.get("rateScale", 1.0)
+        # sim/Game/Sim.Tech.cs line 129 to 139: the damage boosts of its family add up; the reload cuts take off the wait.
+        add =sum(e["amount"] for e in tech.get("towerDamagePct", []) if e.get("family") in (None, t.get("family"))) / 100.0
+        reload_less = sum(e["amount"] for e in tech.get("towerReloadPct", []) if e.get("family") in (None, t.get("family"))) / 100.0
+        for item, f in t.get("feeds", {}).items():
+            if rows["items"].get(item, {}).get("retired"):
+                continue
+            spi = max(1, int(f.get("shotsPerItem", 1)))
+            rate = f.get("shotsPerSecond", 1.0) * rate_scale / max(0.05, 1 - reload_less)
+            store = f.get("storeMax") or t.get("hopperMax", 0) * spi
+            cost = raw_cost(rows, item)
+            out.append({
+                "tower": name, "item": item, "label": f"{t.get('displayName', name)} + {rows['items'].get(item, {}).get('name', item)}",
+                "damage": f.get("damage", 1) * dmg_scale * (1 + add), "kind": f.get("damageKind", "physical"),
+                "pierce": f.get("effect") == "pierce", "vs": f.get("vs", t.get("vs", {})), "rate": rate, "spi": spi, "store": store,
+                "air": t.get("hitsAir", False), "ground": t.get("hitsGround", True), "water": t.get("hitsWaterOnly", False),
+                "level": t.get("level", 1), "ring": t.get("ring", 0), "cost": cost,
+                "area": "splash" if f.get("splashRadius") else "cone" if f.get("coneDegrees") else "chain" if f.get("chain") else
+                        "pierce" if f.get("effect") == "pierce" else "",
+            })
+    return out
+
+
+def wood_per_item(tw, wood):
+    return None if tw["cost"] is None else tw["cost"].get(wood, 0.0)
+
+
+def reaches(tw, e):
+    if e.get("flies"):
+        return tw["air"]
+    if e.get("swims") == "only":
+        return tw["water"] or tw["ground"]
+    return tw["ground"] and not tw["water"]
+
+
+def hit_on(tw, e):
+    """One hit on this monster, as sim/Core/World.Towers.cs line 591 to 608 does it (no shield, no rock floor)."""
+    amount = tw["damage"] * float(tw["vs"].get(e.get("class"), 1.0))
+    if tw["kind"] == "physical" and not tw["pierce"]:
+        amount = max(0.0, amount - e.get("armor", 0))
+    return amount * float(e.get("takes", {}).get("towers", 1.0))
+
+
+def wood_per_kill(tw, e, hp, wood):
+    """None: cannot hurt or reach it. Shots rounded up to whole shots, divided by shots per wood."""
+    if not reaches(tw, e):
+        return None
+    h = hit_on(tw, e)
+    if h <= 0:
+        return None
+    per = wood_per_item(tw, wood)
+    if not per:
+        return None
+    return math.ceil(hp / h - 1e-9) / tw["spi"] * per
+
+
+# ----- calendar, waves, camps -----
+
+class Calendar:
+    def __init__(self, rows, tail):
+        s = rows["seasons"]
+        self.s = s
+        self.order = s.get("order") or list(s["seasons"].keys())
+        self.per = s.get("nightsPerSeason", 3)
+        self.tail = tail
+        self.rows = rows
+
+    def season(self, n):
+        return self.order[min(len(self.order) - 1, (n - 1) // self.per)]
+
+    def day_seconds(self, n):
+        lst = self.s.get("daySecondsByNight") or []
+        if not lst:
+            return self.s.get("daySeconds", 120) * self.s["seasons"][self.season(n)].get("dayScale", 1.0)
+        i = max(1, n) - 1
+        return lst[i % len(lst)] if self.s.get("daySecondsAfterList", "repeat") == "repeat" else lst[min(i, len(lst) - 1)]
+
+    def night_seconds(self, n):
+        night = night_row(self.rows, n)
+        last = max([r.get("delaySeconds", 0) for rs in (night or {}).get("byRift", {}).values() for r in rs] or [0])
+        cap = (night or {}).get("maxSeconds") or self.rows["limits"].get("nightCapSeconds", 300)
+        return min(cap, last + self.tail)
+
+
+def night_row(rows, n):
+    for r in rows["map"]["waves"]["nights"]:
+        if r["night"] == n:
+            return r
+    return None
+
+
+def moon_hp(rows, n):
+    moons = rows["map"].get("moons", {})
+    forms = rows["limits"].get("enemyForms", {})
+    if n in moons.get("blood", []):
+        return forms.get("bloodMoon", {}).get("hp", 1.0)
+    if n in moons.get("full", []):
+        return forms.get("fullMoon", {}).get("hp", 1.0)
+    return forms.get("night", {}).get("hp", 1.0)
+
+
+def monsters_of(rows, cal, n):
+    """[(kind, count, hp, when)] for night n and the day before it, kin of a death included."""
+    w = rows["map"]["waves"]
+    strength = w.get("nightlyStrength", 1.0) ** (n - 1)
+    hp_knob = rows["limits"].get("enemyHpScale", 1.0)
+    count_knob = rows["limits"].get("enemyCountScale", 1.0)
+    en = rows["enemies"]
+    night = night_row(rows, n) or {}
+    out = []
+
+    def add(kind, count, hp, when):
+        if count <= 0:
+            return
+        out.append((kind, count, hp, when))
+        kin = en[kind].get("onDeath")
+        if kin:
+            add(kin["enemy"], count * kin.get("count", 1), en[kin["enemy"]]["hp"] * strength * hp_knob * (moon_hp(rows, n) if when == "night" else 1.0), when)
+
+    for rs in night.get("byRift", {}).values():
+        for r in rs:
+            add(r["enemy"], round(r["count"] * count_knob), en[r["enemy"]]["hp"] * strength * hp_knob * moon_hp(rows, n), "night")
+    for b in night.get("bosses", []):
+        add(b["enemy"], 1, en[b["enemy"]]["hp"] * strength * hp_knob * moon_hp(rows, n) * b.get("hpScale", 1.0), "night")
+    day_len = cal.day_seconds(n)
+    end = max(day_len * 0.25, day_len - 15)
+    day_hp = rows["limits"].get("enemyForms", {}).get("day", {}).get("hp", 1.0)
+    for rs in night.get("day", {}).get("byRift", {}).values():
+        for r in rs:
+            c = round(r["count"] * count_knob)
+            if r.get("everySeconds"):
+                start = min(end, r["delaySeconds"]) if r.get("delaySeconds") else r["everySeconds"]
+                c *= max(1, int(math.floor((end - start) / r["everySeconds"])) + 1)
+            add(r["enemy"], c, en[r["enemy"]]["hp"] * strength * hp_knob * day_hp, "day")
+    return out
+
+
+def camp_row(rows):
+    for name, b in rows["buildings"].items():
+        if isinstance(b, dict) and b.get("kind") == "extractor" and "maxByLevel" in b:
+            return name, b
+    raise SystemExit("no capped extractor (lumber camp) in buildings.json")
+
+
+def tree_row(rows, camp):
+    nk = camp["nodeKinds"][0]
+    return nk, rows["nodes"][nk]
+
+
+def purity(rows, nk):
+    ps = [n.get("purity", 1.0) for n in rows["map"].get("nodes", []) if n.get("kind") == nk]
+    return sum(ps) / len(ps) if ps else 1.0
+
+
+def regrow_mul(rows, tech, season):
+    m = rows["seasons"]["seasons"][season].get("regrowMultiplier", 1.0)
+    for e in tech.get("treeRegrowMul", []):
+        m *= e["amount"]
+    return m
+
+
+def belt_lane(rows, tech, season):
+    belt = rows["buildings"]["belt"]
+    scale = rows["seasons"]["seasons"][season].get("beltSpeedScale", 1.0) * (1 + sum(e["amount"] for e in tech.get("beltSpeedPct", [])) / 100.0)
+    return belt["speed"] * scale / belt["spacing"]
+
+
+def make_wood(rows, cal, tech, fire, trees, nights):
+    """Wood made per night window (day before, dusk, night) by the camps allowed at each fire level. Each camp works `trees` trees of its
+    own that start full; a camp built later comes with fresh trees. Second by second, pooled per camp."""
+    _, camp = camp_row(rows)
+    nk, tr = tree_row(rows, camp)
+    cut = purity(rows, nk) / (tr.get("secondsPerItem") or camp.get("secondsPerItem", 1.0))
+    full = tr.get("maxAmount", 40) * trees
+    grow = tr.get("regrowPerSecond", 0.0) * trees
+    camps = []   # wood left in each camp's trees
+    out = {}
+    for n in range(1, max(nights) + 1):
+        level = fire[min(n, len(fire)) - 1]
+        allowed = camp["maxByLevel"][min(level, len(camp["maxByLevel"])) - 1]
+        while len(camps) < allowed:
+            camps.append(full)
+        mul = regrow_mul(rows, tech, cal.season(n))
+        parts = {}
+        for phase, secs in (("day", cal.day_seconds(n)), ("dusk", cal.s.get("duskSeconds", 20)), ("night", cal.night_seconds(n))):
+            made = 0.0
+            for _ in range(int(round(secs))):
+                for i in range(len(camps)):
+                    take = min(cut, camps[i]) if camps[i] >= 1 else 0.0
+                    camps[i] = min(full, camps[i] - take + grow * mul)
+                    made += take
+            parts[phase] = made
+        out[n] = {"level": level, "camps": allowed, "season": cal.season(n), **parts}
+    return out
+
+
+# ----- the four tables -----
+
+def fmt(x, nd=1):
+    if x is None:
+        return "cannot"
+    return f"{x:,.{nd}f}" if abs(x) < 1000 else f"{x:,.0f}"
+
+
+def table1(rows, tws, wood, classes):
+    print("## 1. Each tower and feed: wood eaten, how long its own stock lasts, damage per wood\n")
+    print("Single target numbers: splash, cone, chain and pierce hurt more than one in a crowd, marked in the last column.\n")
+    head = "| Tower + feed | wood in one item | other things in one item | wood a minute at full fire | stock (shots) lasts, s | " + \
+           " | ".join(f"damage per wood vs {c}" for c in classes) + " | area |"
+    print(head)
+    print("|" + "---|" * (head.count("|") - 1))
+    for tw in tws:
+        per = wood_per_item(tw, wood)
+        rest = ", ".join(f"{v:.2f} {rows['items'].get(k, {}).get('name', k)}" for k, v in sorted((tw["cost"] or {}).items()) if k != wood) or ("nothing makes it" if tw["cost"] is None else "")
+        wpm = None if per is None else tw["rate"] * 60 / tw["spi"] * per
+        lasts = tw["store"] / tw["rate"] if tw["rate"] else None
+        dpw = []
+        for c in classes:
+            h = tw["damage"] * float(tw["vs"].get(c, 1.0))
+            dpw.append("no wood" if not per else fmt(h * tw["spi"] / per, 0))
+        print(f"| {tw['label']} | {fmt(per, 2) if per is not None else '-'} | {rest} | {fmt(wpm, 1) if per else '0'} | {fmt(lasts, 0)} | " +
+              " | ".join(dpw) + f" | {tw['area'] or 'one'} |")
+    print("\nDamage per wood here is before armour (every row has armour 0 today) and before a monster's share from towers.\n")
+
+
+def table2(rows, tws, wood, wood_feeds):
+    print("## 2. Each monster: wood per kill by each tower (its wood feed), and the cheapest\n")
+    print("Life as the row says (no moon, no night growth). Whole shots, rounded up, divided by shots per wood.\n")
+    names = [tw["tower"] for tw in wood_feeds]
+    print("| Monster | class | life | " + " | ".join(rows["buildings"][n].get("displayName", n) for n in names) + " | cheapest |")
+    print("|" + "---|" * (len(names) + 4))
+    for kind, e in rows["enemies"].items():
+        if e.get("retired"):
+            continue
+        wpk = [wood_per_kill(tw, e, e["hp"], wood) for tw in wood_feeds]
+        ok = [(w, n) for w, n in zip(wpk, names) if w is not None]
+        best = min(ok)[1] if ok else None
+        note = " (shield not counted)" if e.get("shield") else ""
+        print(f"| {e.get('displayName', kind)}{note} | {e.get('class')} | {e['hp']:g} | " + " | ".join(fmt(w, 2) for w in wpk) +
+              f" | {rows['buildings'][best].get('displayName', best) if best else 'none'} |")
+    print()
+
+
+def night_need(rows, cal, n, fire_level, wood_feeds, wood, worst):
+    allowed = [tw for tw in wood_feeds if tw["level"] <= fire_level and tw["ring"] <= rows["map"].get("maxRing", 9)]
+    ideal = {tw["tower"]: 0.0 for tw in wood_feeds}
+    worst_total, cannot = 0.0, []
+    for kind, count, hp, _when in monsters_of(rows, cal, n):
+        e = rows["enemies"][kind]
+        ok = [(wood_per_kill(tw, e, hp, wood), tw["tower"]) for tw in allowed]
+        ok = [o for o in ok if o[0] is not None]
+        if not ok:
+            cannot.append(kind)
+            continue
+        w, t = min(ok)
+        ideal[t] += w * count
+        wt = next((tw for tw in wood_feeds if tw["tower"] == worst), None)
+        ww = wood_per_kill(wt, e, hp, wood) if wt else None
+        worst_total += (ww if ww is not None else w) * count
+    return ideal, worst_total, cannot
+
+
+def table3(rows, cal, tech, fire, trees, wood_feeds, wood, worst, nights):
+    made = make_wood(rows, cal, tech, fire, trees, nights)
+    print(f"## 3. Each night of the map ({rows['map'].get('name', 'map')}): wood needed against wood made\n")
+    print(f"Need: every monster of the night and of the day before (kin of a death counted), killed by its cheapest wood tower allowed at the "
+          f"fire level (ideal), or by {rows['buildings'][worst].get('displayName', worst)}s only (worst). Made: the camps the fire level allows, "
+          f"{trees} trees each, cut at the row's rate, trees growing back with the season, over the day, dusk and night.\n")
+    names = [tw["tower"] for tw in wood_feeds]
+    print("| Night | fire level | season | camps | day + dusk + night, s | " + " | ".join(f"ideal: {rows['buildings'][n].get('displayName', n)}" for n in names) +
+          " | ideal total | worst | made (day / dusk / night) | made total | ideal over made | worst over made | moon life x | cannot be hurt |")
+    print("|" + "---|" * (len(names) + 13))
+    res = {}
+    for n in nights:
+        m = made[n]
+        ideal, worst_total, cannot = night_need(rows, cal, n, m["level"], wood_feeds, wood, worst)
+        tot = sum(ideal.values())
+        mt = m["day"] + m["dusk"] + m["night"]
+        secs = f"{cal.day_seconds(n):g} + {cal.s.get('duskSeconds', 20):g} + {cal.night_seconds(n):g}"
+        print(f"| {n} | {m['level']} | {m['season']} | {m['camps']} | {secs} | " + " | ".join(fmt(ideal[x], 0) for x in names) +
+              f" | {fmt(tot, 0)} | {fmt(worst_total, 0)} | {m['day']:.0f} / {m['dusk']:.0f} / {m['night']:.0f} | {fmt(mt, 0)} | "
+              f"{tot / mt:.2f} | {worst_total / mt:.2f} | {moon_hp(rows, n):g} | {', '.join(sorted(set(cannot))) or '-'} |")
+        res[n] = {"ideal": tot, "worst": worst_total, "made": mt, "split": ideal}
+    print()
+    return res
+
+
+def table4(rows, tws, tech, base, shares, trees, wood):
+    _, camp = camp_row(rows)
+    nk, tr = tree_row(rows, camp)
+    unl = next((b for b in rows["buildings"].values() if isinstance(b, dict) and b.get("kind") == "unloader"), {})
+    cut = purity(rows, nk) / (tr.get("secondsPerItem") or camp.get("secondsPerItem", 1.0))
+    camps, unloaders, belts = base.get("camps", 0), base.get("unloaders", 0), base.get("belts", 0)
+    tower_counts = {k: v for k, v in base.items() if k in rows["buildings"]}
+    feeds = {tw["tower"]: tw for tw in tws if tw["item"] == wood}
+    print("## 4. Supply of a base: " + ", ".join(f"{v} {rows['buildings'][k].get('displayName', k).lower()}" for k, v in tower_counts.items()) +
+          f", {camps} camps, {unloaders} unloaders, {belts or 'any'} belts\n")
+    seasons = rows["seasons"].get("order") or list(rows["seasons"]["seasons"])
+    print("What one belt carries and what a camp keeps up once its own trees are cut down, by season (trees per camp: "
+          f"{trees}; a camp cuts {cut:g} a second while it has wood):\n")
+    print("| Season | one belt, items a second | camp kept up by regrowth, wood a second | all camps, wood a second (while trees last / kept up) |")
+    print("|---|---|---|---|")
+    for s in seasons:
+        lane = belt_lane(rows, tech, s)
+        keep = min(cut, trees * tr.get("regrowPerSecond", 0) * regrow_mul(rows, tech, s))
+        print(f"| {s} | {lane:.2f} | {keep:.3f} | {camps * cut:.2f} / {camps * keep:.2f} |")
+    print()
+    # The easiest and the hardest season by the rows: most and least regrowth (the hardest is also the slowest belt today).
+    easy = max(seasons, key=lambda s: (regrow_mul(rows, tech, s), belt_lane(rows, tech, s)))
+    hard = min(seasons, key=lambda s: (regrow_mul(rows, tech, s), belt_lane(rows, tech, s)))
+    print(f"| Firing share | wood a second eaten | " + " | ".join(f"{rows['buildings'][k].get('displayName', k)}" for k in tower_counts) +
+          f" | supply kept up, wood a second ({easy} / {hard}) | belts needed ({easy} / {hard}) | second each runs dry ({easy} / {hard}) |")
+    print("|" + "---|" * (len(tower_counts) + 5))
+    for sh in shares:
+        eat = {k: n * feeds[k]["rate"] * sh / feeds[k]["spi"] for k, n in tower_counts.items() if k in feeds}
+        total = sum(eat.values())
+        sups, need, dry = [], [], []
+        for s in (easy, hard):
+            lane = belt_lane(rows, tech, s)
+            keep = min(cut, trees * tr.get("regrowPerSecond", 0) * regrow_mul(rows, tech, s))
+            supply = camps * keep + unloaders * float(unl.get("itemsPerSecond", 1))
+            sups.append(f"{supply:.2f}")
+            need.append(f"{math.ceil(total / lane)}")
+            sup = min(supply, belts * lane) if belts else supply
+            ratio = sup / total if total else 1
+            if ratio >= 1:
+                dry.append("never")
+            else:
+                dry.append(", ".join(f"{rows['buildings'][k].get('displayName', k).lower()} {feeds[k]['store'] / (feeds[k]['rate'] * sh) / (1 - ratio):.0f}" for k in eat))
+        print(f"| {sh:g} | {total:.2f} | " + " | ".join(f"{eat.get(k, 0):.2f}" for k in tower_counts) +
+              f" | {' / '.join(sups)} | {need[0]} / {need[1]} | {dry[0]} / {dry[1]} |")
+    print("\nRuns dry: each tower starts with a full store and gets its share of the supply in proportion to what it eats, so a store empties at "
+          "its own seconds divided by the share of its eating that is not covered. Supply is what the camps keep up once their own trees are "
+          "cut down (the row's cut rate at most), plus the unloaders; the pile is counted only through unloaders.\n")
+
+
+# ----- the checks against run A (content b41e48cf, his recorded game) -----
+
+def read_probe(path):
+    camps, trees, phases, line0 = [], [], [], ""
+    for ln in open(path):
+        if ln.startswith("ExtractSpeedScale"):
+            line0 = ln.strip()
+        m = re.match(r"\[start\] camp \d+ at \(([-\d.]+),([-\d.]+)\)", ln)
+        if m:
+            camps.append((float(m.group(1)), float(m.group(2))))
+        m = re.match(r"NODE \d+ kind (\S+) ([-\d.]+) ([-\d.]+) r ([\d.]+) rem ([\d.]+) max ([\d.]+) regrow ([\d.]+)", ln)
+        if m:
+            trees.append({"kind": m.group(1), "x": float(m.group(2)), "y": float(m.group(3)), "r": float(m.group(4)), "rem": float(m.group(5)),
+                          "max": float(m.group(6)), "grow": float(m.group(7))})
+        m = re.match(r"PHASE day(\d+)-(\w+) seconds (\d+) made (\d+)", ln)
+        if m and int(m.group(3)) > 0:
+            phases.append((int(m.group(1)), m.group(2), int(m.group(3)), int(m.group(4))))
+    return camps, trees, phases, line0
+
+
+def read_a1(path):
+    segs, total = {}, {}
+    for ln in open(path):
+        m = re.search(r"SEG day(\d+)-(\w+) (.*)", ln)
+        if m:
+            kv = dict(re.findall(r"(\w+)=([\d.]+)", m.group(3)))
+            segs[(int(m.group(1)), m.group(2))] = kv
+        m = re.search(r"shotsTotal (.*)", ln)
+        if m:
+            total = {k: int(v) for k, v in re.findall(r"(\w+):(\d+)", m.group(1))}
+    return segs, total
+
+
+def check(rows, cal, tws, wood, wood_feeds, worst, trees_default):
+    probe = os.path.join(ROOT, "tmp", "economy", "campprobe.log")
+    a1 = os.path.join(ROOT, "tmp", "wood-experiments", "logs", "A1.log")
+    segs, total = read_a1(a1)
+    feeds = {tw["tower"]: tw for tw in tws if tw["item"] == wood}
+    print("## Check 1: run A's shots give A's ammunition wood\n")
+    calc = sum(n / feeds[k]["spi"] for k, n in total.items() if k in feeds and n)
+    print("| Tower | shots in A (dusk 5 to dawn 9) | shots per wood (row) | wood |")
+    print("|---|---|---|---|")
+    for k, n in total.items():
+        if k in feeds and n:
+            print(f"| {rows['buildings'][k]['displayName']} | {n:,} | {feeds[k]['spi']} | {n / feeds[k]['spi']:,.1f} |")
+    print(f"\nTotal {calc:,.1f} wood against A's 2,081: a gap of {100 * (calc - 2081) / 2081:+.2f} percent.\n")
+
+    camps, trees, phases, line0 = read_probe(probe)
+    _, camp = camp_row(rows)
+    nk, tr = tree_row(rows, camp)
+    cut = purity(rows, nk) / (tr.get("secondsPerItem") or camp.get("secondsPerItem", 1.0))
+    # His bought tech, read from the probe's first line (the save's world): RegrowMultiplier there is season x tech.
+    m = re.search(r"RegrowMultiplier ([\d.]+)", line0)
+    season5 = cal.season(5)
+    tech_mul = float(m.group(1)) / rows["seasons"]["seasons"][season5]["regrowMultiplier"] if m else 1.0
+    half = camp.get("tiles", 2) / 2.0
+    reach = camp.get("workRadius", 8)
+    woods = [t for t in trees if t["kind"] == nk]
+    inreach = [[i for i, t in enumerate(woods) if (t["x"] - cx) ** 2 + (t["y"] - cy) ** 2 <= (reach + t["r"]) ** 2
+                and not (abs(t["x"] - cx) <= half and abs(t["y"] - cy) <= half)] for cx, cy in camps]
+    shared = len([i for i in range(len(woods)) if sum(i in r for r in inreach) > 1])
+    print("## Check 2: wood made by his camps, dusk 5 to dawn 9\n")
+    print(f"His save at dusk 5 has {len(camps)} camps. Trees in each one's reach (work radius {reach} plus the tree's own radius, not under the camp): "
+          f"{', '.join(str(len(r)) for r in inreach)}; {shared} trees are in reach of two camps or more. Regrowth multiplier at dusk 5 "
+          f"{m.group(1) if m else '?'} = {season5} {rows['seasons']['seasons'][season5]['regrowMultiplier']:g} x his tech {tech_mul:g} (green shoots).\n")
+    # Prediction, tick by tick as sim does it (20 ticks a second, sim/Core/Basics.cs line 50): a camp cuts the nearest tree in reach with 1
+    # or more; when that tree is bare it looks for another only once a second, on its own tick of the second (sim/Core/World.Belts.cs
+    # line 23 to 26), and cuts nothing meanwhile; trees grow back once a second by regrow x season x tech (sim/Core/World.cs line 454).
+    # Run with switch=False too: the same without the wait, to show what the wait costs. Phase lengths are the run's (a night ends when cleared).
+    tps = 20
+
+    def predict(switch_wait):
+        rem = [t["rem"] for t in woods]
+        pick = [None] * len(camps)
+        carry = [0.0] * len(camps)
+        out, tick = [], 0
+        dist = [{i: (woods[i]["x"] - cx) ** 2 + (woods[i]["y"] - cy) ** 2 for i in inreach[c]} for c, (cx, cy) in enumerate(camps)]
+        for day, ph, secs, measured in phases:
+            mul = rows["seasons"]["seasons"][cal.season(day)]["regrowMultiplier"] * tech_mul
+            made = 0
+            for _ in range(secs * tps):
+                if tick % tps == 0:
+                    for i, t in enumerate(woods):
+                        rem[i] = min(t["max"], rem[i] + t["grow"] * mul)
+                for c in range(len(camps)):
+                    bare = pick[c] is None or rem[pick[c]] < 1
+                    if bare and (not switch_wait or (tick + c) % tps == 0):
+                        live = [i for i in inreach[c] if rem[i] >= 1]
+                        pick[c] = min(live, key=lambda i: dist[c][i]) if live else None
+                    if pick[c] is None or rem[pick[c]] < 1:
+                        continue
+                    carry[c] += cut / tps
+                    while carry[c] >= 1 and rem[pick[c]] >= 1:
+                        carry[c] -= 1
+                        rem[pick[c]] -= 1
+                        made += 1
+                tick += 1
+            out.append(made)
+        return out
+
+    waits = predict(True)
+    nowait = predict(False)
+    print("| Phase | seconds | camps x row rate | predicted, no wait at a bare tree | predicted, as sim (waits for its second) | measured in A | "
+          "predicted over measured | wood a second measured |")
+    print("|---|---|---|---|---|---|---|---|")
+    sums = [0, 0, 0, 0]
+    for (day, ph, secs, measured), w1, w0 in zip(phases, waits, nowait):
+        naive = len(camps) * cut * secs
+        for i, v in enumerate((naive, w0, w1, measured)):
+            sums[i] += v
+        print(f"| day {day} {ph.lower()} ({cal.season(day)}) | {secs} | {naive:.0f} | {w0} | {w1} | {measured} | {w1 / measured:.3f} | {measured / secs:.2f} |")
+    print(f"| all | {sum(p[2] for p in phases)} | {sums[0]:.0f} | {sums[1]} | {sums[2]} | {sums[3]} | {sums[2] / sums[3]:.3f} | |\n")
+    for name, nights_ in (("nights 5 and 6", (5, 6)), ("nights 7 and 8", (7, 8))):
+        sel = [(w1, p[3]) for p, w1 in zip(phases, waits) if p[0] in nights_ or (p[0] - 1 in nights_ and p[1] == "Day")]
+        print(f"- {name} (with the day before when the run has it): predicted {sum(a for a, _ in sel)}, measured {sum(b for _, b in sel)}.")
+    print()
+    union = sorted({i for r in inreach for i in r})
+    start = sum(woods[i]["rem"] for i in union)
+    print(f"Why: {len(union)} different trees feed his camps, holding {start:.0f} wood at dusk 5 (of {len(union) * tr['maxAmount']:g}). "
+          "What they grow back, all together, against what 7 camps cut:")
+    for s in sorted({cal.season(p[0]) for p in phases}, key=lambda x: cal.order.index(x)):
+        g = len(union) * tr["regrowPerSecond"] * rows["seasons"]["seasons"][s]["regrowMultiplier"] * tech_mul
+        print(f"- {s}: {g:.2f} wood a second grows back, the camps cut {len(camps) * cut:g}.")
+    print()
+    # Pooled stand in (what table 3 uses), on the same phases: his camps, his trees shared out evenly, the wood they held at dusk 5.
+    per = len(union) / len(camps)
+    pool = [start / len(camps)] * len(camps)
+    tot = 0.0
+    for day, ph, secs, measured in phases:
+        mul = rows["seasons"]["seasons"][cal.season(day)]["regrowMultiplier"] * tech_mul
+        for _ in range(secs):
+            for c in range(len(camps)):
+                take = min(cut, pool[c]) if pool[c] >= 1 else 0
+                pool[c] = min(tr["maxAmount"] * per, pool[c] - take + tr["regrowPerSecond"] * per * mul)
+                tot += take
+    print(f"Table 3's pooled stand in (no positions: {per:.1f} trees a camp, the same start): {tot:.0f} wood against {sums[3]} measured, "
+          f"{100 * (tot - sums[3]) / sums[3]:+.1f} percent.\n")
+
+    print("## Check 3: table 3 for nights 5 to 8 beside what A fired\n")
+    print("Need counts the night's own monsters only here (A fired by day too: that column is beside it). His fire level 2, his tech.\n")
+    print("| Night | ideal (night) | worst (night) | A fired at night | A over ideal | A over worst | ideal (day before) | A fired in that day |")
+    print("|---|---|---|---|---|---|---|---|")
+    for n in range(5, 9):
+        ideal_n = worst_n = ideal_d = 0.0
+        allowed = [tw for tw in wood_feeds if tw["level"] <= 2]
+        wt = next(tw for tw in wood_feeds if tw["tower"] == worst)
+        for kind, count, hp, when in monsters_of(rows, cal, n):
+            e = rows["enemies"][kind]
+            ok = [w for w in (wood_per_kill(tw, e, hp, wood) for tw in allowed) if w is not None]
+            if not ok:
+                continue
+            ww = wood_per_kill(wt, e, hp, wood)
+            if when == "night":
+                ideal_n += min(ok) * count
+                worst_n += (ww if ww is not None else min(ok)) * count
+            else:
+                ideal_d += min(ok) * count
+        fired = float(segs.get((n, "Night"), {}).get("firedWood", "nan"))
+        fired_d = segs.get((n, "Day"), {}).get("firedWood")
+        print(f"| {n} | {ideal_n:.0f} | {worst_n:.0f} | {fired:.0f} | {fired / ideal_n:.2f} | {fired / worst_n:.2f} | {ideal_d:.0f} | "
+              f"{float(fired_d):.0f} |" if fired_d else f"| {n} | {ideal_n:.0f} | {worst_n:.0f} | {fired:.0f} | {fired / ideal_n:.2f} | {fired / worst_n:.2f} | {ideal_d:.0f} | run starts at dusk |")
+    print()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--content", default=os.path.join(ROOT, "content"))
+    ap.add_argument("--map", default="abbey")
+    ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--tech", default="")
+    ap.add_argument("--tier", default="", help="tower=tier index, comma separated (0 the base)")
+    ap.add_argument("--fire", default="1,1,2,2,2,2,2,2,3", help="fire level per night from night 1; the last repeats")
+    ap.add_argument("--trees", type=int, default=6, help="trees in a camp's reach (not a row: a map thing)")
+    ap.add_argument("--tail", type=float, default=10, help="seconds a night lasts after its last group comes out (not a row)")
+    ap.add_argument("--nights", default="1-12")
+    ap.add_argument("--worst", default="arrow_tower")
+    ap.add_argument("--item", default="wood")
+    ap.add_argument("--base", default="arrow_tower=29,volley_tower=19,ballista_mast=15,camps=7,unloaders=0,belts=0")
+    ap.add_argument("--share", default="0.25,0.5,1")
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    folder = a.content if os.path.isabs(a.content) else os.path.join(ROOT, a.content)
+    rows = load_rows(folder, a.map)
+    for s in a.set:
+        set_path(rows, s)
+    tech = tech_effects(rows, [t for t in a.tech.split(",") if t])
+    tiers = {k: int(v) for k, v in (p.split("=") for p in a.tier.split(",") if p)}
+    tws = towers(rows, tech, tiers)
+    wood = a.item
+    wood_feeds = [tw for tw in tws if tw["item"] == wood]
+    classes = sorted({e.get("class") for e in rows["enemies"].values() if e.get("class")})
+    lo, _, hi = a.nights.partition("-")
+    last = max(r["night"] for r in rows["map"]["waves"]["nights"])
+    nights = list(range(int(lo), min(int(hi or lo), last) + 1))
+    fire = [int(x) for x in a.fire.split(",")]
+    cal = Calendar(rows, a.tail)
+    print(f"# Economy tables: rows from {os.path.relpath(folder, ROOT)}, map {a.map}" + (f", changes: {'; '.join(a.set)}" if a.set else "") +
+          (f", tech: {a.tech}" if a.tech else "") + "\n")
+    if a.check:
+        check(rows, cal, tws, wood, wood_feeds, a.worst, a.trees)
+        return
+    table1(rows, tws, wood, classes)
+    table2(rows, tws, wood, wood_feeds)
+    table3(rows, cal, tech, fire, a.trees, wood_feeds, wood, a.worst, nights)
+    base = {k: int(v) for k, v in (p.split("=") for p in a.base.split(",") if p)}
+    table4(rows, tws, tech, base, [float(x) for x in a.share.split(",")], a.trees, wood)
+    print("## Not a row (rules read from sim/)\n")
+    for ln in NOT_A_ROW:
+        print("- " + ln)
+    print("\n## Left out\n")
+    for ln in LEFT_OUT:
+        print("- " + ln)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -42,6 +42,13 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The check: RestoredScratchTests walks a restored game beside a new one and fails on any [NotSaved] field the new game fills and the restored one leaves null. Safety net unchanged; whole suite green.
 - Unity needs the rules synced at 39211415 to get it into his game (no Unity line to repoint).
 
+## Landed 25 Nov night: numbers-in-rows leftovers (ea1e3782, b6f066fd)
+
+- BallistaPierceTests: the test was wrong, not the row. The live ballista has no pierceCount or pierceAir (it pierces nothing since 23 Nov), so it needs no reach; the test switches pierce on and now writes pierceReachTiles 4 and pierceWidthTiles 0.75 with it. fill_moved_fields wrote nothing because it fills reach only on a feed that pierces. No shipped content is refused.
+- Fire heal by day: one home, each level of the hearthfire row ("healPerSecondByDay", a level without it is a load error). GameContent.HearthfireHealPerSecondByDay is gone (Unity bridge copy follows at the next sim sync, no Unity line uses it). check.py asks it per level and refuses it on the building (landed inside map's ba6db7f0). fill_moved_fields gives an old level the building's value.
+- tools/headless/StyleBase.cs still names arrow_bundle (a refused gift, a map nobody reads): harmless, left. his-game.json has none.
+- Live content run: ballista and fire green; GolemCutTests and BuildingMatrixTests (volley wood never hurts a husk) were red on map's uncommitted armour content, which the armour floor (BRIEF-upgrades section 5) answers.
+
 ## Open
 
 - Rules 117: a hole narrower than the ox (3.6) or the hound is widened, but 6 to 7 m from the hole, not at it (WallHoleTests Probe, skipped, prints every kind and hole).

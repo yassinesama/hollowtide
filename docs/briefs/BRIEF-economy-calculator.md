@@ -1,4 +1,6 @@
-# Brief: economy calculator, then a target balance on a copy (feed-the-towers-map, 25 Nov)
+# Brief: economy calculator (feed-the-towers-pages, 25 Nov)
+
+**Moved to feed-the-towers-pages, part 1 only.** feed-the-towers-map lands the ammunition rows at the same time (part 2 below is void; after its commit, run the four tables on the new rows too and add them to the result). You write only content/economy.py, docs/briefs/RESULT-economy.md, docs/briefs/STATE-pages.md, tmp/economy/. The working content/buildings.json is being edited by map: read rows from an exported commit (--content), never the live folder, until map's commit is in. No heavy run until the lead says the build is done: plain Python and reading logs need none. tmp/economy/campprobe and campprobe.log are map's measure of his seven camps (the trees near them end with about 1 wood of 40, regrow 0.25: look whether regrowth is the limit). Where it says STATE-map.md at the end, write STATE-pages.md.
 
 **Goal, his words.** "I just want pure ideal economy numbers to have an idea." "When you design a wave it would be great to kind of have an approximation of the wood necessary. And then how the wood is spent through the type of turrets." "1 ballista ammo = 1 wood, for the volley maybe 2 volley ammo = 1 wood and 3 for the arrow turret. And reduce by a lot the stock they each can have so it really becomes a supply game."
 

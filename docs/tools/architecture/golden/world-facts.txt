@@ -572,9 +572,12 @@ skeleton_catapult.glb
 
 ## Icons
 Buildings/arrow_tower.png
+Buildings/arrow_tower_iron.png
 Buildings/arrow_tower_plank.png
+Buildings/arrow_tower_stone.png
 Buildings/ballista_mast.png
 Buildings/ballista_mast_iron.png
+Buildings/ballista_mast_plank.png
 Buildings/ballista_mast_stone.png
 Buildings/barracks.png
 Buildings/barracks_stone.png
@@ -633,6 +636,7 @@ Buildings/tesla_tower_stone.png
 Buildings/unloader.png
 Buildings/volley_tower.png
 Buildings/volley_tower_iron.png
+Buildings/volley_tower_plank.png
 Buildings/volley_tower_stone.png
 Buildings/watcher.png
 Controls/call.png

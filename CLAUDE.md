@@ -91,6 +91,15 @@ docs/flow.d2 is the one drawing of how the game and its checks fit together: whe
 
 Plain words, as to someone who has never opened Unity. Short. No em dashes. Full absolute paths, alone on a line. Never report a time estimate. Answer in chat; build a page only when he asks. He reviews by looking and by playing, not by reading code.
 
+## Work goes through cards
+
+- Every job is a card on the board with its work packet: goal in his words, area, the files it writes, what proves it done, who does it. The lead (feed-the-towers-lead) writes the packets; you never start a job that has no card.
+- A free worker takes its next job with `board hollowtide claim --by <your session name> --model <your model>`; it prints the whole brief. `board hollowtide show <id>` prints it again. One card at a time.
+- When the work is committed: `board hollowtide land <id> --commits <ids> --learned '<what the next worker must know, or none>' --by <you>`, then set the card to review as below. Stuck: `board hollowtide release <id> '<why>' --by <you>`.
+- Where knowledge lives: the card (goal, commits, lesson) first, then your area's STATE file (docs/briefs/STATE-<area>.md), then docs/DESIGN.md as history. The worker's old conversation is the last resort, found from the card's conversation id.
+- Your conversation is cleared only after land (`board archive-context <name>` says safe). How it all works: ~/.claude/skills/task-queue/SKILL.md
+- Until the lead says the queue is on for this project (after his 25 Nov evening build), jobs still come by message from the lead.
+
 ## Who does what
 
 The team since 25 Nov (set up to spend fewer tokens: the strongest model only thinks, cheaper ones do). Each session runs on the model written beside it and does not change it by itself:

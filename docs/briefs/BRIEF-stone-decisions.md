@@ -1,0 +1,11 @@
+# Brief: the stone decisions (25 Nov). His words: end of docs/DESIGN.md
+
+## feed-the-towers-pages, now: the calculator learns stone (card stone-calculator)
+content/economy.py: `--item stone_arrow` prints empty tables today. Wanted: wood AND stone in one item per feed and per kill; per night the wood and stone needed on stone arrows against what camps and N mines make (--mines, rock size and regrowth from the rows). First read in sim and cite file and line: does a rock grow back (nodes.json quarry regrowPerSecond 0.0556, maxAmount 90, the map rocks say 1,200), does a mine dig one rock or all in reach, can two mines share one. Armour counted as sim does it, so `--set enemies.husk.armor=3` works. `--rocks COUNTxSIZE` with a regrowth override as a what-if: print what 2 near rocks of 150 give per night against the need. Today's live rows are being edited: use an exported commit. No heavy run. RESULT-economy.md gets the stone section, flow.d2 nothing unless a box changes. One line to the lead with the numbers. Rock numbers are NOT to be landed by anyone before his yes.
+
+## feed-the-towers-map, in this order, after the lead says core's commit is in (cards stone-ammo, target-balance)
+A. BRIEF-stone-ammo.md (counts, bundles): its own commits. Waves are NOT landed first any more.
+B. Recipe: combiner 3 wood + 1 stone make 3 stone_arrow. Card text, tutorial, economy. Iron untouched. Own commit.
+C. Armour and waves together. Armour 3 to start on the armoured monsters' rows, aim: wood arrows keep about a quarter of their damage on them, stone about three quarters, ballista unchanged. Nights 1 to 3 not harder: if an armoured monster comes there, tell the lead, do not change the night. Monster cards show the armour (if the card has no such line, list the file for screens); the stone arrow text says it goes through armour. Waves (night 4 x1.8, 5 x2.5, 6 x2.1, 7 x2.2, 8 x2.0, 9 x1.0 were chosen WITHOUT armour): recompute so the shape is met with armour in (forecast of his base on wood: 5 about 95 to 105 percent, 6 about 100 to 110, 7 about 130 to 150, no cliff on 4, 8 not above 180, 9 not above 200). Give both tables. Splash, pierce: single target numbers, say so. Own commit, after guided games on 3 seeds and the content checks.
+D. Nothing about rocks.
+One line to the lead per landed step.

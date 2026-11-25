@@ -459,7 +459,7 @@ namespace Hollowtide.Game
                 var f = k.FeedByItem[item];
                 if (f == null) continue;
                 shots += b.Shots[item] + b.Stock[item] * f.ShotsPerItem;
-                max = Math.Max(max, f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem);
+                max = Math.Max(max, sim.World.StoreOf(b, k, item));
             }
             return max <= 0 ? 0f : Math.Min(1f, (float)shots / max);
         }
@@ -475,11 +475,11 @@ namespace Hollowtide.Game
                 if (k.FeedByItem[item] != null && Array.IndexOf(k.FeedPriority, item) < 0) AddAmmoLine(b, k, item, into);
         }
 
-        static void AddAmmoLine(in Building b, BuildingKind k, int item, List<TowerAmmoLine> into)
+        void AddAmmoLine(in Building b, BuildingKind k, int item, List<TowerAmmoLine> into)
         {
             var f = k.FeedByItem[item];
             int shots = b.Shots[item] + b.Stock[item] * f.ShotsPerItem;
-            if (shots > 0) into.Add(new TowerAmmoLine { Item = item, Shots = shots, MaxShots = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem, Damage = f.Damage, ShotsPerSecond = f.ShotsPerSecond });
+            if (shots > 0) into.Add(new TowerAmmoLine { Item = item, Shots = shots, MaxShots = sim.World.StoreOf(b, k, item), Damage = f.Damage, ShotsPerSecond = f.ShotsPerSecond });
         }
 
         /// <summary>19 Nov night (the tutorial: damage per ammo): every ammo a tower kind takes, held or not, with a shot's damage and shots a second (Shots 0).</summary>

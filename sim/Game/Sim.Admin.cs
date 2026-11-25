@@ -169,7 +169,7 @@ namespace Hollowtide.Game
                 if (!bs.IsAlive(s)) continue;
                 ref Building b = ref bs.items[s];
                 if (b.Kind != k || b.StockTotal <= 0) continue;
-                int room = feed.StoreMax > 0 ? Math.Max(0, (feed.StoreMax - b.Shots[it]) / Math.Max(1, feed.ShotsPerItem)) - b.Stock[it] : int.MaxValue; // what does not fit stays where it was
+                int room = feed.StoreMax > 0 ? Math.Max(0, (World.StoreOf(b, t.Buildings[k], it) - b.Shots[it]) / Math.Max(1, feed.ShotsPerItem)) - b.Stock[it] : int.MaxValue; // what does not fit stays where it was
                 for (int i = 0; i < b.Stock.Length && room > 0; i++)
                 {
                     if (i == it) continue;

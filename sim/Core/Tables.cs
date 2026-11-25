@@ -387,7 +387,7 @@ namespace Hollowtide.Core
         public string Name, Model;
         public Cost Cost;
         public float RateScale = 1f, DamageScale = 1f, Hp;
-        public float RangeScale = 1f, HpScale;
+        public float RangeScale = 1f, HpScale; [SaveAdded(30)] public float StockScale;   // 25 Nov, rules 119: the store times this, against the plain tower (0: plain)
         /// <summary>What the building is made of from this step on (Materials.Stone, Materials.Iron); 0: as before the step.</summary>
         public byte Material;
         public int UnlockLevel;

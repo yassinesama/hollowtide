@@ -46,6 +46,16 @@ namespace Hollowtide.Game
             if (s.StoreMax > 0 && s.StoreMax < s.ShotsPerItem) throw new ContentException($"{where}: storeMax {s.StoreMax} is below shotsPerItem {s.ShotsPerItem}, so the tower could never take the item");
         }
 
+        /// <summary>Rules 119: a step's store ("stockScale" of the plain storeMax, rounded down) under one item's shots would refuse the item for ever, like storeMax under shotsPerItem.</summary>
+        static void CheckTierStock(GameBuildingKind bk, string name)
+        {
+            if (bk.Tiers == null || bk.FeedByItem == null) return;
+            foreach (var tier in bk.Tiers)
+                foreach (var f in bk.FeedByItem)
+                    if (f != null && f.StoreMax > 0 && World.ScaledStore(f.StoreMax, tier) < f.ShotsPerItem)
+                        throw new ContentException($"buildings.json {name} tier {tier.Name}: stockScale {tier.StockScale} makes a store of {World.ScaledStore(f.StoreMax, tier)}, below shotsPerItem {f.ShotsPerItem}");
+        }
+
         /// <summary>An enemy row's numbers that only some kinds need: set alight by touch, a breath, a fire arrow, a siege engine, a dome.</summary>
         static void ReadEnemyNeeds(GameEnemyKind k, JObject e, string row)
         {

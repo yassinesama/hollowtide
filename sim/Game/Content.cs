@@ -685,7 +685,7 @@ namespace Hollowtide.Game
                 {
                     Name = J.S(tr, "name") ?? ("tier" + (ti + 1)), Model = J.S(tr, "model"), Cost = CostOf(t, tr["price"] ?? tr["cost"]),
                     RateScale = J.F(tr, "rateScale", 1f), DamageScale = J.F(tr, "damageScale", 1f), RangeScale = J.F(tr, "rangeScale", 1f),
-                    Hp = J.F(tr, "hp", 0f), HpScale = J.F(tr, "hpScale", 0f), UnlockLevel = J.I(tr, "unlockLevel", -1),
+                    Hp = J.F(tr, "hp", 0f), HpScale = J.F(tr, "hpScale", 0f), StockScale = J.F(tr, "stockScale", 0f), UnlockLevel = J.I(tr, "unlockLevel", -1),
                     Material = J.S(tr, "material") == null ? (byte)0 : MaterialOf(J.S(tr, "material"), Materials.Wood),
                 };
                 if (J.S(tr, "material") != null && list[ti].Material == Materials.Wood) throw new ContentException($"{name} tier {list[ti].Name}: material is stone or iron, not {J.S(tr, "material")}");
@@ -718,7 +718,7 @@ namespace Hollowtide.Game
                 foreach (var x in nkArr) { int nk = t.NodeKinds.Find((string)x); if (nk >= 0) kinds.Add(nk); }
                 bk.NodeKinds = kinds.ToArray();
             }
-            ReadRole(g, t, bk, name, b, kind, itemAllowed);
+            ReadRole(g, t, bk, name, b, kind, itemAllowed); CheckTierStock(bk, name);
             // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
             if (b["in"] != null) bk.InSides = SideBits(b["in"], name, "in");
             bk.MaxPerMap = J.I(b, "maxPerMap", 0);

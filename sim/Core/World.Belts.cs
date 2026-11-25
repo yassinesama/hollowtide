@@ -199,7 +199,7 @@ namespace Hollowtide.Core
                     if (!ItemOpen(item)) return false;
                     if (k.FeedByItem[item] == null) return false;
                     // A store feed: room for one item's shots. Otherwise one hopper per ammo kind, each up to hopperMax.
-                    if (k.FeedByItem[item].StoreMax > 0) return b.Shots[item] + k.FeedByItem[item].ShotsPerItem <= k.FeedByItem[item].StoreMax;
+                    if (k.FeedByItem[item].StoreMax > 0) return b.Shots[item] + k.FeedByItem[item].ShotsPerItem <= StoreOf(b, k, item);
                     return b.Stock[item] < k.HopperMax;
                 case BuildingRole.Refiner:
                 case BuildingRole.Barracks:

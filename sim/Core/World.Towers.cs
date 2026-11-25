@@ -188,7 +188,7 @@ namespace Hollowtide.Core
             int fedItem = b.Ammo >= 0 ? b.Ammo : (k.FeedPriority.Length > 0 ? k.FeedPriority[0] : -1);
             // A store counts as full when one more item would not fit.
             bool full = fedItem >= 0 && (k.FeedByItem[fedItem] != null && k.FeedByItem[fedItem].StoreMax > 0
-                ? b.Shots[fedItem] + k.FeedByItem[fedItem].ShotsPerItem > k.FeedByItem[fedItem].StoreMax
+                ? b.Shots[fedItem] + k.FeedByItem[fedItem].ShotsPerItem > StoreOf(b, k, fedItem)
                 : b.Stock[fedItem] >= k.HopperMax);
             if (!full) b.FedPossible[bucket] += sps * SimTime.Dt;
             float d = 0, p = 0;

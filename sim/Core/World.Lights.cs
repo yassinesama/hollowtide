@@ -243,14 +243,14 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Any one ammo it holds fills at least a fifth of what that ammo can hold.</summary>
-        static bool ShotsAboveFifth(in Building b, BuildingKind k)
+        bool ShotsAboveFifth(in Building b, BuildingKind k)
         {
             for (int i = 0; i < k.FeedByItem.Length; i++)
             {
                 var f = k.FeedByItem[i];
                 if (f == null) continue;
                 int shots = b.Shots[i] + b.Stock[i] * f.ShotsPerItem;
-                int most = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * f.ShotsPerItem;
+                int most = StoreOf(b, k, i);
                 if (shots > 0 && shots * 5 >= most) return true;
             }
             return false;

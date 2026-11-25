@@ -59,9 +59,15 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Unity: nothing to repoint (the bridge copy follows at the next sim sync; GameContent.HearthfireHealPerSecondByDay is gone there too).
 - Live content run after map's b940dc08: 1301 green.
 
+## Landed 25 Nov night: notes only
+
+- docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
+- A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
+
 ## Open
 
-- Section 4, the depot: design note and five lines why note, then wait for shift-audit's yes.
+- Next job (the lead briefs it fresh, after fight's rock rule): tier fields for extractors and refiners: speed, hopperMax, outputCap.
+- Depot and belt tiers: code after shift-audit's yes.
 
 - Rules 117: a hole narrower than the ox (3.6) or the hound is widened, but 6 to 7 m from the hole, not at it (WallHoleTests Probe, skipped, prints every kind and hole).
 - Fight reruns the waves check on Iterative 12 (48 seeds) after rules 116 and 117.

@@ -49,7 +49,19 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - tools/headless/StyleBase.cs still names arrow_bundle (a refused gift, a map nobody reads): harmless, left. his-game.json has none.
 - Live content run: ballista and fire green; GolemCutTests and BuildingMatrixTests (volley wood never hurts a husk) were red on map's uncommitted armour content, which the armour floor (BRIEF-upgrades section 5) answers.
 
+## Landed 25 Nov night: BRIEF-upgrades 1a, 1b, 5 (rules 119 to 121)
+
+- Rules 119 (5d7e3229), tier stock: a tier's "stockScale" times the plain tower's storeMax, each step against the plain tower, rounded down; absent keeps it. World.StoreOf (sim/Core/World.TierStock.cs) is the one reader: belt Accepts, the full test, the light, the card's ammo lines, the debug fill, a prebuilt's fill share. A step whose store is under shotsPerItem is a load error (Content.Need.cs CheckTierStock). Damage, rate, range, life were already per tier (damageScale, rateScale, rangeScale, hp or hpScale). TierStockTests.
+- Rules 120 (a5a33cb4 then b6a3fa81), armour floor: World.AfterArmor (sim/Core/World.ArmorFloor.cs), one armour step for the real hit and both expected hits. limits.json "armorLeavesAtLeast" (Need); a cut hit does at least that, never more than before armour; immune, shield, dome still 0. Frozen contents carry 0 (the old rule). ArmorFloorTests.
+- Rules 121 (b87c0272), mine cap by node: a row's "maxByLevelOn" (node kind names; unknown is a load error) makes maxByLevel count only buildings working those kinds; the placement is checked once its node is known (Sim.Placing.cs). The mine row: [4, 4, 8] on quarry. Iron opens at level 3. StoneMineCapTests.
+- Save generation 30 is shared with fight's FinishesBlow (TowerTier.StockScale, BuildingKind.MaxByLevelOn, GameContent.ArmorLeavesAtLeast).
+- Tests that typed what content says now read it (47e775e2): ring 0 buildings, the braced tower's refund. GolemCutTests sets its golem's armour 0.
+- Unity: nothing to repoint (the bridge copy follows at the next sim sync; GameContent.HearthfireHealPerSecondByDay is gone there too).
+- Live content run after map's b940dc08: 1301 green.
+
 ## Open
+
+- Section 4, the depot: design note and five lines why note, then wait for shift-audit's yes.
 
 - Rules 117: a hole narrower than the ox (3.6) or the hound is widened, but 6 to 7 m from the hole, not at it (WallHoleTests Probe, skipped, prints every kind and hole).
 - Fight reruns the waves check on Iterative 12 (48 seeds) after rules 116 and 117.

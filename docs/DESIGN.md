@@ -1887,3 +1887,5 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 25 Nov 2026 (Yassine, through shift-game-design): "Maybe we can balance the game closer to what we think the target will be. So then I can play a certain way and analyse that one." Monster life per night is not decided.
 
 25 Nov 2026 (Yassine): "Let's not care about replay, we will stabilise at some point but right now we must tweak. So I want every number with one source of truth and also editable dynamically (game restart)". The Mac game already reads every content file from the folder at each start (since 16 Nov, ContentSource.cs). What is left is numbers typed outside the rows.
+
+25 Nov 2026 (Yassine, after the calculator's forecast, where his style of base is short of wood only on nights 8 and 9): "Ok so make it move all the hardcoded value to one source of truth and make the necessary choices so that we actually get those numbers yes". Read as: every typed number into its row, and the wave numbers tuned to the agreed shape (nights 1 to 3 easy, 4 to 6 wood short, strained on 5, wood only fails on 7). The numbers chosen are decided for him, to review.

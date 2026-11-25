@@ -1027,7 +1027,11 @@ namespace Hollowtide.World
                         pos = Vector3.Lerp(pos, muzzle, w * w * (3f - 2f * w));
                     }
                 }
-                if (Launched != null && launched.Add((cur.ProjSource[i], new Vector2(sx, sy)))) Launched(cur.ProjSource[i], hasMuzzle, muzzle, pos, done);
+                // 25 Nov (red scene "shots", 18 of 19 hero shots had "no weapon point found", on the last good build too): the weapon
+                // point is only asked while the shot is inside BlendMetres of where it was first seen. A shot first DRAWN later than that
+                // (it was fired while off screen or under fog, then flew into view) is past the blend, so it never had a point to find
+                // and nothing jumps on screen. The report skips it; a shot that is blended and finds no point still reports as red.
+                if (Launched != null && launched.Add((cur.ProjSource[i], new Vector2(sx, sy))) && since < BlendMetres) Launched(cur.ProjSource[i], hasMuzzle, muzzle, pos, done);
                 Drawn?.Invoke(cur.ProjSource[i], new Vector2(sx, sy), pos, t);
                 if (!look.Hidden) batches[k].Add(Matrix4x4.TRS(pos, Quaternion.LookRotation(along) * look.Turn * (look.Spin != 0f ? Quaternion.Euler(t * look.Spin * 360f + i * 47f, i * 31f, 0f) : Quaternion.identity), look.Scale));
                 if (look.Fireball > 0f && Marks != null)

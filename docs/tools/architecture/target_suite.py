@@ -384,6 +384,24 @@ def t_files_without_null_checks():
     return n, []
 
 
+TYPED_DEFAULT = re.compile(r'\b(?:J\.F|J\.I|Len)\(\s*[^,()]+,\s*"[^"]+",\s*(-?[0-9.]+)f?\s*\)')
+
+
+def t_typed_row_defaults():
+    """Numbers the content reader types as what a row field is when the row does not write it (sim/Game/Content*.cs; a 0 or -1, which
+    mean off or not written, are not counted). 25 Nov, his "every number with one source of truth": a number the rules need is written on
+    its row and read with Need, a missing one is a load error. The count must not rise; moving one into its row lowers it."""
+    per = collections.Counter()
+    for p in cs_files("sim/Game"):
+        if not os.path.basename(p).startswith("Content"):
+            continue
+        for _, line in code_lines(p):
+            n = sum(1 for m in TYPED_DEFAULT.finditer(line) if float(m.group(1)) not in (0.0, -1.0))
+            if n:
+                per[short(p)] += n
+    return sum(per.values()), [f"{f}: {n}" for f, n in per.most_common(5)]
+
+
 def t_upgrade_ladders():
     """Building rows that still carry an old upgrade ladder (material costs or level arrays) instead of tiers only."""
     old = ("stoneUpgradeCost", "ironUpgradeCost", "levelDamage", "levelRange", "levelRate")
@@ -716,6 +734,7 @@ TARGETS = [
     ("B14", "Code name Hollowtide shown to the player", t_code_name_shown_to_player, 0, "jam"),
     ("B15", "References that point the wrong way (rules, bridge, drawing, screens)", t_wrong_way_references, 0, "jam"),
     ("B16", "Lines of rules code without null checks (#nullable enable; must not rise)", t_files_without_null_checks, None, "hold"),
+    ("B17", "Numbers the content reader types as a row field's default (must not rise; a needed number is written on its row)", t_typed_row_defaults, None, "hold"),
 ]
 
 # Measured by outside tools (jscpd through npx, lizard): a few seconds more, so only with --tools. `make health` runs them.

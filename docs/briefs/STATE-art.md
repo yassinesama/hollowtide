@@ -15,3 +15,8 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 
 ## For others (when he says yes)
 - Cheapest way into the game: one band picture per step (belt_band_plank.png etc.) plus the frame recolour, either as separate glbs per step or as a palette swap in BeltRenderer. That choice is world's and shift-audit's; nothing is exported yet.
+
+## Card FTT-090 art-retire (25 Nov, after building-models-2): old stone camp and sawmill retired
+- His Verified keeps the fuller stone lumber camp and sawmill (c310772f, Art/Feel/wood-set). The floor only versions are gone from what is left of them: the two review copies docs/oak/lumber_camp_stone.glb and docs/oak/saw_table_stone.glb (and their lines in docs/oak/manifest.json), the stone branch of docs/art/wood-set/build_feel_makers.py (it now builds and pictures only the plain camp and sawmill), the two dead names on build_oak.py's showcase stage, and the oak README lines that still listed them.
+- Kept on purpose: build_oak.py's build_saw_table and build_lumber_camp keep their stone switch (the stone deck is shared with the mason, forge, mine and others, and building_steps_headless.py draws "stone today" with it); the icon lumber_camp_stone.png and the ArtTable and world-facts names (they name the new model); the review pictures in docs/playtest/2026-11-25-building-steps.
+- Seen, not touched (not stone): docs/oak/lumber_camp.glb and docs/oak/saw_table.glb are stale oak copies too since 5552a188; docs/tools/oak_sync.py would drop them on its next run.

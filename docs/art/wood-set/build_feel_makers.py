@@ -1,9 +1,10 @@
 """Content's lumber camp and saw table (the sawmill), taken over by feel on 18 Nov (content's choice): built from content's
 own builders in Art/Models/oak/build_oak.py with the soft edges and a lantern (soft_glow.py). Same file and part names:
-lumber_camp(_stone).glb with lumber_camp_frame and lumber_camp_axe; saw_table(_stone).glb with saw_table_frame and
-saw_table_blade, at content's pivots. The lantern glass is in the "glow" material.
+lumber_camp.glb with lumber_camp_frame and lumber_camp_axe; saw_table.glb with saw_table_frame and saw_table_blade, at
+content's pivots. The lantern glass is in the "glow" material. Their stone step is build_building_steps.py's since 25 Nov
+(the fuller stone; the floor only stone this file made is retired).
 
-Run headless (writes pictures; MAKERS_EXPORT = a folder to also write the four glbs):
+Run headless (writes pictures; MAKERS_EXPORT = a folder to also write the two glbs):
     /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/build_feel_makers.py
 """
 import math
@@ -25,15 +26,15 @@ oak.material("oak", palette)
 oak.material("oak_tread", slats)
 
 
-def saw_table(stone):
-    shapes = oak.build_saw_table("saw_table", stone)
+def saw_table():
+    shapes = oak.build_saw_table("saw_table")
     c = oak.MAKER / 2 - 0.1
     lantern(shapes[0], (c, 0.62, -c), post=False, size=1.4)        # on the front right corner post
     return shapes
 
 
-def lumber_camp(stone):
-    shapes = oak.build_lumber_camp("lumber_camp", stone)
+def lumber_camp():
+    shapes = oak.build_lumber_camp("lumber_camp")
     lantern(shapes[0], (-0.78, 0.8, -0.72), size=1.4)             # on its own post at the front left
     return shapes
 
@@ -41,8 +42,8 @@ def lumber_camp(stone):
 BUILDS = {"saw_table": saw_table, "lumber_camp": lumber_camp}
 
 
-def build(name, stone):
-    shapes = BUILDS[name](stone)
+def build(name):
+    shapes = BUILDS[name]()
     piv = {k: v for k, v in oak.PIVOTS.items() if k.startswith(name + "_")}
     return assemble(shapes, bpy.data.materials["oak"], piv, {})
 
@@ -50,13 +51,11 @@ def build(name, stone):
 def export(folder):
     os.makedirs(folder, exist_ok=True)
     for name in BUILDS:
-        for stone in (False,):      # the stone step is build_building_steps.py's since 25 Nov
-            obs = build(name, stone)
-            file = name + ("_stone" if stone else "")
-            oak.export(os.path.join(folder, file + ".glb"), obs)
-            print(file, "tris", tris(obs), [o.name for o in obs])
-            for o in obs:
-                bpy.data.objects.remove(o)
+        obs = build(name)
+        oak.export(os.path.join(folder, name + ".glb"), obs)
+        print(name, "tris", tris(obs), [o.name for o in obs])
+        for o in obs:
+            bpy.data.objects.remove(o)
 
 
 def pictures():
@@ -68,11 +67,11 @@ def pictures():
     except TypeError:
         sc.render.engine = "BLENDER_EEVEE_NEXT"
     sc.view_settings.view_transform = "Standard"
-    for i, (name, stone) in enumerate((("saw_table", False), ("lumber_camp", False), ("saw_table", True), ("lumber_camp", True))):
-        obs = build(name, stone)
+    for i, name in enumerate(("saw_table", "lumber_camp")):
+        obs = build(name)
         for o in obs:
             if o.parent is None:
-                o.location.x -= (i - 1.5) * 3.6
+                o.location.x -= (i - 0.5) * 3.6
             if o.data is not None:
                 o.data.name = "%d_%s" % (i, o.data.name)
             o.name = "%d_%s" % (i, o.name)

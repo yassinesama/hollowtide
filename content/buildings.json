@@ -6,7 +6,7 @@
     "feeds": {
       "wood":       {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 30},
       "stone_arrow": {"projectileSpeed": 24, "projectile": "stoneArrow", "damageKind": "physical", "damage": 12, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 30},
-      "arrow":      {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
+      "arrow":      {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerItem": 1, "shotsPerSecond": 1.0, "effect": null},
       "iron_arrow": {"projectileSpeed": 24, "projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 24, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 30}
     }
   },
@@ -15,8 +15,8 @@
     "kind": "tower", "vs": {"flyer": 1.5, "swarm": 1.5, "sapper": 1.5, "shielded": 1.5, "armoured": 0.5, "giant": 0.5}, "counter": "Lightning for flyers and tight groups; poor on armour and lone giants.", "family": "lightning", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 70, "plank": 40}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "copper": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "piercesDome": true, "feedPriority": ["silver", "copper"],
     "feeds": {
-      "copper": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
-      "silver": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
+      "copper": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerItem": 1, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
+      "silver": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerItem": 1, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
   "catapult": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",
@@ -53,12 +53,12 @@
     "kind": "trap", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 1.5, "giant": 0.5}, "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 8}, "maxTiles": 0,
     "charges": 8, "bigCharges": 1, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },
-  "lumber_camp": {"repairShare": 0.5, "outputCap": 1, "fewNodes": 3, "group": "gather", "key": "L",
+  "lumber_camp": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 3, "group": "gather", "key": "L",
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
     "kind": "extractor", "nodeKinds": ["woods"], "maxByLevel": [4, 7, 10], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 1.0, "workRadius": 8
   },
-  "mine": {"repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
+  "mine": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper or silver and puts it on a belt.",
     "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8
@@ -94,11 +94,11 @@
     ]
   },
 
-  "storehouse": {"repairShare": 0.5, "group": "store", "key": "T",
+  "storehouse": {"hopperMax": 10, "repairShare": 0.5, "group": "store", "key": "T",
     "displayName": "Storehouse", "what": "Everything that arrives is yours to build with.", 
     "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 80, "plank": 20}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 10}}], "hp": 1200, "tiles": 4
   },
-  "unloader": {"repairShare": 0.5, "outputCap": 1, "group": "store", "key": "K",
+  "unloader": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "group": "store", "key": "K",
     "displayName": "Unloader", "what": "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.",
     "kind": "unloader", "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 20, "plank": 5}, "hp": 200, "tiles": 2,
     "itemsPerSecond": 1
@@ -113,7 +113,7 @@
     ]
   },
 
-  "hearthfire": {"repairShare": 0.5, "healRadius": 10, "heroHealPerSecond": 3, "unitHealPerSecond": 2, "group": "hidden",
+  "hearthfire": {"hopperMax": 10, "repairShare": 0.5, "healRadius": 10, "heroHealPerSecond": 3, "unitHealPerSecond": 2, "group": "hidden",
     "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood and planks to grow it.",
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "tiles": 6,
     "reinforceLevel": 2, "ironUpgradeLevel": 3, "doorTiles": [0, 2, 4],
@@ -123,20 +123,20 @@
       {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 0, "sightTiles": 32}
     ]
   },
-  "outpost": {"repairShare": 0.5, "group": "store", "key": "Z",
+  "outpost": {"hopperMax": 10, "repairShare": 0.5, "group": "store", "key": "Z",
     "displayName": "Outpost", "what": "A small camp out in the dark. Lights a circle and shows what a nearby rift sends tonight.", 
     "kind": "outpost", "level": 3, "ring": 2, "buildSeconds": 6, "cost": {"wood": 60, "block": 12, "iron": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 25}}], "hp": 250, "tiles": 2,
     "revealRadius": 14, "seesRiftWithin": 14
   },
 
-  "belt":     {"group": "belts", "key": "B", "shape": "belt", "displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.25}, "speed": 2.5, "spacing": 0.75, "hp": 40},
-  "belt_bridge": {"group": "hidden", "displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 1}, "speed": 2.5, "spacing": 0.75, "hp": 60},
-  "belt_water": {"group": "belts", "shape": "belt", "displayName": "Water belt", "what": "A belt on piles shod with iron. Lays only over river or lake water. 2 wood, half a block and an iron a tile.", "level": 3, "ring": 1, "buildSeconds": 1, "costPerTile": {"wood": 2, "block": 0.5, "iron": 1}, "speed": 2.5, "spacing": 0.75, "hp": 100, "placement": "water"},
-  "belt_junction": {"repairShare": 0.5, "group": "belts", "key": "F", "shape": "junction", "displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2}, "hp": 60, "tiles": 1},
-  "belt_overflow": {"repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Overflow junction", "what": "The yellow arrow shows the lane it feeds first. When that lane is full, the rest goes out the other sides (blue). Turn it with R when placing, or Edit then R.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
-  "belt_gate": {"repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Belt gate", "what": "Belts in on any side, out the front only. Open, everything passes; closed, nothing goes in.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltGate": true, "front": "south"},
-  "belt_filter": {"repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Filter", "what": "Pick one thing: it turns out at the yellow arrow, everything else goes straight on.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltFilter": true, "front": "south"},
-  "watcher": {"repairShare": 0.5, "group": "belts", "displayName": "Watcher", "what": "Faces a belt and warns you when it runs empty.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "watcher": true, "emptySeconds": 3, "front": "south"},
+  "belt":     {"revealRadius": 6, "group": "belts", "key": "B", "shape": "belt", "displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.25}, "speed": 2.5, "spacing": 0.75, "hp": 40},
+  "belt_bridge": {"revealRadius": 6, "group": "hidden", "displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 1}, "speed": 2.5, "spacing": 0.75, "hp": 60},
+  "belt_water": {"revealRadius": 6, "group": "belts", "shape": "belt", "displayName": "Water belt", "what": "A belt on piles shod with iron. Lays only over river or lake water. 2 wood, half a block and an iron a tile.", "level": 3, "ring": 1, "buildSeconds": 1, "costPerTile": {"wood": 2, "block": 0.5, "iron": 1}, "speed": 2.5, "spacing": 0.75, "hp": 100, "placement": "water"},
+  "belt_junction": {"revealRadius": 6, "repairShare": 0.5, "group": "belts", "key": "F", "shape": "junction", "displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2}, "hp": 60, "tiles": 1},
+  "belt_overflow": {"revealRadius": 6, "repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Overflow junction", "what": "The yellow arrow shows the lane it feeds first. When that lane is full, the rest goes out the other sides (blue). Turn it with R when placing, or Edit then R.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
+  "belt_gate": {"revealRadius": 6, "repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Belt gate", "what": "Belts in on any side, out the front only. Open, everything passes; closed, nothing goes in.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltGate": true, "front": "south"},
+  "belt_filter": {"revealRadius": 6, "repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Filter", "what": "Pick one thing: it turns out at the yellow arrow, everything else goes straight on.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltFilter": true, "front": "south"},
+  "watcher": {"revealRadius": 6, "repairShare": 0.5, "group": "belts", "displayName": "Watcher", "what": "Faces a belt and warns you when it runs empty.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "watcher": true, "emptySeconds": 3, "front": "south"},
   "walls": {
     "palisade":       {"pileMaxRows": 8,  "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "displayName": "Wooden wall", "what": "Cheap. Burns fast. Monsters must break it or walk round. Mend it with wood, by day only. A broken one leaves a ruin, cheaper to rebuild.", "level": 1, "ring": 0, "buildSeconds": 1, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 2.2, "costPerTile": {"wood": 10}, "ruinCostPerTile": {"wood": 5}, "upgradeTo": "plank"},
     "plank":          {"pileMaxRows": 8,  "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "displayName": "Plank wall", "what": "Sturdier than wood, and arrows hurt it less. Still wood: fire burns it down in seconds. Mend it with planks, by day only. A broken one leaves a ruin, cheaper to rebuild.", "level": 1, "ring": 0, "buildSeconds": 1, "hp": 900, "burns": true, "burnRate": 0.5, "repairItem": "plank", "repairPerItem": 450, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 1.6, "costPerTile": {"wood": 10, "plank": 6}, "upgradeCostPerTile": {"plank": 6}, "ruinCostPerTile": {"wood": 5, "plank": 3}, "upgradeTo": "stone"},

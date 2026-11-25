@@ -791,7 +791,7 @@ def read_design(path, rift_ids):
                     continue
                 g = row.get("groups", ABBEY_GROUPS.get(e, ABBEY_GROUPS["_"])[min(n, 4)])
                 apart = row.get("secondsApart", ABBEY_APART.get(e, ABBEY_APART["_"])[min(n, 4)])
-                out = {"enemy": e, "count": c, "groups": max(1, min(g, c)), "secondsApart": apart}
+                out = {"enemy": e, "count": c, "groups": max(1, min(g, c)), "secondsApart": apart, "delaySeconds": 0}   # 25 Nov: the rules' own default, written
                 # 19 Nov (sim rules 52, a wave is a composed attack): a row may come later and may keep under a dome.
                 # 23 Nov: and when it sets off (sim rules 96, "leaves" with or after the kind it follows, "breakOffTiles"); these
                 # were dropped here before, so no escort row of the design file reached the game
@@ -803,8 +803,9 @@ def read_design(path, rift_ids):
         # 17 Nov (Yassine: "waves of monsters don't stop coming from the rift, during the day and the night"): the day before
         # this night has its own small rows; the sim spreads each row's groups evenly over the day, in the day form.
         # 19 Nov (sim rules 82): a day row may start later (delaySeconds) or trickle its count every everySeconds to the day's end.
+        # 25 Nov: a day row writes the rules' defaults too (spacing 0, start 0), except a trickle row (everySeconds), whose start 0 means "after the first interval"
         day = {r: [dict({"enemy": row["enemy"], "count": int(row["count"]), "groups": max(1, min(int(row.get("groups", 2)), int(row["count"])))},
-                        **{k: row[k] for k in ("delaySeconds", "everySeconds") if k in row})
+                        **{**({} if "everySeconds" in row else {"secondsApart": 0, "delaySeconds": 0}), **{k: row[k] for k in ("delaySeconds", "everySeconds") if k in row}})
                    for row in w.get("day", {}).get(r, []) if int(row.get("count", 0)) > 0] for r in rift_ids}
         if any(day.values()):
             night["day"] = {"byRift": day}

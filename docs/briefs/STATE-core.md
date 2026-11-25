@@ -1,4 +1,4 @@
-# feed-the-towers-core: state, 24 Nov
+# feed-the-towers-core: state, 25 Nov
 
 Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/View is the picture) and sim-tests/. Commit only these, by path.
 
@@ -24,6 +24,16 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Rules 115, DetMath (a91f8840). Store sizes one set (c1ec7d7a, b8d27588).
 - Rules 116, walls by day only (50c314e5): at night no wall is mended (RepairWall, the hero's mend, a tower's mend) or put back (RestoreWall, a ruin taken away, a piece on a ruin's edge or over a damaged piece); refused with night_walls; limits.json "wallsMendAtNight" turns it off. NightWallsTests.
 - Rules 117, a wall is a target only when it is in the monster's own way (7da4361f, sim/Core/World.OwnWay.cs): every road takes an open way before a wall, up to 30 tiles longer; a wide body's road keeps off wall lines; breakers pick a wall only on their road; hounds go round through a hole. WallHoleTests (a ring with a hole, six of a kind). A line with open ends is now walked round: scenes that need a wall across the way use G.WallAcross (a box round the fire).
+
+## Landed 25 Nov: every balance number into its row (card numbers-in-rows)
+
+- The numbers sim/ typed (flight speeds, pierce, rock floor, chain jump, shot heights, camp few trees, repair share, maker caps, belt hp, fire touch, belt burn, corpse time, dive reach and sight, escort wait, pile rows and climb retry, siege and dome shares, day trickle, spawn batch, night cap and the knobs, dusk, after last night growth, hearthfire heals, hero recall and reaches, repair wait, breaker sight, roamers, first day camps) are on their rows with the value they had. sim/Game/Content.Need.cs reads them: a kind that needs one and lacks it is a load error naming row and field (Need, NeedInt, NeedLen). No kind name left in the reader (fewNodes was "lumber_camp"). A big walker tramples by its row's "tramples", not its size.
+- Load errors added: storeMax below shotsPerItem; a gate whose hp differs from its wall's.
+- content/fill_moved_fields.py writes the fields into any content folder, as text (layouts kept). Run it on a content copy from before 25 Nov (an export, a frozen fixture) before loading it with these rules.
+- Check B17 (docs/tools/architecture/target_suite.py): typed row defaults in sim/Game/Content*.cs, must not rise (140 after this job, 176 before).
+- Camps: one number, limits.json firstDayCamps 4 (checklist, early_camps advice, words; words_audit ties the sentence to it). The advice now fires under 4 camps, not 3.
+- Unity line to repoint at the next sim sync: unity/Assets/Hollowtide/World/Game/FeelHooks.cs:518 RenderSnapshot.CorpseLifetime is now an instance field (s.CorpseLifetime).
+- Left on purpose (no balance number): the dry tower report (warning event), engine store caps, MeleeRange and UnitMeleeRange (melee or shooter, a classification), the old gathering by day (GatherRadius, GatherShareOfDay: rules below 12 only), camps ignoring the mine speed tech (a rule, no number). Core field initialisers that hand built test tables use (belt spacing and hp, trap and tier numbers) and the other 140 typed defaults are for the next jobs; B17 holds them.
 
 ## Open
 

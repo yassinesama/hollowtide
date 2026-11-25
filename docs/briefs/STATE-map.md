@@ -35,3 +35,12 @@ Files: content/ (rows, maps and their makers). The abbey's hand-set nights live 
 - Top five: shot flight speeds (Content.cs:225), ballista pierce line (World.Towers.cs:510), take down half build time and frame hp share (World.Sites.cs), lightning ChainRange never read from a row (Tables.cs:308), repairShare and burnPerSecondOnBuildings relied on by every row.
 - Camps disagree today: checklist code needs 4, words and advice say 3.
 - Open: nothing for design to decide; moving them into rows is the next job if the lead says go.
+
+## Stone decisions, 25 Nov (steps A, B and defaults landed; C and upgrades open)
+
+- Landed: c7f0373a (ballista stone and iron arrows 1 shot per item, store 6), 161d3534 + ebf0b620 + 2b5e741d (arrow bundle, stick, stone point, stick and point makers gone; rows kept in retired/arrow-bundles; ring 0 test fixed), ba6db7f0 (combiner 3 wood and 1 stone make 3 stone arrows; card, tutorial, recipe check), 39a9eac9 (last typed defaults into rows; the maker writes delaySeconds and secondsApart 0 on wave rows).
+- Tests on all of it: content check clean, make things 64 complete, rules on live content 1286 pass, guided games finished on 3 seeds.
+- Still naming the dropped items, not mine: tools/headless/StyleBase.cs, tools/headless/bots/his-game.json, tools/price_cut.py, World/Looks.json, ArtTable.asset, OakMotion.cs, UI BarKeyTests.cs, docs/tools/botpage/words.py, docs/art scripts.
+- Step C: the old multipliers (night 4 x1.8, 5 x2.5, 6 x2.1, 7 x2.2, 8 x2.0, 9 x1.0) are void; the new rule is in BRIEF-stone-decisions.md (last section, choose with content/economy_time.py on his 18:23 base, armour 3 in, wood only). My first fit is kept in tmp/target-balance/ (calc.py, make_copy.py, night_rows.scaled-v1.py); content/night_rows.py and the design file are back at HEAD, no SCALE in the tree.
+- Gotcha: his-bases and his-game.json still place the dropped makers; the abbey maker reads his-bases only for trees and rocks, so it is harmless there.
+- Gotcha: the commit gate wants make data-model (staged files first) and world_facts --write staged in the same commit when rows or fields move.

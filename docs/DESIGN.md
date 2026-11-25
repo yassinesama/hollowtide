@@ -1885,3 +1885,5 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 25 Nov 2026 (Yassine, through shift-game-design): "1 ballista ammo = 1 wood, for the volley maybe 2 volley ammo = 1 wood and 3 for the arrow turret. And reduce by a lot the stock they each can have so it really becomes a supply game." The ballista's 1 replaces the six bolts kept earlier on 25 Nov. Prepared and measured first, not landed.
 
 25 Nov 2026 (Yassine, through shift-game-design): "Maybe we can balance the game closer to what we think the target will be. So then I can play a certain way and analyse that one." Monster life per night is not decided.
+
+25 Nov 2026 (Yassine): "Let's not care about replay, we will stabilise at some point but right now we must tweak. So I want every number with one source of truth and also editable dynamically (game restart)". The Mac game already reads every content file from the folder at each start (since 16 Nov, ContentSource.cs). What is left is numbers typed outside the rows.

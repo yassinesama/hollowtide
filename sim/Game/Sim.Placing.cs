@@ -17,7 +17,7 @@ namespace Hollowtide.Game
             if (t.Buildings[kind].Retired && World.Rules >= World.RulesOneWood) return Result.Fail(Reasons.UnknownKind); // 15 Nov: the sawmill is gone (one wood)
             var k = t.Buildings[kind];
             if (!LevelReached(k.Level)) return Result.Fail(Reasons.LockedAt(k.Level));
-            if (CapOf(kind) is int cap && cap >= 0 && CountOf(kind) >= cap) return Result.Fail(Reasons.AtLimit);   // maxPerMap, and rules 109's maxByLevel
+            if (!NodeCapped(k) && CapOf(kind) is int cap && cap >= 0 && CountOf(kind) >= cap) return Result.Fail(Reasons.AtLimit);   // maxPerMap, and rules 109's maxByLevel (rules 121: a node capped kind is checked once its node is known)
             if (!InBuildCircle(c.Pos)) return Result.Fail(FarWhy(c.Pos));
             // 17 Nov, rules 26: one junction kind on another swaps it in place.
             int swap = World.Rules >= World.RulesSwapPieces ? World.MergeToSwap(kind, c.Pos) : 0;
@@ -71,6 +71,7 @@ namespace Hollowtide.Game
             if (SlopeWhy(kind, c.Pos) is string needs) return new Result(false, needs) { OnSlope = true };
             // A drill on a node whose item belongs to a later ring is refused, naming the item (resource_locked_iron_ore): it is not open on this map yet.
             if (nodeSlot >= 0 && Content.ItemAllowed != null && !Content.ItemAllowed[World.Nodes.items[nodeSlot].Item]) return Result.Fail("resource_locked_" + Content.Tables.Items[World.Nodes.items[nodeSlot].Item]);
+            if (NodeCapped(k) && nodeSlot >= 0 && CountsToCap(k, World.Nodes.items[nodeSlot].Kind) && CapOf(kind) is int nodeCap && nodeCap >= 0 && CountOf(kind) >= nodeCap) return Result.Fail(Reasons.AtLimit);   // rules 121
             why = World.MissingReason(price);
             if (why != null) return new Result(false, why) { Missing = World.MissingOf(price), Pays = PaysFor(price), OnSlope = slope };   // how many it lacks, for the ghost
             if (!apply)

@@ -722,7 +722,7 @@ namespace Hollowtide.Game
             // DESIGN.md, 8 Nov, "Makers take in at the back and give out at the front": "in" and "out" list side names at rotation 0.
             if (b["in"] != null) bk.InSides = SideBits(b["in"], name, "in");
             bk.MaxPerMap = J.I(b, "maxPerMap", 0);
-            if (b["maxByLevel"] is JArray caps) { bk.MaxByLevel = new int[caps.Count]; for (int i = 0; i < caps.Count; i++) bk.MaxByLevel[i] = (int)caps[i]; }   // rules 109
+            if (b["maxByLevel"] is JArray caps) { bk.MaxByLevel = new int[caps.Count]; for (int i = 0; i < caps.Count; i++) bk.MaxByLevel[i] = (int)caps[i]; } if (b["maxByLevelOn"] is JArray on) { bk.MaxByLevelOn = new int[on.Count]; for (int i = 0; i < on.Count; i++) if ((bk.MaxByLevelOn[i] = t.NodeKinds.Find((string)on[i])) < 0) throw new ContentException($"buildings.json {name}: maxByLevelOn names {on[i]}, no node kind"); }   // rules 109
             bk.Overflow = J.B(b, "overflow", false);
             bk.BeltGate = J.B(b, "beltGate", false);
             bk.Family = J.S(b, "family");

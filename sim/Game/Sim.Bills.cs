@@ -93,9 +93,19 @@ namespace Hollowtide.Game
         internal int CountOf(int kind)
         {
             int n = 0;
-            for (int s = 0; s < World.Buildings.High; s++) if (World.Buildings.IsAlive(s) && World.Buildings.items[s].Kind == kind) n++;
+            var k = Content.Tables.Buildings[kind];
+            for (int s = 0; s < World.Buildings.High; s++) if (World.Buildings.IsAlive(s) && World.Buildings.items[s].Kind == kind && CountsToCap(k, World.Buildings.items[s].NodeKind)) n++;
             return n;
         }
+
+        /// <summary>
+        /// 25 Nov, rules 121 (BRIEF-upgrades 1b, a stand in until the map limits the mines): a row's "maxByLevelOn" lists the node kinds whose
+        /// buildings count toward its cap (the mine: stone only); one working another kind is neither counted nor refused.
+        /// </summary>
+        bool NodeCapped(BuildingKind k) => World.Rules >= World.RulesNodeCap && k.MaxByLevelOn != null;
+
+        /// <summary>Whether a building of this kind working this node kind counts toward its kind's cap.</summary>
+        bool CountsToCap(BuildingKind k, int nodeKind) => !NodeCapped(k) || Array.IndexOf(k.MaxByLevelOn!, nodeKind) >= 0;
 
         static int Rotation(int r) => ((r % 360) + 360) % 360 / 90 * 90;
     }

@@ -228,6 +228,7 @@
 [0].Level = 1
 [0].Lever = False
 [0].MaxByLevel = null
+[0].MaxByLevelOn = null
 [0].MaxPerMap = 0
 [0].MinRange = 0
 [0].Name = "arrow_tower"
@@ -403,6 +404,7 @@
 [1].Level = 3
 [1].Lever = False
 [1].MaxByLevel = null
+[1].MaxByLevelOn = null
 [1].MaxPerMap = 0
 [1].MinRange = 0
 [1].Name = "tesla_tower"
@@ -555,6 +557,7 @@
 [2].Level = 2
 [2].Lever = False
 [2].MaxByLevel = null
+[2].MaxByLevelOn = null
 [2].MaxPerMap = 0
 [2].MinRange = 5
 [2].Name = "catapult"
@@ -818,6 +821,7 @@
 [3].Level = 1
 [3].Lever = False
 [3].MaxByLevel = null
+[3].MaxByLevelOn = null
 [3].MaxPerMap = 0
 [3].MinRange = 0
 [3].Name = "ballista_mast"
@@ -1081,6 +1085,7 @@
 [4].Level = 1
 [4].Lever = False
 [4].MaxByLevel = null
+[4].MaxByLevelOn = null
 [4].MaxPerMap = 0
 [4].MinRange = 0
 [4].Name = "volley_tower"
@@ -1194,6 +1199,7 @@
 [5].Level = 1
 [5].Lever = False
 [5].MaxByLevel = null
+[5].MaxByLevelOn = null
 [5].MaxPerMap = 0
 [5].MinRange = 0
 [5].Name = "lumber_camp"
@@ -1284,6 +1290,7 @@
 [6].Level = 2
 [6].Lever = False
 [6].MaxByLevel = null
+[6].MaxByLevelOn = null
 [6].MaxPerMap = 0
 [6].MinRange = 0
 [6].Name = "mine"
@@ -1376,6 +1383,7 @@
 [7].Level = 1
 [7].Lever = False
 [7].MaxByLevel = null
+[7].MaxByLevelOn = null
 [7].MaxPerMap = 0
 [7].MinRange = 0
 [7].Name = "sawmill"
@@ -1475,6 +1483,7 @@
 [8].Level = 2
 [8].Lever = False
 [8].MaxByLevel = null
+[8].MaxByLevelOn = null
 [8].MaxPerMap = 0
 [8].MinRange = 0
 [8].Name = "mason"
@@ -1574,6 +1583,7 @@
 [9].Level = 3
 [9].Lever = False
 [9].MaxByLevel = null
+[9].MaxByLevelOn = null
 [9].MaxPerMap = 0
 [9].MinRange = 0
 [9].Name = "forge"
@@ -1675,6 +1685,7 @@
 [10].Level = 2
 [10].Lever = False
 [10].MaxByLevel = null
+[10].MaxByLevelOn = null
 [10].MaxPerMap = 0
 [10].MinRange = 0
 [10].Name = "stick_maker"
@@ -1774,6 +1785,7 @@
 [11].Level = 2
 [11].Lever = False
 [11].MaxByLevel = null
+[11].MaxByLevelOn = null
 [11].MaxPerMap = 0
 [11].MinRange = 0
 [11].Name = "point_maker"
@@ -1873,6 +1885,7 @@
 [12].Level = 2
 [12].Lever = False
 [12].MaxByLevel = null
+[12].MaxByLevelOn = null
 [12].MaxPerMap = 0
 [12].MinRange = 0
 [12].Name = "combiner"
@@ -1998,6 +2011,7 @@
 [13].Level = 1
 [13].Lever = False
 [13].MaxByLevel = null
+[13].MaxByLevelOn = null
 [13].MaxPerMap = 0
 [13].MinRange = 0
 [13].Name = "storehouse"
@@ -2087,6 +2101,7 @@
 [14].Level = 1
 [14].Lever = False
 [14].MaxByLevel = null
+[14].MaxByLevelOn = null
 [14].MaxPerMap = 0
 [14].MinRange = 0
 [14].Name = "unloader"
@@ -2180,6 +2195,7 @@
 [15].Level = 3
 [15].Lever = False
 [15].MaxByLevel = null
+[15].MaxByLevelOn = null
 [15].MaxPerMap = 1
 [15].MinRange = 0
 [15].Name = "barracks"
@@ -2296,6 +2312,7 @@
 [16].Level = 1
 [16].Lever = False
 [16].MaxByLevel = null
+[16].MaxByLevelOn = null
 [16].MaxPerMap = 0
 [16].MinRange = 0
 [16].Name = "hearthfire"
@@ -2373,6 +2390,7 @@
 [17].Level = 3
 [17].Lever = False
 [17].MaxByLevel = null
+[17].MaxByLevelOn = null
 [17].MaxPerMap = 0
 [17].MinRange = 0
 [17].Name = "outpost"
@@ -2460,6 +2478,7 @@
 [18].Level = 1
 [18].Lever = False
 [18].MaxByLevel = null
+[18].MaxByLevelOn = null
 [18].MaxPerMap = 0
 [18].MinRange = 0
 [18].Name = "belt_junction"
@@ -2535,6 +2554,7 @@
 [19].Level = 1
 [19].Lever = False
 [19].MaxByLevel = null
+[19].MaxByLevelOn = null
 [19].MaxPerMap = 0
 [19].MinRange = 0
 [19].Name = "belt_overflow"
@@ -2610,6 +2630,7 @@
 [20].Level = 1
 [20].Lever = False
 [20].MaxByLevel = null
+[20].MaxByLevelOn = null
 [20].MaxPerMap = 0
 [20].MinRange = 0
 [20].Name = "belt_gate"
@@ -2685,6 +2706,7 @@
 [21].Level = 2
 [21].Lever = False
 [21].MaxByLevel = null
+[21].MaxByLevelOn = null
 [21].MaxPerMap = 0
 [21].MinRange = 0
 [21].Name = "belt_filter"
@@ -2760,6 +2782,7 @@
 [22].Level = 2
 [22].Lever = False
 [22].MaxByLevel = null
+[22].MaxByLevelOn = null
 [22].MaxPerMap = 0
 [22].MinRange = 0
 [22].Name = "watcher"

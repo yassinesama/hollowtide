@@ -55,7 +55,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             // 14 Nov: the Hit event is followed by Resisted (Amount the share taken off) when a resistance cut it, by Bounced when it did nothing.
             int golem = -1;
-            var sim = G.Rich(tweak: gc => { golem = gc.Tables.FindEnemy("golem"); gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Physical] = 0.25f; gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Pierce] = 0f; });
+            var sim = G.Rich(tweak: gc => { golem = gc.Tables.FindEnemy("golem"); gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Physical] = 0.25f; gc.Tables.Enemies[golem].DamageMultiplier[(int)DamageKind.Pierce] = 0f; gc.Tables.Enemies[golem].Armor = 0; });   // 25 Nov: no armour, the test is about the resistance cut alone
             var w = sim.World;
             w.Rules = World.RulesVs - 1;   // 19 Nov: from rules 58 the class multiplier (content "vs") replaces resistances; Resisted and Bounced still follow it
             int id = w.SpawnEnemy(golem, sim.State.Hero.Pos + new Vec2(30, 30));

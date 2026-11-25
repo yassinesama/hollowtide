@@ -1,5 +1,14 @@
 # Result: economy calculator, part 1 (feed-the-towers-pages, 25 Nov 2026)
 
+## How to read it
+
+- Two calculators, both plain Python on the content rows, no game run. content/economy.py counts wood (and stone): what a kill costs, what a night needs against what the camps make. content/economy_time.py adds a clock: when each monster reaches the towers, and whether the towers keep up second by second.
+- The clock gives three numbers per night. Each is a share: below 1.0 the base copes, 1.0 or more it does not. Pay: wood needed over wood made (0.45 means the night eats 45 percent of what the camps cut). Kill: in the hardest 20 seconds, monster life arriving over the life the towers can take off at full fire. Deliver: how close the hungriest tower kind comes to an empty stock (1.0 is the second its last shot goes; above 1.0 counts the shots it wanted and could not fire).
+- Read the "dry from second, for s" columns as the story of a night: 90, 85 means the arrow towers ran out 90 seconds into the night and stayed short for 85 seconds in all.
+- Every table says in one line under it what it shows. "Where the model is weak" in the Clock section lists what it gets wrong on purpose (every tower sees every monster, one target per shot).
+- Rebuild any table: the command is written above it. Use an exported content folder (--content unity/build/content-export/content-<commit>), never the live content/ while map is editing it.
+
+
 Numbers only, nothing in the game changed. The calculator is content/economy.py: every number comes from the content rows; the few rules that live only in sim/ are listed at the end with their file and line. It reads no map positions; from the abbey map file it reads only the waves, the moons and the trees' purity.
 
 Run it from the repo root:
@@ -442,3 +451,88 @@ New knobs: --mines N (default 2, from the mine's fire level), --rocks COUNTxSIZE
 ### What 2 rocks of 150 give, in one line
 
 They hold 300 stone; 2 mines dig them down by night 5 (rocks at 1 at dawn 5). After that they give 18 to 39 stone a night in autumn and 6 in winter, against a stone need of 89 (night 5) to 269 (night 8) when arrow towers fire stone. The pile made on nights 3 and 4 carries the base to night 6; night 7 is short by 125 (33 with green shoots). To cover the arrow tower need from regrowth alone a rock would need 0.26 a second on night 5, 0.36 on night 6, 1.7 on night 7 and 2.4 on night 8 (winter slows it to a quarter), against 0.0556 today. Rock numbers are not landed; they wait for his yes.
+
+## Clock (25 Nov, card calculator-time)
+
+content/economy_time.py, on the rows of commit 1ac41246 (the content his game ran). Rebuild:
+
+- `python3 -I content/economy_time.py --content unity/build/content-export/content-1ac41246 --run ~/Library/Logs/hollowtide/runs/2026-11-25-182344-abbey.jsonl` his base, nights 1 to 9 (tmp/economy/out/time-his-run.md)
+- what-ifs on the same line: `--tempo 0.5` (every delay and gap between groups halved), `--count 1.5` or `--count 7:1.2,8:1.5` (more monsters), `--cut-from 60 --cut-for 40` (the feed cut for 40 s from second 60: a burnt belt), `--set` any row, `--road rift_b=60`, `--base arrow_tower=20,arrow_tower@1=2,camps=6,belt_camps=4,unloaders=1`, `--tier`, `--item arrow_tower=stone_arrow`, `--night 8` (the night for the clock and the choices)
+
+Road to the towers, read from the map like content/road_time.py: rift_b 88 cells, so a runner reaches the towers 20 s after it leaves, a husk 59 s, a shield giant 63 s.
+
+### His base at each nightfall, read from his orders
+
+| Night | nightfall tick | fire level | towers | camps (on the tower belt) | unloaders | rebuilt after it (lost that night or before) |
+|---|---|---|---|---|---|---|
+| 1 | 4401 | 1 | 4 arrow tower, 2 volley tower, 2 ballista mast | 4 (2) | 0 | - |
+| 2 | 9394 | 2 | 7 arrow tower, 3 volley tower, 4 ballista mast | 5 (3) | 0 | - |
+| 3 | 14586 | 2 | 13 arrow tower, 11 volley tower, 7 ballista mast | 6 (4) | 0 | - |
+| 4 | 19478 | 2 | 21 arrow tower, 12 volley tower, 7 ballista mast | 6 (4) | 0 | - |
+| 5 | 23946 | 3 | 21 arrow tower, 12 volley tower, 7 ballista mast | 6 (4) | 0 | 2 arrow_tower |
+| 6 | 28414 | 3 | 21 arrow tower, 12 volley tower, 7 ballista mast | 6 (4) | 0 | 2 arrow_tower, 1 belt_junction |
+| 7 | 32885 | 3 | 21 arrow tower, 12 volley tower, 7 ballista mast | 6 (4) | 1 | 10 arrow_tower, 4 ballista_mast, 6 belt_junction, 1 mine, 1 belt_overflow |
+| 8 | 38249 | 3 | 21 arrow tower, 12 volley tower, 7 ballista mast | 6 (4) | 1 | 2 belt_overflow, 12 arrow_tower, 14 belt_junction, 6 volley_tower, 2 ballista_mast, 12 mine, 1 mason, 1 forge, 1 unloader, 3 lumber_camp, 1 sawmill |
+| 9 | 45110 | 3 | 21 arrow tower, 12 volley tower, 7 ballista mast | 6 (4) | 1 | - |
+
+In one line: his towers stop growing after night 4 (21 arrow, 12 volley, 7 ballista), four of his six camps put their wood on a belt past the towers, and an unloader joins from night 7. Ids were checked against his own orders (the unloader he set, the camps his belts start on, the ballista he replaced by a volley tower). Towers lost and not rebuilt cannot be read from orders, so every base is the full one.
+
+### A. The three answers per night on his base
+
+| Night | base | pay | kill (hardest 20 s from second) | deliver | Arrow tower: dry from second, for s | Ballista mast: dry from second, for s | Volley tower: dry from second, for s | belts bring, wood a second | night over at second |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 4 arrow tower, 2 volley tower, 2 ballista mast; 4 camps (2 on the tower belt), 0 unloaders | 0.06 | 0.46 (54) | 0.23 | never | never | never | 2.00 | 82 |
+| 2 | 7 arrow tower, 3 volley tower, 4 ballista mast; 5 camps (3 on the tower belt), 0 unloaders | 0.11 | 0.65 (50) | 0.40 | never | never | never | 3.00 | 93 |
+| 3 | 13 arrow tower, 11 volley tower, 7 ballista mast; 6 camps (4 on the tower belt), 0 unloaders | 0.12 | 0.41 (69) | 0.34 | never | never | never | 4.00 | 87 |
+| 4 | 21 arrow tower, 12 volley tower, 7 ballista mast; 6 camps (4 on the tower belt), 0 unloaders | 0.16 | 0.48 (50) | 0.72 | never | never | never | 4.00 | 89 |
+| 5 | 21 arrow tower, 12 volley tower, 7 ballista mast; 6 camps (4 on the tower belt), 0 unloaders | 0.22 | 0.64 (64) | 0.77 | never | never | never | 4.00 | 89 |
+| 6 | 21 arrow tower, 12 volley tower, 7 ballista mast; 6 camps (4 on the tower belt), 0 unloaders | 0.29 | 0.80 (64) | 1.76 (over) | 74, 15 | 89, 7 | never | 4.00 | 100 |
+| 7 | 21 arrow tower, 12 volley tower, 7 ballista mast; 6 camps (4 on the tower belt), 1 unloaders | 0.32 | 0.92 (70) | 1.01 (over) | 114, 0 | never | never | 5.00 | 115 |
+| 8 | 21 arrow tower, 12 volley tower, 7 ballista mast; 6 camps (4 on the tower belt), 1 unloaders | 0.45 | 1.32 (over) (70) | 5.25 (over) | 90, 85 | 99, 69 | 114, 44 | 3.67 | 195 |
+| 9 | 21 arrow tower, 12 volley tower, 7 ballista mast; 6 camps (4 on the tower belt), 1 unloaders | 1.65 (over) | 2.94 (over) (70) | 10.62 (over) | 82, 190 | 86, 173 | 105, 133 | 2.51 | not cleared (12,699 life left) |
+
+In one line: the wood is there (pay stays under 0.5 until night 9), but the belts cannot bring it fast enough once a night keeps the towers firing for more than about 20 s: the arrow towers' own stock is 20 s of fire.
+
+### The proof against his game: partly met
+
+- Night 8: met. His base runs dry: arrow towers from second 90 for 85 s, ballistas from 99 for 69 s, volleys from 114 for 44 s; kill is 1.32. His run has two RetryNight orders, both taking the game back to the save before nightfall 8; he held night 8 on the third try and lost night 9.
+- Not before night 7: NOT met. The clock runs his arrow towers dry on night 6 too, from second 74 for 15 s (ballistas from 89 for 7 s, deliver 1.76). Night 7 touches the limit (1.01, arrow towers empty at second 114 for under 1 s). Not tuned to fit.
+- Why, most likely: every tower fires at every monster here. 21 arrow towers at full fire eat 10.5 wood a second; the belts bring 4. In his base the towers stand in four groups and only the group in reach fires, so the real draw is a fraction of that. Night 6 is also the first night with a second push (the ox, with 46 runners that leave after it), which keeps all towers firing from second 50 to 90.
+- The two suspects named in the brief do not move it enough: a road of 60 or 120 cells instead of 88 leaves night 6 dry (15 and 14 s); one more camp on the tower belt takes night 6 from 1.76 to 1.30, still dry.
+
+| What-if (his base) | night 5 deliver | night 6 deliver | night 7 deliver | night 8 deliver |
+|---|---|---|---|---|
+| as his game | 0.77 | 1.76 | 1.01 | 5.25 |
+| road 60 cells | 0.82 | 1.77 | 1.44 | 5.79 |
+| road 120 cells | 0.77 | 1.71 | 0.94 | 4.42 |
+| --tempo 0.5 | 1.06 | 2.49 | 1.25 | 5.86 |
+| --count 1.5 | 2.03 | 5.95 | 3.36 | 10.04 |
+| feed cut from 30 s for 40 s | 1.41 | 4.17 | 1.96 | 6.85 |
+
+In one line: faster waves (tempo 0.5) already break night 5, and a 40 s burnt belt doubles how short night 6 runs.
+
+### C. Night 8: what one more thing adds, at today's prices
+
+| Choice | cost, wood | cost, other | pay | kill | deliver | what changes |
+|---|---|---|---|---|---|---|
+| one more arrow tower | 40 | - | 0.29 | 0.78 | 1.74 (over) |  |
+| one arrow tower to Braced | 40 | - | 0.28 | 0.79 | 2.37 (over) | damage x1.25, rate x1.4; stock the same |
+| one more volley tower | 61 | - | 0.29 | 0.79 | 1.78 (over) |  |
+| one volley tower to Stone | 40 | 24 stone | 0.29 | 0.80 | 1.76 (over) | damage x1.4, rate x1.1, range x1.1; stock the same |
+| one volley tower to Iron | 0 | 60 coal, 60 iron ore, 60 stone | 0.29 | 0.79 | 1.72 (over) | damage x1.6, rate x1.25, range x1.2; stock the same |
+| one more ballista mast | 71 | - | 0.29 | 0.75 | 1.61 (over) |  |
+| one ballista mast to Stone | 50 | 32 stone | 0.17 | 0.77 | 1.68 (over) | damage x1.4, rate x1.1, range x1.1; stock the same |
+| one ballista mast to Iron | 80 | 80 coal, 80 iron ore | 0.17 | 0.75 | 1.59 (over) | damage x1.6, rate x1.25, range x1.2; stock the same |
+| one more lumber camp on the tower belt | 45 | - | 0.24 | 0.80 | 1.30 (over) | +1.00 wood a second on the belt (the night's average a camp) |
+| one more mine | 45 | - | 0.29 | 0.80 | 1.76 (over) | stone only: changes pay when a tower shoots a stone feed |
+
+In one line: on his base the best buy for supply is one more camp on the tower belt (deliver 5.25 to 3.75 for 45 wood); a Braced arrow tower makes deliver worse (7.65), because firing 1.4 times as fast empties the same stock sooner. A second stock (what he asked: "it has a cache") is not in any tier row today: the tier rows change damage, rate, range and life, never storeMax.
+
+### Where this model is weak
+
+- One target per shot: the volley tower's splash is under counted the most.
+- Every tower sees every monster: the biggest error on his base (see the proof above).
+- A monster that arrives breaks nothing; lost towers and a burnt belt only come in through --base and --cut-from.
+- Every tower of a kind gets the same share of the belts; in the game the first tower on a belt eats first.
+- Camps on the belt give the night's average cut; the pile behind an unloader never runs out.
+- The day's trickle is left out of kill and deliver (towers fill up again by day); pay counts it.

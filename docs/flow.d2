@@ -221,7 +221,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     player -> films: "best policy"
   }
 
-  economy: "Economy calculator (content/economy.py, by hand)\nIn: the content rows (any copy with --content, any row changed with --set)\nand the abbey's waves; no map positions\nOut: four tables: wood each tower eats, wood to kill each monster,\nwood a night needs against what the camps make, whether a base\nstays fed; --check compares with his recorded game" {class: tool}
+  economy: "Economy calculator (content/economy.py and content/economy_time.py, by hand)\nIn: the content rows (any copy with --content, any row changed with --set),\nthe abbey's waves and the road from each rift; his run's orders for his base\nOut: wood each tower eats, wood to kill each monster, wood a night needs\nagainst what the camps make; with a clock: when monsters reach the towers,\nthree shares a night (pay, kill, deliver: when each tower kind runs dry),\nwhat one more tower, tier, camp or mine adds" {class: tool}
 
   thing.all -> commit
   health.counts -> commit

@@ -51,6 +51,7 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, Ticks * 10);
             int wall = 0;
             for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s) && Vec2.Dist((w.Walls.items[s].From + w.Walls.items[s].To) * 0.5f, h + new Vec2(0, -8)) < 3f) { wall = w.Walls.items[s].Id; w.Walls.items[s].Hp *= 0.5f; break; }
+            Assert.True(sim.Apply(new DebugSetPhase("day")).Ok);   // rules 116: walls are mended by day only
             night.repaired = wall != 0 && sim.Apply(new RepairWall(wall)).Ok;
             output.WriteLine($"hero does not attack {off}: his damage {night.heroDamage:0}, his hits {night.heroHits}, he took {night.heroHurt:0}, built {night.built}, repaired {night.repaired}");
             return night;

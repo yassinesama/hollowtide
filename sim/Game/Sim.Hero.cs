@@ -261,7 +261,7 @@ namespace Hollowtide.Game
             if (World.DistPointSegment(heroPos, w.From, w.To) > 2.6f) { Order(taskPos); return false; } // he stops at the edge of the wall's 2 m cell
             StopWalking();
             int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
-            if (rs < 0) { task = HeroTask.None; return true; }
+            if (rs < 0 || WallsShutNow) { task = HeroTask.None; return true; }   // rules 116: night fell while he mended: he stops, the rest stays on his back
             taskTimer += SimTime.Dt;
             float perItem = h.LoadSecondsPerItem * World.WorkSlow;   // rules 101: slower at night
             if (taskTimer >= perItem)

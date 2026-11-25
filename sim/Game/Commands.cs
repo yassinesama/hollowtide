@@ -473,7 +473,7 @@ namespace Hollowtide.Game
         /// <summary>Outside every build circle: the hero's and those of the outposts.</summary>
         public const string TooFar = "too_far";
         /// <summary>14 Nov: inside the day's circle but outside the hero's small circle at night (hero.json nightBuildRadius, the bow's range).</summary>
-        public const string TooFarAtNight = "too_far_at_night";
+        public const string TooFarAtNight = "too_far_at_night", NightWalls = "night_walls";   // NightWalls, rules 116: no wall mended or put back at night
         /// <summary>14 Nov: the same on a winter day (the small circle holds in winter, hero.json winterBuildRadius).</summary>
         public const string TooFarInWinter = "too_far_in_winter";
         /// <summary>17 Nov, rules 25: with Ok: out of the hero's range, the order is queued and he walks to it (State.BuildQueue).</summary>

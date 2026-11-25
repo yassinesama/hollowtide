@@ -51,7 +51,7 @@ namespace Hollowtide.Sim.Tests.Game
         static Yard Make(int rules = World.RulesNow, float mends = 0f)
         {
             var c = G.Content();
-            ((JObject)c.Limits)["nightWorkSlow"] = Slow;
+            ((JObject)c.Limits)["nightWorkSlow"] = Slow; ((JObject)c.Limits)["wallsMendAtNight"] = true;   // rules 116 shuts walls at night; these test the slow night mend the switch keeps
             if (mends > 0) ((JObject)c.Buildings["arrow_tower"])["wallRepairPerSecond"] = mends;
             ((JObject)c.Buildings["arrow_tower"])["buildSeconds"] = 4;   // the tests' content stands things at once; the game's build times
             ((JObject)c.Buildings["walls"]!["stone"]!)["buildSeconds"] = 1;

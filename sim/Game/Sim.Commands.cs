@@ -329,7 +329,7 @@ namespace Hollowtide.Game
             var r = World.RuinOf(c.Id);
             if (r == null) return Result.Fail(Reasons.NoTarget);
             var mid = (r.From + r.To) * 0.5f;
-            string why = World.CheckRestore(r);
+            string why = WallsShutNow ? Reasons.NightWalls : World.CheckRestore(r);   // rules 116: put back by day only
             if (why != null) return Result.Fail(why);
             if (!InBuildCircle(mid)) return Result.Fail(FarWhy(mid));
             var price = World.RuinCost(r.Kind);

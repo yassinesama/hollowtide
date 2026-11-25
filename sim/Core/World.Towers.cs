@@ -27,7 +27,7 @@ namespace Hollowtide.Core
             {
                 ref Building b = ref Buildings.items[s];
                 var k = Tables.Buildings[b.Kind];
-                if (k.WallRepairPerSecond > 0) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond / WorkSlow * dt, b.Id, k.WallRepairPerSecond / WorkSlow, events);   // rules 101: slower at night
+                if (k.WallRepairPerSecond > 0 && !WallsShut) RepairWalls(b.Pos, k.Range, k.WallRepairPerSecond / WorkSlow * dt, b.Id, k.WallRepairPerSecond / WorkSlow, events);   // rules 101: slower at night
                 if (k.Role != BuildingRole.Tower) continue;
                 TrackFed(ref b, k);
                 if (b.FrozenLeft > 0) { b.FrozenLeft -= dt; b.Stall = StallReason.Frozen; b.HoldFire = HoldFire.None; continue; }

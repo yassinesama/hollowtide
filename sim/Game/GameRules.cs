@@ -25,5 +25,7 @@ namespace Hollowtide.Game
         public const int RulesSiegePush = 79;
         /// <summary>19 Nov night: an enemy throws junk onto the belts (GameHooks.Junk.cs).</summary>
         public const int RulesJunk = 86;
+        /// <summary>24 Nov: walls by day only, no wall mended or put back at night (Sim.NightWalls.cs).</summary>
+        public const int RulesNightWalls = 116;
     }
 }

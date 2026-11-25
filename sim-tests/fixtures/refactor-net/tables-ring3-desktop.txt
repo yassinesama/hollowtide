@@ -10787,6 +10787,7 @@ Tutorial.Steps[15].WallBreakGroup = 0
 Tutorial.Steps[15].WallBreakPercent = 0
 Tutorial.Steps[15].Weapon = null
 UnitHealPerSecond = 2
+WallsMendAtNight = False
 Waves.AfterLast = null
 Waves.Day = null
 Waves.NightlyGrowth = 1.2

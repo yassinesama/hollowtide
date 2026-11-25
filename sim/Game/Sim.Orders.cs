@@ -20,6 +20,7 @@ namespace Hollowtide.Game
             {
                 var rm = (ruin.From + ruin.To) * 0.5f;
                 if (!InBuildCircle(rm)) return Result.Fail(FarWhy(rm));
+                if (WallsShutNow) return Result.Fail(Reasons.NightWalls);   // rules 116: its edge stays a ruin till day (no new wall laid in its place)
                 if (apply) World.RemoveRuin(ruin.Id, events);
                 return Result.Success;
             }
@@ -97,6 +98,7 @@ namespace Hollowtide.Game
             if (World.OnSite(c.Id)) return Result.Fail(Reasons.Busy);
             float missingHp = w.MaxHp - w.Hp;
             if (missingHp <= 0) return Result.Fail(Reasons.NotDamaged);
+            if (WallsShutNow) return Result.Fail(Reasons.NightWalls);   // rules 116: walls are mended by day only
             if (World.Rules >= World.RulesWalkToBuild && !InBuildCircle((w.From + w.To) * 0.5f)) return Result.Fail(FarWhy((w.From + w.To) * 0.5f));   // 17 Nov: a repair is building
             int need = (int)Math.Ceiling(missingHp / Math.Max(1f, kind.RepairPerItem));
             string item = Content.Tables.Items[kind.RepairItem];
@@ -201,6 +203,7 @@ namespace Hollowtide.Game
                 if (w.Rising) return Result.Fail(Reasons.Busy);
                 if (SlotHolding(Content.Tables.Walls[w.Kind].RepairItem) < 0) return Result.Fail(Reasons.WrongItem);
                 if (w.Hp >= w.MaxHp) return Result.Fail(Reasons.NotDamaged);
+                if (WallsShutNow) return Result.Fail(Reasons.NightWalls);   // rules 116
                 if (!apply) return Result.Success;
                 task = HeroTask.Unload;
                 taskTarget = w.Id;

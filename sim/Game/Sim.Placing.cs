@@ -314,6 +314,7 @@ namespace Hollowtide.Game
                 pieces[k] = piece;
                 why = piece.Reason;
             }
+            why = NightWallPieces(pieces) ?? why;   // rules 116: no wall put back at night
             if (badShape) return new Result(false, Reasons.BadShape) { Plan = pieces, Cost = cost };
             // Short of something: the pieces the pile still covers, in order, stay Ok; from the first it does not, each is marked and skipped.
             string? shortOf = null;

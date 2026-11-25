@@ -1,24 +1,16 @@
 # STATE-art (feed-the-towers-art), 25 Nov 2026
 
-Job: cards building-models (lumber camp, sawmill: Verified by him, per the lead) and building-models-2 (the rest), BRIEF-upgrades.md section 6. Models drawn and pictured, not seen in the game (no build by this session). Towers before it (card tower-models): done, he said "All good".
+Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for the belt and its pieces). Card is in review (look).
 
 ## Done
-- Plank and iron models for lumber_camp, saw_table (sawmill), mine, mason, forge, combiner, storehouse_rack, outpost; plank for tesla_tower and catapult (the catapult had stone and iron, the tesla stone).
-- Files: unity/Assets/Hollowtide/Art/Feel/wood-set/<kind>_plank.glb and <kind>_iron.glb. The export checks part names and joints against the wood model in Blender and refuses a difference, so the motion code should need nothing.
-- Made by docs/art/wood-set/build_building_steps.py (a kit: floor, post, wall, roof per step), run by building_steps_headless.py (STEPS_EXPORT="plank iron" writes the glbs). The picture stage is now shared with the towers: docs/art/wood-set/steps_stage.py.
-- The fuller stone replaced lumber_camp_stone.glb and saw_table_stone.glb (his Verified), in one commit of its own; undo it by reverting that commit. build_feel_makers.py now exports the wood models only.
-- Pictures (not in git): docs/playtest/2026-11-25-building-steps, all on the cards.
-
-## Waiting for his answer
-- Stone of mine, mason, forge, combiner, storehouse and outpost: today's changes the floor only, nearly a tint. A fuller stone is drawn (low walls, stone corners, slate roof on camp and mine, hut on the outpost) and shown beside today's. NOT exported: their stone files are untouched. On his yes: STEPS_EXPORT=stone and the same script, with the kinds; it writes into Art/Feel/wood-set, so content's <kind>_stone.glb of the same name in Art/Models/oak must be retired for mine, mason, forge, combiner, storehouse_rack, outpost.
-- Iron is drawn on the fuller stone, so if he keeps today's stone, iron is further from it.
+- First round, the cheapest look: today's belt models with other colours, no shape change. Plank: pale yellow sawn boards (four a tile), orange beams. Stone: mid grey flagstones (two staggered rows a tile, darker than snow and than a stone block), dark grey beams. Iron: dark plates with a bright rib and four rivets each, iron beams, light straps.
+- Script: docs/art/belts/belt_steps.py (headless Blender). It loads build_belts.py, recolours the frame per step (the FRAME table) and draws a band picture per step (plank_band, stone_band, iron_band). Pictures only, no game files.
+- Pictures (not in git): docs/playtest/2026-11-25-belt-looks: summer and winter at the game's opening distance, one closer. All on the card.
 
 ## Not done
-- Barracks: skipped (lead). Its model is a bought kit castle (building_barracks_blue), there is no barracks_stone file and no model of ours; its steps need a new model.
-- Tesla iron: not asked, none exists.
+- Gate, filter, overflow and bridge not pictured (the brief's picture list is straight, corner, junction). The same FRAME map applies to them; gate and filter are build_belt_blocks.py, overflow and bridge build_belts.py.
+- Winter in the pictures is only white ground; the game also puts snow patches on the frame (BeltRenderer _SnowPatch) and none on the band (Oak.cs _NoSnow).
+- The junction's middle platform takes the frame colours, not the band picture.
 
-## For others
-- No building row has a plank or iron step yet. When one does: plank step "model": "<file>_plank"; iron step by material. The sawmill's file is saw_table, the storehouse's storehouse_rack.
-- Triangles: 1400 to 5600 each, storehouse 9000 (plank) and 14500 (iron; its goods are most of it).
-- shift-audit: next side build imports the models; their icons come when the rows have the steps.
-- The heavy monsters check before this: docs/briefs/RESULT-heavy-monsters.md
+## For others (when he says yes)
+- Cheapest way into the game: one band picture per step (belt_band_plank.png etc.) plus the frame recolour, either as separate glbs per step or as a palette swap in BeltRenderer. That choice is world's and shift-audit's; nothing is exported yet.

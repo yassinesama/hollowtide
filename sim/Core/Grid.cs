@@ -166,6 +166,8 @@ namespace Hollowtide.Core
         public readonly float WorldHeight;
 
         internal readonly byte[] terrain;
+        /// <summary>25 Nov, rules 122: counts every change of the terrain, so what is worked out from it (the rock tiles' heights) is worked out again.</summary>
+        [NotSaved] public int TerrainVersion;
         /// <summary>The id of the wall or building standing on each cell, 0 when free.</summary>
         internal readonly int[] blocker;
         /// <summary>Hit points of what stands on each cell (a field turns them into the time to break it).</summary>
@@ -231,6 +233,7 @@ namespace Hollowtide.Core
         {
             byte t = freezes ? FreezingWater : Water;
             foreach (int c in CellsInside(polygon)) { terrain[c] = t; river[c] |= isRiver; }
+            TerrainVersion++;
         }
 
         /// <summary>A ford: the river tile at p becomes ground everyone walks, and stays river for swimmers.</summary>
@@ -239,12 +242,14 @@ namespace Hollowtide.Core
             int c = CellOf(p);
             terrain[c] = Ground;
             river[c] = true;
+            TerrainVersion++;
         }
 
         /// <summary>Marks every cell whose centre is inside the polygon as thick forest.</summary>
         public void MarkForest(Vec2[] polygon)
         {
             foreach (int c in CellsInside(polygon)) terrain[c] = Forest;
+            TerrainVersion++;
         }
 
         /// <summary>Raises every cell whose centre is inside the polygon to this plateau (1 to 255).</summary>
@@ -329,6 +334,7 @@ namespace Hollowtide.Core
         public void MarkMountain(Vec2[] polygon)
         {
             foreach (int c in CellsInside(polygon)) terrain[c] = Mountain;
+            TerrainVersion++;
         }
 
         /// <summary>

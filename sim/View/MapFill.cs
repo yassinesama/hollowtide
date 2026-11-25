@@ -9,19 +9,13 @@ namespace Hollowtide.View
     // The map's static parts for drawing (the terrain grid, nodes, water and fords, mountains, forest, plateaus, rifts, ruins,
     // ground zones, tracks, props): filled once per run. Moved out of RealSim.Create on 13 Nov so the headless film recorder
     // writes the same MapView in a film's header. No state of its own.
-    public static class MapFill
+    public static partial class MapFill
     {
         public static void Fill(MapView map, G.Sim sim, G.MapData mapData, string mapText)
         {
             var st = sim.State;
             var grid = st.Grid;
-            map.GridOriginX = grid.Origin.x; map.GridOriginY = grid.Origin.y; map.GridCell = grid.CellSize;
-            map.GridWidth = grid.Width; map.GridHeight = grid.Height;
-            map.GridTerrain = grid.Terrain.ToArray();
-            map.GridLevel = (byte[])grid.level.Clone();
-            map.GridRamp = (bool[])grid.ramp.Clone();
-            map.GridRampRise = (float[])grid.RampRise.Clone(); map.GridRampUpX = (float[])grid.RampUpX.Clone(); map.GridRampUpY = (float[])grid.RampUpY.Clone();
-            map.GridRampRun = Hollowtide.Core.Grid.RampRunMetres;
+            FillGrid(map, sim);
             map.Name = mapData.Name; map.Width = mapData.Width; map.Height = mapData.Height;
             var nodes = st.Nodes;
             var trees = new Dictionary<(float, float), string>();   // 23 Nov: a node's map entry is found by its spot (the rules keep no map id per node)

@@ -9,6 +9,17 @@ namespace Hollowtide.Game
         /// 23 Nov, rules 113: limits.json "shotFlights" ({"projectile": {"arcPerMetre", "arcMaxMetres"}}), the heights an arrow leaves and lands
         /// at, and which projectile each tower's arrows fly (Tables.TowerFlight). Once every projectile and building is known.
         /// </summary>
+        /// <summary>25 Nov, rules 122: limits.json "rocks", the shape every rock tile's height is worked out from (Tables.RockFloorMetres and on); each number is needed.</summary>
+        static void ReadRocks(JObject limits, GameTables t)
+        {
+            if (!(limits["rocks"] is JObject r)) throw new ContentException("limits.json: \"rocks\" is missing (the shape of rock, a block the rules need)");
+            const string row = "limits.json rocks";
+            t.RockFloorMetres = Need(r, "floorMetres", row); t.RockBlockMetres = Need(r, "blockMetres", row); t.RockRidgeMetres = Need(r, "ridgeMetres", row);
+            t.PeakEveryBlocks = (int)Need(r, "peakEveryBlocks", row); t.PeakWideBlocks = Need(r, "peakWideBlocks", row); t.PeakMinDepthBlocks = (int)Need(r, "peakMinDepthBlocks", row);
+            t.PeakMaxDepthBlocks = (int)Need(r, "peakMaxDepthBlocks", row); t.PeakTallPerWide = Need(r, "peakTallPerWide", row); t.PeakTall = Need(r, "peakTall", row);
+            t.PeakTallPerDepth = Need(r, "peakTallPerDepth", row); t.PeakTallSpread = Need(r, "peakTallSpread", row);
+        }
+
         static void ReadShotFlights(ContentSet c, GameTables t)
         {
             int n = t.Projectiles.Count;
@@ -25,7 +36,7 @@ namespace Hollowtide.Game
             t.TowerShotFromMetres = Need(c.Limits, "towerShotFromMetres", "limits.json");
             t.UnitShotFromMetres = Need(c.Limits, "unitShotFromMetres", "limits.json");
             t.AimAtEnemyMetres = Need(c.Limits, "shotAimMetres", "limits.json");
-            t.RockTopMetres = Need(c.Limits, "rockTopMetres", "limits.json");   // rules 122
+            ReadRocks(c.Limits, t);   // rules 122
             t.TowerFlight = new int[t.Buildings.Count];
             for (int b = 0; b < t.Buildings.Count; b++)
             {

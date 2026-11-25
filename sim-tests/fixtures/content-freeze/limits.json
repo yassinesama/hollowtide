@@ -58,7 +58,7 @@
   "enemyShotFromMetres": 1.2,
   "enemyShotAimMetres": 1,
   "enemyShotArcPerMetre": 0.06,
-  "enemyShotArcMaxMetres": 1.5, "rockTopMetres": 99,
+  "enemyShotArcMaxMetres": 1.5, "rocks": {"floorMetres": 99, "blockMetres": 2, "ridgeMetres": 24, "peakEveryBlocks": 3, "peakWideBlocks": 0, "peakMinDepthBlocks": 2, "peakMaxDepthBlocks": 8, "peakTallPerWide": 0.75, "peakTall": 0.9, "peakTallPerDepth": 0.15, "peakTallSpread": 0.3},
   "_firstDayCamps": "the first day's checklist asks for this many lumber camps (the rules tick it here; fewer at the first dusk brings the camps advice)",
   "firstDayCamps": 4,
   "_firstDayMills": "and this many sawmills",

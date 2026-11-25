@@ -31,3 +31,4 @@ Boolean TowerCounters
 List<ValueTuple<List<ValueTuple<Single, Single>>, Single>> Tracks
 List<WaterView> Water
 Single Width
+IReadOnlyList<RockPeak> RockPeaks (property)

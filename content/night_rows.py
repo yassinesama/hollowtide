@@ -70,7 +70,7 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
 # hpScale). Chosen with content/economy_time.py on his 18:23 base (21 arrow, 12 volley, 7 ballista, 6 camps, 4 on the belt) with armour 3
 # on the armoured kinds: kill 0.52 0.69 0.85 0.92 1.32 2.94 on nights 4 to 9 become 0.61 0.91 1.07 1.27 1.32 2.94 (tmp/target-balance/clock.sh).
 # Nights 1 to 3 untouched, nights 8 and 9 stay as they are: night 8 is already 1.32 and night 9 2.94, inside the shape asked for.
-SCALE = {4: 1.2, 5: 1.35, 6: 1.25, 7: 1.4}
+SCALE = {4: 1.2, 5: 2.36, 6: 1.88, 7: 1.68, 8: 1.4}
 
 
 def scale_rows(night, rows):

@@ -117,6 +117,7 @@ namespace Hollowtide.Sim.Tests.Core
         public void Flow_field_breaks_through_a_wall_when_going_around_is_dearer()
         {
             var w = TinyGame.MakeWorld();
+            w.Rules = World.RulesOwnWay - 1;   // from rules 117 a crossing adds the runners' 30 tile detour: this tests the plain cost per hit point
             w.Tables.BlockerCostPerHp = 0.05f; // a 100 hp wall costs 5: much cheaper than any detour
             w.Line(TinyGame.Fence, new Vec2(24, 2), new Vec2(24, 62));
             TinyGame.Run(w, 1);

@@ -600,8 +600,8 @@ namespace Hollowtide.Core
             // 19 Nov night, rules 63 (his 02:05 run: runners heaped on a short wall with open ground at both ends): a class with piling kinds
             // weighs walls too, so they take a way round when there is one and pile only where there is none.
             bool pilers = Rules >= RulesPilersGoRound && PilerClass(i);
-            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && !shooters && Rules >= RulesOxRoute) || (shooters && Rules >= RulesShooterPath) || pilers ? f.CostPerHp : 0f;
-            f.WallMinCost = pilers ? PilerDetourTiles * FlowField.StraightCost : 0;
+            f.WallCostPerHp = classSeeksWeakSpot[i] || WalkersWeighWalls || (classCharger[i] && !shooters && Rules >= RulesOxRoute) || (shooters && Rules >= RulesShooterPath) || pilers ? f.CostPerHp : Rules >= RulesOwnWay ? WallFlat : 0f;
+            f.WallMinCost = pilers ? PilerDetourTiles * FlowField.StraightCost : 0; f.WallAddCost = Rules >= RulesOwnWay ? OpenWayFirst : 0; f.WideWalls = Rules >= RulesOwnWay;   // rules 117: any open way first
             // 18 Nov, rules 46 (Yassine via design, his abbey run 23:06: archers shooting stone and Ironbound all night): a shooter's road goes
             // round any wall its arrows cannot burn whenever there is a way round; only with none does it cross one (and shoot it, WallOnRoad).
             if (shooterWallScale == null) shooterWallScale = ShooterWallScale;

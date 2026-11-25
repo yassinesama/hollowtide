@@ -180,7 +180,7 @@ namespace Hollowtide.Core
             if (PicksWay(s, k, pos, dest, destBuilding, destHalf, chasing, onSoil, events, out Vec2 dir)) return;
             // Level 11: held off a wall's line, often a tile back where the look above does not see it: it strikes the wall that holds it.
             int holder = k.AttacksNothing || (Rules >= RulesShooterPath && Shooter(k)) ? 0 : WallHolding(k, pos, dir, step);   // rules 33: a shooter rounding a line's end walks on (its road says which wall to shoot)
-            if (holder != 0 && Rules >= RulesPilersGoRound && k.PileClimbs && !WallBlocksRoad(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on
+            if (holder != 0 && WalksPast(s, k, pos, holder)) holder = 0;   // rules 63: a runner rounding a wall's end walks on; rules 117: any kind, past a piece off its road
             if (holder != 0 && holder != e.ignoreUnit[s]) { AttackBlocker(s, k, holder, events); return; }
             if (Hooks.HoldsStep(this, s, k, pos, ref dir, step, events)) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }   // rules 49: the game layer holds it
             MoveEnemy(s, k, pos, dir, step, events);
@@ -273,7 +273,7 @@ namespace Hollowtide.Core
         bool BreakerStep(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
         {
             var e = Enemies; float cell = Grid.CellSize;
-            if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = FindSmash(pos, BreakerSight, k);
+            if ((Tick + s) % SimTime.TicksPerSecond == 0 || !SmashAlive(e.smashId[s])) e.smashId[s] = BreakerPick(s, k, pos);   // rules 117: a wall only on its road
             int sid = e.smashId[s];
             if (sid != 0)
             {
@@ -394,13 +394,13 @@ namespace Hollowtide.Core
             dir = default;
             if (k.Flies || goalSlot < 0 || chasing)
             {
-                dir = (dest - pos).Normalized;
+                dir = (dest - pos).Normalized; bool wayRound = false;   // rules 117: a way round found, through no wall
                 // A hunter on foot whose straight line crosses water, rock or woods (a hound after a unit over the river, his 23:05 game):
                 // the shortest walk round within ChaseSearch tiles, till the line is clear again. None found: the straight line as before.
-                if (chasing && !k.Flies && !LineWalkable(k, pos, dest))
+                if (chasing && !k.Flies && (!LineWalkable(k, pos, dest) || (Rules >= RulesOwnWay && WallOnLine(pos, dest) != 0)))   // rules 117: a wall on the line: a way round first
                 {
                     int round = ChaseNextCell(k, Grid.CellOf(pos), dest, destHalf);
-                    if (round >= 0) dir = (Grid.CellCentre(round) - pos).Normalized;
+                    if (round >= 0) { dir = (Grid.CellCentre(round) - pos).Normalized; wayRound = Rules >= RulesOwnWay && Grid.WallBetween(Grid.CellOf(pos), round) == 0; }
                 }
                 e.goalDistance[s] = Vec2.Dist(pos, GoalPos) * (FlowField.StraightCost / cell);
                 if (chasing && !k.Flies && !k.Ethereal)
@@ -408,7 +408,7 @@ namespace Hollowtide.Core
                     // A walker off the main road still cannot pass through walls: break what is right ahead.
                     int ahead = Grid.CellOf(pos + dir * (cell * 0.5f + k.Radius + AheadExtra));
                     int bl = ThingAhead(k, Grid.CellOf(pos), ahead);
-                    if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id)) { AttackBlocker(s, k, bl, events); return true; }
+                    if (bl != 0 && bl != GoalId && bl != e.ignoreUnit[s] && (destBuilding < 0 || bl != Buildings.items[destBuilding].Id) && !(Ids.Kind(bl) == Ids.KindWall && (wayRound || (Rules >= RulesOwnWay && WallOnLine(pos, dest) == 0)))) { AttackBlocker(s, k, bl, events); return true; }
                 }
             }
             else

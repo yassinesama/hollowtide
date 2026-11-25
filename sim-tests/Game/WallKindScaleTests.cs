@@ -26,7 +26,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             foreach (var item in new[] { "wood", "plank", "block", "iron" }) Assert.True(sim.Apply(new DebugGive(item, 5000)).Ok);
             var h = sim.World.Grid.CellCentre(sim.World.Grid.CellOf(sim.Map.Hearthfire)) + new Vec2(0.5f, 0.5f);
-            var line = sim.Apply(new PlaceWall(h + new Vec2(-30, 14), h + new Vec2(30, 14), wall));
+            var line = G.WallAcross(sim, h + new Vec2(-30, 14), h + new Vec2(30, 14), wall);   // rules 117: a line with open ends is walked round
             Assert.True(line.Ok, line.ToString());
             G.Run(sim, 20 * 30);
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);

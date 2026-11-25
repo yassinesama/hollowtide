@@ -28,7 +28,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
             var h = sim.State.Hearthfire.Pos;
             float y = h.y + 12;
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(h.x - 30, y), new Vec2(h.x + 30, y), "palisade")).Ok);
+            Assert.True(G.WallAcross(sim, new Vec2(h.x - 30, y), new Vec2(h.x + 30, y), "palisade").Ok);   // rules 117: a line with open ends is walked round
             G.Run(sim, 20 * 30);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
@@ -102,7 +102,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
             Assert.True(sim.Apply(new DebugGive("wood", 5000)).Ok);
             var h = sim.State.Hearthfire.Pos;
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(h.x - 6, h.y - 8), new Vec2(h.x + 6, h.y - 8), "palisade")).Ok);   // world's scene
+            Assert.True(G.WallAcross(sim, new Vec2(h.x - 6, h.y - 8), new Vec2(h.x + 6, h.y - 8), "palisade").Ok);   // world's scene, closed (rules 117: a line with open ends is walked round)
             G.Run(sim, 20 * 10);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
             Assert.True(sim.Apply(new DebugSetPhase(phase)).Ok);

@@ -111,6 +111,21 @@ namespace Hollowtide.Sim.Tests.Game
             return sim;
         }
 
+        /// <summary>
+        /// 24 Nov, rules 117 (a wall is in a monster's way only when no way round of up to 30 tiles is open): the wall line from a to b, closed
+        /// into a box round the fire (its far side as far past the fire as the line is before it), so it stands across every way in. The line's
+        /// Result (its id is its first piece).
+        /// </summary>
+        public static Result WallAcross(Hollowtide.Game.Sim sim, Vec2 a, Vec2 b, string kind)
+        {
+            var h = sim.State.Hearthfire.Pos;
+            float far = 2 * h.y - a.y - 20f;   // well behind the fire, clear of what a scene puts round it
+            var line = sim.Apply(new PlaceWall(a, b, kind));
+            // the other three sides: a piece something already stands on (a rock, a building) is skipped, and what stands there closes the gap
+            foreach (var (p, q) in new[] { (b, new Vec2(b.x, far)), (new Vec2(b.x, far), new Vec2(a.x, far)), (new Vec2(a.x, far), a) }) sim.Apply(new PlaceWall(p, q, kind));
+            return line;
+        }
+
         public static List<SimEvent> Run(Hollowtide.Game.Sim sim, int ticks)
         {
             var all = new List<SimEvent>();

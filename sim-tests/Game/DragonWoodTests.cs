@@ -74,7 +74,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.Apply(new DebugGive("wood", 9000)).Ok);
             var h = sim.State.Hearthfire.Pos;
             float y = h.y + 12;
-            Assert.True(sim.Apply(new PlaceWall(new Vec2(h.x - 5, y), new Vec2(h.x + 5, y), "palisade")).Ok);
+            Assert.True(G.WallAcross(sim, new Vec2(h.x - 5, y), new Vec2(h.x + 5, y), "palisade").Ok);   // rules 117: a short line in open ground is walked round
             G.Run(sim, 20 * 40);
             var w = sim.World;
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
@@ -91,7 +91,7 @@ namespace Hollowtide.Sim.Tests.Game
                     if (ev.Type == CoreEvents.CaughtFire && ev.Kind == 0 && breaths == 1) litFirst++;
                 }
             }
-            standing = Enumerable.Range(0, w.Walls.High).Count(q => w.Walls.IsAlive(q));
+            standing = Enumerable.Range(0, w.Walls.High).Count(q => w.Walls.IsAlive(q) && System.Math.Abs(w.Walls.items[q].From.y - y) < 0.01f && System.Math.Abs(w.Walls.items[q].To.y - y) < 0.01f);   // the face's
             output.WriteLine($"rules {rules}, world's scene, content's drake row: pieces lit by the first breath {litFirst} of 10, breaths {breaths}, standing after 40 s {standing}");
             return (litFirst, standing);
         }

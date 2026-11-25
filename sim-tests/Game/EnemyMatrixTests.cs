@@ -105,7 +105,7 @@ namespace Hollowtide.Sim.Tests.Game
             }
             else
             {
-                var line = sim.Apply(new PlaceWall(new Vec2(h.x - 30, sc.Wall), new Vec2(h.x + 30, sc.Wall), wallKind));
+                var line = G.WallAcross(sim, new Vec2(h.x - 30, sc.Wall), new Vec2(h.x + 30, sc.Wall), wallKind);   // rules 117: a line with open ends is walked round
                 Assert.True(line.Ok, "the wall: " + line);
                 sc.Wall0 = line.Id;
             }

@@ -256,6 +256,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_breaker_goes_walls_then_buildings_then_belts_and_belt_items_are_lost()
         {
             var w = new World(TinyGame.MakeTables(), new WorldOptions { Width = 64, Height = 64 });
+            w.Rules = World.RulesOwnWay - 1;   // the order of the classes; from rules 117 this short fence is off its road, so not a target at all
             w.Tables.Enemies[TinyGame.Walker].Breaker = true;
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));

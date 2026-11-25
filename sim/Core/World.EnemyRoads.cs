@@ -210,7 +210,7 @@ namespace Hollowtide.Core
             int x = nb % Grid.Width, y = nb / Grid.Width;
             if (Math.Abs(x - fx) > ChaseSearch || Math.Abs(y - fy) > ChaseSearch) return false;
             if (Grid.Solid(nb, lakesFrozen) && !SwimsIn(k, nb)) return false;
-            return k.Climbs || !Grid.CliffBetween(c, nb);
+            return (k.Climbs || !Grid.CliffBetween(c, nb)) && !(chaseWallsShut && Grid.WallBetween(c, nb) != 0);   // rules 117: a hunter's way round goes through holes
         }
 
         /// <summary>This enemy walks a lane (its place beside the road's centre line is set).</summary>
@@ -222,7 +222,7 @@ namespace Hollowtide.Core
         int ChaseNextCell(EnemyKind k, int from, Vec2 dest, float half)
         {
             float reach = half + Grid.CellSize * 1.5f;
-            ChaseFlood(k, from, false, dest, reach * reach, out int found, out int closest);
+            chaseWallsShut = Rules >= RulesOwnWay; ChaseFlood(k, from, false, dest, reach * reach, out int found, out int closest); chaseWallsShut = false;
             if (found < 0) found = closest;                                   // the quarry is beyond the search: the reachable cell nearest it
             if (found == from) return -1;
             while (chaseFrom[found] != from && chaseFrom[found] >= 0) found = chaseFrom[found];

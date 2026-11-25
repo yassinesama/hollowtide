@@ -602,6 +602,7 @@ namespace Hollowtide.Core
                             if (dx * dx + dy * dy > r2) continue;
                             int x = cx + dx, y = cy + dy;
                             if (x < 0 || y < 0 || x >= w || y >= h || !Ground(y * w + x, lakesFrozen)) { ok = false; break; }
+                            if (WideWalls && (grid.edgeEast[y * w + x] != 0 || grid.edgeNorth[y * w + x] != 0)) { ok = false; break; }   // rules 117
                         }
                     wide[cy * w + cx] = ok;
                 }
@@ -630,10 +631,17 @@ namespace Hollowtide.Core
         /// <summary>19 Nov night, rules 63: a wall on this road costs at least this (a detour this long is taken before a wall is broken); 0 none.</summary>
         [NotSaved] public int WallMinCost;   // set at every build of the road (World.BuildClass)
 
+        /// <summary>24 Nov, rules 117: a wide body's road keeps its whole body off wall lines, so a hole narrower than it is no way for it (World.BuildClass sets it).</summary>
+        [NotSaved] public bool WideWalls;
+
+        /// <summary>24 Nov, rules 117: added to every wall crossing on top of its strength's cost (any open way first; among walls, the weakest still costs least). 0 none.</summary>
+        [NotSaved] public int WallAddCost;
+
         int WallStep(int a, int b, int wallHp)
         {
             if (wallHp <= 0) return 0;
             int cost = WallScale == null ? (int)(wallHp * WallCostPerHp) : (int)(wallHp * WallCostPerHp * WallScale(grid.WallBetween(a, b)));
+            if (WallCostPerHp > 0 && WallAddCost > 0) return WallAddCost + cost;   // rules 117
             return WallCostPerHp > 0 && cost < WallMinCost ? WallMinCost : cost;
         }
 

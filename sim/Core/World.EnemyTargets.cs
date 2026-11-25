@@ -159,7 +159,7 @@ namespace Hollowtide.Core
             }
         }
 
-        int FindSmash(Vec2 pos, float sight, EnemyKind by = null)
+        int FindSmash(Vec2 pos, float sight, EnemyKind by = null, bool walls = true)
         {
             var pick = new SmashPick(this, pos, sight, by);
             // 14 Nov evening (Yassine: "don't we have that map built ... Can't we reuse something like that?"): only the tiles within sight are
@@ -177,8 +177,8 @@ namespace Hollowtide.Core
                     if (!structureBlocks[y / BlockTiles * bw + x / BlockTiles]) { x = (x / BlockTiles + 1) * BlockTiles - 1; continue; }   // an empty block: on to the next one
                     int c = y * Grid.Width + x;
                     int en = Grid.edgeNorth[c], ee = Grid.edgeEast[c];
-                    if (en != 0 && Walls.TryResolve(en, out int wn)) pick.Consider(en, 0, DistPointSegment(pos, Walls.items[wn].From, Walls.items[wn].To), WallSpot(pos, Walls.items[wn].From, Walls.items[wn].To));
-                    if (ee != 0 && Walls.TryResolve(ee, out int we)) pick.Consider(ee, 0, DistPointSegment(pos, Walls.items[we].From, Walls.items[we].To), WallSpot(pos, Walls.items[we].From, Walls.items[we].To));
+                    if (walls && en != 0 && Walls.TryResolve(en, out int wn)) pick.Consider(en, 0, DistPointSegment(pos, Walls.items[wn].From, Walls.items[wn].To), WallSpot(pos, Walls.items[wn].From, Walls.items[wn].To));
+                    if (walls && ee != 0 && Walls.TryResolve(ee, out int we)) pick.Consider(ee, 0, DistPointSegment(pos, Walls.items[we].From, Walls.items[we].To), WallSpot(pos, Walls.items[we].From, Walls.items[we].To));
                     int b = buildingAt[c] - 1;
                     if (b >= 0 && Working(b)) pick.Consider(Buildings.items[b].Id, 1, RectGap(pos, Buildings.items[b]), Buildings.items[b].Pos);
                     int bp = beltAt[c] - 1;

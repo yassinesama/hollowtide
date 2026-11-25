@@ -150,11 +150,12 @@ namespace Hollowtide.Sim.Tests.Game
 
         // ----- the short way -----
 
-        static World Boxed(bool seeks)
+        static World Boxed(bool seeks, int rules = World.RulesNow)
         {
             var t = TinyGame.MakeTables();
             t.Enemies[TinyGame.Walker].SeeksWeakSpot = seeks;
             var w = new World(t, new WorldOptions { Origin = new Vec2(0, 0), Width = 64, Height = 64, Seed = 7 });
+            w.Rules = rules;
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(33, 33), 0, -1));
             w.Line(TinyGame.Fence, new Vec2(20, 26), new Vec2(20, 40));          // a short wall across the straight road, easy to walk round
@@ -164,15 +165,17 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void A_walker_goes_straight_through_a_wall_and_one_that_seeks_a_weak_spot_goes_round()
         {
-            bool Straight(bool seeks)
+            bool Straight(bool seeks, int rules = World.RulesOwnWay - 1)
             {
-                var w = Boxed(seeks);
+                var w = Boxed(seeks, rules);
                 w.Step(new EventBuffer(4096));
                 var road = w.WalkerRoad(TinyGame.Walker, new Vec2(3, 33));
                 return road.Any(p => System.Math.Abs(p.x - 19) < 0.1f && p.y > 27 && p.y < 39) && road.Any(p => System.Math.Abs(p.x - 21) < 0.1f && p.y > 27 && p.y < 39);
             }
             Assert.True(Straight(false));
             Assert.False(Straight(true));
+            // rules 117 (his: a wall that does not block it is not its target): a plain walker takes the way round a short wall too
+            Assert.False(Straight(false, World.RulesNow));
         }
 
         [Fact]

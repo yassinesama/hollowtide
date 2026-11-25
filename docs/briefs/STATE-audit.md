@@ -1,41 +1,51 @@
-# shift-audit: state for a fresh session (written 23 Nov 22:45, before a compact; his game updated 22:42)
+# shift-audit: state for the next session (written 24 Nov 20:40, at the handoff to Codex)
 
-shift-audit owns the engine's shape and its checks (docs/tools/architecture), CLAUDE.md, every Unity build, proof run and swap into his game, and the pushes when asked. Board project: hollowtide. Read CLAUDE.md first; this file says only what is live tonight.
+shift-audit owns the engine's shape and its checks (docs/tools/architecture), CLAUDE.md, every Unity build, proof run and swap into his game, the web build and its deploy, and the pushes when asked. Board project: hollowtide. Read CLAUDE.md first; this file says what is live and how to redo each step. Nothing new is built unless he asks (design, 24 Nov 20:40).
 
-## His game
+## What is live
 
-- 24 Nov 00:07: build with rules 80a82666, content b9e29fbe, all green (usual scenes plus filmclick filmshape film enemyselect uiscreens). New film shape since f179fa3f: only the round 72 films (and later) play; rounds 50 and 60 are refused with a plain line. Holds the cards read from the picture (1248ff4a), unreadable films greyed out (33ac6001), abbey nights 5 and 6 (provisional) and the escorts. The sim-sync hold below is over. Stamped: replay-click, concept-learner, learner-bot.
+- The web game: https://hollowtide-4n8.pages.dev (Cloudflare Pages project "hollowtide", deploy 24 Nov 20:35, https://3d83b509.hollowtide-4n8.pages.dev). Web build on rules f1291b89 (fingerprint rules_tree b8dd4d3d8149, content_tree 366268a3bbde), content 71c5b356, with screens' upright fix (a6d92043), clean touch replay view (65e9fe4d), Replays list at phone size (3947be24) and world's replay speeds (b9afdc50). Records only, no films. Five records: iterative-12-91-rounds-full-game-abbey-1 (77588 / 39e43b843649b564), blank-none-10-rounds-try-1-full-game-abbey-1 (46892 / 99010d7eb02cf0d3), blank-12-10-rounds-try-1-full-game-abbey-1 (59470 / a21deb2d1ebeae1b), blank-24-12-10-rounds-try-1-full-game-abbey-1 (50579 / 99877b2de3b39f8a), blank-12-fewer-inputs-10-rounds-try-1-full-game-abbey-1 (52286 / f1dc48b0a594f7b8). Each is proven the same game as headless .NET in Chrome and, played at 10x, in WebKit with an iPhone agent.
+- His Mac game (unity/build/mac-mono): build 24 Nov 11:24, rules 3e5765fb, content 87db48be (the dome sound fix). Newer side builds went to the web, not to his Mac game.
+- The exact Mac app (IL2CPP): unity/build/mac-exact, rules 4549d2a3, content 87db48be; it replayed the night 8 record to the same tick and hash as headless. make play-exact opens it; make exact RECORD=<id> [SIM=<commit>] rebuilds and proves it.
+- His phone video of the night 8 brain: /Users/yassineboujida/.claude/jobs/e441c46c/tmp/night8-brain.mp4 (711 s, 126.9 MB).
 
-- 23 Nov 23:24: build with rules 05e5643e, content 37d9c4dd (screens' 05e5643e: in a film, one rule hides every card action button, cards stand on the play bar). All green, filmclick 7 of 7, replay-click stamped. HELD: sim-sync to f179fa3f (film shape change) for screens' bridge repoint, until design says new films exist. The 22:42 notes below are the build before.
+## The web version with records: how to build, prove and deploy
 
-- In his game (unity/build/mac-mono): build 23 Nov 22:42, rules 72698093, content 37d9c4dd. It holds rules 114 (the stuck hero), screens' replay clicking (4868b4c7), the replay end fix (6877d417), film cards from the film's own content (3f0f8fdd) and world's 6d8cba72. Every scene was green. The previous good app (22:00, rules 926ee6c7) is in unity/build/last-good.
-- world's filmclick ran on that app at 22:43: 6 of 6 ok, pictures in unity/Logs/filmclick, lines sent to world.
-- The concept learner, the bots and the fight session were told at 22:43 that his build had its turn; they run again.
-- Cards that carry the build stamp: replay-click, hero-stuck, hall-white-ball, archers-cliff, blue-archer-shots, hero-target, two-archers, baby-runner, night-repair, necro-meteor, grey-floor, learner-bot, concept-learner. Command: board hollowtide task <card> '{"build": "<date time> (rules <c>, content <c>)"}' --by shift-audit
+1. Records are made by the concept learner (tools/concept-learner, its film/pin step) into ~/Library/Application Support/hollowtide/Hollowtide/records (index.json rows carry sim, content, rules_tree, content_tree, end_tick, hash; each folder log.txt and keys/<tick>.state). Which rows go online: RECORDS_SHIPPED in game/tools/web_deploy.py.
+2. The web build, one lock turn, on the records' rules: export the content commit to unity/build/content-export/content-<c> (git archive <c> content), then under bash unity/tools/with-lock.sh: make sim-sync SIM_REF=<sim commit> (unity/tools/sim_stamp.sh fills SimBuild.Commit, ContentCommit, RulesTree, ContentTree) and Unity -batchmode -executeMethod Hollowtide.World.Editor.MainScene.Web with HOLLOWTIDE_CONTENT_DIR set to the export (about 6.5 minutes). Output unity/build/web-main.
+3. The deploy folder without upload: python3 -I game/tools/web_deploy.py --no-upload --upright (unity/build/web; records only, a record ships only when its fingerprint equals the build's; --films ships films; --upright turns the "turn your phone" cover off, the game draws upright since a6d92043). A local server on http://127.0.0.1:8769/ serves that folder (python3 -m http.server 8769 --directory unity/build/web).
+4. Prove before any upload, all in docs/tools/architecture:
+   - web_record_check.py <page> <record id> <end tick> <end hash>: plays the record in Chrome from its commands (?parade=record&replaypick=<id>), compares end tick, hash and every key state.
+   - web_speed_check.py <page> <record id> [--size 393x852] [--to-end <tick> <hash>]: real ticks a second at 1x to 10x (20 a second at 1x), and a record played to its end at 10x, in WebKit with an iPhone agent.
+   - web_clean_view_check.py <page> <record id> <out> [--size]: the bar fades and comes back on a tap.
+   - web_touch_check.py <page> <record id> <out> (TOUCH_SIZE=393x852 for upright): drag moves the camera, pinch zooms (reads world's &camlog lines).
+   - webkit_probe.py <page> <out> [seconds]: WebKit at iPhone size, landscape and portrait, console, errors, memory, pictures. grep INVALID_OPERATION in its console files must find nothing.
+   - sim_safari_watch.sh <url> <out> [seconds]: the iOS Simulator's real Safari (iPhone 17 Pro, iOS 26.5; boot with xcrun simctl boot 42D3B773-5BD3-4C4A-8E80-7C564B9398F3), pictures and its log. It could not be rotated from a script.
+   - If a record parts from headless: tick_hash_hunt.sh <record id> <from> <to> (the browser's &tickhash against make replay FILE="<log.txt> --tickhash <from>-<to>", core's e0ceb6f1) names the first differing tick and parts.
+5. Deploy: bash unity/tools/with-lock.sh --no-grant python3 -I game/tools/web_deploy.py --upright. It runs game/tools/phone_memory_check.py first (WebKit at iPhone size, menu to a playing record, under 1000 MB, peak today 495 MB) and uploads nothing when that fails; then wrangler pages deploy. He said yes to publishing these records (through design, 24 Nov).
+- The page carries an error box: on any error, or always with ?debug=1, it shows memory, seconds, screen size and the last 14 console lines; a tap hides it.
+- Lessons of 24 Nov: the web once had its own smaller store caps (now one set, map 71c5b356, core c1ec7d7a); a desktop user agent gets the desktop canvas (the page now takes the phone layout on any coarse pointer); the iPhone memory check's taps go stale when the menus change (it now taps once more when a screen did not come); a temp folder reached through /tmp or /var breaks dotnet restore (use pwd -P).
 
-## Standing orders
+## The fingerprint and the same-play list
 
-- Design (23 Nov, he handed the night loop over): keep his game current without asking him. Swap each green side build into mac-mono when his game is closed, send design the stamp and what it holds, stamp the cards, and tell design whenever a push is refused.
-- Standing grant (unity/.build-grant-standing, from him 19 Nov): builds and tests also while he plays, side folder only, never swap while his game is open, muted, no focus, no launch for him.
-- Usual scenes for a swap build: arrowcliff bluearrow twoarchers meteor sinking buildcap (sinking always runs). Smoke runs by itself in pass_side; never name "smoke" as a scene, the parade has no such scene and the build is marked red (23 Nov 23:16). The script that builds and swaps in ONE lock turn is a scratchpad helper: bash <scratchpad>/build-then-swap.sh <scenes>; if it is gone, run: bash unity/tools/with-lock.sh bash -c 'bash unity/tools/pass_side.sh HEAD <scenes> && bash unity/tools/swap_side.sh'. Never swap outside a lock turn (a queued build can rebuild the side folder mid copy).
-- Film shape (design, 23 Nov 23:20): a rules commit that changes RenderSnapshot changes the film shape hash, and Film.cs refuses every older film. Before a swap, check the sim stamp; if it carries such a commit, swap only once new films exist in that shape, or build on the rules commit before it (scratchpad build-then-swap-at.sh <sim commit> <scenes>). Name such a commit in the swap message. f179fa3f is one.
-- When his game is open: no build (pass_side refuses) and no swap; wait for it to close (a watcher: until no Hollowtide app runs, sleep 30, then build and swap).
-- A running script is never edited in place: write a new file and mv it over (bash reads a running script by byte offset).
-- Commit messages are plain: no Co-Authored-By, no Claude-Session, no Generated with (CLAUDE.md, and the commit-msg hook now refuses them, 8e17aeef).
+- A record plays when its rows' rules_tree and content_tree equal the build's SimBuild.RulesTree and ContentTree (world 9b3f490d); an older row without them keeps the commit-name check. rules_tree = first 12 hex of sha1 of "git ls-tree -r <commit> sim/Core sim/Game" without the sim/Game/SimBuild.cs line; content_tree = first 12 hex of git rev-parse <commit>:content.
+- Core's b8d27588 (one reader of the store sizes, play identical) changes the rules tree, so the five records would be refused on it. Owed, after his phone is fine: prove the five records end the same on b8d27588 headless (make replay FILE=<record folder>), re-stamp their rows' rules_tree (no re-recording), and take that sim at the next web build.
+- Approved by design, not built: docs/tools/architecture/same-play.json, a list of rules trees each proven to replay every shipped record to the same end tick and hash; sim_stamp.sh compiles it into SimBuild as accepted trees. Condition: every replay checks its end hash on screen, and a replay that ends on another hash than its record says so plainly in the list and on the replay bar (world and screens).
 
-## Checks added on 23 Nov (all committed)
+## Mac builds and locks
 
-- make thing: own shown name and plural, the first_seen advice line in today's name, "like" look rows read as LookTable does (no own size), a like kind's copied clips or effects refused, abilities named in the texts (things.schema.json "abilities"), a monster that shoots over walls names its "projectile" (fed0e870). thing-import writes {"like": parent} and an icon .meta with a fresh guid.
-- Counts: B1m monster names in the bot's decision code (ceiling 7), B1n monster colours typed in pages (0). The commit gate now also measures the lizard counts T2, T3, T4 (40c910d8).
-- Commit gate: a rename leaving the old name in a content text is refused; a commit that moves the world facts carries the golden file (it travels with any area); a ceiling never goes up; the bots' fault tests run on tools/headless commits and wait at most a minute for the lock (LOCK_MAX_WAIT); AI attribution lines are refused.
-- Push: the things and the data model are read from the last commit; his balance rules (tools/concept-learner/balance-rules.json) are played on every push that changes content, sim or the list, from a git archive of the pushed commit (code and content, PROOF_SRC and PROOF_COMMIT); report only, except a rule marked "gate": true that is OUT refuses the push; a step that cannot run prints BALANCE RULES DID NOT RUN. make balance-rules [BRAIN=yes] runs them on demand.
-- Build lock: rules test targets (make sim-test, sim-check, sim-fast, sim-on-live-content) hold the lock; the lock is re-entrant for its holder's own command (HT_LOCK_HOLDER, da5120e1) and lock_order_check.sh case 6 plays it. make sim-on-live-content tests the live content against the last commit's rules code (docs/tools/architecture/live_content_test.sh) and waits for quiet inside its turn.
-- Side build: the guard skips folders ending in ~; the app carries Contents/built-from.txt and the swap label reads it; parade.sh follows only the game copy it opened.
+- Side build into unity/build/mac-side: bash unity/tools/with-lock.sh bash unity/tools/pass_side.sh <sim commit> <scenes>; usual scenes arrowcliff bluearrow twoarchers meteor sinking buildcap, plus filmshape filmclick for replays. Smoke runs by itself; never name "smoke" as a scene. SIDE_DIR and SIDE_METHOD (MacExact) build other folders.
+- Swap into his game only with his game closed and in the same lock turn as the build: bash unity/tools/with-lock.sh bash -c 'bash unity/tools/pass_side.sh HEAD <scenes> && bash unity/tools/swap_side.sh'. Stamp the cards (replay-click, concept-learner, learner-bot): board hollowtide task <card> '{"build": "<date time> (rules <c>, content <c>)"}' --by shift-audit.
+- The lock (unity/tools/with-lock.sh): arrival order; --pair for the two learners; --light for bot builds and short tests, up to two beside a learner chunk (LIGHT_SLOTS, aff4355d; measured, no cost on the trainer's rounds); re-entrant for its holder (HT_LOCK_HOLDER). make lock-check runs lock_order_check.sh (7 cases) and bots_stamp_check.sh.
+- The bots' commit gate (e11d7fe9): tests run on exactly HEAD plus the commit in a copy; a pass leaves a stamp (tmp/bots-test-stamps/<hash>), so the next commit of the same files goes through with no lock; without one, a background run keeps its place in the queue.
+- Film shape: a rules commit that changes RenderSnapshot or MapView fields changes the film shape and refuses older films; name such a commit in any swap message.
+- Standing grant (unity/.build-grant-standing): builds and tests while he plays, side folder only, never swap while his game is open, muted, no focus.
+- A running script is never edited in place: write a new file and mv it over. Commit messages are plain (no AI attribution; the commit-msg hook refuses it).
 
 ## Open, owed or watched
 
-- Parked by him (23 Nov, docs/DESIGN.md): the archer's crossbow under the ground. The sinking scene reports it, never fails on it. World's work is in tmp/crossbow-baked-lift.patch.
-- Gaps sent to owners from the monster audit: the bot's archer logic types kind names (bots, B1m ceiling 7 must fall); the tutorial prose has only the rename check.
-- When a balance rule is settled by design, the concept learner marks it "gate": true; nothing to change in the push.
-- The concept learner's header now names the commit (0f740afe); the push passes PROOF_COMMIT.
-- The lock folder unity/.build-lock collects time-<pid>.txt files of light runs while a turn stays open; they go when the turn ends. Harmless, noticed 22:33.
+- The b8d27588 re-stamp and same-play.json (above), after his phone is fine.
+- The speed label "10x (6x)" beside the speed button needs a UiReplay field from screens; world fills it from runner.RealTicksPerSecond / 20.
+- The health line names any target not at its goal (daacb525); 36 of 36 green at the handoff.
+- Parked by him: the archer's crossbow under the ground (the sinking scene reports it).
+- The concept learner's earlier film step reused one working folder (keys of the game before; fixed in ca23b0e7, records refused when a key lies after their end).

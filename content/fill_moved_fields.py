@@ -233,6 +233,8 @@ def fill_buildings(f):
             need(f, path, row, "healRadius", 10)
             need(f, path, row, "heroHealPerSecond", 3)
             need(f, path, row, "unitHealPerSecond", 2)
+            for n, lv in enumerate(row.get("levels") or []):   # the heal by day lives on each level; an old level takes the building's
+                need(f, path + ("levels", n), lv, "healPerSecondByDay", row.get("healPerSecondByDay", 0))
         for item, feed in (row.get("feeds") or {}).items():
             fp = path + ("feeds", item)
             proj = feed.get("projectile")

@@ -10,7 +10,8 @@ night, each a share where 1.0 is the limit:
      (stock used + shots it wanted and could not fire) over its full stock: 1.0 is the second it runs dry.
 Then one table of choices at today's prices (one more tower, a tier, a camp, a mine), and what each adds to the three answers.
 
-Every number comes from the rows; none is typed here. Rules that are not a row are named with their sim/ file in RULES below.
+Every number comes from the rows; none is typed here. Rules that are not a row are named with their sim/ file in RULES below. A field the
+game needs is needed here too, and a field the game reads with a default gets that default (economy.py, RULE_DEFAULTS).
 
 Usage (from the repo root):
   python3 -I content/economy_time.py --content unity/build/content-export/content-1ac41246 --run ~/Library/Logs/hollowtide/runs/<run>.jsonl
@@ -30,17 +31,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import economy as E  # noqa: E402
 
+BREAK_OFF_TILES = 10   # a "with" row that writes no breakOffTiles: the rules' own constant, sim/Game/GameSettings.cs line 64 (WaveEntry.DefaultBreakOffTiles)
+ROAD_ENDS_METRES = 19  # the road ends this far from the fire: the map check's line, content/check.py check_breach (line 1346), copied in roads() below
+BUILDING_ID_BASE = (1 << 20) | (4 << 16)   # the first building's id, generation 1, kind building (4): sim/Core/Basics.cs line 103 and 112
+
 RULES = [
     "A wave row sends count monsters in groups, group g leaving delaySeconds + g x secondsApart after nightfall: sim/Game/Sim.cs line 1170 "
     "to 1186, sim/Core/World.cs line 1033 to 1040. The time a group takes to walk out of the rift is left out.",
-    "A row that follows a kind keeps pace with one of that kind until breakOffTiles from the base (\"with\", default 10 tiles; no leaves word: "
+    f"A row that follows a kind keeps pace with one of that kind until breakOffTiles from the base (\"with\", default {BREAK_OFF_TILES} tiles; no leaves word: "
     "0, the whole road), or waits for one to attack and only then sets off (\"after\"): sim/Core/World.Pace.cs line 23 to 25, "
     "sim/Game/GameSettings.cs line 64, sim/Game/Sim.cs line 1181.",
     "Bosses (the night's \"bosses\") leave at nightfall: sim/Game/Sim.cs line 1192 to 1198.",
-    "The road is the cells from the rift to 19 m from the fire, as the map check counts it (content/road_time.py, check.check_breach); a "
+    f"The road is the cells from the rift to {ROAD_ENDS_METRES} m from the fire, as the map check counts it (content/road_time.py, check.check_breach); a "
     "monster walks it at its row's speed. Towers standing ahead of that line meet it earlier.",
-    "A tier changes damage, rate, range and life (tiers[].damageScale, rateScale, rangeScale, hp), never the stock: sim/Game/Content.cs "
-    "line 686 to 691, sim/Core/World.Towers.cs line 12 to 20.",
+    "A tier changes damage, rate, range and life (tiers[].damageScale, rateScale, rangeScale, hp), and the store of a store feed only when "
+    "the step writes stockScale (storeMax x stockScale, rounded down): sim/Game/Content.cs line 686 to 691, sim/Core/World.TierStock.cs line 14 to 22.",
     "A belt carries speed x season beltSpeedScale / spacing items a second (economy.py, sim/Core/World.Belts.cs line 316); an unloader "
     "puts itemsPerSecond on its belt while the pile has the item.",
 ]
@@ -112,7 +117,7 @@ def roads(rows, folder, overrides):
         cells = T.path(seen, r["pos"]) or []
         if cells and math.dist(cells[0], fire) < math.dist(cells[-1], fire):
             cells = cells[::-1]
-        out[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= 19), len(cells))
+        out[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= ROAD_ENDS_METRES), len(cells))
     return out
 
 
@@ -132,10 +137,9 @@ def arrivals(rows, n, road, tempo, cmul):
     """[(second it reaches the towers, kind, life)] for night n, kin of a death included (they come where the parent died)."""
     night = E.night_row(rows, n) or {}
     en = rows["enemies"]
-    tile = rows["map"].get("tileMetres", 1)
-    strength = rows["map"]["waves"].get("nightlyStrength", 1.0) ** (n - 1)
-    hp_knob = rows["limits"].get("enemyHpScale", 1.0) * E.moon_hp(rows, n)
-    count_knob = rows["limits"].get("enemyCountScale", 1.0)
+    tile = E.need(rows["map"], "tileMetres", "the map")
+    strength = E.strength_of(rows, n)
+    hp_knob = E.need(rows["limits"], "enemyHpScale", "limits.json") * E.moon_hp(rows, n)
     first = {}   # kind: (leaves at, walks) of its first one out, for the rows that follow it
     plan = []
     for rift, rs in night.get("byRift", {}).items():
@@ -145,20 +149,23 @@ def arrivals(rows, n, road, tempo, cmul):
         plan.append((b.get("rift") or next(iter(night.get("byRift", {})), None), {"enemy": b["enemy"], "count": 1, "hpScale": b.get("hpScale", 1.0)}))
     out = []
 
+    def speed(kind):
+        return max(0.1, en[kind].get("speed", 3))   # sim/Game/Content.cs line 358: 3 when not written
+
     def walk(kind, rift):
-        return road[rift] * tile / max(0.1, en[kind].get("speed", 1.0))
+        return road[rift] * tile / speed(kind)
 
     for rift, r in plan:
         if not r.get("follows"):
             first.setdefault(r["enemy"], (r.get("delaySeconds", 0) * tempo, walk(r["enemy"], rift)))
     for rift, r in plan:
         kind = r["enemy"]
-        count = round(r["count"] * count_knob * cmul)
+        count = round(E.wave_count(rows, r.get("count", 0)) * cmul)
         groups = max(1, int(r.get("groups", 1)))
         per = [count // groups + (1 if g < count % groups else 0) for g in range(groups)]
-        life = en[kind]["hp"] * strength * hp_knob * r.get("hpScale", 1.0)
+        life = E.hp_of(en[kind]) * strength * hp_knob * r.get("hpScale", 1.0)
         dist = road[rift] * tile
-        v = max(0.1, en[kind].get("speed", 1.0))
+        v = speed(kind)
         for g, c in enumerate(per):
             leave = (r.get("delaySeconds", 0) + g * r.get("secondsApart", 0)) * tempo
             at = leave + dist / v
@@ -168,14 +175,14 @@ def arrivals(rows, n, road, tempo, cmul):
                 if r.get("leaves") == "after":
                     at = max(leave, fl + fw) + dist / v
                 else:
-                    bo = min(dist, (r.get("breakOffTiles", 10) if r.get("leaves") == "with" else 0) * tile)
+                    bo = min(dist, (r.get("breakOffTiles", BREAK_OFF_TILES) if r.get("leaves") == "with" else 0) * tile)
                     fv = dist / fw if fw else v
                     at = max(leave + (dist - bo) / v, fl + (dist - bo) / fv) + bo / v
             for _ in range(c):
                 out.append((at, kind, life))
                 kin = en[kind].get("onDeath")
                 if kin:
-                    kl = en[kin["enemy"]]["hp"] * strength * hp_knob
+                    kl = E.hp_of(en[kin["enemy"]]) * strength * hp_knob
                     for _ in range(kin.get("count", 1)):
                         out.append((at, kin["enemy"], kl))
     out.sort()
@@ -290,7 +297,7 @@ def pay(rows, cal, tech, fire, trees, n, base, feeds, wood, made_wood, mines, ro
         except SystemExit:
             continue
         r = E.Rocks(rows, tech, node, rocks_spec, None, None)
-        window = cal.day_seconds(n) + cal.s.get("duskSeconds", 20) + cal.night_seconds(n)
+        window = cal.day_seconds(n) + cal.dusk + cal.night_seconds(n)
         made_o = sum(r.second(int(base.get("mines", mines)), E.regrow_mul(rows, tech, cal.season(n))) for _ in range(int(window)))
         shares[ore] = need[ore] / made_o if made_o else float("inf")
     return max(shares.values()), shares, need, made
@@ -310,13 +317,12 @@ class Night:
         self.kill = kill_share(rows, arr, feeds, base) if arr else (0, 0, 0, 0)
         mw = ctx["made"][n]
         per_camp = mw["night"] / ctx["cal"].night_seconds(n) / mw["camps"] if mw["camps"] else 0
-        unl = next((b for b in rows["buildings"].values() if isinstance(b, dict) and b.get("kind") == "unloader"), {})
-        raw = base.get("belt_camps", base.get("camps", 0)) * per_camp + base.get("unloaders", 0) * float(unl.get("itemsPerSecond", 1))
+        raw = base.get("belt_camps", base.get("camps", 0)) * per_camp + E.unloader_rate(rows, base.get("unloaders", 0))
         lanes = base.get("lanes", 0)
         lane = E.belt_lane(rows, ctx["tech"], ctx["cal"].season(n))
         self.supply = min(raw, lanes * lane) if lanes else raw
         self.per_camp = per_camp
-        cap = rows["limits"].get("nightCapSeconds", 300)
+        cap = ctx["cal"].cap
         self.dl = deliver(rows, arr, feeds, base, self.supply, (a.cut_from, a.cut_for), cap)
         self.pay, self.pay_by, self.need, self.made = pay(rows, ctx["cal"], ctx["tech"], ctx["fire"], a.trees, n, base, feeds, ctx["wood"],
                                                           ctx["made"], a.mines, a.rocks)
@@ -417,12 +423,10 @@ def table_choices(ctx, n, base, items):
     lines.append(("one more lumber camp on the tower belt", price(rows, camp.get("cost")),
                   {**base, "camps": base.get("camps", 0) + 1, "belt_camps": base.get("belt_camps", base.get("camps", 0)) + 1},
                   f"+{now.per_camp:.2f} wood a second on the belt (the night's average a camp)"))
-    try:
-        mname, mrow, _ = E.mine_row(rows, "stone")
-        lines.append(("one more mine", price(rows, mrow.get("cost")), {**base, "mines": base.get("mines", ctx["a"].mines) + 1},
-                      "stone only: changes pay when a tower shoots a stone feed"))
-    except SystemExit:
-        pass
+    for mname, mrow in E.mine_rows(rows).items():
+        lines.append((f"one more {mrow.get('displayName', mname).lower()}", price(rows, mrow.get("cost")),
+                      {**base, "mines": base.get("mines", ctx["a"].mines) + 1},
+                      "what it digs only: changes pay when a tower shoots a feed made of it"))
     for label, cost, nb, what in lines:
         items2 = dict(items)
         for k in nb:
@@ -471,10 +475,11 @@ def base_from_run(path, rows, perf=None, states=None):
     for c in kept:
         for key in ("ReleasedOn", "TargetId"):
             v = c["args"].get(key)
-            if v and (first_id is None or v < first_id) and v >= 1310720 and v < 1310720 + 4096:
+            if v and (first_id is None or v < first_id) and v >= BUILDING_ID_BASE and v < BUILDING_ID_BASE + 4096:
                 first_id = v
-    first_id = 1310720 if first_id is None else first_id
-    pre = [{"kind": "storehouse"}] + rows["map"].get("prebuilt", {}).get("buildings", [])
+    first_id = BUILDING_ID_BASE if first_id is None else first_id
+    store = next((k for k, b in rows["buildings"].items() if isinstance(b, dict) and b.get("kind") == "storehouse"), None)
+    pre = [{"kind": store}] + rows["map"].get("prebuilt", {}).get("buildings", [])
     ids = {first_id + i: (b["kind"], 0, b.get("pos")) for i, b in enumerate(pre)}
     nid = first_id + len(pre)
     placed = []
@@ -526,6 +531,8 @@ def base_from_run(path, rows, perf=None, states=None):
                     todo.extend(cs)
         return any(any(abs(c[0] - p[0]) <= 2.1 and abs(c[1] - p[1]) <= 2.1 for c in seen) for p in towers_)
 
+    camp_name = E.camp_row(rows)[0]
+    mines = E.mine_rows(rows)
     out = {}
     for n, tick in sorted(nightfall.items()):
         base = {}
@@ -535,13 +542,13 @@ def base_from_run(path, rows, perf=None, states=None):
             b = rows["buildings"].get(k, {})
             if b.get("kind") == "tower":
                 base[k] = base.get(k, 0) + 1
-            elif k == E.camp_row(rows)[0]:
+            elif k == camp_name:
                 base["camps"] = base.get("camps", 0) + 1
                 if feeds_towers(i, tick):
                     base["belt_camps"] = base.get("belt_camps", 0) + 1
             elif b.get("kind") == "unloader":
                 base["unloaders"] = base.get("unloaders", 0) + 1
-            elif k == "mine":
+            elif k in mines:
                 base["mines"] = base.get("mines", 0) + 1
         base.setdefault("belt_camps", 0)
         base.setdefault("unloaders", 0)
@@ -578,11 +585,10 @@ def main():
     rows = E.load_rows(folder, a.map)
     for s in a.set:
         E.set_path(rows, s)
+    E.ready(rows)
     tech = E.tech_effects(rows, [t for t in a.tech.split(",") if t])
     wood = rows["nodes"][E.tree_row(rows, E.camp_row(rows)[1])[0]]["item"]
-    lo, _, hi = a.nights.partition("-")
-    last = max(r["night"] for r in rows["map"]["waves"]["nights"])
-    nights = list(range(int(lo), min(int(hi or lo), last) + 1))
+    nights = E.night_range(rows, a.nights)
     cal = E.Calendar(rows, a.tail)
     road = roads(rows, folder, {k: float(v) for k, v in (p.split("=") for p in a.road.split(",") if p)})
     items = {k: v for k, v in (p.split("=") for p in a.item.split(",") if p)}
@@ -608,9 +614,16 @@ def main():
           (f", tempo x{a.tempo:g}" if a.tempo != 1 else "") + (f", count x{a.count}" if a.count else "") +
           (f", feed cut from second {a.cut_from:g} for {a.cut_for:g} s" if a.cut_from is not None else "") +
           (f", items: {a.item}" if a.item else "") + (f", tiers: {a.tier}" if a.tier else "") + "\n")
+    # Walk times of the kinds the shown nights send, fastest first (no kind named here).
+    sent = []
+    for n in nights:
+        for r in [r for rs in (E.night_row(rows, n) or {}).get("byRift", {}).values() for r in rs]:
+            if r["enemy"] not in sent:
+                sent.append(r["enemy"])
+    sent.sort(key=lambda k: (-rows["enemies"][k].get("speed", 3), k))
     print("Road to the towers, cells: " + ", ".join(f"{k} {v:g}" for k, v in road.items()) + ". Walk times on the longest road: " +
-          ", ".join(f"{rows['enemies'][k].get('displayName', k)} {max(road.values()) / max(0.1, rows['enemies'][k].get('speed', 1)):.0f} s"
-                    for k in ("runner", "husk", "shield_husk", "bone_drakeling") if k in rows["enemies"]) + ".\n")
+          ", ".join(f"{rows['enemies'][k].get('displayName', k)} {max(road.values()) * E.need(rows['map'], 'tileMetres', 'the map') / max(0.1, rows['enemies'][k].get('speed', 3)):.0f} s"
+                    for k in sent) + ".\n")
     if run:
         bases, falls, rebuilt, _fire, head = run
         print(f"His run: {os.path.basename(a.run)}, content {head.get('content')}, seed {head.get('seed')}. Base at each nightfall read "

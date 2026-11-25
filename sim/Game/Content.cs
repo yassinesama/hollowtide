@@ -425,7 +425,7 @@ namespace Hollowtide.Game
                 }
                 k.ShieldBurns = J.B(e, "shieldBurns", false);
                 k.Rank = J.I(e, "rank", -1);   // 17 Nov, right of way
-                k.NoStagger = J.B(e, "noStagger", false);
+                k.NoStagger = J.B(e, "noStagger", false); k.FinishesBlow = J.B(e, "finishesBlow", false);
                 k.FireArrowEverySeconds = J.F(e, "fireArrowEverySeconds", 0);
                 k.FireArrowDamage = J.F(e, "fireArrowDamage", 0);
                 k.RaiseEverySeconds = J.F(e, "raiseEverySeconds", 0);

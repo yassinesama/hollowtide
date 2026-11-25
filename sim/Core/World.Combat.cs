@@ -148,6 +148,7 @@ namespace Hollowtide.Core
             bool lobFirst = !rolling && Rules >= RulesStuckLob && k.Lobs(Rules) && LobHasMark(s, k, pos, reach);
             bool wallsOnly = Rules >= RulesWallsOnly && k.Targets == EnemyTarget.Walls;   // rules 107: walls and gates, then the goal; never a unit
             int victim = k.AttacksNothing || onSoil || lobFirst || rolling || wallsOnly ? -1 : NearestUnit(pos, reach + 0.5f, k);
+            if (KeepsToItsBlow(s, k, pos, victim)) victim = -1;   // rules 118: the blow it is in first, then the closest
             if (FightUnit(s, k, pos, victim, events)) return;
             if (k.Stationary) { e.state[s] = (byte)EnemyState.Idle; e.targetId[s] = 0; return; }
 

@@ -144,6 +144,8 @@ namespace Hollowtide.Core
         public virtual bool Blasts(int rules) => BlastRadius > 0;
         /// <summary>13 Nov: a sword hit does not stop its blow (heavy kinds: content sets it; bosses never stagger either).</summary>
         public bool NoStagger;
+        /// <summary>25 Nov, rules 118: it ends its blow on a wall or building before it turns to one of our units, and turns only to one nearer (content "finishesBlow"; World.FinishBlow.cs).</summary>
+        [SaveAdded(30)] public bool FinishesBlow;
         /// <summary>Leaps any wall piece whose kind is at or below this level instead of breaking it (0: never), taking LeapSeconds in the air.</summary>
         public int LeapsWallLevel;
         public float LeapSeconds = 1f;

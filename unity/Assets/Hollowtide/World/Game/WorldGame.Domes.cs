@@ -13,6 +13,9 @@ namespace Hollowtide.World
         sealed class Dome { public int Holder; public float Radius; public Transform Root; public Material Mat; public float Born, Died = -1f, Cracked = -1f; public Vector3 At; }
         readonly Dictionary<int, Dome> domes = new Dictionary<int, Dome>();
         static Mesh domeMesh;
+        // A new game after a lost one: the old game's dome objects are destroyed with the scene but stayed in the table, so ShowDomes
+        // moved a dead Transform (NullReference at step 23). Each new run clears them.
+        static readonly bool newRunDomes = PerRun(w => w.ClearDomes());
         public int DomesShown => domes.Count;
         public static int DomesCracked;   // checks
         public static int DomeFlashes;   // arrows seen stopping on a dome (checks)

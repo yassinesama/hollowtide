@@ -1652,8 +1652,12 @@ def check_view(folder, label, walk_maps):
         if len(feeds) > 1 and sorted(b.get("feedPriority", [])) != sorted(feeds):
             errors.append(f"{bname}: feedPriority must list exactly its feeds {sorted(feeds)}")
     # 23 Nov (his "no, don't let for now but keep the code that does"): the fire does not heal by day; 0 is allowed, the key stays.
-    if not buildings["hearthfire"].get("healPerSecondByDay", -1) >= 0:
-        errors.append("hearthfire: no healPerSecondByDay")
+    # 25 Nov: its one home is each level (the rules refuse a level without it); the building's own value is gone.
+    for lv in buildings["hearthfire"].get("levels", []):
+        if not lv.get("healPerSecondByDay", -1) >= 0:
+            errors.append(f"hearthfire level {lv.get('level')}: no healPerSecondByDay")
+    if "healPerSecondByDay" in buildings["hearthfire"]:
+        errors.append("hearthfire: healPerSecondByDay lives on each level, not on the building")
     for wname, wall in buildings["walls"].items():
         for k in list(wall.get("cost", {})) + list(wall.get("costPerMetre", {})):
             need_item(k, f"wall {wname}")
@@ -1814,8 +1818,9 @@ def check_view(folder, label, walk_maps):
     # for, and the belt (120 a minute) is the limit per tower (Yassine: "1 wood = 10 arrows and the tower fires faster").
     # Every combiner recipe took one plank (8 Nov); since plank merged into wood (15 Nov) it takes 2 wood, the same wood as before.
     for r in buildings["combiner"]["recipes"]:
-        if r["in"].get("wood") != 2 or "plank" in r["in"]:
-            errors.append(f"combiner recipe {r['in']} must take exactly 2 wood and no plank")
+        want = 3 if "stone_arrow" in r["out"] else 2   # 25 Nov: stone arrows take 3 wood and a stone, iron arrows 2 wood and an iron
+        if r["in"].get("wood") != want or "plank" in r["in"]:
+            errors.append(f"combiner recipe {r['in']} must take exactly {want} wood and no plank")
 
     # Retired rows (15 Nov, plank into wood) stay only so old saves load: nothing live may cost, eat or make a retired item.
     retired_items = {k for k, v in items.items() if v.get("retired")}

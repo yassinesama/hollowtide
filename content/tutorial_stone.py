@@ -27,7 +27,7 @@ ammo_line = ("Better ammo hits harder: " + ", ".join(f"{{{a}}} {dmg[a]}" for a i
 steps = [
     old["grow"],
     dict(old["mine"], text="Build a {mine} on grey rocks: stone is your second resource."),
-    dict(old["combiner"], text="Build a {combiner}: 2 wood and 1 stone make 3 stone arrows."),
+    dict(old["combiner"], text="Build a {combiner}: 3 wood and 1 stone make 3 stone arrows."),
     dict(old["stoneBelt"], text="Belt the {stone} from the mine into a red arrow of the combiner.", demo="belt", look="mine", demoTo="combiner"),
     dict(old["woodBelt"], text="It needs {wood} too: a {belt_junction} on the wood belt, then a belt to the combiner.",
          demo="belt", look="belt_junction", demoTo="combiner"),

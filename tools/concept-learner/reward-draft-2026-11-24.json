@@ -1,0 +1,401 @@
+{
+ "version": "DRAFT 2026-11-24 evening, not in use",
+ "about": "His orders of 24 Nov evening on walls and breaches, written as terms to go over with him. Nothing here is read by the program. Written by reward_draft.py from content/enemies.json and from the wall pieces measurement (out/wall-rows.jsonl).",
+ "measured": {
+  "nights": 3760,
+  "games": 480,
+  "byMonstersLetIn": {
+   "0 to 0": {
+    "nights": 2639,
+    "lostPercent": 0
+   },
+   "1 to 9": {
+    "nights": 113,
+    "lostPercent": 2
+   },
+   "10 to 24": {
+    "nights": 66,
+    "lostPercent": 17
+   },
+   "25 to 49": {
+    "nights": 313,
+    "lostPercent": 40
+   },
+   "50 to 99": {
+    "nights": 425,
+    "lostPercent": 44
+   },
+   "100 to 9999": {
+    "nights": 204,
+    "lostPercent": 73
+   }
+  },
+  "bySecondsAWayInStoodOpen": {
+   "0 to 0": {
+    "nights": 2947,
+    "lostPercent": 1
+   },
+   "1 to 30": {
+    "nights": 300,
+    "lostPercent": 74
+   },
+   "31 to 100": {
+    "nights": 307,
+    "lostPercent": 67
+   },
+   "101 to 9999": {
+    "nights": 206,
+    "lostPercent": 17
+   }
+  },
+  "byBuildingsLostThatNight": {
+   "0 to 0": {
+    "nights": 1546,
+    "lostPercent": 0
+   },
+   "1 to 2": {
+    "nights": 362,
+    "lostPercent": 1
+   },
+   "3 to 5": {
+    "nights": 145,
+    "lostPercent": 20
+   },
+   "6 to 9999": {
+    "nights": 1707,
+    "lostPercent": 26
+   }
+  },
+  "byTowersLostToArchers": {
+   "0 to 0": {
+    "nights": 1892,
+    "lostPercent": 4
+   },
+   "1 to 2": {
+    "nights": 328,
+    "lostPercent": 15
+   },
+   "3 to 9999": {
+    "nights": 1540,
+    "lostPercent": 23
+   }
+  },
+  "heldNight": "worth 300 in the reward (night held), 300 more when the fire is not touched (a clean night)"
+ },
+ "terms": [
+  {
+   "key": "monsters-let-in",
+   "name": "monsters let in, by what each can do",
+   "sign": "costs",
+   "most": 220,
+   "plain": "Costs points for each monster that gets inside over a fallen piece or through an open way, more for a monster that can do more damage.",
+   "what": "Each monster let in is charged by all it can do in a second once inside (its line in 'monsters' below), so a husk weighs more than a runner. Nothing for the first few: a handful of runners inside changed nothing in the nights measured.",
+   "inputs": [
+    "night:let-in:damage"
+   ],
+   "factsExistToday": [
+    "the bot's night line LetIn (a count, monsters on foot over a fallen piece, each once)"
+   ],
+   "factsToAddByFight": [
+    "night:let-in:damage: the sum over the monsters let in of their damage a second (this file's line for the kind, from the rows); also monsters that walk in through an open way with no piece fallen"
+   ],
+   "weight": "By count the measurement gives 3 points a monster after the first 9, at most 220 a night: with 25 to 49 let in 40 percent of the nights are lost (worth 120 of a 300 point night), 50 to 99: 44 percent (132), 100 or more: 73 percent (219), 1 to 9: 2 percent. By damage: 0.6 points per unit of damage a second, so a runner (5 a second) costs 3 and the others in proportion; the same cap. The mix of kinds let in was not recorded, so the 0.6 is the count's weight carried over, to be measured once fight's fact exists."
+  },
+  {
+   "key": "base-exposed",
+   "name": "the base stands exposed",
+   "sign": "costs",
+   "most": 100,
+   "plain": "Costs points every few seconds a monster has a way to walk to the fire.",
+   "what": "Absolute: any way on foot to the fire, whether a piece fell, a gate stands open, or no wall was ever built there.",
+   "inputs": [
+    "wall:open"
+   ],
+   "factsExistToday": [
+    "the bot's night line RoadOpen (seconds with a way in that breaks nothing, only for a rift on whose road a wall once stood) and RoadClear"
+   ],
+   "factsToAddByFight": [
+    "wall:open: seconds of the night with any way on foot to the fire, also where no wall ever stood"
+   ],
+   "weight": "5 points for every 5 seconds open, at most 100 a night. From: a night never open is lost 1 percent of the time, open up to 30 s 74 percent, longer 47 percent; the top quarter of open nights is open over 101 s. It shares one effect with monsters let in (in the fit either one alone carries it), so the two caps together are set to about one held night (320) and not each to a full night."
+  },
+  {
+   "key": "walls-useless",
+   "name": "walls that close nothing",
+   "sign": "costs",
+   "most": 60,
+   "plain": "Costs points every few seconds while wall pieces stand that do not close the lane.",
+   "what": "Walls put badly: they stand, they cost, and monsters walk round them. Charged until it is fixed, by day too.",
+   "inputs": [
+    "walls:useless"
+   ],
+   "factsExistToday": [],
+   "factsToAddByFight": [
+    "walls:useless: wall pieces standing on a lane that is still open on foot (fight; the script fix is ordered from fight too)"
+   ],
+   "weight": "2 points for every 5 seconds, at most 60 a night. NOT measured: no row of mine tells a useless wall from a useful one; the size is set under the exposure term on purpose (the harm is already charged there, this one only says which walls are at fault)."
+  },
+  {
+   "key": "walls-life-on-the-way",
+   "name": "the life of the walls on the monsters' way",
+   "sign": "earns",
+   "most": 40,
+   "plain": "Earns points for the life of the walls standing where the monsters come, against what tonight's wave can break.",
+   "what": "Replaces 'walls on the road' (which pays by material alone): what counts is how long the walls last against this wave.",
+   "inputs": [
+    "walls:road:life",
+    "wave:tonight:wall-damage"
+   ],
+   "factsExistToday": [
+    "walls:road:closed",
+    "walls:road:stone (the share by material)"
+   ],
+   "factsToAddByFight": [
+    "walls:road:life: the life left in the wall pieces on the live rifts' roads; wave:tonight:wall-damage: the damage a second tonight's wave can do to a wall of that material (rows: damage, wallDamageScale, vsMaterial, charge, blast)"
+   ],
+   "weight": "Up to 40 a night (the size of the term it replaces), full when the walls' life is worth 60 seconds of the wave's blows, in proportion below. NOT measured: the rows hold wall damage taken and pieces lost, not the life that stood."
+  },
+  {
+   "key": "hold-margin",
+   "name": "the walls hold longer than the towers need",
+   "sign": "earns",
+   "most": 60,
+   "plain": "Earns points when the walls last longer than the towers need to kill the wave.",
+   "what": "The margin between the seconds the walls hold and the seconds the fed towers need: positive means the wave dies at the wall.",
+   "inputs": [
+    "walls:hold:seconds",
+    "cover:tonight:seconds"
+   ],
+   "factsExistToday": [
+    "cover:tonight:gap, cover:tonight:have and need (the towers' side, as damage a second)",
+    "cover:tonight:held"
+   ],
+   "factsToAddByFight": [
+    "walls:hold:seconds: the walls' life on the way divided by the wave's damage a second to them; cover:tonight:seconds: the wave's life divided by what the fed towers deal a second"
+   ],
+   "weight": "Up to 60 a night, full at a margin of 30 seconds or more, nothing at zero or below. NOT measured: neither time is in my rows; the size is that of 'cover tonight' so the two stay comparable."
+  },
+  {
+   "key": "tower-lost",
+   "name": "a tower destroyed by the enemy",
+   "sign": "costs",
+   "most": 150,
+   "plain": "Costs points for each tower the enemy destroys that night, by what the tower was worth.",
+   "what": "Each tower lost is charged its own price in materials with its upgrades (from the rows), apart from the building price (which charges building it). A tower put back the same night does not hide the loss.",
+   "inputs": [
+    "night:towers:lost:price"
+   ],
+   "factsExistToday": [
+    "the night record's buildings_lost and towers_lost_to_archers (counts)"
+   ],
+   "factsToAddByFight": [
+    "night:towers:lost:price: for each tower destroyed that night, its price with its upgrades, counted when it falls (not at dawn); towers:at-risk and archers:covered (ordered from fight)"
+   ],
+   "weight": "Scale to be set when fight's numbers are in. What the rows say today, by count of buildings lost in a night: see measured.byBuildingsLostThatNight; a first size would be the tower's price through the building price term's own rate times 3, at most 150 a night."
+  }
+ ],
+ "termsToSwitchOff": [
+  {
+   "key": "wall-pieces-lost",
+   "why": "his order: no charge for lost wall pieces; measured: 1 to 3 pieces lost changes nothing (1 percent of those nights are lost) and the term is blind beyond 3"
+  },
+  {
+   "key": "walls-on-the-road",
+   "why": "replaced by the life of the walls on the monsters' way"
+  }
+ ],
+ "monsters": [
+  {
+   "monster": "runner",
+   "damageASecond": 5.0,
+   "damageOnce": 0.0,
+   "from": "attack 5 x 1 a second = 5",
+   "notes": []
+  },
+  {
+   "monster": "bat",
+   "damageASecond": 10.0,
+   "damageOnce": 0.0,
+   "from": "attack 10 x 1 a second = 10",
+   "notes": [
+    "goes for: least_guarded"
+   ]
+  },
+  {
+   "monster": "husk",
+   "damageASecond": 10.0,
+   "damageOnce": 0.0,
+   "from": "attack 20 x 0.5 a second = 10",
+   "notes": []
+  },
+  {
+   "monster": "golem",
+   "damageASecond": 46.2,
+   "damageOnce": 0.0,
+   "from": "attack 140 x 0.33 a second = 46.2 (damageToBuildings: the fire and the towers are buildings)",
+   "notes": []
+  },
+  {
+   "monster": "rift_mother",
+   "damageASecond": 25.0,
+   "damageOnce": 0.0,
+   "from": "attack 50 x 0.5 a second = 25",
+   "notes": [
+    "spawns 1 runner every 8.0 s: each counts as a monster let in of its own"
+   ]
+  },
+  {
+   "monster": "bone_hound",
+   "damageASecond": 20.0,
+   "damageOnce": 0.0,
+   "from": "attack 20 x 1 a second = 20",
+   "notes": [
+    "goes for: units"
+   ]
+  },
+  {
+   "monster": "rift_ox",
+   "damageASecond": 15.0,
+   "damageOnce": 960.0,
+   "from": "attack 30 x 0.5 a second = 15; charge 960 in one blow on what it hits (the row gives no period; it needs 8 tiles of run and 3 s to recover), trample 36",
+   "notes": [
+    "5 runner spill out when it dies: each counts of its own"
+   ]
+  },
+  {
+   "monster": "bone_dragon",
+   "damageASecond": 72.5,
+   "damageOnce": 0.0,
+   "from": "attack 25 x 0.5 a second = 12.5; fire 60 a second for 6 s every 6 s = 60 on each thing of wood in the flame (stone takes 0.1 of it)",
+   "notes": []
+  },
+  {
+   "monster": "ember_drake",
+   "damageASecond": 31.5,
+   "damageOnce": 0.0,
+   "from": "attack 15 x 0.5 a second = 7.5; fire 40 a second for 6 s every 10 s = 24 on each thing of wood in the flame (stone takes 0.1 of it)",
+   "notes": []
+  },
+  {
+   "monster": "skull_colossus",
+   "damageASecond": 75.0,
+   "damageOnce": 0.0,
+   "from": "smash 600 every 8 s = 75",
+   "notes": [
+    "its attack row reads 0 damage",
+    "goes for: nearest_building"
+   ]
+  },
+  {
+   "monster": "necromancer",
+   "damageASecond": 75.0,
+   "damageOnce": 0.0,
+   "from": "attack 300 x 0.25 a second = 75",
+   "notes": [
+    "summons one of bone_hound, rift_ox, rift_mother, bone_dragon, skull_colossus every 60 s: each counts of its own",
+    "raises the dead around it every 15 s: each counts of its own"
+   ]
+  },
+  {
+   "monster": "bone_drakeling",
+   "damageASecond": 11.0,
+   "damageOnce": 0.0,
+   "from": "attack 6 x 1 a second = 6; fire 10 a second for 3 s every 6 s = 5 on each thing of wood in the flame (stone takes 0.1 of it)",
+   "notes": [
+    "goes for: nearest_building"
+   ]
+  },
+  {
+   "monster": "carrion_kite",
+   "damageASecond": 5.0,
+   "damageOnce": 0.0,
+   "from": "attack 10 x 0.5 a second = 5",
+   "notes": [
+    "goes for: nearest_building"
+   ]
+  },
+  {
+   "monster": "mire_eel",
+   "damageASecond": 8.0,
+   "damageOnce": 0.0,
+   "from": "attack 8 x 1 a second = 8",
+   "notes": [
+    "goes for: nearest_building"
+   ]
+  },
+  {
+   "monster": "drowned",
+   "damageASecond": 7.5,
+   "damageOnce": 0.0,
+   "from": "attack 15 x 0.5 a second = 7.5",
+   "notes": []
+  },
+  {
+   "monster": "bone_archer",
+   "damageASecond": 5.0,
+   "damageOnce": 0.0,
+   "from": "attack 4 x 0.5 a second = 2; fire arrow 15 every 5 s = 3",
+   "notes": [
+    "goes for: tower_or_refiner"
+   ]
+  },
+  {
+   "monster": "shield_husk",
+   "damageASecond": 9.99,
+   "damageOnce": 0.0,
+   "from": "attack 30 x 0.333 a second = 9.99",
+   "notes": []
+  },
+  {
+   "monster": "ram_carrier",
+   "damageASecond": 12.0,
+   "damageOnce": 0.0,
+   "from": "attack 30 x 0.4 a second = 12",
+   "notes": []
+  },
+  {
+   "monster": "bone_clogger",
+   "damageASecond": 6.0,
+   "damageOnce": 0.0,
+   "from": "attack 6 x 1 a second = 6",
+   "notes": [
+    "throws skulls that block belts: no damage in its row for that"
+   ]
+  },
+  {
+   "monster": "exploder",
+   "damageASecond": 0.0,
+   "damageOnce": 150.0,
+   "from": "blast 150 once (400 on walls), radius 1.5 tiles",
+   "notes": [
+    "its attack row reads 0 damage"
+   ]
+  },
+  {
+   "monster": "skeleton_catapult",
+   "damageASecond": 18.0,
+   "damageOnce": 0.0,
+   "from": "attack 60 x 0.2 a second = 12 (damageToBuildings: the fire and the towers are buildings); thrown runner lands for 30, 0.2 throws a second = 6",
+   "notes": [
+    "each thrown runner then counts as a monster let in of its own",
+    "goes for: tower_or_refiner"
+   ]
+  },
+  {
+   "monster": "runner_baby",
+   "damageASecond": 5.0,
+   "damageOnce": 0.0,
+   "from": "attack 5 x 1 a second = 5",
+   "notes": []
+  },
+  {
+   "monster": "bone_archer_blue",
+   "damageASecond": 2.0,
+   "damageOnce": 0.0,
+   "from": "attack 4 x 0.5 a second = 2",
+   "notes": [
+    "goes for: walls"
+   ]
+  }
+ ]
+}

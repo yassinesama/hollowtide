@@ -35,6 +35,13 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Unity line to repoint at the next sim sync: unity/Assets/Hollowtide/World/Game/FeelHooks.cs:518 RenderSnapshot.CorpseLifetime is now an instance field (s.CorpseLifetime).
 - Left on purpose (no balance number): the dry tower report (warning event), engine store caps, MeleeRange and UnitMeleeRange (melee or shooter, a classification), the old gathering by day (GatherRadius, GatherShareOfDay: rules below 12 only), camps ignoring the mine speed tech (a rule, no number). Core field initialisers that hand built test tables use (belt spacing and hp, trap and tier numbers) and the other 140 typed defaults are for the next jobs; B17 holds them.
 
+## Landed 25 Nov evening: card two-faults, fault 1 (39211415)
+
+- His 18:23 game: every building card threw (State.Boosts) and a belt order threw (World.LineBlockers) after night 8 was tried again. Cause: a restore builds objects without field initializers, so [NotSaved] scratch lists made by an initializer stayed null (five of them: State.cardBoosts, World.blockerCells, World.stuck, TutorialView.Spots, TutorialView.DemoLine).
+- Shared fix in Snapshot.Reader.ReadFields: a [NotSaved] field (delegates excepted) takes the value of the object it replaces. Initializers on [NotSaved] fields are safe again (the remark on NotSavedAttribute says so).
+- The check: RestoredScratchTests walks a restored game beside a new one and fails on any [NotSaved] field the new game fills and the restored one leaves null. Safety net unchanged; whole suite green.
+- Unity needs the rules synced at 39211415 to get it into his game (no Unity line to repoint).
+
 ## Open
 
 - Rules 117: a hole narrower than the ox (3.6) or the hound is widened, but 6 to 7 m from the hole, not at it (WallHoleTests Probe, skipped, prints every kind and hole).

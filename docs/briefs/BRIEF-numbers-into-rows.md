@@ -9,5 +9,5 @@ His words: "I want every number with one source of truth and also editable dynam
 5. Section 3 sentences: only those already wrong. Leave the rest for another job.
 
 **Trap.** His installed game (25 Nov 18:15) reads content/ from the live folder at every start. Before you save any content file, prove that this build's reader (rules 2f0b6dc5) accepts the new fields (an unknown field may be refused). If it refuses, make the content change in tmp and land it only with the build. Work the sim code in the tree, commit code and rows together by explicit path.
-**Heavy runs.** He is playing. Edits and reading now; a test run only through the make targets, which wait for his game to close. Proof: sim tests green, and A1 of tmp/wood-experiments on the new rows and code ends on the same numbers as before (same shots, same fire, same wood) when the rows are b41e48cf plus the moved fields. Frozen content (sim-tests/fixtures/content-freeze) gets the fields too. Not a build: the lead orders it.
+**Heavy runs.** He is playing. Edits and reading now; a test run only through the make targets, which wait for his game to close. Proof: sim tests green. No replays, his order. Frozen content (sim-tests/fixtures/content-freeze) gets the fields too. Not a build: the lead orders it.
 Card numbers-in-rows: start, ping, one note, stop. STATE-core.md. One line to feed-the-towers-lead.

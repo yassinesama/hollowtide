@@ -1879,3 +1879,9 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 25 Nov 2026 (Yassine, through shift-game-design): a beginner with a clumsy base reaches night 4, "but not perfectly, fire being hit etc".
 
 25 Nov 2026 (Yassine, through shift-game-design): one rift until the balance works; more rifts later.
+
+25 Nov 2026 (Yassine, through shift-game-design): "I just want pure ideal economy numbers to have an idea." "When you design a wave it would be great to kind of have an approximation of the wood necessary. And then how the wood is spent through the type of turrets." So a calculator without map or positions, read from the content rows.
+
+25 Nov 2026 (Yassine, through shift-game-design): "1 ballista ammo = 1 wood, for the volley maybe 2 volley ammo = 1 wood and 3 for the arrow turret. And reduce by a lot the stock they each can have so it really becomes a supply game." The ballista's 1 replaces the six bolts kept earlier on 25 Nov. Prepared and measured first, not landed.
+
+25 Nov 2026 (Yassine, through shift-game-design): "Maybe we can balance the game closer to what we think the target will be. So then I can play a certain way and analyse that one." Monster life per night is not decided.

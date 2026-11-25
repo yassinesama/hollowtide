@@ -24,9 +24,13 @@ Read a worker's STATE file only when you are about to give that worker a job.
 | shift-audit | Opus | Unity builds, proof runs, the swap into his game, pushes, the checks. Its tab is closed: open it when the first build is needed. |
 | Codex (tab codex-hollowtide) | | Balance and bot work he gives it directly. Before a job touches balance, read its last commits. |
 
-## When you go to the brain (shift-game-design)
+## You and the brain (shift-game-design): only through him (his order, 25 Nov evening)
 
-Only for: a choice that changes the shape of the code (a new shared mechanism, a layer, a data table), two workers who disagree, a job a worker failed twice, or anything he must decide that is not a plain review. Send ONE message with the question, the two or three options and your pick. Everything else you settle yourself.
+His words: "Please stop being in communication with the lead. Only you giving orders to him should go and then I interact with lead. And then maybe I'll tell lead to brief you."
+
+- You report to him, and he talks to you directly. You never message the brain on your own: no reports, no questions.
+- The brain sends you an order only when he told it to. You brief the brain only when he tells you to.
+- A choice that changes the shape of the code (a new shared mechanism, a layer, a data table), two workers who disagree, a job a worker failed twice: bring it to HIM with the two or three options and your pick. He decides whether the brain looks at it.
 
 ## Token rules (the reason you exist)
 

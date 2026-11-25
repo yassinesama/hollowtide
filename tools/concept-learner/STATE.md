@@ -13,6 +13,8 @@ Written for someone who was never here. Everything older is in tools/concept-lea
 - **Every round's brain is kept:** out/brains/<tag>-d<draw>/round-NNN.json.gz (the centre, gzip). `python3 brains.py load <tag> <draw> <round> out/proof-shape-<tag>-d<draw>.json <out file>` makes a full weights file of any round. The folder out/ is NOT in git: do not delete it.
 - **Other weights in guard/** are older rounds of the iterative brain; guard/README.md says what each plays.
 
+- **Rules 116 landed after every number in this file was measured (core's 50c314e5, 24 Nov late): at night no wall is mended or put back.** Every nights count here (Iterative 12's 48 of 48, the blank brains' tables, the wall pieces measurement, where "pieces put back" included the same night) was played on rules 115 or older. Before a guard or a claim on a newer commit, play the reference brain again on that commit (`seed-classes --seeds 1,3,4,8,9,14,15,17,101-140 --nights 12`) and say the new numbers. The five records keep playing as they were (a record replays at its own rules level).
+
 ## 2. Files and what reads them
 
 - Program (C#, built by `make concept-learner-chunk ARGS="<mode> ..."` under the build lock; never call dotnet or with-lock.sh yourself): Program.cs (modes), Learn.cs (training), Chooser.cs (the network, masks), Proof.cs (test points, seed-classes, night-rows), Report.cs (films and records), Rules.cs (his balance rules), Trace.cs, Bench.cs.

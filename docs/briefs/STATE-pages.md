@@ -9,3 +9,11 @@
 - Traps: the live content/ was being edited by map while this ran; read rows from an export or a git archive, never the live folder mid edit. The pooled camp model never drains for 6 trees a camp outside winter; lower --trees for crowded camps.
 - Not done: docs/flow.d2 does not show content/economy.py yet (outside this job's files; whoever owns the drawing adds it). Part 2 of the brief was void (map did it).
 - Open: nothing for design to decide here. The numbers are for the lead.
+
+## Economy calculator, stone, 25 Nov (card stone-calculator)
+
+- Landed: content/economy.py --item stone_arrow (tables S2 per kill, S3 per night against camps and --mines, S4 rocks by season, the rock and mine rules read from sim/ with file and line), knobs --mines, --rocks COUNTxSIZE, --rock-regrow, --rock-purity, --armour CLASS=N. Wood tables byte for byte the same on 1ac41246. Result: the Stone section at the end of docs/briefs/RESULT-economy.md.
+- Rebuild: the five commands in that section, on tmp/economy/content-1ac41246, outputs in tmp/economy/out/stone-*.md; the section was assembled from them (tmp/economy/out/stone-section.md).
+- Findings: rocks never run out today (limits.json depositsUnlimited true), so rock sizes need that flag off too, and it is one flag for every deposit. Rocks grow back with the trees' multiplier (winter x0.25, green shoots x2). Volley on wood does zero to armour 3 (5 x 0.5 = 2.5 under 3). 2 rocks of 150 are dug out by dawn 5, then give 6 to 39 a night; night 7 short by 125 on arrow tower stone.
+- Traps: the cheapest feed is always the ballista on stone; read the worst column (arrow towers).
+- Not done: flow.d2 untouched (no box changed). Rock numbers wait for his yes.

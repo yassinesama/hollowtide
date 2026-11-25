@@ -316,3 +316,129 @@ Plain words: the same nights with the new rows' ideal beside what A fired on the
 - a tower's tier and tech unless --tech or --tier says so
 - the hero, units, walls and traps
 
+
+## Stone (25 Nov, card stone-calculator)
+
+`--item stone_arrow` now prints wood AND stone: per item, per kill (tables S2), per night against what the camps and N mines make (S3), and what rocks keep up by season (S4). Rows: the exported commit 1ac41246 (tmp/economy/content-1ac41246), because the live content/ is being edited. "Decided" below means his three stone decisions laid over those rows with --set, not landed: combiner 3 wood + 1 stone make 3 stone arrows, ballista 1 stone arrow = 1 bolt (store 6), armour 3 on the armoured class (husk, golem, ram carrier).
+
+Commands:
+
+```
+python3 -I content/economy.py --content tmp/economy/content-1ac41246 --item stone_arrow
+D="--set buildings.combiner.recipes.0.in.wood=3 --set buildings.ballista_mast.feeds.stone_arrow.shotsPerItem=1 --set buildings.ballista_mast.feeds.stone_arrow.storeMax=6"
+python3 -I content/economy.py --content tmp/economy/content-1ac41246 --item stone_arrow $D --armour armoured=3
+python3 -I content/economy.py --content tmp/economy/content-1ac41246 --item stone_arrow $D --armour armoured=3 --rocks 2x150
+python3 -I content/economy.py --content tmp/economy/content-1ac41246 --item stone_arrow $D --armour armoured=3 --rocks 2x150 --tech green_shoots
+```
+
+New knobs: --mines N (default 2, from the mine's fire level), --rocks COUNTxSIZE (finite rocks that grow back to SIZE), --rock-regrow (a rock, a second), --rock-purity (default the mean of the COUNT rocks nearest the fire), --armour CLASS=N (`--set enemies.husk.armor=3` works too). The wood tables are unchanged (same output as before on 1ac41246).
+
+### What sim does with rocks and mines (read in sim/, file and line)
+
+- A rock starts with the map's amount (1,200 on the Abbey's quarries), and grows back only up to nodes.json maxAmount (90): sim/Game/Sim.cs line 222 and 230, sim/Core/World.cs line 420.
+- Today a rock never runs out: limits.json depositsUnlimited is true, so digging takes nothing from it and its amount, maxAmount and regrowPerSecond change nothing: sim/Core/World.Structures.cs line 306 to 309, sim/Core/World.Belts.cs line 39, sim/Game/Content.cs line 332. Small rocks need depositsUnlimited false as well, or the sizes below are never felt.
+- A rock grows back regrowPerSecond x World.RegrowMultiplier, the same multiplier as the trees: the season's regrowMultiplier x the green shoots tech (treeRegrowMul), once a second: sim/Core/World.Structures.cs line 860 and 861, sim/Game/Sim.cs line 679. So winter slows rocks to a quarter and green shoots doubles them too.
+- A mine digs ONE rock at a time: the nearest in its reach (work radius plus the rock's radius) with 1 or more left; when that one is bare it looks for the next nearest once a second: sim/Core/World.Belts.cs line 21 to 26, sim/Core/World.Structures.cs line 269 to 300. So in time it digs every rock in its reach, one after another.
+- Two mines can share one rock: up to limits.json minesPerDeposit (4) when placed, else the nearest other rock with room: sim/Core/World.Structures.cs line 128 to 133 and 326 to 364. A mine that re-picks after its rock went bare does not check that cap.
+- A mine digs purity / secondsPerItem (nodes.json quarry 6 s) stone a second, times the deep picks tech (mineSpeedPct); camps do not get that tech: sim/Core/World.Belts.cs line 34, sim/Game/Sim.Tech.cs line 143. It holds one item at most (outputCap 1): a belt must take it away.
+
+
+### Findings
+
+- Rocks never run out today. depositsUnlimited is true in limits.json, so the quarry row's 0.0556 regrowth and 90 cap and the map's 1,200 do nothing. Small rocks only bite if limits.json depositsUnlimited goes to false too (one flag for every deposit: iron, coal and copper would run out as well).
+- Rocks grow back with the TREES' multiplier: winter x0.25, and green shoots (sold as "Trees grow back twice as fast") doubles rocks too.
+- One stone arrow is 1 wood + 0.333 stone on the decided recipe (0.667 + 0.333 on the rows). So stone arrows do not save wood per item; they save wood per KILL: 3 times the damage of a wood arrow (12 against 4), so a third of the wood per kill without armour.
+- With armour 3: the arrow tower keeps 1 of 4 on wood (a quarter) and 9 of 12 on stone (three quarters), as aimed. The volley tower on wood does NOTHING to armoured monsters (5 x 0.5 against armoured = 2.5, minus 3 = 0, "cannot" in S2), and on stone keeps 4.5 of 7.5 (60 percent). The ballista ignores armour (pierce). Worth knowing for map's step C.
+- The ideal (cheapest feed) sends every stone kill to the ballista, so it is tiny; the worst (every stone kill by arrow towers) is the honest upper bound and the one to read.
+
+### S2. Each monster on the decided rows with armour 3: wood + stone per kill
+
+| Monster | class | life | armour | Arrow tower on stone arrow | Ballista mast on stone arrow | Volley tower on stone arrow | Arrow tower on wood | Ballista mast on wood | Volley tower on wood |
+|---|---|---|---|---|---|---|---|---|---|
+| Runner | swarm | 60 | 0 | 1.67 + 0.56 | 1.00 + 0.33 | 1.50 + 0.50 | 5.00 | 2.00 | 4.00 |
+| Bat | flyer | 40 | 0 | 0.67 + 0.22 | 1.00 + 0.33 | cannot | 1.67 | 1.00 | cannot |
+| Armoured husk | armoured | 300 | 3 | 11.33 + 3.78 | 1.00 + 0.33 | 33.50 + 11.17 | 100.00 | 3.00 | cannot |
+| Golem | armoured | 1200 | 3 | 44.67 + 14.89 | 4.00 + 1.33 | 133.50 + 44.50 | 400.00 | 9.00 | cannot |
+| Rift mother | giant | 900 | 0 | 25.00 + 8.33 | 4.00 + 1.33 | 60.00 + 20.00 | 75.00 | 9.00 | 180.00 |
+| Bone hound | giant | 2400 | 0 | 66.67 + 22.22 | 9.00 + 3.00 | 160.00 + 53.33 | 200.00 | 23.00 | 480.00 |
+| Rift ox | giant | 2000 | 0 | 55.67 + 18.56 | 8.00 + 2.67 | 133.50 + 44.50 | 166.67 | 20.00 | 400.00 |
+| Bone dragon | giant | 4800 | 0 | 133.33 + 44.44 | 17.00 + 5.67 | 320.00 + 106.67 | 400.00 | 46.00 | 960.00 |
+| Ember drake | giant | 1000 | 0 | 28.00 + 9.33 | 4.00 + 1.33 | 67.00 + 22.33 | 83.33 | 10.00 | 200.00 |
+| Skull colossus | giant | 7200 | 0 | 200.00 + 66.67 | 26.00 + 8.67 | 480.00 + 160.00 | 600.00 | 69.00 | 1440.00 |
+| Necromancer | giant | 30000 | 0 | 4166.67 + 1388.89 | 527.00 + 175.67 | 10000.00 + 3333.33 | 12500.00 | 1429.00 | 30000.00 |
+| Bone drakeling | flyer | 90 | 0 | 1.33 + 0.44 | 1.00 + 0.33 | cannot | 4.00 | 1.00 | cannot |
+| Carrion kite | flyer | 180 | 0 | 2.67 + 0.89 | 1.00 + 0.33 | cannot | 7.67 | 2.00 | cannot |
+| Mire eel | swarm | 120 | 0 | 3.33 + 1.11 | 1.00 + 0.33 | 3.00 + 1.00 | 10.00 | 3.00 | 8.00 |
+| Drowned | swarm | 280 | 0 | 8.00 + 2.67 | 3.00 + 1.00 | 6.50 + 2.17 | 23.33 | 6.00 | 19.00 |
+| Red archer | archer | 70 | 0 | 1.00 + 0.33 | 2.00 + 0.67 | 2.50 + 0.83 | 3.00 | 4.00 | 7.00 |
+| Shield giant | shielded | 600 | 0 | 66.67 + 22.22 | 2.00 + 0.67 | 40.00 + 13.33 | 200.00 | 5.00 | 120.00 |
+| Ram carrier | armoured | 400 | 3 | 15.00 + 5.00 | 2.00 + 0.67 | 44.50 + 14.83 | 133.33 | 3.00 | cannot |
+| Bone clogger | sapper | 140 | 0 | 2.00 + 0.67 | 3.00 + 1.00 | 3.50 + 1.17 | 6.00 | 7.00 | 9.50 |
+| Exploder | sapper | 80 | 0 | 1.33 + 0.44 | 2.00 + 0.67 | 2.00 + 0.67 | 3.33 | 4.00 | 5.50 |
+| Skeleton catapult | siege | 600 | 0 | 16.67 + 5.56 | 2.00 + 0.67 | 20.00 + 6.67 | 50.00 | 5.00 | 60.00 |
+| Baby runner | swarm | 20 | 0 | 0.67 + 0.22 | 1.00 + 0.33 | 0.50 + 0.17 | 1.67 | 1.00 | 1.50 |
+| Blue archer | archer | 23 | 0 | 0.33 + 0.11 | 1.00 + 0.33 | 1.00 + 0.33 | 1.00 | 2.00 | 2.50 |
+
+### S3a. Each night, decided rows, armour 3, 2 mines, rocks as today (never run out)
+
+| Night | fire level | season | mines | wood need on stone arrow: ideal / worst | stone need: ideal / worst | wood need, wood only | wood made (camps) | wood need over made: ideal / worst | stone made | stone need over made: ideal / worst | stone in the pile at dawn (worst) | rocks left at dawn | rock regrowth that covers the worst, a rock a second (nodes.json today: 0.0556) | kills on wood (no stone arrow feed) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | summer | 0 | 68 / 68 | 0 / 0 | 68 | 1,080 | 0.06 / 0.06 | 0 | - | 0 | never runs out | - | bone_archer_blue, runner_baby |
+| 2 | 1 | summer | 0 | 146 / 146 | 0 / 0 | 146 | 1,060 | 0.14 / 0.14 | 0 | - | 0 | never runs out | - | runner, runner_baby |
+| 3 | 2 | summer | 2 | 89 / 144 | 30 / 48 | 185 | 1,750 | 0.05 / 0.08 | 139 | 0.21 / 0.34 | 91 | never runs out | - | - |
+| 4 | 2 | autumn | 2 | 109 / 225 | 36 / 75 | 228 | 1,680 | 0.06 / 0.13 | 133 | 0.27 / 0.56 | 149 | never runs out | - | - |
+| 5 | 2 | autumn | 2 | 146 / 268 | 49 / 89 | 308 | 1,610 | 0.09 / 0.17 | 128 | 0.38 / 0.70 | 188 | never runs out | - | - |
+| 6 | 2 | autumn | 2 | 178 / 361 | 59 / 120 | 377 | 1,540 | 0.12 / 0.23 | 122 | 0.48 / 0.98 | 190 | never runs out | - | - |
+| 7 | 2 | winter | 2 | 189 / 544 | 63 / 181 | 402 | 1,470 | 0.13 / 0.37 | 117 | 0.54 / 1.56 | 125 | never runs out | - | - |
+| 8 | 2 | winter | 2 | 233 / 808 | 78 / 269 | 510 | 1,330 | 0.17 / 0.61 | 122 | 0.63 / 2.20 | -22 | never runs out | - | - |
+| 9 | 3 | winter | 2 | 355 / 1,689 | 118 / 563 | 783 | 1,183 | 0.30 / 1.43 | 117 | 1.02 / 4.83 | -469 | never runs out | - | - |
+| 10 | 3 | spring | 2 | 580 / 2,008 | 193 / 669 | 1,205 | 3,000 | 0.19 / 0.67 | 167 | 1.16 / 4.02 | -971 | never runs out | - | - |
+| 11 | 3 | spring | 2 | 791 / 2,336 | 264 / 779 | 1,624 | 3,000 | 0.26 / 0.78 | 167 | 1.58 / 4.67 | -1,583 | never runs out | - | - |
+| 12 | 3 | spring | 2 | 1,099 / 3,562 | 366 / 1,187 | 2,321 | 3,000 | 0.37 / 1.19 | 167 | 2.20 / 7.12 | -2,604 | never runs out | - | - |
+
+### S3b. The same with 2 near rocks of 150 (purity 2, regrowth from nodes.json 0.0556), no tech
+
+| Night | fire level | season | mines | wood need on stone arrow: ideal / worst | stone need: ideal / worst | wood need, wood only | wood made (camps) | wood need over made: ideal / worst | stone made | stone need over made: ideal / worst | stone in the pile at dawn (worst) | rocks left at dawn | rock regrowth that covers the worst, a rock a second (nodes.json today: 0.0556) | kills on wood (no stone arrow feed) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | summer | 0 | 68 / 68 | 0 / 0 | 68 | 1,080 | 0.06 / 0.06 | 0 | - | 0 | 150 / 150 | - | bone_archer_blue, runner_baby |
+| 2 | 1 | summer | 0 | 146 / 146 | 0 / 0 | 146 | 1,060 | 0.14 / 0.14 | 0 | - | 0 | 150 / 150 | - | runner, runner_baby |
+| 3 | 2 | summer | 2 | 89 / 144 | 30 / 48 | 185 | 1,750 | 0.05 / 0.08 | 167 | 0.18 / 0.29 | 119 | 81 / 81 | 0.096 | - |
+| 4 | 2 | autumn | 2 | 109 / 225 | 36 / 75 | 228 | 1,680 | 0.06 / 0.13 | 160 | 0.23 / 0.47 | 204 | 11 / 11 | 0.209 | - |
+| 5 | 2 | autumn | 2 | 146 / 268 | 49 / 89 | 308 | 1,610 | 0.09 / 0.17 | 39 | 1.26 / 2.31 | 153 | 1 / 1 | 0.259 | - |
+| 6 | 2 | autumn | 2 | 178 / 361 | 59 / 120 | 377 | 1,540 | 0.12 / 0.23 | 18 | 3.29 / 6.68 | 51 | 1 / 1 | 0.364 | - |
+| 7 | 2 | winter | 2 | 189 / 544 | 63 / 181 | 402 | 1,470 | 0.13 / 0.37 | 6 | 10.52 / 30.24 | -125 | 1 / 1 | 1.728 | - |
+| 8 | 2 | winter | 2 | 233 / 808 | 78 / 269 | 510 | 1,330 | 0.17 / 0.61 | 6 | 12.93 / 44.87 | -388 | 1 / 1 | 2.447 | - |
+| 9 | 3 | winter | 2 | 355 / 1,689 | 118 / 563 | 783 | 1,183 | 0.30 / 1.43 | 6 | 19.74 / 93.83 | -945 | 1 / 1 | 5.362 | - |
+| 10 | 3 | spring | 2 | 580 / 2,008 | 193 / 669 | 1,205 | 3,000 | 0.19 / 0.67 | 50 | 3.87 / 13.39 | -1,564 | 1 / 1 | 0.744 | - |
+| 11 | 3 | spring | 2 | 791 / 2,336 | 264 / 779 | 1,624 | 3,000 | 0.26 / 0.78 | 50 | 5.28 / 15.57 | -2,293 | 1 / 1 | 0.865 | - |
+| 12 | 3 | spring | 2 | 1,099 / 3,562 | 366 / 1,187 | 2,321 | 3,000 | 0.37 / 1.19 | 50 | 7.33 / 23.74 | -3,430 | 1 / 1 | 1.319 | - |
+
+### S3c. The same with green shoots bought (rocks and trees grow back twice as fast)
+
+| Night | fire level | season | mines | wood need on stone arrow: ideal / worst | stone need: ideal / worst | wood need, wood only | wood made (camps) | wood need over made: ideal / worst | stone made | stone need over made: ideal / worst | stone in the pile at dawn (worst) | rocks left at dawn | rock regrowth that covers the worst, a rock a second (nodes.json today: 0.0556) | kills on wood (no stone arrow feed) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | summer | 0 | 68 / 68 | 0 / 0 | 68 | 1,080 | 0.06 / 0.06 | 0 | - | 0 | 150 / 150 | - | bone_archer_blue, runner_baby |
+| 2 | 1 | summer | 0 | 146 / 146 | 0 / 0 | 146 | 1,060 | 0.14 / 0.14 | 0 | - | 0 | 150 / 150 | - | runner, runner_baby |
+| 3 | 2 | summer | 2 | 89 / 144 | 30 / 48 | 185 | 1,750 | 0.05 / 0.08 | 167 | 0.18 / 0.29 | 119 | 94 / 94 | 0.048 | - |
+| 4 | 2 | autumn | 2 | 109 / 225 | 36 / 75 | 228 | 1,680 | 0.06 / 0.13 | 160 | 0.23 / 0.47 | 204 | 34 / 34 | 0.104 | - |
+| 5 | 2 | autumn | 2 | 146 / 268 | 49 / 89 | 308 | 1,610 | 0.09 / 0.17 | 105 | 0.46 / 0.85 | 220 | 1 / 1 | 0.130 | - |
+| 6 | 2 | autumn | 2 | 178 / 361 | 59 / 120 | 377 | 1,540 | 0.12 / 0.23 | 37 | 1.62 / 3.28 | 136 | 1 / 1 | 0.182 | - |
+| 7 | 2 | winter | 2 | 189 / 544 | 63 / 181 | 402 | 1,470 | 0.13 / 0.37 | 12 | 5.26 / 15.12 | -33 | 1 / 1 | 0.864 | - |
+| 8 | 2 | winter | 2 | 233 / 808 | 78 / 269 | 510 | 1,540 | 0.15 / 0.52 | 12 | 6.46 / 22.44 | -291 | 1 / 1 | 1.224 | - |
+| 9 | 3 | winter | 2 | 355 / 1,689 | 118 / 563 | 783 | 2,100 | 0.17 / 0.80 | 12 | 9.87 / 46.92 | -842 | 1 / 1 | 2.681 | - |
+| 10 | 3 | spring | 2 | 580 / 2,008 | 193 / 669 | 1,205 | 3,000 | 0.19 / 0.67 | 100 | 1.93 / 6.69 | -1,411 | 1 / 1 | 0.372 | - |
+| 11 | 3 | spring | 2 | 791 / 2,336 | 264 / 779 | 1,624 | 3,000 | 0.26 / 0.78 | 100 | 2.64 / 7.79 | -2,090 | 1 / 1 | 0.433 | - |
+| 12 | 3 | spring | 2 | 1,099 / 3,562 | 366 / 1,187 | 2,321 | 3,000 | 0.37 / 1.19 | 100 | 3.66 / 11.87 | -3,177 | 1 / 1 | 0.660 | - |
+
+### S4. What 2 rocks of 150 keep up once dug down, 2 mines, no tech
+
+| Season | regrowth, stone a second (all rocks) | 2 mines dig, a second | kept up, a second | in 100 s |
+|---|---|---|---|---|
+| summer | 0.111 | 0.667 | 0.111 | 11 |
+| autumn | 0.083 | 0.667 | 0.083 | 8 |
+| winter | 0.028 | 0.667 | 0.028 | 3 |
+| spring | 0.167 | 0.667 | 0.167 | 17 |
+
+### What 2 rocks of 150 give, in one line
+
+They hold 300 stone; 2 mines dig them down by night 5 (rocks at 1 at dawn 5). After that they give 18 to 39 stone a night in autumn and 6 in winter, against a stone need of 89 (night 5) to 269 (night 8) when arrow towers fire stone. The pile made on nights 3 and 4 carries the base to night 6; night 7 is short by 125 (33 with green shoots). To cover the arrow tower need from regrowth alone a rock would need 0.26 a second on night 5, 0.36 on night 6, 1.7 on night 7 and 2.4 on night 8 (winter slows it to a quarter), against 0.0556 today. Rock numbers are not landed; they wait for his yes.

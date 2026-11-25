@@ -55,7 +55,10 @@ namespace Hollowtide.UI
         public bool NewShown => newSince >= 0f && Time.unscaledTime - newSince < NewSeconds && NewKinds.Count > 0;   // shots
         // 19 Nov, Yassine ("the look of the things you can't build should be clear, gray the whole thing, not just red text"): what the pile
         // cannot pay is grey all over, its picture, its name and its tile; what can be built keeps its normal colours.
-        static readonly Color ShortIcon = new Color(0.34f, 0.34f, 0.35f, 0.7f);
+        // 25 Nov (cosmetic-screens, Yassine: "the icon of building isn't showing when not enough resources, always showing"): the old tint
+        // (0.34 grey) multiplied the picture to near black, under its black outline: it read as a missing icon. Now a soft dim: the picture
+        // stays plain to see, a little greyer and fainter than a building he can pay; the missing material shows on its corner.
+        static readonly Color ShortIcon = new Color(0.66f, 0.66f, 0.68f, 0.85f);
         float shortCheckedAt = -1f;
 
         static UiLook.Tile NeedTile(Transform parent, float size, Vector2 anchor, Vector2 at)

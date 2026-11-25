@@ -24,5 +24,39 @@ namespace Hollowtide.UI
         public static string Seconds(float s) => s < 0f ? "" : (s < 10f ? Math.Round(s, 1).ToString("0.#", CultureInfo.InvariantCulture) : Math.Round(s).ToString(CultureInfo.InvariantCulture)) + " s";
         public static string Percent(float p) => (int)Math.Round(Math.Max(0f, Math.Min(1f, p)) * 100f) + "%";
         public static string Amount(int n, string name) => n + " " + name;
+
+        // A rate that holds still (card cosmetic-screens, 25 Nov: the per minute number trembled). The game counts what a building made over
+        // the last minute in ten second buckets, so the figure jumps by a whole item as a bucket drops off. This keeps a running average of
+        // what the game says and shows that; a new thing being made (or a stop) starts it again.
+        public sealed class SteadyRate
+        {
+            public const float Keep = 0.85f;   // the share of the old figure kept at each update (about once a second)
+            float value = -1f; string key;
+            public float Feed(string what, float measured)
+            {
+                if (what != key || measured < 0f || value < 0f) { key = what; value = measured; return value; }
+                value = value * Keep + measured * (1f - Keep);
+                return value;
+            }
+            public void Reset() { value = -1f; key = null; }
+        }
+
+        // A progress bar that only goes forward (card cosmetic-screens, 25 Nov). The card's figure arrives about once a second, so the bar
+        // would step and, between two items, jump. This one moves on by itself between the figures at the speed the item takes, and only
+        // jumps back when the figure says a new item has started (it fell by more than half).
+        public sealed class ForwardBar
+        {
+            public const float ResetDrop = 0.5f, HoldBelowEnd = 0.98f;
+            float shown; string key;
+            public float Step(string what, float figure, float totalSeconds, float dt)
+            {
+                figure = Math.Max(0f, Math.Min(1f, figure));
+                if (what != key) { key = what; shown = figure; return shown; }
+                if (figure < shown - ResetDrop) { shown = figure; return shown; }
+                float on = totalSeconds > 0f ? shown + dt / totalSeconds : shown;
+                shown = Math.Max(Math.Min(on, HoldBelowEnd), figure);
+                return shown;
+            }
+        }
     }
 }

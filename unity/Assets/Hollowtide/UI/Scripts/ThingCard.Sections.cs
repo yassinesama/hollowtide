@@ -19,6 +19,13 @@ namespace Hollowtide.UI
             readonly List<(UiLook.Tile tile, Text amount, Text rate, string item, bool output)> lines = new List<(UiLook.Tile, Text, Text, string, bool)>();
             int shownRecipe = -1;
             public int picked = -1;
+            readonly Dictionary<string, MakerCardPlan.SteadyRate> steady = new Dictionary<string, MakerCardPlan.SteadyRate>();
+            readonly MakerCardPlan.ForwardBar forward = new MakerCardPlan.ForwardBar();
+            float Steady(string key, string what, float v)
+            {
+                if (!steady.TryGetValue(key, out var r)) steady[key] = r = new MakerCardPlan.SteadyRate();
+                return r.Feed(what, v);
+            }
 
             public MakerSection(ThingCard card, RectTransform parent)
             {
@@ -109,7 +116,7 @@ namespace Hollowtide.UI
                     if (known) foreach (var r in stats.rates) if (r.item == l.item) { rate = l.output ? r.madePerMinute : r.neededPerMinute; full = l.output ? r.ratedMadePerMinute : r.ratedNeededPerMinute; }
                     bool live = running && rate > 0f;
                     if (!known) continue;   // the stats answer comes a moment after the click: keep what shows until then
-                    l.rate.text = live ? MakerCardPlan.Rate(rate) : full > 0f ? "up to " + MakerCardPlan.Rate(full) : "";
+                    l.rate.text = live ? MakerCardPlan.Rate(Steady(b.id + (l.output ? ">" : "<") + l.item, b.id + "|" + show, rate)) : full > 0f ? "up to " + MakerCardPlan.Rate(full) : "";
                     l.rate.color = live ? UiLook.Muted : new Color(0.5f, 0.48f, 0.45f);
                     int held = -1;
                     foreach (var st in l.output ? stats.stocksOut : stats.stocksIn) if (st.item == l.item) held = st.count;
@@ -123,6 +130,7 @@ namespace Hollowtide.UI
                     foreach (var m in stats.making) if (m.item == outItem) { p = m.progress; break; }
                 }
                 if (!running) p = 0f;
+                else p = forward.Step(b.id + "|" + show, p, MakerCardPlan.TotalSeconds(p, left), Time.unscaledDeltaTime * (c.shownState != null ? c.shownState.clock.speed : 1));
                 barFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p), 1);
                 barFill.transform.parent.gameObject.SetActive(running);
                 startText.gameObject.SetActive(running);
@@ -168,12 +176,15 @@ namespace Hollowtide.UI
             const float ItemS = 52f;
             public readonly RectTransform rect;
             readonly List<(string item, UiLook.Tile tile, Text rate)> lines = new List<(string, UiLook.Tile, Text)>();
-            readonly Text ring, idle;
+            readonly Text ring, idle, pct;
+            readonly Image barFill;
+            readonly GameObject barBack;
+            readonly MakerCardPlan.ForwardBar forward = new MakerCardPlan.ForwardBar();
 
             public GatherSection(ThingCard card, RectTransform parent, BarRow row)
             {
                 var items = new List<string>(row.makes);
-                height = 34f + Mathf.Max(1, items.Count) * 60f + 60f;
+                height = 34f + Mathf.Max(1, items.Count) * 60f + 60f + 34f;
                 rect = UiKit.Rect("gathers", parent).Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, height));
                 UiLook.Section(rect, "Gathers", -4, W - 40);
                 for (int i = 0; i < items.Count; i++)
@@ -196,6 +207,16 @@ namespace Hollowtide.UI
                 idle = UiLook.Label("idle", rect, "", 13, UiKit.Flame, TextAnchor.MiddleCenter);
                 idle.horizontalOverflow = HorizontalWrapMode.Wrap;
                 idle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, below - 22), new Vector2(-40, 34));
+                // The progress of the item being dug (card cosmetic-screens, 25 Nov: "no progress bar for gatherer"): the rules keep it in the
+                // building's Progress (World.Belts.cs, ExtractCarry), the same bar as the refiner's.
+                var back = UiLook.Round("bar", rect, UiLook.InkDeep);
+                back.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, below - 26), new Vector2(-80, 14));
+                barBack = back.gameObject;
+                barFill = UiLook.Round("fill", back.transform, UiLook.Bar);
+                barFill.rectTransform.anchorMin = Vector2.zero; barFill.rectTransform.anchorMax = new Vector2(0, 1);
+                barFill.rectTransform.offsetMin = barFill.rectTransform.offsetMax = Vector2.zero;
+                pct = UiLook.Label("bar words", rect, "", 13, UiLook.Muted, TextAnchor.UpperCenter);
+                pct.rectTransform.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, below - 46), new Vector2(90, 18));
             }
 
             public override void Refresh(ThingCard c, UiBuilding b, BarRow row, bool known)
@@ -213,6 +234,17 @@ namespace Hollowtide.UI
                     UiLook.Badge(l.tile, held >= 0 ? held.ToString() : "");
                 }
                 idle.text = idleNow ? (LightWords.IdleLine(b.idle, null) ?? "Idle").TrimEnd('.') : "";
+                // The bar: the seconds one item takes are 60 over its full speed rate; it shows only while the building digs.
+                float perMin = -1f;
+                if (known) foreach (var l in lines) foreach (var r in stats.rates) if (r.item == l.item && r.ratedMadePerMinute > 0f) { perMin = r.ratedMadePerMinute; break; }
+                bool digging = !idleNow && perMin > 0f;
+                barBack.SetActive(digging); pct.gameObject.SetActive(digging);
+                if (digging)
+                {
+                    float p = forward.Step(b.id.ToString(), b.progress, 60f / perMin, Time.unscaledDeltaTime * (c.shownState != null ? c.shownState.clock.speed : 1));
+                    barFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p), 1);
+                    pct.text = MakerCardPlan.Percent(p);
+                }
             }
         }
 

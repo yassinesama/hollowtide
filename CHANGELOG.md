@@ -1,3 +1,16 @@
+## 2026-11-25
+
+**Shipped**
+- The team is set up to spend fewer tokens (his "pay attention to the token usage ... sonnet for implementation and Opus for a little more complex stuff and fable only here", session shift-game-design). Three levels: shift-game-design on Fable only thinks (architecture, big decisions); a new session feed-the-towers-lead on Opus hands out jobs, keeps his board, writes the build grants and watches tokens (docs/briefs/BRIEF-lead.md); the workers build, on Opus for the rules and the bots (core, fight, bots, concept-learner) and on Sonnet for the rest (map, world, screens, pages, art, belts, hero). All eleven worker tabs were cleared (about 1.7 million tokens of old conversation dropped). CLAUDE.md "Who does what" and docs/flow.d2 say the same.
+
+**Next**
+- The lead takes the board and reads Codex's handoff (docs/briefs/STATE-balance.md) before it hands out the first job.
+
+**Notes**
+- A worker's memory is its STATE file, not its conversation: it writes the file at the end of each job and the lead clears it. An idle session with a big conversation costs nothing until it is woken, then it pays to read all of it again at full price, so clearing between jobs is the main saving.
+- Typing /model into a tab also changes the default model for NEW sessions on this Mac. Every session is therefore opened with its model written in the command (--model), never by the default.
+- The build lock's messages (unity/tools/with-lock.sh) still say "ask shift-game-design" for a grant; it means the lead now. Not edited today: a script that may be running is not changed in place.
+
 ## 2026-11-24
 
 **Shipped**

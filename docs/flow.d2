@@ -243,12 +243,21 @@ repo: "GitHub: the repository (private)" {
 people: "PEOPLE AND SESSIONS" {
   class: env
   him: "Yassine\nPlays, looks, decides" {class: human}
-  design: "shift-game-design\nLogs his decisions, routes work,\nwrites the build grants" {class: human}
-  audit: "shift-audit\nOwns the engine shape, the checks,\nthe builds and the swap" {class: human}
-  helpers: "One session per area\ncore (rules), map (maps, content),\nworld (drawing), screens, bots, learner,\nconcept learner" {class: human}
-  him -> design: "his words"
-  design -> audit
-  design -> helpers
+  design: "shift-game-design (strongest model, Fable)\nThe brain: architecture and big decisions.\nNot for routine" {class: human}
+  lead: "feed-the-towers-lead (middle model, Opus)\nThe orchestrator: hands out jobs, keeps his board,\nwrites the build grants, watches the token bill" {class: human}
+  audit: "shift-audit (Opus)\nOwns the engine shape, the checks,\nthe builds and the swap" {class: human}
+  thinkers: "Harder areas (Opus)\ncore (rules), fight, bots,\nconcept learner" {class: human}
+  builders: "Building from a clear brief (cheapest model, Sonnet)\nmap (maps, content), world (drawing), screens,\npages, art, belts, hero" {class: human}
+  board: "His board\nOne card per piece of work;\nhe answers there" {class: file}
+  him -> design: "design talks"
+  him -> board: "reviews, answers"
+  board -> lead: "his comments"
+  lead -> board: "cards kept true"
+  design -> lead: "decisions"
+  lead -> design: "only the hard questions"
+  lead -> audit: "build grants"
+  lead -> thinkers: "jobs"
+  lead -> builders: "jobs"
 }
 
 data.content.things -> game.rules.load: "read once at start"
@@ -264,7 +273,8 @@ data.looks.table -> checks.thing.one: "checked"
 checks.review -> repo.main: "a push that passes"
 checks.proof.swap -> people.him: "the build he plays"
 people.audit -> checks.proof.side
-people.helpers -> checks.commit: "their commits"
+people.thinkers -> checks.commit: "their commits"
+people.builders -> checks.commit: "their commits"
 checks.bots.films -> people.him: "films he watches in Replays"
 checks.learner.films -> people.him: "best and worst game in Replays as Brute force learner"
 checks.conceptlearner.films -> people.him: "best and worst game in Replays as Concept learner"

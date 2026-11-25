@@ -93,14 +93,18 @@ Plain words, as to someone who has never opened Unity. Short. No em dashes. Full
 
 ## Who does what
 
-The team since 20 Nov (the old shift-* workers are closed):
+The team since 25 Nov (set up to spend fewer tokens: the strongest model only thinks, cheaper ones do). Each session runs on the model written beside it and does not change it by itself:
 
-- shift-game-design: logs his decisions, routes work, writes grants, keeps the board.
-- shift-audit: the engine's shape, the checks (docs/tools/architecture), this file, every Unity build, proof run and swap into his game, the pushes.
-- feed-the-towers-core: the rules (sim/, sim-tests/).
-- feed-the-towers-map: the maps and content rows (content/, the map makers).
-- feed-the-towers-world: the drawing (unity/Assets/Hollowtide/World).
-- feed-the-towers-screens: the screens (unity/Assets/Hollowtide/UI).
-- An art session opens when the hero model starts.
+- shift-game-design (Fable): the brain. Architecture, big decisions, his design talks. Not for routine.
+- feed-the-towers-lead (Opus): the orchestrator. Hands out jobs, keeps the board, writes the build grants, logs his decisions, watches tokens. Its brief is docs/briefs/BRIEF-lead.md. **Where this file or a script still says "ask shift-game-design" for a grant, a job, a push or the board, it now means feed-the-towers-lead.**
+- shift-audit (Opus): the engine's shape, the checks (docs/tools/architecture), this file, every Unity build, proof run and swap into his game, the pushes.
+- feed-the-towers-core (Opus): the rules (sim/, sim-tests/).
+- feed-the-towers-fight, feed-the-towers-bots, feed-the-towers-concept-learner (Opus): the play bots and their training.
+- feed-the-towers-map (Sonnet): the maps and content rows (content/, the map makers).
+- feed-the-towers-world (Sonnet): the drawing (unity/Assets/Hollowtide/World).
+- feed-the-towers-screens (Sonnet): the screens (unity/Assets/Hollowtide/UI).
+- feed-the-towers-pages, feed-the-towers-art, feed-the-towers-belts, feed-the-towers-hero (Sonnet): review pages, models, the belt and hero bot scripts.
+
+A worker's memory is its file docs/briefs/STATE-<area>.md, not its conversation: it ends every job by writing and committing that file, and the lead clears it before the next job. A worker talks to the lead, not to the brain. No subagents and no Fable in any worker unless he says so for that job.
 
 A session names the files it will write before writing them, never builds Unity itself (it asks shift-audit for a side build with the scenes that prove its change), and saves nothing under unity/ while a build is compiling. If you need a file outside your area, ask its owner.

@@ -1,0 +1,21 @@
+# STATE-screens (feed-the-towers-screens), 25 Nov 2026
+
+Job: cards cosmetic-screens and cosmetic-world, BRIEF-cosmetic-list.md points 1 to 7. Commits 3d2de34e and c30c7781. ui-check 700 passed, ui-compile 0 errors. No build run, nothing seen in the game yet.
+
+## Done
+1. Build bar icon: the short-of-material tint (BuildBar.ShortIcon) was 0.34 grey, which multiplied the picture to near black under its black outline, so it read as a missing icon. Now a soft dim (0.66 grey, 0.85 alpha). A short building also keeps its grey tile and the missing material's picture on its corner.
+2. Refiner card: cause was the game's rate (whole items over the last minute in 10 s buckets, so it jumps by one as a bucket drops off) and a bar fed once a second by the card snapshot. Rate now runs through MakerCardPlan.SteadyRate, bar through MakerCardPlan.ForwardBar (moves on by itself at the item's speed, never goes back, resets only when the figure falls by more than half). Proper fix would be the rules counting over a fixed window: that is core's file (sim/Game/State.cs BuildingStats).
+3. Gatherer card: the rules do have progress for gatherers (sim/Core/World.Belts.cs, ExtractCarry into Building.Progress). The card's job figure only covers recipes, so the bar reads the building's own progress and the item time from 60 over the rated rate. Same bar as the refiner's, shown only while it digs.
+4. Material cursor: SwordCursor (UnitOrders.cs) shows the node's item picture in place of the arrow over a rock or tree that is open and has something left. A sword wins over it.
+5. Green flag: NOT done. The status mast is World/Core/BuildingLights.cs (world's file, sizes typed as constants there, not in the look table). Asked the lead who edits it.
+6. Lock: only over the rock under the pointer, words "Needs fire level 3" (ReasonWords.NodeLock).
+7. Ring by a cliff: Ghost.RingLevel holds every piece at the building's foot height (Ghost.FootHeight, the rule placed buildings use). All building rings use it (attack, gather, sight, repairer).
+
+## To see in the next build (proof scenes still to name with shift-audit)
+- A shortage building on the bar (icon visible, dimmer, material on corner).
+- A refiner running for a minute: rate steady, bar only forward.
+- A lumber camp or mine card with its bar.
+- Hover a tree and a locked rock; select a tower on a cliff edge.
+
+## Other idea for the flag (point 5, not built)
+Drop the cloth and keep only the lantern on a short pole, the colour on the glass, size from the look table.

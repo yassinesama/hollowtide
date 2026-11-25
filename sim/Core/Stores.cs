@@ -406,7 +406,7 @@ namespace Hollowtide.Core
     /// </summary>
     /// <summary>16 Nov: a field the game state never holds (whole earlier states the game layer keeps, which saved inside a save would nest). Not written, not read, not in the shape; a restore leaves it as it was.</summary>
     [System.AttributeUsage(System.AttributeTargets.Field)]
-    /// <remarks>16 Nov: a restore builds objects without running field initializers, so a [NotSaved] field must be filled lazily (??=), never by an initializer.</remarks>
+    /// <remarks>25 Nov: a restore builds objects without running field initializers; each [NotSaved] field then takes the value of the object it replaces (Snapshot.Reader.ReadFields), so an initializer is safe again.</remarks>
     public sealed class NotSavedAttribute : System.Attribute { }
 
     [System.AttributeUsage(System.AttributeTargets.Field)]

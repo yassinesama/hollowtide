@@ -318,6 +318,24 @@ namespace Hollowtide.Game
             }
         }
 
+        static readonly Dictionary<Type, FieldInfo[]> notSavedCache = new Dictionary<Type, FieldInfo[]>();
+
+        /// <summary>The [NotSaved] fields of a type and its bases, delegates excepted (they are wired again after a load, never shared with the old object).</summary>
+        static FieldInfo[] NotSavedFields(Type t)
+        {
+            lock (notSavedCache)
+            {
+                if (notSavedCache.TryGetValue(t, out var f)) return f;
+                var list = new List<FieldInfo>();
+                for (var b = t; b != null && b != typeof(object) && b != typeof(ValueType); b = b.BaseType)
+                    foreach (var fi in b.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                        if (!typeof(Delegate).IsAssignableFrom(fi.FieldType) && fi.GetCustomAttribute<Hollowtide.Core.NotSavedAttribute>() != null) list.Add(fi);
+                f = list.ToArray();
+                notSavedCache[t] = f;
+                return f;
+            }
+        }
+
         /// <summary>Every field but delegates, removed ones included, base type first... in name order per type.</summary>
         static FieldInfo[] AllFields(Type t)
         {
@@ -770,11 +788,15 @@ namespace Hollowtide.Game
                     pendingTemplate = null;
                     f.SetValue(o, read);
                 }
-                if (olderType && template != null && !ReferenceEquals(template, o) && template.GetType() == t)
+                if (template == null || ReferenceEquals(template, o) || template.GetType() != t) return;
+                if (olderType)
                 {
                     var had = new HashSet<FieldInfo>(FieldsAt(t, g));
                     foreach (var added in Fields(t)) if (!had.Contains(added)) added.SetValue(o, added.GetValue(template));
                 }
+                // 25 Nov (card two-faults: every building card threw after a night retry): an object made here runs no field initializer, so a
+                // [NotSaved] scratch list stayed null. It takes the value of the object it replaces, as if the restore had left it as it was.
+                foreach (var kept in NotSavedFields(t)) kept.SetValue(o, kept.GetValue(template));
             }
 
             public object ReadValue(Type declared)

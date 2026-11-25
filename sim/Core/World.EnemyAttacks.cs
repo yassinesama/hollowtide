@@ -282,6 +282,9 @@ namespace Hollowtide.Core
                 float y = ShotHeight(from, to, len, arcPerMetre, arcMax, t);
                 if (Grid.terrain[c] == Grid.Mountain)
                 {
+                    // 25 Nov, rules 122 (his "Turret can't see through too. ... just make the rule"): a flight higher than the rock's top
+                    // (Tables.RockTopMetres over its ground) goes over it; lower, the rock is a cliff face leading up, or it stops.
+                    if (Rules >= RulesRockTop && y >= Grid.GroundHeight(c) + Tables.RockTopMetres) continue;
                     if (c != last && ++rockRun > CliffFaceCells) return false;
                     last = c; overRock = Math.Min(overRock, y);
                     continue;

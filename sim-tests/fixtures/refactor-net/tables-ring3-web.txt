@@ -8941,6 +8941,7 @@ Tables.RetiredItem = -1
 Tables.RoamSight = 8
 Tables.RoamStrollShare = 0.6
 Tables.RoamWanderSeconds = 8
+Tables.RockTopMetres = 99
 Tables.ShelterLeash = 6
 Tables.ShotAimMetres = 1
 Tables.ShotArcMaxMetres = 1.5

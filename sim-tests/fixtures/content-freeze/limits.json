@@ -58,7 +58,7 @@
   "enemyShotFromMetres": 1.2,
   "enemyShotAimMetres": 1,
   "enemyShotArcPerMetre": 0.06,
-  "enemyShotArcMaxMetres": 1.5,
+  "enemyShotArcMaxMetres": 1.5, "rockTopMetres": 99,
   "_firstDayCamps": "the first day's checklist asks for this many lumber camps (the rules tick it here; fewer at the first dusk brings the camps advice)",
   "firstDayCamps": 4,
   "_firstDayMills": "and this many sawmills",

@@ -25,6 +25,7 @@ namespace Hollowtide.Game
             t.TowerShotFromMetres = Need(c.Limits, "towerShotFromMetres", "limits.json");
             t.UnitShotFromMetres = Need(c.Limits, "unitShotFromMetres", "limits.json");
             t.AimAtEnemyMetres = Need(c.Limits, "shotAimMetres", "limits.json");
+            t.RockTopMetres = Need(c.Limits, "rockTopMetres", "limits.json");   // rules 122
             t.TowerFlight = new int[t.Buildings.Count];
             for (int b = 0; b < t.Buildings.Count; b++)
             {

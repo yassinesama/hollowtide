@@ -62,5 +62,7 @@
   "_firstDayCamps": "the first day's checklist asks for this many lumber camps (the rules tick it here; fewer at the first dusk brings the camps advice)",
   "firstDayCamps": 4,
   "_firstDayMills": "and this many sawmills",
-  "firstDayMills": 1
+  "firstDayMills": 1,
+  "_armorLeavesAtLeast": "the least a physical hit that armour cuts still does (rules 120); 0: armour may bring it to 0, as before 25 Nov",
+  "armorLeavesAtLeast": 0
 }

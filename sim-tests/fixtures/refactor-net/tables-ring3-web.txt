@@ -79,6 +79,7 @@ AdviceNightComing[11].Item3 = "abbey"
 AdviceNightComing[12].Item1 = "start_overflow"
 AdviceNightComing[12].Item2 = 1
 AdviceNightComing[12].Item3 = "abbey"
+ArmorLeavesAtLeast = 0
 BeltAllowed = True
 BowShot.ArmorPierce = False
 BowShot.Chain = 0

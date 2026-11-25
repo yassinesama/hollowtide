@@ -180,7 +180,7 @@ namespace Hollowtide.Game
         {
             World.OnEnemyDied = OnEnemyDied;
             World.OnEnemySpawned = OnWaveSpawned;
-            World.EnemyHpScale = Content.EnemyHpScale; World.EnemyDamageScale = Content.EnemyDamageScale;   // 18 Nov: content's tuning knobs, fresh at start and resume
+            World.EnemyHpScale = Content.EnemyHpScale; World.EnemyDamageScale = Content.EnemyDamageScale; World.ArmorLeavesAtLeast = Content.ArmorLeavesAtLeast;   // 18 Nov: content's tuning knobs, fresh at start and resume
         }
 
         void OnWaveSpawned(int id, int tag)

@@ -19,6 +19,8 @@ namespace Hollowtide.Game
         [SaveAdded(29)] public float RepairWaitAfterHitSeconds;
         /// <summary>limits.json: the first day's checklist asks for this many lumber camps and sawmills ("firstDayCamps", "firstDayMills"); fewer camps at the first dusk brings the early_camps advice.</summary>
         [SaveAdded(29)] public int FirstDayCamps, FirstDayMills;
+        /// <summary>limits.json: rules 120, the least a physical hit that armour cuts still does ("armorLeavesAtLeast"); World.AfterArmor reads it.</summary>
+        [SaveAdded(30)] public float ArmorLeavesAtLeast;
 
         /// <summary>The number "key" of a row; a load error when the row does not write it.</summary>
         internal static float Need(JObject o, string key, string row)

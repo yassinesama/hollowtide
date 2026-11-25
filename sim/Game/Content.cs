@@ -318,7 +318,7 @@ namespace Hollowtide.Game
             t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
             g.NightCapSeconds = Need(c.Limits, "nightCapSeconds", "limits.json");
             t.BurnSecondsWood = Need(c.Limits, "burnSecondsWood", "limits.json");   // 19 Nov night, rules 64
-            g.EnemyCountScale = Need(c.Limits, "enemyCountScale", "limits.json"); g.EnemyHpScale = Need(c.Limits, "enemyHpScale", "limits.json"); g.EnemyDamageScale = Need(c.Limits, "enemyDamageScale", "limits.json");   // 18 Nov: tuning knobs   // 16 Nov, rules 19: a night ends on clear, at most this long
+            g.EnemyCountScale = Need(c.Limits, "enemyCountScale", "limits.json"); g.EnemyHpScale = Need(c.Limits, "enemyHpScale", "limits.json"); g.EnemyDamageScale = Need(c.Limits, "enemyDamageScale", "limits.json"); g.ArmorLeavesAtLeast = Need(c.Limits, "armorLeavesAtLeast", "limits.json");   // 18 Nov: tuning knobs   // 16 Nov, rules 19: a night ends on clear, at most this long
             if (c.Limits["enemyForms"] is JObject forms)   // 16 Nov, day and night forms and moon nights
             {
                 float F(string form, string key) => forms[form] is JObject o ? J.F(o, key, 1f) : 1f;

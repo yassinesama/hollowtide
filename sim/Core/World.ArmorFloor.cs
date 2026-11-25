@@ -4,7 +4,7 @@ using System;
 namespace Hollowtide.Core
 {
     /// <summary>
-    /// 25 Nov (his words, last entry of docs/DESIGN.md: armour never brings a hit to 0): the one armour step, shared by the real hit and both
+    /// 25 Nov, rules 120 (his words, last entry of docs/DESIGN.md: armour never brings a hit to 0): the one armour step, shared by the real hit and both
     /// expected hits, so what a tower expects and what it does cannot differ. A physical hit that does not pierce armour loses the target's
     /// armour, but never goes under ArmorLeavesAtLeast (the content's number; 0 keeps the old rule) and never above what it was before armour.
     /// A hit that is 0 before armour (immune) stays 0; a shield or a dome stops it after this step, as before.
@@ -18,7 +18,7 @@ namespace Hollowtide.Core
         float AfterArmor(float hit, ShotKind shot, float armor)
         {
             if (shot.DamageKind != DamageKind.Physical || shot.ArmorPierce) return hit;
-            return Math.Max(Math.Max(0f, hit - armor), Math.Min(hit, ArmorLeavesAtLeast));
+            return Math.Max(Math.Max(0f, hit - armor), Rules >= RulesArmorFloor ? Math.Min(hit, ArmorLeavesAtLeast) : 0f);
         }
     }
 }

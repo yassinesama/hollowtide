@@ -11,3 +11,12 @@ Files: content/ (rows, maps and their makers). The abbey's hand-set nights live 
 
 - Night 10 and up of the abbey still jump (night 10: 363 runners against 141 on night 9). Design noted it for later, beyond the bot's goal for now; no change until design says.
 - Shot flights (rules 113): tmp/shot-flights.patch held until design says go.
+
+## Wood experiments, 25 Nov (numbers only, nothing shipped)
+
+- Landed: docs/briefs/RESULT-wood-experiments.md (A reference, B life x1.5 x2 x3, C armour, D tower prices x2 x3 from tick 0, E feeding). The harness is local and git ignored: tmp/wood-experiments/ (Program.cs probe, mkcontent.py makes a content copy from row edits, run.sh one run per letter, tables.py and make_result.py write the tables and the result file from tmp/wood-experiments/logs/).
+- Run again, one run per call, from the repo root: bash unity/tools/with-lock.sh --no-grant bash tmp/wood-experiments/run.sh A1 (also A2, B15, B2, B3, C1 to C7, D0, D2, D3, E6, E2, E3). Then python3 tmp/wood-experiments/make_result.py rewrites the result file.
+- The reference A reproduces STATE-balance exactly and is identical on two runs.
+- Findings: the pile never feeds a tower (it only pays for building), so a wood shortage shows as dry towers, never an empty pile. The enemy armor field cannot touch the ballista (its feeds carry effect pierce, which skips armour, sim/Game/Content.cs line 1136), so wood only toughness needs a smaller vs on the wood feed. Life x3 or a third of the shots per wood on all three towers breaks the base in night 8, x1.5 and x2 do not. Tower prices x2 hold, x3 falls in night 8.
+- Traps: a feed's shotsPerItem change leaves the saved loaded shots as they are, so the wood in towers at the start looks bigger in E2 and E3. Orders after a refused tower do not adapt (the D runs). The ledger leaves 8 to 17 wood unexplained per 4,500 made at dusk 5 and up to 160 from tick 0; the cause is not found. The replay needs the original content to load the save (SavedContent), and not for a fresh start from tick 0.
+- Open: nothing for design to decide here. The numbers are for the lead.

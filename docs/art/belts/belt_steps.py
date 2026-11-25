@@ -10,7 +10,8 @@ No files go to the game from here: pictures only (no look rows, no content, no b
 
 Run headless:
     /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/belts/belt_steps.py
-Env: STEPS_PICS = the folder for the pictures (default docs/playtest/2026-11-25-belt-looks).
+Env: STEPS_PICS = the folder for the pictures (default docs/playtest/2026-11-25-belt-looks); STEPS_SHOTS = which
+sheets, "belts" (straight, junction, corner) and/or "blocks" (gate, filter, overflow, bridge), default both.
 """
 import math
 import os
@@ -23,7 +24,7 @@ REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
 W = REPO + "/docs/art/"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 NO_BUILD = True
-for f in ("wood-set/build_wood_set.py", "wood-set/build_towers.py", "belts/build_belts.py"):
+for f in ("wood-set/build_wood_set.py", "wood-set/build_towers.py", "belts/build_belts.py", "wood-set/build_belt_blocks.py"):
     exec(open(W + f).read(), globals())
 exec(open(W + "ballista/stage.py").read(), globals())
 try:
@@ -119,21 +120,32 @@ TREADS = {}
 count = [0]
 
 
-def put(builder, step, x, z, yaw, keep=None):
-    """A fresh copy of a belt piece in the step's colours on the tile whose middle is (x, z), turned yaw degrees."""
+def put(builder, step, x, z, yaw, keep=None, hide=()):
+    """A fresh copy of a belt piece in the step's colours on the tile whose middle is (x, z), turned yaw degrees.
+    builder returns the shapes, or (shapes, pivots, children, empties) for a block with moving parts. keep: the junction
+    arms and arrows to show (the rest hidden); hide: name endings of parts to hide (a gate's open bar)."""
     count[0] += 1
-    shapes = builder()
-    for s in shapes:
-        s.colour = [FRAME[step].get(c, c) for c in s.colour]
-        s.name = "p%d_%s" % (count[0], s.name)
-    obs = assemble(shapes, MAT, {}, {})
-    for o, s in zip(obs, shapes):
-        if s.vuv is not None:
-            o.data.materials.clear()
-            o.data.materials.append(TREADS[step])
-        o.location = Vector(game_to_blender((x, 0.0, z)))
-        o.rotation_euler = (0.0, 0.0, -math.radians(yaw))
-        if keep is not None and ("_arm_" in o.name or "_arrow_" in o.name) and not any(o.name.endswith(k) for k in keep):
+    built = builder()
+    shapes, piv, ch, empties = (built, {}, {}, ()) if isinstance(built, list) else built
+    for sh in shapes:
+        sh.colour = [FRAME[step].get(c, c) for c in sh.colour]
+    obs = assemble(shapes, MAT, piv, ch, empties=empties)
+    holder = bpy.data.objects.new("p%d" % count[0], None)
+    bpy.context.scene.collection.objects.link(holder)
+    holder.location = Vector(game_to_blender((x, 0.0, z)))
+    holder.rotation_euler = (0.0, 0.0, -math.radians(yaw))
+    for o in obs:
+        base = o.name
+        o.name = "p%d_%s" % (count[0], base)       # out of the way of the next copy, which assemble would replace
+        if o.data is not None:
+            o.data.name = o.name
+            if o.data.materials and o.data.materials[0].name == "oak_tread":
+                o.data.materials[0] = TREADS[step]
+        if o.parent is None:
+            o.parent = holder
+        if keep is not None and ("_arm_" in base or "_arrow_" in base) and not any(base.endswith(k) for k in keep):
+            o.hide_render = True
+        if any(base.endswith(h) for h in hide):
             o.hide_render = True
     return obs
 
@@ -217,21 +229,51 @@ def label(text, x, z):
     t.data.materials.append(item_material("label", (0.08, 0.08, 0.1)))
 
 
+def clear():
+    for o in list(bpy.data.objects):
+        if o.name not in ("ground", "sun", "shot_cam"):
+            bpy.data.objects.remove(o)
+
+
+def row_blocks(step, z):
+    """One step's row of the other pieces, running east: gate (shut), filter (sending left), overflow, bridge over a belt."""
+    straight = lambda: build_straight("belt_straight")
+    for x in (-5.5, -3.5, -1.5, 0.5, 2.5):
+        put(straight, step, x, z, 90.0)
+    put(lambda: BLOCKS["belt_gate"](), step, -4.5, z, 90.0, hide=("_bar_open", "_lamp_open"))
+    put(lambda: BLOCKS["belt_filter"](), step, -2.5, z, 90.0, hide=("_chute_right",))
+    put(lambda: build_overflow("belt_overflow"), step, -0.5, z, 0.0, keep=JUNCTION_KEEP)
+    put(lambda: build_bridge("belt_bridge"), step, 1.5, z, 90.0)
+    for dz in (0.0, -1.0):
+        put(straight, step, 1.5, z + dz, 0.0)                        # the belt crossing under the bridge
+    kind = ROW_ITEMS[step]
+    for x in (-5.5, -3.5, 2.5):
+        item(kind, x, z, along_x=True)
+
+
+def shoot_rows(name, build_row, rows, centre):
+    for step, z in rows.items():
+        build_row(step, z)
+        label(step, -6.2, z)
+    for season, colour in (("summer", SUMMER), ("winter", WINTER)):
+        ground(colour)
+        game_camera(game_to_blender(centre), 14.0)
+        shoot(PICS + "%s_%s_game.png" % (name, season))
+    ground(SUMMER)
+    game_camera(game_to_blender((centre[0], 0.0, centre[2] - 0.2)), 9.0)
+    shoot(PICS + "%s_summer_close.png" % name)
+    clear()
+
+
 for step in STEPS:
     TREADS[step] = tread_material(step)
 ROWS = {"wood": 3.0, "plank": 0.5, "stone": -2.0, "iron": -4.5}
-for step, z in ROWS.items():
-    row(step, z)
-    label(step, -5.4, z)
-
+ROWS_BLOCKS = {"wood": 4.0, "plank": 1.0, "stone": -2.0, "iron": -5.0}   # wider apart: the belt under each bridge needs a tile south and a gap
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
 SUMMER, WINTER = (0.42, 0.55, 0.28), (0.86, 0.89, 0.93)
-centre = game_to_blender((-1.8, 0.0, -0.6))
-for season, colour in (("summer", SUMMER), ("winter", WINTER)):
-    ground(colour)
-    game_camera(centre, 14.0)
-    shoot(PICS + "belt_steps_%s_game.png" % season)
-ground(SUMMER)
-game_camera(game_to_blender((-1.8, 0.0, -0.8)), 9.0)
-shoot(PICS + "belt_steps_summer_close.png")
+WHICH = os.environ.get("STEPS_SHOTS", "belts blocks").split()
+if "belts" in WHICH:
+    shoot_rows("belt_steps", row, ROWS, (-1.8, 0.0, -0.6))
+if "blocks" in WHICH:
+    shoot_rows("belt_blocks_steps", row_blocks, ROWS_BLOCKS, (-1.5, 0.0, -0.8))

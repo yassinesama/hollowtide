@@ -4,11 +4,12 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 
 ## Done
 - First round, the cheapest look: today's belt models with other colours, no shape change. Plank: pale yellow sawn boards (four a tile), orange beams. Stone: mid grey flagstones (two staggered rows a tile, darker than snow and than a stone block), dark grey beams. Iron: dark plates with a bright rib and four rivets each, iron beams, light straps.
-- Script: docs/art/belts/belt_steps.py (headless Blender). It loads build_belts.py, recolours the frame per step (the FRAME table) and draws a band picture per step (plank_band, stone_band, iron_band). Pictures only, no game files.
-- Pictures (not in git): docs/playtest/2026-11-25-belt-looks: summer and winter at the game's opening distance, one closer. All on the card.
+- Two sheets, each four rows (wood for comparison, plank, stone, iron): belt_steps (straight, junction, corner) and belt_blocks_steps (gate shut, filter, overflow, bridge with a belt under it). Signs, arrows and the gate's striped bar keep their own colours.
+- Script: docs/art/belts/belt_steps.py (headless Blender). It loads build_belts.py and build_belt_blocks.py, recolours the frame per step (the FRAME table) and draws a band picture per step (plank_band, stone_band, iron_band). STEPS_SHOTS=belts or blocks renders one sheet. Pictures only, no game files.
+- Pictures (not in git): docs/playtest/2026-11-25-belt-looks: per sheet, summer and winter at the game's opening distance and one closer. All six on the card.
 
 ## Not done
-- Gate, filter, overflow and bridge not pictured (the brief's picture list is straight, corner, junction). The same FRAME map applies to them; gate and filter are build_belt_blocks.py, overflow and bridge build_belts.py.
+- Nothing exported: the lead said no export before he answers the card.
 - Winter in the pictures is only white ground; the game also puts snow patches on the frame (BeltRenderer _SnowPatch) and none on the band (Oak.cs _NoSnow).
 - The junction's middle platform takes the frame colours, not the band picture.
 

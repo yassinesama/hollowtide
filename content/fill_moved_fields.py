@@ -18,6 +18,7 @@ OTHER_SPEED = 18
 
 # Top level fields with the value the rules used when the file did not write it, and the one line that says what each does.
 LIMITS = [
+    ("armorLeavesAtLeast", 0, "the least a physical hit that armour cuts still does (rules 120); 0: armour may bring it to 0, as before 25 Nov"),
     ("nightCapSeconds", 300, "the longest a night lasts in seconds; it ends sooner when cleared"),
     ("enemyCountScale", 1, "every wave row's count times this from the next dusk (bosses not)"),
     ("enemyHpScale", 1, "every enemy's health times this, on top of its row"),

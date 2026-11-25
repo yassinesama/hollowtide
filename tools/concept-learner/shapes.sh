@@ -37,7 +37,7 @@ film() {   # film and record of a shape's average brain (try 1) into his Replays
   local shape="$1" rounds="$2"
   [ "${FILMS:-yes}" = yes ] || return 0
   [ -f "$here/out/film-shape-$(tag "$shape")-$rounds.log" ] && return 0   # recorded already, or being recorded by out/film-now.sh
-  ( bash "$here/out/film-now.sh" "$shape" 0 "$rounds" 2>&1 | while read -r l; do say "film of $shape at $rounds rounds: $l"; done ) &
+  ( bash "$here/run/film-now.sh" "$shape" 0 "$rounds" 2>&1 | while read -r l; do say "film of $shape at $rounds rounds: $l"; done ) &
 }
 confirm() {   # a shape's end: its best round by nights and its last round on 40 fresh seeds, each draw (confirm.py); beside the training, in its own lock turns
   local shape="$1" t masks; t="$(tag "$shape")"; masks="$(masks_of "$shape")"; [ -n "$masks" ] && masks="$here/out/masks-frozen-shape-$t-$masks"

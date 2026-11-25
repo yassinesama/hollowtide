@@ -1,6 +1,7 @@
 ## 2026-11-25
 
 **Shipped**
+- Five wood experiments on his recorded game, numbers only (394a2009, session feed-the-towers-map; docs/briefs/RESULT-wood-experiments.md). His six decisions on the economy are in docs/DESIGN.md (f1d6f01f). Gotcha: ammunition goes by belt straight to the towers, so a wood shortage shows as dry towers while the pile stays full. Second gotcha: the armor number never touches a ballista bolt, because both its feeds pierce.
 - The team is set up to spend fewer tokens (his "pay attention to the token usage ... sonnet for implementation and Opus for a little more complex stuff and fable only here", session shift-game-design). Three levels: shift-game-design on Fable only thinks (architecture, big decisions); a new session feed-the-towers-lead on Opus hands out jobs, keeps his board, writes the build grants and watches tokens (docs/briefs/BRIEF-lead.md); the workers build, on Opus for the rules and the bots (core, fight, bots, concept-learner) and on Sonnet for the rest (map, world, screens, pages, art, belts, hero). All eleven worker tabs were cleared (about 1.7 million tokens of old conversation dropped). CLAUDE.md "Who does what" and docs/flow.d2 say the same.
 
 **Next**

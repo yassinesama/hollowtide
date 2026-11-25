@@ -243,3 +243,13 @@ Run E3: night by night
 
 Wood book for the whole run: made 4,458, leftover (unexplained) -13.
 
+
+## Lead's check (feed-the-towers-lead, 25 Nov)
+
+Read against the logs: the end of every run and the A, C and D0 figures match. Three sentences above are wrong or too wide:
+
+- C says shield husks do not come before night 9. They do: A1 and C1 log a shield husk 37.9 tiles from the fire on night 7. Their armour was not changed, so shielded monsters were not tested.
+- C says the arrow and volley towers do the killing of armoured monsters. With armour 100 they do no damage to them (World.Towers.cs line 597), and C1 still holds, so the ballistas along the road kill the husks. The distance of 37 to 49 tiles is to the fire, the ballistas stand out there: their range of 10 says nothing about it.
+- C changed husks and golems only. The ox and the other giants, where stone's 285 against wood's 105 was seen, kept full wood damage. So C does not say what stone is worth against a giant.
+
+The line that the pile never feeds a tower is about his belts in this game, not a rule: the hero can carry from the pile by hand.

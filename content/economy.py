@@ -9,6 +9,7 @@ Usage (from the repo root):
   python3 -I content/economy.py --content unity/build/content-export/content-b41e48cf
   python3 -I content/economy.py --set buildings.ballista_mast.feeds.wood.shotsPerItem=1 --set enemies.husk.hp=450
   python3 -I content/economy.py --base arrow_tower=29,volley_tower=19,ballista_mast=15,camps=7,unloaders=0,belts=0
+  python3 -I content/economy.py --item stone_arrow --mines 2 --rocks 2x150 --armour armoured=3   wood AND stone per item, per kill, per night
   python3 -I content/economy.py --check                          the three checks against run A (needs tmp/economy/campprobe.log and
                                                                   tmp/wood-experiments/logs/A1.log, both made by feed-the-towers-map)
 Other knobs: --fire 1,1,2,2,2,2,2,2,3 (fire level per night), --trees N (trees in a camp's reach), --tech id,id (bought tech),
@@ -628,6 +629,238 @@ def check(rows, cal, tws, wood, wood_feeds, worst, trees_default):
     print()
 
 
+# ----- stone: what a stone fed shot costs in wood AND stone, and what the mines and rocks make -----
+
+# Rules about rocks and mines that live only in sim/ (read 25 Nov on the rules at c6996943).
+ROCK_RULES = [
+    "A rock starts with the map's amount (1,200 on the Abbey's quarries), and grows back only up to nodes.json maxAmount (90): "
+    "sim/Game/Sim.cs line 222 and 230, sim/Core/World.cs line 420.",
+    "Today a rock never runs out: limits.json depositsUnlimited is true, so digging takes nothing from it and its amount, maxAmount and "
+    "regrowPerSecond change nothing: sim/Core/World.Structures.cs line 306 to 309, sim/Core/World.Belts.cs line 39, sim/Game/Content.cs line 332. "
+    "Small rocks need depositsUnlimited false as well, or the sizes below are never felt.",
+    "A rock grows back regrowPerSecond x World.RegrowMultiplier, the same multiplier as the trees: the season's regrowMultiplier x the "
+    "green shoots tech (treeRegrowMul), once a second: sim/Core/World.Structures.cs line 860 and 861, sim/Game/Sim.cs line 679. "
+    "So winter slows rocks to a quarter and green shoots doubles them too.",
+    "A mine digs ONE rock at a time: the nearest in its reach (work radius plus the rock's radius) with 1 or more left; when that one is "
+    "bare it looks for the next nearest once a second: sim/Core/World.Belts.cs line 21 to 26, sim/Core/World.Structures.cs line 269 to 300. "
+    "So in time it digs every rock in its reach, one after another.",
+    "Two mines can share one rock: up to limits.json minesPerDeposit (4) when placed, else the nearest other rock with room: "
+    "sim/Core/World.Structures.cs line 128 to 133 and 326 to 364. A mine that re-picks after its rock went bare does not check that cap.",
+    "A mine digs purity / secondsPerItem (nodes.json quarry 6 s) stone a second, times the deep picks tech (mineSpeedPct); camps do not "
+    "get that tech: sim/Core/World.Belts.cs line 34, sim/Game/Sim.Tech.cs line 143. It holds one item at most (outputCap 1): a belt must "
+    "take it away.",
+]
+
+
+def feeds_of(tws, item):
+    return [tw for tw in tws if tw["item"] == item]
+
+
+def per_kill(tw, e, hp):
+    """{raw item: amount} for one kill, or None (cannot reach or hurt it). Whole shots, rounded up."""
+    if not reaches(tw, e) or tw["cost"] is None:
+        return None
+    h = hit_on(tw, e)
+    if h <= 0:
+        return None
+    items = math.ceil(hp / h - 1e-9) / tw["spi"]
+    return {k: v * items for k, v in tw["cost"].items()}
+
+
+def size_of(cost):
+    return sum(cost.values())
+
+
+def maker_level(rows, item):
+    """The level of the first refiner whose recipe makes the item (0 when it is raw)."""
+    if rows["items"].get(item, {}).get("raw"):
+        return 0
+    for b in rows["buildings"].values():
+        if isinstance(b, dict) and b.get("kind") == "refiner" and not b.get("retired"):
+            if any(item in r.get("out", {}) for r in b.get("recipes", [])):
+                return b.get("level", 1)
+    return 99
+
+
+def mine_row(rows, ore):
+    for name, b in rows["buildings"].items():
+        if isinstance(b, dict) and b.get("kind") == "extractor" and not b.get("retired") and "maxByLevel" not in b:
+            for nk in b.get("nodeKinds", []):
+                if rows["nodes"].get(nk, {}).get("item") == ore:
+                    return name, b, nk
+    raise SystemExit(f"no mine works a node of {ore}")
+
+
+def table_s2(rows, tws, item, wood, ore):
+    fe = feeds_of(tws, item)
+    wf = feeds_of(tws, wood)
+    iname = rows["items"].get(item, {}).get("name", item)
+    print(f"## S2. Each monster: {wood} and {ore} per kill with {iname}s, beside {wood} per kill with plain {wood}\n")
+    print("Life as the row says (no moon, no night growth), armour as the row says (--armour or --set changes it). Whole shots rounded up. "
+          f"Each cell: {wood} + {ore}. Single target: splash and pierce do better in a crowd.\n")
+    names = [rows["buildings"][tw["tower"]].get("displayName", tw["tower"]) for tw in fe]
+    print("| Monster | class | life | armour | " + " | ".join(f"{n} on {iname}" for n in names) + " | " +
+          " | ".join(f"{rows['buildings'][tw['tower']].get('displayName', tw['tower'])} on {wood}" for tw in wf) + " |")
+    print("|" + "---|" * (4 + len(fe) + len(wf)))
+    for kind, e in rows["enemies"].items():
+        if e.get("retired"):
+            continue
+        cells = []
+        for tw in fe:
+            c = per_kill(tw, e, e["hp"])
+            cells.append("cannot" if c is None else f"{c.get(wood, 0):.2f} + {c.get(ore, 0):.2f}")
+        for tw in wf:
+            c = per_kill(tw, e, e["hp"])
+            cells.append("cannot" if c is None else f"{c.get(wood, 0):.2f}")
+        print(f"| {e.get('displayName', kind)} | {e.get('class')} | {e['hp']:g} | {e.get('armor', 0):g} | " + " | ".join(cells) + " |")
+    print()
+
+
+class Rocks:
+    """The rocks the mines dig. Unlimited (today's rule) or a what-if: count rocks of size, growing back to size."""
+
+    def __init__(self, rows, tech, ore_node, spec, regrow, purity_arg):
+        nd = rows["nodes"][ore_node]
+        self.unlimited = spec is None and rows["limits"].get("depositsUnlimited", True)
+        on_map = [n for n in rows["map"].get("nodes", []) if n.get("kind") == ore_node]
+        fire = (rows["map"].get("hearthfire") or {}).get("pos", [0, 0])
+        on_map.sort(key=lambda n: math.dist(n["pos"], fire))
+        if spec:
+            c, _, sz = spec.lower().partition("x")
+            self.count, self.size = int(c), float(sz)
+            self.max = self.size
+        else:
+            self.count = len(on_map)
+            self.size = sum(n.get("amount", 0) for n in on_map) / max(1, len(on_map))
+            self.max = nd.get("maxAmount") or self.size
+        near = on_map[:self.count]
+        self.purity = purity_arg if purity_arg else (sum(n.get("purity", 1.0) for n in near) / len(near) if near else 1.0)
+        self.near = [n["id"] for n in near]
+        self.regrow = nd.get("regrowPerSecond", 0.0) if regrow is None else regrow
+        self.seconds = nd.get("secondsPerItem", 6.0)
+        self.speed = 1 + sum(e["amount"] for e in tech.get("mineSpeedPct", [])) / 100.0
+        self.dig = self.purity / self.seconds * self.speed   # one mine, stone a second
+        self.left = [self.size] * self.count
+
+    def second(self, mines, mul):
+        """One second: each mine takes from a rock with 1 or more (mines spread over the rocks), then the rocks grow back."""
+        if self.unlimited:
+            return mines * self.dig
+        made = 0.0
+        live = [i for i in range(self.count) if self.left[i] >= 1]
+        for m in range(mines):
+            if not live:
+                break
+            i = live[m % len(live)]
+            take = min(self.dig, self.left[i])
+            self.left[i] -= take
+            made += take
+        for i in range(self.count):
+            if self.left[i] < self.max:
+                self.left[i] = min(self.max, self.left[i] + self.regrow * mul)
+        return made
+
+
+def table_s3(rows, cal, tech, fire, trees, tws, item, wood, ore, mines, rocks, nights, worst):
+    wt = next((tw for tw in feeds_of(tws, item) if tw['tower'] == worst), None)
+    wname = rows['buildings'][worst].get('displayName', worst)
+    fe = feeds_of(tws, item)
+    wf = feeds_of(tws, wood)
+    iname = rows["items"].get(item, {}).get("name", item)
+    mname, mrow, _ = mine_row(rows, ore)
+    item_level = max(rows["items"].get(item, {}).get("level", 1), maker_level(rows, item))
+    made_wood = make_wood(rows, cal, tech, fire, trees, nights)
+    print(f"## S3. Each night ({rows['map'].get('name', 'map')}): {wood} and {ore} needed on {iname}s against what camps and {mines} mines make\n")
+    print(f"Need: every monster of the night and the day before killed by the {iname} feed that uses the fewest {iname}s, once the fire level "
+          f"allows the tower, the {iname} (level {item_level}) and its maker; a monster no {iname} feed can hurt, and every night before that "
+          f"level, is killed on plain {wood} (its cheapest wood tower). Worst: every {iname} kill by {wname}s where they can hurt it. Beside it: the same night on plain {wood} only (table 3's ideal).\n")
+    if rocks.unlimited:
+        print(f"Rocks: today's rule, they never run out. Each {mname} digs {rocks.dig:.3f} {ore} a second (purity {rocks.purity:g}, the mean of the "
+              f"map's {rocks.count} {ore} rocks, / {rocks.seconds:g} s, tech x{rocks.speed:g}).\n")
+    else:
+        print(f"Rocks (what-if): {rocks.count} rocks of {rocks.size:g}, growing back {rocks.regrow:g} a second x season x green shoots, up to "
+              f"{rocks.max:g}; purity {rocks.purity:g} (the {rocks.count} nearest the fire: {', '.join(rocks.near)}); each {mname} digs "
+              f"{rocks.dig:.3f} a second while a rock has 1 or more. Rocks start full at the first day.\n")
+    print(f"| Night | fire level | season | {mname}s | {wood} need on {iname}: ideal / worst | {ore} need: ideal / worst | {wood} need, {wood} only | {wood} made (camps) | "
+          f"{wood} need over made: ideal / worst | {ore} made | {ore} need over made: ideal / worst | {ore} in the pile at dawn (worst) | rocks left at dawn | rock regrowth that covers the worst, a rock a second (nodes.json today: {rocks.regrow:g}) | kills on {wood} (no {iname} feed) |")
+    print("|---" * 15 + "|")
+    pile = 0.0
+    rocks_mines_from = mrow.get("level", 1)
+    for n in range(1, max(nights) + 1):
+        m = made_wood[n]
+        lvl = m["level"]
+        mul = regrow_mul(rows, tech, cal.season(n))
+        mines_now = mines if lvl >= rocks_mines_from else 0
+        made_ore = 0.0
+        window = cal.day_seconds(n) + cal.s.get("duskSeconds", 20) + cal.night_seconds(n)
+        for secs in (cal.day_seconds(n), cal.s.get("duskSeconds", 20), cal.night_seconds(n)):
+            for _ in range(int(round(secs))):
+                made_ore += rocks.second(mines_now, mul)
+        allowed = [tw for tw in fe if lvl >= max(tw["level"], item_level) and tw["ring"] <= rows["map"].get("maxRing", 9)]
+        allowed_w = [tw for tw in wf if tw["level"] <= lvl and tw["ring"] <= rows["map"].get("maxRing", 9)]
+        need_w = need_o = only_w = worst_w = worst_o = 0.0
+        on_wood = set()
+        for kind, count, hp, _when in monsters_of(rows, cal, n):
+            e = rows["enemies"][kind]
+            ow = [c for c in (per_kill(tw, e, hp) for tw in allowed_w) if c is not None]
+            best_w = min(ow, key=lambda c: c.get(wood, 0)) if ow else None
+            if best_w:
+                only_w += best_w.get(wood, 0) * count
+            os_ = [c for c in (per_kill(tw, e, hp) for tw in allowed) if c is not None]
+            best = min(os_, key=size_of) if os_ else best_w
+            if best is None:
+                continue
+            if not os_:
+                on_wood.add(kind)
+            need_w += best.get(wood, 0) * count
+            need_o += best.get(ore, 0) * count
+            wc = (per_kill(wt, e, hp) if wt is not None and wt in allowed else None) or best
+            worst_w += wc.get(wood, 0) * count
+            worst_o += wc.get(ore, 0) * count
+        pile += made_ore - worst_o
+        mw = m["day"] + m["dusk"] + m["night"]
+        if n in nights:
+            cover = "-" if rocks.unlimited or not worst_o else f"{worst_o / (window * rocks.count * mul):.3f}"
+            left = "never runs out" if rocks.unlimited else " / ".join(f"{x:.0f}" for x in rocks.left)
+            print(f"| {n} | {lvl} | {m['season']} | {mines_now} | {need_w:,.0f} / {worst_w:,.0f} | {need_o:,.0f} / {worst_o:,.0f} | {only_w:,.0f} | {mw:,.0f} | {need_w / mw:.2f} / {worst_w / mw:.2f} | "
+                  f"{made_ore:,.0f} | {(format(need_o / made_ore, '.2f') + ' / ' + format(worst_o / made_ore, '.2f')) if made_ore else '-'} | {pile:,.0f} | {left} | {cover} | {', '.join(sorted(on_wood)) or '-'} |")
+    print(f"\n{ore.capitalize()} in the pile carries from night to night (start 0, the map's start pile not counted, rocks full at the start); a negative pile means "
+          f"that much {ore} short so far; the pile is spent at the worst need. {wood.capitalize()} made does not carry (table 3's rule).\n")
+
+
+def rocks_by_season(rows, tech, rocks, mines, ore):
+    print(f"## S4. What the rocks keep up once dug down, by season ({rocks.count} rocks, {mines} mines)\n")
+    print(f"| Season | regrowth, {ore} a second (all rocks) | {mines} mines dig, a second | kept up, a second | in 100 s |")
+    print("|---|---|---|---|---|")
+    for s in (rows["seasons"].get("order") or list(rows["seasons"]["seasons"])):
+        g = rocks.count * rocks.regrow * regrow_mul(rows, tech, s)
+        d = mines * rocks.dig
+        k = d if rocks.unlimited else min(g, d)
+        print(f"| {s} | {'unlimited' if rocks.unlimited else f'{g:.3f}'} | {d:.3f} | {k:.3f} | {k * 100:.0f} |")
+    print()
+
+
+def stone_report(rows, cal, tech, fire, trees, tws, item, wood, nights, a):
+    cost = raw_cost(rows, item)
+    if not cost:
+        raise SystemExit(f"nothing makes {item}")
+    ores = [k for k in cost if k != wood]
+    if not ores:
+        raise SystemExit(f"{item} is made of {wood} only: use the wood tables")
+    ore = ores[0]
+    _, _, ore_node = mine_row(rows, ore)
+    rocks = Rocks(rows, tech, ore_node, a.rocks, a.rock_regrow, a.rock_purity)
+    print(f"One {rows['items'][item].get('name', item)} is " + " + ".join(f"{v:.3f} {k}" for k, v in sorted(cost.items())) + " (through the recipe rows).\n")
+    table_s2(rows, tws, item, wood, ore)
+    table_s3(rows, cal, tech, fire, trees, tws, item, wood, ore, a.mines, rocks, nights, a.worst)
+    rocks_by_season(rows, tech, Rocks(rows, tech, ore_node, a.rocks, a.rock_regrow, a.rock_purity), a.mines, ore)
+    print("## Rocks and mines: rules read from sim/\n")
+    for ln in ROCK_RULES:
+        print("- " + ln)
+    print()
+
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--content", default=os.path.join(ROOT, "content"))
@@ -640,7 +873,12 @@ def main():
     ap.add_argument("--tail", type=float, default=10, help="seconds a night lasts after its last group comes out (not a row)")
     ap.add_argument("--nights", default="1-12")
     ap.add_argument("--worst", default="arrow_tower")
-    ap.add_argument("--item", default="wood")
+    ap.add_argument("--item", default="wood", help="the feed to count: wood, or a made item such as stone_arrow (wood AND stone tables)")
+    ap.add_argument("--mines", type=int, default=2, help="mines on the stone (from the mine's fire level)")
+    ap.add_argument("--rocks", default=None, help="what-if COUNTxSIZE, e.g. 2x150: finite rocks growing back to SIZE (default: today's rule)")
+    ap.add_argument("--rock-regrow", type=float, default=None, help="what-if regrowth of a rock, a second (default nodes.json)")
+    ap.add_argument("--rock-purity", type=float, default=None, help="what-if purity (default: the mean of the rocks nearest the fire)")
+    ap.add_argument("--armour", action="append", default=[], help="CLASS=N: armour N on every monster of that class (armoured=3)")
     ap.add_argument("--base", default="arrow_tower=29,volley_tower=19,ballista_mast=15,camps=7,unloaders=0,belts=0")
     ap.add_argument("--share", default="0.25,0.5,1")
     ap.add_argument("--check", action="store_true")
@@ -649,10 +887,15 @@ def main():
     rows = load_rows(folder, a.map)
     for s in a.set:
         set_path(rows, s)
+    for spec in a.armour:
+        cls, _, n = spec.partition("=")
+        for e in rows["enemies"].values():
+            if isinstance(e, dict) and e.get("class") == cls:
+                e["armor"] = float(n)
     tech = tech_effects(rows, [t for t in a.tech.split(",") if t])
     tiers = {k: int(v) for k, v in (p.split("=") for p in a.tier.split(",") if p)}
     tws = towers(rows, tech, tiers)
-    wood = a.item
+    wood = rows["nodes"][tree_row(rows, camp_row(rows)[1])[0]]["item"]   # the camps' item; --item picks the feed
     wood_feeds = [tw for tw in tws if tw["item"] == wood]
     classes = sorted({e.get("class") for e in rows["enemies"].values() if e.get("class")})
     lo, _, hi = a.nights.partition("-")
@@ -661,11 +904,14 @@ def main():
     fire = [int(x) for x in a.fire.split(",")]
     cal = Calendar(rows, a.tail)
     print(f"# Economy tables: rows from {os.path.relpath(folder, ROOT)}, map {a.map}" + (f", changes: {'; '.join(a.set)}" if a.set else "") +
-          (f", tech: {a.tech}" if a.tech else "") + "\n")
+          (f", tech: {a.tech}" if a.tech else "") + (f", armour: {'; '.join(a.armour)}" if a.armour else "") + "\n")
     if a.check:
         check(rows, cal, tws, wood, wood_feeds, a.worst, a.trees)
         return
     table1(rows, tws, wood, classes)
+    if a.item != wood:
+        stone_report(rows, cal, tech, fire, a.trees, tws, a.item, wood, nights, a)
+        return
     table2(rows, tws, wood, wood_feeds)
     table3(rows, cal, tech, fire, a.trees, wood_feeds, wood, a.worst, nights)
     base = {k: int(v) for k, v in (p.split("=") for p in a.base.split(",") if p)}

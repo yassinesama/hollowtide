@@ -993,8 +993,9 @@ namespace Hollowtide.UI
             if (r <= 0f) r = row.range;
             if (r > 0f)
             {
-                marks.Ring(b.pos, r, AttackRing(alpha));
-                if (row.minRange > 0f) marks.Ring(b.pos, row.minRange, new Color(1f, 0.25f, 0.2f, alpha * 0.8f));
+                float foot = FootOf(b, row);
+                marks.RingLevel(b.pos, r, foot, AttackRing(alpha));
+                if (row.minRange > 0f) marks.RingLevel(b.pos, row.minRange, foot, new Color(1f, 0.25f, 0.2f, alpha * 0.8f));
             }
         }
 
@@ -1008,10 +1009,12 @@ namespace Hollowtide.UI
             if (b == null || row == null || b.wrecked) return;
             if (row.isTower) { TowerRing(b, row, alpha); return; }
             // The game's own reach when it says (sim BuildingReach), else content's; its meaning from content's kind.
-            if (row.contentKind == "extractor" || row.workRadius > 0f) { float r = b.reach > 0f ? b.reach : row.workRadius; if (r > 0f) marks.Ring(b.pos, r, GatherRing(alpha)); return; }
-            if (row.contentKind == ContentWords.RoleOutpost) { float r = b.reach > 0f ? b.reach : row.sight; if (r > 0f) marks.Ring(b.pos, r, SightRing(alpha)); return; }   // every building sees a little; only a watch post's sight is its job
-            if (b.reach > 0f) marks.Ring(b.pos, b.reach, SupportRing(alpha));   // a repairer's reach
+            if (row.contentKind == "extractor" || row.workRadius > 0f) { float r = b.reach > 0f ? b.reach : row.workRadius; if (r > 0f) marks.RingLevel(b.pos, r, FootOf(b, row), GatherRing(alpha)); return; }
+            if (row.contentKind == ContentWords.RoleOutpost) { float r = b.reach > 0f ? b.reach : row.sight; if (r > 0f) marks.RingLevel(b.pos, r, FootOf(b, row), SightRing(alpha)); return; }   // every building sees a little; only a watch post's sight is its job
+            if (b.reach > 0f) marks.RingLevel(b.pos, b.reach, FootOf(b, row), SupportRing(alpha));   // a repairer's reach
         }
+        // The height a building stands at, the rule placed buildings use (the highest ground under its footprint): its rings are held there.
+        static float FootOf(UiBuilding b, BarRow row) => Ghost.FootHeight(b.pos, (row.size > 0f ? row.size : PlacementTool.Tile) / 2f);
         static Color SupportRing(float a) => new Color(0.75f, 0.55f, 1f, a);
 
         // Where tonight comes from: each rift that sends tonight, by compass from the base, new when tonight is its first night

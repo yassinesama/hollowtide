@@ -278,6 +278,9 @@ namespace Hollowtide.UI
             b.fill.color = f > 0.5f ? UiKit.Good : f > 0.25f ? new Color(1f, 0.8f, 0.2f) : UiKit.Bad;
         }
 
+        // The rock the pointer is on (set by the world clicks each frame, 0 none): the only one whose lock shows.
+        public int LockHover;
+
         public void Refresh(UiState s, Camera camera)
         {
             cam = camera;
@@ -292,6 +295,7 @@ namespace Hollowtide.UI
             WaveTags(s);
             FloatingWords();
             LockedNodes(s);
+            LockHover = 0;
             End();
         }
 
@@ -482,12 +486,14 @@ namespace Hollowtide.UI
             foreach (var n in s.nodes)
             {
                 if (n.openLevel <= s.hearthfire.level || n.remaining <= 0) continue;
+                if (n.id != LockHover) continue;   // 25 Nov (cosmetic-world, his words: "a lock and 3 all the time, it should be on hover"): only over the rock the pointer is on
                 if (IsSeen != null && !IsSeen(n.pos)) continue;
                 if (!ToCanvas(Ghost.Ground(n.pos, 1.5f), out var p)) continue;
                 // A lock picture and the level, not words (17 Nov, a dozen "Hearthfire level 2" signs on one screen); the words
                 // are in the pointer's line over the rock.
                 var w = locks.Take();
-                w.text.text = n.openLevel.ToString();
+                w.text.text = ReasonWords.NodeLock(n.openLevel);
+                w.rect.sizeDelta = new Vector2(21f + w.text.preferredWidth + 8f, 22f);
                 w.rect.anchoredPosition = p;
             }
         }

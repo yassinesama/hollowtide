@@ -123,6 +123,8 @@ namespace Hollowtide.UI
         // One refusal on its own.
         // Words for a no: never empty, so a refusal is never silent (9 Nov).
         public const string NoReason = "Cannot do that here";
+        // A rock whose ore the fire has not opened yet (25 Nov, cosmetic-world): what to do, in words, over the rock under the pointer.
+        public static string NodeLock(int level) => "Needs fire level " + level;
         public string Refused(string reason) { var t = Text(reason); return t.Length > 0 ? t : NoReason; }
 
         public string Text(string reason)

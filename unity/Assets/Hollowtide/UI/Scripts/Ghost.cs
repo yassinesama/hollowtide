@@ -152,6 +152,26 @@ namespace Hollowtide.UI
             }
         }
 
+        // A round outline held level at one height (card cosmetic-world, 25 Nov: a tower's ring by a cliff edge fell away over the
+        // drop, because every piece of Ring lies on the ground under its own middle). Here every piece stands at the same height,
+        // the tower's foot (Foot), so the ring stays at the foot of the tower and hangs in the air past the edge.
+        public void RingLevel(Vector2 c, float r, float footHeight, Color color)
+        {
+            int n = Mathf.Clamp(Mathf.CeilToInt(r * 2.5f), 24, 120);
+            const float width = 0.12f, height = 0.06f;
+            for (int i = 0; i < n; i++)
+            {
+                if (building.Count >= Cap) return;
+                float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                var p0 = c + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * r;
+                var p1 = c + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * r;
+                var d = p1 - p0;
+                var mid = (p0 + p1) / 2f;
+                float yaw = -Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                building.Add(new Piece { m = Matrix4x4.TRS(new Vector3(mid.x, footHeight + height / 2f, mid.y), Quaternion.Euler(0, yaw, 0), new Vector3(d.magnitude, height, width)), c = color });
+            }
+        }
+
         public void End()
         {
             Over?.End();

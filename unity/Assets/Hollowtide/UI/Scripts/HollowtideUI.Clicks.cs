@@ -28,6 +28,9 @@ namespace Hollowtide.UI
             if (ground != null && !input.overUi && (CanAttackNow(s) || CanAttackRight(s)) && EnemyAt(s, ground.Value, out _) != 0) { swordWanted = 1; cursorText = CanAttackNow(s) ? "Attack" : "Right click: attack"; }
             if (group.MoveArmed) cursorText = "Right click where they should stand";
             var hit = ground != null && !input.overUi ? Picked.At(s, ground.Value, Catalog, true) : default;
+            overlay.LockHover = hit.kind == Picked.Kind.Node && hit.node != null ? hit.node.id : 0;
+            // A rock or tree the hero can gather (open, something left): the cursor becomes its material.
+            if (hit.kind == Picked.Kind.Node && hit.node != null && hit.node.remaining > 0 && hit.node.openLevel <= s.hearthfire.level) materialWanted = NodePlan.Gives(hit.node.kind) ?? hit.node.kind;
             bool rallyClick = false;
             if (selection.SelectedId != 0 && !selection.SelectedIsUnit)
             {

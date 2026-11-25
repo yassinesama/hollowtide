@@ -22,6 +22,7 @@ namespace Hollowtide.UI
         // The hero clicked on his own (11 Nov): he is the selection, so a click on an enemy attacks with
         // him. Nothing selected (heroPicked false) leaves the enemy click to the enemy card.
         bool heroPicked;
+        string materialWanted;           // the item of the rock or tree under the pointer that the hero can gather (cosmetic-world, 25 Nov)
         int swordWanted;                 // 0 none, 1 a sword (attack this one), 2 crossed swords (attack-move)
         float lastClickTime = -9f;
         Vector2 lastClickAt;
@@ -252,7 +253,7 @@ namespace Hollowtide.UI
                 : m.thing == GroupThing.Wall ? s.walls.Exists(w => w.id == m.id) || s.wallRuins.Exists(r => r.id == m.id)
                 : s.buildings.Exists(b => b.id == m.id));
             chips.Refresh(savedGroups, IsTouch);
-            sword.Show(input.overUi || IsTouch ? 0 : swordWanted, input.mouse);
+            sword.Show(input.overUi || IsTouch ? 0 : swordWanted, input.mouse, input.overUi || IsTouch ? null : materialWanted);
         }
 
         static bool UnitIsAlive(UiState s, int id)
@@ -309,10 +310,12 @@ namespace Hollowtide.UI
     public class SwordCursor
     {
         const int Px = 32;
-        readonly Image image;
+        readonly Image image, itemImage;
         readonly Sprite one, crossed;
         readonly Canvas canvas;
         int showing;
+        string showingItem;
+        const float ItemPx = 40f;
 
         public SwordCursor(Canvas canvas)
         {
@@ -325,16 +328,41 @@ namespace Hollowtide.UI
             rt.anchorMin = rt.anchorMax = Vector2.zero;
             rt.sizeDelta = new Vector2(Px, Px);
             image.gameObject.SetActive(false);
+            // 25 Nov (cosmetic-world, Yassine: "when hovering resources, the cursor changes to see the material we can collect"): the
+            // item's own picture, the same one the piles and cards use, in place of the arrow.
+            itemImage = UiKit.Image("ItemCursor", canvas.transform, Color.white);
+            itemImage.raycastTarget = false;
+            itemImage.preserveAspect = true;
+            var ir = itemImage.rectTransform;
+            ir.anchorMin = ir.anchorMax = Vector2.zero;
+            ir.pivot = new Vector2(0.15f, 0.85f);
+            ir.sizeDelta = new Vector2(ItemPx, ItemPx);
+            itemImage.gameObject.SetActive(false);
         }
 
-        public void Show(int kind, Vector2 mouse)
+        // item: the material under the pointer that the hero can collect (null none); a sword, when one is wanted, comes first.
+        public void Show(int kind, Vector2 mouse, string item = null)
         {
+            if (kind != 0) item = null;
+            if (item != showingItem)
+            {
+                showingItem = item;
+                itemImage.gameObject.SetActive(item != null);
+                if (item != null) UiIcons.Apply(itemImage, UiIcons.Group.Items, item, Color.white);
+                Cursor.visible = item == null && kind == 0;
+            }
+            if (item != null)
+            {
+                float k2 = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+                itemImage.rectTransform.anchoredPosition = mouse / k2;
+                itemImage.rectTransform.SetAsLastSibling();
+            }
             if (kind != showing)
             {
                 showing = kind;
                 image.gameObject.SetActive(kind != 0);
                 if (kind != 0) image.sprite = kind == 1 ? one : crossed;
-                Cursor.visible = kind == 0;
+                Cursor.visible = kind == 0 && item == null;
             }
             if (kind == 0) return;
             float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;

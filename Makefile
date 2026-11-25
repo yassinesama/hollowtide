@@ -165,9 +165,9 @@ main-web-serve:
 
 # The game as a Mac app: Main with the real sim at ring 0, into unity/build/mac/Hollowtide.app
 # Pictures of the real models for the UI bar (UI/Resources/Icons); run again when a model changes.
+# Refreshes Unity's copy of content/ first (a batch run never does it by itself), both under one lock.
 icons: quiet
-	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.World.Editor.IconRender.All -logFile $(ULOGS)/icons.log
-	grep "icons:" $(ULOGS)/icons.log
+	$(LOCKED) bash unity/tools/icons.sh $(UNITY) $(UPROJ) $(ULOGS)
 
 mac: quiet content-check
 	$(LOCKED) $(MAKE) --no-print-directory mac-steps

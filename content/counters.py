@@ -286,5 +286,31 @@ def main():
     print(f"wrote {path}")
 
 
+def ammo_window(seconds):
+    """Base tower, one exposed target at base HP, first shot ready at zero. No splash, moon, tech or travel time."""
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise SystemExit("The firing window must be a positive number of seconds.")
+    print(f"Base HP, ideal firing window [0, {seconds:g}s), every shot lands. Ammo is whole items per solo kill.")
+    print("enemy | tower + feed | damage/hit | hits | ammo | towers needed in window")
+    for name in ("runner", "husk", "rift_ox"):
+        enemy = ENEMIES[name]
+        for a in attackers():
+            if a["id"] not in ("arrow_tower+wood", "arrow_tower+stone_arrow", "ballista_mast+wood", "ballista_mast+stone_arrow"):
+                continue
+            raw = a["damage"] * multiplier(enemy, a["damageKind"], a["vs"])
+            hit = max(0, raw - enemy.get("armor", 0)) if a["damageKind"] == "physical" else raw
+            if hit == 0:
+                print(f"{name} | {a['id']} | blocked")
+                continue
+            hits = math.ceil(enemy["hp"] / hit)
+            per_tower = math.ceil(seconds * a["perSecond"])
+            print(f"{name} | {a['id']} | {hit:g} | {hits} | {math.ceil(hits / a['shotsPerItem'])} | {math.ceil(hits / per_tower)}")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--ammo-window"]:
+        if len(sys.argv) != 3:
+            raise SystemExit("Usage: python3 content/counters.py --ammo-window SECONDS")
+        ammo_window(float(sys.argv[2]))
+    else:
+        main()

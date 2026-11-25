@@ -22,3 +22,10 @@ Plank, stone, iron look for the belt and its pieces (junction, overflow, gate, f
 
 ## Then
 One build, 1 to 4, after the current one. If belts are late, 1 to 3 first and he is told.
+
+## C0. feed-the-towers-pages (Sonnet), may start now, before C: the calculator reads everything
+His words: "make sure that the calculator gets values from the source of truth and not what we give here. So that if we change a number, the calculator still nails it". content/economy.py and content/economy_time.py only (map uses them today for its tuning and does not edit them: same options, same output for the same rows; keep a before and after of his 18:23 base as the proof nothing moved, and explain any line that does).
+1. Go through both files once: list every game number typed in, or a default that hides a missing row. Each becomes a read of the file the game loads (buildings, enemies, items, nodes, seasons, limits, map with waves). A missing row or field is an error naming it, except a field whose absence means something to the rules: then mirror the rule's own reading and cite it.
+2. Formulas of the rules (damage, armour, burn, regrowth): say which sim file each mirrors. A drift test in sim-tests: a short sim case against the calculator's figure for the same case (damage with armour and the floor, regrowth of a rock, a mine's stone a minute, belt speed with season). Run through make or with-lock, his game closed.
+3. A content check: change one row in a copy (mine secondsPerItem) and the stone tables move with no edit to the calculator; and a check that finds game numbers typed in the calculator if one can be written without false alarms.
+4. --set stays the only way to try a number. The two plans of C go in their own data file: what is built and upgraded on which night, wall length, no game number.

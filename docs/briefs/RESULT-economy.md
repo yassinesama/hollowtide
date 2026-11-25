@@ -511,7 +511,11 @@ In one line: the wood is there (pay stays under 0.5 until night 9), but the belt
 
 In one line: faster waves (tempo 0.5) already break night 5, and a 40 s burnt belt doubles how short night 6 runs.
 
-### C. Night 8: what one more thing adds, at today's prices
+### C. What one more thing adds, at today's prices, on nights 6 and 8
+
+Rebuild: the clock command above with `--night 6` or `--night 8`. Without `--night` the script picks the first night that runs dry (night 6 on his base); an earlier version of this section printed that night 6 table under a night 8 heading. Each line adds one thing to his base of that night and gives the three answers again (lower is better). A tier line takes one tower of that kind to that tier.
+
+#### C6. Night 6 (today: pay 0.29, kill 0.80, deliver 1.76)
 
 | Choice | cost, wood | cost, other | pay | kill | deliver | what changes |
 |---|---|---|---|---|---|---|
@@ -526,7 +530,32 @@ In one line: faster waves (tempo 0.5) already break night 5, and a 40 s burnt be
 | one more lumber camp on the tower belt | 45 | - | 0.24 | 0.80 | 1.30 (over) | +1.00 wood a second on the belt (the night's average a camp) |
 | one more mine | 45 | - | 0.29 | 0.80 | 1.76 (over) | stone only: changes pay when a tower shoots a stone feed |
 
-In one line: on his base the best buy for supply is one more camp on the tower belt (deliver 5.25 to 3.75 for 45 wood); a Braced arrow tower makes deliver worse (7.65), because firing 1.4 times as fast empties the same stock sooner. A second stock (what he asked: "it has a cache") is not in any tier row today: the tier rows change damage, rate, range and life, never storeMax.
+In one line: on night 6 one more camp on the tower belt is the best buy for supply (deliver 1.76 to 1.30 for 45 wood); nothing on the list alone takes the night under 1.0.
+
+#### C8. Night 8 (today: pay 0.45, kill 1.32, deliver 5.25)
+
+| Choice | cost, wood | cost, other | pay | kill | deliver | what changes |
+|---|---|---|---|---|---|---|
+| one more arrow tower | 40 | - | 0.45 | 1.29 (over) | 5.33 (over) |  |
+| one arrow tower to Braced | 40 | - | 0.43 | 1.30 (over) | 7.65 (over) | damage x1.25, rate x1.4; stock the same |
+| one more volley tower | 61 | - | 0.45 | 1.31 (over) | 5.38 (over) |  |
+| one volley tower to Stone | 40 | 24 stone | 0.45 | 1.31 (over) | 5.25 (over) | damage x1.4, rate x1.1, range x1.1; stock the same |
+| one volley tower to Iron | 0 | 60 coal, 60 iron ore, 60 stone | 0.45 | 1.31 (over) | 5.17 (over) | damage x1.6, rate x1.25, range x1.2; stock the same |
+| one more ballista mast | 71 | - | 0.45 | 1.22 (over) | 4.25 (over) |  |
+| one ballista mast to Stone | 50 | 32 stone | 0.39 | 1.26 (over) | 4.68 (over) | damage x1.4, rate x1.1, range x1.1; stock the same |
+| one ballista mast to Iron | 80 | 80 coal, 80 iron ore | 0.27 | 1.22 (over) | 5.49 (over) | damage x1.6, rate x1.25, range x1.2; stock the same |
+| one more lumber camp on the tower belt | 45 | - | 0.38 | 1.32 (over) | 3.75 (over) | +0.67 wood a second on the belt (the night's average a camp; winter trees) |
+| one more mine | 45 | - | 0.45 | 1.32 (over) | 5.25 (over) | stone only: changes pay when a tower shoots a stone feed |
+
+In one line: on night 8 one more camp on the tower belt is still the best buy for supply (deliver 5.25 to 3.75 for 45 wood), one more ballista mast next (4.25, and the best for kill, 1.22); a Braced arrow tower makes deliver worse (7.65), because firing 1.4 times as fast empties the same stock sooner. A second stock (what he asked: "it has a cache") is not in any tier row today: the tier rows change damage, rate, range and life, never storeMax.
+
+#### Why one Stone ballista drops pay from 0.29 to 0.17 on night 6
+
+- Pay counts the ideal: every monster killed by the tower kind that spends the least wood on it, as if that one kind did all those kills. One Stone mast is a new kind, so it takes every kill it does cheaper.
+- The big saving is whole bolts on runners. A runner has 60 life. A plain bolt does 70, times 0.7 (the mast is poor on swarms) = 49, so 2 bolts (2 wood) a runner. A Stone bolt does 70 x 1.4 x 0.7 = 68.6, so 1 bolt (1 wood). Night 6 has 139 runners: 278 wood becomes 139.
+- The rest is small: the husks, the ox and the exploders get cheaper by 13 wood together. Need goes from 377 to 225 wood against 1,320 made: 0.29 to 0.17. The Iron mast gives the same 0.17 because runners were already at 1 bolt.
+- On night 8 the same step gives only 0.45 to 0.39 (need 510 to 450 wood against 1,140 made): 128 of its 150 runners have 72 life there (the night's life scale), above the Stone bolt's 68.6, so they stay at 2 bolts; only 22 runners at 60 life drop to 1. The Iron bolt (70 x 1.6 x 0.7 = 78.4) clears 72 too, which is why Iron gives 0.27 on night 8.
+- So read pay's move as a direction: in the game one Stone mast cannot kill every runner of the night; the 0.17 is the most it could save, not what it will save.
 
 ### Where this model is weak
 

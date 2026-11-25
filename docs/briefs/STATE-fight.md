@@ -1,3 +1,9 @@
+# feed-the-towers-fight: state, 25 Nov, giants and rock (brief docs/briefs/BRIEF-giant-and-rock.md)
+
+- Giant (card giant-back): rules 118 in 650c94ff (World.FinishBlow.cs, GiantBackTests, 20 of 21 first blows on the back, 0 before). Asked map to put "finishesBlow": true on the shield_husk row of content/enemies.json (map has it open); until then, and until a sim sync and build, the game plays as before. Then: card to review, check play.
+- Read as: the blow is the wind-up plus the recovery (attackCooldown); then it turns to a unit nearer than what it strikes. Once it fights the hero it still follows him with its face, as before.
+- Rock (card towers-rock): NOT started in sim. The lead: no sim file until core says 1a, 1b and section 5 are in. Then: the shotFlights block of tmp/shot-flights.patch into content/limits.json (agree with map), the heights are already rows there, but at 4, 1.2 and 1, where the patch has 1.6 three times (ask before changing them: never retune). Look at: a tower without a listed projectile goes by InSight (tier only, a mountain at the same level does not hide; World.Sight.cs), FlightClear refuses every rock on level ground however low ("an outcrop"), the brief wants an arc over a low rock; a shot passing over the plateau of a tower on high ground (own > 0 sees all). Picks, held fire reasons and focus share InTowerReach. Shown range: check what the drawing reads. Report nights 1 and 2 of the abbey before and after, heavy run with his game closed.
+
 # feed-the-towers-fight: state, 23 Nov late
 
 The fighting scripts of the bot (tools/headless: PlanBot.Needs.Fight, Facts.Fight, Hero, Spots, Cover, Nights, BotTests.Fight). Brief: docs/briefs/BRIEF-fight.md. Method: docs/bot-method.md. The bots session's side: docs/briefs/STATE-bots.md.

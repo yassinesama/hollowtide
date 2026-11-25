@@ -16,7 +16,7 @@ namespace Hollowtide.Sim.Tests.Game
         readonly ITestOutputHelper output;
         public ThrownRunnerTests(ITestOutputHelper o) { output = o; }
 
-        const string Row = "{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 300, \"speed\": 1, \"size\": 1.8, \"range\": 22, \"damage\": 40, \"attacksPerSecond\": 0.3, \"windupSeconds\": 0.5, \"targets\": \"tower_or_refiner\", \"projectile\": \"skullRock\", \"siegeWalls\": true, \"throws\": {\"enemy\": \"runner\", \"loadReachTiles\": 3, \"landDamage\": 30, \"landRadiusTiles\": 2.5, \"lifeLoss\": 0.5, \"scatterTiles\": 1, \"flightSeconds\": 1.5}}";
+        const string Row = "{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 300, \"speed\": 1, \"size\": 1.8, \"range\": 22, \"damage\": 40, \"attacksPerSecond\": 0.3, \"windupSeconds\": 0.5, \"targets\": \"tower_or_refiner\", \"projectile\": \"skullRock\", \"projectileSpeed\": 18, \"siegeWalls\": true, \"siegeHoldSeconds\": 25, \"siegeStepTiles\": 6, \"siegeCloseShare\": 0.5, \"throws\": {\"escortWaitSeconds\": 20, \"enemy\": \"runner\", \"loadReachTiles\": 3, \"landDamage\": 30, \"landRadiusTiles\": 2.5, \"lifeLoss\": 0.5, \"scatterTiles\": 1, \"flightSeconds\": 1.5}}";
 
         sealed class Run { public int Loaded, Thrown, Skulls, Landed, LandedInside, DiedOnLanding, StruckInside; public float Dealt; }
 

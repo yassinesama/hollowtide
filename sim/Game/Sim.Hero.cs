@@ -85,7 +85,7 @@ namespace Hollowtide.Game
         internal Vec2 heroPos;
         internal float heroFacing;
 
-        const float ReachMargin = 1.2f;
+        float ReachMargin => Content.Hero.WorkReach;   // hero.json "workReachTiles"
 
         void SpawnHero(Vec2 at)
         {
@@ -258,7 +258,7 @@ namespace Hollowtide.Game
         {
             var h = Content.Hero;
             ref readonly Wall w = ref World.Walls.Get(wsl);
-            if (World.DistPointSegment(heroPos, w.From, w.To) > 2.6f) { Order(taskPos); return false; } // he stops at the edge of the wall's 2 m cell
+            if (World.DistPointSegment(heroPos, w.From, w.To) > h.WallReach) { Order(taskPos); return false; } // he stops at the edge of the wall's 2 m cell (hero.json "wallReachTiles")
             StopWalking();
             int rs = SlotHolding(Content.Tables.Walls[w.Kind].RepairItem);
             if (rs < 0 || WallsShutNow) { task = HeroTask.None; return true; }   // rules 116: night fell while he mended: he stops, the rest stays on his back
@@ -384,7 +384,7 @@ namespace Hollowtide.Game
             for (int i = 0; i < ruins.Count; i++)
             {
                 var r = ruins[i];
-                if (r.Looted || Vec2.DistSq(r.Pos, heroPos) > 2.5f * 2.5f) continue;
+                if (r.Looted || Vec2.DistSq(r.Pos, heroPos) > Content.Hero.LootReach * Content.Hero.LootReach) continue;
                 r.Looted = true;
                 foreach (var kv in r.Reward)
                 {

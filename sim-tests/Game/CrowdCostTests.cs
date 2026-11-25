@@ -141,7 +141,7 @@ namespace Hollowtide.Sim.Tests.Game
                 float a = i * 0.618f, d = (i % 40) * 0.9f;
                 var p = core + new Vec2(DetMath.Cos(a), DetMath.Sin(a)) * d;
                 if (!w.Grid.InMap(p)) continue;
-                int whole = w.FindSmashEverywhere(p, World.RoamSight, k), near = w.FindSmashNear(p, World.RoamSight, k);
+                int whole = w.FindSmashEverywhere(p, w.Tables.RoamSight, k), near = w.FindSmashNear(p, w.Tables.RoamSight, k);
                 Assert.Equal(whole, near);
                 checkedSpots++; if (whole != 0) found++;
             }

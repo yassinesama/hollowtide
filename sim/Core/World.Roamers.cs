@@ -9,7 +9,7 @@ namespace Hollowtide.Core
         // ----- day roamers -----
 
         /// <summary>How near a day roamer notices a unit (a special one too), a building or a belt and goes for it.</summary>
-        public const float RoamSight = 8f;
+        float RoamSight => Tables.RoamSight;   // limits "roamSightTiles"
 
         /// <summary>Is this point on dead soil (daylight spares an enemy there).</summary>
         /// <summary>
@@ -48,7 +48,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>How far a sheltering leftover strays from where dawn found it.</summary>
-        const float ShelterLeash = 6f;
+        float ShelterLeash => Tables.ShelterLeash;   // limits "shelterLeashTiles"
 
         /// <summary>16 Nov, rules 17: tonight's form for every enemy at night (Forms.Night, FullMoon or BloodMoon), set by the game at the night's start.</summary>
         [SaveAdded(7)] public byte MoonTonight = Forms.Night;
@@ -123,18 +123,18 @@ namespace Hollowtide.Core
                 else at = pos;
                 if (Vec2.DistSq(at, pos) > 1e-4f) { MoveEnemy(s, k, pos, (at - pos).Normalized, step, events); return; }
             }
-            // Nothing near: stroll. A new point every 8 s or on arrival; one it cannot reach is given up when the time runs out.
+            // Nothing near: stroll. A new point every RoamWanderSeconds or on arrival; one it cannot reach is given up when the time runs out.
             e.wanderIn[s] -= SimTime.Dt;
             var to = new Vec2(e.wanderX[s], e.wanderY[s]);
             if (e.wanderIn[s] <= 0 || Vec2.Dist(pos, to) < 1f)
             {
                 float a = Rng.Range(0f, 6.2831853f), r = leash * (float)Math.Sqrt(Rng.Range(0f, 1f));
                 to = new Vec2(home.x + DetMath.Cos(a) * r, home.y + DetMath.Sin(a) * r);
-                e.wanderX[s] = to.x; e.wanderY[s] = to.y; e.wanderIn[s] = 8f;
+                e.wanderX[s] = to.x; e.wanderY[s] = to.y; e.wanderIn[s] = Tables.RoamWanderSeconds;
             }
             e.state[s] = (byte)EnemyState.Walking;
             e.targetId[s] = 0;
-            if (Vec2.Dist(pos, to) > 0.5f) MoveEnemy(s, k, pos, (to - pos).Normalized, step * 0.6f, events); // a stroll, not a march
+            if (Vec2.Dist(pos, to) > 0.5f) MoveEnemy(s, k, pos, (to - pos).Normalized, step * Tables.RoamStrollShare, events); // a stroll, not a march
         }
     }
 }

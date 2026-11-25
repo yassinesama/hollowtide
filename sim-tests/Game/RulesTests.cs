@@ -225,7 +225,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_fire_walker_stops_a_belt_for_a_while_and_no_item_is_lost()
         {
             var t = TinyGame.MakeTables();
-            t.Enemies[TinyGame.Walker].IgnitesOnTouch = true;
+            t.Enemies[TinyGame.Walker].IgnitesOnTouch = true; t.Enemies[TinyGame.Walker].BurnPerSecondOnBuildings = 10; t.Enemies[TinyGame.Walker].TouchBurnSeconds = 5;
             var w = new World(t, new WorldOptions { Width = 64, Height = 64 });
             w.Fog.RevealAll();
             w.SetGoal(w.AddBuilding(TinyGame.Goal, new Vec2(32, 32), 0, -1));

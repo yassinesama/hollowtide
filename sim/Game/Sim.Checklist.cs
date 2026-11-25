@@ -58,7 +58,7 @@ namespace Hollowtide.Game
                             else { ballistaCovers |= covers; ballistaFar |= !covers; ballistaWood |= holds; }
                         }
                     }
-                    Row(n++, "camps", camps >= 4 && mills >= 1, "");
+                    Row(n++, "camps", camps >= Content.FirstDayCamps && mills >= Content.FirstDayMills, "");   // limits.json, the words say the same number
                     bool far = (volleyFar && !volleyCovers) || (ballistaFar && !ballistaCovers);
                     Row(n++, "towers", volleyCovers && ballistaCovers, far ? "too_far_from_road" : "");
                     Row(n++, "link", volleyWood && ballistaWood, "");

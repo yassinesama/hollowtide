@@ -44,7 +44,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             float FirstHit(string kind)
             {
-                var sim = Sim(c => { var f = (JObject)c.Buildings["arrow_tower"]["feeds"]["wood"]; f["damage"] = 100; f["fullUpToHp"] = 60; });
+                var sim = Sim(c => { var f = (JObject)c.Buildings["arrow_tower"]["feeds"]["wood"]; f["damage"] = 100; f["fullUpToHp"] = 60; f["fullUpToFloor"] = 4; });
                 Tower(sim);
                 int e = Enemy(sim, kind, new Vec2(10, 8));
                 return G.Run(sim, 20 * 4).First(x => x.Type == CoreEvents.Hit && x.Id == e).Amount;

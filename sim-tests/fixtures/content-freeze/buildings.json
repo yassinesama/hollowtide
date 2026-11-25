@@ -1,54 +1,54 @@
 {
-  "arrow_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
+  "arrow_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
     "displayName": "Arrow tower", "what": "Cheap and quick, and hungry: eats wood, 1 = 3 arrows. Stone arrows hit harder, 1 = 3. Arrow bundles, 1 = 10. Iron arrows, 1 = 3, hit hardest, husks most.", 
     "kind": "tower", "vs": {"swarm": 0.75, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 0.25, "shielded": 0.25}, "counter": "The marksman: the longest reach, quick and precise; twice as hard on archers, exploders and flyers, weak on crowds.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Braced", "price": {"plank": 20}, "rateScale": 1.4, "damageScale": 1.25, "hp": 250, "model": "arrow_tower_plank"}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "arrow", "wood"],
     "feeds": {
-      "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 5,  "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 100},
-      "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 18, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 100},
-      "arrow_bundle": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 18, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 10, "storeMax": 100},
-      "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
-      "iron_arrow": {"projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 22, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 100}
+      "wood":       {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 5,  "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 100},
+      "stone_arrow": {"projectileSpeed": 24, "projectile": "stoneArrow", "damageKind": "physical", "damage": 18, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 3, "storeMax": 100},
+      "arrow_bundle": {"projectileSpeed": 24, "projectile": "stoneArrow", "damageKind": "physical", "damage": 18, "shotsPerSecond": 1.5, "effect": null, "shotsPerItem": 10, "storeMax": 100},
+      "arrow":      {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
+      "iron_arrow": {"projectileSpeed": 24, "projectile": "ironArrow", "vs": {"swarm": 1, "sapper": 2, "flyer": 2, "archer": 2, "armoured": 1.5, "shielded": 0.5}, "damageKind": "pierce", "damage": 22, "shotsPerSecond": 1.5, "effect": "pierce", "shotsPerItem": 3, "storeMax": 100}
     }
   },
-  "tesla_tower": { "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
+  "tesla_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
     "kind": "tower", "vs": {"flyer": 1.5, "swarm": 1.5, "sapper": 1.5, "shielded": 1.5, "armoured": 0.5, "giant": 0.5}, "counter": "Lightning for flyers and tight groups; poor on armour and lone giants.", "family": "lightning", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 3, "iron": 5, "copper": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 70, "plank": 40}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "copper": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "piercesDome": true, "feedPriority": ["silver", "copper"],
     "feeds": {
-      "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
-      "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
+      "copper": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
+      "silver": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
-  "catapult": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",
+  "catapult": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",
     "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, 1 = 2 rocks.", 
     "kind": "tower", "vs": {"siege": 2, "archer": 2, "armoured": 2, "swarm": 1, "sapper": 1}, "counter": "Rocks that outrange everything: skeleton catapults, rams, piles. Cannot hit flyers.", "family": "siege", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 60, "block": 12}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 130, "plank": 60}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 100, "block": 60}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false,
     "feeds": {
-      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "cracksDome": true, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20}
+      "stone":    {"fullUpToFloor": 4, "projectile": "rock", "projectileSpeed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "cracksDome": true, "effect": null,     "splashRadius": 1.8, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20}
     }
   },
 
-  "ballista_mast": { "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes; goes for shield giants first"}],"group": "towers",
+  "ballista_mast": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Impales flyers in a line"}, {"icon": "Enemies/runner", "line": "One target on the ground"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes; goes for shield giants first"}],"group": "towers",
     "displayName": "Ballista mast", "what": "Hits air and ground, slowly. On the ground a bolt hits one monster, through a shield dome: the only tower that pierces one. At flyers it impales up to 5 in its line (iron arrow 7). 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest.", 
     "kind": "tower", "vs": {"swarm": 0.7, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 30, "plank": 6}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 80, "plank": 50}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "plank": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 10, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
-      "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 90, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
-      "stone_arrow": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 140, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
-      "arrow_bundle": {"projectile": "stoneBolt", "damageKind": "physical", "damage": 140, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 20, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
-      "iron_arrow": {"projectile": "ironBolt", "vs": {"swarm": 0.6, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 165, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7}
+      "wood":  {"projectileSpeed": 18, "pierceReachTiles": 4, "pierceWidthTiles": 0.75, "projectile": "bolt",     "damageKind": "physical", "damage": 90, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
+      "stone_arrow": {"projectileSpeed": 18, "pierceReachTiles": 4, "pierceWidthTiles": 0.75, "projectile": "stoneBolt", "damageKind": "physical", "damage": 140, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
+      "arrow_bundle": {"projectileSpeed": 18, "pierceReachTiles": 4, "pierceWidthTiles": 0.75, "projectile": "stoneBolt", "damageKind": "physical", "damage": 140, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 20, "storeMax": 50, "pierceCount": 5, "pierceAir": 5},
+      "iron_arrow": {"projectileSpeed": 18, "pierceReachTiles": 4, "pierceWidthTiles": 0.75, "projectile": "ironBolt", "vs": {"swarm": 0.6, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 3, "shielded": 2, "siege": 2, "giant": 1.5}, "damageKind": "pierce", "damage": 165, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50, "pierceCount": 7, "pierceAir": 7}
     }
   },
-  "volley_tower": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
+  "volley_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
     "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder, 1 = 2. Arrow bundles, 1 = 7. Iron arrows, 1 = 2, hit hardest. Weak against one big enemy, blind to flyers.",
     "kind": "tower", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 30, "plank": 6}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 60, "plank": 40}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 60, "block": 30}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 11, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
-      "wood":  {"projectile": "volley", "damageKind": "physical", "damage": 6, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40},
-      "stone_arrow": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 14, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40},
-      "arrow_bundle": {"projectile": "stoneVolley", "damageKind": "physical", "damage": 14, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 7, "storeMax": 40},
-      "iron_arrow": {"projectile": "stoneVolley", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.75, "shielded": 0.5, "giant": 0.5}, "damageKind": "pierce", "damage": 18, "shotsPerSecond": 0.4, "effect": "pierce", "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40}
+      "wood":  {"projectileSpeed": 18, "projectile": "volley", "damageKind": "physical", "damage": 6, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40},
+      "stone_arrow": {"projectileSpeed": 18, "projectile": "stoneVolley", "damageKind": "physical", "damage": 14, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40},
+      "arrow_bundle": {"projectileSpeed": 18, "projectile": "stoneVolley", "damageKind": "physical", "damage": 14, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 7, "storeMax": 40},
+      "iron_arrow": {"projectileSpeed": 18, "projectile": "stoneVolley", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.75, "shielded": 0.5, "giant": 0.5}, "damageKind": "pierce", "damage": 18, "shotsPerSecond": 0.4, "effect": "pierce", "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40}
     }
   },
   "stake_trap": { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "key": "P", "shape": "trap",
@@ -56,46 +56,46 @@
     "kind": "trap", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 1.5, "giant": 0.5}, "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"plank": 8}, "maxTiles": 0,
     "charges": 8, "bigCharges": 1, "bigRadius": 0.8, "damage": 20, "damageKind": "pierce", "stopSeconds": 0.6, "burnSeconds": 4, "pushDamage": 30
   },
-  "lumber_camp": {"group": "gather", "key": "L",
+  "lumber_camp": {"repairShare": 0.5, "outputCap": 1, "fewNodes": 3, "group": "gather", "key": "L",
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
     "kind": "extractor", "nodeKinds": ["woods"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 1.0, "workRadius": 8
   },
-  "mine": {"group": "gather", "key": "I",
+  "mine": {"repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper or silver and puts it on a belt.",
     "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
-  "sawmill": {"group": "refine",
+  "sawmill": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks grow your fire. Belts go in on any side but the out side (the blue arrow).",
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
     ]
   },
-  "mason": {"group": "refine",
+  "mason": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things. Belts go in on any side but the out side (the blue arrow).",
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"stone": 2}, "out": {"block": 1}, "seconds": 2.0}
     ]
   },
-  "forge": {"group": "refine", "key": "N",
+  "forge": {"repairShare": 0.5, "outputCap": 10, "group": "refine", "key": "N",
     "displayName": "Iron forge", "what": "Iron ore and coal in, iron out. Belts go in on any side but the out side (the blue arrow).", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 12, "wood": 35}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"iron_ore": 1, "coal": 1}, "out": {"iron": 1}, "seconds": 2.0}
     ]
   },
-  "stick_maker": {"group": "refine",
+  "stick_maker": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Stick maker", "what": "One plank in, two sticks out. Sticks and stone points make arrow bundles. Belts go in on any side but the out side (the blue arrow).",
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 50, "block": 3}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"plank": 1}, "out": {"stick": 2}, "seconds": 4.0}
     ]
   },
-  "point_maker": {"group": "refine",
+  "point_maker": {"repairShare": 0.5, "outputCap": 10, "group": "refine",
     "displayName": "Point maker", "what": "One stone in, three stone points out. Points and sticks make arrow bundles. Belts go in on any side but the out side (the blue arrow).",
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 50, "block": 3}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
@@ -103,7 +103,7 @@
     ]
   },
 
-  "combiner": {"group": "refine", "key": "O",
+  "combiner": {"repairShare": 0.5, "group": "refine", "key": "O",
     "displayName": "Combiner", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 2 wood and a stone make 3 stone arrows, 2 wood and an iron 3 iron arrows, a stick and a stone point 3 arrow bundles.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "block": 4}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10, "outputCap": 20,
     "recipes": [
@@ -113,16 +113,16 @@
     ]
   },
 
-  "storehouse": {"group": "store", "key": "T",
+  "storehouse": {"repairShare": 0.5, "group": "store", "key": "T",
     "displayName": "Storehouse", "what": "Everything that arrives is yours to build with.", 
     "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 80, "plank": 20}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 10}}], "hp": 1200, "tiles": 4
   },
-  "unloader": {"group": "store", "key": "K",
+  "unloader": {"repairShare": 0.5, "outputCap": 1, "group": "store", "key": "K",
     "displayName": "Unloader", "what": "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.",
     "kind": "unloader", "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 20, "plank": 5}, "hp": 200, "tiles": 2,
     "itemsPerSecond": 1
   },
-  "barracks": {"group": "towers", "key": "U",
+  "barracks": {"repairShare": 0.5, "outputCap": 10, "queueMax": 5, "group": "towers", "key": "U",
     "displayName": "Barracks", "what": "Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.", 
     "kind": "barracks", "revealRadius": 8, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"wood": 70, "block": 18, "iron": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 25}}], "hp": 300, "tiles": 3, "hopperMax": 20, "maxPerMap": 1,
     "recipes": [
@@ -132,7 +132,7 @@
     ]
   },
 
-  "hearthfire": {"group": "hidden",
+  "hearthfire": {"repairShare": 0.5, "healRadius": 10, "heroHealPerSecond": 3, "unitHealPerSecond": 2, "group": "hidden",
     "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood and planks to grow it.",
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 6,
     "reinforceLevel": 2, "ironUpgradeLevel": 3, "doorTiles": [0, 2, 4],
@@ -142,7 +142,7 @@
       {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 4.13, "sightTiles": 32}
     ]
   },
-  "outpost": {"group": "store", "key": "Z",
+  "outpost": {"repairShare": 0.5, "group": "store", "key": "Z",
     "displayName": "Outpost", "what": "A small camp out in the dark. Lights a circle and shows what a nearby rift sends tonight.", 
     "kind": "outpost", "level": 3, "ring": 2, "buildSeconds": 6, "cost": {"wood": 60, "block": 12, "iron": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 25}}], "hp": 250, "tiles": 2,
     "revealRadius": 14, "seesRiftWithin": 14
@@ -151,19 +151,19 @@
   "belt":     {"group": "belts", "key": "B", "shape": "belt", "displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.25}, "speed": 2.5, "spacing": 0.75, "hp": 40},
   "belt_bridge": {"group": "hidden", "displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 1}, "speed": 2.5, "spacing": 0.75, "hp": 60},
   "belt_water": {"group": "belts", "shape": "belt", "displayName": "Water belt", "what": "A belt on piles shod with iron. Lays only over river or lake water. 2 wood, half a block and an iron a tile.", "level": 3, "ring": 1, "buildSeconds": 1, "costPerTile": {"wood": 2, "block": 0.5, "iron": 1}, "speed": 2.5, "spacing": 0.75, "hp": 100, "placement": "water"},
-  "belt_junction": {"group": "belts", "key": "F", "shape": "junction", "displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2}, "hp": 60, "tiles": 1},
-  "belt_overflow": {"group": "belts", "shape": "junction", "displayName": "Overflow junction", "what": "The yellow arrow shows the lane it feeds first. When that lane is full, the rest goes out the other sides (blue). Turn it with R when placing, or Edit then R.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
-  "belt_gate": {"group": "belts", "shape": "junction", "displayName": "Belt gate", "what": "Belts in on any side, out the front only. Open, everything passes; closed, nothing goes in.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltGate": true, "front": "south"},
-  "belt_filter": {"group": "belts", "shape": "junction", "displayName": "Filter", "what": "Pick one thing: it turns out at the yellow arrow, everything else goes straight on.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltFilter": true, "front": "south"},
-  "watcher": {"group": "belts", "displayName": "Watcher", "what": "Faces a belt and warns you when it runs empty.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "watcher": true, "emptySeconds": 3, "front": "south"},
+  "belt_junction": {"repairShare": 0.5, "group": "belts", "key": "F", "shape": "junction", "displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2}, "hp": 60, "tiles": 1},
+  "belt_overflow": {"repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Overflow junction", "what": "The yellow arrow shows the lane it feeds first. When that lane is full, the rest goes out the other sides (blue). Turn it with R when placing, or Edit then R.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
+  "belt_gate": {"repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Belt gate", "what": "Belts in on any side, out the front only. Open, everything passes; closed, nothing goes in.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 2, "plank": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltGate": true, "front": "south"},
+  "belt_filter": {"repairShare": 0.5, "group": "belts", "shape": "junction", "displayName": "Filter", "what": "Pick one thing: it turns out at the yellow arrow, everything else goes straight on.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "kind": "merge", "beltFilter": true, "front": "south"},
+  "watcher": {"repairShare": 0.5, "group": "belts", "displayName": "Watcher", "what": "Faces a belt and warns you when it runs empty.", "level": 2, "ring": 0, "buildSeconds": 1, "cost": {"wood": 3, "block": 1}, "hp": 60, "tiles": 1, "watcher": true, "emptySeconds": 3, "front": "south"},
   "walls": {
-    "palisade":       { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "displayName": "Wooden wall", "what": "Cheap. Burns fast. Monsters must break it or walk round. Mend it with wood. A broken one leaves a ruin, cheaper to rebuild.", "level": 1, "ring": 0, "buildSeconds": 1, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 2.2, "costPerTile": {"wood": 10}, "ruinCostPerTile": {"wood": 5}, "upgradeTo": "plank"},
-    "plank":          { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "displayName": "Plank wall", "what": "Sturdier than wood, and arrows hurt it less. Still wood: fire burns it down in seconds. Mend it with planks. A broken one leaves a ruin, cheaper to rebuild.", "level": 1, "ring": 0, "buildSeconds": 1, "hp": 900, "burns": true, "burnRate": 0.5, "repairItem": "plank", "repairPerItem": 450, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 1.6, "costPerTile": {"wood": 10, "plank": 6}, "upgradeCostPerTile": {"plank": 6}, "ruinCostPerTile": {"wood": 5, "plank": 3}, "upgradeTo": "stone"},
-    "stone":          { "material": "stone", "passives": [{"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/bone_archer", "line": "Arrows barely scratch it"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "walls", "displayName": "Stone wall", "what": "Strong. Never burns and arrows barely scratch it. Mend it with blocks. A broken one leaves a ruin, cheaper to rebuild.", "level": 2, "ring": 0, "buildSeconds": 1, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 1200, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 0.25, "costPerTile": {"wood": 10, "plank": 6, "block": 4}, "upgradeCostPerTile": {"block": 4}, "ruinCostPerTile": {"wood": 5, "plank": 3, "block": 2}, "upgradeTo": "reinforced"},
-    "reinforced":     { "material": "iron", "passives": [{"icon": "Enemies/runner", "line": "Too tall to climb: runners pile up and are stopped"}, {"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/rift_ox", "line": "Bosses hurt it half as much"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "walls", "displayName": "Ironbound wall", "what": "Stone bound with iron, the strongest wall. Never burns, nothing climbs over it, arrows barely scratch it, and bosses hurt it less. Mend it with iron. A broken one leaves a ruin, cheaper to rebuild.", "level": 3, "ring": 0, "buildSeconds": 1, "hp": 2000, "burns": false, "repairItem": "iron", "repairPerItem": 2000, "maxAttackersPerEdge": 4, "blocksClimbers": true, "arrowTakes": 0.1, "bossTakes": 0.5, "costPerTile": {"wood": 10, "plank": 6, "block": 6, "iron": 3}, "upgradeCostPerTile": {"block": 2, "iron": 3}, "ruinCostPerTile": {"wood": 5, "plank": 3, "block": 3, "iron": 2}},
-    "gate":           { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "hidden", "key": "G", "displayName": "Gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as a wooden wall. Burns. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 2.2, "cost": {"wood": 15, "plank": 4}, "ruinCost": {"wood": 27}, "upgradeTo": "gate_plank"},
-    "gate_plank":     { "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "hidden", "displayName": "Plank gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as a plank wall. Fire burns it down in seconds. Mend it with planks.", "level": 1, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 900, "burns": true, "burnRate": 0.5, "repairItem": "plank", "repairPerItem": 450, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 1.6, "cost": {"wood": 21, "plank": 12}, "upgradeCost": {"plank": 30}, "ruinCost": {"wood": 27, "plank": 15}, "upgradeTo": "gate_stone"},
-    "gate_stone":     { "material": "stone", "passives": [{"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/bone_archer", "line": "Arrows barely scratch it"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "hidden", "displayName": "Stone gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as a stone wall. Never burns. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 0.25, "cost": {"wood": 21, "plank": 12, "block": 9}, "upgradeCost": {"block": 21}, "ruinCost": {"wood": 27, "plank": 15, "block": 12}, "upgradeTo": "gate_reinforced"},
-    "gate_reinforced":{ "material": "iron", "passives": [{"icon": "Enemies/runner", "line": "Too tall to climb: runners pile up and are stopped"}, {"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/rift_ox", "line": "Bosses hurt it half as much"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "hidden", "displayName": "Ironbound gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as an ironbound wall. Never burns, nothing climbs over it, and bosses hurt it less. Mend it with iron.", "level": 3, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 2000, "burns": false, "repairItem": "iron", "repairPerItem": 700, "maxAttackersPerEdge": 4, "blocksClimbers": true, "arrowTakes": 0.1, "bossTakes": 0.5, "cost": {"wood": 21, "plank": 12, "block": 12, "iron": 6}, "upgradeCost": {"block": 9, "iron": 15}, "ruinCost": {"wood": 27, "plank": 15, "block": 15, "iron": 9}}
+    "palisade":       {"pileMaxRows": 8,  "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "displayName": "Wooden wall", "what": "Cheap. Burns fast. Monsters must break it or walk round. Mend it with wood. A broken one leaves a ruin, cheaper to rebuild.", "level": 1, "ring": 0, "buildSeconds": 1, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 2.2, "costPerTile": {"wood": 10}, "ruinCostPerTile": {"wood": 5}, "upgradeTo": "plank"},
+    "plank":          {"pileMaxRows": 8,  "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "walls", "displayName": "Plank wall", "what": "Sturdier than wood, and arrows hurt it less. Still wood: fire burns it down in seconds. Mend it with planks. A broken one leaves a ruin, cheaper to rebuild.", "level": 1, "ring": 0, "buildSeconds": 1, "hp": 900, "burns": true, "burnRate": 0.5, "repairItem": "plank", "repairPerItem": 450, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 1.6, "costPerTile": {"wood": 10, "plank": 6}, "upgradeCostPerTile": {"plank": 6}, "ruinCostPerTile": {"wood": 5, "plank": 3}, "upgradeTo": "stone"},
+    "stone":          {"pileMaxRows": 8,  "material": "stone", "passives": [{"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/bone_archer", "line": "Arrows barely scratch it"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "walls", "displayName": "Stone wall", "what": "Strong. Never burns and arrows barely scratch it. Mend it with blocks. A broken one leaves a ruin, cheaper to rebuild.", "level": 2, "ring": 0, "buildSeconds": 1, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 1200, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 0.25, "costPerTile": {"wood": 10, "plank": 6, "block": 4}, "upgradeCostPerTile": {"block": 4}, "ruinCostPerTile": {"wood": 5, "plank": 3, "block": 2}, "upgradeTo": "reinforced"},
+    "reinforced":     {"pileMaxRows": 8, "climbRetrySeconds": 3,  "material": "iron", "passives": [{"icon": "Enemies/runner", "line": "Too tall to climb: runners pile up and are stopped"}, {"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/rift_ox", "line": "Bosses hurt it half as much"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "walls", "displayName": "Ironbound wall", "what": "Stone bound with iron, the strongest wall. Never burns, nothing climbs over it, arrows barely scratch it, and bosses hurt it less. Mend it with iron. A broken one leaves a ruin, cheaper to rebuild.", "level": 3, "ring": 0, "buildSeconds": 1, "hp": 2000, "burns": false, "repairItem": "iron", "repairPerItem": 2000, "maxAttackersPerEdge": 4, "blocksClimbers": true, "arrowTakes": 0.1, "bossTakes": 0.5, "costPerTile": {"wood": 10, "plank": 6, "block": 6, "iron": 3}, "upgradeCostPerTile": {"block": 2, "iron": 3}, "ruinCostPerTile": {"wood": 5, "plank": 3, "block": 3, "iron": 2}},
+    "gate":           {"pileMaxRows": 8,  "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "hidden", "key": "G", "displayName": "Gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as a wooden wall. Burns. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 2.2, "cost": {"wood": 15, "plank": 4}, "ruinCost": {"wood": 27}, "upgradeTo": "gate_plank"},
+    "gate_plank":     {"pileMaxRows": 8,  "material": "wood", "passives": [{"icon": "Enemies/bone_dragon", "line": "Burns: wood burns down in seconds"}],"group": "hidden", "displayName": "Plank gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as a plank wall. Fire burns it down in seconds. Mend it with planks.", "level": 1, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 900, "burns": true, "burnRate": 0.5, "repairItem": "plank", "repairPerItem": 450, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 1.6, "cost": {"wood": 21, "plank": 12}, "upgradeCost": {"plank": 30}, "ruinCost": {"wood": 27, "plank": 15}, "upgradeTo": "gate_stone"},
+    "gate_stone":     {"pileMaxRows": 8,  "material": "stone", "passives": [{"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/bone_archer", "line": "Arrows barely scratch it"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "hidden", "displayName": "Stone gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as a stone wall. Never burns. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4, "climbRows": 3, "arrowTakes": 0.25, "cost": {"wood": 21, "plank": 12, "block": 9}, "upgradeCost": {"block": 21}, "ruinCost": {"wood": 27, "plank": 15, "block": 12}, "upgradeTo": "gate_reinforced"},
+    "gate_reinforced":{"pileMaxRows": 8, "climbRetrySeconds": 3,  "material": "iron", "passives": [{"icon": "Enemies/runner", "line": "Too tall to climb: runners pile up and are stopped"}, {"icon": "Enemies/bone_dragon", "line": "Does not burn"}, {"icon": "Enemies/rift_ox", "line": "Bosses hurt it half as much"}, {"icon": "Enemies/ram_carrier", "line": "Rams hit it three times as hard"}],"group": "hidden", "displayName": "Ironbound gate", "what": "Made from a wall: click a wall piece, then Make gate on its card. Your people pass, monsters do not. As strong as an ironbound wall. Never burns, nothing climbs over it, and bosses hurt it less. Mend it with iron.", "level": 3, "ring": 0, "buildSeconds": 2, "width": 3, "beltsCross": true, "hp": 2000, "burns": false, "repairItem": "iron", "repairPerItem": 700, "maxAttackersPerEdge": 4, "blocksClimbers": true, "arrowTakes": 0.1, "bossTakes": 0.5, "cost": {"wood": 21, "plank": 12, "block": 12, "iron": 6}, "upgradeCost": {"block": 9, "iron": 15}, "ruinCost": {"wood": 27, "plank": 15, "block": 15, "iron": 9}}
   }
 }

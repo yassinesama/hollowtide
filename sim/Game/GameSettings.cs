@@ -21,7 +21,7 @@ namespace Hollowtide.Game
 
     public sealed class CalendarConfig
     {
-        public float DaySeconds = 120, DuskSeconds = 20, NightSeconds = 120;
+        public float DaySeconds, DuskSeconds, NightSeconds;   // seasons.json, every one written
         public int NightsPerSeason = 3;
         /// <summary>
         /// 23 Nov, rules 108 (seasons.json "daySecondsByNight", "daySecondsAfterList"): the day before night n lasts DaySecondsByNight[n - 1]
@@ -72,8 +72,8 @@ namespace Hollowtide.Game
     /// </summary>
     public sealed class AfterLastNight
     {
-        public float CountGrowth = 1.2f, StrengthGrowth = 1.1f, BossHpGrowth = 1.25f;
-        public int BossEvery = 2;
+        public float CountGrowth, StrengthGrowth, BossHpGrowth;   // the map's afterLastNight block, every one written
+        public int BossEvery;
         public readonly List<(int enemy, string rift)> BossPool = new List<(int, string)>();
     }
 
@@ -126,7 +126,7 @@ namespace Hollowtide.Game
     public sealed class HeroConfig
     {
         public float Speed = 6, Hp = 150, AuraRadius = 6, AuraSpeedBonus = 0.5f;
-        public int StackMax = 10;
+        public int StackMax = 10; [SaveAdded(29)] public float RecallSeconds, WorkReach, WallReach, LootReach;   // 25 Nov, hero.json: "recallSeconds", "workReachTiles", "wallReachTiles", "lootReachTiles"
         public float BowDamage = 10, BowRange = 9, BowShotsPerSecond = 1;
         public DamageKind BowDamageKind = DamageKind.Pierce;
         public float SwordDamage = 25, SwordRange = 1.8f, SwordHitsPerSecond = 1.2f;

@@ -1,7 +1,7 @@
 end hash 4358331782070312196
-events 2631, order hash 8952279575086173807
+events 2632, order hash 16204829292501992440
 buildings 9, enemies 44
-event AdviceFired 6
+event AdviceFired 7
 event AttackWindup 103
 event BuildDone 15
 event BuildStarted 15

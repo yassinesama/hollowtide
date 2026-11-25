@@ -35,7 +35,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>The necromancer as he asks for it: stands back at 14 m, a 3 s build up, a meteor every 7 s (4 s between, then the build up). No raising or calling here.</summary>
         static void Meteor(JObject n)
         {
-            n["range"] = 14; n["projectile"] = "skullRock"; n["siegeWalls"] = true; n["siegeHoldSeconds"] = 600;
+            n["range"] = 14; n["projectile"] = "skullRock"; n["projectileSpeed"] = 18; n["siegeWalls"] = true; n["siegeStepTiles"] = 6; n["siegeCloseShare"] = 0.5; n["siegeHoldSeconds"] = 600;
             n["windupSeconds"] = 3; n["attacksPerSecond"] = 0.25; n["damage"] = 60;
         }
 

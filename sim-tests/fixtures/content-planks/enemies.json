@@ -11,7 +11,7 @@
     "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "extractor",
     "resist": {}, "immune": ["rock", "frost"], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
   },
-  "fire_elemental": {
+  "fire_elemental": {"touchBurnSeconds": 5, 
     "displayName": "Fire elemental", "plural": "fire elementals",
     "behaviour": "walker", "ring": 1, "hp": 60, "speed": 2.5, "size": 1, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.6,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "ignitesOnTouch": true, "burnPerSecondOnBuildings": 10,
@@ -60,14 +60,14 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "chargeThrowTiles": 2, "onDeath": {"enemy": "runner", "count": 5},
     "resist": {}, "immune": [], "weakTo": {}
   },
-  "bone_dragon": {
+  "bone_dragon": {"tramples": true, 
     "displayName": "Bone dragon", "plural": "bone dragons",
     "behaviour": "walker", "ring": 0, "boss": true, "hp": 2400, "speed": 3, "size": 4, "range": 0.75, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 12,
     "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1,
     "resist": {}, "immune": [], "weakTo": {"frost": 3.0}
   },
-  "skull_colossus": {
+  "skull_colossus": {"tramples": true, 
     "displayName": "Skull colossus", "plural": "skull colossi",
     "behaviour": "walker", "ring": 0, "boss": true, "hp": 3600, "speed": 1.2, "size": 6, "range": 1, "noStagger": true, "damage": 0, "attacksPerSecond": 0.25,
     "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "smashTiles": 5, "smashDamage": 600, "smashKillsUnits": true, "onlyTowersHurt": true,
@@ -84,7 +84,7 @@
     "displayName": "Carrion kite", "plural": "carrion kites",
     "behaviour": "walker", "ring": 2, "hp": 90, "speed": 4.5, "size": 1.0, "range": 0.25, "damage": 10, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
     "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "nearest_building",
-    "dives": {"targets": ["belt", "refiner"], "takesItems": 3, "everySeconds": 6},
+    "dives": {"reachTiles": 1.5, "sightTiles": 20, "targets": ["belt", "refiner"], "takesItems": 3, "everySeconds": 6},
     "resist": {}, "immune": ["rock", "frost"], "weakTo": {"physical": 1.5, "pierce": 1.5, "lightning": 1.5}
   },
   "mire_eel": {
@@ -99,7 +99,7 @@
     "flies": false, "swims": "also", "ethereal": false, "armor": 0, "targets": "hearthfire",
     "resist": {}, "immune": [], "weakTo": {"fire": 1.5, "pierce": 1.5}
   },
-  "bone_archer": {
+  "bone_archer": {"fireArrowDrawSeconds": 3, 
     "displayName": "Bone archer", "plural": "bone archers",
     "behaviour": "walker", "ring": 1, "hp": 40, "speed": 3, "size": 0.8, "damage": 6, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "range": 10, "shootsOverWalls": true, "fireArrowEverySeconds": 5, "fireArrowDamage": 30,

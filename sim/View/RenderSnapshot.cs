@@ -101,7 +101,7 @@ namespace Hollowtide.Bridge
         // The bodies on the ground (sim 23c2ac9, World.Corpses): a plain enemy's body where it fell, CorpseLeft more
         // seconds out of CorpseLifetime (a necromancer may stand it up). Bosses, flyers and the raised leave none.
         public const int MaxCorpses = 256;
-        public const float CorpseLifetime = Hollowtide.Core.EnemyKind.CorpseSeconds;
+        public float CorpseLifetime;   // 25 Nov: the content's limits "corpseSeconds" (Tables.CorpseSeconds), set with the corpses
         public int CorpseCount;
         public readonly int[] CorpseKind = new int[MaxCorpses];
         public readonly float[] CorpseX = new float[MaxCorpses], CorpseY = new float[MaxCorpses], CorpseLeft = new float[MaxCorpses];

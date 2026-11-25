@@ -50,7 +50,7 @@ namespace Hollowtide.Game
             {
                 ref readonly Building rb = ref World.Buildings.items[bs];
                 if (rb.Protected) return Result.Fail(Reasons.NotRemovable);
-                if (rb.LastHitTick > 0 && World.Tick - rb.LastHitTick < 3 * SimTime.TicksPerSecond) return Result.Fail(Reasons.UnderAttack);
+                if (rb.LastHitTick > 0 && World.Tick - rb.LastHitTick < Content.RepairWaitAfterHitSeconds * SimTime.TicksPerSecond) return Result.Fail(Reasons.UnderAttack);
             }
             if (World.PlaceOf(c.Id, out var at) && !InBuildCircle(at)) return Result.Fail(FarWhy(at));
             if (!apply) return Result.Success;

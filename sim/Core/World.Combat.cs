@@ -334,7 +334,7 @@ namespace Hollowtide.Core
                 if (!e.landed[s] && LandingCell >= 0 && Vec2.Dist(pos, Grid.CellCentre(LandingCell)) <= cell * 1.5f + k.Radius) e.landed[s] = true;
                 targets = e.landed[s] ? EnemyTarget.AnyBuilding : EnemyTarget.Goal; // in the water it follows its own road to the landing tile
             }
-            if (k.DiveEverySeconds > 0 && e.abilityIn[s] <= 0 && DiveSpot(k, pos, EnemyKind.DiveSight, out var loot))
+            if (k.DiveEverySeconds > 0 && e.abilityIn[s] <= 0 && DiveSpot(k, pos, k.DiveSight, out var loot))
             {
                 // The carrion kite (8 Nov): belts and makers holding items first when its dive is ready; between dives (10 Nov: it hovered
                 // over the belts the whole night and hurt nothing) it goes for buildings like any hunter.

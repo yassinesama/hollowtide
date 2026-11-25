@@ -519,7 +519,7 @@ namespace Hollowtide.Core
                 float wallHit = WallHit(s, k, w.Kind);
                 w.Hp -= k.Great ? wallHit * Tables.Walls[w.Kind].GreatTakes : wallHit;   // 18 Nov: the wall kind's own share
                 WideHit(k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId);
-                if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, 5f); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
+                if (k.IgnitesOnTouch && Tables.Walls[w.Kind].Burns) { w.BurnLeft = Math.Max(w.BurnLeft, k.TouchBurnSeconds); w.BurnDps = Math.Max(w.BurnDps, k.BurnPerSecondOnBuildings); }
                 Enemies.attackCooldown[s] = 1f / Math.Max(0.01f, k.AttacksPerSecond);
                 var mid = new Vec2((w.From.x + w.To.x) * 0.5f, (w.From.y + w.To.y) * 0.5f);
                 if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, new Vec2(Enemies.x[s], Enemies.y[s]));   // its arrow, to be drawn

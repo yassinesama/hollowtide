@@ -263,7 +263,7 @@ namespace Hollowtide.View
             var bodies = sim.World.Corpses;
             int nb = Math.Min(bodies.Count, RenderSnapshot.MaxCorpses);
             for (int i = 0; i < nb; i++) { var b = bodies[i]; s.CorpseKind[i] = b.Kind; s.CorpseX[i] = b.Pos.x; s.CorpseY[i] = b.Pos.y; s.CorpseLeft[i] = b.SecondsLeft; }
-            s.CorpseCount = nb;
+            s.CorpseCount = nb; s.CorpseLifetime = sim.World.Tables.CorpseSeconds;
             var st = sim.State;
             // Enemies by slot
             var en = st.Enemies;

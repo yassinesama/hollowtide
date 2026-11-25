@@ -235,7 +235,7 @@ namespace Hollowtide.Game
         }
 
         /// <summary>Rules 66: how many tiles behind on its road a dome may be and still count as beside it.</summary>
-        const int DomeBesideTiles = 2;
+        // how far behind still counts as beside is the holder's row (DomeBesideTiles)
 
         /// <summary>Rules 66: this holder is ahead of the enemy in slot s on its road, or beside it (within DomeBesideTiles), and its road reaches it.</summary>
         bool DomeOnItsWay(World w, int s, int hs)
@@ -243,22 +243,22 @@ namespace Hollowtide.Game
             var e = w.Enemies;
             // rules 89 (design, the Range: domes sheltered nobody there, lane walkers use no road): along its lane, a dome ahead or beside it
             int lane = w.Rules >= GameRules.RulesLaneDomes ? w.LaneOf(e.IdOf(s)) : -1;
-            if (lane >= 0) return w.LaneDone(lane, e.x[hs], e.y[hs]) >= w.LaneDone(lane, e.x[s], e.y[s]) - DomeBesideTiles * w.Grid.CellSize;
+            if (lane >= 0) return w.LaneDone(lane, e.x[hs], e.y[hs]) >= w.LaneDone(lane, e.x[s], e.y[s]) - Row(w, hs).DomeBesideTiles * w.Grid.CellSize;
             var f = w.FieldFor(e.kind[s]);
             int a = w.Grid.CellOf(new Vec2(e.x[s], e.y[s])), b = w.Grid.CellOf(new Vec2(e.x[hs], e.y[hs]));
             if (a < 0 || b < 0 || f.dist[a] == FlowField.Unreachable || f.dist[b] == FlowField.Unreachable) return false;
-            return f.dist[b] <= f.dist[a] + DomeBesideTiles * FlowField.StraightCost;
+            return f.dist[b] <= f.dist[a] + Row(w, hs).DomeBesideTiles * FlowField.StraightCost;
         }
 
         /// <summary>How far inside its rim a sheltering enemy keeps (a share of the radius): it walks back in from beyond this.</summary>
-        const float DomeKeepIn = 0.75f;
+        // how far inside its rim one keeps is the holder's row (DomeKeepIn)
 
         /// <summary>Rules 89: one sheltering under a dome keeps inside it along its lane: near its holder, within the inner ring.</summary>
         public override bool KeepsNear(World w, int slot, out int nearSlot, out float keep)
         {
             nearSlot = -1; keep = 0f;
             if (w.Rules < GameRules.RulesLaneDomes || shelterOf == null || !shelterOf.TryGetValue(w.Enemies.IdOf(slot), out int holder) || !w.Enemies.TryResolve(holder, out nearSlot)) return false;
-            keep = Row(w, nearSlot).DomeRadius * DomeKeepIn;
+            keep = Row(w, nearSlot).DomeRadius * Row(w, nearSlot).DomeKeepIn;
             return true;
         }
 
@@ -288,7 +288,7 @@ namespace Hollowtide.Game
             if (w.Rules >= GameRules.RulesDomeAhead)
             {
                 int id = e.IdOf(s);
-                bool leave = w.PileRow(id) >= 0 || w.Climbing(id) || !DomeOnItsWay(w, s, hs) || (d > r * DomeKeepIn && !w.LineWalkable(k, pos, at));
+                bool leave = w.PileRow(id) >= 0 || w.Climbing(id) || !DomeOnItsWay(w, s, hs) || (d > r * Row(w, hs).DomeKeepIn && !w.LineWalkable(k, pos, at));
                 if (leave)
                 {
                     shelterOf.Remove(id);
@@ -297,9 +297,9 @@ namespace Hollowtide.Game
                     return false;
                 }
             }
-            if (d > r * DomeKeepIn) { dir = (at - pos).Normalized; return false; }   // back in, by the straight way
+            if (d > r * Row(w, hs).DomeKeepIn) { dir = (at - pos).Normalized; return false; }   // back in, by the straight way
             var to = pos + dir * step;
-            if (Vec2.Dist(to, at) > r * DomeKeepIn) return true;   // that step leaves: it holds
+            if (Vec2.Dist(to, at) > r * Row(w, hs).DomeKeepIn) return true;   // that step leaves: it holds
             return false;
         }
     }

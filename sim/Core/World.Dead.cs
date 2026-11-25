@@ -19,7 +19,7 @@ namespace Hollowtide.Core
             var k = Tables.Enemies[Enemies.kind[s]];
             if (k.Great || k.Flies || Enemies.raised[s]) return;
             if (corpses.Count >= MaxCorpses) corpses.RemoveAt(0);
-            corpses.Add(new Corpse { Kind = Enemies.kind[s], Pos = new Vec2(Enemies.x[s], Enemies.y[s]), SecondsLeft = EnemyKind.CorpseSeconds });
+            corpses.Add(new Corpse { Kind = Enemies.kind[s], Pos = new Vec2(Enemies.x[s], Enemies.y[s]), SecondsLeft = Tables.CorpseSeconds });
         }
 
         void AgeCorpses(float dt)

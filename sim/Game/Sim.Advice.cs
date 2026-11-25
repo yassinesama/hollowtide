@@ -89,7 +89,7 @@ namespace Hollowtide.Game
         [NotSaved] HashSet<string> dawnLooked;   // lazy: a restored game gets no field initializers
 
         /// <summary>Lumber camps under this many at the first dusk: early_camps fires.</summary>
-        const int FewCamps = 3;
+        int FewCamps => Content.FirstDayCamps;   // 25 Nov: the first day checklist's own count (limits.json "firstDayCamps"; it was 3 here, 4 there)
 
         /// <summary>Once a second: the first dragon, ox or flyer on the map, the first attack by day, too few camps at the first dusk.</summary>
         void AdviceStep()

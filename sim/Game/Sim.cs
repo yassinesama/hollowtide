@@ -252,7 +252,7 @@ namespace Hollowtide.Game
 
             ApplySeason(silent: true);
             phaseTicksLeft = PhaseTicks(Phase.Day);
-            World.Daylight = Map.Endless == null;
+            World.Daylight = Map.Endless == null; batchSeconds = Content.SpawnBatchSeconds;
             WireWorld();
 
             PlacePrebuilt();
@@ -1015,7 +1015,7 @@ namespace Hollowtide.Game
         }
 
         /// <summary>The rates are released as batches, so they come as a swarm and not a trickle: 30 a minute every 10 s is 5 at once.</summary>
-        internal float batchSeconds = 10f;
+        internal float batchSeconds;   // 25 Nov: waves.json "spawnBatchSeconds", set at the start
         float batchTimer;
 
         void RateStep()

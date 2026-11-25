@@ -20,5 +20,15 @@
   "buildRadius": 40,
   "nightBuildRadius": 9,
   "winterBuildRadius": 9,
-  "respawnSeconds": 20
+  "respawnSeconds": 20,
+  "_recallSeconds": "seconds the Recall takes",
+  "recallSeconds": 3,
+  "_workReachTiles": "how far past a building or a tree he stands to work on it",
+  "workReachTiles": 1.2,
+  "_wallReachTiles": "how far from a wall he stops to mend it",
+  "wallReachTiles": 2.6,
+  "_lootReachTiles": "how near a ruin he loots it",
+  "lootReachTiles": 2.5,
+  "_projectileSpeed": "how fast his bow's arrow flies, metres a second",
+  "projectileSpeed": 24
 }

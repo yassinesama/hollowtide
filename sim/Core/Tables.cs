@@ -103,8 +103,8 @@ namespace Hollowtide.Core
         public float SummonEverySeconds;
         /// <summary>While one of these lives the clock does not move past the end of its phase (10 Nov, the necromancer holds the night).</summary>
         public bool HoldsPhase;
-        /// <summary>How long a dead enemy's body lies where it fell (10 Nov, for the necromancer).</summary>
-        public const float CorpseSeconds = 60f;
+        /// <summary>25 Nov: with IgnitesOnTouch, a wall it sets alight burns at least this many seconds (content "touchBurnSeconds").</summary>
+        [SaveAdded(29)] public float TouchBurnSeconds;
         public bool Flies, Ethereal;
         /// <summary>Crosses cliff edges anywhere (not rock, woods or water).</summary>
         public bool Climbs;
@@ -129,7 +129,7 @@ namespace Hollowtide.Core
         /// <summary>Walls that burn take fire damage over time while this enemy hits them.</summary>
         public bool IgnitesOnTouch;
         /// <summary>Damage per second a wall that burns takes once this enemy has set it alight.</summary>
-        public float BurnPerSecondOnBuildings = 10f;
+        public float BurnPerSecondOnBuildings;
         /// <summary>A tower this enemy hits stops shooting for this many seconds.</summary>
         public float FreezesTowerSeconds;
         /// <summary>One enemy freezes a given tower only once (it remembers the last few towers it froze).</summary>
@@ -222,9 +222,9 @@ namespace Hollowtide.Core
         public float DiveEverySeconds;
         public int DiveTakes = 1;
         public bool DiveBelts, DiveRefiners;
-        public const float DiveReach = 1.5f;
-        /// <summary>How far a diver looks for a belt or maker holding items (8 Nov): it flies there; only with none in sight does it go for its own target.</summary>
-        public const float DiveSight = 20f;
+        [SaveAdded(29)] public float DiveReach, DiveSight, EscortWaitSeconds;
+        /// <summary>25 Nov, from the row: DiveReach and DiveSight, how far a diver takes and how far it looks for a belt or maker holding items (its "dives" "reachTiles", "sightTiles"); EscortWaitSeconds, how long a thrown one waits for its thrower (its thrower's "throws" "escortWaitSeconds"); Tramples, a walker that treads trees down ("tramples").</summary>
+        [SaveAdded(29)] public bool Tramples;
         /// <summary>A ranged enemy's own projectile at buildings (the bone archer's boneArrow): it flies and the damage lands on arrival. Null: the hit lands at once.</summary>
         public ShotKind Shot;
         /// <summary>The crush: every SmashEverySeconds, once something is within SmashRadius metres of its centre, every unit there dies (SmashKillsUnits) and every wall piece and building there takes SmashDamage. 0: none.</summary>
@@ -305,7 +305,7 @@ namespace Hollowtide.Core
         [SaveAdded(28)] public bool SplashBurns;
         /// <summary>How many more enemies the hit jumps to (a lightning arc).</summary>
         public int Chain;
-        public float ChainRange = 3f;
+        public float ChainRange; [SaveAdded(29)] public float PierceReach, PierceWidth, FullUpToFloor;   // 25 Nov, from the feed: "chainRangeTiles" (a chain), "pierceReachTiles" and "pierceWidthTiles" (a bolt that goes through), "fullUpToFloor" (with fullUpToHp)
         /// <summary>A bolt that goes on through (the ballista's iron bolt, 8 Nov): it hits this many in a line, the target and the nearest ones just behind it. 1: only the target.</summary>
         public int PierceCount = 1;
         /// <summary>19 Nov night, rules 73 (Yassine via design, the ballista): when above 0, a shot at a flyer goes through up to this many along its
@@ -420,8 +420,8 @@ namespace Hollowtide.Core
         [SaveAdded(13)] public bool BeltGate;
         /// <summary>18 Nov: a tower's family for the ember tree's boosts (content "family": arrows, siege, lightning), or null.</summary>
         [SaveAdded(15)] public string Family;
-        /// <summary>18 Nov (Yassine: "I can't repair buildings"): the share of its build price a repair from no health at all costs (content "repairShare", 0.5); less hurt, less. Rules below 93 only: from 93 a repair costs the missing share of all it cost (World.Worth).</summary>
-        [SaveAdded(21)] public float RepairShare = 0.5f;
+        /// <summary>18 Nov (Yassine: "I can't repair buildings"): the share of its build price a repair from no health at all costs (content "repairShare"); less hurt, less. Rules below 93 only: from 93 a repair costs the missing share of all it cost (World.Worth).</summary>
+        [SaveAdded(21)] public float RepairShare;
         /// <summary>18 Nov (Yassine: the base has doors): the tiles of each side a belt links on, counted from 0 clockwise along the side
         /// (north side west to east, east side north to south, south side east to west, west side south to north); null: every tile.</summary>
         [SaveAdded(16)] public int[] DoorTiles;
@@ -430,7 +430,7 @@ namespace Hollowtide.Core
         /// <summary>17 Nov, the watcher (content "watcher"): a signal block. It watches the belt tile in front of it and is on once nothing has stood on
         /// or passed that tile for EmptySeconds (content "emptySeconds"), off as soon as an item is there. Signals go by touch (World.SignalOn).</summary>
         [SaveAdded(13)] public bool Watcher;
-        [SaveAdded(13)] public float EmptySeconds = 3f;
+        [SaveAdded(13)] public float EmptySeconds;
         /// <summary>17 Nov, the lever (content "lever": true): a post the player pulls (PullLever); its rope drives every switch linked to it.</summary>
         [SaveAdded(11)] public bool Lever;
         /// <summary>Seconds a pull takes, once beside it (content "pullSeconds").</summary>
@@ -575,7 +575,7 @@ namespace Hollowtide.Core
         /// 19 Nov night, rules 61 (the pile redesign): how many rows deep a spot on a piece of this kind must be before those behind climb
         /// over ("climbRows", 3 when not written); BlocksClimbers ("blocksClimbers", the Ironbound wall): they climb the pile but cannot get over.
         /// </summary>
-        [SaveAdded(23)] public int ClimbRows = 3;
+        [SaveAdded(23)] public int ClimbRows = 3; [SaveAdded(29)] public int PileMaxRows; [SaveAdded(29)] public float ClimbRetrySeconds;   // 25 Nov: rows a pile at a piece grows to ("pileMaxRows"); with BlocksClimbers, seconds before a stopped climber tries again ("climbRetrySeconds")
         /// <summary>19 Nov night, rules 64: its material ("material"; when not written, wood for one that burns, else stone).</summary>
         [SaveAdded(24)] public byte Material;
         [SaveAdded(23)] public bool BlocksClimbers;
@@ -657,10 +657,10 @@ namespace Hollowtide.Core
         /// <summary>20 Nov (limits.json "trackStepPct"): a walker's step onto a map track tile, in percent of a step elsewhere (Grid.TrackStepPct); 100 none.</summary>
         [SaveAdded(27)] public int TrackStepPct = 100;
         /// <summary>20 Nov, rules 95 (limits.json "highGroundReachPct"): a tower's reach grows this many percent per step of ground it stands above its target (World.ReachTo).</summary>
-        [SaveAdded(27)] public float HighGroundReachPct = 10f;
+        [SaveAdded(27)] public float HighGroundReachPct;
         public readonly List<EnemyKind> Enemies = new List<EnemyKind>();
         /// <summary>19 Nov night, rules 64: a wooden thing caught by fire burns down in this many seconds, whatever its size (limits "burnSecondsWood").</summary>
-        [SaveAdded(24)] public float BurnSecondsWood = 10f;
+        [SaveAdded(24)] public float BurnSecondsWood;
         /// <summary>
         /// 20 Nov, rules 92 (his pick B, stone only; limits.json "rampSurchargeItem", "rampSurchargePct", "rampSurchargeMin"): a building over a
         /// ramp tile pays an extra in this one item (-1: no extra), RampSurchargePct percent of its whole price's count, rounded up, at least
@@ -673,7 +673,7 @@ namespace Hollowtide.Core
         [SaveAdded(28)] public float NightWorkSlow = 1f;
         /// <summary>22 Nov, rules 102 (limits.json "rampSideStepMetres"): the highest step off a slope's side a walker or a belt takes, in metres; 0 keeps the sides shut.</summary>
         [SaveAdded(28)] public float RampSideStepMetres;
-        [SaveAdded(28)] public float ShotFromMetres = 1.2f, ShotAimMetres = 1f, ShotArcPerMetre = 0.06f, ShotArcMaxMetres = 1.5f;   // 23 Nov, rules 112 (limits.json "enemyShotFromMetres", "enemyShotAimMetres", "enemyShotArcPerMetre", "enemyShotArcMaxMetres"): an enemy's arrow flies from this high above its shooter's ground to this high above its mark's, on World.ShotHeight's arc, and is shot only when that flight clears the ground all the way. The drawing flies it on the same arc.
+        [SaveAdded(28)] public float ShotFromMetres, ShotAimMetres, ShotArcPerMetre, ShotArcMaxMetres;   // 23 Nov, rules 112 (limits.json "enemyShotFromMetres", "enemyShotAimMetres", "enemyShotArcPerMetre", "enemyShotArcMaxMetres"): an enemy's arrow flies from this high above its shooter's ground to this high above its mark's, on World.ShotHeight's arc, and is shot only when that flight clears the ground all the way. The drawing flies it on the same arc.
         /// <summary>19 Nov, rules 58: the monster classes content names (enemies.json "class"), in order of first use.</summary>
         [NotSaved] public readonly List<string> EnemyClasses = new List<string>();   // from content at every start
         public readonly List<UnitKind> Units = new List<UnitKind>();

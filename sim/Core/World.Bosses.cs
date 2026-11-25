@@ -61,7 +61,7 @@ namespace Hollowtide.Core
                 e.abilityIn[s] = k.DiveEverySeconds;
                 return;
             }
-            if (!DiveSpot(k, pos, k.Radius + EnemyKind.DiveReach, out var at)) return;
+            if (!DiveSpot(k, pos, k.Radius + k.DiveReach, out var at)) return;
             e.diveIn[s] = wind;
             events.Add(CoreEvents.AttackWindup, e.IdOf(s), e.kind[s], (int)Math.Round(wind * SimTime.TicksPerSecond), wind, at);
         }
@@ -98,7 +98,7 @@ namespace Hollowtide.Core
         /// </summary>
         bool Dive(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
-            float reach = k.Radius + EnemyKind.DiveReach;
+            float reach = k.Radius + k.DiveReach;
             int left = k.DiveTakes, id = Enemies.IdOf(s);
             if (k.DiveBelts)
                 while (left > 0)
@@ -219,8 +219,8 @@ namespace Hollowtide.Core
 
         // ----- trampling (DESIGN.md, 8 Nov, "Big bosses trample trees") -----
 
-        /// <summary>A walker of size 4 tiles or more treads trees down: only rock, water and the map's edge stop its wide road.</summary>
-        bool Tramples(EnemyKind k) => !k.Flies && !k.Ethereal && k.Radius * 2f >= 4f * Grid.CellSize - 0.01f;
+        /// <summary>A walker that treads trees down (its row's "tramples"; 25 Nov, it was any walker 4 tiles wide or more): only rock, water and the map's edge stop its wide road.</summary>
+        bool Tramples(EnemyKind k) => k.Tramples && !k.Flies && !k.Ethereal;
 
         /// <summary>A big boss that has not moved this far in StallSeconds is stalled.</summary>
         const float StallMove = 0.3f, StallSeconds = 3f;

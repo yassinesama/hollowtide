@@ -108,6 +108,7 @@ String[] ChecklistWhy
 Int32 CorpseCount
 Int32[] CorpseKind
 Single[] CorpseLeft
+Single CorpseLifetime
 Single[] CorpseX
 Single[] CorpseY
 Int32 Day

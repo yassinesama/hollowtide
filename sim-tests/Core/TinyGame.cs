@@ -27,6 +27,8 @@ namespace Hollowtide.Sim.Tests.Core
         public static Tables MakeTables(Limits limits = null)
         {
             var t = new Tables();
+            // 25 Nov: the game-wide numbers a content's limits give (they were typed in the rules then)
+            t.BeltBurnSeconds = 5; t.CorpseSeconds = 60; t.BreakerSight = 4; t.RoamSight = 8; t.ShelterLeash = 6; t.RoamWanderSeconds = 8; t.RoamStrollShare = 0.6f;
             t.Items.Add("ore");
             t.Items.Add("bolt");
             t.Projectiles.Add("dart");

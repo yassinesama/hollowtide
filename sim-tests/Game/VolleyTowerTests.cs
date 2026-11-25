@@ -12,9 +12,9 @@ namespace Hollowtide.Sim.Tests.Game
     /// </summary>
     public class VolleyTowerTests
     {
-        const string Row = @"{""group"": ""towers"", ""kind"": ""tower"", ""level"": 1, ""ring"": 1, ""buildSeconds"": 0, ""cost"": {""wood"": 30}, ""hp"": 200, ""tiles"": 2,
+        const string Row = @"{""group"": ""towers"", ""kind"": ""tower"", ""level"": 1, ""ring"": 1, ""buildSeconds"": 0, ""cost"": {""wood"": 30}, ""hp"": 200, ""repairShare"": 0.5, ""tiles"": 2,
             ""hopperMax"": 10, ""range"": 24, ""minRange"": 6, ""hitsAir"": false, ""aim"": ""densest"", ""volleyArrows"": 12,
-            ""feeds"": {""wood"": {""projectile"": ""arrow"", ""speed"": 14, ""damageKind"": ""physical"", ""damage"": 6, ""shotsPerSecond"": 0.5, ""splashRadius"": 2.5, ""shotsPerItem"": 2, ""storeMax"": 20}}}";
+            ""feeds"": {""wood"": {""projectile"": ""arrow"", ""projectileSpeed"": 14, ""damageKind"": ""physical"", ""damage"": 6, ""shotsPerSecond"": 0.5, ""splashRadius"": 2.5, ""shotsPerItem"": 2, ""storeMax"": 20}}}";
 
         static (Hollowtide.Game.Sim sim, int id, int slot) Tower(bool aimDensest = true)
         {

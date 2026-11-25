@@ -18,9 +18,9 @@ namespace Hollowtide.Sim.Tests.Game
         static Hollowtide.Game.Sim New()
         {
             var c = G.Content();
-            c.Buildings["belt_gate"] = JObject.Parse(@"{""group"": ""belts"", ""shape"": ""junction"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 2}, ""hp"": 60, ""tiles"": 1, ""kind"": ""merge"", ""beltGate"": true, ""front"": ""south""}");
-            c.Buildings["belt_filter"] = JObject.Parse(@"{""group"": ""belts"", ""shape"": ""junction"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 3}, ""hp"": 60, ""tiles"": 1, ""kind"": ""merge"", ""beltFilter"": true, ""front"": ""south""}");
-            c.Buildings["watcher"] = JObject.Parse(@"{""group"": ""belts"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 1}, ""hp"": 60, ""tiles"": 1, ""watcher"": true, ""emptySeconds"": 3, ""front"": ""north""}");
+            c.Buildings["belt_gate"] = JObject.Parse(@"{""group"": ""belts"", ""shape"": ""junction"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 2}, ""hp"": 60, ""repairShare"": 0.5, ""tiles"": 1, ""kind"": ""merge"", ""beltGate"": true, ""front"": ""south""}");
+            c.Buildings["belt_filter"] = JObject.Parse(@"{""group"": ""belts"", ""shape"": ""junction"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 3}, ""hp"": 60, ""repairShare"": 0.5, ""tiles"": 1, ""kind"": ""merge"", ""beltFilter"": true, ""front"": ""south""}");
+            c.Buildings["watcher"] = JObject.Parse(@"{""group"": ""belts"", ""level"": 1, ""ring"": 0, ""buildSeconds"": 1, ""cost"": {""wood"": 1}, ""hp"": 60, ""repairShare"": 0.5, ""tiles"": 1, ""watcher"": true, ""emptySeconds"": 3, ""front"": ""north""}");
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };

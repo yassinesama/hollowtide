@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
         public static ContentSet WithElementals(ContentSet c)
         {
             c.Enemies["ice_elemental"] = Newtonsoft.Json.Linq.JObject.Parse("{\"behaviour\": \"walker\", \"class\": \"swarm\", \"ring\": 1, \"hp\": 160, \"speed\": 2.5, \"size\": 1, \"range\": 0.25, \"damage\": 8, \"attacksPerSecond\": 1.0, \"windupSeconds\": 0.6, \"targets\": \"hearthfire\", \"freezesTowerSeconds\": 5, \"freezeAuraRadius\": 3, \"freezeOncePerTower\": true}");
-            c.Enemies["fire_elemental"] = Newtonsoft.Json.Linq.JObject.Parse("{\"behaviour\": \"walker\", \"class\": \"swarm\", \"ring\": 1, \"hp\": 120, \"speed\": 2.5, \"size\": 1, \"range\": 0.25, \"damage\": 8, \"attacksPerSecond\": 1.0, \"windupSeconds\": 0.6, \"targets\": \"hearthfire\", \"ignitesOnTouch\": true, \"burnPerSecondOnBuildings\": 10}");
+            c.Enemies["fire_elemental"] = Newtonsoft.Json.Linq.JObject.Parse("{\"behaviour\": \"walker\", \"class\": \"swarm\", \"ring\": 1, \"hp\": 120, \"speed\": 2.5, \"size\": 1, \"range\": 0.25, \"damage\": 8, \"attacksPerSecond\": 1.0, \"windupSeconds\": 0.6, \"targets\": \"hearthfire\", \"ignitesOnTouch\": true, \"burnPerSecondOnBuildings\": 10, \"touchBurnSeconds\": 5}");
             return c;
         }
 

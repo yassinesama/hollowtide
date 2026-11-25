@@ -18,7 +18,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_small_flyer_with_breath_fields_spits_fire_on_a_wooden_tower()
         {
             var c = G.Content();
-            c.Enemies["test_drakeling"] = JObject.Parse(@"{""behaviour"": ""walker"", ""class"": ""flyer"", ""ring"": 0, ""hp"": 2000, ""speed"": 4, ""size"": 0.7, ""range"": 0.5, ""damage"": 4,
+            c.Enemies["test_drakeling"] = JObject.Parse(@"{""breathUnitBurnSeconds"": 3, ""behaviour"": ""walker"", ""class"": ""flyer"", ""ring"": 0, ""hp"": 2000, ""speed"": 4, ""size"": 0.7, ""range"": 0.5, ""damage"": 4,
                 ""attacksPerSecond"": 1, ""windupSeconds"": 0.4, ""flies"": true, ""targets"": ""nearest_building"", ""breathEverySeconds"": 4, ""breathTiles"": 4, ""breathDegrees"": 30,
                 ""breathBurnSeconds"": 4, ""breathBurnPerSecond"": 15, ""breathStoneScale"": 0.1}");
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };

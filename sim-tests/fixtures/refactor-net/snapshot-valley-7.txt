@@ -371,6 +371,7 @@ ChecklistWhy = 6 values, hash 16077077627004760679
 CorpseCount = 0
 CorpseKind = 256 values, hash 11722561213078897445
 CorpseLeft = 256 values, hash 11722561213078897445
+CorpseLifetime = 60
 CorpseX = 256 values, hash 11722561213078897445
 CorpseY = 256 values, hash 11722561213078897445
 Day = 1

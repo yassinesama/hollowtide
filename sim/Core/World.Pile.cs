@@ -32,7 +32,7 @@ namespace Hollowtide.Core
         /// <summary>This enemy is climbing over its pile now.</summary>
         public bool Climbing(int enemyId) => piles != null && piles.TryGetValue(enemyId, out var p) && p.Stage >= 0;
 
-        const int PileMaxRows = 8;
+        // how many rows deep a pile grows is the wall kind's PileMaxRows
         const float PileReach = 3f;   // how far along the wall a newcomer looks for room: the spot it reached, a few bodies either side
 
         static long PileKey(int wall, int slot, int row) => ((long)wall << 20) | ((long)(slot & 0xFFF) << 8) | (long)(row & 0xFF);
@@ -130,7 +130,7 @@ namespace Hollowtide.Core
                 int side = SideOf(w, pos);
                 int n = SlotsOn(w, k);
                 for (int slot = 0; slot < n; slot++)
-                    for (int row = 0; row < PileMaxRows; row++)
+                    for (int row = 0; row < Tables.Walls[w.Kind].PileMaxRows; row++)
                     {
                         if (PileHeld(w.Id, slot, row)) continue;
                         var at = PileSpotAt(w, k, slot, row, side);
@@ -249,7 +249,7 @@ namespace Hollowtide.Core
             }
             else
             {
-                if (Tables.Walls[w.Kind].BlocksClimbers) { p.Stage = -1; p.RetryIn = 3f; return; }   // back at the rear; it tries again
+                if (Tables.Walls[w.Kind].BlocksClimbers) { p.Stage = -1; p.RetryIn = Tables.Walls[w.Kind].ClimbRetrySeconds; return; }   // back at the rear; it tries again
                 events.Add(CoreEvents.ClimbLanded, id, e.kind[s], p.Wall, 0, at);
                 piles.Remove(id);   // over: it goes on as before from the far side
                 pileGrid?.Remove(PileKey(p.Wall, p.Slot, p.Row));

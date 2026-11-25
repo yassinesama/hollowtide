@@ -16,7 +16,7 @@ namespace Hollowtide.Sim.Tests.Game
         readonly ITestOutputHelper output;
         public SiegeCatapultTests(ITestOutputHelper o) { output = o; }
 
-        const string Row = "{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 300, \"speed\": 1, \"size\": 1.8, \"range\": 22, \"damage\": 40, \"attacksPerSecond\": 0.3, \"windupSeconds\": 0.5, \"targets\": \"tower_or_refiner\", \"projectile\": \"skullRock\", \"siegeWalls\": true, \"siegeHoldSeconds\": 999}";   // rules 79's roll held off: these are about where it lobs from (SiegePushTests has the roll)
+        const string Row = "{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 300, \"speed\": 1, \"size\": 1.8, \"range\": 22, \"damage\": 40, \"attacksPerSecond\": 0.3, \"windupSeconds\": 0.5, \"targets\": \"tower_or_refiner\", \"projectile\": \"skullRock\", \"projectileSpeed\": 18, \"siegeWalls\": true, \"siegeHoldSeconds\": 999, \"siegeStepTiles\": 6, \"siegeCloseShare\": 0.5}";   // rules 79's roll held off: these are about where it lobs from (SiegePushTests has the roll)
 
         Hollowtide.Game.Sim New(int rules)
         {

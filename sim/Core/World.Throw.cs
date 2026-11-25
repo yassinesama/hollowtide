@@ -83,7 +83,7 @@ namespace Hollowtide.Core
         [SaveAdded(25)] Dictionary<int, int> escortOf;
         /// <summary>Rules 74: seconds each escort has waited by a thrower that is not attacking.</summary>
         [SaveAdded(25)] Dictionary<int, float> escortWait;
-        const float EscortWaitSeconds = 20f;
+        // how long an escort waits is its thrower's row (EnemyKind.EscortWaitSeconds)
 
         /// <summary>This thrower (id) still has a live escort.</summary>
         internal bool Escorted(int throwerId)
@@ -120,7 +120,7 @@ namespace Hollowtide.Core
                 escortWait ??= new Dictionary<int, float>();
                 escortWait.TryGetValue(id, out float waited);
                 waited = e.state[ts] == (byte)EnemyState.Attacking ? 0f : waited + SimTime.Dt;
-                if (waited >= EscortWaitSeconds) { followOf.Remove(id); escortOf?.Remove(id); escortWait.Remove(id); return false; }
+                if (waited >= tk.EscortWaitSeconds) { followOf.Remove(id); escortOf?.Remove(id); escortWait.Remove(id); return false; }
                 escortWait[id] = waited;
                 var face = Facing(ts);
                 if (face.LengthSq > 1e-6f) at -= face.Normalized * keep;   // its place: behind the thrower

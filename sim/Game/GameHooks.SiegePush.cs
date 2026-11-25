@@ -16,7 +16,7 @@ namespace Hollowtide.Game
         /// <summary>Rules 79: seconds of rolling left, by id (float.MaxValue: in to the fire).</summary>
         [SaveAdded(25)] Dictionary<int, float> siegeRoll;
         /// <summary>Rules 79: a rolling engine comes on until the fire is within this share of its reach.</summary>
-        const float SiegeCloseShare = 0.5f;
+        // how close it comes is its row's SiegeCloseShare
         [NotSaved] int siegeAloneTick = -1;
         [NotSaved] bool siegeAlone;
         /// <summary>Rules 79: tonight's wave had others than siege engines (seen alive since the light went); cleared by daylight.</summary>
@@ -70,7 +70,7 @@ namespace Hollowtide.Game
                 // The fire within SiegeCloseShare of its reach: it stops and shoots it (the end of its road). Close, not at full reach, so the towers
                 // round the fire reach it there (a 22 m lob against an 18 m arrow tower).
                 int goal = w.GoalSlot;
-                if (goal >= 0 && w.Buildings.IsAlive(goal) && World.RectGap(pos, w.Buildings.items[goal]) <= reach * SiegeCloseShare)
+                if (goal >= 0 && w.Buildings.IsAlive(goal) && World.RectGap(pos, w.Buildings.items[goal]) <= reach * k.SiegeCloseShare)
                 {
                     siegeRoll.Remove(id);
                     w.AttackBuilding(s, k, ref w.Buildings.items[goal], events);

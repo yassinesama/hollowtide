@@ -187,17 +187,17 @@ namespace Hollowtide.Game
         public float CrowdSpacing = DefaultCrowdSpacing;
         public const float DefaultCrowdSpacing = 1.25f;
         /// <summary>limits.json: how wide a rift's portal is, in world units, and the seconds a group takes to walk out of it.</summary>
-        public float PortalWidth = 10f, PortalSpawnSeconds = 2f;
+        public float PortalWidth = 10f, PortalSpawnSeconds;
         /// <summary>15 Nov, level 12: how many of a night's leftovers shelter on the dead soil at dawn, per rift (limits.shelterPerRift); the rest burn.</summary>
-        [SaveAdded(2)] public int ShelterPerRift = 100;
+        [SaveAdded(2)] public int ShelterPerRift;
         /// <summary>16 Nov, rules 19: the longest a night lasts (limits.json "nightCapSeconds"); it ends sooner when cleared. Reaching it is a finding.</summary>
-        [SaveAdded(8)] public float NightCapSeconds = 300f;
+        [SaveAdded(8)] public float NightCapSeconds;
         /// <summary>
         /// 18 Nov (design: tune his next nights without restarting his game): limits.json "enemyCountScale" multiplies every wave row's count
         /// from the next dusk (rounded up; bosses not), "enemyHpScale" and "enemyDamageScale" every enemy's health and hits on top of the rows.
         /// Read fresh at every start and resume (content, not the save). 1 by default.
         /// </summary>
-        [SaveAdded(22)] public float EnemyCountScale = 1f, EnemyHpScale = 1f, EnemyDamageScale = 1f;
+        [SaveAdded(22)] public float EnemyCountScale, EnemyHpScale, EnemyDamageScale;
         public int WoodsNodeKind = -1;
         public int TicksPerFrameCap = 4;
         /// <summary>False when the belt or the splitter is above the build's ring: placing one is refused.</summary>
@@ -210,7 +210,7 @@ namespace Hollowtide.Game
         /// <summary>Hit points the Hearthfire gets back per second during the Day phase, never above its maximum.</summary>
         public float HearthfireHealPerSecondByDay;
         /// <summary>11 Nov: within this many metres of the core the hero heals HeroHealPerSecond and every other unit UnitHealPerSecond; nowhere else.</summary>
-        public float HealRadius = 10f, HeroHealPerSecond = 3f, UnitHealPerSecond = 2f;
+        public float HealRadius, HeroHealPerSecond, UnitHealPerSecond;
         /// <summary>The enemy kind marked guardsRift: one sits on each rift and its death closes that rift. -1 when none at this ring.</summary>
         public int RiftGuardKind = -1;
 
@@ -219,13 +219,6 @@ namespace Hollowtide.Game
         {
             { "woods", "wood" }, { "quarry", "stone" }, { "iron", "iron_ore" }, { "coal", "coal" },
             { "copper", "copper" }, { "lapis", "lapis" }, { "silver", "silver" },
-        };
-
-        /// <summary>Default flight speeds per projectile, metres per second. 0 lands at once.</summary>
-        static readonly Dictionary<string, float> ProjectileSpeeds = new Dictionary<string, float>
-        {
-            { "arrow", 24 }, { "stoneArrow", 24 }, { "ironArrow", 24 }, { "fireArrow", 24 }, { "frost", 16 }, { "rock", 12 },
-            { "firePot", 12 }, { "icePot", 12 }, { "flame", 0 }, { "arc", 0 }, { "holyPulse", 0 },
         };
 
         /// <summary>Builds the tables. maxRing drops buildings, enemies and units of later rings (1 for a ring one build). profile picks the limits block.</summary>
@@ -249,7 +242,7 @@ namespace Hollowtide.Game
 
             // Waves.
             g.Waves.NightlyGrowth = J.F(c.Waves, "nightlyGrowth", 1.2f);
-            g.Waves.NightlyStrength = J.F(c.Waves, "nightlyStrength", 1f);
+            g.Waves.NightlyStrength = J.F(c.Waves, "nightlyStrength", 1f); ReadWaveNeeds(c.Waves, g);
             ReadNights(c.Waves, t, c.Enemies, g.Waves, "waves.json");
 
             ReadWallKindScales(c, t);   // once the walls are known
@@ -325,9 +318,9 @@ namespace Hollowtide.Game
             g.StoneHpScale = J.F(c.Limits, "stoneHpScale", 2f);
             g.IronHpScale = J.F(c.Limits, "ironHpScale", 1.5f);
             t.MinesPerDeposit = J.I(c.Limits, "minesPerDeposit", 4);
-            g.NightCapSeconds = J.F(c.Limits, "nightCapSeconds", 300f);
-            t.BurnSecondsWood = J.F(c.Limits, "burnSecondsWood", 10f);   // 19 Nov night, rules 64
-            g.EnemyCountScale = J.F(c.Limits, "enemyCountScale", 1f); g.EnemyHpScale = J.F(c.Limits, "enemyHpScale", 1f); g.EnemyDamageScale = J.F(c.Limits, "enemyDamageScale", 1f);   // 18 Nov: tuning knobs   // 16 Nov, rules 19: a night ends on clear, at most this long
+            g.NightCapSeconds = Need(c.Limits, "nightCapSeconds", "limits.json");
+            t.BurnSecondsWood = Need(c.Limits, "burnSecondsWood", "limits.json");   // 19 Nov night, rules 64
+            g.EnemyCountScale = Need(c.Limits, "enemyCountScale", "limits.json"); g.EnemyHpScale = Need(c.Limits, "enemyHpScale", "limits.json"); g.EnemyDamageScale = Need(c.Limits, "enemyDamageScale", "limits.json");   // 18 Nov: tuning knobs   // 16 Nov, rules 19: a night ends on clear, at most this long
             if (c.Limits["enemyForms"] is JObject forms)   // 16 Nov, day and night forms and moon nights
             {
                 float F(string form, string key) => forms[form] is JObject o ? J.F(o, key, 1f) : 1f;
@@ -338,18 +331,18 @@ namespace Hollowtide.Game
             }
             t.DepositsUnlimited = J.B(c.Limits, "depositsUnlimited", true);
             t.TrackStepPct = J.I(c.Limits, "trackStepPct", 100);   // 20 Nov: walkers keep to the map's drawn roads
-            t.HighGroundReachPct = J.F(c.Limits, "highGroundReachPct", 10f);   // 20 Nov, rules 95: a tower on high ground reaches further down
+            t.HighGroundReachPct = Need(c.Limits, "highGroundReachPct", "limits.json");   // 20 Nov, rules 95: a tower on high ground reaches further down
             g.CrowdSpacing = J.F(c.Limits, "crowdSpacing", g.CrowdSpacing);
             g.PortalWidth = J.F(c.Limits, "portalWidthTiles", 5f) * TileSize;
-            g.ShelterPerRift = J.I(c.Limits, "shelterPerRift", 100);
+            g.ShelterPerRift = NeedInt(c.Limits, "shelterPerRift", "limits.json");
             // 20 Nov, rules 92 (his pick B): building on a slope pays an extra in stone, a fifth of its price, at least 2
             t.RampSurchargeItem = t.Items.Find(J.S(c.Limits, "rampSurchargeItem") ?? "stone");
             t.RampSurchargePct = J.F(c.Limits, "rampSurchargePct", 20f);
             t.RampSurchargeMin = J.I(c.Limits, "rampSurchargeMin", 2);
             t.NightWorkSlow = J.F(c.Limits, "nightWorkSlow", 1f);   // 22 Nov, rules 101: repair and rebuild at night
             t.RampSideStepMetres = J.F(c.Limits, "rampSideStepMetres", 0f);   // 22 Nov, rules 102: off a slope's side
-            t.ShotFromMetres = J.F(c.Limits, "enemyShotFromMetres", t.ShotFromMetres); t.ShotAimMetres = J.F(c.Limits, "enemyShotAimMetres", t.ShotAimMetres); t.ShotArcPerMetre = J.F(c.Limits, "enemyShotArcPerMetre", t.ShotArcPerMetre); t.ShotArcMaxMetres = J.F(c.Limits, "enemyShotArcMaxMetres", t.ShotArcMaxMetres);   // 23 Nov, rules 112: an enemy arrow's flight
-            g.PortalSpawnSeconds = J.F(c.Limits, "portalSpawnSeconds", 2f);
+            t.ShotFromMetres = Need(c.Limits, "enemyShotFromMetres", "limits.json"); t.ShotAimMetres = Need(c.Limits, "enemyShotAimMetres", "limits.json"); t.ShotArcPerMetre = Need(c.Limits, "enemyShotArcPerMetre", "limits.json"); t.ShotArcMaxMetres = Need(c.Limits, "enemyShotArcMaxMetres", "limits.json");   // 23 Nov, rules 112: an enemy arrow's flight
+            g.PortalSpawnSeconds = Need(c.Limits, "portalSpawnSeconds", "limits.json"); ReadLimitNeeds(c.Limits, g, t);
             StoreSizes(c.Limits, lim); g.WallsMendAtNight = J.B(c.Limits, "wallsMendAtNight", false);   // rules 116   // the same on every platform; a platform's block gives only its drawing pace
             if (c.Limits[profile] is JObject lp) g.TicksPerFrameCap = J.I(lp, "ticksPerFrameCap", g.TicksPerFrameCap);
             t.Limits = lim;
@@ -372,14 +365,13 @@ namespace Hollowtide.Game
                     Stationary = J.B(e, "stationary", false), Targets = Target(J.S(e, "targets"), p.Name),
                     IgnitesOnTouch = J.B(e, "ignitesOnTouch", false), FreezesTowerSeconds = J.F(e, "freezesTowerSeconds", 0), FreezeAuraRadius = Len(e, "freezeAuraRadius", 3f),
                     Boss = J.B(e, "boss", false), Breaker = Behaviour(J.S(e, "behaviour"), p.Name),
-                    BurnPerSecondOnBuildings = J.F(e, "burnPerSecondOnBuildings", 10),
                     FreezeOncePerTower = J.B(e, "freezeOncePerTower", false),
                     // The four bosses (DESIGN.md, 7 Nov): each key absent means off.
                     LeapsWallLevel = J.I(e, "leapsWallLevel", 0), LeapSeconds = J.F(e, "leapSeconds", 1),
                     // The 8 Nov rules: each boss breaks a basic base its own way.
                     BreathEverySeconds = J.F(e, "breathEverySeconds", 12), BreathLength = Len(e, "breathTiles", 0), BreathHalfAngle = J.F(e, "breathDegrees", 60) * 0.5f,
                     BreathBurnSeconds = J.F(e, "breathBurnSeconds", 6), BreathBurnPerSecond = J.F(e, "breathBurnPerSecond", 0), BreathStoneScale = J.F(e, "breathStoneScale", 0.1f),
-                    BreathUnitBurnSeconds = J.F(e, "breathUnitBurnSeconds", 3), BreathUnitBurnPerSecond = J.F(e, "breathUnitBurnPerSecond", 0), ChargeThrow = Len(e, "chargeThrowTiles", 0), ChargeTrampleDamage = J.F(e, "chargeTrampleDamage", 0),
+                    BreathUnitBurnPerSecond = J.F(e, "breathUnitBurnPerSecond", 0), ChargeThrow = Len(e, "chargeThrowTiles", 0), ChargeTrampleDamage = J.F(e, "chargeTrampleDamage", 0),
                     SmashEverySeconds = J.F(e, "smashEverySeconds", 0), SmashRadius = Len(e, "smashTiles", 0), SmashDamage = J.F(e, "smashDamage", 0), SmashKillsUnits = J.B(e, "smashKillsUnits", false),
                     ChargeWithin = Len(e, "chargeWithinTiles", 0), ChargeSpeedScale = J.F(e, "chargeSpeedScale", 2), ChargeDamage = J.F(e, "chargeDamage", 0), ChargeRecoverySeconds = J.F(e, "chargeRecoverySeconds", 3), ChargeBackOff = Len(e, "chargeBackOffTiles", 0),
                     IgnoresTowers = J.B(e, "ignoresTowers", false),
@@ -396,7 +388,6 @@ namespace Hollowtide.Game
                 k.PileClimbs = J.B(e, "pileClimbs", false); k.ClimbSeconds = J.F(e, "climbSeconds", 1f);
                 k.BlastRadius = Len(e, "blastRadiusTiles", 0); k.BlastDamage = J.F(e, "blastDamage", 0); k.BlastWallDamage = J.F(e, "blastWallDamage", 0); k.FuseSeconds = J.F(e, "fuseSeconds", 1f);
                 k.ClubReach = J.F(e, "clubReachTiles", 0f) * TileSize;
-                k.SiegeHoldSeconds = J.F(e, "siegeHoldSeconds", 25f); k.SiegeStep = J.F(e, "siegeStepTiles", 6f) * TileSize;   // rules 79
                 k.SiegeWalls = J.B(e, "siegeWalls", false); k.BreathSweepDegrees = J.F(e, "breathSweepDegrees", 0);
                 if (e["vsMaterial"] is JObject vm) { k.VsMaterial = new float[] { 1f, 1f, 1f }; foreach (var m in vm.Properties()) { int mi = Array.IndexOf(Materials.Names, m.Name); if (mi >= 0) k.VsMaterial[mi] = (float)m.Value; } }
                 if (J.S(e, "class") is string cls) { int ci = t.EnemyClasses.IndexOf(cls); if (ci < 0) { ci = t.EnemyClasses.Count; t.EnemyClasses.Add(cls); } k.Class = ci; }
@@ -405,7 +396,7 @@ namespace Hollowtide.Game
                 if (own != null)
                 {
                     int pi = t.Projectiles.Add(own);
-                    k.Shot = new GameShotKind { Projectile = pi, Damage = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage, ShotsPerSecond = k.AttacksPerSecond, ProjectileSpeed = Speed(own, e), Splash = Len(e, "splashTiles", 0), SplashBurns = J.B(e, "splashBurns", false) };   // rules 99: "splashTiles", what round where it lands is hurt too
+                    k.Shot = new GameShotKind { Projectile = pi, Damage = k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage, ShotsPerSecond = k.AttacksPerSecond, ProjectileSpeed = Speed(e, "enemies.json " + p.Name), Splash = Len(e, "splashTiles", 0), SplashBurns = J.B(e, "splashBurns", false) };   // rules 99: "splashTiles", what round where it lands is hurt too
                 }
                 if (e["dives"] is JObject dive)
                 {
@@ -438,14 +429,13 @@ namespace Hollowtide.Game
                 k.Rank = J.I(e, "rank", -1);   // 17 Nov, right of way
                 k.NoStagger = J.B(e, "noStagger", false);
                 k.FireArrowEverySeconds = J.F(e, "fireArrowEverySeconds", 0);
-                k.FireArrowDrawSeconds = J.F(e, "fireArrowDrawSeconds", 3f);                    // 11 Nov evening: 3 s with the bow drawn
                 k.FireArrowDamage = J.F(e, "fireArrowDamage", 0);
                 k.RaiseEverySeconds = J.F(e, "raiseEverySeconds", 0);
                 k.RaiseRadius = Len(e, "raiseRadius", 6);
                 k.SummonEverySeconds = J.F(e, "summonEverySeconds", 0);
                 k.HoldsPhase = J.B(e, "holdsNight", false);
                 if (e["immune"] is JArray imm) foreach (var i in imm) k.DamageMultiplier[(int)Damage((string)i, p.Name)] = 0f;
-                k.Ring = J.I(e, "ring", 1);
+                k.Ring = J.I(e, "ring", 1); ReadEnemyNeeds(k, e, "enemies.json " + p.Name);
                 t.Enemies.Add(k);
             }
         }
@@ -486,7 +476,7 @@ namespace Hollowtide.Game
                     var tk = t.Enemies[ki];
                     tk.ThrowsKind = t.FindEnemy(J.S(th, "enemy"));
                     tk.LoadReachTiles = J.F(th, "loadReachTiles", 3f); tk.ThrowLandDamage = J.F(th, "landDamage", 0f); tk.ThrowLandRadiusTiles = J.F(th, "landRadiusTiles", 1.5f);
-                    tk.ThrowLifeLoss = J.F(th, "lifeLoss", 0.5f); tk.ThrowScatterTiles = J.F(th, "scatterTiles", 1.5f); tk.ThrowFlightSeconds = J.F(th, "flightSeconds", 1.5f);
+                    tk.EscortWaitSeconds = Need(th, "escortWaitSeconds", p.Name + " throws"); tk.ThrowLifeLoss = J.F(th, "lifeLoss", 0.5f); tk.ThrowScatterTiles = J.F(th, "scatterTiles", 1.5f); tk.ThrowFlightSeconds = J.F(th, "flightSeconds", 1.5f);
                 }
                 if (!(p.Value["spawns"] is JObject sp)) continue;
                 var k = t.Enemies[ki];
@@ -538,7 +528,7 @@ namespace Hollowtide.Game
                 };
                 shot.ArmorPierce = pierce;
                 shot.Vs = Vs(t, u["vs"], null);   // rules 58
-                if (shot.Projectile >= 0) shot.ProjectileSpeed = Speed(t.Projectiles[shot.Projectile], u);
+                if (shot.Projectile >= 0) shot.ProjectileSpeed = Speed(u, "units.json " + p.Name);
                 ReadEffectNumbers(shot, u);
                 var uk = new UnitKind
                 {
@@ -571,9 +561,9 @@ namespace Hollowtide.Game
             g.Hero.NightBuildRadius = Len(h, "nightBuildRadius", g.Hero.BowRange);
             g.Hero.WinterBuildRadius = Len(h, "winterBuildRadius", g.Hero.NightBuildRadius);
             g.Hero.NightShrinkFrom = J.S(h, "nightShrinkFrom") ?? "winter";
-            g.Hero.NightShrinkSeconds = J.F(h, "nightShrinkSeconds", 0);
+            g.Hero.NightShrinkSeconds = J.F(h, "nightShrinkSeconds", 0); ReadHeroNeeds(h, g.Hero);
             int arrow = t.Projectiles.Add("arrow");
-            g.BowShot = new GameShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed("arrow", h) };
+            g.BowShot = new GameShotKind { Projectile = arrow, Damage = g.Hero.BowDamage, ShotsPerSecond = g.Hero.BowShotsPerSecond, DamageKind = g.Hero.BowDamageKind, ProjectileSpeed = Speed(h, "hero.json") };
             g.SwordShot = new GameShotKind { Projectile = -1, Damage = g.Hero.SwordDamage, ShotsPerSecond = g.Hero.SwordHitsPerSecond, DamageKind = g.Hero.SwordDamageKind, ConeDegrees = g.Hero.SwordArcDegrees, Swing = g.Hero.SwordArcDegrees > 0 };
             g.BowShot.Vs = g.SwordShot.Vs = Vs(t, h["vs"], null);   // rules 58
             g.SwordShot.Vs = Vs(t, h["swordVs"], g.BowShot.Vs);      // 19 Nov night (content: the axe kills a catapult in two blows, the bow does not): the sword's own, else "vs"
@@ -620,15 +610,15 @@ namespace Hollowtide.Game
                 g.BeltAllowed = J.I(b, "ring", 1) <= maxRing;
                 t.BeltRow = BeltRowOf(b);
                 t.Belt.CostPerTile = CostOf(t, b["costPerTile"] ?? b["costPerMetre"]);
-                t.Belt.Speed = Len(b, "speed", 1.5f);
-                t.Belt.Spacing = Len(b, "spacing", 0.75f);
-                t.Belt.PieceHp = J.F(b, "hp", 30);
+                t.Belt.Speed = NeedLen(b, "speed", "buildings.json belt");
+                t.Belt.Spacing = NeedLen(b, "spacing", "buildings.json belt");
+                t.Belt.PieceHp = Need(b, "hp", "buildings.json belt");
                 t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
                 return true;
             }
             if (name == "belt_water") { t.BeltWaterRow = BeltRowOf(b); t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); return true; }
-            if (name == "belt_bridge") { t.BeltBridgeRow = BeltRowOf(b); t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = J.F(b, "hp", 60); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); return true; }
-            if (name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = J.F(b, "hp", 60); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; return true; }
+            if (name == "belt_bridge") { t.BeltBridgeRow = BeltRowOf(b); t.Belt.BridgeAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.BridgeCost = CostOf(t, b["costPerTile"]); t.Belt.BridgeHp = Need(b, "hp", "buildings.json belt_bridge"); t.Belt.BridgeBuildSeconds = J.F(b, "buildSeconds", 0); return true; }
+            if (name == "splitter") { t.Belt.SplitterCost = CostOf(t, b["cost"]); t.Belt.SplitterHp = Need(b, "hp", "buildings.json splitter"); t.Belt.SplitterBuildSeconds = J.F(b, "buildSeconds", 0); g.SplitterAllowed = J.I(b, "ring", 1) <= maxRing; return true; }
             return false;
         }
 
@@ -649,7 +639,7 @@ namespace Hollowtide.Game
                 });
                 // Mended by hand with what it is built of: its first cost item (wood for a palisade, stone for a stone wall).
                 var wk = t.Walls[t.Walls.Count - 1];
-                ((GameWallKind)wk).Ring = J.I(wo, "ring", 1);
+                ((GameWallKind)wk).Ring = J.I(wo, "ring", 1); ReadWallNeeds(wk, wo, "buildings.json walls." + w.Name);
                 wk.RepairItem = J.S(wo, "repairItem") is string ri ? t.Items.Find(ri) : wk.CostPerTile.Items.Length > 0 ? wk.CostPerTile.Items[0] : wk.FixedCost.Items.Length > 0 ? wk.FixedCost.Items[0] : -1;
             }
             // Each wall's own gate, of its material: the row's "gate" key, else the row named gate_<wall> (gate_plank, gate_stone).
@@ -660,7 +650,7 @@ namespace Hollowtide.Game
                 // 15 Nov: a retired kind's standing pieces become "retiredAs" from rules level 14; by default the wooden gate for a gate, the wooden wall for a wall.
                 if (wi >= 0 && t.Walls[wi].Retired) t.Walls[wi].RetiredAs = t.FindWall(J.S((JObject)w.Value, "retiredAs") ?? (t.Walls[wi].BeltsCross ? "gate" : "palisade"));
                 if (wi < 0 || t.Walls[wi].BeltsCross) continue;
-                t.Walls[wi].GateKind = J.S((JObject)w.Value, "gate") is string gname ? t.FindWall(gname) : t.FindWall("gate_" + w.Name);
+                t.Walls[wi].GateKind = J.S((JObject)w.Value, "gate") is string gname ? t.FindWall(gname) : t.FindWall("gate_" + w.Name); CheckGateMatches(t, wi);
             }
         }
 
@@ -720,7 +710,7 @@ namespace Hollowtide.Game
             bk.InputCap = bk.HopperMax;
             bk.BuildSeconds = J.F(b, "buildSeconds", 0);
             bk.Level = J.I(b, "level", 1);
-            bk.Retired = J.B(b, "retired", false); bk.RepairShare = J.F(b, "repairShare", 0.5f);
+            bk.Retired = J.B(b, "retired", false);
             bk.AimDensest = J.S(b, "aim") == "densest";
             bk.VolleyArrows = J.I(b, "volleyArrows", 0);
             bk.Tiers = ReadTiers(t, name, b);
@@ -741,10 +731,9 @@ namespace Hollowtide.Game
             if (b["doorTiles"] is JArray dt) bk.DoorTiles = dt.ToObject<int[]>();
             bk.BeltFilter = J.B(b, "beltFilter", false);
             bk.Watcher = J.B(b, "watcher", false);
-            bk.EmptySeconds = J.F(b, "emptySeconds", 3f);
             bk.Switch = J.B(b, "switch", false);   // 17 Nov, the lever switch
             bk.Lever = J.B(b, "lever", false);
-            bk.PullSeconds = J.F(b, "pullSeconds", 1f);
+            ReadBuildingNeeds(bk, b, "buildings.json " + name);
             if (J.S(b, "front") != null) bk.FrontSide = SideBits(new JArray(J.S(b, "front")), name, "front");
             if (b["out"] != null) bk.OutSides = SideBits(b["out"], name, "out");
             if ((bk.Role == BuildingRole.Refiner || bk.Role == BuildingRole.Barracks) && bk.Recipes.Length == 0 && !bk.Retired) return; // a retired maker stays, so old saves still know it
@@ -767,11 +756,11 @@ namespace Hollowtide.Game
                     bk.Recipes = Recipes(t, b["recipes"], name, itemAllowed);
                     // 10 Nov: the stock a maker holds, each input item and its whole output; content "inputCap" and "outputCap".
                     bk.InputCap = J.I(b, "inputCap", bk.HopperMax);
-                    bk.OutputCap = J.I(b, "outputCap", 10);
+                    bk.OutputCap = NeedInt(b, "outputCap", "buildings.json " + name);
                     if (bk.Role == BuildingRole.Barracks)
                     {
                         // Up to queueMax more units of each kind: per item, queueMax times the most any one recipe needs of it.
-                        bk.QueueMax = J.I(b, "queueMax", 5);
+                        bk.QueueMax = NeedInt(b, "queueMax", "buildings.json " + name);
                         bk.ItemCaps = new int[t.Items.Count];
                         foreach (var rec in bk.Recipes)
                             for (int i = 0; i < rec.In.Length; i++) bk.ItemCaps[rec.In[i]] = Math.Max(bk.ItemCaps[rec.In[i]], bk.QueueMax * rec.InCount[i]);
@@ -780,13 +769,13 @@ namespace Hollowtide.Game
                 case "extractor":
                     bk.Role = BuildingRole.Extractor;
                     // With no belt (or a full one) it holds one item and stops: nothing is stockpiled to burst out when a belt comes.
-                    bk.OutputCap = J.I(b, "outputCap", 1);
-                    bk.FewNodes = J.I(b, "fewNodes", name == "lumber_camp" ? 3 : 0);
+                    bk.OutputCap = NeedInt(b, "outputCap", "buildings.json " + name);
+                    bk.FewNodes = NeedInt(b, "fewNodes", "buildings.json " + name);   // 0: works by purity; the camp's few trees pace
                     break;
                 case "unloader":
                     bk.Role = BuildingRole.Unloader;
-                    bk.OutputCap = J.I(b, "outputCap", 1);
-                    bk.SecondsPerItem = 1f / J.F(b, "itemsPerSecond", 1);
+                    bk.OutputCap = NeedInt(b, "outputCap", "buildings.json " + name);
+                    bk.SecondsPerItem = 1f / Need(b, "itemsPerSecond", "buildings.json " + name);
                     break;
                 case "merge": bk.Role = BuildingRole.Merge; break;
                 case "storehouse": bk.Role = BuildingRole.Storehouse; break;
@@ -816,7 +805,7 @@ namespace Hollowtide.Game
                     int item = t.Items.Find(f.Name);
                     if (item < 0) throw new ContentException($"{name} feeds on unknown item {f.Name}");
                     if (!itemAllowed[item]) continue;
-                    bk.FeedByItem[item] = Feed(t, (JObject)f.Value, name);
+                    bk.FeedByItem[item] = Feed(t, (JObject)f.Value, "buildings.json " + name + " feeds." + f.Name);
                     bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], bk.Vs);   // rules 58: the feed's own, else the tower's
                 }
             // feedPriority from content, best first; without it, the feeds in the order they are written (the last is the best,
@@ -838,9 +827,9 @@ namespace Hollowtide.Game
             bk.Role = BuildingRole.Storehouse;
             bk.Removable = false;
             g.HearthfireHealPerSecondByDay = J.F(b, "healPerSecondByDay", 0);
-            g.HealRadius = Len(b, "healRadius", 10);
-            g.HeroHealPerSecond = J.F(b, "heroHealPerSecond", 3);
-            g.UnitHealPerSecond = J.F(b, "unitHealPerSecond", 2);
+            g.HealRadius = NeedLen(b, "healRadius", "buildings.json hearthfire");
+            g.HeroHealPerSecond = Need(b, "heroHealPerSecond", "buildings.json hearthfire");
+            g.UnitHealPerSecond = Need(b, "unitHealPerSecond", "buildings.json hearthfire");
             g.ReinforceLevel = J.I(b, "reinforceLevel", 1);
             g.IronUpgradeLevel = J.I(b, "ironUpgradeLevel", g.ReinforceLevel);
             if (b["levels"] is JArray levels)
@@ -859,7 +848,7 @@ namespace Hollowtide.Game
             var s = c.Seasons;
             g.Calendar = new CalendarConfig
             {
-                DaySeconds = J.F(s, "daySeconds", 120), DuskSeconds = J.F(s, "duskSeconds", 20), NightSeconds = J.F(s, "nightSeconds", 120),
+                DaySeconds = Need(s, "daySeconds", "seasons.json"), DuskSeconds = Need(s, "duskSeconds", "seasons.json"), NightSeconds = Need(s, "nightSeconds", "seasons.json"),
                 NightsPerSeason = J.I(s, "nightsPerSeason", 3),
             };
             // 23 Nov, rules 108: each day's own length, and what comes past the list
@@ -939,7 +928,7 @@ namespace Hollowtide.Game
             ReadNights(waves, Tables, null, w, "map " + mapName);
             if (waves["afterLastNight"] is JObject al)
             {
-                w.AfterLast = new AfterLastNight { CountGrowth = J.F(al, "countGrowth", 1.2f), StrengthGrowth = J.F(al, "strengthGrowth", 1.1f), BossHpGrowth = J.F(al, "bossHpGrowth", 1.25f), BossEvery = Math.Max(1, J.I(al, "bossEveryNights", 2)) };
+                string alRow = "map " + mapName + " afterLastNight"; w.AfterLast = new AfterLastNight { CountGrowth = Need(al, "countGrowth", alRow), StrengthGrowth = Need(al, "strengthGrowth", alRow), BossHpGrowth = Need(al, "bossHpGrowth", alRow), BossEvery = Math.Max(1, NeedInt(al, "bossEveryNights", alRow)) };
                 if (al["bossPool"] is JArray pool)
                     foreach (JObject bp in pool)
                     {
@@ -1099,13 +1088,6 @@ namespace Hollowtide.Game
             }
         }
 
-        static float Speed(string projectile, JObject source, bool feed = false)
-        {
-            if (source["projectileSpeed"] != null) return (float)source["projectileSpeed"] * LengthScale;
-            if (feed && source["speed"] != null) return (float)source["speed"]; // a feed's flight speed (a hero or unit row's "speed" is its walk) in metres a second (the catapult's pots and rock, content 0e9f67b)
-            return ProjectileSpeeds.TryGetValue(projectile, out float v) ? v : 18f; // this table is in world units, as tuned
-        }
-
         /// <summary>19 Nov, rules 58: a "vs" block as a multiplier per monster class (1 where not listed); fallback when there is no block.</summary>
         /// <summary>19 Nov night, rules 64: a "material" word (wood, stone, iron), else the fallback.</summary>
         static byte MaterialOf(string name, byte fallback) { int i = name == null ? -1 : Array.IndexOf(Materials.Names, name); return i >= 0 ? (byte)i : fallback; }
@@ -1134,7 +1116,7 @@ namespace Hollowtide.Game
                 ShotsPerItem = Math.Max(1, J.I(f, "shotsPerItem", 1)), StoreMax = J.I(f, "storeMax", 0),
             };
             s.ArmorPierce = pierce;
-            s.ProjectileSpeed = proj == null ? 0 : Speed(proj, f, true);
+            s.ProjectileSpeed = proj == null ? 0 : Speed(f, where); ReadShotNeeds(s, f, where);
             ReadEffectNumbers(s, f);
             return s;
         }

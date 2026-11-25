@@ -18,7 +18,7 @@ namespace Hollowtide.Game
         /// <summary>19 Nov, rules 55 (the skeleton siege engine): a shooter that lobs at any wall or gate in reach, stone too, at full damage ("siegeWalls").</summary>
         [SaveAdded(23)] public bool SiegeWalls;
         /// <summary>19 Nov night, rules 79 (a siege engine pushes the fight forward): seconds it lobs from one spot before rolling on ("siegeHoldSeconds"), and how far each roll takes it, in metres ("siegeStepTiles").</summary>
-        [SaveAdded(25)] public float SiegeHoldSeconds = 25f, SiegeStep = 6f;
+        [SaveAdded(25)] public float SiegeHoldSeconds, SiegeStep; [SaveAdded(29)] public float SiegeCloseShare;   // 25 Nov: a rolling engine comes on until the fire is within this share of its reach ("siegeCloseShare")
 
         /// <summary>
         /// 19 Nov, rules 49 (the shield husk's dome): while its shield stands it holds a dome this many metres round it ("domeRadiusTiles"); 0 none.
@@ -27,7 +27,7 @@ namespace Hollowtide.Game
         /// </summary>
         [SaveAdded(23)] public float DomeRadius, DomeGather;
         /// <summary>19 Nov night, rules 90: how long a crack keeps this kind's dome down (content "domeCrackSeconds", 3).</summary>
-        [SaveAdded(26)] public float DomeCrackSeconds = 3f;
+        [SaveAdded(26)] public float DomeCrackSeconds = 3f; [SaveAdded(29)] public int DomeBesideTiles; [SaveAdded(29)] public float DomeKeepIn;   // 25 Nov: tiles behind on its road a dome still counts as beside one ("domeBesideTiles"); the share of the radius a sheltering one keeps inside ("domeKeepIn")
         [SaveAdded(23)] public int DomeCapacity;
 
         /// <summary>The ring this row opens at (content "ring", 1 when not written). Kept for the catalog: the loader itself only drops rows above the run's ring.</summary>

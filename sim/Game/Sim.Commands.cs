@@ -247,7 +247,7 @@ namespace Hollowtide.Game
             if (heroRecallTicks > 0) return Result.Fail(Reasons.AlreadyRecalling);
             if (!apply) return Result.Success;
             if (heroRespawnTicks > 0) heroRespawnTicks = 1;                                   // dead: he respawns at the Hearthfire on the next tick
-            else heroRecallTicks = 3 * SimTime.TicksPerSecond;
+            else heroRecallTicks = (int)(Content.Hero.RecallSeconds * SimTime.TicksPerSecond + 0.5f);   // hero.json "recallSeconds"
             return Result.Success;
         }
 

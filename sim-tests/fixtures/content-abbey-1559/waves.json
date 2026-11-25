@@ -11,5 +11,11 @@
     {"night": 7, "perRift": [{"enemy": "runner", "count": 254}, {"enemy": "ice_elemental", "count": 35}, {"enemy": "husk", "count": 28}, {"enemy": "ghost", "count": 12}, {"enemy": "golem", "count": 12}, {"enemy": "bat", "count": 17}], "boss": "bone_dragon", "bossRift": 0},
     {"night": 8, "perRift": [{"enemy": "runner", "count": 344}, {"enemy": "ice_elemental", "count": 47}, {"enemy": "husk", "count": 39}, {"enemy": "ghost", "count": 16}, {"enemy": "golem", "count": 16}, {"enemy": "bat", "count": 23}]},
     {"night": 9, "perRift": [{"enemy": "runner", "count": 466}, {"enemy": "ice_elemental", "count": 62}, {"enemy": "husk", "count": 53}, {"enemy": "ghost", "count": 21}, {"enemy": "golem", "count": 21}, {"enemy": "bat", "count": 32}], "boss": "skull_colossus", "bossRift": 0}
-  ]
+  ],
+  "_spawnBatchSeconds": "a swarm that comes at a rate (an endless map, the debug spawn rates) comes in batches this many seconds apart",
+  "spawnBatchSeconds": 10,
+  "_dayTrickleFromShare": "a night's day rows start coming at this share of the day",
+  "dayTrickleFromShare": 0.25,
+  "_dayTrickleEndsBeforeDuskSeconds": "and stop this many seconds before dusk",
+  "dayTrickleEndsBeforeDuskSeconds": 15
 }

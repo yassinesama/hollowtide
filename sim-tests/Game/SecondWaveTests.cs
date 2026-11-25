@@ -68,7 +68,7 @@ namespace Hollowtide.Sim.Tests.Game
             c.Enemies["test_post"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 500, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true}");
             c.Enemies["test_shield"] = JObject.Parse("{\"behaviour\": \"walker\", \"ring\": 0, \"hp\": 500, \"speed\": 1, \"size\": 0.8, \"damage\": 0, \"stationary\": true, \"shield\": {\"arcDegrees\": 180, \"blocks\": [\"physical\", \"pierce\"]}}");
             if (airOnly) c.Buildings["arrow_tower"]["hitsGround"] = false;
-            c.Buildings["arrow_tower"]["feeds"]["wood"]["pierceCount"] = pierce;
+            c.Buildings["arrow_tower"]["feeds"]["wood"]["pierceCount"] = pierce; c.Buildings["arrow_tower"]["feeds"]["wood"]["pierceReachTiles"] = 4; c.Buildings["arrow_tower"]["feeds"]["wood"]["pierceWidthTiles"] = 0.75;
             var map = G.Map();
             map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
             var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };

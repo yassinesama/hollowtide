@@ -507,7 +507,7 @@ namespace Hollowtide.Core
             }
         }
 
-        const float PierceReach = 4f, PierceWidth = 0.75f;
+        // how far behind and how wide a bolt goes on is its shot's PierceReach and PierceWidth (the feed's row)
 
         /// <summary>
         /// A piercing bolt goes on through its target: up to PierceCount - 1 more, the nearest first, among those within PierceReach metres behind the
@@ -529,7 +529,7 @@ namespace Hollowtide.Core
             chainHit[hits++] = targetSlot;
             while (left-- > 0)
             {
-                int n = enemyBuckets.Query(at, PierceReach + PierceWidth, queryBuffer);
+                int n = enemyBuckets.Query(at, shot.PierceReach + shot.PierceWidth, queryBuffer);
                 int best = -1;
                 float bestAlong = float.MaxValue;
                 for (int i = 0; i < n; i++)
@@ -540,7 +540,7 @@ namespace Hollowtide.Core
                     if (AlreadyHit(s, hits)) continue;
                     float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
                     float along = dx * dir.x + dy * dir.y, side = Math.Abs(dx * dir.y - dy * dir.x);
-                    if (along < 0 || along > PierceReach || side > PierceWidth + ek.Radius) continue;
+                    if (along < 0 || along > shot.PierceReach || side > shot.PierceWidth + ek.Radius) continue;
                     if (along < bestAlong || (along == bestAlong && s < best)) { bestAlong = along; best = s; }
                 }
                 if (best < 0) break;
@@ -553,8 +553,8 @@ namespace Hollowtide.Core
             events.Add(CoreEvents.BoltRest, hitSource, flyer ? 1 : 0, 0, 0, last + dir * Overshoot);
         }
 
-        /// <summary>A rock never does less than this to a big one (the rock rule's floor).</summary>
-        const float RockFloor = 4f;
+        // a rock never does less than its shot's FullUpToFloor to a big one (the rock rule's floor, the feed's "fullUpToFloor")
+
 
         /// <summary>Who fired the shot being applied now (set by Fire and by a landing projectile), for the Bounced event.</summary>
         int hitSource;
@@ -592,7 +592,7 @@ namespace Hollowtide.Core
             // 19 Nov, rules 58 (his counter matrix): the shot's own multiplier for the target's class replaces resist and weakTo.
             float mult = Rules >= RulesVs ? (shot.Vs != null && k.Class >= 0 && k.Class < shot.Vs.Length ? shot.Vs[k.Class] : 1f) : k.DamageMultiplier[(int)shot.DamageKind];
             // A rock (Yassine, 8 Nov evening): full damage up to FullUpToHp of max health, above that scaled by FullUpToHp over it, never under 4.
-            if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, RockFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
+            if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, shot.FullUpToFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
             float amount = damage * mult;
             if (shot.DamageKind == DamageKind.Physical && !shot.ArmorPierce) amount = Math.Max(0f, amount - k.Armor);
             // The shield husk (10 Nov): fire burns its shield away, block and all, for the rest of its life.

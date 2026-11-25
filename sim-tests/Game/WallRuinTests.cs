@@ -21,7 +21,7 @@ namespace Hollowtide.Sim.Tests.Game
             walls["plank"] = new JObject
             {
                 ["level"] = 1, ["ring"] = 0, ["costPerTile"] = new JObject { ["wood"] = 6 }, ["upgradeCostPerTile"] = new JObject { ["wood"] = 3 },
-                ["hp"] = 900, ["burns"] = true, ["burnRate"] = 0.5, ["bossTakes"] = 0.5, ["repairItem"] = "wood", ["repairPerItem"] = 300, ["upgradeTo"] = "stone",
+                ["hp"] = 900, ["pileMaxRows"] = 8, ["burns"] = true, ["burnRate"] = 0.5, ["bossTakes"] = 0.5, ["repairItem"] = "wood", ["repairPerItem"] = 300, ["upgradeTo"] = "stone",
             };
             var o = new SimOptions { IgnoreFog = true, Rules = rules, StartLevel = 3 };
             var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);

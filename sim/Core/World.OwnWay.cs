@@ -24,9 +24,9 @@ namespace Hollowtide.Core
         /// <summary>What a breaker goes for now (BreakerStep, once a second): FindSmash, a wall only when it stands on its own road.</summary>
         int BreakerPick(int s, EnemyKind k, Vec2 pos)
         {
-            int sid = FindSmash(pos, BreakerSight, k);
+            int sid = FindSmash(pos, Tables.BreakerSight, k);
             if (Rules < RulesOwnWay || sid == 0 || Ids.Kind(sid) != Ids.KindWall || OnALane(s) || WallBlocksRoad(s, k, pos, sid)) return sid;
-            return FindSmash(pos, BreakerSight, k, walls: false);
+            return FindSmash(pos, Tables.BreakerSight, k, walls: false);
         }
 
         /// <summary>

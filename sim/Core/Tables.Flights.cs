@@ -8,7 +8,7 @@ namespace Hollowtide.Core
         /// <summary>Per projectile (Projectiles): its arc's lift per metre flown and its most, in metres (limits.json "shotFlights"); NaN for one not listed, which keeps its own way (bolts, rocks, lightning).</summary>
         [SaveAdded(28)] public float[] FlightArcPerMetre = new float[0], FlightArcMax = new float[0];
         /// <summary>How high above its ground a tower's and a unit's arrow leaves, and how high on a monster any arrow lands (limits.json "towerShotFromMetres", "unitShotFromMetres", "shotAimMetres").</summary>
-        [SaveAdded(28)] public float TowerShotFromMetres = 4f, UnitShotFromMetres = 1.2f, AimAtEnemyMetres = 1f;
+        [SaveAdded(28)] public float TowerShotFromMetres, UnitShotFromMetres, AimAtEnemyMetres;
         /// <summary>Per building kind: the projectile with a flight its feeds shoot (-1: none, its shots keep their own way).</summary>
         [SaveAdded(28)] public int[] TowerFlight = new int[0];
 

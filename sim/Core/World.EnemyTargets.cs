@@ -7,7 +7,7 @@ namespace Hollowtide.Core
     public sealed partial class World
     {
         /// <summary>How far a breaker looks for something to smash, in metres: as it walks, that sweeps a corridor this wide on each side of its path.</summary>
-        public float BreakerSight = 4f;
+        // how far a breaker looks is Tables.BreakerSight (limits "breakerSightTiles")
 
 
         void FreezeTowersNear(int s, EnemyKind k, Vec2 pos, float reach, float seconds, int enemyId, EventBuffer events)
@@ -335,7 +335,7 @@ namespace Hollowtide.Core
         }
 
                 /// <summary>How long a belt piece burns after a fire walker touches it.</summary>
-        public float BeltBurnSeconds = 5f;
+        // how long it burns is Tables.BeltBurnSeconds (limits "beltBurnSeconds")
 
         void IgniteBelts(Vec2 pos, float reach, int enemyId, EventBuffer events)
         {
@@ -346,7 +346,7 @@ namespace Hollowtide.Core
                 ref BeltPiece piece = ref BeltPieces.items[p];
                 if (DistPointSegment(pos, piece.From, piece.To) > reach) continue;
                 if (piece.BurnLeft <= 0) events.Add(CoreEvents.BeltIgnited, piece.Id, -1, enemyId, 0, pos);
-                piece.BurnLeft = BeltBurnSeconds;
+                piece.BurnLeft = Tables.BeltBurnSeconds;
             }
         }
 

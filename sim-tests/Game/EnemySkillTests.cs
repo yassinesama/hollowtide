@@ -364,7 +364,7 @@ namespace Hollowtide.Sim.Tests.Game
                 c.Enemies["necromancer"]["damage"] = 0; c.Enemies["runner"]["damage"] = 0;
                 c.Enemies["necromancer"]["summonEverySeconds"] = 0; c.Enemies["necromancer"]["holdsNight"] = holdsNight;
                 var n = (Newtonsoft.Json.Linq.JObject)c.Enemies["necromancer"];
-                if (standsBack) { n["range"] = 14; n["projectile"] = "skullRock"; }
+                if (standsBack) { n["range"] = 14; n["projectile"] = "skullRock"; n["projectileSpeed"] = 18; }
                 else foreach (var key in new[] { "projectile", "siegeWalls", "siegeHoldSeconds", "splashTiles", "splashBurns" }) { n.Remove(key); n["range"] = 0.5; }   // a walker, whatever the live row
                 // 17 Nov: no holy tower left; the rule is a tower whose shot hits him doubly. 19 Nov, rules 60: doubly by the class numbers.
                 c.Buildings["arrow_tower"]["feeds"]["wood"]["vs"] = new Newtonsoft.Json.Linq.JObject { [(string)c.Enemies["necromancer"]["class"] ?? "giant"] = 2.0, ["swarm"] = 1.0 };

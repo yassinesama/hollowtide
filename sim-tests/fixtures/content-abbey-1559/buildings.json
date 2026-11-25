@@ -1,114 +1,114 @@
 {
-  "arrow_tower": {
+  "arrow_tower": {"repairShare": 0.5, 
     "displayName": "Arrow tower", "what": "Eats wood, 1 = 15 arrows. Stone arrows hit 4 times as hard, 1 = 30. Iron arrows for husks, fire arrows for ghosts, 1 = 10.", 
     "kind": "tower", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 5}}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 18, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "fire_arrow", "stone_arrow", "arrow", "wood"],
     "feeds": {
-      "wood":       {"projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 15, "storeMax": 100},
-      "stone_arrow": {"projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
-      "arrow":      {"projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
-      "iron_arrow": {"projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 10, "storeMax": 100},
-      "fire_arrow": {"projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0, "shotsPerItem": 10, "storeMax": 100}
+      "wood":       {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 4,  "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 15, "storeMax": 100},
+      "stone_arrow": {"projectileSpeed": 24, "projectile": "stoneArrow", "damageKind": "physical", "damage": 16, "shotsPerSecond": 1.0, "effect": null, "shotsPerItem": 30, "storeMax": 100},
+      "arrow":      {"projectileSpeed": 24, "projectile": "arrow",     "damageKind": "physical", "damage": 8,  "shotsPerSecond": 1.0, "effect": null},
+      "iron_arrow": {"projectileSpeed": 24, "projectile": "ironArrow", "damageKind": "pierce",   "damage": 14, "shotsPerSecond": 1.0, "effect": "pierce", "shotsPerItem": 10, "storeMax": 100},
+      "fire_arrow": {"projectileSpeed": 24, "projectile": "fireArrow", "damageKind": "fire",     "damage": 8,  "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 3, "burnSeconds": 3.0, "shotsPerItem": 10, "storeMax": 100}
     }
   },
-  "flame_tower": {
+  "flame_tower": {"repairShare": 0.5, 
     "displayName": "Flame tower", "what": "Burns everything close to it. Feed it coal.", 
     "kind": "tower", "revealRadius": 15, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 3, "iron": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 5}}], "hp": 220, "tiles": 2,
     "hopperMax": 10, "range": 10, "minRange": 0, "hitsAir": false, "feedPriority": ["fire_pot", "coal"],
     "feeds": {
-      "coal":     {"projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 4, "burnSeconds": 3.0, "coneDegrees": 60},
-      "fire_pot": {"projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "burnDamagePerSecond": 5, "burnSeconds": 6.0, "coneDegrees": 60}
+      "coal":     {"projectileSpeed": 0, "projectile": "flame", "damageKind": "fire", "damage": 10, "shotsPerSecond": 1.0, "effect": "burn", "effectSeconds": 3.0, "burnDamagePerSecond": 4, "burnSeconds": 3.0, "coneDegrees": 60},
+      "fire_pot": {"projectileSpeed": 0, "projectile": "flame", "damageKind": "fire", "damage": 14, "shotsPerSecond": 0.5, "effect": "burn", "effectSeconds": 6.0, "burnDamagePerSecond": 5, "burnSeconds": 6.0, "coneDegrees": 60}
     }
   },
-  "frost_tower": {
+  "frost_tower": {"repairShare": 0.5, 
     "displayName": "Frost tower", "what": "Slows and freezes. Feed it lapis, or frost crystal to freeze.", 
     "kind": "tower", "revealRadius": 21, "level": 4, "ring": 1, "buildSeconds": 4, "cost": {"block": 3, "lapis": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 5}}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 14, "minRange": 0, "hitsAir": false, "feedPriority": ["frost_crystal", "lapis"],
     "feeds": {
-      "lapis":         {"projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "slowFactor": 0.5, "slowSeconds": 2.0, "splashRadius": 2},
-      "frost_crystal": {"projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 2.5}
+      "lapis":         {"projectileSpeed": 16, "projectile": "frost", "damageKind": "frost", "damage": 6, "shotsPerSecond": 1.0, "effect": "slow",   "effectSeconds": 2.0, "slowFactor": 0.5, "slowSeconds": 2.0, "splashRadius": 2},
+      "frost_crystal": {"projectileSpeed": 16, "projectile": "frost", "damageKind": "frost", "damage": 8, "shotsPerSecond": 0.5, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 2.5}
     }
   },
-  "tesla_tower": {
+  "tesla_tower": {"repairShare": 0.5, 
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
     "kind": "tower", "revealRadius": 24, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 3, "iron": 5, "copper": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 7}}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "feedPriority": ["silver", "copper"],
     "feeds": {
-      "copper": {"projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
-      "silver": {"projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
+      "copper": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
+      "silver": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
-  "holy_tower": {
+  "holy_tower": {"repairShare": 0.5, 
     "displayName": "Light tower", "what": "Hurts ghosts and mends walls near it. Feed it silver, 1 = 5 pulses.", 
     "kind": "tower", "revealRadius": 18, "level": 5, "ring": 3, "buildSeconds": 4, "cost": {"block": 4, "silver": 5, "frost_crystal": 3}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 7}}], "hp": 250, "tiles": 2,
     "hopperMax": 10, "range": 12, "minRange": 0, "hitsAir": true,
     "wallRepairPerSecond": 2.0,
     "feeds": {
-      "silver": {"projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 6, "shotsPerItem": 5, "storeMax": 50}
+      "silver": {"projectileSpeed": 0, "projectile": "holyPulse", "damageKind": "holy", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "splashRadius": 6, "shotsPerItem": 5, "storeMax": 50}
     }
   },
-  "catapult": {
+  "catapult": {"repairShare": 0.5, 
     "displayName": "Catapult", "what": "Throws big rocks far. Feed it stone, 1 = 2 rocks, or pots of fire or ice.", 
     "kind": "tower", "revealRadius": 48, "level": 2, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 8}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 13}}], "hp": 250, "tiles": 3,
     "hopperMax": 10, "range": 32, "minRange": 5, "hitsAir": false, "feedPriority": ["ice_pot", "fire_pot", "stone"],
     "feeds": {
-      "stone":    {"projectile": "rock", "speed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "effect": null,     "splashRadius": 2.5, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20},
-      "fire_pot": {"projectile": "firePot", "speed": 7, "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.2, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3},
-      "ice_pot":  {"projectile": "icePot", "speed": 7,  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.2, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 3}
+      "stone":    {"fullUpToFloor": 4, "projectile": "rock", "projectileSpeed": 7,    "damageKind": "rock", "damage": 40, "shotsPerSecond": 0.2, "effect": null,     "splashRadius": 2.5, "fullUpToHp": 60, "shotsPerItem": 2, "storeMax": 20},
+      "fire_pot": {"projectile": "firePot", "projectileSpeed": 7, "damageKind": "fire", "damage": 30, "shotsPerSecond": 0.2, "effect": "burn",   "effectSeconds": 4.0, "burnDamagePerSecond": 6, "burnSeconds": 4.0, "splashRadius": 3},
+      "ice_pot":  {"projectile": "icePot", "projectileSpeed": 7,  "damageKind": "frost", "damage": 30, "shotsPerSecond": 0.2, "effect": "freeze", "effectSeconds": 2.0, "freezeSeconds": 2.0, "splashRadius": 3}
     }
   },
 
-  "ballista_mast": {
+  "ballista_mast": {"repairShare": 0.5, 
     "displayName": "Ballista mast", "what": "Shoots only flyers. 1 wood is 3 bolts; iron bolts hit harder and go through two flyers in a line.", 
     "kind": "tower", "revealRadius": 27, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "hitsGround": false, "feedPriority": ["iron", "wood"],
     "feeds": {
-      "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 25, "shotsPerSecond": 0.667, "effect": null,     "shotsPerItem": 3, "storeMax": 50},
-      "iron":  {"projectile": "ironBolt", "damageKind": "pierce",   "damage": 40, "shotsPerSecond": 0.667, "effect": "pierce", "shotsPerItem": 5, "storeMax": 50, "pierceCount": 2}
+      "wood":  {"projectileSpeed": 18, "projectile": "bolt",     "damageKind": "physical", "damage": 25, "shotsPerSecond": 0.667, "effect": null,     "shotsPerItem": 3, "storeMax": 50},
+      "iron":  {"projectileSpeed": 18, "pierceReachTiles": 4, "pierceWidthTiles": 0.75, "projectile": "ironBolt", "damageKind": "pierce",   "damage": 40, "shotsPerSecond": 0.667, "effect": "pierce", "shotsPerItem": 5, "storeMax": 50, "pierceCount": 2}
     }
   },
-  "harpoon_pier": {
+  "harpoon_pier": {"repairShare": 0.5, 
     "displayName": "Harpoon pier", "what": "Built on the shore, half over the water. Harpoons swimmers with iron; fire pots become barrels that skim the water and burst.", 
     "kind": "tower", "revealRadius": 20, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 200, "tiles": 2,
     "placement": "shore", "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": false, "hitsWaterOnly": true, "feedPriority": ["fire_pot", "iron"],
     "feeds": {
-      "iron":     {"projectile": "harpoon", "damageKind": "pierce", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "shotsPerItem": 5, "storeMax": 50},
-      "fire_pot": {"projectile": "barrel",  "damageKind": "fire",   "damage": 40, "shotsPerSecond": 0.5, "effect": null, "skims": true, "splashRadius": 3}
+      "iron":     {"projectileSpeed": 18, "projectile": "harpoon", "damageKind": "pierce", "damage": 30, "shotsPerSecond": 0.5, "effect": null, "shotsPerItem": 5, "storeMax": 50},
+      "fire_pot": {"projectileSpeed": 18, "projectile": "barrel",  "damageKind": "fire",   "damage": 40, "shotsPerSecond": 0.5, "effect": null, "skims": true, "splashRadius": 3}
     }
   },
-  "lumber_camp": {
+  "lumber_camp": {"repairShare": 0.5, "outputCap": 1, "fewNodes": 3, 
     "displayName": "Lumber camp", "what": "Put it among trees. It cuts the trees around it and puts the wood on a belt.",
     "kind": "extractor", "nodeKinds": ["woods"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 15}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 2.0, "workRadius": 8
   },
-  "mine": {
+  "mine": {"repairShare": 0.5, "outputCap": 1, "fewNodes": 0, 
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper, lapis or silver and puts it on a belt.",
     "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "lapis", "silver"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 16}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
-  "mason": {
+  "mason": {"repairShare": 0.5, "outputCap": 10, 
     "displayName": "Mason", "what": "Two stone in, one block out. Blocks build the strong things.",
     "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"stone": 2}, "out": {"block": 1}, "seconds": 2.0}
     ]
   },
-  "forge": {
+  "forge": {"repairShare": 0.5, "outputCap": 10, 
     "displayName": "Iron forge", "what": "Iron ore and coal in, iron out.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 3, "ring": 1, "buildSeconds": 4, "cost": {"block": 8}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"iron_ore": 1, "coal": 1}, "out": {"iron": 1}, "seconds": 2.0}
     ]
   },
-  "kiln": {
+  "kiln": {"repairShare": 0.5, "outputCap": 10, 
     "displayName": "Crystal kiln", "what": "Lapis and coal in, frost crystal out.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 4, "ring": 2, "buildSeconds": 4, "cost": {"block": 10, "iron": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 13}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"lapis": 1, "coal": 1}, "out": {"frost_crystal": 1}, "seconds": 2.0}
     ]
   },
-  "pot_maker": {
+  "pot_maker": {"repairShare": 0.5, "outputCap": 10, 
     "displayName": "Pot maker", "what": "Stone and coal in, fire pots out. Stone and lapis in, ice pots out.", 
     "kind": "refiner", "in": ["north"], "out": ["south"], "revealRadius": 8, "level": 5, "ring": 2, "buildSeconds": 4, "cost": {"wood": 10, "block": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 15}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
@@ -117,7 +117,7 @@
     ]
   },
 
-  "combiner": {
+  "combiner": {"repairShare": 0.5, "outputCap": 10, 
     "displayName": "Combiner", "what": "Wood and a mineral in at the red arrow, arrows out at the blue. 2 wood and a stone make a stone arrow, 2 wood and an iron two iron arrows, 2 wood and a coal a fire arrow.", 
     "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 20}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
@@ -127,16 +127,16 @@
     ]
   },
 
-  "storehouse": {
+  "storehouse": {"repairShare": 0.5, 
     "displayName": "Storehouse", "what": "Everything that arrives is yours to build with.", 
     "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 160}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 10}}], "hp": 1200, "tiles": 4
   },
-  "unloader": {
+  "unloader": {"repairShare": 0.5, "outputCap": 1, 
     "displayName": "Unloader", "what": "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.",
     "kind": "unloader", "revealRadius": 4, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 12}, "hp": 200, "tiles": 2,
     "itemsPerSecond": 1
   },
-  "barracks": {
+  "barracks": {"repairShare": 0.5, "outputCap": 10, "queueMax": 5, 
     "displayName": "Barracks", "what": "Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.", 
     "kind": "barracks", "revealRadius": 8, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"wood": 30, "block": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 25}}], "hp": 300, "tiles": 3, "hopperMax": 20, "maxPerMap": 1,
     "recipes": [
@@ -146,7 +146,7 @@
     ]
   },
 
-  "hearthfire": {
+  "hearthfire": {"repairShare": 0.5, "healRadius": 10, "heroHealPerSecond": 3, "unitHealPerSecond": 2, 
     "displayName": "Hearthfire", "what": "Your fire. If monsters put it out, the run is over. Feed it wood to grow it.", 
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 2.75, "tiles": 4,
     "reinforceLevel": 3,
@@ -158,7 +158,7 @@
       {"level": 5, "woodToReach": 240, "unitCap": 8, "healPerSecondByDay": 5.5, "sightTiles": 32}
     ]
   },
-  "outpost": {
+  "outpost": {"repairShare": 0.5, 
     "displayName": "Outpost", "what": "A small camp out in the dark. Lights a circle and shows what a nearby rift sends tonight.", 
     "kind": "outpost", "level": 5, "ring": 2, "buildSeconds": 6, "cost": {"wood": 30, "block": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 25}}], "hp": 250, "tiles": 2,
     "revealRadius": 14, "seesRiftWithin": 14
@@ -167,12 +167,12 @@
   "belt":     {"displayName": "Belt", "what": "Carries things.", "level": 1, "ring": 0, "buildSeconds": 0.5, "costPerTile": {"wood": 0.25}, "speed": 1.5, "spacing": 0.75, "hp": 40},
   "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 1}, "speed": 1.5, "spacing": 0.75, "hp": 60},
   "belt_water": {"displayName": "Water belt", "what": "A belt on piles shod with iron. Lays only over river or lake water. 2 wood, half a block and an iron a tile.", "level": 3, "ring": 1, "buildSeconds": 1, "costPerTile": {"wood": 2, "block": 0.5, "iron": 1}, "speed": 1.5, "spacing": 0.75, "hp": 100, "placement": "water"},
-  "belt_junction": {"displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
-  "belt_overflow": {"displayName": "Overflow junction", "what": "Belts in on any side. Everything goes out the front; the rest only when the front is full.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
+  "belt_junction": {"repairShare": 0.5, "displayName": "Junction", "what": "Belts in on any side, belts out on any side, fair share.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1},
+  "belt_overflow": {"repairShare": 0.5, "displayName": "Overflow junction", "what": "Belts in on any side. Everything goes out the front; the rest only when the front is full.", "level": 1, "ring": 0, "buildSeconds": 1, "cost": {"wood": 1}, "hp": 60, "tiles": 1, "kind": "merge", "overflow": true, "front": "south"},
   "walls": {
-    "palisade": {"displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 2},  "hp": 600, "burns": true,  "repairItem": "wood",  "repairPerItem": 300, "maxAttackersPerEdge": 4},
-    "stone":    {"displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"block": 1.5}, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4},
-    "gate":       {"displayName": "Gate", "what": "Your people pass, monsters do not. As strong as a wooden wall. Burns. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"wood": 6}, "width": 3, "beltsCross": true, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "upgradeTo": "gate_stone"},
-    "gate_stone": {"displayName": "Stone gate", "what": "Your people pass, monsters do not. As strong as a stone wall. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 2, "cost": {"block": 5}, "width": 3, "beltsCross": true, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4}
+    "palisade": {"pileMaxRows": 8, "displayName": "Wooden wall", "what": "Cheap. Burns. Monsters must break it or walk round. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 1, "costPerTile": {"wood": 2},  "hp": 600, "burns": true,  "repairItem": "wood",  "repairPerItem": 300, "maxAttackersPerEdge": 4},
+    "stone":    {"pileMaxRows": 8, "displayName": "Stone wall", "what": "Strong. Monsters must break it or walk round. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 1, "costPerTile": {"block": 1.5}, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4},
+    "gate":       {"pileMaxRows": 8, "displayName": "Gate", "what": "Your people pass, monsters do not. As strong as a wooden wall. Burns. Mend it with wood.", "level": 1, "ring": 0, "buildSeconds": 2, "cost": {"wood": 6}, "width": 3, "beltsCross": true, "hp": 600, "burns": true, "repairItem": "wood", "repairPerItem": 300, "maxAttackersPerEdge": 4, "upgradeTo": "gate_stone"},
+    "gate_stone": {"pileMaxRows": 8, "displayName": "Stone gate", "what": "Your people pass, monsters do not. As strong as a stone wall. Mend it with blocks.", "level": 2, "ring": 0, "buildSeconds": 2, "cost": {"block": 5}, "width": 3, "beltsCross": true, "hp": 1200, "burns": false, "repairItem": "block", "repairPerItem": 800, "maxAttackersPerEdge": 4}
   }
 }

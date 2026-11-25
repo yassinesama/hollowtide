@@ -22,9 +22,9 @@ namespace Hollowtide.Game
                     if (!(p.Value is JObject f)) throw new ContentException("limits.json shotFlights." + p.Name + " is not a block");
                     t.FlightArcPerMetre[i] = J.F(f, "arcPerMetre", 0f); t.FlightArcMax[i] = J.F(f, "arcMaxMetres", 0f);
                 }
-            t.TowerShotFromMetres = J.F(c.Limits, "towerShotFromMetres", t.TowerShotFromMetres);
-            t.UnitShotFromMetres = J.F(c.Limits, "unitShotFromMetres", t.UnitShotFromMetres);
-            t.AimAtEnemyMetres = J.F(c.Limits, "shotAimMetres", t.AimAtEnemyMetres);
+            t.TowerShotFromMetres = Need(c.Limits, "towerShotFromMetres", "limits.json");
+            t.UnitShotFromMetres = Need(c.Limits, "unitShotFromMetres", "limits.json");
+            t.AimAtEnemyMetres = Need(c.Limits, "shotAimMetres", "limits.json");
             t.TowerFlight = new int[t.Buildings.Count];
             for (int b = 0; b < t.Buildings.Count; b++)
             {

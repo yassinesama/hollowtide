@@ -125,3 +125,9 @@ Approved but not built: a "same play as" list of rules trees proven by equal has
 - Replay a record headless: `make replay FILE="<record folder>"` (tick hashes: `--tickhash 3600-10200`).
 - The lock: unity/tools/with-lock.sh (light runs `--light` beside others, two at a time). Nothing of yours may hold it while he waits for a build.
 - Local logs: /Users/yassineboujida/Library/Logs/hollowtide/machine/2026-11-24.log (what took the lock and when).
+
+## 9. Added after the file was written
+
+- Walls that do not close the lane, found by fight (STATE-fight.md, 4c8ef1e9), no script changed: in the five records the lane as a whole has a way in at 1 of 41 dusks and 4 of 36 dawns, but it is the map's own line at y -16 that closes it. The bot's own lines often stand as 1 to 3 pieces of 8 (one piece at 14 of 15 looks in Blank 24-12), or are whole but 8 tiles in a wider lane. Cause, read from the code only (no scene yet): the rules lay only the pieces the pile pays and the hero can reach, and still answer ok, so the script takes a line as done. Pile against reach is not told apart. First fix to make: the script checks the line it got (pieces standing against pieces planned, the road closed) and finishes or extends it before anything new.
+- Sectors (fight): no grid or sector exists in PlanBot or SenseRules. It would drop last night's price, wall life and the road share, and read archers as one number (damage still uncovered).
+- Not started by fight: towers lost to archers, the repair versions table, the sectors. Not landed by core at 21:30: walls by day only and the wall target rule (look at git log and at STATE-core.md).

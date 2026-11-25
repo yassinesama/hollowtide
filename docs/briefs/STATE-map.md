@@ -28,3 +28,10 @@ Files: content/ (rows, maps and their makers). The abbey's hand-set nights live 
 - Card text of the ballista fixed (1 wood is 1 bolt). words_audit passes; content/audit.py has only its 8 old failures (night 10 growth, two missing models, a key, new-kind pacing); make ui-newcomer-guided finished on seeds 7, 8, 9 with no step stuck; make sim-on-live-content 1266 passed, 0 failed.
 - Gotcha for the calculator and bots: tools/headless PlanBot code reads StoreMax and ShotsPerItem from the rows, so it follows by itself.
 - Camp facts for feed-the-towers-pages: tmp/economy/campprobe.log (7 camps in his save, 1 wood a second each, 6.8 a second by day in autumn, 5.5 by winter day 8 and 4.7 on winter night 8 as trees run bare; nodes dumped there). A night lasts until cleared (cap 300 s), so its length is an outcome, not a row. Moon nights multiply life (full moon night 8 x1.2, blood moon night 9 x1.4).
+
+## Numbers audit, 25 Nov (reading only, docs/briefs/RESULT-numbers-audit.md)
+
+- 34 balance numbers typed in sim/ (items 1), 9 numbers in two places, 7 untested sentence groups, Looks.json holds no balance. Item 5 (saved games, replays) dropped on his word.
+- Top five: shot flight speeds (Content.cs:225), ballista pierce line (World.Towers.cs:510), take down half build time and frame hp share (World.Sites.cs), lightning ChainRange never read from a row (Tables.cs:308), repairShare and burnPerSecondOnBuildings relied on by every row.
+- Camps disagree today: checklist code needs 4, words and advice say 3.
+- Open: nothing for design to decide; moving them into rows is the next job if the lead says go.

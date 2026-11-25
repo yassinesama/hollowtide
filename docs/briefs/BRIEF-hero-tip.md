@@ -1,0 +1,3 @@
+# Brief: the red proof scene "shots" (feed-the-towers-world, 25 Nov)
+
+Scene shots fails "hero shots leave his crossbow tip: 18 of 19 (no weapon point found)", on the last good build too. Find why one shot of 19 has no weapon point (the code that finds the tip, the scene in unity/Assets/Hollowtide/World/Game/Parade.cs). Either the game is wrong (fix it), or the scene is stale (fix it and say why in a comment), CLAUDE.md "No red proof scene is left". Only files in World. Make it compile (make compile-light). Commit by explicit path, STATE-world.md, no build. No heavy run: Yassine is about to play. One line to feed-the-towers-lead.

@@ -221,6 +221,8 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     player -> films: "best policy"
   }
 
+  economy: "Economy calculator (content/economy.py, by hand)\nIn: the content rows (any copy with --content, any row changed with --set)\nand the abbey's waves; no map positions\nOut: four tables: wood each tower eats, wood to kill each monster,\nwood a night needs against what the camps make, whether a base\nstays fed; --check compares with his recorded game" {class: tool}
+
   thing.all -> commit
   health.counts -> commit
   health.facts -> push
@@ -269,6 +271,7 @@ data.looks.poses -> game.draw.monsters
 data.looks.art -> game.draw.makers
 
 data.content.things -> checks.thing.one: "checked"
+data.content.things -> checks.economy: "rows read"
 data.looks.table -> checks.thing.one: "checked"
 checks.review -> repo.main: "a push that passes"
 checks.proof.swap -> people.him: "the build he plays"

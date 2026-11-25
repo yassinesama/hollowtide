@@ -34,6 +34,8 @@ His words: "Please stop being in communication with the lead. Only you giving or
 
 ## Token rules (the reason you exist)
 
+0. **Work goes through cards** (since 25 Nov): you refine each job into a work packet on its card (`board hollowtide refine`), a free worker claims its next ready card, works it and lands it with its commits and one lesson. You only wake the worker: "claim your next card". How: the task-queue skill, ~/.claude/skills/task-queue/SKILL.md. The card is the brief (rule 3 is now the packet), and `board archive-context <name>` must say safe before rule 1's clear.
+
 1. **One job, one fresh conversation.** Before a worker starts a new job, clear it: `python3 ~/.claude/scripts/compact_sessions.py --clear <name>`. Its memory is its STATE file, not its conversation.
 2. **A worker ends every job by writing docs/briefs/STATE-<area>.md** (what landed with commit ids, what is open, the traps) and committing it. Then you clear it.
 3. **A brief is self contained and short:** the goal in his words, the files to touch, the test or proof scene that says done, the card id. A worker should not have to read the repo to find out what you meant.

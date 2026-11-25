@@ -31,7 +31,7 @@
 
   "ballista_mast": { "passives": [{"icon": "Enemies/runner", "line": "One target per bolt, on the ground and in the air"}, {"icon": "Enemies/shield_husk", "line": "Pierces shield domes; goes for shield giants first"}],"group": "towers",
     "displayName": "Ballista mast", "what": "Hits air and ground, slowly. Each bolt hits one monster, through a shield dome: the only tower that pierces one. 1 wood is 6 bolts, 1 stone arrow is 6, 1 arrow bundle is 20, 1 iron arrow is 6 and hits hardest.", 
-    "kind": "tower", "vs": {"swarm": 0.7, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 30, "plank": 6}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 80, "plank": 50}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "plank": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
+    "kind": "tower", "vs": {"swarm": 0.7, "sapper": 0.3, "archer": 0.3, "flyer": 1.5, "armoured": 2, "shielded": 2, "siege": 2, "giant": 1.5}, "counter": "Heavy bolts for the big ones: domes, rams, catapults, oxen, dragons. Poor on runners and archers.", "family": "siege", "revealRadius": 27, "level": 1, "ring": 1, "buildSeconds": 4, "cost": {"wood": 55, "plank": 15}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 16, "plank": 25}, "damageScale": 1.4, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 80, "plank": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 10, "minRange": 0, "hitsAir": true, "hitsGround": true, "piercesDome": true, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
       "wood":  {"projectile": "bolt",     "damageKind": "physical", "damage": 70, "shotsPerSecond": 0.333, "effect": "pierce", "shotsPerItem": 6, "storeMax": 50},
@@ -42,7 +42,7 @@
   },
   "volley_tower": { "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
     "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder, 1 = 2. Arrow bundles, 1 = 7. Iron arrows, 1 = 2, hit hardest. Weak against one big enemy, blind to flyers.",
-    "kind": "tower", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 30, "plank": 6}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 60, "plank": 40}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 60, "block": 30}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
+    "kind": "tower", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45, "plank": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 12, "plank": 20}, "damageScale": 1.4, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 60, "block": 30}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 11, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["iron_arrow", "arrow_bundle", "stone_arrow", "wood"],
     "feeds": {
       "wood":  {"projectile": "volley", "damageKind": "physical", "damage": 5, "shotsPerSecond": 0.4, "effect": null, "splashRadius": 2.2, "shotsPerItem": 2, "storeMax": 40},
@@ -69,7 +69,7 @@
 
   "sawmill": {"group": "refine",
     "displayName": "Sawmill", "what": "Two wood in, one plank out. Planks grow your fire. Belts go in on any side but the out side (the blue arrow).",
-    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
+    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10,
     "recipes": [
       {"in": {"wood": 2}, "out": {"plank": 1}, "seconds": 2.0}
     ]
@@ -105,7 +105,7 @@
 
   "combiner": {"group": "refine", "key": "O",
     "displayName": "Combiner", "what": "Wood and a mineral in on any side, arrows out at the blue arrow. 2 wood and a stone make 3 stone arrows, 2 wood and an iron 3 iron arrows, a stick and a stone point 3 arrow bundles.", 
-    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "block": 4}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10, "outputCap": 20,
+    "kind": "refiner", "in": ["north", "east", "west"], "out": ["south"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 60, "plank": 10}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 150, "tiles": 3, "hopperMax": 10, "outputCap": 20,
     "recipes": [
       {"in": {"wood": 2, "stone": 1}, "out": {"stone_arrow": 3},  "seconds": 2.0},
       {"in": {"wood": 2, "iron": 1},  "out": {"iron_arrow": 3},    "seconds": 2.0},
@@ -137,7 +137,7 @@
     "kind": "hearthfire", "level": 1, "ring": 0, "buildSeconds": 0, "cost": {}, "hp": 500, "healPerSecondByDay": 0, "tiles": 6,
     "reinforceLevel": 2, "ironUpgradeLevel": 3, "doorTiles": [0, 2, 4],
     "levels": [
-      {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 0, "sightTiles": 16, "toNext": [{"item": "wood", "count": 500}, {"item": "plank", "count": 300}]},
+      {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 0, "sightTiles": 16, "toNext": [{"item": "wood", "count": 200}, {"item": "plank", "count": 50}]},
       {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 0, "sightTiles": 20, "toNext": [{"item": "wood", "count": 600}, {"item": "block", "count": 80}]},
       {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 0, "sightTiles": 32}
     ]

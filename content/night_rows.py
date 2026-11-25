@@ -25,25 +25,19 @@ NIGHTS = {
         {"runner": "runner_baby"}, None),
     # the day before night 2 (design for him, to review: no flyers on nights 1 to 3, red archers come with night 3): 6 baby runners
     2: ([row("runner", 20, 0), row("runner", 25, 30), row("runner", 25, 60)], {}, [{"enemy": "runner_baby", "count": 6, "groups": 3}]),
-    # provisional, not benched yet: counts scaled from night 2, the bench waits for the tower spots fix (the concept learner, design's
-    # decision for him, 23 Nov). Exploders sent at 45 s, not the 70 s sent: at 70 s they reached the wall at 95 s with nothing behind
-    # them, which the map check refuses (a breach nobody uses); at 45 s the last runner rush at 60 s follows them in
-    3: ([row("runner", 24, 0), row("runner", 28, 30), row("runner", 28, 60), row("bone_archer", 4, 40), row("exploder", 4, 45)], {}, None),
-    # provisional, not benched yet, as night 3; his card "a big one needs a big bolt": the 2 armoured husks, the ballista their answer.
-    # No bat, no shield husk, no bone dragon (domes are night 7's card, the sky night 8's, where the dragon can come back).
-    # 24 Nov (design: the husks reach the wall with the 30 s runners): rift_b's road is 88 m (content/road_time.py), a husk walks it in
-    # 58.7 s and a runner in 19.6 s, so the runners arrive at 49.6 s and matching them would need -9.1 s; the husks go at 0 s, 9 s after
-    4: ([row("runner", 28, 0), row("runner", 32, 30), row("runner", 32, 60), row("bone_archer", 6, 40), row("exploder", 6, 45),
+    # Red archers on night 3, armoured husks on night 4. Breaches start on night 5.
+    3: ([row("runner", 22, 0), row("runner", 24, 30), row("runner", 26, 60), row("bone_archer", 4, 40)], {}, None),
+    4: ([row("runner", 24, 0), row("runner", 28, 30), row("runner", 32, 60), row("bone_archer", 5, 40),
          row("husk", 2, 0)], {}, None),
     # his "Go up to night 6" (23 Nov), provisional, not benched: counts from design for him, to review. No boss (both rift oxen
     # leave this night), no bats; the drakelings are the first flyer after the flyer-free nights. 24 Nov (design): the husks leave
     # at 5 s on nights 5 and 6, not 80 s, which brought them to the wall after the fight (58.7 s of road, content/road_time.py)
-    5: ([row("runner", 30, 0), row("runner", 36, 30), row("runner", 36, 60), row("bone_archer", 7, 40), row("exploder", 7, 45),
+    5: ([row("runner", 30, 0), row("runner", 36, 30), row("runner", 40, 60), row("bone_archer", 7, 40), row("exploder", 4, 45),
          row("bone_drakeling", 3, 50), row("husk", 3, 5)], {}, None),
     # as night 5: one rift ox, its runners at 30 s go with it and those at 60 s come after it ("leaves" "with" and "after"; a bare
     # "follows" means keeping under a dome). No shield husk, bone clogger or bats
     6: ([row("runner", 32, 0), dict(row("runner", 40, 30), leaves="with", follows="rift_ox"),
-         dict(row("runner", 40, 60), leaves="after", follows="rift_ox"),
+         dict(row("runner", 46, 60), leaves="after", follows="rift_ox"),
          row("bone_archer", 8, 40), row("exploder", 8, 45), row("bone_drakeling", 4, 50), row("husk", 4, 5),
          {"enemy": "rift_ox", "count": 1, "hpScale": 1.0}], {}, None),
     # 24 Nov, his "the loop goes to night 8", the waves design's (docs/DESIGN.md), provisional: the domes' night. Runners go with and
@@ -72,7 +66,7 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
 
 # his "Go up to night 6" (23 Nov, design for him): the days before nights 4 to 6 send only monsters met by then; rows of other
 # kinds leave, the counts of what stays unchanged
-DAY_KINDS = {4: {"runner", "bone_archer", "exploder", "husk"}, 5: {"runner", "bone_archer", "exploder", "husk"},
+DAY_KINDS = {3: {"runner", "bone_archer"}, 4: {"runner", "bone_archer", "husk"}, 5: {"runner", "bone_archer", "exploder", "husk"},
              6: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling"},
              # 24 Nov: day 7 as day 6; day 8 adds the shield husk (met on night 7), and bats and kites (his order: only on day 8)
              7: {"runner", "bone_archer", "exploder", "husk", "bone_drakeling"},

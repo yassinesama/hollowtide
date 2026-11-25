@@ -147,21 +147,21 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 24,
+     "count": 22,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 28,
+     "count": 24,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30
     },
     {
      "enemy": "runner",
-     "count": 28,
+     "count": 26,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60
@@ -172,13 +172,6 @@
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40
-    },
-    {
-     "enemy": "exploder",
-     "count": 4,
-     "groups": 1,
-     "secondsApart": 0,
-     "delaySeconds": 45
     }
    ],
    "day": {
@@ -193,11 +186,6 @@
       "enemy": "bone_archer",
       "count": 3,
       "groups": 2
-     },
-     {
-      "enemy": "exploder",
-      "count": 3,
-      "groups": 2
      }
     ]
    }
@@ -209,14 +197,14 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 28,
+     "count": 24,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 32,
+     "count": 28,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30
@@ -230,17 +218,10 @@
     },
     {
      "enemy": "bone_archer",
-     "count": 6,
+     "count": 5,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40
-    },
-    {
-     "enemy": "exploder",
-     "count": 6,
-     "groups": 1,
-     "secondsApart": 0,
-     "delaySeconds": 45
     },
     {
      "enemy": "husk",
@@ -287,7 +268,7 @@
     },
     {
      "enemy": "runner",
-     "count": 36,
+     "count": 40,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60
@@ -301,7 +282,7 @@
     },
     {
      "enemy": "exploder",
-     "count": 7,
+     "count": 4,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 45
@@ -370,7 +351,7 @@
     },
     {
      "enemy": "runner",
-     "count": 40,
+     "count": 46,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60,

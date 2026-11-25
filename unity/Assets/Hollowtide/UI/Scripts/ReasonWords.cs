@@ -16,6 +16,7 @@ namespace Hollowtide.UI
             ["target_full"] = "It is full",
             ["needs_gate"] = "A belt crosses here, build the gate first",
             ["night_no_build"] = "No building at night",
+            ["night_walls"] = "Walls are mended by day only",   // 24 Nov, core 50c314e5
             ["stack_full"] = "The hero's back is full",
             ["wrong_item"] = "It does not take that",
             ["bad_shape"] = "Lines run north, south, east or west only",

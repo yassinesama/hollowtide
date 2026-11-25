@@ -1,0 +1,6 @@
+# Brief: heavy runner (25 Nov). Starts after step C of BRIEF-stone-decisions.md has landed and the lead says go
+
+His words: end of docs/DESIGN.md. Facts: docs/briefs/RESULT-heavy-monsters.md.
+- feed-the-towers-map: heavy_runner, a row copied with make thing-export / thing-import, armour 3, class swarm (so volley keeps 1.5: on wood 7.5 minus 3 is 4.5, say it; if that leaves wood volleys strong against it, tell the lead, his aim is wood bouncing). Own name, what, special, counter, beats, icon row, cast row, counters. Size about a quarter bigger, tint steel (Looks.json, with "like": runner). Waves nights 4 to 9 only: share of runners that are heavy about 1 in 10 on night 4, 1 in 5 by 6, half by 9, none on 1 to 3, plain monsters stay. They REPLACE runners, not add. economy.py forecast before and after, target shape holds, wave multipliers re-tuned if not. Nights 10 and up: untouched.
+- feed-the-towers-world, at the same time: the shield (Props/Skeleton_Shield_Large_A) in the left hand of a crowd body as a look row word (BakedProps in WorldGame.Looks.cs, not the "prop" word). compile-light only.
+Checks: content, guided on 3 seeds, make thing ID=heavy_runner clean. Its own commit, STATE file, one line to the lead. Card heavy-runner.

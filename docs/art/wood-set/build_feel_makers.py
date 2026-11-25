@@ -50,7 +50,7 @@ def build(name, stone):
 def export(folder):
     os.makedirs(folder, exist_ok=True)
     for name in BUILDS:
-        for stone in (False, True):
+        for stone in (False,):      # the stone step is build_building_steps.py's since 25 Nov
             obs = build(name, stone)
             file = name + ("_stone" if stone else "")
             oak.export(os.path.join(folder, file + ".glb"), obs)

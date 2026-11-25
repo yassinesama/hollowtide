@@ -1867,3 +1867,15 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 25 Nov 2026 (Yassine, after playing the Abbey): "I want you to balance resource costs, wave pressure, tower strenght and beginner progression and then from night 5 or 6 you can start scaling the game a little more." Kept the 180-second first day. His 23:39 Abbey opening on seed 2 could afford level 2 at 4:13 instead of 6:37 on the same rules, with zero opening commands refused. The first four nights teach runners, red archers and armour before the breaches and flyers on night 5 and the ox on night 6. The wood lesson stalled with a 15-plank ballista; at 8 planks all three guided seeds finished. Prices and waves decided for him, to review.
 
 25 Nov 2026 (Yassine): "I agree with the necromancer changes." Abbey night 9 on the blood moon: 4,200 HP instead of 8,400. The necromancer takes 20% of tower damage instead of 10%. From the same day 9 save (seed 2, tick 38436, run 2026-11-25-161916-abbey), his recorded orders ended with 321 HP left instead of 5,377. Separate test from dusk 5 (tick 23506): two wood bolts per item instead of six gave the same 250 ballista shots through night 8, zero empty-with-target alerts, 500 fire HP, six towers lost in both runs. The wood pile at dawn 9 was 1,902 instead of 1,940. Keep the six bolts, decided for him, to review.
+
+25 Nov 2026 (Yassine, through shift-game-design): no tower limit per fire level: "I prefer that a resource become a constraint. I want the constraint to be primarly economic." Space may become a constraint later, on smaller maps or another rift.
+
+25 Nov 2026 (Yassine, through shift-game-design): no made up rule such as halving wood income: "I don't like silly rules like that. I think a better design of wood flow is more important."
+
+25 Nov 2026 (Yassine, through shift-game-design): the shape of the game: "ok first 3 nights, then shortage of one thing, then you learn how to deal with it, then shortage of another in combination to what we had before and so on. so the game loops and it becomes more complex as we go." Wood runs short on nights 4 to 6, then strength per shot.
+
+25 Nov 2026 (Yassine agreed, through shift-game-design): a wood only defence is strained on night 5 and fails on night 7.
+
+25 Nov 2026 (Yassine, through shift-game-design): a beginner with a clumsy base reaches night 4, "but not perfectly, fire being hit etc".
+
+25 Nov 2026 (Yassine, through shift-game-design): one rift until the balance works; more rifts later.

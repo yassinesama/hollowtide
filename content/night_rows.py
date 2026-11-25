@@ -64,6 +64,22 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
 }
 
 
+# 25 Nov target balance (his "make the necessary choices so that we actually get those numbers"): the night rows of nights 4 to 9 above
+# are the shape of the night, these multipliers are its size. Counts of the night's own rows are multiplied and rounded; bosses, the
+# day rows, the catapults (night 9's new threat stays 2) and the 3 runners that follow them are left alone (bosses are the rows with an
+# hpScale). Chosen with content/economy_time.py on his 18:23 base (21 arrow, 12 volley, 7 ballista, 6 camps, 4 on the belt) with armour 3
+# on the armoured kinds: kill 0.52 0.69 0.85 0.92 1.32 2.94 on nights 4 to 9 become 0.61 0.91 1.07 1.27 1.32 2.94 (tmp/target-balance/clock.sh).
+# Nights 1 to 3 untouched, nights 8 and 9 stay as they are: night 8 is already 1.32 and night 9 2.94, inside the shape asked for.
+SCALE = {4: 1.2, 5: 1.35, 6: 1.25, 7: 1.4}
+
+
+def scale_rows(night, rows):
+    f = SCALE.get(night)
+    for r in rows if f else []:
+        if "hpScale" not in r and r["enemy"] != "skeleton_catapult" and r.get("follows") != "skeleton_catapult":
+            r["count"] = max(1, round(r["count"] * f))
+
+
 # his "Go up to night 6" (23 Nov, design for him): the days before nights 4 to 6 send only monsters met by then; rows of other
 # kinds leave, the counts of what stays unchanged
 DAY_KINDS = {3: {"runner", "bone_archer"}, 4: {"runner", "bone_archer", "husk"}, 5: {"runner", "bone_archer", "exploder", "husk"},
@@ -98,6 +114,7 @@ def main():
                 w["day"][side] = [r for r in rows if r["enemy"] in DAY_KINDS[w["night"]]]
     for night, (rows, day_swap, day_rows) in NIGHTS.items():
         w = next(w for w in d["waves"] if w["night"] == night)
+        scale_rows(night, rows)
         w["rift_a"], w["rift_b"] = [], rows
         if day_rows is not None:
             w["day"] = {"rift_a": [], "rift_b": day_rows}

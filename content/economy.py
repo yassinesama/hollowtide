@@ -64,6 +64,7 @@ def load_rows(folder, map_name):
             return json.load(f)
     rows = {n: j(n + ".json") for n in ("buildings", "enemies", "items", "nodes", "seasons", "limits", "tech")}
     rows["map"] = j(os.path.join("maps", map_name + ".json"))
+    ARMOUR_MIN[0] = float(rows["limits"].get(ARMOUR_MIN_KEY, 1.0))   # 1 until the rules' row exists
     return rows
 
 
@@ -164,11 +165,17 @@ def reaches(tw, e):
     return tw["ground"] and not tw["water"]
 
 
+ARMOUR_MIN_KEY = "armorLeavesAtLeast"   # the limits.json key (armorLeavesAtLeast) the rules read for the smallest hit armour leaves (BRIEF-upgrades section 5)
+ARMOUR_MIN = [1.0]   # one cell so main() can set it from the rows; 1 until core's row exists
+
+
 def hit_on(tw, e):
     """One hit on this monster, as sim/Core/World.Towers.cs line 591 to 608 does it (no shield, no rock floor)."""
     amount = tw["damage"] * float(tw["vs"].get(e.get("class"), 1.0))
     if tw["kind"] == "physical" and not tw["pierce"]:
-        amount = max(0.0, amount - e.get("armor", 0))
+        # 25 Nov (his decision): a hit that armour brings under the floor does the floor, never more than the hit did before armour;
+        # a hit that is 0 before armour stays 0. The floor is the content row ARMOUR_MIN_KEY in limits.json (set in load_rows()).
+        amount = max(0.0, amount - e.get("armor", 0)) if amount <= 0 else max(amount - e.get("armor", 0), min(ARMOUR_MIN[0], amount))
     return amount * float(e.get("takes", {}).get("towers", 1.0))
 
 

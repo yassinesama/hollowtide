@@ -197,28 +197,28 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 24,
+     "count": 29,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 28,
+     "count": 34,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30
     },
     {
      "enemy": "runner",
-     "count": 32,
+     "count": 38,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60
     },
     {
      "enemy": "bone_archer",
-     "count": 5,
+     "count": 6,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40
@@ -254,49 +254,49 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 30,
+     "count": 40,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 36,
+     "count": 49,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30
     },
     {
      "enemy": "runner",
-     "count": 40,
+     "count": 54,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60
     },
     {
      "enemy": "bone_archer",
-     "count": 7,
+     "count": 9,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40
     },
     {
      "enemy": "exploder",
-     "count": 4,
+     "count": 5,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 45
     },
     {
      "enemy": "bone_drakeling",
-     "count": 3,
+     "count": 4,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "husk",
-     "count": 3,
+     "count": 4,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 5
@@ -335,14 +335,14 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 32,
+     "count": 40,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 40,
+     "count": 50,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30,
@@ -351,7 +351,7 @@
     },
     {
      "enemy": "runner",
-     "count": 46,
+     "count": 58,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60,
@@ -360,28 +360,28 @@
     },
     {
      "enemy": "bone_archer",
-     "count": 8,
+     "count": 10,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40
     },
     {
      "enemy": "exploder",
-     "count": 8,
+     "count": 10,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 45
     },
     {
      "enemy": "bone_drakeling",
-     "count": 4,
+     "count": 5,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50
     },
     {
      "enemy": "husk",
-     "count": 4,
+     "count": 5,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 5
@@ -415,14 +415,14 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 34,
+     "count": 48,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 42,
+     "count": 59,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30,
@@ -431,7 +431,7 @@
     },
     {
      "enemy": "runner",
-     "count": 44,
+     "count": 62,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60,
@@ -440,7 +440,7 @@
     },
     {
      "enemy": "bone_archer",
-     "count": 10,
+     "count": 14,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 40,
@@ -448,28 +448,28 @@
     },
     {
      "enemy": "exploder",
-     "count": 8,
+     "count": 11,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 45
     },
     {
      "enemy": "husk",
-     "count": 4,
+     "count": 6,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 45
     },
     {
      "enemy": "shield_husk",
-     "count": 3,
+     "count": 4,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 20
     },
     {
      "enemy": "bone_drakeling",
-     "count": 6,
+     "count": 8,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50

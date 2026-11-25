@@ -20,6 +20,7 @@
   "_trackStepPct": "20 Nov (his words: enemies \"walk a little more towards the center too instead of the shortest road so it looks a little more tower defense\"; rules 0fa094d9): a walker's step onto a map's dirt road (its tracks, laid down the middle of each path) costs this percent of a normal step, so monsters keep to the road the map draws. At 60 they take the road when it is up to about 1.6 times the straight walk; 100 turns it off. A frozen lake takes the road's price while frozen, so the winter shortcut stays (rules 16ac853e)",
   "trackStepPct": 60,
   "maxEnemies": 2000, "maxProjectiles": 3000, "maxBeltItems": 5000, "maxUnits": 200,
+  "armorLeavesAtLeast": 1,   "_armorLeavesAtLeast": "25 Nov (his words: 0 dmg could mean do 1 dmg): a physical hit that armour brings under this does this, never more than the hit did before armour; immune, shield and dome still do 0",
   "desktop": {"ticksPerFrameCap": 4},
   "web":     {"ticksPerFrameCap": 2},
   "atCap":   {"spawns": "delay_and_count", "projectiles": "instant_hit", "extractors": "stall"},

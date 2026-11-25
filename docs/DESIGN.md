@@ -1909,3 +1909,5 @@ The camera moves only when he moves it or asks. Hero portrait top left: click se
 25 Nov 2026 (Yassine, on a wood volley doing 0 to armour 3): "Or 0 dmg could mean do 1 dmg. Being imune or shielded is what do 0 but if the math leads to 0, then do 1dmg ? is that ok as a choice ?" Armour stays at 3; a hit that armour brings under 1 does 1. Immune, shield and dome still do 0. Also: "clean up the issues that I have to review, somes are old and probably all good".
 
 25 Nov 2026 (Yassine, board). Towers and rock: "Turret can't see through too. But don't re-tune anything. just make the rule". Shield giant and the hero behind it: "We can hit him from being and it doesn't automatically target the hero, it first finishes what it was doing and if the hero is the closest target then it turns to him". Building looks: "All good. good job. How about the buildings ?" (towers' models approved, buildings started).
+
+25 Nov 2026 (Yassine): "So once all the new work is done, have a Fable5.2 review the work and verify that we have proper coverage and if no more tests could be added." Fable is allowed for this review.

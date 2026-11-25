@@ -1,0 +1,9 @@
+# Brief: what heavier monsters can we add easily, for after night 9 (feed-the-towers-art, 25 Nov). READING ONLY, nothing built, no game run
+
+His words: the last entry of docs/DESIGN.md. Read every line you cite. Answer in docs/briefs/RESULT-heavy-monsters.md, short, one line per candidate, for a beginner:
+1. Which monsters can get a heavier version as a copy with other numbers and no code (make thing-export ID=runner, thing-import AS=heavy_runner: armor, hp, speed, size, colour), and what the checklist (make thing ID=...) still asks for each. Print, do not import: if you must import to see, do it in a copy in tmp.
+2. The look at the lowest cost: what the look table (unity/Assets/Hollowtide/World/Resources/World/Looks.json, LookTable.cs) can already do so "this one wears armour" reads at a glance (tint, size, a plate or shield on the model, an icon); what needs new art or code, and how much (small, medium, large).
+3. What exists to make a stronger version with no new monster: moon forms (a form's hp and looks), nightlyStrength, enemyHpScale. Could "armoured" be a form any monster takes on a night, instead of one new row per monster? Which is cheaper and cleaner: give a pick.
+4. What the game does after the abbey's last night row (12 rows, noWin): does it go on, what grows, what repeats (Sim.cs after-last block: countGrowth 1.2, strength 1.1, boss 1.25 are typed in code today).
+Frame: armour is one number off each hit: arrow 4 wood, 12 stone, 24 iron (ignores armour), ballista ignores it. 3 makes wood arrows nearly useless, 10 makes stone weak. First candidate: heavy runner. The numbers and the nights are not decided.
+Also say if arrow hits have a minimum damage (sim floor), since 4 minus 3 is 1. Commit by explicit path with STATE-art.md. Card heavy-check. One line to feed-the-towers-lead.

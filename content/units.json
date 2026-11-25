@@ -1,5 +1,5 @@
 {
-  "archer": {
+  "archer": {"projectileSpeed": 24, 
     "displayName": "Archer", "plural": "archers", "vs": {"flyer": 1.5, "swarm": 1, "sapper": 1},
     "ring": 2, "hp": 75, "speed": 3.5, "size": 0.8, "range": 8, "damage": 8, "damageKind": "pierce",
     "attacksPerSecond": 1.0, "hitsAir": true, "projectile": "arrow", "blocks": false
@@ -10,7 +10,7 @@
     "attacksPerSecond": 0.8, "hitsAir": false, "projectile": null, "blocks": true,
     "resist": {"pierce": 0.7}, "weakTo": {}
   },
-  "pyromancer": {
+  "pyromancer": {"projectileSpeed": 0, 
     "displayName": "Pyromancer", "plural": "pyromancers", "vs": {"swarm": 1.5, "sapper": 1.5, "shielded": 1.5},
     "ring": 2, "hp": 80, "speed": 3, "size": 0.8, "range": 4, "damage": 6, "damageKind": "fire",
     "attacksPerSecond": 1.0, "hitsAir": false, "projectile": "flame", "blocks": false,

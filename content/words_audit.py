@@ -276,6 +276,10 @@ def check_claims(said, buildings, tech, hero, words, fail):
             if name in items_all:
                 ok(m, items_all[name].get("level", 1) == int(m.group(2)), f"{m.group(0)}, items.json opens {name} at level {items_all[name].get('level', 1)}")
         for m in re.finditer(r"(\d+) lumber camps", low):
+            if owner == ("words", "camps"):   # 25 Nov: the first day checklist ticks at limits.json firstDayCamps (the rules and the early_camps advice read it too)
+                camps = load("limits.json").get("firstDayCamps", 0)
+                ok(m, camps == int(m.group(1)), f"{m.group(0)}, limits.json firstDayCamps is {camps}")
+                continue
             camps = max([s["pass"].get("count", 1) for g in load("tutorial.json")["games"] if g["id"] == "guided-wood"
                          for s in g["steps"] if s["pass"].get("kind") == "lumber_camp" and s["pass"]["trigger"] == "buildingPlaced"] or [0])
             ok(m, camps == int(m.group(1)), f"{m.group(0)}, the guided opening asks for {camps}")

@@ -294,7 +294,7 @@ namespace Hollowtide.Sim.Tests.Game
             var full = towers.Single(b => b.Pos.x == 4);
             var bare = towers.Single(b => b.Pos.x == 7);
             int wood = sim.Content.Tables.Items.Find("wood");
-            Assert.Equal(100, full.Shots[wood]);
+            Assert.Equal((int)G.Content().Buildings["arrow_tower"]["feeds"]["wood"]["storeMax"], full.Shots[wood]);   // 25 Nov: read from the row, it was typed as 100
             Assert.Equal(0, bare.Shots[wood]);
             Assert.True(sim.Check(new Remove(full.Id)).Ok);
         }

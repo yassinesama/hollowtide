@@ -80,10 +80,10 @@ namespace Hollowtide.Sim.Tests.Game
             int cat = BuiltCatapult(sim, out int cs);
             int stone = sim.State.ItemIndex("stone");
             var ev0 = new EventBuffer(64);
-            for (int i = 0; i < 3; i++) Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0)); // what a belt end and a carrier call
+            for (int i = 0; i < 2; i++) Assert.True(sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0)); // what a belt end and a carrier call
             G.Run(sim, 2);
             var b = sim.State.Buildings.Items[cs];
-            Assert.Equal(6, b.Shots[stone]);
+            Assert.Equal(4, b.Shots[stone]);   // 25 Nov: the catapult's store is 4 shots (20 s of fire), two stones
             Assert.True(sim.State.AmmoFraction(b) > 0f);
             Assert.Equal(StallReason.None, b.Stall);
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", b.Pos + new Vec2(15, 0), 1, 1f)).Ok);
@@ -99,7 +99,7 @@ namespace Hollowtide.Sim.Tests.Game
             int cat = BuiltCatapult(sim, out int cs);
             int stone = sim.State.ItemIndex("stone");
             var ev0 = new EventBuffer(64);
-            for (int i = 0; i < 3; i++) sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0);
+            for (int i = 0; i < 2; i++) sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0);
             var pos = sim.State.Buildings.Items[cs].Pos;
             RockProof(sim, "husk");                                                                // 17 Nov: the ghost is gone and the bat flies past a catapult; a husk made rock immune
             Assert.True(sim.Apply(new DebugSpawnEnemyAt("husk", pos + new Vec2(15, 0), 1, 1f)).Ok);
@@ -112,7 +112,7 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.State.AmmoFraction(b) > 0f);
             var lines = new List<TowerAmmoLine>();
             sim.State.TowerAmmo(b, lines);
-            Assert.Contains(lines, l => l.Item == stone && l.Shots == 6);
+            Assert.Contains(lines, l => l.Item == stone && l.Shots == 4);
             Assert.Equal(0, b.TargetId);
             Assert.Equal(HoldFire.TooClose, b.HoldFire);                                       // the runner it could hurt is only too near
         }
@@ -125,7 +125,7 @@ namespace Hollowtide.Sim.Tests.Game
             int cat = BuiltCatapult(sim, out int cs);
             int stone = sim.State.ItemIndex("stone");
             var ev0 = new EventBuffer(64);
-            for (int i = 0; i < 3; i++) sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0);
+            for (int i = 0; i < 2; i++) sim.World.Insert(ref sim.World.Buildings.items[cs], stone, ev0);
             var pos = sim.State.Buildings.Items[cs].Pos;
             G.Run(sim, 20);
             Assert.Equal(HoldFire.None, sim.State.Buildings.Items[cs].HoldFire);               // no one in range: nothing to explain

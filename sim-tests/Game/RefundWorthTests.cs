@@ -9,8 +9,8 @@ namespace Hollowtide.Sim.Tests.Game
 {
     /// <summary>
     /// 20 Nov, rules 94 (his pick, board hollowtide/refund-upgrades): taking a building down gives back its build price plus every step of its
-    /// ladder it took, at the same share as before (all of it standing, half for a ruin). A braced arrow tower (40 wood, then a plank step of
-    /// 20): 40 wood and 20 planks back standing, 20 wood and 10 planks as a ruin. Before rules 94, the build price only.
+    /// ladder it took, at the same share as before (all of it standing, half for a ruin). A braced arrow tower (its row's build price, then its
+    /// plank step): both back standing, half of each as a ruin; the prices are read from the row. Before rules 94, the build price only.
     /// </summary>
     public class RefundWorthTests
     {
@@ -59,14 +59,24 @@ namespace Hollowtide.Sim.Tests.Game
             return (w.PileOf(wood) - wood0, w.PileOf(plank) - plank0);
         }
 
+        /// <summary>25 Nov (a price edit broke the typed 40 and 20): the arrow tower's build price and its first step's price of an item, from its row.</summary>
+        static (int build, int step) Price(string item)
+        {
+            var row = (Newtonsoft.Json.Linq.JObject)G.RealContent().Buildings["arrow_tower"];
+            int Of(Newtonsoft.Json.Linq.JToken? bill) => bill?[item] is Newtonsoft.Json.Linq.JToken v ? (int)v : 0;
+            return (Of(row["cost"]), Of(row["tiers"]?[0]?["price"]));
+        }
+
         [Fact]
         public void Taking_down_a_braced_arrow_tower_gives_back_its_wood_and_its_planks()
         {
             var (sim, id) = BracedTower(0);
             var (wood, plank) = TakenDown(sim, id);
             output.WriteLine($"standing: {wood} wood, {plank} planks back");
-            Assert.Equal(40, wood);
-            Assert.Equal(20, plank);
+            var (w0, w1) = Price("wood"); var (p0, p1) = Price("plank");
+            Assert.True(p0 + p1 > 0, "the test wants a plank in the price");
+            Assert.Equal(w0 + w1, wood);
+            Assert.Equal(p0 + p1, plank);
         }
 
         [Fact]
@@ -78,8 +88,9 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(sim.World.Buildings.TryResolve(id, out int s) && sim.World.Buildings.items[s].Wrecked, "not a ruin");
             var (wood, plank) = TakenDown(sim, id);
             output.WriteLine($"ruin: {wood} wood, {plank} planks back");
-            Assert.Equal(20, wood);
-            Assert.Equal(10, plank);
+            var (w0, w1) = Price("wood"); var (p0, p1) = Price("plank");
+            Assert.Equal((w0 + w1) / 2, wood);
+            Assert.Equal((p0 + p1) / 2, plank);
         }
 
         [Fact]
@@ -87,8 +98,8 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var (sim, id) = BracedTower(World.RulesRefundWorth - 1);
             var (wood, plank) = TakenDown(sim, id);
-            Assert.Equal(40, wood);
-            Assert.Equal(0, plank);
+            Assert.Equal(Price("wood").build, wood);
+            Assert.Equal(Price("plank").build, plank);
         }
     }
 }

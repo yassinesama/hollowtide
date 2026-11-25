@@ -277,7 +277,10 @@ namespace Hollowtide.Sim.Tests.Game
             var cs = RingZero();
             var gc = GameContent.Build(cs, maxRing: 0);
             var t = gc.Tables;
-            Assert.Equal(new[] { "arrow_tower", "belt_junction", "belt_filter", "belt_gate", "belt_overflow", "combiner", "lumber_camp", "mason", "mine", "sawmill", "storehouse", "unloader", "volley_tower", "watcher", "hearthfire" }.OrderBy(x => x), t.Buildings.Select(b => b.Name).Where(n => n != "belt_water").OrderBy(x => x)); // the merge and the overflow junction are ring 0 (content 8913a9f, 14fd20d); the volley tower too (content 5c9bd09, on purpose), the arrow chain (a49da215); the belt blocks (03311439); the water belt's ring is still moving
+            // 25 Nov (the arrow bundles left the live rows, not the frozen ones): the buildings are the rows its content marks ring 0, not a typed list (the belt pieces are parts of the belt, not building kinds)
+            var ringZeroBuildings = cs.Buildings.Properties().Where(p => !new[] { "walls", "belt", "belt_water", "belt_bridge", "splitter" }.Contains(p.Name) && p.Value is JObject o && (string?)o["kind"] != "trap" && (o["ring"] == null ? 1 : (int)o["ring"]) <= 0 && !(o["retired"] is JToken r && (bool)r)).Select(p => p.Name).OrderBy(x => x).ToArray();
+            Assert.Equal(ringZeroBuildings, t.Buildings.Select(b => b.Name).Where(n => n != "belt_water").OrderBy(x => x));
+            Assert.Contains("arrow_tower", ringZeroBuildings);
             // 23 Nov (map: the baby runner joined ring 0): the kinds are the rows content marks ring 0, in its order, not a typed list
             var ringZero = cs.Enemies.Properties().Where(p => p.Value is JObject o && (o["ring"] == null ? 1 : (int)o["ring"]) <= 0).Select(p => p.Name).ToArray();
             Assert.Equal(ringZero, t.Enemies.Select(e => e.Name));

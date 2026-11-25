@@ -1,0 +1,24 @@
+# Brief: the build AFTER the one in progress (25 Nov). His words: last entry of docs/DESIGN.md
+
+Nothing here may disturb BRIEF-upgrades sections 1, 2, 5. Start values, the calculator confirms or corrects (well built base about 0.85 on the tight nights). One commit per rule, its test first. No replays as proof. No push, no AI attribution.
+
+## A. feed-the-towers-core (Opus), after the current build is ordered
+1. Read and answer first: (a) can mine speed split by node kind (stone 6 to 4 s an item, iron coal copper as today)? (b) does a building tier already scale the speed of extractors and refiners, life, hopperMax, outputCap, fire share? (c) can a price be under one item a tile (a quarter of a plank), and is it paid, refunded and drawn right on 1, 3 and 4 tiles? If not, the cheapest honest rule. Short answer to the lead and map; add only what is missing.
+2. Rule: an upgrade changes speed, stock, life; never a recipe.
+3. Belt tiers, upgraded in place by dragging over a belt as walls do (extend the walls' way, do not write a second one). Junction, overflow, gate, filter, bridge follow the belt they sit on: you choose a tier per piece or the line's tier. Design note first (docs/why, five lines, what it costs), to the lead; code after shift-audit's yes. Items on the belt stay during the upgrade; burning, winter's 0.7 and save keep working. If it costs too much for this build, say so: 1 and 2 ship first. The depot's note goes with it: one belt change, not two.
+
+## B. feed-the-towers-map (Sonnet), rows, after A and its own section 2
+1. Stone mine: 4 s an item, limit 5 at fire level 2 and 8 at level 3 (replaces 4 and 8).
+2. Lumber camp, mine: plank, stone, iron steps, speed x1.25, 1.5, 2 of plain; life as the towers' ladder (1.25, 2, as stone).
+3. Sawmill, mason, combiner: the same speed steps; stone step a tenth from fire; stock inside 10 then 15, 20, 30 (hopperMax and outputCap in proportion).
+4. Belts: plank life 60 (from 40), burns half as fast, a quarter plank a tile; stone no burning, life 100, a quarter block; iron no burning, speed 2.5 to 3.5 (about cancels winter's 0.7), a quarter iron.
+5. All prices follow the price rule and enter docs/briefs/RESULT-prices.md for his yes.
+
+## C. feed-the-towers-pages (Sonnet), the calculator (content/economy.py, economy_time.py), once map has landed section 2 of BRIEF-upgrades
+Upgrade level for buildings as for towers; a payback line for each economy upgrade and each new camp or mine (price over what it adds per night, aim 2 to 3 nights, flag under 1 and over 4); two written plans night by night, perfect and sloppy (two plain towers where one upgrade would do, fewer mine upgrades), each with a fixed wall length, scored against 0.85 for wood and stone; stone need counts walls (4 blocks a tile), tower and building upgrades, fire, belts, arrows; belt price and speed with season feed deliver. Every number from the rows. Rough need to compare with: 600 to 700 blocks plus 500 to 700 stone for arrows; 70 a minute on night 5, 105 on 7, 140 on 9. Result in docs/briefs/RESULT-economy.md.
+
+## D. feed-the-towers-art (Opus, his yes for art), may start now
+Plank, stone, iron look for the belt and its pieces (junction, overflow, gate, filter, bridge), readable at a glance from the play camera, with items on it and in winter. Cheapest first: material and colour on the existing model; a shape change only where that is not readable. Pictures on card belt-looks: a straight, a corner, a junction of each, side by side. No look rows, no content, no build yet.
+
+## Then
+One build, 1 to 4, after the current one. If belts are late, 1 to 3 first and he is told.

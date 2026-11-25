@@ -4,6 +4,8 @@
   "burnSecondsWood": 10,
   "_nightWorkSlow": "22 Nov (his rule, card night-repair): repair and rebuild at night take this many times longer than by day (sim rules 101; 1 when absent)",
   "nightWorkSlow": 12,
+  "_wallsMendAtNight": "24 Nov (his words, on the bot that won by mending its walls while they were hit: \"go for 2, walls by day only\"; core's rules 116): false means no wall is mended or put back at night (the hero's mend, a tower's, repair, restore, clearing a ruin, a piece laid over a ruin or a damaged one; refused with night_walls). Dusk counts as day, a new wall line may still be laid at night. true brings back the slow night mend of nightWorkSlow (the rules default to false when absent)",
+  "wallsMendAtNight": false,
   "_rampSideStepMetres": "22 Nov (his rule, card level1-slope: 'It can step off a ramp side if close enough so it's not too high. Make it respect normal physics. Same for the belts'): a walker or a belt may leave a ramp over its side where the step down is this many metres or less (sim rules 102; 0 when absent, sides shut)",
   "rampSideStepMetres": 1,
   "_enemyShot": "23 Nov (core's rules 112): an enemy arrow's flight. It leaves this high above the archer's feet, aims this high on its target, and arcs up this much per metre it flies, never more than the max (the rules default to these values when absent, written here so they can be tuned)",

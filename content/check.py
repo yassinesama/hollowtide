@@ -122,7 +122,7 @@ FOOTPRINTS = {
     "belt_junction": 1,
     "lumber_camp": 2, "mine": 2, "unloader": 2, "outpost": 2,
     "arrow_tower": 2, "tesla_tower": 2,
-    "sawmill": 3, "mason": 3, "stick_maker": 3, "point_maker": 3, "forge": 3, "combiner": 3, "barracks": 3, "catapult": 3,
+    "sawmill": 3, "mason": 3, "forge": 3, "combiner": 3, "barracks": 3, "catapult": 3,
     "hearthfire": 6, "storehouse": 4,   # 17 Nov (design, sim): the fire matches its 6 m model
 }
 
@@ -1761,7 +1761,7 @@ def check_view(folder, label, walk_maps):
         print(f"  a {ext} on {kind} makes {60 / spi:g} {row.get('item')}")
     belt = buildings["belt"]
     print(f"  a belt carries {60 * belt['speed'] / belt['spacing']:g}")
-    for rname in [n for n in ("mason", "forge", "stick_maker", "point_maker", "combiner") if n in buildings]:
+    for rname in [n for n in ("mason", "forge", "combiner") if n in buildings]:
         for r in buildings[rname]["recipes"]:
             ins = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["in"].items())
             outs = ", ".join(f"{60 * v / r['seconds']:g} {k}" for k, v in r["out"].items())
@@ -1772,7 +1772,7 @@ def check_view(folder, label, walk_maps):
             print(f"  {tname} at full fire eats {eats}")
 
     # 19 Nov (Yassine, the second time a tower refused arrows he made: "All turrets should take all types of arrows"): a tower
-    # that shoots any arrow item takes every arrow item the player can make (an item named ...arrow or ...arrow_bundle, not
+    # that shoots any arrow item takes every arrow item the player can make (an item named ...arrow, not
     # retired, that some recipe makes), so a new arrow or a new arrow tower can never miss one. The plain "arrow" has no maker
     # since 4 Nov (audit's known leftover), so it is not asked of towers.
     made = {out for b in buildings.values() if isinstance(b, dict) for r in b.get("recipes", []) or [] for out in r.get("out", {})}
@@ -1813,10 +1813,7 @@ def check_view(folder, label, walk_maps):
     # Not at ring 0, on purpose: there one maker feeds two towers through a belt fork, which is the lesson the fork is
     # for, and the belt (120 a minute) is the limit per tower (Yassine: "1 wood = 10 arrows and the tower fires faster").
     # Every combiner recipe took one plank (8 Nov); since plank merged into wood (15 Nov) it takes 2 wood, the same wood as before.
-    # 17 Nov: the arrow bundle recipe (a stick and a stone point) is the long chain and takes no wood.
     for r in buildings["combiner"]["recipes"]:
-        if "arrow_bundle" in r["out"]:
-            continue
         if r["in"].get("wood") != 2 or "plank" in r["in"]:
             errors.append(f"combiner recipe {r['in']} must take exactly 2 wood and no plank")
 

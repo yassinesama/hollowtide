@@ -22,10 +22,10 @@
     "secondsToKillOne": 0.8,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 151.8,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 228 a hit against 60 hp, 1 hit, 0.8 s each, 0.08 ammo a kill in a swarm, hurts 2 of a swarm at once"
+    "reason": "Ballista mast with iron arrow: 228 a hit against 60 hp, 1 hit, 0.8 s each, 0.5 ammo a kill in a swarm, hurts 2 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -69,8 +69,8 @@
      "secondsToKillOne": 0.8,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 151.8,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -98,24 +98,8 @@
      "secondsToKillOne": 1.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 88.6,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 133.0,
-     "multiplier": 0.7,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.4,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 88.6,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -193,22 +177,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 3.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 18.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.5,
-     "fireLevel": 1
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -252,8 +220,8 @@
      "secondsToKillOne": 3.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 32.6,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -312,22 +280,6 @@
      "crowdKillsPerMinute": 81.0,
      "ammoPerKill": 1.5,
      "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 1
-    },
-    {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 3,
-     "secondsToKillOne": 6.7,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 81.0,
-     "ammoPerKill": 0.43,
-     "ammoPerKillInSwarm": 0.05,
      "fireLevel": 1
     },
     {
@@ -414,10 +366,10 @@
     "secondsToKillOne": 0.2,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 569.4,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 40 hp, 1 hit, 0.2 s each, 0.08 ammo a kill in a swarm, hurts 2 of a swarm at once"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 40 hp, 1 hit, 0.2 s each, 0.5 ammo a kill in a swarm, hurts 2 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -451,7 +403,6 @@
     "Catapult with stone: cannot reach it",
     "Volley tower with wood: cannot reach it",
     "Volley tower with stone arrow: cannot reach it",
-    "Volley tower with arrow bundle: cannot reach it",
     "Volley tower with iron arrow: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
@@ -470,8 +421,8 @@
      "secondsToKillOne": 0.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 569.4,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -486,24 +437,8 @@
      "secondsToKillOne": 0.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 284.7,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.4,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 284.7,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -539,22 +474,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 24.0,
-     "multiplier": 2.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 54.0,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 1
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -566,8 +485,8 @@
      "secondsToKillOne": 1.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 104.9,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -682,13 +601,6 @@
      "why": "cannot reach it"
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
      "id": "volley_tower+iron_arrow",
      "label": "Volley tower with iron arrow",
      "kind": "tower",
@@ -738,10 +650,10 @@
     "secondsToKillOne": 0.8,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 151.8,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 1140 a hit against 300 hp, 1 hit, 0.8 s each, 0.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 1140 a hit against 300 hp, 1 hit, 0.8 s each, 1 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -785,8 +697,8 @@
      "secondsToKillOne": 0.8,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 151.8,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -801,24 +713,8 @@
      "secondsToKillOne": 2.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 50.6,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 380.0,
-     "multiplier": 2.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 2.4,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 50.6,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -849,8 +745,8 @@
      "secondsToKillOne": 6.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 18.6,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.25,
+     "ammoPerKill": 3.0,
+     "ammoPerKillInSwarm": 1.5,
      "fireLevel": 1
     },
     {
@@ -893,22 +789,6 @@
      "crowdKillsPerMinute": 3.6,
      "ammoPerKill": 8.33,
      "ammoPerKillInSwarm": 8.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 25,
-     "secondsToKillOne": 16.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 3.6,
-     "ammoPerKill": 2.5,
-     "ammoPerKillInSwarm": 2.5,
      "fireLevel": 1
     },
     {
@@ -1063,22 +943,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 40,
-     "secondsToKillOne": 100.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 5.4,
-     "ammoPerKill": 5.71,
-     "ammoPerKillInSwarm": 0.63,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -1116,10 +980,10 @@
     "secondsToKillOne": 3.2,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 38.0,
-    "ammoPerKill": 0.33,
-    "ammoPerKillInSwarm": 0.17,
+    "ammoPerKill": 2.0,
+    "ammoPerKillInSwarm": 1.0,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 1140 a hit against 1200 hp, 2 hits, 3.2 s each, 0.33 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 1140 a hit against 1200 hp, 2 hits, 3.2 s each, 2 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -1163,8 +1027,8 @@
      "secondsToKillOne": 3.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 38.0,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -1179,24 +1043,8 @@
      "secondsToKillOne": 9.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 12.7,
-     "ammoPerKill": 0.67,
-     "ammoPerKillInSwarm": 0.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 380.0,
-     "multiplier": 2.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 9.5,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 12.7,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.1,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
     },
     {
@@ -1227,8 +1075,8 @@
      "secondsToKillOne": 25.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 4.7,
-     "ammoPerKill": 1.5,
-     "ammoPerKillInSwarm": 0.75,
+     "ammoPerKill": 9.0,
+     "ammoPerKillInSwarm": 4.5,
      "fireLevel": 1
     },
     {
@@ -1271,22 +1119,6 @@
      "crowdKillsPerMinute": 0.9,
      "ammoPerKill": 33.33,
      "ammoPerKillInSwarm": 33.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 100,
-     "secondsToKillOne": 66.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.9,
-     "ammoPerKill": 10.0,
-     "ammoPerKillInSwarm": 10.0,
      "fireLevel": 1
     },
     {
@@ -1441,22 +1273,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 160,
-     "secondsToKillOne": 400.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 1.4,
-     "ammoPerKill": 22.86,
-     "ammoPerKillInSwarm": 2.54,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -1494,10 +1310,10 @@
     "secondsToKillOne": 4.7,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 25.3,
-    "ammoPerKill": 0.33,
-    "ammoPerKillInSwarm": 0.17,
+    "ammoPerKill": 2.0,
+    "ammoPerKillInSwarm": 1.0,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 900 hp, 2 hits, 4.7 s each, 0.33 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 900 hp, 2 hits, 4.7 s each, 2 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -1541,8 +1357,8 @@
      "secondsToKillOne": 4.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 25.3,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -1557,24 +1373,8 @@
      "secondsToKillOne": 9.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 12.7,
-     "ammoPerKill": 0.67,
-     "ammoPerKillInSwarm": 0.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 9.5,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 12.7,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.1,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
     },
     {
@@ -1618,8 +1418,8 @@
      "secondsToKillOne": 25.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 4.7,
-     "ammoPerKill": 1.5,
-     "ammoPerKillInSwarm": 0.75,
+     "ammoPerKill": 9.0,
+     "ammoPerKillInSwarm": 4.5,
      "fireLevel": 1
     },
     {
@@ -1649,22 +1449,6 @@
      "crowdKillsPerMinute": 1.2,
      "ammoPerKill": 25.0,
      "ammoPerKillInSwarm": 25.0,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 75,
-     "secondsToKillOne": 50.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.2,
-     "ammoPerKill": 7.5,
-     "ammoPerKillInSwarm": 7.5,
      "fireLevel": 1
     },
     {
@@ -1819,22 +1603,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 120,
-     "secondsToKillOne": 300.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 1.8,
-     "ammoPerKill": 17.14,
-     "ammoPerKillInSwarm": 1.9,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -1872,11 +1640,11 @@
     "secondsToKillOne": 12.6,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 9.5,
-    "ammoPerKill": 0.83,
-    "ammoPerKillInSwarm": 0.42,
+    "ammoPerKill": 5.0,
+    "ammoPerKillInSwarm": 2.5,
     "fireLevel": 1,
     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number",
-    "reason": "Ballista mast with iron arrow: 570 a hit against 2400 hp, 5 hits, 12.6 s each, 0.83 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 2400 hp, 5 hits, 12.6 s each, 5 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -1920,8 +1688,8 @@
      "secondsToKillOne": 12.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 9.5,
-     "ammoPerKill": 0.83,
-     "ammoPerKillInSwarm": 0.42,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 2.5,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
@@ -1937,25 +1705,8 @@
      "secondsToKillOne": 25.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 4.7,
-     "ammoPerKill": 1.5,
-     "ammoPerKillInSwarm": 0.75,
-     "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 9,
-     "secondsToKillOne": 25.3,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 4.7,
-     "ammoPerKill": 0.45,
-     "ammoPerKillInSwarm": 0.23,
+     "ammoPerKill": 9.0,
+     "ammoPerKillInSwarm": 4.5,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
@@ -1984,8 +1735,8 @@
      "secondsToKillOne": 68.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 1.7,
-     "ammoPerKill": 3.83,
-     "ammoPerKillInSwarm": 1.92,
+     "ammoPerKill": 23.0,
+     "ammoPerKillInSwarm": 11.5,
      "fireLevel": 1,
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
@@ -2088,23 +1839,6 @@
       "note": null
      },
      "measuredLine": "measured: killed it in 100.3 s, 100 shots"
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 200,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 20.0,
-     "ammoPerKillInSwarm": 20.0,
-     "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
      "id": "unit:knight",
@@ -2296,23 +2030,6 @@
      "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 320,
-     "secondsToKillOne": 800.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.7,
-     "ammoPerKill": 45.71,
-     "ammoPerKillInSwarm": 5.08,
-     "fireLevel": 1,
-     "unmeasured": "ask sim: it ignores towers and leaps walls; how long it stays in range is a walk, not a number"
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -2369,10 +2086,10 @@
     "secondsToKillOne": 10.5,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 11.4,
-    "ammoPerKill": 0.67,
-    "ammoPerKillInSwarm": 0.33,
+    "ammoPerKill": 4.0,
+    "ammoPerKillInSwarm": 2.0,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 2000 hp, 4 hits, 10.5 s each, 0.67 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 2000 hp, 4 hits, 10.5 s each, 4 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -2416,8 +2133,8 @@
      "secondsToKillOne": 10.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 11.4,
-     "ammoPerKill": 0.67,
-     "ammoPerKillInSwarm": 0.33,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
     },
     {
@@ -2432,24 +2149,8 @@
      "secondsToKillOne": 21.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 5.7,
-     "ammoPerKill": 1.33,
-     "ammoPerKillInSwarm": 0.67,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 8,
-     "secondsToKillOne": 21.1,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 5.7,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.2,
+     "ammoPerKill": 8.0,
+     "ammoPerKillInSwarm": 4.0,
      "fireLevel": 1
     },
     {
@@ -2506,8 +2207,8 @@
      "secondsToKillOne": 57.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 2.1,
-     "ammoPerKill": 3.33,
-     "ammoPerKillInSwarm": 1.67,
+     "ammoPerKill": 20.0,
+     "ammoPerKillInSwarm": 10.0,
      "fireLevel": 1
     },
     {
@@ -2537,22 +2238,6 @@
      "crowdKillsPerMinute": 0.5,
      "ammoPerKill": 55.67,
      "ammoPerKillInSwarm": 55.67,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 167,
-     "secondsToKillOne": 111.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.5,
-     "ammoPerKill": 16.7,
-     "ammoPerKillInSwarm": 16.7,
      "fireLevel": 1
     },
     {
@@ -2720,22 +2405,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 267,
-     "secondsToKillOne": 666.7,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.8,
-     "ammoPerKill": 38.14,
-     "ammoPerKillInSwarm": 4.24,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -2776,10 +2445,10 @@
     "secondsToKillOne": 25.3,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 4.7,
-    "ammoPerKill": 1.5,
-    "ammoPerKillInSwarm": 0.75,
+    "ammoPerKill": 9.0,
+    "ammoPerKillInSwarm": 4.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 4800 hp, 9 hits, 25.3 s each, 1.5 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 4800 hp, 9 hits, 25.3 s each, 9 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -2823,8 +2492,8 @@
      "secondsToKillOne": 25.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 4.7,
-     "ammoPerKill": 1.5,
-     "ammoPerKillInSwarm": 0.75,
+     "ammoPerKill": 9.0,
+     "ammoPerKillInSwarm": 4.5,
      "fireLevel": 1
     },
     {
@@ -2839,24 +2508,8 @@
      "secondsToKillOne": 50.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 2.4,
-     "ammoPerKill": 2.83,
-     "ammoPerKillInSwarm": 1.42,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 17,
-     "secondsToKillOne": 50.6,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 2.4,
-     "ammoPerKill": 0.85,
-     "ammoPerKillInSwarm": 0.42,
+     "ammoPerKill": 17.0,
+     "ammoPerKillInSwarm": 8.5,
      "fireLevel": 1
     },
     {
@@ -2913,8 +2566,8 @@
      "secondsToKillOne": 137.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.9,
-     "ammoPerKill": 7.67,
-     "ammoPerKillInSwarm": 3.83,
+     "ammoPerKill": 46.0,
+     "ammoPerKillInSwarm": 23.0,
      "fireLevel": 1
     },
     {
@@ -2944,22 +2597,6 @@
      "crowdKillsPerMinute": 0.2,
      "ammoPerKill": 133.33,
      "ammoPerKillInSwarm": 133.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 400,
-     "secondsToKillOne": 266.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 40.0,
-     "ammoPerKillInSwarm": 40.0,
      "fireLevel": 1
     },
     {
@@ -3153,22 +2790,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 640,
-     "secondsToKillOne": 1600.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.3,
-     "ammoPerKill": 91.43,
-     "ammoPerKillInSwarm": 10.16,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -3211,10 +2832,10 @@
     "secondsToKillOne": 5.3,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 22.8,
-    "ammoPerKill": 0.33,
-    "ammoPerKillInSwarm": 0.17,
+    "ammoPerKill": 2.0,
+    "ammoPerKillInSwarm": 1.0,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 1000 hp, 2 hits, 5.3 s each, 0.33 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 1000 hp, 2 hits, 5.3 s each, 2 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -3258,8 +2879,8 @@
      "secondsToKillOne": 5.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 22.8,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -3274,24 +2895,8 @@
      "secondsToKillOne": 10.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 11.4,
-     "ammoPerKill": 0.67,
-     "ammoPerKillInSwarm": 0.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 10.5,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 11.4,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.1,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
     },
     {
@@ -3348,8 +2953,8 @@
      "secondsToKillOne": 28.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 4.2,
-     "ammoPerKill": 1.67,
-     "ammoPerKillInSwarm": 0.83,
+     "ammoPerKill": 10.0,
+     "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1
     },
     {
@@ -3379,22 +2984,6 @@
      "crowdKillsPerMinute": 1.1,
      "ammoPerKill": 28.0,
      "ammoPerKillInSwarm": 28.0,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 84,
-     "secondsToKillOne": 55.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.1,
-     "ammoPerKill": 8.4,
-     "ammoPerKillInSwarm": 8.4,
      "fireLevel": 1
     },
     {
@@ -3575,22 +3164,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 134,
-     "secondsToKillOne": 333.3,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 1.6,
-     "ammoPerKill": 19.14,
-     "ammoPerKillInSwarm": 2.13,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -3632,10 +3205,10 @@
     "secondsToKillOne": 37.9,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 3.2,
-    "ammoPerKill": 2.17,
-    "ammoPerKillInSwarm": 1.08,
+    "ammoPerKill": 13.0,
+    "ammoPerKillInSwarm": 6.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 7200 hp, 13 hits, 37.9 s each, 2.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 7200 hp, 13 hits, 37.9 s each, 13 ammo a kill"
    },
    "bestUnit": null,
    "bestHero": null,
@@ -3659,8 +3232,8 @@
      "secondsToKillOne": 37.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 3.2,
-     "ammoPerKill": 2.17,
-     "ammoPerKillInSwarm": 1.08,
+     "ammoPerKill": 13.0,
+     "ammoPerKillInSwarm": 6.5,
      "fireLevel": 1
     },
     {
@@ -3675,24 +3248,8 @@
      "secondsToKillOne": 75.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 1.6,
-     "ammoPerKill": 4.33,
-     "ammoPerKillInSwarm": 2.17,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 26,
-     "secondsToKillOne": 75.9,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 1.6,
-     "ammoPerKill": 1.3,
-     "ammoPerKillInSwarm": 0.65,
+     "ammoPerKill": 26.0,
+     "ammoPerKillInSwarm": 13.0,
      "fireLevel": 1
     },
     {
@@ -3723,8 +3280,8 @@
      "secondsToKillOne": 205.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.6,
-     "ammoPerKill": 11.5,
-     "ammoPerKillInSwarm": 5.75,
+     "ammoPerKill": 69.0,
+     "ammoPerKillInSwarm": 34.5,
      "fireLevel": 1
     },
     {
@@ -3741,22 +3298,6 @@
      "crowdKillsPerMinute": 0.1,
      "ammoPerKill": 200.0,
      "ammoPerKillInSwarm": 200.0,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 600,
-     "secondsToKillOne": 400.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 60.0,
-     "ammoPerKillInSwarm": 60.0,
      "fireLevel": 1
     },
     {
@@ -3872,22 +3413,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 960,
-     "secondsToKillOne": 2400.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.2,
-     "ammoPerKill": 137.14,
-     "ammoPerKillInSwarm": 15.24,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -3960,10 +3485,10 @@
     "secondsToKillOne": 158.1,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 0.8,
-    "ammoPerKill": 8.83,
-    "ammoPerKillInSwarm": 4.42,
+    "ammoPerKill": 53.0,
+    "ammoPerKillInSwarm": 26.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 30000 hp, 53 hits, 158.1 s each, 8.83 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 30000 hp, 53 hits, 158.1 s each, 53 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -4007,8 +3532,8 @@
      "secondsToKillOne": 158.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.8,
-     "ammoPerKill": 8.83,
-     "ammoPerKillInSwarm": 4.42,
+     "ammoPerKill": 53.0,
+     "ammoPerKillInSwarm": 26.5,
      "fireLevel": 1
     },
     {
@@ -4023,24 +3548,8 @@
      "secondsToKillOne": 316.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 17.67,
-     "ammoPerKillInSwarm": 8.83,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 106,
-     "secondsToKillOne": 316.1,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 5.3,
-     "ammoPerKillInSwarm": 2.65,
+     "ammoPerKill": 106.0,
+     "ammoPerKillInSwarm": 53.0,
      "fireLevel": 1
     },
     {
@@ -4084,8 +3593,8 @@
      "secondsToKillOne": 858.0,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 47.67,
-     "ammoPerKillInSwarm": 23.83,
+     "ammoPerKill": 286.0,
+     "ammoPerKillInSwarm": 143.0,
      "fireLevel": 1
     },
     {
@@ -4115,22 +3624,6 @@
      "crowdKillsPerMinute": 0.0,
      "ammoPerKill": 833.33,
      "ammoPerKillInSwarm": 833.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2500,
-     "secondsToKillOne": 1666.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.0,
-     "ammoPerKill": 250.0,
-     "ammoPerKillInSwarm": 250.0,
      "fireLevel": 1
     },
     {
@@ -4285,22 +3778,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 4000,
-     "secondsToKillOne": 10000.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 0.1,
-     "ammoPerKill": 571.43,
-     "ammoPerKillInSwarm": 63.49,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -4338,10 +3815,10 @@
     "secondsToKillOne": 0.5,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 253.1,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 90 hp, 1 hit, 0.5 s each, 0.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 90 hp, 1 hit, 0.5 s each, 1 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -4375,7 +3852,6 @@
     "Catapult with stone: cannot reach it",
     "Volley tower with wood: cannot reach it",
     "Volley tower with stone arrow: cannot reach it",
-    "Volley tower with arrow bundle: cannot reach it",
     "Volley tower with iron arrow: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
@@ -4394,8 +3870,8 @@
      "secondsToKillOne": 0.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 253.1,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -4410,24 +3886,8 @@
      "secondsToKillOne": 0.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 126.5,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.9,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 126.5,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -4463,22 +3923,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 24.0,
-     "multiplier": 2.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 2.5,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 24.0,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.4,
-     "fireLevel": 1
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -4490,8 +3934,8 @@
      "secondsToKillOne": 2.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 46.6,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -4606,13 +4050,6 @@
      "why": "cannot reach it"
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
      "id": "volley_tower+iron_arrow",
      "label": "Volley tower with iron arrow",
      "kind": "tower",
@@ -4662,10 +4099,10 @@
     "secondsToKillOne": 0.9,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 126.5,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 570 a hit against 180 hp, 1 hit, 0.9 s each, 0.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 570 a hit against 180 hp, 1 hit, 0.9 s each, 1 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:archer",
@@ -4699,7 +4136,6 @@
     "Catapult with stone: cannot reach it",
     "Volley tower with wood: cannot reach it",
     "Volley tower with stone arrow: cannot reach it",
-    "Volley tower with arrow bundle: cannot reach it",
     "Volley tower with iron arrow: cannot reach it",
     "Knight: cannot reach it",
     "Pyromancer: cannot reach it",
@@ -4718,8 +4154,8 @@
      "secondsToKillOne": 0.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 126.5,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -4734,24 +4170,8 @@
      "secondsToKillOne": 1.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 63.3,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 285.0,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.9,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 63.3,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -4787,22 +4207,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 24.0,
-     "multiplier": 2.0,
-     "hitsToKill": 8,
-     "secondsToKillOne": 5.0,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 12.0,
-     "ammoPerKill": 0.8,
-     "ammoPerKillInSwarm": 0.8,
-     "fireLevel": 1
-    },
-    {
      "id": "ballista_mast+wood",
      "label": "Ballista mast with wood",
      "kind": "tower",
@@ -4814,8 +4218,8 @@
      "secondsToKillOne": 5.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 23.3,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -4930,13 +4334,6 @@
      "why": "cannot reach it"
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": false,
-     "why": "cannot reach it"
-    },
-    {
      "id": "volley_tower+iron_arrow",
      "label": "Volley tower with iron arrow",
      "kind": "tower",
@@ -4986,10 +4383,10 @@
     "secondsToKillOne": 1.6,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 75.9,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 228 a hit against 120 hp, 1 hit, 1.6 s each, 0.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 228 a hit against 120 hp, 1 hit, 1.6 s each, 1 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -5033,8 +4430,8 @@
      "secondsToKillOne": 1.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 75.9,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -5062,24 +4459,8 @@
      "secondsToKillOne": 2.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 44.3,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 133.0,
-     "multiplier": 0.7,
-     "hitsToKill": 1,
-     "secondsToKillOne": 2.7,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 44.3,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -5128,22 +4509,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 10,
-     "secondsToKillOne": 6.7,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 9.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 1.0,
-     "fireLevel": 1
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -5187,8 +4552,8 @@
      "secondsToKillOne": 7.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 16.3,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.25,
+     "ammoPerKill": 3.0,
+     "ammoPerKillInSwarm": 1.5,
      "fireLevel": 1
     },
     {
@@ -5247,22 +4612,6 @@
      "crowdKillsPerMinute": 40.5,
      "ammoPerKill": 3.0,
      "ammoPerKillInSwarm": 0.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 6,
-     "secondsToKillOne": 13.3,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 40.5,
-     "ammoPerKill": 0.86,
-     "ammoPerKillInSwarm": 0.1,
      "fireLevel": 1
     },
     {
@@ -5365,10 +4714,10 @@
     "secondsToKillOne": 3.7,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 32.5,
-    "ammoPerKill": 0.33,
-    "ammoPerKillInSwarm": 0.17,
+    "ammoPerKill": 2.0,
+    "ammoPerKillInSwarm": 1.0,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 228 a hit against 280 hp, 2 hits, 3.7 s each, 0.33 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 228 a hit against 280 hp, 2 hits, 3.7 s each, 2 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -5412,8 +4761,8 @@
      "secondsToKillOne": 3.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 32.5,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -5441,24 +4790,8 @@
      "secondsToKillOne": 6.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 19.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.25,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 133.0,
-     "multiplier": 0.7,
-     "hitsToKill": 3,
-     "secondsToKillOne": 6.3,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 19.0,
-     "ammoPerKill": 0.15,
-     "ammoPerKillInSwarm": 0.07,
+     "ammoPerKill": 3.0,
+     "ammoPerKillInSwarm": 1.5,
      "fireLevel": 1
     },
     {
@@ -5507,22 +4840,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 24,
-     "secondsToKillOne": 15.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 3.9,
-     "ammoPerKill": 2.4,
-     "ammoPerKillInSwarm": 2.4,
-     "fireLevel": 1
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -5566,8 +4883,8 @@
      "secondsToKillOne": 17.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 7.0,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.5,
+     "ammoPerKill": 6.0,
+     "ammoPerKillInSwarm": 3.0,
      "fireLevel": 1
     },
     {
@@ -5626,22 +4943,6 @@
      "crowdKillsPerMinute": 17.4,
      "ammoPerKill": 6.5,
      "ammoPerKillInSwarm": 0.72,
-     "fireLevel": 1
-    },
-    {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 13,
-     "secondsToKillOne": 31.1,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 17.4,
-     "ammoPerKill": 1.86,
-     "ammoPerKillInSwarm": 0.21,
      "fireLevel": 1
     },
     {
@@ -5819,8 +5120,8 @@
      "secondsToKillOne": 1.8,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 65.1,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -5869,22 +5170,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 24.0,
-     "multiplier": 2.0,
-     "hitsToKill": 3,
-     "secondsToKillOne": 1.9,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 30.9,
-     "ammoPerKill": 0.3,
-     "ammoPerKillInSwarm": 0.3,
-     "fireLevel": 1
-    },
-    {
      "id": "hero:bow",
      "label": "Hero's bow",
      "kind": "hero",
@@ -5909,24 +5194,8 @@
      "secondsToKillOne": 3.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 32.5,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 57.0,
-     "multiplier": 0.3,
-     "hitsToKill": 2,
-     "secondsToKillOne": 3.7,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 32.5,
-     "ammoPerKill": 0.1,
-     "ammoPerKillInSwarm": 0.05,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -6060,8 +5329,8 @@
      "secondsToKillOne": 10.0,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 12.0,
-     "ammoPerKill": 0.67,
-     "ammoPerKillInSwarm": 0.33,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
     },
     {
@@ -6078,22 +5347,6 @@
      "crowdKillsPerMinute": 46.3,
      "ammoPerKill": 2.5,
      "ammoPerKillInSwarm": 0.28,
-     "fireLevel": 1
-    },
-    {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 5,
-     "secondsToKillOne": 11.7,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 46.3,
-     "ammoPerKill": 0.71,
-     "ammoPerKillInSwarm": 0.08,
      "fireLevel": 1
     },
     {
@@ -6134,11 +5387,11 @@
     "secondsToKillOne": 2.4,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 50.6,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
     "unmeasured": "ask sim: its shield lets 0.25 of pierce through from the front (180 degrees); from behind it takes x1.5",
-    "reason": "Ballista mast with iron arrow: 760 a hit against 600 hp, 1 hit, 2.4 s each, 0.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 760 a hit against 600 hp, 1 hit, 2.4 s each, 1 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -6169,8 +5422,8 @@
      "secondsToKillOne": 2.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 50.6,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1,
      "unmeasured": "ask sim: its shield lets 0.25 of pierce through from the front (180 degrees); from behind it takes x1.5"
     },
@@ -6186,25 +5439,8 @@
      "secondsToKillOne": 4.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 25.3,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 380.0,
-     "multiplier": 2.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 4.7,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 25.3,
-     "ammoPerKill": 0.1,
-     "ammoPerKillInSwarm": 0.05,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1,
      "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
     },
@@ -6220,8 +5456,8 @@
      "secondsToKillOne": 12.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 9.3,
-     "ammoPerKill": 0.83,
-     "ammoPerKillInSwarm": 0.42,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 2.5,
      "fireLevel": 1,
      "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
     },
@@ -6466,23 +5702,6 @@
      "measuredLine": "measured: 0 of 10 in 120 s, 22 shots, the defender fell"
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 3.0,
-     "multiplier": 0.25,
-     "hitsToKill": 200,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 0.4,
-     "ammoPerKill": 20.0,
-     "ammoPerKillInSwarm": 20.0,
-     "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
-    },
-    {
      "id": "volley_tower+stone_arrow",
      "label": "Volley tower with stone arrow",
      "kind": "tower",
@@ -6496,23 +5715,6 @@
      "crowdKillsPerMinute": 2.7,
      "ammoPerKill": 40.0,
      "ammoPerKillInSwarm": 4.44,
-     "fireLevel": 1,
-     "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
-    },
-    {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 80,
-     "secondsToKillOne": 200.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 2.7,
-     "ammoPerKill": 11.43,
-     "ammoPerKillInSwarm": 1.27,
      "fireLevel": 1,
      "unmeasured": "ask sim: its shield lets 0.25 of physical through from the front (180 degrees); from behind it takes x1.5"
     },
@@ -6635,10 +5837,10 @@
     "secondsToKillOne": 1.1,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 113.9,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 1140 a hit against 400 hp, 1 hit, 1.1 s each, 0.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 1140 a hit against 400 hp, 1 hit, 1.1 s each, 1 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -6682,8 +5884,8 @@
      "secondsToKillOne": 1.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 113.9,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -6698,24 +5900,8 @@
      "secondsToKillOne": 3.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 38.0,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 380.0,
-     "multiplier": 2.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 3.2,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 38.0,
-     "ammoPerKill": 0.1,
-     "ammoPerKillInSwarm": 0.05,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -6746,8 +5932,8 @@
      "secondsToKillOne": 8.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 14.0,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.25,
+     "ammoPerKill": 3.0,
+     "ammoPerKillInSwarm": 1.5,
      "fireLevel": 1
     },
     {
@@ -6790,22 +5976,6 @@
      "crowdKillsPerMinute": 2.7,
      "ammoPerKill": 11.33,
      "ammoPerKillInSwarm": 11.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 34,
-     "secondsToKillOne": 22.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 2.7,
-     "ammoPerKill": 3.4,
-     "ammoPerKillInSwarm": 3.4,
      "fireLevel": 1
     },
     {
@@ -6960,22 +6130,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 7.5,
-     "multiplier": 0.5,
-     "hitsToKill": 54,
-     "secondsToKillOne": 133.3,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 4.0,
-     "ammoPerKill": 7.71,
-     "ammoPerKillInSwarm": 0.86,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -7089,8 +6243,8 @@
      "secondsToKillOne": 3.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 32.5,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -7107,22 +6261,6 @@
      "crowdKillsPerMinute": 15.4,
      "ammoPerKill": 2.0,
      "ammoPerKillInSwarm": 2.0,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 24.0,
-     "multiplier": 2.0,
-     "hitsToKill": 6,
-     "secondsToKillOne": 3.9,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 15.4,
-     "ammoPerKill": 0.6,
-     "ammoPerKillInSwarm": 0.6,
      "fireLevel": 1
     },
     {
@@ -7150,24 +6288,8 @@
      "secondsToKillOne": 7.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 16.3,
-     "ammoPerKill": 0.5,
-     "ammoPerKillInSwarm": 0.25,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 57.0,
-     "multiplier": 0.3,
-     "hitsToKill": 3,
-     "secondsToKillOne": 7.4,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 16.3,
-     "ammoPerKill": 0.15,
-     "ammoPerKillInSwarm": 0.07,
+     "ammoPerKill": 3.0,
+     "ammoPerKillInSwarm": 1.5,
      "fireLevel": 1
     },
     {
@@ -7293,22 +6415,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 7,
-     "secondsToKillOne": 15.6,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 34.7,
-     "ammoPerKill": 1.0,
-     "ammoPerKillInSwarm": 0.11,
-     "fireLevel": 1
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -7349,8 +6455,8 @@
      "secondsToKillOne": 20.0,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 6.0,
-     "ammoPerKill": 1.17,
-     "ammoPerKillInSwarm": 0.58,
+     "ammoPerKill": 7.0,
+     "ammoPerKillInSwarm": 3.5,
      "fireLevel": 1
     },
     {
@@ -7467,8 +6573,8 @@
      "secondsToKillOne": 2.1,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 56.9,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -7485,22 +6591,6 @@
      "crowdKillsPerMinute": 27.0,
      "ammoPerKill": 1.33,
      "ammoPerKillInSwarm": 1.33,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 24.0,
-     "multiplier": 2.0,
-     "hitsToKill": 4,
-     "secondsToKillOne": 2.2,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 27.0,
-     "ammoPerKill": 0.4,
-     "ammoPerKillInSwarm": 0.4,
      "fireLevel": 1
     },
     {
@@ -7528,24 +6618,8 @@
      "secondsToKillOne": 4.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 28.5,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 57.0,
-     "multiplier": 0.3,
-     "hitsToKill": 2,
-     "secondsToKillOne": 4.2,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 28.5,
-     "ammoPerKill": 0.1,
-     "ammoPerKillInSwarm": 0.05,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -7671,22 +6745,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 4,
-     "secondsToKillOne": 8.9,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 60.8,
-     "ammoPerKill": 0.57,
-     "ammoPerKillInSwarm": 0.06,
-     "fireLevel": 1
-    },
-    {
      "id": "catapult+stone",
      "label": "Catapult with stone",
      "kind": "tower",
@@ -7728,8 +6786,8 @@
      "secondsToKillOne": 11.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 10.5,
-     "ammoPerKill": 0.67,
-     "ammoPerKillInSwarm": 0.33,
+     "ammoPerKill": 4.0,
+     "ammoPerKillInSwarm": 2.0,
      "fireLevel": 1
     },
     {
@@ -7770,10 +6828,10 @@
     "secondsToKillOne": 2.4,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 50.6,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 760 a hit against 600 hp, 1 hit, 2.4 s each, 0.17 ammo a kill"
+    "reason": "Ballista mast with iron arrow: 760 a hit against 600 hp, 1 hit, 2.4 s each, 1 ammo a kill"
    },
    "bestUnit": {
     "id": "unit:knight",
@@ -7817,8 +6875,8 @@
      "secondsToKillOne": 2.4,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 50.6,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -7833,24 +6891,8 @@
      "secondsToKillOne": 4.7,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 25.3,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 380.0,
-     "multiplier": 2.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 4.7,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 25.3,
-     "ammoPerKill": 0.1,
-     "ammoPerKillInSwarm": 0.05,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -7891,8 +6933,8 @@
      "secondsToKillOne": 12.9,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 9.3,
-     "ammoPerKill": 0.83,
-     "ammoPerKillInSwarm": 0.42,
+     "ammoPerKill": 5.0,
+     "ammoPerKillInSwarm": 2.5,
      "fireLevel": 1
     },
     {
@@ -7925,22 +6967,6 @@
      "crowdKillsPerMinute": 1.8,
      "ammoPerKill": 16.67,
      "ammoPerKillInSwarm": 16.67,
-     "fireLevel": 1
-    },
-    {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 50,
-     "secondsToKillOne": 33.3,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 1.8,
-     "ammoPerKill": 5.0,
-     "ammoPerKillInSwarm": 5.0,
      "fireLevel": 1
     },
     {
@@ -8095,22 +7121,6 @@
      "fireLevel": 1
     },
     {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 40,
-     "secondsToKillOne": 100.0,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 5.4,
-     "ammoPerKill": 5.71,
-     "ammoPerKillInSwarm": 0.63,
-     "fireLevel": 1
-    },
-    {
      "id": "volley_tower+wood",
      "label": "Volley tower with wood",
      "kind": "tower",
@@ -8148,10 +7158,10 @@
     "secondsToKillOne": 0.3,
     "hurtsAtOnce": 2,
     "crowdKillsPerMinute": 455.5,
-    "ammoPerKill": 0.17,
-    "ammoPerKillInSwarm": 0.08,
+    "ammoPerKill": 1.0,
+    "ammoPerKillInSwarm": 0.5,
     "fireLevel": 1,
-    "reason": "Ballista mast with iron arrow: 228 a hit against 20 hp, 1 hit, 0.3 s each, 0.08 ammo a kill in a swarm, hurts 2 of a swarm at once"
+    "reason": "Ballista mast with iron arrow: 228 a hit against 20 hp, 1 hit, 0.3 s each, 0.5 ammo a kill in a swarm, hurts 2 of a swarm at once"
    },
    "bestUnit": {
     "id": "unit:pyromancer",
@@ -8195,8 +7205,8 @@
      "secondsToKillOne": 0.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 455.5,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -8224,24 +7234,8 @@
      "secondsToKillOne": 0.5,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 265.7,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 133.0,
-     "multiplier": 0.7,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.5,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 265.7,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -8290,22 +7284,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 12.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 1.1,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 54.0,
-     "ammoPerKill": 0.2,
-     "ammoPerKillInSwarm": 0.2,
-     "fireLevel": 1
-    },
-    {
      "id": "tesla_tower+copper",
      "label": "Lightning tower with copper",
      "kind": "tower",
@@ -8349,8 +7327,8 @@
      "secondsToKillOne": 1.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 97.9,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -8409,22 +7387,6 @@
      "crowdKillsPerMinute": 243.0,
      "ammoPerKill": 0.5,
      "ammoPerKillInSwarm": 0.06,
-     "fireLevel": 1
-    },
-    {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 22.5,
-     "multiplier": 1.5,
-     "hitsToKill": 1,
-     "secondsToKillOne": 2.2,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 243.0,
-     "ammoPerKill": 0.14,
-     "ammoPerKillInSwarm": 0.02,
      "fireLevel": 1
     },
     {
@@ -8608,22 +7570,6 @@
      "fireLevel": 1
     },
     {
-     "id": "arrow_tower+arrow_bundle",
-     "label": "Arrow tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 24.0,
-     "multiplier": 2.0,
-     "hitsToKill": 1,
-     "secondsToKillOne": 0.6,
-     "hurtsAtOnce": 1,
-     "crowdKillsPerMinute": 93.9,
-     "ammoPerKill": 0.1,
-     "ammoPerKillInSwarm": 0.1,
-     "fireLevel": 1
-    },
-    {
      "id": "ballista_mast+iron_arrow",
      "label": "Ballista mast with iron arrow",
      "kind": "tower",
@@ -8635,8 +7581,8 @@
      "secondsToKillOne": 0.6,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 198.1,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -8664,24 +7610,8 @@
      "secondsToKillOne": 1.2,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 99.0,
-     "ammoPerKill": 0.17,
-     "ammoPerKillInSwarm": 0.08,
-     "fireLevel": 1
-    },
-    {
-     "id": "ballista_mast+arrow_bundle",
-     "label": "Ballista mast with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 1,
-     "damagePerHit": 57.0,
-     "multiplier": 0.3,
-     "hitsToKill": 1,
-     "secondsToKillOne": 1.2,
-     "hurtsAtOnce": 2,
-     "crowdKillsPerMinute": 99.0,
-     "ammoPerKill": 0.05,
-     "ammoPerKillInSwarm": 0.03,
+     "ammoPerKill": 1.0,
+     "ammoPerKillInSwarm": 0.5,
      "fireLevel": 1
     },
     {
@@ -8832,8 +7762,8 @@
      "secondsToKillOne": 3.3,
      "hurtsAtOnce": 2,
      "crowdKillsPerMinute": 36.5,
-     "ammoPerKill": 0.33,
-     "ammoPerKillInSwarm": 0.17,
+     "ammoPerKill": 2.0,
+     "ammoPerKillInSwarm": 1.0,
      "fireLevel": 1
     },
     {
@@ -8850,22 +7780,6 @@
      "crowdKillsPerMinute": 140.9,
      "ammoPerKill": 1.0,
      "ammoPerKillInSwarm": 0.11,
-     "fireLevel": 1
-    },
-    {
-     "id": "volley_tower+arrow_bundle",
-     "label": "Volley tower with arrow bundle",
-     "kind": "tower",
-     "works": true,
-     "ring": 0,
-     "damagePerHit": 15.0,
-     "multiplier": 1.0,
-     "hitsToKill": 2,
-     "secondsToKillOne": 3.8,
-     "hurtsAtOnce": 9,
-     "crowdKillsPerMinute": 140.9,
-     "ammoPerKill": 0.29,
-     "ammoPerKillInSwarm": 0.03,
      "fireLevel": 1
     },
     {

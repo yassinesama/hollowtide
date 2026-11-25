@@ -11,8 +11,5 @@
   "arrow":         {"color": "#d6a76b", "raw": false, "level": 1, "ring": 0, "icon": "Items/arrow",         "name": "arrow",         "plural": "arrows"},
   "skull": {"color": "#e8e2d0", "raw": false, "level": 1, "ring": 0, "icon": "Items/skull", "name": "skull", "plural": "skulls", "junk": true},
   "stone_arrow":   {"color": "#a3a8ad", "raw": false, "level": 2, "ring": 0, "icon": "Items/stone_arrow",   "name": "stone arrow",   "plural": "stone arrows"},
-  "iron_arrow":    {"color": "#64748b", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron_arrow",    "name": "iron arrow",    "plural": "iron arrows"},
-  "stick":         {"color": "#b08350", "raw": false, "level": 2, "ring": 0, "icon": "Items/stick",         "name": "stick",         "plural": "sticks"},
-  "stone_point":   {"color": "#8b9096", "raw": false, "level": 2, "ring": 0, "icon": "Items/stone_point",   "name": "stone point",   "plural": "stone points"},
-  "arrow_bundle":  {"color": "#9a8f7d", "raw": false, "level": 2, "ring": 0, "icon": "Items/stone_arrow",   "name": "arrow bundle",  "plural": "arrow bundles"}
+  "iron_arrow":    {"color": "#64748b", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron_arrow",    "name": "iron arrow",    "plural": "iron arrows"}
 }

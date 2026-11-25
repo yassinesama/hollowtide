@@ -11,7 +11,7 @@
   "fireClearTiles": 0,
   "blightMetres": 10.0,
   "startLevel": 3,
-  "startPile": {"wood": 9999, "stone": 9999, "iron_ore": 9999, "coal": 9999, "copper": 9999, "silver": 9999, "iron": 9999, "plank": 9999, "block": 9999, "arrow": 9999, "skull": 9999, "stone_arrow": 9999, "iron_arrow": 9999, "stick": 9999, "stone_point": 9999, "arrow_bundle": 9999},
+  "startPile": {"wood": 9999, "stone": 9999, "iron_ore": 9999, "coal": 9999, "copper": 9999, "silver": 9999, "iron": 9999, "plank": 9999, "block": 9999, "arrow": 9999, "skull": 9999, "stone_arrow": 9999, "iron_arrow": 9999},
   "opensAtNight": false,
   "noWin": true,
   "riftsAlwaysVisible": true,

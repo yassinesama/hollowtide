@@ -38,8 +38,6 @@ mine: typed nowhere
 sawmill: typed nowhere
 mason: typed nowhere
 forge: typed nowhere
-stick_maker: typed nowhere
-point_maker: typed nowhere
 combiner: typed nowhere
 storehouse: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2
 unloader: unity/Assets/Hollowtide/UI/Scripts/ContentWords.cs x2

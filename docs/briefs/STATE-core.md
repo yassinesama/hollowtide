@@ -30,4 +30,4 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Rules 117: a hole narrower than the ox (3.6) or the hound is widened, but 6 to 7 m from the hole, not at it (WallHoleTests Probe, skipped, prints every kind and hole).
 - Fight reruns the waves check on Iterative 12 (48 seeds) after rules 116 and 117.
 - Card towers-rock (his decision): rock ridges block arrows under rules 113; map holds the shotFlights limits until he answers.
-- Map: limits.json "wallsMendAtNight": false, the night_walls words, the exploder's card words.
+- Map landed "wallsMendAtNight": false and the exploder's words (efe0c984); the night_walls refusal words are still to check.

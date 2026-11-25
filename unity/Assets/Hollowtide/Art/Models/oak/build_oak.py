@@ -2182,8 +2182,8 @@ def stage(models, palette_mat):
     for name, x in (("arrow_tower", 150), ("arrow_tower_stone", 152.5), ("tesla_tower", 155.5), ("tesla_tower_stone", 158),
                     ("holy_tower", 161), ("holy_tower_stone", 163.5), ("catapult", 167.5), ("catapult_stone", 171.5)):
         place(name, float(x), 0)
-    for name, x in (("saw_table_stone", 150), ("mason_stone", 153.6), ("forge_stone", 157.2), ("kiln_stone", 160.8),
-                    ("combiner_stone", 164.4), ("storehouse_rack_stone", 169), ("lumber_camp_stone", 173.5), ("mine_stone", 176)):
+    for name, x in (("mason_stone", 153.6), ("forge_stone", 157.2), ("kiln_stone", 160.8),
+                    ("combiner_stone", 164.4), ("storehouse_rack_stone", 169), ("mine_stone", 176)):
         place(name, float(x), -5.0)
 
     # The wall check: each wall a run of three pieces and its gate, across the camera's view, a base behind it, a tower beside.

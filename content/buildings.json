@@ -1,6 +1,6 @@
 {
   "arrow_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}],"group": "towers",
-    "displayName": "Arrow tower", "what": "Cheap and quick, and hungry: eats wood, 1 = 3 arrows. Stone arrows hit harder, 1 = 3. Iron arrows, 1 = 3, hit hardest, husks most.", 
+    "displayName": "Arrow tower", "what": "Cheap and quick, and hungry: eats wood, 1 = 3 arrows. Stone arrows hit harder and push through armour, 1 = 3. Iron arrows, 1 = 3, hit hardest, husks most.", 
     "kind": "tower", "vs": {"sapper": 2, "flyer": 2, "archer": 2, "shielded": 0.25}, "counter": "The marksman: the longest reach, quick and precise; twice as hard on archers, exploders and flyers, full damage on runners and crowds.", "family": "arrows", "revealRadius": 27, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 40}, "tiers": [{"name": "Braced", "price": {"plank": 20}, "rateScale": 1.4, "damageScale": 1.25, "hp": 250, "model": "arrow_tower_plank"}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 20, "minRange": 0, "hitsAir": true, "feedPriority": ["iron_arrow", "stone_arrow", "arrow", "wood"],
     "feeds": {
@@ -39,7 +39,7 @@
     }
   },
   "volley_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}],"group": "towers", "key": "J",
-    "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder, 1 = 2. Iron arrows, 1 = 2, hit hardest. Weak against one big enemy, blind to flyers.",
+    "displayName": "Volley tower", "what": "Rains a volley of arrows on the thickest part of a crowd. Eats wood, 1 = 2 volleys. Stone arrows hit harder and push through armour, 1 = 2. Iron arrows, 1 = 2, hit hardest. Weak against one big enemy, blind to flyers.",
     "kind": "tower", "vs": {"swarm": 1.5, "sapper": 1.5, "armoured": 0.5, "shielded": 0.5, "giant": 0.5}, "counter": "A rain of arrows for crowds, piles and exploders; poor on one big monster.", "family": "arrows", "revealRadius": 21, "level": 1, "ring": 0, "buildSeconds": 4, "cost": {"wood": 45, "plank": 8}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 12, "plank": 20}, "damageScale": 1.4, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 60, "block": 30}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
     "hopperMax": 10, "range": 11, "minRange": 0, "hitsAir": false, "aim": "densest", "volleyArrows": 12, "feedPriority": ["iron_arrow", "stone_arrow", "wood"],
     "feeds": {
@@ -60,7 +60,7 @@
   },
   "mine": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "fewNodes": 0, "group": "gather", "key": "I",
     "displayName": "Mine", "what": "Put it on rocks. It digs stone, iron ore, coal, copper or silver and puts it on a belt.",
-    "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
+    "kind": "extractor", "nodeKinds": ["quarry", "iron", "coal", "copper", "silver"], "maxByLevel": [4, 4, 8], "maxByLevelOn": ["quarry"], "revealRadius": 8, "level": 2, "ring": 0, "buildSeconds": 4, "cost": {"wood": 35, "plank": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 8}}], "hp": 400, "tiles": 2,
     "secondsPerItem": 6.0, "workRadius": 8
   },
 
@@ -119,7 +119,7 @@
     "reinforceLevel": 2, "ironUpgradeLevel": 3, "doorTiles": [0, 2, 4],
     "levels": [
       {"level": 1, "woodToReach": 0,   "unitCap": 8,  "healPerSecondByDay": 0, "sightTiles": 16, "toNext": [{"item": "wood", "count": 200}, {"item": "plank", "count": 50}]},
-      {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 0, "sightTiles": 20, "toNext": [{"item": "wood", "count": 600}, {"item": "block", "count": 80}]},
+      {"level": 2, "woodToReach": 30,  "unitCap": 8, "healPerSecondByDay": 0, "sightTiles": 20, "toNext": [{"item": "wood", "count": 600}, {"item": "plank", "count": 100}, {"item": "block", "count": 80}]},
       {"level": 3, "woodToReach": 60,  "unitCap": 8, "healPerSecondByDay": 0, "sightTiles": 32}
     ]
   },

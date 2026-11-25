@@ -10,14 +10,14 @@
     "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "least_guarded"
   },
   "husk": {"portrait": "face", 
-    "displayName": "Armoured husk", "what": "A slow armoured brute that smashes through walls.", "special": "Arrows hit it in full and iron arrows hardest; catapult rocks and lightning bring it down too.", "plural": "armoured husks",
+    "displayName": "Armoured husk", "what": "A slow armoured brute that smashes through walls.", "special": "Wood arrows barely scratch its armour; stone and iron arrows hit it hard, and so do ballista bolts, catapult rocks and lightning.", "plural": "armoured husks",
     "behaviour": "breaker", "class": "armoured", "colour": "#8a7a62", "specialName": "Wall breaker", "counter": "Arrow towers (iron arrows best), catapult rocks, lightning", "beats": "Wooden walls", "ring": 2, "wallDamageScale": 1.5, "hp": 300, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
+    "flies": false, "ethereal": false, "armor": 3, "targets": "hearthfire"
   },
   "golem": {
-    "displayName": "Golem", "what": "A huge stone brute that breaks walls and buildings in a few blows.", "special": "Arrows hit it in full; catapult rocks hit it twice as hard, and lightning helps.", "plural": "golems",
+    "displayName": "Golem", "what": "A huge stone brute that breaks walls and buildings in a few blows.", "special": "Wood arrows barely scratch its armour; stone and iron arrows hit it hard, catapult rocks twice as hard, and lightning helps.", "plural": "golems",
     "behaviour": "breaker", "class": "armoured", "colour": "#8c8c8c", "specialName": "Wall breaker", "counter": "Catapult rocks", "beats": "Walls and buildings", "ring": 3, "wallDamageScale": 1.5, "hp": 1200, "speed": 1.2, "size": 2, "range": 0.4, "noStagger": true, "damage": 39, "damageToBuildings": 140, "attacksPerSecond": 0.33, "windupSeconds": 0.8,
-    "flies": false, "climbs": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
+    "flies": false, "climbs": false, "ethereal": false, "armor": 3, "targets": "hearthfire"
   },
   "rift_mother": {"portrait": "face", 
     "displayName": "Rift mother", "what": "A slow boss that walks to your fire and breaks what stands in her way.", "special": "She gives birth to runners as she walks; catapult rocks hurt her most, arrows barely do.", "plural": "the rift mother",
@@ -91,7 +91,7 @@
   "ram_carrier": {
     "displayName": "Ram carrier", "what": "Two brutes carry a log ram straight at your walls and gates.", "special": "Its ram breaks stone and ironbound walls three times as fast. Kill it before it reaches the wall: ballistas, catapults, and stakes while it winds up.", "plural": "ram carriers",
     "behaviour": "breaker", "class": "armoured", "colour": "#7b5a3a", "specialName": "Ram", "counter": "Ballistas and catapults before it reaches the wall; stakes while it winds up", "beats": "Stone and ironbound walls", "ring": 2, "wallDamageScale": 1.5, "wallKindScale": {"stone": 3, "reinforced": 3}, "hp": 400, "speed": 1.3, "size": 2.6, "range": 0.4, "noStagger": true, "damage": 30, "attacksPerSecond": 0.4, "windupSeconds": 1.2,
-    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
+    "flies": false, "ethereal": false, "armor": 3, "targets": "hearthfire"
   },
   "bone_clogger": {"portrait": "face", "displayName": "Bone clogger", "plural": "bone cloggers", "what": "A hunched skeleton that throws skulls onto your belts as it walks to your fire.", "special": "A skull is junk: nothing takes it, so it blocks the belt it lands on. A belt filter set to skulls turns them onto a spur that leads nowhere, where they fall off.", "specialName": "Skull throw", "counter": "Arrow towers from afar; a belt filter for the skulls", "beats": "Belts with no filter", "behaviour": "walker", "class": "sapper", "colour": "#d9cfb8", "ring": 1, "hp": 140, "speed": 2.5, "size": 1.0, "range": 0.25, "damage": 6, "attacksPerSecond": 1.0, "windupSeconds": 0.4, "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "throwsJunk": {"item": "skull", "everySeconds": 6, "rangeTiles": 8, "count": 1}},
   "exploder": {"portrait": "face", 

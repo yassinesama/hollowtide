@@ -47,7 +47,7 @@ Written for someone who was never here. Everything older is in tools/concept-lea
 
 ## 6. Findings to keep
 
-- **The search is noisy, not (yet) the shapes.** Two tries of Blank none have the same training curve and test 86 and 121 nights. Proposed against it: read a brain as the AVERAGE of the centres of its last 4 rounds; if that is not enough, 6 training seeds for the copies that pass the race. The check of the average (avgcheck.py) was running at the handoff: see section 9.
+- **The search is noisy, not (yet) the shapes.** Two tries of Blank none have the same training curve and test 86 and 121 nights. The average of the last centres was tried as a cure and REJECTED (section 9). Still proposed: 6 training seeds for the copies that pass the race, and reading a try by its best kept round.
 - **The step size.** From a good brain (79 nights of 80 at five nights), 8 random throws at the kept nudge size lose 10 nights on average (three of eight fall off: 56, 41, 58), at half under 2, at a quarter under 1. Ten more rounds at the kept size took that brain from 79 to 66. Hence the fine phase at a quarter.
 - **Wall pieces (his question), measured on 3,760 nights of 480 games:** pieces are lost on 69 percent of nights and on 57 percent of those nothing comes through; 1 to 3 pieces lost: 1 percent of nights lost; 4 to 9: 22 percent; 10 or more: 54 percent; what predicts losing is monsters let in over fallen pieces and seconds a way in stood open, not the count or price of pieces; nothing predicts the next night once the night's number is in. Today's term (60 a piece, capped at 3) charges the harmless part and is blind beyond 3.
 - The hero's facts reach the building choices and can tip them (seed 18): the "fewer inputs" masks close them; not yet shown to help.
@@ -71,7 +71,15 @@ Written for someone who was never here. Everything older is in tools/concept-lea
 - **rm -rf is blocked:** use `find <dir> -type l -delete; find <dir> -delete`. Never edit a running bash script in place: write a new file and mv it over.
 - **Verify before relaying:** an odd count at a check (24 keys where there were 19; 0 repairs where a trace shows repairs) is followed up before it is reported.
 
-## 9. Running at the handoff
+## 9. Nothing is running
 
-- `python3 avgcheck.py 12 4 $(cat out/shapes-n12-pin) none:0:0 none:1:0 12:0:12 24-12:0:24,12 "reduced:0:12:$PWD/out/masks-frozen-shape-reduced-masks-reduced.json"` (log out/avg-check.log, result out/avg-check.json; it keeps what is played, so it can be started again). So far, Blank none try 1, nights held by the centre of round 7, 8, 9, 10: 83, 89, 95, 86: one try's own centre moves 12 nights from round to round. Still to come: its average of rounds 7 to 10, and the same for the other four tries. When done, send design the "avg-check:" lines. If the average is as good as the best single round and steadier, a brain is read as that average at a block's end (to code then: the test point and the records take the average).
-- Nothing else of mine holds or waits for the lock.
+- **Nothing of mine holds or waits for the lock.** Training is stopped; every check is finished.
+- **The check of the average of the last centres is DONE (proofs/avg-check-2026-11-24.json, by avgcheck.py): the idea is REJECTED.** Nights held of 192 by the centres of rounds 7, 8, 9, 10, then by the average of those four centres:
+  - Blank none try 1: 83, 89, 95, 86; average 88
+  - Blank none try 2: 110, 108, 121, 121; average 126
+  - Blank 12 try 1: 126, 123, 111, 109; average 113
+  - Blank 24-12 try 1: 111, 118, 104, 114; average 96 (below every single round)
+  - Blank 12 fewer inputs try 1: 101, 99, 107, 107; average 116
+  The average is better than every round twice, in between twice, and worse than every round once (the two layer shape: averaging the weights of a network with hidden layers is not safe). It is not a way to read a brain.
+- What the check does show: one try's own centre moves 8 to 17 nights from one round to the next, so which round a table reads matters; and the two tries of Blank none are 19 to 35 nights apart at EVERY round from 7 to 10, so their gap is not one round's luck. Read a try by its BEST kept round by nights (export.py writes it as bestRound; confirm.py then tests it on 40 fresh seeds so a lucky best is not the winner) and compare shapes only with 4 tries or more. Blank 12 try 1 was best at round 7 (126 nights) and had lost 17 by round 10.
+- Still open for the search's noise, proposed and not run: 6 training seeds instead of 3 for the copies that pass the race; the centre moving 35 percent a round instead of 70.

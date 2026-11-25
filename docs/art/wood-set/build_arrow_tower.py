@@ -22,53 +22,6 @@ D = oak.DECK_Y
 LIMB = 0.04                     # the limbs' half thickness (the old bow's)
 
 
-def plank_upgrade(t, caps):
-    """The plank tier (Yassine, 19 Nov: "It will look like the wood one but slightly different"): sawn plank sleeves on
-    the legs, a plank rail round the legs, a plank skirt round the deck, a lean-to plank roof over the back of the stand,
-    a second quiver hung on the east shield and the red pennant on the roof's corner post."""
-    def on_leg(cx, cz, y):
-        f = y / D
-        return (cx * (0.84 + (0.68 - 0.84) * f), y, cz * (0.84 + (0.68 - 0.84) * f))
-
-    corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-    for cx, cz in corners:      # a square plank sleeve on the foot of each leg, bound twice
-        t.beam(on_leg(cx, cz, 0.12), on_leg(cx, cz, 0.95), 0.15, "plank")
-        for y in (0.3, 0.8):
-            t.beam(on_leg(cx, cz, y - 0.03), on_leg(cx, cz, y + 0.03), 0.17, "seam")
-    for i in range(4):          # a plank rail round the legs, a bit above the sleeves
-        (ax, az), (bx, bz) = corners[i], corners[(i + 1) % 4]
-        t.beam(on_leg(ax, az, 0.62), on_leg(bx, bz, 0.62), 0.07, "plank")
-    for side in ((0, 1), (1, 0), (-1, 0), (0, -1)):     # the deck skirt: two sawn boards on each side
-        for k, y in enumerate((D - 0.07, D - 0.2)):
-            c = (0.0, y, side[1] * 0.9) if side[1] else (side[0] * 0.9, y, 0.0)
-            t.box(c, (1.84, 0.12, 0.04) if side[1] else (0.04, 0.12, 1.84), "plank", chamfer=0.008)
-        c = (0.0, D - 0.135, side[1] * 0.915) if side[1] else (side[0] * 0.915, D - 0.135, 0.0)
-        t.box(c, (1.84, 0.012, 0.012) if side[1] else (0.012, 0.012, 1.84), "seam", chamfer=0.0)
-    # the lean-to roof: the two north posts carried higher, a ridge beam, sawn boards sloping down towards the bow
-    hi, lo, z_hi, z_lo = D + 1.0, D + 0.8, 0.86, 0.3
-    for x, y, z in (caps[2], caps[3]):
-        t.cyl((x, y, z), (x, hi, z), 0.05, "plank", sides=6, chamfer=0.0)
-        t.beam((x, hi - 0.12, z), (x, lo - 0.02, z_lo + 0.05), 0.035, "frame")
-    t.beam((-0.72, hi, z_hi), (0.72, hi, z_hi), 0.06, "frame")
-    t.beam((-0.72, lo, z_lo), (0.72, lo, z_lo), 0.05, "frame")
-    n = 6
-    for k in range(n):          # boards, every other one a shade darker so they read as boards
-        x = -0.78 + (k + 0.5) * 1.56 / n
-        slab(t, (x, hi + 0.05, z_hi + 0.1), (x, lo + 0.04, z_lo - 0.1), 1.56 / n - 0.012, 0.03,
-             "plank" if k % 2 == 0 else "table")
-    # a second quiver hung on the outside of the east shield, arrows standing in it
-    t.box((0.88, D + 0.12, 0.0), (0.07, 0.36, 0.18), "plank", chamfer=0.01)
-    t.box((0.88, D + 0.26, 0.0), (0.08, 0.03, 0.19), "seam", chamfer=0.0)
-    for dz in (-0.05, 0.0, 0.05):
-        t.cyl((0.88, D + 0.25, dz), (0.88, D + 0.5, dz), 0.008, "frame", sides=4, chamfer=0.0)
-        t.box((0.88, D + 0.46, dz), (0.012, 0.07, 0.035), "pot_red", chamfer=0.0)
-    # the wood tower's red pennant, the same flag, on top of the roof's north-east post (design, 19 Nov: red, so the
-    # upgrade is not less visible than the plain tower); a short pole keeps the height within 10 percent
-    x, y, z = caps[2]
-    t.cyl((x, hi, z), (x, hi + 0.3, z), 0.022, "frame", sides=5, chamfer=0.0)
-    t.prism([(x, hi + 0.28), (x, hi + 0.1), (x - 0.34, hi + 0.2)], z - 0.01, z + 0.01, "pot_red")
-
-
 def slab(t, p0, p1, width, thick, colour):
     """A flat board from p0 to p1 (its centre line in the y z plane), width across x, thick across the slope."""
     dy, dz = p1[1] - p0[1], p1[2] - p0[2]
@@ -83,7 +36,7 @@ def slab(t, p0, p1, width, thick, colour):
     t.add(verts, faces, colour)
 
 
-def arrow_tower_frame(level, plank=False):
+def arrow_tower_frame(level):
     t = Shape(A + "_frame")
     if level == 1:
         on_leg = trestle(t, 0.84, 0.68, D, 0.1, post_up=0.46, knee=True)
@@ -97,7 +50,7 @@ def arrow_tower_frame(level, plank=False):
             for k in (-1, 0, 1):
                 c = (k * 0.42, D + 0.19, side[1] * 0.8) if side[1] else (side[0] * 0.8, D + 0.19, k * 0.42)
                 sz = (0.38, 0.34, 0.05) if side[1] else (0.05, 0.34, 0.38)
-                t.box(c, sz, "plank" if k == 0 or plank else "table", chamfer=0.01)
+                t.box(c, sz, "plank" if k == 0 else "table", chamfer=0.01)
                 if k == 0:          # a painted cross on the middle board
                     o = 0.03
                     if side[1]:
@@ -115,12 +68,9 @@ def arrow_tower_frame(level, plank=False):
         ladder(t, 0.0, -0.98, -0.84, D, 6)
         # a pennant on the north-east post and a lantern on a bracket at the north-west one
         x, y, z = caps[2]
-        if plank:
-            plank_upgrade(t, caps)
-        else:
-            t.cyl((x, y, z), (x, y + 0.6, z), 0.022, "frame", sides=5, chamfer=0.0)
-            flag = [(x, y + 0.58), (x, y + 0.4), (x - 0.34, y + 0.5)]
-            t.prism([(px, py) for px, py in flag], z - 0.01, z + 0.01, "pot_red")
+        t.cyl((x, y, z), (x, y + 0.6, z), 0.022, "frame", sides=5, chamfer=0.0)
+        flag = [(x, y + 0.58), (x, y + 0.4), (x - 0.34, y + 0.5)]
+        t.prism([(px, py) for px, py in flag], z - 0.01, z + 0.01, "pot_red")
         x, y, z = caps[3]
         t.beam((x, y - 0.1, z), (x + 0.0, y - 0.1, z - 0.2), 0.025, "frame")
         t.box((x, y - 0.24, z - 0.2), (0.1, 0.14, 0.1), "iron_dark", chamfer=0.01)
@@ -159,13 +109,9 @@ def arrow_tower_frame(level, plank=False):
     return t
 
 
-def arrow_tower_bow(level, plank=False):
+def arrow_tower_bow(level):
     """The crossbow on its turntable, built round the deck's middle, shooting along +z."""
     b = Shape(A + "_bow")
-    if plank:                   # the plank tier's sturdier bow rest: a sawn plank block under the stock's front, braced back
-        b.box((0.0, 0.22, 0.3), (0.18, 0.2, 0.08), "plank", chamfer=0.01)
-        for sx in (-1.0, 1.0):
-            b.beam((sx * 0.07, 0.13, 0.12), (sx * 0.07, 0.3, 0.27), 0.03, "plank")
     b.lathe((0.0, 0.0, 0.0), (0.0, 0.08, 0.0), [(0, 0.32), (1, 0.29)], "table", sides=12, smooth=False)
     b.lathe((0.0, 0.08, 0.0), (0.0, 0.12, 0.0), [(0, 0.2), (1, 0.18)], "frame", sides=10, smooth=False)
     for k in range(6):          # push handles round the turntable
@@ -225,9 +171,8 @@ def arrow_tower_quiver():
     return q
 
 
-def arrow_tower_level(level, plank=False):
-    """plank=True is the plank tier: level 1's tower with the plank upgrade, file arrow_tower_plank.glb."""
-    shapes = [arrow_tower_frame(level, plank), arrow_tower_bow(level, plank), arrow_tower_quiver()] + arrow_tower_limbs(level)
+def arrow_tower_level(level):
+    shapes = [arrow_tower_frame(level), arrow_tower_bow(level), arrow_tower_quiver()] + arrow_tower_limbs(level)
     piv = dict(A_PIVOTS)
     ch = dict(A_CHILDREN)
     ammo, apiv, ach = loaded_parts(A, piv[A + "_bolt"], A + "_bolt", tails=[(0.0, 0.065, 0.0)])

@@ -10,6 +10,8 @@
 
 Approved: shift-audit, 26 Nov
 
+As built (rules 123, 92c9c485), after his two calls of 26 Nov evening: the fire hall keeps no cap ("don't limit the main and global inventory, only those cache storages, so that we can store for the winter"), so there is no "fireStoreCap" and the fire and the outpost take everything into the pile as before; the unloader stays on the bar (it is how goods leave the fire's store; its redesign and steps are their own cards). The belt out is World.StepGiveOut, shared by the unloader (from the pile) and the store (from its stock); StoreMove is the stock's one door. The per tick check reads "no thing is stored more than the pile holds" (FireShare never below 0) and "one kind per store", since the fire's share is the pile less the stores.
+
 ## The 25 Nov depot, kept for the record (superseded)
 
 1. Name: no new class. The pass through step that exists (World.StepRecipe's PassesThrough branch, sim/Core/World.Belts.cs, today only for the retired sawmill) becomes a word on a row: "passesThrough": true on a refiner row with no recipes.

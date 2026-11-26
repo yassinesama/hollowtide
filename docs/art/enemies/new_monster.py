@@ -55,13 +55,20 @@ def _plain(pose):
 
 
 def table(P, piv, kids, poses, notes, points):
-    """The pose table world plays (joints, named poses, notes) and where the key points land in every pose."""
+    """The pose table world plays (joints, named poses, notes) and where the key points land in every pose. A "present" block
+    world has added to the table (how the one presenter shows it) is kept as it was, on its own first line: this script owns
+    the joints, poses and notes, world owns that block."""
     plain = {k: _plain(v) for k, v in poses.items()}
     os.makedirs(HERE + "poses", exist_ok=True)
+    path = HERE + "poses/%s.json" % P
+    present = json.load(open(path)).get("present") if os.path.exists(path) else None
     notes = {"root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the middle",
              **notes}
-    json.dump({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "parents": kids, "poses": plain, "notes": notes},
-              open(HERE + "poses/%s.json" % P, "w"), indent=1)
+    text = json.dumps({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "parents": kids, "poses": plain, "notes": notes},
+                      indent=1)
+    if present is not None:
+        text = '{\n  "present": ' + json.dumps(present) + ",\n" + text[2:]
+    open(path, "w").write(text)
     kp = {}
     exec(open(HERE + "key_points.py").read(), kp)
     kp["write"](HERE + "poses/%s.points.json" % P, piv, kids, plain, points)

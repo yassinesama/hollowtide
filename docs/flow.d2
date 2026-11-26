@@ -50,6 +50,7 @@ data: "THE DATA: one home per thing (files, no code)" {
     table: "Looks.json\nOne row per monster, soldier, building, wall:\nwhich code draws it, its model, colours, clips, and the\nwords the moving code asks for (heavy, maker, crew...)" {class: file}
     poses: "pose tables\nFor posed monsters (giant, ram, catapult...): each pose,\nits timing, and a 'present' block the one presenter reads" {class: file}
     art: "models, icons, sounds\nA building with a model of its own name needs no row" {class: file}
+    monsterbuild: "monster builder (docs/art/enemies/new_monster.py; art session, FTT-212)\nIn Blender with no window: a monster script (hoard rat, war drummer, wraith)\nbuilds its parts and poses, then this writes its pose table and key points,\nexports its model onto the creature colours (ENEMY_EXPORT=1),\nand takes its pictures: size beside the runner, four sides, its moves" {class: tool}
   }
 }
 
@@ -293,6 +294,8 @@ data.content.words -> game.bridge.catalog
 data.looks.table -> game.draw.table
 data.looks.poses -> game.draw.monsters
 data.looks.art -> game.draw.makers
+data.looks.monsterbuild -> data.looks.poses: "writes the pose table (copied to the game)"
+data.looks.monsterbuild -> data.looks.art: "exports the model"
 
 data.content.things -> checks.thing.one: "checked"
 data.content.things -> checks.economy: "rows read"

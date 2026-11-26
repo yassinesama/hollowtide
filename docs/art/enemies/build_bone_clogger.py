@@ -15,26 +15,17 @@ Run headless:
 Pictures go to docs/playtest/2026-11-19-bone-clogger/. ENEMY_EXPORT=1 writes Art/Feel/enemies/bone_clogger.glb
 (ENEMY_OUT_DIR for a dry run elsewhere). Poses and key points always go to docs/art/enemies/poses/.
 """
-import json
 import math
 import os
 import random
 import subprocess
 
-import bpy
 from mathutils import Vector
 
-REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
-HERE = REPO + "/docs/art/enemies/"
-ns = {"__file__": HERE + "build_enemies.py", "__name__": "enemies"}
-src = open(HERE + "build_enemies.py").read()
-src = src[:src.rindex("\nmain()")]
-exec(compile(src, HERE + "build_enemies.py", "exec"), ns)
+exec(open("/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/enemies/new_monster.py").read(), globals())
 PICS = REPO + "/docs/playtest/2026-11-19-bone-clogger/"
 ns["PICS"] = PICS
 os.makedirs(PICS, exist_ok=True)
-kit = ns["kit"]
-Shape, skull, gait = kit["Shape"], kit["skull"], kit["gait"]
 P = "bone_clogger"
 CLAW = 0.29   # the claw's grip below the elbow, along the forearm (the runner's forearm is 0.25 long, claws to 0.4)
 
@@ -119,34 +110,23 @@ def throw():
 
 
 # ---------------------------------------------------------------- build, poses, key points, export
-sc, cam = ns["stage"]()
-MAT = kit["bo"].material("creature", kit["palette"]())
+sc, cam, MAT = stage()
 shapes, piv, kids = build()
 obs = ns["make_model"](shapes, piv, kids, MAT)
 print("parts:", sorted(o.name for o in obs))
 poses = {"walk_%.2f" % t: walk(t) for t in [i * WALK_T / 8 for i in range(8)]}
 for lab, p in throw():
     poses["throw_" + lab.split()[0]] = p
-plain = lambda pose: {part: [[m[0], 1] if len(m) == 1 else [m[0], [round(c, 3) for c in m[1]] if isinstance(m[1], (tuple, list)) else round(float(m[1]), 2)] for m in moves] for part, moves in pose.items()}
-table = {k: plain(v) for k, v in poses.items()}
-os.makedirs(HERE + "poses", exist_ok=True)
-json.dump({"joints": {k: [round(c, 3) for c in v] for k, v in piv.items()}, "poses": table,
-           "notes": {"root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the hips",
-                     "walk_period_s": WALK_T, "speed_m_s": SPEED, "walk": "8 poses over one stride",
-                     "throw_order": ["reaches", "winds", "lobs", "follows"],
-                     "throw_timing_s": {"reaches": 0.35, "winds": 0.3, "lobs": 0.12, "follows": 0.3, "back_to_walk": 0.3},
-                     "skull_leaves": "at lobs the held skull is still drawn; hide bone_clogger_skull from follows on and fly skull_rock from the 'release' point at about 0.5 of its size, landing as the belt item item_skull",
-                     "hide": "[\"hide\", 1] hides a part in that pose (bone_clogger_skull at reaches and follows)"}},
-          open(HERE + "poses/bone_clogger.json", "w"), indent=1)
-kp = {}
-exec(open(HERE + "key_points.py").read(), kp)
-kp["write"](HERE + "poses/bone_clogger.points.json", piv, kids, table,
-            {"release": (P + "_skull", (0.0, -0.03, 0.05)), "claw_r": (P + "_forearm_r", (0.0, -CLAW, 0.0)),
-             "claw_l": (P + "_forearm_l", (0.0, -CLAW, 0.0)), "basket_top": (P + "_basket", (0.0, 0.62, -0.05))})
-if os.environ.get("ENEMY_EXPORT"):
-    exec(open(HERE + "export_enemy.py").read(), globals())
-    export_enemy(obs, P)
-    raise SystemExit(0)
+table(P, piv, kids, poses,
+      {"root": "joints, poses and points share one frame: x right, y up, z forward, origin on the ground under the hips",
+       "walk_period_s": WALK_T, "speed_m_s": SPEED, "walk": "8 poses over one stride",
+       "throw_order": ["reaches", "winds", "lobs", "follows"],
+       "throw_timing_s": {"reaches": 0.35, "winds": 0.3, "lobs": 0.12, "follows": 0.3, "back_to_walk": 0.3},
+       "skull_leaves": "at lobs the held skull is still drawn; hide bone_clogger_skull from follows on and fly skull_rock from the 'release' point at about 0.5 of its size, landing as the belt item item_skull",
+       "hide": "[\"hide\", 1] hides a part in that pose (bone_clogger_skull at reaches and follows)"},
+      {"release": (P + "_skull", (0.0, -0.03, 0.05)), "claw_r": (P + "_forearm_r", (0.0, -CLAW, 0.0)),
+       "claw_l": (P + "_forearm_l", (0.0, -CLAW, 0.0)), "basket_top": (P + "_basket", (0.0, 0.62, -0.05))})
+export_if_asked(obs, P)
 
 
 # ---------------------------------------------------------------- pictures

@@ -123,7 +123,7 @@ namespace Hollowtide.Core
             }
             b.Stall = StallReason.None;
             var cur = k.Recipes[b.Recipe];
-            b.Progress += SimTime.Dt * (k.Role == BuildingRole.Refiner ? RefinerSpeedScale : 1f) / Math.Max(0.01f, cur.Seconds);
+            b.Progress += SimTime.Dt * RecipeSpeed(k) /Math.Max(0.01f, cur.Seconds);
             if (b.Progress < 1f) return;
             b.Progress = 1f;
             if (cur.UnitKind >= 0)

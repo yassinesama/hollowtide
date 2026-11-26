@@ -63,7 +63,7 @@ namespace Hollowtide.Game
                 if (job.UnitKind >= 0) a.CookUnit = job.UnitKind;
                 else if (rec.Out.Length > 0) a.CookItem = rec.Out[0];
                 a.Progress = job.Progress;
-                a.SecondsLeft = rec.Seconds * (1f - job.Progress);
+                a.SecondsLeft = rec.Seconds * (1f - job.Progress) / sim.World.RecipeSpeed(kind);   // FTT-218: at the speed it really works
             }
             return true;
         }

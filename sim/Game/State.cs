@@ -539,7 +539,7 @@ namespace Hollowtide.Game
                 case BuildingRole.Barracks:
                     foreach (var rec in k.Recipes)
                     {
-                        float cycles = 60f * (k.Role == BuildingRole.Refiner ? w.RefinerSpeedScale : 1f) / Math.Max(0.01f, rec.Seconds);
+                        float cycles = 60f * w.RecipeSpeed(k) /Math.Max(0.01f, rec.Seconds);
                         for (int i = 0; i < rec.Out.Length; i++) Add(rec.Out[i], rec.OutCount[i] * cycles, 0);
                         for (int i = 0; i < rec.In.Length; i++) Add(rec.In[i], 0, rec.InCount[i] * cycles);
                     }
@@ -656,7 +656,7 @@ namespace Hollowtide.Game
                     {
                         var rec = k.Recipes[b.Recipe >= 0 ? b.Recipe : 0];
                         r.PlainPerMinute = RecipePerMinute(rec, 1f);
-                        r.PerMinute = RecipePerMinute(rec, k.Role == BuildingRole.Refiner ? w.RefinerSpeedScale : 1f);
+                        r.PerMinute = RecipePerMinute(rec, w.RecipeSpeed(k));
                     }
                     break;
                 case BuildingRole.Extractor:
@@ -708,7 +708,7 @@ namespace Hollowtide.Game
                     queued = k.QueueMax;
                     for (int i = 0; i < rec.In.Length; i++) queued = Math.Min(queued, b.Stock[rec.In[i]] / Math.Max(1, rec.InCount[i]));
                 }
-                float plain = RecipePerMinute(rec, 1f), boosted = RecipePerMinute(rec, k.Role == BuildingRole.Refiner ? sim.World.RefinerSpeedScale : 1f);
+                float plain = RecipePerMinute(rec, 1f), boosted = RecipePerMinute(rec, sim.World.RecipeSpeed(k));
                 makes.Add(new MakeLine { Recipe = r, Item = rec.Out.Length > 0 ? rec.Out[0] : -1, Unit = rec.UnitKind, Progress = b.Recipe == r ? b.Progress : 0f, Running = b.Recipe == r, Short = sh, ShortItem = shortItem, ShortOfItem = shortOf, Queued = queued, PerMinute = boosted, BasePerMinute = plain });
                 for (int i = 0; i < rec.In.Length; i++)
                 {

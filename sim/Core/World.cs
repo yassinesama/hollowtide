@@ -141,6 +141,8 @@ namespace Hollowtide.Core
         /// work rock (no FewNodes) ExtractSpeedScale times.
         /// </summary>
         public float ShotDamageScale = 1f, TowerRangeAdd = 0f, ReloadScale = 1f, RefinerSpeedScale = 1f, ExtractSpeedScale = 1f;
+        /// <summary>26 Nov, FTT-218: how many times as fast as its recipe time a maker of this kind works (refiners: RefinerSpeedScale; others 1). The work loop and every card read this one rule.</summary>
+        public float RecipeSpeed(BuildingKind k) => k.Role == BuildingRole.Refiner ? RefinerSpeedScale : 1f;
         /// <summary>18 Nov, the ember tree: per building kind, a tower's damage and reload time multiplied (a tower family's boosts); null: 1.</summary>
         [SaveAdded(15)] public float[] KindDamageScale, KindReloadScale;
         public static float KindScale(float[] a, int kind) => a != null && kind >= 0 && kind < a.Length ? a[kind] : 1f;

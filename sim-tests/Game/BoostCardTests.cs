@@ -50,5 +50,37 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(tr.PlainShotsPerMinute, tr.ShotsPerMinute, 3);                       // no reload boost bought
             Assert.Equal(tr.PlainRange, tr.Range, 3);
         }
+
+        // 26 Nov, FTT-218: a sped up refiner's card counts its seconds left at the speed it really works, not the plain recipe time.
+        [Fact]
+        public void Sharp_saws_shorten_the_seconds_left_on_the_sawmill_card()
+        {
+            var sim = G.New();
+            sim.Apply(new DebugBuildRadius(0));
+            foreach (var item in new[] { "wood", "plank", "block" }) sim.Apply(new DebugGive(item, 500));
+            sim.Apply(new DebugSetCoreLevel(5));
+            var saw = sim.Apply(new PlaceBuilding("sawmill", sim.SnapBuilding(new Vec2(8, 8), 3), 0));
+            Assert.True(saw.Ok, saw.ToString());
+            Assert.True(sim.Apply(new Research("sharp_saws")).Ok);
+            float speed = sim.World.RefinerSpeedScale;
+            Assert.True(speed > 1f);
+
+            sim.World.Buildings.TryResolve(saw.Id, out int s0);
+            ref Building m = ref sim.World.Buildings.items[s0];
+            int wood = sim.State.ItemIndex("wood");
+            m.Stock[wood] = 10; m.StockTotal = 10;
+            var card = new BuildingCard();
+            for (int i = 0; i < 20 * 30 && !(sim.State.FillBuildingCard(saw.Id, card) && card.CookItem >= 0 && card.Progress > 0.1f); i++) G.Run(sim, 1);
+            Assert.True(card.CookItem >= 0 && card.Progress > 0.1f, "the sawmill never started");
+            sim.World.Buildings.TryResolve(saw.Id, out int ss);
+            var b = sim.State.Buildings.Items[ss];
+            float recipeSeconds = sim.Content.Tables.Buildings[b.Kind].Recipes[b.Recipe].Seconds;
+            Assert.Equal(recipeSeconds * (1f - card.Progress) / speed, card.SecondsLeft, 3);
+
+            // and the real cycle: running that many seconds finishes it (its progress starts over or the item is out)
+            G.Run(sim, (int)System.Math.Ceiling(card.SecondsLeft / SimTime.Dt) + 1);
+            sim.State.FillBuildingCard(saw.Id, card);
+            Assert.True(card.Progress < 0.5f, "still cooking after the seconds the card promised: " + card.Progress);
+        }
     }
 }

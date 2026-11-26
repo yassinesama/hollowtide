@@ -5,7 +5,8 @@
 # Exit: the command's own exit code, or 75 when his game opened and the command was stopped (run it again later).
 # 26 Nov (FTT-089, Codex review): make sim-test checked once before starting, so a game opened a minute later ran beside the tests.
 here="$(cd "$(dirname "$0")" && pwd)"
-bash "$here/wait_game_closed.sh" || exit 1
+# GAME_WAIT_MAX: how long to wait for his game to close before giving up (default an hour; the push passes its own quiet limit).
+bash "$here/wait_game_closed.sh" "${GAME_WAIT_MAX:-3600}" || exit 1
 games() { ps -Ao pid=,comm= | awk '$2 ~ /Hollowtide(UI)?\.app\/Contents\/MacOS\/Hollowtide(UI)?$/'; }
 set -m                      # the command gets its own process group, so one kill stops it and its children (dotnet's test host)
 "$@" &

@@ -4,7 +4,7 @@
   "abbey": 2
  },
  "bat": {
-  "abbey": 5
+  "abbey": 8
  },
  "husk": {
   "abbey": 4
@@ -22,25 +22,25 @@
  },
  "rift_ox": {
   "valley": 5,
-  "abbey": 5
+  "abbey": 6
  },
  "bone_dragon": {
   "valley": 8,
-  "abbey": 7
+  "abbey": 9
  },
  "ember_drake": {
   "abbey": 7
  },
  "skull_colossus": {
-  "valley": 8,
-  "abbey": 9
+  "valley": 12,
+  "abbey": 10
  },
  "necromancer": {
   "valley": 8,
   "abbey": 9
  },
  "bone_drakeling": {
-  "abbey": 7
+  "abbey": 5
  },
  "carrion_kite": {
   "valley": 1,
@@ -58,16 +58,16 @@
  },
  "shield_husk": {
   "valley": 5,
-  "abbey": 6
+  "abbey": 7
  },
  "ram_carrier": {
   "abbey": 10
  },
  "bone_clogger": {
-  "abbey": 6
+  "abbey": 11
  },
  "exploder": {
-  "abbey": 3
+  "abbey": 5
  },
  "skeleton_catapult": {
   "abbey": 9
@@ -86,11 +86,8 @@
    "valley": "roams by a rift from the start"
   },
   "bone_dragon": {
-   "valley": "summoned by the necromancer, night 8 on"
-  },
-  "skull_colossus": {
    "valley": "summoned by the necromancer, night 8 on",
-   "abbey": "summoned by the necromancer, night 9 on"
+   "abbey": "summoned by the necromancer"
   },
   "bone_hound": {
    "abbey": "summoned by the necromancer, night 9 on"

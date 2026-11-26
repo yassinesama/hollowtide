@@ -974,7 +974,7 @@ namespace Hollowtide.Headless
             {
                 (int spots, float adds, int steps, string log) Of(int planks)
                 {
-                    var scene = FullLine(300); scene.Pile["plank"] = planks; scene.Night1.Add(("runner", 60));
+                    var scene = FullLine(600); scene.Pile["plank"] = planks; scene.Night1.Add(("runner", 60));   // 600: the towers' wood doubled (FTT-185), was 300
                     var sim = scene.Make(set); PlanBot? bot = null;
                     bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "arrow_tower", "volley_tower" }, Scorer = (b, c) => c == "need:upgrade" && Acts(bot!, "upgrade") < 1 ? 1 : 0 });
                     for (int t = 0; t < 20 * 20; t++) sim.Tick();
@@ -1192,7 +1192,7 @@ namespace Hollowtide.Headless
             {
                 (int masts, int shots, string said, int spots) Play(bool quarry)
                 {
-                    var s = new Scene(); s.Pile["wood"] = 2000; s.Pile["plank"] = 400; s.Pile["block"] = 400; if (quarry) s.Quarries.Add(new Vec2(-30, -20));
+                    var s = new Scene(); s.Pile["wood"] = 4000; s.Pile["plank"] = 400; s.Pile["block"] = 400; if (quarry) s.Quarries.Add(new Vec2(-30, -20));   // 4000: the catapult's wood doubled (FTT-185), was 2000
                     s.Night1.Add(("shield_husk", 4));
                     var sim = s.Make(set); PlanBot? bot = null;
                     bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "catapult", "mine" }, Scorer = (b, c) => c == "need:damage" ? 1 : 0 });

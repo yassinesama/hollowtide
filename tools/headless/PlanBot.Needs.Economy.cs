@@ -203,7 +203,7 @@ namespace Hollowtide.Headless
         int redNow;
         void RedWatch()
         {
-            GoodsWatch(); GrownFirst(); StoneOn(); UnloadWatch(); OutletWatch();
+            GoodsWatch(); GrownFirst(); StoneOn(); UnloadWatch(); OutletWatch(); ArrowsWatch();
             redNow = 0;
             foreach (var (key, kind, at) in extras.ToList())
             {
@@ -214,6 +214,8 @@ namespace Hollowtide.Headless
                 var light = sim.World.LightOfId(id, out var why);
                 if (b.Wrecked || b.Rising || (light == BuildingLight.None && why == LightReason.Grace)) { if (red.TryGetValue(id, out var held)) red[id] = (held.ticks, sim.TickCount, held.cured); continue; }
                 if (light != BuildingLight.Red) { red.Remove(id); continue; }
+                // the arrow workshop stands still by design: full once its storehouse is, dry while the pile rests its unloader (card bot-storage)
+                if (key.StartsWith(ArrowsOwner) && (why == LightReason.OutputFull || why == LightReason.NoInput)) { red.Remove(id); continue; }
                 redNow++;
                 // a maker with no input waits: by night and at dusk the towers take the wood first, so only its day seconds count (test red-watch-leaves-a-mill-dry-by-night)
                 // and while a tower of its line is short of a full store (round 83 centre, day 4: seven of nine filled until 940 s, the sawmill worked from 970)

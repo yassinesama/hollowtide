@@ -8,15 +8,19 @@ using Hollowtide.Game;
 namespace Hollowtide.Headless
 {
     /// <summary>
-    /// 24 Nov (his stone arrows): a chain that ends on a tower line. A maker beside a straight run of the line, before its towers: a junction on the run
-    /// hands it what the line carries, its other input comes by its own belt from an extractor, and what it makes comes back by a second junction further
-    /// on. The towers keep both goods. By the rows: the maker, its two inputs and the towers that shoot what it makes are read, no name is typed.
+    /// 26 Nov (card bot-storage, A1; his words: "learn to use the combiner, set things properly to have arrows coming ... Use the cache"): an arrow
+    /// workshop on safe stone ground. A mine hands the combiner the ground's input (stone), an unloader against the workshop's own storehouse hands it
+    /// the pile's (wood), what it makes goes into that storehouse, and one belt out of it joins a tower line. It replaces the chain
+    /// beside a line (24 Nov), which found room in 1 or 2 games of 9. Not asked by the brain: it runs with the goods watch, by day, once the stone chain
+    /// stands. By the rows: the ammunition, the maker, its two inputs, the unloader and the storehouse are read, no name is typed.
     /// </summary>
     public sealed partial class PlanBot
     {
-        LayoutTry? lineTry; readonly List<Vec2> lineJoins = new List<Vec2>(); bool lineDone; int lineTriedAt = -1, lineRefusedAt = -1; string lineWhy = "";
-        public string LastLineWhy => lineWhy;
-        public bool LineChainDone => lineDone;
+        const string ArrowsOwner = "arrows";
+        sealed class Workshop { public LayoutTry Try = null!; public Vec2 Join, Unloader; public int Item, PileInput, Towers, UnloaderRot; public bool Joined, Running; }
+        Workshop? arrows; int arrowsTriedAt = -1, arrowsLaidAt = -1; string arrowsWhy = "";
+        public string LastArrowsWhy => arrowsWhy;
+        public bool ArrowsStand => arrows != null && arrows.Joined;
 
         /// <summary>The towers goods put on this tile reach, and the first thing on the way that could not take them ("" when none): a maker, a store, a tower whose row does not shoot it.</summary>
         (HashSet<int> towers, string stuck) ReachOf(int cell, int item)
@@ -58,115 +62,232 @@ namespace Hollowtide.Headless
             void GoFromJunction(int c, int d) { int n = w.Neighbour(c, d); int bo = n < 0 ? -1 : w.BuildingOn(n); if (bo >= 0 && T.Buildings[w.Buildings.items[bo].Kind].Role == BuildingRole.Refiner) return; Go(n, World.Opposite(d)); }
         }
 
-        /// <summary>The chain's plan, the one that reaches the most towers, then the least belt: makers, belts, and the two junctions (lineJoins) laid last.</summary>
-        LayoutTry? PlanLineChain(ChainNode root, string owner)
+        /// <summary>The first row of this role that is not retired (-1 none); a store with its own stock for the storehouse.</summary>
+        int RowOf(BuildingRole role) { for (int k = 0; k < T.Buildings.Count; k++) if (T.Buildings[k].Role == role && !T.Buildings[k].Retired && (role != BuildingRole.Storehouse || T.Buildings[k].StoreMax > 0)) return k; return -1; }
+
+        /// <summary>
+        /// The ammunition worth a workshop: the item a standing tower shoots that hits hardest an item, made by one refiner of two inputs, one the
+        /// pile holds (the most of) and one an extractor digs from this map's ground; its chain (null when none).
+        /// </summary>
+        (ChainNode root, int pileInput)? ArrowsChain()
         {
-            var w = sim.World; var grid = w.Grid; lineJoins.Clear(); string refusal = "no straight run of five tiles before a tower"; LayoutTry? best = null; float bestScore = float.MinValue; var bestJoins = new List<Vec2>();
-            if (root.Recipe < 0) { lineWhy = "not made by a maker"; return null; }
-            var rk = T.Buildings[root.Kind]; float rh = rk.Size / 2;
-            if (Barred(rk.Name)) { lineWhy = "barred"; return null; }
-            var safe = SafeGrid();
-            foreach (var line in LinesOf(sim).Where(l => l.Towers.Count > 0))
+            (ChainNode, int)? best = null; float top = 0;
+            for (int item = 0; item < T.Items.Count; item++)
             {
-                var carried = new HashSet<int>(line.Makers.SelectMany(m => w.Buildings.TryResolve(m, out int x) ? GoodsOf(sim, w.Buildings.items[x]) : Enumerable.Empty<int>()));
-                if (carried.Contains(root.Item)) { refusal = "the line has it"; continue; }
-                var fromLine = root.Inputs.Where(i => carried.Contains(i.Item)).ToList(); var own = root.Inputs.Where(i => !carried.Contains(i.Item)).ToList();
-                if (fromLine.Count != 1 || own.Count != 1 || own[0].Recipe >= 0) { refusal = "one input from the line and one from the ground so far"; continue; }
-                var mk = T.Buildings[own[0].Kind]; float mh = mk.Size / 2, row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
-                if (Barred(mk.Name)) { refusal = Words(mk.Name) + " barred"; continue; }
-                var heads = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == own[0].Item && mk.Works(St.Nodes.Items[i].Kind)).Select(i => St.Nodes.Items[i].Pos).Where(p => safe.Contains(((int)Math.Round(p.x), (int)Math.Round(p.y)))).ToList();
-                if (heads.Count == 0) { refusal = $"no safe ground with {T.Items[own[0].Item]}"; continue; }
-                var runs = new List<(Vec2 t0, Vec2 d, Vec2 s, int towers)>();
-                foreach (int c in line.Cells)
+                float each = 0;
+                for (int s = 0; s < St.Buildings.High; s++)
                 {
-                    int p = w.BeltOn(c); if (p < 0) continue;
-                    int o = w.BeltPieces.items[p].Out; var t0 = grid.CellCentre(c); int next = w.Neighbour(c, o); if (next < 0) continue;
-                    var d = grid.CellCentre(next) - t0; bool straight = true;
-                    for (int i = 0; i <= 4 && straight; i++)
-                    {
-                        int q = grid.CellOf(t0 + d * i), pp = w.BeltOn(q);
-                        straight = pp >= 0 && !w.Pinned(q) && w.BeltPieces.items[pp].Out == o && w.BeltPieces.items[pp].In == World.Opposite(o) && !((i == 0 || i == 4) && w.TouchesJunction(q));
-                    }
-                    if (!straight) continue;
-                    var (towers, stuck) = ReachOf(grid.CellOf(t0 + d * 4), root.Item);
-                    if (stuck != "") { refusal = "its goods would run into " + stuck; continue; }
-                    if (towers.Count == 0) continue;
-                    foreach (int j in new[] { 0, 4 }) { var chk = sim.Check(new PlaceBuilding(CommandLog.Junction, t0 + d * j, 0)); if (!chk.Ok && chk.Reason != Reasons.WalkToBuild && !(chk.Reason ?? "").StartsWith("not_enough")) { straight = false; refusal = "the junction: " + chk.Reason; } }
-                    if (!straight) continue;
-                    foreach (var s in new[] { new Vec2(-d.y, d.x), new Vec2(d.y, -d.x) })
-                    {
-                        // the far side of both junctions is free, or they would give there too
-                        if (!w.TileEmpty(grid.CellOf(t0 - s)) || !w.TileEmpty(grid.CellOf(t0 + d * 4 - s))) { refusal = "the far side of a junction is not free"; continue; }
-                        runs.Add((t0, d, s, towers.Count));
-                    }
+                    if (!St.Buildings.IsAlive(s) || St.Buildings.Items[s].Wrecked) continue;
+                    var k = T.Buildings[St.Buildings.Items[s].Kind];
+                    if (k.Role == BuildingRole.Tower && Takes(k, item) && k.FeedByItem[item] is ShotKind f) each = Math.Max(each, f.Damage * Math.Max(1, f.ShotsPerItem));
                 }
-                foreach (var (t0, d, s, n) in runs.OrderByDescending(r => r.towers).ThenBy(r => heads.Min(h => Vec2.Dist(h, r.t0))).Take(24))
-                {
-                    // its out side the way the belt runs: 0 south, 90 west, 180 north, 270 east
-                    int rot = d.y < -0.5f ? 0 : d.x < -0.5f ? 90 : d.y > 0.5f ? 180 : 270; var mid = t0 + s * (rh + 0.5f);
-                    var maker = new List<LayoutPiece> { LayoutPiece.Building(rk.Name, mid, rot), LayoutPiece.Belt(mid + d * (rh + 0.5f), mid + d * 3), LayoutPiece.Belt(mid + d * 4, t0 + d * 4 + s) };
-                    var mt = TryLayout(maker, new Vec2(0, 0), 0, false, owner);
-                    if (!mt.Ok) { refusal = $"{mt.Refused[0].piece}: {mt.Refused[0].why}"; continue; }
-                    foreach (var head in heads.OrderBy(h => Vec2.Dist(h, t0)).Take(3))
-                        for (int turn = 0; turn < 8; turn++)
-                        {
-                            var mine = TryLayout(new List<LayoutPiece> { LayoutPiece.Building(mk.Name, new Vec2(0, 0)), LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)) }, head, turn & 3, turn >= 4, owner);
-                            if (!mine.Ok) { refusal = $"{mine.Refused[0].piece}: {mine.Refused[0].why}"; continue; }
-                            foreach (var away in new[] { s, d * -1f })
-                            {
-                                var beside = mid + away * (rh + 0.5f); var from = mine.Pieces[1].To;
-                                if (!w.TileEmpty(grid.CellOf(beside)) || w.TouchesJunction(grid.CellOf(beside))) { refusal = "no free side of the maker"; continue; }
-                                var corners = BeltWay(from, beside + away, new HashSet<int>(mine.Cells.Concat(mt.Cells).Append(grid.CellOf(beside)).Append(grid.CellOf(t0 - s)).Concat(Beside(mine.Pieces[1]))), 60, owner);
-                                if (corners == null) { refusal = "no way for its belt"; continue; }
-                                corners.Add(beside);
-                                var legs = LegsOf(corners); if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
-                                var all = mine.Pieces.Concat(mt.Pieces).Concat(legs).ToList(); var t = TryLayout(all, new Vec2(0, 0), 0, false, owner);
-                                if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
-                                if (TurnedRound(t) is LayoutPiece round) { refusal = $"{round}: the rules would lay it the other way"; continue; }
-                                float score = n * 1000 - t.BeltTiles;
-                                if (score > bestScore) { best = t; bestScore = score; bestJoins = new List<Vec2> { t0 + d * 4, t0 }; }
-                            }
-                        }
-                }
+                if (each <= top) continue;
+                var root = PlanChain(sim, item, 1, k => !Barred(T.Buildings[k].Name));
+                if (root == null || root.Recipe < 0 || root.Inputs.Count != 2 || root.Inputs.Any(i => i.Recipe >= 0)) continue;
+                int pileInput = root.Inputs.OrderByDescending(i => St.PileByItem[i.Item]).First().Item;
+                best = (root, pileInput); top = each;
             }
-            lineWhy = best == null ? refusal : "";
-            if (best != null) lineJoins.AddRange(bestJoins);
             return best;
         }
-        /// <summary>The stone arrows' chain by the rows: the item the towers' row rates over wood that a maker makes of one input of the line and one of the ground.</summary>
-        ChainNode? ArrowChain() => PlanChain(sim, T.Items.Find("stone_arrow"), 1, k => !Barred(T.Buildings[k].Name));
-        int LineRoom(ChainNode? root)
+
+        /// <summary>Each second of the goods watch: lays a workshop begun, runs the one that stands, or plans one when all it needs is there.</summary>
+        void ArrowsWatch()
         {
-            if (root == null) { lineWhy = "no row makes it or no ground of this map holds it"; return 0; }
-            if (lineDone) { lineWhy = "the chain stands"; return 0; }
-            if (lineTry != null) return 1;
-            foreach (var n in root.All()) if (St.Hearthfire.Level < T.Buildings[n.Kind].Level) { lineWhy = $"{Words(T.Buildings[n.Kind].Name)} opens at fire level {T.Buildings[n.Kind].Level}"; return 0; }
-            if (lineTriedAt >= 0 && sim.TickCount - lineTriedAt < 10 * SimTime.TicksPerSecond) return 0;
-            lineTriedAt = sim.TickCount; lineTry = PlanLineChain(root, "need:arrows");
-            if (lineTry == null) return 0;
-            Reserve("need:arrows", lineTry); return 1;
+            if (arrows != null) { if (!arrows.Joined) LayArrows(arrows); else RunArrows(arrows); return; }
+            if (St.Clock.Phase != Phase.Day || SecondsToNight() < 45 || !SenseRules.RoadsKnown(sim)) return;
+            if (arrowsTriedAt >= 0 && sim.TickCount - arrowsTriedAt < 30 * SimTime.TicksPerSecond) return;
+            int ukind = RowOf(BuildingRole.Unloader), skind = RowOf(BuildingRole.Storehouse);
+            if (ukind < 0 || skind < 0 || Barred(T.Buildings[ukind].Name) || Barred(T.Buildings[skind].Name)) return;
+            // the blocks first: no workshop before the first stone chain stands, nor while a chain or its next mine is being laid
+            if (chainTry != null && !chainDone) return;
+            if (!chainFirst && StoneChain() != null) return;
+            arrowsTriedAt = sim.TickCount;
+            if (ArrowsChain() is not (ChainNode root, int pileInput)) { arrowsWhy = "no ammunition a tower shoots is made of the pile and the ground here"; return; }
+            foreach (var n in root.All().Where(n => n.Item != pileInput).Select(n => n.Kind).Append(ukind).Append(skind))
+                if (St.Hearthfire.Level < T.Buildings[n].Level) { Blocked(ArrowsOwner, $"{Words(T.Buildings[n].Name)} opens at fire level {T.Buildings[n].Level}"); return; }
+            var plan = PlanArrows(root, pileInput, ukind, skind);
+            if (plan == null) { Blocked(ArrowsOwner, arrowsWhy); return; }
+            foreach (var it in plan.Try.Price)
+                if (St.PileByItem[it.Key] < it.Value) { Blocked(ArrowsOwner, $"not_enough_{T.Items[it.Key]} ({St.PileByItem[it.Key]:0} of {it.Value:0})"); return; }
+            arrows = plan; Reserve(ArrowsOwner, plan.Try);
+            Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s plans {T.Items[plan.Item]}: {plan.Try.Pieces.Count} pieces, {plan.Try.BeltTiles} belt tiles, {plan.Towers} towers reached by the junction at ({plan.Join.x:0.#},{plan.Join.y:0.#})");
+            LayArrows(plan);
         }
-        /// <summary>One piece of it a call, the junctions last: the one its goods come back by, then the one that takes from the line.</summary>
-        public LayoutStep LayLineChain(string need, ChainNode? root, out string why)
+
+        /// <summary>
+        /// The workshop's plan, the one whose line reaches the most towers, then the least belt. Drawn running east from the extractor on its ground: two
+        /// tiles of belt, the maker (its out side east), two tiles, the storehouse; the unloader against the storehouse on the far side from the belt's row,
+        /// its belt round into the maker's top; a belt out of the storehouse to a straight tile of a tower line, where the junction goes last. The unloader
+        /// is only kept free in the try (the rules refuse it until the storehouse stands) and is laid once it does.
+        /// </summary>
+        Workshop? PlanArrows(ChainNode root, int pileInput, int ukind, int skind)
         {
-            if (LineRoom(root) == 0 || lineTry == null) { why = lineWhy; return LayoutStep.Refused; }
-            LayoutStep step; why = "";
-            if (lineTry.Next >= lineTry.Pieces.Count)
+            var w = sim.World; var grid = w.Grid; string refusal = "no place by safe ground";
+            var ck = T.Buildings[root.Kind]; var uk = T.Buildings[ukind]; var sk = T.Buildings[skind];
+            var leaf = root.Inputs.First(i => i.Item != pileInput); var mk = T.Buildings[leaf.Kind];
+            float uh = uk.Size / 2, ch = ck.Size / 2, sh = sk.Size / 2, mh = mk.Size / 2, row = mk.Size % 2 < 0.5f ? 0.5f : 0f;
+            var joins = LineJoins(root.Item, ref refusal);
+            if (joins.Count == 0) { arrowsWhy = refusal == "no place by safe ground" ? "no straight tile of a tower line to join" : refusal; return null; }
+            var safe = SafeGrid();
+            var grounds = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).Select(i => St.Nodes.Items[i].Pos).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).ToList();
+            if (grounds.Count == 0) { arrowsWhy = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
+            float cx = mh + 2 + ch, x0 = mh + 2 + 2 * ch + 2;          // the maker's middle, the storehouse's west edge
+            float upRow = row + ch + 1.5f;                              // the unloader's belt runs one row above the maker's top, then down into it
+            var layouts = new List<(List<LayoutPiece> pieces, int legsAt)>();
+            foreach (float sy in sk.Size % 2 < 0.5f ? new[] { row + 0.5f, row - 0.5f } : new[] { row })
             {
-                if (lineJoins.Count == 0) { lineDone = true; return LayoutStep.Done; }
-                var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, lineJoins[0], 0)); why = "the junction on the line: " + j.Reason;
-                if (j.Ok) { Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a junction at ({lineJoins[0].x:0.#},{lineJoins[0].y:0.#}) on the line"); lineJoins.RemoveAt(0); why = ""; return LayoutStep.Laid; }
-                step = (j.Reason ?? "").StartsWith("not_enough") || j.Reason == Reasons.WalkToBuild ? LayoutStep.Waiting : LayoutStep.Refused;
+                float uy = sy + sh + uh;                                // the unloader on the storehouse's north side, west edges in line
+                if (upRow < uy - uh || upRow > uy + uh) continue;       // its belt must leave it on that row
+                var u = new Vec2(x0 + uh, uy); var pieces = new List<LayoutPiece>
+                {
+                    LayoutPiece.Building(mk.Name, new Vec2(0, 0)),
+                    LayoutPiece.Building(ck.Name, new Vec2(cx, row), 270),
+                    LayoutPiece.Building(sk.Name, new Vec2(x0 + sh, sy)),
+                };
+                for (float x = -uh + 0.5f; x < uh; x++) for (float y = -uh + 0.5f; y < uh; y++) pieces.Add(LayoutPiece.Keep(u + new Vec2(x, y)));
+                pieces.Add(LayoutPiece.Building(uk.Name, u));           // a marker: laid by LayArrows, never by LayNext (see below)
+                int legsAt = pieces.Count;
+                pieces.Add(LayoutPiece.Belt(new Vec2(mh + 0.5f, row), new Vec2(mh + 1.5f, row)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(x0 - 1.5f, row), new Vec2(x0 - 0.5f, row)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(x0 - 0.5f, upRow), new Vec2(cx + ch + 0.5f, upRow)));
+                pieces.Add(LayoutPiece.Belt(new Vec2(cx + ch - 0.5f, upRow), new Vec2(cx + ch - 0.5f, upRow - 1)));
+                layouts.Add((pieces, legsAt));
             }
-            else step = LayNext(lineTry, need, out why);
-            if (step == LayoutStep.Laid) lineRefusedAt = -1;
-            if (step == LayoutStep.Refused && lineTry.Next > 0)
+            if (layouts.Count == 0) { arrowsWhy = "the unloader's belt cannot reach the maker in this shape"; return null; }
+            var tries = new List<(LayoutTry t, int legsAt)>();
+            foreach (var head in grounds.OrderBy(g => joins.Min(j => Vec2.Dist(j.beside, g))).Take(6))
+                foreach (var (pieces, legsAt) in layouts)
+                    for (int turn = 0; turn < 8; turn++)
+                    {
+                        // the unloader is tried as kept ground only: drop the marker before asking the rules
+                        var t = TryLayout(pieces.Where((p, k) => k != legsAt - 1).ToList(), head, turn & 3, turn >= 4, ArrowsOwner);
+                        if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
+                        t.Pieces.Insert(legsAt - 1, pieces[legsAt - 1].Placed(head, turn & 3, turn >= 4));
+                        tries.Add((t, legsAt));
+                    }
+            if (tries.Count == 0) { arrowsWhy = refusal; return null; }
+            Workshop? best = null; float top = float.MinValue;
+            foreach (var (b, legsAt) in tries.OrderBy(x => joins.Min(j => Vec2.Dist(j.beside, x.t.Pieces[2].At))).Take(8))
             {
-                if (lineRefusedAt < 0) lineRefusedAt = sim.TickCount;
-                if (sim.TickCount - lineRefusedAt < 60 * SimTime.TicksPerSecond) return LayoutStep.Waiting;
+                var spos = b.Pieces[2].At; var first = b.Pieces[legsAt]; var east = first.To - first.At; float el = Vec2.Dist(first.At, first.To); var d = new Vec2(east.x / el, east.y / el);
+                var upos = b.Pieces[legsAt - 1].At; var away = new Vec2(-d.y, d.x); if (Vec2.Dist(spos + away, upos) > Vec2.Dist(spos - away, upos)) away = new Vec2(d.y, -d.x);
+                // out of the storehouse east or on the side away from the unloader
+                var whole = b.Pieces.Where(p => !(p.What == PieceWhat.Building && p.Kind == uk.Name)).ToList();
+                if (WayOutOf(spos, sh, new[] { d, away * -1f }, joins, new HashSet<int>(b.Cells), legs => whole.Concat(legs).ToList(), ArrowsOwner, top, ref refusal) is (LayoutTry t, Vec2 join, HashSet<int> towers))
+                {
+                    top = 1000 * towers.Count - t.BeltTiles;
+                    t.Pieces.Insert(legsAt - 1, b.Pieces[legsAt - 1]);
+                    best = new Workshop { Try = t, Join = join, Unloader = upos, UnloaderRot = b.Pieces[legsAt - 1].Rotation, Item = root.Item, PileInput = pileInput, Towers = towers.Count };
+                }
             }
-            if (step == LayoutStep.Refused) { lineRefusedAt = -1; Release("need:arrows"); lineTry = null; lineTriedAt = sim.TickCount; }
-            return step == LayoutStep.Done ? LayoutStep.Laid : step;
+            arrowsWhy = best == null ? refusal : "";
+            return best;
+        }
+
+        /// <summary>
+        /// The straight tiles of the tower lines that take this item where a junction may go (no junction near, both sides free, the rules take one there),
+        /// each with the free tile beside it, the way out from it, and the towers goods put there reach (none: a maker on the way would stop them).
+        /// </summary>
+        List<(Vec2 beside, Vec2 away, Vec2 tile, HashSet<int> towers)> LineJoins(int item, ref string refusal)
+        {
+            var w = sim.World; var grid = w.Grid; var joins = new List<(Vec2, Vec2, Vec2, HashSet<int>)>();
+            foreach (var line in LinesOf(sim).Where(l => l.Towers.Any(t => St.Buildings.TryResolve(t, out int x) && Takes(T.Buildings[St.Buildings.Items[x].Kind], item))))
+                foreach (int c in line.Cells)
+                {
+                    int b = w.BeltOn(c); if (b < 0 || w.Pinned(c) || w.BeltPieces.items[b].In != World.Opposite(w.BeltPieces.items[b].Out) || w.TouchesJunction(c) || !JunctionGoes(c)) continue;
+                    HashSet<int>? towers = null;
+                    for (int side = 0; side < 4; side++)
+                    {
+                        if (side == w.BeltPieces.items[b].Out || side == w.BeltPieces.items[b].In) continue;
+                        int z = w.Neighbour(c, side), far = w.Neighbour(c, World.Opposite(side)); if (z < 0 || far < 0 || !w.TileEmpty(z) || !w.TileEmpty(far) || w.TouchesJunction(z)) continue;
+                        int a2 = w.Neighbour(z, side); if (a2 < 0 || !w.TileEmpty(a2)) continue;
+                        if (towers == null) { var (reach, stuck) = ReachOf(c, item); towers = stuck == "" ? reach : new HashSet<int>(); if (stuck != "") refusal = "its goods would run into " + stuck; }
+                        if (towers.Count == 0) break;
+                        joins.Add((grid.CellCentre(z), grid.CellCentre(a2) - grid.CellCentre(z), grid.CellCentre(c), towers));
+                    }
+                }
+            return joins;
+        }
+
+        /// <summary>
+        /// The best belt out of a storehouse (its middle and half size) to one of these joins: two tiles straight out of one of the given sides, then the
+        /// shortest way, over none of the avoided tiles. whole(legs) is the layout tried on the ground with them; the best reaches the most towers, then lays
+        /// the least belt, and must score above floor. Null when none does (refusal says why).
+        /// </summary>
+        (LayoutTry t, Vec2 join, HashSet<int> towers)? WayOutOf(Vec2 spos, float sh, IEnumerable<Vec2> sides, List<(Vec2 beside, Vec2 away, Vec2 tile, HashSet<int> towers)> joins, HashSet<int> avoid,
+            Func<List<LayoutPiece>, List<LayoutPiece>> whole, string owner, float floor, ref string refusal)
+        {
+            var grid = sim.World.Grid; (LayoutTry, Vec2, HashSet<int>)? best = null; float top = floor;
+            foreach (var e in sides)
+            {
+                var across = new Vec2(-e.y, e.x);
+                for (float o = -sh + 0.5f; o < sh; o++)
+                {
+                    var edge = spos + e * (sh - 0.5f) + across * o;
+                    if (!grid.InMap(edge + e * 3)) continue;
+                    foreach (var j in joins.OrderByDescending(j => j.towers.Count).ThenBy(j => Vec2.Dist(j.beside, edge)).Take(10))
+                    {
+                        if (1000 * j.towers.Count - Vec2.Dist(edge, j.beside) <= top) break;
+                        var corners = BeltWay(edge, j.beside + j.away, new HashSet<int>(avoid.Append(grid.CellOf(j.beside))), 45, owner, e);
+                        if (corners == null) { refusal = $"no way for the storehouse's belt to the line at ({j.tile.x:0.#},{j.tile.y:0.#})"; continue; }
+                        corners.Add(j.beside); var legs = LegsOf(corners); if (legs == null) { refusal = "a leg shorter than two tiles"; continue; }
+                        var t = TryLayout(whole(legs), new Vec2(0, 0), 0, false, owner);
+                        if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
+                        if (TurnedRound(t) is LayoutPiece round) { refusal = $"{round}: the rules would lay it the other way"; continue; }
+                        float score = 1000 * j.towers.Count - t.BeltTiles; if (score <= top) continue;
+                        top = score; best = (t, j.tile, j.towers);
+                    }
+                }
+            }
+            return best;
+        }
+
+        /// <summary>Its pieces as the pile pays, then the junction on the line; a piece refused a minute after the last one laid drops the plan (what lies stays).</summary>
+        void LayArrows(Workshop ws)
+        {
+            if (St.Clock.Phase == Phase.Night) return;
+            for (int guard = 0; guard < 12; guard++)
+            {
+                if (ws.Try.Next >= ws.Try.Pieces.Count)
+                {
+                    var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, ws.Join, 0));
+                    if (j.Ok) { ws.Joined = true; Release(ArrowsOwner); Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a junction at ({ws.Join.x:0.#},{ws.Join.y:0.#}) takes the storehouse's {T.Items[ws.Item]} onto the line"); }
+                    else Blocked(ArrowsOwner, "the junction on the line: " + j.Reason);
+                    return;
+                }
+                // a belt drawn out of a building the hero has not built yet counts as drawn from open ground, and the building never gives into it (a
+                // storehouse stood full with no way out): such a belt waits until what it starts against stands
+                var p = ws.Try.Pieces[ws.Try.Next];
+                // the unloader goes only against a storehouse that stands (the rules' no_store)
+                if (p.What == PieceWhat.Building && T.FindBuilding(p.Kind) is int pk && pk >= 0 && T.Buildings[pk].Role == BuildingRole.Unloader)
+                {
+                    var store = ws.Try.Pieces[2]; int sc = sim.World.Grid.CellOf(store.At), so = sim.World.BuildingOn(sc);
+                    if (so < 0 || sim.World.Buildings.items[so].Rising) { Blocked(ArrowsOwner, $"the unloader waits for the {Words(store.Kind)} at ({store.At.x:0.#},{store.At.y:0.#})"); return; }
+                }
+                if (p.What == PieceWhat.Belt && Vec2.Dist(p.At, p.To) > 0.5f)
+                {
+                    var back = p.At - (p.To - p.At) * (1 / Vec2.Dist(p.At, p.To)); int bc = sim.World.Grid.InMap(back) ? sim.World.Grid.CellOf(back) : -1;
+                    var owner = ws.Try.Pieces.Take(ws.Try.Next).Where(q => q.What == PieceWhat.Building && CellsOf(q).Contains(bc)).Select(q => (LayoutPiece?)q).FirstOrDefault();
+                    if (owner is LayoutPiece o && sim.World.BuildingOn(bc) < 0) { Blocked(ArrowsOwner, $"the {Words(o.Kind)} at ({o.At.x:0.#},{o.At.y:0.#}) is not built yet"); return; }
+                }
+                var step = LayNext(ws.Try, ArrowsOwner, out var why);
+                if (step == LayoutStep.Laid) { arrowsLaidAt = sim.TickCount; continue; }
+                Blocked(ArrowsOwner, why);
+                if (step == LayoutStep.Refused && (ws.Try.Next == 0 || sim.TickCount - arrowsLaidAt > 60 * SimTime.TicksPerSecond)) { Release(ArrowsOwner); arrows = null; arrowsTriedAt = sim.TickCount; }
+                return;
+            }
+        }
+
+        /// <summary>The workshop's unloader gives the pile's input while the pile holds enough of it (the night unloader's floors) and rests below.</summary>
+        void RunArrows(Workshop ws)
+        {
+            int s = -1; for (int i = 0; i < St.Buildings.High && s < 0; i++) if (St.Buildings.IsAlive(i) && T.Buildings[St.Buildings.Items[i].Kind].Role == BuildingRole.Unloader && Vec2.Dist(St.Buildings.Items[i].Pos, ws.Unloader) < 0.6f) s = i;
+            if (s < 0 || St.Buildings.Items[s].Wrecked || St.Buildings.Items[s].Rising) return;
+            var b = St.Buildings.Items[s];
+            if (b.UnloaderItem != ws.PileInput) sim.Apply(new SetUnloaderItem(b.Id, ws.PileInput));
+            bool run = St.PileByItem[ws.PileInput] >= (ws.Running ? UnloadUntil : UnloadFrom);
+            if (run != ws.Running) { ws.Running = run; Log.Add($"[{ArrowsOwner}] day {St.Clock.Day} t={St.Clock.Tick / 20}s the unloader {(run ? "gives" : "rests")}: {St.PileByItem[ws.PileInput]:0} {T.Items[ws.PileInput]} in the pile"); }
+            if (b.Paused == run) sim.Apply(new SetPaused(b.Id, !run));
         }
     }
 }

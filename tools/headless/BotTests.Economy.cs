@@ -687,7 +687,7 @@ namespace Hollowtide.Headless
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 600, ["plank"] = 60 };
                 var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Exclude = new HashSet<string> { "combiner" }, Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);   // the arrow workshop barred: once a chain stands it takes a mine of its own (card bot-storage)
                 for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 sim.Apply(new DebugSetCoreLevel(2));
                 for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
@@ -709,7 +709,7 @@ namespace Hollowtide.Headless
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 1500, ["plank"] = 200 };
                 var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Exclude = new HashSet<string> { "combiner" }, Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);   // the arrow workshop barred (card bot-storage)
                 for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 sim.Apply(new DebugSetCoreLevel(2));
                 for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
@@ -733,7 +733,7 @@ namespace Hollowtide.Headless
                 string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
                 var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 1500, ["plank"] = 200 };
                 var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Exclude = new HashSet<string> { "combiner" }, Scorer = (_, _) => 0 }); bot.Live = SenseRules.LiveRifts(sim, dir);   // the arrow workshop barred (card bot-storage)
                 for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                 sim.Apply(new DebugSetCoreLevel(2));
                 for (int t = 0; t < 3 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
@@ -910,36 +910,33 @@ namespace Hollowtide.Headless
                 // the winter's wood is made up to what day 5's camps make, then it stops
                 return On(5, 6) > 0 && On(2, 4) == 0 && On(7, 8) == 0 && Standing(sim, "lumber_camp").Count() > 2 ? null : got;
             }),
-            // His stone arrows (design, 24 Nov): three arrow towers on one wood line; the chain ends on that line. Cover reads the rows' ratio, the towers hold
-            // both goods, no wrong goods are led to a tower, and when the stone ends they go on with wood.
-            ("economy arrow-chain-ends-on-the-line", set =>
+            // His stone arrows through the cache (26 Nov, card bot-storage A1): three arrow towers on one wood line, stone in the ground near the base. The bot
+            // builds the workshop by itself: a mine, the combiner fed with the pile's wood by an unloader, its arrows into a storehouse of their own, a belt
+            // out of the storehouse onto the line. The towers get stone arrows, none go to the fire, no wrong goods reach a tower, and once the towers are
+            // full the storehouse keeps what is made.
+            ("economy arrows-through-the-storehouse", set =>
             {
-                var s = OpenLine(900); s.Pile["block"] = 10; s.Pile["plank"] = 30; s.Rift = new Vec2(2, -58); s.Walls.Clear(); foreach (var q in new[] { new Vec2(-22, -4), new Vec2(-20, -14), new Vec2(18, 4), new Vec2(10, 10), new Vec2(-16, 8) }) s.Quarries.Add(q); s.Night1.Add(("runner", 4000)); s.Options = new SimOptions { HeroDoesNotAttack = true };
+                var s = OpenLine(900); s.Pile["plank"] = 200; s.Pile["block"] = 20; s.Rift = new Vec2(2, -58); s.Walls.Clear(); s.Options = new SimOptions { HeroDoesNotAttack = true };
+                foreach (var q in new[] { new Vec2(-16, 8), new Vec2(10, 10), new Vec2(18, 4) }) s.Quarries.Add(q);
                 s.Belts[1] = new List<Vec2> { new Vec2(-4.5f, -0.5f), new Vec2(-4.5f, -19.5f) }; float y = -19.5f;
                 foreach (float ty in new[] { -19.5f, -23.5f, -27.5f }) { s.Buildings.Add(("belt_junction", new Vec2(-4.5f, ty), 0)); s.Buildings.Add(("arrow_tower", new Vec2(-3, ty + 0.5f), 0)); if (ty != y) s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, y), new Vec2(-4.5f, ty) }); y = ty; }
-                s.Belts.Add(new List<Vec2> { new Vec2(-4.5f, -27.5f), new Vec2(-4.5f, -30.5f), new Vec2(8.5f, -30.5f), new Vec2(8.5f, -1.5f), new Vec2(3.5f, -1.5f) });
                 var sim = s.Make(set); var T = sim.Content.Tables; int wi = T.Items.Find("wood"), ai = T.Items.Find("stone_arrow");
-                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
-                void Go(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
-                Go(60); FillTowers(sim, wi, 1); float wood = bot.CoverNight(0).Have; if (Standing(sim, "arrow_tower").Count() != 3 || wood <= 0) return "the scene is wrong";
-                var root = PlanBot.PlanChain(sim, ai, 1); var last = PlanBot.LayoutStep.Waiting; string why = ""; int laid = 0;
-                for (int t = 0; t < 90 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) { last = bot.LayLineChain("need:arrows", root, out why); if (last == PlanBot.LayoutStep.Laid) laid++; } sim.Tick(); if (last == PlanBot.LayoutStep.Refused) return $"refused after {laid}: {why} ({bot.LastLineWhy}); " + string.Join("; ", bot.Log.TakeLast(4)); }
-                if (last != PlanBot.LayoutStep.Done) return $"not done: {last} {why}";
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "combiner", "storehouse", "unloader" }, Scorer = (_, _) => 0 });
+                bool shoot = true;   // the towers use their wood every 10 s, as in a fight, so the line moves
+                void Go(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { if (t % 20 == 0) { if (sim.State.Clock.Phase != Phase.Day) sim.Apply(new DebugSkipNight()); sim.Apply(new DebugFireImmortal(true)); } if (shoot && sim.TickCount % 200 == 0) FillTowers(sim, wi, 0); bot.Step(); sim.Tick(); } }
                 (int w, int a)[] Held() => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); var b = sim.World.Buildings.items[q]; return (b.Shots[wi], b.Shots[ai]); }).ToArray();
-                int half = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[ai].StoreMax / 2; for (int i = 0; i < 260 && Held().Any(h => h.w == 0 || h.a < half) && Standing(sim, "arrow_tower").Count() == 3; i++) Go(1);
-                float arrows = bot.CoverNight(0).Have; var held = Held(); var lines = PlanBot.LinesOf(sim).Where(l => l.Towers.Count > 0).Select(l => $"{l.Given:0}").ToList(); if (held.Length != 3) return "a tower fell before the arrows came";
-                ShotKind fw = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[wi], fa = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[ai]; float ratio = fa.Damage * fa.ShotsPerSecond / (fw.Damage * fw.ShotsPerSecond);
-                string got = $"lines give {string.Join(" ", lines)}; cover {wood:0.0} on wood, {arrows:0.0} with the chain (rows {ratio:0.00}), held " + string.Join(" ", held.Select(h => $"w{h.w}/a{h.a}")) + $", combiner {Stall(sim, "combiner")}, mine {Stall(sim, "mine")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:arrows]") || l.StartsWith("[red]")).Select(l => l.Substring(0, Math.Min(100, l.Length))));
-                Console.WriteLine("     " + got);
-                if (Math.Abs(arrows / wood - ratio) > 0.1f * ratio || held.Any(h => h.w == 0 || h.a == 0)) return got;
-                if (PlanBot.WrongRoutes(sim).Count > 0) return "a wrong route: " + got;
-                // the combiner counts at what its one mine feeds, not at its row
-                float rowsum = PlanBot.GivesPerMinute(T.Buildings[T.FindBuilding("lumber_camp")]) + PlanBot.GivesPerMinute(T.Buildings[T.FindBuilding("combiner")]);
-                if (lines.Any(l => float.Parse(l) > rowsum - 5)) return $"a line counts the combiner at its row ({rowsum:0}): " + got;
-                // the stone ends: the mine goes; wood must still come (the towers' wood emptied once, it refills)
-                foreach (var m in Standing(sim, "mine").ToList()) sim.Apply(new Remove(m.id));
-                for (int i = 0; i < 60; i++) { sim.Apply(new DebugFireImmortal(true)); sim.Apply(new DebugKillAllEnemies()); Go(1); } for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) { sim.State.Buildings.Items[q].Shots[wi] = 0; sim.State.Buildings.Items[q].Shots[ai] = 0; }
-                for (int i = 0; i < 90; i++) { sim.Apply(new DebugFireImmortal(true)); sim.Apply(new DebugKillAllEnemies()); Go(1); } var after = Held(); Console.WriteLine($"     after the stone ended: {sim.State.Clock.Phase} {string.Join(" ", after.Select(h => $"w{h.w}/a{h.a}"))} camp {Stall(sim, "lumber_camp")} combiner {Stall(sim, "combiner")}"); return after.Length > 0 && after.Count(h => h.w > 0) >= 2 ? null : "no wood after the stone ended: " + string.Join(" ", after.Select(h => $"w{h.w}/a{h.a}")) + " " + got;
+                int half = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[ai].StoreMax / 2;
+                int secs = 0; for (; secs < 900 && (Held().Length != 3 || Held().Any(h => h.a < half)); secs += 5) Go(5);
+                int Stock() => Standing(sim, "storehouse").Sum(x => sim.World.Buildings.TryResolve(x.id, out int q) ? sim.World.Buildings.items[q].Stock[ai] : 0);
+                string got() => $"after {secs} s: held " + string.Join(" ", Held().Select(h => $"w{h.w}/a{h.a}")) + $", storehouse {Stock()} arrows, fire's share {sim.World.FireShare(ai)}; mine {Stall(sim, "mine")}, unloader {Stall(sim, "unloader")}, combiner {Stall(sim, "combiner")}, storehouse {Stall(sim, "storehouse")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[arrows]")).TakeLast(6).Select(l => l.Substring(0, Math.Min(110, l.Length)))) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("arrows")).Select(l => l.Substring(l.IndexOf("arrows"))).Distinct().Take(8));
+                Console.WriteLine("     " + got());
+                foreach (var kind in new[] { "mine", "unloader", "combiner", "storehouse" }) if (!Standing(sim, kind).Any()) return $"no {kind}: " + got();
+                if (Held().Length != 3 || Held().Any(h => h.a == 0)) return "a tower has no stone arrows: " + got();
+                if (sim.World.FireShare(ai) > 0) return "stone arrows went to the fire: " + got();
+                if (PlanBot.WrongRoutes(sim).Count > 0) return "a wrong route: " + got();
+                // the towers are full: what the combiner makes now stays in the storehouse
+                shoot = false; Go(90); Console.WriteLine("     then: " + got());
+                return Stock() > 0 ? null : "the storehouse keeps nothing with the towers full: " + got();
             }),
             // His overflow rule at the end of a tower line (arrow chain, 24 Nov): a line of full towers stands still, the camp stops, nothing passes. With the outlet
             // the surplus reaches the pile; a tower that empties is fed first and is full again, the others not left short.

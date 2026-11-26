@@ -347,8 +347,10 @@ namespace Hollowtide.Headless
             for (int s = 0; s < w.Buildings.High; s++)
             {
                 if (!w.Buildings.IsAlive(s)) continue;
-                var role = T.Buildings[w.Buildings.items[s].Kind].Role;
-                if (role != BuildingRole.Extractor && role != BuildingRole.Refiner && role != BuildingRole.Unloader) continue;
+                // what gives into a belt, by the rules' own answer: a maker, an unloader, a storehouse with its own stock (26 Nov, card bot-storage: the
+                // belt out of the arrows' storehouse was taken back 60 s after it was laid); a junction only passes goods on
+                int kind = w.Buildings.items[s].Kind;
+                if (!w.GivesOutput(kind) || T.Buildings[kind].Role == BuildingRole.Merge) continue;
                 w.OutputNetwork(w.Buildings.items[s].Id, js, cells); fed.UnionWith(cells);
             }
             for (int s = 0; s < w.BeltPieces.High; s++)

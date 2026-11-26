@@ -17,6 +17,7 @@
   "shotFlights": {
     "arrow": {"arcPerMetre": 0.2083, "arcMaxMetres": 2.5},
     "stoneArrow": {"arcPerMetre": 0.2083, "arcMaxMetres": 2.5},
+    "fireArrow": {"arcPerMetre": 0.2083, "arcMaxMetres": 2.5},
     "ironArrow": {"arcPerMetre": 0.2083, "arcMaxMetres": 2.5},
     "volley": {"arcPerMetre": 0.18, "arcMaxMetres": 5},
     "stoneVolley": {"arcPerMetre": 0.18, "arcMaxMetres": 5},

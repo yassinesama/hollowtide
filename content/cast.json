@@ -81,6 +81,15 @@
  "bone_archer_blue": {
   "abbey": 1
  },
+ "wraith": {
+  "abbey": 12
+ },
+ "hoard_rat": {
+  "abbey": 6
+ },
+ "war_drummer": {
+  "abbey": 12
+ },
  "_notes": {
   "mire_eel": {
    "valley": "roams by a rift from the start"

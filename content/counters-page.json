@@ -26,6 +26,8 @@
    "volley_tower+wood",
    "volley_tower+stone_arrow",
    "volley_tower+iron_arrow",
+   "volley_tower+fire_arrow",
+   "volley_tower+stun_arrow",
    "unit:knight",
    "unit:pyromancer",
    "hero:sword"
@@ -94,9 +96,15 @@
   "needsSim": [
    "ballista_mast+iron_arrow",
    "ballista_mast+stone_arrow",
+   "ballista_mast+fire_arrow",
+   "ballista_mast+stun_arrow",
    "ballista_mast+wood",
+   "arrow_tower+fire_arrow",
+   "arrow_tower+stun_arrow",
    "volley_tower+iron_arrow",
-   "volley_tower+stone_arrow"
+   "volley_tower+fire_arrow",
+   "volley_tower+stone_arrow",
+   "volley_tower+stun_arrow"
   ],
   "measuredFights": {
    "arrow_tower+stone_arrow": "measured: killed it in 75.6 s, 75 shots",
@@ -213,6 +221,8 @@
    "volley_tower+wood",
    "volley_tower+stone_arrow",
    "volley_tower+iron_arrow",
+   "volley_tower+fire_arrow",
+   "volley_tower+stun_arrow",
    "unit:knight",
    "unit:pyromancer",
    "hero:sword"
@@ -234,6 +244,8 @@
    "volley_tower+wood",
    "volley_tower+stone_arrow",
    "volley_tower+iron_arrow",
+   "volley_tower+fire_arrow",
+   "volley_tower+stun_arrow",
    "unit:knight",
    "unit:pyromancer",
    "hero:sword"
@@ -309,9 +321,12 @@
   "needsSim": [
    "ballista_mast+iron_arrow",
    "ballista_mast+stone_arrow",
+   "ballista_mast+stun_arrow",
    "ballista_mast+wood",
    "volley_tower+iron_arrow",
-   "volley_tower+stone_arrow"
+   "arrow_tower+stun_arrow",
+   "volley_tower+stone_arrow",
+   "volley_tower+stun_arrow"
   ],
   "measuredFights": {
    "hero:sword": "measured: 1 of 10 in 120 s, 20 shots",
@@ -422,6 +437,67 @@
   "needsSim": [
    "catapult+stone"
   ],
+  "measuredFights": {}
+ },
+ "wraith": {
+  "best": [
+   "ballista_mast+iron_arrow",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron arrow: 228 a hit against 120 hp, 1 hit, 1.6 s each, 1 ammo a kill | Pyromancer: 9 a hit against 120 hp, 14 hits, 8.9 s each | Hero's sword: 38 a hit against 120 hp, 4 hits, 2.6 s each",
+  "needsSim": [
+   "catapult+stone"
+  ],
+  "measuredFights": {}
+ },
+ "hoard_rat": {
+  "best": [
+   "ballista_mast+iron_arrow",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron arrow: 228 a hit against 25 hp, 1 hit, 0.3 s each, 0.5 ammo a kill in a swarm, hurts 2 of a swarm at once | Pyromancer: 9 a hit against 25 hp, 3 hits, 1.9 s each, hurts 5 of a swarm at once | Hero's sword: 38 a hit against 25 hp, 1 hit, 0.5 s each, hurts 4 of a swarm at once",
+  "needsSim": [
+   "ballista_mast+iron_arrow",
+   "ballista_mast+stone_arrow",
+   "arrow_tower+iron_arrow",
+   "ballista_mast+fire_arrow",
+   "ballista_mast+stun_arrow",
+   "arrow_tower+stone_arrow",
+   "tesla_tower+copper",
+   "volley_tower+iron_arrow",
+   "arrow_tower+fire_arrow",
+   "ballista_mast+wood",
+   "volley_tower+fire_arrow",
+   "arrow_tower+stun_arrow",
+   "tesla_tower+silver",
+   "volley_tower+stone_arrow",
+   "arrow_tower+arrow",
+   "catapult+stone",
+   "arrow_tower+wood",
+   "volley_tower+stun_arrow",
+   "volley_tower+wood"
+  ],
+  "measuredFights": {}
+ },
+ "war_drummer": {
+  "best": [
+   "ballista_mast+iron_arrow",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron arrow: 228 a hit against 150 hp, 1 hit, 2 s each, 1 ammo a kill | Pyromancer: 9 a hit against 150 hp, 17 hits, 11.1 s each | Hero's sword: 38 a hit against 150 hp, 4 hits, 3.3 s each",
+  "needsSim": [],
   "measuredFights": {}
  }
 }

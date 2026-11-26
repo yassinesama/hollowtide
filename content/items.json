@@ -4,12 +4,14 @@
   "iron_ore":      {"color": "#7a4a2a", "raw": true,  "level": 3, "ring": 1, "icon": "Items/iron_ore",      "name": "iron ore",      "plural": "iron ore"},
   "coal":          {"color": "#1f2937", "raw": true,  "level": 3, "ring": 1, "icon": "Items/coal",          "name": "coal",          "plural": "coal"},
   "copper":        {"color": "#c2703d", "raw": true,  "level": 3, "ring": 2, "icon": "Items/copper",        "name": "copper",        "plural": "copper"},
-  "silver":        {"color": "#e5e7eb", "raw": true,  "level": 3, "ring": 3, "icon": "Items/silver",        "name": "silver",        "plural": "silver"},
+  "silver":        {"color": "#e5e7eb", "raw": true,  "level": 3, "ring": 2, "icon": "Items/silver",        "name": "silver",        "plural": "silver"},
   "iron":          {"color": "#4b5563", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron",          "name": "iron",          "plural": "iron"},
   "plank":         {"color": "#c9975a", "raw": false, "level": 1, "ring": 0, "icon": "Items/plank",         "name": "plank",         "plural": "planks"},
   "block":         {"color": "#aeb4bb", "raw": false, "level": 2, "ring": 0, "icon": "Items/block",         "name": "block",         "plural": "blocks"},
   "arrow":         {"color": "#d6a76b", "raw": false, "level": 1, "ring": 0, "icon": "Items/arrow",         "name": "arrow",         "plural": "arrows"},
   "skull": {"color": "#e8e2d0", "raw": false, "level": 1, "ring": 0, "icon": "Items/skull", "name": "skull", "plural": "skulls", "junk": true},
   "stone_arrow":   {"color": "#a3a8ad", "raw": false, "level": 2, "ring": 0, "icon": "Items/stone_arrow",   "name": "stone arrow",   "plural": "stone arrows"},
-  "iron_arrow":    {"color": "#64748b", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron_arrow",    "name": "iron arrow",    "plural": "iron arrows"}
+  "iron_arrow":    {"color": "#64748b", "raw": false, "level": 3, "ring": 1, "icon": "Items/iron_arrow",    "name": "iron arrow",    "plural": "iron arrows"},
+  "fire_arrow":    {"color": "#ea580c", "raw": false, "level": 3, "ring": 1, "icon": "Items/stone_arrow",   "name": "fire arrow",    "plural": "fire arrows"},
+  "stun_arrow":    {"color": "#bfdbfe", "raw": false, "level": 3, "ring": 2, "icon": "Items/stone_arrow",   "name": "stun arrow",    "plural": "stun arrows"}
 }

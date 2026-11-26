@@ -6,7 +6,8 @@ and the C# that reads content (to know which keys the game uses and how each ene
 Checks:
 1. hero_hit: no normal (non boss) enemy hit is more than half the hero's health, on any night of any map, with the
    map's nightly strength (each night multiplies enemy damage by nightlyStrength, so night n hits damage x s^(n-1)).
-2. climbs: nothing has "climbs": true unless it also has "flies": true (decision 11 Nov: nothing on foot climbs).
+2. climbs: nothing has "climbs": true unless it also has "flies": true (decision 11 Nov: nothing on foot climbs), except a monster
+   with "eats" (26 Nov, his hoard rat climbs walls and cliffs on foot to reach the stocks).
 3. ammo: every item a tower eats is made by some building (a refiner recipe, or a camp or mine on a node).
 4. looks: every enemy and unit has an icon, a model (its own, or a named look in the game code, not the fallback),
    and a death (a death clip in its model, the crowd's death clip, or the parts creatures' built in fall).
@@ -146,7 +147,7 @@ for name, (hit, map_name, n, dmg, s) in sorted(worst.items()):
 # 2. climbs -----------------------------------------------------------------------------------------------------
 for group, table in (("enemies", enemies), ("units", units)):
     for name, e in table.items():
-        if e.get("climbs") and not e.get("flies"):
+        if e.get("climbs") and not e.get("flies") and not e.get("eats"):   # 26 Nov (FTT-213): his hoard rat climbs walls and cliffs on foot to reach the stocks, the one walker that may
             fail("climbs", f"{group} {name} has climbs true but does not fly")
 
 # 3. ammo -------------------------------------------------------------------------------------------------------
@@ -397,6 +398,8 @@ DECIDED_STEPS = {
     # 26 Nov (map, FTT-101 follow up): the abbey's nights 5 and 8 were raised or filled on purpose after the 21 Nov rule above.
     ("abbey.json", 5): "his 25 Nov call after playing: 'from night 5 or 6 you can start scaling the game a little more'; FTT-066 raised nights 5 to 8, and night 5 brings the drakelings with the exploders (his 23 Nov nights 5 and 6 design, the breaches and flyers begin there)",
     ("abbey.json", 8): "the sky night as he set it on 22 Nov (bats and kites together, with the rift mother and the ember drake), raised by FTT-066 after his 25 Nov 'scale a little more'",
+    # 26 Nov (content, FTT-213): his picks on FTT-158, the war drummer and the wraith, both come on the abbey's night 12, the one night with no new kind of its own.
+    ("abbey.json", 12): "his 26 Nov picks on FTT-158 (FTT-213): the war drummer, who walks in the shield giants' pack, and the wraith both arrive on the last night, the only night with no other new kind",
     # 26 Nov (map, FTT-147): the two gates map shares the abbey's nights between its two sides by the sheet's schedule.
     ("two-gates.json", 5): "two-gates: the sides' shares are tuned so each side, each night, keeps its kill and deliver answers within 0.8 to 1.2 times the abbey's own that night (design call on FTT-147, make map-sheet-calc); the abbey's own steps on nights 5, 8 and 10 carry over, and one side takes the night alone on some nights",
     ("two-gates.json", 6): "two-gates: the sides' shares are tuned so each side, each night, keeps its kill and deliver answers within 0.8 to 1.2 times the abbey's own that night (design call on FTT-147, make map-sheet-calc); the abbey's own steps on nights 5, 8 and 10 carry over, and one side takes the night alone on some nights",

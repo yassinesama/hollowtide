@@ -164,6 +164,28 @@ def split_heavy(night, rows):
     return out
 
 
+# 26 Nov (FTT-213, his pick on FTT-158: hoard rat, war drummer, wraith). The rat comes on night 6 (the only night before 12 with no new
+# kind: a small, fast raider of the stocks, counts grow a little each night). The drummer and the wraith both come on night 12, the
+# last night and the only other one with no new kind of its own (the drummer walks in the shield husks' pack: a bare "follows" keeps
+# it under their dome; content/audit.py DECIDED_STEPS carries that night's two new kinds). Added after the night's own counts are
+# scaled, so these are the final counts. Start numbers, to tune by play and with the calculator.
+NEW_KINDS = {
+    6: [{"enemy": "hoard_rat", "count": 6, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
+    7: [{"enemy": "hoard_rat", "count": 8, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
+    8: [{"enemy": "hoard_rat", "count": 10, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
+    9: [{"enemy": "hoard_rat", "count": 12, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
+    10: [{"enemy": "hoard_rat", "count": 14, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
+    11: [{"enemy": "hoard_rat", "count": 16, "groups": 2, "secondsApart": 8, "delaySeconds": 35}],
+    12: [{"enemy": "hoard_rat", "count": 18, "groups": 2, "secondsApart": 8, "delaySeconds": 35},
+         {"enemy": "war_drummer", "count": 3, "groups": 1, "secondsApart": 0, "delaySeconds": 55, "follows": "shield_husk"},
+         {"enemy": "wraith", "count": 12, "groups": 2, "secondsApart": 6, "delaySeconds": 45}],
+}
+
+
+def add_new_kinds(night, rows):
+    return rows + [dict(r) for r in NEW_KINDS.get(night, [])]
+
+
 # his "Go up to night 6" (23 Nov, design for him): the days before nights 4 to 6 send only monsters met by then; rows of other
 # kinds leave, the counts of what stays unchanged
 DAY_KINDS = {3: {"runner", "bone_archer"}, 4: {"runner", "bone_archer", "husk"}, 5: {"runner", "bone_archer", "exploder", "husk"},
@@ -199,7 +221,7 @@ def main():
     for night, (rows, day_swap, day_rows) in NIGHTS.items():
         w = next(w for w in d["waves"] if w["night"] == night)
         scale_rows(night, rows)
-        rows = split_heavy(night, rows)
+        rows = add_new_kinds(night, split_heavy(night, rows))
         w["rift_a"], w["rift_b"] = [], rows
         if day_rows is not None:
             w["day"] = {"rift_a": [], "rift_b": day_rows}

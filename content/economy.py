@@ -306,6 +306,8 @@ ARMOUR_MIN = [1.0]   # one cell so main() can set it from the rows; 1 until core
 def hit_on(tw, e):
     """One hit on this monster, as sim/Core/World.Towers.cs line 591 to 608 does it (no shield, no rock floor)."""
     amount = tw["damage"] * float(tw["vs"].get(e.get("class"), 1.0))
+    if e.get("hurtOnlyBy") and tw["kind"] not in e["hurtOnlyBy"]:
+        return 0.0   # 26 Nov (rules 133, the wraith): a hit of any other damage kind passes through it (EnemyKind.PassesThrough)
     if tw["kind"] == "physical" and not tw["pierce"]:
         # 25 Nov (his decision): a hit that armour brings under the floor does the floor, never more than the hit did before armour;
         # a hit that is 0 before armour stays 0. The floor is the content row ARMOUR_MIN_KEY in limits.json (set in load_rows()).

@@ -390,6 +390,13 @@
      "enemy": "rift_ox",
      "count": 1,
      "hpScale": 1.0
+    },
+    {
+     "enemy": "hoard_rat",
+     "count": 6,
+     "groups": 2,
+     "secondsApart": 8,
+     "delaySeconds": 35
     }
    ],
    "day": {
@@ -478,6 +485,13 @@
      "enemy": "ember_drake",
      "count": 1,
      "hpScale": 1.0
+    },
+    {
+     "enemy": "hoard_rat",
+     "count": 8,
+     "groups": 2,
+     "secondsApart": 8,
+     "delaySeconds": 35
     }
    ],
    "day": {
@@ -628,6 +642,13 @@
      "enemy": "ember_drake",
      "count": 1,
      "hpScale": 1.0
+    },
+    {
+     "enemy": "hoard_rat",
+     "count": 10,
+     "groups": 2,
+     "secondsApart": 8,
+     "delaySeconds": 35
     }
    ],
    "day": {
@@ -792,6 +813,13 @@
      "enemy": "ember_drake",
      "count": 1,
      "hpScale": 1.0
+    },
+    {
+     "enemy": "hoard_rat",
+     "count": 12,
+     "groups": 2,
+     "secondsApart": 8,
+     "delaySeconds": 35
     }
    ],
    "day": {
@@ -989,6 +1017,13 @@
      "secondsApart": 0,
      "enemy": "ember_drake",
      "count": 2
+    },
+    {
+     "enemy": "hoard_rat",
+     "count": 14,
+     "groups": 2,
+     "secondsApart": 8,
+     "delaySeconds": 35
     }
    ],
    "day": {
@@ -1215,6 +1250,13 @@
      "secondsApart": 0,
      "enemy": "ember_drake",
      "count": 2
+    },
+    {
+     "enemy": "hoard_rat",
+     "count": 16,
+     "groups": 2,
+     "secondsApart": 8,
+     "delaySeconds": 35
     }
    ],
    "day": {
@@ -1424,6 +1466,28 @@
      "secondsApart": 0,
      "enemy": "ember_drake",
      "count": 2
+    },
+    {
+     "enemy": "hoard_rat",
+     "count": 18,
+     "groups": 2,
+     "secondsApart": 8,
+     "delaySeconds": 35
+    },
+    {
+     "enemy": "war_drummer",
+     "count": 3,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 55,
+     "follows": "shield_husk"
+    },
+    {
+     "enemy": "wraith",
+     "count": 12,
+     "groups": 2,
+     "secondsApart": 6,
+     "delaySeconds": 45
     }
    ],
    "day": {

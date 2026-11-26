@@ -396,6 +396,7 @@ namespace Hollowtide.Bridge
                 case U.CancelTakeDown ct: return new G.CancelTakeDown(ct.id);
                 case U.PlaceBeltPiece bp: return new G.PlaceBeltPiece(V(bp.pos), bp.toSide) { Kind = bp.kind };
                 case U.UpgradeBuilding ub: return new G.UpgradeBuilding(ub.id);
+                case U.UpgradeBeltRun ur: return new G.UpgradeBeltRun(ur.id);
                 case U.MoveBuilding mb: return new G.MoveBuilding(mb.id, V(mb.pos), mb.rotation);
                 case U.RepairWall w: return new G.RepairWall(w.id);
                 case U.RestoreWall rw: return new G.RestoreWall(rw.ruinId);

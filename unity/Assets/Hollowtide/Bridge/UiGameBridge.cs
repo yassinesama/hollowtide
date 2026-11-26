@@ -409,6 +409,7 @@ namespace Hollowtide.Bridge
                 // pressed and released on, 0 open ground or a belt, null the two tap route), so a check is never reused when the ends changed.
                 case PlaceBelt a when lastKeyed is PlaceBelt b: return a.kind == b.kind && a.pressedOn == b.pressedOn && a.releasedOn == b.releasedOn && SamePoints(a.points, b.points);
                 case UpgradeBuilding a when lastKeyed is UpgradeBuilding b: return a.id == b.id;
+                case UpgradeBeltRun a when lastKeyed is UpgradeBeltRun b: return a.id == b.id;
                 case MoveBuilding a when lastKeyed is MoveBuilding b: return a.id == b.id && a.rotation == b.rotation && Close(a.pos, b.pos);
                 default: return false;
             }
@@ -429,6 +430,7 @@ namespace Hollowtide.Bridge
             Remove a => new Remove { id = a.id },
             MoveBuilding a => new MoveBuilding { id = a.id, pos = a.pos, rotation = a.rotation },
             UpgradeBuilding a => new UpgradeBuilding { id = a.id },
+            UpgradeBeltRun a => new UpgradeBeltRun { id = a.id },
             ResetTowerCounters a => new ResetTowerCounters { id = a.id },
             SetTowerAmmo a => new SetTowerAmmo { id = a.id, item = a.item },
             PlaceBeltPiece a => new PlaceBeltPiece { pos = a.pos, toSide = a.toSide },

@@ -42,7 +42,7 @@ namespace Hollowtide.Bridge
             foreach (var step in spec.Steps)
             {
                 var t = step.Tier;   // what the building is from this step on, for the Upgrade button's hover (20 Nov)
-                var us = new UiStep { name = step.Name, material = step.Material > 0 ? Hollowtide.Core.Materials.Names[step.Material] : null, unlockLevel = step.UnlockLevel, model = step.Model, rateScale = t.RateScale, damageScale = t.DamageScale, rangeScale = t.RangeScale, hp = t.Hp, hpScale = t.HpScale };
+                var us = new UiStep { name = step.Name, material = step.Material > 0 ? Hollowtide.Core.Materials.Names[step.Material] : null, unlockLevel = step.UnlockLevel, model = step.Model, rateScale = t.RateScale, damageScale = t.DamageScale, rangeScale = t.RangeScale, hp = t.Hp, hpScale = t.HpScale, burnScale = t.BurnScale };
                 foreach (var q in step.Price) us.price[q.Key] = Convert.ToInt32(q.Value);
                 row.steps.Add(us);
             }

@@ -1,5 +1,5 @@
 {
-  "present": {"cycle": {"poses": "run_", "metres": 1.51}, "phaseSeed": 0.17, "smooth": "attack", "offset": "world", "marks": 0.3, "glow": [1.0, 0.3, 0.25, 1.2, 0.4, 0.3], "windup": {"from": "@cycle", "keys": [["eat_1", 0.35], ["eat_2", 0.7], ["eat_3", 1.0]], "min": 0.3, "hold": 0.4}, "strike": {"on": ["EnemyLeapt"], "from": "climb_0", "keys": [["climb_1", 0.25], ["climb_2", 0.5], ["climb_3", 0.75], ["@cycle", 1.1]]}},
+  "present": {"cycle": {"poses": "run_", "metres": 1.51}, "phaseSeed": 0.17, "smooth": "attack", "offset": "world", "marks": 0.3, "glow": [1.0, 0.3, 0.25, 1.2, 0.4, 0.3], "windup": {"from": "@cycle", "keys": [["eat_1", 0.35], ["eat_2", 0.7], ["eat_3", 1.0]], "min": 0.3, "hold": 0.4}, "strike": {"on": ["EnemyLeapt"], "from": "climb_0", "keys": [["climb_1", 0.25], ["climb_2", 0.5], ["climb_3", 0.75], ["@cycle", 1.1]]}, "icon": {"part": "hoard_rat_head", "size": 0.6}},
  "joints": {
   "hoard_rat_hips": [
    0.0,

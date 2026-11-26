@@ -47,6 +47,8 @@ namespace Hollowtide.World
     //                                                             held between two events: an arm raised while the body walks or strikes
     //     "see":    {"parts": ["_body", "_hem"], "amount": 0.45}   parts drawn half see through (a dotted ghost of themselves, the toon
     //                                                             shader's own see through, 0 solid to 1 gone), the glow parts kept solid
+    //     "icon":   {"part": "..._head", "size": 0.6}             the picture of its icon: that part and so many metres around it (else the
+    //                                                             top 55 percent of its height, the face of an upright monster)
     //     "marks":  1.3                                           how big the burn flames, the stun stars and the ice are drawn on it
     //                                                             (the body's height in metres over 1.8; the kind's "scale" when missing)
     //   }

@@ -229,7 +229,15 @@ namespace Hollowtide.World.Editor
                     {
                         var bodyMat = new Material(CreatureLook.FlippedPalette());
                         var glowMat = WorldKit.Toon(new Color(0.45f, 0.88f, 1f), null, 0f, new Color(0.4f, 0.8f, 1.3f));
-                        return r => { var b = look.Make(r, bodyMat, glowMat); look.Pose(b, first, first, 0f); return b.Root; };
+                        return r =>
+                        {
+                            var b = look.Make(r, bodyMat, glowMat); look.Pose(b, first, first, 0f);
+                            // The icon's frame (the "icon" block of the present block: a part and a size in metres): a picture of that part and what
+                            // lies that far around it, for a monster whose top 55 percent is not its face (a low rat, a drummer under its banner).
+                            if (look.Present["icon"] is Newtonsoft.Json.Linq.JObject ic && look.Part(b, (string)ic["part"]) is Transform focus)
+                            { iconFocus = focus; iconSize = ic["size"] != null ? (float)ic["size"] : 1f; }
+                            return b.Root;
+                        };
                     }
                 }
             }
@@ -280,6 +288,7 @@ namespace Hollowtide.World.Editor
             finally { portraitShot = false; portraitFace = false; cam.transform.rotation = was; }
         }
         static bool portraitShot, portraitFace;
+        static Transform iconFocus; static float iconSize;   // a posed monster's own frame for its icon, set while its body is made, used once by Shoot
 
         static Camera MakeCamera()
         {
@@ -322,11 +331,14 @@ namespace Hollowtide.World.Editor
             make(root);
             var b = WorldKit.Bounds(root);
             if (b.size == Vector3.zero) { UnityEngine.Object.DestroyImmediate(root.gameObject); Debug.LogWarning("icons: nothing drawn for " + path); return 0; }
+            Bounds? framed = null;
+            if (iconFocus != null) { framed = new Bounds(iconFocus.position, Vector3.one * iconSize); iconFocus = null; }
             // A portrait: a "face" one frames the head and shoulders; a whole one that is flat and wide (wings spread: a dragon, a kite)
             // is taken from higher up, or it is a thin line seen from the front.
             float wide = Mathf.Max(b.size.x, b.size.z);
             if (portraitShot && !portraitFace && b.size.y < 0.4f * wide) cam.transform.rotation = Quaternion.Euler(35f, FaceYaw, 0f);
-            if (faceShot || (portraitShot && portraitFace))
+            if (framed.HasValue) b = framed.Value;
+            else if (faceShot || (portraitShot && portraitFace))
             {
                 // The head and shoulders: the top 55 percent of its height (these heads are big), as wide as tall. 38 percent cut the
                 // chins off (00:11 run).
@@ -609,8 +621,13 @@ namespace Hollowtide.World.Editor
             {
                 AnimationClip pick = null;
                 foreach (AnimationState st in anim) if (st.clip != null && st.name.ToLower().Contains("idle") && (pick == null || st.name.Length < pick.name.Length)) pick = st.clip;
+                // No idle clip (the heavy runner has none and came out blank, 26 Nov): a walk or run clip, as the crowd bakes it, else the first.
+                if (pick == null)
+                    foreach (AnimationState st in anim)
+                        if (st.clip != null && (st.name.ToLower().Contains("walk") || st.name.ToLower().Contains("run"))) { pick = st.clip; break; }
+                if (pick == null) foreach (AnimationState st in anim) if (st.clip != null) { pick = st.clip; break; }
                 if (pick != null) pick.SampleAnimation(anim.gameObject, Mathf.Min(0.4f, pick.length * 0.3f));
-                else Debug.LogWarning("icons: no idle clip on " + go.name + ", drawn in its rest pose");
+                else Debug.LogWarning("icons: no clip at all on " + go.name + ", drawn in its rest pose");
             }
             else Debug.LogWarning("icons: no Animation on " + go.name + ", drawn in its rest pose");
             return go;

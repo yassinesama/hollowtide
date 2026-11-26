@@ -26,7 +26,7 @@ namespace Hollowtide.Game
                 if (b.Wrecked || b.Kind == hearth) continue;
                 var k = t.Buildings[b.Kind];
                 var o = new JObject { ["kind"] = k.Name, ["pos"] = P(b.Pos), ["rotation"] = b.Rotation };
-                if (b.Material > 0) o["level"] = b.Material + 1;
+                if (w.TierCount(b.Id) > 0) o["steps"] = w.TierCount(b.Id);   // FTT-123: how many steps of its ladder, plank included
                 string focus = sim.FocusOf(b.Id);
                 if (!string.IsNullOrEmpty(focus) && k.Role == BuildingRole.Tower) o["focus"] = focus;
                 if (k.Role == BuildingRole.Tower && b.Rule != default) o["rule"] = b.Rule.ToString();

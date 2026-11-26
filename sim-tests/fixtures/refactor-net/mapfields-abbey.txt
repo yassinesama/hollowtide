@@ -1417,6 +1417,7 @@ Prebuilt.Paused = null
 Prebuilt.Rally.count = 0
 Prebuilt.Rule = null
 Prebuilt.Splitters.count = 0
+Prebuilt.Steps = null
 Prebuilt.Units = null
 Prebuilt.Walls.count = 6
 Prebuilt.Walls[0].Item1.x = -22

@@ -41,6 +41,8 @@ namespace Hollowtide.Game
         [SaveAdded(26)] public Dictionary<int, int> Level;
         [SaveAdded(26)] public Dictionary<int, string> Focus, Rule, Filter, Ammo;
         [SaveAdded(26)] public Dictionary<int, bool> Paused;
+        /// <summary>FTT-123: by index in Buildings, how many steps of its ladder it stands on ("steps", plank included). Null when none is given.</summary>
+        [SaveAdded(33)] public Dictionary<int, int> Steps;
     }
 
     /// <summary>Monsters that never stop, replacing the nightly waves: so many a minute, drawn from a weighted mix.</summary>
@@ -342,6 +344,7 @@ namespace Hollowtide.Game
                     if (J.S(b, "item") is string pick) p.Item[p.Buildings.Count] = pick;
                     int bi = p.Buildings.Count;
                     if (b["level"] != null) (p.Level ??= new Dictionary<int, int>())[bi] = J.I(b, "level", 1);
+                    if (b["steps"] != null) (p.Steps ??= new Dictionary<int, int>())[bi] = J.I(b, "steps", 0);
                     if (J.S(b, "focus") is string fo) (p.Focus ??= new Dictionary<int, string>())[bi] = fo;
                     if (J.S(b, "rule") is string ru) (p.Rule ??= new Dictionary<int, string>())[bi] = ru;
                     if (J.S(b, "filter") is string fi) (p.Filter ??= new Dictionary<int, string>())[bi] = fi;

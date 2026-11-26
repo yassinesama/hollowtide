@@ -1256,14 +1256,26 @@ namespace Hollowtide.Game
             if (n > 0) b.Ammo = item;
         }
 
-        /// <summary>19 Nov night: the start set's choices on a placed building: level, focus, target rule, filter, paused.</summary>
+        /// <summary>How many steps of this building's ladder lead up to its last step of this material; 0 when none is of it (or material 0).</summary>
+        int StepsToMaterial(in Building b, int material)
+        {
+            var ladder = Content.Tables.Buildings[b.Kind].Tiers;
+            int n = 0;
+            for (int s = 0; ladder != null && s < ladder.Length; s++) if (material > 0 && ladder[s].Material == material) n = s + 1;
+            return n;
+        }
+
+        /// <summary>19 Nov night: the start set's choices on a placed building: steps, focus, target rule, filter, paused.</summary>
         void PrebuiltChoices(Prebuilt p, int i, int id, string kind)
         {
             if (!World.Buildings.TryResolve(id, out int s)) return;
             ref Building b = ref World.Buildings.items[s];
-            if (p.Level != null && p.Level.TryGetValue(i, out int level))
-                // The steps of its ladder that make it stone, then iron, up to that level, free; a kind with no such step stays as built.
-                for (var tier = World.NextTier(b); tier != null && tier.Material > 0 && tier.Material <= Math.Min(3, level) - 1; tier = World.NextTier(b)) TakeTier(ref b, tier);
+            // FTT-123: "steps" takes that many steps of its ladder, free, whatever they are made of. An older "level" (1 wood, 2 stone, 3 iron)
+            // takes every step up to the last one of that material, the plain steps before it included; a kind with no such step stays as built.
+            int take = 0;
+            if (p.Steps != null && p.Steps.TryGetValue(i, out int steps)) take = steps;
+            else if (p.Level != null && p.Level.TryGetValue(i, out int level)) take = StepsToMaterial(b, Math.Min(3, level) - 1);
+            for (var tier = World.NextTier(b); tier != null && take > 0; tier = World.NextTier(b), take--) TakeTier(ref b, tier);
             if (p.Focus != null && p.Focus.TryGetValue(i, out string focus))
             {
                 int code = FocusCode(focus);

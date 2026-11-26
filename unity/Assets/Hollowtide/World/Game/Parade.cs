@@ -124,6 +124,7 @@ namespace Hollowtide.World
                 "meteor" => MeteorScene(),
                 "newmonsters" => NewMonstersScene(),
                 "coilglow" => CoilGlowScene(),
+                "arrowflight" => ArrowFlightScene(),
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
                 "nightmend" => NightMendScene(),
@@ -2356,6 +2357,70 @@ namespace Hollowtide.World
             string dir = ShotDir("coilglow");
             yield return PhotoAround(dir, "charged", body, 7f);
             ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+        }
+
+        // FTT-214: the fire and the stun arrow. An arrow tower is loaded with one kind (the rules' DebugKeepHoppers keeps it topped up),
+        // a monster stands in its reach, and four sides are taken of the arrow in the air, then of the monster burning or stunned (the
+        // fire arrow at a wraith, which only fire hurts; the stun arrow at a war drummer). Not yet run: see the card.
+        IEnumerator ArrowFlightScene()
+        {
+            // parade limit: 150
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugGive { item = "wood", count = 500 }, "wood");
+            Send(new DebugGive { item = "block", count = 500 }, "block");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            yield return new WaitForSeconds(0.5f);
+            var at = RealSim.SnapBuilding(new Vector2(Cur.HearthX - 14f, Cur.HearthY - 14f), 2f);
+            string refused = null;
+            ui.Send(new PlaceBuilding { kind = "arrow_tower", pos = at, byPlayer = true }, r => { if (!r.ok) refused = r.reason ?? "refused"; });
+            bool Built()
+            {
+                for (int i = 0; i < Cur.BuildingCount; i++)
+                    if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 1.5f)
+                    {
+                        for (int k = 0; k < Cur.SiteCount; k++) if (Cur.SiteId[k] == Cur.BuildingId[i]) return false;
+                        return true;
+                    }
+                return false;
+            }
+            yield return WaitFor(() => refused != null || Built(), 15f);
+            Check("the arrow tower stands", refused == null && Built(), refused ?? "built");
+            if (refused != null) yield break;
+            Vector3? drawnAt = null;
+            System.Action<int, Vector2, Vector3, float> seenDrawn = (src, from, pos, t) => drawnAt = pos;
+            ProjectileRenderer.Drawn += seenDrawn;
+            foreach (var (arrow, monster) in new[] { ("fire_arrow", "wraith"), ("stun_arrow", "war_drummer") })
+            {
+                Send(new SetSpeed { speed = 1 }, "run");
+                Send(new DebugKillAllEnemies(), "clear");
+                string keepWhy = null;
+                runner.Ask(() => runner.Sim is RealSim real ? (real.Apply(new Hollowtide.Game.DebugKeepHoppers(arrow), out var why) ? "ok" : why) : "no sim", r => keepWhy = r?.ToString());
+                yield return WaitFor(() => keepWhy != null, 5f);
+                Check($"{arrow}: the towers are loaded with it", keepWhy == "ok", keepWhy ?? "no answer");
+                yield return new WaitForSeconds(1.2f);
+                Spawn(monster, at.x + 9f, at.y + 9f, 1, 1f);
+                int slot = -1;
+                yield return WaitFor(() => { slot = FirstOf(monster); return slot >= 0; }, 10f);
+                string dir = ShotDir("arrowflight-" + arrow);
+                drawnAt = null;
+                yield return WaitFor(() => Cur.ProjectileCount > 0 && drawnAt.HasValue, 25f);
+                Check($"{arrow}: an arrow is in the air", Cur.ProjectileCount > 0, $"{Cur.ProjectileCount} shots at tick {Cur.Tick}");
+                if (Cur.ProjectileCount > 0 && drawnAt.HasValue) yield return PhotoAround(dir, "1-in-flight", drawnAt.Value, 4f);
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                slot = FirstOf(monster);
+                yield return WaitFor(() => { slot = FirstOf(monster); return slot >= 0 && Cur.Enemies.Effects[slot] != 0; }, 20f);
+                bool marked = slot >= 0 && Cur.Enemies.Effects[slot] != 0;
+                Check($"{arrow}: the monster shows its effect", marked, marked ? $"effect bits {Cur.Enemies.Effects[slot]}" : "no effect bit in 20 s");
+                if (marked) yield return PhotoAround(dir, "2-hit", WorldKit.ToWorld(Cur.Enemies.X[slot], Cur.Enemies.Y[slot], 1.2f), 5f);
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+            }
+            ProjectileRenderer.Drawn -= seenDrawn;
+            runner.Ask(() => runner.Sim is RealSim real ? (real.Apply(new Hollowtide.Game.DebugKeepHoppers(""), out var why) ? "ok" : why) : "no sim", _ => { });
         }
 
         IEnumerator MeteorScene()

@@ -1,4 +1,4 @@
-# feed-the-towers-core: state, 25 Nov
+# feed-the-towers-core: state, 26 Nov
 
 Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/View is the picture) and sim-tests/. Commit only these, by path.
 
@@ -63,6 +63,12 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 
 - docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
 - A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
+
+## Landed 26 Nov: FTT-092 meteor-nerf (586761d8, d3c96b8c)
+
+- Cause of the one shot in his night 9 (abbey): night 9 is the blood moon there ("moons": blood [9]); limits.json bloodMoon damage 1.5 multiplies every enemy hit (World.EnemyDamage, FormMul), so 300 landed as 450 on a stone tower of 400 (200 x 1.25 plank x 1.6 stone). Not a double hit: the projectile path hurts the struck building once and EnemySplash leaves it out; WideHit is only on the no projectile path.
+- Necromancer damage 150 (content). A stone tower now takes 225 under the blood moon, 150 on a plain night.
+- Guard: NecroMeteorTests.A_full_life_stone_tower_stands_after_one_meteor_under_the_strongest_moon. It reads the row and enemyForms from the content it runs on (G.Content strips enemyForms: put them back from G.RealContent when a test is about moons) and checks one meteor is exactly one hit. Red at 300, green at 150 on live content. The frozen content's arrow tower has no stone step: the test takes the first tower row that has one.
 
 ## Open
 

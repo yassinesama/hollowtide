@@ -51,12 +51,40 @@ namespace Hollowtide.Sim.Tests.Game
                     if (before.World.CheckBuilding(kind, spot, out _) != null) continue;   // refused for another reason already: not the slope's doing
                     checkedSpots++;
                     string? why = w.CheckBuilding(kind, spot, out _);
+                    if (k.Role == BuildingRole.Merge) { Assert.True(why != World.SlopeReason, $"{mapFile}: belt piece {k.Name} refused on a slope (rules {World.RulesRampPieces})"); continue; }
                     Assert.True(why == World.SlopeReason, $"{mapFile}: {k.Name} at ({spot.x}, {spot.y}) over a sloped tile: '{why}', want {World.SlopeReason}");
                     Assert.True(w.SlopeExtra(kind, spot).IsFree, $"{mapFile}: {k.Name} still has a slope price");
                 }
             }
             output.WriteLine($"{mapFile}: {sloped} sloped tiles, {checkedSpots} spots that took a building before rules {World.RulesNoSlope}, all refused now");
             if (sloped > 0) Assert.True(checkedSpots > 0, $"{mapFile}: no spot checked");
+        }
+
+        /// <summary>
+        /// 26 Nov, FTT junction-on-ramp, rules 128 (the lead's call: only buildings refuse a slope; he dropped junctions on his ramp belts
+        /// three times on 25 Nov): a junction dropped on a belt over a sloped tile goes in; under rules 127 the same drop said "slope".
+        /// </summary>
+        [Fact]
+        public void A_junction_on_a_sloped_belt_goes_in()
+        {
+            string file = Path.Combine(Fixtures.ContentDir, "maps", "abbey.json");
+            var now = Make(file, World.RulesNow);
+            var before = Make(file, World.RulesRampPieces - 1);
+            foreach (var s in new[] { now, before }) foreach (var item in s.World.Tables.Items.Names) s.Apply(new DebugGive(item, 5000));
+            var g = now.World.Grid;
+            int tried = 0;
+            for (int c = 0; c < g.CellCount; c++)
+            {
+                if (!g.Sloped(c) || now.World.TileOut(c) < 0) continue;
+                var at = g.CellCentre(c);
+                var old = before.Check(new PlaceBuilding("belt_junction", at, 0) { ByPlayer = true });
+                if (old.Ok || old.Reason != World.SlopeReason) continue;   // only the drops the slope alone refused
+                tried++;
+                var p = now.Check(new PlaceBuilding("belt_junction", at, 0) { ByPlayer = true });
+                Assert.True(p.Ok, $"junction on the sloped belt at ({at.x}, {at.y}): '{p.Reason}'");
+            }
+            output.WriteLine($"abbey: {tried} sloped belt tiles refused a junction under rules {World.RulesRampPieces - 1}, all take one now");
+            Assert.True(tried > 0, "no sloped belt tile on the abbey start");
         }
 
         /// <summary>The player's orders say it too: placing on a slope and moving a finished building onto one are refused with "slope".</summary>

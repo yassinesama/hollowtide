@@ -10369,11 +10369,15 @@ namespace Hollowtide.World
             // two sides read 0.0 here (26 Nov run). Scan the map every half metre for the nearest place to the fire where the ground steps
             // up by more than 1 m across 1 m in x, flat on both sides for 2 m and open ground 12 m out in front, so there is a foot to stand at and a top to look from.
             var map = runner.Map;
+            float ts = Hollowtide.Bridge.RenderSnapshot.TileSize;
             Vector2 face = default; float low = 0f, high = 0f, best = float.MaxValue; int dirX = 0, openReach = 0;
+            // 26 Nov (build 6, cliffpick red): y stepped by half a metre landed the face on y -23.00, the line between two tile rows,
+            // so three rays at that line split across the rows by rounding alone. The scene was wrong, not the pick: y now walks tile row
+            // centres, so every ray aims inside one row and only a real pick fault can split them.
             foreach (int reach in new[] { 12, 8, 5 })   // open ground in front: the widest that exists on this map (a canyon floor may be narrow)
             if (dirX == 0 && map != null && map.GridCell > 0f)
                 for (float x = map.GridOriginX + 3f; x < map.GridOriginX + map.GridWidth * map.GridCell - 3f; x += 0.5f)
-                    for (float y = map.GridOriginY + 3f; y < map.GridOriginY + map.GridHeight * map.GridCell - 3f; y += 0.5f)
+                    for (float y = (Mathf.Floor((map.GridOriginY + 3f) / ts) + 0.5f) * ts; y < map.GridOriginY + map.GridHeight * map.GridCell - 3f; y += ts)
                         foreach (int sgn in new[] { 1, -1 })
                         {
                             float foot = Ground.At(x - sgn * 0.5f, y), top = Ground.At(x + sgn * 0.5f, y);
@@ -10417,7 +10421,6 @@ namespace Hollowtide.World
                 if (!clear) { blocked++; continue; }
                 if (hit.HasValue) picks.Add(hit.Value); else picks.Add(new Vector2(float.NaN, float.NaN));
             }
-            float ts = Hollowtide.Bridge.RenderSnapshot.TileSize;
             Vector2Int Tile(Vector2 v) => new Vector2Int(Mathf.FloorToInt(v.x / ts), Mathf.FloorToInt(v.y / ts));
             bool same = picks.Count >= 2 && picks.TrueForAll(v => Tile(v) == Tile(picks[0]));
             bool atFoot = picks.Count >= 2 && picks.TrueForAll(v => !float.IsNaN(v.x) && Ground.At(v.x, v.y) < low + 0.3f && Mathf.Abs(v.x - border) < 0.05f);

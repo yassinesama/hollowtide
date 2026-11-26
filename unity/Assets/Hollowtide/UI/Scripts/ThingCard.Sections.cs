@@ -108,7 +108,11 @@ namespace Hollowtide.UI
                 var rc = row.recipes[show];
                 string outItem = null; foreach (var kv in rc.output) { outItem = kv.Key; break; }
                 recipeName.text = outItem != null ? c.catalog.ItemName(outItem) : row.label;
-                bool running = show == active && cooking != null;
+                bool cookingNow = show == active && cooking != null;
+                // 26 Nov (sawmill-card-flicker): the rules clear the job for the one tick between a plank done and the next started; the card is read in
+                // that tick now and then. A building that holds what its recipe takes, and says no reason to wait, is working, not idle.
+                bool covers = known && InputsHeld(rc, stats, b);
+                bool running = MakerCardPlan.Working(cookingNow, b.idle, b.endBeside, covers);
                 foreach (var l in lines)
                 {
                     // Running: the rate now. Idle: the full speed rate, greyed, as "up to" (18 Nov: "0/min" read as broken).
@@ -129,15 +133,32 @@ namespace Hollowtide.UI
                     p = stats.progress;
                     foreach (var m in stats.making) if (m.item == outItem) { p = m.progress; break; }
                 }
-                if (!running) p = 0f;
-                else p = forward.Step(b.id + "|" + show, p, MakerCardPlan.TotalSeconds(p, left), Time.unscaledDeltaTime * (c.shownState != null ? c.shownState.clock.speed : 1));
+                // The cycle length is worked out from the numbers as the game gave them, BEFORE the bar is stepped on: stepping p first and then
+                // dividing the stale seconds left by the new p made the end read 2 s, then 2.5 s (26 Nov, his two shots).
+                float total = MakerCardPlan.TotalSeconds(p, left);
+                if (!cookingNow) p = 0f;
+                else p = forward.Step(b.id + "|" + show, p, total, Time.unscaledDeltaTime * (c.shownState != null ? c.shownState.clock.speed : 1));
                 barFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p), 1);
                 barFill.transform.parent.gameObject.SetActive(running);
                 startText.gameObject.SetActive(running);
                 pctText.text = running ? MakerCardPlan.Percent(p) : "";
-                endText.text = running ? MakerCardPlan.Seconds(MakerCardPlan.TotalSeconds(p, left)) : "";
+                endText.text = running ? MakerCardPlan.Seconds(total) : "";
                 // The words already start with "Idle:" (18 Nov, it read twice).
                 idleText.text = running ? "" : b.endBeside ? EndBeside : (LightWords.IdleLine(b.idle, null) ?? "Idle: waiting").TrimEnd('.');
+            }
+
+            // Does the building hold what the recipe takes (the in stock lines, else the hopper)?
+            static bool InputsHeld(UiRecipe rc, UiBuildingStats stats, UiBuilding b)
+            {
+                if (rc.input.Count == 0) return false;
+                foreach (var kv in rc.input)
+                {
+                    int held = -1;
+                    foreach (var st in stats.stocksIn) if (st.item == kv.Key) held = st.count;
+                    if (held < 0 && b.hopper.item == kv.Key) held = b.hopper.count;
+                    if (held < kv.Value) return false;
+                }
+                return true;
             }
 
             void BuildLines(UiRecipe rc)

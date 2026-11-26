@@ -18,6 +18,11 @@ namespace Hollowtide.UI
         public static string Rate(float perMinute) =>
             perMinute < 0f ? "" : (perMinute >= 10f || Math.Abs(perMinute - Math.Round(perMinute)) < 0.05f ? Math.Round(perMinute).ToString(CultureInfo.InvariantCulture) : perMinute.ToString("0.#", CultureInfo.InvariantCulture)) + "/min";
 
+        // Is the maker working? It is while the game says it cooks. In the one tick between two cycles the game says nothing is cooked, but a building that
+        // holds its recipe's inputs, names no reason to wait (idle empty or None) and is not fed by a runs-along belt end is still working, not idle.
+        public static bool Working(bool cooking, string idleReason, bool endBeside, bool inputsHeld) =>
+            cooking || (inputsHeld && !endBeside && (string.IsNullOrEmpty(idleReason) || idleReason == "None"));
+
         // A recipe's full length from how far it is and the seconds left; -1 when the game does not say.
         public static float TotalSeconds(float progress, float secondsLeft) => progress >= 0f && progress < 0.98f && secondsLeft > 0f ? secondsLeft / (1f - progress) : -1f;
 

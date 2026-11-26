@@ -37,5 +37,26 @@ namespace Hollowtide.UI.Check
             Assert.Equal(0.98f, bar.Step("a", 0.5f, 10f, 100f), 3);   // holds just short of full until the figure says the item ended
             Assert.Equal(0.05f, bar.Step("a", 0.05f, 10f, 0.1f), 3);  // new item: the figure fell by more than half
         }
+
+        [Fact]
+        public void A_refiner_holding_its_input_between_two_cycles_shows_working_not_idle()
+        {
+            // 26 Nov (sawmill-card-flicker): the rules clear the job for one tick between a plank done and the next started.
+            Assert.True(MakerCardPlan.Working(false, null, false, true));      // between two cycles, 5 wood in: working
+            Assert.True(MakerCardPlan.Working(false, "None", false, true));
+            Assert.True(MakerCardPlan.Working(true, null, false, false));      // the game says it cooks: working
+            Assert.False(MakerCardPlan.Working(false, null, false, false));    // nothing in: idle
+            Assert.False(MakerCardPlan.Working(false, "Paused", false, true)); // a named reason is a real wait
+            Assert.False(MakerCardPlan.Working(false, "NoWayOut", false, true));
+            Assert.False(MakerCardPlan.Working(false, null, true, true));      // a belt end that runs along it feeds nothing
+        }
+
+        [Fact]
+        public void The_cycle_end_does_not_drift_when_the_bar_is_stepped_on()
+        {
+            // The game says 51 percent with 0.98 s left on a 2 s cycle: 2 s however far the bar has been stepped since.
+            Assert.Equal(2f, MakerCardPlan.TotalSeconds(0.51f, 0.98f), 2);
+            Assert.Equal(2f, MakerCardPlan.TotalSeconds(0.92f, 0.16f), 2);
+        }
     }
 }

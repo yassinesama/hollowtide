@@ -723,7 +723,12 @@ namespace Hollowtide.UI
             if (turnButton.gameObject.activeSelf) row1.Add(turnButton.GetComponent<RectTransform>());   // a refiner's Turn
             float bw = row1.Count > 0 ? (W - 36f - (row1.Count - 1) * 8f) / row1.Count : 0f;
             for (int i = 0; i < row1.Count; i++)
+            {
                 row1[i].Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(18 + i * (bw + 8f), -y), new Vector2(bw, 30));
+                // 26 Nov (his shot): a long word such as "Take down: too far: walk closer" ran out of its button over the next one. It shrinks and wraps inside.
+                var words = row1[i].GetComponentInChildren<Text>();
+                if (words != null) { words.resizeTextForBestFit = true; words.resizeTextMinSize = 8; words.resizeTextMaxSize = 13; words.horizontalOverflow = HorizontalWrapMode.Wrap; words.verticalOverflow = VerticalWrapMode.Truncate; }
+            }
             if (row1.Count > 0) y += 38f;
             root.sizeDelta = new Vector2(W, y + 12f);
         }

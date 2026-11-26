@@ -1,6 +1,6 @@
 """The war drummer (art, 26 Nov, card new-monsters-models; his pick on FTT-158: "skeleton ... the drummer with 2 drums";
 monsters near it go faster and hit harder). An upright bone soldier in a dented iron cap with a red plume, two drums slung
-on straps in front of its belly, a bone drumstick in each fist, and a tall pole on its back with a red war rag, so the player
+on straps in front of its belly, a bone drumstick in each fist, and a tall pole on its back with a red war rag high above the pack, so the player
 can find it in the middle of the pack (the ballista's job). It beats left, right with its steps as it marches.
 
 Parts (game axes: x right, y up, z forward; origin on the ground under the hips), every moving part at its own joint:
@@ -32,6 +32,10 @@ SHOULDER_Y, SHOULDER_X = 0.46, 0.19     # above the torso joint
 UPPER, FORE, STICK = 0.28, 0.25, 0.34
 DRUM_R, DRUM_H, DRUM_TILT = 0.13, 0.17, 28.0    # radius, depth, the skin tipped toward the drummer by so many degrees
 DRUM_C = {"l": (-0.17, 0.12, 0.25), "r": (0.17, 0.12, 0.25)}   # each drum's middle, in the torso's frame from its joint
+BANNER_TOP = 1.65     # the pole's tip above its joint on the back (1.15 until 26 Nov evening; his ask on FTT-212: raised so the
+                      # banner stands clearly above a crowd of runners)
+DRAWN = 1.2           # the scale the game draws it at: half the shield giant's height (his ask on FTT-212; measured 26 Nov: giant 4.0 m
+                      # to the horns, the drummer 1.84 m to the plume at 1.1, 2.0 m at 1.2; a runner is 1.08 m)
 
 
 def drum_axis():
@@ -87,11 +91,13 @@ def build():
         drums.beam((sx * 0.12, SHOULDER_Y + 0.06, 0.03), (sx * 0.1, 0.12, -0.13), 0.016, "rag")
     drums.beam((-0.06, 0.1, 0.2), (0.06, 0.1, 0.2), 0.03, "frame")    # the bar joining the two drums
     skull(drums, (0.0, 0.1, 0.26), 0.05, eyes=False, jaw=True)          # a small skull on the bar
-    banner = Shape(p + "_banner")                            # a pole on the back with a red war rag
-    banner.cyl((0.0, -0.25, 0.0), (0.0, 1.05, 0.0), 0.02, "frame", sides=6, chamfer=0.0)
-    banner.lathe((0.0, 1.05, 0.0), (0.0, 1.15, 0.0), [(0, 0.03), (1, 0.0)], "iron", sides=4, smooth=False)
-    banner.prism([(0.0, 1.02), (0.0, 0.62), (0.3, 0.6), (0.24, 0.72), (0.34, 0.82), (0.26, 0.9), (0.36, 1.02)], -0.008, 0.008, "pot_red")
-    skull(banner, (0.03, 1.12, 0.0), 0.045, eyes=False, jaw=False)
+    banner = Shape(p + "_banner")                            # a pole on the back with a red war rag, high above the pack
+    top = BANNER_TOP
+    banner.cyl((0.0, -0.25, 0.0), (0.0, top - 0.1, 0.0), 0.022, "frame", sides=6, chamfer=0.0)
+    banner.lathe((0.0, top - 0.1, 0.0), (0.0, top, 0.0), [(0, 0.03), (1, 0.0)], "iron", sides=4, smooth=False)
+    banner.prism([(0.0, top - 0.13), (0.0, top - 0.53), (0.3, top - 0.55), (0.24, top - 0.43), (0.34, top - 0.33), (0.26, top - 0.25),
+                  (0.36, top - 0.13)], -0.008, 0.008, "pot_red")
+    skull(banner, (0.03, top - 0.03, 0.0), 0.045, eyes=False, jaw=False)
     head = Shape(p + "_head")
     skull(head, (0.0, 0.05, 0.05), 0.11, jaw=False)
     head.lathe((0.0, 0.08, 0.04), (0.0, 0.2, 0.03), [(0, 0.125), (0.6, 0.11), (1, 0.03)], "iron_dark", sides=8, smooth=False)  # dented cap
@@ -258,15 +264,17 @@ notes = {"walk": "walk_0..7 over one stride of %.2f s at %.1f m a second; the le
          "walk_period_s": WALK_T, "speed_m_s": SPEED, "beats": {"l": "walk_0", "r": "walk_4"},
          "war_order": ["raises", "beats", "roars"], "war_timing_s": {"raises": 0.35, "beats": 0.12, "roars": 0.5, "back_to_walk": 0.35},
          "war": "the attack or the rally: both sticks up, both down on the drums (the moment of the sound and of the rally's ring), the head back",
-         "knob_miss_m": MISS, "size": "about 1.75 m to the plume, 2.05 m to the banner's top; built at that size"}
+         "knob_miss_m": MISS,
+         "size": "built about 1.75 m to the plume, 2.55 m to the banner's top; drawn at scale %.1f it is half the shield giant's height "
+                 "(about 2.0 m to the plume, the giant 4.0 m to the horns) and its banner tops the runners (1.1 m) by about 2 m" % DRAWN}
 points = {"knob_l": (P + "_stick_l", (0.0, 0.0, STICK - 0.02)), "knob_r": (P + "_stick_r", (0.0, 0.0, STICK - 0.02)),
-          "skin_l": (P + "_drums", skin("l")), "skin_r": (P + "_drums", skin("r")), "banner_top": (P + "_banner", (0.03, 1.12, 0.0)),
+          "skin_l": (P + "_drums", skin("l")), "skin_r": (P + "_drums", skin("r")), "banner_top": (P + "_banner", (0.03, BANNER_TOP - 0.03, 0.0)),
           "head": (P + "_head", (0.0, 0.05, 0.05))}
 table(P, piv, kids, poses, notes, points)
 export_if_asked(obs, P)
 
 # ---------------------------------------------------------------- pictures
-shots = [beside_runner(sc, cam, obs, poses["walk_2"], P, PICS, "war drummer", high=0.9, far=5.2),
+shots = [beside_pack(sc, cam, obs, poses["walk_2"], P, PICS, "war drummer", DRAWN),
          four_sides(sc, cam, obs, poses["walk_2"], P, PICS, high=1.0, far=4.6)]
 shots.append(frames(sc, cam, obs, MAT, [("walk %d%s" % (i, {0: ", left beat", 4: ", right beat"}.get(i, "")), poses["walk_%d" % i]) for i in range(0, 8, 2)],
                     P, PICS, "walk", high=1.0, far=8.0, step=1.4, yaw=90.0, pitch=8.0, width=1600, tall=560))

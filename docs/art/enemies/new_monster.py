@@ -13,6 +13,10 @@ It loads the enemy kit (build_enemies.py without its run) into ns, and gives:
                                              the model from front, right, back and left at the game camera, one strip
     frames(sc, cam, obs, cycle, P, pics, name, high, far, yaw=90.0, pitch=10.0, step=1.2, lift=0.0, plant=True, lifts=None)
                                              poses side by side, a start line under each, one strip
+    beside_runner(...)                       the new monster beside one pack runner: the size check
+    beside_pack(sc, cam, obs, pose, P, pics, label_new, size)
+                                             the new monster at its drawn size in a knot of runners beside the shield giant,
+                                             from the four sides: does it read in a crowd
 Axes as the kit: x right, y up, z forward (the way it walks), origin on the ground under the middle.
 """
 import json
@@ -152,3 +156,57 @@ def beside_runner(sc, cam, obs, pose, P, pics, label_new, high, far, gap=1.0, li
                    (label_new, ns["pixel_x"](sc, cam, Vector(game_to_blender((0.9 * gap, 0, 0)))))])
     ns["hide"](made)
     return p
+
+
+GIANT_GLB = REPO + "/unity/Assets/Hollowtide/Art/Feel/enemies/shield_husk.glb"
+GIANT_POSES = REPO + "/unity/Assets/Hollowtide/World/Resources/World/Poses/shield_husk.json"
+PACK = [(-1.1, 0.2), (-0.5, 1.0), (0.6, 0.9), (0.1, -1.0), (-1.3, -0.9)]   # where the runners stand round the new monster (x, z)
+
+
+def beside_pack(sc, cam, obs, pose, P, pics, label_new, size, giant_at=(3.0, -2.0), high=1.4, far=10.0, pitch=47.0):
+    """The new monster at the scale the game draws it, in a knot of pack runners, the shield giant (its game model, mid stride)
+    beside them a little behind (north east), all facing south. The camera walks round: from the south (the game's side), east, north and west. One strip."""
+    made = []
+    frame = None
+    for i, (x, z) in enumerate(PACK):
+        frame, m = ns["stand_in"]("Skeleton_Minion", "Running_C", ns["CROWD"], (1.0, 1.0, 1.0), x=x, lift=0.0, yaw=180.0, share=0.15 + 0.17 * i)
+        m[-1].location = game_to_blender((x, 0.0, z))
+        made += m
+    sc.frame_set(frame)
+    runners = [o for o in made if o.type == "MESH"]
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=GIANT_GLB)
+    giant = [o for o in bpy.data.objects if o not in before]
+    for o in giant:
+        o.hide_render = True
+    gpose = json.load(open(GIANT_POSES))["poses"]["walk_0.550"]
+    h, copies = ns["place"](giant, gpose, giant_at[0], 0.0, 180.0, 1.0, True, "shield_husk")
+    h.location = Vector(game_to_blender((giant_at[0], 0.0, giant_at[1]))) + Vector((0.0, 0.0, h.location.z))
+    made += giant + [h] + list(copies.values())
+    h, copies = ns["place"](obs, pose, 0.0, 0.0, 180.0, size, True, P)
+    made += [h] + list(copies.values())
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    def top(objs, skip=()):
+        zs = [(o.matrix_world @ v.co).z for o in objs if o.type == "MESH" and not o.hide_render and not any(k in o.name for k in skip)
+              for v in o.evaluated_get(dg).data.vertices]
+        return round(max(zs), 2)
+    tops = {"new (no banner)": top(copies.values(), ("_banner",)), "new": top(copies.values()),
+            "giant head": top([o for o in bpy.data.objects if o.name.startswith("shield_husk_head") and not o.hide_render]),
+            "giant": top([o for o in bpy.data.objects if o.name.startswith("shield_husk") and not o.hide_render]),
+            "runner": top(runners)}
+    print("PACK tops m (drawn):", tops)
+    shots = []
+    for side, yaw in (("from the south", 0.0), ("from the east", 90.0), ("from the north", 180.0), ("from the west", 270.0)):
+        sc.render.resolution_x, sc.render.resolution_y = 1000, 760
+        ns["aim"](cam, game_to_blender((0.6, high, -0.4)), far, pitch, yaw, game=True)
+        bpy.context.view_layer.update()
+        p = pics + "%s_pack_%s.png" % (P, side.split()[-1])
+        ns["shoot"](sc, p)
+        _label(p, 16, [("%s: %s among runners, shield giant beside" % (side, label_new), 500)])
+        shots.append(p)
+    ns["hide"](made)
+    out = pics + P + "_pack.png"
+    subprocess.run(["python3", ns["TOOLS"] + "ballista/strip.py", out] + shots, check=True)
+    return out

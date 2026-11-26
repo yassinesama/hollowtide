@@ -1503,6 +1503,7 @@ def write(stem, m, say):
     path = os.path.join(os.environ.get("HAND_MAPS_OUT") or os.path.join(HERE, "maps"), f"{stem}.json")
     # Written beside it, then swapped in (16 Nov: the wave page reruns this after each Save while the game may read the map),
     # so a reader sees the old file or the new one, never half of one.
+    load_module("menu_words").apply(stem, m)   # the menu words (FTT-267): every maker writes them, so a rebuild keeps them
     with open(path + ".tmp", "w") as f:
         f.write(mapgen.dump(m) if "prebuilt" not in m else dump_prebuilt(m))
     os.replace(path + ".tmp", path)

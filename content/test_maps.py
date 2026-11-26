@@ -19,6 +19,14 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def menu_words():   # -I leaves this folder off sys.path, so the table is loaded by path
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("menu_words", os.path.join(HERE, "menu_words.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 SIZE = 60
 HALF = SIZE // 2
 
@@ -104,6 +112,6 @@ if __name__ == "__main__":
     for name, make in MAPS.items():
         path = os.path.join(HERE, "maps", name + ".json")
         with open(path, "w") as f:
-            json.dump(make(), f, indent=2)
+            json.dump(menu_words().apply(name, make()), f, indent=2)
             f.write("\n")
         print("wrote", path)

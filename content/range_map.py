@@ -133,6 +133,7 @@ def main():
     say = f"{len(lanes)} lanes ({len(pairs) // 3} rows x 3), pairs {gap} m apart (longest reach {reach():g} m + {MARGIN})"
     # its own writer: the map is already in one metre tiles (no grow) and carries no decoration (no detail pass)
     path = os.path.join(os.environ.get("HAND_MAPS_OUT") or os.path.join(HERE, "maps"), "range.json")
+    load_module("menu_words").apply("range", m)   # the menu words (FTT-267)
     with open(path + ".tmp", "w") as f:
         f.write(hand_maps.mapgen.dump(m))
     os.replace(path + ".tmp", path)

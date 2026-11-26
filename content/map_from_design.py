@@ -295,6 +295,11 @@ def _merge(sides):
 def main():
     design = json.load(open(sys.argv[1]))
     name, m, lengths = build(design)
+    import importlib.util   # -I leaves this folder off sys.path, so the menu words (FTT-267) are loaded by path
+    spec = importlib.util.spec_from_file_location("menu_words", os.path.join(HERE, "menu_words.py"))
+    words = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(words)
+    words.apply(name, m)
     path = os.path.join(HERE, "maps", name + ".json")
     old = open(path).read() if os.path.exists(path) else None
     tmp = path + ".new"

@@ -238,13 +238,25 @@
   },
   {
    "inputsStartingWith": "rebuild:",
-   "onlyForChoicesStartingWith": [],
-   "why": "the fight session's new facts (rebuild:ready, rebuild:far, rebuild:lacks:<item>; design's order of 24 Nov): CLOSED to every choice and to the hidden units until their widening, so a brain trained before them reads nothing new. At the widening they open to need:rebuild, need:repair, need:income, need:planks and the hero's choices (put those names in this list then, with design's yes)."
+   "onlyForChoicesStartingWith": [
+    "need:rebuild",
+    "need:repair",
+    "need:income",
+    "need:planks",
+    "hero:"
+   ],
+   "why": "the fight session's new facts (rebuild:ready, rebuild:far, rebuild:lacks:<item>; design's order of 24 Nov): open since 26 Nov (card bot-reward, the freeze for a blank start, HANDOFF-CODEX section 5 step 3) to need:rebuild, need:repair, need:income, need:planks and the hero's choices, the list written here on 24 Nov; the other choices and the hidden units do not read them."
   },
   {
    "inputsStartingWith": "repair:",
-   "onlyForChoicesStartingWith": [],
-   "why": "the fight session's new facts (repair:ready, repair:far, repair:lacks:<item>; design's order of 24 Nov): CLOSED to every choice and to the hidden units until their widening, so a brain trained before them reads nothing new. At the widening they open to need:rebuild, need:repair, need:income, need:planks and the hero's choices (put those names in this list then, with design's yes)."
+   "onlyForChoicesStartingWith": [
+    "need:rebuild",
+    "need:repair",
+    "need:income",
+    "need:planks",
+    "hero:"
+   ],
+   "why": "the fight session's new facts (repair:ready, repair:far, repair:lacks:<item>; design's order of 24 Nov): open since 26 Nov (card bot-reward, the freeze for a blank start, HANDOFF-CODEX section 5 step 3) to need:rebuild, need:repair, need:income, need:planks and the hero's choices, the list written here on 24 Nov; the other choices and the hidden units do not read them."
   }
  ]
 }

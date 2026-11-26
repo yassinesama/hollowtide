@@ -336,8 +336,7 @@ namespace Hollowtide.UI
             var c = new UiCatalog();
             // Items, monsters, their counter lines and ammo come from content's files (19 Nov, one source rule): nothing typed here.
             // 21 Nov (check B5c): the bridge hands them all in from the rules' one reading of content (AddItem, AddEnemy, ammoPer).
-            c.maps.Add(("first", "First light (the game)"));   // the bridge names every map from its "name" in content
-            c.maps.Add(("abbey", "The abbey"));
+            // 26 Nov (FTT-266): no map is typed here; the bridge lists every map in content/maps (UiGameBridge.Catalog, TestMaps).
 
             c.groups.Add("Tools");   // the rest from content/bar.json (LoadBar)
 

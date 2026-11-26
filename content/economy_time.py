@@ -32,7 +32,6 @@ sys.path.insert(0, HERE)
 import economy as E  # noqa: E402
 
 BREAK_OFF_TILES = 10   # a "with" row that writes no breakOffTiles: the rules' own constant, sim/Game/GameSettings.cs line 64 (WaveEntry.DefaultBreakOffTiles)
-ROAD_ENDS_METRES = 19  # the road ends this far from the fire: the map check's line, content/check.py check_breach (line 1346), copied in roads() below
 BUILDING_ID_BASE = (1 << 20) | (4 << 16)   # the first building's id, generation 1, kind building (4): sim/Core/Basics.cs line 103 and 112
 TICKS_PER_SECOND = 20  # sim/Core/Basics.cs line 50 (SimTime.TicksPerSecond)
 UNLOADS = "unloaders:"  # a base key unloaders:<item> is that many unloaders giving out that item (a bare "unloaders" gives out wood)
@@ -44,7 +43,7 @@ RULES = [
     "0, the whole road), or waits for one to attack and only then sets off (\"after\"): sim/Core/World.Pace.cs line 23 to 25, "
     "sim/Game/GameSettings.cs line 64, sim/Game/Sim.cs line 1181.",
     "Bosses (the night's \"bosses\") leave at nightfall: sim/Game/Sim.cs line 1192 to 1198.",
-    f"The road is the cells from the rift to {ROAD_ENDS_METRES} m from the fire, as the map check counts it (content/road_time.py, check.check_breach); a "
+    "The road is the cells from the rift to limits.json wallLine nearFrom metres from the fire, as the map check counts it (content/road_time.py, check.check_breach); a "
     "monster walks it at its row's speed. Towers standing ahead of that line meet it earlier.",
     "A tier changes damage, rate, range and life (tiers[].damageScale, rateScale, rangeScale, hp), and the store of a store feed only when "
     "the step writes stockScale (storeMax x stockScale, rounded down): sim/Game/Content.cs line 686 to 691, sim/Core/World.TierStock.cs line 14 to 22.",
@@ -152,6 +151,7 @@ def roads(rows, folder, overrides):
     except ImportError:
         raise SystemExit("no check.py in the content folder to read the road: give --road rift=cells")
     m = rows["map"]
+    ends = rows["limits"]["wallLine"]["nearFrom"]   # the road ends this far from the fire: the map check's line, one number in limits.json
     T = check.TERRAIN.Terrain(m)
     fire = m["hearthfire"]["pos"]
     seen = T.flood(fire, "summer")
@@ -161,7 +161,7 @@ def roads(rows, folder, overrides):
         cells = T.path(seen, r["pos"]) or []
         if cells and math.dist(cells[0], fire) < math.dist(cells[-1], fire):
             cells = cells[::-1]
-        out[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= ROAD_ENDS_METRES), len(cells))
+        out[r["id"]] = next((i for i, c in enumerate(cells) if math.dist(c, fire) <= ends), len(cells))
     return out
 
 
@@ -635,7 +635,7 @@ def base_from_run(path, rows, perf=None, states=None):
     return out, nightfall, rebuilt, fire, head, lasted
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--content", default=os.path.join(E.ROOT, "content"))
     ap.add_argument("--map", default="abbey")
@@ -657,9 +657,15 @@ def main():
     ap.add_argument("--cut-for", type=float, default=0, help="seconds the feed stays cut")
     ap.add_argument("--run", default=None, help="his run's orders (.jsonl): the base at each nightfall comes from it")
     ap.add_argument("--night", type=int, default=None, help="the night for the clock and the choices (default: the first that runs dry)")
-    a = ap.parse_args()
+    return ap
+
+
+def prepare(a, rows=None):
+    """The folder, the rows and the context every table reads. rows: given by a caller that has its own map (the map sheet tool), else
+    read from the content folder's map a.map."""
     folder = a.content if os.path.isabs(a.content) else os.path.join(E.ROOT, a.content)
-    rows = E.load_rows(folder, a.map)
+    if rows is None:
+        rows = E.load_rows(folder, a.map)
     for s in a.set:
         E.set_path(rows, s)
     E.ready(rows)
@@ -676,6 +682,13 @@ def main():
         fire = [run[3].get(n, fire[-1]) for n in range(1, max(nights) + 1)]
     ctx = {"rows": rows, "a": a, "tech": tech, "wood": wood, "cal": cal, "road": road, "fire": fire,
            "made": E.make_wood(rows, cal, tech, fire, a.trees, nights), "his_night": run[5] if run else {}}
+    return folder, rows, ctx, nights, items, run
+
+
+def main():
+    a = parser().parse_args()
+    folder, rows, ctx, nights, items, run = prepare(a)
+    road, fire = ctx["road"], ctx["fire"]
     tiers = {k: v for k, v in (p.split("=") for p in a.tier.split(",") if p)}
 
     def with_tiers(base):

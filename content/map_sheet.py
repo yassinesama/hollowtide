@@ -367,6 +367,79 @@ def measure(design):
     return out
 
 
+# ----- calc: the calculator, per night and per side -----
+
+def side_nights(wave_nights, schedule, side, boss_side):
+    """The night rows one side of the map gets: every row of the night, its count times the side's share (rounded, a row that rounds to
+    nothing is dropped), the boss rows to the side that carries the boss. Sides not in the schedule for a night get no row."""
+    out = []
+    for n in sorted(schedule):
+        share = schedule[n].get(side, 0)
+        if not share:
+            continue
+        src = wave_nights[n]
+        rows = []
+        for rs in src.get("byRift", {}).values():
+            for r in rs:
+                count = round(r.get("count", 0) * share)
+                if count > 0:
+                    rows.append(dict(r, count=count))
+        bosses = [dict(b, rift="rift_" + side) for b in src.get("bosses", [])] if boss_side[n] == side else []
+        out.append({"night": n, "byRift": {"rift_" + side: rows}, "bosses": bosses})
+    return out
+
+
+def calc(sheet):
+    """Per night and per side the calculator's three answers (content/economy_time.py: pay, kill, deliver; 1.0 is the limit), counting
+    only that side's towers, on the drawing the sheet makes, with the waves of the wave file the sheet names. Returns
+    ({(night, side): {"pay", "kill", "deliver"}}, boss lines). The road each side's monsters walk is read from the built map by the
+    game's own walk (economy_time.roads), not by the walk in measure."""
+    import boss_life
+    import economy as E
+    import economy_time as ET
+    import map_from_design as MFD
+    spec = sheet["calc"]
+    schedule = {int(n): sides for n, sides in spec["schedule"].items()}
+    wave_file = os.path.join("maps", spec["waves"] + ".json")
+    with open(os.path.join(CONTENT, wave_file)) as f:
+        wave_map = json.load(f)
+    wv = wave_map["waves"]
+    wave_nights = {n["night"]: n for n in wv["nights"]}
+    boss_side = {n: sides.get("bossSide") or max((k for k in sides if k != "bossSide"), key=lambda k: (sides[k], k == "east")) for n, sides in schedule.items()}
+    schedule = {n: {k: v for k, v in sides.items() if k != "bossSide"} for n, sides in schedule.items()}
+    _name, built, _len = MFD.build(draw(sheet))
+    rows = E.load_rows(CONTENT, spec["waves"])
+    last = max(schedule)
+    a = ET.parser().parse_args(["--nights", f"1-{last}", "--fire", spec.get("fire", ET.parser().get_default("fire"))])
+    rows["map"] = dict(built, waves=dict(wv, nights=[wave_nights[n] for n in sorted(wave_nights)]), moons=wave_map.get("moons", {}))
+    _folder, rows, ctx, _nights, items, _run = ET.prepare(a, rows)
+    results = {}
+    for side, base_text in spec["base"].items():
+        side_rows = dict(rows, map=dict(rows["map"], waves=dict(wv, nights=side_nights(wave_nights, schedule, side, boss_side))))
+        side_ctx = dict(ctx, rows=side_rows)
+        base = ET.parse_base(base_text)
+        for n in sorted(schedule):
+            if not schedule[n].get(side):
+                continue
+            nt = ET.Night(side_ctx, n, base, items)
+            results[(n, side)] = {"pay": nt.pay, "kill": nt.kill[0], "deliver": nt.deliver_share()}
+    seen = set(schedule)
+    bosses = [line for line, (n, *_rest) in zip(boss_life.report(CONTENT, wave_file), boss_life.nights(CONTENT, wave_file)) if n in seen]
+    return results, bosses
+
+
+def print_calc(results, bosses):
+    print("| night | side | pay | kill | deliver |")
+    print("|---|---|---|---|---|")
+    for (n, side), r in sorted(results.items()):
+        cells = " | ".join(f"{r[k]:.2f}" + (" OVER" if r[k] >= 1 else "") for k in ("pay", "kill", "deliver"))
+        print(f"| {n} | {side} | {cells} |")
+    over = [(n, side) for (n, side), r in sorted(results.items()) if max(r.values()) >= 1]
+    print("nights over 1.0: " + (", ".join(f"night {n} {side}" for n, side in over) if over else "none"))
+    for line in bosses:
+        print(line)
+
+
 def picture(design, paths, walls, path):
     from PIL import Image, ImageDraw
     S = 6
@@ -414,6 +487,10 @@ def main():
         print(f"wrote {out}")
         print(f"picture {shot}")
         args = [out] + args[1:]
+    if cmd == "calc":
+        results, bosses = calc(json.load(open(args[0])))
+        print_calc(results, bosses)
+        return
     designs = [json.load(open(a)) for a in args]
     got = [measure(dz) for dz in designs]
     for g in got:

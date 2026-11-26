@@ -71,10 +71,11 @@ def roles(folder):
     return out
 
 
-def nights(folder):
-    """[(night, monster, hpScale, strength, seconds)] for every boss row of the abbey's nights: the real seconds it lives under the
-    reference stone base with the row's hpScale and the night's strength (nightlyStrength to the night minus 1) on top."""
-    waves = _load(folder, MAP)["waves"]
+def nights(folder, map_file=MAP):
+    """[(night, monster, hpScale, strength, seconds)] for every boss row of the nights of map_file (the abbey's by default): the real
+    seconds it lives under the reference stone base with the row's hpScale and the night's strength (nightlyStrength to the night
+    minus 1) on top. The map sheet tool passes the wave file its sheet names."""
+    waves = _load(folder, map_file)["waves"]
     enemies = _load(folder, "enemies.json")
     s = float(waves.get("nightlyStrength", 1.0))
     out = []
@@ -90,10 +91,10 @@ def nights(folder):
     return out
 
 
-def report(folder):
+def report(folder, map_file=MAP):
     """One plain line per boss row of each night, with its multipliers."""
     return [f"boss life: night {n} {name} x{scale:g} (night strength x{strength:.2f}) lives {sec:.1f} s under the reference stone base"
-            for n, name, scale, strength, sec in nights(folder)]
+            for n, name, scale, strength, sec in nights(folder, map_file)]
 
 
 def _load(folder, name):

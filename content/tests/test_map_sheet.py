@@ -117,5 +117,47 @@ class TwoGates(unittest.TestCase):
         MFD.build(self.design)
 
 
+class Calc(unittest.TestCase):
+    """The calculator per night and per side (card map-sheet-calc): only the side's own towers are counted, a night over 1.0 is flagged."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(CONTENT, "maps", "designs", "two-gates.sheet.json")) as f:
+            cls.sheet = json.load(f)
+
+    def run_calc(self, schedule, east, west):
+        sheet = json.loads(json.dumps(self.sheet))
+        sheet["calc"]["schedule"] = schedule
+        sheet["calc"]["base"] = {"east": east, "west": west}
+        return map_sheet.calc(sheet)[0]
+
+    def test_a_one_side_night_counts_only_that_sides_towers(self):
+        few, many = "arrow_tower=4,camps=3,belt_camps=2", "arrow_tower=30,volley_tower=12,ballista_mast=8,camps=3,belt_camps=2"
+        one = self.run_calc({"4": {"east": 1.0}}, few, many)
+        self.assertEqual(sorted(one), [(4, "east")])                       # the west side has no row that night
+        again = self.run_calc({"4": {"east": 1.0}}, few, "arrow_tower=1,camps=1")
+        self.assertEqual(one[(4, "east")], again[(4, "east")])             # the west towers changed, the east answer did not
+        stronger = self.run_calc({"4": {"east": 1.0}}, many, few)
+        self.assertLess(stronger[(4, "east")]["kill"], one[(4, "east")]["kill"])   # the east towers did change it
+
+    def test_both_sides_share_the_wave(self):
+        base = "arrow_tower=10,volley_tower=6,ballista_mast=4,camps=3,belt_camps=2"
+        whole = self.run_calc({"6": {"east": 1.0}}, base, base)[(6, "east")]
+        half = self.run_calc({"6": {"east": 0.5, "west": 0.5}}, base, base)
+        self.assertEqual(sorted(half), [(6, "east"), (6, "west")])
+        self.assertLess(half[(6, "east")]["kill"], whole["kill"])
+
+    def test_a_night_over_one_is_flagged(self):
+        import io
+        from contextlib import redirect_stdout
+        results = self.run_calc({"5": {"east": 1.0}}, "arrow_tower=1,camps=1", "arrow_tower=1,camps=1")
+        self.assertGreaterEqual(results[(5, "east")]["kill"], 1.0)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            map_sheet.print_calc(results, [])
+        self.assertIn("OVER", out.getvalue())
+        self.assertIn("night 5 east", out.getvalue().splitlines()[-1])
+
+
 if __name__ == "__main__":
     unittest.main()

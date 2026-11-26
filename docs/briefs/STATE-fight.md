@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 26 Nov, tower spots off the slopes (FTT-181, card bot-slope-spots)
+
+- Cause: rules 127 refuse a junction on a sloped belt tile too (CheckMergeOnBelt ends in CheckBuilding, FootprintGroundWhy says "slope"). STATE-core said the opposite; core told. The abbey start belt runs down the west slope at x -4.5 from y -3.5 to -13.5, so Lengthen and GrowTo only tried sloped tiles (the 12 nearest the road) and the bot built 1 tower by dusk.
+- Fix 4ecc4720: PlanBot.JunctionGoes(cell) (Lines.cs) asks the rules whether a junction goes there (paying aside); Lengthen's branch tiles, GrowTo's start tiles and BuildOnLine's spots use it. The abbey opening now routes a 34 m belt from (-6.5,-0.5) east of the road and stands towers at (6,-13), (6,-11), (8,-6) plus the volley at (-6,-16).
+- Test need:damage abbey-towers-on-the-flat: 1 tower before, 4 by dusk (180 s) after. Guard on 33c654df, 48 seeds to night 12: 166 and 214 of 576 both sides, every game hash the same (the reference brain never hit this case).
+- Not changed: other scripts that pick a junction tile with only !TouchesJunction (Chain.cs, Unloader.cs, Arrows.cs, Needs.Economy.cs, Lines.cs LineMaker) would also try a sloped tile and fail; they can use JunctionGoes (bots' files).
+- Guard scripts: session scratchpad guard.sh (pins before on a commit, after with the side copy's files) and held.py (nights held per setting from a seed-classes log).
+
 # feed-the-towers-fight: state, 26 Nov, wall facts for the reward (FTT-120, card wall-facts)
 
 - None of the six existed; relatives did (night line LetIn count, RoadOpen, LostPrice). All six now in tools/headless/PlanBot.Facts.Walls.cs, the night parts in PlanBot.Nights.cs and PlanBot.Nights.Walls.cs, names at the end of the fight list (WallFactNames after AimNames).

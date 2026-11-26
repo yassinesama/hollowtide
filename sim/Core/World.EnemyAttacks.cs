@@ -113,7 +113,10 @@ namespace Hollowtide.Core
         /// <summary>18 Nov: content's tuning knobs (limits.json enemyHpScale, enemyDamageScale), set by the game at start and resume, never saved; 0 means 1.</summary>
         [NotSaved] public float EnemyHpScale, EnemyDamageScale;
 
-        internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical) => EnemyDamageAt(amount, Enemies.strength[s], FormMul(s, 1), unitSlot, kind) * (Rules >= RulesNewMonsters ? DrumHit(s) : 1f);   // rules 133: near a war drum it hits harder
+        internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical) => EnemyDamageAt(amount, Enemies.strength[s], FormMul(s, 1), unitSlot, kind) * DrumScale(s);
+
+        /// <summary>Rules 133: near a war drum every blow of its pack is harder, on a unit, a building or a wall (EnemyDamage, WallHit); 1 before.</summary>
+        float DrumScale(int s) => Rules >= RulesNewMonsters ? DrumHit(s) : 1f;
 
         /// <summary>26 Nov (FTT-177): EnemyDamage for an enemy of this strength and form, no enemy needed (WallBlow reads it for one not spawned yet).</summary>
         float EnemyDamageAt(float amount, float strength, float form, int unitSlot = -1, DamageKind kind = DamageKind.Physical)
@@ -184,7 +187,7 @@ namespace Hollowtide.Core
         const float SidestepReach = 8f, WallQueueSeconds = 1.5f;
 
         /// <summary>One blow or arrow of this enemy on a wall of this kind; from rules 30 a shooter's arrow is scaled by the kind's ArrowTakes.</summary>
-        float WallHit(int s, EnemyKind k, int wallKind) => WallBlowAt(k, wallKind, Enemies.strength[s], FormMul(s, 1));
+        internal float WallHit(int s, EnemyKind k, int wallKind) => WallBlowAt(k, wallKind, Enemies.strength[s], FormMul(s, 1)) * DrumScale(s);   // FTT-237: the drum's pack hits walls harder too
 
         /// <summary>
         /// 26 Nov (FTT-177, fight's wall facts): one blow or arrow of an enemy of this kind on a wall of this kind tonight, with no enemy needed:

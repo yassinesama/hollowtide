@@ -110,6 +110,19 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(0, s.BeltTier[At(ids[3])]);
         }
 
+        /// <summary>FTT-237 (Codex on build 10): a run upgraded from its bridge tile (step 0, its own price) steps its planks to stone; the bridge is not the run's lowest.</summary>
+        [Fact]
+        public void A_run_upgraded_from_its_bridge_tile_steps_its_planks_to_stone()
+        {
+            var sim = WithBelt(out var ids);
+            Assert.True(sim.Apply(new UpgradeBeltRun(ids[1])).Ok);   // all four to plank
+            Piece(sim, ids[0]).Bridge = true; Piece(sim, ids[0]).Tier = 0;   // the run starts on a bridge
+            var r = sim.Apply(new UpgradeBeltRun(ids[0]));
+            Assert.True(r.Ok, r.ToString());
+            Assert.Equal(0, Piece(sim, ids[0]).Tier);
+            for (int i = 1; i < 4; i++) Assert.Equal(2, Piece(sim, ids[i]).Tier);
+        }
+
         [Fact]
         public void One_step_at_a_time_and_none_before_rules_131()
         {

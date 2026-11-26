@@ -143,6 +143,7 @@ namespace Hollowtide.Core
         /// </summary>
         Vec2 Formation(int s, EnemyKind k, Vec2 pos, Vec2 dir)
         {
+            if (Enemies.chargeLeft[s] > 0f || Enemies.backLeft[s] > 0f) return dir;   // FTT-237: a charge and its back off keep their own line
             DrumsNow();
             if (drumCount == 0 || s >= drumOf.Length || drumOf[s] < 0) return dir;
             var d = drums[drumOf[s]];

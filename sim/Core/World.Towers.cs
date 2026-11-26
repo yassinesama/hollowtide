@@ -430,11 +430,15 @@ namespace Hollowtide.Core
                 float d = (float)Math.Sqrt(d2);
                 if (d > 0.01f && (dx * aim.x + dy * aim.y) / d < cosHalf) continue;
                 if ((shot.Swing || HeightAround) && !Reaches(from, s, ReachWay.Floor)) continue; // 11 Nov night: a blade stays on its floor; rules 124: a flame cone too
-                bool shielded = shot.Swing && Shielded(s, Tables.Enemies[Enemies.kind[s]], shot.DamageKind);
+                var k = Tables.Enemies[Enemies.kind[s]];
+                bool shielded = shot.Swing && Shielded(s, k, shot.DamageKind);
                 DamageEnemy(s, damage, shot, events);
-                if (shot.Swing && !shielded) Stagger(s, events);
+                if (shot.Swing && !shielded && !GoesThrough(k, shot.DamageKind)) Stagger(s, events);   // FTT-237: a blade through a wraith does nothing to it
             }
         }
+
+        /// <summary>Rules 133 (the wraith's hurtOnlyBy): a hit of this kind passes through this enemy, no hurt and no effect.</summary>
+        bool GoesThrough(EnemyKind k, DamageKind kind) => Rules >= RulesNewMonsters && k.PassesThrough(kind);
 
         /// <summary>13 Nov: seconds an enemy hit by the player's own sword cannot strike (Sim sets it from content); 0 none.</summary>
         public float SwordStaggerSeconds;
@@ -591,7 +595,7 @@ namespace Hollowtide.Core
         {
             var k = Tables.Enemies[Enemies.kind[s]];
             // 19 Nov, rules 58 (his counter matrix): the shot's own multiplier for the target's class replaces resist and weakTo.
-            float mult = Rules >= RulesVs ? (shot.Vs != null && k.Class >= 0 && k.Class < shot.Vs.Length ? shot.Vs[k.Class] : 1f) : k.DamageMultiplier[(int)shot.DamageKind]; bool passes = Rules >= RulesNewMonsters && k.PassesThrough(shot.DamageKind); if (passes) mult = 0f;   // rules 133: it goes through
+            float mult = Rules >= RulesVs ? (shot.Vs != null && k.Class >= 0 && k.Class < shot.Vs.Length ? shot.Vs[k.Class] : 1f) : k.DamageMultiplier[(int)shot.DamageKind]; bool passes = GoesThrough(k, shot.DamageKind); if (passes) mult = 0f;   // rules 133: it goes through
             // A rock (Yassine, 8 Nov evening): full damage up to FullUpToHp of max health, above that scaled by FullUpToHp over it, never under 4.
             if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, shot.FullUpToFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
             float amount = damage * mult;

@@ -223,7 +223,7 @@ namespace Hollowtide.Sim.Tests.Game
             return c;
         }
 
-        sealed class March { public float[] paces = new float[0]; public float shieldAhead, othersAhead, othersMost, hitScale; public int beats; public float runnerPace, shieldPace; }
+        sealed class March { public float[] paces = new float[0]; public float shieldAhead, othersAhead, othersMost, hitScale, wallScale; public int beats; public float runnerPace, shieldPace; }
 
         /// <summary>
         /// A drummer 90 m north of the fire, three shielders 4 m behind it, five runners 2.5 m in front, close together, all walking south at the fire at night
@@ -259,8 +259,10 @@ namespace Hollowtide.Sim.Tests.Game
             run.othersAhead = runners.Average(Ahead); run.othersMost = runners.Max(Ahead);
             w.Enemies.TryResolve(runners[2], out int near); w.Enemies.TryResolve(lone, out int far);
             run.hitScale = w.EnemyDamage(near, 10f) / w.EnemyDamage(far, 10f);
+            var runner = t.Enemies[t.FindEnemy("runner")];
+            run.wallScale = w.WallHit(near, runner, 0) / w.WallHit(far, runner, 0);   // FTT-237 (Codex): a blow on a wall too
             run.runnerPace = t.Enemies[t.FindEnemy("runner")].Speed; run.shieldPace = t.Enemies[t.FindEnemy("test_shield")].Speed;
-            output.WriteLine($"rules {rules}: paces {string.Join(" ", run.paces.Select(p => p.ToString("0.00")))} (drummer, 3 shields, 5 runners); shields ahead {run.shieldAhead:0.0} m, runners {run.othersAhead:0.0} m on average, at most {run.othersMost:0.0} m; hit x{run.hitScale:0.00}; beats {run.beats}");
+            output.WriteLine($"rules {rules}: paces {string.Join(" ", run.paces.Select(p => p.ToString("0.00")))} (drummer, 3 shields, 5 runners); shields ahead {run.shieldAhead:0.0} m, runners {run.othersAhead:0.0} m on average, at most {run.othersMost:0.0} m; hit x{run.hitScale:0.00}, on a wall x{run.wallScale:0.00}; beats {run.beats}");
             return run;
         }
 
@@ -272,12 +274,73 @@ namespace Hollowtide.Sim.Tests.Game
             foreach (var p in run.paces) Assert.InRange(p, pace * 0.9f, pace * 1.1f);
             Assert.True(run.shieldAhead > run.othersAhead + 1f, $"the shields walk in front ({run.shieldAhead:0.0} m ahead of the drummer) of the runners ({run.othersAhead:0.0} m on average)");
             Assert.Equal(1.3f, run.hitScale, 2);
+            Assert.Equal(1.3f, run.wallScale, 2);
             Assert.InRange(run.beats, 28, 31);
 
             var before = Drum(World.RulesNewMonsters - 1);
             Assert.True(before.othersAhead > 10f, "before rules 133 the runners ran off ahead at their own pace");
             Assert.Equal(1f, before.hitScale, 2);
+            Assert.Equal(1f, before.wallScale, 2);
             Assert.Equal(0, before.beats);
+        }
+
+        /// <summary>
+        /// FTT-237 (Codex on build 10): an ox in a drum pack, in front of the shield line, charging a wall piece 10 m ahead of it (all 27 to 44 m north of the fire), runs at the
+        /// piece; the pack's formation (which sends anyone in front of the shields back beside the drummer) steers walkers, not a charge.
+        /// </summary>
+        [Fact]
+        public void An_ox_charging_in_front_of_the_drum_shields_runs_at_its_mark_not_back_to_the_drummer()
+        {
+            var sim = Make(DrumContent());
+            var w = sim.World; var t = sim.Content.Tables;
+            var h = sim.State.Hearthfire.Pos;
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            var wall = sim.Apply(new PlaceWall(h + new Vec2(-3, 27), h + new Vec2(3, 27), "stone"));
+            Assert.True(wall.Ok, wall.ToString());
+            w.SpawnEnemy(t.FindEnemy("test_drummer"), h + new Vec2(0, 40), -1);
+            foreach (var x in new[] { -3f, 0f, 3f }) w.SpawnEnemy(t.FindEnemy("test_shield"), h + new Vec2(x, 44), -1);
+            int ox = w.SpawnEnemy(t.FindEnemy("rift_ox"), h + new Vec2(0, 37), -1);
+            int piece = 0;
+            for (int s = 0; s < w.Walls.High; s++) if (w.Walls.IsAlive(s) && System.Math.Abs(w.Walls.items[s].From.y - (h.y + 27)) < 1f) piece = w.Walls.items[s].Id;
+            Assert.True(piece != 0, "the wall piece stands");
+            Assert.True(w.Enemies.TryResolve(ox, out int os));
+            var e = w.Enemies; var k = t.Enemies[e.kind[os]];
+            var pos = new Vec2(e.x[os], e.y[os]);
+            e.chargeWall[os] = piece; e.leapToX[os] = h.x; e.leapToY[os] = h.y + 27; e.chargeLeft[os] = 5f;
+            w.StepCharge(os, k, pos, new EventBuffer(64));
+            output.WriteLine($"ox from y {pos.y - h.y:0.00} to {e.y[os] - h.y:0.00} (the mark at 27, the drummer at 40)");
+            Assert.True(e.y[os] < pos.y - 0.1f, "the charge runs south at the wall, not back north to the drummer");
+        }
+
+        /// <summary>FTT-237 (Codex on build 10): the hero's sword is physical, so it passes through a wraith: no hurt and no stagger either.</summary>
+        [Fact]
+        public void The_heros_sword_passes_through_a_wraith_and_does_not_stagger_it()
+        {
+            var sim = Make(WraithContent());
+            var w = sim.World;
+            Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            Assert.True(sim.Apply(new HeroToggleWeapon()).Ok);
+            sim.Tick();
+            Assert.Equal(Weapon.Sword, sim.State.Hero.Weapon);
+            if (w.SwordStaggerSeconds <= 0f) w.SwordStaggerSeconds = 0.5f;
+            var stand = sim.State.Hearthfire.Pos + new Vec2(0, 12);
+            sim.Apply(new HeroMove(stand));
+            for (int i = 0; i < 40; i++) sim.Tick();
+            int id = w.SpawnEnemy(sim.Content.Tables.FindEnemy("test_wraith"), sim.State.Hero.Pos + new Vec2(0, 2), -1);
+            int passed = 0, staggered = 0;
+            for (int i = 0; i < Ticks * 6; i++)
+                foreach (var ev in sim.Tick().ToArray())
+                {
+                    if (ev.Id != id) continue;
+                    if (ev.Type == CoreEvents.PassedThrough) passed++;
+                    if (ev.Type == CoreEvents.Staggered) staggered++;
+                }
+            output.WriteLine($"sword swings through it {passed}, staggers {staggered}");
+            Assert.True(passed > 0, "the hero swung at it (else the test proves nothing)");
+            Assert.Equal(0, staggered);
         }
     }
 }

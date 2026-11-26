@@ -25,14 +25,14 @@ namespace Hollowtide.Game
             var all = new List<int>();
             if (run) World.BeltRun(id, all); else all.Add(id);
             var inReach = new List<int>();
-            int lowest = World.BeltPieces.items[first].Tier;
+            int lowest = int.MaxValue;   // FTT-237: the lowest plain tile only; a bridge or water tile (step 0, its own price) never seeds it
             foreach (int t in all)
             {
                 if (!World.BeltPieces.TryResolve(t, out int s) || !InBuildCircle(World.BeltPieces.items[s].Pos)) continue;
                 inReach.Add(t);
                 if (!World.BeltPieces.items[s].Bridge && !World.BeltPieces.items[s].Water) lowest = Math.Min(lowest, World.BeltPieces.items[s].Tier);
             }
-            int to = lowest + 1;
+            int to = lowest == int.MaxValue ? 1 : lowest + 1;   // no plain tile: BeltStepsTo says not_plain_belt
             var stepping = new List<int>();
             string? why = World.BeltStepsTo(inReach, to, stepping);
             if (why != null) return Result.Fail(why);

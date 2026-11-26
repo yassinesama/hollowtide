@@ -13,7 +13,7 @@ namespace Hollowtide.World
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
             WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal, TargetArrow, GuideArrow, GuideRing,
-            BloodGlow, MoonGlow, LandingRing }   // 16 Nov, monster forms: the soft glow on the ground under a blood moon body (red) and a full moon one (pale blue)
+            BloodGlow, MoonGlow, LandingRing, Zap }   // 16 Nov, monster forms: the soft glow on the ground under a blood moon body (red) and a full moon one (pale blue)
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
@@ -148,6 +148,7 @@ namespace Hollowtide.World
                 // 17 Nov, Yassine: "when a zone tower shoots, I wanna see the zone where it will land ... but have it light":
                 // a thin pale ring at the blast's edge with a faint fill, drawn from the throw until the landing.
                 case Kind.LandingRing: return (LandingTex(), new Color(1f, 0.96f, 0.86f, 0.7f));
+                case Kind.Zap: return (ZapTex(), Color.white);   // 26 Nov (FTT-245): a round white-blue ball of lightning, for the coil's glow and arcs
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));
@@ -303,6 +304,18 @@ namespace Hollowtide.World
                 float r = R(x, y);
                 var c = Color.Lerp(new Color(1f, 0.97f, 0.75f), new Color(1f, 0.45f, 0.08f), Mathf.Clamp01((r - 0.2f) / 0.6f));
                 c.a = Mathf.Clamp01((1f - r) / 0.35f);
+                return c;
+            });
+        }
+
+        // A ball of lightning: a white-hot middle, an electric blue rim, a clear round edge (no points, unlike the star).
+        static Texture2D ZapTex()
+        {
+            return Paint((x, y) =>
+            {
+                float r = R(x, y);
+                var c = Color.Lerp(new Color(1f, 1f, 1f), new Color(0.35f, 0.6f, 1f), Mathf.Clamp01((r - 0.25f) / 0.5f));
+                c.a = Mathf.Clamp01((1f - r) / 0.25f);
                 return c;
             });
         }

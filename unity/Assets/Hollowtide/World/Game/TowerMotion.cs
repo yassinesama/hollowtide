@@ -599,15 +599,15 @@ namespace Hollowtide.World
             float charge = loaded ? 0.3f + 0.7f * draw : 0.15f;
             var ball = p.Coil.position;
             float halo = 1.1f + 0.9f * charge * (0.9f + 0.1f * Mathf.Sin(t * 13f));
-            marks.Now(GroundMarks.Kind.Spark, ball - Vector3.up * (halo * 0.5f), halo, 0.45f + 0.4f * charge);
-            if (!loaded || Random.value > dt * (3f + 22f * draw)) return;
+            marks.Now(GroundMarks.Kind.Zap, ball - Vector3.up * (halo * 0.5f), halo, 0.55f + 0.4f * charge);
+            if (!loaded || Random.value > dt * (6f + 30f * draw)) return;
             Vector3 OnRings(float down, float turn) { float r = Mathf.Min(0.9f, 0.2f + 0.2f * down); return ball - Vector3.up * down + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * r; }
             var from = OnRings(Random.Range(0.5f, 2.0f), Random.Range(0f, 6.28f));
             var to = OnRings(Random.Range(0.5f, 2.0f), Random.Range(0f, 6.28f));
             for (int i = 0; i <= 5; i++)
             {
                 var at = Vector3.Lerp(from, to, i / 5f) + (i == 0 || i == 5 ? Vector3.zero : Random.insideUnitSphere * 0.12f);
-                marks.Spawn(GroundMarks.Kind.Spark, at - Vector3.up * 0.07f, 0.16f, 0.06f, 0.09f, 0f, 0.05f);
+                marks.Spawn(GroundMarks.Kind.Zap, at - Vector3.up * 0.07f, 0.3f, 0.12f, 0.14f, 0f, 0.08f);
             }
         }
 

@@ -220,7 +220,7 @@ namespace Hollowtide.World
                     WorldGame.LookAt = new Vector2(building.position.x, building.position.z);
                     WorldGame.LookDistance = CameraDistance;
                 }
-                string shows = FeelKinds.Is(kind, "store", "crates") ? "crates" + StoreLooks.CratesShown(FeelHooks.PileTotal) : "";
+                string shows = "";
                 foreach (var ammo in line.Ammo) shows += ammo.Item + StoreLooks.ArrowsShown(ammo.Shots, ammo.MaxShots);
                 if (shows == storeShows) return;
                 storeShows = shows;

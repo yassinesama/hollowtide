@@ -8,13 +8,12 @@ namespace Hollowtide.World
     // arrow's tub is stone and its arrows grey, so the two read apart. A wood arrow is all wood, the
     // others carry their material's colour on the head (7 Nov rule). A storehouse has no stock of its
     // own (all goes to the one pile), so it shows the pile: one tub per kind of arrow in the pile along
-    // its front edge, 1 to 8 arrows by count (one more per 5 arrows), and crates for everything else,
-    // one per 50 items, up to 6. Everything is drawn instanced, read fresh from the sim every frame.
+    // its front edge, 1 to 8 arrows by count (one more per 5 arrows). No crates stand at its foot (26 Nov, his
+    // words: they look stupid); the rest of the pile shows on its shelves. Everything is drawn instanced, read fresh from the sim every frame.
     public sealed class StoreLooks
     {
-        const int MostArrows = 8, MostCrates = 6, ItemsPerCrate = 50;
+        const int MostArrows = 8;
         const float TubRadius = 0.17f, TubHeight = 0.2f, ArrowLength = 0.62f, ArrowWidth = 0.05f, TipWidth = 0.07f, TipLength = 0.17f, Spread = 0.09f, Lean = 9f;
-        const float CrateSize = 0.5f;
         const int ArrowsPerShown = 5;
 
         // The arrows a storehouse can hold, in the order their tubs stand along its front edge.
@@ -27,22 +26,12 @@ namespace Hollowtide.World
 
         // The four spots on a roof rim, front ones first, so a first tub faces the usual camera.
         static readonly Vector2[] Rim = { new Vector2(-0.5f, -0.55f), new Vector2(0.5f, -0.55f), new Vector2(-0.5f, 0.55f), new Vector2(0.5f, 0.55f) };
-        // Where crates stand on the tile: the four corners, then two on top of the front ones.
-        static readonly Vector3[] CrateSpots =
-        {
-            new Vector3(-0.72f, 0f, -0.72f), new Vector3(0.72f, 0f, -0.72f), new Vector3(-0.72f, 0f, 0.72f), new Vector3(0.72f, 0f, 0.72f),
-            new Vector3(-0.72f, CrateSize, -0.72f), new Vector3(0.72f, CrateSize, -0.72f),
-        };
-
         sealed class Bundle { public InstancedBatch Tub, Shaft, Tip; }
         readonly Dictionary<string, Bundle> bundles = new Dictionary<string, Bundle>();
         readonly HashSet<int> stores = new HashSet<int>();
-        ModelStamp crate;
 
         public static int ArrowsShown(int shots, int maxShots) =>
             shots <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(MostArrows * (float)shots / Mathf.Max(1, maxShots)), 1, MostArrows);
-
-        public static int CratesShown(int pile) => Mathf.Clamp(Mathf.CeilToInt(pile / (float)ItemsPerCrate), 0, MostCrates);
 
         public static int PileArrowsShown(int count) => count <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(count / (float)ArrowsPerShown), 1, MostArrows);
 
@@ -89,12 +78,8 @@ namespace Hollowtide.World
         public void Show(Rect view)
         {
             foreach (var b in bundles.Values) { b.Tub.Clear(); b.Shaft.Clear(); b.Tip.Clear(); }
-            crate?.Clear();
             stores.Clear();
             var lines = FeelHooks.Stores;
-            int arrowsInPile = 0;
-            foreach (var kind in ArrowKinds) arrowsInPile += FeelHooks.PileOf(kind);
-            int crates = CratesShown(FeelHooks.PileTotal - arrowsInPile);
             for (int i = 0; i < lines.Count; i++)
             {
                 var line = lines[i];
@@ -120,13 +105,6 @@ namespace Hollowtide.World
                         var front = FrontTubs[tubs++];
                         Tub(BundleOf(kind), at + new Vector3(front.x * half, 0f, front.y * half), shown);
                     }
-                    if (crates == 0) continue;
-                    crate ??= new ModelStamp("World/Hex/crate_A_small", ArtTable.Texture("hexagons_medieval"), Color.white, CrateSize);
-                    for (int k = 0; k < crates; k++)
-                    {
-                        var spot = CrateSpots[k];
-                        crate.Add(Matrix4x4.TRS(at + new Vector3(spot.x * half, spot.y, spot.z * half), Quaternion.Euler(0f, 12f * k, 0f), Vector3.one));
-                    }
                     continue;
                 }
                 float roof = FeelHooks.TowerRoof(line.BuildingId);
@@ -141,7 +119,6 @@ namespace Hollowtide.World
                 }
             }
             foreach (var b in bundles.Values) { b.Tub.Draw(); b.Shaft.Draw(); b.Tip.Draw(); }
-            crate?.Draw();
         }
     }
 }

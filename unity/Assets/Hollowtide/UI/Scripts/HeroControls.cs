@@ -9,7 +9,7 @@ namespace Hollowtide.UI
     // storehouse: pick what to load on his back (or L). Right click a tower, a barracks, a
     // storehouse or the Hearthfire while carrying: unload into it. Tab switches bow and sword,
     // C calls the units near him, X lets them go. Every action is a command; the sim decides.
-    public class HeroControls
+    public partial class HeroControls
     {
         public const KeyCode WeaponKey = KeyCode.Tab, CallKey = KeyCode.C, ReleaseKey = KeyCode.V, LoadKey = KeyCode.Return;
         public const float CallRadius = 8f;
@@ -77,7 +77,7 @@ namespace Hollowtide.UI
 
         // What the right half would load: what THAT storehouse holds (its one item, its first hopper), else none (the menu asks).
         // Never the global pile: a store holding stone must ask stone even when the wood sits in another store (FTT-169 review).
-        static string OutItem(UiBuilding store) => StoreHalfPlan.OutItem(store.hopper.item, store.hopper.count);
+        static string OutItem(UiBuilding store) => StoreHalves.OutItem(store.hopper.item, store.hopper.count);
 
         // The first item on his back, null when he carries nothing.
         static string Carried(UiHero h)
@@ -91,7 +91,7 @@ namespace Hollowtide.UI
         {
             outItem = null;
             // A ruin or a frame still rising shows no half: the rules refuse its load and unload (not a storehouse, or busy).
-            if (hit.kind != Picked.Kind.Building || ground == null || !catalog.IsStore(hit.building.kind) || !StoreHalfPlan.ShowsHalves(hit.building.wrecked, hit.building.rising)) return UiStoreHalf.None;
+            if (hit.kind != Picked.Kind.Building || ground == null || !catalog.IsStore(hit.building.kind) || !StoreHalves.ShowsHalves(hit.building.wrecked, hit.building.rising)) return UiStoreHalf.None;
             var half = HalfAt(hit.id, ground.Value);
             if (half != UiStoreHalf.None) HalfId = hit.id;
             if (half == UiStoreHalf.In) { HalfArrow = 1; HalfItem = Carried(s.hero); }
@@ -335,6 +335,12 @@ namespace Hollowtide.UI
                     break;
                 }
                 case Picked.Kind.Building:
+                    // A ruin or a rising storehouse offers nothing on a right click: the normal refusal line, no walk, no order.
+                    if (catalog.IsStore(hit.building.kind) && StoreHalves.Refusal(hit.building.wrecked, hit.building.rising) is string why)
+                    {
+                        sayNo(catalog.ReasonText(why), hit.pos);
+                        return true;
+                    }
                     if (half != UiStoreHalf.None) { HalfClick(half, hit, carrying, outItem); return true; }
                     if (carrying && catalog.IsStore(hit.building.kind)) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
                     if (carrying && hit.building.hasHopper && Load(hero, item => Takes(hit.building, item)) != null) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }

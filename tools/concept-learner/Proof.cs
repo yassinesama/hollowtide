@@ -50,11 +50,12 @@ namespace Hollowtide.ConceptLearner
                         var j = JObject.Parse(r.NightJson(n));
                         j["setting"] = kd.Name; j["brain"] = brain; j["falls_on"] = r.LostNight; j["nights_asked"] = night; j["breach_count"] = n.Breaches.Count;
                         // the bot's own night line: the fight session's wall numbers of 24 Nov (1ba6d1af: seconds the road stood open, monsters
-                        // let in, pieces put back, the price of the pieces lost) and the mends. Read by name, so this program also builds on
+                        // let in, pieces put back, the price of the pieces lost), the mends, and the wall facts of 26 Nov (FTT-120: seconds any way stood open, the
+                        // damage a second let in, the towers lost and their price). Read by name, so this program also builds on
                         // scripts older than those numbers (the rows then simply lack them).
                         var line = recs[gi].Bot?.Nights.FirstOrDefault(x => x.Night == n.Night);
                         if (line != null)
-                            foreach (string f in new[] { "RoadOpen", "RoadClear", "LetIn", "PutBack", "LostWood", "WallsMended", "BuildingsMended", "RepairCost", "LostPrice" })
+                            foreach (string f in new[] { "RoadOpen", "RoadClear", "LetIn", "PutBack", "LostWood", "WallsMended", "BuildingsMended", "RepairCost", "LostPrice", "Open", "LetInDamage", "TowersLostPrice", "TowersLost" })
                             {
                                 var fi = line.GetType().GetField(f); if (fi == null) continue;
                                 object v = fi.GetValue(line);

@@ -2166,7 +2166,9 @@ namespace Hollowtide.World
             Check("thrown from the ball", flew, flew ? "in the air" : "no meteor shot seen in 5 s after the wind-up");
             if (flew)
             {
-                yield return WaitFor(() => { Track(); return !Flying() || Share() >= 0.5f; }, 8f);
+                // 26 Nov (build 7872bdb6: the mid flight picture missed the meteor, it is 0.65 s in the air): the game is paused in the
+                // same frame the meteor is seen a third of the way, not a frame later.
+                yield return WaitFor(() => { Track(); bool now = !Flying() || Share() >= 0.35f; if (now && Flying()) Pause(); return now; }, 8f);
                 if (Flying()) yield return Snap("2-mid-flight");
             }
             int debrisBefore = WorldGame.DebrisThrown;

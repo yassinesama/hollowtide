@@ -59,7 +59,10 @@ export RestoreIgnoreFailedSources := true
 # 21 Nov (design): a bot run (tournament, sweeps, plan films) is a heavy CPU job: it holds the same lock as a Unity build, so the push
 # gate's guided games and a build wait for it instead of failing beside it. Start bot runs through these targets, never a bare dotnet run.
 comma := ,
-HEADLESS = $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
+# 26 Nov (FTT-089, Codex review): every heavy run goes under GUARD inside the lock: it waits while his game is open and stops itself if
+# he opens it mid run (exit 75, "STOPPED, his game opened"). The learners resume from their saved state; plan-search takes --resume.
+GUARD = bash $(CURDIR)/tools/while_game_closed.sh
+HEADLESS = $(LOCK_ONLY) $(GUARD) $(DOTNET) run -c Release --project tools/headless
 
 # 22 Nov (design): the learner (feed-the-towers-learner, tools/learner/) trains overnight in chunks. Each chunk is a heavy CPU job, so it
 # holds the build lock like a bot run: a Unity build or the push gate waits for the chunk to end, and a chunk waits for them.
@@ -67,18 +70,18 @@ HEADLESS = $(LOCK_ONLY) $(DOTNET) run -c Release --project tools/headless
 # 23 Nov (his decision: both learners train at once, 6 games each on the 12 cores): --pair lets one chunk of each learner share a
 # turn; a build, a test run, a bot run or the push waiting ahead still goes before the next chunk (unity/tools/with-lock.sh).
 learner-chunk:
-	$(LOCK_ONLY) --pair learner bash tools/learner/chunk.sh $(ARGS)
+	$(LOCK_ONLY) --pair learner $(GUARD) bash tools/learner/chunk.sh $(ARGS)
 
 # 23 Nov (design): the concept learner (feed-the-towers-concept-learner, tools/concept-learner/) runs the same way: its own
 # tools/concept-learner/chunk.sh under the build lock, served in arrival order. make concept-learner-chunk ARGS="..."
 concept-learner-chunk:
-	$(LOCK_ONLY) --pair concept-learner bash tools/concept-learner/chunk.sh $(ARGS)
+	$(LOCK_ONLY) --pair concept-learner $(GUARD) bash tools/concept-learner/chunk.sh $(ARGS)
 
 # 23 Nov (design, concept-learner): his balance rules (tools/concept-learner/balance-rules.json: his words, what is measured, the range)
 # played on copies of the content, one line per rule, written to tools/concept-learner/out/balance-rules.txt. Report only, it never
 # fails (some rules are out of range on purpose while the economy is tuned). BRAIN=yes adds the rules that need the trained weights.
 balance-rules:
-	$(LOCK_ONLY) --pair concept-learner bash tools/concept-learner/chunk.sh rules $(if $(BRAIN),--brain yes)
+	$(LOCK_ONLY) --pair concept-learner $(GUARD) bash tools/concept-learner/chunk.sh rules $(if $(BRAIN),--brain yes)
 
 # 23 Nov (design): the build lock serves in arrival order, so a run that ends and asks again waits behind runs already waiting.
 # Proven on a lock of its own (never the real one), about 12 seconds; the push check runs it too.
@@ -310,21 +313,21 @@ sim-sync:
 # 23 Nov (core's rules test run overlapped a Unity build at 20:00; CLAUDE.md: never both at once): every rules test target holds the
 # build lock, so the queue keeps a test run and a build apart. make sim-test ARGS='--filter "..."' for any other set.
 sim-check:
-	$(LOCK_ONLY) caffeinate -i $(DOTNET) test Hollowtide.sln
+	$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test Hollowtide.sln
 
 # Never beside his game (26 Nov): waits while it is open, and stops the tests if it opens during the run (exit 75, run again).
 sim-test:
-	$(LOCK_ONLY) bash tools/while_game_closed.sh caffeinate -i $(DOTNET) test sim-tests -c Release $(ARGS)
+	$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests -c Release $(ARGS)
 
 # The fast set, before every sim commit (about 1 min 20 s): everything but the tests marked speed=slow.
 sim-fast:
-	$(LOCK_ONLY) caffeinate -i $(DOTNET) test sim-tests --filter "speed!=slow"
+	$(LOCK_ONLY) $(GUARD) caffeinate -i $(DOTNET) test sim-tests --filter "speed!=slow"
 
 # The content gate (19 Nov, shift-audit): the rules tests read a frozen copy of the content, so this runs the same tests on the LIVE
 # content folder. Content runs it before landing a change to rows or maps; a red here is the content's, not the code's.
 # After a content change that is meant: python3 -I docs/tools/architecture/freeze_content.py, then the golden files (see that script).
 sim-on-live-content:
-	$(LOCK_ONLY) bash docs/tools/architecture/live_content_test.sh HEAD --filter "Suite!=Regression"   # 23 Nov: the last commit's rules code, the tree's content
+	$(LOCK_ONLY) $(GUARD) bash docs/tools/architecture/live_content_test.sh HEAD --filter "Suite!=Regression"   # 23 Nov: the last commit's rules code, the tree's content
 
 # shift-ui's plain dotnet checks (no Unity, no build): every building's ghost arrows against the sim's sockets.
 ui-check:

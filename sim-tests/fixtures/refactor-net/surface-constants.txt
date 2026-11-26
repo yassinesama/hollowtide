@@ -76,6 +76,7 @@ Hollowtide.Bridge.EventTypes.WallDestroyed = 9
 Hollowtide.Bridge.EventTypes.WallRepaired = 21
 Hollowtide.Bridge.EventTypes.WavePreview = 105
 Hollowtide.Bridge.EventTypes.WaveStarted = 106
+Hollowtide.Bridge.MapView.FootReach = 0.95
 Hollowtide.Bridge.MapView.SteepestGrade = 2
 Hollowtide.Bridge.RenderSnapshot.HeroDead = 6
 Hollowtide.Bridge.RenderSnapshot.HeroWalking = 1

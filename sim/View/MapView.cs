@@ -87,6 +87,9 @@ namespace Hollowtide.Bridge
         /// <summary>The highest ground under a square footprint (its centre and half side): what stands there stands on it, no corner buried on a slope or an edge.</summary>
         public float HeightUnder(float x, float y, float half) => HighestUnder(HeightAt, x, y, half);
 
+        /// <summary>How far out of its middle, as a share of the half side, the ground under a footprint is read (HighestUnder): just inside the tile edge, which at a cliff reads the low ground. The plinth drawing reads this, never its own copy.</summary>
+        public const float FootReach = 0.95f;
+
         /// <summary>
         /// 20 Nov: the highest of heightAt at the centre and eight points near the edge of a square footprint (its centre and half side).
         /// HeightUnder asks it with the rules' HeightAt; the screen's ground (Ground.Footprint) with its own, on a map with no rules grid.
@@ -95,7 +98,7 @@ namespace Hollowtide.Bridge
         {
             float m = heightAt(x, y);
             if (half <= 0f) return m;
-            float r = half * 0.95f;
+            float r = half * FootReach;
             for (int i = -1; i <= 1; i++)
                 for (int j = -1; j <= 1; j++)
                     if (i != 0 || j != 0) m = System.Math.Max(m, heightAt(x + i * r, y + j * r));

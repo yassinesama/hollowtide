@@ -2009,7 +2009,9 @@ namespace Hollowtide.World
             float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
             Send(new PlaceBuilding { kind = "storehouse", pos = new Vector2(hx + 9f, hy - 11f), byPlayer = true }, "storehouse");
             yield return new WaitForSeconds(4f);
-            Send(new PlaceBuilding { kind = "unloader", pos = new Vector2(hx + 9f, hy - 8f), byPlayer = true }, "unloader");
+            // An unloader must touch a storehouse (rules: "no_store"). The 2 m storehouse at y - 11 spans y - 12 to - 10, so the unloader
+            // goes 2 m north of it, at y - 9 (y - 8 left a 1 m gap and was refused). Proved in the rules alone before the run.
+            Send(new PlaceBuilding { kind = "unloader", pos = new Vector2(hx + 9f, hy - 9f), byPlayer = true }, "unloader");
             UiBuilding Un() { foreach (var b in hud.Game.State.buildings) if (b.kind == "unloader") return b; return null; }
             yield return WaitFor(() => Un() != null && !Un().rising, 20f);
             var un = Un();

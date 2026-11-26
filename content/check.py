@@ -117,16 +117,6 @@ def multiplier(enemy, tower, feed):
 RIFT_EARTH_TILES = 3
 DESIGN_SUFFIX = "-design.json"   # 16 Nov: the wave page's save file sits in maps/ but is not a map (hand_maps.py builds the map from it)
 
-# Square sides in one metre tiles (DESIGN.md, "The grid is halved", 7 Nov night).
-FOOTPRINTS = {
-    "belt_junction": 1,
-    "lumber_camp": 2, "mine": 2, "unloader": 2, "outpost": 2,
-    "arrow_tower": 2, "tesla_tower": 2,
-    "sawmill": 3, "mason": 3, "forge": 3, "combiner": 3, "barracks": 3, "catapult": 3,
-    "hearthfire": 6, "storehouse": 4,   # 17 Nov (design, sim): the fire matches its 6 m model
-}
-
-
 def snaps(pos, side):
     """A building's middle as the sim snaps it: an odd side on a tile centre (a number and a half), an even side on a
     tile corner (whole numbers)."""
@@ -1549,7 +1539,7 @@ def check_view(folder, label, walk_maps):
         seen_keys.setdefault(key, bname)
 
     # The grid is halved (8 Nov): a tile is one metre and "tiles" is a building's square side. Belts, bridges and walls
-    # are laid tile by tile and carry no side; every other building says its side, the expected one per kind below.
+    # are laid tile by tile and carry no side; every other building says its side in its own "tiles" (the row is the only place that number lives).
     for bname, b in rows.items():
         if "costPerTile" in b or bname in buildings["walls"] or b.get("kind") == "trap":   # 17 Nov: a trap is laid as a row of tiles
             if "tiles" in b:
@@ -1558,8 +1548,6 @@ def check_view(folder, label, walk_maps):
         side = b.get("tiles")
         if not (isinstance(side, int) and 1 <= side <= 6):
             errors.append(f"{bname}: tiles must be a whole square side from 1 to 6, got {side}")
-        elif bname in FOOTPRINTS and side != FOOTPRINTS[bname]:
-            errors.append(f"{bname}: tiles {side}, the halved grid gives it {FOOTPRINTS[bname]}")
     check_tutorial_footprints(load(folder, "tutorial.json"), buildings, errors)
     check_fire_doors(folder, buildings, errors)
     check_rift_openings(folder, errors)

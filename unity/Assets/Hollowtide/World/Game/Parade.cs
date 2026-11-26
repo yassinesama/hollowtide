@@ -5918,6 +5918,25 @@ namespace Hollowtide.World
                 madeLine += $"grade {grade:0.00}: worst gap {Mathf.Max(0f, gradeGap) * 100f:0.0} cm; ";
                 madeGap = Mathf.Max(madeGap, gradeGap);
             }
+            // 26 Nov (his shot: towers at a cliff top on a wall pillar down the cliff): a made up cliff (6 m from y = 0 on, 0 before it)
+            // and footprints standing on the top whose very edge (the full half width) is 2 cm across the border: the rules read the
+            // ground at 0.95 of the half width, so they stand on the top and the plan must be none (no plinth on a cliff). The same
+            // footprint on a ramp (a 1 in 2 slope) keeps its plinth.
+            int cliffPlinths = 0, cliffTried = 0, rampKept = 0;
+            foreach (float cliffHalf in new[] { 1f, 1.5f })
+                foreach (float across in new[] { 0.02f, 0.04f })
+                {
+                    float Cliff(float x, float y) => y >= 0f ? 6f : 0f;
+                    float cliffY = cliffHalf - across;
+                    float floor = MapView.HighestUnder(Cliff, 0.5f, cliffY, cliffHalf);
+                    cliffTried++;
+                    if (Hollowtide.World.BuildingRenderer.PlanPlinth(Cliff, 0.5f, cliffY, cliffHalf, floor) != null) cliffPlinths++;
+                    float Ramp(float x, float y) => 0.5f * Mathf.Clamp(y, 0f, 6f);
+                    float rf = MapView.HighestUnder(Ramp, 0.5f, 3f, cliffHalf);
+                    if (Hollowtide.World.BuildingRenderer.PlanPlinth(Ramp, 0.5f, 3f, cliffHalf, rf) != null) rampKept++;
+                }
+            Check("no plinth at a cliff top: footprints standing on the top, their edge 2 and 4 cm over the border, get none", cliffTried > 0 && cliffPlinths == 0, $"{cliffPlinths} of {cliffTried} got a plinth");
+            Check("a footprint on a ramp keeps its plinth", rampKept == cliffTried, $"{rampKept} of {cliffTried}");
             // 20 Nov (his pick, B: the base takes a lamp's glow like the stone beside it): the last tower with a base, a stone wall laid
             // beside it, pictured in daylight and at dusk; the base's and the wall's colours logged in each, judged in daylight.
             var lastBase = lastId != 0 ? B.PlinthOf(lastId) : null;

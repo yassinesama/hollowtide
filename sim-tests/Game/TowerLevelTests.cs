@@ -44,6 +44,48 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(s.BuildingStone[i]);
         }
 
+        /// <summary>
+        /// FTT-080's gap: one ladder counts two ways. Life multiplies what the tower had at each step (200 x1.25 x1.6 x2 = 800); damage, shots per
+        /// second and reach read the step it stands on, each against the plain tower (step 2's 1.6, never 1.25 x 1.6). A test ladder of three steps.
+        /// </summary>
+        [Fact]
+        public void On_a_ladder_life_multiplies_and_damage_rate_and_reach_scale_the_plain_tower()
+        {
+            var c = G.Content();
+            c.Buildings["arrow_tower"]["tiers"] = JArray.Parse(@"[
+                {""name"": ""One"", ""price"": {""plank"": 1}, ""damageScale"": 1.25, ""rateScale"": 1.4, ""rangeScale"": 1.1, ""hpScale"": 1.25},
+                {""name"": ""Two"", ""price"": {""plank"": 1}, ""damageScale"": 1.6, ""rateScale"": 1.8, ""rangeScale"": 1.2, ""hpScale"": 1.6},
+                {""name"": ""Three"", ""price"": {""plank"": 1}, ""damageScale"": 2, ""rateScale"": 2.5, ""rangeScale"": 1.3, ""hpScale"": 2}]");
+            float[] damage = { 1.25f, 1.6f, 2f }, rate = { 1.4f, 1.8f, 2.5f }, reach = { 1.1f, 1.2f, 1.3f }, life = { 1.25f, 1.6f, 2f };
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5 };
+            var sim = Hollowtide.Game.Sim.Create(G.Map(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            foreach (var item in new[] { "wood", "plank" }) Assert.True(sim.Apply(new DebugGive(item, 900)).Ok);
+            var r = sim.Apply(new PlaceBuilding("arrow_tower", sim.Map.Hearthfire + new Vec2(6, 0), 0));
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 20 * 2);
+            Assert.True(sim.World.Buildings.TryResolve(r.Id, out int slot));
+            var k = sim.Content.Tables.Buildings[sim.World.Buildings.items[slot].Kind];
+            float plainHp = sim.World.Buildings.items[slot].MaxHp, add = sim.World.TowerRangeAdd;
+            Assert.Equal(1f, sim.World.TowerDamageScale(sim.World.Buildings.items[slot]));
+            Assert.Equal(k.Range + add, sim.World.TowerReach(sim.World.Buildings.items[slot]), 3);
+            float lifeSoFar = plainHp;
+            for (int step = 0; step < 3; step++)
+            {
+                var up = sim.Apply(new UpgradeBuilding(r.Id));
+                Assert.True(up.Ok, up.ToString());
+                ref Building b = ref sim.World.Buildings.items[slot];
+                lifeSoFar *= life[step];
+                Assert.Equal(damage[step], sim.World.TowerDamageScale(b), 3);          // the step's own scale on the plain damage
+                Assert.Equal(rate[step], sim.World.TowerRateScale(b), 3);              // the same for shots per second
+                Assert.Equal(k.Range * reach[step] + add, sim.World.TowerReach(b), 3); // and for reach
+                Assert.Equal(lifeSoFar, b.MaxHp, 2);                                   // life: what it had, times the step's hpScale
+                Assert.Equal(b.MaxHp, b.Hp, 2);                                        // a whole tower stays whole
+            }
+            Assert.Equal(plainHp * 1.25f * 1.6f * 2f, sim.World.Buildings.items[slot].MaxHp, 2);   // 200 becomes 800
+            Assert.Equal(Reasons.TopTier, sim.Apply(new UpgradeBuilding(r.Id)).Reason);
+        }
+
         [Fact]
         public void A_kind_with_no_level_3_row_stops_at_stone()
         {

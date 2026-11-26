@@ -38,6 +38,23 @@ namespace Hollowtide.UI
         public static bool ShownWorking(bool shownIsActive, bool cooking, string idleReason, bool endBeside, bool inputsHeld) =>
             shownIsActive && Working(cooking, idleReason, endBeside, inputsHeld);
 
+        // The one rule for every maker card (26 Nov, FTT-217 and the combiner's: "the card flickers to Idle between cycles"): once a maker
+        // has been seen working, it keeps reading working through a gap shorter than Grace, and reads idle only when it stays not
+        // working longer. The gap between two cycles is one tick, so no recipe, input rule or building kind needs its own patch. A new
+        // building or another recipe shown starts again (not working until seen working).
+        public sealed class WorkHold
+        {
+            public const float Grace = 0.75f;   // seconds of real time
+            float since = float.MaxValue; string key;
+            public bool Feed(string what, bool working, float dt)
+            {
+                if (what != key) { key = what; since = float.MaxValue; }
+                if (working) { since = 0f; return true; }
+                if (since < float.MaxValue) since += dt;
+                return since < Grace;
+            }
+        }
+
         public static string Rate(float perMinute) =>
             perMinute < 0f ? "" : (perMinute >= 10f || Math.Abs(perMinute - Math.Round(perMinute)) < 0.05f ? Math.Round(perMinute).ToString(CultureInfo.InvariantCulture) : perMinute.ToString("0.#", CultureInfo.InvariantCulture)) + "/min";
 

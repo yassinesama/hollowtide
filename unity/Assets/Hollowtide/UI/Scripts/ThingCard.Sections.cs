@@ -22,6 +22,7 @@ namespace Hollowtide.UI
             readonly Dictionary<string, MakerCardPlan.SteadyRate> steady = new Dictionary<string, MakerCardPlan.SteadyRate>();
             readonly MakerCardPlan.ForwardBar forward = new MakerCardPlan.ForwardBar();
             readonly MakerCardPlan.ActiveRecipe activeRecipe = new MakerCardPlan.ActiveRecipe();
+            readonly MakerCardPlan.WorkHold workHold = new MakerCardPlan.WorkHold();
             float Steady(string key, string what, float v)
             {
                 if (!steady.TryGetValue(key, out var r)) steady[key] = r = new MakerCardPlan.SteadyRate();
@@ -115,7 +116,8 @@ namespace Hollowtide.UI
                 // that tick now and then. A building that holds what its recipe takes, and says no reason to wait, is working, not idle.
                 // Only the recipe it runs can be working (codex9-card-recipe): a combiner holding the inputs of a recipe it does not run is not.
                 bool covers = known && show == active && InputsHeld(rc, stats, b);
-                bool running = MakerCardPlan.ShownWorking(show == active, cookingNow, b.idle, b.endBeside, covers);
+                // Held through the one tick between two cycles, for every maker alike (FTT-217, the combiner): MakerCardPlan.WorkHold.
+                bool running = workHold.Feed(b.id + "|" + show, MakerCardPlan.ShownWorking(show == active, cookingNow, b.idle, b.endBeside, covers), Time.unscaledDeltaTime);
                 foreach (var l in lines)
                 {
                     // Running: the rate now. Idle: the full speed rate, greyed, as "up to" (18 Nov: "0/min" read as broken).

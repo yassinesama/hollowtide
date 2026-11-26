@@ -75,6 +75,7 @@ namespace Hollowtide.World
             // Frames a second: vsync and 60 while playing, 15 when the window is behind or the game paused.
             gameObject.AddComponent<FrameCap>();
             FrameCap.Menu = () => UiGameBridge.MenuUp;
+            FrameCap.Calm = () => { var c = SimRunner.Instance != null ? SimRunner.Instance.Cur : null; if (c == null) return false; for (int i = 0; i < c.Enemies.High; i++) if (c.Enemies.Alive[i]) return false; return true; };   // no monster alive
             FrameCap.Paused = () => runner.Speed == 0;   // the runner's pace: the snapshot's speed cannot change while paused
             var hud = FindAnyObjectByType<HollowtideUI>();
             if (hud != null)

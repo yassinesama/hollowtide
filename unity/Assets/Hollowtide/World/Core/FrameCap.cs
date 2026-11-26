@@ -7,7 +7,8 @@ namespace Hollowtide.World
     // - Mac: vsync on (one frame per screen refresh) and a 60 frames a second target, only while in front (12 Nov);
     // - web: the browser paces the frames itself, the target is 60;
     // - 15 frames a second while the window is not in front or the game is paused;
-    // - Cap (60 or 30) from the admin panel's "Frame cap" row, for playing on battery.
+    // - Cap (60 or 30) from the admin panel's "Frame cap" row, for playing on battery;
+    // - Calm (26 Nov): 30 while no monster lives and his hands are still, and a smaller 3D picture on a Retina display (below).
     public sealed class FrameCap : MonoBehaviour
     {
         // The frames a second while playing: 60 by default, 30 to save battery.
@@ -22,6 +23,14 @@ namespace Hollowtide.World
         public static void Stir() => menuStirredAt = Time.unscaledTime;   // a scripted hand on the menu (tests)
         public static int MenuFpsNow => Time.unscaledTime - menuStirredAt < 1f ? MenuActiveFps : MenuFps;
         public const int Idle = 15, Behind = 30;
+        // 26 Nov (his words: why does the GPU pump so much; his perf log: 60 fps at the full 3456 x 2168, GPU 7.5 ms, nothing else big):
+        // - Calm: a daytime stretch with no monster alive and his hands off the mouse and keys draws 30 a second; the moment a monster
+        //   lives or he touches anything, 60 again (the cap he chose still wins when it is 30).
+        // - RetinaScale: on a display 2500 or more pixels wide the 3D picture is drawn at this share of the screen's size and scaled up
+        //   (the screens and their text stay sharp: they are drawn on top at full size). Off for a scripted run, whose pictures are proof.
+        public static System.Func<bool> Calm;
+        public const int CalmFps = 30, RetinaWidth = 2500;
+        public const float RetinaScale = 0.75f;
         public const int HeldInterval = 600;   // paused and untouched: one picture a minute at 10 loops a second (a resize still redraws)
         public static bool HeldPicture;        // checks: the picture is being held
         public static bool PlayerPacing;
@@ -58,6 +67,7 @@ namespace Hollowtide.World
             // Started from what macOS says now: a window opened behind others was never focused, so it never got
             // OnApplicationFocus(false) and kept vsync on for a window nobody could see (12 Nov).
             focused = Application.isFocused;
+            ApplyRenderScale();
             Apply();
             Guard("boot");
             if (Scripted) KeepPlayerKeys();
@@ -65,6 +75,18 @@ namespace Hollowtide.World
             // and holds it on from inside the app (KeepAwake, 13 Nov): no caffeinate beside the game any more.
             if (Scripted || HasArg("-logFile")) KeepAwake.Hold(Scripted ? "scripted run" : "tool run");
             Debug.Log($"frame cap: {(Scripted ? (Uncapped ? "scripted run, never vsync, uncapped" : "scripted run, never vsync") : "vsync only while in front")}, focused {focused}");
+        }
+
+        // The render scale for a Retina display, once at start. A -switch renderscale=... given later still wins (RenderSwitches).
+        void ApplyRenderScale()
+        {
+            if (Scripted || ToolRun || Application.platform == RuntimePlatform.WebGLPlayer) return;
+            if (DisplayW < RetinaWidth) return;
+            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
+            {
+                urp.renderScale = RetinaScale;
+                Debug.Log($"frame cap: render scale {RetinaScale} on a {DisplayW} wide display");
+            }
         }
 
         void OnApplicationFocus(bool on) { focused = on; Apply(); }
@@ -266,7 +288,9 @@ namespace Hollowtide.World
             int interval = live && paused && !stirred ? HeldInterval : 1;
             if (UnityEngine.Rendering.OnDemandRendering.renderFrameInterval != interval) UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = interval;
             HeldPicture = interval > 1;
-            int want = !live ? (Uncapped ? -1 : 60) : !focused ? MenuFps : paused ? (stirred ? Mathf.Clamp(Cap, 15, 120) : MenuFps) : Mathf.Clamp(Cap, 15, 120);
+            int play = Mathf.Clamp(Cap, 15, 120);
+            if (play > CalmFps && live && focused && !paused && !stirred && Calm != null && Calm()) play = CalmFps;
+            int want = !live ? (Uncapped ? -1 : 60) : !focused ? MenuFps : paused ? (stirred ? Mathf.Clamp(Cap, 15, 120) : MenuFps) : play;
             // Vsync only while he plays in front at 60 or more (no tearing in his fullscreen play). Behind, paused, at the
             // 30 battery cap or in a scripted run the frame rate target paces it instead (PERFORMANCE.md section 10).
             int sync = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : (!Scripted && focused && !idle && want >= 60 ? 1 : 0);

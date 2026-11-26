@@ -170,8 +170,12 @@ def main():
     }
     bc.build(page(warm, autumn, moments), "day-bed.html")
     if len(sys.argv) > 2 and sys.argv[2] == "write":
-        for name, x in (("day_bed_warm.ogg", warm["made"]), ("day_bed_autumn.ogg", autumn["made"])):
-            report(name, write_clip(x, AUDIO / name, BED_FILE_DB))
+        # His picks on FTT-267 (26 Nov): W0, W4, W2 for spring and summer, A0, A1, A2 for autumn. A loop row with several
+        # clips plays them one after another (SoundPlayer NextTrack), so each gets soft ends: no click where two meet.
+        picks = [("day_bed_warm_%d.ogg" % (i + 1), warm[k]) for i, k in enumerate(("made", "sparse", "chorus"))]
+        picks += [("day_bed_autumn_%d.ogg" % (i + 1), autumn[k]) for i, k in enumerate(("made", "crows", "wind"))]
+        for name, x in picks:
+            report(name, write_clip(piece(x, LOOP_SECONDS, 1.0), AUDIO / name, BED_FILE_DB))
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ namespace Hollowtide.Core
             if (Tramples(k)) Trample(s, k, pos, events); // a trampler treads down the trees under it
 
             if (k.RaiseEverySeconds > 0) Raise(s, k, pos, events);
-            if (k.SummonEverySeconds > 0 && e.summonNext[s] < k.Summons.Length) Summon(s, k, pos, events);
+            if (k.SummonEverySeconds > 0 && e.summonNext[s] < k.Summons.Length) Summon(s, k, pos, events); if (k.DrumRadius > 0 && Rules >= RulesNewMonsters) DrumBeat(s, k, pos, events);   // rules 133: the war drummer's beat
             Hooks.EnemyActs(this, s, k, pos, events);   // the game layer's own tricks of this kind
 
             // A broodmother drops more enemies as she walks.

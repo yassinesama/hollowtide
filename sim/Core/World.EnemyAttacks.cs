@@ -113,7 +113,7 @@ namespace Hollowtide.Core
         /// <summary>18 Nov: content's tuning knobs (limits.json enemyHpScale, enemyDamageScale), set by the game at start and resume, never saved; 0 means 1.</summary>
         [NotSaved] public float EnemyHpScale, EnemyDamageScale;
 
-        internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical) => EnemyDamageAt(amount, Enemies.strength[s], FormMul(s, 1), unitSlot, kind);
+        internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical) => EnemyDamageAt(amount, Enemies.strength[s], FormMul(s, 1), unitSlot, kind) * (Rules >= RulesNewMonsters ? DrumHit(s) : 1f);   // rules 133: near a war drum it hits harder
 
         /// <summary>26 Nov (FTT-177): EnemyDamage for an enemy of this strength and form, no enemy needed (WallBlow reads it for one not spawned yet).</summary>
         float EnemyDamageAt(float amount, float strength, float form, int unitSlot = -1, DamageKind kind = DamageKind.Physical)

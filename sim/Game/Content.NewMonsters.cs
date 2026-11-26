@@ -17,6 +17,17 @@ namespace Hollowtide.Game
             }
             // the hoard rat: "eats": {"itemsPerBlow": 2}
             if (e["eats"] is JObject eats) k.EatsPerBlow = System.Math.Max(1, NeedInt(eats, "itemsPerBlow", row + " eats"));
+            // the war drummer: "drum": {"radiusTiles": 6, "speedScale": 1.3, "damageScale": 1.3, "beatSeconds": 1, "frontTiles": 2}
+            if (e["drum"] is JObject drum)
+            {
+                string where = row + " drum";
+                k.DrumRadius = NeedLen(drum, "radiusTiles", where);
+                k.DrumSpeedScale = Need(drum, "speedScale", where);
+                k.DrumDamageScale = Need(drum, "damageScale", where);
+                k.DrumBeatSeconds = Need(drum, "beatSeconds", where);
+                k.DrumFront = NeedLen(drum, "frontTiles", where);
+                if (k.DrumRadius <= 0 || k.DrumBeatSeconds <= 0) throw new ContentException($"{where}: radiusTiles and beatSeconds must be above 0");
+            }
         }
     }
 }

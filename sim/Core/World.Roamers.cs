@@ -73,7 +73,7 @@ namespace Hollowtide.Core
         {
             var e = Enemies;
             float own = e.pace[s] > 0 ? e.pace[s] : 1f;
-            return Tables.Enemies[e.kind[s]].Speed * FormMul(s, 0) * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f) * own;
+            float walk = Tables.Enemies[e.kind[s]].Speed * FormMul(s, 0) * ((e.effects[s] & (byte)Effects.Slowed) != 0 ? e.slowFactor[s] : 1f) * own; return Rules >= RulesNewMonsters ? DrumPace(s, walk) : walk;   // rules 133: a war drum's pack walks at its pack pace
         }
 
         public bool OnDeadSoil(Vec2 p)

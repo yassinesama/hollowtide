@@ -22,5 +22,14 @@ namespace Hollowtide.Core
         /// 0: it never eats. Its quarry is its "targets": "stocks" (EnemyTarget.Stocks).
         /// </summary>
         [SaveAdded(36)] public int EatsPerBlow;
+
+        /// <summary>
+        /// The war drummer (content "drum": {"radiusTiles", "speedScale", "damageScale", "beatSeconds", "frontTiles"}): every monster within
+        /// DrumRadius of it on its own floor (World.Reaches) is its pack. The pack walks speedScale times faster and hits damageScale times harder (the drummer's own blow
+        /// does not). With shielders (a shield arc) in the pack, everyone walks one pace, the slowest shielder's times speedScale; the
+        /// shielders stand side by side DrumFront ahead of the drummer, and the rest wait at half pace till that line is formed. A DrumBeat
+        /// event every DrumBeatSeconds. 0 radius: no drum.
+        /// </summary>
+        [SaveAdded(36)] public float DrumRadius, DrumSpeedScale, DrumDamageScale, DrumBeatSeconds, DrumFront;
     }
 }

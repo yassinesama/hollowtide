@@ -203,5 +203,81 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Empty(before.headed);
             Assert.Empty(before.eaten);
         }
+
+        /// <summary>
+        /// The test content with a "test_drummer" (the runner's row at 2.5 a second beating a drum 8 tiles round: speed and hits times 1.3,
+        /// the shield line 2.5 tiles ahead, a beat a second) and a "test_shield" (the runner's row with a front shield, 2 a second).
+        /// </summary>
+        static ContentSet DrumContent()
+        {
+            var c = G.Content();
+            var drummer = (JObject)c.Enemies["runner"]!.DeepClone();
+            drummer["speed"] = 2.5;
+            drummer["drum"] = new JObject { ["radiusTiles"] = 8, ["speedScale"] = 1.3, ["damageScale"] = 1.3, ["beatSeconds"] = 1, ["frontTiles"] = 2.5 };
+            c.Enemies["test_drummer"] = drummer;
+            var shield = (JObject)c.Enemies["runner"]!.DeepClone();
+            shield["speed"] = 2;
+            shield["size"] = 1.2;
+            shield["shield"] = new JObject { ["arcDegrees"] = 180, ["blocks"] = new JArray("physical", "pierce"), ["frontTakes"] = 0.25, ["backTakes"] = 1 };
+            c.Enemies["test_shield"] = shield;
+            return c;
+        }
+
+        sealed class March { public float[] paces = new float[0]; public float shieldAhead, othersAhead, othersMost, hitScale; public int beats; public float runnerPace, shieldPace; }
+
+        /// <summary>
+        /// A drummer 90 m north of the fire, three shielders 4 m behind it, five runners 2.5 m in front, close together, all walking south at the fire at night
+        /// (nothing built, too strong to die). After 30 s: each one's pace over the last 4 s, how far ahead (towards the fire) the shielders
+        /// and the rest stand, a runner's blow beside the drum against one far off, and the beats heard.
+        /// </summary>
+        March Drum(int rules = World.RulesNow)
+        {
+            var c = DrumContent();
+            var sim = Make(c, rules);
+            var w = sim.World; var t = sim.Content.Tables;
+            var h = sim.State.Hearthfire.Pos;
+            Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
+            Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            var ids = new System.Collections.Generic.List<int>();
+            int drummer = w.SpawnEnemy(t.FindEnemy("test_drummer"), h + new Vec2(0, 90), -1); ids.Add(drummer);
+            var shields = new[] { -3f, 0f, 3f }.Select(x => w.SpawnEnemy(t.FindEnemy("test_shield"), h + new Vec2(x, 94), -1)).ToList(); ids.AddRange(shields);
+            var runners = new[] { -2f, -1f, 0f, 1f, 2f }.Select(x => w.SpawnEnemy(t.FindEnemy("runner"), h + new Vec2(x, 87.5f), -1)).ToList(); ids.AddRange(runners);
+            int lone = w.SpawnEnemy(t.FindEnemy("runner"), h + new Vec2(60, 90), -1);
+            foreach (var id in ids.Append(lone)) { w.Enemies.TryResolve(id, out int s); w.Enemies.hp[s] = w.Enemies.maxHp[s] = 1e6f; }
+            var run = new March();
+            var at16 = new System.Collections.Generic.Dictionary<int, Vec2>();
+            for (int tick = 0; tick < Ticks * 30; tick++)
+            {
+                foreach (var ev in sim.Tick().ToArray()) if (ev.Type == CoreEvents.DrumBeat && ev.Id == drummer) run.beats++;
+                if (tick == Ticks * 26 - 1) foreach (var id in ids) { w.Enemies.TryResolve(id, out int s); at16[id] = new Vec2(w.Enemies.x[s], w.Enemies.y[s]); }
+            }
+            Vec2 Pos(int id) { Assert.True(w.Enemies.TryResolve(id, out int s), "alive"); return new Vec2(w.Enemies.x[s], w.Enemies.y[s]); }
+            run.paces = ids.Select(id => Vec2.Dist(Pos(id), at16[id]) / 4f).ToArray();
+            float Ahead(int id) => -(Pos(id).y - Pos(drummer).y);   // south, towards the fire
+            run.shieldAhead = shields.Average(Ahead);
+            run.othersAhead = runners.Average(Ahead); run.othersMost = runners.Max(Ahead);
+            w.Enemies.TryResolve(runners[2], out int near); w.Enemies.TryResolve(lone, out int far);
+            run.hitScale = w.EnemyDamage(near, 10f) / w.EnemyDamage(far, 10f);
+            run.runnerPace = t.Enemies[t.FindEnemy("runner")].Speed; run.shieldPace = t.Enemies[t.FindEnemy("test_shield")].Speed;
+            output.WriteLine($"rules {rules}: paces {string.Join(" ", run.paces.Select(p => p.ToString("0.00")))} (drummer, 3 shields, 5 runners); shields ahead {run.shieldAhead:0.0} m, runners {run.othersAhead:0.0} m on average, at most {run.othersMost:0.0} m; hit x{run.hitScale:0.00}; beats {run.beats}");
+            return run;
+        }
+
+        [Fact]
+        public void The_drum_pack_walks_at_the_shield_pace_plus_30_percent_shields_in_front_and_hits_harder()
+        {
+            var run = Drum();
+            float pace = run.shieldPace * 1.3f;
+            foreach (var p in run.paces) Assert.InRange(p, pace * 0.9f, pace * 1.1f);
+            Assert.True(run.shieldAhead > run.othersAhead + 1f, $"the shields walk in front ({run.shieldAhead:0.0} m ahead of the drummer) of the runners ({run.othersAhead:0.0} m on average)");
+            Assert.Equal(1.3f, run.hitScale, 2);
+            Assert.InRange(run.beats, 28, 31);
+
+            var before = Drum(World.RulesNewMonsters - 1);
+            Assert.True(before.othersAhead > 10f, "before rules 133 the runners ran off ahead at their own pace");
+            Assert.Equal(1f, before.hitScale, 2);
+            Assert.Equal(0, before.beats);
+        }
     }
 }

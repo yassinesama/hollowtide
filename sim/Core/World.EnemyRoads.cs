@@ -292,7 +292,7 @@ namespace Hollowtide.Core
         void MoveEnemy(int s, EnemyKind k, Vec2 pos, Vec2 dir, float step, EventBuffer events)
         {
             Enemies.windup[s] = 0; // on the move: a swing being wound up is dropped
-            var e = Enemies;
+            var e = Enemies; if (Rules >= RulesNewMonsters) dir = Formation(s, k, pos, dir);   // rules 133: a war drum's shielders take the front
             var to = new Vec2(F32.MulAdd(dir.x, step, pos.x), F32.MulAdd(dir.y, step, pos.y));   // rounded at each step on every runtime (F32)
             if (!k.Flies && !CanStep(k, pos, to))
             {

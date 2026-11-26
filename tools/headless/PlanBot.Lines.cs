@@ -457,14 +457,19 @@ namespace Hollowtide.Headless
             for (int i = joining.Count - 1; i >= 0; i--)
             {
                 var (key, lineMaker) = joining[i];
-                if (!ids.TryGetValue(key, out int camp) || !St.Buildings.TryResolve(camp, out int cs)) continue;
+                if (!ids.TryGetValue(key, out int camp)) continue;   // the hero still walks to put it up
+                // a camp taken down (no belt anywhere, PlanBot.cs) or wrecked leaves the list: it held every later camp for a line back for the
+                // rest of the game (26 Nov, FTT-197, test abbey-more-towers-reach-the-stack-point: one camp taken down at 120 s, 3 towers by dusk)
+                if (!St.Buildings.TryResolve(camp, out int cs)) { joining.RemoveAt(i); continue; }
                 if (St.Buildings.Items[cs].Rising) continue;
                 var line = LinesOf(sim).FirstOrDefault(l => l.Makers.Contains(lineMaker));
                 if (line == null || line.Makers.Contains(camp)) { joining.RemoveAt(i); continue; }
                 var w = sim.World; var grid = w.Grid; var cat = St.Buildings.Items[cs].Pos;
-                // a junction the line already has first (the overflow by the fire, a tower's): no new one to place
+                // a junction the line already has first (the overflow by the fire, a tower's): no new one to place. Within JoinReach, as
+                // JoinNearest: joined every round, a camp waiting since an earlier day took a junction 24 m off and its belt brought stone onto a
+                // tower branch, seven towers taken down at dusk (26 Nov, FTT-197, seed 108 alone, day 4)
                 bool joined = false;
-                foreach (int jid in line.Junctions.Where(j => St.Buildings.TryResolve(j, out int x) && !LeadsWrong(camp, grid.CellOf(St.Buildings.Items[x].Pos))).OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, cat) : 999))
+                foreach (int jid in line.Junctions.Where(j => St.Buildings.TryResolve(j, out int x) && Vec2.Dist(St.Buildings.Items[x].Pos, cat) <= JoinReach && !LeadsWrong(camp, grid.CellOf(St.Buildings.Items[x].Pos))).OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, cat) : 999))
                 {
                     var r0 = sim.RouteBelt(camp, jid);
                     if (!r0.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r0.Points))).Ok) continue;
@@ -477,7 +482,7 @@ namespace Hollowtide.Headless
                 // a new junction on the line only once a camp (each one tried and not taken back adds a junction to the line for good)
                 if (!newJunctionFor.Add(key)) { if (sim.TickCount % (60 * SimTime.TicksPerSecond) == 0) Blocked(concept, $"the camp at ({cat.x:0},{cat.y:0}) finds no way onto its line"); continue; }
                 var set = new HashSet<int>(line.Cells);
-                foreach (int cell in line.Cells.Where(c => !w.TouchesJunction(c) && Straight(grid, c, set) && !LeadsWrong(camp, c)).OrderBy(c => Vec2.Dist(grid.CellCentre(c), cat)).Take(8))
+                foreach (int cell in line.Cells.Where(c => Vec2.Dist(grid.CellCentre(c), cat) <= JoinReach && !w.TouchesJunction(c) && Straight(grid, c, set) && !LeadsWrong(camp, c)).OrderBy(c => Vec2.Dist(grid.CellCentre(c), cat)).Take(8))
                 {
                     var at = grid.CellCentre(cell);
                     var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));

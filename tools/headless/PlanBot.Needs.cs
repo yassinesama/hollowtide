@@ -60,6 +60,10 @@ namespace Hollowtide.Headless
             if (plan.Hero == "aside" && St.Clock.Phase == Phase.Night) return;
             TakeBackDeadBelts();
             RedWatch();
+            // a camp ordered for a line is joined each round, not only when need:supply acts: need:supply has no spot while a camp waits
+            // (SpotsLeft), so its join and its new junction never came, the camp was taken down and the line stayed short (26 Nov, FTT-197,
+            // test abbey-more-towers-reach-the-stack-point: since rules 129 the tower on the ramp top closed the junction side it reached)
+            JoinMakers("need:supply");
             foreach (var need in Needs.Where(n => SpotsLeft(n.Name) > 0).Select(n => (n.Name, score: plan.Scorer!(this, n.Name))).Where(x => x.score > 0).OrderByDescending(x => x.score).Select(x => x.Name))
             {
                 int before = Log.Count;

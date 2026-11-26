@@ -122,6 +122,7 @@ namespace Hollowtide.World
                 "enemykinds" => EnemyKindsScene(),
                 "sinking" => SinkingScene(),
                 "meteor" => MeteorScene(),
+                "unloaderlook" => UnloaderLookScene(),
                 "nightmend" => NightMendScene(),
                 "twoarchers" => TwoArchersScene(),
                 "bluearrow" => BlueArrowScene(),
@@ -1986,6 +1987,52 @@ namespace Hollowtide.World
                 float ou = Mathf.Abs(Vector3.Dot(d, u)) - halfU, ow = Mathf.Abs(Vector3.Dot(d, w)) - halfW, oa = t - half;
                 if (ou <= 0f && ow <= 0f && oa <= 0f) return Mathf.Min(-ou, Mathf.Min(-ow, -oa));
                 return -new Vector3(Mathf.Max(0f, ou), Mathf.Max(0f, ow), Mathf.Max(0f, oa)).magnitude;
+            }
+        }
+
+        // ---------- the unloader's look (26 Nov, card FTT-119) ----------
+        // One unloader beside a storehouse, drawn from art's unloader_hall models: pictured from four sides at each step (wood, plank,
+        // stone, iron), the item sign on its board. Upgraded with the real button's order (UpgradeBuilding), each step awaited.
+        IEnumerator UnloaderLookScene()
+        {
+            // parade limit: 150
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            foreach (var it in new[] { "wood", "plank", "stone", "block", "iron" }) Send(new DebugGive { item = it, count = 9000 }, it);
+            yield return new WaitForSeconds(0.5f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            Send(new PlaceBuilding { kind = "storehouse", pos = new Vector2(hx + 9f, hy - 11f), byPlayer = true }, "storehouse");
+            yield return new WaitForSeconds(4f);
+            Send(new PlaceBuilding { kind = "unloader", pos = new Vector2(hx + 9f, hy - 8f), byPlayer = true }, "unloader");
+            UiBuilding Un() { foreach (var b in hud.Game.State.buildings) if (b.kind == "unloader") return b; return null; }
+            yield return WaitFor(() => Un() != null && !Un().rising, 20f);
+            var un = Un();
+            Check("an unloader stands", un != null && !un.rising, un == null ? "no unloader placed" : "still being built");
+            if (un == null) yield break;
+            int id = un.id;
+            var rig = WorldGame.Current.Rig; rig.Locked = false;
+            string dir = ShotDir("unloaderlook");
+            var at = WorldKit.ToWorld(un.pos.x, un.pos.y) + Vector3.up * 1.4f;
+            yield return PhotoAround(dir, "1-wood", at, 8f);
+            int Tier() { var b = Un(); return b == null ? -1 : b.tier; }
+            int LevelNow() { var b = Un(); return b != null ? TowerLevelPlan.Level(b.level, b.stone) : 0; }
+            foreach (var step in new[] { "2-plank", "3-stone", "4-iron" })
+            {
+                int tier0 = Tier(), level0 = LevelNow();
+                Send(new UpgradeBuilding { id = id }, step);
+                yield return WaitFor(() => Un() != null && (Tier() != tier0 || LevelNow() != level0), 20f);
+                yield return WaitFor(() => Un() != null && !Un().rising, 20f);
+                bool moved = Un() != null && (Tier() != tier0 || LevelNow() != level0);
+                Check("the unloader goes up a step: " + step, moved, $"tier {tier0} to {Tier()}, level {level0} to {LevelNow()}");
+                if (!moved) yield break;
+                yield return new WaitForSeconds(0.5f);
+                yield return PhotoAround(dir, step, at, 8f);
             }
         }
 

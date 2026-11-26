@@ -31,6 +31,9 @@ namespace Hollowtide.UI
         public bool AttackMoveArmed => attackArmed;
         public int SwordKind => swordWanted;
         public bool HeroPicked => heroPicked;
+        // FTT-296: the hero's aura ring is drawn only while the screens ask for it: he is picked and alive. (No hero skill is aimed from the
+        // screens yet; when one is, its aiming state joins here, in this one flag.)
+        public bool HeroAuraWanted => heroPicked && Game != null && !Game.State.hero.dead;
         // For the screenshot log: "hero:-1,archer:104".
         public string SelectionWords => Game == null ? "" : string.Join(",", Selected(Game.State, true).ConvertAll(m => m.type + ":" + m.id));
         public int SavedCount(int n) => savedGroups.Count(n);

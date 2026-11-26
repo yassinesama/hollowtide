@@ -100,3 +100,18 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - Rows planned: ShotFired.arc gets the new shot clips; ShotZapped.skullRock and ShotZapped.meteor; a loops row shock.buzz with "near": "stunned". The last two need world first (lead told): SoundPlayer keys ShotZapped by projectile, and a "stunned" near loop like "burning".
 - After the rows: CREDITS.md and Art/Audio/LICENSES.md lines, the world facts golden with the sounds.json change, then a play check naming where each is heard.
 - Gotcha: board image only takes pictures under ~/workspace or ~/Desktop; copy shots into docs/playtest/<date>-<name> first.
+- His picks landed (26 Nov evening): S1 and S2 as tesla_shot_1 to 3 on ShotFired.arc (playing), Z2 as zap_stone_1 on ShotZapped.skullRock, M0 as zap_meteor_1 and 2 on ShotZapped.meteor, B0 and B3 as shock_buzz_1 to 3 on the loop shock.buzz ("near": "stunned"). Commits 40a73f0d, e1dfad12, 3a8669e3. The last three rows are silent until world's tesla-sound-hooks. Proof: a side build after that.
+
+## Card FTT-267 day-nature-bed (26 Nov evening): picks in, proof waits for a side build
+- Page docs/sound/day-bed.html, builder docs/sound/build_day_bed.py <oga folder> [write]; calm_spans.py finds the calmest stretch of a long recording (no bumps, little voice range). Packs: park-ambiences ambient-bird-sounds bird-chirping-sounds crows-singing crow-caw.
+- His picks: W0, W4, W2 as day_bed_warm_1 to 3 on ambience.day (no season: spring and summer); A0, A1, A2 as day_bed_autumn_1 to 3 on ambience.day.autumn. Winter keeps ambience.wind (a row with a season beats one without). Files at -20 dB, row volume 0.2, like the night bed: 14 dB under the music. Commits 505b1765, 0639f43c, 8f56f0fc.
+- A loop row with several clips plays them one after another, so each clip has 1 s soft ends.
+
+## Card FTT-268 night-start-signal (26 Nov evening): pick page on the card, a question
+- The rules already send WaveStarted on a normal night (Kind -1, one per rift, GameTests Day_then_dusk_then_night_then_the_next_day); SoundPlayer keys it "WaveStarted" when there is no boss. So the row is a plain "WaveStarted" with maxAtOnce 1, no code.
+- Page docs/sound/night-start.html, builder docs/sound/build_night_start.py (write puts N0 as night_start_1 and 2; change it to his pick). Level -14 dB like the dusk horn. Packs: 52-cc0-drums-and-synths horde-war-drums-loop their-coming-generic-horn-sound 100-cc0-sfx.
+
+## Gotchas from today
+- The world facts golden is computed from the working tree: another session's uncommitted ArtTable.asset adds 8 drum and rat lines. After --write, take lines that are not yours back out before committing, or the gate refuses ("8 lines gone").
+- Write clips under unity/ inside the lock: bash unity/tools/with-lock.sh --no-grant python3 docs/sound/<builder>.py <oga> write.
+- The shared checkout's git lock is often held by another session's commit gate; wait for .git/index.lock to go, do not remove it.

@@ -42,6 +42,7 @@ namespace Hollowtide.UI
         readonly Text abbeyLine, guidedLine, normalHead, replayHead;
         readonly RectTransform replayRow;
         readonly Text continueLine;
+        readonly System.Collections.Generic.List<RectTransform> footer = new System.Collections.Generic.List<RectTransform>();   // Credits, Leaderboard, Replays, Exit: below the Tests grid (FTT-266)
         readonly System.Collections.Generic.List<Button> testButtons = new System.Collections.Generic.List<Button>();
         // The game behind the menu: a save to continue, the test maps, the loading progress.
         public System.Func<IUiGame> Game;
@@ -121,20 +122,20 @@ namespace Hollowtide.UI
             testsHead = UiKit.Label("tests head", choices, "Tests", 15, UiKit.TextDim, TextAnchor.MiddleCenter, true);
             testsHead.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -158), new Vector2(460, 22));
             testsRow = UiKit.Rect("tests", choices);
-            testsRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0, -172), new Vector2(760, 40));
+            testsRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0, -TestsGridPlan.TopY), new Vector2(760, 40));
             var cb = UiKit.Button("credits", choices, "Credits", 16, ShowCredits);
-            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-270, -250), new Vector2(160, 40));
+            cb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-270, -250), new Vector2(160, 40)); footer.Add(cb.GetComponent<RectTransform>());
             // The leaderboard (21 Nov): the top 20 runs, this device's best lit (LeaderboardScreens.cs).
             var boardEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Board);
             var bb = UiKit.Button("leaderboard", choices, boardEntry.label, 16, () => OnBoard?.Invoke());
-            bb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -250), new Vector2(160, 40));
+            bb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-90, -250), new Vector2(160, 40)); footer.Add(bb.GetComponent<RectTransform>());
             // Replays (13 Nov, Yassine): the bots' games, watched with a transport bar.
             var replayEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Replays);
             var rb = UiKit.Button("replays", choices, replayEntry.label, 16, ShowReplays);
-            rb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -250), new Vector2(160, 40));
+            rb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(90, -250), new Vector2(160, 40)); footer.Add(rb.GetComponent<RectTransform>());
             var exitEntry = MenuPlan.Entries(false).Find(e => e.mode == MenuPlan.Exit);
             var xb = UiKit.Button("exit", choices, exitEntry.label, 16, () => OnExit?.Invoke());
-            xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(270, -250), new Vector2(160, 40));
+            xb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(270, -250), new Vector2(160, 40)); footer.Add(xb.GetComponent<RectTransform>());
 
             // After a pick: the words and a bar that follows the game's LoadProgress.
             loading = UiKit.Rect("loading", root).Fill();
@@ -523,6 +524,7 @@ namespace Hollowtide.UI
             // A grid (FTT-266): each map a button with its own line under it, as the abbey choice shows its line (TestsGridPlan).
             var cells = TestsGridPlan.Cells(n);
             testsRow.sizeDelta = new Vector2(testsRow.sizeDelta.x, Mathf.Max(40f, TestsGridPlan.Height(n)));
+            foreach (var f in footer) f.anchoredPosition = new Vector2(f.anchoredPosition.x, TestsGridPlan.FooterY(n));
             for (int i = 0; i < n; i++)
             {
                 var at = new Vector2(cells[i].x, -cells[i].y);

@@ -26,6 +26,10 @@ namespace Hollowtide.UI
             return cells;
         }
 
+        // The menu's vertical spots, down from its middle: the grid's top, and the footer row (Credits, Leaderboard, Replays, Exit) under it.
+        public const float TopY = 172f, FooterH = 40f, FooterGap = 14f, FooterHome = -250f;
+        public static float FooterY(int count) => System.Math.Min(FooterHome, -(TopY + Height(count) + FooterGap + FooterH / 2f));
+
         public static float Height(int count) => count == 0 ? 0f : ((count - 1) / Columns + 1) * RowH - RowGap;
 
         // The ids of drawn buttons (x from the row's centre, y up the screen) in reading order: top row first, each row left to right.

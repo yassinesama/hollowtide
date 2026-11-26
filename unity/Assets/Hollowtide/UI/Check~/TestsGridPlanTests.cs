@@ -29,6 +29,21 @@ namespace Hollowtide.UI.Check
             Assert.Equal(new[] { "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7" }, order);
         }
 
+        // FTT-266, build bc2be991 (his picture): the second Tests row sat under Credits, Leaderboard, Replays and Exit, which stood at a fixed
+        // spot. The footer row now sits below the grid whatever the map count, and the whole menu stays inside the 1080 high reference.
+        [Fact]
+        public void The_footer_buttons_sit_below_the_grid_and_the_menu_fits_the_screen()
+        {
+            for (int n = 0; n <= 15; n++)
+            {
+                float gridBottom = TestsGridPlan.TopY + TestsGridPlan.Height(n);   // down from the menu's middle
+                float footTop = -TestsGridPlan.FooterY(n) - TestsGridPlan.FooterH / 2f;
+                Assert.True(footTop >= gridBottom + TestsGridPlan.FooterGap - 0.01f, n + " maps: the footer clears the grid and its lines");
+                Assert.True(-TestsGridPlan.FooterY(n) + TestsGridPlan.FooterH / 2f <= 520f, n + " maps: the footer is on the 1080 high screen");
+            }
+            Assert.Equal(-250f, TestsGridPlan.FooterY(0));   // no maps: where it always stood
+        }
+
         [Fact]
         public void No_two_cells_overlap_and_the_widest_row_fits_the_menu()
         {

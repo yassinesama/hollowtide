@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Sketches for card FTT-282 (gather-machines): gatherers as machines, no workers walking.
+"""Sketches for card FTT-282 (gather-machines): gatherers and refiners as machines, no workers walking.
+
+Second round, after his picks of 26 Nov: the lumber machine fishes trees, the mine is the nodding pick, the
+sawmill and the mason are 2 by 1 tiles with the belt running through them, the combiner becomes a fletcher
+(an arrow maker) that shows which arrow it makes.
 
 Writes moving drawings (SVG, they play when opened in a browser), one still picture of each
 (PNG, for the board) and one page that shows them all. Run:
@@ -188,7 +192,7 @@ def train(x, y):
 def belt(x, y, w, item, secs=4.0, count=3, to_left=True):
     """A belt with its top at y, carrying `item` along."""
     out = box(x, y, w, 16, BELT, 3)
-    for i in range(int(w // 28) + 1):
+    for i in range(int((w - 20) // 28) + 1):
         out += circ(x + 10 + i * 28, y + 8, 5, IRON_L, 2)
     a, b = (x + w - 20, y - 9), (x + 20, y - 9)
     if not to_left:
@@ -209,7 +213,7 @@ def curve(p0, p1, p2, t0, t1, steps=8):
     return keys
 
 
-def frame(title, steps, body, pick=False, top_view=False):
+def frame(title, steps, body, chip=None, top_view=False):
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
          f'font-family="Helvetica, Arial, sans-serif">']
     if top_view:
@@ -222,9 +226,9 @@ def frame(title, steps, body, pick=False, top_view=False):
     s.append(body)
     s.append(f'<rect width="{W}" height="54" fill="{PANEL}"/>')
     s.append(text(24, 37, title, 28, GOLD, bold=True))
-    if pick:
+    if chip:
         s.append(f'<rect x="806" y="11" width="170" height="32" rx="16" fill="{GOLD}"/>')
-        s.append(text(891, 34, "my pick", 20, INK, "middle", True))
+        s.append(text(891, 34, chip, 20, INK, "middle", True))
     s.append(f'<rect y="{H - 112}" width="{W}" height="112" fill="{PANEL}"/>')
     for i, step in enumerate(steps):
         s.append(badge(34, H - 92 + i * 34, i + 1))
@@ -239,212 +243,153 @@ def machine_base(x, w, h=90):
     return stones + plate(x, GROUND - h - 8, w, h) + train(x + 48, GROUND - 8 - h / 2)
 
 
-# ---- the lumber machine, three ways --------------------------------------------------------
+# ---- the lumber machine: it fishes trees ----------------------------------------------------
 
-def lumber_tree_eater():
-    dur = 6.0
+def lumber_machine():
+    dur, tip = 6.0, (372, 112)
     hook = [(0, (620, 150)), (0.12, (495, 314)), (0.64, (495, 314)), (0.80, (745, 336)), (0.86, (745, 336)), (1, (620, 150))]
     seen = [(0, (1,)), (0.5, (1,)), (0.62, (0,)), (0.80, (0,)), (0.82, (1,)), (1, (1,))]
     sway = [(0, (-6,)), (0.5, (6,)), (1, (-6,))]
     hanging = turn(sway, 0.9, at(0, 104, tree_shape(0.9))) + circ(0, 0, 6, IRON_L, 2)
     chop = [(0, (-55,)), (0.45, (-55,)), (0.6, (20,)), (0.75, (20,)), (1, (-55,))]
     arm = line(0, 0, 95, 0, WOOD_D, 9) + poly([(81, -8), (113, -18), (119, 24), (87, 10)], IRON_L) + circ(0, 0, 7, IRON)
+    rod = f'M300,{GROUND - 98} Q296,190 {tip[0]},{tip[1]}'
     b = [at(800, GROUND, tree_shape(1.0)), at(885, GROUND, tree_shape(1.15)), at(950, GROUND, tree_shape(0.9)), stump(712, GROUND)]
     b.append(belt(20, GROUND - 16, 200, log_shape(34)))
-    b.append(box(296, 118, 14, GROUND - 98 - 118, WOOD_D))                      # the mast
-    b.append(line(303, 250, 250, GROUND - 98, WOOD_D, 6) + line(303, 250, 356, GROUND - 98, WOOD_D, 6))
-    b.append(line(402, GROUND - 73, 303, 112, ROPE, 4))                         # chain from the drum up to the pulley
+    b.append(f'<path d="{rod}" fill="none" stroke="{INK}" stroke-width="14" stroke-linecap="round"/>')
+    b.append(f'<path d="{rod}" fill="none" stroke="{WOOD_D}" stroke-width="8" stroke-linecap="round"/>')
     b.append(machine_base(210, 220))
-    b.append(circ(402, GROUND - 53, 20, ROPE) + circ(402, GROUND - 53, 5, INK, 0))
+    b.append(gear(402, GROUND - 53, 22, 8, BRASS, 1.5))                          # the reel
+    b.append(gear(300, 300, 16, 6, BRASS, -1.5, SKY))                            # the crank on the rod
     b.append(box(424, GROUND - 136, 12, 40, WOOD_D))                            # the post the axe hangs on
     b.append(box(468, GROUND - 22, 56, 22, WOOD_D))                             # the chopping block
-    b.append(rope_to(303, 112, hook, dur))
-    b.append(circ(303, 112, 14, IRON_L))
+    b.append(rope_to(tip[0], tip[1], hook, dur, w=3))
+    b.append(circ(tip[0], tip[1], 7, IRON_L, 2))
     b.append(move(hook, dur, fade(seen, dur, hanging)))
     b.append(at(430, GROUND - 124, turn(chop, 1.0, arm)))
     b.append(badge(760, 268, 1) + badge(668, 120, 2) + badge(566, 300, 3))
-    return frame("Lumber A: the tree eater", [
-        "A chain flies out and hooks a tree, anywhere in the camp's circle.",
-        "The tree is hauled through the air, over walls and towers.",
-        "The swinging axe eats it at the machine: one chop, one log on the belt.",
-    ], "".join(b), pick=True)
+    return frame("Lumber machine: it fishes trees", [
+        "It casts a line like a fishing rod and hooks a tree, anywhere in its circle.",
+        "It reels the tree in through the air, over walls and towers.",
+        "The axe eats it: one chop, one log. Tree finished: it casts again.",
+    ], "".join(b), chip="your pick")
 
 
-def lumber_axe_flinger():
-    dur = 5.0
-    out_arc = curve((330, 225), (560, 40), (740, 402), 0.0, 0.28)
-    back_arc = curve((740, 402), (560, 290), (360, 330), 0.42, 0.85)
-    path = out_arc + back_arc + [(1, (330, 225))]
-    spin = [(0, (0,)), (0.28, (1080,)), (0.42, (1080,)), (0.85, (360,)), (1, (360,))]
-    with_log = [(0, (0,)), (0.41, (0,)), (0.42, (1,)), (0.85, (1,)), (0.87, (0,)), (1, (0,))]
-    arm_keys = [(0, (35,)), (0.1, (35,)), (0.8, (-40,)), (0.97, (-40,)), (1, (35,))]
-    shift = 0.14
-    axe = line(-22, 0, 14, 0, WOOD_D, 7) + poly([(8, -14), (26, -10), (26, 12), (8, 6)], IRON_L)
-    arm = line(0, 0, 0, -120, WOOD_D, 10) + poly([(-16, -128), (16, -128), (10, -112), (-10, -112)], WOOD) + circ(0, 0, 8, IRON)
-    b = [at(770, GROUND, tree_shape(1.1)), at(868, GROUND, tree_shape(0.95)), at(942, GROUND, tree_shape(0.85)), stump(690, GROUND)]
-    b.append(poly([(760, 394), (771, 402), (760, 410)], WOOD_L, 2))               # the notch the axe leaves
-    b.append(f'<path d="M350,{GROUND - 60} Q620,90 868,330" fill="none" stroke="{ROPE}" stroke-width="2" stroke-dasharray="6 9" opacity="0.5"/>')
-    b.append(f'<path d="M350,{GROUND - 60} Q660,60 942,340" fill="none" stroke="{ROPE}" stroke-width="2" stroke-dasharray="6 9" opacity="0.5"/>')
-    b.append(belt(10, GROUND - 16, 130, log_shape(34), count=2))
-    b.append(machine_base(130, 220))
-    b.append(circ(322, GROUND - 53, 20, ROPE) + circ(322, GROUND - 53, 5, INK, 0))
-    b.append(rope_to(320, GROUND - 66, path, dur, shift, w=3))
-    b.append(at(330, GROUND - 98, turn(arm_keys, dur, arm, shift)))
-    b.append(move(path, dur, fade(with_log, dur, at(0, 22, log_shape(40)), shift) + turn(spin, dur, axe, shift), shift))
-    b.append(badge(274, 250, 1) + badge(700, 372, 2) + badge(560, 322, 3))
-    return frame("Lumber B: the axe flinger", [
-        "A spring arm flings an axe on a rope.",
-        "Thunk: it bites a tree, anywhere in the camp's circle.",
-        "The rope reels the axe back with a log: one throw, one log on the belt.",
-    ], "".join(b))
+# ---- the mine machine: the nodding pick, one hit for one rock --------------------------------
 
-
-def lumber_cable_web():
-    dur, cx, cy = 5.0, 500, 270
-    spots = [(15, 180), (60, 160), (105, 172), (150, 170), (215, 178), (255, 160), (300, 172), (340, 165)]
-    trees = [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a, r in spots]
-    b = [f'<circle cx="{cx}" cy="{cy}" r="205" fill="#466a3b" stroke="{ROPE}" stroke-width="3" stroke-dasharray="10 12"/>']
-    b.append(text(cx + 150, cy + 196, "its circle", 18, ROPE))
-    b.append(belt(50, cy - 8, 420, log_shape(30), secs=6, count=4))
-    for x, y in trees:
-        b.append(line(cx, cy, x, y, ROPE, 3))
-    for x, y in trees:
-        b.append(circ(x, y, 27, LEAF_D) + circ(x - 5, y - 5, 17, LEAF, 0))
-    b.append(circ(trees[3][0] + 34, trees[3][1] + 22, 9, WOOD_L, 3))             # a stump: a tree already eaten
-    carries = [(0, (0,)), (0.5, (0,)), (0.55, (1,)), (0.95, (1,)), (0.96, (0,)), (1, (0,))]
-    for index, shift in ((0, 0.2), (3, 0.5), (6, 0.75)):
-        x, y = trees[index]
-        gap = 30 / math.hypot(x - cx, y - cy)
-        near = (x - (x - cx) * gap, y - (y - cy) * gap)
-        ride = [(0, (cx, cy)), (0.4, near), (0.55, near), (0.95, (cx, cy)), (1, (cx, cy))]
-        b.append(move(ride, dur, fade(carries, dur, at(0, 14, log_shape(26)), shift) + gear(0, 0, 12, 8, IRON_L, 0.6, None), shift))
-    b.append(box(cx - 36, cy - 36, 72, 72, WOOD) + gear(cx, cy, 25, 9, BRASS, 3, WOOD_D) + circ(cx, cy, 6, WOOD_D, 2))
-    b.append(badge(trees[1][0] - 62, trees[1][1] - 40, 1) + badge(trees[0][0] - 70, trees[0][1] - 44, 2) + badge(cx - 70, cy + 44, 3))
-    return frame("Lumber C: the cable web (seen from above)", [
-        "A cable runs from the mast to every tree it uses: you see its reach at a glance.",
-        "A little saw rides out along a cable and bites the tree.",
-        "It rides back with a log: one ride, one log on the belt.",
-    ], "".join(b), top_view=True)
-
-
-# ---- the mine machine, three ways ----------------------------------------------------------
-
-def mine_drop_hammer():
-    dur = 6.0
-    top = [(0, (475, 250)), (0.45, (475, 175)), (0.5, (475, 310)), (0.62, (475, 310)), (1, (475, 250))]
-    ring = [(t, (510, v[1])) for t, v in top]
-    weight = box(0, 0, 70, 60, STONE) + box(0, 22, 70, 12, IRON, 0) + circ(35, 0, 6, IRON_L, 2)
-    puff_r, puff_tag = number("r", [(0, (4,)), (0.5, (4,)), (0.7, (46,)), (1, (46,))], dur)
-    puff_o, puff_fade = number("opacity", [(0, (0,)), (0.495, (0,)), (0.5, (0.85,)), (0.7, (0,)), (1, (0,))], dur)
-    hop = [(0, (545, 372)), (0.5, (545, 372)), (0.58, (600, 300)), (0.68, (672, 420)), (1, (672, 420))]
-    hop_seen = [(0, (0,)), (0.5, (0,)), (0.51, (1,)), (0.68, (1,)), (0.7, (0,)), (1, (0,))]
-    b = [belt(660, GROUND - 16, 300, chunk_shape(STONE, 11), to_left=False)]
-    b.append(line(402, 300, 632, 150, WOOD_D, 6) + line(402, 150, 632, 300, WOOD_D, 6))     # braces, behind the weight
-    b.append(box(395, 120, 14, GROUND - 120, WOOD) + box(625, 120, 14, GROUND - 120, WOOD))
-    b.append(box(380, 106, 274, 16, WOOD))
-    b.append(line(344, 330, 500, 128, ROPE, 4))                                               # rope from the winch up
-    b.append(rope_to(510, 140, ring, dur))
-    b.append(circ(510, 130, 13, IRON_L))
-    b.append(poly([(380, 440), (420, 395), (470, 372), (520, 370), (575, 385), (640, 440)], STONE))
-    b.append(circ(430, 418, 6, "#c9792b", 2) + circ(585, 414, 6, "#c9792b", 2) + circ(505, 404, 5, "#b9c3cc", 2))
-    b.append(move(top, dur, weight))
-    b.append(f'<circle cx="510" cy="372" r="{n(puff_r)}" fill="#cfc8b8" opacity="{n(puff_o)}">{puff_tag}{puff_fade}</circle>')
-    b.append(move(hop, dur, fade(hop_seen, dur, chunk_shape(STONE, 11))))
-    b.append(plate(282, 262, 96, 178) + gear(330, 396, 34, 10, BRASS, 5) + gear(330, 345, 22, 7, IRON_L, -3.5) + balance(330, 292, 14))
-    b.append(badge(250, 300, 1) + badge(580, 232, 2) + badge(646, 290, 3))
-    return frame("Mine A: the drop hammer", [
-        "The gears wind a heavy weight up the frame: how high it is shows the progress.",
-        "It drops on the rock: slam, dust.",
-        "One chunk pops out onto the belt. Same machine on stone, coal, iron, copper, silver.",
-    ], "".join(b), pick=True)
-
-
-def mine_nodding_pick():
-    dur = 1.6
-    nod = [(0, (-14,)), (0.35, (13,)), (0.45, (13,)), (1, (-14,))]
-    tail = [(0, (294, 251)), (0.35, (294, 181)), (0.45, (294, 181)), (1, (294, 251))]
-    chip = [(0, (600, 338)), (0.36, (600, 338)), (0.6, (680, 290)), (0.85, (748, 420)), (1, (748, 420))]
-    chip_seen = [(0, (0,)), (0.36, (0,)), (0.37, (1,)), (0.85, (1,)), (0.87, (0,)), (1, (0,))]
-    shift = 0.2
+def mine_machine():
+    dur, shift = 6.0, 0.5
+    nod = [(0, (13,)), (0.1, (13,)), (0.94, (-16,)), (1, (13,))]
+    tail = [(0, (294, 181)), (0.1, (294, 181)), (0.94, (294, 256)), (1, (294, 181))]
+    chip = [(0, (600, 338)), (0.12, (680, 290)), (0.25, (748, 420)), (0.99, (748, 420)), (1, (600, 338))]
+    chip_seen = [(0, (1,)), (0.25, (1,)), (0.27, (0,)), (0.99, (0,)), (1, (1,))]
     beam = (line(-150, 0, 170, 0, WOOD, 14) + box(-172, -6, 44, 44, STONE)
             + poly([(158, -12), (186, -8), (180, 78), (170, 84), (164, 8)], IRON_L) + circ(0, 0, 9, IRON))
-    b = [belt(735, GROUND - 16, 240, chunk_shape(STONE, 11), to_left=False)]
+    b = [belt(735, GROUND - 16, 240, chunk_shape(STONE, 11), secs=18, count=3, to_left=False)]
     b.append(poly([(500, 440), (530, 385), (570, 345), (610, 340), (660, 372), (700, 440)], STONE))
-    b.append(circ(545, 410, 6, "#c9792b", 2) + circ(655, 412, 5, "#b9c3cc", 2))
+    b.append(circ(545, 410, 6, COPPER, 2) + circ(655, 412, 5, "#b9c3cc", 2))
     b.append(rope_to(294, 356, tail, dur, shift))
-    b.append(gear(294, 398, 42, 12, BRASS, dur, HILL) + gear(236, 398, 22, 6, IRON_L, -dur / 2, HILL))
+    b.append(plate(196, 340, 150, 100))
+    b.append(gear(294, 392, 40, 12, BRASS, dur) + gear(236, 392, 22, 6, IRON_L, -dur / 2) + balance(222, 362, 11))
     b.append(line(395, 440, 440, 215, WOOD_D, 12) + line(485, 440, 440, 215, WOOD_D, 12) + line(412, 360, 468, 360, WOOD_D, 8))
     b.append(at(440, 215, turn(nod, dur, beam, shift)))
-    b.append(move(chip, dur, fade(chip_seen, dur, chunk_shape(STONE, 9), shift), shift))
-    b.append(badge(236, 340, 1) + badge(652, 262, 2) + badge(726, 318, 3))
-    return frame("Mine B: the nodding pick", [
-        "A flywheel pulls a rope that rocks a long beam.",
-        "The pick on its end pecks the rock, again and again.",
-        "Chips fly onto the belt. Many small pecks for one rock, so less of a show per item.",
-    ], "".join(b))
+    b.append(move(chip, dur, fade(chip_seen, dur, chunk_shape(STONE, 10), shift), shift))
+    b.append(badge(170, 320, 1) + badge(652, 262, 2) + badge(726, 318, 3))
+    return frame("Mine machine: the nodding pick", [
+        "The wheels slowly wind the beam up: how high the pick is shows the progress.",
+        "It lets go: one hit, one rock on the belt. Same machine on stone, coal, iron, copper, silver.",
+        "An upgrade makes it hit faster: you see the rhythm and you hear it.",
+    ], "".join(b), chip="your pick")
 
 
-def mine_chewing_wheel():
-    dur = 4.0
-    ride = [(0, (455, 142)), (0.25, (338, 196)), (0.7, (228, 404)), (1, (228, 404))]
-    seen = [(0, (1,)), (0.7, (1,)), (0.72, (0,)), (1, (0,))]
-    b = [belt(20, GROUND - 16, 215, chunk_shape(STONE, 11), count=2)]
-    b.append(poly([(575, 440), (590, 330), (585, 240), (610, 170), (700, 150), (790, 200), (820, 440)], STONE))
-    b.append(circ(660, 380, 7, "#c9792b", 2) + circ(735, 300, 6, "#b9c3cc", 2) + circ(680, 230, 6, "#c9792b", 2))
-    b.append(line(455, 270, 380, 440, WOOD_D, 12) + line(455, 270, 530, 440, WOOD_D, 12))
-    b.append(gear(455, 270, 122, 14, WOOD, -9, SKY))
-    b.append(gear(455, 270, 34, 9, BRASS, 3, WOOD_D))
-    b.append(poly([(318, 188), (348, 204), (232, 420), (204, 404)], WOOD_D))                 # the chute
-    for shift in (0.0, 0.5):
-        b.append(move(ride, dur, fade(seen, dur, chunk_shape(STONE, 10), shift), shift))
-    b.append(badge(628, 290, 1) + badge(455, 104, 2) + badge(238, 300, 3))
-    return frame("Mine C: the chewing wheel", [
-        "A big toothed wheel turns against the rock and bites pieces off.",
-        "Its teeth carry the pieces up and over the top.",
-        "They slide down a chute onto the belt. It never stops, so it shows the rate, not each item.",
-    ], "".join(b))
+# ---- the sawmill and the mason: 2 by 1 tiles, the belt runs through --------------------------
+
+def arrow_shape(tip, length=40):
+    half = length / 2
+    return (line(-half, 0, half - 6, 0, WOOD_L, 4) + poly([(half - 8, -6), (half + 4, 0), (half - 8, 6)], tip, 2)
+            + line(-half, 0, -half - 6, -6, TEXT, 2) + line(-half, 0, -half - 6, 6, TEXT, 2))
 
 
-# ---- the sawmill and the mason: the same family, tall instead of wide ----------------------
-
-def refiner_tower(cx, name, raw, made, tool):
-    left, right, top = cx - 70, cx + 70, 170
-    b = (f'<rect x="{cx - 112}" y="{GROUND - 64}" width="224" height="64" fill="none" stroke="{TEXT}" stroke-width="2" '
-         f'stroke-dasharray="7 8" opacity="0.6"/>')
-    b += text(cx + 116, GROUND - 70, "today", 15, TEXT, "end")
-    b += belt(cx - 236, GROUND - 16, 150, raw, count=2, to_left=False)
-    b += belt(cx + 132, GROUND - 16, 104, made, count=2, to_left=False)
-    b += line(left - 18, GROUND - 22, left - 18, top - 14, ROPE, 4) + circ(left - 18, top - 14, 8, IRON_L, 2)
-    b += plate(left, top, 140, GROUND - top)
-    b += (gear(cx + 8, GROUND - 48, 38, 12, BRASS, 4) + gear(cx - 20, GROUND - 98, 25, 8, IRON_L, -2.67)
-          + gear(cx + 12, GROUND - 138, 31, 10, COPPER, 3.33) + gear(cx - 16, GROUND - 174, 19, 6, BRASS, -2)
-          + balance(cx + 36, 204, 14))
-    b += poly([(right - 4, top + 12), (right + 10, top + 2), (cx + 150, GROUND - 32), (cx + 136, GROUND - 20)], WOOD_D)
-    lift = [(0, (left - 18, GROUND - 30)), (0.8, (left - 18, top - 18)), (0.999, (cx - 14, top - 18)), (1, (left - 18, GROUND - 30))]
-    slide = [(0, (right + 6, top + 2)), (0.999, (cx + 142, GROUND - 30)), (1, (right + 6, top + 2))]
-    for shift in (0.0, 0.5):
-        b += move(lift, 4, raw, shift) + move(slide, 2, made, shift)
-    b += tool
-    b += line(left, GROUND + 14, right, GROUND + 14, TEXT, 3) + line(left, GROUND + 7, left, GROUND + 21, TEXT, 3) + line(right, GROUND + 7, right, GROUND + 21, TEXT, 3)
-    b += text(cx, GROUND + 38, name + ": 2 by 2 tiles", 17, GOLD, "middle", True)
-    return b
+def refiner(cx, name, raw, made, tool, raw_count=4, made_count=2):
+    """One refiner seen from its long side: the belt tilts up to its mouth, runs through it on a raised bed and
+    tilts down again. `tool` is what works on the bed, drawn half inside the wall."""
+    bed = GROUND - 78                                                             # top of the raised bed
+    a, b_, c, d = (cx - 240, GROUND - 25), (cx - 160, GROUND - 25), (cx - 100, bed - 9), (cx, bed - 9)
+    e, f, g = (cx + 100, bed - 9), (cx + 160, GROUND - 25), (cx + 240, GROUND - 25)
+    out = (f'<rect x="{cx - 150}" y="{GROUND - 58}" width="300" height="58" fill="none" stroke="{TEXT}" stroke-width="2" '
+           f'stroke-dasharray="7 8" opacity="0.6"/>')
+    out += belt(cx - 245, GROUND - 16, 88, "", count=0) + belt(cx + 157, GROUND - 16, 88, "", count=0)
+    out += f'<rect x="{cx - 100}" y="{GROUND - 112}" width="200" height="54" fill="{PLATE}"/>'       # the open slot
+    for x1, y1, x2, y2 in ((cx - 160, GROUND - 8, cx - 100, bed + 8), (cx + 100, bed + 8, cx + 160, GROUND - 8)):
+        out += line(x1, y1, x2, y2, INK, 20) + line(x1, y1, x2, y2, BELT, 14)                        # the belt tilts in and out
+    out += box(cx - 100, bed, 200, 16, BELT, 3)
+    for i in range(7):
+        out += circ(cx - 90 + i * 30, bed + 8, 5, IRON_L, 2)
+    out += tool
+    for i in range(raw_count):
+        out += move([(0, a), (0.30, b_), (0.62, c), (0.999, d), (1, a)], 4, raw, i / raw_count)
+    for i in range(made_count):
+        out += move([(0, d), (0.38, e), (0.70, f), (0.999, g), (1, d)], 4, made, i / made_count)
+    out += box(cx - 100, GROUND - 150, 200, 38, WOOD) + line(cx - 96, GROUND - 131, cx + 96, GROUND - 131, WOOD_D, 2)
+    out += box(cx - 100, GROUND - 58, 200, 58, WOOD)
+    for dx, color, secs in ((-62, BRASS, 2.4), (0, IRON_L, -2.4), (62, COPPER, 2.4)):               # holes in the wall
+        out += f'<circle cx="{cx + dx}" cy="{GROUND - 29}" r="24" fill="{PLATE}" stroke="{BRASS}" stroke-width="4"/>'
+        out += gear(cx + dx, GROUND - 29, 19, 7, color, secs)
+    out += f'<rect x="{cx - 100}" y="{GROUND - 112}" width="200" height="54" fill="none" stroke="{BRASS}" stroke-width="4"/>'
+    out += line(cx - 100, GROUND + 14, cx + 100, GROUND + 14, TEXT, 3)
+    out += line(cx - 100, GROUND + 7, cx - 100, GROUND + 21, TEXT, 3) + line(cx + 100, GROUND + 7, cx + 100, GROUND + 21, TEXT, 3)
+    out += text(cx, GROUND + 38, name + ": 2 by 1 tiles", 17, GOLD, "middle", True)
+    return out
 
 
 def refiners():
-    top = 170
-    saw = gear(250, top - 4, 46, 22, IRON_L, 0.9, None)
-    strike = [(0, (25,)), (0.5, (25,)), (0.62, (-8,)), (0.72, (-8,)), (1, (25,))]
-    hammer = line(0, 0, -70, 0, WOOD_D, 9) + box(-90, -16, 30, 34, STONE) + circ(0, 0, 7, IRON)
-    mason_tool = (box(784, top - 44, 12, 44, WOOD_D) + box(696, top - 14, 28, 14, "#b9bab4")
-                  + at(790, top - 40, turn(strike, 1.0, hammer)))
+    bed = GROUND - 78
+    saw = gear(250, bed - 79, 72, 30, IRON_L, 0.8, None)
+    stamp_keys = [(0, (750, bed - 19)), (0.1, (750, bed - 19)), (0.9, (750, bed - 52)), (1, (750, bed - 19))]
+    stamp = (box(-5, -150, 10, 120, WOOD_D) + box(-12, -160, 24, 12, IRON) + box(-18, -34, 36, 34, STONE)
+             + box(-18, -22, 36, 9, IRON, 0))
+    mason_tool = move(stamp_keys, 2, stamp) + gear(786, GROUND - 172, 21, 7, BRASS, 2, SKY)
     plank, block = box(-18, -4, 36, 8, WOOD_L, 4, 2), box(-9, -9, 18, 18, "#b9bab4", 3, 2)
-    body = (refiner_tower(250, "Sawmill", log_shape(30), plank, saw)
-            + refiner_tower(750, "Mason", chunk_shape(STONE, 10), block, mason_tool))
-    body += badge(130, 250, 1) + badge(318, 110, 2) + badge(408, 300, 3)
-    return frame("Sawmill and mason: small on the ground, tall", [
-        "Raw pieces ride up a lift on the side: the building uses height, not ground.",
-        "On top, the tool: a big saw for the sawmill, a hammer for the mason. Same open wheels below.",
-        "Finished pieces slide down a chute to the belt. The dashed box is today's size.",
+    body = (refiner(250, "Sawmill", log_shape(30), plank, saw)
+            + refiner(750, "Mason", chunk_shape(STONE, 10), block, mason_tool))
+    body += badge(96, 318, 1) + badge(356, 196, 2) + badge(440, 330, 3)
+    return frame("Sawmill and mason: the belt runs through", [
+        "The last belt piece tilts up to the machine's mouth: you see every piece go in, get worked, come out.",
+        "Half in, half out: the saw or the stamp sticks out of the roof, holes in the wall show the wheels.",
+        "Two pieces in, one out, one cut or one hit each. The dashed box is today's 3 tiles.",
+    ], body)
+
+
+# ---- the fletcher (today's combiner): it mounts arrows and shows which ones ------------------
+
+ARROWS = [("stone", "#b9bab4"), ("iron", IRON), ("coal", "#e2622b"), ("silver", "#8fd3e8")]
+ARROW_NAMES = {"stone": "stone arrows", "iron": "iron arrows", "coal": "fire arrows", "silver": "stun arrows"}
+
+
+def fletcher():
+    cx, bed, tip = 300, GROUND - 78, ARROWS[0][1]
+    press_keys = [(0, (cx, bed - 20)), (0.15, (cx, bed - 20)), (0.85, (cx, bed - 46)), (1, (cx, bed - 20))]
+    press = box(-4, -74, 8, 62, IRON) + box(-13, -14, 26, 12, BRASS) + poly([(-6, -2), (6, -2), (0, 8)], tip, 2)
+    drop = [(0, (cx - 55, GROUND - 232)), (0.3, (cx - 55, GROUND - 172)), (0.99, (cx - 55, GROUND - 172)), (1, (cx - 55, GROUND - 232))]
+    drop_seen = [(0, (1,)), (0.3, (1,)), (0.32, (0,)), (0.99, (0,)), (1, (1,))]
+    tool = move(press_keys, 4 / 3, press)
+    body = refiner(cx, "Fletcher", log_shape(30), arrow_shape(tip), tool, raw_count=3, made_count=3)
+    body += poly([(cx - 82, GROUND - 188), (cx - 28, GROUND - 188), (cx - 42, GROUND - 150), (cx - 68, GROUND - 150)], WOOD_D)
+    body += move(drop, 4, fade(drop_seen, 4, chunk_shape(tip, 10)))
+    body += text(cx - 92, GROUND - 200, "mineral in, from the belt behind", 15, TEXT, "end")
+    body += box(cx + 44, GROUND - 222, 8, 72, WOOD_D)
+    body += at(cx + 48, GROUND - 236, f'<g transform="scale(3)">{arrow_shape(tip)}</g>')
+    body += f'<rect x="610" y="84" width="368" height="330" rx="12" fill="{PANEL}" opacity="0.9"/>'
+    body += text(630, 118, "The sign follows the mineral", 21, GOLD, bold=True)
+    for i, (mineral, color) in enumerate(ARROWS):
+        y = 170 + i * 66
+        body += at(690, y, f'<g transform="scale(2)">{arrow_shape(color)}</g>')
+        body += text(760, y - 4, "wood + " + mineral, 17, TEXT) + text(760, y + 18, ARROW_NAMES[mineral], 17, GOLD)
+    body += badge(92, 318, 1) + badge(250, 312, 2) + badge(420, 190, 3)
+    return frame("Fletcher (today's combiner): it mounts arrows", [
+        "Wood comes in on the belt, the mineral from the belt on the other side.",
+        "Inside, a press mounts a tip on each shaft: one press, one arrow, in the rhythm it produces.",
+        "The big arrow on the roof is its sign: the tip shows which arrow it is making.",
     ], body)
 
 
@@ -453,16 +398,16 @@ def refiners():
 STEPS = [("Plain", WOOD_D, "x1"), ("Plank", WOOD, "x1.25"), ("Stone", STONE_D, "x1.5"), ("Iron", IRON, "x2")]
 ROWS = [
     ("Lumber", "machine", "wood a minute", [
-        ("one axe", "60", "45 wood"),
-        ("a second axe", "75", "+ 20 wood, 15 planks"),
-        ("stone base, cannot burn", "90", "+ 12 stone blocks"),
-        ("iron blades, big flywheel", "120", "+ 20 iron"),
+        ("one axe", "60", "a chop every 1 s", "45 wood"),
+        ("a second axe", "75", "a chop every 0.8 s", "+ 20 wood, 15 planks"),
+        ("stone base, cannot burn", "90", "a chop every 0.7 s", "+ 12 stone blocks"),
+        ("iron blades, big flywheel", "120", "a chop every 0.5 s", "+ 20 iron"),
     ]),
     ("Mine", "machine", "rocks a minute", [
-        ("one wooden weight", "10", "35 wood, 5 planks"),
-        ("taller frame, faster winch", "12.5", "+ 15 wood, 10 planks"),
-        ("stone weight, cannot burn", "15", "+ 12 stone blocks"),
-        ("iron weight, two hammers", "20", "+ 20 iron"),
+        ("one pick", "10", "a hit every 6 s", "35 wood, 5 planks"),
+        ("plank beam, faster wheels", "12.5", "a hit every 4.8 s", "+ 15 wood, 10 planks"),
+        ("stone weight, cannot burn", "15", "a hit every 4 s", "+ 12 stone blocks"),
+        ("iron pick, big flywheel", "20", "a hit every 3 s", "+ 20 iron"),
     ]),
 ]
 
@@ -478,13 +423,14 @@ def upgrade_steps():
     for r, (name, second, unit, cells) in enumerate(ROWS):
         y = 120 + r * 210
         s.append(text(24, y + 86, name, 28, TEXT, bold=True) + text(24, y + 116, second, 22, TEXT))
-        for c, (see, out, price) in enumerate(cells):
+        for c, (see, out, rhythm, price) in enumerate(cells):
             x = 190 + c * 200
             s.append(f'<rect x="{x}" y="{y}" width="190" height="198" rx="8" fill="#232a30"/>')
-            s.append(text(x + 95, y + 34, see, 15, TEXT, "middle"))
-            s.append(text(x + 95, y + 108, out, 58, GOLD, "middle", True))
-            s.append(text(x + 95, y + 136, unit, 16, TEXT, "middle"))
-            s.append(text(x + 95, y + 176, price, 15, ROPE, "middle"))
+            s.append(text(x + 95, y + 30, see, 15, TEXT, "middle"))
+            s.append(text(x + 95, y + 98, out, 56, GOLD, "middle", True))
+            s.append(text(x + 95, y + 122, unit, 16, TEXT, "middle"))
+            s.append(text(x + 95, y + 150, rhythm, 16, GOLD, "middle"))
+            s.append(text(x + 95, y + 182, price, 15, ROPE, "middle"))
     s.append(text(24, 562, "Today each has one step only: Stone, 8 stone blocks, more life, same speed.", 17, TEXT))
     s.append(text(24, 586, "These numbers are a proposal: the economy calculator must run them before they go in.", 17, ROPE))
     s.append("</svg>")
@@ -492,13 +438,10 @@ def upgrade_steps():
 
 
 SKETCHES = [
-    ("lumber-a-tree-eater", lumber_tree_eater, "Lumber A: the tree eater (my pick)"),
-    ("lumber-b-axe-flinger", lumber_axe_flinger, "Lumber B: the axe flinger"),
-    ("lumber-c-cable-web", lumber_cable_web, "Lumber C: the cable web"),
-    ("mine-a-drop-hammer", mine_drop_hammer, "Mine A: the drop hammer (my pick)"),
-    ("mine-b-nodding-pick", mine_nodding_pick, "Mine B: the nodding pick"),
-    ("mine-c-chewing-wheel", mine_chewing_wheel, "Mine C: the chewing wheel"),
-    ("sawmill-and-mason-towers", refiners, "Sawmill and mason: tall towers of the same family"),
+    ("lumber-machine", lumber_machine, "Lumber machine: it fishes trees (your pick)"),
+    ("mine-machine", mine_machine, "Mine machine: the nodding pick, one hit for one rock (your pick)"),
+    ("sawmill-and-mason", refiners, "Sawmill and mason: 2 by 1 tiles, the belt runs through"),
+    ("fletcher", fletcher, "Fletcher (today's combiner): it mounts arrows and shows which ones"),
     ("upgrade-steps", upgrade_steps, "Upgrade steps"),
 ]
 
@@ -517,7 +460,8 @@ figure {{ margin: 0; }} img {{ width: 100%; border-radius: 10px; display: block;
 figcaption {{ padding: 6px 2px; font-size: 17px; }}
 </style></head><body>
 <h1>Gather machines: proposals</h1>
-<p>Your idea of 26 Nov: no people collecting, a fun machine does it, open like a watch so you see the wheels work. Three ways for wood, three for rock, the sawmill and mason as towers, then the upgrade steps. The drawings move.</p>
+<p>Your idea of 26 Nov, second round after your picks: the lumber machine fishes its trees, the mine is the nodding pick with one hit for one rock, the sawmill and the mason are 2 by 1 tiles with the belt running through them, the combiner becomes a fletcher
+(an arrow maker) that shows which arrow it makes. The drawings move.</p>
 <main>
 {cards}
 </main></body></html>

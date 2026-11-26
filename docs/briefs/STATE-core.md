@@ -106,7 +106,7 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 ## Landed 26 Nov: FTT-183 fed share of a tower at its real pace (33c654df)
 
 - TrackFed counts the shots a tower could fire through World.TowerReloadSeconds (step, reload techs), the same reader as the shot and the card. FedPercent is read only by the picture and headless prints, so no rules level. Test: TowerCardStepTests.A_stepped_tower_fed_share_uses_its_step_pace.
-- Not fixed, worth a card: for a hopper feed (no store) FedDelivered counts items while FedPossible counts shots, so a feed with ShotsPerItem above 1 shows too low a share.
+- Fixed after in FTT-188 (8adbe67e): an item into a hopper counts its ShotsPerItem in ArrivedThisTick, so the share compares shots with shots. HopperFedShareTests.
 
 ## Landed 26 Nov: FTT-097 rules 127, no building on a sloped tile (0998282c)
 

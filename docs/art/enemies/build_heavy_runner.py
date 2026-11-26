@@ -42,7 +42,7 @@ NAME = "Raider" if RAIDER else "Heavy_Runner"   # the model's name, Characters/<
 OUT = OUT_DIR + NAME + ".fbx"
 HEAVY = OUT_DIR + "Heavy_Runner.fbx"
 PICS = REPO + ("/docs/playtest/2026-11-26-runner-ladder/" if RAIDER else "/docs/playtest/2026-11-26-heavy-runner/")
-SCAMP_SCALE = 0.8125   # the scamp's look row scale: content size 0.65 over the runner's 0.8
+SCAMP_SCALE = 0.8125   # how the game draws the scamp ("like": "runner"): LookTable.SizeShare, content size 0.65 over the runner's 0.8
 CLIPS = ("Running_C", "1H_Melee_Attack_Chop", "Death_A")   # what the crowd plays for a runner: walk, hit, death
 
 # Cells of skeleton_texture.png (1024 px, 8 by 4 cells of 128 x 256), picked at a pixel well inside each cell.

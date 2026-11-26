@@ -47,6 +47,8 @@ namespace Hollowtide.Headless
             /// <summary>What it costs, by item, and how many tiles of belt it lays.</summary>
             public readonly Dictionary<int, float> Price = new Dictionary<int, float>(); public int BeltTiles;
             public readonly HashSet<int> Cells = new HashSet<int>();
+            /// <summary>Its buildings wait for its own belts while it is laid: the stuck cure leaves them alone (set by the plan that asks it).</summary>
+            public bool OwnBelts;
             /// <summary>The next piece to lay.</summary>
             public int Next;
             public bool Ok => Refused.Count == 0;
@@ -161,10 +163,12 @@ namespace Hollowtide.Headless
         public void Reserve(string owner, LayoutTry t) { foreach (int c in t.Cells) reservedBy[c] = owner; reservedTry[owner] = t; }
         public void Release(string owner) { foreach (int c in reservedBy.Where(x => x.Value == owner).Select(x => x.Key).ToList()) reservedBy.Remove(c); reservedTry.Remove(owner); }
         /// <summary>
-        /// This tile belongs to a plan whose pieces are not all laid yet: a building on it waits for its own belts (26 Nov, FTT-201: the arrow
-        /// workshop's mine stood before its belt, was taken for stuck and belted to the fire across the workshop's ground).
+        /// This tile belongs to a plan that asked for its own belts (OwnBelts) and whose pieces are not all laid yet: a building on it waits for them
+        /// (26 Nov, FTT-201: the arrow workshop's mine stood before its belt, was taken for stuck and belted to the fire across the workshop's ground).
+        /// Only the workshop asks it: the chains, unloader and outlet lose nights without the early belt to the fire (guard: 9, and 4 to 11 with a one
+        /// minute limit).
         /// </summary>
-        bool PlanStillLaid(Vec2 at) { var grid = sim.World.Grid; return grid.InMap(at) && reservedBy.TryGetValue(grid.CellOf(at), out var o) && reservedTry.TryGetValue(o, out var t) && t.Next < t.Pieces.Count; }
+        bool PlanStillLaid(Vec2 at) { var grid = sim.World.Grid; return grid.InMap(at) && reservedBy.TryGetValue(grid.CellOf(at), out var o) && reservedTry.TryGetValue(o, out var t) && t.OwnBelts && t.Next < t.Pieces.Count; }
         /// <summary>A building of this size here would stand on ground another owner reserved.</summary>
         public bool Reserved(Vec2 at, float size, string owner = "")
         {

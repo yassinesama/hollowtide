@@ -109,7 +109,7 @@ namespace Hollowtide.Headless
             if (plan == null) { Blocked(ArrowsOwner, arrowsWhy); return; }
             foreach (var it in plan.Try.Price)
                 if (St.PileByItem[it.Key] < it.Value) { Blocked(ArrowsOwner, $"not_enough_{T.Items[it.Key]} ({St.PileByItem[it.Key]:0} of {it.Value:0})"); return; }
-            arrows = plan; Reserve(ArrowsOwner, plan.Try);
+            arrows = plan; plan.Try.OwnBelts = true; Reserve(ArrowsOwner, plan.Try);   // its mine waits for its own belt, never belted to the fire
             Did(ArrowsOwner, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s plans {T.Items[plan.Item]}: {plan.Try.Pieces.Count} pieces, {plan.Try.BeltTiles} belt tiles, {plan.Towers} towers reached by the junction at ({plan.Join.x:0.#},{plan.Join.y:0.#})");
             LayArrows(plan);
         }

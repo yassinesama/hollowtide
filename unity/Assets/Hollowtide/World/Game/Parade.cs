@@ -2126,18 +2126,21 @@ namespace Hollowtide.World
             {
                 var texts = new List<UnityEngine.UI.Text>();
                 foreach (var t in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None)) if (t.isActiveAndEnabled && t.gameObject.activeInHierarchy) texts.Add(t);
-                int titles = 0; foreach (var t in texts) { string u = t.text.Trim().ToUpperInvariant(); if (u == "BELT" || u == "BELTS") titles++; }
+                var beltRow = hud.Catalog.PlainBelt; var beltTile = hud.Game.State.belts.Find(x => x.id == picked);
+                int titles = BeltCardPlan.TitleCount(texts.ConvertAll(t => (t.text, t.GetComponentInParent<UnityEngine.UI.Button>() != null)),
+                    BeltCardPlan.Title(beltRow != null ? beltRow.label : "Belt", BeltCardPlan.Current(beltRow?.steps, beltTile != null ? beltTile.tier : 0)));   // the bar's Belts tab is a button, not a title
                 Check("the belt card shows one title", titles == 1, $"{titles} texts read BELT or BELTS");
-                bool HasPrice(UnityEngine.UI.Text label)
+                // A price is a bill under the step's head, not words on the button: look beside the head (the text that is not on a button).
+                bool HasPrice(UnityEngine.UI.Text head)
                 {
-                    foreach (var near in label.transform.parent.GetComponentsInChildren<UnityEngine.UI.Text>())
-                        foreach (char ch in near.text) if (char.IsDigit(ch)) return true;
-                    return false;
+                    var beside = new List<string>();
+                    foreach (var near in head.transform.parent.GetComponentsInChildren<UnityEngine.UI.Text>()) if (near != head) beside.Add(near.text);
+                    return BeltCardPlan.HasPriceBeside(beside);
                 }
                 foreach (var word in new[] { "Upgrade", "Whole run", "Take down" })
                 {
                     UnityEngine.UI.Text found = null;
-                    foreach (var t in texts) if (t.text.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0) { found = t; break; }
+                    foreach (var t in texts) if (t.text.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0 && (word == "Take down" || t.GetComponentInParent<UnityEngine.UI.Button>() == null)) { found = t; break; }   // a step's head, not its button
                     Check($"the belt card shows {word}", found != null, found != null ? found.text : "no such text on screen");
                     if (found != null && word != "Take down") Check($"{word} shows a price", HasPrice(found), found.text);
                 }
@@ -2396,7 +2399,7 @@ namespace Hollowtide.World
             yield return new WaitForSeconds(4f);
             Send(new DebugFillHoppers(), "fill");
             Send(new SetSpeed { speed = 1 }, "run");
-            Spawn("runner", hx, hy + 30f, 5, 1f);
+            Spawn("runner", hx, hy + 24f, 5, 1f);
             yield return WaitFor(() => wg.ShockedDrawn > 0, 60f);
             Check("a monster stunned by lightning is drawn shocked", wg.ShockedDrawn > 0, "no shocked monster in 60 s");
             Debug.Log($"parade {scene}: shocked drawn {wg.ShockedDrawn}, short jolts among them {wg.JoltsDrawn}; loops audible: {string.Join(", ", SoundPlayer.Audible)}");
@@ -2426,8 +2429,8 @@ namespace Hollowtide.World
             }
             Send(new DebugKillAllEnemies(), "clear");
             yield return new WaitForSeconds(0.6f);
-            Spawn("necromancer", hx, hy + 34f, 1, 1f);
-            Spawn("skeleton_catapult", hx + 6f, hy + 34f, 1, 1f);
+            Spawn("necromancer", hx, hy + 24f, 1, 1f);
+            Spawn("skeleton_catapult", hx + 6f, hy + 24f, 1, 1f);
             yield return WaitFor(() => wg.ZapsDrawn > 0, 90f);
             Check("a thrown stone or meteor is zapped in the air and bursts", wg.ZapsDrawn > 0, "nothing zapped in 90 s");
             if (wg.ZapsDrawn > 0) yield return PhotoAround(ShotDir("shock"), "2-zapped-in-the-air", WorldKit.ToWorld(hx, hy + 20f, 3f), 14f);
@@ -2505,7 +2508,7 @@ namespace Hollowtide.World
             Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 5f, hy + 14f), to = new Vector2(hx + 5f, hy + 14f) }, "wall");
             yield return new WaitForSeconds(1f);
             Send(new SetSpeed { speed = 1 }, "run");
-            Spawn("heavy_runner", hx, hy + 34f, 4, 1f);
+            Spawn("heavy_runner", hx, hy + 24f, 4, 1f);
             int slot = -1;
             yield return WaitFor(() => { slot = FirstOf("heavy_runner"); return slot >= 0; }, 10f);
             Check("a heavy runner is alive", slot >= 0, $"slot {slot}");

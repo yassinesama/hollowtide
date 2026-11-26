@@ -144,6 +144,26 @@ def scale_rows(night, rows):
             r["count"] = max(1, round(r["count"] * f))
 
 
+# 26 Nov (FTT-074, his "heavy runners", armour 4, life 80): from night 8 a share of each night's runner groups are heavy runners in
+# armour instead, the group's total count unchanged (stone arrows and stone volleys start to matter; wood gets weaker). Start shares,
+# to tune by play. The 3 runners that follow the catapults stay plain.
+HEAVY_SHARE = {8: 0.2, 9: 0.3, 10: 0.4, 11: 0.4, 12: 0.4}
+
+
+def split_heavy(night, rows):
+    share = HEAVY_SHARE.get(night)
+    out = []
+    for r in rows:
+        if share and r["enemy"] == "runner" and r.get("follows") != "skeleton_catapult":
+            heavy = round(r["count"] * share)
+            if heavy:
+                out.append(dict(r, count=r["count"] - heavy))
+                out.append(dict(r, enemy="heavy_runner", count=heavy))
+                continue
+        out.append(r)
+    return out
+
+
 # his "Go up to night 6" (23 Nov, design for him): the days before nights 4 to 6 send only monsters met by then; rows of other
 # kinds leave, the counts of what stays unchanged
 DAY_KINDS = {3: {"runner", "bone_archer"}, 4: {"runner", "bone_archer", "husk"}, 5: {"runner", "bone_archer", "exploder", "husk"},
@@ -179,6 +199,7 @@ def main():
     for night, (rows, day_swap, day_rows) in NIGHTS.items():
         w = next(w for w in d["waves"] if w["night"] == night)
         scale_rows(night, rows)
+        rows = split_heavy(night, rows)
         w["rift_a"], w["rift_b"] = [], rows
         if day_rows is not None:
             w["day"] = {"rift_a": [], "rift_b": day_rows}

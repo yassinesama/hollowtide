@@ -17,6 +17,7 @@
     {"id": "first_runner", "when": "first_seen", "enemy": "runner", "line": "Runners rush your fire in big swarms. Arrow and volley towers cut them down.", "icon": "Enemies/runner"},
     {"id": "first_bone_archer", "when": "first_seen", "enemy": "bone_archer", "line": "Red archers shoot your towers over the walls. Catapults and arrow towers kill them.", "icon": "Enemies/bone_archer"},
     {"id": "first_husk", "when": "first_seen", "enemy": "husk", "line": "Armoured husks smash through walls. Iron arrows, catapult rocks and lightning bring them down.", "icon": "Enemies/husk"},
+    {"id": "first_heavy_runner", "when": "first_seen", "enemy": "heavy_runner", "line": "Heavy runners wear plate: wood arrows barely scratch them. Stone arrows, iron arrows and lightning bring them down.", "icon": "Enemies/heavy_runner"},
     {"id": "first_shield_husk", "when": "first_seen", "enemy": "shield_husk", "line": "Shield giants raise a dome that stops tower arrows. Ballista bolts go through it: kill the giant first.", "icon": "Enemies/shield_husk"},
     {"id": "first_golem", "when": "first_seen", "enemy": "golem", "line": "A golem breaks walls in a few blows. Catapult rocks hit it twice as hard.", "icon": "Enemies/golem"},
     {"id": "first_mire_eel", "when": "first_seen", "enemy": "mire_eel", "line": "Mire eels swim in and crawl ashore to bite. Arrows and lightning kill them fast.", "icon": "Enemies/mire_eel"},

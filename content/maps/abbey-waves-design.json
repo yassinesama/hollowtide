@@ -514,14 +514,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 50,
+     "count": 40,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 10,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 62,
+     "count": 50,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 30,
+     "follows": "shield_husk",
+     "leaves": "with"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 12,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30,
@@ -530,7 +546,16 @@
     },
     {
      "enemy": "runner",
-     "count": 67,
+     "count": 54,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 60,
+     "follows": "shield_husk",
+     "leaves": "after"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 13,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60,
@@ -646,14 +671,30 @@
     },
     {
      "enemy": "runner",
-     "count": 38,
+     "count": 27,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 11,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 48,
+     "count": 34,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 30,
+     "follows": "shield_husk",
+     "leaves": "with"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 14,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 30,
@@ -662,7 +703,16 @@
     },
     {
      "enemy": "runner",
-     "count": 52,
+     "count": 36,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 60,
+     "follows": "shield_husk",
+     "leaves": "after"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 16,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 60,
@@ -777,14 +827,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 54,
+     "count": 32,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 22,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 80,
+     "count": 48,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 32,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25,
@@ -793,7 +859,16 @@
     },
     {
      "enemy": "runner",
-     "count": 102,
+     "count": 61,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "skull_colossus"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 41,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50,
@@ -802,7 +877,16 @@
     },
     {
      "enemy": "runner",
-     "count": 127,
+     "count": 76,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "skull_colossus"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 51,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75,
@@ -957,14 +1041,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 86,
+     "count": 52,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 34,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 126,
+     "count": 76,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 50,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25,
@@ -973,7 +1073,16 @@
     },
     {
      "enemy": "runner",
-     "count": 160,
+     "count": 96,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "ember_drake"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 64,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50,
@@ -982,7 +1091,16 @@
     },
     {
      "enemy": "runner",
-     "count": 200,
+     "count": 120,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "ember_drake"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 80,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75,
@@ -1132,14 +1250,30 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 125,
+     "count": 75,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 50,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 184,
+     "count": 110,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 25,
+     "leaves": "with",
+     "follows": "shield_husk"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 74,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25,
@@ -1148,7 +1282,16 @@
     },
     {
      "enemy": "runner",
-     "count": 233,
+     "count": 140,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 50,
+     "leaves": "with",
+     "follows": "rift_ox"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 93,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50,
@@ -1157,7 +1300,16 @@
     },
     {
      "enemy": "runner",
-     "count": 291,
+     "count": 175,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 75,
+     "leaves": "after",
+     "follows": "rift_ox"
+    },
+    {
+     "enemy": "heavy_runner",
+     "count": 116,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75,

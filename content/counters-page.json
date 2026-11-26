@@ -394,6 +394,21 @@
   ],
   "measuredFights": {}
  },
+ "heavy_runner": {
+  "best": [
+   "ballista_mast+iron_arrow",
+   "unit:pyromancer",
+   "hero:sword"
+  ],
+  "worst": [],
+  "measured": false,
+  "computed": true,
+  "how": "Ballista mast with iron arrow: 228 a hit against 80 hp, 1 hit, 1.1 s each, 1 ammo a kill | Pyromancer: 9 a hit against 80 hp, 9 hits, 5.9 s each | Hero's sword: 38 a hit against 80 hp, 3 hits, 1.8 s each",
+  "needsSim": [
+   "catapult+stone"
+  ],
+  "measuredFights": {}
+ },
  "bone_archer_blue": {
   "best": [
    "arrow_tower+iron_arrow",

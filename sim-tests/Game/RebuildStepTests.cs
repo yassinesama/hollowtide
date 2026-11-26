@@ -39,19 +39,33 @@ namespace Hollowtide.Sim.Tests.Game
             return sim;
         }
 
+        /// <summary>
+        /// Runs this many ticks with no monster on the map. 26 Nov (FTT-102 reopened): on the live content the night's monsters came during
+        /// the minutes the ladder takes and wrecked the tower before the test began ("step Stone: wrecked"); this test is about the ruin's step,
+        /// not about a fight, so it clears them every second. Stops early when until says so.
+        /// </summary>
+        void Calm(Hollowtide.Game.Sim sim, int ticks, System.Func<bool>? until = null)
+        {
+            for (int t = 0; t < ticks && (until == null || !until()); t++)
+            {
+                if (t % 20 == 0 && sim.State.Enemies.Count > 0) { output.WriteLine($"tick {sim.World.Tick}: {sim.State.Enemies.Count} monsters cleared"); sim.Apply(new DebugKillAllEnemies()); }
+                sim.Tick();
+            }
+        }
+
         /// <summary>An arrow tower taken up every step of its ladder, each step finished.</summary>
-        static int IronTower(Hollowtide.Game.Sim sim, int x)
+        int IronTower(Hollowtide.Game.Sim sim, int x)
         {
             var r = sim.Apply(new PlaceBuilding("arrow_tower", G.Foot(x, 8, 2), 0));
             Assert.True(r.Ok, r.ToString());
-            G.Run(sim, 20 * 10);
+            Calm(sim, 20 * 10);
             var k = sim.Content.Tables.Buildings[B(sim, r.Id).Kind];
             Assert.NotNull(k.Tiers);
             for (int i = 0; i < k.Tiers!.Length; i++)
             {
                 var up = sim.Apply(new UpgradeBuilding(r.Id));
                 Assert.True(up.Ok, $"step {k.Tiers[i].Name}: {up.Reason}");
-                G.Run(sim, 20 * 60);
+                Calm(sim, 20 * 60, () => !B(sim, r.Id).Rising);
                 Assert.False(B(sim, r.Id).Rising, $"step {k.Tiers[i].Name} never finished");
             }
             Assert.Equal(Materials.Iron, B(sim, r.Id).Material);
@@ -84,7 +98,7 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.Equal(Materials.Iron, B(sim, lost).Material);
                 Assert.Equal(iron.tiers, sim.World.TierCount(lost));
                 output.WriteLine($"rising at night: life {B(sim, lost).Hp:0} of {B(sim, lost).MaxHp:0}");
-                for (int t = 0; t < 20 * 60 * 20 && B(sim, lost).Rising; t++) sim.Tick();
+                Calm(sim, 20 * 60 * 20, () => !B(sim, lost).Rising);
             }
             Assert.False(B(sim, lost).Rising, "the rebuilt tower never finished rising");
             Assert.Equal(iron, Numbers(sim, lost));

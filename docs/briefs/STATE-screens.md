@@ -34,3 +34,6 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 
 ## store-half-ruin (26 Nov, commit e6bb53d0)
 - StoreHalfPlan is gone: its rules are HeroControls.StoreHalves (nested, in HeroControls.StoreHalves.cs, a pure partial that ui-check compiles alone). Refusal(wrecked, rising) gives the right click's reason for a ruin or a rising store; the Building case in World refuses first, before halves and the generic store paths.
+
+## slope-words (26 Nov, commit f56ae321)
+- ReasonWords has slope (A slope: build on the flat); cliff reads A cliff edge: build on the flat. ReasonCoverageTests reads the rules' Reasons class, so a new refusal code fails ui-check until it has words.

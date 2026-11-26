@@ -2008,13 +2008,14 @@ namespace Hollowtide.World
             Check("necromancer and meteor in this run", kind >= 0 && shotKind >= 0, $"necromancer kind {kind}, meteor shot {shotKind}");
             if (kind < 0) yield break;
             float hx = Cur.HearthX, hy = Cur.HearthY;
-            // 26 Nov (his "he shot in the main building so I can't see shit, make it shoot on an empty grass"): one lone archer stands on
-            // empty grass as the bait and the necromancer stands 13 m from it, inside its 14 m reach, so it throws at the archer at once
-            // and the meteor lands on bare ground. The spots are fixed, picked before the run from the map file (the scratch picker of
-            // card FTT-093 checked them on content/maps/test-flat-arena.json: on the map, plain ground, the fire 30 m from the bait and
-            // 22.5 m from the necromancer, past its reach plus the 3 m a stuck thrower adds, so it never lobs at the fire instead). Two
-            // runs searched at run time and failed (off the 60 m arena; the abbey has no open grass far from its base). Daylight: at night
-            // a lone necromancer walks in to the fire whatever stands near it (rules 79, OnlySiegeLeft).
+            // 26 Nov (his "he shot in the main building so I can't see shit, make it shoot on an empty grass"): a lone watcher (the
+            // smallest building, one tile) stands on empty grass as the target and the necromancer stands 13 m from it, inside its 14 m
+            // reach, so it throws there at once and the meteor lands on open ground. A building, not a unit: the rules fly the meteor
+            // only at a building (FireAtBuilding); at a unit or a wall the hit lands at once with nothing in the air, which is why the
+            // fourth run saw no shot. Proved in the rules alone before the run (FTT-093 scratch proof on test-flat-arena: watcher at
+            // fire + (-20.5, -20.5), wind-up 3 s, shot in the air 0.65 s, landed on the watcher 29 m from the fire). Fixed spots, picked
+            // from the map file; the fire is 22.5 m from the necromancer, past its reach plus the 3 m a stuck thrower adds. Daylight: at
+            // night a lone necromancer walks in to the fire whatever stands near it (rules 79, OnlySiegeLeft).
             var bait = new Vector2(hx - 21f, hy - 21f);
             var start = new Vector2(hx - 8f, hy - 21f);
             string Refused(Vector2 at, float freeOfStructures)
@@ -2047,13 +2048,26 @@ namespace Hollowtide.World
             Check("the necromancer's spot is open grass", whyStart == null, whyStart ?? $"necromancer at {start.x:0},{start.y:0}");
             if (whyBait != null || whyStart != null) yield break;
             Send(new DebugSetPhase { phase = "Day" }, "day");
-            int Units() { int n = 0; var u = Cur.Units; for (int i = 0; i < u.High; i++) if (u.Alive[i]) n++; return n; }
-            int unitsBefore = Units();
-            string baitRefused = null;
-            ui.Send(new DebugSpawnUnit { kind = "archer", pos = bait, count = 1 }, r => { if (!r.ok) baitRefused = r.reason ?? "refused"; });
-            yield return WaitFor(() => baitRefused != null || Units() > unitsBefore, 5f);
-            Check("the bait stands on the grass", baitRefused == null && Units() > unitsBefore, baitRefused != null ? $"refused: {baitRefused}" : $"{Units()} units");
-            if (baitRefused != null || Units() <= unitsBefore) yield break;
+            Send(new DebugGive { item = "wood", count = 500 }, "wood");
+            Send(new DebugGive { item = "block", count = 500 }, "block");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            var targetAt = RealSim.SnapBuilding(bait, 1f);
+            string placeRefused = null;
+            ui.Send(new PlaceBuilding { kind = "watcher", pos = targetAt, byPlayer = true }, r => { if (!r.ok) placeRefused = r.reason ?? "refused"; });
+            int targetId = 0;
+            bool Built()
+            {
+                for (int i = 0; i < Cur.BuildingCount; i++)
+                    if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), targetAt) < 1f)
+                    {
+                        for (int k2 = 0; k2 < Cur.SiteCount; k2++) if (Cur.SiteId[k2] == Cur.BuildingId[i]) return false;
+                        targetId = Cur.BuildingId[i]; return true;
+                    }
+                return false;
+            }
+            yield return WaitFor(() => placeRefused != null || Built(), 10f);
+            Check("the target stands on the grass", placeRefused == null && targetId != 0, placeRefused != null ? $"watcher refused: {placeRefused}" : targetId != 0 ? $"watcher {targetId} at {targetAt.x:0.0},{targetAt.y:0.0}" : "watcher not built in 10 s");
+            if (placeRefused != null || targetId == 0) yield break;
             Spawn("necromancer", start.x, start.y, 1, 1f);
             int slot = -1;
             yield return WaitFor(() => { var e = Cur.Enemies; for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.Kind[i] == kind) { slot = i; return true; } return false; }, 10f);
@@ -2087,7 +2101,7 @@ namespace Hollowtide.World
             // 26 Nov (card meteor-look): four pictures of the one throw from the playing camera's height (16 m): leaving the hands, mid
             // flight, the moment of impact, just after. The game is paused for each picture (a flight is about a second) and goes on after.
             const float PlayHeight = 16f;
-            Vector2 last = default; bool seen = false;
+            Vector2 last = targetAt; bool seen = true;   // until the meteor is seen, the camera looks at its target
             bool Track() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { last = new Vector2(Cur.ProjX[i], Cur.ProjY[i]); seen = true; return true; } return false; }
             float Share() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { float d = Vector2.Distance(new Vector2(Cur.ProjStartX[i], Cur.ProjStartY[i]), last); float all = d + Vector2.Distance(last, new Vector2(Cur.ProjTargetX[i], Cur.ProjTargetY[i])); return all > 0.01f ? d / all : 1f; } return 1f; }
             IEnumerator Snap(string name)

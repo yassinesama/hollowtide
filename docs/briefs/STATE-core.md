@@ -94,6 +94,12 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-097 rules 127, no building on a sloped tile (0998282c)
+
+- A footprint over a Grid.Sloped tile (a ramp tile with an uphill way) is refused in FootprintGroundWhy with World.SlopeReason "slope"; placing and moving both go through it. SlopeExtra is free from 127. Tests that need a building on a slope play rules 126 (RampBuildTests, MeleeHeightTests ShelfSlopeTop).
+- Kept on purpose: the rules 92 price code and the limits.json rampSurcharge* reading, for records below 127. A junction dropped onto a belt (CheckMergeOnBelt) does not go through the ground check, so a junction on a sloped belt still goes in.
+- Screens: the reason word "slope" has no words yet, and "cliff" still says "or on a ramp" (ReasonWords.cs). Bot test "a-dear-spot-never-blocks-a-payable-one" counts spots that ask stone, none from 127: stale, fight's.
+
 ## Open
 
 - Next jobs: FTT-102, FTT-122, FTT-123.

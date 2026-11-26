@@ -107,27 +107,13 @@ namespace Hollowtide.Headless
                 float n = row.Count * Math.Max(1, row.Groups);
                 for (int wk = 0; wk < on.Length; wk++)
                 {
-                    float blow = WallBlow(e, wk), a = blow * e.AttacksPerSecond;
+                    float blow = sim.World.WallBlow(e, wk), a = blow * e.AttacksPerSecond;   // the rules' own blow: tonight's strength, the moon, the arrow share
                     if (e.SmashEverySeconds > 0) a += e.SmashDamage / e.SmashEverySeconds;
                     if (e.ChargeDamage > 0 && e.ChargeRecoverySeconds > 0) a += e.ChargeDamage / e.ChargeRecoverySeconds;
                     on[wk] += n * a;
                 }
             }
             return on;
-        }
-
-        /// <summary>
-        /// One blow of this monster on a wall piece of this kind at strength 1. A copy of the rules' World.WallHit (private there; core was asked on
-        /// 26 Nov for a public read to take its place): damage to buildings when the row has it, else damage, times the content's damage knob, the
-        /// wall damage scale, the scale for this wall kind and the share for its material. Left out: an arrow's share (ArrowTakes).
-        /// </summary>
-        float WallBlow(EnemyKind k, int wallKind)
-        {
-            float hit = (k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage) * k.WallDamageScale;
-            if (sim.World.EnemyDamageScale > 0) hit *= sim.World.EnemyDamageScale;
-            if (k.WallKindScale != null && wallKind < k.WallKindScale.Length) hit *= k.WallKindScale[wallKind];
-            if (k.VsMaterial != null) hit *= k.VsMaterial[T.Walls[wallKind].Material];
-            return hit;
         }
 
         /// <summary>

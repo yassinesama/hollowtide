@@ -939,6 +939,35 @@ namespace Hollowtide.Headless
                 shoot = false; Go(90); Console.WriteLine("     then: " + got());
                 return Stock() > 0 ? null : "the storehouse keeps nothing with the towers full: " + got();
             }),
+            // His iron arrows (26 Nov, card bot-iron-arrows, left from FTT-116): on the abbey at fire level 3 with iron in the pile, the arrow workshop
+            // the bot builds for stone arrows is also handed the pile's iron, so its maker makes iron arrows (it takes the better recipe whose inputs are
+            // all there) and they reach a tower by the workshop's line. Not asked here: on the abbey the workshop joins the start belt, which ends at
+            // the fire, so most of its arrows (stone ones too, before this card) feed the fire.
+            ("economy iron-arrows-reach-a-tower", set =>
+            {
+                string dir = System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json");
+                var mj = JObject.Parse(System.IO.File.ReadAllText(dir)); mj["startPile"] = new JObject { ["wood"] = 3000, ["plank"] = 400, ["block"] = 300, ["iron"] = 300 };
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "mine", "combiner", "storehouse", "unloader" }, Scorer = (_, _) => 0 });
+                bot.Live = SenseRules.LiveRifts(sim, dir);
+                int ia = sim.State.ItemIndex("iron_arrow"), sa = sim.State.ItemIndex("stone_arrow");
+                for (int t = 0; t < 8 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
+                sim.Apply(new DebugSetCoreLevel(3));
+                int Held(int item) => Standing(sim, "arrow_tower").Concat(Standing(sim, "volley_tower")).Sum(x => sim.World.Buildings.TryResolve(x.id, out int q) ? sim.World.Buildings.items[q].Shots[item] : 0);
+                int most = 0, stoneMost = 0, secs = 0;
+                for (; secs < 900 && most == 0; secs++)
+                    for (int t = 0; t < SimTime.TicksPerSecond; t++)
+                    {
+                        if (t == 0) { if (sim.State.Clock.Phase != Phase.Day) sim.Apply(new DebugSkipNight()); sim.Apply(new DebugFireImmortal(true)); }
+                        bot.Step(); sim.Tick();
+                        if (t == 0) { most = Math.Max(most, Held(ia)); stoneMost = Math.Max(stoneMost, Held(sa)); }
+                    }
+                string got = $"after {secs} s: iron arrow shots in towers {most}, stone arrow shots {stoneMost}, fire share iron arrows {sim.World.FireShare(ia)} stone arrows {sim.World.FireShare(sa)}, iron in the pile {sim.State.PileByItem[sim.State.ItemIndex("iron")]:0}; combiner {Stall(sim, "combiner")}, unloader {Stall(sim, "unloader")}, mine {Stall(sim, "mine")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[arrows]")).TakeLast(6).Select(l => l.Substring(0, Math.Min(110, l.Length)))) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("arrows")).Select(l => l.Substring(l.IndexOf("arrows"))).Distinct().Take(4)) + " why " + bot.LastArrowsWhy;
+                Console.WriteLine("     " + got);
+                if (!Standing(sim, "combiner").Any()) return "no workshop: " + got;
+                if (PlanBot.WrongRoutes(sim).Count > 0) return "a wrong route: " + got;
+                return most > 0 ? null : got;
+            }),
             // His overflow rule at the end of a tower line (arrow chain, 24 Nov): a line of full towers stands still, the camp stops, nothing passes. With the outlet
             // the surplus reaches the pile; a tower that empties is fed first and is full again, the others not left short.
             ("economy outlet-at-the-end-of-a-line", set =>

@@ -529,7 +529,7 @@ namespace Hollowtide.Headless
             {
                 if (!St.Buildings.TryResolve(id, out int s)) continue;
                 var b = St.Buildings.Items[s];
-                if (b.Wrecked || b.Rising) continue;   // a frame still rising has no belt yet by right
+                if (b.Wrecked || b.Rising || PlanStillLaid(b.Pos)) continue;   // a frame still rising, or a plan's building before its belts, has no belt yet by right
                 if (!standingSince.TryGetValue(id, out int since)) { standingSince[id] = sim.TickCount; continue; }
                 if (sim.TickCount - since < (plan.Scorer != null ? 3 : 15) * SimTime.TicksPerSecond) continue;   // its own planned belt may still be coming (with needs there is none: join at once)
                 sim.World.LightOfId(id, out var why);

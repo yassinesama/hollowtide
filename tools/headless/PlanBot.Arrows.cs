@@ -17,7 +17,7 @@ namespace Hollowtide.Headless
     public sealed partial class PlanBot
     {
         const string ArrowsOwner = "arrows";
-        sealed class Workshop { public LayoutTry Try = null!; public Vec2 Join, Unloader; public int Item, PileInput, Towers, UnloaderRot; public bool Joined, Running; }
+        sealed class Workshop { public LayoutTry Try = null!; public Vec2 Join, Unloader; public int Item, PileInput, Ground, Towers, UnloaderRot, Gives = -1; public bool Joined, Running; }
         Workshop? arrows; int arrowsTriedAt = -1, arrowsLaidAt = -1; string arrowsWhy = "";
         public string LastArrowsWhy => arrowsWhy;
         public bool ArrowsStand => arrows != null && arrows.Joined;
@@ -177,7 +177,7 @@ namespace Hollowtide.Headless
                 {
                     top = 1000 * towers.Count - t.BeltTiles;
                     t.Pieces.Insert(legsAt - 1, b.Pieces[legsAt - 1]);
-                    best = new Workshop { Try = t, Join = join, Unloader = upos, UnloaderRot = b.Pieces[legsAt - 1].Rotation, Item = root.Item, PileInput = pileInput, Towers = towers.Count };
+                    best = new Workshop { Try = t, Join = join, Unloader = upos, UnloaderRot = b.Pieces[legsAt - 1].Rotation, Item = root.Item, PileInput = pileInput, Ground = leaf.Item, Towers = towers.Count };
                 }
             }
             arrowsWhy = best == null ? refusal : "";
@@ -278,16 +278,58 @@ namespace Hollowtide.Headless
             }
         }
 
-        /// <summary>The workshop's unloader gives the pile's input while the pile holds enough of it (the night unloader's floors) and rests below.</summary>
+        /// <summary>
+        /// The workshop's unloader gives the pile's input while the pile holds enough of it (the night unloader's floors) and rests below. When the
+        /// pile also holds every other input of a better recipe of the maker (26 Nov, card bot-iron-arrows: iron arrows of wood and the forge's iron),
+        /// it hands those in turns, whichever the maker holds least of for that recipe; the maker takes the better recipe whose inputs are all in.
+        /// </summary>
         void RunArrows(Workshop ws)
         {
             int s = -1; for (int i = 0; i < St.Buildings.High && s < 0; i++) if (St.Buildings.IsAlive(i) && T.Buildings[St.Buildings.Items[i].Kind].Role == BuildingRole.Unloader && Vec2.Dist(St.Buildings.Items[i].Pos, ws.Unloader) < 0.6f) s = i;
             if (s < 0 || St.Buildings.Items[s].Wrecked || St.Buildings.Items[s].Rising) return;
             var b = St.Buildings.Items[s];
-            if (b.UnloaderItem != ws.PileInput) sim.Apply(new SetUnloaderItem(b.Id, ws.PileInput));
+            int give = PileInputNow(ws);
+            if (give != ws.PileInput && give != ws.Gives) Log.Add($"[{ArrowsOwner}] day {St.Clock.Day} t={St.Clock.Tick / 20}s the unloader hands {T.Items[give]} too: {St.PileByItem[give]:0} in the pile");
+            ws.Gives = give;
+            if (b.UnloaderItem != give) sim.Apply(new SetUnloaderItem(b.Id, give));
             bool run = St.PileByItem[ws.PileInput] >= (ws.Running ? UnloadUntil : UnloadFrom);
             if (run != ws.Running) { ws.Running = run; Log.Add($"[{ArrowsOwner}] day {St.Clock.Day} t={St.Clock.Tick / 20}s the unloader {(run ? "gives" : "rests")}: {St.PileByItem[ws.PileInput]:0} {T.Items[ws.PileInput]} in the pile"); }
             if (b.Paused == run) sim.Apply(new SetPaused(b.Id, !run));
+        }
+
+        /// <summary>
+        /// What the unloader hands now: of the maker's most advanced recipe it can make (its output open and shot by a standing tower, every input the
+        /// ground's or in the pile), the pile input the maker holds least of against what the recipe asks; the workshop's own pile input otherwise.
+        /// </summary>
+        int PileInputNow(Workshop ws)
+        {
+            var mpos = ws.Try.Pieces[1].At; int m = -1;
+            for (int i = 0; i < St.Buildings.High && m < 0; i++) if (St.Buildings.IsAlive(i) && Vec2.Dist(St.Buildings.Items[i].Pos, mpos) < 0.6f && T.Buildings[St.Buildings.Items[i].Kind].Role == BuildingRole.Refiner) m = i;
+            if (m < 0) return ws.PileInput;
+            var maker = St.Buildings.Items[m]; var k = T.Buildings[maker.Kind];
+            for (int r = k.Recipes.Length - 1; r >= 0; r--)
+            {
+                var rec = k.Recipes[r];
+                if (rec.UnitKind >= 0 || rec.Out.Any(o => !sim.World.ItemOpen(o) || !TowerShoots(o))) continue;
+                if (rec.In.Any(i => i != ws.Ground && St.PileByItem[i] < 1)) continue;
+                int give = -1; float least = float.MaxValue;
+                for (int i = 0; i < rec.In.Length; i++)
+                {
+                    if (rec.In[i] == ws.Ground) continue;
+                    float held = maker.Stock[rec.In[i]] / (float)Math.Max(1, rec.InCount[i]);
+                    if (held < least) { least = held; give = rec.In[i]; }
+                }
+                if (give >= 0) return give;
+            }
+            return ws.PileInput;
+        }
+
+        /// <summary>A standing tower shoots this item.</summary>
+        bool TowerShoots(int item)
+        {
+            for (int s = 0; s < St.Buildings.High; s++)
+                if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && T.Buildings[St.Buildings.Items[s].Kind].Role == BuildingRole.Tower && Takes(T.Buildings[St.Buildings.Items[s].Kind], item)) return true;
+            return false;
         }
     }
 }

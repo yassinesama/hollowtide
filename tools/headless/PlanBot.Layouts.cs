@@ -157,8 +157,14 @@ namespace Hollowtide.Headless
 
         /// <summary>The ground each owner holds (tile to owner), so no other layout lies on it.</summary>
         readonly Dictionary<int, string> reservedBy = new Dictionary<int, string>();
-        public void Reserve(string owner, LayoutTry t) { foreach (int c in t.Cells) reservedBy[c] = owner; }
-        public void Release(string owner) { foreach (int c in reservedBy.Where(x => x.Value == owner).Select(x => x.Key).ToList()) reservedBy.Remove(c); }
+        readonly Dictionary<string, LayoutTry> reservedTry = new Dictionary<string, LayoutTry>();
+        public void Reserve(string owner, LayoutTry t) { foreach (int c in t.Cells) reservedBy[c] = owner; reservedTry[owner] = t; }
+        public void Release(string owner) { foreach (int c in reservedBy.Where(x => x.Value == owner).Select(x => x.Key).ToList()) reservedBy.Remove(c); reservedTry.Remove(owner); }
+        /// <summary>
+        /// This tile belongs to a plan whose pieces are not all laid yet: a building on it waits for its own belts (26 Nov, FTT-201: the arrow
+        /// workshop's mine stood before its belt, was taken for stuck and belted to the fire across the workshop's ground).
+        /// </summary>
+        bool PlanStillLaid(Vec2 at) { var grid = sim.World.Grid; return grid.InMap(at) && reservedBy.TryGetValue(grid.CellOf(at), out var o) && reservedTry.TryGetValue(o, out var t) && t.Next < t.Pieces.Count; }
         /// <summary>A building of this size here would stand on ground another owner reserved.</summary>
         public bool Reserved(Vec2 at, float size, string owner = "")
         {
@@ -166,6 +172,9 @@ namespace Hollowtide.Headless
             for (float x = -size / 2 + 0.5f; x < size / 2; x++) for (float y = -size / 2 + 0.5f; y < size / 2; y++) { var q = at + new Vec2(x, y); if (grid.InMap(q) && reservedBy.TryGetValue(grid.CellOf(q), out var o) && o != owner) return true; }
             return false;
         }
+
+        /// <summary>Every tile of this piece is reserved for this owner (a tree stands on a tile corner, so the piece is asked, not the tree).</summary>
+        bool ReservedFor(LayoutPiece p, string owner) => owner != "" && CellsOf(p).All(c => reservedBy.TryGetValue(c, out var o) && o == owner);
 
         /// <summary>Lays the next piece, one a call, in order. Waiting: the pile does not pay it yet or a tree is coming down (why says which). Refused: the ground changed since the try.</summary>
         public LayoutStep LayNext(LayoutTry t, string concept, out string why)
@@ -179,9 +188,11 @@ namespace Hollowtide.Headless
             var cost = p.What == PieceWhat.Building ? T.Buildings[T.FindBuilding(p.Kind)].Cost : T.Belt.CostPerTile;
             // nothing is felled for a piece the pile does not pay
             if (p.What == PieceWhat.Building && sim.World.MissingReason(cost) is string lacks) { why = lacks; return LayoutStep.Waiting; }
-            foreach (var tree in blockers.Where(b => b.Kind == "tree"))   // one grown since the try too; a tree a camp needs is refused just below
+            // one grown since the try too; a tree a camp needs is refused just below, unless it stands on ground this plan reserved before the camp
+            // came (26 Nov, FTT-201: a camp the bot put up beside the arrow workshop kept the unloader's tile for good and the workshop was dropped)
+            foreach (var tree in blockers.Where(b => b.Kind == "tree"))
             {
-                if (!MayFell(tree.At)) { why = $"a camp needs the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) now"; return LayoutStep.Refused; }
+                if (!MayFell(tree.At) && !ReservedFor(p, concept)) { why = $"a camp needs the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) now"; return LayoutStep.Refused; }
                 var cut = sim.Apply(new Remove(tree.Id));
                 if (cut.Ok) Log.Add($"[belts] day {St.Clock.Day} t={St.Clock.Tick / 20}s takes down the tree at ({tree.At.x:0.#},{tree.At.y:0.#}) for the {p}");
                 else if (cut.Reason != Reasons.AlreadyComingDown) { why = $"the tree at ({tree.At.x:0.#},{tree.At.y:0.#}): {cut.Reason}"; return LayoutStep.Waiting; }

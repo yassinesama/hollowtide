@@ -1150,6 +1150,8 @@ events WaveStarted.boss.bone_dragon: roar_bone_dragon.ogg
 events WaveStarted.boss.bone_hound: roar_bone_hound.ogg
 events WaveStarted.boss.rift_ox: roar_rift_ox.ogg
 events WaveStarted.boss.skull_colossus: roar_skull_colossus.ogg
+loops ambience.day: day_bed_warm_1.ogg, day_bed_warm_2.ogg, day_bed_warm_3.ogg
+loops ambience.day.autumn: day_bed_autumn_1.ogg, day_bed_autumn_2.ogg, day_bed_autumn_3.ogg
 loops ambience.night: night_wind_loop.ogg
 loops ambience.night.winter: winter_wind_loop.ogg
 loops ambience.wind: winter_wind_loop.ogg

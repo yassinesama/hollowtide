@@ -46,7 +46,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var n = (JObject)c.Enemies["necromancer"];
-            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0; Plain(n);
+            n["raiseEverySeconds"] = 0; G.NoSummons(n); Plain(n);
             if (meteor) Meteor(n);
             if (splashTiles > 0) n["splashTiles"] = splashTiles;
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5, Rules = rules };
@@ -152,7 +152,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var n = (JObject)c.Enemies["necromancer"];
-            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0; Plain(n);
+            n["raiseEverySeconds"] = 0; G.NoSummons(n); Plain(n);
             Meteor(n);
             n["splashTiles"] = 3;
             if (burns) n["splashBurns"] = true;
@@ -196,7 +196,7 @@ namespace Hollowtide.Sim.Tests.Game
         {
             var c = G.Content();
             var n = (JObject)c.Enemies["necromancer"];
-            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0; Plain(n); n["armor"] = 0;
+            n["raiseEverySeconds"] = 0; G.NoSummons(n); Plain(n); n["armor"] = 0;
             if (takes != null) n["takes"] = JObject.Parse(takes);
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 5, Rules = rules };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
@@ -250,7 +250,7 @@ namespace Hollowtide.Sim.Tests.Game
             if (G.RealContent().Limits?["enemyForms"] is JObject forms) c.Limits!["enemyForms"] = forms.DeepClone();   // G.Content leaves the moons out; this test is about them
             var n = (JObject)c.Enemies["necromancer"];
             float rowDamage = (float)n["damage"]!;
-            n["raiseEverySeconds"] = 0; n["summonEverySeconds"] = 0;
+            n["raiseEverySeconds"] = 0; G.NoSummons(n);
             if (n["projectile"] == null) { Meteor(n); n["damage"] = rowDamage; n["splashTiles"] = 3; }   // the frozen content's row is from before the meteor
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
             var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c, o.MaxRing, o.Profile), 1, o);

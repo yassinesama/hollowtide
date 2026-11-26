@@ -73,6 +73,23 @@ namespace Hollowtide.Sim.Tests.Game
             if (row["tiers"] is Newtonsoft.Json.Linq.JArray tiers) foreach (var t in tiers) (t as Newtonsoft.Json.Linq.JObject)?.Remove("storeMax");
         }
 
+        /// <summary>
+        /// 26 Nov, rules 139: an enemy row calls by the clock ("summons", "summonEverySeconds") or by its life ("summonsAtLife", with
+        /// "summonsWhenIdle"), never both (a load error). The live necromancer calls by life; a test of something else takes every call off.
+        /// </summary>
+        public static void NoSummons(Newtonsoft.Json.Linq.JObject row)
+        {
+            foreach (var key in new[] { "summons", "summonEverySeconds", "summonsAtLife", "summonsWhenIdle" }) row.Remove(key);
+        }
+
+        /// <summary>A test of the clock summons writes its own list and pace, whatever the row calls by.</summary>
+        public static void ClockSummons(Newtonsoft.Json.Linq.JObject row, Newtonsoft.Json.Linq.JArray list, float everySeconds)
+        {
+            NoSummons(row);
+            row["summons"] = list;
+            row["summonEverySeconds"] = everySeconds;
+        }
+
         static void Instant(Newtonsoft.Json.Linq.JObject row) => row?.Remove("buildSeconds");
 
         /// <summary>19 Nov night: the test content with the "first-night" guided game (dropped from content, frozen in sim-tests/fixtures) among its games.</summary>

@@ -130,7 +130,8 @@ namespace Hollowtide.Sim.Tests.Game
         [Fact]
         public void Spawn_at_a_spot_with_a_share_of_health_lands_on_open_ground()
         {
-            var sim = G.New();
+            // 26 Nov, rules 139: the live necromancer at a tenth of its life would call its life steps' bosses at once; this test counts the spawns only.
+            var sim = G.New(tweak: gc => { var k = gc.Tables.Enemies[gc.Tables.FindEnemy("necromancer")]; k.Summons = new int[0]; k.SummonAtLife = null; k.IdleSummons = null; k.IdleSummonEverySeconds = 0f; });
             Assert.Equal("unknown_kind", sim.Apply(new DebugSpawnEnemyAt("dragon", new Vec2(10, 10), 1, 1f)).Reason);
             Assert.Equal("bad_shape", sim.Apply(new DebugSpawnEnemyAt("runner", new Vec2(10, 10), 1, 0f)).Reason);
             var hearth = sim.Map.Hearthfire;                                                          // the core's own footprint: not open ground

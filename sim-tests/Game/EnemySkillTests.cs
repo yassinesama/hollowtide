@@ -30,6 +30,9 @@ namespace Hollowtide.Sim.Tests.Game
 
         static void Still(ContentSet c, string kind) { c.Enemies[kind]["speed"] = 0.01; }
 
+        /// <summary>The necromancer's clock list as the frozen content writes it (before rules 139 content called by life).</summary>
+        static readonly string[] ClockCalls = { "bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus" };
+
         [Fact]
         public void The_bone_archer_hits_a_building_only_with_its_fire_arrow_every_five_seconds()
         {
@@ -163,7 +166,7 @@ namespace Hollowtide.Sim.Tests.Game
     
         static Hollowtide.Game.Sim Necro(out int necro, Vec2 at, System.Action<ContentSet> more = null, int rules = World.RulesNow)
         {
-            var sim = Sim(rules, c => { Still(c, "necromancer"); c.Enemies["necromancer"]["damage"] = 0; more?.Invoke(c); });
+            var sim = Sim(rules, c => { Still(c, "necromancer"); c.Enemies["necromancer"]["damage"] = 0; G.NoSummons((JObject)c.Enemies["necromancer"]); more?.Invoke(c); });
             necro = Enemy(sim, "necromancer", at);
             return sim;
         }
@@ -255,9 +258,9 @@ namespace Hollowtide.Sim.Tests.Game
         public void The_necromancer_calls_one_boss_each_summonEverySeconds_weakest_first_once_each_then_no_more()
         {
             var at = new Vec2(10, 30);
-            var names = new[] { "bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus" };
-            // 26 Nov: the test's own list (content's changes, FTT-225); plain names, as content may still write them.
-            var sim = Necro(out int necro, at, c => c.Enemies["necromancer"]["summons"] = new JArray(names));
+            var names = ClockCalls;
+            // 26 Nov: the test's own list and pace (content's changes, FTT-225; rules 139 content calls by life); plain names, as content may still write them.
+            var sim = Necro(out int necro, at, c => G.ClockSummons((JObject)c.Enemies["necromancer"], new JArray(names), 60));
             sim.Apply(new DebugHeroGodMode(true));
             var t = sim.Content.Tables;
             var k = t.Enemies[t.FindEnemy("necromancer")];
@@ -297,11 +300,7 @@ namespace Hollowtide.Sim.Tests.Game
         /// <summary>A necromancer whose only summons is this entry, called after one second; returns the sim, the called one's slot and a wave one of the same kind's slot.</summary>
         static Hollowtide.Game.Sim SummonOne(JToken entry, string kind, out int called, out int wave, int rules = World.RulesNow)
         {
-            var sim = Necro(out int necro, new Vec2(10, 30), c =>
-            {
-                c.Enemies["necromancer"]["summons"] = new JArray(entry);
-                c.Enemies["necromancer"]["summonEverySeconds"] = 1;
-            }, rules);
+            var sim = Necro(out int necro, new Vec2(10, 30), c => G.ClockSummons((JObject)c.Enemies["necromancer"], new JArray(entry), 1), rules);
             sim.Apply(new DebugHeroGodMode(true));
             int child = 0;
             for (int tick = 0; tick < 20 * 3 && child == 0; tick++)
@@ -353,7 +352,7 @@ namespace Hollowtide.Sim.Tests.Game
         public void An_entry_that_leaves_out_a_coefficient_is_refused_at_load_naming_it()
         {
             var c = G.Content();
-            c.Enemies["necromancer"]["summons"] = new JArray(new JObject { ["enemy"] = "rift_ox", ["life"] = 0.5, ["damage"] = 1 });
+            G.ClockSummons((JObject)c.Enemies["necromancer"], new JArray(new JObject { ["enemy"] = "rift_ox", ["life"] = 0.5, ["damage"] = 1 }), 60);
             var ex = Assert.Throws<ContentException>(() => GameContent.Build(c, 3, "desktop"));
             Assert.Contains("necromancer summons rift_ox", ex.Message);
             Assert.Contains("\"speed\" is missing", ex.Message);
@@ -387,7 +386,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 Still(c, "necromancer");
                 c.Enemies["necromancer"]["damage"] = 0;
-                c.Enemies["necromancer"]["summonEverySeconds"] = summonEvery;
+                G.ClockSummons((JObject)c.Enemies["necromancer"], new JArray(ClockCalls), summonEvery);
             });
             sim.Content.Calendar.NightSeconds = nightSeconds; sim.Content.NightCapSeconds = nightSeconds;   // rules 19: the cap is the night's length
             sim.Apply(new DebugHeroGodMode(true));
@@ -452,7 +451,7 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 Still(c, "necromancer"); Still(c, "runner");
                 c.Enemies["necromancer"]["damage"] = 0; c.Enemies["runner"]["damage"] = 0;
-                c.Enemies["necromancer"]["summonEverySeconds"] = 0; c.Enemies["necromancer"]["holdsNight"] = holdsNight;
+                G.NoSummons((JObject)c.Enemies["necromancer"]); c.Enemies["necromancer"]["holdsNight"] = holdsNight;
                 var n = (Newtonsoft.Json.Linq.JObject)c.Enemies["necromancer"];
                 if (standsBack) { n["range"] = 14; n["projectile"] = "skullRock"; n["projectileSpeed"] = 18; }
                 else foreach (var key in new[] { "projectile", "siegeWalls", "siegeHoldSeconds", "splashTiles", "splashBurns" }) { n.Remove(key); n["range"] = 0.5; }   // a walker, whatever the live row

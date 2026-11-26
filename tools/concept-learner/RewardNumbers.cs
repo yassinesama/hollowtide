@@ -19,14 +19,17 @@ namespace Hollowtide.ConceptLearner
         public HashSet<string> OffInDrill = new HashSet<string>();
         public double KillFirst, PerTowerKill, TowerKillsMost, FireLowestMost, FireDamagePer, FireDamageMost, HeroLifePer, HeroLifeMost, HeroDeathEach,
             HeroDamageMost, HeroDamageHalf, PerHeroKill, HeroKillsMost, TowerDamageMost, TowerDamageHalf, PerAmmoMost, PerAmmoHalf, BuildingPriceOneIn,
-            LostEarningsPer, LostEarningsMost, WallDamagePer, WallDamageMost, WallPieceEach, WallPiecesMost, RepairPer, RepairMost, UnfedMost, HeroHandsPer, HeroHandsMost, NoCampPerSecond, NoCampMost, BeforeCampEach, BeforeCampPerBeltMetre, BeforeCampMost, DefenceEarlyEach, DefenceEarlyMost,
-            CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, WoodLeftPer, WoodLeftMost, PerSecond, DrillHeroDamagePer, MakersIdlePer, MakersIdleMost,
-            RoadWallsMost, RoadWallsPlankShare, RoadWallsWoodShare, FireTonightMost, FireNextMost, HeroLifeAtNightfallMost, NeverFedEach, NeverFedMost;
+            LostEarningsPer, LostEarningsMost, UnfedMost, NoCampPerSecond, NoCampMost, BeforeCampEach, BeforeCampPerBeltMetre, BeforeCampMost,
+            CoverTonightMost, NightHeld, CoverNextMost, ShortNightMost, NightSeconds, CleanNight, PerSecond, DrillHeroDamagePer, MakersIdlePer, MakersIdleMost,
+            FireTonightMost, FireNextMost, HeroLifeAtNightfallMost, NeverFedEach, NeverFedMost,
+            IdlePilePer, IdlePileMost, ReserveMost, TowerLostPer, TowerLostMost, BossMost, LetInPerDamage, LetInMost, ExposedEach, ExposedSeconds, ExposedMost,
+            UselessEach, UselessSeconds, UselessMost, HoldFullAt, HoldMost, WallLifeMost;
 
         public static RewardNumbers Load(string file = null)
         {
             file ??= new[] { Path.Combine(AppContext.BaseDirectory, "reward.json"), Path.Combine(Program.Here(), "reward.json") }.First(File.Exists);
             var doc = JObject.Parse(File.ReadAllText(file));
+            // retired terms (doc "retired") keep their last numbers and the reason they went; the code reads none of them
             var terms = new Dictionary<string, JObject>();
             foreach (JObject t in (JArray)doc["terms"])
             {
@@ -57,27 +60,29 @@ namespace Hollowtide.ConceptLearner
                 PerAmmoMost = N("damage-per-ammo", "most"), PerAmmoHalf = N("damage-per-ammo", "half"),
                 BuildingPriceOneIn = N("building-price", "oneIn"),
                 LostEarningsPer = N("lost-earnings", "per"), LostEarningsMost = N("lost-earnings", "most"),
-                WallDamagePer = N("wall-damage", "per"), WallDamageMost = N("wall-damage", "most"),
-                WallPieceEach = N("wall-pieces-lost", "each"), WallPiecesMost = N("wall-pieces-lost", "most"),
-                RepairPer = N("repair-cost", "per"), RepairMost = N("repair-cost", "most"),
                 UnfedMost = N("towers-unfed", "most"),
-                HeroHandsPer = N("hero-hands", "per"), HeroHandsMost = N("hero-hands", "most"),
                 NoCampPerSecond = N("no-camp-seconds", "perSecond"), NoCampMost = N("no-camp-seconds", "most"),
                 BeforeCampEach = N("built-before-first-camp", "each"), BeforeCampPerBeltMetre = N("built-before-first-camp", "perBeltMetre"), BeforeCampMost = N("built-before-first-camp", "most"),
-                DefenceEarlyEach = N("defence-before-economy", "each"), DefenceEarlyMost = N("defence-before-economy", "most"),
                 CoverTonightMost = N("cover-tonight", "most"),
                 NightHeld = N("night-held", "most"),
                 CoverNextMost = N("cover-next", "most"),
                 ShortNightMost = N("short-night", "most"), NightSeconds = N("short-night", "nightSeconds"),
                 CleanNight = N("clean-night", "most"),
-                WoodLeftPer = N("wood-left", "per"), WoodLeftMost = N("wood-left", "most"),
                 PerSecond = N("seconds-lasted", "perSecond"),
                 DrillHeroDamagePer = N("drill-hero-damage", "per"),
                 MakersIdlePer = N("makers-idle", "per"), MakersIdleMost = N("makers-idle", "most"),
-                RoadWallsMost = N("walls-on-the-road", "most"), RoadWallsPlankShare = N("walls-on-the-road", "plankCounts"), RoadWallsWoodShare = N("walls-on-the-road", "woodCounts"),
                 HeroLifeAtNightfallMost = N("hero-life-at-nightfall", "most"),
                 NeverFedEach = N("towers-never-fed", "each"), NeverFedMost = N("towers-never-fed", "most"),
                 FireTonightMost = N("stone-against-fire-tonight", "most"), FireNextMost = N("stone-against-fire-next", "most"),
+                IdlePilePer = N("idle-pile", "per"), IdlePileMost = N("idle-pile", "most"),
+                ReserveMost = N("reserve", "most"),
+                TowerLostPer = N("tower-lost", "per"), TowerLostMost = N("tower-lost", "most"),
+                BossMost = N("boss-progress", "most"),
+                LetInPerDamage = N("monsters-let-in", "perDamage"), LetInMost = N("monsters-let-in", "most"),
+                ExposedEach = N("base-exposed", "each"), ExposedSeconds = N("base-exposed", "seconds"), ExposedMost = N("base-exposed", "most"),
+                UselessEach = N("walls-useless", "each"), UselessSeconds = N("walls-useless", "seconds"), UselessMost = N("walls-useless", "most"),
+                HoldFullAt = N("hold-margin", "fullAt"), HoldMost = N("hold-margin", "most"),
+                WallLifeMost = N("wall-life", "most"),
             };
             foreach (var kv in terms) if (kv.Value["inDrill"] != null && !(bool)kv.Value["inDrill"]) r.OffInDrill.Add(kv.Key);
             // nothing in the file the code does not read: a term, a number of a term, or a cap

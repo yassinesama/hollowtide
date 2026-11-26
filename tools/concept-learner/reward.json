@@ -1,6 +1,6 @@
 {
- "version": "2026-11-24 night o: as n; a tower that stood the whole night with nothing to shoot with costs 20 that night, up to 200 a night",
- "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads.",
+ "version": "2026-11-26 p: his R1 to R7 (card bot-reward, FTT-117): the idle pile, the reserve, ammo well spent, towers lost, boss progress, the wall terms; six terms retired",
+ "about": "The one source of the reward: every number the code uses is read from this file by the term's key (numbers and most), none is typed in the code. plain is one everyday sentence and points is the exact rule; both have {names} to fill from numbers and most. inputs and choices list direct links only: the one or two inputs that measure exactly that thing and the one or two choices that move it most. Names are the ones the weights use. Empty means no real link. To tweak the reward: edit a number here and change the version line. The program stops when the code asks for a number this file lacks, or when this file has a term or a number the code never reads. Retired terms sit in \"retired\" with their last numbers and why they went; the code reads none of them.",
  "kinds": "Each round a version of the brain plays three kinds of game: the base alone (hero does not attack), the hero drill (hero fights, no tower), everything together (counts double). All three use these terms; the last entry is the drill's own.",
  "terms": [
   {
@@ -204,7 +204,7 @@
    "numbers": {
     "half": 20
    },
-   "most": 10,
+   "most": 60,
    "sign": "earns",
    "when": "every night played",
    "inputs": [
@@ -213,7 +213,8 @@
    ],
    "choices": [
     "need:upgrade"
-   ]
+   ],
+   "note": "Version 26 Nov p (his R3): up to 60 instead of 10, ammo is scarce now."
   },
   {
    "key": "building-price",
@@ -226,7 +227,7 @@
    },
    "most": null,
    "sign": "costs",
-   "when": "the first night a thing stands",
+   "when": "the first night a thing stands, only when tonight is covered at nightfall",
    "inputs": [
     "towers"
    ],
@@ -234,21 +235,21 @@
     "need:damage",
     "need:walls"
    ],
-   "note": "Since version night l: charged once, not again each night (charged every night, a camp built on day 1 paid four times by night 4 and one built on day 4 paid once, the opposite of economy first). Counted from what stands at nightfall and was not there when the game began; a thing built during a night is charged at the next nightfall. Off in the hero drill (since version night k): the hero does not build that base.",
+   "note": "Since version night l: charged once, not again each night (charged every night, a camp built on day 1 paid four times by night 4 and one built on day 4 paid once, the opposite of economy first). Counted from what stands at nightfall and was not there when the game began; a thing built during a night is charged at the next nightfall. Off in the hero drill (since version night k): the hero does not build that base. Version 26 Nov p (the handoff): charged nothing when tonight's defence is not covered, so building less while short never pays. Checked: upgrade steps are NOT charged (only a thing's own price, once, by its id; a step keeps the id).",
    "inDrill": false
   },
   {
    "key": "lost-earnings",
    "name": "lost earnings",
-   "plain": "Costs up to {most} points a day for wood that was not earned because camps came late or were missing.",
+   "plain": "Costs up to {most} points a day for wood that was not earned because camps came late or were missing, until tonight and the next night are covered.",
    "what": "Building camps as early as possible brings more wood later. Each day, the wood the camps and makers brought to the pile is compared with the best that day can bring (a game where the bots' scripts build only camps, from the first second). The wood missing costs points, so each second a first camp is late costs a little. What the hero carries in by hand does not count here: only a camp stops the loss.",
    "points": "a point per {per} wood missing against the day's best, up to {most}",
    "numbers": {
     "per": 6
    },
-   "most": 200,
+   "most": 100,
    "sign": "costs",
-   "when": "every night played, for the day before it",
+   "when": "every night played, for the day before it, unless tonight and the next night are both covered at nightfall",
    "inputs": [
     "plan:camp:net",
     "supply:wood"
@@ -256,27 +257,8 @@
    "choices": [
     "need:income"
    ],
-   "note": "The day's best is measured once per run from the game record (camps only, the hero's hands taken out on both sides). It moves to the bots' own lost earnings numbers when they exist; the curve's recipe says which is in use. Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more.",
+   "note": "The day's best is measured once per run from the game record (camps only, the hero's hands taken out on both sides). It moves to the bots' own lost earnings numbers when they exist; the curve's recipe says which is in use. Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more. Version 26 Nov p (his R7): up to 100 instead of 200, and nothing once tonight's and the next night's needs are covered at nightfall, so it does not pull against the idle pile.",
    "inDrill": false
-  },
-  {
-   "key": "hero-hands",
-   "name": "wood carried by the hero",
-   "plain": "Earns up to {most} points a day for wood the hero carries to the pile himself.",
-   "what": "Wood the hero gathers and carries to the pile by hand earns a little, far less than a camp saves, so his hands help at the start but never replace a camp.",
-   "points": "a point per {per} wood carried in by hand that day, up to {most}",
-   "numbers": {
-    "per": 20
-   },
-   "most": 15,
-   "sign": "earns",
-   "when": "every night played, for the day before it",
-   "inputs": [
-    "hero:carrying"
-   ],
-   "choices": [
-    "hero:gather"
-   ]
   },
   {
    "key": "no-camp-seconds",
@@ -321,87 +303,6 @@
    ],
    "inDrill": false,
    "note": "Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more."
-  },
-  {
-   "key": "defence-before-economy",
-   "name": "defence before economy",
-   "plain": "Costs {each} points for each tower or wall ordered early in a day while one more camp would still pay.",
-   "what": "On every day, a tower or a wall ordered in the first half of the daylight, while one more lumber camp is still allowed and worth adding, costs points. Economy first; the defence goes up as the night comes near.",
-   "points": "{each} per tower or wall ordered in the first half of the day while one more camp was worth adding, up to {most} a day",
-   "numbers": {
-    "each": 15
-   },
-   "most": 60,
-   "sign": "costs",
-   "when": "every night played, for the day before it",
-   "inputs": [
-    "plan:camp:net",
-    "to night"
-   ],
-   "choices": [
-    "need:income",
-    "need:damage"
-   ],
-   "note": "To be dropped first if a test game loses a night at the first points after it came in (design's word). Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more.",
-   "inDrill": false
-  },
-  {
-   "key": "wall-damage",
-   "name": "wall damage",
-   "plain": "Costs up to {most} points when the walls are hit.",
-   "what": "Damage the walls take costs a modest amount.",
-   "points": "a point per {per} damage, up to {most}",
-   "numbers": {
-    "per": 50
-   },
-   "most": 40,
-   "sign": "costs",
-   "when": "every night played",
-   "inputs": [
-    "night:walls:taken"
-   ],
-   "choices": [
-    "hero:wall"
-   ]
-  },
-  {
-   "key": "wall-pieces-lost",
-   "name": "wall pieces lost",
-   "plain": "Costs {each} points for each wall piece lost.",
-   "what": "A wall piece that falls is a big loss on its own.",
-   "points": "{each} per piece, up to {most}",
-   "numbers": {
-    "each": 60
-   },
-   "most": 180,
-   "sign": "costs",
-   "when": "every night played",
-   "inputs": [
-    "night:walls:lost"
-   ],
-   "choices": [
-    "need:repair",
-    "hero:wall"
-   ]
-  },
-  {
-   "key": "repair-cost",
-   "name": "repair cost",
-   "plain": "Costs up to {most} points for what repairs cost.",
-   "what": "What was spent on repairs that night costs a little.",
-   "points": "a point per {per} spent, up to {most}",
-   "numbers": {
-    "per": 20
-   },
-   "most": 10,
-   "sign": "costs",
-   "when": "every night played",
-   "inputs": [
-    "night:repair"
-   ],
-   "choices": [
-    "need:repair"
-   ]
   },
   {
    "key": "towers-unfed",
@@ -455,7 +356,7 @@
    "numbers": {
     "per": 10
    },
-   "most": 20,
+   "most": 60,
    "sign": "costs",
    "when": "every night played, for the day before it",
    "inputs": [
@@ -465,7 +366,7 @@
     "need:income",
     "need:supply"
    ],
-   "note": "The count is the game's own idle reason per maker, by day. The brain's nearest input is the share of makers stuck on a line. Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more.",
+   "note": "The count is the game's own idle reason per maker, by day. The brain's nearest input is the share of makers stuck on a line. Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more. Version 26 Nov p (his R7): up to 60 instead of 20, a blocked combiner or mason starves the arrows, and it pushes overflow into storage.",
    "inDrill": false
   },
   {
@@ -524,33 +425,10 @@
    "note": "Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more."
   },
   {
-   "key": "walls-on-the-road",
-   "name": "the walls on the road",
-   "plain": "Earns up to {most} points a night for what the walls across the monsters' way are made of.",
-   "what": "When every monster road runs into a standing wall, the wall pieces on the road are looked at by material. All stone or iron pays in full, wood mended with planks pays half, plain wood a quarter. It goes by share, never by count: more pieces earn nothing, better material does.",
-   "points": "{most} times the share of the road's wall pieces in stone or iron, plus {plankCounts} of the share in planks, plus {woodCounts} of the share in wood",
-   "numbers": {
-    "plankCounts": 0.5,
-    "woodCounts": 0.25
-   },
-   "most": 40,
-   "sign": "earns",
-   "when": "every night held, when the road is closed by walls",
-   "inputs": [
-    "walls:road:stone",
-    "walls:road:closed"
-   ],
-   "choices": [
-    "need:walls",
-    "need:upgrade"
-   ],
-   "note": "Read from the fight session's facts as the night starts (walls:road:wood, plank, stone, iron, closed). Paid in the hero drill too: its walls are built. A piece lost still costs as before (the term wall pieces lost)."
-  },
-  {
    "key": "stone-against-fire-tonight",
    "name": "stone against tonight's fire",
    "plain": "Earns up to {most} points on a night with fire breathing monsters for the walls and towers on the road that do not burn.",
-   "what": "Fire burns wood. On a night whose monsters breathe fire, the share of what stands on the road that does not burn pays like coverage: wall pieces and towers counted together, and only towers that can take a stone step count (an arrow tower cannot, so it neither helps nor holds the share down). It is multiplied by how far tonight's damage need is covered, so one stone tower standing alone does not count as a base in stone.",
+   "what": "Fire burns wood. On a night whose monsters breathe fire, the share of what stands on the road that does not burn pays like coverage: wall pieces and towers counted together, and only towers whose ladder has a stone or iron step count (every tower today: arrow, volley, ballista, catapult, tesla). It is multiplied by how far tonight's damage need is covered, so one stone tower standing alone does not count as a base in stone.",
    "points": "{most} times the stone share of the road's walls and towers, times tonight's coverage (at most 1)",
    "numbers": {},
    "most": 60,
@@ -564,7 +442,7 @@
     "need:walls",
     "need:upgrade"
    ],
-   "note": "Read from the fight session's facts as the night starts (fire:tonight:need above zero means fire comes). Nothing on a night without fire. The tower counts are the fight session's fire:road:towers and fire:road:stone-towers (42ddbaff); on an older pin without them it pays nothing.",
+   "note": "Read from the fight session's facts as the night starts (fire:tonight:need above zero means fire comes). Nothing on a night without fire. The tower counts are the fight session's fire:road:towers and fire:road:stone-towers (42ddbaff); on an older pin without them it pays nothing. Checked 26 Nov against the plank, stone, iron ladder: the arrow tower has a stone step now and the code already counts it (any step that is not wood); only the words were old.",
    "inDrill": false
   },
   {
@@ -585,19 +463,19 @@
     "need:walls",
     "need:upgrade"
    ],
-   "note": "Read from the fight session's facts as the night starts (fire:next:need above zero). The tower counts are the fight session's fire:road:towers and fire:road:stone-towers (42ddbaff); on an older pin without them it pays nothing.",
+   "note": "Read from the fight session's facts as the night starts (fire:next:need above zero). The tower counts are the fight session's fire:road:towers and fire:road:stone-towers (42ddbaff); on an older pin without them it pays nothing. Checked 26 Nov against the plank, stone, iron ladder: the arrow tower has a stone step now and the code already counts it (any step that is not wood); only the words were old.",
    "inDrill": false
   },
   {
    "key": "short-night",
    "name": "a short night",
    "plain": "Earns up to {most} points when the night is won fast.",
-   "what": "The faster the night is over (from the first monster seen to the last one dead), the more points.",
+   "what": "The faster the night is over after its last group arrives (from the last time more monsters stood than the second before, to the last one dead), the more points.",
    "points": "{most} x (1 - seconds of fight / {nightSeconds}), up to {most}",
    "numbers": {
-    "nightSeconds": 120
+    "nightSeconds": 60
    },
-   "most": 100,
+   "most": 30,
    "sign": "earns",
    "when": "only a night that was held (the fire still stands at dawn)",
    "inputs": [],
@@ -605,7 +483,7 @@
     "need:upgrade",
     "hero:sword"
    ],
-   "note": "No input measures the fight's length; the brain only sees damage a second."
+   "note": "Version 26 Nov p (his R7): up to 30 instead of 100, counted from the last group's arrival, not over a fixed 120 s from the first monster seen (his real nights ran 55 to 110 s). Monsters a summoner or a rift mother brings count as an arrival too. No input measures it; the brain only sees damage a second."
   },
   {
    "key": "clean-night",
@@ -623,25 +501,6 @@
    "choices": [
     "need:walls",
     "hero:wall"
-   ]
-  },
-  {
-   "key": "wood-left",
-   "name": "wood left at the end",
-   "plain": "Earns up to {most} points for wood left in the pile at the end.",
-   "what": "Wood still in the pile when the game ends, only if no night was lost.",
-   "points": "a point per {per} wood, up to {most}",
-   "numbers": {
-    "per": 20
-   },
-   "most": 20,
-   "sign": "earns",
-   "when": "once, at the end of the game, only when every night played was held",
-   "inputs": [
-    "pile:wood"
-   ],
-   "choices": [
-    "need:income"
    ]
   },
   {
@@ -678,6 +537,354 @@
     "hero:sword",
     "hero:wall"
    ]
+  },
+  {
+   "key": "idle-pile",
+   "name": "goods left idle",
+   "plain": "Costs up to {most} points a night for goods left in the pile while tonight is not covered or a paid step waits.",
+   "what": "As a night starts, the goods in the pile that no storehouse holds are counted, one each whatever they are. They cost points only when they could have helped: tonight's wave is not covered, or the pile pays a tower step that was not bought. Goods kept in a storehouse at a line's end are a reserve, not idle.",
+   "points": "a point per {per} goods, up to {most}, only when tonight is short or a paid step waits",
+   "numbers": {
+    "per": 10
+   },
+   "most": 100,
+   "sign": "costs",
+   "when": "every night played, as it starts, when tonight is not covered or a paid step stands unbought",
+   "inputs": [
+    "pile:wood",
+    "upgrade:adds"
+   ],
+   "choices": [
+    "need:upgrade",
+    "need:damage"
+   ],
+   "inDrill": false,
+   "note": "Version 26 Nov p (his R1), replaces wood left. First numbers, to tune after the first run."
+  },
+  {
+   "key": "reserve",
+   "name": "ammo kept for the night",
+   "plain": "Earns up to {most} points for ammo in the towers and storehouses that can kill tonight's wave.",
+   "what": "As a night starts: the damage the ammo held in the towers and in the storehouses can deal (each item at the best a standing tower makes of it), against the life of tonight's whole wave. When the next night falls in winter, the next night's wave is added to the need, so a reserve for the cold is paid.",
+   "points": "{most} x the share of the wave's life the ammo held can deal, up to {most}",
+   "numbers": {},
+   "most": 60,
+   "sign": "earns",
+   "when": "every night played, as it starts",
+   "inputs": [
+    "covers:wood",
+    "supply:wood"
+   ],
+   "choices": [
+    "need:supply",
+    "need:income"
+   ],
+   "inDrill": false,
+   "note": "Version 26 Nov p (his R2). The damage ignores what each monster resists. First number, the size of tonight covered."
+  },
+  {
+   "key": "tower-lost",
+   "name": "a tower destroyed",
+   "plain": "Costs up to {most} points a night for towers the monsters destroy, by what each cost with its steps.",
+   "what": "Each tower the monsters wreck costs its whole price, steps included, counted as it falls (planks at the wood they stand in for). A ruin still there at the next nightfall while the pile could pay to put it back costs its price again.",
+   "points": "a point per {per} wood worth of towers lost or left in ruins, up to {most}",
+   "numbers": {
+    "per": 1
+   },
+   "most": 150,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "night:towers:lost:price"
+   ],
+   "choices": [
+    "need:damage",
+    "need:walls"
+   ],
+   "inDrill": false,
+   "note": "Version 26 Nov p (his R4). Fact night:towers:lost:price from fight (76c13e88). Measured: towers lost to archers, none: 4 percent of nights lost; 1 or 2: 15; 3 or more: 23."
+  },
+  {
+   "key": "boss-progress",
+   "name": "damage to the boss",
+   "plain": "Earns up to {most} points on a boss night for the share of the boss's life taken off.",
+   "what": "On a night a boss comes, the share of its life taken off by the end (a boss killed counts in full), so a boss night lost close to the end is worth more than one lost at once.",
+   "points": "{most} x the share of the bosses' life taken off",
+   "numbers": {},
+   "most": 100,
+   "sign": "earns",
+   "when": "every night a boss comes",
+   "inputs": [
+    "night:dealt"
+   ],
+   "choices": [
+    "need:damage",
+    "need:upgrade"
+   ],
+   "note": "Version 26 Nov p (his R6): night 9 is not a flat zero any more. Paid in the hero drill too."
+  },
+  {
+   "key": "monsters-let-in",
+   "name": "monsters let in",
+   "plain": "Costs up to {most} points a night for monsters that get to the fire, more for those that can do more.",
+   "what": "Each monster on foot let in (over a fallen piece, or striking the fire) is charged once by what it can do in a second once inside, from its row: a runner 5, a golem 46.",
+   "points": "{perDamage} a unit of damage a second, up to {most}",
+   "numbers": {
+    "perDamage": 0.6
+   },
+   "most": 220,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "night:let-in:damage"
+   ],
+   "choices": [
+    "need:walls",
+    "need:damage"
+   ],
+   "note": "Version 26 Nov p (his R5). Weight from 3,760 measured nights: none let in, 0 percent of nights lost; 10 to 49, 36; 50 or more, 54."
+  },
+  {
+   "key": "base-exposed",
+   "name": "the fire stands open",
+   "plain": "Costs {each} points every {seconds} seconds a monster has a way on foot to the fire, up to {most} a night.",
+   "what": "Any way on foot from a live rift to the fire that breaks nothing, walled there or never walled.",
+   "points": "{each} per {seconds} s open, up to {most}",
+   "numbers": {
+    "each": 5,
+    "seconds": 5
+   },
+   "most": 100,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "wall:open"
+   ],
+   "choices": [
+    "need:walls"
+   ],
+   "note": "Version 26 Nov p (his R5). Measured: never open, 1 percent of nights lost; open up to 30 s, 74 percent."
+  },
+  {
+   "key": "walls-useless",
+   "name": "walls that close nothing",
+   "plain": "Costs {each} points every {seconds} seconds the fire stands open while wall pieces stand that close nothing, up to {most}.",
+   "what": "When the night starts with wall pieces a monster can simply walk round, the seconds the way stood open that night cost again, until the line is closed.",
+   "points": "{each} per {seconds} s open, up to {most}, when walls that close nothing stand at nightfall",
+   "numbers": {
+    "each": 2,
+    "seconds": 5
+   },
+   "most": 60,
+   "sign": "costs",
+   "when": "every night played that starts with walls that close nothing",
+   "inputs": [
+    "walls:useless"
+   ],
+   "choices": [
+    "need:walls"
+   ],
+   "inDrill": false,
+   "note": "Version 26 Nov p (his R5). First numbers, not measured."
+  },
+  {
+   "key": "wall-life",
+   "name": "walls that last on the road",
+   "plain": "Earns up to {most} points when the walls on the weakest road last as long as the towers need to kill the wave.",
+   "what": "Only complete lines count (a line with a gap adds nothing), counted per road from each rift to the fire, and the weakest road is the one paid, so stacking one side earns nothing. Full points when tonight's wave needs at least as long to break through as the fed towers need to kill it; less in step below; more wall earns nothing more.",
+   "points": "{most} x (seconds the walls hold / seconds the towers need), at most {most}",
+   "numbers": {},
+   "most": 120,
+   "sign": "earns",
+   "when": "every night played, when a complete line stands on every road",
+   "inputs": [
+    "walls:road:life",
+    "walls:hold:seconds"
+   ],
+   "choices": [
+    "need:walls",
+    "need:upgrade"
+   ],
+   "note": "Version 26 Nov p (his question: do we count positive the more hp between rift and main base, complete walls only). Replaces walls on the road. The towers' seconds: the wave's life over what the towers holding ammo deal a second. First number."
+  },
+  {
+   "key": "hold-margin",
+   "name": "walls hold longer than needed",
+   "plain": "Earns up to {most} points when the walls hold longer than the towers need, full at {fullAt} seconds more.",
+   "what": "The margin between the seconds the weakest road's walls hold against tonight's wave and the seconds the fed towers need to kill it. Positive means the wave dies at the wall.",
+   "points": "{most} x (margin / {fullAt}), between 0 and {most}",
+   "numbers": {
+    "fullAt": 30
+   },
+   "most": 60,
+   "sign": "earns",
+   "when": "every night played, when a complete line stands on every road",
+   "inputs": [
+    "walls:hold:seconds"
+   ],
+   "choices": [
+    "need:walls",
+    "need:damage"
+   ],
+   "note": "Version 26 Nov p (his R5). First numbers, not measured."
+  }
+ ],
+ "retired": [
+  {
+   "key": "wood-left",
+   "name": "wood left at the end",
+   "plain": "Earns up to {most} points for wood left in the pile at the end.",
+   "what": "Wood still in the pile when the game ends, only if no night was lost.",
+   "points": "a point per {per} wood, up to {most}",
+   "numbers": {
+    "per": 20
+   },
+   "most": 20,
+   "sign": "earns",
+   "when": "once, at the end of the game, only when every night played was held",
+   "inputs": [
+    "pile:wood"
+   ],
+   "choices": [
+    "need:income"
+   ],
+   "retiredIn": "2026-11-26 p",
+   "why": "Replaced by the idle pile (R1): his game ended with 866 wood unspent, the bot's with 900 to 1,300; wood left was paid, now goods left idle cost."
+  },
+  {
+   "key": "wall-pieces-lost",
+   "name": "wall pieces lost",
+   "plain": "Costs {each} points for each wall piece lost.",
+   "what": "A wall piece that falls is a big loss on its own.",
+   "points": "{each} per piece, up to {most}",
+   "numbers": {
+    "each": 60
+   },
+   "most": 180,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "night:walls:lost"
+   ],
+   "choices": [
+    "need:repair",
+    "hero:wall"
+   ],
+   "retiredIn": "2026-11-26 p",
+   "why": "His order (24 Nov): no charge for lost wall pieces. Measured on 3,760 nights: 1 to 3 pieces lost loses 1 night in 100; it charged the harmless part and was blind beyond 3."
+  },
+  {
+   "key": "wall-damage",
+   "name": "wall damage",
+   "plain": "Costs up to {most} points when the walls are hit.",
+   "what": "Damage the walls take costs a modest amount.",
+   "points": "a point per {per} damage, up to {most}",
+   "numbers": {
+    "per": 50
+   },
+   "most": 40,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "night:walls:taken"
+   ],
+   "choices": [
+    "hero:wall"
+   ],
+   "retiredIn": "2026-11-26 p",
+   "why": "R7: walls are there to take hits, and the wall life on the road is now paid."
+  },
+  {
+   "key": "repair-cost",
+   "name": "repair cost",
+   "plain": "Costs up to {most} points for what repairs cost.",
+   "what": "What was spent on repairs that night costs a little.",
+   "points": "a point per {per} spent, up to {most}",
+   "numbers": {
+    "per": 20
+   },
+   "most": 10,
+   "sign": "costs",
+   "when": "every night played",
+   "inputs": [
+    "night:repair"
+   ],
+   "choices": [
+    "need:repair"
+   ],
+   "retiredIn": "2026-11-26 p",
+   "why": "R7: walls are there to take hits, and the wall life on the road is now paid."
+  },
+  {
+   "key": "defence-before-economy",
+   "name": "defence before economy",
+   "plain": "Costs {each} points for each tower or wall ordered early in a day while one more camp would still pay.",
+   "what": "On every day, a tower or a wall ordered in the first half of the daylight, while one more lumber camp is still allowed and worth adding, costs points. Economy first; the defence goes up as the night comes near.",
+   "points": "{each} per tower or wall ordered in the first half of the day while one more camp was worth adding, up to {most} a day",
+   "numbers": {
+    "each": 15
+   },
+   "most": 60,
+   "sign": "costs",
+   "when": "every night played, for the day before it",
+   "inputs": [
+    "plan:camp:net",
+    "to night"
+   ],
+   "choices": [
+    "need:income",
+    "need:damage"
+   ],
+   "note": "To be dropped first if a test game loses a night at the first points after it came in (design's word). Off in the hero drill (since version night k): the hero does not build that base, and a term charged per day made a hero who lasts longer pay more.",
+   "inDrill": false,
+   "retiredIn": "2026-11-26 p",
+   "why": "R7: already marked first to drop; it once raised the score for building less and later."
+  },
+  {
+   "key": "walls-on-the-road",
+   "name": "the walls on the road",
+   "plain": "Earns up to {most} points a night for what the walls across the monsters' way are made of.",
+   "what": "When every monster road runs into a standing wall, the wall pieces on the road are looked at by material. All stone or iron pays in full, wood mended with planks pays half, plain wood a quarter. It goes by share, never by count: more pieces earn nothing, better material does.",
+   "points": "{most} times the share of the road's wall pieces in stone or iron, plus {plankCounts} of the share in planks, plus {woodCounts} of the share in wood",
+   "numbers": {
+    "plankCounts": 0.5,
+    "woodCounts": 0.25
+   },
+   "most": 40,
+   "sign": "earns",
+   "when": "every night held, when the road is closed by walls",
+   "inputs": [
+    "walls:road:stone",
+    "walls:road:closed"
+   ],
+   "choices": [
+    "need:walls",
+    "need:upgrade"
+   ],
+   "note": "Read from the fight session's facts as the night starts (walls:road:wood, plank, stone, iron, closed). Paid in the hero drill too: its walls are built. A piece lost still costs as before (the term wall pieces lost).",
+   "retiredIn": "2026-11-26 p",
+   "why": "R7: replaced by the wall life term, else walls are paid twice."
+  },
+  {
+   "key": "hero-hands",
+   "name": "wood carried by the hero",
+   "plain": "Earns up to {most} points a day for wood the hero carries to the pile himself.",
+   "what": "Wood the hero gathers and carries to the pile by hand earns a little, far less than a camp saves, so his hands help at the start but never replace a camp.",
+   "points": "a point per {per} wood carried in by hand that day, up to {most}",
+   "numbers": {
+    "per": 20
+   },
+   "most": 15,
+   "sign": "earns",
+   "when": "every night played, for the day before it",
+   "inputs": [
+    "hero:carrying"
+   ],
+   "choices": [
+    "hero:gather"
+   ],
+   "retiredIn": "2026-11-26 p",
+   "why": "R7: it paid hauling wood by hand while the hero's time is needed to build, upgrade and fight."
   }
  ]
 }

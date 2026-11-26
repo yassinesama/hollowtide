@@ -443,13 +443,14 @@ namespace Hollowtide.ConceptLearner
                     foreach (var bu in Built(r)) { if (bu.day != 1 || bu.what == "lumber camp") break; before += bu.what == "belt" ? bu.metres * RW.BeforeCampPerBeltMetre : RW.BeforeCampEach; }
                     s -= C("built-before-first-camp", Math.Min(RW.BeforeCampMost, before));
                 }
-                // and on every day: a tower or a wall ordered in the first half of the day while one more camp was still worth adding
-                if (rec != null) s -= C("defence-before-economy", Math.Min(RW.DefenceEarlyMost, RW.DefenceEarlyEach * rec.DefenceBeforeEconomy(r, n.Night)));
                 // the makers only: what the hero carries in by hand is taken out (his "it's the hero that feeds everything at the beginning":
                 // counted as earnings, gathering by hand hid the missing camp); his carrying keeps a small term of its own
+                // version 26 Nov p (his R7): it stops once tonight and the next night are covered, so it never pulls against the idle pile
                 double bestWood = BestWood(n.Night); int hands = HeroHands(r, n.Night);
-                if (bestWood > 0) s -= C("lost-earnings", Math.Min(RW.LostEarningsMost, Math.Max(0, bestWood - (n.PileAdded - hands)) / RW.LostEarningsPer));
-                s += E("hero-hands", Math.Min(RW.HeroHandsMost, hands / RW.HeroHandsPer));
+                double cover = rec != null && rec.CoverAtNightfall.TryGetValue(n.Night, out double cv) ? cv : -1;
+                var nf = rec != null && rec.AtNightfall.TryGetValue(n.Night, out var nfv) ? nfv : null;
+                bool bothCovered = cover >= 1 && nf != null && nf.CoverNext >= 1;
+                if (bestWood > 0 && !bothCovered) s -= C("lost-earnings", Math.Min(RW.LostEarningsMost, Math.Max(0, bestWood - (n.PileAdded - hands)) / RW.LostEarningsPer));
                 // a maker that stands without delivering (23 Nov, "a lumberjack created but not supplying should probably accumulate some
                 // negative point"): the seconds of the day camps and sawmills stood idle, by the game's own reason, all makers added up
                 s -= C("makers-idle", Math.Min(RW.MakersIdleMost, n.IdleProducerSeconds.Values.Sum() / RW.MakersIdlePer));
@@ -463,10 +464,15 @@ namespace Hollowtide.ConceptLearner
                     // sawmills; the map's own left out) is charged a fifth of its price, and nothing pays for a building as such, so the
                     // cheapest clean win scores best. Charged ONCE, the first night it stands (version night l, design for him, 24 Nov:
                     // charged every night, an early camp paid four times and a late one once, the opposite of economy first)
-                    if (rec.NewPriceAtNightfall.TryGetValue(n.Night, out double fresh)) s -= C("building-price", fresh / RW.BuildingPriceOneIn);
-                    // walls (23 Nov, "count the damage but then once a piece is lost, is like a big loss"): the damage is a graded, modest term
-                    // (a point per 50, up to 40 at 2,000: it tells 300 from 1,500), a piece lost is a big step on its own: 60 each, up to 180
-                    s -= C("wall-damage", Math.Min(RW.WallDamageMost, b.WallsTaken / RW.WallDamagePer)) + C("wall-pieces-lost", Math.Min(RW.WallPiecesMost, RW.WallPieceEach * b.WallsLost)) + C("repair-cost", Math.Min(RW.RepairMost, b.RepairCost / RW.RepairPer));
+                    // version 26 Nov p (the handoff): charged only when tonight is covered; building less while tonight is short must not pay
+                    if (cover >= 1 && rec.NewPriceAtNightfall.TryGetValue(n.Night, out double fresh)) s -= C("building-price", fresh / RW.BuildingPriceOneIn);
+                    // the wall terms (his "do all the wall stuff", 24 Nov, measured on 3,760 nights): what the monsters let in can do a second,
+                    // the seconds a way to the fire stood open, and those seconds again while walls stand that close nothing
+                    s -= C("monsters-let-in", Math.Min(RW.LetInMost, RW.LetInPerDamage * b.LetInDamage));
+                    s -= C("base-exposed", Math.Min(RW.ExposedMost, RW.ExposedEach * b.Open / RW.ExposedSeconds));
+                    if (nf != null && nf.Useless > 0) s -= C("walls-useless", Math.Min(RW.UselessMost, RW.UselessEach * b.Open / RW.UselessSeconds));
+                    // a tower the monsters wrecked costs its price with its steps; a ruin still there at nightfall though the pile pays it costs again
+                    s -= C("tower-lost", Math.Min(RW.TowerLostMost, (b.TowersLostPrice + (nf?.RuinPrice ?? 0)) / RW.TowerLostPer));
                     // towers unfed (his "turret fed as metric"): in step with the share of tower time with no usable shot; no tower at all pays it in full
                     s -= C("towers-unfed", RW.UnfedMost * (1 - Fed(b, rec).share));
                     // and each tower that stood the whole night with no usable shot (24 Nov, version night o: at round 90 the brain built 22
@@ -476,8 +482,22 @@ namespace Hollowtide.ConceptLearner
                 }
                 // coverage (23 Nov, "it should have an idea of the gap"): up to 60 as tonight's gap is closed when the night starts, capped at
                 // closed, so a tower past the need earns nothing here and still costs its price; no tower kind is named
-                double cover = rec != null && rec.CoverAtNightfall.TryGetValue(n.Night, out double cv) ? cv : -1;
                 if (cover >= 0) s += E("cover-tonight", RW.CoverTonightMost * cover);
+                if (nf != null)
+                {
+                    // the idle pile (his R1, replaces wood left): goods in the fire's share at nightfall while tonight is short or a paid step waits
+                    if (cover < 1 || nf.StepUnbought) s -= C("idle-pile", Math.Min(RW.IdlePileMost, nf.IdleGoods / RW.IdlePilePer));
+                    // the reserve (his R2): what the ammo in the towers and the storehouses can deal against tonight's wave (and winter's next night)
+                    if (nf.Reserve >= 0) s += E("reserve", RW.ReserveMost * nf.Reserve);
+                    // the walls on the weakest road (complete lines only) against the time the towers need: full when they hold that long; then the margin
+                    if (nf.RoadLife > 0 && nf.KillSeconds > 0)
+                    {
+                        s += E("wall-life", RW.WallLifeMost * Math.Min(1, nf.Hold / nf.KillSeconds));
+                        s += E("hold-margin", RW.HoldMost * Math.Max(0, Math.Min(1, (nf.Hold - nf.KillSeconds) / RW.HoldFullAt)));
+                    }
+                }
+                // a boss night pays the share of the bosses' life taken off (his R6: night 9 is not a flat zero)
+                if (rec != null && rec.BossLife.TryGetValue(n.Night, out var boss) && boss.life > 0) s += E("boss-progress", RW.BossMost * Math.Min(1, boss.taken / boss.life));
                 // stone against fire (24 Nov, his "stone walls and stone steps of towers must appear against fire"), from the fight session's
                 // facts only: on a night whose monsters breathe fire, the share of the road's walls and of its towers that do not burn (walls
                 // and towers weighed by their number; only towers whose row has a stone step count), times tonight's coverage capped at 1 (so one stone tower alone is not "all stone and done")
@@ -490,13 +510,6 @@ namespace Hollowtide.ConceptLearner
                     s += E("stone-against-fire-tonight", RW.FireTonightMost * rec.FireTonightAtNightfall[n.Night].stone * Math.Max(0, Math.Min(1, cover)));
                 if (n.Night > Held(r)) continue;
                 s += E("night-held", RW.NightHeld);
-                // the walls on the road, by what they are made of (24 Nov; design: by SHARE, never by count, so more pieces earn nothing and
-                // better material does): paid on a held night, only when every rift's way runs into a standing wall
-                if (rec != null && rec.RoadAtNightfall.TryGetValue(n.Night, out var road) && road.closed)
-                {
-                    double pieces = road.wood + road.plank + road.stone + road.iron;
-                    if (pieces > 0) s += E("walls-on-the-road", RW.RoadWallsMost * (road.stone + road.iron + RW.RoadWallsPlankShare * road.plank + RW.RoadWallsWoodShare * road.wood) / pieces);
-                }
                 // and the day before a night of fire: the same shares for the night after, read as this night starts, times tonight's coverage
                 if (fireKnown && rec.FireNextAtNightfall[n.Night].need > 0)
                     s += E("stone-against-fire-next", RW.FireNextMost * rec.FireNextAtNightfall[n.Night].stone * Math.Max(0, Math.Min(1, cover)));
@@ -504,7 +517,8 @@ namespace Hollowtide.ConceptLearner
                 if (cover >= 1 && rec.CoverNextAtDawn.TryGetValue(n.Night, out double nx) && nx >= 0) s += E("cover-next", RW.CoverNextMost * nx);
                 // the faster the night is closed, the better (23 Nov): up to 100 for the seconds from the first monster seen to the last one
                 // dead, against the night's length; only when the night is held, in every kind of game
-                double closed = rec?.HeroFightSeconds(n.Night) ?? -1;
+                // version 26 Nov p: from the arrival of the night's last group, not from the first monster seen
+                double closed = rec?.AfterLastGroupSeconds(n.Night) ?? -1;
                 if (closed >= 0) s += E("short-night", RW.ShortNightMost * Math.Max(0, 1 - closed / RW.NightSeconds));
                 // clean (his correction, 23 Nov): the fire took no damage THAT night. Walls are out of it (a piece lost already costs its 60,
                 // "otherwise it would focus too much on not losing a wall"), and an earlier night's damage does not spoil a later clean night
@@ -512,9 +526,6 @@ namespace Hollowtide.ConceptLearner
                 s += E("clean-night", RW.CleanNight);
 
             }
-            // and the wood in the pile when the game ends (a point per 20, up to 20)
-            // (only when every night played was held)
-            if (rec?.Bot != null && r.LostNight == 0) { var st = rec.Bot.Game.State; int w = st.ItemIndex("wood"); if (w >= 0) s += E("wood-left", Math.Min(RW.WoodLeftMost, st.PileByItem[w] / RW.WoodLeftPer)); }
             return s;
         }
         /// <summary>Planks that three of the dearest plank tower this stage allows cost (from the rows; 0 when the stage allows none).</summary>

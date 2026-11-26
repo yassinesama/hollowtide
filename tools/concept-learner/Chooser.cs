@@ -393,7 +393,7 @@ namespace Hollowtide.ConceptLearner
     }
 
     /// <summary>What the chooser said in the test games, kept per concept and situation bucket (only when a recorder is set on the thread).</summary>
-    public sealed class Recorder
+    public sealed partial class Recorder
     {
         [ThreadStatic] public static Recorder Current;
         public sealed class Cell { public double Score, Hidden; public int Yes, Asks; }
@@ -513,11 +513,10 @@ namespace Hollowtide.ConceptLearner
         /// </summary>
         public readonly Dictionary<int, double> CoverAtNightfall = new Dictionary<int, double>(), CoverNextAtDawn = new Dictionary<int, double>();
         /// <summary>
-        /// Per night, read as the night starts from the fight session's facts (bffbd24a): the road's wall pieces by material and whether every
-        /// rift's way runs into a standing wall; and for tonight and the night after, what its fire can burn (0: no fire comes) and the
-        /// shares of the road's walls and towers that do not burn. Missing (an older pin): nothing is recorded and the terms pay nothing.
+        /// Per night, read as the night starts from the fight session's facts (bffbd24a): for tonight and the night after, what its fire can
+        /// burn (0: no fire comes) and the shares of the road's walls and towers that do not burn (walls-on-the-road, which read the pieces by
+        /// material, retired in reward version 26 Nov p). Missing (an older pin): nothing is recorded and the terms pay nothing.
         /// </summary>
-        public readonly Dictionary<int, (double wood, double plank, double stone, double iron, bool closed)> RoadAtNightfall = new Dictionary<int, (double, double, double, double, bool)>();
         public readonly Dictionary<int, (double need, double stone)> FireTonightAtNightfall = new Dictionary<int, (double, double)>(), FireNextAtNightfall = new Dictionary<int, (double, double)>();
         /// <summary>The two counts asked of the fight session (names to be confirmed with its commit): the road's towers whose row has a stone step, and those of them standing in stone.</summary>
         public const string TowersThatCanBeStone = "fire:road:towers", TowersInStone = "fire:road:stone-towers";
@@ -528,7 +527,6 @@ namespace Hollowtide.ConceptLearner
             foreach (var x in Bot.Facts()) if (x.Name.StartsWith("walls:road:", StringComparison.Ordinal) || x.Name.StartsWith("fire:", StringComparison.Ordinal)) f[x.Name] = x.Value;
             if (!f.ContainsKey("walls:road:closed")) return;
             double G(string k) => f.TryGetValue(k, out double v) ? v : 0;
-            RoadAtNightfall[day] = (G("walls:road:wood"), G("walls:road:plank"), G("walls:road:stone"), G("walls:road:iron"), G("walls:road:closed") > 0.5);
             // the fire terms wait for the counts behind the towers share (design, 24 Nov: only towers whose row has a stone step count, and
             // walls and towers are weighed by their number): until the fight session's facts give them, nothing is recorded and nothing is paid
             if (!f.ContainsKey(TowersThatCanBeStone)) return;
@@ -645,6 +643,7 @@ namespace Hollowtide.ConceptLearner
                 NewPriceAtNightfall[day] = NewPrice(sim);
                 CoverAtNightfall[day] = Cover("tonight");   // how far tonight's need of damage is covered as the night starts
                 ReadRoadAndFire(day);
+                ReadNightfall(sim, day);
                 if (Bot != null) foreach (var x in Bot.Facts()) if (x.Name == "hero:hp-missing") { HeroLifeAtNightfall[day] = Math.Max(0, Math.Min(1, 1 - x.Value)); break; }
             }
             nightSeen = day;
@@ -656,6 +655,7 @@ namespace Hollowtide.ConceptLearner
             for (int s = 0; s < e.High; s++) if (e.IsAlive(s)) alive++;
             HeroFight.TryGetValue(day, out var hf);
             if (hf.first == 0 && alive > 0) hf.first = sim.TickCount;
+            if (sim.TickCount % 20 == 0) WatchBosses(sim, day, alive);
             if (alive < alivePrev) hf.last = sim.TickCount;
             HeroFight[day] = hf;
             if (alive < alivePrev) f.last = sim.TickCount;

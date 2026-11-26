@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 26 Nov, camps for a line are joined (FTT-197, card bot-feed-before-tower)
+
+- Cause of the red stack-point test (since rules 129): JoinMakers (Lines.cs) ran only inside LineMaker, that is when need:supply acts, and need:supply has no spot while a camp waits (SpotsLeft). A waiting camp was only ever joined by luck through JoinNearest; the ramp-top tower at (-3,-15) closed the junction side it used, the camp was taken down at 120 s and the bot stopped at 3 towers.
+- Fix d5cde2b8: RunNeeds (Needs.cs) calls JoinMakers every round; it joins within JoinReach (20 m) of the camp, and a camp taken down leaves the list. Test abbey-more-towers-reach-the-stack-point back on (5 towers, 4 camps).
+- Guard bdf05b11: base alone 203 to 207, together 214 to 212 (107 better; 109, 128, 135 a night worse). Without the 20 m limit: 195/216; seed 108 alone, day 4: a camp waiting since an earlier day joined a junction 24 m off and stone reached a tower branch, 7 towers taken down.
+- Night 4 empty tower seconds were already back at 78ee8828 (together 465, alone 628; 33c654df had 623): the feed-through-a-long-night check of the card was not needed and not written.
+- Open: together 212 of 576, 2 under the card's 214. Logs: tools/concept-learner/out/guard-join-within-reach-on-bdf05b11-s4.log, fight-rows-78ee8828.jsonl.
+
 # feed-the-towers-fight: state, 26 Nov, the guard can be trusted (FTT-198, card guard-rebuilds)
 
 - How to guard now: make bots-guard BASE=<commit> AFTER=<commit> (or AFTER=<side folder> TAG=<name> FILES="<paths>"), STAGE=4 by default. Output: "before played X, after played Y" and nights held of 576 per setting (tools/headless/guard_held.py). Logs: tools/concept-learner/out/guard-<commit>-s<stage>.log.

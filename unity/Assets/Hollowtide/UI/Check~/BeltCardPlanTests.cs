@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+using Hollowtide.UI;
+using Xunit;
+
+namespace Hollowtide.UI.Check
+{
+    // 26 Nov, FTT-221: the belt card's words and the two upgrade buttons, from a ladder shaped like the belt row's (plank, stone, iron).
+    public class BeltCardPlanTests
+    {
+        static List<UiStep> Ladder() => new List<UiStep>
+        {
+            new UiStep { name = "Plank", hp = 60f, burnScale = 0.5f },
+            new UiStep { name = "Stone", material = "stone", hp = 100f, burnScale = 0f, unlockLevel = 2 },
+            new UiStep { name = "Iron", material = "iron", hp = 100f, burnScale = 0f, rateScale = 1.4f, unlockLevel = 3 },
+        };
+
+        [Fact]
+        public void A_plain_tile_is_a_plain_belt_and_its_next_step_is_the_first()
+        {
+            var l = Ladder();
+            Assert.Null(BeltCardPlan.Current(l, 0));
+            Assert.Equal("Plank", BeltCardPlan.Next(l, 0).name);
+            Assert.Equal("Belt", BeltCardPlan.Title("Belt", null));
+            Assert.Equal("Burns", BeltCardPlan.Burn(null));
+            Assert.Equal("Normal speed", BeltCardPlan.Speed(null));
+        }
+
+        [Fact]
+        public void Each_step_shows_its_life_speed_and_burning_from_the_ladder()
+        {
+            var l = Ladder();
+            var plank = BeltCardPlan.Current(l, 1);
+            Assert.Equal("Plank belt", BeltCardPlan.Title("Belt", plank));
+            Assert.Equal("Life 60", BeltCardPlan.Life(plank));
+            Assert.Equal("Burns for 50% as long", BeltCardPlan.Burn(plank));
+            Assert.Equal("Never burns", BeltCardPlan.Burn(BeltCardPlan.Current(l, 2)));
+            var iron = BeltCardPlan.Current(l, 3);
+            Assert.Equal("Carries 40% faster", BeltCardPlan.Speed(iron));
+            Assert.Equal("Never burns", BeltCardPlan.Burn(iron));
+        }
+
+        [Fact]
+        public void The_buttons_name_the_next_step_for_one_tile_and_for_the_whole_run_and_vanish_at_the_top()
+        {
+            var l = Ladder();
+            Assert.Equal("Upgrade to Plank", BeltCardPlan.Button(BeltCardPlan.Next(l, 0), false));
+            Assert.Equal("Whole run to Plank", BeltCardPlan.Button(BeltCardPlan.Next(l, 0), true));
+            Assert.Equal("Upgrade to Iron", BeltCardPlan.Button(BeltCardPlan.Next(l, 2), false));
+            Assert.Null(BeltCardPlan.Next(l, 3));
+            Assert.Null(BeltCardPlan.Button(BeltCardPlan.Next(l, 3), false));
+            Assert.Null(BeltCardPlan.Button(null, true));
+        }
+
+        [Fact]
+        public void A_belt_row_with_no_ladder_has_no_steps_and_no_button()
+        {
+            Assert.Null(BeltCardPlan.Next(null, 0));
+            Assert.Null(BeltCardPlan.Current(new List<UiStep>(), 1));
+            Assert.Null(BeltCardPlan.Next(new List<UiStep>(), 0));
+        }
+    }
+}

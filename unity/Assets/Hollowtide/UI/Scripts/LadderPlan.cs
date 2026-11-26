@@ -12,7 +12,7 @@ namespace Hollowtide.UI
         public string name, material, model;
         public int unlockLevel;
         public Dictionary<string, int> price = new Dictionary<string, int>();
-        public float rateScale = 1f, damageScale = 1f, rangeScale = 1f, hp, hpScale;
+        public float rateScale = 1f, damageScale = 1f, rangeScale = 1f, hp, hpScale, burnScale = 1f;   // burnScale: how long fire lasts on it, 1 as plain, 0 it never burns (belts, rules 131)
     }
 
     // The upgrade ladder as the screens ask about it (20 Nov). The rules have ONE order for every step (UpgradeBuilding takes

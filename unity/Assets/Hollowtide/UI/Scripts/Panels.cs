@@ -76,6 +76,19 @@ namespace Hollowtide.UI
             return new Walk { cmd = cmd, at = at, stop = w.far ? new Vector2(w.x, w.y) : s.hero.pos };
         }
 
+        // One step button of the belt card: its words with the game's price, or its reason when the game says no; walking first when too far.
+        (bool can, string text, Walk walk) StepButton(UiCommand cmd, string label, Vector2 at, UiState s)
+        {
+            var answer = Check?.Invoke(cmd);
+            bool sure = answer != null && answer.Value.reason != "unchecked";
+            bool ok = !sure || answer.Value.ok;
+            var price = sure && answer.Value.cost != null && answer.Value.cost.Count > 0 ? answer.Value.cost : null;
+            string words = price != null ? CostText(price, s, out _) : "";
+            var walk = FarWalk(cmd, at, s, out _);
+            if (walk != null) return (true, label, walk);
+            return (ok, ok ? label + (words.Length > 0 ? " (" + words + ")" : "") : label + ": " + catalog.ReasonText(answer.Value.reason).ToLower(), null);
+        }
+
         // A too far button: its words in grey (it still takes the click, to say why).
         static void Greyed(Text t, bool far) => t.color = far ? UiKit.TextDim : UiKit.Text;
         public System.Action<Vector2> OnTooFar;   // the click on a greyed button: the message and the line to the hero
@@ -443,6 +456,42 @@ namespace Hollowtide.UI
                 dismantleWalk = FarWalk(new Remove { id = r.id }, mid, s, out string clearWalk);
                 dismantleText.text = "Take away"; Greyed(dismantleText, dismantleWalk != null);
                 root.sizeDelta = new Vector2(330, 104);
+                root.gameObject.SetActive(true);
+                return;
+            }
+            else if (s.belts.Exists(x => x.id == SelectedId))
+            {
+                // A belt tile (26 Nov, rules 131, FTT-221): what step it stands on and what the next gives, Upgrade for this tile, Whole run
+                // for the run it belongs to (U and R), Take down. The words come from the belt row's ladder, the prices and reasons from the game.
+                var bt = s.belts.Find(x => x.id == SelectedId);
+                var row = catalog.PlainBelt;
+                var cur = BeltCardPlan.Current(row?.steps, bt.tier);
+                var next = BeltCardPlan.Next(row?.steps, bt.tier);
+                title.text = BeltCardPlan.Title(row != null ? row.label : "Belt", cur);
+                info.text = BeltCardPlan.Life(cur) + ". " + BeltCardPlan.Speed(cur);
+                hint.text = BeltCardPlan.Burn(cur);
+                rulesBox.SetActive(false);
+                dismantle.SetActive(true);
+                dismantle.GetComponent<RectTransform>().Place(new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(-12, 10), new Vector2(100, 28));
+                var beltMid = (bt.from + bt.to) / 2f;
+                dismantleWalk = FarWalk(new Remove { id = bt.id }, beltMid, s, out string beltWalk);
+                dismantleText.text = "Take down"; Greyed(dismantleText, dismantleWalk != null);
+                float stepH = 0f;
+                if (next != null && !bt.bridge)
+                {
+                    var one = new UpgradeBuilding { id = bt.id };
+                    var oneBtn = StepButton(one, BeltCardPlan.Button(next, false), beltMid, s);
+                    upgradeText.text = oneBtn.text; upgradeWalk = oneBtn.walk; Greyed(upgradeText, oneBtn.walk != null);
+                    upgrade.interactable = oneBtn.can; upgrade.gameObject.SetActive(true);
+                    restoreCmd = new UpgradeBeltRun { id = bt.id }; restoreAt = beltMid;
+                    var runBtn = StepButton(restoreCmd, BeltCardPlan.Button(next, true), beltMid, s);
+                    rebuildText.text = runBtn.text; rebuildWalk = runBtn.walk; Greyed(rebuildText, runBtn.walk != null);
+                    rebuild.interactable = runBtn.can;
+                    rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(190, 28));
+                    rebuild.gameObject.SetActive(true);
+                    stepH = 34f;
+                }
+                root.sizeDelta = new Vector2(330, 104 + stepH);
                 root.gameObject.SetActive(true);
                 return;
             }

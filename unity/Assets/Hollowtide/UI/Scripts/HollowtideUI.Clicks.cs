@@ -94,7 +94,7 @@ namespace Hollowtide.UI
             group.Clear();
             heroPicked = false;
             if (hit.kind == Picked.Kind.Unit) selection.Select(hit.id, true);
-            else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall || hit.kind == Picked.Kind.Ruin || hit.kind == Picked.Kind.Trap) selection.Select(hit.id, false);
+            else if (hit.kind == Picked.Kind.Building || hit.kind == Picked.Kind.Hearthfire || hit.kind == Picked.Kind.Wall || hit.kind == Picked.Kind.Ruin || hit.kind == Picked.Kind.Trap || hit.kind == Picked.Kind.Belt) selection.Select(hit.id, false);   // a belt tile: its card (FTT-221)
             else selection.Clear();
             // A tree clump, rock or deposit: its card with what is left (13 Nov).
             if (hit.kind == Picked.Kind.Node && hit.node != null) nodeCard.Show(hit.node.id); else nodeCard.Hide();

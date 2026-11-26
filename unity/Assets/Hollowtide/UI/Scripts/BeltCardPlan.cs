@@ -1,0 +1,52 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Hollowtide.UI
+{
+    // The belt card's words (26 Nov, rules 131, FTT-221): a belt tile goes plain, then up the belt row's tiers one step at a time. What the
+    // tile is now and what its next step would be both come from the belt row's ladder (UiStep, filled by the bridge from the content),
+    // never from a tier's name typed here. No Unity in here (make ui-check).
+    public static class BeltCardPlan
+    {
+        // The step a tile with this many steps taken stands on (null: plain), and the step it would take next (null: at the top).
+        public static UiStep Current(IList<UiStep> steps, int tier) => steps != null && tier > 0 && tier <= steps.Count ? steps[tier - 1] : null;
+        public static UiStep Next(IList<UiStep> steps, int tier) => steps != null && tier >= 0 && tier < steps.Count ? steps[tier] : null;
+
+        // "Belt" for a plain tile, "Plank belt" once it has a step.
+        public static string Title(string plainLabel, UiStep current) =>
+            current == null || string.IsNullOrEmpty(current.name) ? plainLabel : current.name + " " + plainLabel.ToLowerInvariant();
+
+        public static string Life(UiStep current)
+        {
+            if (current == null) return "Plain life";
+            if (current.hp > 0f) return "Life " + Num(current.hp);
+            return current.hpScale > 0f && Math.Abs(current.hpScale - 1f) > 0.001f ? "Life x" + Num(current.hpScale) : "Plain life";
+        }
+
+        public static string Speed(UiStep current)
+        {
+            if (current == null || Math.Abs(current.rateScale - 1f) < 0.001f) return "Normal speed";
+            float pct = (current.rateScale - 1f) * 100f;
+            return pct > 0f ? "Carries " + Num(pct) + "% faster" : "Carries " + Num(-pct) + "% slower";
+        }
+
+        // Fire: 1 burns as a plain belt, 0 never burns, between: burns for that share of the time.
+        public static string Burn(UiStep current)
+        {
+            if (current == null || current.burnScale >= 0.999f) return "Burns";
+            if (current.burnScale <= 0f) return "Never burns";
+            return "Burns for " + Num(current.burnScale * 100f) + "% as long";
+        }
+
+        // The upgrade button's words for the next step: one tile, or the whole run it belongs to. Null at the top (no button).
+        public static string Button(UiStep next, bool run)
+        {
+            if (next == null) return null;
+            string name = string.IsNullOrEmpty(next.name) ? "" : next.name;
+            return run ? "Whole run" + (name.Length > 0 ? " to " + name : "") : LadderPlan.Label(next);
+        }
+
+        static string Num(float v) => Math.Round(v, 1).ToString("0.#", CultureInfo.InvariantCulture);
+    }
+}

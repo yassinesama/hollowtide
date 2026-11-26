@@ -122,6 +122,7 @@ namespace Hollowtide.UI
         public bool deadEnd;   // the "to" end touches nothing: items will pile up there
         public bool endRefused;   // the "to" end touches a building that does not take what comes (17 Nov, asked of sim): jammed there
         public bool bridge;    // rides over another belt on this tile: the tile below has its own row at the same place
+        public int tier;       // steps taken up the belt's ladder (rules 131): 0 plain, then the belt row's tiers in order; a bridge or water tile never steps
     }
     // One item a building eats or makes, over the last minute (sim's ItemRate).
     public class UiItemRate { public string item; public float madePerMinute, neededPerMinute; public float plainMadePerMinute = -1f;
@@ -558,6 +559,8 @@ namespace Hollowtide.UI
     // end at pos, and its far end links like any belt end (the sim's PlaceBeltPiece).
     // Upgrade a placed building to stone (double health); refusals no_stone, already_stone.
     public sealed class UpgradeBuilding : UiCommand { public int id; }
+    // 26 Nov, rules 131: one belt tile's whole run (the tiles that hand on to each other) one step up the belt's ladder, paid per tile; id is any tile of the run.
+    public sealed class UpgradeBeltRun : UiCommand { public int id; }
     public sealed class ResetTowerCounters : UiCommand { public int id; }
     public sealed class SetTowerAmmo : UiCommand { public int id; public string item; }   // the Range: the ammo a tower fires (it never runs dry there)   // one tower; 0 every tower and every lane (sim 80d85382)
     public class UiLane { public string id, kind; public Vector2 from, to; public float width; }

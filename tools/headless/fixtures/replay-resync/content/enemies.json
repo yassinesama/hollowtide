@@ -1,0 +1,111 @@
+{
+  "runner": {"portrait": "face", 
+    "displayName": "Runner", "what": "Rushes straight at your fire in big swarms, and piles up in rows along a wall; where the pile is three deep, the ones behind climb over.", "special": "Light and quick; arrow and volley towers cut a swarm down. Kill the pile before it is three rows deep; an ironbound wall cannot be climbed at all.", "plural": "runners",
+    "behaviour": "walker", "class": "swarm", "colour": "#c8b48a", "specialName": "Pile and climb", "counter": "Arrow and volley towers in a crowd; stakes at the wall", "beats": "Walls: a pile three rows deep climbs over", "pileClimbs": true, "climbSeconds": 1, "ring": 0, "hp": 60, "speed": 4.5,"size": 0.8, "range": 0.25, "damage": 5, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
+  },
+  "bat": {
+    "displayName": "Bat", "what": "Flies over your walls and goes for the workshop or camp your towers cover least.", "special": "Only towers that shoot the sky can hit it: arrow towers, ballistas and tesla towers. Leave nothing bare: one sky tower near each group of buildings.", "plural": "bats",
+    "behaviour": "walker", "class": "flyer", "colour": "#6b4f7a", "specialName": "Saboteur", "counter": "A sky tower near every workshop", "beats": "Workshops and camps no tower covers", "ring": 1, "hp": 40, "speed": 5, "size": 0.6, "range": 0.25, "damage": 10, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "least_guarded"
+  },
+  "husk": {"portrait": "face", 
+    "displayName": "Armoured husk", "what": "A slow armoured brute that smashes through walls.", "special": "Wood arrows barely scratch its armour; stone and iron arrows hit it hard, and so do ballista bolts, catapult rocks and lightning.", "plural": "armoured husks",
+    "behaviour": "breaker", "class": "armoured", "colour": "#8a7a62", "specialName": "Wall breaker", "counter": "Arrow towers (iron arrows best), catapult rocks, lightning", "beats": "Wooden walls", "ring": 2, "wallDamageScale": 1.5, "hp": 300, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 20, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 3, "targets": "hearthfire"
+  },
+  "golem": {
+    "displayName": "Golem", "what": "A huge stone brute that breaks walls and buildings in a few blows.", "special": "Wood arrows barely scratch its armour; stone and iron arrows hit it hard, catapult rocks twice as hard, and lightning helps.", "plural": "golems",
+    "behaviour": "breaker", "class": "armoured", "colour": "#8c8c8c", "specialName": "Wall breaker", "counter": "Catapult rocks", "beats": "Walls and buildings", "ring": 3, "wallDamageScale": 1.5, "hp": 1200, "speed": 1.2, "size": 2, "range": 0.4, "noStagger": true, "damage": 39, "damageToBuildings": 140, "attacksPerSecond": 0.33, "windupSeconds": 0.8,
+    "flies": false, "climbs": false, "ethereal": false, "armor": 3, "targets": "hearthfire"
+  },
+  "rift_mother": {"portrait": "face", 
+    "displayName": "Rift mother", "what": "A slow boss that walks to your fire and breaks what stands in her way.", "special": "She gives birth to runners as she walks; catapult rocks hurt her most, arrows barely do.", "plural": "the rift mother",
+    "behaviour": "breaker", "class": "giant", "colour": "#7a2f6a", "specialName": "Spawns young", "counter": "Catapult rocks", "beats": "Long nights: it keeps the rift busy", "ring": 1, "boss": true, "hp": 10500, "speed": 0.8, "size": 3, "range": 0.6, "noStagger": true, "damage": 50, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire",
+    "spawns": {"enemy": "runner", "everySeconds": 8.0, "count": 1}
+  },
+  "bone_hound": {
+    "displayName": "Bone hound", "what": "A very fast boss that hunts your hero and your soldiers.", "special": "It leaps wooden walls and goes for your people, not your buildings; a stone wall stops it.", "plural": "bone hounds",
+    "behaviour": "walker", "class": "giant", "colour": "#e0d8c8", "specialName": "Leaps wooden walls", "counter": "Stone walls; keep the hero behind towers", "beats": "Your hero and soldiers", "ring": 0, "boss": true, "hp": 2400, "speed": 8, "size": 2.4, "range": 0.5, "noStagger": true, "damage": 20, "attacksPerSecond": 1.0, "windupSeconds": 0.5,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "units", "leapsWallLevel": 1, "leapSeconds": 1, "ignoresTowers": true
+  },
+  "rift_ox": {
+    "displayName": "Rift ox", "what": "A huge boss that walks to your fire.", "special": "Close to a wall it charges and breaks it in one blow, and runners spill out when it dies; put several walls in its way and send your hero.", "plural": "rift oxen",
+    "behaviour": "walker", "class": "giant", "colour": "#9a3b2e", "specialName": "Charge", "counter": "Several wall lines and the hero", "beats": "A single straight wall line", "ring": 0, "boss": true, "hp": 10500, "speed": 2.5, "size": 3.6, "range": 0.7, "noStagger": true, "damage": 30, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "chargeWithinTiles": 8, "chargeBackOffTiles": 4, "chargeSpeedScale": 2, "chargeDamage": 960, "chargeRecoverySeconds": 3, "chargeThrowTiles": 2, "chargeTrampleDamage": 36, "onDeath": {"enemy": "runner", "count": 5}
+  },
+  "bone_dragon": {
+    "displayName": "Bone dragon", "what": "The only dragon: a huge skeleton that walks to your fire, breathing fire as it comes. It first comes weaker, then stronger each time.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "bone dragons",
+    "behaviour": "walker", "class": "giant", "colour": "#cfc6b0", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 10500, "speed": 3, "size": 1.5, "range": 0.75, "breathSweepDegrees": 90, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 6,
+    "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1, "breathReachUpMetres": 6
+  },
+  "ember_drake": {
+    "displayName": "Ember drake", "what": "A small boss that walks to your fire, breathing fire as it comes.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "ember drakes",
+    "behaviour": "walker", "class": "giant", "colour": "#e0532a", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 1000, "speed": 2.5, "size": 2.4, "range": 0.6, "breathSweepDegrees": 90, "noStagger": true, "damage": 15, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 10,
+    "breathTiles": 6, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 40, "breathUnitBurnPerSecond": 6, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1
+  },
+  "skull_colossus": {"tramples": true, 
+    "displayName": "Skull colossus", "what": "A giant boss that smashes the nearest building.", "special": "Its smash flattens everything around it and kills your soldiers at once; only towers can hurt it, so keep your people away.", "plural": "skull colossi",
+    "behaviour": "walker", "class": "giant", "colour": "#efe7d2", "specialName": "Smash", "counter": "Towers only; keep your people away", "beats": "Buildings and soldiers around it", "ring": 0, "boss": true, "hp": 10500, "speed": 1.2, "size": 6, "range": 1, "noStagger": true, "damage": 0, "attacksPerSecond": 0.25,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "smashTiles": 5, "smashDamage": 600, "smashKillsUnits": true, "onlyTowersHurt": true
+  },
+  "necromancer": {"projectileSpeed": 18, "siegeStepTiles": 6, "siegeCloseShare": 0.5, "portrait": "face", 
+    "displayName": "Necromancer", "what": "The last boss: it stays back from your walls and throws a meteor every 7 s, and the night does not end while it lives.", "special": "Its meteor smashes walls and groups of towers and sets wood on fire; it raises the dead around it and now and then summons a big beast, from a hound to a colossus. Towers barely hurt it: go out with the hero.", "plural": "necromancers",
+    "behaviour": "walker", "class": "giant", "colour": "#3a2f5a", "specialName": "Meteor", "counter": "The hero, up close", "beats": "Tower clusters and wooden walls", "ring": 0, "boss": true, "hp": 30000, "speed": 1.0, "size": 2.4,
+    "range": 14, "siegeWalls": true, "siegeHoldSeconds": 600, "projectile": "meteor", "damage": 150, "splashTiles": 3, "splashBurns": true, "windupSeconds": 3, "attacksPerSecond": 0.25, "takes": {"towers": 0.2, "hero": 2}, "noStagger": true,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "raiseEverySeconds": 15, "raiseRadius": 20,
+    "summonEverySeconds": 60, "summons": ["bone_hound", "rift_ox", "rift_mother", "bone_dragon", "skull_colossus"], "holdsNight": true
+  },
+  "bone_drakeling": {"breathUnitBurnSeconds": 3, "displayName": "Bone drakeling", "plural": "bone drakelings", "what": "A small bone dragon that flies over your walls and spits fire at the nearest building.", "special": "Its fire burns wood; stone barely warms. Arrow towers reach it from afar.", "specialName": "Fire spit", "counter": "Arrow towers; stone buildings", "beats": "Wooden buildings left bare", "behaviour": "walker", "class": "flyer", "colour": "#c8a27a", "ring": 1, "hp": 90, "speed": 4, "size": 0.7, "range": 0.25, "damage": 6, "attacksPerSecond": 1.0, "windupSeconds": 0.4, "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "nearest_building", "breathEverySeconds": 6, "breathTiles": 3, "breathDegrees": 30, "breathBurnSeconds": 3, "breathBurnPerSecond": 10, "breathStoneScale": 0.1},
+  "carrion_kite": {
+    "displayName": "Carrion kite", "what": "A big flyer that attacks the nearest building.", "special": "It dives on belts and workshops and steals what they carry; arrow towers, ballistas and tesla towers can hit it.", "plural": "carrion kites",
+    "behaviour": "walker", "class": "flyer", "colour": "#7a6040", "specialName": "Steals cargo", "counter": "Ballistas and arrow towers", "beats": "Belts and workshops", "ring": 2, "hp": 180, "speed": 4.5, "size": 1.0, "range": 0.25, "damage": 10, "attacksPerSecond": 0.5, "windupSeconds": 0.5,
+    "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "nearest_building",
+    "dives": {"reachTiles": 1.5, "sightTiles": 20, "targets": ["belt", "refiner"], "takesItems": 3, "everySeconds": 6}
+  },
+  "mire_eel": {
+    "displayName": "Mire eel", "what": "Swims in by water, crawls ashore where it lands and bites the buildings near the shore.", "special": "It comes out of the water to bite, so guard the shore where it lands with a tower.", "plural": "mire eels",
+    "behaviour": "walker", "class": "swarm", "colour": "#4f7d5a", "specialName": "Comes ashore", "counter": "Iron arrows and lightning", "beats": "Shore buildings", "ring": 1, "hp": 120, "speed": 6, "size": 0.9, "range": 0.25, "damage": 8, "attacksPerSecond": 1.0, "windupSeconds": 0.4,
+    "flies": false, "swims": "only", "ethereal": false, "armor": 0, "targets": "nearest_building"
+  },
+  "drowned": {"portrait": "face", 
+    "displayName": "Drowned", "what": "Walks out of the water towards your fire.", "special": "It crosses rivers and lakes, so water does not stop it.", "plural": "drowned",
+    "behaviour": "walker", "class": "swarm", "colour": "#5d7a86", "specialName": "Climbs from water", "counter": "Iron arrows", "beats": "Shore walls", "ring": 2, "hp": 280, "speed": 1.5, "size": 1.1, "range": 0.25, "damage": 15, "attacksPerSecond": 0.5, "windupSeconds": 0.6,
+    "flies": false, "swims": "also", "ethereal": false, "armor": 0, "targets": "hearthfire"
+  },
+  "bone_archer": {"projectileSpeed": 18, "fireArrowDrawSeconds": 3, "portrait": "face", 
+    "displayName": "Red archer", "what": "An archer in a red cape. Stays back and shoots your towers and workshops over your walls, the ballista first.", "special": "Now and then it fires a burning arrow; catapult rocks hit it twice as hard, and stone walls barely feel its arrows.", "plural": "red archers",
+    "behaviour": "walker", "class": "archer", "colour": "#d8d0bc", "specialName": "Fire arrows", "counter": "Catapults and arrow towers", "beats": "Wooden walls, then towers, the ballista first", "ring": 1, "hp": 70, "speed": 3, "size": 0.8, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner", "prefers": ["ballista_mast", "arrow_tower", "volley_tower", "catapult", "tesla_tower"], "range": 12.5, "projectile": "boneArrow", "fireArrowEverySeconds": 5, "fireArrowDamage": 15, "wallDamageScale": 0.25
+  },
+  "shield_husk": {"domeBesideTiles": 2, "domeKeepIn": 0.75, "portrait": "face", 
+    "displayName": "Shield giant", "what": "A bone giant that lifts a glowing blue shield to shelter the pack under a dome, and smashes walls with a bone club.", "special": "Its dome keeps tower shots off up to 10 monsters inside, and off the giant itself: only the ballista and lightning hurt it, or a catapult rock cracks it open for 3 s. Its club breaks a wooden wall piece in three blows; stone takes much longer.", "plural": "shield giants", "passives": [{"icon": "Enemies/shield_husk", "line": "Its dome stops tower arrows"}],
+    "behaviour": "breaker", "class": "shielded", "colour": "#5f8fb8", "specialName": "Shield dome", "counter": "The ballista pierces its dome: kill it first", "beats": "Arrow and volley towers", "ring": 2, "wallDamageScale": 8, "vsMaterial": {"wood": 1, "stone": 0.6, "iron": 0.4}, "hp": 600, "speed": 1.4, "size": 2.2, "range": 0.25, "clubReachTiles": 3, "noStagger": true, "finishesBlow": true, "damage": 30, "attacksPerSecond": 0.333, "windupSeconds": 1.2,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "domeCrackSeconds": 3,
+    "shield": {"arcDegrees": 180, "blocks": ["physical", "pierce"], "frontTakes": 0.25, "backTakes": 1.5}, "shieldBurns": true,
+    "domeRadiusTiles": 3.2, "domeCapacity": 10, "domeGatherTiles": 7
+  },
+  "ram_carrier": {
+    "displayName": "Ram carrier", "what": "Two brutes carry a log ram straight at your walls and gates.", "special": "Its ram breaks stone and ironbound walls three times as fast. Kill it before it reaches the wall: ballistas, catapults, and stakes while it winds up.", "plural": "ram carriers",
+    "behaviour": "breaker", "class": "armoured", "colour": "#7b5a3a", "specialName": "Ram", "counter": "Ballistas and catapults before it reaches the wall; stakes while it winds up", "beats": "Stone and ironbound walls", "ring": 2, "wallDamageScale": 1.5, "wallKindScale": {"stone": 3, "reinforced": 3}, "hp": 400, "speed": 1.3, "size": 2.6, "range": 0.4, "noStagger": true, "damage": 30, "attacksPerSecond": 0.4, "windupSeconds": 1.2,
+    "flies": false, "ethereal": false, "armor": 3, "targets": "hearthfire"
+  },
+  "bone_clogger": {"portrait": "face", "displayName": "Bone clogger", "plural": "bone cloggers", "what": "A hunched skeleton that throws skulls onto your belts as it walks to your fire.", "special": "A skull is junk: nothing takes it, so it blocks the belt it lands on. A belt filter set to skulls turns them onto a spur that leads nowhere, where they fall off.", "specialName": "Skull throw", "counter": "Arrow towers from afar; a belt filter for the skulls", "beats": "Belts with no filter", "behaviour": "walker", "class": "sapper", "colour": "#d9cfb8", "ring": 1, "hp": 140, "speed": 2.5, "size": 1.0, "range": 0.25, "damage": 6, "attacksPerSecond": 1.0, "windupSeconds": 0.4, "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "throwsJunk": {"item": "skull", "everySeconds": 6, "rangeTiles": 8, "count": 1}},
+  "exploder": {"portrait": "face", 
+    "displayName": "Exploder", "what": "A skeleton with TNT strapped on that runs at the wall or building blocking its way and blows it up.", "special": "Kill it on its way: once its fuse is lit it blows even if you kill it. Volley towers and stakes catch it in the open; a shield dome keeps your towers off it.", "plural": "exploders",
+    "behaviour": "breaker", "class": "sapper", "colour": "#d2452e", "specialName": "Blast", "counter": "Volley towers and stakes before it reaches the wall", "beats": "Walls and packed towers", "ring": 1, "hp": 80, "speed": 3.5, "size": 0.6, "range": 0.4, "damage": 0, "attacksPerSecond": 1.0, "windupSeconds": 0.9,
+    "blastRadiusTiles": 1.5, "blastDamage": 150, "blastWallDamage": 400, "fuseSeconds": 0.9,
+    "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"
+  },
+  "skeleton_catapult": {"projectileSpeed": 18, "siegeStepTiles": 6, "siegeHoldSeconds": 25, "siegeCloseShare": 0.5, 
+    "displayName": "Skeleton catapult", "what": "A slow bone catapult that throws runners over your walls and lobs skulls at your towers from beyond their reach.", "special": "It throws runners over your walls: kill the catapult, keep a tower or soldiers inside. A runner in the air is hit only by what hits flyers, the ballista too. Arrow towers cannot reach the catapult itself.", "passives": [{"icon": "Enemies/runner", "line": "Throws runners over your walls"}, {"icon": "Units/hero_sword", "line": "Hero's axe: 2 hits"}], "plural": "skeleton catapults",
+    "behaviour": "walker", "class": "siege", "colour": "#e6ddc6", "specialName": "Throws runners", "counter": "A ballista, a catapult tower or the hero; a tower or soldiers inside the walls", "beats": "Walls of any kind: runners land inside", "ring": 2, "hp": 600, "speed": 1.0, "size": 1.8, "range": 22, "damage": 25, "damageToBuildings": 60, "attacksPerSecond": 0.2, "windupSeconds": 1.5, "noStagger": true,
+    "projectile": "skullRock", "siegeWalls": true, "throws": {"escortWaitSeconds": 20, "enemy": "runner", "loadReachTiles": 3, "landDamage": 30, "landRadiusTiles": 1.5, "lifeLoss": 0.5, "scatterTiles": 1.5, "flightSeconds": 1.5},
+    "flies": false, "ethereal": false, "armor": 0, "targets": "tower_or_refiner"
+  },
+  "runner_baby": {"portrait": "face", "displayName": "Baby runner", "what": "A small, weak runner (a third of its life). Rushes straight at your fire in big swarms, and piles up in rows along a wall; where the pile is three deep, the ones behind climb over.", "special": "Light and quick; arrow and volley towers cut a swarm down. Kill the pile before it is three rows deep; an ironbound wall cannot be climbed at all.", "plural": "baby runners", "behaviour": "walker", "class": "swarm", "colour": "#c8b48a", "specialName": "Pile and climb", "counter": "Arrow and volley towers in a crowd; stakes at the wall", "beats": "Walls: a pile three rows deep climbs over", "pileClimbs": true, "climbSeconds": 1, "ring": 0, "hp": 20, "speed": 4.5, "size": 0.53, "range": 0.25, "damage": 5, "attacksPerSecond": 1.0, "windupSeconds": 0.4, "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire"},
+  "bone_archer_blue": {"portrait": "face", "displayName": "Blue archer", "what": "A small, weak archer in a blue cape (a third of its life). Walks the road to your fire and shoots the walls in its way, the ones that burn first; it never fights your towers, soldiers or hero.", "special": "Plain arrows that light nothing; catapult rocks hit it twice as hard, and stone walls barely feel its arrows.", "plural": "blue archers", "behaviour": "walker", "class": "archer", "colour": "#d8d0bc", "specialName": "Wall shooter", "counter": "Catapults and arrow towers", "beats": "Walls", "ring": 1, "hp": 23, "speed": 3, "size": 0.53, "damage": 4, "attacksPerSecond": 0.5, "windupSeconds": 0.8, "flies": false, "ethereal": false, "armor": 0, "targets": "walls", "range": 12.5, "wallDamageScale": 0.25}
+}

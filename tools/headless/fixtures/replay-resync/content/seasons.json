@@ -1,0 +1,10 @@
+{
+  "daySeconds": 120, "daySecondsByNight": [180, 165, 150, 140, 130, 120, 110, 100, 90, 180, 180, 180], "daySecondsAfterList": "repeat", "duskSeconds": 30, "nightSeconds": 120, "nightsPerSeason": 3,
+  "order": ["summer", "autumn", "winter", "spring"],
+  "seasons": {
+    "summer": { "nightScale": 1.0,  "regrowMultiplier": 1,    "lakesFrozen": false, "unitSpeedScale": 1.0, "beltSpeedScale": 1.0},
+    "autumn": { "nightScale": 1.1,  "regrowMultiplier": 0.75, "lakesFrozen": false, "unitSpeedScale": 0.9, "beltSpeedScale": 0.9},
+    "winter": { "nightScale": 1.5,  "regrowMultiplier": 0.25, "lakesFrozen": true,  "unitSpeedScale": 0.7, "beltSpeedScale": 0.7},
+    "spring": { "nightScale": 1.1,  "regrowMultiplier": 1.5,  "lakesFrozen": false, "unitSpeedScale": 1.0, "beltSpeedScale": 1.0}
+  }
+}

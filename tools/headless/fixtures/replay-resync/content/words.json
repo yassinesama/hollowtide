@@ -1,0 +1,19 @@
+{
+  "game": {"title": "Feed the Towers", "tagline": "Feed the towers. Hold the night."},
+  "pictures": {"hurtUnit": "knight", "base": "hearthfire"},
+  "dismantle": {"displayName": "Take down", "what": "Removes a building. You get back everything it cost, upgrades included (half if it was wrecked)."},
+  "heroAura": {"displayName": "The hero's aura", "what": "Towers within 12 m of the hero fire 10 percent faster."},
+  "belt_bridge": {"displayName": "Belt bridge", "what": "Carries a belt over another belt. Laid by itself when you drag across one."},
+  "targetRule": {
+    "Strongest":           {"displayName": "Strongest", "what": "Shoots the enemy with the most health."},
+    "ClosestToHearthfire": {"displayName": "Furthest along", "what": "Shoots the enemy closest to your fire."},
+    "Weakest":             {"displayName": "Weakest", "what": "Shoots the enemy with the least health."}
+  },
+  "alerts": {"air": "Aerial attack spotted", "boss_coming": "{boss} is coming. Get ready", "boss_here": "{boss} is here. Defend your fire", "blood_moon": "Blood moon tonight"},
+  "checklist": {"title": "First day", "camps": "Build 4 lumber camps and a sawmill", "towers": "When you have the wood: build arrow towers by the road", "link": "Link them by belt and place them so they cover your wall or the road", "tonight": "Tonight: baby runners and blue archers", "repair": "Morning: repair the night's damage (select it, or box several, and press R)", "level_up": "Your main base can level up to unlock new materials: stone at level 2, iron at level 3"},
+  "arrows": {"displayName": "Arrows", "what": "On every building and belt piece: red goes in, blue comes out, yellow is the lane served first."},
+  "moons": {"full": "Full moon tonight: the monsters come enraged, tougher, harder hitting and faster.", "blood": "Blood moon tonight: the monsters come stronger than at any full moon.", 
+    "fullMoon":  {"displayName": "Full moon", "what": "On a full moon night the monsters come enraged: a fifth more health, nearly a third more damage, faster and bigger. A wolf howls at dusk to warn you."},
+    "bloodMoon": {"displayName": "Blood moon", "what": "Once a year, on the last night of winter, the moon turns red. The monsters come stronger than at any full moon: more damage, more health, faster and bigger."}
+  }
+}

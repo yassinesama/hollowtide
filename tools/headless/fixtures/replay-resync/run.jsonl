@@ -1,0 +1,4 @@
+{"seed":1,"map":"abbey.json","ring":2,"sim":"dev","content":"dev","rules":127}
+{"tick":20,"cmd":"PlaceBuilding","args":{"Kind":"lumber_camp","Pos":{"x":-6.0,"y":2.0},"Rotation":0}}
+{"tick":300,"cmd":"PlaceBuilding","args":{"Kind":"lumber_camp","Pos":{"x":-9.0,"y":2.0},"Rotation":0}}
+{"tick":500,"cmd":"DebugGive","args":{"Item":"stone","Count":1}}

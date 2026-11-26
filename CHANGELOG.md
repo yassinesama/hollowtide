@@ -7,16 +7,16 @@
 - Boss life check enforced (FTT-160, session feed-the-towers-map, Codex's build review): make content-check now runs it on the base files and every ring's merged view, no monster id is typed (bosses and mini bosses come from the night rows and the boss flag in enemies.json), and the real seconds per boss row with its hpScale and the night strength are printed (night 12 ox lives 40 s, night 11 rift mother 30 s: design, shown, not hidden). eae95022.
 - Abbey nights 10 to 12 softened (FTT-161, design's call): the two cloggers leave night 10 (first on night 11), runner groups cut to 0.38 on night 10, 0.5 on night 11 and 0.63 on night 12, the smallest cuts that keep every night within 1.6 times the one before. Per night, monsters count and life: night 9 205 and 18220 (unchanged), night 10 260 and 28940 (1.27 and 1.59 times), night 11 415 and 38460 (1.60 and 1.33), night 12 661 and 53820 (1.59 and 1.40). make content-check passes. ebe6d39a.
 - Map sheet tool, shift-audit's three conditions (FTT-145): one counting function in map_from_design.py for trees and ore, the wall line in limits.json wallLine, trees per camp on the lumber camp row; approved by shift-audit.
-
 - Map sheet calculator (FTT-146): the sheet holds a schedule (which side attacks each night, each side's share) and a wave file; make map-sheet-calc prints pay, kill and deliver per night and per side counting only that side's towers, flags every night over 1.0 and prints boss seconds. With half the reference base per side, nights 1 to 3 pass and night 4 on, both sides are over, so the two gates map needs a bigger base or smaller shares. e2beca56.
 - Nights 10 to 12 reverted to his tuning (FTT-162, design reversed the softening of FTT-161 the same night: too deep against his 25 Nov scale-up and "monsters die too fast"): runner groups back as before ebe6d39a, cloggers stay on night 11. Night 10 is the one check failure left (2.37 times night 9 in count, 2.33 in life); both versions' numbers are on card night10-question. 56332003.
+
 **Next**
 - Map sheet step 3 (build the two gates map).
 - His pick on card night10-question: nights 10 to 12 as he tuned them, or the softer climb.
 
 **Notes**
 - The abbey drawing in the designer format is refused by the game builder (plateaus with holes); measure still counts it and says so.
-- make sim-on-live-content fails ArmorFloorTests.Before_rules_120_the_same_tower_holds_fire_on_it_as_immune (FTT-127, from the core session) on the live content; seen on 26 Nov, not caused by content/audit.py or enemies.json.
+- make sim-on-live-content on 26 Nov: ArmorFloorTests (FTT-127) failed for a while and then passed; later only RebuildStepTests (the rebuild-step card, core) failed, not from content changes.
 
 ## 2026-11-25
 

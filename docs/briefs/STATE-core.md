@@ -94,6 +94,10 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-134 his decisions guarded in content/check.py (ee5ab1c8)
+
+- check_his_relations: iron arrow wood at least stone arrow wood (FTT-099), ballista wood 1 bolt (FTT-064), stone and iron arrows count like wood (FTT-068), every tower ammo hurts every armoured monster (expected_hit copies World.ExpectedDamage and World.AfterArmor: if those change, change it too). Proved by edited copies, script not kept.
+
 ## Landed 26 Nov: FTT-187 rules 128, belt pieces on a slope (4f1eb010)
 
 - The lead's call: only buildings refuse a slope. A Merge role kind (junction, router and kin) skips the slope refusal in FootprintGroundWhy from rules 128, dropped on a belt or not. Under 127 records keep the refusal. SlopeRefuseTests.A_junction_on_a_sloped_belt_goes_in; the every-kind theory expects belt pieces not refused. Fight may let the bot branch from ramp belts again.

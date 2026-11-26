@@ -13,12 +13,14 @@
 - EMPTY alarm smaller and see-through (FTT-100, session feed-the-towers-screens, his "cant see shit with that"): the red disc goes from 40 to 24 px, its ! from 30 to 18 and the EMPTY word from 13 to 10, and the whole group is drawn at half opacity so the tower under it shows (56c78a9f). The proof picture of a row of empty towers is still to come from a side build.
 - Storehouse halves, Codex's two findings fixed (FTT-169 review, card store-half-clicks, session feed-the-towers-screens): the take-out half now loads what THAT storehouse holds (a store with stone asks stone even when the wood sits in another store), and a ruin or a frame still rising shows no half and sends no load or unload. The two rules live in StoreHalfPlan with 6 tests; the "last loaded item" memory is gone (a store holds one item, so it was never needed). a475fe90.
 - Storehouse halves, Codex's second review (card store-half-ruin, session feed-the-towers-screens): a right click on a wrecked or still rising storehouse now sends nothing and says why ("It is wrecked: rebuild it first" or "Still building") instead of falling through to unload or the load menu. The halves' rules are a nested part of HeroControls (HeroControls.StoreHalves), no separate class and no why note needed; 10 tests now cover them. e6bb53d0.
+- Wall facts for the bot reward (FTT-120, session feed-the-towers-fight, the 24 Nov reward draft): the bot now writes night:let-in:damage (monsters let in over a fallen piece or striking the fire, charged what each does in a second), wall:open (seconds any way on foot stood open, walled or not), walls:useless (pieces monsters can walk round), walls:road:life (least wall life to break on the weakest road, a line with a gap adds 0), walls:hold:seconds (that road against tonight's whole wave) and night:towers:lost:price (each wrecked tower's cost with its steps, as it falls). Two tests in BotTests.Fight.
 
 **Next**
 - Map sheet step 3 (build the two gates map).
 - His pick on card night10-question: nights 10 to 12 as he tuned them, or the softer climb.
 
 **Notes**
+- Wall facts: the wave's blow on a wall is a copy of the rules' private World.WallHit (without the arrow share) until core exposes World.WallBlow on a card; Proof.cs does not yet copy the new night line fields into wall-rows.jsonl.
 - The abbey drawing in the designer format is refused by the game builder (plateaus with holes); measure still counts it and says so.
 - make sim-on-live-content on 26 Nov: ArmorFloorTests (FTT-127) failed for a while and then passed; later only RebuildStepTests (the rebuild-step card, core) failed, not from content changes.
 

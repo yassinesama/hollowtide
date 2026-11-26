@@ -1,3 +1,15 @@
+# feed-the-towers-fight: state, 26 Nov, wall facts for the reward (FTT-120, card wall-facts)
+
+- None of the six existed; relatives did (night line LetIn count, RoadOpen, LostPrice). All six now in tools/headless/PlanBot.Facts.Walls.cs, the night parts in PlanBot.Nights.cs and PlanBot.Nights.Walls.cs, names at the end of the fight list (WallFactNames after AimNames).
+- night:let-in:damage: per monster on foot let in, once, what it does in a second inside (InsideDamageASecond, the C# twin of reward_draft.py monsters()). Let in = walked over a fallen piece (as LetIn) or struck the fire with a blow (EnemyStruck on the fire's id); an archer's arrow from outside lets nobody in.
+- wall:open: night seconds with any live rift's way on foot open, walled or never walled (RoadOpen only counted rifts that once had a wall).
+- walls:useless: pieces a monster from a rift with an open way can walk up to (WayInAndWalls collects them in the same flood as WayIn; the flood no longer stops at the fire).
+- walls:road:life: least wall life from any live rift to the fire, a piece costs its life and walking is free (a line with a gap adds 0, two whole lines add both). walls:hold:seconds: the same with a piece costing its life over tonight's whole wave's damage a second on that wall kind (blows, smash, charge over recovery); 0 open, 999 the wave cannot break it.
+- night:towers:lost:price: World.Worth of each wrecked tower at the moment it falls, item by item in the night line (TowersLost), one number with a plank as StandInRate wood and other items one each.
+- WallBlow is a copy of the rules' private World.WallHit without the arrow share (ArrowTakes). Core agreed to a public World.WallBlow on a card from the lead; swap to it when core sends the name.
+- Not done: concept-learner/Proof.cs copies night line fields into wall-rows.jsonl (bot_*); Open, LetInDamage, TowersLostPrice are not in its list (concept-learner's file).
+- Tests: night wall-facts-road-life-and-hold (one line 600 = its weakest piece, two lines 1200, with a gap 0 and 8 of 8 useless, twice the life holds 40 s against 20) and night wall-facts-let-in-open-towers-lost (broken: open 31 s, 6 runners = 30 a second, tower 40 wood as paid; whole: all 0; never walled: open 34 s, older RoadOpen 0, runners at the fire 30 a second).
+
 # feed-the-towers-fight: state, 26 Nov, bot tests red (FTT-168)
 
 - 13 bot tests went red on the night of 25 Nov: content and rules changed under them (tower stores 100 to 30 shots, a plank step first on every tower ladder, sawmill 60 to 45 wood, ox life 10,500, the ox's road). Fixed in 6a61bb4e, the card note lists each test with its cause.

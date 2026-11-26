@@ -134,7 +134,7 @@ namespace Hollowtide.Core
                     {
                         if (PileHeld(w.Id, slot, row)) continue;
                         var at = PileSpotAt(w, k, slot, row, side);
-                        if (!Joined(pos, at) || !Grid.InMap(at) || Grid.Solid(Grid.CellOf(at), lakesFrozen)) break;
+                        if (!Reaches(pos, at, ReachWay.Floor) || !Grid.InMap(at) || Grid.Solid(Grid.CellOf(at), lakesFrozen)) break;
                         float cost = row * (spread ? PileSpreadMetres : 1000f) + Vec2.Dist(pos, at);
                         if (cost < bestCost) { bestCost = cost; bestWall = w.Id; bestSlot = slot; bestRow = row; bestSide = side; }
                         break;   // the shallowest free row of this spot is its only offer

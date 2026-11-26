@@ -205,7 +205,7 @@ namespace Hollowtide.Core
             if (away.LengthSq < 1e-6f) away = Facing(s);
             var land = at + away.Normalized * (k.Radius + 0.5f);
             if (!Grid.InMap(land) || Grid.Solid(Grid.CellOf(land), lakesFrozen)) return false;
-            if (!k.Flies && !k.Ethereal && !Joined(pos, land)) return false; // 11 Nov night: a leap lands on the floor it left
+            if (!k.Flies && !k.Ethereal && !Reaches(pos, land, ReachWay.Floor)) return false; // 11 Nov night: a leap lands on the floor it left
             e.leapLeft[s] = Math.Max(SimTime.Dt, seconds);
             e.leapFromX[s] = pos.x; e.leapFromY[s] = pos.y;
             e.leapToX[s] = land.x; e.leapToY[s] = land.y;
@@ -393,14 +393,14 @@ namespace Hollowtide.Core
                 if (!Walls.IsAlive(w)) continue;
                 ref Wall tw = ref Walls.items[w];
                 if (tw.Id == exceptId || tw.Hp <= 0) continue;
-                if (DistPointSegment(at, tw.From, tw.To) <= r && Joined(at, WallSpot(at, tw.From, tw.To))) tw.Hp -= damage * Tables.Walls[tw.Kind].GreatTakes; // 11 Nov night: same floor only; 18 Nov: the wall kind's own share
+                if (DistPointSegment(at, tw.From, tw.To) <= r && Reaches(at, WallSpot(at, tw.From, tw.To), ReachWay.Floor)) tw.Hp -= damage * Tables.Walls[tw.Kind].GreatTakes; // 11 Nov night: same floor only; 18 Nov: the wall kind's own share
             }
             for (int b = 0; b < Buildings.High; b++)
             {
                 if (!Working(b) || b == goalSlot) continue;
                 ref Building tb = ref Buildings.items[b];
                 if (tb.Id == exceptId) continue;
-                if (RectGap(at, tb) <= r && Joined(at, tb.Pos)) HurtBuilding(ref tb, damage);
+                if (RectGap(at, tb) <= r && Reaches(at, tb.Pos, ReachWay.Floor)) HurtBuilding(ref tb, damage);
             }
         }
 
@@ -535,7 +535,7 @@ namespace Hollowtide.Core
                 // 18 Nov, rules 44 (Yassine: "the ox always charges to finish walls he already passed"): only what stands in its way: the piece
                 // its road crosses, the one it is hitting, or one straight ahead along its road within its body's width.
                 if (Rules >= RulesOxAhead && !hits && tw.Id != road && !OnItsWay(s, k, pos, at)) continue;
-                if (!hits && !Joined(pos, WallSpot(pos, tw.From, tw.To))) continue;             // another floor
+                if (!hits && !Reaches(pos, WallSpot(pos, tw.From, tw.To), ReachWay.Floor)) continue;             // another floor
                 // 19 Nov, rules 50 (world's oxcharge scene: trees between it and a wall's end; it slid along them, the run ran out, 0 hits): only a
                 // piece its body can run straight at.
                 if (Rules >= RulesClearRun && !RunClear(k, pos, at)) continue;
@@ -557,7 +557,7 @@ namespace Hollowtide.Core
                     bool hits = tb.Id == hitting;
                     if (!hits && (at.x - pos.x) * dir.x + (at.y - pos.y) * dir.y <= 0) continue;
                     if (!hits && !OnItsWay(s, k, pos, at)) continue;
-                    if (HeightAround ? !Reaches(pos, tb.Pos, ReachWay.Floor) : !hits && !Joined(pos, at)) continue;   // rules 124: by where it stands, even the one it hits
+                    if (HeightAround ? !Reaches(pos, tb.Pos, ReachWay.Floor) : !hits && !Reaches(pos, at, ReachWay.Floor)) continue;   // rules 124: by where it stands, even the one it hits
                     if (!RunClear(k, pos, at)) continue;
                     int rank = hits ? 1 : 2;
                     if (rank < bestRank || (rank == bestRank && dist < bestDist)) { bestId = tb.Id; bestRank = rank; bestDist = dist; bestAt = at; }

@@ -71,7 +71,7 @@ namespace Hollowtide.Sim.Tests.Game
             int tower = Tower(sim, new Vec2(8, 0));
             Wall(sim, new Vec2(12, -4), new Vec2(12, 5));
             var beyond = new Vec2(16.5f, 0.5f);
-            Assert.True(sim.World.InSight(B(sim, tower), Post(sim, "test_post", beyond)), "a wall never hides");
+            Assert.True(sim.World.Reaches(B(sim, tower), Post(sim, "test_post", beyond)), "a wall never hides");
             Assert.True(sim.World.InSightAt(B(sim, tower), beyond));
             int shots = ShotsIn3s(sim, tower);
             output.WriteLine($"shots over its own wall: {shots}");
@@ -87,10 +87,10 @@ namespace Hollowtide.Sim.Tests.Game
             int tower = Tower(sim, new Vec2(12, -6));
             Assert.Equal(0, w.Grid.level[w.Grid.CellOf(B(sim, tower).Pos)]);
             int onTop = Post(sim, "test_post", new Vec2(12.5f, 6.5f));
-            Assert.False(w.InSight(B(sim, tower), onTop), "the cliff in front hides what stands on the plateau");
+            Assert.False(w.Reaches(B(sim, tower), onTop), "the cliff in front hides what stands on the plateau");
             Assert.Equal(0, ShotsIn3s(sim, tower));   // its only enemy is hidden: it holds its ammo
             Assert.True(w.InSightAt(B(sim, tower), new Vec2(22.5f, -6.5f)), "what stands on the low ground beside it is seen");
-            Assert.True(w.InSight(B(sim, tower), Post(sim, "bat", new Vec2(12.5f, 6.5f))), "a flyer over the plateau is seen");
+            Assert.True(w.Reaches(B(sim, tower), Post(sim, "bat", new Vec2(12.5f, 6.5f))), "a flyer over the plateau is seen");
         }
 
         [Fact]
@@ -101,7 +101,7 @@ namespace Hollowtide.Sim.Tests.Game
             int tower = Tower(sim, new Vec2(12, 8));
             Assert.True(w.Grid.level[w.Grid.CellOf(B(sim, tower).Pos)] > 0, "the tower stands on the plateau");
             int below = Post(sim, "test_post", new Vec2(12.5f, -8.5f));
-            Assert.True(w.InSight(B(sim, tower), below), "from the plateau it sees down");
+            Assert.True(w.Reaches(B(sim, tower), below), "from the plateau it sees down");
             Assert.Equal(11f, w.ReachTo(B(sim, tower), 10f, below), 3);
             Assert.Equal(10f, w.ReachTo(B(sim, tower), 10f, Post(sim, "test_post", new Vec2(22.5f, 8.5f))), 3);
         }
@@ -113,7 +113,7 @@ namespace Hollowtide.Sim.Tests.Game
             var w = sim.World;
             int tower = Tower(sim, new Vec2(12, -6));
             int onTop = Post(sim, "test_post", new Vec2(12.5f, 6.5f));
-            Assert.True(w.InSight(B(sim, tower), onTop));
+            Assert.True(w.Reaches(B(sim, tower), onTop));
             Assert.Equal(10f, w.ReachTo(B(sim, tower), 10f, onTop), 3);
         }
     }

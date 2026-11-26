@@ -19,7 +19,7 @@ namespace Hollowtide.Core
             {
                 if (!Working(b)) continue;
                 ref Building t = ref Buildings.items[b];
-                if (Tables.Buildings[t.Kind].Role != BuildingRole.Tower || RectGap(pos, t) > reach || !Joined(pos, t.Pos)) continue; // 11 Nov night: an aura, its own floor only
+                if (Tables.Buildings[t.Kind].Role != BuildingRole.Tower || RectGap(pos, t) > reach || !Reaches(pos, t.Pos, ReachWay.Floor)) continue; // 11 Nov night: an aura, its own floor only
                 if (k.FreezeOncePerTower)
                 {
                     bool done = false;
@@ -154,7 +154,7 @@ namespace Hollowtide.Core
             public void Consider(int id, int cls, float d, Vec2 at)
             {
                 if (d > sight) return;
-                if (by != null && !world.MeleeReaches(by, pos, at)) return;
+                if (by != null && !world.Reaches(by, pos, at, ReachWay.Floor)) return;
                 if (cls < bestClass || (cls == bestClass && (d < bestD || (d == bestD && id < Best)))) { Best = id; bestClass = cls; bestD = d; }
             }
         }
@@ -226,7 +226,7 @@ namespace Hollowtide.Core
         {
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = id;
-            if (!MeleeReaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), at)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
+            if (!Reaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), at, ReachWay.Floor)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
             if (!ReadyToStrike(s, k, at, events)) return;
             float hit = StructureHit(s, k);
             hp -= hit;
@@ -389,7 +389,7 @@ namespace Hollowtide.Core
             {
                 int s = queryBuffer[i];
                 if (!Units.IsAlive(s) || Units.hp[s] <= 0) continue;
-                if (by != null && !MeleeReaches(by, pos, new Vec2(Units.x[s], Units.y[s]))) continue; // above or below a cliff: not in reach
+                if (by != null && !Reaches(by, pos, new Vec2(Units.x[s], Units.y[s]), ReachWay.Floor)) continue; // above or below a cliff: not in reach
                 float d2 = Vec2.DistSq(pos, new Vec2(Units.x[s], Units.y[s]));
                 if (d2 < bestD || (d2 == bestD && s < best)) { bestD = d2; best = s; }
             }

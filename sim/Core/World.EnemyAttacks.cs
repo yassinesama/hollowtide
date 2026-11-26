@@ -9,17 +9,10 @@ namespace Hollowtide.Core
     {
         // ----- height (11 Nov night, DESIGN.md "height, one rule set") -----
 
-        /// <summary>Do these two spots touch: the same floor, or both on a ramp (Grid.Joined)?</summary>
-        internal bool Joined(Vec2 a, Vec2 b) => Grid.Joined(Grid.CellOf(a), Grid.CellOf(b));
 
         /// <summary>Rules 70: how much further this kind's blow lands than its body reaches (its club), 0 for most.</summary>
         float Club(EnemyKind k) => Rules >= RulesClub ? k.ClubReach : 0f;
 
-        /// <summary>
-        /// May this enemy's blow from "from" land on something at "to"? Flyers and ghosts change floor freely and reach anything; a ranged kind
-        /// shoots across a cliff; everything else on foot only reaches what is on its own floor or with it on a ramp.
-        /// </summary>
-        internal bool MeleeReaches(EnemyKind k, Vec2 from, Vec2 to) => k.Flies || k.Ethereal || k.AttackRange > MeleeRange || Joined(from, to);
 
         /// <summary>A plain blow with no armour, kind or effect: what ForceHit lands on an enemy.</summary>
         static readonly ShotKind ForcedBlow = new ShotKind { Projectile = -1, DamageKind = DamageKind.Physical, ArmorPierce = true };
@@ -84,7 +77,6 @@ namespace Hollowtide.Core
             return false;
         }
 
-        /// <summary>The floor rule for our side, in one place (11 Nov night): does a blow, a burst or a swing at "from" reach this enemy? One that flies or is a ghost always; one on foot on the same floor or a shared ramp. Every hit then lands through DamageEnemy, the one place for armour, resist, weakness, the rock rule and shields.</summary>
         /// <summary>ForceHit on a belt tile or a fork: it loses amount (all it has when kill), and the hit is told.</summary>
         static void ForceTake(ref float hp, float amount, bool kill, int id, Vec2 at, EventBuffer events)
         {
@@ -93,11 +85,6 @@ namespace Hollowtide.Core
             events.Add(CoreEvents.Hit, id, (int)DamageKind.Physical, 0, d, at);
         }
 
-        bool OurBlowReaches(Vec2 from, int enemySlot)
-        {
-            var k = Tables.Enemies[Enemies.kind[enemySlot]];
-            return k.Flies || k.Ethereal || Joined(from, new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]));
-        }
 
         /// <summary>Where a wall piece stands for a blow from "from": just past its line on the far side (a wall on a cliff edge belongs to the floor beyond it).</summary>
         Vec2 WallSpot(Vec2 from, Vec2 a, Vec2 b)
@@ -108,7 +95,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>A spot near "want" on the same floor as "home": want itself when it is, else home (a child spawned beside its parent, a landing).</summary>
-        Vec2 SameFloorSpot(Vec2 home, Vec2 want) => Joined(home, want) ? want : home;
+        Vec2 SameFloorSpot(Vec2 home, Vec2 want) => Reaches(home, want, ReachWay.Floor) ? want : home;
 
         /// <summary>
         /// What an enemy's blow does to a building, a wall or a belt: damageToBuildings when the kind has it, else its damage, times tonight's strength.
@@ -165,7 +152,7 @@ namespace Hollowtide.Core
                 if (cap > 0 && a.AttackersTick == Tick && a.Attackers >= cap) continue;
                 var at = am + normal * (k.Radius + WallTouchMargin + 0.3f);   // just short of it: its own walk takes it the last step and it strikes
                 float d = Vec2.DistSq(pos, at);
-                if (d >= bestD || !Joined(pos, at) || !LineWalkable(k, pos, at) || BodyOn(s, at, k.Radius)) continue;
+                if (d >= bestD || !Reaches(pos, at, ReachWay.Floor) || !LineWalkable(k, pos, at) || BodyOn(s, at, k.Radius)) continue;
                 bestD = d; spot = at; found = true;
             }
             return found;
@@ -200,53 +187,6 @@ namespace Hollowtide.Core
             return Rules >= RulesShooterOrder && Shooter(k) && !k.Lobs(Rules) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;   // rules 55: a lobbed rock is no arrow
         }
 
-        /// <summary>
-        /// 17 Nov, rules 31 (his abbey day attack, shooters hitting his mines over the ridge): a ground shooter's shot is stopped by rock and by a
-        /// change of floor on its line (the ridge is a wall, as rules 20 made it for walkers). Melee, flyers and older rules: always clear.
-        /// </summary>
-        /// <summary>Rules 69: how many rock cells deep a cliff face may be for an arrow to go up over it.</summary>
-        const int CliffFaceCells = 3;
-
-        bool ShotClear(EnemyKind k, Vec2 a, Vec2 b)
-        {
-            if (Rules < RulesSoilHold || !Shooter(k)) return true;
-            if (Rules >= RulesLobs && k.Lobs(Rules)) return true;   // 19 Nov night, rules 65 (his night 6: the lobbers stood mute behind a ridge): a lobbed rock flies over rock and cliffs
-            if (Rules >= RulesShotFlight)
-            {
-                int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
-                return ca < 0 || cb < 0 || FlightClear(a, Grid.GroundHeight(ca) + Tables.ShotFromMetres, b, Grid.GroundHeight(cb) + Tables.ShotAimMetres, Tables.ShotArcPerMetre, Tables.ShotArcMaxMetres);
-            }
-            float len = Vec2.Dist(a, b);
-            int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
-            int prev = Grid.CellOf(a);
-            bool wentDown = false;
-            int rockRun = 0, last = prev;
-            for (int i = 1; i <= steps; i++)
-            {
-                var p = a + (b - a) * (i / (float)steps);
-                if (!Grid.InMap(p)) continue;
-                int c = Grid.CellOf(p);
-                if (c == prev || c == last) continue;
-                last = c;
-                // 19 Nov night, rules 69 (his night 6: archers stood under his tower plateau 3 m from the towers and never shot, while the towers
-                // shot down at them): an arrow climbs onto higher ground toward its target, over the rock face of the cliff (up to CliffFaceCells of
-                // rock that end on higher ground); rock on level ground, or a step down after a step up (a ridge), still stops it.
-                // 23 Nov, rules 111 (board blue-archer-shots: archers at the foot of the abbey's plateau shot its wall over the cliff; his "no archer
-                // shoots through a cliff", the melee-height rule for shots): a step between floors that no slope joins stops an arrow, up or down.
-                if (Rules >= RulesShotNoCliff && Grid.level[c] != Grid.level[prev] && !Grid.Joined(prev, c)) return false;
-                if (Grid.terrain[c] == Grid.Mountain)
-                {
-                    if (Rules < RulesShootUp || Rules >= RulesShotNoCliff || ++rockRun > CliffFaceCells) return false;
-                    continue;   // prev stays the last open cell before the rock
-                }
-                if (rockRun > 0 && Grid.level[c] <= Grid.level[prev]) return false;   // rock that leads nowhere higher: an outcrop
-                rockRun = 0;
-                if (Grid.level[c] != Grid.level[prev] && !(Rules >= RulesShootUp && Grid.level[c] > Grid.level[prev] && !wentDown)) return false;
-                if (Grid.level[c] < Grid.level[prev]) wentDown = true;
-                prev = c;
-            }
-            return true;
-        }
 
         /// <summary>
         /// 23 Nov, rules 112 (his correction of 111: "the arrows can't cross the material ... you can shoot an arrow towards a tower you can see or a
@@ -260,57 +200,6 @@ namespace Hollowtide.Core
             return fromHeight + (toHeight - fromHeight) * t + 4f * lift * t * (1f - t);
         }
 
-        /// <summary>
-        /// Rules 112: an arrow's flight from a (from metres high) to b (to metres high), World.ShotHeight's arc, stays above the ground all the way.
-        /// Rock is the floor it leads onto when it is a cliff's face (CliffFaceCells deep at most, ending on higher ground); rock that leads nowhere
-        /// higher stops it. Rules 113: every arrow, enemy's, tower's and unit's, is checked by it.
-        /// </summary>
-        bool FlightClear(Vec2 a, float from, Vec2 b, float to, float arcPerMetre, float arcMax)
-        {
-            int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
-            if (ca < 0 || cb < 0) return true;
-            float len = Vec2.Dist(a, b), own = Grid.GroundHeight(ca);
-            int steps = Math.Max(1, (int)Math.Ceiling(len / (Grid.CellSize * 0.25f)));
-            int prev = ca, last = ca, rockRun = 0;
-            float overRock = float.MaxValue;   // the flight's lowest point over the rock run so far
-            for (int i = 1; i <= steps; i++)
-            {
-                float t = i / (float)steps;
-                var p = a + (b - a) * t;
-                if (!Grid.InMap(p)) continue;
-                int c = Grid.CellOf(p);
-                float y = ShotHeight(from, to, len, arcPerMetre, arcMax, t);
-                if (Grid.terrain[c] == Grid.Mountain)
-                {
-                    // 25 Nov, rules 122 (his "We have to know the height of a rock. And depending on if it makes sense that it passes, it
-                    // passes"): a flight above this rock tile's own top (RockTop) goes over it; lower, the rock is a cliff face leading up, or it stops.
-                    if (Rules >= RulesRockTop && y >= Grid.GroundHeight(c) + RockTop(c)) continue;
-                    if (c != last && ++rockRun > CliffFaceCells) return false;
-                    last = c; overRock = Math.Min(overRock, y);
-                    continue;
-                }
-                if (rockRun > 0)
-                {
-                    if (Grid.level[c] <= Grid.level[prev] || overRock < Grid.GroundHeight(c)) return false;   // an outcrop, or a face it flies into
-                    rockRun = 0; overRock = float.MaxValue;
-                }
-                // 23 Nov (design, the abbey's tower: the arc grazed its own plateau's rim 0.1 m deep at the cliff foot below): ground no higher than
-                // the shooter's own never stops its arrow; only higher ground does.
-                float ground = Grid.GroundHeight(c);
-                if (c != cb && ground > own && y < ground) return false;
-                prev = c; last = c;
-            }
-            return true;
-        }
-
-        /// <summary>23 Nov, rules 113: one of our arrows (projectile with a flight in Tables) from a, leaving fromMetres above its ground, reaches the enemy in this slot over the ground; one aloft always.</summary>
-        bool OurFlightClear(Vec2 a, float fromMetres, int projectile, int enemySlot)
-        {
-            if (Tables.Enemies[Enemies.kind[enemySlot]].Flies || Aloft(enemySlot)) return true;
-            var b = new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]);
-            int ca = Grid.CellOf(a), cb = Grid.CellOf(b);
-            return ca < 0 || cb < 0 || FlightClear(a, Grid.GroundHeight(ca) + fromMetres, b, Grid.GroundHeight(cb) + Tables.AimAtEnemyMetres, Tables.FlightArcPerMetre[projectile], Tables.FlightArcMax[projectile]);
-        }
 
         /// <summary>17 Nov, rules 30: a walker that shoots from range (not a ghost, not one that hits nothing).</summary>
         internal static bool Shooter(EnemyKind k) => k.AttackRange > MeleeRange && !k.Flies && !k.Ethereal && !k.AttacksNothing;
@@ -358,7 +247,7 @@ namespace Hollowtide.Core
                 if (ww.Id == Enemies.ignoreUnit[s] || (!k.Lobs(Rules) && !Tables.Walls[ww.Kind].Burns)) continue;
                 var at = ClosestOnSegment(pos, ww.From, ww.To);
                 float d = Vec2.Dist(pos, at);
-                if (d <= reach && d < bestD && ShotClear(k, pos, at) && CanHurt(s, k, ww.Id)) { bestD = d; best = ww.Id; }
+                if (d <= reach && d < bestD && Reaches(k, pos, at, ReachWay.Flight) && CanHurt(s, k, ww.Id)) { bestD = d; best = ww.Id; }
             }
             if (best == 0 && !k.Flies)
             {
@@ -381,7 +270,7 @@ namespace Hollowtide.Core
         {
             if (Rules < RulesShotNoCliff || !Shooter(k) || !Walls.TryResolve(wallId, out int ws)) return true;
             var at = ClosestOnSegment(pos, Walls.items[ws].From, Walls.items[ws].To);
-            return Vec2.Dist(pos, at) <= range && ShotClear(k, pos, at);
+            return Vec2.Dist(pos, at) <= range && Reaches(k, pos, at, ReachWay.Flight);
         }
 
         bool ShooterPick(int s, EnemyKind k, Vec2 pos, float reach, float step, EventBuffer events)
@@ -398,7 +287,7 @@ namespace Hollowtide.Core
                 ref readonly Building bb = ref Buildings.items[b];
                 float gap = RectGap(pos, bb);
                 if (gap <= reach * 2f && gap < nearD) { nearD = gap; near = b; }
-                if (gap > reach || !MeleeReaches(k, pos, bb.Pos) || !ShotClear(k, pos, bb.Pos)) continue;
+                if (gap > reach || !Reaches(k, pos, bb.Pos, ReachWay.Floor) || !Reaches(k, pos, bb.Pos, ReachWay.Flight)) continue;
                 // A kind it prefers first (rules 52: the archers and the ballista, the only dome piercer), then a tower, then the rest.
                 int rank = prefers && Array.IndexOf(k.Prefers, bb.Kind) >= 0 ? 0 : Tables.Buildings[bb.Kind].Role == BuildingRole.Tower ? 1 : 2;
                 if (rank < bestRank || (rank == bestRank && gap < bestGap)) { best = b; bestRank = rank; bestGap = gap; }
@@ -414,7 +303,7 @@ namespace Hollowtide.Core
                     if (!Walls.IsAlive(w) || Walls.items[w].Id == Enemies.ignoreUnit[s]) continue;
                     ref readonly Wall ww = ref Walls.items[w];
                     float d = Vec2.Dist(pos, ClosestOnSegment(pos, ww.From, ww.To));
-                    if (d <= reach && d < anyD && ShotClear(k, pos, ClosestOnSegment(pos, ww.From, ww.To)) && CanHurt(s, k, ww.Id)) { anyD = d; any = ww.Id; }
+                    if (d <= reach && d < anyD && Reaches(k, pos, ClosestOnSegment(pos, ww.From, ww.To), ReachWay.Flight) && CanHurt(s, k, ww.Id)) { anyD = d; any = ww.Id; }
                 }
                 if (any != 0) { AttackBlocker(s, k, any, events); return true; }
             }
@@ -451,7 +340,7 @@ namespace Hollowtide.Core
                 if (!CanHurt(s, k, blockerId)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; }   // rules 30: no hurt, no blow (the night cap lists it)
                 {
                     var from = new Vec2(Enemies.x[s], Enemies.y[s]);
-                    if (!MeleeReaches(k, from, WallSpot(from, Walls.items[ws].From, Walls.items[ws].To))) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
+                    if (!Reaches(k, from, WallSpot(from, Walls.items[ws].From, Walls.items[ws].To), ReachWay.Floor)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
                 }
                 if (StartLeap(s, k, blockerId, events)) return; // a low wall: over it, not through it
                 if (StartClimb(s, k, blockerId, events)) return; // rules 51: over the pile of its own kind
@@ -533,7 +422,7 @@ namespace Hollowtide.Core
             else if (Ids.Kind(blockerId) == Ids.KindUnit)
             {
                 if (!Units.TryResolve(blockerId, out int us)) return;
-                if (!MeleeReaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), new Vec2(Units.x[us], Units.y[us]))) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
+                if (!Reaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), new Vec2(Units.x[us], Units.y[us]), ReachWay.Floor)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
                 Enemies.state[s] = (byte)EnemyState.Attacking;
                 Enemies.targetId[s] = blockerId;
                 // Same rule as a unit in reach: three seconds on one it cannot hurt, and it walks through past it.
@@ -587,7 +476,7 @@ namespace Hollowtide.Core
         internal void AttackBuilding(int s, EnemyKind k, ref Building b, EventBuffer events)
         {
             if (k.AttacksNothing || b.Wrecked) { Enemies.state[s] = (byte)EnemyState.Idle; return; }
-            if (!loosing && !MeleeReaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), b.Pos)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
+            if (!loosing && !Reaches(k, new Vec2(Enemies.x[s], Enemies.y[s]), b.Pos, ReachWay.Floor)) { Enemies.state[s] = (byte)EnemyState.Idle; Enemies.targetId[s] = 0; Enemies.windup[s] = 0; return; } // across a cliff
             if (Rules >= RulesOxBuildings && ChargeInsteadOfBuildingBlow(s, k, b, events)) return;   // rules 76: the ox charges a building it comes to strike
             Enemies.state[s] = (byte)EnemyState.Attacking;
             Enemies.targetId[s] = b.Id;

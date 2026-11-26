@@ -344,7 +344,7 @@ namespace Hollowtide.Game
                 if (!u.IsAlive(s) || u.hp[s] <= 0 || u.hp[s] >= u.maxHp[s]) continue;
                 float dx = u.x[s] - core.x, dy = u.y[s] - core.y;
                 if (dx * dx + dy * dy > r2) continue;
-                if (!World.Joined(core, new Vec2(u.x[s], u.y[s]))) continue; // 11 Nov night: the fire's warmth stays on its own floor
+                if (!World.Reaches(core, new Vec2(u.x[s], u.y[s]), ReachWay.Floor)) continue; // 11 Nov night: the fire's warmth stays on its own floor
                 float rate = u.IdOf(s) == heroUnitId ? Content.HeroHealPerSecond : Content.UnitHealPerSecond;
                 if (rate <= 0) continue;
                 u.hp[s] = Math.Min(u.maxHp[s], u.hp[s] + rate * dt);

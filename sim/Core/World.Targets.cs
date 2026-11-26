@@ -86,7 +86,7 @@ namespace Hollowtide.Core
         int unitFlight = -1;
 
         /// <summary>One of our units' hit lands on this enemy: a blow (a reach of UnitMeleeRange or less) never across a cliff on one on foot (11 Nov night); from rules 113 an arrow only on a flight over the ground.</summary>
-        bool UnitReaches(Vec2 pos, float range, int s) => (range > UnitMeleeRange || OurBlowReaches(pos, s)) && (unitFlight < 0 || OurFlightClear(pos, Tables.UnitShotFromMetres, unitFlight, s));
+        bool UnitReaches(Vec2 pos, float range, int s) => (range > UnitMeleeRange || Reaches(pos, s, ReachWay.Floor)) && (unitFlight < 0 || Reaches(pos, s, ReachWay.Flight, Tables.UnitShotFromMetres, unitFlight));
 
         /// <summary>The flight of this unit's shot, from rules 113 (-1: none).</summary>
         int UnitFlightOf(int s) => Rules >= RulesAllArrowsFly && Units.shot[s] >= 0 && Units.shot[s] < shots.Count && Tables.HasFlight(shots[Units.shot[s]].Projectile) ? shots[Units.shot[s]].Projectile : -1;

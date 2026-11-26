@@ -185,8 +185,8 @@ namespace Hollowtide.Sim.Tests.Game
             var sim = Valley();
             var (low, high, _) = Edge(sim);
             var g = sim.World.Grid;
-            Assert.False(sim.World.Joined(low, high));
-            Assert.True(sim.World.Joined(low, low));
+            Assert.False(sim.World.Reaches(low, high, ReachWay.Floor));
+            Assert.True(sim.World.Reaches(low, low, ReachWay.Floor));
             var w = sim.World;
             sim.Apply(new DebugSetPhase("night"));
             int below = EnemyAt(sim, "runner", low);

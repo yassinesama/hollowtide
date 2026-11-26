@@ -49,7 +49,7 @@ namespace Hollowtide.Core
             for (int i = 0; i < corpses.Count; i++)
             {
                 var c = corpses[i];
-                if (Vec2.DistSq(c.Pos, pos) > r2 || !Joined(pos, c.Pos)) { corpses[keep++] = c; continue; } // 11 Nov night: an aura, its own floor only
+                if (Vec2.DistSq(c.Pos, pos) > r2 || !Reaches(pos, c.Pos, ReachWay.Floor)) { corpses[keep++] = c; continue; } // 11 Nov night: an aura, its own floor only
                 int child = SpawnEnemy(c.Kind, c.Pos, e.tag[s]);
                 if (child == 0) { corpses[keep++] = c; Stats.SpawnsDelayed++; continue; }
                 if (Enemies.TryResolve(child, out int cs)) e.raised[cs] = true;

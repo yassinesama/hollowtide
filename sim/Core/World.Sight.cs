@@ -12,12 +12,6 @@ namespace Hollowtide.Core
         /// <summary>How high a cell's ground stands, in steps: 1 on a plateau, 0 on the low ground.</summary>
         int GroundTier(int cell) => Grid.level[cell] > 0 ? 1 : 0;
 
-        /// <summary>The tower sees this enemy: one in the air always, one on the ground unless a cliff stands in the way (InSightAt).</summary>
-        public bool InSight(in Building b, int enemySlot)
-        {
-            var ek = Tables.Enemies[Enemies.kind[enemySlot]];
-            return ek.Flies || Aloft(enemySlot) || InSightAt(b, new Vec2(Enemies.x[enemySlot], Enemies.y[enemySlot]));
-        }
 
         /// <summary>
         /// The tower sees a point on the ground (InSight's rule for any spot, for tools and drawings that ask about the map): no ground higher
@@ -69,19 +63,9 @@ namespace Hollowtide.Core
             float r = ReachTo(b, reach, enemySlot);
             if (d2 > r * r) return false;
             int flight = Rules >= RulesAllArrowsFly ? Tables.FlightOf(b.Kind) : -1;   // rules 113: an arrow tower's flight, not the straight line, decides
-            return flight >= 0 ? OurFlightClear(b.Pos, Tables.TowerShotFromMetres, flight, enemySlot) : InSight(b, enemySlot);
+            return flight >= 0 ? Reaches(b.Pos, enemySlot, ReachWay.Flight, Tables.TowerShotFromMetres, flight) : Reaches(b, enemySlot);
         }
 
-        /// <summary>
-        /// 25 Nov, rules 122 (card towers-rock: "tower range and target choice must agree"): a tower whose shots fly sees a spot on the ground
-        /// exactly when its shot's flight reaches it (World.FlightClear, rock tiles at their own heights), so the bots' and tools' InSightAt
-        /// says what its pick does.
-        /// </summary>
-        bool TowerFlightClear(in Building b, int flight, Vec2 at)
-        {
-            int ca = Grid.CellOf(b.Pos), cb = Grid.CellOf(at);
-            return ca < 0 || cb < 0 || FlightClear(b.Pos, Grid.GroundHeight(ca) + Tables.TowerShotFromMetres, at, Grid.GroundHeight(cb) + Tables.AimAtEnemyMetres, Tables.FlightArcPerMetre[flight], Tables.FlightArcMax[flight]);
-        }
 
         /// <summary>How far round a tower to look for enemies: HighestReach from rules 95, else its reach.</summary>
         float SearchReach(in Building b, float reach) => Rules >= RulesTowerSight ? HighestReach(b, reach) : reach;

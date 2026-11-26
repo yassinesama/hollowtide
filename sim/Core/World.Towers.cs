@@ -428,7 +428,7 @@ namespace Hollowtide.Core
                 if (d2 > r2) continue;
                 float d = (float)Math.Sqrt(d2);
                 if (d > 0.01f && (dx * aim.x + dy * aim.y) / d < cosHalf) continue;
-                if ((shot.Swing || HeightAround) && !OurBlowReaches(from, s)) continue; // 11 Nov night: a blade stays on its floor; rules 124: a flame cone too
+                if ((shot.Swing || HeightAround) && !Reaches(from, s, ReachWay.Floor)) continue; // 11 Nov night: a blade stays on its floor; rules 124: a flame cone too
                 bool shielded = shot.Swing && Shielded(s, Tables.Enemies[Enemies.kind[s]], shot.DamageKind);
                 DamageEnemy(s, damage, shot, events);
                 if (shot.Swing && !shielded) Stagger(s, events);
@@ -466,7 +466,7 @@ namespace Hollowtide.Core
                     int s = queryBuffer[i];
                     if (!Hittable(s, hitsAir)) continue;
                     if (shot.Skims && !InWater(s)) continue; // a skimming barrel bursts on the water: only swimmers in it
-                    if (!OurBlowReaches(at, s)) continue; // 11 Nov night: the burst stays on the floor it lands on
+                    if (!Reaches(at, s, ReachWay.Floor)) continue; // 11 Nov night: the burst stays on the floor it lands on
                     float dx = Enemies.x[s] - at.x, dy = Enemies.y[s] - at.y;
                     if (dx * dx + dy * dy <= r2) DamageEnemy(s, damage, shot, events);
                 }

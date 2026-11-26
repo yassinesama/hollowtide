@@ -311,7 +311,7 @@ namespace Hollowtide.Game
             var u = World.Units;
             float r2 = c.Radius * c.Radius;
             for (int s = 0; s < u.High; s++)
-                if (u.IsAlive(s) && !u.special[s] && Vec2.DistSq(new Vec2(u.x[s], u.y[s]), heroPos) <= r2 && World.Joined(heroPos, new Vec2(u.x[s], u.y[s]))) u.following[s] = true; // 11 Nov night: his own floor only
+                if (u.IsAlive(s) && !u.special[s] && Vec2.DistSq(new Vec2(u.x[s], u.y[s]), heroPos) <= r2 && World.Reaches(heroPos, new Vec2(u.x[s], u.y[s]), ReachWay.Floor)) u.following[s] = true; // 11 Nov night: his own floor only
             return Result.Success;
         }
 

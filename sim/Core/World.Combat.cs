@@ -231,7 +231,7 @@ namespace Hollowtide.Core
             if (e.drawLeft[s] <= 0)
             {
                 e.drawLeft[s] = 0;
-                if (Buildings.TryResolve(e.drawTarget[s], out int dbs) && !Buildings.items[dbs].Wrecked && !(Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(new Vec2(e.x[s], e.y[s]))) && ShotClear(k, new Vec2(e.x[s], e.y[s]), Buildings.items[dbs].Pos)) {   // rules 31: not from its dead soil, not through the ridge
+                if (Buildings.TryResolve(e.drawTarget[s], out int dbs) && !Buildings.items[dbs].Wrecked && !(Rules >= RulesSoilHold && !k.Flies && OnDeadSoil(new Vec2(e.x[s], e.y[s]))) && Reaches(k, new Vec2(e.x[s], e.y[s]), Buildings.items[dbs].Pos, ReachWay.Flight)) {   // rules 31: not from its dead soil, not through the ridge
                     loosing = true; AttackBuilding(s, k, ref Buildings.items[dbs], events); loosing = false; }
             }
         }
@@ -240,7 +240,7 @@ namespace Hollowtide.Core
         bool FightUnit(int s, EnemyKind k, Vec2 pos, int victim, EventBuffer events)
         {
             float dt = SimTime.Dt; var e = Enemies;
-            if (victim >= 0 && !ShotClear(k, pos, new Vec2(Units.x[victim], Units.y[victim]))) victim = -1;
+            if (victim >= 0 && !Reaches(k, pos, new Vec2(Units.x[victim], Units.y[victim]), ReachWay.Flight)) victim = -1;
             if (victim >= 0 && Units.IdOf(victim) == e.ignoreUnit[s]) victim = -1; // gave up on that one: walk on
             if (victim >= 0 && !k.Great && !k.Flies && k.AttackRange <= MeleeRange)
             {
@@ -379,7 +379,7 @@ namespace Hollowtide.Core
                     ? RectGap(pos, db) <= reach // a crusher measures as its crush does, round, or it stops at a corner just out of it
                     : Math.Abs(pos.x - db.Pos.x) <= destHalf + reach && Math.Abs(pos.y - db.Pos.y) <= destHalf + reach;
                 if (near && rolling) near = false;   // rules 79: sent on, it comes on till the game layer stops it close
-                if (near && !onSoil && MeleeReaches(k, pos, db.Pos) && ShotClear(k, pos, db.Pos)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
+                if (near && !onSoil && Reaches(k, pos, db.Pos, ReachWay.Floor) && Reaches(k, pos, db.Pos, ReachWay.Flight)) // below a cliff it walks on (the road goes by the ramp) instead of swinging at it
                 {
                     AttackBuilding(s, k, ref db, events);
                     return true;

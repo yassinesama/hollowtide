@@ -286,7 +286,7 @@ namespace Hollowtide.Core
             {
                 int e = queryBuffer[i];
                 if (!StandingEnemy(e, out var ek) || ek.FireArrowEverySeconds <= 0 || Enemies.fireArrowIn[e] > 0 || Enemies.drawLeft[e] > 0) continue;
-                if (Vec2.Dist(new Vec2(Enemies.x[e], Enemies.y[e]), mid) > Math.Max(ek.AttackRange, 1f) || (HeightAround && !ShotClear(ek, new Vec2(Enemies.x[e], Enemies.y[e]), mid))) continue;   // rules 124: its arrow flies as at a building
+                if (Vec2.Dist(new Vec2(Enemies.x[e], Enemies.y[e]), mid) > Math.Max(ek.AttackRange, 1f) || (HeightAround && !Reaches(ek, new Vec2(Enemies.x[e], Enemies.y[e]), mid, ReachWay.Flight))) continue;   // rules 124: its arrow flies as at a building
                 var k = Tables.Traps[t.Kind];
                 t.BurnLeft = Math.Max(0.05f, k.BurnSeconds);
                 Enemies.fireArrowIn[e] = ek.FireArrowEverySeconds;

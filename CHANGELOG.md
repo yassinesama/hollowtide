@@ -1,3 +1,18 @@
+## 2026-11-26
+
+**Shipped**
+- Necromancer night advice (FTT-108, session feed-the-towers-map, his "sure but if they are on high grounds, irrelevant"): on night 9 the game says "He shells your walls. Keep your towers 4 tiles behind them, or up on high ground." (603e0362). The high ground half went in because the blast height rule is in the game.
+- make content-check: 15 red failures sorted (FTT-110, session feed-the-towers-map, 6703c019 which wrongly says FTT-114). The check (content/audit.py, not check.py) now follows "like" look rows (the baby runner and the blue archer are copies of their kinds) and skips the underscore note keys in hero.json; the red archer's dead key shootsOverWalls is removed (nothing read it); abbey nights 5 and 8 are written down as decided steps with his 25 Nov words. Three failures stay, all abbey night 10 (2.38 times night 9, clogger and ram together): night 9 was eased on 24 Nov and night 10 was not, no decision on record.
+- Map sheet tool, step 1 (FTT-145, session feed-the-towers-map, his "a tool that helps us create a map properly defined"): content/map_sheet.py draws a map from a small rules file and measures any drawing (room inside the walls, trees and camps, deposits, each road's length and seconds, near wall length and price, and whether the near wall really shuts the road). The two gates sheet is in content/maps/designs/. Fixed the draft noise: nothing stands on a road or in a doorway (a one tile margin), and the stone patches meant for the base now fit. make map-sheet-draw, map-sheet-measure and map-sheet-test; 9 tests; its box is in docs/flow.d2; why note docs/why/MapSheet.md waits for shift-audit.
+
+**Next**
+- Map sheet step 2 (the calculator per side) and step 3 (build the two gates map).
+- His call on abbey night 10: ease it like night 9, or accept the jump.
+
+**Notes**
+- The abbey drawing in the designer format is refused by the game builder (plateaus with holes); measure still counts it and says so.
+- make sim-on-live-content fails ArmorFloorTests.Before_rules_120_the_same_tower_holds_fire_on_it_as_immune (FTT-127, from the core session) on the live content; seen on 26 Nov, not caused by content/audit.py or enemies.json.
+
 ## 2026-11-25
 
 **Shipped**

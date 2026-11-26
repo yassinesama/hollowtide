@@ -103,6 +103,18 @@ content-check:
 map-shot:
 	python3 docs/map/map_shot.py $(MAP) $(if $(SIGHT),--sight $(filter-out start,$(SIGHT)),$(SPOT))
 
+# Map sheet (26 Nov, FTT-145): draw a map from a small rules file, or measure any map drawing. The picture goes to tmp/map-sheet/.
+# make map-sheet-draw SHEET=content/maps/designs/two-gates.sheet.json
+# make map-sheet-measure DESIGN="content/maps/designs/two-gates.map.json content/maps/designs/abbey-copy.map.json"
+map-sheet-draw:
+	python3 -I content/map_sheet.py draw $(or $(SHEET),content/maps/designs/two-gates.sheet.json)
+
+map-sheet-measure:
+	python3 -I content/map_sheet.py measure $(or $(DESIGN),content/maps/designs/two-gates.map.json)
+
+map-sheet-test:
+	python3 -I content/tests/test_map_sheet.py
+
 # Build the Mac app into unity/build/mac.
 unity-mac: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log

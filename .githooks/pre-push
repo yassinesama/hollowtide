@@ -33,7 +33,11 @@ fi
 # 23 Nov (design: a push waited 3 hours for an empty Mac): the heavy half (quiet gate, whole health check with the safety net
 # tests, guided games) runs under the build lock, so the push takes a ticket and gets its turn in arrival order like every other
 # heavy run. docs/tools/architecture/push_heavy.sh says what it does inside.
-bash "$root/unity/tools/with-lock.sh" --no-grant bash "$root/docs/tools/architecture/push_heavy.sh" "$guided_needed" "$rules_needed" || exit 1
+# 26 Nov (FTT-089, Codex review): the heavy half also runs under tools/while_game_closed.sh, so it stops (exit 75, "STOPPED, his game
+# opened") when he opens his game mid push, instead of running beside it; the push is refused and is simply run again. Waits for his game
+# at most PUSH_QUIET_WAIT seconds, like the quiet gate. ALLOW_BESIDE_GAME=1 (his 19 Nov permission) leaves the guard out.
+guard=""; [ -z "${ALLOW_BESIDE_GAME:-}" ] && guard="bash $root/tools/while_game_closed.sh"
+GAME_WAIT_MAX="${PUSH_QUIET_WAIT:-600}" bash "$root/unity/tools/with-lock.sh" --no-grant $guard bash "$root/docs/tools/architecture/push_heavy.sh" "$guided_needed" "$rules_needed" || exit 1
 # The reviewer (guard 3): Codex reads the code being pushed against CLAUDE.md and may refuse it (docs/tools/architecture/review_push.sh).
 while read -r lref lsha rref rsha; do
   [ -z "$lsha" ] && continue

@@ -31,3 +31,6 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 
 ## store-half-clicks (26 Nov, commit a475fe90)
 - The take-out half asks the storehouse's own hopper (UiBuilding.hopper, a store holds one item), never the global pile; a ruin or rising frame shows no half. Both rules are in StoreHalfPlan (pure, tested in ui-check). The older note above about the last loaded item and the pile's only item is out of date.
+
+## store-half-ruin (26 Nov, commit e6bb53d0)
+- StoreHalfPlan is gone: its rules are HeroControls.StoreHalves (nested, in HeroControls.StoreHalves.cs, a pure partial that ui-check compiles alone). Refusal(wrecked, rising) gives the right click's reason for a ruin or a rising store; the Building case in World refuses first, before halves and the generic store paths.

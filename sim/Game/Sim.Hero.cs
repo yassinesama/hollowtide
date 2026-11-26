@@ -231,14 +231,23 @@ namespace Hollowtide.Game
             return true;
         }
 
-        /// <summary>The hero's load task, one tick: at the building, an item of the pile onto his back every LoadSecondsPerItem. True: his hands are busy.</summary>
+        /// <summary>The start of a hand task at a building, one tick: its slot once he stands beside it (he stops there); -1 while he still walks
+        /// to it, or when it is gone (the task ends).</summary>
+        int BesideTaskBuilding()
+        {
+            if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; return -1; }
+            if (!InReach(World.Buildings.items[bs])) { Order(taskPos); return -1; }
+            StopWalking();
+            return bs;
+        }
+
+        /// <summary>The hero's load task, one tick: at the building, an item of what it gives onto his back every LoadSecondsPerItem. True: his hands are busy.</summary>
         bool HeroLoads()
         {
             var h = Content.Hero;
-            if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; return false; }
+            int bs = BesideTaskBuilding();
+            if (bs < 0) return false;
             ref Building b = ref World.Buildings.items[bs];
-            if (!InReach(b)) { Order(taskPos); return false; }
-            StopWalking();
             int ls = SlotFor(taskItem);
             if (ls < 0 || slotCount[ls] >= HeroStackMax || World.TakeableAt(b, taskItem) <= 0) { task = HeroTask.None; return true; }
             taskTimer += SimTime.Dt;
@@ -279,10 +288,9 @@ namespace Hollowtide.Game
         bool HeroUnloads()
         {
             var h = Content.Hero;
-            if (!World.Buildings.TryResolve(taskTarget, out int bs)) { task = HeroTask.None; return false; }
+            int bs = BesideTaskBuilding();
+            if (bs < 0) return false;
             ref Building b = ref World.Buildings.items[bs];
-            if (!InReach(b)) { Order(taskPos); return false; }
-            StopWalking();
             // A column it cannot take is skipped and stays on his back, it never blocks the other.
             int us = -1;
             for (int i = 0; i < 2 && us < 0; i++) if (slotCount[i] > 0 && World.Accepts(b, slotItem[i])) us = i;

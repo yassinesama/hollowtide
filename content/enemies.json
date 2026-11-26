@@ -53,21 +53,21 @@
     "flies": false, "ethereal": false, "armor": 0, "targets": "nearest_building", "smashEverySeconds": 8, "smashTiles": 5, "smashDamage": 600, "smashKillsUnits": true, "onlyTowersHurt": true
   },
   "necromancer": {"projectileSpeed": 18, "siegeStepTiles": 6, "siegeCloseShare": 0.5, "portrait": "face", 
-    "displayName": "Necromancer", "what": "The last boss: it stays back from your walls and throws a meteor at them every 15 s, and the night does not end while it lives.", "special": "Its meteor smashes walls and groups of towers and sets wood on fire; it raises the dead around it and now and then summons bone hounds, and once an ox and once a bone dragon. Towers barely hurt it: go out with the hero.", "plural": "necromancers",
+    "displayName": "Necromancer", "what": "The last boss: it stays back from your walls and throws a meteor at them every 8 s, and the night does not end while it lives.", "special": "Its meteor smashes walls and groups of towers and sets wood on fire; it raises every dead monster around it but the bosses. Hurt it and it calls bosses: two bone hounds at three quarters of its life, an ember drake at half, an ox at a quarter. Between meteors it calls runners and blue archers. Towers barely hurt it: go out with the hero.", "plural": "necromancers",
     "behaviour": "walker", "class": "giant", "colour": "#3a2f5a", "specialName": "Meteor", "counter": "The hero, up close", "beats": "Tower clusters and wooden walls", "ring": 0, "boss": true, "hp": 30000, "speed": 1.0, "size": 2.4,
-    "range": 14, "siegeWalls": true, "siegeHoldSeconds": 600, "projectile": "meteor", "damage": 150, "splashTiles": 3, "splashBurns": true, "windupSeconds": 3, "attacksPerSecond": 0.0667, "takes": {"towers": 0.2, "hero": 2}, "noStagger": true,
+    "range": 14, "siegeWalls": true, "siegeHoldSeconds": 600, "projectile": "meteor", "damage": 150, "splashTiles": 3, "splashBurns": true, "windupSeconds": 3, "attacksPerSecond": 0.125, "takes": {"towers": 0.2, "hero": 2}, "noStagger": true,
     "flies": false, "ethereal": false, "armor": 0, "targets": "walls", "raiseEverySeconds": 15, "raiseRadius": 20,
-    "holdsNight": true, "summonEverySeconds": 60,
-    "summons": [
-      {"enemy": "bone_hound",  "life": 1,   "damage": 1, "speed": 1},
-      {"enemy": "bone_hound",  "life": 1,   "damage": 1, "speed": 1},
-      {"enemy": "rift_ox",     "life": 0.5, "damage": 1, "speed": 1},
-      {"enemy": "bone_hound",  "life": 1,   "damage": 1, "speed": 1},
-      {"enemy": "bone_hound",  "life": 1,   "damage": 1, "speed": 1},
-      {"enemy": "bone_dragon", "life": 1,   "damage": 1, "speed": 1},
-      {"enemy": "bone_hound",  "life": 1,   "damage": 1, "speed": 1},
-      {"enemy": "bone_hound",  "life": 1,   "damage": 1, "speed": 1}
-    ]
+    "holdsNight": true,
+    "summonsAtLife": [
+      {"lifeBelow": 0.75, "summons": [{"enemy": "bone_hound", "life": 1, "damage": 1, "speed": 1}, {"enemy": "bone_hound", "life": 1, "damage": 1, "speed": 1}]},
+      {"lifeBelow": 0.5,  "summons": [{"enemy": "ember_drake", "life": 1, "damage": 1, "speed": 1}]},
+      {"lifeBelow": 0.25, "summons": [{"enemy": "rift_ox", "life": 0.5, "damage": 1, "speed": 1}]}
+    ],
+    "summonsWhenIdle": {"everySeconds": 1, "summons": [
+      {"enemy": "runner", "life": 1, "damage": 1, "speed": 1},
+      {"enemy": "runner", "life": 1, "damage": 1, "speed": 1},
+      {"enemy": "bone_archer_blue", "life": 1, "damage": 1, "speed": 1}
+    ]}
   },
   "bone_drakeling": {"breathUnitBurnSeconds": 3, "displayName": "Bone drakeling", "plural": "bone drakelings", "what": "A small bone dragon that flies over your walls and spits fire at the nearest building.", "special": "Its fire burns wood; stone barely warms. Arrow towers reach it from afar.", "specialName": "Fire spit", "counter": "Arrow towers; stone buildings", "beats": "Wooden buildings left bare", "behaviour": "walker", "class": "flyer", "colour": "#c8a27a", "ring": 1, "hp": 90, "speed": 4, "size": 0.7, "range": 0.25, "damage": 6, "attacksPerSecond": 1.0, "windupSeconds": 0.4, "flies": true, "climbs": true, "ethereal": false, "armor": 0, "targets": "nearest_building", "breathEverySeconds": 6, "breathTiles": 3, "breathDegrees": 30, "breathBurnSeconds": 3, "breathBurnPerSecond": 10, "breathStoneScale": 0.1},
   "carrion_kite": {

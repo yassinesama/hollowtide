@@ -10,8 +10,9 @@ namespace Hollowtide.UI
     public static class BeltCardPlan
     {
         // The step a tile with this many steps taken stands on (null: plain), and the step it would take next (null: at the top).
-        public static UiStep Current(IList<UiStep> steps, int tier) => steps != null && tier > 0 && tier <= steps.Count ? steps[tier - 1] : null;
-        public static UiStep Next(IList<UiStep> steps, int tier) => steps != null && tier >= 0 && tier < steps.Count ? steps[tier] : null;
+        // The ladder is walked in LadderPlan (one walk); a belt's tier is already the count of steps taken.
+        public static UiStep Current(IList<UiStep> steps, int tier) => LadderPlan.After(steps, tier).current;
+        public static UiStep Next(IList<UiStep> steps, int tier) => LadderPlan.After(steps, tier).next;
 
         // "Belt" for a plain tile, "Plank belt" once it has a step.
         public static string Title(string plainLabel, UiStep current) =>

@@ -37,18 +37,23 @@ namespace Hollowtide.UI
         // not taken.
         static (UiStep current, UiStep next) Walk(IList<UiStep> steps, int level, int tier)
         {
-            UiStep last = null;
             if (steps == null) return (null, null);
-            int material = level - 1, plain = tier;
+            int material = level - 1, plain = tier, taken = 0;
             foreach (var step in steps)
             {
                 if (step.material != null && material > 0) material--;
                 else if (step.material == null && plain > 0) plain--;
-                else return (last, step);
-                last = step;
+                else break;
+                taken++;
             }
-            return (last, null);
+            return After(steps, taken);
         }
+
+        // The steps around a ladder with this many taken from its foot, in order: the one taken last (null: none) and the one next
+        // (null: at the top). A belt tile counts its steps taken as one number (its tier), so it asks here; a building's level and tier
+        // are turned into that count by Walk.
+        public static (UiStep current, UiStep next) After(IList<UiStep> steps, int taken) =>
+            steps == null ? (null, null) : (taken > 0 && taken <= steps.Count ? steps[taken - 1] : null, taken >= 0 && taken < steps.Count ? steps[taken] : null);
 
         // What the next step changes, each number now and after: damage a shot, shots a minute, range, health. A number that is 0
         // (not known, not a tower) or does not change has no line. Empty at the top.

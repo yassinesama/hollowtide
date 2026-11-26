@@ -226,6 +226,20 @@ namespace Hollowtide.UI
                 return;
             }
             var check = Ask(game, new UpgradeBuilding { id = hit.id }, out _);
+            // A crossed tile holds two belts and Picked.At gives the bridge on top: when the bridge cannot go up (top of its ladder, or
+            // not enough), the belt under it is the one this press upgrades.
+            if (!check.ok)
+            {
+                var tile = SnapPoint(g);
+                foreach (var other in game.State.belts)
+                {
+                    if (other.id == hit.id || !OnTile(other, tile)) continue;
+                    var alt = Ask(game, new UpgradeBuilding { id = other.id }, out _);
+                    if (!alt.ok) continue;
+                    check = alt; hit.id = other.id; hit.from = other.from; hit.to = other.to; hit.pos = (other.from + other.to) / 2f;
+                    break;
+                }
+            }
             BeltBars(ghost, new UiBelt { from = hit.from, to = hit.to }, 0.8f, 0.6f, check.ok ? new Color(0.3f, 1f, 0.45f, 0.55f) : new Color(1f, 0.25f, 0.2f, 0.55f));
             CursorColor = check.ok ? UiKit.Text : UiKit.Bad;
             CursorText = check.ok ? "Upgrade: " + WoodPay.Words(WoodPay.Of(check.cost), PileNow, catalog.ItemName)

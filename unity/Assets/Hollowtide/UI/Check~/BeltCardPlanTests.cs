@@ -15,6 +15,21 @@ namespace Hollowtide.UI.Check
         };
 
         [Fact]
+        public void The_belt_card_reads_the_ladder_through_the_one_ladder_plan()
+        {
+            var l = Ladder();
+            for (int taken = 0; taken <= 3; taken++)
+            {
+                var (cur, next) = LadderPlan.After(l, taken);
+                Assert.Same(cur, BeltCardPlan.Current(l, taken));
+                Assert.Same(next, BeltCardPlan.Next(l, taken));
+            }
+            // A building's level and tier reach the same steps through the walk: level 2 with no plain tier is the first material step taken
+            // only after the plain one, so the walk stops at Plank; both ways agree where they overlap.
+            Assert.Same(LadderPlan.After(l, 0).next, LadderPlan.Next(l, 1, 0));
+        }
+
+        [Fact]
         public void A_plain_tile_is_a_plain_belt_and_its_next_step_is_the_first()
         {
             var l = Ladder();

@@ -1255,7 +1255,9 @@ namespace Hollowtide.UI
 
         // E picks the selected building up when one is selected and no tool is in hand; otherwise it
         // stays the camera's turn key (the camera checks this before turning).
-        public bool EditKeyTaken => Placement != null && !Placement.Active && ((selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit) || GroupHasBuildings);
+        // A selected belt tile has no pick up (EditSelected handles buildings only), so E stays the camera's turn key then (FTT-221).
+        public bool EditKeyTaken => Placement != null && !Placement.Active && ((selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit && !SelectedIsBelt) || GroupHasBuildings);
+        bool SelectedIsBelt => Game?.State != null && Game.State.belts.Exists(x => x.id == selection.SelectedId);
 
         // A box selection with at least one building: E picks the group up, the camera does not turn.
         bool GroupHasBuildings

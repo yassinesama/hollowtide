@@ -238,3 +238,16 @@ Menu music, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowt
 - Angevin: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200110
 - Willow and the Light: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100591
 - Made M0, Night at the camp: the game's own night_wind_loop, night_crickets and night_fire_pops with a bell made from numbers
+
+War drummer and hoard rat, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/monster-sounds.html (made by build_monster_sounds.py, 26 Nov 2026, card monster-sounds). The first card of each moment is in the game until he picks: D0 (kick, slowed) as drum_beat_1 and 2, R0 (squeaky rat) as rat_squeak_1 to 3, E0 (eating crunches) as rat_eat_1 to 3. Candidates, all CC0 (licence read on each page, 26 Nov 2026):
+
+- Kick, slowed and low percussion, slowed: fvcalderan, 52 CC0 drums and synths, https://opengameart.org/content/52-cc0-drums-and-synths
+- War drums loop: William Hector, Horde war drums loop, https://opengameart.org/content/horde-war-drums-loop
+- Snare: Spring Spring, An interesting snare drum sound, https://opengameart.org/content/an-interesting-snare-drum-sound
+- Squeaky rat: qubodup, Squeaky rat, https://opengameart.org/content/squeaky-rat
+- Mouse imitation: AntumDeluge, Mouse imitation, https://opengameart.org/content/mouse-imitation
+- Tiny creature, high: fvcalderan, Tiny creatures sounds, https://opengameart.org/content/tiny-creatures-sounds
+- Eating crunches: StarNinjas, 7 eating crunches, https://opengameart.org/content/7-eating-crunches
+- Rabbit eating: Voltiment555, Rabbit eating, https://opengameart.org/content/rabbit-eating
+- Messy feast: Eldritch Grim, The messy feast, https://opengameart.org/content/the-messy-feast
+- Made: skin drum, chirp and patter, gnaw and snap, from numbers

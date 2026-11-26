@@ -24,10 +24,23 @@ namespace Hollowtide.UI.Check
             foreach (var key in CardKeyPlan.Cards["hero"]) Assert.DoesNotContain(key, BarKeyTests.EveryBarKey());
         }
 
+        // FTT-257, his ask: X with a building selected must not take it down.
+        [Fact]
+        public void X_with_a_thing_selected_never_fires_a_card_button_so_nothing_is_taken_down()
+        {
+            Assert.Equal("", CardKeyPlan.TakeDown);   // the card's Take down has no key; the button still works by click
+            foreach (var kv in CardKeyPlan.Cards)
+            {
+                Assert.DoesNotContain(BarKeyMap.TakeDownKey, kv.Value);
+                Assert.DoesNotContain(CardKeyPlan.TakeDown, kv.Value);
+            }
+            // A card key fires only the button bound to its letter (CardKeys.Bind skips an empty key), so with no card on X the key falls through to the bar.
+            Assert.True(BarKeyMap.Picks(BarKeyMap.TakeDownKey, true), "X still picks the Take down tool from the bar");
+        }
+
         [Fact]
         public void The_same_action_keeps_its_global_key()
         {
-            Assert.Equal("X", CardKeyPlan.TakeDown);
             Assert.Equal(BarKeyMap.AttackMoveKey, CardKeyPlan.Attack);
             Assert.Equal("E", CardKeyPlan.Edit);
             Assert.Equal("R", CardKeyPlan.Rebuild);

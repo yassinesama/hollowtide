@@ -127,7 +127,7 @@ namespace Hollowtide.UI
             {
                 case Act.Restore: return CardKeyPlan.Restore;
                 case Act.Upgrade: return CardKeyPlan.Upgrade;
-                case Act.TakeDown: return CardKeyPlan.TakeDown;
+                case Act.TakeDown: return null;   // no card key: X picks the Take down tool and nothing is taken until a click (FTT-257)
                 case Act.Relocate: return CardKeyPlan.Edit;
             }
             return null;   // the unit orders (call, move, dismiss) and copy keep their own keys

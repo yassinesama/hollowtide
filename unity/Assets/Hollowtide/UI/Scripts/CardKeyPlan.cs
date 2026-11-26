@@ -13,25 +13,27 @@ namespace Hollowtide.UI
     {
         // R is Restore (18 Nov, Yassine: "easier when you are in a rush during the night"): one press repairs what is hurt and
         // rebuilds what is a ruin, on one thing or a group. Y is free.
-        public const string Edit = "E", TakeDown = BarKeyMap.TakeDownKey, Restore = "R", Rebuild = Restore, Upgrade = "U", Pause = "P",
+        public const string Edit = "E", TakeDown = "", Restore = "R", Rebuild = Restore, Upgrade = "U", Pause = "P",
             Keep = "K", Pick = "G", Find = "F", Attack = BarKeyMap.AttackMoveKey,
             Gate = "L";   // Open / Close on a belt gate (O is the bar's combiner, so L). U is the one Upgrade, every step (20 Nov)
+        // Take down has NO card key (26 Nov, FTT-257, his ask: X with a building selected took it down): X stays the bar's Take down tool and picks it, the
+        // thing stays until a click lands on it, and the card's Take down button works by click. Backspace is the same.
         // The hero's keys work everywhere already; his buttons only show them.
         public const string Weapon = "Tab", Call = "C", LetGo = "V", Recall = "Shift+H";
 
         // Which actions each card can show at once. The check keeps every card free of two actions on one key.
         public static readonly Dictionary<string, List<string>> Cards = new Dictionary<string, List<string>>
         {
-            ["building"] = new List<string> { Edit, TakeDown, Keep, Pause, Find, Pick, Rebuild },
-            ["tower"] = new List<string> { Edit, TakeDown, Keep, Upgrade, Rebuild },
-            ["wall"] = new List<string> { TakeDown, Restore, Upgrade },
+            ["building"] = new List<string> { Edit, Keep, Pause, Find, Pick, Rebuild },
+            ["tower"] = new List<string> { Edit, Keep, Upgrade, Rebuild },
+            ["wall"] = new List<string> { Restore, Upgrade },
             ["base"] = new List<string> { Upgrade },
-            ["unit"] = new List<string> { TakeDown },
+            ["unit"] = new List<string>(),
             ["hero"] = new List<string> { Weapon, Call, LetGo, Recall },
             ["enemy"] = new List<string> { Attack },
-            ["gate"] = new List<string> { Gate, Edit, TakeDown },
-            ["filter"] = new List<string> { Pick, Edit, TakeDown },
-            ["group"] = new List<string> { Restore, Upgrade, TakeDown, Edit },   // a box of buildings: each key acts on every member that can
+            ["gate"] = new List<string> { Gate, Edit },
+            ["filter"] = new List<string> { Pick, Edit },
+            ["group"] = new List<string> { Restore, Upgrade, Edit },   // a box of buildings: each key acts on every member that can
         };
 
         // Does a card key win this frame? Only with a thing clicked on purpose; never a number; the hero's card never does.
@@ -44,7 +46,6 @@ namespace Hollowtide.UI
             switch (key)
             {
                 case Edit: return "Edit (the same action)";
-                case TakeDown: return "the Take down tool (the same action)";
                 case Restore: return "turns a piece while placing (no tool is in hand while a card works)";
                 case Attack: return "attack-move (the same action)";
                 default: return "a bar letter";

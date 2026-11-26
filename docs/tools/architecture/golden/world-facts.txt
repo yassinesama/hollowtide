@@ -657,6 +657,8 @@ Buildings/stick_maker.png
 Buildings/stick_maker_stone.png
 Buildings/stone.png
 Buildings/storehouse.png
+Buildings/storehouse_iron.png
+Buildings/storehouse_open_plank.png
 Buildings/storehouse_stone.png
 Buildings/tesla_tower.png
 Buildings/tesla_tower_iron.png

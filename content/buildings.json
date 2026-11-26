@@ -15,10 +15,10 @@
   "tesla_tower": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Hits flyers"}, {"icon": "Enemies/shield_husk", "line": "Lightning ignores shield domes"}],"group": "towers",
     "displayName": "Lightning tower", "what": "Lightning that jumps between enemies. Feed it copper.", 
     "kind": "tower", "vs": {"flyer": 1.5, "swarm": 1.5, "sapper": 1.5, "shielded": 1.5, "armoured": 0.5, "giant": 0.5}, "counter": "Lightning for flyers and tight groups; poor on armour and lone giants.", "family": "lightning", "revealRadius": 24, "level": 3, "ring": 2, "buildSeconds": 4, "cost": {"wood": 20, "block": 3, "iron": 5, "copper": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 70, "plank": 40}, "damageScale": 1.25, "rangeScale": 1.1, "rateScale": 1.1}, {"name": "Iron", "material": "iron", "price": {"iron": 50, "copper": 40}, "damageScale": 1.6, "rangeScale": 1.2, "rateScale": 1.25}], "hp": 200, "tiles": 2,
-    "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "piercesDome": true, "feedPriority": ["silver", "copper"],
+    "hopperMax": 10, "range": 16, "minRange": 0, "hitsAir": true, "piercesDome": true, "feedPriority": ["silver", "copper"], "interceptsShots": {"projectiles": ["skullRock", "meteor"], "waitSeconds": 4},
     "feeds": {
-      "copper": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 12, "shotsPerItem": 1, "shotsPerSecond": 1.0, "effect": null,   "chain": 3},
-      "silver": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 16, "shotsPerItem": 1, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
+      "copper": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 30, "shotsPerItem": 3, "shotsPerSecond": 1.0, "effect": "stun", "effectSeconds": 0.2, "stunSeconds": 0.2, "chain": 3},
+      "silver": {"projectileSpeed": 0, "chainRangeTiles": 3, "projectile": "arc", "damageKind": "lightning", "damage": 40, "shotsPerItem": 2, "shotsPerSecond": 0.5, "effect": "stun", "effectSeconds": 1.0, "stunSeconds": 1.0, "chain": 6}
     }
   },
   "catapult": {"repairShare": 0.5,  "passives": [{"icon": "Enemies/bat", "line": "Cannot hit flyers"}, {"icon": "Enemies/shield_husk", "line": "Its rock cracks a dome for 3 s"}],"group": "towers",

@@ -408,7 +408,7 @@ namespace Hollowtide.World
                 case 9: buildings.Show(cur); break;
                 case 10: ShowJunctions(cur); break;
                 case 11: siteBars.Show(cur, buildings); break;
-                case 12: ShowUnloaderSigns(cur); break;
+                case 12: ShowUnloaderSigns(cur); ShowStocks(cur); break;
                 case 13: HideUnknownBuildings(cur); break;
                 // After the buildings took this snapshot (a hook may look up a building placed this frame),
                 // before the hero (his carry flyers start from these events).

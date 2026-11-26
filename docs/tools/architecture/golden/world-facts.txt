@@ -867,7 +867,7 @@ buildings pot_maker: {"hex": "building_tavern_blue", "oak": "pot_maker", "smoke"
 buildings sawmill: {"made": "saw_bench", "maker": "saw", "oak": "saw_table"}
 buildings stake_trap: {"oak": "stake_trap", "trap": true}
 buildings stick_maker: {"iconBadge": "item_stick"}
-buildings storehouse: {"hex": "building_market_blue", "oak": "storehouse_open", "store": "crates", "wooden": true}
+buildings storehouse: {"hex": "building_market_blue", "oak": "storehouse_open", "showsStock": {"columns": 6, "perShelf": 12, "reach": 0.3, "shelf": "_shelf_", "sign": "_sign"}, "store": "crates", "wooden": true}
 buildings tesla_tower: {"flash": "spark", "hex": "building_tower_A_yellow", "oak": "tesla_tower", "still": true, "tower": "coil", "wooden": true}
 buildings unloader: {"made": "unload_bench", "oak": "unloader_hall", "oakMade": "oak_unloader", "unloads": true}
 buildings volley_tower: {"ammoPart": "volley", "crew": "volley"}

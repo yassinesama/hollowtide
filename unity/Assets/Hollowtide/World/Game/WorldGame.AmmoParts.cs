@@ -30,17 +30,15 @@ namespace Hollowtide.World
             ammoSeen.Clear(); AmmoPartsShown = 0;
             for (int i = 0; i < cur.BuildingCount; i++)
             {
-                int k = cur.BuildingKind[i];
-                string kind = k >= 0 && k < sim.BuildingNames.Count ? sim.BuildingNames[k] : null;
+                string kind = KindNameAt(cur, i);
                 string wood = WoodAmmo(kind);
                 if (wood == null) continue;
                 int id = cur.BuildingId[i];
                 ammoSeen.Add(id);
-                var root = buildings.Find(id);
-                if (root == null) continue;
+                var model = ModelOf(id);
+                if (model == null) continue;
                 if (!ammoParts.TryGetValue(id, out var ap)) ammoParts[id] = ap = new AmmoParts();
                 // The model under the root changes on an upgrade (stone, iron): find the parts again.
-                var model = root.childCount > 0 ? root.GetChild(0) : root;
                 if (ap.Model != model)
                 {
                     ap.Model = model; ap.Parts.Clear(); ap.Shown = null;
@@ -59,12 +57,22 @@ namespace Hollowtide.World
                 }
                 AmmoPartsShown++;
             }
-            if (ammoParts.Count > ammoSeen.Count)
-            {
-                var gone = new List<int>();
-                foreach (var id in ammoParts.Keys) if (!ammoSeen.Contains(id)) gone.Add(id);
-                foreach (var id in gone) { ammoParts.Remove(id); lastShotProj.Remove(id); }
-            }
+            DropGone(ammoParts, ammoSeen, id => lastShotProj.Remove(id));
+        }
+
+        // The kind's name of the building at this row of the snapshot, null when it has none.
+        string KindNameAt(RenderSnapshot cur, int i) { int k = cur.BuildingKind[i]; var names = runner.Sim.BuildingNames; return k >= 0 && k < names.Count ? names[k] : null; }
+
+        // The model drawn under a building's root (it changes on an upgrade to stone or iron), null when the building is not drawn.
+        Transform ModelOf(int id) { var root = buildings.Find(id); return root == null ? null : root.childCount > 0 ? root.GetChild(0) : root; }
+
+        // Per building state kept by id (ammo parts, the stores' stock pieces): what a building that was not seen this frame had is dropped.
+        static void DropGone<T>(Dictionary<int, T> kept, HashSet<int> seen, System.Action<int> also = null)
+        {
+            if (kept.Count <= seen.Count) return;
+            var gone = new List<int>();
+            foreach (var id in kept.Keys) if (!seen.Contains(id)) gone.Add(id);
+            foreach (var id in gone) { kept.Remove(id); also?.Invoke(id); }
         }
     }
 }

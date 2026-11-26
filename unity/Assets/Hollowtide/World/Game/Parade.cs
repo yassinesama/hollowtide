@@ -128,6 +128,8 @@ namespace Hollowtide.World
                 "arrowstun" => ArrowFlightScene("stun_arrow", "war_drummer", 8, "stunArrow", "stunBolt", "stunVolley"),
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
+                "storelabel" => StoreLabelScene(),
+                "heavyrunner" => HeavyRunnerScene(),
                 "nightmend" => NightMendScene(),
                 "twoarchers" => TwoArchersScene(),
                 "bluearrow" => BlueArrowScene(),
@@ -2163,6 +2165,93 @@ namespace Hollowtide.World
                 yield return new WaitForSeconds(0.5f);
                 yield return PhotoAround(dir, step, at, 8f);
             }
+        }
+
+        // ---------- the label over a storehouse (26 Nov, card FTT-253) ----------
+        // Two storehouses of one kind (wood), a quarter and three quarters full: each label must show its OWN count with the wood icon,
+        // never the town total. Four sides of each, label in the picture.
+        IEnumerator StoreLabelScene()
+        {
+            // parade limit: 120
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            foreach (var it in new[] { "wood", "plank", "stone" }) Send(new DebugGive { item = it, count = 2000 }, it);
+            yield return new WaitForSeconds(0.5f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            var spots = new[] { new Vector2(hx + 9f, hy - 11f), new Vector2(hx + 15f, hy - 11f) };
+            foreach (var sp in spots) Send(new PlaceBuilding { kind = "storehouse", pos = sp, byPlayer = true }, "storehouse");
+            yield return WaitFor(() => { int n = 0; foreach (var b in hud.Game.State.buildings) if (b.kind == "storehouse" && !b.rising) n++; return n == 2; }, 30f);
+            var ids = new int[2];
+            for (int i = 0; i < 2; i++) foreach (var b in hud.Game.State.buildings) if (b.kind == "storehouse" && Vector2.Distance(b.pos, spots[i]) < 1.5f) ids[i] = b.id;
+            Check("two storehouses stand", ids[0] != 0 && ids[1] != 0, $"ids {ids[0]}, {ids[1]}");
+            if (ids[0] == 0 || ids[1] == 0) yield break;
+            WorldGame.Current.Rig.Locked = false;
+            int HeldOf(int id) { foreach (var b in hud.Game.State.buildings) if (b.id == id) return b.hopper.count; return -1; }
+            int most = 0; for (int i = 0; i < Cur.BuildingCount; i++) if (Cur.BuildingId[i] == ids[0]) most = Cur.BuildingHopperMax[i];
+            Check("the snapshot gives the store's most", most >= 4, $"most {most}");
+            int[] want = { most / 4, most * 3 / 4 };
+            for (int i = 0; i < 2; i++)
+            {
+                string verdict = null;
+                runner.Send(new Hollowtide.Game.DebugFillStore(ids[i], "wood", want[i]), (ok, reason) => verdict = ok ? "ok" : reason);
+                yield return WaitFor(() => verdict != null, 5f);
+                Check($"store {i} filled with wood", verdict == "ok", verdict ?? "no answer");
+            }
+            yield return WaitFor(() => { FrameCap.Stir(); return HeldOf(ids[0]) == want[0] && HeldOf(ids[1]) == want[1]; }, 5f);
+            Check("each store holds its own, different count", HeldOf(ids[0]) == want[0] && HeldOf(ids[1]) == want[1] && want[0] != want[1], $"held {HeldOf(ids[0])} and {HeldOf(ids[1])}");
+            string dir = ShotDir("storelabel");
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 at = Vector3.zero;
+                foreach (var b in hud.Game.State.buildings) if (b.id == ids[i]) at = WorldKit.ToWorld(b.pos.x, b.pos.y) + Vector3.up * 1.2f;
+                FrameCap.Stir();
+                yield return PhotoAround(dir, "store-" + (i + 1) + "-holds-" + want[i], at, 7f);
+            }
+        }
+
+        // ---------- the heavy runner's clips (26 Nov, card FTT-255) ----------
+        // Heavy runners run, then strike a stone wall. Fails on any crowd bake complaint ("has no clip ...") or on a runner that never
+        // arrives. Four sides of the runners while they run and again at the wall.
+        IEnumerator HeavyRunnerScene()
+        {
+            // parade limit: 150
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var bakeErrors = new List<string>();
+            Application.logMessageReceived += (text, stack, type) => { if (text.StartsWith("crowd bake:")) bakeErrors.Add(text); };
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            foreach (var it in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = it, count = 500 }, it);
+            yield return new WaitForSeconds(0.5f);
+            var wg = WorldGame.Current; wg.Rig.Locked = false;
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 5f, hy + 14f), to = new Vector2(hx + 5f, hy + 14f) }, "wall");
+            yield return new WaitForSeconds(1f);
+            Send(new SetSpeed { speed = 1 }, "run");
+            Spawn("heavy_runner", hx, hy + 34f, 4, 1f);
+            int slot = -1;
+            yield return WaitFor(() => { slot = FirstOf("heavy_runner"); return slot >= 0; }, 10f);
+            Check("a heavy runner is alive", slot >= 0, $"slot {slot}");
+            if (slot < 0) yield break;
+            string dir = ShotDir("heavyrunner");
+            Vector3 Body() => WorldKit.ToWorld(Cur.Enemies.X[slot], Cur.Enemies.Y[slot], 1f);
+            yield return new WaitForSeconds(1.2f);
+            if (Cur.Enemies.Alive[slot]) yield return PhotoAround(dir, "1-running", Body(), 7f);
+            Send(new SetSpeed { speed = 1 }, "run");
+            runner.SetSpeed(1);
+            yield return WaitFor(() => !Cur.Enemies.Alive[slot] || Cur.Enemies.Y[slot] < hy + 17f, 40f);
+            yield return new WaitForSeconds(0.8f);
+            if (Cur.Enemies.Alive[slot]) yield return PhotoAround(dir, "2-at-the-wall", Body(), 7f);
+            Check("no crowd bake error for the heavy runner", bakeErrors.Count == 0, bakeErrors.Count == 0 ? "none" : string.Join(" | ", bakeErrors));
         }
 
         // ---------- the storehouse shows its stock (26 Nov, card FTT-095) ----------

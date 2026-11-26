@@ -56,8 +56,10 @@ namespace Hollowtide.World.Editor
             Directory.CreateDirectory(buildings);
             Directory.CreateDirectory(items);
 
+            // 26 Nov (card FTT-121, the storehouse bar icon was still the blue market while the game draws the open rack): a building
+            // whose look row names an "oak" model that exists is drawn from that model, as the game draws it, not from its "hex" look.
             foreach (var (kind, file, tint) in WorldGame.BuildingModels())
-                made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WorldKit.Model(r, "World/Hex/" + file, hexTex, tint, 2.4f));
+                if (OakOf(kind) == null) made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WorldKit.Model(r, "World/Hex/" + file, hexTex, tint, 2.4f));
             foreach (var (kind, file, _) in WorldGame.WallModels())
                 made += Shoot(cam, stage, Path.Combine(buildings, kind + ".png"), r => WallRow(r, file, hexTex));
             // 21 Nov: the looks built by code, by the word on the kind's look row ("icon", else its "made" look), never by its name.
@@ -86,11 +88,12 @@ namespace Hollowtide.World.Editor
                     // 19 Nov (Yassine: the new buildings show no picture): a "?" tile left by an earlier run counts as no icon.
                     // 19 Nov (Yassine: the new buildings show no picture; the "?" files ui left were not byte for byte ours): every content
                     // building with its own model file is shot, unless this run already drew it another way above.
-                    if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(k) || ShotThisRun.Contains(Path.Combine(buildings, k + ".png"))) continue;
+                    string own = OakOf(k) ?? k;   // FTT-121: its look row's "oak" model first, else a file of its own name
+                    if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(own) || ShotThisRun.Contains(Path.Combine(buildings, k + ".png"))) continue;
                     // 19 Nov (design: the belt gate and filter icons showed the palette as rainbow squares): a belt block's tread takes the
                     // belts' tread as in the game, and only its shut or lit state shows (its _open and _off parts hidden).
                     bool belt = k.StartsWith("belt_");
-                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(belt ? Oak.Make(r, k, Oak.Tread()) : Oak.Make(r, k)));
+                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(belt ? Oak.Make(r, own, Oak.Tread()) : Oak.Make(r, own)));
                 }
                 // A building whose icon is drawn from another model file ("iconModel" on its look row, the water belt's straight piece).
                 foreach (var k in LookTable.BuildingsWith("iconModel"))
@@ -296,6 +299,9 @@ namespace Hollowtide.World.Editor
             finally { faceShot = false; cam.transform.rotation = was; }
         }
         static bool faceShot;
+
+        // The model a building's look row draws it from ("oak"), when that model exists; null otherwise (FTT-121).
+        static string OakOf(string kind) => LookTable.BuildingWord(kind, "oak") is string o && Oak.Has(o) ? o : null;
 
         static int Shoot(Camera cam, Transform stage, string path, Func<Transform, GameObject> make, bool rimIfDark = false)
         {

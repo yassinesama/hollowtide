@@ -123,6 +123,7 @@ namespace Hollowtide.World
                 "sinking" => SinkingScene(),
                 "meteor" => MeteorScene(),
                 "newmonsters" => NewMonstersScene(),
+                "coilglow" => CoilGlowScene(),
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
                 "nightmend" => NightMendScene(),
@@ -2300,6 +2301,61 @@ namespace Hollowtide.World
                 }
                 else Debug.Log($"parade {scene}: {kind} did not wind up a blow in 40 s, no second picture");
             }
+            // FTT-238 and the card coil-glow-drummer-scale: the drummer at its drawn scale 1.2 beside the shield giant, who should stand
+            // twice as tall. Both are held still (paused) and shot from four sides.
+            Send(new DebugKillAllEnemies(), "clear");
+            yield return new WaitForSeconds(0.6f);
+            Spawn("shield_husk", hx + 3f, hy + 30f, 1, 1f);
+            Spawn("war_drummer", hx - 1f, hy + 30f, 1, 1f);
+            yield return WaitFor(() => FirstOf("shield_husk") >= 0 && FirstOf("war_drummer") >= 0, 10f);
+            yield return new WaitForSeconds(0.4f);
+            int gi = FirstOf("shield_husk"), di = FirstOf("war_drummer");
+            Check("the giant and the drummer stand side by side", gi >= 0 && di >= 0, $"giant {gi}, drummer {di}");
+            if (gi >= 0 && di >= 0)
+            {
+                var mid = WorldKit.ToWorld((Cur.Enemies.X[gi] + Cur.Enemies.X[di]) * 0.5f, (Cur.Enemies.Y[gi] + Cur.Enemies.Y[di]) * 0.5f, 1.5f);
+                yield return PhotoAround(ShotDir("newmonsters-drummer-and-giant"), "beside", mid, 10f);
+            }
+        }
+
+        // Card coil-glow-drummer-scale: the lightning tower (its new coil look) charged and firing at a lone runner on the flat arena,
+        // four sides at the charged moment. Look for the glow round the top ball and the arcs jumping between the copper rings.
+        IEnumerator CoilGlowScene()
+        {
+            // parade limit: 120
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugGive { item = "wood", count = 500 }, "wood");
+            Send(new DebugGive { item = "block", count = 500 }, "block");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            yield return new WaitForSeconds(0.5f);
+            var at = RealSim.SnapBuilding(new Vector2(Cur.HearthX - 14f, Cur.HearthY - 14f), 2f);
+            string refused = null;
+            ui.Send(new PlaceBuilding { kind = "tesla_tower", pos = at, byPlayer = true }, r => { if (!r.ok) refused = r.reason ?? "refused"; });
+            int id = 0;
+            bool Built()
+            {
+                for (int i = 0; i < Cur.BuildingCount; i++)
+                    if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 1.5f)
+                    {
+                        for (int k = 0; k < Cur.SiteCount; k++) if (Cur.SiteId[k] == Cur.BuildingId[i]) return false;
+                        id = Cur.BuildingId[i]; return true;
+                    }
+                return false;
+            }
+            yield return WaitFor(() => refused != null || Built(), 15f);
+            Check("the lightning tower stands", refused == null && id != 0, refused != null ? $"refused: {refused}" : id != 0 ? $"tower {id}" : "not built in 15 s");
+            if (id == 0) yield break;
+            Send(new DebugFillHoppers(), "fill hoppers");
+            Spawn("runner", at.x + 9f, at.y + 9f, 1, 1f);
+            yield return new WaitForSeconds(1.2f);
+            var body = WorldKit.ToWorld(at.x, at.y, 2.2f);
+            string dir = ShotDir("coilglow");
+            yield return PhotoAround(dir, "charged", body, 7f);
+            ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
         }
 
         IEnumerator MeteorScene()

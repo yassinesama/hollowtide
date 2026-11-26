@@ -414,7 +414,7 @@ namespace Hollowtide.World
 
             OakFrost(p, t, dt, loaded, draw);
 
-            OakCoil(p, t, loaded, draw);
+            OakCoil(p, t, dt, loaded, draw);
 
             OakLight(p, t, since, loaded, draw);
         }
@@ -577,7 +577,7 @@ namespace Hollowtide.World
         }
 
         // The lightning tower's coil: it spins faster as the charge builds, and its sparks light in turn.
-        void OakCoil(Part p, float t, bool loaded, float draw)
+        void OakCoil(Part p, float t, float dt, bool loaded, float draw)
         {
             if (p.Coil != null)
             {
@@ -591,6 +591,23 @@ namespace Hollowtide.World
                 bool on = loaded && draw > (k + 1) / 4f && Random.value > 0.25f;   // in turn as the charge builds, flickering
                 Show(sp, on);
                 if (on) sp.localRotation = Quaternion.Euler(0f, k * 120f + Random.Range(-25f, 25f), 0f);
+            }
+            // 26 Nov (FTT-239, his "big scary coil"): the row's word "arcs" gives the top ball a glow that grows with the charge and
+            // arcs that jump between the copper rings while it is charged. The rings are a narrowing cone under the crown: wider
+            // lower down, so an arc is two points on two rings, drawn as a short jagged chain of sparks that last a blink.
+            if (p.Coil == null || !LookTable.BuildingIs(p.Kind, "arcs")) return;
+            float charge = loaded ? 0.3f + 0.7f * draw : 0.15f;
+            var ball = p.Coil.position;
+            float halo = 1.1f + 0.9f * charge * (0.9f + 0.1f * Mathf.Sin(t * 13f));
+            marks.Now(GroundMarks.Kind.Spark, ball - Vector3.up * (halo * 0.5f), halo, 0.45f + 0.4f * charge);
+            if (!loaded || Random.value > dt * (3f + 22f * draw)) return;
+            Vector3 OnRings(float down, float turn) { float r = Mathf.Min(0.9f, 0.2f + 0.2f * down); return ball - Vector3.up * down + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * r; }
+            var from = OnRings(Random.Range(0.5f, 2.0f), Random.Range(0f, 6.28f));
+            var to = OnRings(Random.Range(0.5f, 2.0f), Random.Range(0f, 6.28f));
+            for (int i = 0; i <= 5; i++)
+            {
+                var at = Vector3.Lerp(from, to, i / 5f) + (i == 0 || i == 5 ? Vector3.zero : Random.insideUnitSphere * 0.12f);
+                marks.Spawn(GroundMarks.Kind.Spark, at - Vector3.up * 0.07f, 0.16f, 0.06f, 0.09f, 0f, 0.05f);
             }
         }
 

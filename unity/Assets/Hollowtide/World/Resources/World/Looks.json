@@ -92,7 +92,7 @@
     "frost_tower":   {"hex": "building_tower_B_blue", "oak": "frost_tower", "wooden": true, "tower": "frost", "flash": "frost", "still": true},
     "flame_tower":   {"hex": "building_tower_B_red", "oak": "flame_tower", "wooden": true, "tower": "flame", "flash": "flame"},
     "holy_tower":    {"hex": "building_tower_B_yellow", "oak": "holy_tower", "wooden": true, "tower": "holy", "flash": "holy", "interval": 2, "still": true},
-    "tesla_tower":   {"hex": "building_tower_A_yellow", "oak": "tesla_tower", "wooden": true, "tower": "coil", "still": true, "flash": "spark"},
+    "tesla_tower":   {"hex": "building_tower_A_yellow", "oak": "tesla_tower", "wooden": true, "tower": "coil", "still": true, "flash": "spark", "arcs": true},
     "forge":         {"hex": "building_blacksmith_blue", "oak": "forge", "wooden": true, "maker": "smith", "smoke": true, "fireGlow": true},
     "combiner":      {"hex": "building_lumbermill_blue", "oak": "combiner", "maker": "joiner"},
     "kiln":          {"hex": "building_home_A_blue", "oak": "kiln", "maker": "kiln", "smoke": true, "fireGlow": true},

@@ -34,6 +34,8 @@ import economy as E  # noqa: E402
 BREAK_OFF_TILES = 10   # a "with" row that writes no breakOffTiles: the rules' own constant, sim/Game/GameSettings.cs line 64 (WaveEntry.DefaultBreakOffTiles)
 ROAD_ENDS_METRES = 19  # the road ends this far from the fire: the map check's line, content/check.py check_breach (line 1346), copied in roads() below
 BUILDING_ID_BASE = (1 << 20) | (4 << 16)   # the first building's id, generation 1, kind building (4): sim/Core/Basics.cs line 103 and 112
+TICKS_PER_SECOND = 20  # sim/Core/Basics.cs line 50 (SimTime.TicksPerSecond)
+UNLOADS = "unloaders:"  # a base key unloaders:<item> is that many unloaders giving out that item (a bare "unloaders" gives out wood)
 
 RULES = [
     "A wave row sends count monsters in groups, group g leaving delaySeconds + g x secondsApart after nightfall: sim/Game/Sim.cs line 1170 "
@@ -47,7 +49,12 @@ RULES = [
     "A tier changes damage, rate, range and life (tiers[].damageScale, rateScale, rangeScale, hp), and the store of a store feed only when "
     "the step writes stockScale (storeMax x stockScale, rounded down): sim/Game/Content.cs line 686 to 691, sim/Core/World.TierStock.cs line 14 to 22.",
     "A belt carries speed x season beltSpeedScale / spacing items a second (economy.py, sim/Core/World.Belts.cs line 316); an unloader "
-    "puts itemsPerSecond on its belt while the pile has the item.",
+    "puts itemsPerSecond on its belt while the pile has the item, and nothing until an item is picked for it (UnloaderItem -1): "
+    "sim/Core/World.StoreStock.cs line 101 to 107, sim/Core/World.Structures.cs line 209.",
+    "His run: an UpgradeBuilding order the rules took is one step up (refused ones are in the run's .refused.jsonl); a SetUnloaderItem "
+    "order's Item is the item's place in items.json (sim/Game/Sim.Orders.cs line 121 to 127).",
+    "A tower shoots the first item of its feedPriority that its belt brings, and eats every item it has a feed for: "
+    "buildings.json feedPriority, sim/Core/World.Towers.cs.",
 ]
 
 WEAK = [
@@ -58,6 +65,10 @@ WEAK = [
     "passes the arrow towers first feeds them first in the game",
     "camps on the tower belt give the night's average cut a camp (economy.py's pooled trees); the pile behind an unloader never runs out",
     "the day's trickle is left out of answers 2 and 3 (towers fill up again by day); answer 1 counts it",
+    "a tower that eats two items on its belt (stone arrows and wood) is fed by both but hits as with the better one all night",
+    "a tower whose belt brings nothing it eats (a lightning tower with no copper on the tower belt) is left out, shown under the table; "
+    "the hero, soldiers, walls and traps are left out too",
+    "a ruin rebuilt keeps its step",
 ]
 
 
@@ -82,15 +93,48 @@ def tower_keys(rows, base):
     return out
 
 
-def feeds_for(rows, tech, base, items, wood):
-    """{key: the feed entry (economy.towers) the tower of that key shoots}."""
-    out = {}
+def belt_items(rows, base, per_camp, wood):
+    """{item: items a second} the tower belt brings: the camps on it (wood), and each unloader its picked item."""
+    out = {wood: base.get("belt_camps", base.get("camps", 0)) * per_camp}
+    for k, v in base.items():
+        if k == "unloaders" or k.startswith(UNLOADS):
+            it = k[len(UNLOADS):] if k.startswith(UNLOADS) else wood
+            out[it] = out.get(it, 0) + v * E.unloader_rate(rows, v)   # unloader_rate is one unloader's
+    return {k: v for k, v in out.items() if v > 0}
+
+
+def feeds_for(rows, tech, base, items, have):
+    """({key: the feed entry (economy.towers) the tower of that key shoots}, [keys whose belt brings nothing they eat]).
+    --item picks the feed; else the first of the tower's feedPriority that the belt brings (have), else its first feed."""
+    out, idle = {}, []
     for key, name, tier, _n in tower_keys(rows, base):
-        item = items.get(key) or items.get(name) or wood
+        row = rows["buildings"][name]
+        eats = [i for i in row.get("feedPriority", []) if i in row.get("feeds", {})] + [i for i in row.get("feeds", {}) if i not in row.get("feedPriority", [])]
+        item = items.get(key) or items.get(name) or next((i for i in eats if i in have), None)
+        if item is None:
+            idle.append(key)
+            continue
         tws = [tw for tw in E.towers(rows, tech, {name: tier}) if tw["tower"] == name and tw["item"] == item]
         if not tws:
-            raise SystemExit(f"{name} has no feed {item}")
+            raise SystemExit(f"--item: {name} has no feed {item}")
         out[key] = tws[0]
+    return out, idle
+
+
+def fed_shots(rows, base, feeds, supply):
+    """{key: shots a second the belt brings that kind}: each item shared by the towers that eat it, in proportion to their count."""
+    counts = {k: n for k, _name, _t, n in tower_keys(rows, base) if k in feeds}
+
+    def eats(k, item):
+        return rows["buildings"][k.partition("@")[0]].get("feeds", {}).get(item)
+
+    out = {k: 0.0 for k in feeds}
+    for item, rate in supply.items():
+        eaters = sum(n for k, n in counts.items() if eats(k, item))
+        for k, n in counts.items():
+            f = eats(k, item)
+            if f and eaters:
+                out[k] += rate * n / eaters * max(1, int(f.get("shotsPerItem", 1)))
     return out
 
 
@@ -214,13 +258,12 @@ def kill_share(rows, arr, feeds, base, window=20.0):
 
 # ----- answer 3: deliver -----
 
-def deliver(rows, arr, feeds, base, supply, cut, cap_s, step=1.0):
+def deliver(rows, arr, feeds, base, fed, cut, cap_s, step=1.0):
     """Second by second: monsters wait in arrival order; each tower kind shoots the first one it can reach and hurt, from its stock;
-    the belts bring supply items a second, shared among the kinds by tower count. Returns per kind: share, first dry second,
+    the belts bring each kind fed[kind] shots a second (fed_shots). Returns per kind: share, first dry second,
     seconds dry, and a trace every 10 s."""
     en = rows["enemies"]
     counts = {k: n for k, _name, _t, n in tower_keys(rows, base)}
-    total_towers = sum(counts.values()) or 1
     full = {k: counts[k] * tw["store"] for k, tw in feeds.items()}
     stock = dict(full)
     used_peak = {k: 0.0 for k in feeds}
@@ -238,7 +281,7 @@ def deliver(rows, arr, feeds, base, supply, cut, cap_s, step=1.0):
         feeding = not (cut[0] is not None and cut[0] <= t < cut[0] + cut[1])
         for k, tw in feeds.items():
             if feeding:
-                stock[k] = min(full[k], stock[k] + supply * counts[k] / total_towers * tw["spi"] * step)
+                stock[k] = min(full[k], stock[k] + fed[k] * step)
             target = next((q for q in queue if q[1] > 0 and E.reaches(tw, en[q[0]]) and E.hit_on(tw, en[q[0]]) > 0), None)
             if target is None:
                 continue
@@ -310,20 +353,23 @@ class Night:
         rows, a = ctx["rows"], ctx["a"]
         self.n = n
         self.base = base
-        feeds = feeds_for(rows, ctx["tech"], base, items, ctx["wood"])
+        mw = ctx["made"][n]
+        per_camp = mw["night"] / ctx["cal"].night_seconds(n) / mw["camps"] if mw["camps"] else 0
+        supply = belt_items(rows, base, per_camp, ctx["wood"])
+        lanes = base.get("lanes", 0)
+        lane = E.belt_lane(rows, ctx["tech"], ctx["cal"].season(n))
+        raw = sum(supply.values())
+        if lanes and raw > lanes * lane:
+            supply = {k: v * lanes * lane / raw for k, v in supply.items()}
+        self.supply = supply
+        self.per_camp = per_camp
+        feeds, self.idle = feeds_for(rows, ctx["tech"], base, items, set(supply))
         self.feeds = feeds
         arr = arrivals(rows, n, ctx["road"], a.tempo, count_mul(a.count, n))
         self.arr = arr
         self.kill = kill_share(rows, arr, feeds, base) if arr else (0, 0, 0, 0)
-        mw = ctx["made"][n]
-        per_camp = mw["night"] / ctx["cal"].night_seconds(n) / mw["camps"] if mw["camps"] else 0
-        raw = base.get("belt_camps", base.get("camps", 0)) * per_camp + E.unloader_rate(rows, base.get("unloaders", 0))
-        lanes = base.get("lanes", 0)
-        lane = E.belt_lane(rows, ctx["tech"], ctx["cal"].season(n))
-        self.supply = min(raw, lanes * lane) if lanes else raw
-        self.per_camp = per_camp
         cap = ctx["cal"].cap
-        self.dl = deliver(rows, arr, feeds, base, self.supply, (a.cut_from, a.cut_for), cap)
+        self.dl = deliver(rows, arr, feeds, base, fed_shots(rows, base, feeds, supply), (a.cut_from, a.cut_for), cap)
         self.pay, self.pay_by, self.need, self.made = pay(rows, ctx["cal"], ctx["tech"], ctx["fire"], a.trees, n, base, feeds, ctx["wood"],
                                                           ctx["made"], a.mines, a.rocks)
 
@@ -340,6 +386,19 @@ def name_of(rows, key):
     return dn
 
 
+def unloaders_text(rows, base):
+    parts = [f"{int(v)} {rows['items'].get(k[len(UNLOADS):], {}).get('name', k[len(UNLOADS):]).lower()}" for k, v in base.items() if k.startswith(UNLOADS)]
+    if base.get("unloaders"):
+        parts.append(f"{int(base['unloaders'])} wood")
+    if base.get("unloaders_idle"):
+        parts.append(f"{int(base['unloaders_idle'])} with nothing picked")
+    return ", ".join(parts) or "0"
+
+
+def supply_text(rows, supply):
+    return ", ".join(f"{v:.2f} {rows['items'].get(k, {}).get('name', k).lower()}" for k, v in supply.items()) or "nothing"
+
+
 def fmt_share(x):
     if x == float("inf"):
         return "cannot"
@@ -353,9 +412,10 @@ def table_nights(ctx, nights_):
     print("Pay: wood (and stone) needed over made by the base's camps. Kill: the hardest 20 s, life reaching the towers over what the "
           "towers take off at full fire. Deliver: the tower kind closest to running dry; 1.0 or more means it ran dry.\n")
     keys = sorted({k for nt in nights_ for k in nt.feeds}, key=lambda k: name_of(rows, k))
+    his = ctx.get("his_night", {})
     print("| Night | base | pay | kill (hardest 20 s from second) | deliver | " + " | ".join(f"{name_of(rows, k)}: dry from second, for s" for k in keys) +
-          " | belts bring, wood a second | night over at second |")
-    print("|" + "---|" * (7 + len(keys)))
+          " | belts bring, a second | night over at second |" + (" his night lasted, s |" if his else ""))
+    print("|" + "---|" * (7 + len(keys) + (1 if his else 0)))
     for nt in nights_:
         cells = []
         for k in keys:
@@ -367,9 +427,15 @@ def table_nights(ctx, nights_):
         tw = ", ".join(f"{int(n)} {name_of(rows, k).lower()}" for k, _nm, _t, n in tower_keys(rows, nt.base))
         ends = f"{nt.dl['ends']:.0f}" if nt.dl["ends"] else f"not cleared ({nt.dl['left']:,.0f} life left)"
         print(f"| {nt.n} | {tw}; {int(nt.base.get('camps', 0))} camps ({int(nt.base.get('belt_camps', nt.base.get('camps', 0)))} on the tower belt), "
-              f"{int(nt.base.get('unloaders', 0))} unloaders | {fmt_share(nt.pay)} | {fmt_share(nt.kill[0])} ({nt.kill[1]:.0f}) | "
-              f"{fmt_share(nt.deliver_share())} | " + " | ".join(cells) + f" | {nt.supply:.2f} | {ends} |")
+              f"unloaders: {unloaders_text(rows, nt.base)} | {fmt_share(nt.pay)} | {fmt_share(nt.kill[0])} ({nt.kill[1]:.0f}) | "
+              f"{fmt_share(nt.deliver_share())} | " + " | ".join(cells) + f" | {supply_text(rows, nt.supply)} | {ends} |" +
+              (f" {his[nt.n]:.0f} |" if his and nt.n in his else " - |" if his else ""))
     print()
+    for nt in nights_:
+        if nt.idle:
+            print(f"- Night {nt.n}: left out, the tower belt brings nothing they eat: " + ", ".join(name_of(rows, k).lower() for k in nt.idle))
+    if any(nt.idle for nt in nights_):
+        print()
 
 
 def table_clock(ctx, nt):
@@ -457,6 +523,8 @@ def base_from_run(path, rows, perf=None, states=None):
             r = json.loads(x)
             if r.get("from") == "sim" and r.get("tried") == "PlaceBuilding":
                 refused.add((r["tick"], r.get("kind")))
+            elif r.get("from") == "sim" and r.get("tried") == "UpgradeBuilding":
+                refused.add((r["tick"], r["args"]["Id"]))
     kept = []
     for i, c in enumerate(cmds):
         if c["cmd"] == "RetryNight":
@@ -465,11 +533,14 @@ def base_from_run(path, rows, perf=None, states=None):
             kept = [d for d in kept if d["tick"] <= back]
             continue
         kept.append(c)
-    nightfall = {}
+    nightfall, dawn = {}, {}
     for x in open(perf):
         r = json.loads(x)
         if r.get("kind") == "sample" and r.get("phase") == 2:
             nightfall.setdefault(r["day"], r["tick"])
+        elif r.get("kind") == "sample" and r.get("phase") == 0:
+            dawn.setdefault(r["day"], r["tick"])
+    lasted = {n: (dawn[n + 1] - t) / TICKS_PER_SECOND for n, t in nightfall.items() if n + 1 in dawn}
     # Ids: the map's buildings first (the storehouse is the first id), then each placement that the rules took, in order.
     first_id = None
     for c in kept:
@@ -531,6 +602,9 @@ def base_from_run(path, rows, perf=None, states=None):
                     todo.extend(cs)
         return any(any(abs(c[0] - p[0]) <= 2.1 and abs(c[1] - p[1]) <= 2.1 for c in seen) for p in towers_)
 
+    ups = [(c["tick"], c["args"]["Id"]) for c in kept if c["cmd"] == "UpgradeBuilding" and (c["tick"], c["args"]["Id"]) not in refused]
+    picks = sorted((c["tick"], c["args"]["Id"], c["args"]["Item"]) for c in kept if c["cmd"] == "SetUnloaderItem")
+    item_names = list(rows["items"])
     camp_name = E.camp_row(rows)[0]
     mines = E.mine_rows(rows)
     out = {}
@@ -541,21 +615,24 @@ def base_from_run(path, rows, perf=None, states=None):
                 continue
             b = rows["buildings"].get(k, {})
             if b.get("kind") == "tower":
-                base[k] = base.get(k, 0) + 1
+                step = min(len(b.get("tiers", [])), sum(1 for t2, j in ups if j == i and t2 <= tick))
+                key = f"{k}@{step}" if step else k
+                base[key] = base.get(key, 0) + 1
             elif k == camp_name:
                 base["camps"] = base.get("camps", 0) + 1
                 if feeds_towers(i, tick):
                     base["belt_camps"] = base.get("belt_camps", 0) + 1
             elif b.get("kind") == "unloader":
-                base["unloaders"] = base.get("unloaders", 0) + 1
+                pick = next((it for t2, j, it in reversed(picks) if j == i and t2 <= tick), -1)
+                key = UNLOADS + item_names[pick] if 0 <= pick < len(item_names) else "unloaders_idle"
+                base[key] = base.get(key, 0) + 1
             elif k in mines:
                 base["mines"] = base.get("mines", 0) + 1
         base.setdefault("belt_camps", 0)
-        base.setdefault("unloaders", 0)
         out[n] = base
     grows = sorted(c["tick"] for c in kept if c["cmd"] == "GrowHearthfire")
     fire = {n: 1 + sum(1 for g in grows if g < tick) for n, tick in nightfall.items()}
-    return out, nightfall, rebuilt, fire, head
+    return out, nightfall, rebuilt, fire, head, lasted
 
 
 def main():
@@ -598,7 +675,7 @@ def main():
         run = base_from_run(os.path.expanduser(a.run), rows)
         fire = [run[3].get(n, fire[-1]) for n in range(1, max(nights) + 1)]
     ctx = {"rows": rows, "a": a, "tech": tech, "wood": wood, "cal": cal, "road": road, "fire": fire,
-           "made": E.make_wood(rows, cal, tech, fire, a.trees, nights)}
+           "made": E.make_wood(rows, cal, tech, fire, a.trees, nights), "his_night": run[5] if run else {}}
     tiers = {k: v for k, v in (p.split("=") for p in a.tier.split(",") if p)}
 
     def with_tiers(base):
@@ -625,11 +702,12 @@ def main():
           ", ".join(f"{rows['enemies'][k].get('displayName', k)} {max(road.values()) * E.need(rows['map'], 'tileMetres', 'the map') / max(0.1, rows['enemies'][k].get('speed', 3)):.0f} s"
                     for k in sent) + ".\n")
     if run:
-        bases, falls, rebuilt, _fire, head = run
+        bases, falls, rebuilt, _fire, head, lasted = run
         print(f"His run: {os.path.basename(a.run)}, content {head.get('content')}, seed {head.get('seed')}. Base at each nightfall read "
-              "from his orders; the fire level from his GrowHearthfire orders.\n")
-        print("| Night | nightfall tick | fire level | towers | camps (on the tower belt) | unloaders | rebuilt after it (lost that night or before) |")
-        print("|---|---|---|---|---|---|---|")
+              "from his orders (towers with their step from his UpgradeBuilding orders, each unloader with the item he picked for it); "
+              "the fire level from his GrowHearthfire orders.\n")
+        print("| Night | nightfall tick | his night lasted, s | fire level | towers | camps (on the tower belt) | unloaders | rebuilt after it (lost that night or before) |")
+        print("|---|---|---|---|---|---|---|---|")
         for n in nights:
             if n not in bases:
                 continue
@@ -639,8 +717,8 @@ def main():
             rc = {}
             for k in reb:
                 rc[k] = rc.get(k, 0) + 1
-            tw = ", ".join(f"{int(v)} {name_of(rows, k).lower()}" for k, v in b.items() if k in rows["buildings"])
-            print(f"| {n} | {falls[n]} | {fire[n - 1]} | {tw} | {int(b.get('camps', 0))} ({int(b.get('belt_camps', 0))}) | {int(b.get('unloaders', 0))} | "
+            tw = ", ".join(f"{int(v)} {name_of(rows, k).lower()}" for k, v in b.items() if k.partition("@")[0] in rows["buildings"])
+            print(f"| {n} | {falls[n]} | {lasted.get(n, 0):.0f} | {fire[n - 1]} | {tw} | {int(b.get('camps', 0))} ({int(b.get('belt_camps', 0))}) | {unloaders_text(rows, b)} | "
                   f"{', '.join(f'{v} {k}' for k, v in rc.items()) or '-'} |")
         print()
     bases_by_night = {n: with_tiers(run[0][n] if run and n in run[0] else parse_base(a.base)) for n in nights}

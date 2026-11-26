@@ -16,6 +16,7 @@ Single[] BeltPosY
 Byte[] BeltSideIn
 Single BeltSpeedScale
 Boolean[] BeltStopped
+Byte[] BeltTier
 Single[] BeltToX
 Single[] BeltToY
 Int32 BeltVersion

@@ -16,6 +16,7 @@ BeltPosY = 8192 values, hash 6408835304558704803
 BeltSideIn = 8192 values, hash 3172846393353970469
 BeltSpeedScale = 1
 BeltStopped = 8192 values, hash 13309719954704418576
+BeltTier = 8192 values, hash 3172846393353970469
 BeltToX = 8192 values, hash 846564938107267950
 BeltToY = 8192 values, hash 3040758552668953060
 BeltVersion = 1

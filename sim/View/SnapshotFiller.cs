@@ -385,6 +385,7 @@ namespace Hollowtide.View
                     if (!belts.IsAlive(i)) continue;
                     ref readonly var p = ref belts.Get(i);
                     s.BeltGrey[b] = anySite && (p.Rising || st.TakeDownProgress(p.Id) > 0f);
+                    s.BeltTier[b] = p.Tier;   // every tick: a step changes no belt shape, so the shape version above does not see it
                     s.BeltStopped[b++] = p.Stopped || p.BurnLeft > 0f;
                 }
             }

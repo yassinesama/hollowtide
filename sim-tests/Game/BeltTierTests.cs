@@ -90,6 +90,26 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.Equal(1, Have(sim, "iron") - i1);
         }
 
+        /// <summary>26 Nov (FTT-234, for the drawing and the belt card): the snapshot carries each tile's step, refreshed every fill even when no belt changed shape.</summary>
+        [Fact]
+        public void The_snapshot_carries_each_tiles_step_every_fill()
+        {
+            var sim = WithBelt(out var ids);
+            var s = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.Default(false));
+            var filler = new Hollowtide.View.SnapshotFiller(sim);
+            int At(int id) => System.Array.IndexOf(s.BeltId, id, 0, s.BeltCount);
+            filler.Fill(s);
+            Assert.All(ids, id => Assert.Equal(0, s.BeltTier[At(id)]));
+            Assert.True(sim.Apply(new UpgradeBuilding(ids[1])).Ok);
+            Assert.True(sim.Apply(new UpgradeBuilding(ids[1])).Ok);   // stone
+            Assert.True(sim.Apply(new UpgradeBuilding(ids[2])).Ok);   // plank
+            filler.Fill(s);                                             // the same filler: the belt shape version has not moved
+            Assert.Equal(0, s.BeltTier[At(ids[0])]);
+            Assert.Equal(2, s.BeltTier[At(ids[1])]);
+            Assert.Equal(1, s.BeltTier[At(ids[2])]);
+            Assert.Equal(0, s.BeltTier[At(ids[3])]);
+        }
+
         [Fact]
         public void One_step_at_a_time_and_none_before_rules_131()
         {

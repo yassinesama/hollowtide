@@ -70,10 +70,23 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - Necromancer damage 150 (content). A stone tower now takes 225 under the blood moon, 150 on a plain night.
 - Guard: NecroMeteorTests.A_full_life_stone_tower_stands_after_one_meteor_under_the_strongest_moon. It reads the row and enemyForms from the content it runs on (G.Content strips enemyForms: put them back from G.RealContent when a test is about moons) and checks one meteor is exactly one hit. Red at 300, green at 150 on live content. The frozen content's arrow tower has no stone step: the test takes the first tower row that has one.
 
+## Landed 26 Nov: FTT-077 depot, the storehouse holds its own stock (rules 123)
+
+- Note docs/why/Depot.md (approved by shift-audit, with its "as built" line). Code: sim/Core/World.StoreStock.cs. Tests: sim-tests/Game/StoreStockTests.cs (12).
+- The pile (World.pile) is still the total; the fire's share is pile less every store's stock (World.FireShare), nothing stored apart. AddToPile stays the one door of the pile: a spend first calls DrainStores, which takes what the fire's share lacks from the stores in slot order. StoreMove is the one door of a store's stock (stock and pile move together). A store with a row "storeMax" (only kind "storehouse" may write it) holds one kind (StoreKindOf: the item it holds, no separate field, so nothing new to save) up to its last step's "storeMax" (StoreMaxOf), and gives out on any belt drawn out of it at "itemsPerSecond" (StepGiveOut, shared with the unloader through StepGivers). Without "storeMax" (the fire, the outpost) a store takes everything into the pile as before: his call, no fire cap.
+- A store wrecked by monsters or removed without refund loses its stock (EmptyStore keep false); taken down by hand its stock stays in the pile, at the fire.
+- Save generation 31: BuildingKind.StoreMax, TowerTier.StoreMax.
+- Test helper G.EndlessSink (inside G.Content): the belt scenes keep the storehouse as their endless 4 tile sink. Four belt tests went red on the live row without it (the store backed up). A test of the new store writes its own row (StoreStockTests.Content).
+- The night retry's restore (Sim.ResumeState of SaveState) is the save test to use with state fed by World.Insert; Sim.Resume replays commands and a direct Insert is not a command.
+- Unity: a store with storeMax now gives out (GivesOutput, OutSidesFor), so the ghost arrows and the belt drawing from a storehouse follow at the next sim sync. Nothing to repoint.
+- Content (storehouse row: 60, plank 100, stone 150, iron 250, 2 by 2, 30 wood and 8 planks) waits on the storehouse_iron icon (shift-audit's make icons); then commit it with make data-model.
+
 ## Open
 
-- Next job (the lead briefs it fresh, after fight's rock rule): tier fields for extractors and refiners: speed, hopperMax, outputCap.
-- Depot and belt tiers: code after shift-audit's yes.
+- Next job (the lead briefs it fresh): FTT-106, one shared height aware Reaches and ThingsAround for every area hit and charge.
+- Tier fields for extractors and refiners: speed, hopperMax, outputCap.
+- Belt tiers: code after shift-audit's yes (docs/why/BeltTiers.md).
+- Bots and the calculator still think of the pile as one place; they still work (the total pays), but a bot never builds storehouses for stock. The lead tells their owners.
 
 - Rules 117: a hole narrower than the ox (3.6) or the hound is widened, but 6 to 7 m from the hole, not at it (WallHoleTests Probe, skipped, prints every kind and hole).
 - Fight reruns the waves check on Iterative 12 (48 seeds) after rules 116 and 117.

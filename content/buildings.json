@@ -95,8 +95,8 @@
   },
 
   "storehouse": {"hopperMax": 10, "repairShare": 0.5, "group": "store", "key": "T",
-    "displayName": "Storehouse", "what": "Everything that arrives is yours to build with.", 
-    "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 80, "plank": 20}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 10}}], "hp": 1200, "tiles": 4
+    "displayName": "Storehouse", "what": "Holds one kind of thing, the first that arrives. Draw a belt out of it to send it back out. You build with what it holds.",
+    "kind": "storehouse", "revealRadius": 8, "level": 1, "ring": 0, "buildSeconds": 3, "cost": {"wood": 30, "plank": 8}, "storeMax": 60, "itemsPerSecond": 1, "tiers": [{"name": "Plank", "price": {"plank": 20}, "storeMax": 100, "model": "storehouse_open_plank"}, {"name": "Stone", "material": "stone", "price": {"block": 15}, "storeMax": 150}, {"name": "Iron", "material": "iron", "price": {"iron": 15}, "storeMax": 250}], "hp": 1200, "tiles": 2
   },
   "unloader": {"hopperMax": 10, "repairShare": 0.5, "outputCap": 1, "group": "store", "key": "K",
     "displayName": "Unloader", "what": "Next to a storehouse. Pick one thing from your pile, it puts it on the belt.",

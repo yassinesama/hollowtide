@@ -94,6 +94,10 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-190 rules 129, the level row at a ramp top takes a building (612cf14a)
+
+- MarkRamp gives the row past the top line rise 1 and the uphill way, so Grid.Sloped called it sloped. Grid.Leans = Sloped and rise under 1; World.SlopedTile picks Leans from 129, Sloped before, and both FootprintGroundWhy and FootprintOnSlope read it. Abbey 10 such tiles, valley 12. Grid.Sloped is unchanged (walking still reads it).
+
 ## Landed 26 Nov: FTT-134 his decisions guarded in content/check.py (ee5ab1c8)
 
 - check_his_relations: iron arrow wood at least stone arrow wood (FTT-099), ballista wood 1 bolt (FTT-064), stone and iron arrows count like wood (FTT-068), every tower ammo hurts every armoured monster (expected_hit copies World.ExpectedDamage and World.AfterArmor: if those change, change it too). Proved by edited copies, script not kept.

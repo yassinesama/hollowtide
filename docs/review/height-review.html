@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Height review: where the rules measure flat</title>
+<style>/* Shared pieces for every Hollowtide review page. Include review.css and review.js, then use the classes.
+   tip: a word you hover or tap, with its detail in a pop. The pop is placed by review.js in page
+   coordinates, so it never gets cut off by a small box with overflow hidden, and on a phone it is
+   pinned to the bottom of the screen. Markup:
+     <span class="tip" tabindex="0">word<span class="pop">the detail</span></span>
+   chip: a small rounded label. chip.ask is amber, a question for Yassine. night: the gold night badge.
+   btn: a page button, btn.on when picked, btn.sp for a special. No em dashes anywhere in these files. */
+.tip { position:relative; display:inline-flex; align-items:center; cursor:help; outline:none; }
+.pop { display:none; position:fixed; z-index:1000; max-width:320px; background:#000; color:#fff; border:1px solid #6b7480; border-radius:8px; padding:9px 11px; font-size:14px; font-weight:400; line-height:1.4; box-shadow:0 6px 18px #000; white-space:normal; text-align:left; pointer-events:none; }
+.tip.open > .pop { display:block; }
+@media (max-width:700px) { .pop { left:12px !important; right:12px; top:auto !important; bottom:12px; max-width:none; font-size:15px; } }
+.chip { display:inline-block; background:#2d343d; border-radius:12px; padding:3px 10px; font-size:13px; font-weight:600; }
+.chip.ask { background:#5a4512; color:#f3d58a; }
+.night { font-size:12px; font-weight:700; padding:2px 9px; border-radius:10px; background:#d9a441; color:#14171c; }
+button.btn { border:0; border-radius:12px; padding:5px 12px; font:inherit; font-weight:700; font-size:14px; background:#2d343d; color:#e6e8eb; cursor:pointer; }
+button.btn.on { background:#2fa35a; color:#fff; }
+button.btn.sp { background:#3b4c7a; } button.btn.sp.on { background:#4b8fc9; color:#0d1620; }
+</style>
+<style>
+body{background:#14171c;color:#e6e8eb;font-family:system-ui,sans-serif;margin:0;padding:18px;font-size:16px}
+main{max-width:1100px;margin:0 auto;display:grid;gap:22px}
+h1{font-size:26px;margin:0} h2{font-size:19px;margin:0 0 8px;color:#f3d58a}
+.nums{display:flex;gap:14px;flex-wrap:wrap}
+.num{background:#1e232a;border-radius:10px;padding:10px 16px;min-width:130px}
+.num b{font-size:28px;margin-right:6px}
+.stack{display:flex;height:18px;border-radius:6px;overflow:hidden;background:#2d343d;max-width:600px}
+.bar{height:100%}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.card{background:#1e232a;border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rank{background:#2d343d;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.pill{border-radius:10px;padding:2px 9px;font-size:13px;font-weight:700;color:#fff}
+.path{font-family:ui-monospace,monospace;font-size:12px;color:#9aa4ae;word-break:break-all}
+.fix{background:#1e232a;border-radius:10px;padding:14px;display:grid;gap:10px}
+.step{display:flex;gap:10px;align-items:flex-start}
+table{border-collapse:collapse;width:100%} td{border-top:1px solid #2d343d;padding:6px;vertical-align:top;font-size:14px}
+details{background:#1e232a;border-radius:10px;padding:10px 14px} summary{cursor:pointer;font-weight:700}
+svg{max-width:100%;height:auto;background:#1a2a3a;border-radius:6px}
+</style></head><body><main>
+<h1>Where the rules measure flat and should look at height</h1>
+<p>Card FTT-109. Read only, nothing changed. Every reach, range and radius test in the rules, checked against cliffs.</p>
+
+<div class="nums">
+<div class="num"><span class="tip" tabindex="0"><b>216</b><span class="pop">Every place in the rules (sim/, the bot planner and tutorial left out) that measures a distance on the map: Vec2.Dist, DistSq, RectGap, ClosestOnSegment, or a hand written dx*dx+dy*dy.</span></span>tests read</div>
+<div class="num"><span class="tip" tabindex="0"><b>53</b><span class="pop">Already ask about height in the same function: the floor rule (Joined, MeleeReaches), a shot over the ground (ShotClear, FlightClear) or the sight of a tower (InSight).</span></span>already look at height</div>
+<div class="num" style="border:2px solid #e74c3c"><span class="tip" tabindex="0"><b>8</b><span class="pop">Places a player can see go wrong today. Ranked below, worst first.</span></span>bugs now</div>
+<div class="num" style="border:2px solid #e6a23c"><span class="tip" tabindex="0"><b>8</b><span class="pop">Break the height idea but nobody loses anything.</span></span>odd, harmless</div>
+</div>
+<div class="stack"><div class="bar" style="width:24.5%;background:#2fa35a"></div><div class="bar" style="width:3.7%;background:#e74c3c"></div><div class="bar" style="width:3.7%;background:#e6a23c"></div><div class="bar" style="width:68.1%;background:#4a5560"></div></div>
+<p style="font-size:13px;color:#9aa4ae">green: already looks at height. red: bug now. amber: odd. grey: height does not matter there (paths, belts, build circle).</p>
+
+<section><h2>The pattern in one line</h2>
+<p>Single hits are already safe: a blow, an arrow and a tower's pick all ask the height rules. What is left are the <b>area hits</b> (crush, breath, blast, meteor, flame cone, throw): each one copies its own "everything within N metres" loop, and none of those copies ask about height.</p></section>
+
+<section><h2>Bugs now, most likely first</h2><div class="grid"><div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">1</span><b>Colossus crush kills archers on the plateau</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">likely</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">Crush: every unit within 5 m dies, every building and wall within 5 m takes 600.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">The colossus walks the road 2 m from the foot of a 6 m cliff. Your archers stand on the plateau edge, 4 m away on the map. All die, and the tower on the edge takes 600, though no blow can climb that cliff.</span></span></div>
+<svg viewBox="0 0 260 120" width="260" height="120" role="img"><rect x="0" y="96" width="140" height="24" fill="#3b4a3a"/><path d="M140 120 L140 52 L260 52 L260 120 Z" fill="#55684f"/><line x1="140" y1="52" x2="140" y2="96" stroke="#c9b98a" stroke-width="2"/><text x="146" y="80" fill="#c9b98a" font-size="10">6 m cliff</text><circle cx="108" cy="86" r="9" fill="#c0392b"/><circle cx="108" cy="86" r="62" fill="#e74c3c" fill-opacity="0.15" stroke="#e74c3c" stroke-dasharray="4 3"/><rect x="160" y="34" width="16" height="18" fill="#d9a441"/><text x="152" y="28" fill="#ff8a7a" font-size="11" font-weight="700">hit</text><text x="6" y="14" fill="#e6e8eb" font-size="11">5 m crush</text></svg>
+<div class="path">sim/Core/World.Bosses.cs:1123</div>
+</div>
+<div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">2</span><b>Dragon breath burns towers up a cliff</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">likely</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">InCone and Swept: what the flame reaches (8 m, a 60 degree cone plus its sweep). FlameFindsSomething also makes it breathe at a target it cannot reach.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">The bone dragon stands below a plateau and faces a wooden tower 6 m away on top. The tower burns (60 a second for 6 s, 360) while that same tower cannot shoot the dragon, because the cliff hides it (rules 95).</span></span></div>
+<svg viewBox="0 0 260 120" width="260" height="120" role="img"><rect x="0" y="96" width="140" height="24" fill="#3b4a3a"/><path d="M140 120 L140 52 L260 52 L260 120 Z" fill="#55684f"/><line x1="140" y1="52" x2="140" y2="96" stroke="#c9b98a" stroke-width="2"/><text x="146" y="80" fill="#c9b98a" font-size="10">6 m cliff</text><circle cx="108" cy="86" r="9" fill="#c0392b"/><path d="M115 84 L220 30 L222 62 Z" fill="#e67e22" opacity="0.55"/><rect x="160" y="34" width="16" height="18" fill="#d9a441"/><text x="152" y="28" fill="#ff8a7a" font-size="11" font-weight="700">hit</text><text x="6" y="14" fill="#e6e8eb" font-size="11">8 m flame</text></svg>
+<div class="path">sim/Core/World.Bosses.cs:819</div>
+</div>
+<div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">3</span><b>Meteor splash and fire reach the high ground</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">likely</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">HurtAround and LightWoodAround: everything within the splash (necromancer 3 m, the catapult&#x27;s landing) is hurt and wood catches fire.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">A meteor hits a wall at the foot of a plateau. A wooden tower 2 m away on top takes the damage and burns. Already being fixed in FTT-106.</span></span></div>
+<svg viewBox="0 0 260 120" width="260" height="120" role="img"><rect x="0" y="96" width="140" height="24" fill="#3b4a3a"/><path d="M140 120 L140 52 L260 52 L260 120 Z" fill="#55684f"/><line x1="140" y1="52" x2="140" y2="96" stroke="#c9b98a" stroke-width="2"/><text x="146" y="80" fill="#c9b98a" font-size="10">6 m cliff</text><circle cx="108" cy="86" r="9" fill="#c0392b"/><circle cx="108" cy="86" r="40" fill="#e74c3c" fill-opacity="0.15" stroke="#e74c3c" stroke-dasharray="4 3"/><rect x="160" y="34" width="16" height="18" fill="#d9a441"/><text x="152" y="28" fill="#ff8a7a" font-size="11" font-weight="700">hit</text><text x="6" y="14" fill="#e6e8eb" font-size="11">3 m splash</text></svg>
+<div class="path">sim/Core/World.Throw.cs:141</div>
+</div>
+<div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">4</span><b>Exploder blast goes up the cliff</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">sometimes</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">Blast: buildings, belts, forks and units within 1.5 m take 150, walls 400.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">An exploder dies at the foot of a cliff, 1 m from a tower standing at the plateau&#x27;s edge. The tower takes 150 and a knight beside it too.</span></span></div>
+<svg viewBox="0 0 260 120" width="260" height="120" role="img"><rect x="0" y="96" width="140" height="24" fill="#3b4a3a"/><path d="M140 120 L140 52 L260 52 L260 120 Z" fill="#55684f"/><line x1="140" y1="52" x2="140" y2="96" stroke="#c9b98a" stroke-width="2"/><text x="146" y="80" fill="#c9b98a" font-size="10">6 m cliff</text><circle cx="108" cy="86" r="9" fill="#c0392b"/><circle cx="108" cy="86" r="26" fill="#e74c3c" fill-opacity="0.15" stroke="#e74c3c" stroke-dasharray="4 3"/><rect x="160" y="34" width="16" height="18" fill="#d9a441"/><text x="152" y="28" fill="#ff8a7a" font-size="11" font-weight="700">hit</text><text x="6" y="14" fill="#e6e8eb" font-size="11">1.5 m blast</text></svg>
+<div class="path">sim/Core/World.Blast.cs:58</div>
+</div>
+<div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">5</span><b>Lightning tower zaps the shield giant through rock</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">sometimes</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">NearestDomeHolder: the lightning tower&#x27;s first pick, the nearest shield giant within 16 m, by flat distance only.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">A lightning tower at the foot of a plateau, a shield giant 10 m away on top. Its normal pick (InTowerReach) would say no, the cliff hides it; this pick skips that test and zaps it. The other way round, a tower on top misses its high ground bonus reach for the giant.</span></span></div>
+<svg viewBox="0 0 260 120" width="260" height="120" role="img"><rect x="0" y="96" width="140" height="24" fill="#3b4a3a"/><path d="M140 120 L140 52 L260 52 L260 120 Z" fill="#55684f"/><line x1="140" y1="52" x2="140" y2="96" stroke="#c9b98a" stroke-width="2"/><text x="146" y="80" fill="#c9b98a" font-size="10">6 m cliff</text><circle cx="108" cy="86" r="9" fill="#c0392b"/><path d="M196 40 L172 64 L150 74 L118 84" stroke="#7fc8ff" stroke-width="3" fill="none"/><circle cx="200" cy="40" r="10" fill="#5f8fb8"/><rect x="100" y="70" width="14" height="26" fill="#d9a441"/><text x="182" y="22" fill="#ff8a7a" font-size="11" font-weight="700">zapped</text><text x="6" y="14" fill="#e6e8eb" font-size="11">16 m pick</text></svg>
+<div class="path">sim/Game/GameHooks.Domes.cs:106</div>
+</div>
+<div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">6</span><b>Pyromancer flames go up and down a cliff</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">sometimes</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">ConeHit: who the pyromancer&#x27;s 4 m, 60 degree flame hurts. Only a sword swing checks the floor (line 431); the flame does not.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">Your pyromancer stands at the foot of a plateau; three runners stand 3 m away on top. All three burn.</span></span></div>
+
+<div class="path">sim/Core/World.Towers.cs:416</div>
+</div>
+<div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">7</span><b>Rift ox throws units that stand on the plateau</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">ThrowUnitsInLine: a charging ox throws our units beside its path 2 m aside. Its twin for enemies (TrampleEnemiesInLine, line 783) skips anyone across a cliff; this one does not.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">The ox charges a wall along the foot of a plateau. Your knight on top, 1 m from its path on the map, is thrown 2 m along the plateau.</span></span></div>
+
+<div class="path">sim/Core/World.Bosses.cs:740</div>
+</div>
+<div class="card" style="border-left:6px solid #e74c3c">
+<div class="row"><span class="rank">8</span><b>Red archer lights a trap it cannot see</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e74c3c">bug now</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">CatchFireArrow: an archer within its range of a trap sets it on fire, by flat distance, with no shot test (ShotClear).</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">A spike trap at the top of a ramp; a red archer below, behind the cliff, 8 m away. Its arrows at a building there would be stopped by the cliff; at the trap they fly.</span></span></div>
+
+<div class="path">sim/Core/World.Traps.cs:281</div>
+</div></div></section>
+
+<section><h2>The shared fix</h2><div class="fix">
+<div class="step"><span class="rank">1</span><div><b>One question: can this reach that?</b> <span class="tip" tabindex="0"><span class="chip">how</span><span class="pop">One function, say World.Reaches(from, to, how), with four ways: Floor (a blow, an aura, a blast, a splash, a breath: same floor or both on a ramp), Flight (a shot arcing over the ground), Sight (a tower, rules 95 and 122), Free (flyers, ghosts). Joined, MeleeReaches, OurBlowReaches, ShotClear, FlightClear and InSight become its four cases instead of six names.</span></span></div></div>
+<div class="step"><span class="rank">2</span><div><b>One area search</b> that asks it inside. <span class="tip" tabindex="0"><span class="chip">how</span><span class="pop">World.ThingsAround(at, radius, how) visits the buildings, walls, belts, forks, units and enemies in a circle, already filtered by the height rule. Blast, Crush, HurtAround, LightWoodAround and the flame use it instead of their five copied loops. Example: the colossus crush becomes ThingsAround(pos, 5, Floor), so archers on the plateau 4 m away are left out.</span></span> <span class="tip" tabindex="0"><span class="chip ask">needs a yes</span><span class="pop">A new shared mechanism: CLAUDE.md asks for its five line why note in docs/why/ and a yes from shift-audit first.</span></span></div></div>
+<div class="step"><span class="rank">3</span><div><b>A health check</b> that refuses a new flat area test. <span class="tip" tabindex="0"><span class="chip">how</span><span class="pop">A new count in docs/tools/architecture/target_suite.py: lines in sim/ (bots and tutorial aside) that compare a flat distance with a reach, radius, range, splash or sight, inside a function that never asks the height question. About 45 today. The ceiling only goes down, so each fix lowers it and a new flat test is refused at commit.</span></span></div></div>
+</div></section>
+
+<section><h2>Odd but harmless</h2><div class="grid"><div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">9</span><b>Hero speeds up towers on another floor</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">sometimes</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">The hero&#x27;s aura: towers within its radius fire faster. The fire&#x27;s heal and the necromancer&#x27;s raise both say an aura stays on its own floor; this one does not.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">Hero at the foot of a plateau, a tower on top 5 m away: it fires faster. Helps the player, so harmless, but it breaks the stated rule.</span></span></div>
+
+<div class="path">sim/Game/Sim.Hero.cs:397</div>
+</div>
+<div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">10</span><b>Lightning jumps between floors</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">The chain: lightning jumps to the next enemy within 3 m, any floor.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">A bolt hits a runner below a cliff and jumps to one on top 2.5 m away. Lightning, so it reads as fine.</span></span></div>
+
+<div class="path">sim/Core/World.Towers.cs:489</div>
+</div>
+<div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">11</span><b>Shield dome covers enemies on another floor</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">DomeStops: an enemy within 3.2 m of a shield giant is covered.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">Giant below, an enemy on the plateau edge 3 m away: shots at it bounce. Rare, enemies keep to the low roads.</span></span></div>
+
+<div class="path">sim/Game/GameHooks.Domes.cs:29</div>
+</div>
+<div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">12</span><b>Hero chops a tree below a cliff</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">HeroGathers: the hero works a tree within about 1.5 m.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">Hero at the plateau edge, a tree right below the cliff: he chops it from the top. Harmless.</span></span></div>
+
+<div class="path">sim/Game/Sim.Hero.cs:208</div>
+</div>
+<div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">13</span><b>Hero loots a ruin across a cliff</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">The hero takes a ruin&#x27;s reward when within loot reach.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">Hero on top, a ruin just below: looted without walking down. Harmless.</span></span></div>
+
+<div class="path">sim/Game/Sim.Hero.cs:387</div>
+</div>
+<div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">14</span><b>Junk thrower fills belts on the plateau</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">ThrowJunk: the bone clogger throws junk onto the nearest belts within its range.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">It is a throw, so reaching the plateau reads as fine.</span></span></div>
+
+<div class="path">sim/Game/GameHooks.Junk.cs:41</div>
+</div>
+<div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">15</span><b>Repair tower mends walls on another floor</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">RepairWalls: walls within range get repaired.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">Helps the player, nobody would notice. Harmless.</span></span></div>
+
+<div class="path">sim/Core/World.Towers.cs:275</div>
+</div>
+<div class="card" style="border-left:6px solid #e6a23c">
+<div class="row"><span class="rank">16</span><b>Enemies judge which building is least guarded by flat reach</b></div>
+<div class="row"><span class="tip" tabindex="0"><span class="pill" style="background:#e6a23c">odd, harmless</span><span class="pop">bug now: a player can see it go wrong today. odd, harmless: it breaks the height idea but nobody loses anything.</span></span>
+<span class="tip" tabindex="0"><span class="pill" style="background:#6b7480">rare</span><span class="pop">How often he would meet it in a normal game.</span></span>
+<span class="tip" tabindex="0"><span class="chip">why</span><span class="pop">LeastGuarded: counts the towers that cover a building, by flat reach.</span></span>
+<span class="tip" tabindex="0"><span class="chip">example</span><span class="pop">A tower below a cliff counts as guarding a building on top. Enemies choose a bit worse. Harmless.</span></span></div>
+
+<div class="path">sim/Core/World.EnemyTargets.cs:424</div>
+</div></div></section>
+
+<details><summary>Fine as it is (14 groups)</summary><table><tr><td>Tower target pick</td><td class="path">sim/Core/World.Targets.cs:135</td><td>goes through InTowerReach: cliff sight, rock flights, high ground reach</td></tr>
+<tr><td>Enemy blows on buildings, walls, belts</td><td class="path">sim/Core/World.EnemyAttacks.cs:22</td><td>MeleeReaches, the one floor rule</td></tr>
+<tr><td>Enemy smash pick</td><td class="path">sim/Core/World.EnemyTargets.cs:154</td><td>SmashPick asks MeleeReaches</td></tr>
+<tr><td>Enemy shooters</td><td class="path">sim/Core/World.EnemyAttacks.cs:210</td><td>ShotClear and FlightClear, arrows over the ground</td></tr>
+<tr><td>Tower splash (catapult rock)</td><td class="path">sim/Core/World.Towers.cs:470</td><td>OurBlowReaches: the burst stays on its floor</td></tr>
+<tr><td>Sword swing</td><td class="path">sim/Core/World.Towers.cs:431</td><td>OurBlowReaches</td></tr>
+<tr><td>Giant&#x27;s wide hit</td><td class="path">sim/Core/World.Bosses.cs:403</td><td>Joined: same floor only</td></tr>
+<tr><td>Ox tramples enemies</td><td class="path">sim/Core/World.Bosses.cs:783</td><td>CliffBetween</td></tr>
+<tr><td>Freeze aura, raise of the dead, fire&#x27;s heal, call units</td><td class="path">sim/Core/World.EnemyTargets.cs:22</td><td>all ask Joined</td></tr>
+<tr><td>Paths, belts, forks, wall plans, roads, lanes</td><td class="path">sim/Core/World.ForkChain.cs:99</td><td>lengths and steering; the walk itself already refuses cliffs</td></tr>
+<tr><td>Build circle, deposits, outposts, opening spots</td><td class="path">sim/Game/Sim.Build.cs:54</td><td>where you may build is a map circle by design</td></tr>
+<tr><td>Stuck watch, pace, march point</td><td class="path">sim/Core/World.StuckWatch.cs:43</td><td>how far a body moved, not a reach</td></tr>
+<tr><td>Siege lob stop, catapult has a mark</td><td class="path">sim/Game/GameHooks.SiegePush.cs:73</td><td>only says there is something; the shot itself is tested</td></tr>
+<tr><td>Bot planner and tutorial (68 tests)</td><td class="path">sim/Game/Bot.Planner.cs</td><td>the bot&#x27;s guesses, not the game&#x27;s rules</td></tr></table></details>
+</main><script>// Shared behaviour for every Hollowtide review page: the tip and pop tooltip (see review.css).
+// Hover or focus opens a tip, a tap toggles it, a tap elsewhere or Escape closes every tip.
+// The pop is placed in screen coordinates under the word, kept inside the window, so a tip inside
+// a small card is never cut off. On a phone the stylesheet pins the pop to the bottom instead.
+(function () {
+  function place(tip) {
+    var pop = tip.querySelector('.pop'); if (!pop) return;
+    if (window.innerWidth <= 700) return;
+    var r = tip.getBoundingClientRect();
+    pop.style.left = '0px'; pop.style.top = '0px';
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+    var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  function closeAll(except) { document.querySelectorAll('.tip.open').forEach(function (t) { if (t !== except) t.classList.remove('open'); }); }
+  function open(tip) { closeAll(tip); tip.classList.add('open'); place(tip); }
+  document.addEventListener('mouseover', function (e) { var t = e.target.closest && e.target.closest('.tip'); if (t && matchMedia('(hover: hover)').matches) open(t); });
+  document.addEventListener('mouseout', function (e) { var t = e.target.closest && e.target.closest('.tip'); if (t && matchMedia('(hover: hover)').matches && !t.contains(e.relatedTarget)) t.classList.remove('open'); });
+  document.addEventListener('focusin', function (e) { var t = e.target.closest && e.target.closest('.tip'); if (t) open(t); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.tip');
+    if (!t) { closeAll(null); return; }
+    if (t.classList.contains('open') && !matchMedia('(hover: hover)').matches) t.classList.remove('open'); else open(t);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+  window.addEventListener('scroll', function () { document.querySelectorAll('.tip.open').forEach(place); }, true);
+  window.addEventListener('resize', function () { document.querySelectorAll('.tip.open').forEach(place); });
+})();
+</script></body></html>

@@ -117,7 +117,8 @@ namespace Hollowtide.Core
 
         /// <summary>
         /// One tick of giving out, shared by the unloader (from the pile, its picked item) and a store (from its own stock, the thing it holds,
-        /// only while a belt leads out of it): about one item every SecondsPerItem into its output, which the belts carry away.
+        /// only while a belt leads out of it): about one item every SecondsPerItem into its output, which the belts carry away. From rules 125
+        /// (FTT-136, his ask on FTT-112: "have upgrade so it unload faster") its step's rateScale divides that time, as a tower's divides its reload.
         /// </summary>
         void StepGiveOut(ref Building b, BuildingKind k, float dt, bool fromStock)
         {
@@ -129,7 +130,7 @@ namespace Hollowtide.Core
                 : fromStock && b.OutWayCount == 0 ? StallReason.NoWayOut   // a store with no belt out keeps its stock: nothing is full
                 : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
             if (b.Stall != StallReason.None) { b.ExtractCarry = 0; b.Progress = 0; return; }
-            b.ExtractCarry += dt / Math.Max(0.01f, k.SecondsPerItem);
+            b.ExtractCarry += dt * (Rules >= RulesGiveRate ? TowerRateScale(b) : 1f) / Math.Max(0.01f, k.SecondsPerItem);
             b.Progress = b.ExtractCarry;
             while (b.ExtractCarry >= 1f && (fromStock ? b.Stock[item] : pile[item]) >= 1 && b.OutTotal < k.OutputCap)
             {

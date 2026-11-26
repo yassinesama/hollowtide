@@ -10,7 +10,7 @@ namespace Hollowtide.Core
 
         /// <summary>What a tower's damage is multiplied by where it stands on its upgrade ladder (1 as built).</summary>
         public float TowerDamageScale(in Building b) => TierOf(b, Tables.Buildings[b.Kind])?.DamageScale ?? 1f;
-        /// <summary>What a tower's rate of fire is multiplied by where it stands on its upgrade ladder (1 as built).</summary>
+        /// <summary>What a building's pace is multiplied by where it stands on its upgrade ladder (1 as built): a tower's rate of fire, and from rules 125 how fast a giving building gives out (World.StepGiveOut).</summary>
         public float TowerRateScale(in Building b) => TierOf(b, Tables.Buildings[b.Kind])?.RateScale ?? 1f;
 
         /// <summary>A tower's reach where it stands on its ladder (its step's rangeScale times the row's range), plus the reach every tower gets.</summary>

@@ -46,3 +46,8 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 - Cause 2: the cycle end read 2 s then 2.5 s because TotalSeconds was worked out from the already stepped bar and the stale seconds left; now worked out once from the game numbers before the step.
 - Not fixed, for core to judge: State.Cards SecondsLeft = rec.Seconds * (1 - progress) ignores RefinerSpeedScale, so with a refiner speed tech the end reads too long.
 - Take down overlap: card buttons now shrink and wrap their words inside (best fit). The shot shows an extra fifth button frame whose long text "Take down: too far: walk closer" spilled; I could not tell which action it is without playing, needs his eyes.
+
+## belt-select-upgrade-ui FTT-221 (26 Nov, commits 1214df5e, 2d9a15df, 939d06da)
+- A click selects a belt tile (PickAt, Picked.Kind.Belt); Panels has a belt branch: title, life, speed and burn lines from BeltCardPlan (the belt row ladder, UiStep incl. burnScale), Upgrade (UpgradeBuilding on the tile) and Whole run (UpgradeBeltRun through restoreCmd, R key), prices and reasons from Check.
+- The step is read from RenderSnapshot.BeltTier in FillBelts. Live life and burning are not on the card: the rules give only the tier.
+- Needs the belt row tiers in content (belt-tier-icons) before any button shows; with no tiers the card has no upgrade buttons. Not played in the game yet.

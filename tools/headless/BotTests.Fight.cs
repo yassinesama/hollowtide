@@ -1179,9 +1179,10 @@ namespace Hollowtide.Headless
                 string got = $"{masts.Count} masts {At(masts)}; " + string.Join(" | ", bot.Log.Where(l => l.StartsWith("[need:damage]")).Select(l => l.Length > 150 ? l.Substring(l.Length - 150) : l)) + " | " + string.Join(" | ", bot.Skipped.TakeLast(3)); Console.WriteLine("     spots: " + got);
                 return masts.Count > 0 && bot.Log.Any(l => l.Contains("shooting the road")) ? null : got;
             }),
-            // Design, 24 Nov (night 8: 4 shield husks never fell, 20 to 48 monsters stood under their domes): a rock opens a dome for its row's crack seconds, so what
-            // stands deals the share of the time it is open, and the picker weighs a catapult by what it opens. Forty runners under four domes: the
-            // catapult; one giant with no dome: the ballista. With no rocks the domes stay shut.
+            // Design, 24 Nov (night 8: 4 shield husks never fell, 20 to 48 monsters stood under their domes): a rock that cracks domes opens one for its row's
+            // crack seconds and the picker weighs a catapult by what it opens. 26 Nov (his words, card catapult-no-crack): the catapult no longer counters the
+            // shield giant, its rock cracks nothing. Forty runners under four domes: a catapult opens nothing, so it is not the pick and adds nothing to
+            // what stands; one giant with no dome: the ballista. The crack itself stays a row word (DomeHolderTests writes it on its own copy).
             ("cover domes-open-by-the-rows", set =>
             {
                 var sc = Scene.Start(0).Make(set).Content; var T = sc.Tables; int K(string n) => T.FindBuilding(n); int E(string n) => Enumerable.Range(0, T.Enemies.Count).First(i => T.Enemies[i].Name == n);
@@ -1193,7 +1194,7 @@ namespace Hollowtide.Headless
                 string best(PlanBot.Coverage c, string? want = null) { var dk = want ?? c.ByKind.OrderByDescending(x => x.Value.gap).First().Key; var (k, n) = PlanBot.BestFor(T, c, dk, kinds); return k < 0 ? "none" : T.Buildings[k].Name + " x" + n + " for " + dk; }
                 var alone = Of(Domed(), "catapult"); var giant = Of(new List<WaveEntry> { new WaveEntry { Enemy = E("rift_mother"), Count = 1, Groups = 1 } }, "arrow_tower");
                 string got = $"domes shut: have {shut.Have:0.0} of {shut.Need:0.0}, best for the runners {best(shut, "blast")}, for the husks {best(shut, "single")}; one catapult alone: have {alone.Have:0.0}, beside the rest: have {opened.Have:0.0}, gap {shut.Gap:0.0} to {opened.Gap:0.0}; one giant alone, best {best(giant)}"; Console.WriteLine("     domes: " + got);
-                return best(shut, "blast").StartsWith("catapult") && opened.Have > alone.Have + 1 && shut.Have == 0 && best(giant).StartsWith("ballista_mast") ? null : got;
+                return !best(shut, "blast").StartsWith("catapult") && opened.Have <= shut.Have + 0.01f && shut.Have == 0 && best(giant).StartsWith("ballista_mast") ? null : got;
             }),
             // Learner, 24 Nov: need:repair acts read as a word of the log; the night's record says how many wall pieces and how many buildings it mended since the
             // night before, as RepairCost.
@@ -1212,14 +1213,14 @@ namespace Hollowtide.Headless
                 var n = bot.Nights[0]; string got = $"mended {n.WallsMended} wall pieces and {n.BuildingsMended} buildings ({bot.Repaired} mends in all, repair cost {n.RepairCost})"; Console.WriteLine("     night: " + got);
                 return n.WallsMended == 2 && n.BuildingsMended >= 1 && n.WallsMended + n.BuildingsMended == bot.Repaired ? null : got;
             }),
-            // Design and belts, 24 Nov (night 8: the husks' domes): the damage need asks a catapult, which no line feeds. With a quarry, its price and blocks in the
+            // Design and belts, 24 Nov (night 8: the husks' domes; 26 Nov: archers, the catapult cracks no dome now): the damage need asks a catapult, which no line feeds. With a quarry, its price and blocks in the
             // pile and stone in the fire's reach, a mine goes up and a lane lays catapults that get shots; with no quarry it says why and nothing is built.
             ("need:damage a-kind-no-line-feeds-gets-a-lane", set =>
             {
                 (int masts, int shots, string said, int spots) Play(bool quarry)
                 {
                     var s = new Scene(); s.Pile["wood"] = 4000; s.Pile["plank"] = 400; s.Pile["block"] = 400; if (quarry) s.Quarries.Add(new Vec2(-30, -20));   // 4000: the catapult's wood doubled (FTT-185), was 2000
-                    s.Night1.Add(("shield_husk", 4));
+                    s.Night1.Add(("bone_archer", 4));   // 26 Nov (catapult-no-crack): archers, which a rock hits twice over; the husks' domes no longer call a catapult
                     var sim = s.Make(set); PlanBot? bot = null;
                     bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "catapult", "mine" }, Scorer = (b, c) => c == "need:damage" ? 1 : 0 });
                     for (int t = 0; t < 60; t++) { bot.Step(); sim.Tick(); }

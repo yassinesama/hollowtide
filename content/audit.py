@@ -767,6 +767,27 @@ try:
 except Exception as err:  # any break in reading the content is the finding
     fail("balance_page", f"make balance cannot read the content: {type(err).__name__}: {err}")
 
+# 16. boss_life: every boss lives about 20 s under the reference stone base (FTT-139), on the base files and on every ring's merged
+# view (a ring can patch the nights or the enemies). 26 Nov: it used to run only from check.py, which make content-check does not run.
+# The real seconds of every boss row of the base nights, with the row's hpScale and the night's strength, are printed as notes: the
+# multipliers are design, shown, never hidden.
+_spec = importlib.util.spec_from_file_location("boss_life", os.path.join(os.path.dirname(os.path.abspath(__file__)), "boss_life.py"))
+boss_life = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(boss_life)
+for line in boss_life.problems(HERE):
+    fail("boss_life", line[len("boss life: "):])
+notes.extend(boss_life.report(HERE))
+_spec = importlib.util.spec_from_file_location("ring_view", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ring_view.py"))
+ring_view = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ring_view)
+if os.path.exists(os.path.join(HERE, "rings.json")):
+    import tempfile
+    for ring in sorted(load("rings.json")):
+        with tempfile.TemporaryDirectory() as view:
+            ring_view.write_view(HERE, ring, view, say=lambda s: None)
+            for line in boss_life.problems(view):
+                fail("boss_life", f"ring {ring}: " + line[len("boss life: "):])
+
 for line in notes + fails:
     print(line)
 print(f"audit: {len(fails)} failure{'s' if len(fails) != 1 else ''}" if fails else "audit: all checks passed")

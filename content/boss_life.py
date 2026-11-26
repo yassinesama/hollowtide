@@ -7,13 +7,19 @@ second on a monster is: its feed's damage, times the step's damageScale, times w
 the feed's on top, as check.multiplier reads it), times its shots a second times the step's rateScale. Not counted: armour (none of
 these monsters has any), the shield's front and back arc, a hero's help, the dragon's breath on the towers.
 
-Which is a boss and which a mini boss is read from the abbey's night rows, never typed here (roles()): a monster that comes as the
-night's boss alone, every night it appears (bosses rows of one entry of its kind, or the after the last night pool), is a BOSS and
-lives WANTED_SECONDS. One that comes several at once (two or more boss rows of its kind in a night, or an ordinary wave row with a
-count above 1, the shield giant) is a MINI boss: it keeps its life, and may live no longer than a boss.
+No monster is named here. The monsters looked at are read from the abbey's night rows and enemies.json (roles()): a row marked
+"boss" in enemies.json that the nights send, and any other monster of BIG_LIFE or more that they send (the shield giant). A marked
+boss that comes alone on every night it appears (one boss row of its kind, or the after the last night pool) is a BOSS and lives
+WANTED_SECONDS at the kind's own life. Any other one (several at once, or not marked) is a MINI boss: it may live no longer than a
+boss. A monster the towers barely hurt (enemies.json takes.towers under 1, the necromancer: the hero kills it) is left out, it is not
+measured by the stone base.
 
-Run: python3 -I content/boss_life.py      prints one line per monster and the two rules
-Check: check.py calls problems(folder) and fails the content check on any line it returns.
+The night rows carry multipliers on purpose (a boss row's hpScale, the map's nightlyStrength a night). They are not hidden: nights()
+gives the real seconds of every boss row of every night with its multipliers, and the check prints them.
+
+Run: python3 -I content/boss_life.py      prints one line per monster, then one per boss row of each night, then the rules
+Check: content/audit.py (make content-check) calls problems(folder) on the base files and on every ring's merged view, and prints
+nights(folder) as notes. check.py calls problems(folder) too.
 """
 import json
 import os
@@ -26,27 +32,68 @@ STEP = "Stone"
 HALF_REACH = 0.5
 WANTED_SECONDS = 20.0
 SLACK_SECONDS = 2.0
-MONSTERS = ["rift_ox", "ember_drake", "rift_mother", "bone_dragon", "bone_hound", "skull_colossus", "shield_husk"]
+BIG_LIFE = 500           # a monster not marked boss with this much life or more, sent by the nights, is watched as a mini boss
 MAP = "maps/abbey.json"
 
 
 def roles(folder):
-    """{monster: "boss" or "mini"} from the abbey's night rows: mini when it comes several at once on some night, boss when always alone."""
+    """{monster: "boss" or "mini"} from the abbey's night rows and enemies.json (see the top of the file)."""
+    enemies = _load(folder, "enemies.json")
     waves = _load(folder, MAP)["waves"]
-    most = {}
+    sent = {}                               # the most of a kind in one night (a kind sent in any wave row, big or not)
     for night in waves["nights"]:
         per = {}
+        if night.get("boss"):
+            per[night["boss"]] = 1
         for b in night.get("bosses", []):
             per[b["enemy"]] = per.get(b["enemy"], 0) + 1
+        for group in ("perRift", "total"):
+            for r in night.get(group, []):
+                per[r["enemy"]] = per.get(r["enemy"], 0) + int(r.get("count", 1))
         for rows in night.get("byRift", {}).values():
             for r in rows:
-                if r["enemy"] in MONSTERS:
-                    per[r["enemy"]] = per.get(r["enemy"], 0) + int(r.get("count", 1))
+                per[r["enemy"]] = per.get(r["enemy"], 0) + int(r.get("count", 1))
         for name, n in per.items():
-            most[name] = max(most.get(name, 0), n)
+            sent[name] = max(sent.get(name, 0), n)
     for b in waves.get("afterLastNight", {}).get("bossPool", []):
-        most.setdefault(b["enemy"], 1)
-    return {name: ("boss" if most.get(name, 0) == 1 else "mini") for name in MONSTERS if name in most}
+        sent.setdefault(b["enemy"], 1)
+    out = {}
+    for name, n in sent.items():
+        e = enemies.get(name)
+        if e is None:
+            out[name] = "unknown"
+        elif float((e.get("takes") or {}).get("towers", 1.0)) < 1.0:
+            continue                        # the towers barely hurt it: the hero kills it, the stone base does not measure it
+        elif e.get("boss"):
+            out[name] = "boss" if n == 1 else "mini"
+        elif float(e["hp"]) >= BIG_LIFE:
+            out[name] = "mini"
+    return out
+
+
+def nights(folder):
+    """[(night, monster, hpScale, strength, seconds)] for every boss row of the abbey's nights: the real seconds it lives under the
+    reference stone base with the row's hpScale and the night's strength (nightlyStrength to the night minus 1) on top."""
+    waves = _load(folder, MAP)["waves"]
+    enemies = _load(folder, "enemies.json")
+    s = float(waves.get("nightlyStrength", 1.0))
+    out = []
+    for night in waves["nights"]:
+        n = night["night"]
+        rows = [(night["boss"], 1.0)] if night.get("boss") else []
+        rows += [(b["enemy"], float(b.get("hpScale", 1.0))) for b in night.get("bosses", [])]
+        for name, scale in rows:
+            e = enemies.get(name)
+            if e is None or float((e.get("takes") or {}).get("towers", 1.0)) < 1.0:
+                continue
+            out.append((n, name, scale, s ** (n - 1), seconds_to_kill(folder, name) * scale * s ** (n - 1)))
+    return out
+
+
+def report(folder):
+    """One plain line per boss row of each night, with its multipliers."""
+    return [f"boss life: night {n} {name} x{scale:g} (night strength x{strength:.2f}) lives {sec:.1f} s under the reference stone base"
+            for n, name, scale, strength, sec in nights(folder)]
 
 
 def _load(folder, name):
@@ -78,21 +125,24 @@ def seconds_to_kill(folder, name):
 
 
 def problems(folder):
-    """Two lines, one per rule: every boss and the shield giant lives about WANTED_SECONDS, and the hound has no more life than the ox."""
+    """One line per break: a boss that does not live about WANTED_SECONDS at its own life, a mini boss that lives longer than a boss, a
+    mini boss with more life than a boss. The nights' own multipliers are reported by nights(), not judged here."""
     out = []
     enemies = _load(folder, "enemies.json")
     kinds = roles(folder)
-    for name in MONSTERS:
-        if name not in enemies or name not in kinds:
-            out.append(f"boss life: {name} is not in enemies.json or in the abbey's night rows")
+    for name, role in sorted(kinds.items()):
+        if role == "unknown":
+            out.append(f"boss life: {name} is sent by the abbey's night rows but is not in enemies.json")
             continue
         s = seconds_to_kill(folder, name)
-        if kinds[name] == "boss" and abs(s - WANTED_SECONDS) > SLACK_SECONDS:
+        if role == "boss" and abs(s - WANTED_SECONDS) > SLACK_SECONDS:
             out.append(f"boss life: boss {name} lives {s:.1f} s under the reference stone base, wanted {WANTED_SECONDS:g} s give or take {SLACK_SECONDS:g}")
-        if kinds[name] == "mini" and s > WANTED_SECONDS + SLACK_SECONDS:
+        if role == "mini" and s > WANTED_SECONDS + SLACK_SECONDS:
             out.append(f"boss life: mini boss {name} lives {s:.1f} s, longer than a boss ({WANTED_SECONDS:g} s)")
-    if enemies["bone_hound"]["hp"] > enemies["rift_ox"]["hp"]:
-        out.append(f"boss life: bone_hound has {enemies['bone_hound']['hp']} life, more than rift_ox with {enemies['rift_ox']['hp']}")
+    boss_hp = [float(enemies[k]["hp"]) for k, v in kinds.items() if v == "boss"]
+    for name, role in sorted(kinds.items()):
+        if role == "mini" and boss_hp and float(enemies[name]["hp"]) > min(boss_hp):
+            out.append(f"boss life: mini boss {name} has {enemies[name]['hp']} life, more than a boss with {min(boss_hp):g}")
     return out
 
 
@@ -100,10 +150,14 @@ def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else HERE
     enemies = _load(folder, "enemies.json")
     kinds = roles(folder)
-    for name in MONSTERS:
+    for name, role in sorted(kinds.items()):
+        if role == "unknown":
+            continue
         e = enemies[name]
         dps = base_dps(folder, e)
-        print(f"{kinds.get(name, '?'):4s} {name:15s} hp {e['hp']:6.0f}  class {e['class']:8s}  base {dps:6.1f} a second  lives {e['hp'] / dps:5.1f} s")
+        print(f"{role:4s} {name:15s} hp {e['hp']:6.0f}  class {e['class']:8s}  base {dps:6.1f} a second  lives {e['hp'] / dps:5.1f} s")
+    for line in report(folder):
+        print(line)
     bad = problems(folder)
     for line in bad:
         print(line)

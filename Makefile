@@ -312,7 +312,9 @@ sim-sync:
 sim-check:
 	$(LOCK_ONLY) caffeinate -i $(DOTNET) test Hollowtide.sln
 
+# Waits while his game is open first (26 Nov): the tests never run beside it.
 sim-test:
+	bash tools/wait_game_closed.sh
 	$(LOCK_ONLY) caffeinate -i $(DOTNET) test sim-tests -c Release $(ARGS)
 
 # The fast set, before every sim commit (about 1 min 20 s): everything but the tests marked speed=slow.

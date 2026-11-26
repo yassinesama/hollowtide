@@ -47,8 +47,10 @@ fi
 "$HOME/.dotnet/dotnet" build "$ROOT/unity/tools/compile-check/Game/Game.csproj" -v q -nologo 2>&1 | grep -E " error |Error\(s\)" | sort -u
 [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "compile check failed: no build"; exit 1; }
 echo "compile check: ok"
+# 26 Nov (FTT-203): the icons go through the one icon script (content copy, then IconRender.All, which refills the art table first),
+# so a new model's icon comes out in the same build instead of one build late.
 if [ "${ICONS:-0}" = 1 ]; then
-  /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity -batchmode -quit -projectPath "$ROOT/unity" -executeMethod Hollowtide.World.Editor.IconRender.All -logFile "$ROOT/unity/Logs/icons.log" > /dev/null 2>&1
+  bash "$ROOT/unity/tools/icons.sh" /Applications/Unity/Hub/Editor/6000.3.24f1/Unity.app/Contents/MacOS/Unity "$ROOT/unity" "$ROOT/unity/Logs" > /dev/null 2>&1
   echo "icons: $(grep -h "icons: .* pictures written" "$ROOT/unity/Logs/icons.log" | tail -1)"; grep -h "error CS" "$ROOT/unity/Logs/icons.log" | sort -u | head -5
 fi
 # 19 Nov (design: he may reopen his game at any moment): the build runs watched; his game (build/mac-mono) opening stops it at once.

@@ -19,6 +19,7 @@
     <Compile Include="$(Assets)Bridge/**/*.cs" Exclude="$(Assets)Bridge/Sim/**;$(Assets)Bridge/Editor/**" />
     <Compile Include="$(Assets)World/**/*.cs" Exclude="$(Assets)World/Editor/**" />
     <Compile Include="$(Assets)World/Editor/IconRender.cs" />
+    <Compile Include="$(Assets)World/Editor/MainScene.cs" />
     <Compile Include="$(Assets)World/Editor/HeightCheck.cs" />
     <Compile Include="$(Assets)Bridge/Editor/*.cs" />
     <Reference Include="$(Engine)UnityEngine*.dll" />

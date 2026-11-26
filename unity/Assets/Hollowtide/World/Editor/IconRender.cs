@@ -22,6 +22,10 @@ namespace Hollowtide.World.Editor
         [MenuItem("Hollowtide/Render icons")]
         public static void All()
         {
+            // 26 Nov (FTT-203, art on FTT-021: barracks_stone and tesla_tower_iron were drawn from the old look and lagged one build): the
+            // icons find a model by name in the art table, so the table is refilled here first, by whoever runs the icons (the menu,
+            // icons.sh, pass_side.sh ICONS=1). No caller has to remember a separate step.
+            MainScene.FillArtTable();
             var content = ContentSource.LoadAll();
             // 16 Nov (ui: the run wrote plank, gate_plank and sawmill again): kinds the wood merge removed, or content marks "retired", get no icon; the game keeps
             // their models only so an old save still draws.
@@ -133,8 +137,12 @@ namespace Hollowtide.World.Editor
                 // 19 Nov (design: the stick and point makers looked the same at button size): their product in the corner.
                 // The product's own model (feel's item_<name>), shot alone into a scratch picture: the item icons are plain discs (00:21 run).
                 // Which makers and which model: "iconBadge" on the maker's look row.
+                // 26 Nov (FTT-203: stick_maker.png and point_maker.png were rewritten though both makers left content): only a maker
+                // that is still a content building, and not retired, gets its badge.
+                var liveBuildings = JObject.Parse(btext);
                 foreach (var maker in LookTable.BuildingsWith("iconBadge"))
                 {
+                    if (Retired.Contains(maker) || !(liveBuildings[maker] is JObject)) continue;
                     string product = LookTable.BuildingWord(maker, "iconBadge");
                     string tmp = Path.Combine(Path.GetTempPath(), "hollowtide-badge-" + product + ".png"), f = product;
                     if (Oak.Has(f) && Shoot(cam, stage, tmp, r => Oak.Make(r, f)) > 0) Badge(Path.Combine(buildings, maker + ".png"), tmp);

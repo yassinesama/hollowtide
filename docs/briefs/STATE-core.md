@@ -53,6 +53,11 @@ Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/V
 - Not covered on purpose: a gap two or more tiles wide (an opening he can see), a gap against a cliff or the map edge (one wall end only).
 - Unity needs a sim sync at c04433ad for world's FTT-292; nothing to repoint.
 
+## 26 Nov late: FTT-297 speed half, rules 141 (89d72b3f)
+
+- An upgrade step's "rateScale" now speeds up makers and gatherers: World.MakerSpeed(b, k) and World.GatherSpeed(b, k) in sim/Core/World.StepWork.cs are the one reader for the work (World.Belts.cs) and the card figures (State.Rated, State.Rates). StepWorkTests. No live maker or gatherer step writes a rateScale yet.
+- Footprint 2 by 1 moved to card refiner-footprint-2x1. Scope measured: 32 reads of the square b.Half in sim (19 files: MoveGroup, Structures, ForkChain, World, Combat, Belts, Bosses, Tiles, Sockets, Links, EnemyTargets, Routing, Lights, Sim.Hero, Sim, Sim.Orders, Bot.Relocate, State, SnapshotFiller) and 70 in unity/. Plan: one footprint reader (the tile rectangle of a building from its kind's width, depth and rotation) that every one of those calls, then the row words.
+
 ## Same play everywhere (records and the web)
 
 A record (the learner's, in unity/build/web/records) is commands plus a header with its rules level; it must replay to the same hash on .NET, Mac IL2CPP and the browser.

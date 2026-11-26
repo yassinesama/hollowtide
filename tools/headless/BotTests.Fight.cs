@@ -739,6 +739,23 @@ namespace Hollowtide.Headless
                 Console.WriteLine("     " + got);
                 return fresh.Count >= 4 ? null : got;
             }),
+            // FTT-193 (26 Nov): rules 128 let a junction stand on a sloped tile and the bot branched from the abbey's sloped start belt first. Its
+            // junctions stay on the flat.
+            ("lines no-junction-on-a-slope", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 2000, ["plank"] = 200 }; mj["startLevel"] = 2;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
+                var before = Standing(sim, CommandLog.Junction).Select(j => j.id).ToHashSet();
+                for (int t = 0; t < 240 * SimTime.TicksPerSecond && sim.State.Clock.Phase == Phase.Day; t++) { bot.Step(); sim.Tick(); }
+                var grid = sim.World.Grid;
+                var made = Standing(sim, CommandLog.Junction).Where(j => !before.Contains(j.id)).ToList();
+                var sloped = made.Where(j => grid.Sloped(grid.CellOf(j.at))).ToList();
+                string got = $"{made.Count} new junctions, {sloped.Count} on a slope: {At(sloped)}"; Console.WriteLine("     " + got);
+                return made.Count > 0 && sloped.Count == 0 ? null : got;
+            }),
             // Design, 24 Nov: a tower on stone arrows read its wood feed. A standing tower counts by the best feed it holds shots of.
             ("cover a-tower-counts-by-what-it-holds", set =>
             {

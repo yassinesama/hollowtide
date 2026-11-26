@@ -382,10 +382,12 @@ namespace Hollowtide.Headless
         /// A line tile a new junction can go on: none touching it, and the rules take a junction there now (paying aside). From rules 127 a junction on
         /// a sloped belt tile is refused "slope" like any building; the abbey's start belt runs down its west slope, and every branch was tried from
         /// the 12 sloped tiles nearest the road and none from the flat (26 Nov, FTT-181, test need:damage abbey-towers-on-the-flat: 1 tower by dusk).
+        /// Rules 128 took junctions on sloped tiles again, and the branches went back to the slope first (guard 166/214 down to 104/158, FTT-193):
+        /// the bot keeps its junctions on the flat whatever the rules allow (test lines no-junction-on-a-slope).
         /// </summary>
         bool JunctionGoes(int cell)
         {
-            if (sim.World.TouchesJunction(cell)) return false;
+            if (sim.World.Grid.Sloped(cell) || sim.World.TouchesJunction(cell)) return false;
             var r = sim.Check(new PlaceBuilding(CommandLog.Junction, sim.World.Grid.CellCentre(cell), 0));
             return r.Ok || r.Reason == Reasons.WalkToBuild || (r.Reason ?? "").StartsWith("not_enough");
         }

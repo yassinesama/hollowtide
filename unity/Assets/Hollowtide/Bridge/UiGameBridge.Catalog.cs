@@ -35,6 +35,8 @@ namespace Hollowtide.Bridge
                 if (f.Note != null) row.feedNote[f.Item] = f.Note;
             }
             row.takesAnything = spec.TakesAnything;
+            row.holdsOneKind = spec.HoldsOneKind;
+            row.storeMax = spec.StoreMax;
             // Its upgrade ladder in order, from the catalog (the rules' own tiers): the screens walk it for the next step's name, price and unlock.
             row.steps.Clear();
             foreach (var step in spec.Steps)

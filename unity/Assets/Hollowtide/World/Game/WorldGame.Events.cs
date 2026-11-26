@@ -26,7 +26,7 @@ namespace Hollowtide.World
         public int TrapHitsDrawn { get; private set; }
         public int RiftsWoken { get; private set; }   // RiftWoke seen (the rift wake scene)
         // 18 Nov (Yassine did not know the hero's aura existed): a tower his ring speeds up shows it. Light motes rising from its top
-        // a few times a second, and a small gold speed chevron hovering over it; off the moment he walks away. Brighter at night.
+        // a few times a second and a warm glow on the ground; off the moment he walks away. 26 Nov (his words): no arrow over the tower.
         float boostEvery; public int TowersBoostedDrawn { get; private set; }
         static float lastShrugWord = -10f;   // the "resisted" or "immune" word: once a second for the whole screen
         readonly Dictionary<int, float> glintAt = new Dictionary<int, float>();
@@ -36,15 +36,13 @@ namespace Hollowtide.World
             float night = Mathf.Clamp01(NightMood.Amount);
             for (int i = 0; i < s.BuildingCount; i++)
             {
-                if (CleanShot || !s.BuildingHeroBoosted[i] || !FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i])) continue;   // the menu picture: no boost chevron
+                if (CleanShot || !s.BuildingHeroBoosted[i] || !FogRenderer.Revealed(s, s.BuildingX[i], s.BuildingY[i])) continue;   // the menu picture: no boost glow
                 TowersBoostedDrawn++;
                 var root = buildings.Find(s.BuildingId[i]);
                 float top = root != null ? WorldKit.Bounds(root).max.y : 3f;
                 var foot = WorldKit.ToWorld(s.BuildingX[i], s.BuildingY[i]);
-                // 18 Nov pass (design: not told apart at a glance): louder. A warm pulsing glow on the ground round its foot, a chevron
-                // twice the size, and twice the motes.
+                // 18 Nov pass (design: not told apart at a glance): louder. A warm pulsing glow on the ground round its foot and twice the motes.
                 marks.Now(GroundMarks.Kind.WarmGlow, foot + Vector3.up * 0.06f, 3.4f, 0.7f + 0.15f * Mathf.Sin(Time.time * 3f + i));
-                marks.Now(GroundMarks.Kind.TargetArrow, new Vector3(foot.x, top + 1.1f + Mathf.Sin(Time.time * 4f + i) * 0.15f, foot.z), 1.1f, 0.8f + 0.2f * night);
                 if (emit) for (int m = 0; m < 2; m++) marks.Spawn(GroundMarks.Kind.Spark, new Vector3(foot.x + Random.Range(-0.7f, 0.7f), top - 0.4f, foot.z + Random.Range(-0.7f, 0.7f)), 0.5f + 0.25f * night, 0.16f, 0.7f, 0.7f, 0.5f, Vector3.up * 2.2f);
             }
         }   // enemies drawn hurt by a stake trap (barshots)

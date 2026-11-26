@@ -8164,7 +8164,7 @@ namespace Hollowtide.World
             yield return new WaitForEndOfFrame(); yield return null;
             Check("the build grid shows while placing", gridOn, $"grid shown {gridOn}");
             if (hudL != null) hudL.Placement.Cancel();
-            // 18 Nov (the hero's ring): two arrow towers, one 7 m from the hero (inside his 12 m ring, boosted: motes and a chevron),
+            // 18 Nov (the hero's ring): two arrow towers, one 7 m from the hero (inside his 12 m ring, boosted: motes and a ground glow, no arrow),
             // one 20 m away (outside, plain), pictured side by side with the hero selected so his ring shows.
             {
                 Send(new DebugBuildRadius { tiles = 40f }, "radius");

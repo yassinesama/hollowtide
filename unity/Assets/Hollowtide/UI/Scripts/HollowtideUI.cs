@@ -1242,6 +1242,17 @@ namespace Hollowtide.UI
             return null;
         }
 
+        // The belt ids of the run the selected belt tile belongs to, empty when no belt is selected (26 Nov, FTT-221): the world lights
+        // them. World's bridge sets WorldGame.SelectedBeltIds = ui.SelectedBeltIds once at start.
+        readonly List<int> beltRunIds = new List<int>();
+        public IReadOnlyList<int> SelectedBeltIds()
+        {
+            beltRunIds.Clear();
+            var s = Game?.State;
+            if (s != null && selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit) PlacementTool.RunIds(s, selection.SelectedId, beltRunIds);
+            return beltRunIds;
+        }
+
         // E picks the selected building up when one is selected and no tool is in hand; otherwise it
         // stays the camera's turn key (the camera checks this before turning).
         public bool EditKeyTaken => Placement != null && !Placement.Active && ((selection != null && selection.SelectedId != 0 && !selection.SelectedIsUnit) || GroupHasBuildings);

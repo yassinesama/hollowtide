@@ -6,7 +6,21 @@ namespace Hollowtide.UI
     // The tools that sweep over what is built: holding a belt run, taking things down, mending walls.
     public partial class PlacementTool
     {
-        void FindRun(UiState s, UiBelt start)
+        void FindRun(UiState s, UiBelt start) => FindRunInto(run, s, start);
+
+        // The belt ids of the run a tile belongs to (the tiles joined end to end, stopping at a fork), for the world to light up
+        // the selected run (26 Nov, FTT-221). Empty when the id is no belt tile.
+        public static void RunIds(UiState s, int id, List<int> into)
+        {
+            into.Clear();
+            var start = s.belts.Find(b => b.id == id);
+            if (start == null) return;
+            var tiles = new List<UiBelt>();
+            FindRunInto(tiles, s, start);
+            foreach (var b in tiles) into.Add(b.id);
+        }
+
+        static void FindRunInto(List<UiBelt> run, UiState s, UiBelt start)
         {
             run.Clear();
             run.Add(start);

@@ -1,10 +1,20 @@
+# feed-the-towers-fight: state, 26 Nov, bot tests red (FTT-168)
+
+- 13 bot tests went red on the night of 25 Nov: content and rules changed under them (tower stores 100 to 30 shots, a plank step first on every tower ladder, sawmill 60 to 45 wood, ox life 10,500, the ox's road). Fixed in 6a61bb4e, the card note lists each test with its cause.
+- Bot fixes: the store of a tower is World.StoreOf (step included), asked in PlanBot.Facts and PlanBot.Unloader; need:reinforce takes a plank step on the way to stone; a second sawmill never goes on a belt that runs on to the first (MillSpots, FeedsAMill).
+- Rule for tests: read prices, stores and steps from the rows or the rules, never typed numbers.
+- Open for core: in the second wall line scene the ox's road passes west of the line over the belt at x -4.5, so a straight line does not hold it.
+- Iterate fast: a copy of HEAD plus edited files under the lock runs all bot tests in about 35 s (what the bots stamp does).
+
 # feed-the-towers-fight: state, 26 Nov, replay drift (FTT-103, brief docs/briefs/BRIEF-iron-and-checks.md)
 
 - Cause: his Mac game runs the rules on Unity's Mono (ProjectSettings scriptingBackend Standalone 0), the replay on .NET 8; some float sums round differently. His 21:22 game: day 1 dusk, the 8 bodies on the ground lie up to 7.9e-6 m apart (enemies part of the hash), nothing else; dusk 2 the whole state is equal again (bodies gone); night 2 one belt item apart (perf samples, tick 9818 to 9918); the gap grows night by night; night 6 tower 1310730 is a ruin in the replay, standing in his game. The random draws never part (tick+rng equal at all 17 states), so it is float values only, no extra code path.
 - Proven: a replay that saves and reloads its own state at each of those ticks (REPLAY_RESYNC=self) ends on the same hash as one that never reloads: loading adds no gap.
 - Fix (tools/headless/Replay.cs): REPLAY_RESYNC=1 goes on from his saved state (<run>.<tick>.state, every dusk and dawn) at each tick he has one; on by default for make his-bases. REPLAY_COMPARE=1 prints, per saved state, the parts that differ, the body, enemy and building gaps, the perf sample counts that differ, and at the end his refused orders against the replay's (one for one).
 - Result on his log with his content (b9fac8e2): plain replay 34 refusals differ (first t=1474s); resynced, all 28 of his come back, 5 extra left, all in night 8 (the longest span between two saves, 2820 ticks).
-- Not done: an exact replay needs his game on IL2CPP (STATE-core: .NET, IL2CPP and web give one hash), a build choice for the lead and shift-audit. make his-bases replays on today's content; for an old game pass his content commit by hand (git archive <commit> content into tmp, --content).
+- Content: the replay plays his log on the content of his game (the log's content stamp, from git by HisNights.ContentAt; REPLAY_CONTENT=live for today's). Without it today's content refuses his saved states (old_save) and the resync cannot start. make his-bases on his 21:22 game: tower 1310730 (33,-23) stands at every dusk, day 7 included; its upgrade at 1610 s is refused for iron, as in his game.
+- Commits: d7d84f81 (resync and compare), the content commit after it, a889033f (this file), 3a01541b (drawing); the drawing's content line went in with 45ab4f42 (another session committed the whole file).
+- Not done: an exact replay with no resync needs his game on IL2CPP (STATE-core: .NET, IL2CPP and web give one hash), a build choice for the lead and shift-audit; the lead noted it for him.
 
 - Giant (card giant-back): rules 118 in 650c94ff (World.FinishBlow.cs, GiantBackTests, 20 of 21 first blows on the back, 0 before). Asked map to put "finishesBlow": true on the shield_husk row of content/enemies.json (map has it open); until then, and until a sim sync and build, the game plays as before. Then: card to review, check play.
 - Read as: the blow is the wind-up plus the recovery (attackCooldown); then it turns to a unit nearer than what it strikes. Once it fights the hero it still follows him with its face, as before.

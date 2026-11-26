@@ -1,0 +1,36 @@
+{
+  "name": "two-gates",
+  "title": "The two gates",
+  "seed": 3,
+  "width": 204,
+  "height": 108,
+  "startPile": {"wood": 80},
+  "bowl": {"halfWidth": 30, "halfHeight": 24},
+  "fronts": {
+    "east": {"mouth": 22, "mouthRun": 6, "road": 17, "neck": 12, "neckAt": 68, "bend": 12,
+             "ledges": [{"side": "north", "from": 36, "to": 60, "deep": 7, "ramp": 4}, {"side": "south", "from": 58, "to": 78, "deep": 7, "ramp": 4}]},
+    "west": {"mouth": 28, "mouthRun": 8, "road": 21, "neck": 15, "neckAt": 70, "bend": -12,
+             "ledges": [{"side": "north", "from": 58, "to": 78, "deep": 7, "ramp": 4}, {"side": "south", "from": 38, "to": 58, "deep": 7, "ramp": 4}]}
+  },
+  "pockets": [
+    {"name": "north yard", "at": [-6, 39], "half": [24, 10], "door": [-6, 20], "doorWidth": 10},
+    {"name": "south woods", "at": [8, -37], "half": [20, 8], "door": [8, -20], "doorWidth": 12},
+    {"name": "east dig", "at": [54, -20], "half": [12, 8], "door": [54, 2], "doorWidth": 7},
+    {"name": "west dig", "at": [-52, 16], "half": [11, 7], "door": [-52, -2], "doorWidth": 7}
+  ],
+  "things": [
+    {"what": "T", "region": "base", "count": 6, "trees": 9, "apart": 11},
+    {"what": "T", "region": "south woods", "count": 5, "trees": 10, "apart": 8},
+    {"what": "T", "region": "north yard", "count": 2, "trees": 8, "apart": 10},
+    {"what": "u", "region": "east dig", "count": 1, "size": [4, 2], "apart": 5},
+    {"what": "T", "region": "east dig", "count": 1, "trees": 7},
+    {"what": "T", "region": "west dig", "count": 1, "trees": 7},
+    {"what": "s", "region": "base", "count": 2, "size": [2, 2], "apart": 10},
+    {"what": "s", "region": "north yard", "count": 7, "size": [2, 2], "apart": 6},
+    {"what": "u", "region": "north yard", "count": 1, "size": [4, 2], "apart": 6},
+    {"what": "s", "region": "east dig", "count": 3, "size": [2, 2], "apart": 5},
+    {"what": "i", "region": "west dig", "count": 1, "size": [4, 2], "apart": 5},
+    {"what": "c", "region": "west dig", "count": 1, "size": [4, 2], "apart": 5},
+    {"what": "s", "region": "west dig", "count": 2, "size": [2, 2], "apart": 5}
+  ]
+}

@@ -1,0 +1,438 @@
+"""Map sheet, first version (26 Nov, his words: "a tool that helps us create a map properly defined").
+
+Two halves, one file:
+  draw     a sheet (a small JSON of rules: size, the base clearing, each front's road widths, pockets, how many trees and rocks)
+           becomes a drawing in the map designer's own format (content/maps/designs/<name>.map.json letters) and a picture.
+  measure  any drawing (this one, or the abbey's) becomes numbers: room to build, trees and the camps they keep busy, rock deposits
+           and how far they are, and per rift the road's length, the seconds each monster walks it, its narrowest point and how
+           long a wall closes it near the base. With a second drawing the two are printed side by side.
+The drawing is checked by the game's own builder (content/map_from_design.py build(), nothing written into content/).
+Numbers of the game (speeds, wall price, camp cap, mines per deposit) are read from the content rows, none typed here.
+
+Usage (from the repo root):
+  make map-sheet-draw SHEET=content/maps/designs/two-gates.sheet.json      (writes the drawing beside the sheet, the picture in tmp/map-sheet/)
+  make map-sheet-measure DESIGN="content/maps/designs/two-gates.map.json content/maps/designs/abbey-copy.map.json"
+"""
+import heapq
+import json
+import math
+import os
+import random
+import sys
+
+CONTENT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(CONTENT)
+PICTURES = os.path.join(ROOT, "tmp", "map-sheet")   # throwaway output goes under tmp/ (git ignores it)
+sys.path.insert(0, CONTENT)
+
+LOW = set(".Tsicu")
+WALL_LINE = (19, 40)     # walking tiles from the fire where a wall near the base stands (19: content/check.py check_breach)
+TREES_PER_CAMP = 8       # trees that keep one camp busy (his 4 Nov rule in docs/DESIGN.md)
+
+
+def rows_of(name):
+    with open(os.path.join(CONTENT, name + ".json")) as f:
+        return json.load(f)
+
+
+# ----- draw -----
+
+def superellipse(x, y, cx, cy, a, b):
+    return abs((x - cx) / a) ** 4 + abs((y - cy) / b) ** 4
+
+
+class Canvas:
+    def __init__(self, W, H, seed):
+        self.W, self.H, self.rng = W, H, random.Random(seed)
+        self.g = [["#"] * W for _ in range(H)]
+        self.region = {}                                  # (c, r) -> the name of what carved it
+        self.ph = [self.rng.uniform(0, 6.28) for _ in range(8)]
+
+    def x(self, c): return c - self.W / 2 + 0.5
+    def y(self, r): return self.H / 2 - r - 0.5
+    def col(self, x): return int(math.floor(x + self.W / 2))
+    def row(self, y): return int(math.floor(self.H / 2 - y))
+
+    def wob(self, t, k, amp):
+        """A gentle seeded wobble so edges are not ruler straight."""
+        return amp * (math.sin(t * 0.21 + self.ph[k]) + 0.6 * math.sin(t * 0.47 + self.ph[k + 1])) / 1.6
+
+    def put(self, c, r, ch, region=None, only=None):
+        if 1 <= c < self.W - 1 and 1 <= r < self.H - 1 and (only is None or self.g[r][c] in only):
+            self.g[r][c] = ch
+            if region:
+                self.region[(c, r)] = region
+
+    def blob(self, cx, cy, a, b, region):
+        for r in range(self.H):
+            for c in range(self.W):
+                if superellipse(self.x(c), self.y(r), cx, cy, a + self.wob(r, 0, 1.2), b + self.wob(c, 2, 1.2)) <= 1:
+                    self.put(c, r, ".", region)
+
+    def corridor(self, x0, y0, x1, y1, width, region):
+        n = int(max(abs(x1 - x0), abs(y1 - y0))) * 2 + 1
+        for i in range(n + 1):
+            px, py = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+            for dx in range(-width, width + 1):
+                for dy in range(-width, width + 1):
+                    if dx * dx + dy * dy <= (width / 2) ** 2:
+                        self.put(self.col(px + dx), self.row(py + dy), ".", region)
+
+
+def road_shape(sheet, side):
+    """(centre y at x, width at x) of one front's road, from the base clearing's edge out to its rift."""
+    f, sign = sheet["fronts"][side], (1 if side == "east" else -1)
+    x0, x1 = sheet["bowl"]["halfWidth"] - 2, sheet["width"] / 2 - 14
+    span = x1 - x0
+
+    def centre(ax):
+        t = min(1.0, max(0.0, (ax - x0 - f["mouthRun"]) / (span - f["mouthRun"])))
+        return f["bend"] * (1 - math.cos(2 * math.pi * t)) / 2
+
+    def width(ax):
+        d = ax - x0
+        if d < f["mouthRun"]:
+            return f["mouth"]
+        taper = min(1.0, (d - f["mouthRun"]) / 8)
+        w = f["mouth"] + (f["road"] - f["mouth"]) * taper
+        nd = abs(ax - f["neckAt"])
+        if nd < 10:
+            w = min(w, f["neck"] + (f["road"] - f["neck"]) * max(0.0, (nd - 3) / 7))
+        return w
+    return sign, x0, x1, centre, width
+
+
+def draw(sheet):
+    return draw_canvas(sheet)[0]
+
+
+def keepout_tiles(cv):
+    """The tiles of every road and doorway with a one tile margin: nothing is placed on them."""
+    out = set()
+    for (c, r), name in cv.region.items():
+        if name.endswith(" road") or name.endswith(" door"):
+            out |= {(c + i, r + j) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    return out
+
+
+def draw_canvas(sheet):
+    """The drawing and the canvas it was laid on (the canvas knows which tiles belong to a road or a doorway)."""
+    W, H = sheet["width"], sheet["height"]
+    cv = Canvas(W, H, sheet.get("seed", 1))
+    b = sheet["bowl"]
+    cv.blob(0, 0, b["halfWidth"], b["halfHeight"], "base")
+    rifts = []
+    for k, side in enumerate(("west", "east")):
+        sign, x0, x1, centre, width = road_shape(sheet, side)
+        ax = x0
+        while ax <= x1:
+            yc, w = centre(ax), width(ax) + cv.wob(ax, 4 + k, 1.0)
+            for i in range(int(-w), int(w) + 1):
+                yy = yc + i / 2
+                if abs(yy - yc) <= w / 2:
+                    cv.put(cv.col(sign * ax), cv.row(yy), ".", side + " road")
+            ax += 0.5
+        rx, ry = sign * (x1 + 2), centre(x1)
+        cv.blob(rx, ry, 11, 11, side + " rift")
+        rifts.append({"id": "rift_" + side, "pos": [round(rx), round(ry)], "deadRadius": 10, "widthTiles": 12, "opensNight": 0})
+        f = sheet["fronts"][side]
+        # high ground along one side of the road (north unless it says south), a ramp at its base end
+        for lg in f.get("ledges", [f["ledge"]] if f.get("ledge") else []):
+            ns = -1 if lg.get("side") == "south" else 1
+            for ax2 in range(lg["from"], lg["to"] + 1):
+                edge = centre(ax2) + ns * width(ax2) / 2
+                for d in range(0, lg["deep"] + 3):
+                    c, r = cv.col(sign * ax2), cv.row(edge + ns * (1 + d))
+                    if cv.g[r][c] != "#":
+                        continue
+                    if d >= lg["deep"]:
+                        break
+                    # the ramp opens toward the base only: its two rows nearest the road stay cliff, or monsters would walk up it round the wall
+                    cv.put(c, r, "/" if ax2 < lg["from"] + lg["ramp"] and d >= 2 else "^", side + " ledge")
+            for ax2 in range(lg["from"] - 4, lg["from"]):   # flat ground in front of the ramp, joined to the road
+                edge = centre(ax2) + ns * width(ax2) / 2
+                for d in range(-2, lg["deep"]):
+                    cv.put(cv.col(sign * ax2), cv.row(edge + ns * (1 + d)), ".", side + " road", only="#")
+    for p in sheet.get("pockets", []):
+        cv.blob(p["at"][0], p["at"][1], p["half"][0], p["half"][1], p["name"])
+        cv.corridor(p["at"][0], p["at"][1], p["door"][0], p["door"][1], p.get("doorWidth", 8), p["name"] + " door")
+    place_things(cv, sheet)
+    design = {"version": 1, "name": sheet["name"], "title": sheet.get("title", sheet["name"]), "from": "map-sheet", "width": W, "height": H,
+            "base": [0, 0], "rifts": rifts, "startPile": sheet.get("startPile", {"wood": 80}),
+            "legend": {"#": "rock", ".": "flat", "^": "high", "/": "ramp", "T": "forest", "s": "stone", "i": "iron", "c": "coal", "u": "copper"},
+            "rows": ["".join(r) for r in cv.g]}
+    return design, cv
+
+
+def place_things(cv, sheet):
+    """Groves and rock patches, region by region, spaced apart, never on the base's own ground or in a road's middle."""
+    taken = {}   # what -> the spots already used by that kind: trees keep apart from trees, rocks from rocks (a rock beside a grove is fine)
+    # Nothing stands on a road or in a doorway, or touches one: the tiles of both plus a one tile margin stay open to walk.
+    keepout = keepout_tiles(cv)
+
+    def free(c, r, w, h):
+        return all(cv.g[r + j][c + i] == "." and (c + i, r + j) not in keepout for i in range(w) for j in range(h))
+
+    def spots(region, margin):
+        out = [(c, r) for (c, r), name in cv.region.items() if name == region and cv.g[r][c] == "." and (c, r) not in keepout]
+        if region == "base":   # the rim only: the middle stays open to build, the two mouths stay open to walk
+            bw, bh = sheet["bowl"]["halfWidth"], sheet["bowl"]["halfHeight"]
+            out = [(c, r) for c, r in out if 0.45 <= superellipse(cv.x(c), cv.y(r), 0, 0, bw, bh) <= 0.92
+                   and not (abs(cv.x(c)) > bw * 0.55 and abs(cv.y(r)) < max(f["mouth"] for f in sheet["fronts"].values()) / 2 + 3)]
+        cv.rng.shuffle(out)
+        return out
+
+    for t in sheet.get("things", []):
+        left = t["count"]
+        for c, r in spots(t["region"], 2):
+            if left == 0:
+                break
+            used = taken.setdefault(t["what"], [])
+            if any(math.hypot(c - a, r - b2) < t.get("apart", 9) for a, b2 in used):
+                continue
+            if t["what"] == "T":
+                n = grove(cv, c, r, t["trees"], keepout)
+                if n >= t["trees"] * 0.7:
+                    used.append((c, r))
+                    left -= 1
+            else:
+                w, h = t.get("size", [2, 2])
+                if r + h < cv.H - 1 and c + w < cv.W - 1 and free(c - 1, r - 1, w + 2, h + 2):
+                    for i in range(w):
+                        for j in range(h):
+                            cv.g[r + j][c + i] = t["what"]
+                    used.append((c, r))
+                    left -= 1
+        if left:
+            print(f"draw: {left} of {t['count']} {t['what']} did not fit in {t['region']}", file=sys.stderr)
+
+
+def grove(cv, c, r, trees, keepout):
+    """A clump of trees grown from one spot. A tree is 2 by 2 tiles round an even corner (the builder's rule), so the clump is laid
+    in 2 by 2 blocks. Returns how many were laid."""
+    px, py = 2 * round(cv.x(c) / 2), 2 * round(cv.y(r) / 2)
+    done, edge = set(), [(px, py)]
+    while edge and len(done) < trees:
+        p = edge.pop(cv.rng.randrange(len(edge)))
+        if p in done:
+            continue
+        tiles = [(cv.col(p[0] + dx), cv.row(p[1] + dy)) for dx in (-0.5, 0.5) for dy in (-0.5, 0.5)]
+        if not all(0 < a < cv.W - 1 and 0 < b < cv.H - 1 and cv.g[b][a] in ".T" and (a, b) not in keepout for a, b in tiles):
+            continue
+        if not done and any(cv.g[b][a] == "T" for a, b in tiles):
+            return 0
+        for a, b in tiles:
+            cv.g[b][a] = "T"
+        done.add(p)
+        edge += [(p[0] + dx, p[1] + dy) for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2))]
+    return len(done)
+
+
+# ----- measure -----
+
+def measure(design):
+    import map_from_design as MFD
+    rows, W, H = design["rows"], design["width"], design["height"]
+    at = lambda c, r: rows[r][c] if 0 <= r < H and 0 <= c < W else "#"
+    try:
+        _name, m, _len = MFD.build(design)        # the game's own builder: refuses a drawing the game could not load
+    except SystemExit:
+        # an older drawing the builder refuses (the abbey copy: a plateau with a hole) is still measured, its trees and rocks
+        # counted the builder's way: one tree per even corner whose four tiles are grass or trees, one deposit per patch
+        print(f"measure: the builder refuses {design['name']} (lines above); measured anyway", file=sys.stderr)
+        cells = {ch: {(c, r) for r in range(H) for c in range(W) if rows[r][c] == ch} for ch in "Tsicu"}
+        spots = {(2 * round((c - W / 2 + 0.5) / 2), 2 * round((H / 2 - r - 0.5) / 2)) for c, r in cells["T"]}
+        tile = lambda x, y: (int(math.floor(x + W / 2)), int(math.floor(H / 2 - y)))
+        m = {"nodes": [{"kind": "woods", "pos": [x, y]} for x, y in spots if all(at(*tile(x + dx, y + dy)) in ".T" for dx in (-0.5, 0.5) for dy in (-0.5, 0.5))]}
+        for ch, kind in MFD.ORES.items():
+            for group in MFD.patches(cells[ch]):
+                m["nodes"].append({"kind": kind, "pos": [sum(c - W / 2 + 0.5 for c, r in group) / len(group), sum(H / 2 - r - 0.5 for c, r in group) / len(group)]})
+    cell = lambda p: (int(math.floor(p[0] + W / 2)), int(math.floor(H / 2 - p[1])))
+    level = lambda ch: 0 if ch in LOW else (1 if ch == "/" else (2 if ch == "^" else -1))
+
+    def step_ok(a, b):
+        la, lb = level(at(*a)), level(at(*b))
+        return lb >= 0 and abs(la - lb) <= 1       # low and high meet only through a ramp
+
+    fire = cell(design.get("base", [0, 0]))
+    dist, prev, heap = {fire: 0.0}, {}, [(0.0, fire)]
+    while heap:
+        d, c = heapq.heappop(heap)
+        if d > dist[c]:
+            continue
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                n = (c[0] + dx, c[1] + dy)
+                if n == c or not step_ok(c, n) or (dx and dy and (at(c[0] + dx, c[1]) == "#" or at(c[0], c[1] + dy) == "#")):
+                    continue
+                nd = d + math.hypot(dx, dy)
+                if nd < dist.get(n, 1e18):
+                    dist[n], prev[n] = nd, c
+                    heapq.heappush(heap, (nd, n))
+
+    # how far each low tile is from rock or a cliff (in tiles): the road's half width there
+    clear, q = {}, []
+    for r in range(-1, H + 1):
+        for c in range(-1, W + 1):
+            if at(c, r) not in LOW:
+                clear[(c, r)] = 0
+                q.append((c, r))
+    i = 0
+    while i < len(q):
+        c = q[i]
+        i += 1
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                n = (c[0] + dx, c[1] + dy)
+                if n not in clear and 0 <= n[0] < W and 0 <= n[1] < H:
+                    clear[n] = clear[c] + 1
+                    q.append(n)
+
+    def front(p):
+        """Every low tile as far from the fire as p (within one tile) and joined to it: the line a wall would follow there."""
+        d0, seen, todo = int(dist[p]), {p}, [p]
+        while todo:
+            c = todo.pop()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    n = (c[0] + dx, c[1] + dy)
+                    if n not in seen and n in dist and at(*n) in LOW and d0 <= dist[n] < d0 + 1:
+                        seen.add(n)
+                        todo.append(n)
+        return seen
+
+    enemies, buildings, limits = rows_of("enemies"), rows_of("buildings"), rows_of("limits")
+    wall = buildings["walls"]
+    per_rift, gates, paths = [], set(), []
+    for rf in design["rifts"]:
+        c = cell(rf["pos"])
+        if c not in dist:
+            per_rift.append((rf, None))
+            continue
+        path = [c]
+        while path[-1] != fire:
+            path.append(prev[path[-1]])
+        paths.append(path)
+        low = [p for p in path if at(*p) in LOW and math.dist(p, c) > rf.get("deadRadius", 10) + 2]
+        near = [p for p in low if WALL_LINE[0] <= dist[p] <= WALL_LINE[1]] or low
+        far = [p for p in low if dist[p] > WALL_LINE[1] + 6]
+        gate = min(near, key=lambda p: len(front(p)))
+        neck = min(far, key=lambda p: len(front(p))) if far else None
+        gates |= front(gate)
+        per_rift.append((rf, (path, gate, neck)))
+
+    # inside the walls: what the fire still reaches once every near wall is shut
+    inside, todo = {fire}, [fire]
+    while todo:
+        c = todo.pop()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):   # straight steps only: a wall line one tile thick has no diagonal leak
+            n = (c[0] + dx, c[1] + dy)
+            if n not in inside and n in dist and n not in gates and step_ok(c, n):
+                inside.add(n)
+                todo.append(n)
+    is_in = lambda pos: cell(pos) in inside
+
+    out = {"size": f"{W} by {H}", "open ground, tiles": sum(ch in LOW for row in rows for ch in row),
+           "room to build inside the near walls, flat tiles": sum(1 for c in inside if at(*c) == "."),
+           "high ground, tiles": sum(ch == "^" for row in rows for ch in row)}
+    trees = [n for n in m["nodes"] if n["kind"] == "woods"]
+    safe = [n for n in trees if is_in(n["pos"])]
+    cap = buildings["lumber_camp"]["maxByLevel"]
+    out["trees (all / inside the near walls)"] = f"{len(trees)} / {len(safe)}"
+    out[f"camps the inside trees keep busy ({TREES_PER_CAMP} trees a camp; the fire allows {cap[0]}, {cap[1]}, {cap[2]})"] = f"{len(safe) / TREES_PER_CAMP:.1f}"
+    for kind, label in (("quarry", "stone"), ("iron", "iron"), ("coal", "coal"), ("copper", "copper")):
+        ns = sorted((dist.get(cell(n["pos"]), 1e9), is_in(n["pos"])) for n in m["nodes"] if n["kind"] == kind)
+        out[f"{label} deposits: inside / outside the near walls (walk from the fire)"] = (
+            f"{sum(i for _d, i in ns)} / {sum(not i for _d, i in ns)} (" + ", ".join(f"{d:.0f}{'' if i else ' out'}" if d < 1e8 else "cut off" for d, i in ns) + ")") if ns else "none"
+    out[f"copper a second at most, all deposits ({limits['minesPerDeposit']} mines each)"] = (
+        f"{sum(1 for n in m['nodes'] if n['kind'] == 'copper') * limits['minesPerDeposit'] / rows_of('nodes')['copper']['secondsPerItem']:.2f}")
+    reach = buildings["ballista_mast"]["range"]
+    for rf, got in per_rift:
+        rid = rf["id"]
+        if got is None:
+            out[f"{rid}"] = "no road"
+            continue
+        path, gate, neck = got
+        road = [p for p in path if dist[p] > dist[gate]]
+        price = lambda n: f"{n * wall['palisade']['costPerTile']['wood']} wood, or in stone {n * wall['stone']['costPerTile']['block']} blocks more"
+        out[f"{rid}: road from the rift to the near wall, tiles"] = f"{len(road)}"
+        out[f"{rid}: seconds on that road (runner / husk / ox)"] = " / ".join(f"{len(road) / enemies[k]['speed']:.0f}" for k in ("runner", "husk", "rift_ox"))
+        out[f"{rid}: the near wall really shuts the road"] = "yes" if cell(rf["pos"]) not in inside else "NO, a way round it stays open"
+        out[f"{rid}: near wall (tiles long, tiles from the fire, price)"] = f"{len(front(gate))} long at {dist[gate]:.0f}; {price(len(front(gate)))}"
+        if neck:
+            out[f"{rid}: far wall at the narrowest point"] = f"{len(front(neck))} long at {dist[neck]:.0f}; {price(len(front(neck)))}"
+        mids = []                                   # the road's middle: monsters keep to it (limits trackStepPct)
+        for p in road[::3]:
+            fr = front(p)
+            mids.append((sum(c for c, _r in fr) / len(fr), sum(r for _c, r in fr) / len(fr)))
+        high = sum(1 for r in range(H) for c in range(W) if rows[r][c] == "^" and any(math.dist((c, r), p) <= reach for p in mids))
+        out[f"{rid}: high ground tiles within a ballista's reach ({reach}) of the road's middle"] = f"{high}"
+        out[f"{rid}: a bat flies, s"] = f"{math.dist(rf['pos'], design.get('base', [0, 0])) / enemies['bat']['speed']:.0f}"
+    out["_paths"] = paths
+    out["_walls"] = [sorted(front(g[1])) for _rf, g in per_rift if g] + [sorted(front(g[2])) for _rf, g in per_rift if g and g[2]]
+    return out
+
+
+def picture(design, paths, walls, path):
+    from PIL import Image, ImageDraw
+    S = 6
+    col = {"#": (52, 52, 56), ".": (86, 128, 70), "^": (150, 160, 96), "/": (196, 172, 110), "T": (28, 78, 40), "s": (190, 190, 190),
+           "i": (176, 92, 40), "c": (20, 20, 20), "u": (224, 140, 50)}
+    W, H = design["width"], design["height"]
+    im = Image.new("RGB", (W * S, H * S + 26), (24, 24, 26))
+    d = ImageDraw.Draw(im)
+    for r, row in enumerate(design["rows"]):
+        for c, ch in enumerate(row):
+            d.rectangle([c * S, r * S, c * S + S - 1, r * S + S - 1], fill=col[ch])
+    for wl in walls:
+        for c, r in wl:
+            d.rectangle([c * S + 1, r * S + 1, c * S + S - 2, r * S + S - 2], fill=(240, 240, 240))
+    for p in paths:
+        d.line([(c * S + S // 2, r * S + S // 2) for c, r in p], fill=(235, 225, 150), width=2)
+    bx, by = design.get("base", [0, 0])
+    fc, fr = bx + W / 2, H / 2 - by
+    d.rectangle([(fc - 3) * S, (fr - 3) * S, (fc + 3) * S, (fr + 3) * S], fill=(210, 60, 40))
+    for rf in design["rifts"]:
+        c, r = rf["pos"][0] + W / 2, H / 2 - rf["pos"][1]
+        d.ellipse([(c - 5) * S, (r - 5) * S, (c + 5) * S, (r + 5) * S], fill=(128, 60, 170))
+        d.text(((c - 5) * S, (r + 6) * S), rf["id"], fill=(255, 255, 255))
+    x = 6
+    for ch, label in (("#", "rock"), (".", "grass"), ("^", "high ground"), ("/", "ramp"), ("T", "trees"), ("s", "stone"), ("i", "iron"), ("c", "coal"), ("u", "copper")):
+        d.rectangle([x, H * S + 7, x + 12, H * S + 19], fill=col[ch], outline=(200, 200, 200))
+        d.text((x + 16, H * S + 7), label, fill=(230, 230, 230))
+        x += 30 + 7 * len(label)
+    d.text((x, H * S + 7), "red: your fire   purple: rift   yellow: monsters' road   white: where a wall closes it", fill=(230, 230, 230))
+    im.save(path)
+
+
+def main():
+    cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd == "draw":
+        sheet = json.load(open(args[0]))
+        design = draw(sheet)
+        out = os.path.join(os.path.dirname(os.path.abspath(args[0])), sheet["name"] + ".map.json")
+        with open(out, "w") as f:
+            json.dump(design, f, indent=0)
+        got = measure(design)
+        os.makedirs(PICTURES, exist_ok=True)
+        shot = os.path.join(PICTURES, sheet["name"] + ".png")
+        picture(design, got["_paths"], got["_walls"], shot)
+        print(f"wrote {out}")
+        print(f"picture {shot}")
+        args = [out] + args[1:]
+    designs = [json.load(open(a)) for a in args]
+    got = [measure(dz) for dz in designs]
+    for g in got:
+        g.pop("_paths", None)
+        g.pop("_walls", None)
+    keys = list(got[0])
+    for g in got[1:]:
+        keys += [k for k in g if k not in keys]
+    print("| what | " + " | ".join(dz["name"] for dz in designs) + " |")
+    print("|---|" + "---|" * len(designs))
+    for k in keys:
+        print(f"| {k} | " + " | ".join(str(g.get(k, "-")) for g in got) + " |")
+
+
+if __name__ == "__main__":
+    main()

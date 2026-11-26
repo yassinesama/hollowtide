@@ -801,6 +801,32 @@ def check_step_lives(buildings, limits, errors):
                 errors.append(f"{name}: the {cur} step has {b:g} life, not more than the {prev} step's {a:g}: each step must be sturdier")
 
 
+def step_store_items(storeMax, shotsPerItem, stockScale):
+    """The whole items a tower's ammo store holds under a step, as the sim works it out: World.TierStock.cs ScaledStore (the shots times the
+    step's stockScale, rounded down; 0 or none means the plain store), then World.Belts.cs Accepts (an item comes in only when all its
+    shots fit, so whole items only)."""
+    shots = int(storeMax * stockScale + 1e-4) if stockScale and stockScale > 0 else storeMax
+    return shots // max(1, shotsPerItem)
+
+
+def check_step_stores(buildings, errors):
+    """Card ladder-tests (FTT-080 review): a step that writes a bigger stockScale than the step before must hold at least one more whole
+    item of every ammo it stores. The volley tower's plank step said x1.2 and still held 4 items (8 shots x 1.2 = 9, two shots an item).
+    The same rule runs in the game on the shipped rows: sim-tests/Game/LiveLadderTests.cs."""
+    for name, row in buildings.items():
+        if not isinstance(row, dict) or row.get("kind") != "tower":
+            continue
+        scales = [("plain", 0)] + [(t.get("name", "?"), t.get("stockScale", 0)) for t in row.get("tiers", [])]
+        for ammo, feed in (row.get("feeds") or {}).items():
+            if not isinstance(feed, dict) or not feed.get("storeMax"):
+                continue
+            held = [(step, scale, step_store_items(feed["storeMax"], feed.get("shotsPerItem", 1), scale)) for step, scale in scales]
+            for (prev, a_scale, a), (cur, b_scale, b) in zip(held, held[1:]):
+                if (b_scale or 1) > (a_scale or 1) and not b > a:
+                    errors.append(f"{name}: the {cur} step's store (x{b_scale:g}) holds {b} {ammo}, no more than the {prev} step's {a}: "
+                                  f"raise its stockScale until it holds a whole item more")
+
+
 # FTT-101 asked for a second guard: an iron step costs no more iron than its tower's ceiling in limits.json. No such key exists in
 # limits.json (checked 26 Nov: only stoneHpScale and ironHpScale name iron), so that half is skipped until the key is written.
 IRON_STEP_CEILING_KEY = "ironStepCeiling"
@@ -1625,6 +1651,7 @@ def check_view(folder, label, walk_maps):
     check_raw_costs(buildings, errors)
     limits = load(folder, "limits.json")
     check_step_lives(buildings, limits, errors)
+    check_step_stores(buildings, errors)
     if not check_iron_step_ceiling(buildings, limits, errors) and label == "base files":
         print(f"note: no {IRON_STEP_CEILING_KEY} in limits.json, so the iron step price ceiling is not checked")
     if os.path.exists(os.path.join(folder, "tech.json")):

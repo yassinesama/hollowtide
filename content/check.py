@@ -503,17 +503,20 @@ def check_ramps_outside(m, mname, errors):
 
 def check_bare_rock(m, mname, errors):
     """22 Nov, card grey-floor (his shot: where the rocks were taken off the ground was "a flat grey floor"; he wants green field
-    to build on): no map keeps rock the world draws as bare grey floor (under no peak, content/bare_rock.py) where there is room to
-    build, away from the map's border and the monster roads. His "yes all" (22 Nov): every map, no exceptions. The makers open it
-    (hand_maps.abbey_open_bare on the abbey's rows, bare_rock.open_map on the others)."""
+    to build on). 26 Nov, card no-grey-floor (his words: never use that grey tile, on any map): no map keeps one cell of rock the
+    world draws as bare grey floor (under no peak, content/bare_rock.py), the thin rims and the border included. The makers settle
+    it (hand_maps.abbey_open_bare on the abbey's rows, bare_rock.open_map on the others). Only the cells bare_rock.KEPT_BARE lists
+    stand (his yes, 26 Nov: the abbey's ramp strip and wall plugs). The Range and the headless test maps are left out as they were."""
     if "range" in m or mname.startswith(TEST_MAP_PREFIX):
         return
     spec = importlib.util.spec_from_file_location("bare_rock", os.path.join(os.path.dirname(os.path.abspath(__file__)), "bare_rock.py"))
     bare_rock = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bare_rock)
-    left = bare_rock.leftover(m)
+    left, w, h = bare_rock.bare_unlisted(m, mname)
+    left = sorted(left)
     if left:
-        errors.append(f"{mname}: {len(left)} cells of bare grey rock floor with room to build, for example {left[0]}: open them as field in its maker")
+        i, j = left[0]
+        errors.append(f"{mname}: {len(left)} cells of bare grey rock floor, for example ({i - w / 2 + 0.5}, {j - h / 2 + 0.5}): the maker must open them as field or let a peak cover them")
 
 
 def check_tracks_centred(m, mname, errors):

@@ -1037,58 +1037,63 @@ def abbey_no_thin(rows, W, H):
             gone += len(group)
 
 
-def abbey_open_bare(rows, W, H):
-    """22 Nov, card grey-floor (his shot: where the rocks were taken off, "a flat grey floor" he wants as green field to build on): rock
-    the world draws as bare grey floor, under no peak (content/bare_rock.py copies its rule), becomes open ground, raised when raised
-    ground rings it, where there is room to build (a 4 by 4 m square). Rock stays on the map's border (the frame) and within
-    bare_rock.ROAD_BAND of a monster road (the built map's tracks: the pockets and roads keep their width), the same cells the map
-    check leaves (check.py check_bare_rock). His rims and every block a rift needs to stay out of his walls come back after
-    (abbey_ramps_out, the refill below). Again until none is left: opening one patch can leave the rock behind it bare."""
+def abbey_leaks(m, blocked, W, H, bases):
+    """The (base, rift) pairs where the rift reaches the fire past that base's walls over flat ground (a quick copy of wall_leak.leaks on
+    the cells: blocked is the rock and the raised ground, four way steps, a wall is the edge between two cells). Opening bare rock
+    must not add a pair to the ones there already are: the blocks a rift's route needs to stay out of his walls would come back as
+    rock, a thin line of it nobody can cover with a peak."""
+    wl = load_module("wall_leak")
+    cell = lambda p: (int(p[0] + W / 2), int(p[1] + H / 2))
+    fire, out = cell(m["hearthfire"]["pos"]), set()
+    for b, base in enumerate(bases):
+        walls = {frozenset(cell(q) for q in e) for e in wl.wall_edges(base)}
+        for r in m["rifts"]:
+            start = cell(r["pos"])
+            seen, todo = {start}, [start]
+            while todo and fire not in seen:
+                c = todo.pop()
+                for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
+                    if n in seen or n in blocked or not (0 <= n[0] < W and 0 <= n[1] < H) or frozenset({c, n}) in walls:
+                        continue
+                    seen.add(n)
+                    todo.append(n)
+            if fire in seen:
+                out.add((b, r["id"]))
+    return out
+
+
+def abbey_open_bare(m, rows, W, H, may_open=True):
+    """22 Nov, card grey-floor, then 26 Nov, card no-grey-floor (his words: never use that grey tile, on any map, the abbey too, careful
+    near the ramp on the east one): no rock the world draws as bare grey floor, under no peak (content/bare_rock.py copies its rule),
+    is left. bare_rock.settle opens it as ground (raised when raised ground rings it) or grows the rock so a peak covers it, keeping
+    every rift's walk to the fire as long as it was (to within bare_rock.WALK_SLACK). Nothing changes round a ramp (its tiles and two cells either side), where his rims
+    come back below (ABBEY_RIMS), or round his played bases' walls; and no rock is added on raised ground, trees, stone or ore, where
+    it would narrow a monster road, or round the fire, the rifts and the start set. What nothing can fix stays and is printed. may_open
+    False (the second pass, after his rims and the blocks a rift's route needs to stay out of his walls came back as rock): rock only
+    grows, so no way round his walls can open."""
     bm = load_module("bare_rock")
-    band = bm.ROAD_BAND
-    road = set()
+    rock = {(c, H - 1 - r) for r in range(H) for c in range(W) if rows[r][c] == "#"}   # (column, row counted from the bottom)
     built = os.path.join(HERE, "maps", "abbey.json")
-    for tr in (json.load(open(built)).get("tracks", []) if os.path.exists(built) else []):
-        pts = tr["points"]
-        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-            n = max(1, int(math.hypot(bx - ax, by - ay)))
-            for k in range(n + 1):
-                x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
-                c, r = int(x + W / 2), int(H / 2 - y)
-                road |= {(c + dc, r + dr) for dc in range(-band, band + 1) for dr in range(-band, band + 1)}
-    total = 0
-    for _ in range(5):
-        opened = abbey_open_bare_once(rows, W, H, bm, road)
-        total += opened
-        if not opened:
-            break
-    print(f"abbey: {total} cells of bare grey rock floor opened as ground", flush=True)
-
-
-def abbey_open_bare_once(rows, W, H, bm, road):
-    rock = {(c, H - 1 - r) for r in range(H) for c in range(W) if rows[r][c] == "#"}
-    cells = {(i, H - 1 - j) for i, j in bm.bare(rock, W, H)}   # back to (column, row)
-    opened = 0
-    for group in terrain.pieces(cells):
-        if any(c in (0, W - 1) or r in (0, H - 1) for c, r in group):
-            continue
-        group = [(c, r) for c, r in group if (c, r) not in road]   # cell by cell, as the map check judges it
-        # a cell opens only inside a 4 by 4 m square all open once it is: a thin strip along a cliff would be a trench nobody builds in
-        free = lambda c, r: 0 <= c < W and 0 <= r < H and (rows[r][c] != "#" or (c, r) in gset)
-        gset = set(group)
-        def room(c0, r0):   # all open, and at least 12 of its 16 cells from this patch (a 2 m strip beside a road is not room)
-            sq = [(c0 + i, r0 + j) for i in range(4) for j in range(4)]
-            return all(free(*q) for q in sq) and sum(q in gset for q in sq) >= 12
-        group = [(c, r) for c, r in group if any(room(c0, r0) for c0 in range(c - 3, c + 1) for r0 in range(r - 3, r + 1))]
-        if not group:
-            continue
-        ring = {rows[r + dr][c + dc] for c, r in group for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1))
-                if 0 <= r + dr < H and 0 <= c + dc < W and (c + dc, r + dr) not in cells}
+    tracks = json.load(open(built)).get("tracks", []) if os.path.exists(built) else []
+    near = lambda cells, d: {(c + a, j + b) for c, j in cells for a in range(-d, d + 1) for b in range(-d, d + 1)}
+    frozen = near({(c, H - 1 - r) for r, c in abbey_ramp_tiles(W, H)}, 2)
+    frozen |= {(int(x + W / 2), int(y + H / 2)) for x0, x1, y0, y1, _k in ABBEY_RIMS for x in range(x0, x1) for y in range(y0, y1)}
+    no_fill = bm.fixed_cells(dict(m, plateaus=[]), W, H, tracks, rock) | {(c, H - 1 - r) for r in range(H) for c in range(W) if rows[r][c] not in ".#"}
+    walk = bm.walks(m, rock, W, H)
+    raised = {(c, H - 1 - r) for r in range(H) for c in range(W) if rows[r][c] in "^/"}
+    bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
+    leaking = abbey_leaks(m, rock | raised, W, H, bases)
+    new, opened, filled, left = bm.settle(rock, W, H, lambda cand: bm.same_walks(bm.walks(m, cand, W, H), walk) and abbey_leaks(m, cand | raised, W, H, bases) <= leaking,
+                                          no_fill, frozen, may_open)
+    for group in bm.groups(rock - new):   # opened: raised when raised ground rings it, else flat
+        ring = {rows[H - 1 - j + dr][c + dc] for c, j in group for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                if 0 <= H - 1 - j + dr < H and 0 <= c + dc < W and (c + dc, j) not in group}
         k = "^" if ring - {"#"} and ring - {"#"} <= {"^", "/"} else "."
-        for c, r in group:
-            rows[r][c] = k
-        opened += len(group)
-    return opened
+        for c, j in group:
+            rows[H - 1 - j][c] = k
+    for c, j in new - rock:   # filled: only ever on flat ground
+        rows[H - 1 - j][c] = "#"
+    print(f"abbey: bare grey rock floor: {opened} cells opened as ground, {filled} filled so a peak covers them, {left} left", flush=True)
 
 
 def abbey_apply_rows(m, mfd, d, pad):
@@ -1222,7 +1227,6 @@ def abbey_terrain_from_design(m):
             k = "^" if ring <= {"^", "/"} else "."
             for c, r in group:
                 rows[r][c] = k
-    abbey_open_bare(rows, W, H)
     pad = m["plateaus"][0]
     leak = load_module("wall_leak")
     bases = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(HERE, "his-bases", "n*.json")))]
@@ -1231,9 +1235,11 @@ def abbey_terrain_from_design(m):
         for r in range(H):
             print(f"{H // 2 - r - 1:4d} " + "".join(rows[r]))
     abbey_ramps_out(rows, W, H)
+    abbey_open_bare(m, rows, W, H)   # after the rims are rock again, so its leak check starts from the ground the walls were played on
     keep = abbey_ramp_tiles(W, H)
     for _ in range(20):
         abbey_no_thin(rows, W, H)
+        abbey_open_bare(m, rows, W, H, may_open=False)   # what the rims and the refilled blocks left bare is covered by peaks
         dm = abbey_apply_rows(m, mfd, dict(d, rows=["".join(r) for r in rows]), pad)
         # no way round his walls (19 Nov): a block a rift's route to the fire crosses, past any of his played bases' walls, where
         # the abbey had rock, goes back to rock whole (drawn as mountain); the rest stay open
@@ -1399,13 +1405,16 @@ def design_map(stem):
 
 
 def fill_shut_pockets(m):
-    """check.py wants a tree in sight from every open tile, shut-in pockets of ground too (opening bare rock can leave one). The map
-    sheet tool fills the ground that can be walked to with groves of its own; what is left is a pocket no road reaches, and one tree of
+    """check.py wants a tree in sight from every open tile, shut-in pockets of ground too (opening bare rock can leave one, and so can a
+    strip opened along the map's border). The map sheet tool fills the ground that can be walked to with groves of its own; what is left
+    is a pocket no road reaches or a strip too thin for a grove, and one tree of
     the filler kind (woods_wood_<n>_1, a grove of its own: the check lets filler trees stand where no foot reaches) goes in it, on the
     two metre lattice, until clusters.far_from_trees names no tile. Returns how many trees went in."""
     t = terrain.Terrain(m)
-    placed, taken = 0, [n["pos"] for n in m["nodes"]]
-    while placed < 400:
+    taken = [n["pos"] for n in m["nodes"]]
+    placed = max([int(g.group(1)) for n in m["nodes"] for g in [re.match(r"woods_wood_(\d+)_", n["id"])] if g], default=0)   # its own number
+    first = placed
+    while placed < first + 400:
         far = clusters.far_from_trees(m, t)
         if not far:
             break
@@ -1423,7 +1432,7 @@ def fill_shut_pockets(m):
                 break
         else:
             raise SystemExit(f"{m.get('name')}: no room for a filler tree near ({x}, {y})")
-    return placed
+    return placed - first
 
 
 def trim_thin_raised(m):
@@ -1460,12 +1469,13 @@ def write(stem, m, say):
         say += f"; {opened} cells of bare grey rock floor opened as field, {filled} filled so a peak keeps a ridge whole, {necks} kept as a ridge's neck by a road"
     if designed(stem):
         say += f"; {trim_thin_raised(m)} tiles of thin raised ground given back to rock"
-        say += f"; {fill_shut_pockets(m)} trees in ground nobody can walk to"
     if stem in KEEP_FROM_GAME:
         with open(os.path.join(HERE, "maps", f"{stem}.json")) as f:
             game = json.load(f)
         if "nodes" in KEEP_FROM_GAME[stem]:
             m["nodes"] = game["nodes"]   # before the detail, so each road's track is laid round the trees that stand in the game
+    if m.get("mountains"):   # 26 Nov (no-grey-floor): rock opened along the map's border leaves strips with no wood in sight
+        say += f"; {fill_shut_pockets(m)} filler trees where no tree was in sight"
     say += "; " + detail.add(m)   # map detail: props, tracks and ground zones (10 Nov)
     if stem in KEEP_FROM_GAME:
         for key in KEEP_FROM_GAME[stem]:

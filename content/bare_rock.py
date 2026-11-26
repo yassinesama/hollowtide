@@ -6,6 +6,7 @@ is bare grey floor: it reads as a grey car park, not a mountain. This copies tha
 
 bare(rock, w, h): the bare cells of a set of rock cells (i, j) on a w by h grid, j counted from the bottom row (the world's way).
 Usage: python3 -I content/bare_rock.py <map> [--show x0 x1 y0 y1]   (metres, north up; "B" bare, "#" under a peak, "." open)"""
+import heapq
 import json
 import os
 import sys
@@ -84,60 +85,38 @@ def bare(rock, w, h):
     return {c for c in rock if c not in covered}
 
 
-ROAD_BAND = 12   # metres either side of a monster road (the map's tracks) where bare rock may stay: it holds the road's width
-FILL_BAND = 20   # metres either side of a monster road where no rock is added: the map check measures a road's corridor that far out
+CLEAR_CAP = 20   # metres: how far from a monster road the rock is looked for when its clearance is measured (the map check's corridor)
 
 
-def road_cells(tracks, w, h, band):
-    """The cells within band metres (a square) of the tracks' points."""
-    road = set()
+def road_clearance(tracks, rock, w, h):
+    """The cells where rock may not be added because it would narrow a monster road: for each point along a road (every metre), the
+    disk of cells closer to it than its nearest rock cell (up to CLEAR_CAP metres). Rock already stands outside every disk, so adding
+    rock outside them never lowers the clearance of any point of any road."""
+    by_row = {}
+    for i, j in rock:
+        by_row.setdefault(j, []).append(i)
+    out = set()
     for tr in tracks:
         pts = tr["points"]
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
             n = max(1, int(((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5))
             for k in range(n + 1):
-                i, j = int(ax + (bx - ax) * k / n + w / 2), int(ay + (by - ay) * k / n + h / 2)
-                road |= {(i + di, j + dj) for di in range(-band, band + 1) for dj in range(-band, band + 1)}
-    return road
+                x, y = ax + (bx - ax) * k / n + w / 2, ay + (by - ay) * k / n + h / 2
+                best = float(CLEAR_CAP)
+                for j in range(max(0, int(y) - CLEAR_CAP), min(h, int(y) + CLEAR_CAP + 1)):
+                    for i in by_row.get(j, ()):
+                        d = ((i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2) ** 0.5
+                        if d < best:
+                            best = d
+                r = int(best) + 1
+                out.update((i, j) for i in range(int(x) - r, int(x) + r + 1) for j in range(int(y) - r, int(y) + r + 1)
+                           if ((i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2) ** 0.5 < best)
+    return out
 
 
 def cuts(rock, patch):
     """True when taking the patch out of the rock would cut a rock mass in two."""
     return len(groups(rock - patch)) > len(groups(rock))
-
-
-def leftover(m, keep_necks=True):
-    """Bare grey floor nobody meant (the map check, 22 Nov): bare cells with room to build on (a 4 by 4 m square, at least 12 of its
-    cells this bare floor, the rest open), off the map's border and more than ROAD_BAND from a monster road. As (x, y) cell centres.
-    23 Nov, keep_necks: a patch whose opening would cut a ridge in two is meant (it holds the ridge whole) and is not counted."""
-    out = leftover_cells(m)
-    if not keep_necks or not out:
-        return out
-    rock, w, h = map_rock(m)
-    cells = {(int(x + w / 2), int(y + h / 2)) for x, y in out}
-    necks = set().union(*[g for g in groups(cells) if cuts(rock, g)] or [set()])
-    return [p for p in out if (int(p[0] + w / 2), int(p[1] + h / 2)) not in necks]
-
-
-def leftover_cells(m):
-    rock, w, h = map_rock(m)
-    b = bare(rock, w, h)
-    road = road_cells(m.get("tracks", []), w, h, ROAD_BAND)
-    free = lambda i, j: 0 <= i < w and 0 <= j < h
-    out = []
-    for i, j in b:
-        if i in (0, w - 1) or j in (0, h - 1) or (i, j) in road:
-            continue
-        for i0 in range(i - 3, i + 1):
-            for j0 in range(j - 3, j + 1):
-                sq = [(i0 + a, j0 + c) for a in range(4) for c in range(4)]
-                if all(free(*q) and (q in b or q not in rock) for q in sq) and sum(q in b for q in sq) >= 12:
-                    out.append((i - w / 2 + 0.5, j - h / 2 + 0.5))
-                    break
-            else:
-                continue
-            break
-    return sorted(out)
 
 
 def groups(cells):
@@ -158,16 +137,53 @@ def groups(cells):
     return out
 
 
-def peak_footprint(c):
-    """The 6 by 6 m footprint of the one peak place whose footprint holds cell c (the places tile the ground: one every 6 m each way)."""
+def place_of(c):
+    """The lower left cell (bx, by) of the one peak place whose 6 by 6 footprint holds cell c (the places tile the ground: one every
+    6 m each way, a band's places a block along from the band below's), or None for a cell no place holds."""
     for by in range(c[1] - 3, c[1] + 3):
         for bx in range(c[0] - 3, c[0] + 3):
             gx, gy = bx // 2, by // 2
             if bx % 2 or by % 2 or gy % 3 or (gx + gy // 3) % 3:
                 continue
             if bx - 2 <= c[0] <= bx + 3 and by - 2 <= c[1] <= by + 3:
-                return {(i, j) for i in range(bx - 2, bx + 4) for j in range(by - 2, by + 4)}
-    return set()
+                return bx, by
+    return None
+
+
+def footprint(place):
+    """The 6 by 6 cells a peak on the place (bx, by) covers."""
+    bx, by = place
+    return {(i, j) for i in range(bx - 2, bx + 4) for j in range(by - 2, by + 4)}
+
+
+# The bare cells nothing may fix (his yes, 26 Nov, card no-grey-floor), as boxes in metres (x0, x1, y0, y1, why), a cell inside when
+# x0 <= x < x1 and y0 <= y < y1. The map check lets these stand and nothing else. The world card draws such rock as low rocks.
+KEPT_BARE = {"abbey": [
+    (6, 8, -22, -14, "the rock strip beside the east ramp that anchors the ends of his walls: the ramp and its sides must not change"),
+    (-26, -20, 2, 6, "rock the wall leak check puts back so a rift cannot walk round his walls; a peak would narrow the west road"),
+    (-24, -18, 12, 14, "rock the wall leak check puts back so a rift cannot walk round his walls; a peak would narrow the west road"),
+    (34, 38, -34, -32, "opening it moves rift_b's walk by 1.8 m, past WALK_SLACK; a peak would narrow its road")],
+    "two-gates": [
+    (-94, -88, -14, -10, "the south wall of the west rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows"),
+    (80, 92, -12, -10, "the south wall of the east rift's clearing: opening it moves the middle of the road's pinned end past what check.py allows")]}
+
+
+def bare_unlisted(m, name):
+    """The bare cells of a map that no KEPT_BARE box of that map lists, as (column, row) cells (map_rock's), and the grid's w and h."""
+    rock, w, h = map_rock(m)
+    boxes = KEPT_BARE.get(name[:-5] if name.endswith(".json") else name, [])
+    left = {c for c in bare(rock, w, h)
+            if not any(x0 <= c[0] - w / 2 + 0.5 < x1 and y0 <= c[1] - h / 2 + 0.5 < y1 for x0, x1, y0, y1, _why in boxes)}
+    return left, w, h
+
+
+def load(name):
+    """A module of this folder, loaded by its path (the maker runs with -I, so nothing here is on the path)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def road_tracks(m):
@@ -175,48 +191,189 @@ def road_tracks(m):
     map with no game file of its own yet (a drawn map) cannot read them from one, so they are laid here on a copy: the same detail.add,
     the same seeded result, so the roads the opening was measured against are the roads the map check measures."""
     import copy
-    import importlib.util
-
-    def load(name):
-        spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
     scratch = copy.deepcopy(m)
     load("detail").add(scratch)
     return scratch["tracks"]
 
 
-def open_map(m, tracks):
-    """His "yes all" (22 Nov): open the leftover bare floor of a built map (one metre tiles) as field, again until none is left, and
-    write its rock back as rectangles of cells, the way the designer's builder does (the world and the sim read rock cell by cell).
-    23 Nov: a patch whose opening would cut a mountain in two (a thin ridge has peaks only every 12 m, and the bare floor between them
-    became a 12 m gap monsters walked through) is filled instead: the rock grows to the footprint of the peak place that holds it, so a
-    peak stands there and the ridge stays whole. Within FILL_BAND of a road no rock is added (it would move the road's corridor): such a
-    neck stays as it is, grey floor that holds the ridge (leftover does not count it). tracks: the monster roads to keep clear (the
-    game's file's, since the map's own are laid later). Says how many cells were opened, filled and kept as necks."""
-    w, h = int(m["width"] * m.get("tileMetres", 1)), int(m["height"] * m.get("tileMetres", 1))
-    near_road = road_cells(tracks, w, h, FILL_BAND)
-    opened = filled = 0
-    kept = set()
-    for _ in range(6):
-        cells = {(int(x + w / 2), int(y + h / 2)) for x, y in leftover(dict(m, tracks=tracks), keep_necks=False)} - kept
-        if not cells:
-            break
-        rock, _, _ = map_rock(m)
-        for patch in groups(cells):
-            if not cuts(rock, patch):
-                rock -= patch
-                opened += len(patch)
+def walks(m, rock, w, h):
+    """Metres each rift walks to the fire round this rock: 8 way steps over cells that are not rock, no cutting a rock corner. As
+    {rift id: metres}, -1 for a rift that cannot reach it (content/rift_paths.py prints these)."""
+    cell = lambda x, y: (int(x + w / 2), int(y + h / 2))
+    fire = cell(*(m["hearthfire"]["pos"] if isinstance(m["hearthfire"], dict) else m["hearthfire"]))
+    dist = {fire: 0.0}
+    q = [(0.0, fire)]
+    while q:
+        d, c = heapq.heappop(q)
+        if d > dist.get(c, 1e9):
+            continue
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                n = (c[0] + dx, c[1] + dy)
+                if n == c or not (0 <= n[0] < w and 0 <= n[1] < h) or n in rock:
+                    continue
+                if dx and dy and ((c[0] + dx, c[1]) in rock or (c[0], c[1] + dy) in rock):
+                    continue
+                nd = d + (1.414 if dx and dy else 1.0)
+                if nd < dist.get(n, 1e9):
+                    dist[n] = nd
+                    heapq.heappush(q, (nd, n))
+    return {r.get("id"): round(dist.get(cell(*(r.get("pos") or r.get("position"))), -1), 1) for r in m.get("rifts", [])}
+
+
+WALK_SLACK = 1.0   # metres a rift's walk to the fire may move when bare floor is opened (his yes, 26 Nov: under 1 m is fine)
+
+
+def same_walks(now, was):
+    """True when every rift's walk is as long as it was, to within WALK_SLACK metres (a rift that could not reach the fire still cannot)."""
+    return now.keys() == was.keys() and all(now[k] == was[k] if was[k] < 0 or now[k] < 0 else abs(now[k] - was[k]) < WALK_SLACK for k in was)
+
+
+def road_centred(m, tracks, w, h):
+    """A test of a rock, for open_map: the two ends of each monster road stay as near the middle of their path as check.py wants. The
+    road is laid again on the new rock (detail.add) and finds its new middle, except the first and last END_ZONE metres, which stay
+    pinned to the rift and the fire: a rim opened beside them leaves them off the middle, and check.py (terrain.track_verdict) allows
+    only MIDDLE_SHARE of a road's metres more than MIDDLE_OFF off. Each probe is a metre of an end as laid on the rock before; across
+    it (terrain.across's measure, cliffs and water counted as walls) the walls are measured on the changed rock. Returns a function of
+    a rock giving, per road, how many probes are off the middle."""
+    terrain = load("terrain")
+    t = terrain.Terrain(m)
+    shut = t.water   # water and raised ground's edges are walls too (terrain.across), on top of the rock this test changes
+    roads = []
+    for tr in tracks:
+        pts = terrain.dense([tuple(p) for p in tr["points"]])
+        probes = []
+        for i in list(range(1, min(END_ZONE, len(pts) - 1))) + list(range(max(END_ZONE, len(pts) - END_ZONE), len(pts) - 1)):
+            if terrain.in_bend(pts, i):
                 continue
-            grow = {c for p in patch for c in peak_footprint(p) if 0 <= c[0] < w and 0 <= c[1] < h} - rock
-            if grow & near_road:
-                kept |= patch
-            else:
-                rock |= grow
-                filled += len(grow)
-        m["mountains"] = rectangles(rock, w, h)
-    return opened, filled, len(kept)
+            (ax, ay), (bx, by) = pts[i - 1], pts[i + 1]
+            ln = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 or 1.0
+            probes.append((pts[i], (-(by - ay) / ln, (bx - ax) / ln), t.plateau_of.get(terrain.on_tile(*pts[i]), -1)))
+        roads.append(probes)
+
+    def reach(rock, p, d, floor):
+        for k in range(1, int(terrain.MIDDLE_REACH / terrain.MIDDLE_STEP) + 1):
+            x, y = p[0] + d[0] * k * terrain.MIDDLE_STEP, p[1] + d[1] * k * terrain.MIDDLE_STEP
+            if abs(x) >= w / 2 or abs(y) >= h / 2:
+                return k * terrain.MIDDLE_STEP
+            i, j = int(x + w / 2), int(y + h / 2)
+            c = (i - w / 2 + 0.5, j - h / 2 + 0.5)
+            if (i, j) in rock or c in shut or t.plateau_of.get(c, -1) != floor:
+                return k * terrain.MIDDLE_STEP
+        return None
+
+    def off_middle(rock):
+        out = []
+        for probes in roads:
+            offs = [abs(one - other) / 2 for p, d, floor in probes for one, other in [(reach(rock, p, d, floor), reach(rock, p, (-d[0], -d[1]), floor))]
+                    if one is not None and other is not None]
+            out.append(sum(o > terrain.MIDDLE_OFF for o in offs))
+        return out
+    return off_middle
+
+
+END_ZONE = 8      # metres at each end of a monster road that road_centred watches
+ROAD_OFF = 0      # probes of one road's ends that may go off its middle when they were not (the check allows about 4 of 40, and a pinned end is off for several metres at once)
+
+
+def fixed_cells(m, w, h, tracks, rock):
+    """The cells where no rock may be added: where it would narrow a monster road (road_clearance), on raised ground and
+    its slopes, on stone, ore and the groves he drew, under what the map starts with, and round the fire and the rifts."""
+    cell = lambda x, y: (int(x + w / 2), int(y + h / 2))
+    out = road_clearance(tracks, rock, w, h)
+
+    def box(x, y, r):
+        i, j = cell(x, y)
+        out.update((i + a, j + b) for a in range(-r, r + 1) for b in range(-r, r + 1))
+    terrain = load("terrain")
+    for x, y in set(terrain.Terrain(m).plateau_of) | terrain.slope_tiles(m):
+        out.add(cell(x, y))
+    for n in m.get("nodes", []):
+        if n["kind"] != "woods" or not any(t in n["id"] for t in ("_wood_", "_loose_")):   # filler trees go when rock comes
+            box(*n["pos"], int(n.get("radius", 1)) + 1)
+    pre = m.get("prebuilt") or {}
+    for key in ("buildings", "splitters", "units"):
+        for p in pre.get(key, []):
+            box(*p["pos"], 2)
+    for belt in pre.get("belts", []):
+        for p in belt:
+            box(*p, 1)
+    for wall in pre.get("walls", []):
+        (ax, ay), (bx, by) = wall["from"], wall["to"]
+        for k in range(int(max(abs(bx - ax), abs(by - ay))) + 1):
+            t = k / max(1, max(abs(bx - ax), abs(by - ay)))
+            box(ax + (bx - ax) * t, ay + (by - ay) * t, 2)
+    box(*(m["hearthfire"]["pos"] if isinstance(m["hearthfire"], dict) else m["hearthfire"]), 3)
+    for r in m.get("rifts", []):
+        box(*(r.get("pos") or r.get("position")), 3)
+    return out
+
+
+def settle(rock, w, h, safe, no_fill=frozenset(), frozen=frozenset(), may_open=True, rounds=8):
+    """His rule (26 Nov, card no-grey-floor): no bare grey rock floor on any map, none. The bare cells are taken one peak place at a
+    time (the 6 by 6 square a peak would cover). Each place's bare cells are opened as field, unless that would cut a mountain in
+    two; else the rock grows to the whole footprint, so a peak stands there, unless that would add rock where none may be (no_fill);
+    else, last, they are opened even if that cuts the mountain, and if that is not safe either, each piece of them on its own. A
+    change is made only when it leaves fewer bare cells, covers or removes the cells it was made for, and safe(rock) says it keeps
+    what must stay (the rifts' walks). frozen: cells nothing may change, open or rock. may_open False: rock only ever grows (a map
+    whose walls must keep holding). Again until a round changes nothing. Returns the rock and how many cells were opened, filled and
+    left (the bare cells nothing could fix)."""
+    opened = filled = 0
+    for _ in range(rounds):
+        bare_now = bare(rock, w, h)
+        count = len(bare_now)
+        by_place = {}
+        for c in bare_now:
+            by_place.setdefault(place_of(c), set()).add(c)
+        changed = False
+
+        def apply(how, cand, cells, n):
+            nonlocal rock, count, opened, filled
+            after = bare(cand, w, h)
+            if len(after) >= count or cells & after or not safe(cand):
+                return False
+            rock, count = cand, len(after)
+            opened, filled = opened + (n if how == "open" else 0), filled + (n if how == "fill" else 0)
+            return True
+
+        for place in sorted(by_place, key=lambda p: (p is None, p)):
+            cells = by_place[place] & rock
+            if not cells or cells & frozen:
+                continue
+            if may_open and not cuts(rock, cells) and apply("open", rock - cells, cells, len(cells)):
+                changed = True
+                continue
+            grow = {c for c in footprint(place) - rock if 0 <= c[0] < w and 0 <= c[1] < h} if place is not None else set()
+            if grow and not grow & (no_fill | frozen) and apply("fill", rock | grow, cells, len(grow)):
+                changed = True
+                continue
+            if not may_open:
+                continue
+            if apply("open", rock - cells, cells, len(cells)):   # cuts the mountain
+                changed = True
+                continue
+            for piece in sorted(groups(cells), key=min):
+                if len(groups(cells)) > 1 and apply("open", rock - piece, piece, len(piece)):
+                    changed = True
+        if not changed:
+            break
+    return rock, opened, filled, len(bare(rock, w, h))
+
+
+def open_map(m, tracks, frozen=frozenset()):
+    """His rule (26 Nov, card no-grey-floor, after his "yes all" of 22 Nov that left the floor beside roads and the thin ridges): settle
+    the rock of a built map (one metre tiles) so no bare grey floor is left, then write its rock back as rectangles of cells, the way the
+    designer's builder does (the world and the sim read rock cell by cell). tracks: the monster roads to keep clear (the game's file's,
+    since the map's own are laid later). Every rift's walk keeps its length to within WALK_SLACK. Says how many cells were opened,
+    filled and left bare."""
+    rock, w, h = map_rock(m)
+    walk = walks(m, rock, w, h)
+    off_middle = road_centred(m, tracks, w, h)
+    was = off_middle(rock)
+    centred = lambda r: all(n <= max(o, ROAD_OFF) for n, o in zip(off_middle(r), was))
+    rock, opened, filled, left = settle(rock, w, h, lambda r: same_walks(walks(m, r, w, h), walk) and centred(r), fixed_cells(m, w, h, tracks, rock), frozen)
+    m["mountains"] = rectangles(rock, w, h)
+    return opened, filled, left
 
 
 def rectangles(rock, w, h):

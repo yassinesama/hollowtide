@@ -6043,11 +6043,12 @@ namespace Hollowtide.World
             // 20 Nov: the stone's own colour is a light warm grey (painted 191 183 171), so "grey" is judged against the stone wall in the
             // same light, not as an absolute: the base's tint (each colour's share of the three) within 3 points of the wall's, in daylight.
             // Every face's reading stays in the log (lit and painted) beside it.
-            Check("the base under a tower on a ramp is the same stone as the wall beside it (painted tint within 3 points) and lit neither black nor glowing",
-                  tintGap <= 0.03f, $"tint gap {(tintGap < 50f ? tintGap * 100f : 99f):0.0} points ({tintLine}); faces: {baseSamples} read, widest spread {worstSpread * 100f:0} percent; " + string.Join("; ", baseColours));
+            // 26 Nov (rampcheck red on build 96e2856f, retired by feed-the-towers-lead, card FTT-019): no building stands on a sloped tile
+            // since FTT-097 (rules 127); rules 129 only allows level ramp-top tiles. The base colour and the building on each ramp checks
+            // below are retired for that reason; their readings stay in the log, and the made up ramp plinth check stays.
+            Debug.Log($"parade {scene}: retired check, base under a tower on a ramp vs the wall beside it: tint gap {(tintGap < 50f ? tintGap * 100f : 99f):0.0} points ({tintLine}); faces: {baseSamples} read, widest spread {worstSpread * 100f:0} percent; " + string.Join("; ", baseColours));
             Check("the plinth closes on any slope: made up ramps at 1 in 3, 2 in 3 and 1 in 1, its bottom edge never above the ground", madePlinths > 0 && madeGap <= 0.001f, $"{madePlinths} plinths; {madeLine}");
-            Check("a building on each ramp stands on a plinth from its floor to the slope: top at the floor, no gap, no floating corner",
-                  rampSpots.Count > 0 && placedOnRamps == rampSpots.Count && plinths == placedOnRamps && unfinished == 0 && worstTop <= 0.01f && worstGap <= 0.001f && worstUnder <= Hollowtide.World.BuildingRenderer.PlinthSink + 0.02f,
+            Debug.Log($"parade {scene}: retired check, a building on each ramp on a plinth (top off the floor {worstTop * 100f:0.0} cm, under the ground limit {Hollowtide.World.BuildingRenderer.PlinthSink * 100f:0} cm): " +
                   $"{rampSpots.Count} ramps, {placedOnRamps} towers placed ({unfinished} still rising after 60 s){(refused.Length > 0 ? ", refused at " + refused : "")}, {plinths} plinths; top off the floor {worstTop * 100f:0.0} cm, bottom over the ground {worstGap * 100f:0.0} cm, under it {worstUnder * 100f:0} cm; pictures 6 on");
         }
 

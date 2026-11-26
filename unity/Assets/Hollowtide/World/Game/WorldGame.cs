@@ -232,6 +232,8 @@ namespace Hollowtide.World
         // 18 Nov (see through base): where the selected thing stands, in map metres, for the tall base to turn see through when it
         // hides it. Filled by ui (or a parade scene); null when nothing is selected.
         public static System.Func<Vector2?> SelectedAt;
+        // 26 Nov (FTT-221): the belt ids of the selected belt's run, filled by ui; the belts draw them lit. Null or empty when none.
+        public static System.Func<IReadOnlyList<int>> SelectedBeltIds;
         public IReadOnlyList<(Transform bar, Vector3 at, Quaternion rest)> GateBarsForChecks => walls != null ? walls.GateBars : new List<(Transform, Vector3, Quaternion)>();   // the south gate scene
         public int WallsHurtShown => walls != null ? walls.WallsHurtShown : 0;   // feel's wall states (the oxcharge scene)
         public int WallRuinsShown => walls != null ? walls.RuinsShown : 0;
@@ -422,7 +424,13 @@ namespace Hollowtide.World
                 case 21: props.Show(cur, rig.Cam); break;
                 case 22: walls.Show(cur); break;
                 case 23: LiftGates(cur, a); ShowDomes(prev, cur, a); KeepPiles(cur); break;
-                case 24: belts.Show(cur, a, view2); break;
+                case 24:
+                    {
+                        belts.HighlightIds.Clear();   // 26 Nov, FTT-221: the selected belt's run, lit by the belts' own pass
+                        var litBelts = SelectedBeltIds?.Invoke();
+                        if (litBelts != null) foreach (int litId in litBelts) belts.HighlightIds.Add(litId);
+                        belts.Show(cur, a, view2); break;
+                    }
                 case 25: crowd.Show(prev, cur, a, view2); break;
                 case 26: if (bossLook != null) { bossLook.WallsFrom = cur; bossLook.WallNames = runner.Sim.WallNames; }   // the flame crash on stone (rules 35)
                     bossLook?.Show(prev, cur, a); break;

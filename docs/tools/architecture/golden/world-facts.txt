@@ -1079,7 +1079,7 @@ events RunWon: won.ogg
 events SeasonChanged: dawn.ogg
 events ShieldBurnt.shield_husk: shield_burnt_1.ogg, shield_burnt_2.ogg, shield_burnt_3.ogg
 events ShotFired: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
-events ShotFired.arc: shot_tesla.mp3
+events ShotFired.arc: tesla_shot_1.ogg, tesla_shot_2.ogg, tesla_shot_3.ogg
 events ShotFired.arrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow_3.ogg, shot_longbow_4.ogg, shot_longbow_5.ogg
 events ShotFired.arrow.swish: shot_arrow_release.wav
 events ShotFired.bolt: ballista_shot_1.ogg, ballista_shot_2.ogg
@@ -1099,6 +1099,8 @@ events ShotFired.stunArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow
 events ShotFired.stunBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
 events ShotFired.stunVolley: volley_shot_1.ogg, volley_shot_2.ogg
 events ShotFired.volley: volley_shot_1.ogg, volley_shot_2.ogg
+events ShotZapped.meteor: zap_meteor_1.ogg, zap_meteor_2.ogg
+events ShotZapped.skullRock: zap_stone_1.ogg
 events StockEaten: rat_eat_1.ogg, rat_eat_2.ogg, rat_eat_3.ogg
 events SunburnStarted: hearthfire_crackle.ogg
 events ThrownLanded: runner_fling_land_1.ogg, runner_fling_land_2.ogg, runner_fling_land_3.ogg
@@ -1156,6 +1158,7 @@ loops clogger.chatter: clogger_chatter.ogg
 loops fire.burning: fire_burning_loop.ogg
 loops music.day: music_day.ogg, music_day_village_consort.ogg, music_day_pippin.ogg, music_day_minstrel_guild.ogg, music_day_master_of_the_feast.ogg, music_day_the_britons.ogg
 loops music.menu: music_menu.ogg
+loops shock.buzz: shock_buzz_1.ogg, shock_buzz_2.ogg, shock_buzz_3.ogg
 loops tesla.idle: tesla_crackle_loop.wav
 loops work.forge: work_forge.ogg
 loops work.sawmill: work_sawmill.ogg

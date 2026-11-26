@@ -28,3 +28,6 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 ## FTT-100 EMPTY alarm (26 Nov, commit 56c78a9f)
 - WorldOverlay.MakeAlarm: disc 24 px, ! 18, EMPTY 10 on a 56 by 12 box, one CanvasGroup at alpha 0.5 (AlarmAlpha) over disc and both texts. Child texts do not inherit an Image's alpha, hence the group.
 - Not done: the before and after proof picture needs a side build from shift-audit.
+
+## store-half-clicks (26 Nov, commit a475fe90)
+- The take-out half asks the storehouse's own hopper (UiBuilding.hopper, a store holds one item), never the global pile; a ruin or rising frame shows no half. Both rules are in StoreHalfPlan (pure, tested in ui-check). The older note above about the last loaded item and the pile's only item is out of date.

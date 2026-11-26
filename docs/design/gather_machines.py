@@ -507,44 +507,39 @@ def fletcher_line():
 
 # ---- the upgrade steps ---------------------------------------------------------------------
 
-STEPS = [("Plain", WOOD_D, "x1"), ("Plank", WOOD, "x1.25"), ("Stone", STONE_D, "x1.5"), ("Iron", IRON, "x2")]
-ROWS = [
-    ("Lumber", "machine", "wood a minute", [
-        ("one axe", "60", "a chop every 1 s", "45 wood"),
-        ("a second axe", "75", "a chop every 0.8 s", "+ 20 wood, 15 planks"),
-        ("stone base, cannot burn", "90", "a chop every 0.7 s", "+ 12 stone blocks"),
-        ("iron blades, big flywheel", "120", "a chop every 0.5 s", "+ 20 iron"),
-    ]),
-    ("Mine", "machine", "rocks a minute", [
-        ("one pick", "10", "a hit every 6 s", "35 wood, 5 planks"),
-        ("plank beam, faster wheels", "12.5", "a hit every 4.8 s", "+ 15 wood, 10 planks"),
-        ("stone weight, cannot burn", "15", "a hit every 4 s", "+ 12 stone blocks"),
-        ("iron pick, big flywheel", "20", "a hit every 3 s", "+ 20 iron"),
-    ]),
+# Plain is today's row exactly, so a base with no upgrade plays as now (his order, 26 Nov: keep the balance, keep
+# things similar). The three steps reuse the towers' own speed ladder (rateScale 1.15, 1.3, 1.5 in buildings.json).
+STEPS = [("Plain", WOOD_D, 1.0, "as today"), ("Plank", WOOD, 1.15, "+ 15 wood, 10 planks"),
+         ("Stone", STONE_D, 1.3, "+ 8 stone blocks"), ("Iron", IRON, 1.5, "+ 12 iron")]
+# machine, price to build (today's), what it makes, made a minute today, seconds between two moves today, the move
+MACHINES = [
+    ("Lumber machine", "45 wood", "wood", 60, 1.0, "a chop"),
+    ("Mine machine", "35 wood, 5 planks", "rocks", 10, 6.0, "a hit"),
+    ("Sawmill", "45 wood", "planks", 30, 2.0, "a cut"),
+    ("Mason", "60 wood, 5 planks", "blocks", 30, 2.0, "3 hammers"),
+    ("Fletcher", "60 wood, 10 planks", "arrows", 90, 2.0 / 3, "a press"),
 ]
 
 
 def upgrade_steps():
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
          f'font-family="Helvetica, Arial, sans-serif">', f'<rect width="{W}" height="{H}" fill="{PANEL}"/>']
-    s.append(text(24, 40, "Upgrade steps: what you see, what you get, what you pay", 28, GOLD, bold=True))
-    for c, (name, color, times_faster) in enumerate(STEPS):
-        x = 190 + c * 200
-        s.append(f'<rect x="{x}" y="62" width="190" height="46" rx="8" fill="{color}"/>')
-        s.append(text(x + 14, 93, name, 24, TEXT, bold=True) + text(x + 176, 93, times_faster, 22, TEXT, "end", True))
-    for r, (name, second, unit, cells) in enumerate(ROWS):
-        y = 120 + r * 210
-        s.append(text(24, y + 86, name, 28, TEXT, bold=True) + text(24, y + 116, second, 22, TEXT))
-        for c, (see, out, rhythm, price) in enumerate(cells):
-            x = 190 + c * 200
-            s.append(f'<rect x="{x}" y="{y}" width="190" height="198" rx="8" fill="#232a30"/>')
-            s.append(text(x + 95, y + 30, see, 15, TEXT, "middle"))
-            s.append(text(x + 95, y + 98, out, 56, GOLD, "middle", True))
-            s.append(text(x + 95, y + 122, unit, 16, TEXT, "middle"))
-            s.append(text(x + 95, y + 150, rhythm, 16, GOLD, "middle"))
-            s.append(text(x + 95, y + 182, price, 15, ROPE, "middle"))
-    s.append(text(24, 562, "Today each has one step only: Stone, 8 stone blocks, more life, same speed.", 17, TEXT))
-    s.append(text(24, 586, "These numbers are a proposal: the economy calculator must run them before they go in.", 17, ROPE))
+    s.append(text(24, 38, "The values: what each machine makes a minute, step by step", 27, GOLD, bold=True))
+    for c, (name, color, scale, price) in enumerate(STEPS):
+        x = 230 + c * 190
+        s.append(f'<rect x="{x}" y="54" width="180" height="60" rx="8" fill="{color}"/>')
+        s.append(text(x + 12, 80, name, 22, TEXT, bold=True) + text(x + 168, 80, f"x{scale:g}" if scale != 1 else "", 20, TEXT, "end", True))
+        s.append(text(x + 12, 103, price, 15, TEXT))
+    for r, (name, build, unit, a_minute, seconds, action) in enumerate(MACHINES):
+        y = 122 + r * 88
+        s.append(text(24, y + 36, name, 22, TEXT, bold=True) + text(24, y + 60, build, 15, ROPE))
+        for c, (_, _, scale, _) in enumerate(STEPS):
+            x = 230 + c * 190
+            s.append(f'<rect x="{x}" y="{y}" width="180" height="80" rx="8" fill="#232a30"/>')
+            s.append(text(x + 14, y + 44, n(a_minute * scale), 36, GOLD, "start", True))
+            s.append(text(x + 168, y + 44, unit, 15, TEXT, "end"))
+            s.append(text(x + 14, y + 68, f"{action} every {seconds / scale:.2f}".rstrip("0").rstrip(".") + " s", 14, TEXT))
+    s.append(text(24, 584, "Plain is today's numbers exactly: with no upgrade the game plays as now. The steps use the towers' own speed ladder.", 16, ROPE))
     s.append("</svg>")
     return "\n".join(s)
 
@@ -555,7 +550,7 @@ SKETCHES = [
     ("sawmill-and-mason", refiners, "Sawmill and mason: 2 by 1 tiles, the belt runs through"),
     ("fletcher", fletcher_simple, "Fletcher A, simple: wood and mineral come in, three tools in a row, arrows come out (my pick)"),
     ("fletcher-line", fletcher_line, "Fletcher B, the full line: wood to sticks below, mineral to heads above, joined, feathered"),
-    ("upgrade-steps", upgrade_steps, "Upgrade steps"),
+    ("upgrade-steps", upgrade_steps, "The values: what each machine makes a minute, step by step"),
 ]
 
 

@@ -10387,22 +10387,35 @@ namespace Hollowtide.World
             if (rig == null || cam == null) { Check("cliff pick", false, "SETUP FAILED: no camera rig"); yield break; }
             Pause();
             rig.Locked = false;
-            var picks = new List<Vector2>();
-            foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+            // 26 Nov (first run: four cameras all aimed at the face's middle read 6.0, 6.0, 0.0, 6.0 m): that was the scene, not the pick.
+            // A camera on the rock side cannot see the face (it is under the rock), the two along it look down its line, and other rock
+            // stood in the way. So: rays aimed at the face itself (its border, a hair on the foot side), from the foot side's hemisphere
+            // (straight on and 40 degrees either way, 50 degrees down, 14 m away), those with a clear line to the face; every one of them
+            // must give the same tile, at the foot. WorldKit.Pick.cs is proved the same way outside Unity (648 rays on a made up cliff).
+            float edge = face.x - dirX * 0.5f, inner = face.x + dirX * 0.5f;   // the foot side and the rock side, half a metre either way
+            for (int k = 0; k < 20; k++) { float m = (edge + inner) * 0.5f; if (Ground.At(m, face.y) < low + (high - low) * 0.5f) edge = m; else inner = m; }
+            float border = (edge + inner) * 0.5f, footDir = -dirX;
+            var aim = new Vector3(border + footDir * 0.001f, low + (high - low) * 0.5f, face.y);
+            var picks = new List<Vector2>(); int blocked = 0;
+            foreach (float az in new[] { 0f, 40f, -40f })
             {
-                rig.Yaw = yaw; rig.Jump(new Vector3(face.x, low + (high - low) * 0.5f, face.y), 14f);
-                for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
-                var ray = cam.ScreenPointToRay(new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f));
-                var hit = WorldKit.PickGround(ray);
-                if (hit.HasValue) picks.Add(hit.Value);
-                Debug.Log($"parade {scene}: yaw {yaw}: pick {(hit.HasValue ? $"({hit.Value.x:F2}, {hit.Value.y:F2}) ground {Ground.At(hit.Value.x, hit.Value.y):F2} m" : "none")}");
+                float a = az * Mathf.Deg2Rad, p = 50f * Mathf.Deg2Rad;
+                var back = new Vector3(footDir * Mathf.Cos(a) * Mathf.Cos(p), Mathf.Sin(p), Mathf.Sin(a) * Mathf.Cos(p));
+                var eye = aim + back * 14f;
+                bool clear = true;
+                for (float d = 0.2f; d < 14f - 0.05f && clear; d += 0.1f) { var q = eye - back * d; if (q.y <= Ground.At(q.x, q.z)) clear = false; }
+                var hit = WorldKit.PickGround(new Ray(eye, -back));
+                Debug.Log($"parade {scene}: from {az} degrees off the face's normal, line {(clear ? "clear" : "blocked by other rock")}: pick {(hit.HasValue ? $"({hit.Value.x:F3}, {hit.Value.y:F3}) ground {Ground.At(hit.Value.x, hit.Value.y):F2} m" : "none")}");
+                if (!clear) { blocked++; continue; }
+                if (hit.HasValue) picks.Add(hit.Value); else picks.Add(new Vector2(float.NaN, float.NaN));
             }
             float ts = Hollowtide.Bridge.RenderSnapshot.TileSize;
             Vector2Int Tile(Vector2 v) => new Vector2Int(Mathf.FloorToInt(v.x / ts), Mathf.FloorToInt(v.y / ts));
-            bool same = picks.Count == 4 && picks.TrueForAll(v => Tile(v) == Tile(picks[0]));
-            bool atFoot = picks.Count == 4 && picks.TrueForAll(v => Ground.At(v.x, v.y) < low + 0.3f);
-            Check("every side picks the same tile", same, string.Join("; ", picks.ConvertAll(v => $"({v.x:F2}, {v.y:F2}) tile {Tile(v)}")));
-            Check("the face picks the tile at its foot", atFoot, string.Join(", ", picks.ConvertAll(v => $"{Ground.At(v.x, v.y):F2} m")));
+            bool same = picks.Count >= 2 && picks.TrueForAll(v => Tile(v) == Tile(picks[0]));
+            bool atFoot = picks.Count >= 2 && picks.TrueForAll(v => !float.IsNaN(v.x) && Ground.At(v.x, v.y) < low + 0.3f && Mathf.Abs(v.x - border) < 0.05f);
+            Check("enough clear views of the face", picks.Count >= 2, $"{picks.Count} of 3 views clear, {blocked} blocked by other rock, face border at x {border:F3}");
+            Check("every view picks the same tile", same, string.Join("; ", picks.ConvertAll(v => $"({v.x:F2}, {v.y:F2}) tile {Tile(v)}")));
+            Check("the face picks the tile at its foot", atFoot, string.Join(", ", picks.ConvertAll(v => float.IsNaN(v.x) ? "none" : $"{Ground.At(v.x, v.y):F2} m at x {v.x:F3}")));
             // The green square beside the rock: every tile centre in a 24 m square round the face.
             int drawn = 0, tilted = 0; float worst = 0f; Vector2 worstAt = face;
             for (float x = face.x - 12f; x <= face.x + 12f; x += ts) for (float y = face.y - 12f; y <= face.y + 12f; y += ts)

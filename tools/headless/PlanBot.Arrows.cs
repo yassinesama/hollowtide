@@ -99,8 +99,8 @@ namespace Hollowtide.Headless
             int ukind = RowOf(BuildingRole.Unloader), skind = RowOf(BuildingRole.Storehouse);
             if (ukind < 0 || skind < 0 || Barred(T.Buildings[ukind].Name) || Barred(T.Buildings[skind].Name)) return;
             // the blocks first: no workshop before the first stone chain stands, nor while a chain or its next mine is being laid
-            if (chainTry != null && !chainDone) return;
-            if (!chainFirst && StoneChain() != null) return;
+            if (stone.Try != null && !stone.Done) return;
+            if (!stone.First && StoneChain() != null) return;
             arrowsTriedAt = sim.TickCount;
             if (ArrowsChain() is not (ChainNode root, int pileInput)) { arrowsWhy = "no ammunition a tower shoots is made of the pile and the ground here"; return; }
             foreach (var n in root.All().Where(n => n.Item != pileInput).Select(n => n.Kind).Append(ukind).Append(skind))

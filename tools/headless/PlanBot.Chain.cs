@@ -64,23 +64,34 @@ namespace Hollowtide.Headless
         }
         public enum ChainEnd { Pile, Street }
         /// <summary>A chain as it lies on the ground: the try, and the owner its ground is reserved under.</summary>
-        int chainRefusedAt = -1; LayoutTry? chainTry; Vec2? chainJoin; string chainWhy = ""; int chainTriedAt = -1; bool chainDone;
-        public string LastChainWhy => chainWhy;
+        /// <summary>
+        /// One chain of makers to the pile as it is planned and laid (FTT-200: the stone chain and the iron chain are two of these): its try, the junction
+        /// on the base belt it ends on, why it waits, its clocks, whether its first chain stands, what it ordered and has not paid for. Owner: the name its
+        /// ground is kept under and its acts are logged under.
+        /// </summary>
+        sealed class Chain
+        {
+            public readonly string Owner; public Chain(string owner) { Owner = owner; }
+            public LayoutTry? Try; public Vec2? Join; public string Why = ""; public int TriedAt = -1, LateAt = -1, RefusedAt = -1; public bool Done, First;
+            public readonly List<int> Ordered = new List<int>();
+        }
+        readonly Chain stone = new Chain("need:stone");
+        public string LastChainWhy => stone.Why;
         /// <summary>For a test: the plan lists no tree.</summary>
-        public void ChainForgetTrees() => chainTry?.Trees.Clear();
+        public void ChainForgetTrees() => stone.Try?.Trees.Clear();
         /// <summary>Where the plan has the first building of this kind (for a test).</summary>
-        public Vec2? ChainPieceAt(string kind) => chainTry?.Pieces.Where(p => p.What == PieceWhat.Building && p.Kind == kind).Select(p => (Vec2?)p.At).FirstOrDefault();
+        public Vec2? ChainPieceAt(string kind) => stone.Try?.Pieces.Where(p => p.What == PieceWhat.Building && p.Kind == kind).Select(p => (Vec2?)p.At).FirstOrDefault();
 
         /// <summary>
         /// A first chain of one extractor and one refiner to the pile (more makers and the street's end come in later landings): the extractor on
         /// the ground that holds the refiner's input, two tiles of belt, the refiner with its out side the way the belt goes on, then straight legs to
         /// the fire's edge. Every piece is checked before the first is laid (TryLayout); the shortest way over all grounds, turns and mirrors.
         /// </summary>
-        LayoutTry? PlanFirstChain(ChainNode root, string owner)
+        LayoutTry? PlanFirstChain(Chain chain, ChainNode root, string owner)
         {
-            if (root.Recipe < 0 || root.Inputs.Count != 1 || root.Inputs[0].Recipe >= 0) { chainWhy = "only one extractor and one refiner so far"; return null; }
+            if (root.Recipe < 0 || root.Inputs.Count != 1 || root.Inputs[0].Recipe >= 0) { chain.Why = "only one extractor and one refiner so far"; return null; }
             var leaf = root.Inputs[0]; var mk = T.Buildings[leaf.Kind]; var rk = T.Buildings[root.Kind]; var w = sim.World; var grid = w.Grid;
-            if (Barred(mk.Name) || Barred(rk.Name)) { chainWhy = "barred"; return null; }
+            if (Barred(mk.Name) || Barred(rk.Name)) { chain.Why = "barred"; return null; }
             float mh = mk.Size / 2, rh = rk.Size / 2; var fire = St.Hearthfire.Pos; var safe = SafeGrid();
             // drawn running east: the extractor's centre at the origin, the belt on the half tile row just above its middle, the refiner behind two tiles
             float row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
@@ -94,9 +105,9 @@ namespace Hollowtide.Headless
             var heads = new List<Vec2>();
             for (int i = 0; i < St.Nodes.High; i++)
                 if (St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind) && safe.Contains(((int)Math.Round(St.Nodes.Items[i].Pos.x), (int)Math.Round(St.Nodes.Items[i].Pos.y)))) heads.Add(St.Nodes.Items[i].Pos);
-            if (heads.Count == 0) { chainWhy = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
+            if (heads.Count == 0) { chain.Why = $"no safe ground with {T.Items[leaf.Item]}"; return null; }
             var ends = FireEdge().Concat(BaseJoins()).ToList();
-            chainJoin = null; LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "";
+            chain.Join = null; LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "";
             foreach (var head in heads.OrderBy(h => Vec2.Dist(h, fire)).Take(8))
                 for (int turn = 0; turn < 8; turn++)
                 {
@@ -118,34 +129,31 @@ namespace Hollowtide.Headless
                         var all = first.Pieces.Concat(legs).ToList();
                         var t = TryLayout(all, new Vec2(0, 0), 0, false, owner);
                         if (!t.Ok) { refusal = $"{t.Refused[0].piece}: {t.Refused[0].why}"; continue; }
-                        best = t; bestLen = len; chainJoin = junction;
+                        best = t; bestLen = len; chain.Join = junction;
                     }
                 }
-            chainWhy = best == null ? (refusal == "" ? "no place" : refusal) : "";
+            chain.Why = best == null ? (refusal == "" ? "no place" : refusal) : "";
             return best;
         }
-        int chainLateAt = -1;
         bool StandsAt(LayoutPiece p)
         {
             int k = T.FindBuilding(p.Kind);
             for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && St.Buildings.Items[s].Kind == k && Vec2.Dist(St.Buildings.Items[s].Pos, p.At) < 0.6f) return true;
             return false;
         }
-        /// <summary>The first chain stands: what comes after it are more extractors on the same refiner.</summary>
-        bool chainFirst;
         /// <summary>
         /// One more extractor for the refiner that stands, while those that feed it give less than its recipe takes (three mines a mason where the ground
         /// gives a third each: both read from the rows and the ground, no number typed): on safe ground, its belt to a free in side of the refiner or by
         /// a junction onto the belt that brings the first one's goods. The shortest way.
         /// </summary>
-        LayoutTry? PlanNextMine(ChainNode root, string owner)
+        LayoutTry? PlanNextMine(Chain chain, ChainNode root, string owner)
         {
-            var w = sim.World; var grid = w.Grid; chainJoin = null;
-            if (root.Recipe < 0 || root.Inputs.Count != 1 || root.Inputs[0].Recipe >= 0) { chainWhy = "only one extractor and one refiner so far"; return null; }
+            var w = sim.World; var grid = w.Grid; chain.Join = null;
+            if (root.Recipe < 0 || root.Inputs.Count != 1 || root.Inputs[0].Recipe >= 0) { chain.Why = "only one extractor and one refiner so far"; return null; }
             var leaf = root.Inputs[0]; var mk = T.Buildings[leaf.Kind]; var rk = T.Buildings[root.Kind]; float mh = mk.Size / 2, rh = rk.Size / 2, row = (mk.Size % 2 < 0.5f) ? 0.5f : 0f;
             int refiner = -1; var fed = new List<int>(); float given = 0; var js = new List<int>(); var cells = new List<int>();
             for (int s = 0; s < St.Buildings.High; s++) if (St.Buildings.IsAlive(s) && !St.Buildings.Items[s].Wrecked && St.Buildings.Items[s].Kind == root.Kind && refiner < 0) refiner = s;
-            if (refiner < 0) { chainWhy = $"no {Words(rk.Name)} stands"; return null; }
+            if (refiner < 0) { chain.Why = $"no {Words(rk.Name)} stands"; return null; }
             var rb = St.Buildings.Items[refiner]; var rec = rk.Recipes[root.Recipe]; float takes = 60f * w.RefinerSpeedScale / Math.Max(0.1f, rec.Seconds) * rec.InCount[0];
             var ends = new List<(Vec2 beside, Vec2 away, Vec2? junction)>();
             for (int s = 0; s < St.Buildings.High; s++)
@@ -168,13 +176,13 @@ namespace Hollowtide.Headless
                     }
                 }
             }
-            if (given >= takes - 0.01f) { chainWhy = $"{Words(rk.Name)} takes {takes:0} a minute, its {Words(mk.Name)}s give {given:0}"; return null; }
+            if (given >= takes - 0.01f) { chain.Why = $"{Words(rk.Name)} takes {takes:0} a minute, its {Words(mk.Name)}s give {given:0}"; return null; }
             foreach (var d in new[] { new Vec2(1, 0), new Vec2(-1, 0), new Vec2(0, 1), new Vec2(0, -1) })
             {
                 var beside = rb.Pos + d * (rh + 0.5f); if (!grid.InMap(beside) || !grid.InMap(beside + d)) continue;
                 int z = grid.CellOf(beside); if (w.TileEmpty(z) && w.TileEmpty(grid.CellOf(beside + d)) && w.TakesOn(refiner, grid.CellOf(beside) is int q ? SideTo(z, grid.CellOf(rb.Pos + d * (rh - 0.5f))) : 0)) ends.Add((beside, d, null));
             }
-            if (ends.Count == 0) { chainWhy = "no free side of the refiner and no straight belt to join"; return null; }
+            if (ends.Count == 0) { chain.Why = "no free side of the refiner and no straight belt to join"; return null; }
             var safe = SafeGrid(); LayoutTry? best = null; float bestLen = float.MaxValue; string refusal = "no free ground"; Vec2? bestJoin = null;
             var heads = Enumerable.Range(0, St.Nodes.High).Where(i => St.Nodes.IsAlive(i) && St.Nodes.Items[i].Item == leaf.Item && mk.Works(St.Nodes.Items[i].Kind)).Select(i => St.Nodes.Items[i].Pos).Where(q => safe.Contains(((int)Math.Round(q.x), (int)Math.Round(q.y)))).OrderBy(q => Vec2.Dist(q, rb.Pos)).Take(6).ToList();
             foreach (var head in heads)
@@ -196,7 +204,7 @@ namespace Hollowtide.Headless
                         best = t; bestLen = len; bestJoin = junction;
                     }
                 }
-            chainJoin = bestJoin; chainWhy = best == null ? refusal : "";
+            chain.Join = bestJoin; chain.Why = best == null ? refusal : "";
             return best;
         }
         /// <summary>The first leg the rules would turn round, null when none: they lay a belt from what gives to what takes, so one that ends beside another maker runs away from its taker.</summary>
@@ -320,19 +328,19 @@ namespace Hollowtide.Headless
 
         /// <summary>The stone chain the brain asks: blocks to the pile, as the rows make them, one mine and one mason first.</summary>
         ChainNode? StoneChain() => PlanChain(sim, T.Items.Find("block"), 1, k => !Barred(T.Buildings[k].Name));
-        bool ChainStands() => chainTry != null && chainDone;
+        bool ChainStands() => stone.Try != null && stone.Done;
 
         /// <summary>need:stone can start now: by day, 45 s or more before the night, its kinds allowed and open at this fire level, ground for it, the pile pays the first chain's buildings.</summary>
         int StoneRoom()
         {
-            if (chainTry != null && !chainDone && chainTry.Next > 0) return 0;   // it is being laid to its end
+            if (stone.Try != null && !stone.Done && stone.Try.Next > 0) return 0;   // it is being laid to its end
             if (St.Clock.Phase != Phase.Day || SecondsToNight() < 45) return 0;
             var root = StoneChain();
             if (root == null) return 0;
             // the rules' own word on the level: locked kinds are no plan yet, and nothing is planned for them
             foreach (var n in root.All()) if (St.Hearthfire.Level < T.Buildings[n.Kind].Level) { Blocked("need:stone", $"{Words(T.Buildings[n.Kind].Name)} opens at fire level {T.Buildings[n.Kind].Level}"); return 0; }
-            if (ChainRoom(root, ChainEnd.Pile) == 0) { Blocked("need:stone", chainWhy); return 0; }
-            foreach (var it in chainTry!.Price)
+            if (ChainRoom(root, ChainEnd.Pile) == 0) { Blocked("need:stone", stone.Why); return 0; }
+            foreach (var it in stone.Try!.Price)
             {
                 float have = St.PileByItem[it.Key];
                 if (have >= it.Value) continue;
@@ -344,71 +352,73 @@ namespace Hollowtide.Headless
         /// <summary>A chain begun is laid to its end, by day and dusk, whatever the scores say now: half a chain brings nothing.</summary>
         void StoneOn()
         {
-            if (chainTry == null || chainDone || chainTry.Next == 0 || St.Clock.Phase == Phase.Night) return;
+            if (stone.Try == null || stone.Done || stone.Try.Next == 0 || St.Clock.Phase == Phase.Night) return;
             Run("need:stone", () => StoneNeed("need:stone"));
         }
 
         /// <summary>How many of the root's makers a plan finds ground for now (0 none, why in LastChainWhy; 1 the first chain). Lays nothing. Kept 10 s.</summary>
-        public int ChainRoom(ChainNode? root, ChainEnd to)
+        int ChainRoom(Chain chain, ChainNode? root, ChainEnd to)
         {
-            if (root == null) { chainWhy = "no row makes it or no ground of this map holds it"; return 0; }
-            if (to != ChainEnd.Pile) { chainWhy = "only the pile so far"; return 0; }
-            if (chainTry != null && !chainDone) return 1;
+            if (root == null) { chain.Why = "no row makes it or no ground of this map holds it"; return 0; }
+            if (to != ChainEnd.Pile) { chain.Why = "only the pile so far"; return 0; }
+            if (chain.Try != null && !chain.Done) return 1;
             // what the last plan ordered stands before more is planned (the hero may still be walking to it): ordered again once a minute
-            if (chainTry != null && chainTry.Pieces.Where(p => p.What == PieceWhat.Building && !StandsAt(p)).Select(p => (LayoutPiece?)p).FirstOrDefault() is LayoutPiece late)
+            if (chain.Try != null && chain.Try.Pieces.Where(p => p.What == PieceWhat.Building && !StandsAt(p)).Select(p => (LayoutPiece?)p).FirstOrDefault() is LayoutPiece late)
             {
-                chainWhy = $"{Words(late.Kind)} at ({late.At.x:0.#},{late.At.y:0.#}) is not built yet";
-                if (St.Clock.Phase != Phase.Night && sim.TickCount - chainLateAt >= 60 * SimTime.TicksPerSecond) { if (chainLateAt >= 0) sim.Apply(OrderOf(late)); chainLateAt = sim.TickCount; }
+                chain.Why = $"{Words(late.Kind)} at ({late.At.x:0.#},{late.At.y:0.#}) is not built yet";
+                if (St.Clock.Phase != Phase.Night && sim.TickCount - chain.LateAt >= 60 * SimTime.TicksPerSecond) { if (chain.LateAt >= 0) sim.Apply(OrderOf(late)); chain.LateAt = sim.TickCount; }
                 return 0;
             }
-            chainLateAt = -1;
-            if (chainTriedAt >= 0 && sim.TickCount - chainTriedAt < 10 * SimTime.TicksPerSecond) return 0;
-            chainTriedAt = sim.TickCount;
-            var plan = chainFirst ? PlanNextMine(root, "need:stone") : PlanFirstChain(root, "need:stone");
+            chain.LateAt = -1;
+            if (chain.TriedAt >= 0 && sim.TickCount - chain.TriedAt < 10 * SimTime.TicksPerSecond) return 0;
+            chain.TriedAt = sim.TickCount;
+            var plan = chain.First ? PlanNextMine(chain, root, chain.Owner) : PlanFirstChain(chain, root, chain.Owner);
             if (plan == null) return 0;
-            chainTry = plan; chainDone = false;
-            Reserve("need:stone", chainTry); chainOrdered.Clear();
-            foreach (var p in chainTry.Pieces.Where(p => p.What == PieceWhat.Building)) chainOrdered.Add(T.FindBuilding(p.Kind));
+            chain.Try = plan; chain.Done = false;
+            Reserve(chain.Owner, chain.Try); chain.Ordered.Clear();
+            foreach (var p in chain.Try.Pieces.Where(p => p.What == PieceWhat.Building)) chain.Ordered.Add(T.FindBuilding(p.Kind));
             return 1;
         }
+        /// <summary>The stone chain's room (tests and need:stone).</summary>
+        public int ChainRoom(ChainNode? root, ChainEnd to) => ChainRoom(stone, root, to);
+        /// <summary>One piece of the stone chain laid.</summary>
+        public LayoutStep LayChain(string need, ChainNode? root, ChainEnd to, out string why) => LayChain(stone, need, root, to, out why);
         /// <summary>One piece of the chain laid (LayoutStep: Laid, Waiting with why, Done, Refused: the plan is dropped and made again).</summary>
-        public LayoutStep LayChain(string need, ChainNode? root, ChainEnd to, out string why)
+        LayoutStep LayChain(Chain chain, string need, ChainNode? root, ChainEnd to, out string why)
         {
-            if (ChainRoom(root, to) == 0 || chainTry == null) { why = chainWhy; return LayoutStep.Refused; }
+            if (ChainRoom(chain, root, to) == 0 || chain.Try == null) { why = chain.Why; return LayoutStep.Refused; }
             // all its pieces lie: the junction on the base belt last, then goods run on
-            if (chainTry.Next >= chainTry.Pieces.Count && chainJoin is Vec2 join)
+            if (chain.Try.Next >= chain.Try.Pieces.Count && chain.Join is Vec2 join)
             {
                 var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, join, 0));
                 if (!j.Ok) { why = "the junction on the base belt: " + j.Reason; return (j.Reason ?? "").StartsWith("not_enough") || j.Reason == Reasons.WalkToBuild ? LayoutStep.Waiting : LayoutStep.Refused; }
                 Did(need, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a junction at ({join.x:0.#},{join.y:0.#}) takes the chain onto the base belt");
-                chainJoin = null; why = ""; return LayoutStep.Laid;
+                chain.Join = null; why = ""; return LayoutStep.Laid;
             }
             // a tree that was cut bare when the chain was planned may have grown back on its ground since: felled too when no camp needs it
-            for (int i = chainTry.Next; i < chainTry.Pieces.Count; i++)
+            for (int i = chain.Try.Next; i < chain.Try.Pieces.Count; i++)
             {
-                var p = chainTry.Pieces[i]; var trees = new List<Blocker>();
+                var p = chain.Try.Pieces[i]; var trees = new List<Blocker>();
                 if (p.What == PieceWhat.Building) trees.AddRange(sim.PlacementBlockers(T.FindBuilding(p.Kind), p.At)); else if (p.What == PieceWhat.Belt) sim.World.LineBlockers(p.At, p.To, false, 0, 0, trees);
-                foreach (var b in trees) if (b.Kind == "tree" && !chainTry.Trees.Contains(b.Id) && MayFell(b.At)) chainTry.Trees.Add(b.Id);
+                foreach (var b in trees) if (b.Kind == "tree" && !chain.Try.Trees.Contains(b.Id) && MayFell(b.At)) chain.Try.Trees.Add(b.Id);
             }
-            var step = LayNext(chainTry, need, out why);
-            if (step == LayoutStep.Laid) { var p = chainTry.Pieces[chainTry.Next - 1]; if (p.What == PieceWhat.Building) chainOrdered.Remove(T.FindBuilding(p.Kind)); }
-            if (step == LayoutStep.Done) { chainDone = chainFirst = true; chainOrdered.Clear(); }
-            if (step == LayoutStep.Laid) chainRefusedAt = -1;
+            var step = LayNext(chain.Try, need, out why);
+            if (step == LayoutStep.Laid) { var p = chain.Try.Pieces[chain.Try.Next - 1]; if (p.What == PieceWhat.Building) chain.Ordered.Remove(T.FindBuilding(p.Kind)); }
+            if (step == LayoutStep.Done) { chain.Done = chain.First = true; chain.Ordered.Clear(); }
+            if (step == LayoutStep.Laid) chain.RefusedAt = -1;
             // a refusal once something lies waits: a tree still falling or a unit passing reads "blocked" for a moment (round 90: a lone mine was left)
-            if (step == LayoutStep.Refused && chainTry.Next > 0)
+            if (step == LayoutStep.Refused && chain.Try.Next > 0)
             {
-                if (chainRefusedAt < 0) chainRefusedAt = sim.TickCount;
-                if (sim.TickCount - chainRefusedAt < 60 * SimTime.TicksPerSecond) return LayoutStep.Waiting;
+                if (chain.RefusedAt < 0) chain.RefusedAt = sim.TickCount;
+                if (sim.TickCount - chain.RefusedAt < 60 * SimTime.TicksPerSecond) return LayoutStep.Waiting;
             }
             // the ground changed: the plan is dropped and made again (what was laid stays, the red watch sees to a maker with no way out)
-            if (step == LayoutStep.Refused) { chainRefusedAt = -1; Release("need:stone"); chainTry = null; chainJoin = null; chainOrdered.Clear(); chainTriedAt = sim.TickCount; }
+            if (step == LayoutStep.Refused) { chain.RefusedAt = -1; Release(chain.Owner); chain.Try = null; chain.Join = null; chain.Ordered.Clear(); chain.TriedAt = sim.TickCount; }
             return step;
         }
 
-        /// <summary>The makers need:stone has ordered and not yet paid for (none until the layout planner's LayChain exists).</summary>
-        readonly List<int> chainOrdered = new List<int>();
         /// <summary>What the ordered makers of the stone chain still have to pay of this item: nothing else may spend it (fight's LeftOver asks).</summary>
-        public int StoneKept(int item) => chainOrdered.Sum(k => T.Buildings[k].Cost.Count(item));
+        public int StoneKept(int item) => stone.Ordered.Sum(k => T.Buildings[k].Cost.Count(item));
 
         static void StoneNames(List<(string, string)> names)
         {

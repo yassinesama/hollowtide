@@ -93,6 +93,7 @@ unity/Assets/Hollowtide/World/Feel/TowerFlash.cs: arrow x1, flame x1, frost x1, 
 unity/Assets/Hollowtide/World/Editor/IconRender.cs: belt x1, color x1, cycle x2, hub x1, iconStack x1, material x1, model x1, plank_fence x1, portrait x1, poses x2, retired x2, saw_bench x1, stump x1, tiers x1, tint x1, unload_bench x1, walls x1, wheel_bench x1
 
 ## Models the game can find (art table)
+Heavy_Runner
 alert_air_spotted_1.ogg
 alert_air_spotted_2.ogg
 alert_breach.ogg
@@ -345,6 +346,9 @@ melee_swing_2.ogg
 melee_swing_3.ogg
 melee_swing_4.ogg
 meteor
+meteor_crater
+meteor_debris
+meteor_scorch
 mine
 mine_iron
 mine_plank

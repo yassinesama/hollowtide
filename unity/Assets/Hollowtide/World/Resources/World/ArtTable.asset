@@ -49,12 +49,15 @@ MonoBehaviour:
   - ironArrow
   - ironBolt
   - meteor
+  - meteor_crater
+  - meteor_debris
   - rock
   - skull_rock
   - stoneArrow
   - stoneBolt
   - stoneVolley
   - volley
+  - Heavy_Runner
   - leaf_fall
   - tree_conifer
   - tree_leafy
@@ -273,12 +276,15 @@ MonoBehaviour:
   - {fileID: 134521327237484658, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 7073467403737373971, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
   - {fileID: 8771091787928289351, guid: 4dacf9936389548b290ff1a51638ef07, type: 3}
+  - {fileID: 8771091787928289351, guid: 0e2d0078dd2a848d997de3a1b3ec7ba7, type: 3}
+  - {fileID: 8771091787928289351, guid: 461e9d137c84c46258128bf43d92b4b0, type: 3}
   - {fileID: -6957742629394534362, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
   - {fileID: -4451600548387096113, guid: 672444703bc1f4804a945bd458b441af, type: 3}
   - {fileID: -6866998425230396413, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}
   - {fileID: 2278102541468797422, guid: b58301735cf2441de82dd0ea45818e5f, type: 3}
   - {fileID: 5941888661512607270, guid: 55bd92ac30d0844a284c479879af9d8c, type: 3}
   - {fileID: -9169279380316810357, guid: 2d25cb1b390af46059b076f1456a6090, type: 3}
+  - {fileID: 919132149155446097, guid: 1724b9479ee647d695a8e751cb9e7e9a, type: 3}
   - {fileID: -2180964752473880182, guid: aaa5d670ac0e542ebbb0d635deaf5b5c, type: 3}
   - {fileID: 8771091787928289351, guid: b088762faa25b48a9b3f22d91fbd7c36, type: 3}
   - {fileID: 8771091787928289351, guid: bc57bc3f793434bb597494af40f002ca, type: 3}
@@ -498,6 +504,9 @@ MonoBehaviour:
   - ironArrow
   - ironBolt
   - meteor
+  - meteor_crater
+  - meteor_debris
+  - meteor_scorch
   - rock
   - skull_rock
   - stoneArrow
@@ -679,6 +688,9 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: cc24666219e254de5903df2a6bb84e54, type: 3}
   - {fileID: 1889088186296702588, guid: b59b08de5126c43d9866ca27ed84de2b, type: 3}
   - {fileID: 4945953517647653395, guid: 4dacf9936389548b290ff1a51638ef07, type: 3}
+  - {fileID: -3489911084797737648, guid: 0e2d0078dd2a848d997de3a1b3ec7ba7, type: 3}
+  - {fileID: -3489911084797737648, guid: 461e9d137c84c46258128bf43d92b4b0, type: 3}
+  - {fileID: 2800000, guid: e68fdff8658864f9aad5c36a11dfcaa4, type: 3}
   - {fileID: 1889088186296702588, guid: 7cf4e159d10524f179b4dadc0b0307f3, type: 3}
   - {fileID: 566454183269474178, guid: 672444703bc1f4804a945bd458b441af, type: 3}
   - {fileID: 1889088186296702588, guid: c376130ff01594dc4a7ecddfade35a7a, type: 3}

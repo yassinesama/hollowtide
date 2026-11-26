@@ -827,6 +827,86 @@ def check_step_stores(buildings, errors):
                                   f"raise its stockScale until it holds a whole item more")
 
 
+def wood_per_arrow(buildings, arrow):
+    """The least wood one arrow of this item takes, over every recipe that makes it (None when none does)."""
+    best = None
+    for row in buildings.values():
+        if not isinstance(row, dict):
+            continue
+        for r in row.get("recipes", []):
+            made = (r.get("out") or {}).get(arrow, 0)
+            if made > 0:
+                each = r.get("in", {}).get("wood", 0) / made
+                best = each if best is None else min(best, each)
+    return best
+
+
+def check_iron_wood(buildings, errors):
+    """FTT-099 (his call: iron arrows were cheaper in wood than stone arrows, and they must not be): an iron arrow takes at least as much
+    wood as a stone arrow, recipe for recipe at their cheapest."""
+    stone, iron = wood_per_arrow(buildings, "stone_arrow"), wood_per_arrow(buildings, "iron_arrow")
+    if stone is not None and iron is not None and iron < stone - 1e-6:
+        errors.append(f"iron_arrow takes {iron:g} wood an arrow, less than stone_arrow's {stone:g}: he decided an iron arrow never costs less "
+                      f"wood than a stone one (FTT-099)")
+
+
+def check_ballista_wood(buildings, errors):
+    """FTT-064 (his words: 1 wood is 1 ballista bolt): the ballista's wood feed gives exactly one shot per wood."""
+    feed = ((buildings.get("ballista_mast") or {}).get("feeds") or {}).get("wood")
+    if isinstance(feed, dict) and feed.get("shotsPerItem", 1) != 1:
+        errors.append(f"ballista_mast: its wood gives {feed['shotsPerItem']} bolts, he decided 1 wood is 1 ballista bolt (FTT-064)")
+
+
+def check_arrows_count_like_wood(buildings, errors):
+    """FTT-068 (his call: stone and iron arrows count like wood): on a tower that takes wood, a stone or iron arrow gives as many shots per
+    item as its wood."""
+    for name, row in buildings.items():
+        feeds = (row.get("feeds") or {}) if isinstance(row, dict) else {}
+        wood = feeds.get("wood")
+        if not isinstance(wood, dict):
+            continue
+        for arrow in ("stone_arrow", "iron_arrow"):
+            f = feeds.get(arrow)
+            if isinstance(f, dict) and f.get("shotsPerItem", 1) != wood.get("shotsPerItem", 1):
+                errors.append(f"{name}: one {arrow} gives {f.get('shotsPerItem', 1)} shots, its wood {wood.get('shotsPerItem', 1)}: "
+                              f"he decided stone and iron arrows count like wood (FTT-068)")
+
+
+def expected_hit(enemy, tower, feed, limits):
+    """One shot's damage on this monster, burn included, as the sim's World.ExpectedDamage works it out (rules now): the vs table, then
+    World.AfterArmor (a physical hit that does not pierce loses the armour but keeps at least armorLeavesAtLeast, never more than it was)."""
+    mult = multiplier(enemy, tower, feed)
+    hit = float(feed.get("damage", 1)) * mult
+    if feed.get("damageKind", "physical") == "physical" and feed.get("effect") != "pierce":
+        hit = max(max(0.0, hit - float(enemy.get("armor", 0))), min(hit, float(limits.get("armorLeavesAtLeast", 0))))
+    if feed.get("effect") == "burn" and mult > 0:
+        hit += (feed.get("effectAmount") or float(feed.get("damage", 1)) * 0.5) * float(feed.get("effectSeconds", 2)) * mult
+    return hit
+
+
+def check_armour_hurt(buildings, enemies, limits, errors):
+    """His armour decision (husk, golem and ram carrier at armour 3, with every tower still able to hurt them): no tower ammo does nothing
+    at all to an armoured monster."""
+    for ename, e in enemies.items():
+        if not isinstance(e, dict) or not e.get("armor", 0) > 0:
+            continue
+        for tname, row in buildings.items():
+            if not isinstance(row, dict) or row.get("kind") != "tower":
+                continue
+            for ammo, feed in (row.get("feeds") or {}).items():
+                if isinstance(feed, dict) and not expected_hit(e, row, feed, limits) > 0:
+                    errors.append(f"{tname} with {ammo} cannot hurt {ename} (armour {e['armor']:g}) at all: he decided every tower can still "
+                                  f"hurt an armoured monster")
+
+
+def check_his_relations(buildings, enemies, limits, errors):
+    """Card his-numbers-relations (FTT-080 review): his balance decisions as relations between rows, so the numbers stay free."""
+    check_iron_wood(buildings, errors)
+    check_ballista_wood(buildings, errors)
+    check_arrows_count_like_wood(buildings, errors)
+    check_armour_hurt(buildings, enemies, limits, errors)
+
+
 # FTT-101 asked for a second guard: an iron step costs no more iron than its tower's ceiling in limits.json. No such key exists in
 # limits.json (checked 26 Nov: only stoneHpScale and ironHpScale name iron), so that half is skipped until the key is written.
 IRON_STEP_CEILING_KEY = "ironStepCeiling"
@@ -1652,6 +1732,7 @@ def check_view(folder, label, walk_maps):
     limits = load(folder, "limits.json")
     check_step_lives(buildings, limits, errors)
     check_step_stores(buildings, errors)
+    check_his_relations(buildings, enemies, limits, errors)
     if not check_iron_step_ceiling(buildings, limits, errors) and label == "base files":
         print(f"note: no {IRON_STEP_CEILING_KEY} in limits.json, so the iron step price ceiling is not checked")
     if os.path.exists(os.path.join(folder, "tech.json")):

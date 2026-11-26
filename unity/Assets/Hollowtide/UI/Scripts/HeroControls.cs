@@ -74,16 +74,10 @@ namespace Hollowtide.UI
         public int HalfArrow;
         public int HalfId;   // the storehouse the half under the pointer belongs to (0 none), for the world's light on that half
         public string HalfItem;
-        readonly Dictionary<int, string> lastLoaded = new Dictionary<int, string>();
 
-        // What the right half would load: the item last loaded from this storehouse, else the pile's only item, else none (the menu asks).
-        string OutItem(UiState s, int storehouseId)
-        {
-            if (lastLoaded.TryGetValue(storehouseId, out var last) && s.Pile(last) > 0) return last;
-            string only = null;
-            foreach (var kv in s.pile) { if (kv.Value <= 0) continue; if (only != null) return null; only = kv.Key; }
-            return only;
-        }
+        // What the right half would load: what THAT storehouse holds (its one item, its first hopper), else none (the menu asks).
+        // Never the global pile: a store holding stone must ask stone even when the wood sits in another store (FTT-169 review).
+        static string OutItem(UiBuilding store) => StoreHalfPlan.OutItem(store.hopper.item, store.hopper.count);
 
         // The first item on his back, null when he carries nothing.
         static string Carried(UiHero h)
@@ -96,11 +90,12 @@ namespace Hollowtide.UI
         UiStoreHalf HalfUnder(Picked hit, Vector2? ground, UiState s, out string outItem)
         {
             outItem = null;
-            if (hit.kind != Picked.Kind.Building || ground == null || !catalog.IsStore(hit.building.kind)) return UiStoreHalf.None;
+            // A ruin or a frame still rising shows no half: the rules refuse its load and unload (not a storehouse, or busy).
+            if (hit.kind != Picked.Kind.Building || ground == null || !catalog.IsStore(hit.building.kind) || !StoreHalfPlan.ShowsHalves(hit.building.wrecked, hit.building.rising)) return UiStoreHalf.None;
             var half = HalfAt(hit.id, ground.Value);
             if (half != UiStoreHalf.None) HalfId = hit.id;
             if (half == UiStoreHalf.In) { HalfArrow = 1; HalfItem = Carried(s.hero); }
-            else if (half == UiStoreHalf.Out) { HalfArrow = 2; outItem = OutItem(s, hit.id); HalfItem = outItem; }
+            else if (half == UiStoreHalf.Out) { HalfArrow = 2; outItem = OutItem(hit.building); HalfItem = outItem; }
             return half;
         }
 
@@ -113,7 +108,7 @@ namespace Hollowtide.UI
                 else sayNo("You carry nothing to put in", hit.pos);
             }
             else if (outItem == null) OpenLoadMenu(hit.id, hit.pos);
-            else { lastLoaded[hit.id] = outItem; send(new HeroLoad { storehouseId = hit.id, item = outItem }, hit.pos); }
+            else { send(new HeroLoad { storehouseId = hit.id, item = outItem }, hit.pos); }
         }
 
         public Vector2 MoveMarker { get; private set; }
@@ -250,7 +245,7 @@ namespace Hollowtide.UI
         public void CloseLoadMenu() => loadMenu.Close();
 
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => loadMenu.Show(storehouseId, pos, "Load onto the hero",
-            item => { lastLoaded[storehouseId] = item; send(new HeroLoad { storehouseId = storehouseId, item = item }, pos); },
+            item => send(new HeroLoad { storehouseId = storehouseId, item = item }, pos),
             s => !s.hero.dead && s.buildings.Exists(b => b.id == storehouseId));
 
         // The Unloader's picker: the same menu, a tap picks what it gives, Clear picks nothing. No hero needed.

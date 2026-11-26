@@ -33,6 +33,7 @@
     <Compile Include="../Scripts/TilePlan.cs" />
     <Compile Include="../Scripts/BarKeyMap.cs" />
     <Compile Include="../Scripts/BlueprintPlan.cs" />
+    <Compile Include="../Scripts/UndoHold.cs" />
     <Compile Include="../Scripts/PileRate.cs" />
     <Compile Include="../Scripts/NightWords.cs" />
     <Compile Include="../Scripts/LightWords.cs" />

@@ -346,23 +346,62 @@ namespace Hollowtide.UI
         {
             public readonly List<Vector2> tiles = new List<Vector2>();
             public readonly List<Vector2> edges = new List<Vector2>();   // wall pieces, by their middles
-            public readonly List<int> downs = new List<int>();   // take downs: undo calls them off (12 Nov)
+            public readonly List<int> downs = new List<int>();   // take downs: undo calls them off while they are under way (12 Nov)
+            // Things taken down, as they stood (26 Nov, FTT-258): once a take down has finished the thing is gone, and undo puts it back.
+            public readonly List<Gone> gone = new List<Gone>();
             // A junction laid over another merge kind swaps it in place (sim b4b62c2): undo lays the old kind back, it does not take it down.
             public readonly List<(int id, string kind, int rotation)> swaps = new List<(int, string, int)>();
             public float at;
-            public bool Holds(UiState s) => tiles.Count > 0 || edges.Count > 0 || swaps.Exists(w => s.buildings.Exists(b => b.id == w.id)) || downs.Exists(id => StillComingDown(s, id));
+            public bool Holds(PlacementTool t, UiState s) => UndoHold.Holds(tiles.Count, edges.Count, swaps.Exists(w => s.buildings.Exists(b => b.id == w.id)), downs.Exists(id => StillComingDown(s, id)), gone.FindAll(g => !t.Stands(s, g)).Count);
+        }
+
+        // A thing taken down, as it stood when the take down was accepted: enough to put it back where it was.
+        class Gone
+        {
+            public bool wall, belt;
+            public string kind; public Vector2 pos, from, to; public int rotation;
+        }
+
+        // The thing as the state shows it, or null for what undo does not bring back (a trap, a ruin).
+        static Gone GoneOf(UiState s, int id)
+        {
+            var b = s.buildings.Find(x => x.id == id);
+            if (b != null) return new Gone { kind = b.kind, pos = b.pos, rotation = b.rotation };
+            var w = s.walls.Find(x => x.id == id);
+            if (w != null) return new Gone { wall = true, kind = w.kind, from = w.from, to = w.to };
+            var t = s.belts.Find(x => x.id == id);
+            if (t != null) return new Gone { belt = true, from = t.from, to = t.to };
+            return null;
+        }
+
+        // Is it standing (or still coming down, which the calling off handles) where it stood.
+        bool Stands(UiState s, Gone g)
+        {
+            if (g.belt) return BeltOnTile(s, SnapPoint((g.from + g.to) / 2f)) != null;
+            if (g.wall) return s.walls.Exists(w => ((w.from + w.to) / 2f - (g.from + g.to) / 2f).sqrMagnitude < 0.01f);
+            return s.buildings.Exists(b => b.kind == g.kind && (b.pos - g.pos).sqrMagnitude < 0.01f);
         }
 
         static bool StillComingDown(UiState s, int id) =>
             UiCatalog.ComingDown(s, id) || s.buildings.Exists(b => b.id == id && b.takeDownProgress > 0f);
 
         // A take down the game accepted: one undo calls off every thing taken down within half a second.
-        public void NoteTakeDown(int id)
+        public void NoteTakeDown(int id, UiState s)
         {
             float now = Time.unscaledTime;
             var last = undo.Last;
-            if (last == null || last.downs.Count == 0 || now - last.at > 0.5f) { last = new UndoEntry { at = now }; undo.Add(last); }
+            if (last == null || (last.downs.Count == 0 && last.gone.Count == 0) || now - last.at > 0.5f) { last = new UndoEntry { at = now }; undo.Add(last); }
             if (!last.downs.Contains(id)) last.downs.Add(id);
+            var was = GoneOf(s, id);   // a timed take down still stands in the state when its answer comes
+            if (was != null) last.gone.Add(was);
+        }
+
+        // A whole run taken down: every tile of it goes into one entry.
+        public void NoteTakeDownRun(int id, UiState s)
+        {
+            var ids = new List<int>();
+            RunIds(s, id, ids);
+            foreach (int tile in ids) NoteTakeDown(tile, s);
         }
 
         readonly UndoPlan<UndoEntry> undo = new UndoPlan<UndoEntry>();
@@ -443,10 +482,19 @@ namespace Hollowtide.UI
         {
             kept = 0;
             var s = game.State;
-            var entry = undo.Take(e => e.Holds(s));
+            var entry = undo.Take(e => e.Holds(this, s));
             if (entry == null) return 0;
             foreach (var id in entry.downs)
                 if (StillComingDown(s, id)) { game.Send(new CancelTakeDown { id = id }, _ => { }); kept++; }
+            // A take down that finished: the thing is put back where it stood, paid as a new one (the take down refunded it).
+            foreach (var g in entry.gone)
+            {
+                if (Stands(s, g)) continue;
+                UiCommand back = g.belt ? new PlaceBeltPiece { pos = SnapPoint((g.from + g.to) / 2f), toSide = SideOf(g.to - SnapPoint((g.from + g.to) / 2f)) }
+                    : g.wall ? new PlaceWall { kind = g.kind, from = g.from, to = g.to }
+                    : (UiCommand)new PlaceBuilding { kind = g.kind, pos = g.pos, rotation = g.rotation, byPlayer = true };
+                game.Send(back, _ => { }); kept++;
+            }
             int n = 0;
             foreach (var w in entry.swaps)
             {

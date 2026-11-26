@@ -673,7 +673,9 @@ namespace Hollowtide.UI
                 Sound("dismantle", at);
                 // A timed take down has only started: its refund floats when it ends (WatchTakenDown).
                 if (!(cmd is Remove once) || refundShown.Add(once.id)) FloatRefund(r.refund, at);
-                if (cmd is Remove taken) Placement.NoteTakeDown(taken.id);   // Undo can call it off while it is coming down
+                // Undo can call it off while it is coming down, and puts it back once it is gone (26 Nov, FTT-258).
+                if (cmd is Remove taken) Placement.NoteTakeDown(taken.id, Game.State);
+                else if (cmd is RemoveBeltRun takenRun) Placement.NoteTakeDownRun(takenRun.id, Game.State);
                 if (selection.SelectedId != 0 && cmd is Remove rm && rm.id == selection.SelectedId) selection.Clear();
             }
         }
@@ -1068,7 +1070,7 @@ namespace Hollowtide.UI
         public void UndoLast()
         {
             int n = Placement.Undo(Game, out int kept);
-            if (kept > 0) { Say(kept == 1 ? "Kept it, the take down is called off" : "Kept " + kept + ", the take downs are called off"); return; }
+            if (kept > 0) { Say(kept == 1 ? "Kept it, the take down is undone" : "Kept " + kept + ", the take downs are undone"); return; }
             Say(n == 0 ? "Nothing to undo" : n == 1 ? "Took 1 piece back" : "Took " + n + " pieces back");
         }
 

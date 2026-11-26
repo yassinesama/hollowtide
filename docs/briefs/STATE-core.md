@@ -21,7 +21,17 @@ Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/V
 - Rules 138, repair-instant-at-day (8fd1ad5a): World.DawnFinishes in World.Sites.cs, a night Mend site or rebuilt frame finishes on the first day tick. NightRepairTests.
 - FTT-266 menu test (8f46d814): strips the map's menu words itself.
 - Lessons: check the card key with `board hollowtide cards` before a commit message. `git commit --amend --only -F <file>` rewords without taking others' staged files. Commit with explicit paths: other sessions leave files staged. One commit per area (rules, content, docs, tools/headless).
-- Next for core: ballista-fire-stun (the rules fire fireBolt and stunBolt from the ballista once loaded, ArrowLoadTests; check the scene or the feed first), then necro-hp-summons (necromancer life 0.5 through the map maker, a meteor every 8 s).
+- Next for core: done (FTT-281, FTT-273 below).
+
+## Landed 26 Nov night: FTT-281 ballista bolts, FTT-273 rules 139 summons by life
+
+- FTT-281 (13a5ed9d, test only): the ballista never fired in the arrowfire and arrowstun scenes because the scene stood it south of the fire; the monster stops on the north face, 13 m off, the ballista reaches 10. BallistaArrowSceneTests. The scene fix (ballista to (6, 6) in Parade.cs ArrowFlightScene) is world's.
+- Rules 139, summons by life (30244b00, content e3dc30dd): sim/Core/World.SummonAtLife.cs, EnemyKind.SummonAtLife.cs, sim/Game/Content.SummonAtLife.cs. Row words "summonsAtLife" (steps {"lifeBelow", "summons"}, highest first, flattened into Summons plus SummonAtLife per entry, summonNext is the index) and "summonsWhenIdle" ({"everySeconds", "summons"}, the whole list while BlowReady is false: no windup, not at its target with its blow ready). A full store holds the call to the next tick. A row with both the clock and the life list is a load error. Save generation 39 (EnemyKind fields, EnemyStore.idleSummonIn).
+- Bodies from 139: every monster but a boss, flyers too (LeavesBody); a boss row with "raisable": true too. Nothing is raisable in content yet: his "(horns can be)" is not understood, question with the lead.
+- One reader of a summons list (GameContent.ReadSummonList) and one scaling of a called one (World.ScaleCalled). content/summons.py reads all three lists for the Python tools.
+- Goldens moved: two play hashes (range, abbey seed 7) only from flyer bodies, proved by switching the body rule back.
+- B9 counts game words in trailing comments of sim/Core ("boss" in a // comment tripped it); /// lines are fine.
+- Left: abbey night 9 necromancer hpScale 0.1 to 0.5 is in content/maps/abbey-waves-design.json (map's, through the maker). counters.json and counters-page.json were already stale from the lightning work (content/check.py says so; map runs content/counters.py). Unity needs a sim sync at 30244b00 or later; an older synced copy ignores the new words (no summons) without crashing.
 
 ## Same play everywhere (records and the web)
 

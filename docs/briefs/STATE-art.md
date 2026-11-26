@@ -134,3 +134,10 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - Scamp needs no model: its look row is "like": "runner", and a "like" kind is drawn at the ratio of the content sizes (LookTable.SizeShare: 0.65 / 0.8 = 0.8125), so no "scale" on its row (it would shrink it twice; map, 91ea55a3). A kind with its own model row (raider, heavy runner) is drawn at share 1.
 - Pictures (not in git): docs/playtest/2026-11-26-runner-ladder (four sides, a crowd at the game camera, raider run, hit, death), on FTT-274.
 - Not done: raider.png is still the heavy runner's icon copy; a side build with ICONS=1 redraws it once the look row points at Characters/Raider.
+
+## FTT-298 Sawmill model (26 Nov, in review)
+
+- New family file /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/art/wood-set/build_gather_machines.py: gather_case (2 by 1 m, long side along z, plinth with brass rimmed holes over three wheels, bed tread at BED_Y 0.5, posts, a roof over the middle only, a balance wheel) and build_sawmill. The fletcher (FTT-299) reuses gather_case.
+- build_building_steps.py draws every saw_table step from build_sawmill (DRAWN saw_table = all four, own joints from sawmill_joints).
+- sawmill_headless.py: exports the four files (SAW_OUT_DIR while the lock is held, then with-lock.sh --no-grant cp), refuses differing parts or joints, pictures in docs/playtest/2026-11-26-sawmill.
+- Open for others: the bed is 0.26 m above the belt (a tilted last belt piece), the arm, wheels and balance moves (FTT-301), the 2 by 1 size (FTT-297, FTT-300).

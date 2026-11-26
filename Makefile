@@ -112,6 +112,10 @@ map-sheet-draw:
 map-sheet-measure:
 	python3 -I content/map_sheet.py measure $(or $(DESIGN),content/maps/designs/two-gates.map.json)
 
+# The calculator per night and per side on a sheet's drawing: pay, kill, deliver, only that side's towers, a night over 1.0 flagged.
+map-sheet-calc:
+	python3 -I content/map_sheet.py calc $(or $(SHEET),content/maps/designs/two-gates.sheet.json)
+
 map-sheet-test:
 	python3 -I content/tests/test_map_sheet.py
 

@@ -1,6 +1,6 @@
 loaded, map hash 10807152223719047850
 start hash 4323772058265102869
-after 200 ticks hash 3435496765800902594
+after 200 ticks hash 14604716324441013778
 event AdviceFired 19
 event BoltRest 12
 event BossArrived 21

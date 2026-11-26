@@ -17,7 +17,7 @@ namespace Hollowtide.Core
         void LeaveCorpse(int s)
         {
             var k = Tables.Enemies[Enemies.kind[s]];
-            if (k.Great || k.Flies || Enemies.raised[s]) return;
+            if (!LeavesBody(s, k)) return;   // rules 139: every one but a great one (World.SummonAtLife.cs)
             if (corpses.Count >= MaxCorpses) corpses.RemoveAt(0);
             corpses.Add(new Corpse { Kind = Enemies.kind[s], Pos = new Vec2(Enemies.x[s], Enemies.y[s]), SecondsLeft = Tables.CorpseSeconds });
         }
@@ -93,11 +93,7 @@ namespace Hollowtide.Core
         /// </summary>
         void ScaleSummons(int cs, EnemyKind caller, int n)
         {
-            var e = Enemies;
-            float life = EnemyKind.SummonScale(caller.SummonLife, n);
-            e.hp[cs] *= life; e.maxHp[cs] *= life;
-            e.strength[cs] *= EnemyKind.SummonScale(caller.SummonDamage, n);   // every hit it lands reads its strength (EnemyDamage, WallHit)
-            e.pace[cs] = EnemyKind.SummonScale(caller.SummonSpeed, n);         // WalkSpeed reads it
+            ScaleCalled(cs, EnemyKind.SummonScale(caller.SummonLife, n), EnemyKind.SummonScale(caller.SummonDamage, n), EnemyKind.SummonScale(caller.SummonSpeed, n));
         }
 
         /// <summary>A living enemy whose kind holds the phase open (HoldsPhase).</summary>

@@ -4,9 +4,10 @@ reward.json's form. NOT read by the program, nothing trains on it: it is the pap
 out here from content/enemies.json (what a monster can do) and from out/wall-rows.jsonl (the 3,760 nights measured), nothing typed.
 Usage: python3 reward_draft.py
 """
-import json, os
+import importlib.util, json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
+_spec = importlib.util.spec_from_file_location("summons", os.path.join(ROOT, "content", "summons.py")); SUMMONS = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SUMMONS)
 
 def monsters():
     """One line a monster: all it can do in a second once inside, summed the same way for every kind, from its row."""
@@ -27,7 +28,7 @@ def monsters():
         if v.get("blastDamage"): once += v["blastDamage"]; parts.append(f"blast {v['blastDamage']:g} once ({v.get('blastWallDamage', 0):g} on walls), radius {v.get('blastRadiusTiles', '?')} tiles")
         if isinstance(v.get("spawns"), dict): notes.append(f"spawns {v['spawns'].get('count', 1)} {v['spawns'].get('enemy')} every {v['spawns'].get('everySeconds')} s: each counts as a monster let in of its own")
         if isinstance(v.get("onDeath"), dict): notes.append(f"{v['onDeath'].get('count')} {v['onDeath'].get('enemy')} spill out when it dies: each counts of its own")
-        if v.get("summons"): notes.append(f"summons one of {', '.join(v['summons'])} every {v.get('summonEverySeconds')} s: each counts of its own")
+        if v.get("summons"): notes.append(f"summons one of {', '.join(SUMMONS.names(v))} every {v.get('summonEverySeconds')} s: each counts of its own")
         if v.get("raiseEverySeconds"): notes.append(f"raises the dead around it every {v['raiseEverySeconds']} s: each counts of its own")
         if isinstance(v.get("throwsJunk"), dict): notes.append("throws skulls that block belts: no damage in its row for that")
         if v.get("targets") not in (None, "hearthfire"): notes.append(f"goes for: {v['targets']}")

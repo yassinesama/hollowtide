@@ -39,6 +39,13 @@ Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/V
 - One helper pair in G (GameTests.cs): G.NoSummons(row) takes every call word off, G.ClockSummons(row, list, every) writes a clock list of the test's own. EnemySkillTests.ClockCalls is the frozen content's list. A test of a summoner that is not about summoning calls G.NoSummons.
 - SummonAtLifeTests write their own rows (ember_drake at half): the lead's 60c2a78b (bone_dragon at half, his words) does not touch them.
 
+## 26 Nov late: FTT-286 rules 140, a junction at a storehouse door (b7eee5b5)
+
+- Cause: from rules 123 a storehouse with storeMax gives on every side (GivesFreely and TakesOn). A junction touching it: JunctionBounces said "the taker gives there", so the junction never gave into it, while the store linked into the junction. Every item stopped at the door.
+- sim/Core/World.StoreDoor.cs: TakesAndGivesFreely, JunctionFeedsDoor (hooked at the end of JunctionBounces, World.Tiles.cs), DoorKeepsFromJunction (hooked in the building links, World.Links.cs). By property, no kind name: any building that takes on that side and gives with no fixed side.
+- StoreJunctionTests (storehouse, sawmill, combiner, tower; 139 case; the store still gives onto its own belt). Unity needs a sim sync at b7eee5b5; nothing to repoint.
+- Not mine, seen on the way: NightTenCrowdTests.Before_rules_133 is red on live content at a3fbbdc3 (no throw), from a content change; lead told.
+
 ## Same play everywhere (records and the web)
 
 A record (the learner's, in unity/build/web/records) is commands plus a header with its rules level; it must replay to the same hash on .NET, Mac IL2CPP and the browser.

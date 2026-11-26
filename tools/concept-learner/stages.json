@@ -84,6 +84,27 @@
    ],
    "aimChoices": true
   },
+  "7": {
+   "what": "stage 6 plus iron (card bot-iron-blast B5, his \"set things properly to have arrows coming\"): the forge, laid by the iron chain once the fire reaches the forge's level (a mine on iron ore, a mine on coal, the forge, a belt to the fire), and the iron steps of walls, towers and halls (\"reinforced\" is the word the step scripts ask for iron). No catapult: that is stage 5",
+   "allow": [
+    "lumber_camp",
+    "arrow_tower",
+    "palisade",
+    "sawmill",
+    "volley_tower",
+    "ballista_mast",
+    "mine",
+    "mason",
+    "plank",
+    "stone",
+    "unloader",
+    "combiner",
+    "storehouse",
+    "forge",
+    "reinforced"
+   ],
+   "aimChoices": true
+  },
   "all": {
    "what": "every kind the scripts can build, nothing held back (for a film of the whole game; never a training stage unless he says so)",
    "allow": null,

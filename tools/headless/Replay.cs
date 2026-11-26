@@ -67,6 +67,52 @@ namespace Hollowtide.Headless
                 var ci = System.Globalization.CultureInfo.InvariantCulture;
                 trace = (new Vec2(float.Parse(a[0], ci), float.Parse(a[1], ci)), float.Parse(a[2], ci), int.Parse(a[3]), int.Parse(a[4]));
             }
+            // REPLAY_COMPARE=1 (26 Nov, FTT-103, his 21:22 game drifted): the game keeps its whole state beside the log at each dusk and dawn
+            // (<run>.<tick>.state); at each of those ticks the replay loads it and prints whether the two agree, and the parts that differ.
+            // REPLAY_RESYNC=1: and the replay goes on from his state, not its own. His Mac game runs the rules on Unity's Mono, the replay on .NET;
+            // the two round some float sums differently (his 21:22 game: bodies 8 millionths of a metre apart on day 1, a fight that tips on
+            // night 2, a tower standing in his game and a ruin in the replay on day 7). From his own state at every dusk and dawn the gap never
+            // grows past half a day. On by default for REPLAY_BASES (make his-bases: his base as he had it); REPLAY_RESYNC=0 turns it off.
+            var resyncArg = Environment.GetEnvironmentVariable("REPLAY_RESYNC");
+            bool resync = resyncArg == "1" || resyncArg == "self" || (resyncArg != "0" && basesOut != null);
+            var compare = Environment.GetEnvironmentVariable("REPLAY_COMPARE") == "1" || resync ? StateFiles(file) : null;
+            // and between states, the counts his game's perf log sampled every few seconds (enemies, projectiles, belt items, buildings, units)
+            var samples = Environment.GetEnvironmentVariable("REPLAY_COMPARE") == "1" ? Samples(file) : null; int countsShown = 0;
+            int statesSame = 0, statesApart = 0;
+            var ourRefusals = new System.Collections.Generic.List<string>();
+            Hollowtide.View.SnapshotFiller filler = null; Hollowtide.Bridge.RenderSnapshot snap = null;
+            if (samples != null)
+            {
+                var limits = Directory.GetFiles(content, "*.json").ToDictionary(f => Path.GetFileName(f), File.ReadAllText);
+                snap = new Hollowtide.Bridge.RenderSnapshot(Hollowtide.Bridge.Caps.FromLimits(limits, false));
+                filler = new Hollowtide.View.SnapshotFiller(sim);
+            }
+            void Compare()
+            {
+                if (samples != null && samples.TryGetValue(sim.TickCount, out var hisCounts) && countsShown < 8)
+                {
+                    filler.Fill(snap);   // the same picture the game's perf log counts from
+                    int[] ours = { snap.Enemies.High, snap.ProjectileCount, snap.BeltItemCount, snap.BuildingCount, snap.Units.High };
+                    if (!ours.SequenceEqual(hisCounts)) { countsShown++; Console.WriteLine($"COUNTS tick {sim.TickCount} (enemies, projectiles, belt items, buildings, units): his {string.Join(" ", hisCounts)}, replay {string.Join(" ", ours)}"); }
+                }
+                if (compare == null || !compare.TryGetValue(sim.TickCount, out var statePath)) return;
+                compare.Remove(sim.TickCount);
+                // REPLAY_RESYNC=self: goes on from its OWN state saved and loaded at those ticks, to prove a load adds no gap of its own
+                var bytes = resyncArg == "self" ? sim.SaveState() : File.ReadAllBytes(statePath);
+                var his = Hollowtide.Game.Sim.ResumeState(MapData.FromFile(mapPath), ContentSet.FromDirectory(content), bytes, new SimOptions { MaxRing = log.Ring, CrowdSpacingScale = 1f });
+                var a = his.HashReport().Split('\n'); var b = sim.HashReport().Split('\n');
+                var differ = Enumerable.Range(0, Math.Max(a.Length, b.Length)).Where(i => (i < a.Length ? a[i] : "") != (i < b.Length ? b[i] : "")).ToList();
+                Console.WriteLine($"COMPARE tick {sim.TickCount} day {sim.State.Clock.Day} phase {sim.State.Clock.Phase}: {(differ.Count == 0 ? "same" : differ.Count + " parts differ")}");
+                foreach (int i in differ.Take(12)) Console.WriteLine($"  his:    {(i < a.Length ? a[i] : "(none)")}\n  replay: {(i < b.Length ? b[i] : "(none)")}");
+                if (differ.Count > 0) EnemyGap(his, sim);
+                if (differ.Count == 0) statesSame++; else statesApart++;
+                if (!resync) return;
+                his.World.LegacyBeltJoins = sim.World.LegacyBeltJoins;
+                his.World.Rules = sim.World.Rules;
+                sim = his;
+                if (filler != null) filler = new Hollowtide.View.SnapshotFiller(sim);
+                Console.WriteLine($"RESYNC at tick {sim.TickCount}: on from his state");
+            }
             foreach (var (tick, cmd) in log.Commands)
             {
                 if (upTo > 0 && tick > upTo) break;
@@ -76,6 +122,7 @@ namespace Hollowtide.Headless
                 if (noCircleAt > 0 && tick >= noCircleAt) { sim.Apply(new DebugBuildRadius(0)); noCircleAt = 0; }
                 while (sim.TickCount < tick && sim.Outcome == Outcome.Running)
                 {
+                    Compare();
                     if (checks) sim.Check(cmd);
                     if (saves)
                     {
@@ -93,8 +140,9 @@ namespace Hollowtide.Headless
                     if (Lines && sim.TickCount % Every(sim.TickCount) == 0) Line(sim);
                 }
                 if (sim.Outcome != Outcome.Running) { after++; continue; } // the game ended here: what the log holds after it is not played (as the bridge does)
+                Compare();                                                  // a state written at this very tick was written before its commands
                 var r = sim.Apply(cmd);
-                if (!r.Ok) { refused++; Console.WriteLine($"t={tick / 20,5}s REFUSED {r.Reason}: {cmd}"); }
+                if (!r.Ok) { refused++; Console.WriteLine($"t={tick / 20,5}s REFUSED {r.Reason}: {cmd}"); ourRefusals.Add($"{tick} {cmd.GetType().Name} {r.Reason}"); }
                 if (trace != null && tick >= trace.Value.t0 && tick <= trace.Value.t1) Trace(sim, tick, cmd, r, trace.Value);
             }
             if (sim.Outcome == Outcome.Running) sim.Tick();
@@ -179,6 +227,8 @@ namespace Hollowtide.Headless
             Hollowtide.Headless.StepSplit.Print(sim);
             if (after > 0) Console.WriteLine($"the run ended ({sim.Outcome}) at tick {sim.TickCount}; {after} later commands not played");
             Console.WriteLine($"{refused} refused of {log.Commands.Count}");
+            if (compare != null) Console.WriteLine($"his saved states: {statesSame} the same as the replay, {statesApart} apart{(resync ? " (each time the replay went on from his)" : "")}, {compare.Count} not reached");
+            if (compare != null) SameRefusals(file, ourRefusals);
             Layout(sim);
             Where(sim, Environment.GetEnvironmentVariable("REPLAY_KIND"));
             if (Environment.GetEnvironmentVariable("REPLAY_MAKERS") == "1") Makers(sim);
@@ -214,6 +264,89 @@ namespace Hollowtide.Headless
             }
             Console.WriteLine($"hash {sim.Hash():x16} after {sim.TickCount} ticks");
             return 0;
+        }
+
+        /// <summary>REPLAY_COMPARE: how far apart the enemies of two games are: alive in one only, and the largest gap in place and life.</summary>
+        static void EnemyGap(Hollowtide.Game.Sim his, Hollowtide.Game.Sim sim)
+        {
+            var e = his.World.Enemies; var f = sim.World.Enemies;
+            int onlyHis = 0, onlyReplay = 0, both = 0; float far = 0, life = 0; int farId = 0;
+            for (int s = 0; s < e.High; s++)
+            {
+                if (!e.IsAlive(s)) continue;
+                int id = e.IdOf(s);
+                if (!f.TryResolve(id, out int t)) { onlyHis++; continue; }
+                both++;
+                float d = Math.Max(Math.Abs(e.X[s] - f.X[t]), Math.Abs(e.Y[s] - f.Y[t]));
+                if (d > far) { far = d; farId = id; }
+                life = Math.Max(life, Math.Abs(e.Hp[s] - f.Hp[t]));
+            }
+            for (int s = 0; s < f.High; s++) if (f.IsAlive(s) && !e.TryResolve(f.IdOf(s), out _)) onlyReplay++;
+            // the bodies on the ground count in the enemies part too: where each fell, in order
+            var hc = his.World.Corpses; var rc = sim.World.Corpses; float bodyGap = 0, timeGap = 0;
+            for (int i = 0; i < Math.Min(hc.Count, rc.Count); i++) { bodyGap = Math.Max(bodyGap, Vec2.Dist(hc[i].Pos, rc[i].Pos)); timeGap = Math.Max(timeGap, Math.Abs(hc[i].SecondsLeft - rc[i].SecondsLeft)); }
+            Console.WriteLine(System.FormattableString.Invariant($"  bodies: his {hc.Count}, replay {rc.Count}; largest gap where they fell {bodyGap:G6} m, in time left {timeGap:G6} s"));
+            // the buildings: the first few that differ in life, stock, output or work done
+            var hb = his.World.Buildings; var rb = sim.World.Buildings; int shown = 0;
+            for (int s = 0; s < hb.High && shown < 4; s++)
+            {
+                if (!hb.IsAlive(s)) continue;
+                var x = hb.Items[s];
+                if (!rb.TryResolve(x.Id, out int t)) { Console.WriteLine($"  building {x.Id} only in his"); shown++; continue; }
+                var y = rb.Items[t];
+                if (x.Hp == y.Hp && x.StockTotal == y.StockTotal && x.OutTotal == y.OutTotal && x.Progress == y.Progress && x.Wrecked == y.Wrecked) continue;
+                shown++;
+                Console.WriteLine(System.FormattableString.Invariant($"  building {x.Id} {his.State.BuildingKindName(x.Kind)}: his hp {x.Hp:G7} stock {x.StockTotal} out {x.OutTotal} work {x.Progress:G7}{(x.Wrecked ? " ruin" : "")}; replay hp {y.Hp:G7} stock {y.StockTotal} out {y.OutTotal} work {y.Progress:G7}{(y.Wrecked ? " ruin" : "")}"));
+            }
+            Console.WriteLine(System.FormattableString.Invariant($"  enemies: {both} in both, {onlyHis} only in his, {onlyReplay} only in the replay; largest gap {far:G6} m (enemy {farId}), life {life:G6}"));
+        }
+
+        /// <summary>
+        /// The orders the rules refused in his game (run.refused.jsonl, "from": "sim") against the replay's: tick, order and reason. The same list
+        /// says he and the replay lived the same game; each order refused in only one is printed (his day 7 upgrade: "no iron" in his, "a ruin" in a
+        /// drifted replay).
+        /// </summary>
+        static void SameRefusals(string runLog, System.Collections.Generic.List<string> ours)
+        {
+            string path = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(runLog)), Path.GetFileNameWithoutExtension(runLog) + ".refused.jsonl");
+            if (!File.Exists(path)) return;
+            var his = new System.Collections.Generic.List<string>();
+            foreach (var line in File.ReadLines(path))
+            {
+                var o = Newtonsoft.Json.Linq.JObject.Parse(line);
+                if ((string)o["from"] == "sim") his.Add($"{(int)o["tick"]} {(string)o["tried"]} {(string)o["reason"]}");
+            }
+            // one for one: four towers refused "no iron" at the same tick are four lines, matched four times
+            var onlyOurs = new System.Collections.Generic.List<string>(ours); var onlyHis = new System.Collections.Generic.List<string>();
+            foreach (var s in his) if (!onlyOurs.Remove(s)) onlyHis.Add(s);
+            Console.WriteLine($"refused orders: {his.Count} in his game, {ours.Count} in the replay, {his.Count - onlyHis.Count} in both{(onlyHis.Count + onlyOurs.Count == 0 ? ": the same game" : "")}");
+            foreach (var s in onlyHis.Take(10)) Console.WriteLine($"  only his:    t={int.Parse(s.Split(' ')[0]) / 20}s {s}");
+            foreach (var s in onlyOurs.Take(10)) Console.WriteLine($"  only replay: t={int.Parse(s.Split(' ')[0]) / 20}s {s}");
+        }
+
+        /// <summary>The counts in the samples of the perf log beside a run log (run.perf.jsonl), by tick: enemies, projectiles, belt items, buildings, units.</summary>
+        static System.Collections.Generic.Dictionary<int, int[]> Samples(string runLog)
+        {
+            var found = new System.Collections.Generic.Dictionary<int, int[]>();
+            string perf = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(runLog)), Path.GetFileNameWithoutExtension(runLog) + ".perf.jsonl");
+            if (!File.Exists(perf)) return found;
+            foreach (var line in File.ReadLines(perf))
+            {
+                var o = Newtonsoft.Json.Linq.JObject.Parse(line);
+                if ((string)o["kind"] != "sample") continue;
+                found[(int)o["tick"]] = new[] { (int)o["enemies"], (int)o["projectiles"], (int)o["belt_items"], (int)o["buildings"], (int)o["units"] };
+            }
+            return found;
+        }
+
+        /// <summary>The state files the game wrote beside a run log, by tick: run.jsonl gives run.&lt;tick&gt;.state.</summary>
+        static System.Collections.Generic.Dictionary<int, string> StateFiles(string runLog)
+        {
+            var found = new System.Collections.Generic.Dictionary<int, string>();
+            string stem = Path.GetFileNameWithoutExtension(runLog);
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(runLog)), stem + ".*.state"))
+                if (int.TryParse(Path.GetFileNameWithoutExtension(f).Substring(stem.Length + 1), out int t)) found[t] = f;
+            return found;
         }
 
         /// <summary>Per building id, how many items (or units) it made over the replay.</summary>

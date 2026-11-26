@@ -2153,10 +2153,15 @@ namespace Hollowtide.World
             Vector2 last = targetAt; bool seen = true;   // until the meteor is seen, the camera looks at its target
             bool Track() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { last = new Vector2(Cur.ProjX[i], Cur.ProjY[i]); seen = true; return true; } return false; }
             float Share() { for (int i = 0; i < Cur.ProjectileCount; i++) if (Cur.ProjKind[i] == shotKind) { float d = Vector2.Distance(new Vector2(Cur.ProjStartX[i], Cur.ProjStartY[i]), last); float all = d + Vector2.Distance(last, new Vector2(Cur.ProjTargetX[i], Cur.ProjTargetY[i])); return all > 0.01f ? d / all : 1f; } return 1f; }
+            // 26 Nov (FTT-148, build 23:52: the mid flight picture aimed at the ground under the meteor and its trail ran off the top):
+            // the camera aims at where the meteor is DRAWN, high in its arc (ProjectileRenderer.Drawn, the only shot in the air here).
+            Vector3? drawnAt = null;
+            System.Action<int, Vector2, Vector3, float> seenDrawn = (src, from, pos, t) => drawnAt = pos;
+            ProjectileRenderer.Drawn += seenDrawn;
             IEnumerator Snap(string name)
             {
                 Pause();
-                rig.Jump(WorldKit.ToWorld(last.x, last.y), PlayHeight);
+                rig.Jump(Flying() && drawnAt.HasValue ? drawnAt.Value : WorldKit.ToWorld(last.x, last.y), PlayHeight);
                 for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
                 Photo(System.IO.Path.Combine(dir, name + ".png"));
                 yield return new WaitForEndOfFrame();
@@ -2179,6 +2184,7 @@ namespace Hollowtide.World
                 yield return new WaitForSeconds(0.7f);
                 yield return Snap("4-after");
             }
+            ProjectileRenderer.Drawn -= seenDrawn;
             Check("lands with its stones thrown out", WorldGame.DebrisThrown > debrisBefore, $"{WorldGame.DebrisThrown - debrisBefore} pieces thrown");
         }
 

@@ -49,7 +49,7 @@ namespace Hollowtide.World
             // How an oak model is fitted, by the row's "oakMade": given the kind and the model file (its oak file, or a step's own file).
             var oakMade = new Dictionary<string, System.Func<string, string, System.Func<Transform, GameObject>>>
             {
-                ["oak_unloader"] = (k, file) => root => OakUnloader(root, file),
+                ["oak_unloader"] = (k, file) => root => OakUnloader(root, file, belts.TreadMaterial),
                 ["oak_hub"] = (k, file) => root => FitAcross(OakHub(root, file), RenderSnapshot.TileSize),   // its arms: ShowSplitters
                 // The junction and the overflow junction: content's oak model, its arms shown side by side by ShowJunctions. A row's
                 // "arrow" names the part that stays as made (the overflow's gold plate: its front is served first).
@@ -208,9 +208,11 @@ namespace Hollowtide.World
         // The oak unloader (26 Nov, FTT-119: art's unloader_hall models): its board is part of the model, and UnloaderSign shows the
         // picked item on it from the model's own "<...>_sign" empty (the middle of the board's face), turned -35 degrees as before.
         // The board keeps facing the camera however the building is turned. A model with no sign empty shows no item.
-        static GameObject OakUnloader(Transform root, string file)
+        // 26 Nov (FTT-148): the hall's _tread part takes the belts' tread, as a belt piece's does; given none it
+        // was drawn in the colour palette, a rainbow checker in the opening.
+        static GameObject OakUnloader(Transform root, string file, Material tread)
         {
-            var go = Oak.Make(root, file);
+            var go = Oak.Make(root, file, tread);
             if (go == null) return null;
             Transform at = null;
             foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t != go.transform && t.name.EndsWith("_sign")) { at = t; break; }

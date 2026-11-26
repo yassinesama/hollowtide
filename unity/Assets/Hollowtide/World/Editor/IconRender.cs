@@ -95,15 +95,14 @@ namespace Hollowtide.World.Editor
                     if (Retired.Contains(k) || !(p.Value is JObject) || !Oak.Has(own) || ShotThisRun.Contains(Path.Combine(buildings, k + ".png"))) continue;
                     // 19 Nov (design: the belt gate and filter icons showed the palette as rainbow squares): a belt block's tread takes the
                     // belts' tread as in the game, and only its shut or lit state shows (its _open and _off parts hidden).
-                    bool belt = k.StartsWith("belt_");
-                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(belt ? Oak.Make(r, own, Oak.Tread()) : Oak.Make(r, own)));
+                    made += Shoot(cam, stage, Path.Combine(buildings, k + ".png"), r => ShutState(Oak.Make(r, own, Oak.Tread())));   // FTT-148: any model's _tread part takes the tread, not only a belt piece's
                 }
                 // A building whose icon is drawn from another model file ("iconModel" on its look row, the water belt's straight piece).
                 foreach (var k in LookTable.BuildingsWith("iconModel"))
                 {
                     string file = LookTable.BuildingWord(k, "iconModel"), kk = k;
                     if (Retired.Contains(k) || !Oak.Has(file)) { Debug.LogWarning("icons: no model " + file + " for " + k); continue; }
-                    made += Shoot(cam, stage, Path.Combine(buildings, kk + ".png"), r => kk.StartsWith("belt_") ? Oak.Make(r, file, Oak.Tread()) : Oak.Make(r, file));
+                    made += Shoot(cam, stage, Path.Combine(buildings, kk + ".png"), r => Oak.Make(r, file, Oak.Tread()));
                 }
                 // 20 Nov (design: the Upgrade button shows the next step's picture): one icon per ladder step, named as the screens read
                 // it: the step's own model name, or <kind>_<material> for a stone or iron step; drawn from the model the world draws
@@ -128,7 +127,7 @@ namespace Hollowtide.World.Editor
                             continue;
                         }
                         string f = file;
-                        made += Shoot(cam, stage, Path.Combine(buildings, name + ".png"), r => ShutState(Oak.Make(r, f)));
+                        made += Shoot(cam, stage, Path.Combine(buildings, name + ".png"), r => ShutState(Oak.Make(r, f, Oak.Tread())));
                     }
                 }
                 // 19 Nov (design: the stick and point makers looked the same at button size): their product in the corner.

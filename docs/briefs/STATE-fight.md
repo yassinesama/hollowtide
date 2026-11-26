@@ -1,3 +1,11 @@
+# feed-the-towers-fight: state, 26 Nov, the guard can be trusted (FTT-198, card guard-rebuilds)
+
+- How to guard now: make bots-guard BASE=<commit> AFTER=<commit> (or AFTER=<side folder> TAG=<name> FILES="<paths>"), STAGE=4 by default. Output: "before played X, after played Y" and nights held of 576 per setting (tools/headless/guard_held.py). Logs: tools/concept-learner/out/guard-<commit>-s<stage>.log.
+- chunk.sh (8363980d) writes BUILT_FROM (fingerprint of sim, tools/headless, tools/concept-learner) beside a pin's program; other files rebuild it from clean, and every run prints "playing the program built from <fingerprint>". Old pins rebuild once.
+- guard.sh (32a862ce) refuses when a log has no program line (every log older than 8363980d) or when the code differs but both sides played the same program.
+- Proof: b2b36e91 against 78ee8828: c267e8b8 / a232e02c, 104/180 and 203/214. A copied built pin with a changed bot line was rebuilt; run again, no rebuild. An old log as before was refused.
+- The bots' guard.sh copies (tmp/bot-storage/session-scripts, scratchpads) are not tracked, so retire.py cannot move them; STATE-bots still points at them (bots' file).
+
 # feed-the-towers-fight: state, 26 Nov, junctions off the slopes (FTT-195, card bot-junction-off-slopes)
 
 - Fix 78ee8828: PlanBot.JunctionGoes (Lines.cs) refuses a Grid.Sloped tile before asking the rules. Rules 128 allow a junction on a slope, the bot keeps off them by choice (FTT-193 found the cost).

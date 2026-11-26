@@ -700,8 +700,8 @@ namespace Hollowtide.Headless
             // "A pick that cannot be paid never blocks a payable one" (design, 24 Nov; found by the bots session): a spot on a slope asks stone its row does
             // not, and one such spot ended the whole call ("not_enough_stone", no tower that day). The abbey with its fire at level 2, wood and planks in
             // the pile, no stone, a belt up the east side where the slope is: towers go up, and no spot's own price ends the search.
-            // 26 Nov (FTT-114): rules 127 put no building on a slope, so no spot asks stone today; the guard plays the rules before 127, where such
-            // spots exist (a spot dear for any reason must still not end the search).
+            // 26 Nov (FTT-114): rules 127 put no building on a slope, so this plays the rules before 127, where such spots exist (a spot dear
+            // for any reason must still not end the search). Rules 130 price the slope again, but the bot keeps towers off it (FTT-207).
             ("need:damage a-dear-spot-never-blocks-a-payable-one", set =>
             {
                 var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
@@ -737,6 +737,32 @@ namespace Hollowtide.Headless
                 string got = $"{fresh.Count} towers by {sim.State.Clock.Tick / SimTime.TicksPerSecond} s: {At(fresh)}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:damage")).TakeLast(6)) + " | " + string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:damage")).TakeLast(4));
                 Console.WriteLine("     " + got);
                 return fresh.Count >= 4 ? null : got;
+            }),
+            // FTT-207 (26 Nov, card bot-ramps-130): rules 130 take a building on a leaning ramp tile again, for a stone extra. The bot put a tower on
+            // the abbey's east ramp beside a junction at its edge (guard seed 124, day 4, (14,-18)), and the guard lost that night: 208/219 of 576 with
+            // ramp towers, 209/219 with its towers kept on level ground. Here a camp east of the ramp is belted across it with junctions on the
+            // ramp's belt, and stone in the pile pays the slope: towers go up, none on a tile that asks the slope's stone. Red before: (11,-21).
+            ("need:damage towers-off-the-ramps", set =>
+            {
+                var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
+                mj["startPile"] = new JObject { ["wood"] = 2000, ["plank"] = 200, ["stone"] = 400 }; mj["startLevel"] = 2;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true, FireCannotGoOut = true });
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
+                bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
+                var campAt = new Vec2(24, -20);
+                if (!sim.Apply(new PlaceBuilding("lumber_camp", campAt, 0)).Ok) return "the scene is wrong: no camp at (24,-20)";
+                int camp = Standing(sim, "lumber_camp").OrderBy(x => Vec2.Dist(x.at, campAt)).First().id;
+                var way = sim.RouteBelt(camp, sim.State.Hearthfire.Id);
+                if (!way.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(way.Points))).Ok) return "the scene is wrong: no belt from the east camp " + way.Reason;
+                foreach (var jp in new[] { new Vec2(14.5f, -19.5f), new Vec2(11.5f, -19.5f), new Vec2(8.5f, -16.5f), new Vec2(8.5f, -11.5f) })
+                    if (!sim.Apply(new PlaceBuilding(CommandLog.Junction, jp, 0)).Ok) return $"the scene is wrong: no junction at ({jp.x},{jp.y})";
+                while (sim.State.Clock.Day <= 2) { bot.Step(); sim.Tick(); }
+                var w = sim.World; var fresh = new List<(int id, Vec2 at)>();
+                foreach (var name in new[] { "arrow_tower", "volley_tower", "ballista_mast" }) fresh.AddRange(New(sim, name, StartTower));
+                var onRamp = fresh.Where(x => w.Buildings.TryResolve(x.id, out int s) && !w.SlopeExtra(w.Buildings.items[s].Kind, x.at).IsFree).ToList();
+                string got = $"{fresh.Count} towers {At(fresh)}; on a ramp for stone: {onRamp.Count} {At(onRamp)}";
+                Console.WriteLine("     " + got);
+                return fresh.Count >= 4 && onRamp.Count == 0 ? null : got;
             }),
             // Card bot-iron-blast B6 (FTT-116): towers where a blast cannot take them all. On the abbey's first day, no new tower stands within the widest
             // blast of the monsters' rows (a crush, a fuse, a splash) of a wall on the road on its own level (the rules' Reaches: higher ground is safe), and

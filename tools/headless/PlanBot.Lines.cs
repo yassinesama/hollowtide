@@ -384,6 +384,8 @@ namespace Hollowtide.Headless
         /// the 12 sloped tiles nearest the road and none from the flat (26 Nov, FTT-181, test need:damage abbey-towers-on-the-flat: 1 tower by dusk).
         /// Rules 128 took junctions on sloped tiles again, and the branches went back to the slope first (guard 166/214 down to 104/158, FTT-193):
         /// the bot keeps its junctions on the flat whatever the rules allow (test lines no-junction-on-a-slope).
+        /// Rules 130 (FTT-207) price a building on a leaning tile in stone again; a belt piece pays nothing, and the bot still keeps junctions
+        /// and towers (PlanBot.Spots.cs) off the slopes.
         /// </summary>
         bool JunctionGoes(int cell)
         {

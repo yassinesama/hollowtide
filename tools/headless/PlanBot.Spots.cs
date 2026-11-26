@@ -71,6 +71,9 @@ namespace Hollowtide.Headless
                                     else lastRefusal = chk.Reason + " for that ground";
                                 }
                                 continue; }
+                            // never on a leaning ramp tile, though rules 130 take one for stone (FTT-207: the guard held 209/219 of 576 with towers
+                            // on level ground, 208/219 with them on the ramp; test need:damage towers-off-the-ramps)
+                            if (!w.SlopeExtra(k, p).IsFree) { lastRefusal = "on a slope"; continue; }
                             var cov = Covers(p); all.Add((line, at, p, cov.score, cov.held, junctionAt.Any(c => Vec2.Dist(c, at) < 0.1f)));
                         }
                 // the pile cannot pay this kind: no lengthening for it (test line-to-the-fire-feeds-towers-first: a volley tower with no planks lengthened the line twice)

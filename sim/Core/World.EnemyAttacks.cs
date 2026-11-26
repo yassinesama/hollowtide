@@ -101,7 +101,9 @@ namespace Hollowtide.Core
         /// What an enemy's blow does to a building, a wall or a belt: damageToBuildings when the kind has it, else its damage, times tonight's strength.
         /// The one place every blow on a structure reads its number (11 Nov night).
         /// </summary>
-        float StructureHit(int s, EnemyKind k) => EnemyDamage(s, k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage);
+        float StructureHit(int s, EnemyKind k) => EnemyDamage(s, BuildingBlow(k));
+        /// <summary>The row's blow on a building or a wall, before strength: its damageToBuildings, else its damage.</summary>
+        static float BuildingBlow(EnemyKind k) => k.DamageToBuildings >= 0 ? k.DamageToBuildings : k.Damage;
 
         /// <summary>
         /// The one damage function (11 Nov night, DESIGN.md "audit": one damage function every attack goes through). What an enemy's hit of this
@@ -111,9 +113,12 @@ namespace Hollowtide.Core
         /// <summary>18 Nov: content's tuning knobs (limits.json enemyHpScale, enemyDamageScale), set by the game at start and resume, never saved; 0 means 1.</summary>
         [NotSaved] public float EnemyHpScale, EnemyDamageScale;
 
-        internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical)
+        internal float EnemyDamage(int s, float amount, int unitSlot = -1, DamageKind kind = DamageKind.Physical) => EnemyDamageAt(amount, Enemies.strength[s], FormMul(s, 1), unitSlot, kind);
+
+        /// <summary>26 Nov (FTT-177): EnemyDamage for an enemy of this strength and form, no enemy needed (WallBlow reads it for one not spawned yet).</summary>
+        float EnemyDamageAt(float amount, float strength, float form, int unitSlot = -1, DamageKind kind = DamageKind.Physical)
         {
-            float d = amount * Enemies.strength[s] * FormMul(s, 1);   // 17: the day form hits a bit softer, a moon harder
+            float d = amount * strength * form;   // 17: the day form hits a bit softer, a moon harder
             if (EnemyDamageScale > 0) d *= EnemyDamageScale;   // 18 Nov: a tuning knob from content (0, unset: 1)
             if (unitSlot >= 0) d *= Tables.Units[Units.kind[unitSlot]].DamageMultiplier[(int)kind];
             return d;
@@ -179,9 +184,17 @@ namespace Hollowtide.Core
         const float SidestepReach = 8f, WallQueueSeconds = 1.5f;
 
         /// <summary>One blow or arrow of this enemy on a wall of this kind; from rules 30 a shooter's arrow is scaled by the kind's ArrowTakes.</summary>
-        float WallHit(int s, EnemyKind k, int wallKind)
+        float WallHit(int s, EnemyKind k, int wallKind) => WallBlowAt(k, wallKind, Enemies.strength[s], FormMul(s, 1));
+
+        /// <summary>
+        /// 26 Nov (FTT-177, fight's wall facts): one blow or arrow of an enemy of this kind on a wall of this kind tonight, with no enemy needed:
+        /// tonight's spawn strength (SpawnStrength) and the night's form (the moon from rules 17). The same arithmetic the fight hits with (WallHit).
+        /// </summary>
+        public float WallBlow(EnemyKind k, int wallKind) => WallBlowAt(k, wallKind, SpawnStrength, Rules < RulesMoons ? 1f : Tables.FormValue(MoonTonight, 1));
+
+        float WallBlowAt(EnemyKind k, int wallKind, float strength, float form)
         {
-            float hit = StructureHit(s, k) * k.WallDamageScale;
+            float hit = EnemyDamageAt(BuildingBlow(k), strength, form) * k.WallDamageScale;
             if (Rules >= RulesWallKindScale && k.WallKindScale != null && wallKind < k.WallKindScale.Length) hit *= k.WallKindScale[wallKind];   // 18 Nov: the ram carrier on stone
             if (Rules >= RulesMaterials && k.VsMaterial != null) hit *= k.VsMaterial[Tables.Walls[wallKind].Material];   // 19 Nov night: by what the wall is made of
             return Rules >= RulesShooterOrder && Shooter(k) && !k.Lobs(Rules) ? hit * Tables.Walls[wallKind].ArrowTakes : hit;   // rules 55: a lobbed rock is no arrow

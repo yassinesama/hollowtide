@@ -129,6 +129,7 @@ namespace Hollowtide.World
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
                 "storelabel" => StoreLabelScene(),
+                "startmenu" => StartMenuScene(),
                 "attackedloop" => AttackedLoopScene(),
                 "openingshot" => OpeningShotScene(),
                 "undotakedown" => UndoTakeDownScene(),
@@ -2340,6 +2341,35 @@ namespace Hollowtide.World
             Send(new DebugKillAllEnemies(), "clear");
             yield return WaitFor(() => !SoundPlayer.AnyHittingStructure(Cur), 5f);
             Check("off once the last attacker is dead", !SoundPlayer.AnyHittingStructure(Cur), "still hitting after every monster died");
+        }
+
+        // ---------- the start menu's Tests row (26 Nov, card FTT-266) ----------
+        // The menu is opened over the running stand-in; the Tests row must list every map the content offers, in the maps' menuOrder
+        // (the bridge's TestMaps order), two-gates among them and first, each with its one line in the list the menu is given.
+        IEnumerator StartMenuScene()
+        {
+            // parade limit: 90
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            if (hud == null) { Check("the HUD", false, "no HUD"); yield break; }
+            var maps = ui.TestMaps;
+            Check("the bridge lists test maps", maps != null && maps.Count > 0, $"{(maps == null ? -1 : maps.Count)} maps");
+            if (maps == null || maps.Count == 0) yield break;
+            Check("two-gates is listed", maps.Exists(m => m.id == "two-gates"), string.Join(", ", maps.ConvertAll(m => m.id)));
+            Check("two-gates comes first", maps[0].id == "two-gates", $"first is {maps[0].id}");
+            Check("every listed map has its line", maps.TrueForAll(m => !string.IsNullOrEmpty(m.line)), string.Join(" | ", maps.ConvertAll(m => m.id + ": " + (string.IsNullOrEmpty(m.line) ? "NO LINE" : "ok"))));
+            hud.MenuShowStart();
+            for (int f = 0; f < 30; f++) { FrameCap.Stir(); yield return null; }
+            // the buttons drawn, left to right (test only: read from the screen's objects, never written)
+            var drawn = new List<(float x, string id)>();
+            foreach (var rt in Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None))
+                if (rt.gameObject.activeInHierarchy && rt.name.StartsWith("test ") && rt.name != "test his builds") drawn.Add((rt.anchoredPosition.x, rt.name.Substring(5)));
+            drawn.Sort((a, b) => a.x.CompareTo(b.x));
+            var order = drawn.ConvertAll(d => d.id);
+            var want = maps.ConvertAll(m => m.id);
+            Check("the Tests row draws the maps in the bridge's order", order.Count == want.Count && order.SequenceEqual(want), $"drawn {string.Join(", ", order)}; asked {string.Join(", ", want)}");
+            Photo(System.IO.Path.Combine(ShotDir("startmenu"), "1-start-menu-tests-row.png"));
+            yield return new WaitForEndOfFrame();
         }
 
         // ---------- the label over a storehouse (26 Nov, card FTT-253) ----------

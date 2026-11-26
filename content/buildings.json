@@ -114,7 +114,7 @@
   },
   "barracks": {"repairShare": 0.5, "outputCap": 10, "queueMax": 5, "group": "towers", "key": "U",
     "displayName": "Barracks", "what": "Wood and iron in, archers out. Iron and stone, knights. Coal, fire mages.", 
-    "kind": "barracks", "revealRadius": 8, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"wood": 70, "block": 18, "iron": 5}, "tiers": [{"name": "Stone", "material": "stone", "price": {"block": 25}}], "hp": 300, "tiles": 3, "hopperMax": 20, "maxPerMap": 1,
+    "kind": "barracks", "revealRadius": 8, "level": 3, "ring": 2, "buildSeconds": 5, "cost": {"wood": 70, "block": 18, "iron": 5}, "hp": 300, "tiles": 3, "hopperMax": 20, "maxPerMap": 1,
     "recipes": [
       {"in": {"wood": 5, "iron": 5},  "unit": "archer",     "seconds": 20},
       {"in": {"iron": 5, "stone": 5}, "unit": "knight",     "seconds": 20},

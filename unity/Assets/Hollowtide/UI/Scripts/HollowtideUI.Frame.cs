@@ -248,7 +248,7 @@ namespace Hollowtide.UI
         void ToolFrame(UiInput input, Vector2? ground, UiState s, bool ended, ref string cursorText, ref Color cursorColor)
         {
             hoverBuilding = null;
-            swordWanted = 0; materialWanted = null; hero.HalfArrow = 0; hero.HalfItem = null;
+            swordWanted = 0; materialWanted = null; hero.HalfArrow = 0; hero.HalfId = 0; hero.HalfItem = null;
             if (!ended && Placement.Active)
             {
                 Placement.WallLooks.Make = MakeWallLook;

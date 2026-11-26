@@ -72,6 +72,8 @@ namespace Hollowtide.UI
         public PerfPanel Perf => perf;   // shots
         Banners banners;
         HeroControls hero;
+        // The storehouse under the pointer and which half (0 none, 1 puts in, 2 takes out) as the cursor shows it this frame: the world lights that half.
+        public (int id, int half) HoverHalf => hero == null ? (0, 0) : (hero.HalfId, hero.HalfArrow);
         TouchLayout touch;
         RectTransform safeRoot;
         int builtRing = int.MinValue, builtLoaded;

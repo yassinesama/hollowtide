@@ -72,6 +72,7 @@ namespace Hollowtide.UI
         // the cursor draws this frame, set by World and cleared by the caller before each frame.
         public System.Func<int, Vector2, UiStoreHalf> HalfAt = (_, __) => UiStoreHalf.None;
         public int HalfArrow;
+        public int HalfId;   // the storehouse the half under the pointer belongs to (0 none), for the world's light on that half
         public string HalfItem;
         readonly Dictionary<int, string> lastLoaded = new Dictionary<int, string>();
 
@@ -97,6 +98,7 @@ namespace Hollowtide.UI
             outItem = null;
             if (hit.kind != Picked.Kind.Building || ground == null || !catalog.IsStore(hit.building.kind)) return UiStoreHalf.None;
             var half = HalfAt(hit.id, ground.Value);
+            if (half != UiStoreHalf.None) HalfId = hit.id;
             if (half == UiStoreHalf.In) { HalfArrow = 1; HalfItem = Carried(s.hero); }
             else if (half == UiStoreHalf.Out) { HalfArrow = 2; outItem = OutItem(s, hit.id); HalfItem = outItem; }
             return half;

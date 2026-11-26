@@ -159,6 +159,7 @@ namespace Hollowtide.World
         void ShowDomes(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             ShowEnemyRing(prev, cur, alpha);
+            ShowWallGaps(cur);
             DomesFromPicture(cur);
             if (domes.Count == 0) return;
             List<int> gone = null;

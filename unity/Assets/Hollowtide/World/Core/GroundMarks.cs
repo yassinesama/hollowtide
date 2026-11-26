@@ -13,12 +13,12 @@ namespace Hollowtide.World
         public enum Kind { Scorch, FireBurst, FrostRing, Rime, Crystal, DustRing, Crack, Chip, HolyRing, HolyShaft, SpawnRing, SpawnHole,
             Flame, Smoke, IceBlock, IceChip, Star, Wisp, Mist, Fireball, FireTail,
             WarmGlow, Shadow, PurpleGlow, PurpleWisp, Bone, Wing, Spark, WarnRing, Empty, Paused, Heal, TargetArrow, GuideArrow, GuideRing,
-            BloodGlow, MoonGlow, LandingRing, Zap }   // 16 Nov, monster forms: the soft glow on the ground under a blood moon body (red) and a full moon one (pale blue)
+            BloodGlow, MoonGlow, LandingRing, Zap, GapBeacon }   // 16 Nov, monster forms: the soft glow on the ground under a blood moon body (red) and a full moon one (pale blue)
 
         // Pictures that stand up and turn to the camera (the rest lie on the ground), and how tall
         // each is for its width.
         static bool Upright(Kind k) => k == Kind.Crystal || k == Kind.HolyShaft || k == Kind.Chip || (k >= Kind.Flame && k != Kind.WarmGlow && k != Kind.Shadow && k != Kind.PurpleGlow && k != Kind.WarnRing && k != Kind.BloodGlow && k != Kind.MoonGlow && k != Kind.LandingRing);
-        static float Tall(Kind k) => k == Kind.HolyShaft ? 3f : k == Kind.Crystal || k == Kind.Chip ? 1.6f : k == Kind.Flame ? 1.5f : 1f;
+        static float Tall(Kind k) => k == Kind.HolyShaft ? 3f : k == Kind.GapBeacon ? 3.5f : k == Kind.Crystal || k == Kind.Chip ? 1.6f : k == Kind.Flame ? 1.5f : 1f;
 
         // One frame only: a picture drawn this frame and gone the next (the status looks on an
         // enemy, redrawn every frame where the enemy stands). Base point at its feet.
@@ -149,6 +149,7 @@ namespace Hollowtide.World
                 // a thin pale ring at the blast's edge with a faint fill, drawn from the throw until the landing.
                 case Kind.LandingRing: return (LandingTex(), new Color(1f, 0.96f, 0.86f, 0.7f));
                 case Kind.Zap: return (ZapTex(), Color.white);   // 26 Nov (FTT-245): a round white-blue ball of lightning, for the coil's glow and arcs
+                case Kind.GapBeacon: return (Shaft(), new Color(1f, 0.1f, 0.06f, 0.9f));   // 26 Nov (FTT-292): a red column standing in a hole of a wall line
                 case Kind.FireTail: return (Hot(), new Color(1f, 0.55f, 0.2f, 0.85f));
                 case Kind.Smoke: return (Disc(0.6f), new Color(0.25f, 0.23f, 0.22f, 0.55f));
                 case Kind.IceBlock: return (Block(), new Color(0.72f, 0.9f, 1f, 0.6f));

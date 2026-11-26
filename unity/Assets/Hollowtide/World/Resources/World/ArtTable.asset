@@ -118,7 +118,6 @@ MonoBehaviour:
   - ballista_mast_plank
   - ballista_mast_stone
   - barracks
-  - barracks_stone
   - belt_filter
   - belt_gate
   - belt_switch_left
@@ -381,7 +380,6 @@ MonoBehaviour:
   - {fileID: 8771091787928289351, guid: 1f0a94d4c0fc4b74907770aaea66c2b4, type: 3}
   - {fileID: 8771091787928289351, guid: b14881f6d0bbc4be5911f5c0ff420464, type: 3}
   - {fileID: -4101081617033661433, guid: 20d2bdb3d837643bfb5cae3f407699e4, type: 3}
-  - {fileID: -4101081617033661433, guid: 9ef48c0fe3e7b47a49804a949c45a763, type: 3}
   - {fileID: 8771091787928289351, guid: f39c5572b710c4fdb95fd1560ef1cba9, type: 3}
   - {fileID: 8771091787928289351, guid: 2f3ed6af744ff46dcaacee95597f151e, type: 3}
   - {fileID: 8771091787928289351, guid: 756889ba8b0f141ff8aba2f1935e3f19, type: 3}
@@ -648,7 +646,6 @@ MonoBehaviour:
   - ballista_mast_plank
   - ballista_mast_stone
   - barracks
-  - barracks_stone
   - belt_filter
   - belt_gate
   - belt_switch_left
@@ -871,7 +868,6 @@ MonoBehaviour:
   - {fileID: 1889088186296702588, guid: 1f0a94d4c0fc4b74907770aaea66c2b4, type: 3}
   - {fileID: 1889088186296702588, guid: b14881f6d0bbc4be5911f5c0ff420464, type: 3}
   - {fileID: 1889088186296702588, guid: 20d2bdb3d837643bfb5cae3f407699e4, type: 3}
-  - {fileID: 1889088186296702588, guid: 9ef48c0fe3e7b47a49804a949c45a763, type: 3}
   - {fileID: -5896751419456231332, guid: f39c5572b710c4fdb95fd1560ef1cba9, type: 3}
   - {fileID: -5896751419456231332, guid: 2f3ed6af744ff46dcaacee95597f151e, type: 3}
   - {fileID: 1889088186296702588, guid: 756889ba8b0f141ff8aba2f1935e3f19, type: 3}

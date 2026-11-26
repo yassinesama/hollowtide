@@ -126,7 +126,6 @@ ballista_shot_2.ogg
 banner_flap_1.ogg
 banner_flap_2.ogg
 barracks
-barracks_stone
 barrel
 barrel_burst_1.ogg
 barrel_burst_2.ogg

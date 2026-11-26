@@ -480,6 +480,8 @@ namespace Hollowtide.Bridge
         public readonly float[] Range;
         /// <summary>22 Nov (sim rules 98, World.Charge01): enemies: how far its wind-up has got, 0 none to 1 it lands now (the necromancer's meteor grows with it). Units 0.</summary>
         public readonly float[] Charge01;
+        /// <summary>26 Nov (board hollowtide/windup-radius, World.BlastRadius): enemies: how far round where its shot lands it hurts, in metres, 0 none; with Charge01 and the AttackWindup spot, the meteor circle. Units 0.</summary>
+        public readonly float[] Blast;
         // Weapon faces the target (sim 703b335): units: the enemy id aimed at (0 none) and this tick's move as a unit vector (0, 0
         // standing); enemies: the walk heading as a unit vector, which can differ from Facing while turning to strike.
         public readonly int[] AimId;
@@ -496,7 +498,7 @@ namespace Hollowtide.Bridge
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
             State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
-            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; ShelterOf = new int[cap]; PileRow = new int[cap]; Climbing = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; Charge01 = new float[cap]; AimId = new int[cap]; Chase = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
+            Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; ShelterOf = new int[cap]; PileRow = new int[cap]; Climbing = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; Charge01 = new float[cap]; Blast = new float[cap]; AimId = new int[cap]; Chase = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 
         public int Capacity => Alive.Length;

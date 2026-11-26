@@ -281,7 +281,7 @@ namespace Hollowtide.View
                 me.Generation[i] = Ids.Generation(en.IdOf(i)); me.Kind[i] = ek[i]; me.X[i] = ex[i]; me.Y[i] = ey[i]; me.Facing[i] = ef[i];
                 me.Hp01[i] = emax[i] > 0 ? ehp[i] / emax[i] : 0; me.MaxHp[i] = emax[i]; me.State[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle ? (byte)0 : es[i]; me.Standing[i] = es[i] == (byte)Hollowtide.Core.EnemyState.Idle; me.Effects[i] = eb[i];
                 me.Target[i] = et[i]; me.Carry[i] = ec[i]; me.InWater[i] = ew[i]; me.ShieldGone[i] = esg[i]; me.ShelterOf[i] = sim.Hooks.ShelterOf(en.IdOf(i)); me.PileRow[i] = sim.World.PileRow(en.IdOf(i)); me.Climbing[i] = sim.World.Climbing(en.IdOf(i)); me.HomeRadius[i] = ehr[i]; me.Gathering[i] = egt[i]; me.Healing[i] = false; me.Focus[i] = null; me.HeadX[i] = ehx[i]; me.HeadY[i] = ehy[i]; me.Chase[i] = ech[i];
-                { var k = sim.Content.Tables.Enemies[ek[i]]; me.Range[i] = k.AttackRange + k.Radius; }
+                { var k = sim.Content.Tables.Enemies[ek[i]]; me.Range[i] = k.AttackRange + k.Radius; me.Blast[i] = sim.World.BlastRadius(k); }
                 me.Charge01[i] = sim.World.Charge01(i);
                 me.Form[i] = sim.World.FormOf(i); me.Size[i] = sim.World.Rules >= Hollowtide.Core.World.RulesMoons ? sim.Content.Tables.FormValue(me.Form[i], 3) : 1f;
             }
@@ -322,7 +322,7 @@ namespace Hollowtide.View
                 mu.Generation[i] = Ids.Generation(un.IdOf(i)); mu.Kind[i] = un.Kind[i]; mu.X[i] = un.X[i]; mu.Y[i] = un.Y[i]; mu.Facing[i] = un.Facing[i];
                 mu.Hp01[i] = un.MaxHp[i] > 0 ? un.Hp[i] / un.MaxHp[i] : 0; mu.State[i] = un.State[i]; mu.Effects[i] = uburn[i] > 0f ? (byte)Hollowtide.Core.Effects.Burning : (byte)0;
                 mu.MaxHp[i] = un.MaxHp[i]; mu.Rule[i] = un.Rule[i];
-                mu.Range[i] = sim.Content.Tables.Units[un.Kind[i]].Range; mu.Charge01[i] = 0f;
+                mu.Range[i] = sim.Content.Tables.Units[un.Kind[i]].Range; mu.Charge01[i] = 0f; mu.Blast[i] = 0f;
                 mu.Target[i] = utarget[i]; mu.Carry[i] = -1; mu.InWater[i] = false; mu.ShieldGone[i] = false; mu.ShelterOf[i] = 0; mu.PileRow[i] = -1; mu.Climbing[i] = false; mu.HomeRadius[i] = 0f; mu.Gathering[i] = false; mu.Healing[i] = heal[i]; mu.Focus[i] = sim.FocusOf(un.IdOf(i)); mu.Home[i] = un.MadeBy[i]; mu.Idle[i] = (byte)uidle[i]; mu.AimId[i] = uaim[i]; mu.MoveX[i] = umx[i]; mu.MoveY[i] = umy[i]; mu.Chase[i] = 0;
                 if (un.Following[i]) leading = true;
             }

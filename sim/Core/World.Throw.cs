@@ -158,11 +158,18 @@ namespace Hollowtide.Core
         /// </summary>
         internal void EnemySplash(int enemyId, EnemyKind k, Vec2 at, float damage, int target, EventBuffer events)
         {
-            if (Rules < RulesMeteor || k.Shot == null || k.Shot.Splash <= 0f) return;
-            HurtAround(at, k.Shot.Splash, damage, target, events, enemyId);
-            if (Rules >= RulesSplashBurns && k.Shot.SplashBurns) LightWoodAround(at, k.Shot.Splash, enemyId, events);
-            events.Add(CoreEvents.ProjectileLanded, enemyId, k.Shot.Projectile, 0, k.Shot.Splash, at);
+            float blast = BlastRadius(k);
+            if (blast <= 0f) return;
+            HurtAround(at, blast, damage, target, events, enemyId);
+            if (Rules >= RulesSplashBurns && k.Shot!.SplashBurns) LightWoodAround(at, blast, enemyId, events);
+            events.Add(CoreEvents.ProjectileLanded, enemyId, k.Shot!.Projectile, 0, blast, at);
         }
+
+        /// <summary>
+        /// 26 Nov (board hollowtide/windup-radius, for the meteor circle): how far round its landing spot this kind's shot hurts, in metres
+        /// (content "splashTiles"), 0 when it hurts only what it strikes. The one answer the splash above and the picture both read.
+        /// </summary>
+        public float BlastRadius(EnemyKind k) => Rules >= RulesMeteor && k.Shot != null && k.Shot.Splash > 0f ? k.Shot.Splash : 0f;
 
         /// <summary>
         /// 22 Nov, rules 103 (his meteor: "heavy dmg to walls and burn wooden ones. Same for turret"): every wooden wall piece, building (the

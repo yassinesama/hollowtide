@@ -39,7 +39,7 @@ namespace Hollowtide.Sim.Tests.Game
             n["windupSeconds"] = 3; n["attacksPerSecond"] = 0.25; n["damage"] = 60;
         }
 
-        sealed class Night { public HashSet<int> piecesHit = new HashSet<int>(); public float closest = float.MaxValue; public List<float> shots = new List<float>(); public int meleeOnWalls; public float maxCharge; public bool chargeRoseSmoothly = true; public float snapCharge; }
+        sealed class Night { public HashSet<int> piecesHit = new HashSet<int>(); public float closest = float.MaxValue; public List<float> shots = new List<float>(); public int meleeOnWalls; public float maxCharge; public bool chargeRoseSmoothly = true; public float snapCharge, snapBlast = -1f, landedBlast = -1f; public Vec2? windupAt, landedAt; }
 
         /// <summary>A stone ring round the fire 14 m out, the necromancer 45 m out; a minute of night.</summary>
         Night Siege(bool meteor, float splashTiles = 0f, int rules = World.RulesNow)
@@ -70,6 +70,8 @@ namespace Hollowtide.Sim.Tests.Game
             {
                 foreach (var ev in sim.Tick().ToArray())
                 {
+                    if (ev.Id == necro && ev.Type == CoreEvents.AttackWindup && night.windupAt == null) night.windupAt = ev.Pos;
+                    if (ev.Id == necro && ev.Type == CoreEvents.ProjectileLanded && night.landedAt == null && night.windupAt != null) { night.landedAt = ev.Pos; night.landedBlast = ev.Amount; }
                     if (ev.Other != necro || ev.Type != CoreEvents.Hit || !w.Walls.TryResolve(ev.Id, out int ws)) continue;
                     night.piecesHit.Add(ev.Id);
                     var wl = w.Walls.items[ws];
@@ -83,7 +85,7 @@ namespace Hollowtide.Sim.Tests.Game
                 float charge = w.Charge01(ns);
                 if (charge > 0f && last > 0f && charge < last - 1e-4f) night.chargeRoseSmoothly = false;   // it only grows until it lands
                 night.maxCharge = Math.Max(night.maxCharge, charge);
-                if (charge > 0.4f && charge < 0.6f && night.snapCharge == 0f) { new Hollowtide.View.SnapshotFiller(sim).Fill(snap); night.snapCharge = snap.Enemies.Charge01[ns]; }
+                if (charge > 0.4f && charge < 0.6f && night.snapCharge == 0f) { new Hollowtide.View.SnapshotFiller(sim).Fill(snap); night.snapCharge = snap.Enemies.Charge01[ns]; night.snapBlast = snap.Enemies.Blast[ns]; }
                 last = charge;
             }
             output.WriteLine($"{(meteor ? "meteor row" : "today's row")}: closest {night.closest:0.0} m from the wall, {night.meleeOnWalls} blows at walls, shots at walls at " + string.Join(", ", night.shots.Select(x => x.ToString("0.0"))) + $" s; charge up to {night.maxCharge:0.00}, in the picture {night.snapCharge:0.00}");
@@ -121,6 +123,24 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.True(meteor.maxCharge > 0.9f, $"it grew to {meteor.maxCharge:0.00}");
             Assert.True(meteor.chargeRoseSmoothly, "it only grows until it is thrown");
             Assert.InRange(meteor.snapCharge, 0.4f, 0.6f);
+        }
+
+        /// <summary>
+        /// 26 Nov (board hollowtide/windup-radius, for the meteor circle FTT-107): while the meteor builds up, the picture already knows how wide it
+        /// will hurt, from the row's "splashTiles" (World.BlastRadius), the same radius the landing reports; the AttackWindup spot is where it comes
+        /// down. A row with no splash, or rules before the meteor's splash, shows 0.
+        /// </summary>
+        [Fact]
+        public void While_its_meteor_builds_up_the_picture_knows_where_it_lands_and_how_wide()
+        {
+            var splash = Siege(true, 3f);
+            output.WriteLine($"blast in the picture {splash.snapBlast:0.00} m, at the landing {splash.landedBlast:0.00} m; wind-up at {splash.windupAt}, landed at {splash.landedAt}");
+            Assert.True(splash.snapBlast > 0f, "the picture shows a blast while it builds up");
+            Assert.Equal(splash.landedBlast, splash.snapBlast);
+            Assert.NotNull(splash.windupAt); Assert.NotNull(splash.landedAt);
+            Assert.True(Vec2.Dist(splash.windupAt!.Value, splash.landedAt!.Value) < 0.5f, "it comes down where the wind-up said");
+            Assert.Equal(0f, Siege(true).snapBlast);
+            Assert.Equal(0f, Siege(true, 3f, World.RulesMeteor - 1).snapBlast);
         }
 
         /// <summary>

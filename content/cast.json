@@ -88,7 +88,13 @@
   "abbey": 6
  },
  "war_drummer": {
-  "abbey": 12
+  "abbey": 8
+ },
+ "scamp": {
+  "abbey": 2
+ },
+ "raider": {
+  "abbey": 5
  },
  "_notes": {
   "mire_eel": {

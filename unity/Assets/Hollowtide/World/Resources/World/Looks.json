@@ -33,6 +33,8 @@
   },
 
   "enemies": {
+    "raider": {"like": "heavy_runner"},
+    "scamp": {"like": "runner"},
     "bone_archer_blue": {"like": "bone_archer", "skinned": {"repaint": null}},
     "runner_baby": {"like": "runner"},
     "runner":       {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "RunC"},

@@ -149,16 +149,25 @@ def scale_rows(night, rows):
 # to tune by play. The 3 runners that follow the catapults stay plain.
 HEAVY_SHARE = {8: 0.2, 9: 0.3, 10: 0.4, 11: 0.4, 12: 0.4}
 
+# 26 Nov (FTT-274, his yes: "Scamp 40/0 nights 2-6, Raider 70/2 nights 5-9"): the runner ladder has four steps, scamp (baby runner),
+# runner, raider (half armoured, no helmet) and heavy runner. A share of each runner group is swapped for the scamp on nights 2 to 6
+# and for the raider on nights 5 to 9, the group's total count unchanged. Each share is taken from the group's original count.
+LADDER_SHARE = {"scamp": {2: 0.3, 3: 0.3, 4: 0.3, 5: 0.3, 6: 0.3},
+                "raider": {5: 0.3, 6: 0.3, 7: 0.3, 8: 0.3, 9: 0.3},
+                "heavy_runner": HEAVY_SHARE}
+
 
 def split_heavy(night, rows):
-    share = HEAVY_SHARE.get(night)
     out = []
     for r in rows:
-        if share and r["enemy"] == "runner" and r.get("follows") != "skeleton_catapult":
-            heavy = round(r["count"] * share)
-            if heavy:
-                out.append(dict(r, count=r["count"] - heavy))
-                out.append(dict(r, enemy="heavy_runner", count=heavy))
+        if r["enemy"] == "runner" and r.get("follows") != "skeleton_catapult":
+            parts = [(kind, round(r["count"] * shares[night])) for kind, shares in LADDER_SHARE.items() if night in shares]
+            parts = [(kind, n) for kind, n in parts if n]
+            if parts:
+                left = r["count"] - sum(n for _, n in parts)
+                if left > 0:
+                    out.append(dict(r, count=left))
+                out += [dict(r, enemy=kind, count=n) for kind, n in parts]
                 continue
         out.append(r)
     return out

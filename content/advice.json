@@ -18,6 +18,8 @@
     {"id": "first_bone_archer", "when": "first_seen", "enemy": "bone_archer", "line": "Red archers shoot your towers over the walls. Catapults and arrow towers kill them.", "icon": "Enemies/bone_archer"},
     {"id": "first_husk", "when": "first_seen", "enemy": "husk", "line": "Armoured husks smash through walls. Iron arrows, catapult rocks and lightning bring them down.", "icon": "Enemies/husk"},
     {"id": "first_heavy_runner", "when": "first_seen", "enemy": "heavy_runner", "line": "Heavy runners wear plate: wood arrows barely scratch them. Stone arrows, iron arrows and lightning bring them down.", "icon": "Enemies/heavy_runner"},
+    {"id": "first_scamp", "when": "first_seen", "enemy": "scamp", "line": "Scamps are small, quick runners with very little life. A few arrows finish one, so arrow and volley towers cut a crowd of them down.", "icon": "Enemies/scamp"},
+    {"id": "first_raider", "when": "first_seen", "enemy": "raider", "line": "Raiders wear half armour: wood arrows hurt them only a little. Stone arrows, iron arrows and lightning do much better.", "icon": "Enemies/raider"},
     {"id": "first_wraith", "when": "first_seen", "enemy": "wraith", "line": "Wraiths drift through walls, and arrows and rocks pass right through them. Lightning and fire arrows hurt them.", "icon": "Enemies/wraith"},
     {"id": "first_hoard_rat", "when": "first_seen", "enemy": "hoard_rat", "line": "Hoard rats run past your towers and climb your walls to eat your stocks. Stakes and volleys catch them near the storehouses.", "icon": "Enemies/hoard_rat"},
     {"id": "first_war_drummer", "when": "first_seen", "enemy": "war_drummer", "line": "A war drummer makes the pack around it walk faster and hit harder. Kill the drummer first.", "icon": "Enemies/war_drummer"},

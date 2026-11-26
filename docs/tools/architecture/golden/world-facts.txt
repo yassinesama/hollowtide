@@ -29,6 +29,8 @@ bone_archer_blue: typed nowhere
 wraith: typed nowhere
 hoard_rat: typed nowhere
 war_drummer: typed nowhere
+scamp: typed nowhere
+raider: typed nowhere
 
 ## Building kinds typed by name, per code file
 arrow_tower: typed nowhere
@@ -770,11 +772,13 @@ Enemies/hoard_rat.png
 Enemies/husk.png
 Enemies/mire_eel.png
 Enemies/necromancer.png
+Enemies/raider.png
 Enemies/ram_carrier.png
 Enemies/rift_mother.png
 Enemies/rift_ox.png
 Enemies/runner.png
 Enemies/runner_baby.png
+Enemies/scamp.png
 Enemies/shield_husk.png
 Enemies/skeleton_catapult.png
 Enemies/skull_colossus.png
@@ -912,10 +916,12 @@ enemies heavy_runner: {"by": "crowd", "model": "Characters/Heavy_Runner", "walk"
 enemies husk: {"by": "crowd", "model": "Characters/Skeleton_Warrior", "scale": 1.1, "walk": "WalkSkeleton"}
 enemies mire_eel: {"by": "creature", "motion": {"type": "eel"}}
 enemies necromancer: {"baked": {"attack": "SpellRaise"}, "by": "creature", "motion": {"deathEvent": "necro_death", "follow": 13, "followWalk": 9, "gait": {"arm": 18, "armL": true, "hit": [["torso", 14], ["arm_r", -55], ["forearm_r", -15], ["staff", 60]], "knee": 26, "l1": 0.47, "l2": 0.47, "period": 1.9, "thigh": 16, "up": [["arm_r", -150], ["forearm_r", -20], ["staff", 120]]}, "heavy": true, "hipsRoll": 11, "raises": true, "staff": true, "type": "walker"}, "skinned": {"held": {"model": "Characters/staff", "slot": "handslot.r", "texture": "Characters/mage_texture"}, "model": "Characters/Skeleton_Mage", "size": 0.88, "texture": "Characters/skeleton_necromancer_texture"}, "windupShot": "meteor"}
+enemies raider: {"like": "heavy_runner"}
 enemies rift_mother: {"by": "crowd", "glow": [0.2, 0.02, 0.2], "model": "Characters/Skeleton_Warrior", "scale": 2.3, "tint": [0.75, 0.35, 0.75], "walk": "WalkSkeleton"}
 enemies rift_ox: {"attackClip": "Attack_Headbutt", "by": "boss", "cart": "rift_ox_cart"}
 enemies runner: {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "RunC"}
 enemies runner_baby: {"like": "runner"}
+enemies scamp: {"like": "runner"}
 enemies skull_colossus: {"by": "boss", "motion": "procedural"}
 units archer: {"attack": "Shoot2H", "bow": true, "hide": ["Knife", "Knife_Offhand", "1H_Crossbow", "Throwable"], "model": "Characters/RogueHooded", "texture": "Characters/rogue_texture"}
 units knight: {"attack": "Chop1H", "hide": ["Rectangle_Shield", "Spike_Shield", "Badge_Shield", "1H_Sword_Offhand", "2H_Sword"], "model": "Characters/Knight", "shield": true, "texture": "Characters/knight_texture"}

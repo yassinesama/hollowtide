@@ -77,6 +77,15 @@ namespace Hollowtide.Core
         public bool Sloped(int c) => ramp[c] && (RampUpX[c] != 0 || RampUpY[c] != 0);
 
         /// <summary>
+        /// 26 Nov: the steepest a slope may lean, metres up per metre along (2 up for 1 along). A map whose slope is steeper is refused at
+        /// load (TooSteep), so the drawing may take anything steeper for a cliff face (MapView.SteepestGrade hands it on).
+        /// </summary>
+        public const float SteepestGrade = 2f;
+
+        /// <summary>A slope climbing this many metres over this run (0: RampRunMetres) leans more than SteepestGrade.</summary>
+        public static bool TooSteep(float height, float run) => height > SteepestGrade * (run > 0 ? run : RampRunMetres) + 1e-4f;
+
+        /// <summary>
         /// Rules 102: the ground's height at a cell in metres: its level's height on a plateau, how far up times the plateau's height on a
         /// slope, 0 on the low ground. The rules' own copy of what MapView.HeightAt works out per point for the drawing.
         /// </summary>

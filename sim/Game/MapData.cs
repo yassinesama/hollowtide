@@ -326,7 +326,7 @@ namespace Hollowtide.Game
                             if (r.Count != 2) throw new ContentException($"plateau {p.Name}: a ramp is two points");
                             p.Ramps.Add((V(r[0]), V(r[1])));
                         }
-                    m.Plateaus.Add(p);
+                    if (p.Ramps.Count > 0 && Grid.TooSteep(p.Height, p.SlopeRun)) throw new ContentException($"plateau {p.Name}: its slope leans more than {Grid.SteepestGrade} m up per metre along (height {p.Height}, slope run {p.SlopeRun})"); m.Plateaus.Add(p);
                 }
             if (m.Plateaus.Count > 255) throw new ContentException("at most 255 plateaus on a map");
         }

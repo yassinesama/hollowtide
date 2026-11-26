@@ -24,3 +24,7 @@ Drop the cloth and keep only the lantern on a short pole, the colour on the glas
 - HeroControls.World asks the game which half of a storehouse is under the pointer (IUiGame.StoreHalfAt, default None, hero.HalfAt filled in HollowtideUI.Build.cs). In (left): red arrow down with the item he carries. Out (right): blue arrow up with the item it would take out. SwordCursor.Show draws the arrow (a sprite made in code, tinted).
 - The right click acts by half (HalfClick): In puts in or says he carries nothing; Out loads the item last loaded from that storehouse, else the pile's only item, else opens the picker. Left click still selects the building.
 - Not done, needs others: the bridge line UiGameBridge.StoreHalfAt must call WorldGame.Current.StoreHalfAt (until then the halves never show); lighting a half under the pointer is a drawing job (world), the screens only have the cursor and the hint.
+
+## FTT-100 EMPTY alarm (26 Nov, commit 56c78a9f)
+- WorldOverlay.MakeAlarm: disc 24 px, ! 18, EMPTY 10 on a 56 by 12 box, one CanvasGroup at alpha 0.5 (AlarmAlpha) over disc and both texts. Child texts do not inherit an Image's alpha, hence the group.
+- Not done: the before and after proof picture needs a side build from shift-audit.

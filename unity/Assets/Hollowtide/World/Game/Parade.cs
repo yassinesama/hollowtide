@@ -2008,43 +2008,52 @@ namespace Hollowtide.World
             Check("necromancer and meteor in this run", kind >= 0 && shotKind >= 0, $"necromancer kind {kind}, meteor shot {shotKind}");
             if (kind < 0) yield break;
             float hx = Cur.HearthX, hy = Cur.HearthY;
-            // 26 Nov (his "he shot in the main building so I can't see shit, make it shoot on an empty grass"): the necromancer is put far
-            // from the base and throws at one lone archer standing on empty grass, so the picture holds the meteor and the ground, nothing
-            // else. The spot is the first of 8 directions and 3 distances with no building, wall or belt within 20 m; it stands out
-            // from the hearth along that direction, the necromancer another 16 m out (its reach is 14), so it walks in and throws at the bait.
-            Vector2 field = new Vector2(hx + 60f, hy), outward = Vector2.right;
-            // The spot must be on the map, and every point of a 3 by 3 spread 8 m round it plain ground (not rock, water or woods).
-            bool Open(Vector2 at)
+            // 26 Nov (his "he shot in the main building so I can't see shit, make it shoot on an empty grass"): one lone archer stands on
+            // empty grass as the bait and the necromancer stands 13 m from it, inside its 14 m reach, so it throws at the archer at once
+            // and the meteor lands on bare ground. The spots are fixed, picked before the run from the map file (the scratch picker of
+            // card FTT-093 checked them on content/maps/test-flat-arena.json: on the map, plain ground, the fire 30 m from the bait and
+            // 22.5 m from the necromancer, past its reach plus the 3 m a stuck thrower adds, so it never lobs at the fire instead). Two
+            // runs searched at run time and failed (off the 60 m arena; the abbey has no open grass far from its base). Daylight: at night
+            // a lone necromancer walks in to the fire whatever stands near it (rules 79, OnlySiegeLeft).
+            var bait = new Vector2(hx - 21f, hy - 21f);
+            var start = new Vector2(hx - 8f, hy - 21f);
+            string Refused(Vector2 at, float freeOfStructures)
             {
                 var map = runner.Map;
-                if (map == null || map.GridCell <= 0f) return false;
+                if (map == null || map.GridCell <= 0f) return "no map grid";
                 for (int ix = -1; ix <= 1; ix++)
                     for (int iy = -1; iy <= 1; iy++)
                     {
-                        float x = at.x + ix * 8f, y = at.y + iy * 8f;
-                        if (x < map.GridOriginX || y < map.GridOriginY || x >= map.GridOriginX + map.GridWidth * map.GridCell || y >= map.GridOriginY + map.GridHeight * map.GridCell) return false;
-                        if (map.TerrainAt(x, y) != 0) return false;
+                        float x = at.x + ix * 4f, y = at.y + iy * 4f;
+                        if (x < map.GridOriginX || y < map.GridOriginY || x >= map.GridOriginX + map.GridWidth * map.GridCell || y >= map.GridOriginY + map.GridHeight * map.GridCell)
+                            return $"off the map at {x:0},{y:0} (map {map.GridOriginX:0},{map.GridOriginY:0} to {map.GridOriginX + map.GridWidth * map.GridCell:0},{map.GridOriginY + map.GridHeight * map.GridCell:0})";
+                        byte t = map.TerrainAt(x, y);
+                        if (t != 0) return $"ground at {x:0},{y:0} is {(t == 1 ? "water" : t == 2 ? "freezing water" : t == 3 ? "rock" : t == 4 ? "forest" : "type " + t)}";
                     }
-                return true;
-            }
-            bool Clear(Vector2 at)
-            {
-                if (!Open(at) || !Open(at + (at - new Vector2(hx, hy)).normalized * 16f)) return false;   // the bait's spot and the necromancer's
-                for (int i = 0; i < Cur.BuildingCount; i++) if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 20f) return false;
-                for (int i = 0; i < Cur.WallCount; i++) if (Vector2.Distance(new Vector2(Cur.WallFromX[i], Cur.WallFromY[i]), at) < 20f || Vector2.Distance(new Vector2(Cur.WallToX[i], Cur.WallToY[i]), at) < 20f) return false;
-                return true;
-            }
-            bool found = false;
-            foreach (float dist in new[] { 45f, 60f, 75f })
-                for (int a = 0; a < 8 && !found; a++)
+                for (int i = 0; i < Cur.BuildingCount; i++)
                 {
-                    var d = new Vector2(Mathf.Cos(a * Mathf.PI / 4f), Mathf.Sin(a * Mathf.PI / 4f));
-                    var at = new Vector2(hx, hy) + d * dist;
-                    if (Clear(at)) { field = at; outward = d; found = true; }
+                    float d = Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at);
+                    if (d < freeOfStructures) return $"building {Cur.BuildingId[i]} at {Cur.BuildingX[i]:0},{Cur.BuildingY[i]:0}, {d:0.0} m away (needs {freeOfStructures:0})";
                 }
-            Check("an empty patch of grass found", found, $"field at {field.x:0},{field.y:0}, {Vector2.Distance(field, new Vector2(hx, hy)):0} m from the fire");
-            Send(new DebugSpawnUnit { kind = "archer", pos = field, count = 1 }, "bait on the grass");
-            var start = field + outward * 16f;
+                for (int i = 0; i < Cur.WallCount; i++)
+                {
+                    float d = Mathf.Min(Vector2.Distance(new Vector2(Cur.WallFromX[i], Cur.WallFromY[i]), at), Vector2.Distance(new Vector2(Cur.WallToX[i], Cur.WallToY[i]), at));
+                    if (d < freeOfStructures) return $"wall {Cur.WallId[i]}, {d:0.0} m away (needs {freeOfStructures:0})";
+                }
+                return null;
+            }
+            string whyBait = Refused(bait, 16f), whyStart = Refused(start, 20f);
+            Check("the bait's spot is open grass", whyBait == null, whyBait ?? $"bait at {bait.x:0},{bait.y:0}");
+            Check("the necromancer's spot is open grass", whyStart == null, whyStart ?? $"necromancer at {start.x:0},{start.y:0}");
+            if (whyBait != null || whyStart != null) yield break;
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            int Units() { int n = 0; var u = Cur.Units; for (int i = 0; i < u.High; i++) if (u.Alive[i]) n++; return n; }
+            int unitsBefore = Units();
+            string baitRefused = null;
+            ui.Send(new DebugSpawnUnit { kind = "archer", pos = bait, count = 1 }, r => { if (!r.ok) baitRefused = r.reason ?? "refused"; });
+            yield return WaitFor(() => baitRefused != null || Units() > unitsBefore, 5f);
+            Check("the bait stands on the grass", baitRefused == null && Units() > unitsBefore, baitRefused != null ? $"refused: {baitRefused}" : $"{Units()} units");
+            if (baitRefused != null || Units() <= unitsBefore) yield break;
             Spawn("necromancer", start.x, start.y, 1, 1f);
             int slot = -1;
             yield return WaitFor(() => { var e = Cur.Enemies; for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.Kind[i] == kind) { slot = i; return true; } return false; }, 10f);

@@ -226,12 +226,32 @@ def outpost_step(name, step):
     return shapes
 
 
+def tesla_step(name, step):
+    """Plank: tesla_plank; iron: tesla_iron."""
+    return (tesla_iron if step == "iron" else tesla_plank)(name, step)
+
+
 def tesla_plank(name, step):
     """The stone tower's shape with the boarded body of the plank towers under the coil."""
     shapes = without(oak, "stone_body", oak.build_tesla_tower, name, True)
     recolour(shapes[0], SAWN_PARTS)
     boarded_body(shapes[0], 0.7, 0.64, 1.36, 0.1)
     shapes[0].box((0.0, 1.35, 0.0), (1.5, 0.05, 1.5), "table", chamfer=0.01)
+    return shapes
+
+
+def tesla_iron(name, step):
+    """The stone tower strapped in iron (the iron towers' family): iron bands round the stone body, the frame and its
+    braces in dark metal, an iron cap on each post and a lightning rod with a copper tip rising from each top corner.
+    The coil and the sparks are the stone model's, untouched."""
+    shapes = oak.build_tesla_tower(name, True)
+    t = recolour(shapes[0], METAL)
+    iron_bands(t, 0.7, (0.45, 1.0))
+    p, top = 0.6, oak.TESLA_TOP
+    for x, z in ((-p, -p), (p, -p), (p, p), (-p, p)):
+        t.lathe((x, top - 0.02, z), (x, top + 0.08, z), [(0, 0.12), (1, 0.1)], "iron_dark", sides=10, smooth=False)
+        t.cyl((x, top + 0.08, z), (x * 1.08, top + 0.62, z * 1.08), 0.022, "iron", sides=6, chamfer=0.0)
+        t.lathe((x * 1.08, top + 0.6, z * 1.08), (x * 1.09, top + 0.74, z * 1.09), [(0, 0.045), (1, 0.0)], "copper", sides=6, smooth=False)
     return shapes
 
 
@@ -256,14 +276,14 @@ def catapult_plank(name, step):
 
 STEP_BUILDS = {"lumber_camp": lumber_camp_step, "saw_table": maker(oak.build_saw_table), "mine": mine_step, "mason": maker(oak.build_mason),
                "forge": maker(oak.build_forge), "combiner": maker(oak.build_combiner), "storehouse_rack": storehouse_step,
-               "outpost": outpost_step, "tesla_tower": tesla_plank, "catapult": catapult_plank}
+               "outpost": outpost_step, "tesla_tower": tesla_step, "catapult": catapult_plank}
 DECKED = ("saw_table", "mason", "forge", "combiner")
 WIDE = {"storehouse_rack": 4.0, "catapult": 3.0, **{k: 3.0 for k in DECKED}}      # metres; the rest are 2
 PLAIN = {"lumber_camp": oak.build_lumber_camp, "saw_table": oak.build_saw_table, "mine": oak.build_mine, "mason": oak.build_mason,
          "forge": oak.build_forge, "combiner": oak.build_combiner, "storehouse_rack": oak.build_rack, "outpost": oak.build_outpost,
          "tesla_tower": oak.build_tesla_tower}
-DRAWN = {"tesla_tower": ("plank",), "catapult": ("plank",)}          # the steps drawn here; every other kind: plank, stone and iron
-COLUMNS = {"tesla_tower": ("wood", "plank", "stone")}               # no iron model exists
+DRAWN = {"tesla_tower": ("plank", "iron"), "catapult": ("plank",)}          # the steps drawn here; every other kind: plank, stone and iron
+COLUMNS = {}                                                       # a kind drawn with fewer steps than STEPS
 
 
 def building_step(kind, step):

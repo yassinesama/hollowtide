@@ -210,6 +210,8 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     plan -> sense
     plan -> films
     plan -> concepts: "one concept off"
+    guard: "Bot guard (make bots-guard, tools/headless/guard.sh)\nIn: a base commit and a change (a commit, or files from a side folder)\nOut: nights held of 576 for each side, the reference brain on 48 seeds\nto night 12, each side played on its own pinned files;\nthe learner's chunk rebuilds a pin from clean when its files\nare not the ones its program was built from, and says which;\nrefused when the two sides differ but played the same program\n(feed-the-towers-fight)" {class: tool}
+    plan -> guard: "a script change, measured"
   }
 
   conceptlearner: "Concept learner (tools/concept-learner, feed-the-towers-concept-learner)\nmake concept-learner-chunk: runs in chunks, each holding the build lock in arrival order" {

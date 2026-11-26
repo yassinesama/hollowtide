@@ -453,6 +453,11 @@ bots-concepts-page:
 # make bots-quick PLAN=<plan> [SEED=1] [NIGHTS=3] [MAP=...] [WHY=1]: one short test game on that build (no rebuild).
 bots-build:
 	$(LOCK_ONLY) --light bash unity/tools/build-step.sh $(DOTNET) build -c Release tools/headless -v q -nologo
+# The bot guard (FTT-198): the reference brain on 48 seeds to night 12, BASE against AFTER (a commit, or a side folder with FILES="..." and
+# TAG=name), each on its own pinned files, refused when both sides played the same program. [STAGE=4] [STAGE_AFTER=] [FRESH=1]
+# make bots-guard BASE=<commit> AFTER=<commit or folder> [TAG=name FILES="paths"]. Each side holds the lock through its make target.
+bots-guard:
+	bash tools/headless/guard.sh $(BASE) $(AFTER) $(TAG)
 # The bot tests (23 Nov, his rule for each concept fault: a small copy of the situation, failing before the fix): make bots-test [ONLY=name]
 # 24 Nov (design: the script sessions' commits starved behind the trainer): a whole pass (no ONLY) leaves a stamp named by the hash of every
 # file of tools/headless, sim and content, when none changed during the run (docs/tools/architecture/bots_stamp.sh). The commit gate

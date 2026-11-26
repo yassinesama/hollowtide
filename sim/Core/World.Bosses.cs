@@ -915,14 +915,6 @@ namespace Hollowtide.Core
             tb.BurnDps = Math.Max(tb.BurnDps, dps);
         }
 
-        /// <summary>A belt tile catches (or keeps) fire (CaughtFire, Kind 2).</summary>
-        static void LightBelt(int by, ref BeltPiece q, float secs, float dps, EventBuffer events)
-        {
-            if (q.BurnLeft <= 0) events.Add(CoreEvents.CaughtFire, q.Id, 2, by, secs, q.Pos);
-            q.BurnLeft = Math.Max(q.BurnLeft, secs);
-            q.BurnDps = Math.Max(q.BurnDps, dps);
-        }
-
         /// <summary>A wooden trap starts burning: it is gone in secs (TrapBurning).</summary>
         static void LightTrap(int by, ref Trap tt, float secs, EventBuffer events)
         {

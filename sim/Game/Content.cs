@@ -611,7 +611,7 @@ namespace Hollowtide.Game
                 t.Belt.Speed = NeedLen(b, "speed", "buildings.json belt");
                 t.Belt.Spacing = NeedLen(b, "spacing", "buildings.json belt");
                 t.Belt.PieceHp = Need(b, "hp", "buildings.json belt");
-                t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0);
+                t.Belt.BuildSeconds = J.F(b, "buildSeconds", 0); t.Belt.Tiers = ReadTiers(t, name, b); for (int i = 0; t.Belt.Tiers != null && i < t.Belt.Tiers.Length; i++) t.Belt.Tiers[i].BurnScale = Need((JObject)b["tiers"][i], "burnScale", "buildings.json belt tier");   // rules 131: the belt's ladder, as every building's; each step says how it burns
                 return true;
             }
             if (name == "belt_water") { t.BeltWaterRow = BeltRowOf(b); t.Belt.WaterAllowed = J.I(b, "ring", 1) <= maxRing; t.Belt.WaterCost = CostOf(t, b["costPerTile"]); t.Belt.WaterLevel = J.I(b, "level", 1); return true; }

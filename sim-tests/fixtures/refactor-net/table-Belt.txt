@@ -17,6 +17,7 @@ SplitterBuildSeconds = 0
 SplitterCost.Counts.count = 0
 SplitterCost.Items.count = 0
 SplitterHp = 60
+Tiers = null
 WaterAllowed = True
 WaterCost.Counts.count = 3
 WaterCost.Counts[0] = 2

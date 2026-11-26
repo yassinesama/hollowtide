@@ -102,7 +102,7 @@ namespace Hollowtide.Game
                 case MakeGate c: return DoMakeGate(c, apply);
                 case GateToWall c: return DoGateToWall(c, apply);
                 case RepairBuilding c: return DoRepairBuilding(c, apply);
-                case RemoveBeltRun c: return DoRemoveBeltRun(c, apply);
+                case RemoveBeltRun c: return DoRemoveBeltRun(c, apply); case UpgradeBeltRun c: return DoUpgradeBelts(c.Id, true, apply);
                 case SetTargetRule c: return DoSetTargetRule(c, apply);
                 case SetPaused c: return DoSetPaused(c, apply);
                 case SetUnloaderItem c: return DoSetUnloaderItem(c, apply);
@@ -351,7 +351,7 @@ namespace Hollowtide.Game
         /// </summary>
         Result DoUpgradeBuilding(UpgradeBuilding c, bool apply)
         {
-            if (World.Walls.TryResolve(c.Id, out _)) return DoUpgradeWall(c.Id, apply);
+            if (World.Walls.TryResolve(c.Id, out _)) return DoUpgradeWall(c.Id, apply); if (Ids.Kind(c.Id) == Ids.KindBelt) return DoUpgradeBelts(c.Id, false, apply);   // rules 131: one belt tile
             if (!World.Buildings.TryResolve(c.Id, out int us)) return Result.Fail("no_target");
             ref Building ub = ref World.Buildings.items[us];
             var uk = Content.Tables.Buildings[ub.Kind];

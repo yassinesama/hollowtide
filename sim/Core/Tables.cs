@@ -382,7 +382,7 @@ namespace Hollowtide.Core
     /// health (Hp: that many; else HpScale: times what it had; both 0 keep it), what it is made of (Material: 0 keeps it), the model it
     /// is drawn with, and the level the game must have reached to take it (UnlockLevel: 0 none).
     /// </summary>
-    public sealed class TowerTier
+    public sealed partial class TowerTier
     {
         public string Name, Model;
         public Cost Cost;
@@ -585,7 +585,7 @@ namespace Hollowtide.Core
         [SaveAdded(20)] public Cost UpgradeCost;
     }
 
-    public sealed class BeltSpec
+    public sealed partial class BeltSpec
     {
         public Cost CostPerTile = Cost.Free;
         public float Speed = 2f;

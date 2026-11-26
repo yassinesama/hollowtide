@@ -39,7 +39,7 @@ namespace Hollowtide.Core
             int slot = beltAt[cell] - 1;
             int id = BeltPieces.items[slot].Id;
             if (BeltPieces.items[slot].Water) Refund(Tables.Belt.WaterCost, 1f, id, Grid.CellCentre(cell));
-            else RefundTiles(1, id, Grid.CellCentre(cell));
+            else { RefundTiles(1, id, Grid.CellCentre(cell)); RefundBeltSteps(slot, id, Grid.CellCentre(cell)); }   // rules 131: its steps too
             FreeBeltTile(slot, true, id, Grid.CellCentre(cell));
         }
 

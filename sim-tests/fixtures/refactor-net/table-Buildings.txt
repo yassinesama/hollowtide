@@ -254,6 +254,7 @@
 [0].StoreMax = 0
 [0].Switch = False
 [0].Tiers.count = 1
+[0].Tiers[0].BurnScale = 1
 [0].Tiers[0].Cost.Counts.count = 1
 [0].Tiers[0].Cost.Counts[0] = 20
 [0].Tiers[0].Cost.Items.count = 1
@@ -432,6 +433,7 @@
 [1].StoreMax = 0
 [1].Switch = False
 [1].Tiers.count = 2
+[1].Tiers[0].BurnScale = 1
 [1].Tiers[0].Cost.Counts.count = 2
 [1].Tiers[0].Cost.Counts[0] = 70
 [1].Tiers[0].Cost.Counts[1] = 40
@@ -449,6 +451,7 @@
 [1].Tiers[0].StockScale = 0
 [1].Tiers[0].StoreMax = 0
 [1].Tiers[0].UnlockLevel = 2
+[1].Tiers[1].BurnScale = 1
 [1].Tiers[1].Cost.Counts.count = 2
 [1].Tiers[1].Cost.Counts[0] = 80
 [1].Tiers[1].Cost.Counts[1] = 40
@@ -588,6 +591,7 @@
 [2].StoreMax = 0
 [2].Switch = False
 [2].Tiers.count = 2
+[2].Tiers[0].BurnScale = 1
 [2].Tiers[0].Cost.Counts.count = 2
 [2].Tiers[0].Cost.Counts[0] = 130
 [2].Tiers[0].Cost.Counts[1] = 60
@@ -605,6 +609,7 @@
 [2].Tiers[0].StockScale = 0
 [2].Tiers[0].StoreMax = 0
 [2].Tiers[0].UnlockLevel = 2
+[2].Tiers[1].BurnScale = 1
 [2].Tiers[1].Cost.Counts.count = 2
 [2].Tiers[1].Cost.Counts[0] = 100
 [2].Tiers[1].Cost.Counts[1] = 60
@@ -855,6 +860,7 @@
 [3].StoreMax = 0
 [3].Switch = False
 [3].Tiers.count = 2
+[3].Tiers[0].BurnScale = 1
 [3].Tiers[0].Cost.Counts.count = 2
 [3].Tiers[0].Cost.Counts[0] = 80
 [3].Tiers[0].Cost.Counts[1] = 50
@@ -872,6 +878,7 @@
 [3].Tiers[0].StockScale = 0
 [3].Tiers[0].StoreMax = 0
 [3].Tiers[0].UnlockLevel = 2
+[3].Tiers[1].BurnScale = 1
 [3].Tiers[1].Cost.Counts.count = 2
 [3].Tiers[1].Cost.Counts[0] = 80
 [3].Tiers[1].Cost.Counts[1] = 40
@@ -1122,6 +1129,7 @@
 [4].StoreMax = 0
 [4].Switch = False
 [4].Tiers.count = 2
+[4].Tiers[0].BurnScale = 1
 [4].Tiers[0].Cost.Counts.count = 2
 [4].Tiers[0].Cost.Counts[0] = 60
 [4].Tiers[0].Cost.Counts[1] = 40
@@ -1139,6 +1147,7 @@
 [4].Tiers[0].StockScale = 0
 [4].Tiers[0].StoreMax = 0
 [4].Tiers[0].UnlockLevel = 2
+[4].Tiers[1].BurnScale = 1
 [4].Tiers[1].Cost.Counts.count = 2
 [4].Tiers[1].Cost.Counts[0] = 60
 [4].Tiers[1].Cost.Counts[1] = 30
@@ -1240,6 +1249,7 @@
 [5].StoreMax = 0
 [5].Switch = False
 [5].Tiers.count = 1
+[5].Tiers[0].BurnScale = 1
 [5].Tiers[0].Cost.Counts.count = 1
 [5].Tiers[0].Cost.Counts[0] = 8
 [5].Tiers[0].Cost.Items.count = 1
@@ -1337,6 +1347,7 @@
 [6].StoreMax = 0
 [6].Switch = False
 [6].Tiers.count = 1
+[6].Tiers[0].BurnScale = 1
 [6].Tiers[0].Cost.Counts.count = 1
 [6].Tiers[0].Cost.Counts[0] = 8
 [6].Tiers[0].Cost.Items.count = 1
@@ -1437,6 +1448,7 @@
 [7].StoreMax = 0
 [7].Switch = False
 [7].Tiers.count = 1
+[7].Tiers[0].BurnScale = 1
 [7].Tiers[0].Cost.Counts.count = 1
 [7].Tiers[0].Cost.Counts[0] = 8
 [7].Tiers[0].Cost.Items.count = 1
@@ -1539,6 +1551,7 @@
 [8].StoreMax = 0
 [8].Switch = False
 [8].Tiers.count = 1
+[8].Tiers[0].BurnScale = 1
 [8].Tiers[0].Cost.Counts.count = 1
 [8].Tiers[0].Cost.Counts[0] = 8
 [8].Tiers[0].Cost.Items.count = 1
@@ -1643,6 +1656,7 @@
 [9].StoreMax = 0
 [9].Switch = False
 [9].Tiers.count = 1
+[9].Tiers[0].BurnScale = 1
 [9].Tiers[0].Cost.Counts.count = 1
 [9].Tiers[0].Cost.Counts[0] = 8
 [9].Tiers[0].Cost.Items.count = 1
@@ -1745,6 +1759,7 @@
 [10].StoreMax = 0
 [10].Switch = False
 [10].Tiers.count = 1
+[10].Tiers[0].BurnScale = 1
 [10].Tiers[0].Cost.Counts.count = 1
 [10].Tiers[0].Cost.Counts[0] = 8
 [10].Tiers[0].Cost.Items.count = 1
@@ -1847,6 +1862,7 @@
 [11].StoreMax = 0
 [11].Switch = False
 [11].Tiers.count = 1
+[11].Tiers[0].BurnScale = 1
 [11].Tiers[0].Cost.Counts.count = 1
 [11].Tiers[0].Cost.Counts[0] = 8
 [11].Tiers[0].Cost.Items.count = 1
@@ -1975,6 +1991,7 @@
 [12].StoreMax = 0
 [12].Switch = False
 [12].Tiers.count = 1
+[12].Tiers[0].BurnScale = 1
 [12].Tiers[0].Cost.Counts.count = 1
 [12].Tiers[0].Cost.Counts[0] = 8
 [12].Tiers[0].Cost.Items.count = 1
@@ -2067,6 +2084,7 @@
 [13].StoreMax = 0
 [13].Switch = False
 [13].Tiers.count = 1
+[13].Tiers[0].BurnScale = 1
 [13].Tiers[0].Cost.Counts.count = 1
 [13].Tiers[0].Cost.Counts[0] = 10
 [13].Tiers[0].Cost.Items.count = 1
@@ -2282,6 +2300,7 @@
 [15].StoreMax = 0
 [15].Switch = False
 [15].Tiers.count = 1
+[15].Tiers[0].BurnScale = 1
 [15].Tiers[0].Cost.Counts.count = 1
 [15].Tiers[0].Cost.Counts[0] = 25
 [15].Tiers[0].Cost.Items.count = 1
@@ -2452,6 +2471,7 @@
 [17].StoreMax = 0
 [17].Switch = False
 [17].Tiers.count = 1
+[17].Tiers[0].BurnScale = 1
 [17].Tiers[0].Cost.Counts.count = 1
 [17].Tiers[0].Cost.Counts[0] = 25
 [17].Tiers[0].Cost.Items.count = 1

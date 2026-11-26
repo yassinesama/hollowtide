@@ -334,22 +334,6 @@ namespace Hollowtide.Core
             }
         }
 
-                /// <summary>How long a belt piece burns after a fire walker touches it.</summary>
-        // how long it burns is Tables.BeltBurnSeconds (limits "beltBurnSeconds")
-
-        void IgniteBelts(Vec2 pos, float reach, int enemyId, EventBuffer events)
-        {
-            // 14 Nov evening (the audit after FindSmash): only the belt tiles within reach, in slot order as the whole scan took them.
-            foreach (int p in SlotsNear(pos, reach, buildings: false))
-            {
-                if (!BeltPieces.IsAlive(p)) continue;
-                ref BeltPiece piece = ref BeltPieces.items[p];
-                if (DistPointSegment(pos, piece.From, piece.To) > reach) continue;
-                if (piece.BurnLeft <= 0) events.Add(CoreEvents.BeltIgnited, piece.Id, -1, enemyId, 0, pos);
-                piece.BurnLeft = Tables.BeltBurnSeconds;
-            }
-        }
-
         /// <summary>The flow directions of the four cells around a spot, mixed by distance, so walkers curve instead of zigzag.</summary>
         Vec2 BlendedDirection(FlowField field, Vec2 pos, int ownCell)
         {

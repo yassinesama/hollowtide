@@ -127,14 +127,14 @@ namespace Hollowtide.Core
                         int becomes = OnWallBecomes(kind, onEdge);
                         if (becomes == NotOneStep)
                         {
-                            piece.Kind = -1; piece.Status = WallPieceStatus.Blocked; piece.Reason = "one_step";   // rules 41: one level at a time
+                            piece.Kind = -1; piece.Status = WallPieceStatus.Blocked; piece.Reason = OneStepReason;   // rules 41: one level at a time (World.OneStep.cs, walls and belts)
                             first = first ?? piece.Reason;
                             into.Add(piece);
                             continue;
                         }
                         if (becomes < 0)
                         {
-                            piece.Kind = -1; piece.Status = WallPieceStatus.Skipped; piece.Reason = "same_or_better";
+                            piece.Kind = -1; piece.Status = WallPieceStatus.Skipped; piece.Reason = SameOrBetterReason;
                             into.Add(piece);
                             continue;
                         }
@@ -198,8 +198,8 @@ namespace Hollowtide.Core
                 // 18 Nov (Yassine: "no skipping levels"): a wall or gate over one of its chain becomes only the next level up.
                 int mine = k.BeltsCross == there.BeltsCross ? kind : !k.BeltsCross && there.BeltsCross ? k.GateKind : -1;
                 if (mine < 0) return k.BeltsCross ? (there.GateKind >= 0 ? there.GateKind : kind) : -1;   // a gate dropped into a wall: as before
-                if (mine == there.UpgradeTo) return mine;
-                return Tables.Walls[mine].Hp > there.Hp ? NotOneStep : -1;
+                return StepVerdict(mine, there.UpgradeTo, Tables.Walls[mine].Hp > there.Hp);   // the rule belts share (World.OneStep.cs)
+
             }
             if (k.BeltsCross) return there.BeltsCross ? (GateStepsUpTo(Walls.items[s].Kind, kind) ? kind : -1) : (there.GateKind >= 0 ? there.GateKind : kind);
             if (!there.BeltsCross) return k.Hp > there.Hp ? kind : -1;

@@ -481,9 +481,9 @@ namespace Hollowtide.Core
         float[] TilePaidAhead => tilePaidAhead ?? (tilePaidAhead = new float[Tables.Items.Count]);
 
         /// <summary>The reason these tiles and bridge tiles cannot be paid for, or null.</summary>
-        public string MissingForTiles(float tiles, int bridges = 0)
+        public string MissingForTiles(float tiles, int bridges = 0, Cost per = null)
         {
-            var c = Tables.Belt.CostPerTile;
+            var c = per ?? Tables.Belt.CostPerTile;   // rules 131: a belt step's price per tile, kept the same way
             var b = Tables.Belt.BridgeCost;
             for (int i = 0; i < c.Items.Length; i++)
             {
@@ -497,9 +497,9 @@ namespace Hollowtide.Core
             return null;
         }
 
-        public void PayTiles(float tiles, int toId, Vec2 toPos)
+        public void PayTiles(float tiles, int toId, Vec2 toPos, Cost per = null)
         {
-            var c = Tables.Belt.CostPerTile;
+            var c = per ?? Tables.Belt.CostPerTile;
             for (int i = 0; i < c.Items.Length; i++)
             {
                 int item = c.Items[i];
@@ -513,9 +513,9 @@ namespace Hollowtide.Core
             }
         }
 
-        public void RefundTiles(float tiles, int fromId, Vec2 fromPos)
+        public void RefundTiles(float tiles, int fromId, Vec2 fromPos, Cost per = null)
         {
-            var c = Tables.Belt.CostPerTile;
+            var c = per ?? Tables.Belt.CostPerTile;
             for (int i = 0; i < c.Items.Length; i++)
             {
                 int item = c.Items[i];

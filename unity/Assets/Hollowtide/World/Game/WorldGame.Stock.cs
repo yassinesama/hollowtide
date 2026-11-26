@@ -13,6 +13,13 @@ namespace Hollowtide.World
     // The pieces are the held thing's own belt model, shown in proportion to how full the store is (its step's own maximum, read from the
     // snapshot's BuildingHopperMax): none at 0, every shelf full at the maximum. A step with more shelves is a new model with more empties; the pieces
     // are laid again on every model change. No building or item name is typed here.
+    // 26 Nov (card FTT-143 storehouse-halves, his words: "we should see clearly the building cut in two: one half always unload, the other
+    // half load, with an arrow in blue or red"): a sibling row block paints the cut on the same stores, fixed to the model in its default
+    // facing: the half on its left (negative x, seen from the sign) puts in (red, its arrow points into the rack), the half on its right takes out
+    // (blue, its arrow points out to the hero):
+    //   "halves": {"in": [r,g,b], "out": [r,g,b], "line": [r,g,b], "halfX": 0.5, "arrowZ": -0.74, "arrowLength": 0.4, "arrowWidth": 0.3,
+    //              "lineFrom": -0.97, "lineTo": 0.97, "lineWidth": 0.05, "lift": 0.03}
+    // All lengths are metres in the model's own frame. StoreHalfAt answers which half a world point is on, for the cursor.
     public sealed partial class WorldGame
     {
         static readonly bool newRunStock = PerRun(w => { w.stocks.Clear(); w.stockLooks.Clear(); });
@@ -20,13 +27,15 @@ namespace Hollowtide.World
         sealed class StockView
         {
             public Transform Model, SignAt, SignHolder;
+            public readonly List<GameObject> Painted = new List<GameObject>();   // the cut's line and two arrows, children of the model
             public readonly List<Transform> Shelves = new List<Transform>();
             public readonly List<Transform> Pieces = new List<Transform>();
             public UnloaderSign Sign;
             public int Item = -1, Shown = -1;
         }
         // A row's "showsStock" block, read once per kind with the look table's own readers.
-        struct StockLook { public string Shelf, Sign; public int PerShelf, Columns; public float Reach; }
+        struct StockLook { public string Shelf, Sign; public int PerShelf, Columns; public float Reach; public HalvesLook? Halves; }
+        struct HalvesLook { public Color In, Out, Line; public float HalfX, ArrowZ, ArrowLength, ArrowWidth, LineFrom, LineTo, LineWidth, Lift; }
         readonly Dictionary<int, StockLook?> stockLooks = new Dictionary<int, StockLook?>();
         StockLook? StockLookOf(int kind, string name)
         {
@@ -35,12 +44,13 @@ namespace Hollowtide.World
             StockLook? made = null;
             if (block != null)
             {
+                var halves = ReadHalves(name);
                 // Every word is the row's (shift-audit, FTT-095): no number or name is typed here. A missing one is an error and no stock is shown.
                 string shelf = LookTable.S(block, "shelf"), sign = LookTable.S(block, "sign");
                 float perShelf = LookTable.F(block, "perShelf", -1f), columns = LookTable.F(block, "columns", -1f), reach = LookTable.F(block, "reach", -1f);
                 if (shelf == null || sign == null || perShelf < 1f || columns < 1f || reach <= 0f)
                     Debug.LogError($"look table: building {name} has a showsStock block that needs shelf, sign, perShelf (1 or more), columns (1 or more) and reach (over 0); no stock is shown");
-                else made = new StockLook { Shelf = shelf, Sign = sign, PerShelf = Mathf.RoundToInt(perShelf), Columns = Mathf.Min(Mathf.RoundToInt(columns), Mathf.RoundToInt(perShelf)), Reach = reach };
+                else made = new StockLook { Shelf = shelf, Sign = sign, PerShelf = Mathf.RoundToInt(perShelf), Columns = Mathf.Min(Mathf.RoundToInt(columns), Mathf.RoundToInt(perShelf)), Reach = reach, Halves = halves };
             }
             return stockLooks[kind] = made;
         }
@@ -86,6 +96,9 @@ namespace Hollowtide.World
             sv.Pieces.Clear(); sv.Shelves.Clear(); sv.Shown = -1; sv.Item = -1; sv.Model = model;
             if (sv.SignHolder != null) Destroy(sv.SignHolder.gameObject);
             sv.SignHolder = null; sv.Sign = null; sv.SignAt = null;
+            foreach (var g in sv.Painted) if (g != null) Destroy(g);
+            sv.Painted.Clear();
+            if (block.Halves is HalvesLook halves) PaintHalves(sv, model, halves);
             string shelf = block.Shelf, sign = block.Sign;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
@@ -146,6 +159,87 @@ namespace Hollowtide.World
                 sv.Shown = shown;
             }
             StockPiecesShown += sv.Shown > 0 ? sv.Shown : 0;
+        }
+
+        public enum StoreHalf { None, In, Out }
+
+        // Which half of a drawn store a world point is on: In (put in, the left half) or Out (take out, the right), None when the building
+        // paints no halves. Read in the model's own frame, so it turns with the building.
+        public StoreHalf StoreHalfAt(int buildingId, Vector3 worldPoint)
+        {
+            if (!stocks.TryGetValue(buildingId, out var sv) || sv.Model == null || sv.Painted.Count == 0) return StoreHalf.None;
+            return sv.Model.InverseTransformPoint(worldPoint).x < 0f ? StoreHalf.In : StoreHalf.Out;
+        }
+
+        // The row's halves block read once with the look table's readers; null when the building has none, or a word is missing (an error).
+        static HalvesLook? ReadHalves(string name)
+        {
+            var row = LookTable.Block(LookTable.Building(name), "halves");
+            if (row == null) return null;
+            var missing = new Color(-1f, -1f, -1f);   // a colour the row never holds: what the reader gives back when the word is absent
+            var h = new HalvesLook
+            {
+                In = LookTable.Colour(row, "in", missing), Out = LookTable.Colour(row, "out", missing), Line = LookTable.Colour(row, "line", missing),
+                HalfX = LookTable.F(row, "halfX", float.NaN), ArrowZ = LookTable.F(row, "arrowZ", float.NaN), ArrowLength = LookTable.F(row, "arrowLength", float.NaN),
+                ArrowWidth = LookTable.F(row, "arrowWidth", float.NaN), LineFrom = LookTable.F(row, "lineFrom", float.NaN), LineTo = LookTable.F(row, "lineTo", float.NaN),
+                LineWidth = LookTable.F(row, "lineWidth", float.NaN), Lift = LookTable.F(row, "lift", float.NaN),
+            };
+            bool ok = h.In.r >= 0f && h.Out.r >= 0f && h.Line.r >= 0f && !(float.IsNaN(h.HalfX) || float.IsNaN(h.ArrowZ) || float.IsNaN(h.ArrowLength) || float.IsNaN(h.ArrowWidth) || float.IsNaN(h.LineFrom) || float.IsNaN(h.LineTo) || float.IsNaN(h.LineWidth) || float.IsNaN(h.Lift));
+            if (ok) return h;
+            Debug.LogError($"look table: building {name} has a halves block that needs in, out, line (colours) and halfX, arrowZ, arrowLength, arrowWidth, lineFrom, lineTo, lineWidth, lift; no halves are painted");
+            return null;
+        }
+
+        static readonly Dictionary<Color, Material> paintMaterials = new Dictionary<Color, Material>();
+        static Material Paint(Color c)
+        {
+            if (!paintMaterials.TryGetValue(c, out var m) || m == null)
+                paintMaterials[c] = m = new Material(Resources.Load<Shader>("World/WorldMark")) { color = c, name = "store half paint" };
+            m.SetColor("_BaseColor", c);
+            return m;
+        }
+
+        // The line down the cut and an arrow on each half, flat on the ground in the model's frame (the arrow of the left half points +z into
+        // the rack, the right half's points -z out to the front where the hero stands).
+        void PaintHalves(StockView sv, Transform model, HalvesLook h)
+        {
+            float len = h.ArrowLength, wid = h.ArrowWidth, lift = h.Lift;
+            var cIn = h.In; var cOut = h.Out; var cLine = h.Line;
+            void Lay(string name, Mesh mesh, Color c, Vector3 at, float turn)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(model, false);
+                go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = Paint(c);
+                sv.Painted.Add(go);
+            }
+            float from = h.LineFrom, to = h.LineTo;
+            Lay("store cut line", FlatBar(h.LineWidth, Mathf.Abs(to - from)), cLine, new Vector3(0f, lift, (from + to) / 2f), 0f);
+            var arrow = FlatArrow(wid, len);
+            Lay("store in arrow", arrow, cIn, new Vector3(-h.HalfX, lift, h.ArrowZ), 0f);
+            Lay("store out arrow", arrow, cOut, new Vector3(h.HalfX, lift, h.ArrowZ), 180f);
+        }
+
+        static Mesh FlatBar(float width, float length)
+        {
+            float w = width / 2f, l = length / 2f;
+            return new Mesh { name = "store cut line", vertices = new[] { new Vector3(-w, 0, -l), new Vector3(-w, 0, l), new Vector3(w, 0, l), new Vector3(w, 0, -l) }, triangles = new[] { 0, 1, 2, 0, 2, 3 }, uv = new Vector2[4] };
+        }
+
+        // An arrow lying on the ground pointing +z: a shaft and a head, its middle at the origin.
+        static Mesh FlatArrow(float width, float length)
+        {
+            float h = length / 2f, w = width / 2f, s = width * 0.18f, neck = h - length * 0.45f;
+            var m = new Mesh
+            {
+                name = "store arrow",
+                vertices = new[] { new Vector3(-s, 0, -h), new Vector3(-s, 0, neck), new Vector3(s, 0, neck), new Vector3(s, 0, -h), new Vector3(-w, 0, neck), new Vector3(0, 0, h), new Vector3(w, 0, neck) },
+                triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6 },
+                uv = new Vector2[7],
+            };
+            m.RecalculateBounds();
+            return m;
         }
 
         // Show the first n pieces, hide the rest (the pieces stay made while the item stays).

@@ -259,6 +259,7 @@ namespace Hollowtide.World
             hud.SnapPoint = RealSim.SnapTile;
             hud.SnapBuilding = RealSim.SnapBuilding;
             HeroLook.RingOn = () => hud.HeroRingOn;
+            HeroLook.AuraWanted = () => hud.HeroAuraWanted;   // FTT-296: the aura ring only while the hero is picked
             // 17 Nov (Yassine: "why doesn't it automatically use the size of the building?"): each building's drawn footprint,
             // measured from its model, for ui's selection square and its click (ui 432c752); 0 when the world has none.
             hud.DrawnSize = id =>

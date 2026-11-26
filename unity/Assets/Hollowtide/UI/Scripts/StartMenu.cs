@@ -520,20 +520,29 @@ namespace Hollowtide.UI
             testButtons.Clear();
             int maps0 = maps != null ? maps.Count : 0, n = maps0 + (StartWatch != null ? 1 : 0);
             testsHead.enabled = n > 0;
-            const float w = 140f, gap = 8f;
-            float x0 = -(n * w + (n - 1) * gap) / 2f + w / 2f;
+            // A grid (FTT-266): each map a button with its own line under it, as the abbey choice shows its line (TestsGridPlan).
+            var cells = TestsGridPlan.Cells(n);
+            testsRow.sizeDelta = new Vector2(testsRow.sizeDelta.x, Mathf.Max(40f, TestsGridPlan.Height(n)));
             for (int i = 0; i < n; i++)
             {
+                var at = new Vector2(cells[i].x, -cells[i].y);
+                Button b; string line;
                 if (i == maps0)
                 {
-                    var hb = UiKit.Button("test his builds", testsRow, HisBuildsWords, 14, () => { Debug.Log("ui: start menu pick his builds"); Close(); StartWatch?.Invoke(); });
-                    hb.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * (w + gap), 0), new Vector2(w, 34));
-                    testButtons.Add(hb);
-                    continue;
+                    b = UiKit.Button("test his builds", testsRow, HisBuildsWords, 14, () => { Debug.Log("ui: start menu pick his builds"); Close(); StartWatch?.Invoke(); });
+                    line = "";
                 }
-                var m = maps[i];
-                var b = UiKit.Button("test " + m.id, testsRow, m.name, 14, () => Pick(MapPrefix + m.id));
-                b.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x0 + i * (w + gap), 0), new Vector2(w, 34));
+                else
+                {
+                    var m = maps[i];
+                    b = UiKit.Button("test " + m.id, testsRow, m.name, 14, () => Pick(MapPrefix + m.id));
+                    line = m.line ?? "";
+                }
+                b.GetComponent<RectTransform>().Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), at, new Vector2(TestsGridPlan.CellW, TestsGridPlan.ButtonH));
+                var words = UiKit.Label("line", b.transform, line, 11, UiKit.TextDim, TextAnchor.UpperCenter);
+                words.raycastTarget = false;
+                words.horizontalOverflow = HorizontalWrapMode.Wrap;
+                words.rectTransform.Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(TestsGridPlan.CellW, TestsGridPlan.LineH));
                 testButtons.Add(b);
             }
         }

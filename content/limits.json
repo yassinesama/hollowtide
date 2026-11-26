@@ -22,7 +22,9 @@
     "stoneVolley": {"arcPerMetre": 0.18, "arcMaxMetres": 5},
     "bolt": {"arcPerMetre": 0, "arcMaxMetres": 0},
     "stoneBolt": {"arcPerMetre": 0, "arcMaxMetres": 0},
-    "ironBolt": {"arcPerMetre": 0, "arcMaxMetres": 0}
+    "ironBolt": {"arcPerMetre": 0, "arcMaxMetres": 0},
+    "arc": {"arcPerMetre": 0, "arcMaxMetres": 0},
+    "rock": {"arcPerMetre": 0.5, "arcMaxMetres": 10}
   },
   "_rocks": "25 Nov (rules 122, card towers-rock): the shape of rock, the same heights the game draws. Every rock tile is a flat floor floorMetres high; peaks of peakWideBlocks blocks (a block is blockMetres) stand one in peakEveryBlocks, at least peakMinDepthBlocks in from open ground, taller toward the spine. An arrow flying above a tile's top passes over it; lower, it stops.",
   "rocks": {"floorMetres": 0.5, "blockMetres": 2, "ridgeMetres": 24, "peakEveryBlocks": 3, "peakWideBlocks": 3, "peakMinDepthBlocks": 2, "peakMaxDepthBlocks": 8, "peakTallPerWide": 0.75, "peakTall": 0.9, "peakTallPerDepth": 0.15, "peakTallSpread": 0.3},

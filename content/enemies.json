@@ -39,7 +39,7 @@
     "displayName": "Bone dragon", "what": "The only dragon: a huge skeleton that walks to your fire, breathing fire as it comes. It first comes weaker, then stronger each time.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "bone dragons",
     "behaviour": "walker", "class": "giant", "colour": "#cfc6b0", "specialName": "Fire breath", "counter": "Stone walls and ballistas", "beats": "Everything made of wood", "ring": 0, "boss": true, "hp": 4800, "speed": 3, "size": 1.5, "range": 0.75, "breathSweepDegrees": 90, "noStagger": true, "damage": 25, "attacksPerSecond": 0.5, "windupSeconds": 0.8,
     "flies": false, "ethereal": false, "armor": 0, "targets": "hearthfire", "breathEverySeconds": 6,
-    "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1
+    "breathTiles": 8, "breathDegrees": 60, "breathBurnSeconds": 6, "breathBurnPerSecond": 60, "breathUnitBurnPerSecond": 10, "breathUnitBurnSeconds": 3, "breathStoneScale": 0.1, "breathReachUpMetres": 6
   },
   "ember_drake": {
     "displayName": "Ember drake", "what": "A small boss that walks to your fire, breathing fire as it comes.", "special": "It burns everything of wood in seconds: its flame sweeps a whole wall. Build in stone before it comes.", "plural": "ember drakes",

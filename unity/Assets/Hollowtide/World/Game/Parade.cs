@@ -2008,7 +2008,29 @@ namespace Hollowtide.World
             Check("necromancer and meteor in this run", kind >= 0 && shotKind >= 0, $"necromancer kind {kind}, meteor shot {shotKind}");
             if (kind < 0) yield break;
             float hx = Cur.HearthX, hy = Cur.HearthY;
-            Spawn("necromancer", hx + 18f, hy, 1, 1f);
+            // 26 Nov (his "he shot in the main building so I can't see shit, make it shoot on an empty grass"): the necromancer is put far
+            // from the base and throws at one lone archer standing on empty grass, so the picture holds the meteor and the ground, nothing
+            // else. The spot is the first of 8 directions and 3 distances with no building, wall or belt within 20 m; it stands out
+            // from the hearth along that direction, the necromancer another 16 m out (its reach is 14), so it walks in and throws at the bait.
+            Vector2 field = new Vector2(hx + 60f, hy), outward = Vector2.right;
+            bool Clear(Vector2 at)
+            {
+                for (int i = 0; i < Cur.BuildingCount; i++) if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 20f) return false;
+                for (int i = 0; i < Cur.WallCount; i++) if (Vector2.Distance(new Vector2(Cur.WallFromX[i], Cur.WallFromY[i]), at) < 20f || Vector2.Distance(new Vector2(Cur.WallToX[i], Cur.WallToY[i]), at) < 20f) return false;
+                return true;
+            }
+            bool found = false;
+            foreach (float dist in new[] { 45f, 60f, 75f })
+                for (int a = 0; a < 8 && !found; a++)
+                {
+                    var d = new Vector2(Mathf.Cos(a * Mathf.PI / 4f), Mathf.Sin(a * Mathf.PI / 4f));
+                    var at = new Vector2(hx, hy) + d * dist;
+                    if (Clear(at)) { field = at; outward = d; found = true; }
+                }
+            Check("an empty patch of grass found", found, $"field at {field.x:0},{field.y:0}, {Vector2.Distance(field, new Vector2(hx, hy)):0} m from the fire");
+            Send(new DebugSpawnUnit { kind = "archer", pos = field, count = 1 }, "bait on the grass");
+            var start = field + outward * 16f;
+            Spawn("necromancer", start.x, start.y, 1, 1f);
             int slot = -1;
             yield return WaitFor(() => { var e = Cur.Enemies; for (int i = 0; i < e.High; i++) if (e.Alive[i] && e.Kind[i] == kind) { slot = i; return true; } return false; }, 10f);
             Check("necromancer there", slot >= 0, $"slot {slot}");

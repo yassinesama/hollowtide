@@ -94,6 +94,10 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - The card's rated figure (State.Rated) now reads World.GiveRateScale, the one reader of a giving building's pace (step rateScale from rules 125, 1 before), the same as StepGiveOut. Test: UnloaderRateTests card test.
 - Two different rate scales, do not mix them: b.RateScale is the hero's aura boost (Sim.Hero sets it each tick); TowerRateScale(b) is the upgrade step. The tower line in State.Rated reads only b.RateScale, not the step, so a stepped tower's rated shots a minute may also be low on its card (not checked, not this card).
 
+## Landed 26 Nov: FTT-191 WallBlow by day reads the coming night (b50edb87)
+
+- By day WallBlow uses World.MoonComing ([NotSaved], set each tick from Sim.ComingMoon, the same reading the dusk banner uses). SpawnStrength is already the coming night's by day (Sim.Tick sets NightStrength(day); day d comes before night d): fight's worry did not hold, the test proves it. Gotcha: G.Content strips limits enemyForms and the shipped nightlyStrength is 1.0, so a moon or strength test must put them back (WallBlowTests, NecroMeteorTests).
+
 ## Landed 26 Nov: FTT-194 the stuck watch counts only time with the way open (2e8bbdd8)
 
 - Night 10 abbey trip was a false report: the prebuilt wall at y -16 held a runner crowd, drakes broke a piece two seconds before one runner's 20 s count ended. WatchStuck now asks WayOpen once a second (staggered by slot) and restarts the count when shut. Watch only, play unchanged, no rules level. NightTenCrowdTests (live content).

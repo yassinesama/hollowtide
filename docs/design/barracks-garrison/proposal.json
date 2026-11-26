@@ -81,7 +81,8 @@
       "extra": {
         "iron": 2
       }
-    }
+    },
+    "wanted": "the player sets a count per kind, 0 to its max; a new barracks asks for the max of every kind"
   },
   "units": {
     "warrior": {

@@ -39,6 +39,7 @@ PROPOSAL = {
             {"unit": "pyromancer", "max": 5, "fromLevel": 3, "in": {"wood": 25}, "seconds": 25},
         ],
         "ironArms": {"unit": "knight", "instead": "warrior", "extra": {"iron": 2}},
+        "wanted": "the player sets a count per kind, 0 to its max; a new barracks asks for the max of every kind",
     },
     "units": {
         "warrior": {"displayName": "Warrior", "hp": 120, "speed": 6, "range": 1.5, "damage": 4, "damageKind": "physical",
@@ -212,6 +213,26 @@ def hall():
     return "".join(o)
 
 
+def card_mock():
+    """The barracks card as a flat sketch: a number to set for each kind, and the wood still to come."""
+    want, here = {"warrior": 10, "archer": 4, "pyromancer": 0}, {"warrior": 7, "archer": 4, "pyromancer": 0}
+    cost = {g["unit"]: g["in"]["wood"] for g in P_B["garrison"]}
+    o = ['<svg viewBox="0 0 420 150" class="map" role="img" aria-label="The barracks card"><rect width="420" height="150" fill="#232a33" rx="8"/>']
+    for i, kind in enumerate(("warrior", "archer", "pyromancer")):
+        y = 26 + i * 32
+        o.append(f'<circle cx="24" cy="{y}" r="9" fill="{COLOUR[kind]}"/><text x="42" y="{y + 5}" fill="#e6e8eb" font-size="14" font-weight="700">{NAME[kind]}s</text>')
+        o.append(f'<rect x="150" y="{y - 12}" width="24" height="24" rx="5" fill="#39414c"/><text x="162" y="{y + 6}" fill="#fff" font-size="18" text-anchor="middle">-</text>')
+        o.append(f'<text x="196" y="{y + 6}" fill="#fff" font-size="17" font-weight="800" text-anchor="middle">{want[kind]}</text>')
+        o.append(f'<rect x="218" y="{y - 12}" width="24" height="24" rx="5" fill="#39414c"/><text x="230" y="{y + 6}" fill="#fff" font-size="18" text-anchor="middle">+</text>')
+        missing = want[kind] - here[kind]
+        o.append(f'<text x="262" y="{y + 5}" fill="{"#f0c040" if missing else "#8fd3a4"}" font-size="13">{here[kind]} here' + (f', {missing} to come' if missing else '') + '</text>')
+    wood = sum((want[k] - here[k]) * cost[k] for k in want)
+    o.append(f'<rect x="14" y="116" width="392" height="26" rx="6" fill="#14171c"/><rect x="24" y="124" width="14" height="10" rx="2" fill="{COLOUR["wood"]}"/>')
+    o.append(f'<text x="46" y="134" fill="#f0c040" font-size="14" font-weight="700">{wood} wood still to come, then it is full</text>')
+    o.append("</svg>")
+    return "".join(o)
+
+
 def bar(label, value, top, colour, pop, unit=""):
     return (f'<div class="hb">{tip(f"<span class=hl>{label}</span>", pop)}<span class="ht"><i style="width:{max(2, 100 * value / top):.1f}%;background:{colour}"></i></span>'
             f'<b class="hv">{n(value)}{unit}</b></div>')
@@ -319,7 +340,7 @@ def page():
     h.append('<h3>The barracks itself</h3><div class="two"><div class="card">' + hall() + '</div><div class="card"><h2>A guard hall that counts its people</h2><div class="chips">')
     h.append(chip(price(P_B["cost"]), f'From fire level 1. The dearest thing of level 1 on purpose: an arrow tower is {T_WOOD} wood, a ballista {price(B["ballista_mast"]["cost"])}. Today\'s barracks is level 3 and costs {price(B["barracks"]["cost"])}.'))
     h.append(chip('1, then 2, then 3 barracks', 'One at fire level 1, two at level 2, three at level 3. The game already has this kind of limit for lumber machines.'))
-    h.append(chip('fills in this order', 'Warriors first, then archers, then mages. A dead soldier is made again the same way, wood first come first served.', "right"))
+    h.append(chip('fills in this order', 'Warriors first, then archers, then mages, up to the numbers you set. A dead soldier is made again the same way, wood first come first served.', "right"))
     h.append(chip('eats wood only when someone is missing', f'Full, it takes nothing: a belt that passes it keeps feeding your towers. It keeps {P_B["hopperMax"]} wood in reserve, two warriors.', "right"))
     h.append(chip(f'{P_B["tiles"]} by {P_B["tiles"]} tiles, {P_B["hp"]} life', 'The size it has today. If it falls at night its soldiers fight on until dawn, then they are gone; rebuilt, it starts empty.', "right"))
     steps = "; ".join(f'{t["name"]} ({price(t["price"])}): one soldier {n(100 * (t["rateScale"] - 1))} percent sooner, life times {n(t["hpScale"])}' for t in P_B["tiers"])
@@ -350,10 +371,8 @@ def page():
     h.append(f'<p style="margin-top:10px">Better than a plain tower, worse than an upgraded one. ' + tip('<u>On your base of 25 Nov</u>', f'Day 9 of your wood run: {HIS_BASE["arrow_tower"]} arrow towers, {HIS_BASE["volley_tower"]} volley towers, {HIS_BASE["ballista_mast"]} ballistas, about {n(HIS_DPS)} damage a second on one target with wooden arrows. Three full barracks: about {n(add)}.', "right") + f' three full barracks would add about {int(round(100 * add / HIS_DPS))} percent.</p></div></div>')
 
     h.append('<h3>Your picks</h3><div class="cards">')
-    h.append('<div class="q"><span class="qn">1</span><b class="qt">How do you choose who is in the garrison?</b>'
-             + '<div class="opt"><span class="pill">A</span>' + tip('No choice', 'Always warriors, then archers, then mages. Nothing to click, nothing to build on the screen.') + '</div>'
-             + '<div class="opt"><span class="pill on">B my pick</span>' + tip('Three switches on the barracks card', 'Warriors, Archers, Mages: each on or off. A kind switched off is not made and not replaced; those alive stay. One click, and it reuses the buttons a building card already has.') + '</div>'
-             + '<div class="opt"><span class="pill">C</span>' + tip('A number for each kind', 'You set 0 to 10 warriors, 0 to 10 archers, 0 to 5 mages. The most control, the most to build and to explain.') + '</div></div>')
+    h.append('<div class="q"><span class="qn">1</span><b class="qt">Who is in the garrison: you set the numbers</b>' + card_mock()
+             + '<div class="opt"><span class="pill on">your answer</span>' + tip('A number for each kind, and the card says the wood still to come', 'Your words: "we can select how many of what we want. Then it says how much resources must come and then it starts popping them." Minus and plus on each kind, from 0 to its most. A new barracks starts with everyone asked for, so it works even if you never open the card. Ask for fewer than are alive: nobody is sent away, the extra ones are just not replaced when they die.') + '</div></div>')
     k_, w_ = P_U["knight"], P_U["warrior"]
     h.append('<div class="q"><span class="qn">2</span><b class="qt">What does iron do?</b>'
              + '<div class="opt"><span class="pill on">A my pick</span>' + tip('Iron on the belt arms the next warriors', f'Your words. With {P_B["ironArms"]["extra"]["iron"]} iron in the barracks, the next warrior comes out as a knight (the knight body you have): {k_["hp"]} life instead of {w_["hp"]}, and armour {k_["armor"]}, so a runner\'s {E["runner"]["damage"]} becomes {max(LEAST, E["runner"]["damage"] - k_["armor"])}. Same axe. No iron: plain warriors keep coming.') + '</div>'

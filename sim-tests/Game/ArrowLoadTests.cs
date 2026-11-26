@@ -21,7 +21,13 @@ namespace Hollowtide.Sim.Tests.Game
         [Theory]
         [InlineData("fire_arrow")]
         [InlineData("stun_arrow")]
-        public void Every_tower_that_takes_the_arrow_shoots_it_once_loaded(string item)
+        public void Every_tower_that_takes_the_arrow_shoots_it_once_loaded(string item) => ShootsAt(item, "runner");
+
+        /// <summary>26 Nov, lead's check for the arrowfire proof scene: a fire arrow hurts the wraith (hurtOnlyBy fire), so every tower loaded with it shoots one.</summary>
+        [Fact]
+        public void Every_tower_loaded_with_fire_arrows_shoots_a_wraith() => ShootsAt("fire_arrow", "wraith");
+
+        void ShootsAt(string item, string enemy)
         {
             var content = ContentSet.FromDirectory(Fixtures.LiveContentDir);
             var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, StartLevel = 20 };
@@ -47,14 +53,14 @@ namespace Hollowtide.Sim.Tests.Game
                 Assert.True(sim.Apply(new DebugKeepHoppers(item)).Ok);
                 Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
                 Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
-                Assert.True(sim.Apply(new DebugSpawnEnemyAt("runner", h + new Vec2(0, 16), 3, 1f)).Ok);
+                Assert.True(sim.Apply(new DebugSpawnEnemyAt(enemy,h + new Vec2(0, 16), 3, 1f)).Ok);
                 int want = kind.FeedByItem[it]!.Projectile, shot = int.MinValue;
                 for (int tick = 0; tick < 20 * 20 && shot == int.MinValue; tick++)
                     foreach (var ev in sim.Tick().ToArray())
                         if (ev.Type == CoreEvents.ShotFired && ev.Id == placed.Id) { shot = ev.Kind; break; }
                 Assert.True(sim.World.Buildings.TryResolve(placed.Id, out int bs));
                 int ammo = sim.World.Buildings.items[bs].Ammo;
-                output.WriteLine($"{kind.Name} with {item}: shot projectile {shot}, its {item} feed flies {want}; ammo {t.Items.Names[ammo]}");
+                output.WriteLine($"{kind.Name} with {item} at {enemy}: shot projectile {shot}, its {item} feed flies {want}; ammo {t.Items.Names[ammo]}");
                 Assert.Equal(want, shot);
                 Assert.Equal(it, ammo);   // the shot was this item's (two arrows can fly the same model)
             }

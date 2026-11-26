@@ -93,6 +93,7 @@ game: "THE GAME on his Mac (the app he plays)" {
     makers: "Buildings, walls, belts\nOne loop over the rows makes every look;\ntower motion, makers, crews ask a word of the row" {class: draw_fn}
     events: "Event player\nSparks, deaths, landings, boss moves, shots:\neight named parts, one per subject" {class: draw_fn}
     plinth: "Plinth and ground following\nA base from a sloped building's floor down to the ground;\nbelts and highlights lie on any slope, from the rules' height" {class: draw_fn}
+    halves: "Storehouse halves (WorldGame.Stock)\nPaints the cut line and an arrow on each half from the look row;\nanswers which half a point is on, lights the half under the pointer" {class: draw_fn}
     kinds: "Per game state\nKind numbers found once a game in one place;\neach part resets itself on a new game" {class: draw_fn}
     table -> monsters
     table -> makers
@@ -104,6 +105,7 @@ game: "THE GAME on his Mac (the app he plays)" {
     cards: "Cards and panels\nNumbers and sentences from the catalog;\nUpgrade and Reinforce send the one order" {class: screen_fn}
     words: "ContentWords, KindTraits\nThe content's vocabulary typed once" {class: screen_fn}
     menu: "Menu\nContinue, Play, Tutorial, Range, Leaderboard, Replays, Exit" {class: screen_fn}
+    cursor: "Cursor on a storehouse (HeroControls)\nAsks which half is under the pointer, shows the in or out arrow,\nsends the load or unload order; says which half it is on" {class: screen_fn}
     runend: "End of run (RunEnd)\nWhen the fire goes out: nights held, time into the last night,\nrank, a name box; saved at once, then Retry or Menu" {class: screen_fn}
   }
 
@@ -120,6 +122,10 @@ game: "THE GAME on his Mac (the app he plays)" {
   bridge.answers -> screens.bar
   screens.bar -> bridge.answers: "orders"
   bridge.answers -> rules.orders: "orders"
+  screens.cursor -> bridge.answers: "which half is under this point?"
+  bridge.answers -> draw.halves: "StoreHalfAt asks the world"
+  draw.halves -> screens.cursor: "In, Out or None"
+  screens.cursor -> draw.halves: "the half under the pointer (StoreHalfHover), to light it" {style.stroke-dash: 5}
 }
 
 web: "THE GAME ON HIS PHONE (Cloudflare Pages, https://hollowtide-4n8.pages.dev)" {
@@ -195,7 +201,7 @@ checks: "THE WORKSHOP on his Mac (no game needed): the checks that keep it tidy"
     sense: "Sense check (sense)\nIn: any bot's games\nOut: at each dusk, ten plain rules kept or broken, and where;\nhis five hard ones (safe camps, volley before tanks,\none trunk belt, guarded belts, stone in time) rank first in every search" {class: tool}
     films: "Films (plan-films)\nIn: the strong, average and lazy plans\nOut: one film per bot, and each base at each dusk for map shots" {class: tool}
     rules: "Rules bot (RulesBot.cs, bots/rules.json)\nIn: a few dials (how many camps, towers per wave strength,\nwall lines, when stone starts), the map and every wave\nOut: the moves for this map (camps on the richest trees,\ntowers where they reach the most road, kinds by their counters),\nplayed by the plan bot; at night it steers the hero" {class: tool}
-    replay: "Replay of his game (make replay, make his-bases)\nIn: his run log and the whole state his game saved\nat every dusk and dawn beside it\nOut: his game again, going on from his own state at each\n(his Mac game rounds floats on Mono, this on .NET: from day 1\nthey part by millionths of a metre); REPLAY_COMPARE=1 says\nhow far apart each was and which refused orders differ" {class: tool}
+    replay: "Replay of his game (make replay, make his-bases)\nIn: his run log and the whole state his game saved\nat every dusk and dawn beside it, played on the content\nof his game (taken from git at the log's content stamp)\nOut: his game again, going on from his own state at each\n(his Mac game rounds floats on Mono, this on .NET: from day 1\nthey part by millionths of a metre); REPLAY_COMPARE=1 says\nhow far apart each was and which refused orders differ" {class: tool}
     replay -> search: "his bases at each dusk"
     layouts -> plan: "pieces to lay"
     search -> plan: "plans to try"

@@ -96,6 +96,7 @@ namespace Hollowtide.Bridge
             TestMapRun = test && !GameMaps.Playable(mode.Substring(4));   // the abbey from Play saves; Range and test-* do not
             SaveSlot.Held = false;
             bool fresh = mode == "play";
+            OpeningPending = fresh;   // 26 Nov, FTT-270: only a new game opens with the camera glide, never a loaded save or a test map
             if (fresh) { SaveSlot.Clear(); SaveSlot.ResumeDiffers = false; SaveSlot.ResumedOther = false; Saved = null; }   // a new game takes the slot
             string map = test ? mode.Substring(4)
                 : guided ? GuidedMap(GuidedRunId)
@@ -113,6 +114,8 @@ namespace Hollowtide.Bridge
         // The start menu (design and ui, 11 Nov). A plain launch opens on it with a paused stand-in run behind
         // (MainBoot sets MenuUp and SaveSlot.Held); nothing resumes by itself any more.
         public static bool MenuUp;
+        /// <summary>A new game was just started: the world plays its opening camera glide once and clears this (WorldGame.Opening.cs).</summary>
+        public static bool OpeningPending;
         // The one saved game, read at boot without replaying it; null when none.
         public static SaveSlot.Found Saved;
         // A test map from the menu's Tests row: its run never writes the save.

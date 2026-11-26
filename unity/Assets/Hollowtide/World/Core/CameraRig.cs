@@ -41,6 +41,7 @@ namespace Hollowtide.World
         void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime;
+            if (gliding && GlideStep(dt)) return;
             var move = Vector3.zero;
             // Pan on W A S D (Yassine), the arrow keys and the screen edge as extras.
             if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A)) move.x -= 1;
@@ -110,6 +111,33 @@ namespace Hollowtide.World
                 shake = Mathf.Max(0f, shake - dt * shakeFade);
                 transform.position += new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-0.5f, 0.5f), UnityEngine.Random.Range(-1f, 1f)) * shake * 0.6f;
             }
+        }
+
+        // The opening glide (26 Nov, FTT-270): rests on `from` for `hold` seconds, then slides to what `to` says now over `seconds`,
+        // easing in and out, ending at `endDistance`. Any key, click or touch skips it to the end. Nothing else moves the camera
+        // meanwhile. `startDistance` is how far the camera stands at the start.
+        bool gliding; float glideT, glideSeconds, glideHold, glideStartDistance, glideEndDistance; Vector3 glideFrom; System.Func<Vector3> glideTo;
+        public bool Gliding => gliding;
+        public void Glide(Vector3 from, System.Func<Vector3> to, float seconds, float hold, float startDistance, float endDistance)
+        {
+            gliding = true; glideT = 0f; glideSeconds = Mathf.Max(0.1f, seconds); glideHold = Mathf.Max(0f, hold);
+            glideFrom = from; glideTo = to; glideStartDistance = startDistance; glideEndDistance = endDistance;
+            startJumped = true; Focus = from; Distance = target = startDistance;
+            Place();
+        }
+        // True while it holds the camera this frame.
+        bool GlideStep(float dt)
+        {
+            if (ExternalControl || (glideT > 0.2f && (Input.anyKeyDown || Input.touchCount > 0))) glideT = glideHold + glideSeconds;
+            glideT += dt;
+            float k = Mathf.Clamp01((glideT - glideHold) / glideSeconds);
+            float e = k * k * (3f - 2f * k);
+            var end = glideTo();
+            Focus = Vector3.Lerp(glideFrom, end, e);
+            Distance = target = Mathf.Lerp(glideStartDistance, glideEndDistance, e);
+            Place();
+            if (k >= 1f) { gliding = false; Focus = end; Place(); }
+            return true;
         }
 
         // Puts the camera where Focus, Distance and Yaw say.

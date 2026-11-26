@@ -878,6 +878,7 @@ namespace Hollowtide.World
             builtRun = runner.RunNumber;
             ready = true;
             Current = this;
+            StartOpening();
             Hollowtide.UI.UiPortrait.Of = kind => Portrait(kind);   // 18 Nov (ui c6ad414e): the encyclopedia's animated portrait
             Hollowtide.UI.UiPortrait.End = EndPortrait;
             building = false;

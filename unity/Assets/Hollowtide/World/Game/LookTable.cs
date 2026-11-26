@@ -321,6 +321,8 @@ namespace Hollowtide.World
 
         /// <summary>A number at the top of the look table ("wallTall"), or the default.</summary>
         public static float Number(string key, float or) { var _ = Enemies; return F(table, key, or); }
+        /// <summary>A number of the "opening" block at the top of the look table (the new game's camera glide), or the default.</summary>
+        public static float Opening(string key, float or) { var _ = Enemies; return F(table["opening"], key, or); }
         public static float F(JToken row, string key, float or) => row != null && row[key] != null ? (float)row[key] : or;
 
         public static Color Colour(JToken t, Color or)

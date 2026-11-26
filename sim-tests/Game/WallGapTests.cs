@@ -75,6 +75,44 @@ namespace Hollowtide.Sim.Tests.Game
             Only(Gaps(sim), C(10.5f, 14.5f));
         }
 
+        /// <summary>Rock (or a plateau's cliff, raised) on the tiles x 21 to 26, y 8 to 20: the wall's own ground ends at x 21.</summary>
+        static Hollowtide.Game.Sim Against(bool cliff)
+        {
+            var sim = New();
+            var g = sim.World.Grid;
+            for (int x = 21; x <= 26; x++)
+                for (int y = 8; y <= 20; y++)
+                {
+                    int c = g.CellOf(G.T(x, y));
+                    if (cliff) g.level[c] = 1; else g.terrain[c] = Grid.Mountain;
+                }
+            sim.World.MarkFlowDirty();
+            return sim;
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_wall_ending_one_tile_short_of_rock_or_a_cliff_gives_that_gap(bool cliff)
+        {
+            var sim = Against(cliff);
+            Wall(sim, C(10, 14), C(20, 14));
+            Only(Gaps(sim), C(20.5f, 14));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_wall_up_to_the_rock_or_two_tiles_short_gives_none(bool cliff)
+        {
+            var sim = Against(cliff);
+            Wall(sim, C(10, 14), C(21, 14));
+            Assert.Empty(Gaps(sim));
+            var wide = Against(cliff);
+            Wall(wide, C(10, 14), C(19, 14));                                                     // an opening two tiles wide: he sees it
+            Assert.Empty(Gaps(wide));
+        }
+
         [Fact]
         public void Two_walls_side_by_side_are_not_a_gap()
         {

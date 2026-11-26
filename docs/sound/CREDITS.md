@@ -251,3 +251,20 @@ War drummer and hoard rat, page /Users/yassineboujida/workspace/game-jams/game-o
 - Rabbit eating: Voltiment555, Rabbit eating, https://opengameart.org/content/rabbit-eating
 - Messy feast: Eldritch Grim, The messy feast, https://opengameart.org/content/the-messy-feast
 - Made: skin drum, chirp and patter, gnaw and snap, from numbers
+
+Lightning tower, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/tesla-sounds.html (made by build_tesla_sounds.py, 26 Nov 2026, card tesla-sounds). His picks: S1 and S2 as tesla_shot_1 to 3, Z2 as zap_stone_1, M0 as zap_meteor_1 and 2, B0 and B3 as shock_buzz_1 to 3. Candidates, all CC0 (licence read on each page, 26 Nov 2026):
+
+- Electric hit, ground hit, electric boom, snapping, hum: faxcorp, Electricity game sound pack, https://opengameart.org/content/electricity-game-sound-pack
+- Spark and continuous spark: BMacZero, Electricity sound effects, https://opengameart.org/content/electricity-sound-effects-0
+- Thunder clap: WuxiaScrub, Rain long thunder, https://opengameart.org/content/rain-long-thunder
+- Small blast: qubodup, Synthesized explosion, https://opengameart.org/content/synthesized-explosion
+- Chunky explosion: Joth, https://opengameart.org/content/chunky-explosion
+- Cannonball on a wall, cannonball hit: Thimras, Battle at sea, https://opengameart.org/content/battle-at-sea
+- Made: snap and thunder, zap crack pebbles, zap and bone rattle, thunder blast and embers, electric burst, cartoon buzz, hum and sparks, from the packs above, the game's own clips and numbers
+
+Day nature bed, page /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/sound/day-bed.html (made by build_day_bed.py, 26 Nov 2026, card day-nature-bed). Candidates, all CC0 (licence read on each page, 26 Nov 2026):
+
+- Park birds, park wind, park river: Thimras, Park ambiences, https://opengameart.org/content/park-ambiences
+- Bird chorus: isaiah658, Ambient bird sounds, https://opengameart.org/content/ambient-bird-sounds
+- Chirps: syncopika, Bird chirping sounds, https://opengameart.org/content/bird-chirping-sounds
+- Crows: IgnasD, Crows singing, https://opengameart.org/content/crows-singing, and zeroisnotnull, Crow caw, https://opengameart.org/content/crow-caw

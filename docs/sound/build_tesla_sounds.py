@@ -304,10 +304,11 @@ def main():
     shown = dict(b, made=card_takes(b["made"]), hum=card_takes(b["hum"]), snap=card_takes(b["snap"]), cont=card_takes(b["cont"]))
     bc.build(page(s, z, m, shown, moments), "tesla-sounds.html")
     if len(sys.argv) > 2 and sys.argv[2] == "write":
-        out = [("tesla_shot_%d.ogg" % (i + 1), x, "tesla_shot") for i, x in enumerate(s["made"])]
-        out += [("zap_stone_%d.ogg" % (i + 1), x, "zap_stone") for i, x in enumerate(z["made"])]
+        # His picks on FTT-271 (26 Nov): shot S1 and S2, stone zapped Z2, meteor zapped M0, buzz B0 and B3.
+        out = [("tesla_shot_%d.ogg" % (i + 1), x, "tesla_shot") for i, x in enumerate(s["hit"] + s["ground"])]
+        out += [("zap_stone_%d.ogg" % (i + 1), x, "zap_stone") for i, x in enumerate(z["wall"])]
         out += [("zap_meteor_%d.ogg" % (i + 1), x, "zap_meteor") for i, x in enumerate(m["made"])]
-        out += [("shock_buzz_loop.ogg", b["made"][0], "shock_buzz")]
+        out += [("shock_buzz_%d.ogg" % (i + 1), x, "shock_buzz") for i, x in enumerate(b["made"] + b["cont"])]
         for name, x, lv in out:
             report(name, write_clip(x, AUDIO / name, LEVELS[lv]))
 

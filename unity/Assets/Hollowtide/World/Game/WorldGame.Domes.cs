@@ -86,6 +86,24 @@ namespace Hollowtide.World
             slot = s; at = WorldKit.ToWorld(x, y, 0.06f);
             return true;
         }
+        // 26 Nov (FTT-295, his night 9 abbey shot: a huge thick yellow band across the screen): the reach ring under a hovered monster was
+        // the yellow ring PICTURE scaled to the reach, so its band grew with the radius (a catapult's long reach: a band metres thick). It is
+        // now a mesh of the same 0.1 m width at any radius, the way the hero's ring is, seen from the normal camera as a thin line.
+        static readonly Dictionary<int, Mesh> reachMeshes = new Dictionary<int, Mesh>();
+        Material reachMat;
+        void ReachRing(Vector3 at, float radius, RenderSnapshot cur)
+        {
+            int key = Mathf.Max(1, Mathf.RoundToInt(radius * 2f));
+            if (!reachMeshes.TryGetValue(key, out var mesh) || mesh == null)
+            {
+                float r = key * 0.5f;
+                reachMeshes[key] = mesh = HeroLook.RingMesh(Mathf.Max(0f, 1f - HeroLook.AuraWidth / r), 1f, 96);
+            }
+            if (reachMat == null) { reachMat = WorldKit.Flat(new Color(1f, 0.82f, 0.2f, 0.8f)); reachMat.renderQueue = 2001; }
+            float rr = key * 0.5f;
+            Graphics.DrawMesh(mesh, Matrix4x4.TRS(at + Vector3.up * 0.04f, Quaternion.identity, new Vector3(rr, 1f, rr)), reachMat, 0);
+        }
+
         void ShowEnemyRing(RenderSnapshot prev, RenderSnapshot cur, float alpha)
         {
             var en = cur.Enemies;
@@ -102,7 +120,7 @@ namespace Hollowtide.World
             if (EnemySpot(prev, cur, alpha, EnemyHovered != null ? EnemyHovered() : 0, out s, out at))
             {
                 float reach = en.Range != null && s < en.Range.Length ? en.Range[s] : 0f;
-                marks.Now(GroundMarks.Kind.GuideRing, at, Mathf.Max(1.2f, reach * 2f), 0.8f);
+                ReachRing(at, Mathf.Max(0.6f, reach), cur);
                 float dome = DomeRadiusOf(en.Kind[s]);
                 if (dome > 0f) marks.Now(GroundMarks.Kind.FrostRing, at, dome * 2f, 0.7f);
                 EnemyRingsDrawn++;

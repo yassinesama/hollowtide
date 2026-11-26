@@ -249,7 +249,7 @@ namespace Hollowtide.World
             WorldKit.Box(marker, marker.position + Vector3.up * 0.005f, Quaternion.identity, new Vector3(0.82f, 1f, 0.82f), WorldKit.Flat(new Color(0.3f, 0.5f, 0.2f, 1f)), PrimitiveType.Cylinder);
         }
 
-        static Mesh RingMesh(float inner, float outer, int steps)
+        internal static Mesh RingMesh(float inner, float outer, int steps)
         {
             var v = new Vector3[steps * 2]; var t = new int[steps * 6];
             for (int i = 0; i < steps; i++)

@@ -10823,6 +10823,23 @@ namespace Hollowtide.World
             yield return WaitFor(() => HeroLook.AuraAlpha < 0.01f, 4f);
             Check("let go, the ring is gone", HeroLook.AuraAlpha < 0.01f, $"aura ring visibility {HeroLook.AuraAlpha:0.00}");
             yield return PhotoAround(dir, "3-after", at, 14f);
+            // 26 Nov (his correction: the bugged band was under a MONSTER, his night 9 abbey shot: the reach ring of a hovered monster was a ring
+            // picture scaled to its reach). A skeleton catapult (the longest reach) hovered: its ring is drawn, as thin as the hero's.
+            Send(new DebugKillAllEnemies(), "clear");
+            yield return new WaitForSeconds(0.5f);
+            Spawn("skeleton_catapult", Cur.HearthX, Cur.HearthY + 20f, 1, 1f);
+            int cat = -1;
+            yield return WaitFor(() => { cat = FirstOf("skeleton_catapult"); return cat >= 0; }, 10f);
+            Check("a skeleton catapult stands there", cat >= 0, $"slot {cat}");
+            if (cat < 0) yield break;
+            int catId = SimIds.Enemy(cat, Cur.Enemies.Generation[cat]);
+            WorldGame.EnemyHovered = () => catId;
+            int ringsBefore = WorldGame.EnemyRingsDrawn;
+            yield return new WaitForSeconds(1f);
+            float reach = Cur.Enemies.Range != null && cat < Cur.Enemies.Range.Length ? Cur.Enemies.Range[cat] : 0f;
+            Check("a hovered monster draws its reach ring, as thin as the hero's", WorldGame.EnemyRingsDrawn > ringsBefore, $"reach {reach:0.0} m, rings drawn {WorldGame.EnemyRingsDrawn - ringsBefore}; the band is {HeroLook.AuraWidth} m at any radius");
+            yield return PhotoAround(dir, "4-catapult-hovered", WorldKit.ToWorld(Cur.Enemies.X[cat], Cur.Enemies.Y[cat], 1f), 18f);
+            WorldGame.EnemyHovered = () => 0;
         }
 
         // FTT-292 (26 Nov, his "there was a hole in my wall I could not see with my eyes"): a wall line with a one tile gap and another with a

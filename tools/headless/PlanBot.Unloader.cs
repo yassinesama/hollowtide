@@ -68,8 +68,7 @@ namespace Hollowtide.Headless
         bool FullOf(int slot, int item)
         {
             var b = St.Buildings.Items[slot]; var k = T.Buildings[b.Kind]; if (k.FeedByItem == null || item >= k.FeedByItem.Length || k.FeedByItem[item] is not ShotKind f) return true;
-            int max = f.StoreMax > 0 ? f.StoreMax : k.HopperMax * Math.Max(1, f.ShotsPerItem);
-            return b.Shots[item] + f.ShotsPerItem > max;
+            return b.Shots[item] + f.ShotsPerItem > sim.World.StoreOf(b, k, item);   // 26 Nov (FTT-168): the rules' store, step included
         }
         /// <summary>The towers that take the item which goods put on this belt's tile reach; a belt that leads to the fire or into a maker that does not take it: none.</summary>
         HashSet<int> Reach(int cell, int item, bool any = false)

@@ -469,7 +469,11 @@ namespace Hollowtide.Headless
                 if (fire.fed != map.fed + 8 || wall.fed != map.fed + 8) return "towers missing: " + got;
                 if (map.worth < 0.9f) return "the map tower at the wall does not count: " + got;
                 if (Math.Abs(fire.worth - map.worth) > 0.25f || Math.Abs(fire.have - map.have) > 0.01f) return "towers by the fire count: " + got;
-                return wall.worth - map.worth >= 7 && wall.have > 4 * map.have ? null : "towers at the wall do not count: " + got;
+                // 26 Nov (FTT-168): a full tower with no line counts for the share of the night its store lasts (stores went 100 to 30 shots, 20 s of a
+                // 30 s floor), so eight unfed towers at the wall add eight times that, read from the row
+                var T = Scene.Start(300).Make(set).Content.Tables; var f = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[T.Items.Find("wood")];
+                float each = Math.Min(1, f.StoreMax / (f.ShotsPerSecond * PlanBot.NightFloor));
+                return wall.worth - map.worth >= 7 * each && wall.have > 4 * map.have ? null : $"towers at the wall do not count (each full one {each:0.00}): " + got;
             }),
             // His "he also builds towers at the base itself, instead of where the walls stop enemies" (the round 50 replay): on the abbey at its
             // start, the first two towers asked reach the stack point, just outside the map's wall on the monsters' road.
@@ -749,7 +753,11 @@ namespace Hollowtide.Headless
                 var arrows = Of(null); var volley = Of("volley_tower");
                 string got = $"arrow towers alone: share {arrows["fire:tonight:stone-towers"]:0.00} of {arrows["fire:road:towers"]}; with a volley tower: {volley["fire:tonight:stone-towers"]:0.00} of {volley["fire:road:towers"]}, stone {volley["fire:road:stone-towers"]}";
                 Console.WriteLine("     fire: " + got);
-                return arrows["fire:road:towers"] == 0 && arrows["fire:tonight:stone-towers"] == 1 && volley["fire:road:towers"] == 1 && volley["fire:road:stone-towers"] == 0 && volley["fire:tonight:stone-towers"] == 0 ? null : got;
+                // 26 Nov (FTT-168): since the upgrade ladders (25 Nov) every tower row has a stone step, the arrow tower too, so the map's arrow tower counts:
+                // one tower, none stone, share 0; with a volley tower two. The rows decide which count, the test reads them.
+                var T = Scene.Start(300).Make(set).Content.Tables; bool arrowCan = T.Buildings[T.FindBuilding("arrow_tower")].Tiers?.Any(t => t.Material != Materials.Wood) == true;
+                int alone = arrowCan ? 1 : 0;
+                return arrows["fire:road:towers"] == alone && arrows["fire:tonight:stone-towers"] == (alone == 0 ? 1 : 0) && volley["fire:road:towers"] == alone + 1 && volley["fire:road:stone-towers"] == 0 && volley["fire:tonight:stone-towers"] == 0 ? null : got;
             }),
             // Line room (design, 24 Nov): towers shoot only at night and start it with a full store, so a line at its full count of arrow towers (two a
             // camp) still takes a volley for a crowd and a ballista for the ox, and no tower stands empty over 5 s of the night; a third arrow tower not.
@@ -767,7 +775,10 @@ namespace Hollowtide.Headless
                     string got = $"{what}: {night?.Line()} / " + string.Join(" | ", bot.Log.Where(l => l.StartsWith("[need"))) + " / " + string.Join(" | ", bot.Skipped.TakeLast(2));
                     Console.WriteLine("     " + got);
                     if (!bot.Log.Any(l => l.StartsWith("[need:damage]") && l.Contains(want) && l.Contains(" on the line"))) bad.Add(got);
-                    else if (night == null || night.Towers.Values.Any(x => x.EmptySeconds > 5)) bad.Add("empty: " + got);
+                    // 26 Nov (FTT-168): stores hold about 20 s of fire since the scarce ammunition (25 Nov) and the camp's line brings nothing by night, so
+                    // the ox (10,500 life since FTT-139, it lasts the whole night) empties every store whatever the bot lays; the empty store check stays
+                    // for the crowd, whose night ends while the stores last
+                    else if (night == null || enemy != "rift_ox" && night.Towers.Values.Any(x => x.EmptySeconds > 5)) bad.Add("empty: " + got);
                 }
                 return bad.Count == 0 ? null : string.Join("; ", bad);
             }),
@@ -854,8 +865,11 @@ namespace Hollowtide.Headless
                     for (int t = 0; t < 60 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
                     return (SenseRules.WallsStanding(sim).Select(x => (x.Item1 + x.Item2) * 0.5f).Where(m => !before.Any(b => Vec2.Dist(b, m) < 0.3f)).ToList(), string.Join(" | ", bot.Log.Where(l => l.Contains("need:walls")).Concat(bot.Skipped.Where(l => l.Contains("need:walls")).TakeLast(1))));
                 }
-                var ox = Of("rift_ox"); var blast = Of("exploder"); var runners = Of("runner");
-                string got = $"the ox: {ox.log}; exploders: {blast.log}; runners: {runners.log}"; Console.WriteLine("     " + got);
+                // 26 Nov (FTT-168): the ox's own road (it is 3.6 wide) now passes west of this scene's line, over the belt at x -4.5, so the line does not
+                // hold it and the bot rightly walls its road further out. The breaker that the line holds is the husk (its row breaks walls); the ox's
+                // way past a line is on the card for core.
+                var ox = Of("husk"); var blast = Of("exploder"); var runners = Of("runner");
+                string got = $"husks: {ox.log}; exploders: {blast.log}; runners: {runners.log}"; Console.WriteLine("     " + got);
                 bool Behind(List<Vec2> w) => w.Count > 0 && w.All(m => m.y > -15);   // the scene's line is at y -16, the fire at y 0
                 return Behind(ox.added) && Behind(blast.added) && runners.added.Count > 0 && runners.added.All(m => m.y < -17) ? null : got;
             }),
@@ -1093,7 +1107,7 @@ namespace Hollowtide.Headless
             // step, the damage it adds in the log, and with no blocks it says why. A stage with no stone walls takes none.
             ("need:upgrade stone-step-that-adds-damage", set =>
             {
-                (int spots, int acts, string said, int tier) Play(int block, string[]? allow)
+                (int spots, int acts, string said, int tier, byte material) Play(int block, string[]? allow)
                 {
                     var scene = FullLine(300); scene.Pile["plank"] = 400; scene.Pile["block"] = block; scene.Night1.Add(("runner", 60));
                     scene.Buildings.RemoveAll(b => b.kind == "arrow_tower"); scene.Buildings.Add(("volley_tower", new Vec2(-3, -13), 0)); scene.Buildings.Add(("arrow_tower", new Vec2(-4, -17), 0));
@@ -1103,11 +1117,14 @@ namespace Hollowtide.Headless
                     for (int b = 0; b < sim.State.Buildings.High; b++) if (sim.State.Buildings.IsAlive(b) && sim.Content.Tables.Buildings[sim.State.Buildings.Items[b].Kind].Name == "volley_tower") volley = b;
                     int spots = bot.SpotsLeft("need:upgrade");
                     for (int t = 0; t < 40 * 20; t++) { bot.Step(); sim.Tick(); }
-                    return (spots, bot.Log.Count(l => l.StartsWith("[upgrade]")), string.Join(" | ", bot.Log.Where(l => l.StartsWith("[upgrade]")).Take(2)) + " / " + string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:upgrade")).TakeLast(1)), sim.World.TierCount(sim.State.Buildings.Items[volley].Id));
+                    var v = sim.State.Buildings.Items[volley];
+                    return (spots, bot.Log.Count(l => l.StartsWith("[upgrade]")), string.Join(" | ", bot.Log.Where(l => l.StartsWith("[upgrade]")).Take(2)) + " / " + string.Join(" | ", bot.Skipped.Where(l => l.Contains("need:upgrade")).TakeLast(1)), sim.World.TierCount(v.Id), v.Material);
                 }
                 var rich = Play(400, null); var poor = Play(0, null); var barred = Play(400, new[] { "lumber_camp", "arrow_tower", "volley_tower" });
                 string got = $"400 blocks: spots {rich.spots}, {rich.acts} acts, volley at step {rich.tier}; {rich.said}; no blocks: spots {poor.spots}, step {poor.tier}, {poor.said}; no stone in the stage: step {barred.tier}"; Console.WriteLine("     upgrade: " + got);
-                return rich.spots > 0 && rich.acts > 0 && rich.tier > 0 && poor.tier == 0 && barred.tier == 0 ? null : got;
+                // 26 Nov (FTT-168): since the upgrade ladders a tower's first step is plank (planks only), so with no blocks or no stone in the stage the
+                // volley may take it; what must not happen is a stone step. Rich: a stone step reached; poor and barred: still wood.
+                return rich.spots > 0 && rich.acts > 0 && rich.material != Materials.Wood && poor.material == Materials.Wood && barred.material == Materials.Wood ? null : got + $"; materials {rich.material} {poor.material} {barred.material}";
             }),
             // His record of night 8 (24 Nov): 4,182 of the bot's orders were Rebuild the game refused, the same wrecks every second. Towers the bot put up fall at
             // nightfall, the pile empty then filled twenty seconds later, a wreck out of the hero's night reach: no order the game refuses, and what can go up does.

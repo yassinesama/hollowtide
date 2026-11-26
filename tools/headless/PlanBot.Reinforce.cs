@@ -44,10 +44,14 @@ namespace Hollowtide.Headless
                 var b = w.Buildings.items[s]; var k = T.Buildings[b.Kind];
                 if (b.Wrecked || b.Rising || !St.IsTower(b) || k.Tiers == null || !open.Any(q => Vec2.DistSq(q, b.Pos) < 144)) continue;
                 int step = w.TierCount(b.Id);
-                if (step >= k.Tiers.Length || k.Tiers[step].Material == 0) continue;
-                if (Barred(Materials.Names[k.Tiers[step].Material] == "iron" ? "reinforced" : "stone")) continue;   // the stage of the wall of that material
+                // 26 Nov (FTT-168): since the upgrade ladders (25 Nov) a tower's first step is plank, still wood; it is the way to its stone step, so
+                // it is taken for the stone it leads to (the tower never reached stone while only a step of stone itself was looked at)
+                int toward = step; while (toward < k.Tiers.Length && k.Tiers[toward].Material == Materials.Wood) toward++;
+                if (toward >= k.Tiers.Length) continue;
+                string goal = Materials.Names[k.Tiers[toward].Material];
+                if (Barred(goal == "iron" ? "reinforced" : "stone")) continue;   // the stage of the wall of that material
                 string why = Why(b.Id, k.Tiers[step].Cost);
-                list.Add((b.Id, b.Pos, Words(k.Name) + " to " + Materials.Names[k.Tiers[step].Material], why == "", why, b.Material == Materials.Wood ? 1 : 3, Near(b.Pos)));
+                list.Add((b.Id, b.Pos, Words(k.Name) + " to " + (toward == step ? goal : Materials.Names[k.Tiers[step].Material] + " on the way to " + goal), why == "", why, b.Material == Materials.Wood ? 1 : 3, Near(b.Pos)));
             }
             return list.OrderBy(x => x.rank).ThenBy(x => x.near).ThenBy(x => x.id).Select(x => (x.id, x.at, x.what, x.paid, x.why)).ToList();
         }

@@ -160,7 +160,7 @@ namespace Hollowtide.Headless
         }
 
         /// <summary>Where the goods on this belt cell still go: a tower takes from it or from a belt or junction after it, the fire does.</summary>
-        (bool tower, bool fire) Downstream(int start, HashSet<int>? towers = null)
+        (bool tower, bool fire) Downstream(int start, HashSet<int>? towers = null, HashSet<int>? others = null)
         {
             var w = sim.World; bool tower = false, fire = false;
             var seen = new HashSet<int>(); var queue = new Queue<int>();
@@ -174,6 +174,7 @@ namespace Hollowtide.Headless
                     var role = T.Buildings[w.Buildings.items[bo].Kind].Role;
                     if (role == BuildingRole.Tower) { tower = true; towers?.Add(bo); }   // a tower takes from a belt running past its side too (rules 23)
                     else if (runsIn && w.Buildings.items[bo].Id == St.Hearthfire.Id) fire = true;
+                    else if (runsIn && role != BuildingRole.Merge) others?.Add(bo);
                     else if (runsIn && role == BuildingRole.Merge && seen.Add(n)) queue.Enqueue(n);
                     return;
                 }
@@ -350,10 +351,13 @@ namespace Hollowtide.Headless
             if (k < 0) yield break;
             float half = T.Buildings[k].Size / 2; var fire = St.Hearthfire.Pos;
             var sides = new[] { (new Vec2(1, 0), 270), (new Vec2(-1, 0), 90), (new Vec2(0, 1), 180), (new Vec2(0, -1), 0) };
+            // 26 Nov (FTT-168): a second sawmill never goes where the belt runs on to the first one: its junction feeds it first and the first one
+            // stood dry all day 2 on the abbey (test need:planks mill-fed-first-all-day-2)
+            bool FeedsAMill(int c) { var hit = new HashSet<int>(); Downstream(c, null, hit); return hit.Any(s => w.Buildings.items[s].Kind == k); }
             foreach (var line in LinesWithoutMill().Where(WoodFlows))
             {
                 var set = new HashSet<int>(line.Cells);
-                foreach (var at in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).OrderByDescending(c => Straight(grid, c, set)).ThenBy(c => Vec2.Dist(grid.CellCentre(c), fire)).Select(c => grid.CellCentre(c)))
+                foreach (var at in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c) && !FeedsAMill(c)).OrderByDescending(c => Straight(grid, c, set)).ThenBy(c => Vec2.Dist(grid.CellCentre(c), fire)).Select(c => grid.CellCentre(c)))
                     for (int len = 1; len <= 6; len++)
                         foreach (var (side, rot) in sides)
                         {
@@ -370,7 +374,7 @@ namespace Hollowtide.Headless
             var towers = new List<int>(); var tiles = new List<int>();
             for (int s = 0; s < w.Buildings.High; s++) if (w.Buildings.IsAlive(s) && St.IsTower(w.Buildings.items[s]) && w.TilesOfThing(w.Buildings.items[s].Id, tiles)) towers.AddRange(tiles);
             foreach (var line in LinesWithoutMill().Where(WoodFlows))
-                foreach (int c0 in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c)).OrderByDescending(c => Vec2.Dist(grid.CellCentre(c), fire)).Take(3))
+                foreach (int c0 in (shared ? line.Cells : BaseStretch(line)).Where(c => !w.TouchesJunction(c) && !w.Pinned(c) && !FeedsAMill(c)).OrderByDescending(c => Vec2.Dist(grid.CellCentre(c), fire)).Take(3))
                 {
                     var at = grid.CellCentre(c0); var piece = w.BeltPieces.items[w.BeltOn(c0)]; int tried = 0;
                     var places = new List<(Vec2 p, Vec2 side, int rot)>();

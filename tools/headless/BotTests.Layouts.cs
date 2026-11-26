@@ -95,7 +95,11 @@ namespace Hollowtide.Headless
                 var t = bot.TryLayout(MillLane(), new Vec2(-19.5f, 10.5f), 0, false);
                 if (!t.Ok) return "refused for its price: " + string.Join("; ", t.Refused.Select(r => r.why));
                 int wood = sim.State.ItemIndex("wood");
-                if (Math.Abs(t.Price[wood] - 101.75f) > 0.01f) return $"price {t.Price[wood]} wood, not 60 and 40 and 7 tiles of belt at a quarter";
+                // 26 Nov (FTT-168): the prices are read from the rows (the sawmill went 60 to 45 and the typed 101.75 went stale)
+                var T = sim.Content.Tables;
+                float WoodOf(Cost c) { for (int i = 0; i < c.Items.Length; i++) if (c.Items[i] == wood) return c.Counts[i]; return 0; }
+                float mill = WoodOf(T.Buildings[T.FindBuilding("sawmill")].Cost), tower = WoodOf(T.Buildings[T.FindBuilding("arrow_tower")].Cost), tile = WoodOf(T.Belt.CostPerTile);
+                if (Math.Abs(t.Price[wood] - (mill + tower + 7 * tile)) > 0.01f) return $"price {t.Price[wood]} wood, not {mill} and {tower} and 7 tiles of belt at {tile}";
                 string why = "";
                 for (int i = 0; i < 200; i++) { bot.LayNext(t, "belts", out why); sim.Tick(); }
                 if (t.Next >= t.Pieces.Count - 1) return "the tower was laid with no wood for it";

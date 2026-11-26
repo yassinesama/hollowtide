@@ -13,6 +13,12 @@ namespace Hollowtide.Headless
     /// </summary>
     public static partial class BotTests
     {
+        // 26 Nov (FTT-168): a tower's store is the rules' (World.StoreOf: the row's storeMax, 30 shots since the scarce ammunition, times its step).
+        // The tests fill and read it by share, never a typed 100.
+        static int StoreOfSlot(Sim sim, int q, int item) => sim.World.StoreOf(sim.World.Buildings.items[q], sim.Content.Tables.Buildings[sim.World.Buildings.items[q].Kind], item);
+        static void FillTowers(Sim sim, int item, float share) { for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[item] = (int)(StoreOfSlot(sim, q, item) * share); }
+        /// <summary>Full as the rules say: one more item would not fit.</summary>
+        static bool TowerFull(Sim sim, int q, int item) => sim.World.Buildings.items[q].Shots[item] + sim.Content.Tables.Buildings[sim.World.Buildings.items[q].Kind].FeedByItem[item].ShotsPerItem > StoreOfSlot(sim, q, item);
         static string Stall(Sim sim, string kind) => string.Join(" ", Standing(sim, kind).Select(x => sim.World.Buildings.TryResolve(x.id, out int s) ? $"({x.at.x:0.#},{x.at.y:0.#}) {sim.World.Buildings.items[s].Stall} out {sim.World.Buildings.items[s].OutWayCount}" : "?"));
         static readonly (string Name, Func<ContentSet, string?> Run)[] EconomyTests =
         {
@@ -248,7 +254,14 @@ namespace Hollowtide.Headless
                 int planks = sim.State.PileByItem[sim.State.ItemIndex("plank")];
                 // on a belt that also feeds towers it is paused by night: the towers' wood stays theirs
                 for (int t = 0; t < 15 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); }
-                if (bot.Log.Any(l => l.Contains("that also feeds towers")) && Standing(sim, "sawmill").Any(m => sim.World.Buildings.TryResolve(m.id, out int x) && !sim.World.Buildings.items[x].Paused)) return "the sawmill on a tower belt is not paused 15 s into the night";
+                // 26 Nov (FTT-168): the one on the tower belt is paused; a first sawmill on the belt to the base works on (two stand since the second
+                // sawmill no longer goes upstream of the first)
+                foreach (var l in bot.Log.Where(l => l.Contains("that also feeds towers")))
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(l, @"a sawmill at \((-?[\d.]+),(-?[\d.]+)\)"); if (!m.Success) continue;
+                    var at = new Vec2(float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+                    if (Standing(sim, "sawmill").Any(x => Vec2.Dist(x.at, at) < 1 && sim.World.Buildings.TryResolve(x.id, out int q) && !sim.World.Buildings.items[q].Paused)) return "the sawmill on a tower belt is not paused 15 s into the night: " + l;
+                }
                 return planks > 0 ? null : $"offered {(offeredAt < 0 ? "never" : "at " + offeredAt / 20 + " s")}, sawmills {At(Standing(sim, "sawmill"))}, planks 0: " + string.Join("; ", bot.Log.Where(l => l.Contains("sawmill") || l.StartsWith("[need:planks]")).TakeLast(4)) + " | " + string.Join("; ", bot.Skipped.Where(l => l.Contains("planks")).TakeLast(6)) + " | " + bot.BaseStretchText();
             }),
             // Guard, stage 2: the sawmill went up at second 5 of day 1, before any camp.
@@ -317,12 +330,15 @@ namespace Hollowtide.Headless
                 var sim = Sim.Create(MapData.FromFile(dir), set, 1, new SimOptions { HeroDoesNotAttack = true });
                 var order = new Dictionary<string, double> { ["need:income"] = 6, ["need:planks"] = 5, ["need:damage"] = 4, ["need:supply"] = 3, ["hero:gather"] = 1 };
                 var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "palisade", "sawmill", "volley_tower" }, Scorer = (b, c) => order.GetValueOrDefault(c) }); bot.Live = SenseRules.LiveRifts(sim, dir);
-                int dry = 0, day = 0;
+                int dry = 0, day = 0; int? first = null;
                 for (int t = 0; t < 1500 * SimTime.TicksPerSecond && !(sim.State.Clock.Day >= 2 && sim.State.Clock.Phase == Phase.Dusk); t++)
                 {
                     bot.Step(); bot.Credit.Observe(sim.Tick());
                     if (t % 20 != 0 || sim.State.Clock.Day < 2 || sim.State.Clock.Phase != Phase.Day) continue;
-                    foreach (var m in Standing(sim, "sawmill")) if (sim.World.Buildings.TryResolve(m.id, out int x)) { day++; if (sim.World.Buildings.items[x].Stall == StallReason.NoInput) dry++; }
+                    // 26 Nov (FTT-168): the first sawmill, the one on the belt to the base, is the one fed first. The second one now goes on a tower belt
+                    // and waits while its towers fill (by design); before, it went upstream of the first and took all its wood
+                    first ??= Standing(sim, "sawmill").Select(m => (int?)m.id).FirstOrDefault();
+                    if (first is int f && sim.World.Buildings.TryResolve(f, out int x)) { day++; if (sim.World.Buildings.items[x].Stall == StallReason.NoInput) dry++; }
                 }
                 return day > 60 && dry * 10 <= day ? null : $"the sawmill had no wood {dry} of {day} s of day 2";
             }),
@@ -464,9 +480,17 @@ namespace Hollowtide.Headless
             // the pile and tonight's gap open, the towers go first, the fire after; with no monsters coming the fire grows at once.
             ("need:grow waits-for-tonights-towers", set =>
             {
+                // 26 Nov (FTT-168): the pile is read from the rows. 505 wood was typed when tonight's best tower cost more than the 305 left after the
+                // fire's bill; now it is the 40 wood arrow tower, so the busy day gets the fire's bill plus one wood short of that tower (the bot is right
+                // to grow the fire when both fit). The calm day keeps 505.
+                int BusyWood(Sim s)
+                {
+                    var T = s.Content.Tables; var bill = s.Content.HearthfireLevels[0].ToNext; int wood = T.Items.Find("wood");
+                    return bill.Where(x => x.item == wood).Sum(x => x.count) + (int)T.Buildings[T.FindBuilding("arrow_tower")].Cost.Count(wood) - 1;
+                }
                 (int tower, int grow, string said) Run(int husks)
                 {
-                    var scene = OpenLine(505); scene.Pile["plank"] = 305; if (husks > 0) scene.Night1.Add(("husk", husks));
+                    var scene = OpenLine(husks > 0 ? BusyWood(OpenLine(505).Make(set)) : 505); scene.Pile["plank"] = 305; if (husks > 0) scene.Night1.Add(("husk", husks));
                     var sim = scene.Make(set); sim.Apply(new DebugSetCoreLevel(1));
                     var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Allow = new HashSet<string> { "arrow_tower" }, Scorer = (_, c) => c == "need:grow" ? 2 : c == "need:damage" && husks > 0 ? 1 : 0 });   // the calm day asks no towers: the counter would spend the wood
                     int tower = -1, grow = -1;
@@ -838,13 +862,15 @@ namespace Hollowtide.Headless
                     var scene = FullLine(wood); scene.Pile["plank"] = 60; scene.Walls.Clear(); scene.Options = new SimOptions { HeroDoesNotAttack = true };
                     scene.Night1.Add(("runner", 2)); scene.Rift = new Vec2(2, -58);
                     var sim = scene.Make(set); int wi = sim.Content.Tables.Items.Find("wood"); var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 }); int at = sim.State.ItemIndex("wood");
-                    void Shots(int n) { for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = n; }
-                    int[] Held() => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return sim.World.Buildings.items[q].Shots[wi]; }).ToArray();
+                    // 26 Nov (FTT-168): full and empty are shares of the tower's store (rules 119 and the 30 shot stores), not 100 typed
+                    int Max(int q) => sim.World.StoreOf(sim.State.Buildings.Items[q], sim.Content.Tables.Buildings[sim.State.Buildings.Items[q].Kind], wi);
+                    void Shots(float share) { for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = (int)(Max(q) * share); }
+                    int[] Held() => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return sim.World.Buildings.items[q].Shots[wi] * 100 / Math.Max(1, Max(q)); }).ToArray();
                     int byDay = 0, dark = 0, filled = -1, low = 9999;
                     for (int t = 0; t < 700 * SimTime.TicksPerSecond && sim.State.Clock.Day < 2; t++)
                     {
-                        if (sim.State.Clock.Phase == Phase.Day) { Shots(100); if (Standing(sim, "unloader").Any()) byDay++; }
-                        else if (dark++ == 0) { Shots(empty ? 60 : 100); foreach (var m in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(m.id, true)); }   // the camp rests, so what comes is the pile's
+                        if (sim.State.Clock.Phase == Phase.Day) { Shots(1); if (Standing(sim, "unloader").Any()) byDay++; }
+                        else if (dark++ == 0) { Shots(empty ? 0.6f : 1); foreach (var m in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(m.id, true)); }   // the camp rests, so what comes is the pile's
                         bot.Step(); bot.Credit.Observe(sim.Tick());
                         low = Math.Min(low, (int)sim.State.PileByItem[at]);
                         if (dark > 0 && filled < 0 && Held().All(h => h >= 90)) filled = dark / 20;
@@ -895,12 +921,12 @@ namespace Hollowtide.Headless
                 var sim = s.Make(set); var T = sim.Content.Tables; int wi = T.Items.Find("wood"), ai = T.Items.Find("stone_arrow");
                 var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
                 void Go(int secs) { for (int t = 0; t < secs * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); } }
-                Go(60); for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = 99; float wood = bot.CoverNight(0).Have; if (Standing(sim, "arrow_tower").Count() != 3 || wood <= 0) return "the scene is wrong";
+                Go(60); FillTowers(sim, wi, 1); float wood = bot.CoverNight(0).Have; if (Standing(sim, "arrow_tower").Count() != 3 || wood <= 0) return "the scene is wrong";
                 var root = PlanBot.PlanChain(sim, ai, 1); var last = PlanBot.LayoutStep.Waiting; string why = ""; int laid = 0;
                 for (int t = 0; t < 90 * SimTime.TicksPerSecond && last != PlanBot.LayoutStep.Done; t++) { bot.Step(); if (t % 20 == 0) { last = bot.LayLineChain("need:arrows", root, out why); if (last == PlanBot.LayoutStep.Laid) laid++; } sim.Tick(); if (last == PlanBot.LayoutStep.Refused) return $"refused after {laid}: {why} ({bot.LastLineWhy}); " + string.Join("; ", bot.Log.TakeLast(4)); }
                 if (last != PlanBot.LayoutStep.Done) return $"not done: {last} {why}";
                 (int w, int a)[] Held() => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); var b = sim.World.Buildings.items[q]; return (b.Shots[wi], b.Shots[ai]); }).ToArray();
-                for (int i = 0; i < 260 && Held().Any(h => h.w == 0 || h.a < 50) && Standing(sim, "arrow_tower").Count() == 3; i++) Go(1);
+                int half = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[ai].StoreMax / 2; for (int i = 0; i < 260 && Held().Any(h => h.w == 0 || h.a < half) && Standing(sim, "arrow_tower").Count() == 3; i++) Go(1);
                 float arrows = bot.CoverNight(0).Have; var held = Held(); var lines = PlanBot.LinesOf(sim).Where(l => l.Towers.Count > 0).Select(l => $"{l.Given:0}").ToList(); if (held.Length != 3) return "a tower fell before the arrows came";
                 ShotKind fw = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[wi], fa = T.Buildings[T.FindBuilding("arrow_tower")].FeedByItem[ai]; float ratio = fa.Damage * fa.ShotsPerSecond / (fw.Damage * fw.ShotsPerSecond);
                 string got = $"lines give {string.Join(" ", lines)}; cover {wood:0.0} on wood, {arrows:0.0} with the chain (rows {ratio:0.00}), held " + string.Join(" ", held.Select(h => $"w{h.w}/a{h.a}")) + $", combiner {Stall(sim, "combiner")}, mine {Stall(sim, "mine")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[need:arrows]") || l.StartsWith("[red]")).Select(l => l.Substring(0, Math.Min(100, l.Length))));
@@ -928,10 +954,11 @@ namespace Hollowtide.Headless
                 string got = $"wood into the pile in 40 s {came}; camp {Stall(sim, "lumber_camp")}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[outlet]")).Select(l => l.Substring(0, Math.Min(110, l.Length)))) + " why " + bot.LastOutletWhy + " " + string.Join("; ", bot.Skipped.Where(l => l.Contains("outlet")).TakeLast(2));
                 Console.WriteLine("     " + got);
                 if (came < 15) return got;
-                foreach (var x in Standing(sim, "arrow_tower")) if (sim.World.Buildings.TryResolve(x.id, out int q)) sim.World.Buildings.items[q].Shots[wi] = 40;
+                foreach (var x in Standing(sim, "arrow_tower")) if (sim.World.Buildings.TryResolve(x.id, out int q)) sim.World.Buildings.items[q].Shots[wi] = StoreOfSlot(sim, q, wi) * 4 / 10;
                 int p0 = sim.State.PileByItem[at]; Go(60);
                 var held = Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return sim.World.Buildings.items[q].Shots[wi]; }).ToArray();
-                return held.All(h => h >= 95) ? null : $"towers not filled first: {string.Join(" ", held)} after 60 s, {sim.State.PileByItem[at] - p0} wood to the pile; " + got;
+                bool allFull = Standing(sim, "arrow_tower").All(x => sim.World.Buildings.TryResolve(x.id, out int q) && TowerFull(sim, q, wi));
+                return allFull ? null : $"towers not filled first: {string.Join(" ", held)} after 60 s, {sim.State.PileByItem[at] - p0} wood to the pile; " + got;
             }),
             // Probe, round 91: 11 of 18 line ends were closed by the bot's own belts and open with one to three bridges. A running belt rings the line's end: the outlet
             // rides over it, the surplus reaches the pile and the ring's own goods stay on it (no item of the line on the ring, none of the ring's on the outlet).
@@ -960,19 +987,22 @@ namespace Hollowtide.Headless
                     bool dark = false;
                     for (int t = 0; t < 700 * SimTime.TicksPerSecond && !(dark && sim.State.Clock.Phase == Phase.Day); t++)
                     {
-                        if (sim.State.Clock.Phase == Phase.Day) { for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = 60; }
+                        // 26 Nov (FTT-168): shares of the tower's store (stores went 100 to 30 shots), read back as a hundredth of it
+                        if (sim.State.Clock.Phase == Phase.Day) { for (int q = 0; q < sim.State.Buildings.High; q++) if (sim.State.Buildings.IsAlive(q) && sim.State.IsTower(sim.State.Buildings.Items[q])) sim.State.Buildings.Items[q].Shots[wi] = sim.World.StoreOf(sim.State.Buildings.Items[q], T.Buildings[sim.State.Buildings.Items[q].Kind], wi) * 6 / 10; }
                         else if (!dark) { dark = true; foreach (var m in Standing(sim, "lumber_camp").ToList()) sim.Apply(new SetPaused(m.id, true)); }
                         bot.Step(); bot.Credit.Observe(sim.Tick());
                     }
-                    int[] Of(int item) => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); return (int)sim.World.Buildings.items[q].Shots[item]; }).ToArray();
+                    int[] Of(int item) => Standing(sim, "arrow_tower").Select(x => { sim.World.Buildings.TryResolve(x.id, out int q); var b = sim.World.Buildings.items[q]; return b.Shots[item] * 100 / Math.Max(1, sim.World.StoreOf(b, T.Buildings[b.Kind], item)); }).ToArray();
                     held = Of(ai); wood = Of(wi); left = (int)sim.State.PileByItem[sim.State.ItemIndex("stone_arrow")];
                     string got = $"arrows in the pile {arrows}: towers hold arrows {string.Join(" ", held)} wood {string.Join(" ", wood)}, left {left}; " + string.Join("; ", bot.Log.Where(l => l.StartsWith("[unloader]") && !l.Contains("lays")).Select(l => l.Substring(0, Math.Min(110, l.Length))));
                     Console.WriteLine("     " + got); return got;
                 }
                 string a = Run1(200, out var ha, out var wa, out int la), b = Run1(0, out var hb, out var wb, out _), c = Run1(8, out var hc, out var wc, out int lc);
                 if (ha.Sum() < 60) return "the best in the pile is not given: " + a;
-                if (hb.Any(h => h > 0) || wb.Any(w => w < 90)) return "no arrows: wood as before, " + b;
-                return lc == 0 && hc.Sum() > 0 && wc.Any(w => w >= 90) ? null : "arrows run out, then wood: " + c;
+                // 26 Nov (FTT-168): with 30 shot stores the night empties a tower faster than one unloader refills it, so "wood as before" is the
+                // unloader giving wood (its own line says so), not a tower found nine tenths full at dawn
+                if (hb.Any(h => h > 0) || !b.Contains("gives wood")) return "no arrows: wood as before, " + b;
+                return lc == 0 && hc.Sum() > 0 && (wc.Any(w => w >= 90) || c.Contains("gives wood")) ? null : "arrows run out, then wood: " + c;
             }),
             // For fight's catapult lane: each source is a mine the rules take, its stone leaves by the tile and way it says (a belt laid there carries stone), no source
             // stands on a mine already there, and one says why at fire level 1.

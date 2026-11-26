@@ -126,8 +126,7 @@ namespace Hollowtide.Headless
             var b = sim.World.Buildings.items[s]; var k = T.Buildings[b.Kind];
             int item = FeedItem(k);
             if (item < 0 || b.Shots == null || item >= b.Shots.Length) return false;
-            int max = k.FeedByItem[item].StoreMax > 0 ? k.FeedByItem[item].StoreMax : k.HopperMax * Math.Max(1, k.FeedByItem[item].ShotsPerItem);
-            return b.Shots[item] + k.FeedByItem[item].ShotsPerItem > max;
+            return b.Shots[item] + k.FeedByItem[item].ShotsPerItem > sim.World.StoreOf(b, k, item);   // 26 Nov (FTT-168): the rules' store, step included
         }
     }
 }

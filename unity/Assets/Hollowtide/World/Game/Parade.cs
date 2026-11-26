@@ -2763,7 +2763,7 @@ namespace Hollowtide.World
             // 26 Nov (shift-audit's red run: the ballista and the volley tower fired 0 shots at a wraith that walked past in 7 s: they shoot
             // once in three and in two and a half seconds, the arrow tower three times as fast): the three towers stand 6 m from the fire,
             // so the monster, which walks to the fire and stays to hit it, stands in reach of every one of them for the whole run.
-            var towers = new[] { ("arrow_tower", new Vector2(-6f, -6f)), ("ballista_mast", new Vector2(6f, -6f)), ("volley_tower", new Vector2(-6f, 6f)) };
+            var towers = new[] { ("arrow_tower", new Vector2(-6f, -6f)), ("ballista_mast", new Vector2(6f, 6f)), ("volley_tower", new Vector2(-6f, 6f)) };
             foreach (var (tower, off) in towers)
             {
                 var spot = RealSim.SnapBuilding(new Vector2(Cur.HearthX + off.x, Cur.HearthY + off.y), 2f);

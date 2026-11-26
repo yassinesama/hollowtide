@@ -15,7 +15,7 @@ namespace Hollowtide.World
         sealed class Shot { public AudioClip[] Clips; public float Volume, Jitter, Pitch = 1f, Delay, VolumeJitter, Cooldown, LastAt = -999f, Duck = 1f; public int Max; }   // Cooldown: at most once every that many seconds (row "cooldownSeconds", 14 Nov)   // VolumeJitter: each play quieter by up to this share (row "volumeJitter", 13 Nov)
         // Sounds waiting for their "delay" (the hound's landing, its air time after the leap).
         readonly List<(float at, string key, float volume, Vector2? where)> later = new List<(float, string, float, Vector2?)>();
-        sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade; public HashSet<string> In = new HashSet<string>(); public string Season, Near; public AudioClip[] Clips; public List<int> Bag = new List<int>(); public int Last = -1, Played; }
+        sealed class Loop { public string Name; public AudioSource Src; public float Volume, Fade, FadeOut; public HashSet<string> In = new HashSet<string>(); public string Season, Near; public AudioClip[] Clips; public List<int> Bag = new List<int>(); public int Last = -1, Played; }
         // Music rows with several clips (13 Nov, Yassine: more day music of the same kind) play them one after another: the next
         // track when one ends and each time the row starts again (a new day), never the same track twice running. The order is a
         // shuffle from the clock, not the sim's seed, so a replay or a seed never fixes the playlist.
@@ -105,7 +105,7 @@ namespace Hollowtide.World
                 // ever alive at volume 0 waiting, and two music clips can never sound together.
                 // A row of several clips does not loop one: it plays its tracks in turn (NextTrack).
                 src.clip = found[0]; src.loop = found.Length == 1; src.volume = 0f; src.playOnAwake = false;
-                var l = new Loop { Name = p.Key, Src = src, Clips = found, Volume = p.Volume ?? defaultVolume, Fade = p.FadeSeconds ?? 3f, Season = p.Season, Near = p.Near };
+                var l = new Loop { Name = p.Key, Src = src, Clips = found, Volume = p.Volume ?? defaultVolume, Fade = p.FadeSeconds ?? 3f, FadeOut = p.FadeOutSeconds ?? p.FadeSeconds ?? 3f, Season = p.Season, Near = p.Near };
                 if (p.PlayIn != null) foreach (var s in p.PlayIn) l.In.Add(s); else { l.In.Add("Day"); l.In.Add("Dusk"); l.In.Add("Night"); }
                 loops.Add(l);
             }
@@ -267,7 +267,8 @@ namespace Hollowtide.World
                     // The check on one music at a time: a second one starting while another still plays.
                     if (isMusic) foreach (var o in loops) if (o != l && o.Name.StartsWith("music.") && o.Src.isPlaying) Debug.Log($"playtest: sound loop overlap: {l.Name} over {o.Name}, volume {o.Src.volume:0.00}");
                 }
-                float fade = menu && want < l.Src.volume ? 0.3f : l.Fade;   // the world goes quiet over 0.3 s when the menu comes up
+                // The way in takes the row's fadeSeconds, the way out its fadeOutSeconds (the attacked loop: in 1 s, out 3 s); the world goes quiet over 0.3 s when the menu comes up.
+                float fade = menu && want < l.Src.volume ? 0.3f : want < l.Src.volume ? l.FadeOut : l.Fade;
                 l.Src.volume = Mathf.MoveTowards(l.Src.volume, want, Time.deltaTime * Mathf.Max(0.05f, l.Volume) / Mathf.Max(0.1f, fade));
                 if (want <= 0f && l.Src.isPlaying && l.Src.volume <= 0.001f) { l.Src.Stop(); Debug.Log($"playtest: sound loop stop: {l.Name} ({phase}, {season})"); }
             }
@@ -282,6 +283,7 @@ namespace Hollowtide.World
             if (l.Near == Hollowtide.Game.SoundNear.Fire) want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
             else if (l.Near == Hollowtide.Game.SoundNear.Belts) want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
             else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
+            else if (l.Near == "stunned") want = l.Volume * NearestShocked(s);   // 26 Nov (FTT-272): the buzz near a monster stunned by LIGHTNING (Effects.Shocked, never a stun arrow), silent when none
             else if (l.Near == "attacked") want = l.Volume * (AnyHittingStructure(s) ? 1f : 0f);   // 26 Nov (FTT-269): full while any monster hits a wall, gate, building or belt
             else if (l.Near == "junk_thrower") want = l.Volume * NearestJunkThrower(s, sim);   // the Bone Clogger's chatter (sound 19 Nov)
             else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;
@@ -522,6 +524,16 @@ namespace Hollowtide.World
             return best * best;
         }
         public static System.Func<int, bool> JunkKind;   // RealSim.ThrowsJunk
+
+        // How loud the buzz is: by the nearest monster whose stun comes from lightning (the rules' Shocked bit), squared like the fire's crackle.
+        float NearestShocked(RenderSnapshot s)
+        {
+            var en = s.Enemies;
+            float best = 0f;
+            for (int i = 0; i < en.High; i++)
+                if (en.Alive[i] && (en.Effects[i] & (byte)Hollowtide.Core.Effects.Shocked) != 0) best = Mathf.Max(best, NearLoop(en.X[i], en.Y[i]));
+            return best * best;
+        }
 
         // True while any monster is attacking a wall, a gate, a building or a belt (its target's id says which kind of thing it is).
         public static bool AnyHittingStructure(RenderSnapshot s)

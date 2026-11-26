@@ -609,10 +609,11 @@ namespace Hollowtide.Bridge
         static List<string> ReqList(string[] ids) { var l = new List<string>(); if (ids != null) foreach (var id in ids) if (!string.IsNullOrEmpty(id)) l.Add(id); return l; }
 
         // The menu's Tests row.
-        static readonly string[] TestMapIds = { "mountain-hold", "first", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
+        static readonly string[] TestMapIds = { "two-gates", "mountain-hold", "first", "test-belt-lab" };   // the belt lab shows once content's map lands (13 Nov night)
         static readonly Dictionary<string, string> TestMapLines = new Dictionary<string, string>
         {
             { "mountain-hold", "The first map: one hold in the hills." }, { "first", "First light, the small starter map." },
+            { "two-gates", "Two rifts, east and west: one side attacks some nights, both on boss nights." },
             { "test-belt-lab", "Try belts: deposits on one side, a storehouse on the other, free building, no enemies." },
         };
         List<UiMenuMap> testMaps;

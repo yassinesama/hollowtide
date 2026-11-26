@@ -68,6 +68,7 @@ namespace Hollowtide.Game
             if (k.DomeRadius > 0) { k.DomeBesideTiles = NeedInt(e, "domeBesideTiles", row); k.DomeKeepIn = Need(e, "domeKeepIn", row); }
             if (e["dives"] is JObject dive) { k.DiveReach = NeedLen(dive, "reachTiles", row + " dives"); k.DiveSight = NeedLen(dive, "sightTiles", row + " dives"); }
             k.Tramples = J.B(e, "tramples", false);
+            ReadNewMonsters(k, e, row);
         }
 
         /// <summary>A building row's numbers by what it is: every one its repair share, a watcher its wait, a lever its pull.</summary>

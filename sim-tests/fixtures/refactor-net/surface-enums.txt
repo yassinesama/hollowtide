@@ -212,6 +212,7 @@ Hollowtide.Game.EventType.JunkThrown = 83
 Hollowtide.Game.EventType.JunkDropped = 84
 Hollowtide.Game.EventType.DomeCracked = 85
 Hollowtide.Game.EventType.DomeRestored = 86
+Hollowtide.Game.EventType.PassedThrough = 87
 Hollowtide.Game.EventType.HeroLoaded = 101
 Hollowtide.Game.EventType.HeroUnloaded = 102
 Hollowtide.Game.EventType.PhaseChanged = 103

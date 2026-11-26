@@ -81,7 +81,7 @@ namespace Hollowtide.Core
     }
 
     /// <summary>An enemy kind's general numbers. A game with tricks of its own extends this class with their numbers; the core reads none of those.</summary>
-    public class EnemyKind
+    public partial class EnemyKind   // 26 Nov: the new monsters' fields are in EnemyKind.NewMonsters.cs
     {
         public string Name;
         public float Hp = 10, Speed = 3, Damage = 1, AttacksPerSecond = 1, Armor = 0;

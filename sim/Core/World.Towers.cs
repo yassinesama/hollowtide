@@ -257,7 +257,7 @@ namespace Hollowtide.Core
         /// </summary>
         internal static float Mult(EnemyKind e, ShotKind s, int rules)
         {
-            if (rules < RulesVsAll) return e.DamageMultiplier[(int)s.DamageKind];
+            if (rules >= RulesNewMonsters && e.PassesThrough(s.DamageKind)) return 0f; if (rules < RulesVsAll) return e.DamageMultiplier[(int)s.DamageKind];   // rules 133: hurtOnlyBy
             return s.Vs != null && e.Class >= 0 && e.Class < s.Vs.Length ? s.Vs[e.Class] : 1f;
         }
 
@@ -591,7 +591,7 @@ namespace Hollowtide.Core
         {
             var k = Tables.Enemies[Enemies.kind[s]];
             // 19 Nov, rules 58 (his counter matrix): the shot's own multiplier for the target's class replaces resist and weakTo.
-            float mult = Rules >= RulesVs ? (shot.Vs != null && k.Class >= 0 && k.Class < shot.Vs.Length ? shot.Vs[k.Class] : 1f) : k.DamageMultiplier[(int)shot.DamageKind];
+            float mult = Rules >= RulesVs ? (shot.Vs != null && k.Class >= 0 && k.Class < shot.Vs.Length ? shot.Vs[k.Class] : 1f) : k.DamageMultiplier[(int)shot.DamageKind]; bool passes = Rules >= RulesNewMonsters && k.PassesThrough(shot.DamageKind); if (passes) mult = 0f;   // rules 133: it goes through
             // A rock (Yassine, 8 Nov evening): full damage up to FullUpToHp of max health, above that scaled by FullUpToHp over it, never under 4.
             if (shot.FullUpToHp > 0 && Enemies.maxHp[s] > shot.FullUpToHp) damage = Math.Max(Math.Min(damage, shot.FullUpToFloor), damage * shot.FullUpToHp / Enemies.maxHp[s]);
             float amount = damage * mult;
@@ -611,7 +611,7 @@ namespace Hollowtide.Core
             if (!EnemiesImmortal) Enemies.hp[s] -= amount;
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
             events.Add(CoreEvents.Hit, Enemies.IdOf(s), (int)shot.DamageKind, hitSource, amount, pos); // Other: who shot (11 Nov, for the bench's kill count)
-            if (amount <= 0f && damage > 0f) events.Add(CoreEvents.Bounced, Enemies.IdOf(s), shot.Projectile, hitSource, 0, pos); // the tink: immune or armoured
+            if (amount <= 0f && damage > 0f) events.Add(passes ? CoreEvents.PassedThrough : CoreEvents.Bounced,Enemies.IdOf(s), shot.Projectile, hitSource, 0, pos); // the tink: immune or armoured
             else if (damage > 0f && amount < damage - 1e-3f) events.Add(CoreEvents.Resisted, Enemies.IdOf(s), (int)shot.DamageKind, hitSource, 1f - amount / damage, pos);   // 14 Nov: cut, not stopped
             if (mult <= 0f || shrugged) return amount; // immune: the effect does not stick either
             float sec = shot.EffectSeconds;

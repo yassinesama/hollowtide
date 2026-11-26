@@ -246,7 +246,7 @@ namespace Hollowtide.World
 
         // One side of a plinth: the wall's lower part, copied along a to b (stretched a little so a whole number of copies fits) and
         // stacked down from the floor to the ground (sunk), its outer face 1 cm proud of the footprint's edge, facing outward.
-        static void BrickSide(Vector2 a, Vector2 b, Vector3 outward, float floor, Transform root, List<Vector3> points, List<Vector3> normals, List<Vector2> uvs, List<int> tris)
+        static void BrickSide(Vector2 a, Vector2 b, Vector3 outward, float floor, float lowest, Transform root, List<Vector3> points, List<Vector3> normals, List<Vector2> uvs, List<int> tris)
         {
             FindBrickTop();
             if (wallPoints == null || brickTop <= 0f) return;
@@ -256,8 +256,9 @@ namespace Hollowtide.World
             float side = Vector2.Distance(a, b);
             int copies = Mathf.Max(1, Mathf.RoundToInt(side / len));
             var dir = new Vector3(b.x - a.x, 0f, b.y - a.y) / side;
-            float lowest = float.MaxValue;
-            for (int k = 0; k <= 8; k++) { var q = Vector2.Lerp(a, b, k / 8f); lowest = Mathf.Min(lowest, Ground.At(q.x, q.y) - PlinthSink); }
+            // 26 Nov (FTT-246 brick sides: his cliff top building grew bricks down the cliff): "lowest" is the plinth's own bottom edge
+            // for this side (PlanPlinth, the ground read where the rules read it, never on the tile's very edge), so the bricks
+            // stop where the plain skin stops.
             // The wall's own handedness against the one its copy has here: a mirrored copy flips its triangles.
             Vector3 wl = alongX ? Vector3.right : Vector3.forward, wd = alongX ? Vector3.forward : Vector3.right;
             bool flip = Mathf.Sign(Vector3.Dot(Vector3.Cross(wl, Vector3.up), wd)) != Mathf.Sign(Vector3.Dot(Vector3.Cross(dir, Vector3.up), outward));
@@ -297,6 +298,15 @@ namespace Hollowtide.World
             }
         }
 
+        /// <summary>The lowest point the bricks of one side of a plinth reach: its own bottom edge, so they stop where the plain skin stops
+        /// (rampcheck proves a cliff top building gets none down the cliff).</summary>
+        public static float SideLowest(Plinth p, int side)
+        {
+            float lowest = float.MaxValue;
+            for (int k = 0; k < p.PerEdge; k++) lowest = Mathf.Min(lowest, p.Bottom[side * p.PerEdge + k].y);
+            return lowest;
+        }
+
         Plinth MakePlinth(Transform root, float x, float y, float half)
         {
             var p = PlanPlinth(Ground.At, x, y, half, root.position.y);
@@ -320,7 +330,7 @@ namespace Hollowtide.World
                     var b0 = p.Bottom[c * p.PerEdge + k] - outward * Backing; var b1 = p.Bottom[c * p.PerEdge + k + 1] - outward * Backing;
                     Quad(b0, b1, new Vector3(b1.x, floor, b1.z), new Vector3(b0.x, floor, b0.z), outward);
                 }
-                BrickSide(corners[c], corners[(c + 1) % 4], outward, floor, root, points, normals, uvs, tris);
+                BrickSide(corners[c], corners[(c + 1) % 4], outward, floor, SideLowest(p, c), root, points, normals, uvs, tris);
             }
             Quad(new Vector3(corners[0].x, floor, corners[0].y), new Vector3(corners[1].x, floor, corners[1].y), new Vector3(corners[2].x, floor, corners[2].y), new Vector3(corners[3].x, floor, corners[3].y), Vector3.up);
             var mesh = new Mesh { name = "plinth", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };

@@ -368,7 +368,12 @@ namespace Hollowtide.UI
                 {
                     var sr = s.wallRuins.Find(x => x.id == selection.SelectedId);
                     if (sr != null) statsCard.Card.ShowRuin(sr, Catalog.Row(sr.kind));
-                    else { var st = s.traps.Find(x => x.id == selection.SelectedId); if (st != null) statsCard.Card.ShowTrap(st, Catalog.Row(st.kind)); }
+                    else
+                    {
+                        var st = s.traps.Find(x => x.id == selection.SelectedId);
+                        if (st != null) statsCard.Card.ShowTrap(st, Catalog.Row(st.kind));
+                        else { var sb = s.belts.Find(x => x.id == selection.SelectedId); if (sb != null) statsCard.Card.ShowBelt(sb, Catalog.PlainBelt); }   // a belt tile on the one card (26 Nov, FTT-251)
+                    }
                 }
             }
             // A unit on the one card (19 Nov): health, reach, why it waits, how to move it, Focus first, Dismiss.

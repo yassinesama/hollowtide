@@ -328,7 +328,24 @@ namespace Hollowtide.UI
             Layout(false, false, 50f, true);
         }
 
-        // A laid trap row: its uses left, the way its stakes point (its gold arrow shows on the map while selected), Take down.
+        // A belt tile (26 Nov, FTT-251, his ask: the belt card in the same design as the building cards): its step of the belt row's
+        // ladder, what that step gives, then Upgrade (this tile), Whole run and Take down, with their prices as the other cards show
+        // them. The buttons' states and prices come from the selection panel, which keeps working behind the card.
+        public void ShowBelt(UiBelt t, BarRow row)
+        {
+            Plain(t.id, "belt " + t.id);
+            var cur = BeltCardPlan.Current(row?.steps, t.tier);
+            int stepsInLadder = row != null ? row.steps.Count : 0;
+            title.text = BeltCardPlan.Title(row != null ? row.label : "Belt", cur).ToUpperInvariant();
+            healthBack.SetActive(false);
+            healthText.text = "";
+            levelText.text = stepsInLadder > 0 ? "Step " + t.tier + " of " + stepsInLadder : "";
+            note.text = BeltCardPlan.Life(cur) + ". " + BeltCardPlan.Speed(cur) + ".\n" + BeltCardPlan.Burn(cur) + ".";
+            note.rectTransform.sizeDelta = new Vector2(-44, 50);
+            Layout(false, false, 56f, false);
+        }
+
+        // A laid trap row: its uses left,the way its stakes point (its gold arrow shows on the map while selected), Take down.
         public void ShowTrap(UiTrap t, BarRow row)
         {
             Plain(t.id, "trap " + t.id);

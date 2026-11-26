@@ -477,16 +477,27 @@ namespace Hollowtide.UI
                 dismantleWalk = FarWalk(new Remove { id = bt.id }, beltMid, s, out string beltWalk);
                 dismantleText.text = "Take down"; Greyed(dismantleText, dismantleWalk != null);
                 float stepH = 0f;
+                // What the one card reads: the price, the reason and the label of each step button (none when there is no next step).
+                shownUpPrice = null; shownUpReason = null; shownUpLabel = null; shownUpOk = false;
+                shownRestorePrice = null; shownRestoreReason = null; shownRestoreLabel = "Whole run"; shownRestoreOk = false;
                 if (next != null && !bt.bridge)
                 {
                     var one = new UpgradeBuilding { id = bt.id };
                     var oneBtn = StepButton(one, BeltCardPlan.Button(next, false), beltMid, s);
+                    var oneAnswer = Check?.Invoke(one);
+                    bool oneSure = oneAnswer != null && oneAnswer.Value.reason != "unchecked";
+                    shownUpPrice = oneSure && oneAnswer.Value.cost != null && oneAnswer.Value.cost.Count > 0 ? oneAnswer.Value.cost : null;
+                    shownUpReason = oneSure ? oneAnswer.Value.reason : null; shownUpLabel = BeltCardPlan.Button(next, false); shownUpOk = oneBtn.can;
+                    var runAnswer = Check?.Invoke(new UpgradeBeltRun { id = bt.id });
+                    bool runSure = runAnswer != null && runAnswer.Value.reason != "unchecked";
+                    shownRestorePrice = runSure && runAnswer.Value.cost != null && runAnswer.Value.cost.Count > 0 ? runAnswer.Value.cost : null;
+                    shownRestoreReason = runSure ? runAnswer.Value.reason : null; shownRestoreLabel = BeltCardPlan.Button(next, true);
                     upgradeText.text = oneBtn.text; upgradeWalk = oneBtn.walk; Greyed(upgradeText, oneBtn.walk != null);
                     upgrade.interactable = oneBtn.can; upgrade.gameObject.SetActive(true);
                     restoreCmd = new UpgradeBeltRun { id = bt.id }; restoreAt = beltMid;
                     var runBtn = StepButton(restoreCmd, BeltCardPlan.Button(next, true), beltMid, s);
                     rebuildText.text = runBtn.text; rebuildWalk = runBtn.walk; Greyed(rebuildText, runBtn.walk != null);
-                    rebuild.interactable = runBtn.can;
+                    rebuild.interactable = runBtn.can; shownRestoreOk = runBtn.can;
                     rebuild.GetComponent<RectTransform>().Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(12, 10), new Vector2(190, 28));
                     rebuild.gameObject.SetActive(true);
                     stepH = BeltCardPlan.StepRowH;

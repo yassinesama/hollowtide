@@ -310,12 +310,10 @@ def arrow_shape(tip, length=40):
             + line(-half, 0, -half - 6, -6, TEXT, 2) + line(-half, 0, -half - 6, 6, TEXT, 2))
 
 
-def refiner(cx, name, raw, made, tool, raw_count=4, made_count=2):
-    """One refiner seen from its long side: the belt tilts up to its mouth, runs through it on a raised bed and
-    tilts down again. `tool` is what works on the bed, drawn half inside the wall."""
+def shell(cx, name, inside):
+    """A 2 by 1 refiner seen from its long side: the belt tilts up to its mouth, runs through it on a raised bed
+    and tilts down again. `inside` is what works and rides on the bed, seen through the slot."""
     bed = GROUND - 78                                                             # top of the raised bed
-    a, b_, c, d = (cx - 240, GROUND - 25), (cx - 160, GROUND - 25), (cx - 100, bed - 9), (cx, bed - 9)
-    e, f, g = (cx + 100, bed - 9), (cx + 160, GROUND - 25), (cx + 240, GROUND - 25)
     out = (f'<rect x="{cx - 150}" y="{GROUND - 58}" width="300" height="58" fill="none" stroke="{TEXT}" stroke-width="2" '
            f'stroke-dasharray="7 8" opacity="0.6"/>')
     out += belt(cx - 245, GROUND - 16, 88, "", count=0) + belt(cx + 157, GROUND - 16, 88, "", count=0)
@@ -325,11 +323,7 @@ def refiner(cx, name, raw, made, tool, raw_count=4, made_count=2):
     out += box(cx - 100, bed, 200, 16, BELT, 3)
     for i in range(7):
         out += circ(cx - 90 + i * 30, bed + 8, 5, IRON_L, 2)
-    out += tool
-    for i in range(raw_count):
-        out += move([(0, a), (0.30, b_), (0.62, c), (0.999, d), (1, a)], 4, raw, i / raw_count)
-    for i in range(made_count):
-        out += move([(0, d), (0.38, e), (0.70, f), (0.999, g), (1, d)], 4, made, i / made_count)
+    out += inside
     out += box(cx - 100, GROUND - 150, 200, 38, WOOD) + line(cx - 96, GROUND - 131, cx + 96, GROUND - 131, WOOD_D, 2)
     out += box(cx - 100, GROUND - 58, 200, 58, WOOD)
     for dx, color, secs in ((-62, BRASS, 2.4), (0, IRON_L, -2.4), (62, COPPER, 2.4)):               # holes in the wall
@@ -342,21 +336,43 @@ def refiner(cx, name, raw, made, tool, raw_count=4, made_count=2):
     return out
 
 
+def way_through(cx):
+    """The places a piece passes: along the belt, up, through the machine on its bed, down, along the belt."""
+    low, high = GROUND - 25, GROUND - 87
+    return [(cx - 240, low), (cx - 160, low), (cx - 100, high), (cx, high), (cx + 100, high), (cx + 160, low), (cx + 240, low)]
+
+
+def refiner(cx, name, raw, made, tool, raw_count=4, made_count=2):
+    """A refiner that turns `raw_count` pieces into `made_count` at its middle."""
+    a, b_, c, d, e, f, g = way_through(cx)
+    inside = tool
+    for i in range(raw_count):
+        inside += move([(0, a), (0.30, b_), (0.62, c), (0.999, d), (1, a)], 4, raw, i / raw_count)
+    for i in range(made_count):
+        inside += move([(0, d), (0.38, e), (0.70, f), (0.999, g), (1, d)], 4, made, i / made_count)
+    return shell(cx, name, inside)
+
+
 def refiners():
-    bed = GROUND - 78
-    saw = gear(250, bed - 79, 72, 30, IRON_L, 0.8, None)
+    bed, per_piece = GROUND - 78, 2.0                                              # one plank or block every 2 s here
+    dip = [(0, (250, bed - 79)), (0.15, (250, bed - 79)), (0.4, (250, bed - 112)), (0.8, (250, bed - 112)), (1, (250, bed - 79))]
+    saw = move(dip, per_piece, gear(0, 0, 72, 30, IRON_L, 0.8, None))               # the blade comes down for each cut
     stamp_keys = [(0, (750, bed - 19)), (0.1, (750, bed - 19)), (0.9, (750, bed - 52)), (1, (750, bed - 19))]
     stamp = (box(-5, -150, 10, 120, WOOD_D) + box(-12, -160, 24, 12, IRON) + box(-18, -34, 36, 34, STONE)
              + box(-18, -22, 36, 9, IRON, 0))
-    mason_tool = move(stamp_keys, 2, stamp) + gear(786, GROUND - 172, 21, 7, BRASS, 2, SKY)
-    plank, block = box(-18, -4, 36, 8, WOOD_L, 4, 2), box(-9, -9, 18, 18, "#b9bab4", 3, 2)
+    side = line(0, 0, 0, 24, WOOD_D, 7) + box(-10, 16, 20, 17, STONE) + circ(0, 0, 5, IRON, 2)
+    from_left = [(0, (35,)), (0.84, (35,)), (0.92, (-25,)), (0.97, (35,)), (1, (35,))]            # hits just before the top one
+    from_right = [(0, (-35,)), (0.04, (-35,)), (0.08, (25,)), (0.14, (-35,)), (1, (-35,))]        # and this one just after
+    mason_tool = (move(stamp_keys, per_piece, stamp) + gear(786, GROUND - 172, 21, 7, BRASS, 2, SKY)
+                  + at(705, bed - 40, turn(from_left, per_piece, side)) + at(795, bed - 40, turn(from_right, per_piece, side)))
+    plank, slab = box(-18, -4, 36, 8, WOOD_L, 4, 2), box(-14, -5, 28, 10, "#b9bab4", 3, 2)
     body = (refiner(250, "Sawmill", log_shape(30), plank, saw)
-            + refiner(750, "Mason", chunk_shape(STONE, 10), block, mason_tool))
+            + refiner(750, "Mason", chunk_shape(STONE, 12), slab, mason_tool))
     body += badge(96, 318, 1) + badge(356, 196, 2) + badge(440, 330, 3)
     return frame("Sawmill and mason: the belt runs through", [
         "The last belt piece tilts up to the machine's mouth: you see every piece go in, get worked, come out.",
-        "Half in, half out: the saw or the stamp sticks out of the roof, holes in the wall show the wheels.",
-        "Two pieces in, one out, one cut or one hit each. The dashed box is today's 3 tiles.",
+        "Sawmill: the blade comes down for each cut. Mason: three hammers, one on top, two on the sides.",
+        "One cut, or one round of hammers, per piece: an upgrade is seen and heard. Dashed box: today's 3 tiles.",
     ], body)
 
 
@@ -366,31 +382,127 @@ ARROWS = [("stone", "#b9bab4"), ("iron", IRON), ("coal", "#e2622b"), ("silver", 
 ARROW_NAMES = {"stone": "stone arrows", "iron": "iron arrows", "coal": "fire arrows", "silver": "stun arrows"}
 
 
-def fletcher():
-    cx, bed, tip = 300, GROUND - 78, ARROWS[0][1]
-    press_keys = [(0, (cx, bed - 20)), (0.15, (cx, bed - 20)), (0.85, (cx, bed - 46)), (1, (cx, bed - 20))]
-    press = box(-4, -74, 8, 62, IRON) + box(-13, -14, 26, 12, BRASS) + poly([(-6, -2), (6, -2), (0, 8)], tip, 2)
-    drop = [(0, (cx - 55, GROUND - 232)), (0.3, (cx - 55, GROUND - 172)), (0.99, (cx - 55, GROUND - 172)), (1, (cx - 55, GROUND - 232))]
-    drop_seen = [(0, (1,)), (0.3, (1,)), (0.32, (0,)), (0.99, (0,)), (1, (1,))]
-    tool = move(press_keys, 4 / 3, press)
-    body = refiner(cx, "Fletcher", log_shape(30), arrow_shape(tip), tool, raw_count=3, made_count=3)
-    body += poly([(cx - 82, GROUND - 188), (cx - 28, GROUND - 188), (cx - 42, GROUND - 150), (cx - 68, GROUND - 150)], WOOD_D)
-    body += move(drop, 4, fade(drop_seen, 4, chunk_shape(tip, 10)))
-    body += text(cx - 92, GROUND - 200, "mineral in, from the belt behind", 15, TEXT, "end")
-    body += box(cx + 44, GROUND - 222, 8, 72, WOOD_D)
-    body += at(cx + 48, GROUND - 236, f'<g transform="scale(3)">{arrow_shape(tip)}</g>')
+def along(points):
+    """Keys that carry a piece along a broken line at one speed, then send it back to the start."""
+    lengths = [math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(points, points[1:])]
+    keys, done = [(0.0, points[0])], 0.0
+    for length, point in zip(lengths, points[1:]):
+        done += length
+        keys.append((0.999 * done / sum(lengths), point))
+    return keys + [(1.0, points[0])]
+
+
+def when(keys, x):
+    """The moment a piece moving through `keys` passes the place x."""
+    for (t0, p), (t1, q) in zip(keys, keys[1:]):
+        if p[0] <= x <= q[0] and q[0] > p[0]:
+            return t0 + (t1 - t0) * (x - p[0]) / (q[0] - p[0])
+
+
+def window(start, end):
+    """Opacity keys: seen from `start` to `end` of the loop, hidden the rest."""
+    if start <= 0:
+        return [(0, (1,)), (end, (1,)), (end + 0.001, (0,)), (0.9995, (0,)), (1, (1,))]
+    if end >= 0.999:
+        return [(0, (0,)), (start, (0,)), (start + 0.001, (1,)), (0.9995, (1,)), (1, (0,))]
+    return [(0, (0,)), (start, (0,)), (start + 0.001, (1,)), (end, (1,)), (end + 0.001, (0,)), (1, (0,))]
+
+
+def in_step(moment, pieces):
+    """The shift that makes a tool, acting once per piece, act when a piece reaches it at `moment` of the loop."""
+    return (1 - moment * pieces) % 1
+
+
+def arrow_stages(tip, keys, stick_x, join_x, feather_x):
+    """What one piece of wood looks like along the line: log, stick, stick with its head, arrow."""
+    stick = line(-17, 0, 17, 0, WOOD_L, 4)
+    headed = stick + poly([(13, -6), (25, 0), (13, 6)], tip, 2)
+    at_stick, at_join, at_feather = when(keys, stick_x), when(keys, join_x), when(keys, feather_x)
+    return [(log_shape(30), 0, at_stick), (stick, at_stick, at_join), (headed, at_join, at_feather),
+            (arrow_shape(tip), at_feather, 0.999)], at_join
+
+
+def fletcher_simple():
+    """The fletcher at its game size: wood and mineral come in, three small tools in a row, arrows come out."""
+    cx, bed, dur, pieces, tip = 300, GROUND - 78, 6.0, 3, ARROWS[0][1]
+    keys = along(way_through(cx))
+    stages, at_join = arrow_stages(tip, keys, cx - 55, cx, cx + 55)
+    press_keys = [(0, (cx, bed - 20)), (0.1, (cx, bed - 20)), (0.85, (cx, bed - 46)), (1, (cx, bed - 20))]
+    press = box(-4, -74, 8, 62, IRON) + box(-13, -14, 26, 12, BRASS)
+    inside = (gear(cx - 55, bed - 28, 22, 14, IRON_L, 0.6, None) + gear(cx + 55, bed - 26, 17, 8, TEXT, 1.0, None)
+              + move(press_keys, dur / pieces, press, in_step(at_join, pieces)))
+    for i in range(pieces):
+        for shape, start, end in stages:
+            inside += move(keys, dur, fade(window(start, end), dur, shape, i / pieces), i / pieces)
+    drop = [(0, (cx, GROUND - 232)), (0.3, (cx, GROUND - 172)), (0.9995, (cx, GROUND - 172)), (1, (cx, GROUND - 232))]
+    body = shell(cx, "Fletcher", inside)
+    body += poly([(cx - 27, GROUND - 188), (cx + 27, GROUND - 188), (cx + 13, GROUND - 150), (cx - 13, GROUND - 150)], WOOD_D)
+    body += move(drop, dur, fade(window(0, 0.3), dur, chunk_shape(tip, 10)))
+    body += text(cx - 36, GROUND - 200, "mineral in, from the belt behind", 15, TEXT, "end")
+    body += box(cx + 62, GROUND - 222, 8, 72, WOOD_D)
+    body += at(cx + 66, GROUND - 236, f'<g transform="scale(3)">{arrow_shape(tip)}</g>')
     body += f'<rect x="610" y="84" width="368" height="330" rx="12" fill="{PANEL}" opacity="0.9"/>'
     body += text(630, 118, "The sign follows the mineral", 21, GOLD, bold=True)
     for i, (mineral, color) in enumerate(ARROWS):
         y = 170 + i * 66
         body += at(690, y, f'<g transform="scale(2)">{arrow_shape(color)}</g>')
         body += text(760, y - 4, "wood + " + mineral, 17, TEXT) + text(760, y + 18, ARROW_NAMES[mineral], 17, GOLD)
-    body += badge(92, 318, 1) + badge(250, 312, 2) + badge(420, 190, 3)
-    return frame("Fletcher (today's combiner): it mounts arrows", [
-        "Wood comes in on the belt, the mineral from the belt on the other side.",
-        "Inside, a press mounts a tip on each shaft: one press, one arrow, in the rhythm it produces.",
-        "The big arrow on the roof is its sign: the tip shows which arrow it is making.",
-    ], body)
+    body += badge(92, 318, 1) + badge(246, 268, 2) + badge(452, 196, 3)
+    return frame("Fletcher A, simple: both come in, arrows come out", [
+        "Wood rides in on the belt; the mineral drops in from the belt on the other side.",
+        "Through the slot, three tools in a row: a blade, a press for the head, a wheel for the feathers.",
+        "One press, one arrow. The big arrow on the roof is its sign: the tip shows which arrow it is making.",
+    ], body, chip="my pick")
+
+
+def fletcher_line():
+    """The fletcher opened up: a small production line. Wood becomes sticks on the lower line, the mineral becomes
+    heads on the upper line, a press joins them, a wheel adds the feathers."""
+    dur, pieces, tip = 9.0, 3, ARROWS[0][1]
+    bed, track = 350, 200                                                          # tops of the lower and upper line
+    line_keys = along([(15, 415), (90, 415), (150, bed - 9), (850, bed - 9), (910, 415), (985, 415)])
+    stages, at_join = arrow_stages(tip, line_keys, 300, 560, 730)
+    at_stick = when(line_keys, 300)
+    head = poly([(-6, -6), (6, 0), (-6, 6)], tip, 2)
+    enters = at_stick - 0.12
+    head_keys = [(0, (150, track - 9)), (enters, (150, track - 9)), (at_stick, (340, track - 9)),
+                 (at_join - 0.05, (520, track - 9)), (at_join, (556, bed - 30)), (0.9995, (556, bed - 30)), (1, (150, track - 9))]
+
+    b = [belt(10, GROUND - 16, 84, "", count=0), belt(906, GROUND - 16, 84, "", count=0)]
+    b.append(plate(150, 110, 700, 330))
+    for x1, y1, x2, y2 in ((90, GROUND - 8, 150, bed + 8), (850, bed + 8, 910, GROUND - 8)):
+        b.append(line(x1, y1, x2, y2, INK, 20) + line(x1, y1, x2, y2, BELT, 14))
+    b.append(box(150, bed, 700, 16, BELT, 3) + "".join(circ(165 + i * 30, bed + 8, 5, IRON_L, 2) for i in range(23)))
+    b.append(box(150, track, 372, 12, BELT, 3) + line(524, track + 10, 552, bed - 44, WOOD_D, 8))
+    b.append(gear(430, 404, 30, 10, BRASS, 4) + gear(476, 404, 20, 7, IRON_L, -2.8) + gear(512, 392, 19, 6, COPPER, 2.4)
+             + balance(556, 408, 13))
+    b.append(gear(300, bed - 36, 30, 16, IRON_L, 0.6, None))                       # station 1: the blade
+    hammer = line(0, 0, -50, 0, WOOD_D, 8) + box(-64, -6, 26, 26, STONE) + circ(0, 0, 6, IRON, 2)
+    strike = [(0, (-8,)), (0.08, (-8,)), (0.8, (28,)), (1, (-8,))]
+    b.append(box(384, 150, 12, 50, WOOD_D) + at(390, 156, turn(strike, dur / pieces, hammer, in_step(at_stick, pieces))))
+    press_keys = [(0, (560, bed - 24)), (0.1, (560, bed - 24)), (0.85, (560, bed - 58)), (1, (560, bed - 24))]
+    press = box(-4, -92, 8, 80, IRON) + box(-13, -14, 26, 12, BRASS)
+    b.append(move(press_keys, dur / pieces, press, in_step(at_join, pieces)))
+    b.append(gear(730, bed - 36, 26, 9, TEXT, 1.0))                                # station 3: the feather wheel
+    for i in range(pieces):
+        shift = i / pieces
+        for shape, start, end in stages:
+            b.append(move(line_keys, dur, fade(window(start, end), dur, shape, shift), shift))
+        b.append(move(head_keys, dur, fade(window(at_stick, at_join), dur, head, shift), shift))
+    b.append(move(head_keys, dur, fade(window(enters, at_stick), dur, chunk_shape(tip, 11))))   # one mineral, three heads
+    b.append(text(164, 142, "mineral in, from the other side", 15, TEXT) + text(480, track - 22, "mineral to heads", 16, TEXT))
+    b.append(text(300, bed - 84, "wood to stick", 16, TEXT, "middle") + text(576, bed - 98, "head on", 16, TEXT))
+    b.append(text(730, bed - 76, "feathers", 16, TEXT, "middle"))
+    b.append(box(690, 78, 8, 34, WOOD_D) + at(640, 82, f'<g transform="scale(2.6)">{arrow_shape(tip)}</g>'))
+    for i, (_, color) in enumerate(ARROWS):
+        b.append(at(760 + i * 28, 84, poly([(-8, -9), (10, 0), (-8, 9)], color, 2)))
+    b.append(text(876, 90, "its sign", 15, TEXT))
+    b.append(badge(236, bed - 44, 1) + badge(440, 148, 2) + badge(796, bed - 44, 3))
+    return frame("Fletcher B, the full line: two lines, four stations (opened up)", [
+        "Lower line: wood rides in and a blade turns each piece into a stick.",
+        "Upper line: a hammer turns one mineral into three heads; a press puts one on each stick.",
+        "A wheel adds the feathers and the arrow rides out. The sign on the roof shows which arrow it is.",
+    ], "".join(b))
 
 
 # ---- the upgrade steps ---------------------------------------------------------------------
@@ -441,7 +553,8 @@ SKETCHES = [
     ("lumber-machine", lumber_machine, "Lumber machine: it fishes trees (your pick)"),
     ("mine-machine", mine_machine, "Mine machine: the nodding pick, one hit for one rock (your pick)"),
     ("sawmill-and-mason", refiners, "Sawmill and mason: 2 by 1 tiles, the belt runs through"),
-    ("fletcher", fletcher, "Fletcher (today's combiner): it mounts arrows and shows which ones"),
+    ("fletcher", fletcher_simple, "Fletcher A, simple: wood and mineral come in, three tools in a row, arrows come out (my pick)"),
+    ("fletcher-line", fletcher_line, "Fletcher B, the full line: wood to sticks below, mineral to heads above, joined, feathered"),
     ("upgrade-steps", upgrade_steps, "Upgrade steps"),
 ]
 

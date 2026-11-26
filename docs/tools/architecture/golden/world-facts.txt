@@ -1020,7 +1020,7 @@ events Dismantled: dismantle.ogg
 events DomeDown: dome_break.ogg
 events DomePierced: dome_break.ogg
 events DomeUp: dome_up.ogg
-events DrumBeat: ram_hit_1.ogg, ram_hit_2.ogg
+events DrumBeat: drum_beat_1.ogg, drum_beat_2.ogg
 events EnemyHit.physical: enemy_hit_blade_1.ogg, enemy_hit_blade_2.ogg, enemy_hit_blade_3.ogg
 events EnemyHit.pierce: enemy_hit_arrow_1.ogg, enemy_hit_arrow_2.ogg, enemy_hit_arrow_3.ogg, enemy_hit_arrow_4.ogg
 events EnemyHit.resisted: enemy_hit_resisted_1.ogg, enemy_hit_resisted_2.ogg, enemy_hit_resisted_3.ogg
@@ -1065,7 +1065,7 @@ events ProjectileLanded.skullRock: skullcat_land.ogg
 events ProjectileLanded.stoneVolley: volley_land_1.ogg, volley_land_2.ogg
 events ProjectileLanded.stunVolley: volley_land_1.ogg, volley_land_2.ogg
 events ProjectileLanded.volley: volley_land_1.ogg, volley_land_2.ogg
-events RaidHeading: kite_screech_1.ogg, kite_screech_2.ogg
+events RaidHeading: rat_squeak_1.ogg, rat_squeak_2.ogg, rat_squeak_3.ogg
 events Refused: refused_1.ogg
 events RiftClosed: won.ogg
 events RiftOpened: rift_open.ogg
@@ -1096,7 +1096,7 @@ events ShotFired.stunArrow: shot_longbow_1.ogg, shot_longbow_2.ogg, shot_longbow
 events ShotFired.stunBolt: ballista_shot_1.ogg, ballista_shot_2.ogg
 events ShotFired.stunVolley: volley_shot_1.ogg, volley_shot_2.ogg
 events ShotFired.volley: volley_shot_1.ogg, volley_shot_2.ogg
-events StockEaten: pile_scrabble.ogg
+events StockEaten: rat_eat_1.ogg, rat_eat_2.ogg, rat_eat_3.ogg
 events SunburnStarted: hearthfire_crackle.ogg
 events ThrownLanded: runner_fling_land_1.ogg, runner_fling_land_2.ogg, runner_fling_land_3.ogg
 events TowerDry: tower_dry_1.ogg, tower_dry_2.ogg

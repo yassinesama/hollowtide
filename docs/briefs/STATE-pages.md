@@ -49,3 +49,11 @@
 - Proof: his 21:22 run (2026-11-25-212239-abbey) has no refused unloader pick, so its result is unchanged; with one of its picks marked refused in a copy, nights 4 to 9 count that unloader as idle. Script: /private/tmp/claude-501/-Users-yassineboujida/2a2ef88a-6152-44d1-9e7d-d5eeecd5463a/scratchpad/ftt137/prove.py (scratch, not kept).
 - Traps: `make balance` was already broken at HEAD before this card: balance_page.py asks the combiner for a fire_arrow recipe, gone since 07eda865 ("combiner makes arrows only"). The page cannot be rebuilt until someone decides what the fire pipe shows (drop it, or read fire arrows from wherever they are made now). `make content-check` fails on audit.py findings in the shared tree (waves, looks, keys), none in these three files.
 - Not done: the fire arrow fix above (needs a card). flow.d2 untouched (no box changed).
+
+## Balance page reads the recipes, 26 Nov (card balance-page-fire, FTT-138)
+
+- Landed 1327c6de (content/balance_page.py, content/audit.py) and 0498a862 (docs/balance.html). The page now builds one pipe per arrow tower feed that the content can make: maker() walks from the feed to a building recipe whose out holds it, then to each input, down to a node and the extractor whose nodeKinds holds it. Every number is keyed by the row it came from ("combiner>stone_arrow.in.wood", "woods.regrow"), the number fields and their names are built from the same walk, the kill table has one column per pipe and its cost line is the gathered items per kill. Today: wood, stone arrow (level 2), iron arrow (level 3). Fire arrows, planks and the ghost are gone because the content no longer has them.
+- Damage now goes through content/check.py multiplier (the vs table by monster class); the page's own old copy read immune/resist/weakTo, which the enemies no longer carry.
+- content-check: audit.py step 15 calls balance_page.content_numbers() and fails if it throws or finds no pipe. Proof on a copy of the content with a fire_arrow feed and no forge recipe: pipes wood and stone_arrow only, no crash.
+- Still typed in the page: REACH (8 trees, 3 rocks, DESIGN.md), MONSTERS (filtered to the ones that exist), TOWER (arrow_tower), and the wall card reads the wood feed and the palisade and stone walls by name.
+- Not done: docs/flow.d2 has no box for the balance page (it never had one); the drawing's owner can add it.

@@ -777,6 +777,51 @@ def check_raw_costs(buildings, errors):
                 errors.append(f"{name}: {key} takes {sorted(raw)}; only the day one kit is bought with stone, pay in blocks")
 
 
+def step_lives(row, limits):
+    """A tower's life after each step of its ladder, as the sim works it out (Content.cs 595, Sim.Commands.cs 387): a step with "hp" sets
+    it, a step with "hpScale" multiplies what it had, a step with neither takes limits stoneHpScale (stone) or ironHpScale (anything else)."""
+    life = float(row.get("hp", 0))
+    out = []
+    for t in row.get("tiers", []):
+        if t.get("hp", 0) > 0:
+            life = float(t["hp"])
+        else:
+            scale = t.get("hpScale", 0) or (limits.get("stoneHpScale", 2.0) if t.get("material") == "stone" else limits.get("ironHpScale", 1.5))
+            life *= scale
+        out.append((t.get("name", "?"), life))
+    return out
+
+
+def check_step_lives(buildings, limits, errors):
+    """FTT-101 (his "do we have proper test for it?"): on every tower each step's life is more than the step before it, so iron is
+    more than stone. No life number is typed here: it is read from the rows the way the sim reads them."""
+    for name, row in buildings.items():
+        if not isinstance(row, dict) or row.get("kind") != "tower":
+            continue
+        lives = step_lives(row, limits)
+        for (prev, a), (cur, b) in zip(lives, lives[1:]):
+            if not b > a:
+                errors.append(f"{name}: the {cur} step has {b:g} life, not more than the {prev} step's {a:g}: each step must be sturdier")
+
+
+# FTT-101 asked for a second guard: an iron step costs no more iron than its tower's ceiling in limits.json. No such key exists in
+# limits.json (checked 26 Nov: only stoneHpScale and ironHpScale name iron), so that half is skipped until the key is written.
+IRON_STEP_CEILING_KEY = "ironStepCeiling"
+
+
+def check_iron_step_ceiling(buildings, limits, errors):
+    ceilings = limits.get(IRON_STEP_CEILING_KEY)
+    if not ceilings:
+        return False
+    for name, row in buildings.items():
+        if not isinstance(row, dict) or name not in ceilings:
+            continue
+        for t in row.get("tiers", []):
+            if t.get("material") == "iron" and t.get("price", {}).get("iron", 0) > ceilings[name]:
+                errors.append(f"{name}: the iron step costs {t['price']['iron']} iron, over its ceiling of {ceilings[name]} (limits.json {IRON_STEP_CEILING_KEY})")
+    return True
+
+
 def check_tutorial(folder, items, buildings, enemies, errors):
     """tutorial.json holds its games under "games" (12 Nov: the two guided games, then First Night); a file with no
     "games" is one game. "start" names the game a new player gets."""
@@ -1583,6 +1628,10 @@ def check_view(folder, label, walk_maps):
     check_levels(folder, items, buildings, errors)
     check_tutorial(folder, items, buildings, enemies, errors)
     check_raw_costs(buildings, errors)
+    limits = load(folder, "limits.json")
+    check_step_lives(buildings, limits, errors)
+    if not check_iron_step_ceiling(buildings, limits, errors) and label == "base files":
+        print(f"note: no {IRON_STEP_CEILING_KEY} in limits.json, so the iron step price ceiling is not checked")
     if os.path.exists(os.path.join(folder, "tech.json")):
         check_tech(load(folder, "tech.json"), errors)
     # Every building, belt piece, splitter and wall can be hit, so each needs hp; every enemy needs a damage.

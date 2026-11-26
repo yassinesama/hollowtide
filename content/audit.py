@@ -736,6 +736,17 @@ words_audit = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(words_audit)
 words_audit.run(fail, notes.append)
 
+# 15. balance_page: the balance page (make balance) still builds from the content as it is: 26 Nov, a removed recipe had broken it
+# unseen for days. Reads the numbers only, writes nothing.
+_spec = importlib.util.spec_from_file_location("balance_page", os.path.join(os.path.dirname(os.path.abspath(__file__)), "balance_page.py"))
+balance_page = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(balance_page)
+try:
+    if not balance_page.content_numbers()["pipes"]:
+        fail("balance_page", "the balance page finds no ammo the content can make")
+except Exception as err:  # any break in reading the content is the finding
+    fail("balance_page", f"make balance cannot read the content: {type(err).__name__}: {err}")
+
 for line in notes + fails:
     print(line)
 print(f"audit: {len(fails)} failure{'s' if len(fails) != 1 else ''}" if fails else "audit: all checks passed")

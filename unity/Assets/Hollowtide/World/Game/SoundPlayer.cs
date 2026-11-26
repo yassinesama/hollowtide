@@ -282,6 +282,7 @@ namespace Hollowtide.World
             if (l.Near == Hollowtide.Game.SoundNear.Fire) want = l.Volume * NearLoop(s.HearthX, s.HearthY) * (0.7f + 0.15f * s.HearthLevel);
             else if (l.Near == Hollowtide.Game.SoundNear.Belts) want = l.Volume * (s.BeltItemCount > 0 ? NearestBelt(s) : 0f);
             else if (l.Near == "burning") want = l.Volume * (s.BurnCount > 0 ? NearestBurning(s) : 0f);
+            else if (l.Near == "attacked") want = l.Volume * (AnyHittingStructure(s) ? 1f : 0f);   // 26 Nov (FTT-269): full while any monster hits a wall, gate, building or belt
             else if (l.Near == "junk_thrower") want = l.Volume * NearestJunkThrower(s, sim);   // the Bone Clogger's chatter (sound 19 Nov)
             else if (l.Near != null && l.Near.StartsWith("working:")) want = l.Volume * NearestWorking(s, sim, l.Near.Substring(8)) * WorkingSoft;
             else if (l.Near != null) want = 0f;   // tower loops wait for a tower look that says it is fed
@@ -521,6 +522,19 @@ namespace Hollowtide.World
             return best * best;
         }
         public static System.Func<int, bool> JunkKind;   // RealSim.ThrowsJunk
+
+        // True while any monster is attacking a wall, a gate, a building or a belt (its target's id says which kind of thing it is).
+        public static bool AnyHittingStructure(RenderSnapshot s)
+        {
+            var en = s.Enemies;
+            for (int i = 0; i < en.High; i++)
+            {
+                if (!en.Alive[i] || en.State[i] != (byte)Hollowtide.Core.EnemyState.Attacking || en.Target[i] == 0) continue;
+                int kind = Hollowtide.Core.Ids.Kind(en.Target[i]);
+                if (kind == Hollowtide.Core.Ids.KindWall || kind == Hollowtide.Core.Ids.KindBuilding || kind == Hollowtide.Core.Ids.KindBelt) return true;
+            }
+            return false;
+        }
 
         float NearestBurning(RenderSnapshot s)
         {

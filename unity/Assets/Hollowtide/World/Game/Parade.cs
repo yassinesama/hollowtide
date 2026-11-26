@@ -129,6 +129,7 @@ namespace Hollowtide.World
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
                 "storelabel" => StoreLabelScene(),
+                "attackedloop" => AttackedLoopScene(),
                 "openingshot" => OpeningShotScene(),
                 "undotakedown" => UndoTakeDownScene(),
                 "heavyrunner" => HeavyRunnerScene(),
@@ -2310,6 +2311,35 @@ namespace Hollowtide.World
             yield return WaitFor(() => WorldGame.Current != null && Cur != null && Cur.Tick > 0, 15f);
             yield return new WaitForSeconds(1f);
             Check("a start that is not a new game never glides", WorldGame.Current != null && WorldGame.Current.Rig != null && !WorldGame.Current.Rig.Gliding, "the camera glides on a test map");
+        }
+
+        // ---------- the "attacked" sound loop (26 Nov, card attacked-sound-hook, for FTT-269) ----------
+        // Monsters hit a stone wall: the loop's rule (SoundPlayer.AnyHittingStructure) must be true while any of them attacks it, and false
+        // once the last attacker is dead. The loop "fight.pulse" itself is listed if it plays (its row comes from art).
+        IEnumerator AttackedLoopScene()
+        {
+            // parade limit: 120
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            foreach (var it in new[] { "wood", "plank", "stone", "block" }) Send(new DebugGive { item = it, count = 500 }, it);
+            yield return new WaitForSeconds(0.5f);
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            Send(new PlaceWall { kind = "stone", from = new Vector2(hx - 5f, hy + 14f), to = new Vector2(hx + 5f, hy + 14f) }, "wall");
+            yield return new WaitForSeconds(1f);
+            Check("quiet before any monster", !SoundPlayer.AnyHittingStructure(Cur), "a structure is already being hit");
+            Send(new SetSpeed { speed = 1 }, "run");
+            Spawn("runner", hx, hy + 22f, 6, 1f);
+            yield return WaitFor(() => SoundPlayer.AnyHittingStructure(Cur), 40f);
+            Check("on while monsters hit the wall", SoundPlayer.AnyHittingStructure(Cur), "nobody hit the wall in 40 s");
+            Debug.Log($"parade {scene}: loops audible now: {string.Join(", ", SoundPlayer.Audible)}");
+            Send(new DebugKillAllEnemies(), "clear");
+            yield return WaitFor(() => !SoundPlayer.AnyHittingStructure(Cur), 5f);
+            Check("off once the last attacker is dead", !SoundPlayer.AnyHittingStructure(Cur), "still hitting after every monster died");
         }
 
         // ---------- the label over a storehouse (26 Nov, card FTT-253) ----------

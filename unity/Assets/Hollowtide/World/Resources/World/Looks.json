@@ -177,9 +177,9 @@
     "boneArrow": {"noModel": true, "hidden": true},
     "stoneVolley": {"noModel": true, "hidden": true, "twelveArrows": true},
     "stunArrow": {"colour": [0.75, 0.88, 1], "heat": "cold", "arcHeight": 2.5, "arrowMesh": true, "noModel": true, "landing": "stuck"},
-    "stunBolt": {"colour": [0.75, 0.88, 1], "heat": "cold", "modelSpeed": 30, "modelArcHeight": 1},
+    "stunBolt": {"models": ["bolt", "ballista_bolt"], "colour": [0.75, 0.88, 1], "heat": "cold", "modelSpeed": 30, "modelArcHeight": 1},
     "stunVolley": {"colour": [0.75, 0.88, 1], "heat": "cold", "noModel": true, "hidden": true, "twelveArrows": true},
-    "fireBolt": {"colour": [1, 0.45, 0.1], "heat": "hot", "modelSpeed": 30, "modelArcHeight": 1, "fireball": 0.5, "landing": "burn"},
+    "fireBolt": {"models": ["bolt", "ballista_bolt"], "colour": [1, 0.45, 0.1], "heat": "hot", "modelSpeed": 30, "modelArcHeight": 1, "fireball": 0.5, "landing": "burn"},
     "fireVolley": {"colour": [1, 0.45, 0.1], "heat": "hot", "noModel": true, "hidden": true, "twelveArrows": true, "landing": "burn"}
   },
 

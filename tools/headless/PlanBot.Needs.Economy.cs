@@ -247,7 +247,7 @@ namespace Hollowtide.Headless
                              .OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, b.Pos) : 99).Take(6))
                 {
                     var r = sim.RouteBelt(j, id);
-                    if (r.Ok && sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) { did = "a belt from the nearest junction"; break; }
+                    if (r.Ok && LayBelt(new List<Vec2>(r.Points)).Ok) { did = "a belt from the nearest junction"; break; }
                 }
             }
             else if (JoinNearest(id, b.Pos)) did = "joined to a line";

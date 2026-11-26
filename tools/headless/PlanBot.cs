@@ -575,7 +575,7 @@ namespace Hollowtide.Headless
                 foreach (var to in unloader ? targets : targets.Append(St.Hearthfire.Id))   // wood from the pile back into the fire is no use
                 {
                     var r = sim.RouteBelt(id, to);
-                    if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
+                    if (!r.Ok || !LayBelt(new List<Vec2>(r.Points), id).Ok) continue;
                     Relinks++; relinkTries.Remove(id);
                     Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s a stuck {T.Buildings[St.Buildings.Items[St.Buildings.TryResolve(id, out int ss) ? ss : 0].Kind].Name} at ({at.x:0},{at.y:0}) belted to {(to == St.Hearthfire.Id ? "the fire" : "a hungry tower")}");
                     hungry.RemoveAll(h => h.id == to);
@@ -622,7 +622,7 @@ namespace Hollowtide.Headless
                 foreach (var t in towers.Where(t => !fedByUnloader.Contains(t.id)).OrderBy(t => Vec2.Dist(t.at, u.Pos)))
                 {
                     var r = sim.RouteBelt(kv.Value, t.id);
-                    if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
+                    if (!r.Ok || !LayBelt(new List<Vec2>(r.Points)).Ok) continue;
                     fedByUnloader.Add(t.id);
                     Did("depot", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s unloader at ({u.Pos.x:0.#},{u.Pos.y:0.#}) belted to the tower at ({t.at.x:0},{t.at.y:0})");
                     break;
@@ -719,7 +719,7 @@ namespace Hollowtide.Headless
                 var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
                 if (!j.Ok || j.Id == 0) continue;
                 var r = sim.RouteBelt(from, j.Id);
-                if (r.Ok && r.Points.Count < directLen && sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok)
+                if (r.Ok && r.Points.Count < directLen && LayBelt(new List<Vec2>(r.Points), from).Ok)
                 {
                     before.Add(from);
                     Did("junctions", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s {Describe(m)} joins the trunk at ({at.x:0},{at.y:0}): {r.Points.Count} pieces, not {(directLen == int.MaxValue ? "none" : directLen.ToString())}");

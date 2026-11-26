@@ -779,6 +779,22 @@ namespace Hollowtide.Headless
                 string got = $"{made.Count} new junctions, {sloped.Count} on a slope: {At(sloped)}"; Console.WriteLine("     " + got);
                 return made.Count > 0 && sloped.Count == 0 ? null : got;
             }),
+            // FTT-200 (26 Nov, seeds 109 and 128 together, dusk 3): a camp's belt to its line ran past a mine, the mine put stone on it, and the goods
+            // watch took seven arrow towers down. A belt the bot lays that would open a way for goods a tower cannot take is not laid.
+            ("lines no-belt-past-a-mine-onto-a-tower-line", set =>
+            {
+                var scene = FullLine(300);
+                scene.Grove(new Vec2(-24, -18), 3); scene.Buildings.Add(("lumber_camp", new Vec2(-19, -14), 0));
+                scene.Quarries.Add(new Vec2(-12, -12)); scene.Buildings.Add(("mine", new Vec2(-12, -12), 0));
+                var sim = scene.Make(set); var seen = new PlanBot.WrongGoods();
+                var bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Scorer = (_, _) => 0 });
+                int towers = Standing(sim, "arrow_tower").Count(), routes = 0;
+                for (int t = 0; t < 90 * SimTime.TicksPerSecond; t++) { bot.Step(); sim.Tick(); seen.Observe(sim); if (t % 20 == 0 && PlanBot.WrongRoutes(sim).Count > 0) routes++; }
+                var joins = bot.Log.Where(l => l.StartsWith("[belts]") || l.StartsWith("[red]")).Select(l => l.Substring(0, Math.Min(140, l.Length))).ToList();
+                string got = $"towers {towers} to {Standing(sim, "arrow_tower").Count()}, a wrong route stood {routes} s, wrong goods {string.Join(" ", seen.Entered)}; " + string.Join("; ", joins.Take(5));
+                Console.WriteLine("     " + got);
+                return routes == 0 && Standing(sim, "arrow_tower").Count() == towers && seen.Entered.Count == 0 ? null : got;
+            }),
             // Design, 24 Nov: a tower on stone arrows read its wood feed. A standing tower counts by the best feed it holds shots of.
             ("cover a-tower-counts-by-what-it-holds", set =>
             {

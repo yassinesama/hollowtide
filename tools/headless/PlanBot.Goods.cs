@@ -61,6 +61,61 @@ namespace Hollowtide.Headless
             return list;
         }
 
+        /// <summary>
+        /// Every belt the bot lays to join or feed (from: the maker it is for, 0 for none): refused before it is laid when it would pass beside
+        /// another maker whose goods a tower it reaches cannot take. LeadsWrong asks only about the maker the belt is for, and a laid belt takes
+        /// time to come down (26 Nov, FTT-200, seeds 109 and 128 together, dusk 3: a camp's belt ran past a mine, stone reached the arrow branch and
+        /// the goods watch took seven towers down; test lines no-belt-past-a-mine-onto-a-tower-line).
+        /// </summary>
+        Result LayBelt(List<Vec2> pts, int from = 0) => PassesWrongMaker(pts, from) ? Result.Fail("wrong_goods") : sim.Apply(new PlaceBelt(pts));
+
+        /// <summary>
+        /// The towers this belt delivers to (after the junction or at the tower it ends on) and the goods that would come onto it on the way: from
+        /// a maker beside it other than from, and from any belt that runs into one of its tiles or already lies on one (followed back to its makers).
+        /// </summary>
+        bool PassesWrongMaker(List<Vec2> pts, int from)
+        {
+            var w = sim.World; var grid = w.Grid; var cells = new List<int>(); w.BeltCells(pts, cells);
+            if (cells.Count == 0 || pts.Count < 2) return false;
+            var towers = new HashSet<int>(); var d = pts[^1] - pts[^2];
+            foreach (int e in new[] { cells[^1], grid.CellOf(pts[^1] + new Vec2(Math.Sign(d.x), Math.Sign(d.y)) * grid.CellSize) })
+            {
+                int bo = e < 0 ? -1 : w.BuildingOn(e); if (bo < 0) continue;
+                var role = T.Buildings[w.Buildings.items[bo].Kind].Role;
+                if (role == BuildingRole.Tower) towers.Add(bo); else if (role == BuildingRole.Merge) Downstream(e, towers);
+            }
+            if (towers.Count == 0) return false;
+            var on = new HashSet<int>(cells); var goods = new HashSet<int>();
+            foreach (int c in cells)
+            {
+                if (w.BuildingOn(c) < 0 && w.BeltOn(c) is int here && here >= 0) GoodsUpstream(here, goods);
+                for (int side = 0; side < 4; side++)
+                {
+                    int n = w.Neighbour(c, side); if (n < 0 || on.Contains(n)) continue;
+                    int bo = w.BuildingOn(n);
+                    if (bo >= 0) { if (w.Buildings.items[bo].Id != from) goods.UnionWith(GoodsOf(sim, w.Buildings.items[bo])); continue; }
+                    int p = w.BeltOn(n);
+                    if (p >= 0 && w.Neighbour(n, w.BeltPieces.items[p].Out) == c) GoodsUpstream(p, goods);
+                }
+            }
+            return goods.Any(g => towers.Any(t => !Takes(T.Buildings[w.Buildings.items[t].Kind], g)));
+        }
+
+        /// <summary>The goods of the makers a belt piece is fed by, followed back piece by piece (a junction on the way ends that branch).</summary>
+        void GoodsUpstream(int piece, HashSet<int> goods)
+        {
+            var w = sim.World; var seen = new HashSet<int>(); var queue = new Queue<int>(); queue.Enqueue(piece);
+            while (queue.Count > 0 && seen.Count < 400)
+            {
+                int p = queue.Dequeue(); if (!w.BeltPieces.IsAlive(p) || !seen.Add(p)) continue;
+                int c = w.BeltPieces.items[p].Cell, m = w.Neighbour(c, w.BeltPieces.items[p].In); if (m < 0) continue;
+                int bo = w.BuildingOn(m);
+                if (bo >= 0) { goods.UnionWith(GoodsOf(sim, w.Buildings.items[bo])); continue; }
+                int q = w.BeltOn(m);
+                if (q >= 0 && w.Neighbour(m, w.BeltPieces.items[q].Out) == c) queue.Enqueue(q);
+            }
+        }
+
         /// <summary>The maker's goods put on this tile would go on to a tower that cannot take one of them.</summary>
         bool LeadsWrong(int maker, int cell)
         {

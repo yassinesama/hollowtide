@@ -208,7 +208,7 @@ namespace Hollowtide.Headless
                 var pts = new List<Vec2> { end + dir, end + dir * len };
                 var pc = sim.Check(new PlaceBelt(pts));
                 if (!pc.Ok && pc.Reason != Reasons.WalkToBuild) continue;
-                if (!sim.Apply(new PlaceBelt(pts)).Ok) continue;
+                if (!LayBelt(pts).Ok) continue;
                 Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: its end at ({end.x:0.#},{end.y:0.#}) goes on {len} m; {lengthenWhy}");
                 return true;
             }
@@ -240,7 +240,7 @@ namespace Hollowtide.Headless
                     string jk = T.FindBuilding("belt_overflow") >= 0 && !Barred("belt_overflow") ? "belt_overflow" : CommandLog.Junction;
                     var j = sim.Apply(new PlaceBuilding(jk, at, jk == CommandLog.Junction ? 0 : rot));
                     if (!j.Ok) { Blocked(concept, $"lengthen: no junction at ({at.x:0.#},{at.y:0.#}): {j.Reason}"); continue; }
-                    var pb = sim.Apply(new PlaceBelt(pts));
+                    var pb = LayBelt(pts);
                     if (!pb.Ok) { Blocked(concept, $"lengthen: no belt from ({pts[0].x:0.#},{pts[0].y:0.#}) to ({pts[1].x:0.#},{pts[1].y:0.#}): {pb.Reason}"); continue; }   // the junction stays (see BuildOnLine)
                     Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: a belt from ({at.x:0.#},{at.y:0.#}) {len} m toward the road; {lengthenWhy}");
                     return true;
@@ -324,7 +324,7 @@ namespace Hollowtide.Headless
                     if (wood < price) { Blocked(concept, $"grow: not_enough_wood ({wood} of {price})"); return false; }
                     var at = pts[0];
                     if (!stands) { var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0)); if (!j.Ok) { why = "junction: " + j.Reason; continue; } }
-                    var r = sim.Apply(new PlaceBelt(pts));
+                    var r = LayBelt(pts);
                     if (!r.Ok) { why = r.Reason ?? "refused"; continue; }
                     if (!stands) grown.Add((at, pts[1]));
                     Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s lengthens the line: a routed belt of {run:0} m from {(stands ? "its junction" : "a new junction")} at ({at.x:0.#},{at.y:0.#}) to ({pts[^1].x:0.#},{pts[^1].y:0.#}); {lengthenWhy}");
@@ -401,14 +401,14 @@ namespace Hollowtide.Headless
             if (baseOnly)
             {
                 var rb = sim.RouteBelt(maker, St.Hearthfire.Id);
-                if (rb.Ok && sim.Apply(new PlaceBelt(new List<Vec2>(rb.Points))).Ok) { Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the maker at ({at.x:0},{at.y:0}) belted to the fire"); return true; }
+                if (rb.Ok && LayBelt(new List<Vec2>(rb.Points), maker).Ok) { Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the maker at ({at.x:0},{at.y:0}) belted to the fire"); return true; }
             }
             foreach (var line in LinesOf(sim).Where(l => !l.Makers.Contains(maker)))
                 foreach (int jid in line.Junctions.Where(j => w.Buildings.TryResolve(j, out int x) && (!baseOnly || !Downstream(w.Grid.CellOf(w.Buildings.items[x].Pos)).tower) && !LeadsWrong(maker, w.Grid.CellOf(w.Buildings.items[x].Pos)) && Vec2.Dist(w.Buildings.items[x].Pos, at) <= JoinReach)
                                                   .OrderBy(j => w.Buildings.TryResolve(j, out int x) ? Vec2.Dist(w.Buildings.items[x].Pos, at) : 999))
                 {
                     var r = sim.RouteBelt(maker, jid);
-                    if (!r.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok) continue;
+                    if (!r.Ok || !LayBelt(new List<Vec2>(r.Points), maker).Ok) continue;
                     w.Buildings.TryResolve(jid, out int jx);
                     Did("belts", $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the maker at ({at.x:0},{at.y:0}) joins the belt at its junction ({w.Buildings.items[jx].Pos.x:0.#},{w.Buildings.items[jx].Pos.y:0.#}): {r.Points.Count} belt points");
                     return true;
@@ -472,7 +472,7 @@ namespace Hollowtide.Headless
                 foreach (int jid in line.Junctions.Where(j => St.Buildings.TryResolve(j, out int x) && Vec2.Dist(St.Buildings.Items[x].Pos, cat) <= JoinReach && !LeadsWrong(camp, grid.CellOf(St.Buildings.Items[x].Pos))).OrderBy(j => St.Buildings.TryResolve(j, out int x) ? Vec2.Dist(St.Buildings.Items[x].Pos, cat) : 999))
                 {
                     var r0 = sim.RouteBelt(camp, jid);
-                    if (!r0.Ok || !sim.Apply(new PlaceBelt(new List<Vec2>(r0.Points))).Ok) continue;
+                    if (!r0.Ok || !LayBelt(new List<Vec2>(r0.Points), camp).Ok) continue;
                     St.Buildings.TryResolve(jid, out int jx);
                     Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the camp at ({cat.x:0},{cat.y:0}) joins the line at its junction ({St.Buildings.Items[jx].Pos.x:0.#},{St.Buildings.Items[jx].Pos.y:0.#}): {r0.Points.Count} belt pieces");
                     joining.RemoveAt(i); joined = true;
@@ -488,7 +488,7 @@ namespace Hollowtide.Headless
                     var j = sim.Apply(new PlaceBuilding(CommandLog.Junction, at, 0));
                     if (!j.Ok || j.Id == 0) continue;
                     var r = sim.RouteBelt(camp, j.Id);
-                    if (r.Ok && sim.Apply(new PlaceBelt(new List<Vec2>(r.Points))).Ok)
+                    if (r.Ok && LayBelt(new List<Vec2>(r.Points), camp).Ok)
                     {
                         Did(concept, $"day {St.Clock.Day} t={St.Clock.Tick / 20}s the camp at ({cat.x:0},{cat.y:0}) joins the line at ({at.x:0.#},{at.y:0.#}): {r.Points.Count} belt pieces");
                         joining.RemoveAt(i);

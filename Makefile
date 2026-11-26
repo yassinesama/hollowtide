@@ -119,6 +119,10 @@ map-sheet-calc:
 map-sheet-test:
 	python3 -I content/tests/test_map_sheet.py
 
+# No bare grey rock floor on any map (FTT-285): the settle code, the map check and every map file.
+bare-rock-test:
+	python3 -I content/tests/test_bare_rock.py
+
 # Build the Mac app into unity/build/mac.
 unity-mac: quiet
 	$(LOCKED) $(UNITY) -batchmode -quit -projectPath $(UPROJ) -executeMethod Hollowtide.Editor.Build.Mac -logFile $(ULOGS)/build-mac.log

@@ -1062,7 +1062,7 @@ events Loaded: runner_fling_yell_1.ogg, runner_fling_yell_2.ogg
 events MeleeSwing: melee_swing_1.ogg, melee_swing_2.ogg, melee_swing_3.ogg, melee_swing_4.ogg
 events Paused: pause.ogg
 events PhaseChanged.Day: dawn_fanfare.ogg
-events PhaseChanged.Dusk: dusk_horn.ogg
+events PhaseChanged.Dusk: None
 events PileFormed: pile_scrabble.ogg
 events ProjectileLanded.fireVolley: volley_land_1.ogg, volley_land_2.ogg
 events ProjectileLanded.skullRock: skullcat_land.ogg
@@ -1073,7 +1073,7 @@ events RaidHeading: rat_squeak_1.ogg, rat_squeak_2.ogg, rat_squeak_3.ogg
 events Refused: refused_1.ogg
 events RiftClosed: won.ogg
 events RiftOpened: rift_open.ogg
-events RiftWoke: rift_woke.ogg
+events RiftWoke: None
 events RuinLooted: ruin_loot.ogg
 events RunLost: lost.ogg
 events RunWon: won.ogg
@@ -1146,6 +1146,7 @@ events WallHit.plank.cracking: wall_crack_wood_1.ogg, wall_crack_wood_2.ogg, wal
 events WallHit.stone: wall_hit_stone_1.ogg, wall_hit_stone_2.ogg, wall_hit_stone_3.ogg
 events WallHit.stone.cracking: wall_crack_stone_1.ogg, wall_crack_stone_2.ogg
 events WavePreview: None
+events WaveStarted: night_start_1.ogg, night_start_2.ogg
 events WaveStarted.boss: boss_roar.ogg
 events WaveStarted.boss.bone_dragon: roar_bone_dragon.ogg
 events WaveStarted.boss.bone_hound: roar_bone_hound.ogg
@@ -1158,6 +1159,7 @@ loops ambience.night.winter: winter_wind_loop.ogg
 loops ambience.wind: winter_wind_loop.ogg
 loops belt.hum: belt_hum.ogg
 loops clogger.chatter: clogger_chatter.ogg
+loops fight.pulse: fight_pulse_loop.ogg
 loops fire.burning: fire_burning_loop.ogg
 loops music.day: music_day.ogg, music_day_village_consort.ogg, music_day_pippin.ogg, music_day_minstrel_guild.ogg, music_day_master_of_the_feast.ogg, music_day_the_britons.ogg
 loops music.menu: music_menu.ogg

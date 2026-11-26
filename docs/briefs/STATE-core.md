@@ -64,6 +64,11 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
 - A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
 
+## Landed 26 Nov: FTT-237 Codex review of build 10, four rule fixes (06d0b9c7, synced)
+
+- Under the rules that brought them (133, 131). World.GoesThrough (World.Towers.cs) is the one hurtOnlyBy question for DamageEnemy and the sword's stagger. World.DrumScale (World.EnemyAttacks.cs) is the drum's blow scale for EnemyDamage and WallHit (WallHit now internal for tests). Formation leaves a charge and its back off alone (chargeLeft, backLeft). UpgradeBeltRun: only plain tiles seed the run's lowest step.
+- Gotcha: live content reds (NightTen before 133, EconomyDrift hits) came from another session's uncommitted content; live_content_test.sh at the commit before yours on the same tree proves a red is not yours.
+
 ## Landed 26 Nov: FTT-211 rules 133, the new monsters (b2447612, 925ec1fe, a6ec1ff1, synced)
 
 - Fields in sim/Core/EnemyKind.NewMonsters.cs (Tables.cs EnemyKind is partial now), read in sim/Game/Content.NewMonsters.cs, save generation 36. Tests: NewMonstersTests (each writes its row on a runner copy).

@@ -9,7 +9,7 @@ You run the day to day of Feed the Towers. You do not write game code and you do
 3. /Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide/docs/HANDOFF-CODEX.md sections 1 and 3 only
 4. `board hollowtide cards` and `board hollowtide inbox`
 
-Read a worker's STATE file only when you are about to give that worker a job.
+No more STATE files (his order, 26 Nov): what a worker knows is on its cards (commits, lesson, notes), queried by area or worker on the board.
 
 ## Who does what
 
@@ -36,8 +36,8 @@ His words: "Please stop being in communication with the lead. Only you giving or
 
 0. **Work goes through cards** (since 25 Nov): you refine each job into a work packet on its card (`board hollowtide refine`), a free worker claims its next ready card, works it and lands it with its commits and one lesson. You only wake the worker: "claim your next card". How: the task-queue skill, ~/.claude/skills/task-queue/SKILL.md. The card is the brief (rule 3 is now the packet), and `board archive-context <name>` must say safe before rule 1's clear.
 
-1. **One job, one fresh conversation.** Before a worker starts a new job, clear it: `python3 ~/.claude/scripts/compact_sessions.py --clear <name>`. Its memory is its STATE file, not its conversation.
-2. **A worker ends every job by writing docs/briefs/STATE-<area>.md** (what landed with commit ids, what is open, the traps) and committing it. Then you clear it.
+1. **One job, one fresh conversation.** Before a worker starts a new job, clear it: `python3 ~/.claude/scripts/compact_sessions.py --clear <name>`. Its memory is its cards, not its conversation.
+2. **A worker ends every job by landing its card with its commits and its lesson** (`board hollowtide land`); anything left open becomes a new card, never a file. Then you clear it. No STATE files (his order, 26 Nov: "the cards can be easily grouped and queried per domain / session-name").
 3. **No new BRIEF files (his order, 26 Nov):** the whole brief goes in the card's description (`board hollowtide task <id> '{"detail": "..."}'`), the packet holds goal, files and done_when. Existing docs/briefs/BRIEF-*.md are history. **A brief is self contained and short:** the goal in his words, the files to touch, the test or proof scene that says done, the card id. A worker should not have to read the repo to find out what you meant.
 3a. **Reviews and findings go into cards, never a new file (his order, 26 Nov):** a review session (Fable, height, Codex) writes each finding as a card with `board hollowtide task` (title, description, done_when) or a note on the card it belongs to, and its summary as a note on its own card. Brief every new session on the card system: claim, show, task, note, land. A page only when he asks for one.
 3b. **Acceptance criteria are coded where they can be (his order, 26 Nov):** each done_when line that a test can check becomes a test the worker writes first; a line only his eyes can check stays a picture or a play check. Write done_when so it can be tested (numbers, who, where).

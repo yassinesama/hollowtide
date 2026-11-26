@@ -1,0 +1,270 @@
+#nullable enable
+using System.Collections.Generic;
+using Hollowtide.Core;
+using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Hollowtide.Sim.Tests.Game
+{
+    /// <summary>
+    /// 26 Nov, FTT-077 (his words, docs/briefs/BRIEF-storehouse.md; the mechanism in docs/why/Depot.md): the storehouse stops storing globally.
+    /// One storehouse holds one kind of thing (the first that arrives, until it is empty), up to its row's storeMax (a step writes its own),
+    /// and gives it out on a belt drawn out of it with no unloader. The pile is the total over the fire and every storehouse, so paying is
+    /// unchanged; a spend takes from the fire first. The fire keeps what is not in a storehouse, with no cap (his call, 26 Nov: "don't limit the
+    /// main and global inventory"). The test writes its own numbers on the storehouse row: 60, then 100, 150, 250.
+    /// </summary>
+    public class StoreStockTests
+    {
+        readonly ITestOutputHelper output;
+        public StoreStockTests(ITestOutputHelper o) { output = o; }
+
+        static ContentSet Content()
+        {
+            var c = G.Content();
+            var row = (JObject)c.Buildings["storehouse"]!;
+            row["tiles"] = 2;
+            row["cost"] = new JObject { ["wood"] = 30, ["plank"] = 8 };   // rule 6: about a third of the old price
+            row["storeMax"] = 60;
+            row["itemsPerSecond"] = 1;
+            row["tiers"] = new JArray(
+                new JObject { ["name"] = "Plank", ["price"] = new JObject { ["wood"] = 1 }, ["storeMax"] = 100 },
+                new JObject { ["name"] = "Stone", ["price"] = new JObject { ["wood"] = 1 }, ["storeMax"] = 150 },
+                new JObject { ["name"] = "Iron", ["price"] = new JObject { ["wood"] = 1 }, ["storeMax"] = 250 });
+            return c;
+        }
+
+        static readonly SimOptions Keep = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true };
+
+        static Hollowtide.Game.Sim New(ContentSet? c = null, int rules = World.RulesNow, ulong seed = 1)
+        {
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, FireCannotGoOut = true, Rules = rules };
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c ?? Content(), o.MaxRing, o.Profile), seed, o);
+            Assert.True(sim.Apply(new DebugBuildRadius(0)).Ok);
+            return sim;
+        }
+
+        static int Store(Hollowtide.Game.Sim sim, int x = 8, int y = 8)
+        {
+            var r = sim.Apply(new PlaceBuilding("storehouse", G.Foot(x, y, 2), 0));
+            Assert.True(r.Ok, r.ToString());
+            G.Run(sim, 2);
+            return r.Id;
+        }
+
+        static ref Building B(Hollowtide.Game.Sim sim, int id)
+        {
+            Assert.True(sim.World.Buildings.TryResolve(id, out int s));
+            return ref sim.World.Buildings.items[s];
+        }
+
+        static int Item(Hollowtide.Game.Sim sim, string name) => sim.Content.Tables.Items.Find(name);
+
+        /// <summary>Hands the building this many of an item, one at a time as a belt would; how many it took.</summary>
+        static int Feed(Hollowtide.Game.Sim sim, int id, int item, int count)
+        {
+            var ev = new EventBuffer(4096);
+            int took = 0;
+            for (int i = 0; i < count && sim.World.Insert(ref B(sim, id), item, ev); i++) took++;
+            return took;
+        }
+
+        [Fact]
+        public void A_storehouse_holds_one_kind_until_it_is_empty_again()
+        {
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood"), stone = Item(sim, "stone");
+            Assert.Equal(5, Feed(sim, store, wood, 5));
+            Assert.Equal(0, Feed(sim, store, stone, 1));              // another kind waits on the belt, as at a full tower
+            Assert.Equal(5, B(sim, store).Stock[wood]);
+            sim.Apply(new DebugGive("wood", -1000000));                // spend every wood there is: the storehouse empties too
+            Assert.Equal(0, B(sim, store).StockTotal);
+            Assert.Equal(3, Feed(sim, store, stone, 3));               // empty: the kind is free again
+            Assert.Equal(0, Feed(sim, store, wood, 1));
+        }
+
+        [Fact]
+        public void It_holds_its_steps_storeMax_and_refuses_past_it()
+        {
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood");
+            sim.Apply(new DebugGive("wood", 5000));
+            Assert.Equal(60, Feed(sim, store, wood, 400));
+            int[] want = { 100, 150, 250 };
+            for (int step = 0; step < want.Length; step++)
+            {
+                var up = sim.Apply(new UpgradeBuilding(store));
+                Assert.True(up.Ok, up.ToString());
+                G.Run(sim, 20 * 20);
+                Feed(sim, store, wood, 400);
+                output.WriteLine($"after step {step + 1}: {B(sim, store).Stock[wood]} held");
+                Assert.Equal(want[step], B(sim, store).Stock[wood]);
+            }
+        }
+
+        [Fact]
+        public void A_belt_drawn_out_of_it_carries_its_thing_out_about_one_a_second_with_no_unloader()
+        {
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood");
+            Assert.Equal(20, Feed(sim, store, wood, 20));
+            var belt = sim.Apply(new PlaceBelt(new List<Vec2> { G.T(8, 7), G.T(8, 1) }));
+            Assert.True(belt.Ok, belt.ToString());
+            int pile = sim.World.PileOf(wood);
+            G.Run(sim, 20 * 6);
+            int gone = 20 - B(sim, store).Stock[wood];
+            output.WriteLine($"{gone} left the storehouse in 6 s");
+            Assert.InRange(gone, 5, 7);
+            Assert.Equal(pile - gone, sim.World.PileOf(wood));         // what rides the belt is no longer in the pile
+            Assert.True(sim.World.BeltItems.Count > 0, "items rode out");
+        }
+
+        [Fact]
+        public void The_pile_is_the_total_and_a_spend_takes_from_the_fire_first()
+        {
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood");
+            sim.Apply(new DebugGive("wood", -1000000));
+            sim.Apply(new DebugGive("wood", 50));                      // 50 at the fire
+            Assert.Equal(30, Feed(sim, store, wood, 30));              // 30 in the storehouse
+            Assert.Equal(80, sim.World.PileOf(wood));                  // the top bar and every price read the total
+            Assert.Equal(80, sim.State.PileByItem[wood]);
+            Assert.Equal(50, sim.World.FireShare(wood));
+            sim.Apply(new DebugGive("wood", -60));                     // the fire's 50 first, then 10 from the storehouse
+            Assert.Equal(0, sim.World.FireShare(wood));
+            Assert.Equal(20, B(sim, store).Stock[wood]);
+            Assert.Equal(20, sim.World.PileOf(wood));
+        }
+
+        [Fact]
+        public void A_price_is_paid_from_the_storehouses_when_the_fire_is_short()
+        {
+            var sim = New();
+            int store = Store(sim), wood = Item(sim, "wood");
+            sim.Apply(new DebugGive("wood", -1000000));
+            Assert.Equal(60, Feed(sim, store, wood, 60));              // every wood sits in the storehouse, none at the fire
+            int price = G.Price(sim, "storehouse", "wood");
+            Assert.True(price <= 60, "the test needs a storehouse priced under 60 wood");
+            var r = sim.Apply(new PlaceBuilding("storehouse", G.Foot(14, 8, 2), 0));
+            Assert.True(r.Ok, r.ToString());                           // no carrying: the price comes from the total
+            Assert.Equal(60 - price, B(sim, store).Stock[wood]);
+        }
+
+        [Fact]
+        public void The_fire_takes_everything_with_no_cap()
+        {
+            var sim = New();
+            int fire = sim.State.Hearthfire.Id, wood = Item(sim, "wood");
+            sim.Apply(new DebugGive("wood", 5000));
+            Assert.Equal(300, Feed(sim, fire, wood, 300));
+        }
+
+        [Fact]
+        public void A_storehouse_row_without_storeMax_joins_the_pile_as_before()
+        {
+            var c = Content();
+            ((JObject)c.Buildings["storehouse"]!).Remove("storeMax");
+            foreach (var t in (JArray)c.Buildings["storehouse"]!["tiers"]!) ((JObject)t).Remove("storeMax");
+            var sim = New(c);
+            int store = Store(sim), wood = Item(sim, "wood"), pile = sim.World.PileOf(wood);
+            Assert.Equal(100, Feed(sim, store, wood, 100));           // the outpost's case
+            Assert.Equal(pile + 100, sim.World.PileOf(wood));
+            Assert.Equal(0, B(sim, store).StockTotal);
+        }
+
+        [Fact]
+        public void Knocked_down_by_monsters_its_stock_is_lost_taken_down_by_hand_it_goes_to_the_fire()
+        {
+            var sim = New();
+            int wood = Item(sim, "wood");
+            int a = Store(sim), b = Store(sim, 14, 8);
+            sim.Apply(new DebugGive("wood", -1000000));
+            Feed(sim, a, wood, 40); Feed(sim, b, wood, 25);
+            Assert.Equal(65, sim.World.PileOf(wood));
+            Assert.True(sim.Apply(new DebugKill(a)).Ok);
+            G.Run(sim, 2);
+            Assert.True(B(sim, a).Wrecked);
+            Assert.Equal(25, sim.World.PileOf(wood));                  // the ruin's 40 are gone
+            int before = sim.World.PileOf(wood);
+            var off = sim.Apply(new Remove(b));
+            Assert.True(off.Ok, off.ToString());
+            int refund = sim.World.PileOf(wood) - before;
+            Assert.True(refund >= 0);
+            Assert.Equal(25 + refund, sim.World.FireShare(wood));     // its 25 stay in the total, now at the fire
+        }
+
+        [Fact]
+        public void Before_its_rules_level_a_storehouse_joins_the_pile_as_it_did()
+        {
+            var sim = New(rules: World.RulesStoreStock - 1);
+            int store = Store(sim), wood = Item(sim, "wood"), stone = Item(sim, "stone");
+            int pile = sim.World.PileOf(wood);
+            Assert.Equal(100, Feed(sim, store, wood, 100));
+            Assert.Equal(5, Feed(sim, store, stone, 5));
+            Assert.Equal(pile + 100, sim.World.PileOf(wood));
+            Assert.Equal(0, B(sim, store).StockTotal);
+        }
+
+        [Fact]
+        public void The_stock_never_exceeds_the_total_and_holds_one_kind_while_a_game_plays()
+        {
+            var sim = New();
+            int wood = Item(sim, "wood"), stone = Item(sim, "stone");
+            int a = Store(sim), b = Store(sim, 14, 8);
+            Feed(sim, a, wood, 50); Feed(sim, b, stone, 30);
+            Assert.True(sim.Apply(new PlaceBelt(new List<Vec2> { G.T(8, 7), G.T(8, 1) })).Ok);
+            var items = sim.Content.Tables.Items.Count;
+            for (int t = 0; t < 20 * 30; t++)
+            {
+                sim.Tick();
+                if (t % 40 == 0) sim.Apply(new DebugGive("wood", -7));
+                if (t % 60 == 0) Feed(sim, b, stone, 3);
+                for (int i = 0; i < items; i++) Assert.True(sim.World.FireShare(i) >= 0, $"tick {t}: {sim.Content.Tables.Items[i]} stored more than the pile holds");
+                foreach (int id in new[] { a, b })
+                {
+                    int kinds = 0;
+                    foreach (int n in B(sim, id).Stock) if (n > 0) kinds++;
+                    Assert.True(kinds <= 1, $"tick {t}: two kinds in one storehouse");
+                }
+            }
+        }
+
+        [Fact]
+        public void A_game_saved_with_stocked_storehouses_plays_on_to_the_same_hash()
+        {
+            var c = Content();
+            Hollowtide.Game.Sim Play(out int a)
+            {
+                var sim = Hollowtide.Game.Sim.Create(G.Treeless(), c, 7, Keep);
+                sim.Apply(new DebugBuildRadius(0));
+                a = Store(sim);
+                int b = Store(sim, 14, 8);
+                Feed(sim, a, Item(sim, "wood"), 40); Feed(sim, b, Item(sim, "stone"), 20);
+                sim.Apply(new PlaceBelt(new List<Vec2> { G.T(8, 7), G.T(8, 1) }));
+                G.Run(sim, 20 * 4);
+                return sim;
+            }
+            var never = Play(out _);
+            var saved = Play(out int store);
+            var back = Hollowtide.Game.Sim.ResumeState(G.Treeless(), c, saved.SaveState(), Keep);   // the night retry's restore
+            Assert.True(back.World.Buildings.TryResolve(store, out int s));
+            Assert.True(back.World.Buildings.items[s].StockTotal > 0, "the stock came back");
+            G.Run(never, 20 * 10); G.Run(back, 20 * 10);
+            Assert.Equal(never.Hash(), back.Hash());
+        }
+
+        [Fact]
+        public void The_load_refuses_storeMax_off_a_storehouse_and_a_step_below_the_one_before()
+        {
+            var c = Content();
+            ((JObject)c.Buildings["arrow_tower"]!)["storeMax"] = 10;
+            var e = Assert.Throws<ContentException>(() => GameContent.Build(c));
+            Assert.Contains("storeMax", e.Message);
+            var d = Content();
+            ((JObject)((JArray)d.Buildings["storehouse"]!["tiers"]!)[1])["storeMax"] = 90;   // below the plank step's 100
+            e = Assert.Throws<ContentException>(() => GameContent.Build(d));
+            Assert.Contains("storeMax", e.Message);
+        }
+    }
+}

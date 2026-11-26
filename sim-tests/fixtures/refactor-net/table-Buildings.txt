@@ -251,6 +251,7 @@
 [0].SecondsPerItem = 1
 [0].ShorePlacement = False
 [0].Size = 2
+[0].StoreMax = 0
 [0].Switch = False
 [0].Tiers.count = 1
 [0].Tiers[0].Cost.Counts.count = 1
@@ -266,6 +267,7 @@
 [0].Tiers[0].RangeScale = 1
 [0].Tiers[0].RateScale = 1.4
 [0].Tiers[0].StockScale = 0
+[0].Tiers[0].StoreMax = 0
 [0].Tiers[0].UnlockLevel = 0
 [0].VolleyArrows = 0
 [0].Vs.count = 8
@@ -427,6 +429,7 @@
 [1].SecondsPerItem = 1
 [1].ShorePlacement = False
 [1].Size = 2
+[1].StoreMax = 0
 [1].Switch = False
 [1].Tiers.count = 2
 [1].Tiers[0].Cost.Counts.count = 2
@@ -444,6 +447,7 @@
 [1].Tiers[0].RangeScale = 1.1
 [1].Tiers[0].RateScale = 1.1
 [1].Tiers[0].StockScale = 0
+[1].Tiers[0].StoreMax = 0
 [1].Tiers[0].UnlockLevel = 2
 [1].Tiers[1].Cost.Counts.count = 2
 [1].Tiers[1].Cost.Counts[0] = 80
@@ -460,6 +464,7 @@
 [1].Tiers[1].RangeScale = 1.2
 [1].Tiers[1].RateScale = 1.25
 [1].Tiers[1].StockScale = 0
+[1].Tiers[1].StoreMax = 0
 [1].Tiers[1].UnlockLevel = 3
 [1].VolleyArrows = 0
 [1].Vs.count = 8
@@ -580,6 +585,7 @@
 [2].SecondsPerItem = 1
 [2].ShorePlacement = False
 [2].Size = 3
+[2].StoreMax = 0
 [2].Switch = False
 [2].Tiers.count = 2
 [2].Tiers[0].Cost.Counts.count = 2
@@ -597,6 +603,7 @@
 [2].Tiers[0].RangeScale = 1.1
 [2].Tiers[0].RateScale = 1.1
 [2].Tiers[0].StockScale = 0
+[2].Tiers[0].StoreMax = 0
 [2].Tiers[0].UnlockLevel = 2
 [2].Tiers[1].Cost.Counts.count = 2
 [2].Tiers[1].Cost.Counts[0] = 100
@@ -613,6 +620,7 @@
 [2].Tiers[1].RangeScale = 1.2
 [2].Tiers[1].RateScale = 1.25
 [2].Tiers[1].StockScale = 0
+[2].Tiers[1].StoreMax = 0
 [2].Tiers[1].UnlockLevel = 3
 [2].VolleyArrows = 0
 [2].Vs.count = 8
@@ -844,6 +852,7 @@
 [3].SecondsPerItem = 1
 [3].ShorePlacement = False
 [3].Size = 2
+[3].StoreMax = 0
 [3].Switch = False
 [3].Tiers.count = 2
 [3].Tiers[0].Cost.Counts.count = 2
@@ -861,6 +870,7 @@
 [3].Tiers[0].RangeScale = 1.1
 [3].Tiers[0].RateScale = 1.1
 [3].Tiers[0].StockScale = 0
+[3].Tiers[0].StoreMax = 0
 [3].Tiers[0].UnlockLevel = 2
 [3].Tiers[1].Cost.Counts.count = 2
 [3].Tiers[1].Cost.Counts[0] = 80
@@ -877,6 +887,7 @@
 [3].Tiers[1].RangeScale = 1.2
 [3].Tiers[1].RateScale = 1.25
 [3].Tiers[1].StockScale = 0
+[3].Tiers[1].StoreMax = 0
 [3].Tiers[1].UnlockLevel = 3
 [3].VolleyArrows = 0
 [3].Vs.count = 8
@@ -1108,6 +1119,7 @@
 [4].SecondsPerItem = 1
 [4].ShorePlacement = False
 [4].Size = 2
+[4].StoreMax = 0
 [4].Switch = False
 [4].Tiers.count = 2
 [4].Tiers[0].Cost.Counts.count = 2
@@ -1125,6 +1137,7 @@
 [4].Tiers[0].RangeScale = 1.1
 [4].Tiers[0].RateScale = 1.1
 [4].Tiers[0].StockScale = 0
+[4].Tiers[0].StoreMax = 0
 [4].Tiers[0].UnlockLevel = 2
 [4].Tiers[1].Cost.Counts.count = 2
 [4].Tiers[1].Cost.Counts[0] = 60
@@ -1141,6 +1154,7 @@
 [4].Tiers[1].RangeScale = 1.2
 [4].Tiers[1].RateScale = 1.25
 [4].Tiers[1].StockScale = 0
+[4].Tiers[1].StoreMax = 0
 [4].Tiers[1].UnlockLevel = 3
 [4].VolleyArrows = 12
 [4].Vs.count = 8
@@ -1223,6 +1237,7 @@
 [5].SecondsPerItem = 1
 [5].ShorePlacement = False
 [5].Size = 2
+[5].StoreMax = 0
 [5].Switch = False
 [5].Tiers.count = 1
 [5].Tiers[0].Cost.Counts.count = 1
@@ -1238,6 +1253,7 @@
 [5].Tiers[0].RangeScale = 1
 [5].Tiers[0].RateScale = 1
 [5].Tiers[0].StockScale = 0
+[5].Tiers[0].StoreMax = 0
 [5].Tiers[0].UnlockLevel = 2
 [5].VolleyArrows = 0
 [5].Vs = null
@@ -1318,6 +1334,7 @@
 [6].SecondsPerItem = 6
 [6].ShorePlacement = False
 [6].Size = 2
+[6].StoreMax = 0
 [6].Switch = False
 [6].Tiers.count = 1
 [6].Tiers[0].Cost.Counts.count = 1
@@ -1333,6 +1350,7 @@
 [6].Tiers[0].RangeScale = 1
 [6].Tiers[0].RateScale = 1
 [6].Tiers[0].StockScale = 0
+[6].Tiers[0].StoreMax = 0
 [6].Tiers[0].UnlockLevel = 2
 [6].VolleyArrows = 0
 [6].Vs = null
@@ -1416,6 +1434,7 @@
 [7].SecondsPerItem = 1
 [7].ShorePlacement = False
 [7].Size = 3
+[7].StoreMax = 0
 [7].Switch = False
 [7].Tiers.count = 1
 [7].Tiers[0].Cost.Counts.count = 1
@@ -1431,6 +1450,7 @@
 [7].Tiers[0].RangeScale = 1
 [7].Tiers[0].RateScale = 1
 [7].Tiers[0].StockScale = 0
+[7].Tiers[0].StoreMax = 0
 [7].Tiers[0].UnlockLevel = 2
 [7].VolleyArrows = 0
 [7].Vs = null
@@ -1516,6 +1536,7 @@
 [8].SecondsPerItem = 1
 [8].ShorePlacement = False
 [8].Size = 3
+[8].StoreMax = 0
 [8].Switch = False
 [8].Tiers.count = 1
 [8].Tiers[0].Cost.Counts.count = 1
@@ -1531,6 +1552,7 @@
 [8].Tiers[0].RangeScale = 1
 [8].Tiers[0].RateScale = 1
 [8].Tiers[0].StockScale = 0
+[8].Tiers[0].StoreMax = 0
 [8].Tiers[0].UnlockLevel = 2
 [8].VolleyArrows = 0
 [8].Vs = null
@@ -1618,6 +1640,7 @@
 [9].SecondsPerItem = 1
 [9].ShorePlacement = False
 [9].Size = 3
+[9].StoreMax = 0
 [9].Switch = False
 [9].Tiers.count = 1
 [9].Tiers[0].Cost.Counts.count = 1
@@ -1633,6 +1656,7 @@
 [9].Tiers[0].RangeScale = 1
 [9].Tiers[0].RateScale = 1
 [9].Tiers[0].StockScale = 0
+[9].Tiers[0].StoreMax = 0
 [9].Tiers[0].UnlockLevel = 2
 [9].VolleyArrows = 0
 [9].Vs = null
@@ -1718,6 +1742,7 @@
 [10].SecondsPerItem = 1
 [10].ShorePlacement = False
 [10].Size = 3
+[10].StoreMax = 0
 [10].Switch = False
 [10].Tiers.count = 1
 [10].Tiers[0].Cost.Counts.count = 1
@@ -1733,6 +1758,7 @@
 [10].Tiers[0].RangeScale = 1
 [10].Tiers[0].RateScale = 1
 [10].Tiers[0].StockScale = 0
+[10].Tiers[0].StoreMax = 0
 [10].Tiers[0].UnlockLevel = 2
 [10].VolleyArrows = 0
 [10].Vs = null
@@ -1818,6 +1844,7 @@
 [11].SecondsPerItem = 1
 [11].ShorePlacement = False
 [11].Size = 3
+[11].StoreMax = 0
 [11].Switch = False
 [11].Tiers.count = 1
 [11].Tiers[0].Cost.Counts.count = 1
@@ -1833,6 +1860,7 @@
 [11].Tiers[0].RangeScale = 1
 [11].Tiers[0].RateScale = 1
 [11].Tiers[0].StockScale = 0
+[11].Tiers[0].StoreMax = 0
 [11].Tiers[0].UnlockLevel = 2
 [11].VolleyArrows = 0
 [11].Vs = null
@@ -1944,6 +1972,7 @@
 [12].SecondsPerItem = 1
 [12].ShorePlacement = False
 [12].Size = 3
+[12].StoreMax = 0
 [12].Switch = False
 [12].Tiers.count = 1
 [12].Tiers[0].Cost.Counts.count = 1
@@ -1959,6 +1988,7 @@
 [12].Tiers[0].RangeScale = 1
 [12].Tiers[0].RateScale = 1
 [12].Tiers[0].StockScale = 0
+[12].Tiers[0].StoreMax = 0
 [12].Tiers[0].UnlockLevel = 2
 [12].VolleyArrows = 0
 [12].Vs = null
@@ -2034,6 +2064,7 @@
 [13].SecondsPerItem = 1
 [13].ShorePlacement = False
 [13].Size = 4
+[13].StoreMax = 0
 [13].Switch = False
 [13].Tiers.count = 1
 [13].Tiers[0].Cost.Counts.count = 1
@@ -2049,6 +2080,7 @@
 [13].Tiers[0].RangeScale = 1
 [13].Tiers[0].RateScale = 1
 [13].Tiers[0].StockScale = 0
+[13].Tiers[0].StoreMax = 0
 [13].Tiers[0].UnlockLevel = 2
 [13].VolleyArrows = 0
 [13].Vs = null
@@ -2124,6 +2156,7 @@
 [14].SecondsPerItem = 1
 [14].ShorePlacement = False
 [14].Size = 2
+[14].StoreMax = 0
 [14].Switch = False
 [14].Tiers = null
 [14].VolleyArrows = 0
@@ -2246,6 +2279,7 @@
 [15].SecondsPerItem = 1
 [15].ShorePlacement = False
 [15].Size = 3
+[15].StoreMax = 0
 [15].Switch = False
 [15].Tiers.count = 1
 [15].Tiers[0].Cost.Counts.count = 1
@@ -2261,6 +2295,7 @@
 [15].Tiers[0].RangeScale = 1
 [15].Tiers[0].RateScale = 1
 [15].Tiers[0].StockScale = 0
+[15].Tiers[0].StoreMax = 0
 [15].Tiers[0].UnlockLevel = 2
 [15].VolleyArrows = 0
 [15].Vs = null
@@ -2335,6 +2370,7 @@
 [16].SecondsPerItem = 1
 [16].ShorePlacement = False
 [16].Size = 6
+[16].StoreMax = 0
 [16].Switch = False
 [16].Tiers = null
 [16].VolleyArrows = 0
@@ -2413,6 +2449,7 @@
 [17].SecondsPerItem = 1
 [17].ShorePlacement = False
 [17].Size = 2
+[17].StoreMax = 0
 [17].Switch = False
 [17].Tiers.count = 1
 [17].Tiers[0].Cost.Counts.count = 1
@@ -2428,6 +2465,7 @@
 [17].Tiers[0].RangeScale = 1
 [17].Tiers[0].RateScale = 1
 [17].Tiers[0].StockScale = 0
+[17].Tiers[0].StoreMax = 0
 [17].Tiers[0].UnlockLevel = 2
 [17].VolleyArrows = 0
 [17].Vs = null
@@ -2501,6 +2539,7 @@
 [18].SecondsPerItem = 1
 [18].ShorePlacement = False
 [18].Size = 1
+[18].StoreMax = 0
 [18].Switch = False
 [18].Tiers = null
 [18].VolleyArrows = 0
@@ -2577,6 +2616,7 @@
 [19].SecondsPerItem = 1
 [19].ShorePlacement = False
 [19].Size = 1
+[19].StoreMax = 0
 [19].Switch = False
 [19].Tiers = null
 [19].VolleyArrows = 0
@@ -2653,6 +2693,7 @@
 [20].SecondsPerItem = 1
 [20].ShorePlacement = False
 [20].Size = 1
+[20].StoreMax = 0
 [20].Switch = False
 [20].Tiers = null
 [20].VolleyArrows = 0
@@ -2729,6 +2770,7 @@
 [21].SecondsPerItem = 1
 [21].ShorePlacement = False
 [21].Size = 1
+[21].StoreMax = 0
 [21].Switch = False
 [21].Tiers = null
 [21].VolleyArrows = 0
@@ -2805,6 +2847,7 @@
 [22].SecondsPerItem = 1
 [22].ShorePlacement = False
 [22].Size = 1
+[22].StoreMax = 0
 [22].Switch = False
 [22].Tiers = null
 [22].VolleyArrows = 0

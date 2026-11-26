@@ -387,7 +387,7 @@ namespace Hollowtide.Core
         public string Name, Model;
         public Cost Cost;
         public float RateScale = 1f, DamageScale = 1f, Hp;
-        public float RangeScale = 1f, HpScale; [SaveAdded(30)] public float StockScale;   // 25 Nov, rules 119: the store times this, against the plain tower (0: plain)
+        public float RangeScale = 1f, HpScale; [SaveAdded(30)] public float StockScale; [SaveAdded(31)] public int StoreMax;   // 25 Nov, rules 119: the store times this, against the plain tower (0: plain); 26 Nov, rules 123: a store's StoreMax from this step on (0: the step before's)
         /// <summary>What the building is made of from this step on (Materials.Stone, Materials.Iron); 0: as before the step.</summary>
         public byte Material;
         public int UnlockLevel;
@@ -442,7 +442,7 @@ namespace Hollowtide.Core
         /// <summary>How far it sees: the circle round it that is in sight while it stands (a wreck sees nothing).</summary>
         public float RevealRadius = 6;
         // Tower
-        public int HopperMax = 10;
+        public int HopperMax = 10; [SaveAdded(31)] public int StoreMax;   // 26 Nov, rules 123: a store holds its own stock of one thing, this many (0: the pile, as before)
         public float Range = 8;
         public float MinRange = 0;
         /// <summary>

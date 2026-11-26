@@ -76,6 +76,31 @@ namespace Hollowtide.Game
             bk.RepairShare = Need(b, "repairShare", row);
             if (bk.Watcher) bk.EmptySeconds = Need(b, "emptySeconds", row);
             if (bk.Lever) bk.PullSeconds = Need(b, "pullSeconds", row);
+            ReadStoreNeeds(bk, b, row);
+        }
+
+        /// <summary>
+        /// Rules 123 (FTT-077): a storehouse with "storeMax" holds its own stock of one thing and gives it out at its "itemsPerSecond". "storeMax"
+        /// on any other row is refused, and a step's "storeMax" under the store before it (a step that holds less) too.
+        /// </summary>
+        static void ReadStoreNeeds(GameBuildingKind bk, JObject b, string row)
+        {
+            bk.StoreMax = J.I(b, "storeMax", 0);
+            bool store = bk.Role == BuildingRole.Storehouse && b["kind"]?.ToString() == "storehouse";
+            if (bk.StoreMax > 0 && !store) throw new ContentException($"{row}: \"storeMax\" is only for a storehouse");
+            int before = bk.StoreMax;
+            if (bk.Tiers != null && b["tiers"] is JArray tiers)
+                for (int i = 0; i < bk.Tiers.Length && i < tiers.Count; i++)
+                {
+                    int m = J.I((JObject)tiers[i], "storeMax", 0);
+                    if (m <= 0) continue;
+                    if (!store || bk.StoreMax <= 0) throw new ContentException($"{row} tier {bk.Tiers[i].Name}: \"storeMax\" is only for a storehouse that has one");
+                    if (m < before) throw new ContentException($"{row} tier {bk.Tiers[i].Name}: storeMax {m} is below the store before it ({before})");
+                    bk.Tiers[i].StoreMax = before = m;
+                }
+            if (bk.StoreMax <= 0) return;
+            bk.SecondsPerItem = 1f / Need(b, "itemsPerSecond", row);
+            bk.OutputCap = 1;
         }
 
         /// <summary>A wall row: how deep a pile at it grows, and when it stops climbers, how soon one tries again.</summary>

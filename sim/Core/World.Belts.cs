@@ -51,29 +51,14 @@ namespace Hollowtide.Core
                     case BuildingRole.Barracks:
                         StepRecipe(ref b, k, events);
                         break;
-                    case BuildingRole.Unloader:
-                        StepUnloader(ref b, k, dt);
+                    default:
+                        StepGivers(ref b, k, dt);   // the unloader, and from rules 123 a store with its own stock
                         break;
                 }
             }
         }
 
         /// <summary>Nothing vanishes: the item leaves the pile into the unloader's output, and dismantling it hands that back.</summary>
-        void StepUnloader(ref Building b, BuildingKind k, float dt)
-        {
-            b.Stall = b.Paused ? StallReason.Paused : b.UnloaderItem < 0 ? StallReason.NothingPicked : pile[b.UnloaderItem] < 1 ? StallReason.PileEmpty : b.OutTotal >= k.OutputCap ? StallReason.OutputFull : StallReason.None;
-            if (b.Stall != StallReason.None) { b.ExtractCarry = 0; b.Progress = 0; return; }
-            b.ExtractCarry += dt / Math.Max(0.01f, k.SecondsPerItem);
-            b.Progress = b.ExtractCarry;
-            while (b.ExtractCarry >= 1f && pile[b.UnloaderItem] >= 1 && b.OutTotal < k.OutputCap)
-            {
-                b.ExtractCarry -= 1f;
-                AddToPile(b.UnloaderItem, -1, b.Id, b.Pos);
-                b.Out[b.UnloaderItem]++;
-                b.OutTotal++;
-            }
-        }
-
         /// <summary>
         /// Two or more different items wait inside, and no recipe takes any two of them together: more of the same will never start
         /// anything (fed A and C when the recipes are A plus B and B plus C).
@@ -211,7 +196,7 @@ namespace Hollowtide.Core
                         if (k.Recipes[r].Uses(item) && RecipeOpen(k.Recipes[r])) return b.Stock[item] < k.CapOf(item);
                     return false;
                 case BuildingRole.Storehouse:
-                    return true;
+                    return StoreTakes(b, k, item);
                 case BuildingRole.Sink:
                     for (int i = 0; i < k.Accepts.Length; i++) if (k.Accepts[i] == item) return true;
                     return false;
@@ -238,7 +223,7 @@ namespace Hollowtide.Core
                 events.Add(CoreEvents.ItemArrived, b.Id, item, 0, 1, from);   // 17 Nov (world): a store feed says so too, Pos where it came from
                 return true;
             }
-            if (role == BuildingRole.Storehouse) AddToPile(item, 1, b.Id, b.Pos);
+            if (role == BuildingRole.Storehouse) PutInStore(ref b, bk, item);
             else
             {
                 b.Stock[item]++;

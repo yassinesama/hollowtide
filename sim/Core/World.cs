@@ -237,7 +237,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>Adds (or with a negative count takes) items; otherId and pos say where they came from or went to.</summary>
-        public void AddToPile(int item, int count, int otherId = 0, Vec2 pos = default) { if (count >= 0 || !EndlessPile) pile[item] += count; LogPile(item, count, otherId, pos); }
+        public void AddToPile(int item, int count, int otherId = 0, Vec2 pos = default) { if (count < 0 && !EndlessPile) DrainStores(item, -count); if (count >= 0 || !EndlessPile) pile[item] += count; LogPile(item, count, otherId, pos); }
 
         /// <summary>Admin (9 Nov, the belt test bed): while on, a spend is logged but the pile never drops, so a layout runs on a full store.</summary>
         public bool EndlessPile;

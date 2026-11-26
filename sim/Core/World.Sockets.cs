@@ -69,7 +69,7 @@ namespace Hollowtide.Core
         {
             if (k.Role == BuildingRole.Merge) return Sides.All;
             if (k.OutSides >= 0) return k.OutSides;
-            return k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Unloader ? Sides.All : 0;
+            return k.Role == BuildingRole.Refiner || k.Role == BuildingRole.Extractor || k.Role == BuildingRole.Unloader || (k.Role == BuildingRole.Storehouse && k.StoreMax > 0) ? Sides.All : 0;
         }
 
         /// <summary>The middle of one side (0 north, 1 east, 2 south, 3 west) of a square of this half size.</summary>

@@ -124,7 +124,8 @@ namespace Hollowtide.World
                 "meteor" => MeteorScene(),
                 "newmonsters" => NewMonstersScene(),
                 "coilglow" => CoilGlowScene(),
-                "arrowflight" => ArrowFlightScene(),
+                "arrowfire" => ArrowFlightScene("fire_arrow", "wraith", 1),
+                "arrowstun" => ArrowFlightScene("stun_arrow", "war_drummer", 8),
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
                 "nightmend" => NightMendScene(),
@@ -2329,6 +2330,7 @@ namespace Hollowtide.World
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
             Send(new DebugRevealAll { on = true }, "reveal");
             Send(new DebugSetPhase { phase = "Night" }, "night");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
             Send(new DebugGive { item = "wood", count = 500 }, "wood");
             Send(new DebugGive { item = "block", count = 500 }, "block");
             Send(new DebugGive { item = "iron", count = 500 }, "iron");
@@ -2364,9 +2366,9 @@ namespace Hollowtide.World
         // FTT-214: the fire and the stun arrow. An arrow tower is loaded with one kind (the rules' DebugKeepHoppers keeps it topped up),
         // a monster stands in its reach, and four sides are taken of the arrow in the air, then of the monster burning or stunned (the
         // fire arrow at a wraith, which only fire hurts; the stun arrow at a war drummer). Not yet run: see the card.
-        IEnumerator ArrowFlightScene()
+        IEnumerator ArrowFlightScene(string arrow, string monster, int effectBit)
         {
-            // parade limit: 400
+            // parade limit: 300
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
@@ -2404,7 +2406,9 @@ namespace Hollowtide.World
             Vector3? drawnAt = null;
             System.Action<int, Vector2, Vector3, float> seenDrawn = (src, from, pos, t) => drawnAt = pos;
             ProjectileRenderer.Drawn += seenDrawn;
-            foreach (var (tower, arrow, monster) in new[] { ("arrow_tower", "fire_arrow", "wraith"), ("arrow_tower", "stun_arrow", "war_drummer"), ("ballista_mast", "fire_arrow", "wraith"), ("ballista_mast", "stun_arrow", "war_drummer"), ("volley_tower", "fire_arrow", "wraith"), ("volley_tower", "stun_arrow", "war_drummer") })
+            // One arrow a scene (card FTT-214, Codex): DebugKeepHoppers tops a tower up without emptying it, so a second arrow in the same run
+            // would find the hoppers full of the first and fire that. A fresh run has empty towers.
+            foreach (var tower in new[] { "arrow_tower", "ballista_mast", "volley_tower" })
             {
                 if (!spots.TryGetValue(tower, out var at)) continue;
                 Send(new SetSpeed { speed = 1 }, "run");
@@ -2424,9 +2428,9 @@ namespace Hollowtide.World
                 if (Cur.ProjectileCount > 0 && drawnAt.HasValue) yield return PhotoAround(dir, "1-in-flight", drawnAt.Value, 4f);
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
                 slot = FirstOf(monster);
-                yield return WaitFor(() => { slot = FirstOf(monster); return slot >= 0 && Cur.Enemies.Effects[slot] != 0; }, 20f);
-                bool marked = slot >= 0 && Cur.Enemies.Effects[slot] != 0;
-                Check($"{tower} {arrow}: the monster shows its effect", marked, marked ? $"effect bits {Cur.Enemies.Effects[slot]}" : "no effect bit in 20 s");
+                yield return WaitFor(() => { slot = FirstOf(monster); return slot >= 0 && (Cur.Enemies.Effects[slot] & effectBit) != 0; }, 20f);
+                bool marked = slot >= 0 && (Cur.Enemies.Effects[slot] & effectBit) != 0;
+                Check($"{tower} {arrow}: the monster shows its own effect", marked, marked ? $"effect bits {Cur.Enemies.Effects[slot]}" : $"effect bit {effectBit} not set in 20 s");
                 if (marked) yield return PhotoAround(dir, "2-hit", WorldKit.ToWorld(Cur.Enemies.X[slot], Cur.Enemies.Y[slot], 1.2f), 5f);
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
             }
@@ -6236,6 +6240,14 @@ namespace Hollowtide.World
                 }
             Check("no plinth at a cliff top: footprints standing on the top, their edge 2 and 4 cm over the border, get none", cliffTried > 0 && cliffPlinths == 0, $"{cliffPlinths} of {cliffTried} got a plinth");
             Check("a footprint on a ramp keeps its plinth", rampKept == cliffTried, $"{rampKept} of {cliffTried}");
+            // FTT-216 again (Codex: the brick sides sampled the tile's very edge): a footprint on a ramp (so it has a plinth) whose west edge
+            // is 2 cm over a 6 m cliff. The bricks of the west side must stop where the plain skin stops (the ground the rules read, 0.95 of
+            // the half width), which is on the ramp (1 to 2 m up), never down the cliff (-5 m).
+            float RampAndCliff(float x, float y) => (x < 0f ? -6f : 0f) + 0.5f * Mathf.Clamp(y, 0f, 6f);
+            float rcFloor = MapView.HighestUnder(RampAndCliff, 0.98f, 3f, 1f);
+            var rcPlan = Hollowtide.World.BuildingRenderer.PlanPlinth(RampAndCliff, 0.98f, 3f, 1f, rcFloor);
+            float westLowest = rcPlan != null ? Hollowtide.World.BuildingRenderer.SideLowest(rcPlan, 3) : -99f;
+            Check("brick sides at a cliff top stop at the ground the footprint stands on", rcPlan != null && westLowest > 0.5f, rcPlan == null ? "no plinth planned" : $"west side bricks reach down to {westLowest:0.00} m (the cliff is at -6)");
             // 20 Nov (his pick, B: the base takes a lamp's glow like the stone beside it): the last tower with a base, a stone wall laid
             // beside it, pictured in daylight and at dusk; the base's and the wall's colours logged in each, judged in daylight.
             var lastBase = lastId != 0 ? B.PlinthOf(lastId) : null;

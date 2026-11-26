@@ -1,4 +1,7 @@
 #nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
 using Newtonsoft.Json.Linq;
@@ -55,6 +58,71 @@ namespace Hollowtide.Sim.Tests.Game
         public void A_big_hit_loses_its_armour_as_before()
         {
             Assert.Equal(7f, Hit(10f), 3);
+        }
+
+        /// <summary>
+        /// FTT-080's gap: a tower end to end. An arrow tower on wood (its vs for the armoured class cuts the arrow to a sliver), a husk with armour 3
+        /// held in its reach, for 12 s. Returns the tower's hits on it, and how many half second looks found it holding fire because nothing it holds hurts.
+        /// </summary>
+        (List<float> hits, int heldAsImmune, float oneArrow) TowerOnArmour(int rules)
+        {
+            var c = G.Content();
+            ((JObject)c.Enemies["husk"]!)["armor"] = 3;
+            c.Limits["armorLeavesAtLeast"] = 1;
+            var sim = Hollowtide.Game.Sim.Create(G.Treeless(), GameContent.Build(c), 1, new SimOptions { StartLevel = 5, Rules = rules, IgnoreFog = true });
+            var t = sim.Content.Tables;
+            Result r = default;
+            foreach (var off in new[] { new Vec2(10, 0), new Vec2(-10, 0), new Vec2(0, 10), new Vec2(0, -10), new Vec2(14, 6), new Vec2(-14, -6) })
+                if ((r = sim.Apply(new PlaceBuilding("arrow_tower", sim.SnapBuilding(sim.State.Hearthfire.Pos + off, 2), 0))).Ok) break;   // the first free spot beside the fire
+            Assert.True(r.Ok, r.ToString());
+            var k = t.Buildings[t.FindBuilding("arrow_tower")];
+            int wood = t.Items.Find("wood"), husk = t.FindEnemy("husk");
+            var shot = k.FeedByItem[wood]!;
+            var e = t.Enemies[husk];
+            float before = shot.Damage * World.Mult(e, shot, rules);   // the arrow after the tower's vs, before armour
+            float oneArrow = Math.Max(Math.Max(0f, before - 3f), rules >= World.RulesArmorFloor ? Math.Min(before, 1f) : 0f);
+            Assert.True(sim.World.Buildings.TryResolve(r.Id, out int bs));
+            ref Building b = ref sim.World.Buildings.items[bs];
+            b.Stock[wood] = 0; b.StockTotal = 0; b.Shots[wood] = shot.StoreMax > 0 ? shot.StoreMax : k.HopperMax;
+            if (shot.StoreMax <= 0) { b.Stock[wood] = k.HopperMax; b.StockTotal = k.HopperMax; b.Shots[wood] = 0; }
+            var at = b.Pos + new Vec2(Math.Min(k.Range * 0.6f, k.Range - 1f), 0);
+            int id = sim.World.SpawnEnemy(husk, at, 0);
+            Assert.True(sim.World.Enemies.TryResolve(id, out int es));
+            sim.World.Enemies.hp[es] = sim.World.Enemies.maxHp[es] = 1e6f;
+            var hits = new List<float>();
+            int heldAsImmune = 0;
+            for (int i = 0; i < 20 * 12; i++)
+            {
+                foreach (var ev in sim.Tick()) if (ev.Type == CoreEvents.Hit && ev.Id == id && ev.Other == r.Id) hits.Add(ev.Amount);
+                Assert.True(sim.World.Buildings.TryResolve(r.Id, out bs));
+                ref Building keep = ref sim.World.Buildings.items[bs];
+                keep.Hp = keep.MaxHp; keep.BurnLeft = 0;   // the husk may hit back: this is about the tower's shots
+                if (i % 10 == 0 && keep.HoldFire == HoldFire.OnlyImmune) heldAsImmune++;
+                Assert.True(sim.World.Enemies.TryResolve(id, out es));
+                sim.World.Enemies.x[es] = at.x; sim.World.Enemies.y[es] = at.y; sim.World.Enemies.freezeLeft[es] = 1f;   // held in its reach
+            }
+            output.WriteLine($"rules {rules}: one wood arrow is {before} before armour 3, {oneArrow} expected; {hits.Count} hits ({string.Join(", ", hits.Distinct())}), held as immune {heldAsImmune} looks");
+            return (hits, heldAsImmune, oneArrow);
+        }
+
+        [Fact]
+        public void A_wood_arrow_tower_shoots_an_armour_3_husk_and_every_arrow_does_at_least_1()
+        {
+            var (hits, heldAsImmune, oneArrow) = TowerOnArmour(World.RulesNow);
+            Assert.Equal(1f, oneArrow, 3);   // the scene is the case the floor is for: the arrow is under the armour
+            Assert.True(hits.Count >= 5, $"{hits.Count} hits");
+            Assert.All(hits, h => Assert.Equal(oneArrow, h, 3));   // what the tower expected is what it did
+            Assert.All(hits, h => Assert.True(h >= 1f));
+            Assert.Equal(0, heldAsImmune);
+        }
+
+        [Fact]
+        public void Before_rules_120_the_same_tower_holds_fire_on_it_as_immune()
+        {
+            var (hits, heldAsImmune, oneArrow) = TowerOnArmour(World.RulesArmorFloor - 1);
+            Assert.Equal(0f, oneArrow, 3);
+            Assert.Empty(hits);
+            Assert.True(heldAsImmune > 0);
         }
     }
 }

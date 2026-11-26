@@ -92,3 +92,11 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 - Zapped in the air: the shot flashes bright on the tower's bolt, bursts (flash ball, ring, pieces flying out, embers for the meteor, dust for the stone), smoke where it was, the pieces fall and lie on the ground with a small dust puff each (his add on), no damage, no crater. The meteor's pieces are meteor_debris.glb at scale 1; the stone's are plain pebbles.
 - Pictures: docs/art/shock/build_shock.py (headless, SHOCK_ONLY=runner|giant|hound|meteor|stone), read their numbers from shock.json. In docs/playtest/2026-11-26-electrified (not in git), on the card.
 - Gotchas: the outline is a solidify shell with flipped normals and a back face culled emission material; on thin parts (the giant's spikes) it looks blotchy, a shader outline in the game will be cleaner. Marks and smoke need visible_shadow off or their shadows land as odd blobs on the ground.
+
+## Card FTT-271 tesla-sounds (26 Nov evening): pick page done, waiting for his pick
+- Page docs/sound/tesla-sounds.html, built by docs/sound/build_tesla_sounds.py <oga folder> [write] (commit 0a6fe4cf). Packs (all CC0, fetch with fetch_oga.py): electricity-game-sound-pack electricity-sound-effects-0 rain-long-thunder synthesized-explosion chunky-explosion battle-at-sea.
+- Four groups, each with a game moment: S the shot (S4 is today's shot_tesla.mp3), Z a skull rock zapped, M a meteor zapped, B the buzz while stunned (every B take is a seamless 0.6 s loop).
+- "write" puts the first card of each in Art/Audio: tesla_shot_1-2, zap_stone_1-2, zap_meteor_1-2, shock_buzz_loop. If he picks another card, change what "write" writes. Nothing written yet.
+- Rows planned: ShotFired.arc gets the new shot clips; ShotZapped.skullRock and ShotZapped.meteor; a loops row shock.buzz with "near": "stunned". The last two need world first (lead told): SoundPlayer keys ShotZapped by projectile, and a "stunned" near loop like "burning".
+- After the rows: CREDITS.md and Art/Audio/LICENSES.md lines, the world facts golden with the sounds.json change, then a play check naming where each is heard.
+- Gotcha: board image only takes pictures under ~/workspace or ~/Desktop; copy shots into docs/playtest/<date>-<name> first.

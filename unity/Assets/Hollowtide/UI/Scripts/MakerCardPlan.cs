@@ -9,11 +9,34 @@ namespace Hollowtide.UI
     public static class MakerCardPlan
     {
         // The recipe that runs: the one whose output holds what is cooking; else the first.
-        public static int Active(IList<IDictionary<string, int>> outputs, string cooking)
+        public static int Active(IList<IDictionary<string, int>> outputs, string cooking) => Math.Max(0, Find(outputs, cooking));
+
+        static int Find(IList<IDictionary<string, int>> outputs, string cooking)
         {
             if (cooking != null) for (int i = 0; i < outputs.Count; i++) if (outputs[i] != null && outputs[i].ContainsKey(cooking)) return i;
-            return 0;
+            return -1;
         }
+
+        // The recipe a maker runs, held through the one tick between two cycles (card codex9-card-recipe, 26 Nov). In that tick the game
+        // names nothing cooking, and "the first recipe" would make a maker on its second recipe jump to the first and read Idle for a
+        // moment. This keeps the last recipe the game named; a new building starts again (Reset).
+        public sealed class ActiveRecipe
+        {
+            int last;
+            public int Pick(IList<IDictionary<string, int>> outputs, string cooking)
+            {
+                int found = Find(outputs, cooking);
+                if (found >= 0) last = found;
+                if (last >= outputs.Count) last = 0;
+                return last;
+            }
+            public void Reset() => last = 0;
+        }
+
+        // Is the recipe the card shows working? Only the running recipe can be: a combiner that holds the inputs of a recipe it does
+        // not run is not working on it.
+        public static bool ShownWorking(bool shownIsActive, bool cooking, string idleReason, bool endBeside, bool inputsHeld) =>
+            shownIsActive && Working(cooking, idleReason, endBeside, inputsHeld);
 
         public static string Rate(float perMinute) =>
             perMinute < 0f ? "" : (perMinute >= 10f || Math.Abs(perMinute - Math.Round(perMinute)) < 0.05f ? Math.Round(perMinute).ToString(CultureInfo.InvariantCulture) : perMinute.ToString("0.#", CultureInfo.InvariantCulture)) + "/min";

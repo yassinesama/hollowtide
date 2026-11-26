@@ -21,6 +21,7 @@ namespace Hollowtide.UI
             public int picked = -1;
             readonly Dictionary<string, MakerCardPlan.SteadyRate> steady = new Dictionary<string, MakerCardPlan.SteadyRate>();
             readonly MakerCardPlan.ForwardBar forward = new MakerCardPlan.ForwardBar();
+            readonly MakerCardPlan.ActiveRecipe activeRecipe = new MakerCardPlan.ActiveRecipe();
             float Steady(string key, string what, float v)
             {
                 if (!steady.TryGetValue(key, out var r)) steady[key] = r = new MakerCardPlan.SteadyRate();
@@ -74,6 +75,7 @@ namespace Hollowtide.UI
             public void Rebuild(BarRow row)
             {
                 picked = -1;
+                activeRecipe.Reset();
                 foreach (var t in recipeTiles) Object.Destroy(t.rect.gameObject);
                 recipeTiles.Clear();
                 float total = row.recipes.Count * TileS + (row.recipes.Count - 1) * 12f;
@@ -100,7 +102,7 @@ namespace Hollowtide.UI
                 var outs = row.recipes.ConvertAll(r => (IDictionary<string, int>)r.output);
                 string cooking = known ? stats.cookingItem : null;
                 if (known && cooking == null) foreach (var m in stats.making) if (m.running && m.item != null) { cooking = m.item; break; }
-                int active = MakerCardPlan.Active(outs, cooking);
+                int active = activeRecipe.Pick(outs, cooking);
                 int show = picked >= 0 && picked < row.recipes.Count ? picked : active;
                 for (int i = 0; i < recipeTiles.Count; i++) recipeTiles[i].ring.enabled = i == show;
                 if (show != shownRecipe) BuildLines(row.recipes[show]);
@@ -111,8 +113,9 @@ namespace Hollowtide.UI
                 bool cookingNow = show == active && cooking != null;
                 // 26 Nov (sawmill-card-flicker): the rules clear the job for the one tick between a plank done and the next started; the card is read in
                 // that tick now and then. A building that holds what its recipe takes, and says no reason to wait, is working, not idle.
-                bool covers = known && InputsHeld(rc, stats, b);
-                bool running = MakerCardPlan.Working(cookingNow, b.idle, b.endBeside, covers);
+                // Only the recipe it runs can be working (codex9-card-recipe): a combiner holding the inputs of a recipe it does not run is not.
+                bool covers = known && show == active && InputsHeld(rc, stats, b);
+                bool running = MakerCardPlan.ShownWorking(show == active, cookingNow, b.idle, b.endBeside, covers);
                 foreach (var l in lines)
                 {
                     // Running: the rate now. Idle: the full speed rate, greyed, as "up to" (18 Nov: "0/min" read as broken).

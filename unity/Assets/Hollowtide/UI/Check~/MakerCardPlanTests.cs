@@ -52,6 +52,28 @@ namespace Hollowtide.UI.Check
         }
 
         [Fact]
+        public void A_two_recipe_maker_works_only_on_its_active_recipe_with_no_idle_flicker()
+        {
+            // A combiner with two recipes: plank (recipe 0) and stick (recipe 1). It runs sticks.
+            var outs = new List<IDictionary<string, int>> { new Dictionary<string, int> { { "plank", 1 } }, new Dictionary<string, int> { { "stick", 2 } } };
+            var active = new MakerCardPlan.ActiveRecipe();
+            Assert.Equal(1, active.Pick(outs, "stick"));
+            // The one tick between two stick cycles: the game names nothing cooking. Still recipe 1, still working.
+            int gap = active.Pick(outs, null);
+            Assert.Equal(1, gap);
+            Assert.True(MakerCardPlan.ShownWorking(gap == 1, false, null, false, true));
+            // The player looks at the plank recipe while it holds plank inputs: not working, it does not run planks.
+            Assert.False(MakerCardPlan.ShownWorking(0 == gap, false, null, false, true));
+            Assert.False(MakerCardPlan.ShownWorking(false, true, null, false, true));
+            // A new building starts on its first recipe.
+            active.Reset();
+            Assert.Equal(0, active.Pick(outs, null));
+            // A remembered recipe past the end of a shorter list falls back to the first.
+            active.Pick(outs, "stick");
+            Assert.Equal(0, active.Pick(new List<IDictionary<string, int>> { outs[0] }, null));
+        }
+
+        [Fact]
         public void The_cycle_end_does_not_drift_when_the_bar_is_stepped_on()
         {
             // The game says 51 percent with 0.98 s left on a 2 s cycle: 2 s however far the bar has been stepped since.

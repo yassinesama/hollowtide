@@ -184,6 +184,7 @@ namespace Hollowtide.World
                 "rockcells" => RockCellsScene(),
                 "rockheights" => RockHeightsScene(),
                 "rockslabs" => RockSlabsScene(),
+                "yellowring" => YellowRingScene(),
                 "gap" => GapScene(),
                 "holeopen" => HoleOpenScene(),
                 "abbeyse" => AbbeySouthEastScene(),
@@ -10779,6 +10780,31 @@ namespace Hollowtide.World
                 Debug.Log($"parade {scene}: {name} bare rock cell at ({pt.x:0.0}, {pt.y:0.0}), rock top there {WorldGame.RockTopAt(w.x, w.z) - w.y:0.00} m over the ground");
                 yield return PhotoAround(dir, name, w, 9f);
             }
+        }
+
+        // FTT-295 (26 Nov, his "the yellow circle is still around", a thick band in his night 9 shot): in normal play no yellow range ring is
+        // drawn; asked for (the hero picked, a tower placed, a skill aimed: AuraWanted) the hero's ring shows and is as thin as ever, the
+        // same 0.1 m at any radius; let go and it fades away. Pictures from four sides of the hero with it on and off.
+        IEnumerator YellowRingScene()
+        {
+            string dir = ShotDir("yellowring");
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return new WaitForSeconds(2f);
+            var hero = WorldGame.Current.Hero;
+            var at = hero.Position + Vector3.up * 0.5f;
+            Check("normal play draws no yellow ring", HeroLook.AuraAlpha < 0.01f, $"aura ring visibility {HeroLook.AuraAlpha:0.00}");
+            yield return PhotoAround(dir, "1-normal-play", at, 14f);
+            HeroLook.AuraWanted = () => true;
+            yield return WaitFor(() => HeroLook.AuraAlpha > 0.3f, 4f);
+            Check("asked for, the hero's ring shows", HeroLook.AuraAlpha > 0.3f, $"aura ring visibility {HeroLook.AuraAlpha:0.00}");
+            Check("the ring is as thin as ever at its radius", HeroLook.AuraBand > 0f && HeroLook.AuraBand <= HeroLook.AuraWidth * 1.01f, $"band {HeroLook.AuraBand:0.000} m wide");
+            yield return PhotoAround(dir, "2-ring-asked-for", at, 14f);
+            HeroLook.AuraWanted = () => false;
+            yield return WaitFor(() => HeroLook.AuraAlpha < 0.01f, 4f);
+            Check("let go, the ring is gone", HeroLook.AuraAlpha < 0.01f, $"aura ring visibility {HeroLook.AuraAlpha:0.00}");
+            yield return PhotoAround(dir, "3-after", at, 14f);
         }
 
         IEnumerator RockCellsScene()

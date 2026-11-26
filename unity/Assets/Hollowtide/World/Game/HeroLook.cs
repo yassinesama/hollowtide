@@ -464,16 +464,32 @@ namespace Hollowtide.World
             }
         }
 
-        // The aura ring round him, a thin line all day, as wide as the sim says his aura is.
+        // 26 Nov (FTT-295, his "the yellow circle is still around", and a huge thick yellow band in his night 9 shot): the aura ring is a
+        // range ring, so it shows only while the screens ask for it (AuraWanted: the hero picked, a tower placed, his skill aimed), never in
+        // normal play. Its width is the same 0.1 m at any radius: the old mesh was 0.9 percent of its radius wide (radius 1, scaled), so a
+        // big aura came out as a band metres thick.
+        public static System.Func<bool> AuraWanted;
+        public const float AuraWidth = 0.1f;
+        public static float AuraAlpha, AuraBand;   // checks: how visible the aura ring is now, and how wide its band is drawn in metres
+        float auraBuiltFor = -1f;
         void AuraRing(RenderSnapshot cur, float dt)
         {
-            // The aura ring, shown at dusk and night when where he stands matters.
-            float show = cur.Phase == 0 ? 0.35f : 0.55f;   // a thin line now, so it can be seen all day (it was a faint filled disc at night only)
+            bool wanted = AuraWanted != null && AuraWanted() && cur.HeroState != RenderSnapshot.HeroDead;
             var c = auraMat.GetColor("_BaseColor");
-            c.a = Mathf.MoveTowards(c.a, show, dt * 0.5f);
+            c.a = Mathf.MoveTowards(c.a, wanted ? (cur.Phase == 0 ? 0.35f : 0.55f) : 0f, dt * 2f);
             auraMat.SetColor("_BaseColor", c);
+            AuraAlpha = c.a;
+            if (c.a <= 0.001f) return;   // nothing to draw: no mesh work either
             float ringR = cur.HeroAuraRadius > 0f ? cur.HeroAuraRadius : cur.AuraRadius;   // sim 7bdecaac: aura and bow the same (content 12 m); the Longbow grows it
-            aura.localScale = new Vector3(ringR, 1f, ringR);   // the ring mesh is radius 1
+            if (Mathf.Abs(ringR - auraBuiltFor) > 0.05f && ringR > AuraWidth * 2f)
+            {
+                var mf = aura.GetComponent<MeshFilter>();
+                if (mf.sharedMesh != null) Object.Destroy(mf.sharedMesh);
+                mf.sharedMesh = RingMesh(1f - AuraWidth / ringR, 1f, 96);
+                auraBuiltFor = ringR;
+            }
+            AuraBand = ringR * (1f - (1f - AuraWidth / ringR));
+            aura.localScale = new Vector3(ringR, 1f, ringR);   // the mesh is radius 1, its inner edge placed so the band is AuraWidth wide
         }
 
         // Items hop on and off one by one, like the proof's carry: each HeroLoaded flies from where it

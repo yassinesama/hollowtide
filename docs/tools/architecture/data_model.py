@@ -134,17 +134,30 @@ def main():
         import shutil, subprocess
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import health
+        # 26 Nov (screens, FTT-266: the shared index held world's staged Looks.json, so the drawing made from it never matched what
+        # "git commit -- <paths>" is checked against, the last commit plus those paths): --only <paths> (make data-model PATHS=...)
+        # draws from the last commit plus the working tree's copy of those paths only, in a private index.
+        only = sys.argv[sys.argv.index("--only") + 1:] if "--only" in sys.argv else []
+        if only:
+            import tempfile
+            index = tempfile.mktemp(prefix="ht-data-model-index-")
+            os.environ["GIT_INDEX_FILE"] = index
+            root = health.ROOT
+            if subprocess.run(["git", "-C", root, "read-tree", "HEAD"]).returncode or subprocess.run(["git", "-C", root, "add", "--"] + only).returncode:
+                print("data model: could not build the last commit plus " + " ".join(only)); return 1
         tmp = health.head_copy(["content", "docs/data-model.md", "docs/tools/architecture", "unity/Assets/Hollowtide/World/Resources/World/Looks.json"], "index")
         if not tmp:
             print("data model: could not copy the staged files"); return 1
         try:
             run = subprocess.run([sys.executable, "-I", "docs/tools/architecture/data_model.py", "--tree"], cwd=tmp, capture_output=True, text=True)
-            print((run.stdout.strip() + " (from the staged files; stage your content change first)").strip())
+            print((run.stdout.strip() + (" (from the last commit plus " + " ".join(only) + ")" if only else " (from the staged files; stage your content change first)")).strip())
             if run.returncode == 0:
                 shutil.copy(os.path.join(tmp, "docs", "data-model.md"), OUT)
             return run.returncode
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+            if only and os.path.exists(os.environ["GIT_INDEX_FILE"]):
+                os.remove(os.environ["GIT_INDEX_FILE"])
     s = shape()
     d = digest(s)
     if "--check" in sys.argv:

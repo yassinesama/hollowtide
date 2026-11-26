@@ -45,6 +45,10 @@ namespace Hollowtide.World
     //                "wholeBody": [0.35, 0.7], "glowPart": "shield_glow", "glowTimes": 2.6, "hidePart": "..._shield", "hideWhen": "ShieldGone"}
     //                                                             a second pose track for some parts (named by how their name ends),
     //                                                             held between two events: an arm raised while the body walks or strikes
+    //     "see":    {"parts": ["_body", "_hem"], "amount": 0.45}   parts drawn half see through (a dotted ghost of themselves, the toon
+    //                                                             shader's own see through, 0 solid to 1 gone), the glow parts kept solid
+    //     "marks":  1.3                                           how big the burn flames, the stun stars and the ice are drawn on it
+    //                                                             (the body's height in metres over 1.8; the kind's "scale" when missing)
     //   }
     // "@cycle" is the first pose of the move cycle.
     public sealed class PosedPresenter
@@ -64,6 +68,7 @@ namespace Hollowtide.World
             public string[] Wheels; public float WheelRadius;
             public string HidePart; public float HideUntil;
             public string MeshPart, MeshFrom;
+            public string[] SeeParts; public float SeeAmount, MarkScale = -1f;
             public bool Reaches; public float ReachAhead, ReachWallHalf, ReachWithin, ReachContactAt; public string ReachContact;
             public string ImpactPart; public Vector3 ImpactAt; public float[] ImpactSpark, ImpactShake; public bool ImpactShakeThere, ImpactDust;
             // The layer: a second pose track on some parts, between two events.
@@ -82,7 +87,7 @@ namespace Hollowtide.World
 
         sealed class KindState
         {
-            public Spec Spec; public int Kind; public PosedLook Look; public Material Body, Glow; public Vector3? Contact; public Vector3[] ContactPoints;
+            public Spec Spec; public int Kind; public PosedLook Look; public Material Body, Glow; public Vector3? Contact; public Vector3[] ContactPoints; public Material Ghost;
             public readonly Dictionary<int, Drawn> Bodies = new Dictionary<int, Drawn>();
         }
 
@@ -93,6 +98,7 @@ namespace Hollowtide.World
         readonly Func<IReadOnlyList<string>> enemyNames;
         readonly Action<int> crowdSkips;
         readonly Action<Impact> onImpact;
+        readonly Action<int, byte, Vector3, float> statusMarks;   // the crowd's burn flames, stun stars and ice on a body: slot, effect bits, where, size
         RenderSnapshot lastDrawn;
         List<KindState> kinds;   // null until the first frame of a run: kind numbers belong to one run (a map change renumbers them)
 
@@ -113,9 +119,9 @@ namespace Hollowtide.World
         public static float MostRockLift;   // the most a posed flyer was lifted over a rock
         static void Count(Dictionary<string, int> d, string kind) => d[kind] = (d.TryGetValue(kind, out int n) ? n : 0) + 1;
 
-        public PosedPresenter(Transform parent, Func<IReadOnlyList<string>> enemyNames, Action<int> crowdSkips, Action<Impact> onImpact)
+        public PosedPresenter(Transform parent, Func<IReadOnlyList<string>> enemyNames, Action<int> crowdSkips, Action<Impact> onImpact, Action<int, byte, Vector3, float> statusMarks = null)
         {
-            this.parent = parent; this.enemyNames = enemyNames; this.crowdSkips = crowdSkips; this.onImpact = onImpact;
+            this.parent = parent; this.enemyNames = enemyNames; this.crowdSkips = crowdSkips; this.onImpact = onImpact; this.statusMarks = statusMarks;
         }
 
         /// <summary>A new run: the bodies are gone with the world's objects, the kind numbers are read again.</summary>
@@ -210,6 +216,8 @@ namespace Hollowtide.World
         // The options of a kind: wheels, a hidden part, a borrowed shape, the reach to a wall, the strike's impact.
         static void ReadOptions(Spec s, JObject p)
         {
+            if (p["see"] is JObject se) { s.SeeParts = (se["parts"] as JArray)?.Select(x => (string)x).ToArray(); s.SeeAmount = F(se, "amount", 0.45f); }
+            s.MarkScale = F(p, "marks", -1f);
             if (p["wheels"] is JObject wh) { s.Wheels = (wh["parts"] as JArray)?.Select(x => (string)x).ToArray(); s.WheelRadius = F(wh, "radius", 0.4f); }
             if (p["hide"] is JObject h) { s.HidePart = (string)h["part"]; s.HideUntil = F(h, "untilStrike", 0f); }
             if (p["mesh"] is JObject m) { s.MeshPart = (string)m["part"]; s.MeshFrom = (string)m["from"]; }
@@ -265,7 +273,13 @@ namespace Hollowtide.World
                 if (spec.Cycle.Length == 0) continue;
                 var body = spec.BodyPicture != null ? WorldKit.Toon(Color.white, Oak.Picture(spec.BodyPicture), 2f) : new Material(CreatureLook.FlippedPalette());
                 if (spec.Outline >= 0f && body.HasProperty("_OutlineWidth")) body.SetFloat("_OutlineWidth", spec.Outline);
-                kinds.Add(new KindState { Spec = spec, Kind = i, Look = look, Body = body, Glow = WorldKit.Toon(spec.GlowColour, null, 0f, spec.GlowLight) });
+                Material ghost = null;
+                if (spec.SeeParts != null)
+                {
+                    // The toon shader's see through, switched on from the ground up: a dotted ghost of the body, its outline kept.
+                    ghost = new Material(body); ghost.SetFloat("_CutAbove", -100000f); ghost.SetFloat("_SeeThrough", spec.SeeAmount);
+                }
+                kinds.Add(new KindState { Spec = spec, Kind = i, Look = look, Body = body, Ghost = ghost, Glow = WorldKit.Toon(spec.GlowColour, null, 0f, spec.GlowLight) });
                 crowdSkips?.Invoke(i);
             }
             return kinds;
@@ -372,6 +386,8 @@ namespace Hollowtide.World
                     if (s.Flies) EnemyPresence.LiftOverGround(d.Body.Root.transform);   // posed for this frame now: no wing in a step's edge
                     if (striking) Gauge(kind, d, t);
                     Extras(s, d, slot, en, striking, t);
+                    if (statusMarks != null && en.Effects[slot] != 0 && d.Body.Root.activeSelf)
+                        statusMarks(slot, en.Effects[slot], d.Body.Root.transform.position, s.MarkScale > 0f ? s.MarkScale : s.Scale);
                     EnemyPresence.Show(slot, d.Body.Root);   // the click box, the body left where it fell: shared with every other enemy
                 }
                 List<int> gone = null;
@@ -574,6 +590,9 @@ namespace Hollowtide.World
                 var partMesh = part != null ? part.GetComponentInChildren<MeshFilter>() : null;
                 if (fromMesh != null && partMesh != null) partMesh.sharedMesh = fromMesh.sharedMesh;
             }
+            if (kind.Ghost != null)
+                foreach (var r in d.Body.Root.GetComponentsInChildren<Renderer>(true))
+                    foreach (var end in s.SeeParts) if (r.name.EndsWith(end)) { r.sharedMaterial = kind.Ghost; break; }
             ContactOf(kind, d);
             return d;
         }

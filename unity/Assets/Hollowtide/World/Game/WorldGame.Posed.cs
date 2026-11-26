@@ -14,7 +14,7 @@ namespace Hollowtide.World
 
         PosedPresenter posed;
         PosedPresenter Posed => posed ??= new PosedPresenter(transform, () => runner.Sim.EnemyNames,
-            kind => { if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(kind); } }, PosedImpact);
+            kind => { if (crowd != null) { crowd.SkipKinds ??= new HashSet<int>(); crowd.SkipKinds.Add(kind); } }, PosedImpact, (slot, fx, at, size) => crowd?.StatusLooks(slot, fx, false, at, size, Time.time));
         /// <summary>The posed monsters, for the proof scenes (bodies drawn, parts, counters by kind).</summary>
         public PosedPresenter PosedBodies => Posed;
 

@@ -32,7 +32,6 @@
   "enemies": {
     "bone_archer_blue": {"like": "bone_archer", "skinned": {"repaint": null}},
     "runner_baby": {"like": "runner"},
-    "wraith": {"like": "runner"}, "hoard_rat": {"like": "runner"}, "war_drummer": {"like": "runner"},
     "runner":       {"by": "crowd", "model": "Characters/Skeleton_Minion", "walk": "RunC"},
     "heavy_runner":   {"by": "crowd", "model": "Characters/Heavy_Runner", "walk": "RunC"},
     "husk":           {"by": "crowd", "model": "Characters/Skeleton_Warrior", "walk": "WalkSkeleton", "scale": 1.1},
@@ -176,7 +175,12 @@
     "ironBolt": {"modelSpeed": 30, "modelArcHeight": 1},
     "volley": {"noModel": true, "hidden": true, "twelveArrows": true},
     "boneArrow": {"noModel": true, "hidden": true},
-    "stoneVolley": {"noModel": true, "hidden": true, "twelveArrows": true}
+    "stoneVolley": {"noModel": true, "hidden": true, "twelveArrows": true},
+    "stunArrow": {"colour": [0.75, 0.88, 1], "heat": "cold", "arcHeight": 2.5, "arrowMesh": true, "noModel": true, "landing": "stuck"},
+    "stunBolt": {"colour": [0.75, 0.88, 1], "heat": "cold", "modelSpeed": 30, "modelArcHeight": 1},
+    "stunVolley": {"colour": [0.75, 0.88, 1], "heat": "cold", "noModel": true, "hidden": true, "twelveArrows": true},
+    "fireBolt": {"colour": [1, 0.45, 0.1], "heat": "hot", "modelSpeed": 30, "modelArcHeight": 1, "fireball": 0.5, "landing": "burn"},
+    "fireVolley": {"colour": [1, 0.45, 0.1], "heat": "hot", "noModel": true, "hidden": true, "twelveArrows": true, "landing": "burn"}
   },
 
   "_beltShapes": "Content's model file of each belt shape, in the order BeltRenderer numbers its shapes: straight, turn from the right, turn from the left, bridge, then the three on water.",

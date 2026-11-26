@@ -250,7 +250,7 @@ namespace Hollowtide.World
         // What an effect adds over the body: flames and smoke when burning, mist when slowed, an
         // ice block and two crystals when frozen (and four chips when it melts), three stars circling
         // the head when stunned, rising wisps when a ghost burns in the light.
-        void StatusLooks(int slot, byte fx, bool sunburnt, Vector3 at, float scale, float t)
+        public void StatusLooks(int slot, byte fx, bool sunburnt, Vector3 at, float scale, float t)
         {
             float body = 1.8f * scale, dt = Time.deltaTime;
             // The pictures stand in front of the body (toward the camera), or the body hides them.

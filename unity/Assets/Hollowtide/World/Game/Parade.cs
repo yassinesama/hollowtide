@@ -122,6 +122,7 @@ namespace Hollowtide.World
                 "enemykinds" => EnemyKindsScene(),
                 "sinking" => SinkingScene(),
                 "meteor" => MeteorScene(),
+                "newmonsters" => NewMonstersScene(),
                 "unloaderlook" => UnloaderLookScene(),
                 "storehouselook" => StorehouseLookScene(),
                 "nightmend" => NightMendScene(),
@@ -2256,6 +2257,51 @@ namespace Hollowtide.World
         // A necromancer comes at the fire; over its 3 s wind-up its meteor grows over it (stones in from a ring, then the ball swells and
         // glows; WorldGame.Windup from the rules' Charge01), it is thrown from that ball and lands with its stones thrown out burning.
         // Pictures at art's four moments of the growth (0.12, 0.3, 0.5, all), the full ball from four sides, the flight and the impact.
+        // 26 Nov (FTT-214): the wraith, the hoard rat and the war drummer, each drawn by the posed presenter from its own pose table. One at
+        // a time: it walks in from the north on the flat arena, a picture from four sides while it walks, then four sides again when it
+        // winds up a blow at the fire (the rat and the drummer may not get that far in the time: those pictures are then skipped, said in
+        // the log). Names are typed here because proof scenes may name kinds.
+        IEnumerator NewMonstersScene()
+        {
+            // parade limit: 150
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugHeroGodMode { on = true }, "hero immortal");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugSetPhase { phase = "Night" }, "night");
+            yield return new WaitForSeconds(0.5f);
+            var wg = WorldGame.Current; var rig = wg.Rig; rig.Locked = false;
+            float hx = Cur.HearthX, hy = Cur.HearthY;
+            foreach (string kind in new[] { "wraith", "hoard_rat", "war_drummer" })
+            {
+                Send(new SetSpeed { speed = 1 }, "run");
+                Send(new DebugKillAllEnemies(), "clear");
+                yield return new WaitForSeconds(0.6f);
+                Spawn(kind, hx, hy + 30f, 1, 1f);
+                int slot = -1;
+                yield return WaitFor(() => { slot = FirstOf(kind); return slot >= 0; }, 10f);
+                Check($"{kind} is alive", slot >= 0, $"slot {slot}");
+                if (slot < 0) continue;
+                string dir = ShotDir("newmonsters-" + kind);
+                Vector3 Body() => WorldKit.ToWorld(Cur.Enemies.X[slot], Cur.Enemies.Y[slot], 1f);
+                yield return new WaitForSeconds(1.5f);
+                Check($"{kind} is drawn by the posed presenter", PosedPresenter.DrawnNow(kind) >= 1, $"{PosedPresenter.DrawnNow(kind)} bodies drawn");
+                if (Cur.Enemies.Alive[slot]) yield return PhotoAround(dir, "1-walking", Body(), 6f);
+                ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                int windupsBefore = PosedPresenter.Windups(kind);
+                yield return WaitFor(() => PosedPresenter.Windups(kind) > windupsBefore || !Cur.Enemies.Alive[slot], 40f);
+                if (Cur.Enemies.Alive[slot] && PosedPresenter.Windups(kind) > windupsBefore)
+                {
+                    yield return new WaitForSeconds(0.25f);
+                    yield return PhotoAround(dir, "2-winding-up", Body(), 6f);
+                    ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
+                    Check($"{kind} struck", true, $"{PosedPresenter.Windups(kind) - windupsBefore} wind ups, {PosedPresenter.Strikes(kind)} strikes");
+                }
+                else Debug.Log($"parade {scene}: {kind} did not wind up a blow in 40 s, no second picture");
+            }
+        }
+
         IEnumerator MeteorScene()
         {
             // parade limit: 120

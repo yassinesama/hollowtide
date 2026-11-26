@@ -1,4 +1,5 @@
 {
+  "present": {"cycle": {"poses": "walk_", "metres": 1.65}, "phaseSeed": 0.23, "smooth": "attack", "offset": "world", "scale": 1.2, "marks": 1.4, "glow": [1.0, 0.55, 0.25, 1.2, 0.6, 0.3], "windup": {"from": "@cycle", "keys": [["war_raises", 1.0]], "min": 0.3, "hold": 2}, "strike": {"on": ["EnemyStruck", "DrumBeat"], "from": "war_raises", "keys": [["war_beats", 0.12], ["war_roars", 0.45], ["@cycle", 0.85]]}, "impact": {"part": "war_drummer_drums", "at": [0, 0, 0], "spark": [1.0, 0.7, 0.35, 0.5, 0.25], "shake": [0.05, 0.12]}},
  "joints": {
   "war_drummer_hips": [
    0.0,

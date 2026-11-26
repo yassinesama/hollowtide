@@ -75,6 +75,7 @@ beltdrag        maps/test-belt-lab     small  front  300
 leaks           maps/test-belt-lab     small  -      480
 edges           maps/valley            small  front  -
 abbeyfirst      maps/abbey             proof  front  480
+newmonsters     maps/test-flat-arena   proof  -      150   # 26 Nov (FTT-214): the wraith, hoard rat and war drummer, four sides walking and winding up
 meteor          maps/test-flat-arena   -      -      -   # 26 Nov (FTT-093): fixed spots picked from this map (the abbey has no open grass far from its base)
 unloaderlook    maps/test-flat-arena   -      -      -   # 26 Nov (FTT-119): one unloader and its steps on open ground
 belttierlook    maps/test-flat-arena   -      -      -   # 26 Nov (FTT-222): a belt run per step (wood, plank, stone, iron), four sides each

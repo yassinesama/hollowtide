@@ -310,7 +310,7 @@ namespace Hollowtide.UI.Check
             // 22 Nov (ghostground: a range ring's piece cut to a sliver at a 3 m step was stood up as a sheet or laid flat with a
             // corner under the raised ground): across a cliff the cutting ends on one short piece that spans the step, and that piece
             // alone is flagged; the pieces on either side, and every piece up a 1 in 1 ramp, its foot and its top, are drawn.
-            const float Steepest = 2f;   // the rules' steepest grade as this test's own number (the game hands it in from MapView.SteepestGrade)
+            const float Steepest = Hollowtide.Core.Grid.SteepestGrade;   // read from the rules, the same constant the game hands in through MapView.SteepestGrade
             float Cliff(float t) => t < 2.3f ? 0f : 3f;
             var p = TilePlan.BarPieces(5f, 0.12f, 1f, Cliff);
             int over = 0;

@@ -65,6 +65,25 @@
    ],
    "aimChoices": true
   },
+  "6": {
+   "what": "stage 4 plus what the bots' storage scripts need (card bot-storage, his words of 26 Nov: \"learn to use the combiner, set things properly to have arrows coming, also send to storage if overflow. Unloader for the winter. Use the cache\"): the combiner and the storehouse. The arrow workshop opened first (A1: a mine, the combiner fed by an unloader at the fire, its arrows into a storehouse, a belt from it to a tower line); the overflow junction is never barred. No catapult: that is stage 5",
+   "allow": [
+    "lumber_camp",
+    "arrow_tower",
+    "palisade",
+    "sawmill",
+    "volley_tower",
+    "ballista_mast",
+    "mine",
+    "mason",
+    "plank",
+    "stone",
+    "unloader",
+    "combiner",
+    "storehouse"
+   ],
+   "aimChoices": true
+  },
   "all": {
    "what": "every kind the scripts can build, nothing held back (for a film of the whole game; never a training stage unless he says so)",
    "allow": null,

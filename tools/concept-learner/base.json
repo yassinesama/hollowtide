@@ -6,9 +6,7 @@
  "growFrom": 4,
  "concepts": {},
  "moves": [],
- "exclude": [
-  "storehouse"
- ],
+ "exclude": [],
  "leanings": [
   {
    "need": "need:damage",

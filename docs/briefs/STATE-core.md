@@ -10,6 +10,19 @@ Files: sim/ (the rules: sim/Core has no game words, sim/Game is this game, sim/V
 - B16 (lines of rules code without `#nullable enable`) must not rise: new code goes in a new nullable partial file; edits to old files keep their line count. To lower the ceiling after a commit: `git checkout HEAD -- docs/architecture-target-counts.json`, then `python3 -I docs/tools/architecture/target_suite.py --record B16`, commit that file alone.
 - B9: no game words in sim/Core, comments included (VocabularyTests lists them: hero, hearthfire, rift, dusk...).
 
+## Landed 26 Nov evening: rules 134 to 138 (all synced into Unity, all in review)
+
+- Rules 134, lightning-rework (bcb89c9c, content 439495e3): World.Stun is the one way in for every stun and never holds a great enemy. A tower row's "interceptsShots" {projectiles, waitSeconds} zaps an enemy shot in the air, apart from its reload (a stone crosses the reach in half a second), event ShotZapped 91. World.SpendCharge is the one reader for a tower's charge. LightningReworkTests.
+- FTT-251 belt ladder (in bcb89c9c): Catalog BuildingRow.AddSteps (Catalog.Steps.cs), one reader for a building's and the belt's steps.
+- Rules 135, drummer-front (a29cd057): the pack faces the drummer's road when its heading is more than 60 degrees off it (DrumRoad, 4 cells down the road field); a shield level with the drummer leans at most about 34 degrees off its own road. The night 10 jam was the shields turning across the cliff corner (found by switching parts off with a probe). DrumRoadTests, NightTenCrowdTests.
+- Rules 136, shock-snapshot (d8e86388): Effects.Shocked 16 while a lightning stun runs, World.ShockItem(id) and Movers.ShockItem the ammo item (-1 none), ShotKind.Item set from content (NotSaved). SoundRow.FadeOutSeconds. ShockTests.
+- catapult-no-crack (bca82fc2 content, 0a2f2a63 bot tests): two bot tests in tools/headless/BotTests.Fight.cs leaned on the crack. When a content word goes, run make bots-test too.
+- Rules 137, filter-blocks (9802f38a, its message says FTT-280 by mistake, card FTT-259): a filter whose aside lane is full holds its item; with no aside belt at all it still passes straight (his call if that should block too). GateFilterTests. His run replayed with a scratch probe (scratchpad, not in the repo).
+- Rules 138, repair-instant-at-day (8fd1ad5a): World.DawnFinishes in World.Sites.cs, a night Mend site or rebuilt frame finishes on the first day tick. NightRepairTests.
+- FTT-266 menu test (8f46d814): strips the map's menu words itself.
+- Lessons: check the card key with `board hollowtide cards` before a commit message. `git commit --amend --only -F <file>` rewords without taking others' staged files. Commit with explicit paths: other sessions leave files staged. One commit per area (rules, content, docs, tools/headless).
+- Next for core: ballista-fire-stun (the rules fire fireBolt and stunBolt from the ballista once loaded, ArrowLoadTests; check the scene or the feed first), then necro-hp-summons (necromancer life 0.5 through the map maker, a meteor every 8 s).
+
 ## Same play everywhere (records and the web)
 
 A record (the learner's, in unity/build/web/records) is commands plus a header with its rules level; it must replay to the same hash on .NET, Mac IL2CPP and the browser.

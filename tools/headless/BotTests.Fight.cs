@@ -697,11 +697,13 @@ namespace Hollowtide.Headless
             // "A pick that cannot be paid never blocks a payable one" (design, 24 Nov; found by the bots session): a spot on a slope asks stone its row does
             // not, and one such spot ended the whole call ("not_enough_stone", no tower that day). The abbey with its fire at level 2, wood and planks in
             // the pile, no stone, a belt up the east side where the slope is: towers go up, and no spot's own price ends the search.
+            // 26 Nov (FTT-114): rules 127 put no building on a slope, so no spot asks stone today; the guard plays the rules before 127, where such
+            // spots exist (a spot dear for any reason must still not end the search).
             ("need:damage a-dear-spot-never-blocks-a-payable-one", set =>
             {
                 var mj = JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json")));
                 mj["startPile"] = new JObject { ["wood"] = 2000, ["plank"] = 200 }; mj["startLevel"] = 2;
-                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true }); PlanBot? bot = null;
+                var sim = Sim.Create(MapData.FromJson(mj.ToString(), "abbey"), set, 1, new SimOptions { HeroDoesNotAttack = true, Rules = World.RulesNoSlope - 1 }); PlanBot? bot = null;
                 bot = new PlanBot(sim, new PlanBot.Plan { Name = "test", Hero = "extra", Allow = new HashSet<string> { "lumber_camp", "arrow_tower", "volley_tower", "ballista_mast" }, Scorer = (b, c) => c == "need:damage" ? 2 : c == "need:income" || c == "need:supply" ? 1 : 0 });
                 bot.Live = SenseRules.LiveRifts(sim, System.IO.Path.Combine(FindContentDir(), "maps", "abbey.json"));
                 int dear = 0; float widest = 0;

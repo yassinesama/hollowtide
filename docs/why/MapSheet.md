@@ -6,4 +6,4 @@
 4. Who plugs in: a new map is a new sheet file in content/maps/designs/, no code. The calculator (card map-sheet-calc) reads the measured roads and walls, and content/map_from_design.py plus content/safe_map.py build the final map from the drawing (card two-gates-build).
 5. Check: content/tests/test_map_sheet.py (make map-sheet-test): wall length and the way-round check on a tiny drawing, inside or outside the walls, nothing on a road or in a doorway on the two gates sheet, every rock patch the sheet asks for is in the drawing, and the game builder takes the drawing.
 
-Approved: (waiting for shift-audit)
+Approved: shift-audit, 26 Nov 2026 (after 66e47157: one counting function, the numbers on rows, the four walks named)

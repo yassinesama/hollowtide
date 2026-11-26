@@ -777,14 +777,14 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 54,
+     "count": 21,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 80,
+     "count": 30,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25,
@@ -793,7 +793,7 @@
     },
     {
      "enemy": "runner",
-     "count": 102,
+     "count": 39,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50,
@@ -802,7 +802,7 @@
     },
     {
      "enemy": "runner",
-     "count": 127,
+     "count": 48,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75,
@@ -882,13 +882,6 @@
      "delaySeconds": 30
     },
     {
-     "enemy": "bone_clogger",
-     "count": 2,
-     "groups": 1,
-     "secondsApart": 0,
-     "follows": "shield_husk"
-    },
-    {
      "enemy": "shield_husk",
      "count": 4,
      "groups": 1,
@@ -964,14 +957,14 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 86,
+     "count": 43,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 126,
+     "count": 63,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25,
@@ -980,7 +973,7 @@
     },
     {
      "enemy": "runner",
-     "count": 160,
+     "count": 80,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50,
@@ -989,7 +982,7 @@
     },
     {
      "enemy": "runner",
-     "count": 200,
+     "count": 100,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75,
@@ -1139,14 +1132,14 @@
    "rift_b": [
     {
      "enemy": "runner",
-     "count": 125,
+     "count": 79,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 0
     },
     {
      "enemy": "runner",
-     "count": 184,
+     "count": 116,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 25,
@@ -1155,7 +1148,7 @@
     },
     {
      "enemy": "runner",
-     "count": 233,
+     "count": 147,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 50,
@@ -1164,7 +1157,7 @@
     },
     {
      "enemy": "runner",
-     "count": 291,
+     "count": 183,
      "groups": 1,
      "secondsApart": 0,
      "delaySeconds": 75,

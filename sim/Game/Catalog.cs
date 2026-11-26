@@ -57,7 +57,8 @@ namespace Hollowtide.Game
         /// <summary>Every map the content holds, as its id (the file name, "abbey" for maps/abbey), in the order the files came.</summary>
         public IEnumerable<string> MapIds
         {
-            get { foreach (var kv in files) if (kv.Key.StartsWith(MapPrefix, StringComparison.Ordinal)) yield return kv.Key.Substring(MapPrefix.Length); }
+            // A folder inside maps/ (designs/) holds design sheets and copies, never maps (FTT-266): its files are not listed.
+            get { foreach (var kv in files) if (kv.Key.StartsWith(MapPrefix, StringComparison.Ordinal) && kv.Key.IndexOf('/', MapPrefix.Length) < 0) yield return kv.Key.Substring(MapPrefix.Length); }
         }
         public static readonly string MapPrefix = "maps/";
 

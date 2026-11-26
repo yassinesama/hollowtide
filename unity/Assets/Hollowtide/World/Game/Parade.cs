@@ -2364,7 +2364,7 @@ namespace Hollowtide.World
         // fire arrow at a wraith, which only fire hurts; the stun arrow at a war drummer). Not yet run: see the card.
         IEnumerator ArrowFlightScene()
         {
-            // parade limit: 150
+            // parade limit: 400
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             Send(new DebugFireImmortal { on = true }, "fire immortal");
             Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
@@ -2375,47 +2375,54 @@ namespace Hollowtide.World
             Send(new DebugGive { item = "block", count = 500 }, "block");
             Send(new DebugBuildRadius { tiles = 40f }, "radius");
             yield return new WaitForSeconds(0.5f);
-            var at = RealSim.SnapBuilding(new Vector2(Cur.HearthX - 14f, Cur.HearthY - 14f), 2f);
-            string refused = null;
-            ui.Send(new PlaceBuilding { kind = "arrow_tower", pos = at, byPlayer = true }, r => { if (!r.ok) refused = r.reason ?? "refused"; });
-            bool Built()
+            // Three towers far apart so each is shot at on its own ground: the arrow tower, the ballista mast and the volley tower.
+            var towers = new[] { ("arrow_tower", new Vector2(-14f, -14f)), ("ballista_mast", new Vector2(14f, -14f)), ("volley_tower", new Vector2(-14f, 16f)) };
+            var spots = new Dictionary<string, Vector2>();
+            foreach (var (tower, off) in towers)
             {
-                for (int i = 0; i < Cur.BuildingCount; i++)
-                    if (Vector2.Distance(new Vector2(Cur.BuildingX[i], Cur.BuildingY[i]), at) < 1.5f)
-                    {
-                        for (int k = 0; k < Cur.SiteCount; k++) if (Cur.SiteId[k] == Cur.BuildingId[i]) return false;
-                        return true;
-                    }
-                return false;
+                var spot = RealSim.SnapBuilding(new Vector2(Cur.HearthX + off.x, Cur.HearthY + off.y), 2f);
+                string refused = null;
+                ui.Send(new PlaceBuilding { kind = tower, pos = spot, byPlayer = true }, r => { if (!r.ok) refused = r.reason ?? "refused"; });
+                bool Built()
+                {
+                    for (int i2 = 0; i2 < Cur.BuildingCount; i2++)
+                        if (Vector2.Distance(new Vector2(Cur.BuildingX[i2], Cur.BuildingY[i2]), spot) < 1.5f)
+                        {
+                            for (int k = 0; k < Cur.SiteCount; k++) if (Cur.SiteId[k] == Cur.BuildingId[i2]) return false;
+                            return true;
+                        }
+                    return false;
+                }
+                yield return WaitFor(() => refused != null || Built(), 15f);
+                Check($"the {tower} stands", refused == null && Built(), refused ?? "built");
+                if (refused == null) spots[tower] = spot;
             }
-            yield return WaitFor(() => refused != null || Built(), 15f);
-            Check("the arrow tower stands", refused == null && Built(), refused ?? "built");
-            if (refused != null) yield break;
             Vector3? drawnAt = null;
             System.Action<int, Vector2, Vector3, float> seenDrawn = (src, from, pos, t) => drawnAt = pos;
             ProjectileRenderer.Drawn += seenDrawn;
-            foreach (var (arrow, monster) in new[] { ("fire_arrow", "wraith"), ("stun_arrow", "war_drummer") })
+            foreach (var (tower, arrow, monster) in new[] { ("arrow_tower", "fire_arrow", "wraith"), ("arrow_tower", "stun_arrow", "war_drummer"), ("ballista_mast", "fire_arrow", "wraith"), ("ballista_mast", "stun_arrow", "war_drummer"), ("volley_tower", "fire_arrow", "wraith"), ("volley_tower", "stun_arrow", "war_drummer") })
             {
+                if (!spots.TryGetValue(tower, out var at)) continue;
                 Send(new SetSpeed { speed = 1 }, "run");
                 Send(new DebugKillAllEnemies(), "clear");
                 string keepWhy = null;
                 runner.Ask(() => runner.Sim is RealSim real ? (real.Apply(new Hollowtide.Game.DebugKeepHoppers(arrow), out var why) ? "ok" : why) : "no sim", r => keepWhy = r?.ToString());
                 yield return WaitFor(() => keepWhy != null, 5f);
-                Check($"{arrow}: the towers are loaded with it", keepWhy == "ok", keepWhy ?? "no answer");
+                Check($"{tower} {arrow}: the towers are loaded with it", keepWhy == "ok", keepWhy ?? "no answer");
                 yield return new WaitForSeconds(1.2f);
-                Spawn(monster, at.x + 9f, at.y + 9f, 1, 1f);
+                Spawn(monster, at.x + (at.x < Cur.HearthX ? -7f : 7f), at.y + (at.y < Cur.HearthY ? -7f : 7f), 1, 1f);
                 int slot = -1;
                 yield return WaitFor(() => { slot = FirstOf(monster); return slot >= 0; }, 10f);
-                string dir = ShotDir("arrowflight-" + arrow);
+                string dir = ShotDir("arrowflight-" + tower + "-" + arrow);
                 drawnAt = null;
                 yield return WaitFor(() => Cur.ProjectileCount > 0 && drawnAt.HasValue, 25f);
-                Check($"{arrow}: an arrow is in the air", Cur.ProjectileCount > 0, $"{Cur.ProjectileCount} shots at tick {Cur.Tick}");
+                Check($"{tower} {arrow}: an arrow is in the air", Cur.ProjectileCount > 0, $"{Cur.ProjectileCount} shots at tick {Cur.Tick}");
                 if (Cur.ProjectileCount > 0 && drawnAt.HasValue) yield return PhotoAround(dir, "1-in-flight", drawnAt.Value, 4f);
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
                 slot = FirstOf(monster);
                 yield return WaitFor(() => { slot = FirstOf(monster); return slot >= 0 && Cur.Enemies.Effects[slot] != 0; }, 20f);
                 bool marked = slot >= 0 && Cur.Enemies.Effects[slot] != 0;
-                Check($"{arrow}: the monster shows its effect", marked, marked ? $"effect bits {Cur.Enemies.Effects[slot]}" : "no effect bit in 20 s");
+                Check($"{tower} {arrow}: the monster shows its effect", marked, marked ? $"effect bits {Cur.Enemies.Effects[slot]}" : "no effect bit in 20 s");
                 if (marked) yield return PhotoAround(dir, "2-hit", WorldKit.ToWorld(Cur.Enemies.X[slot], Cur.Enemies.Y[slot], 1.2f), 5f);
                 ui.Send(new SetSpeed { speed = 1 }, _ => { }); runner.SetSpeed(1);
             }

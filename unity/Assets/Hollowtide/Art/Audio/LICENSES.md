@@ -123,3 +123,7 @@ music_day_the_britons.ogg is CC-BY 4.0 too, credit: The Britons Kevin MacLeod (i
 | drum_beat_1.ogg and _2 | a war drummer's beat, once a second while it lives (26 Nov) | fvcalderan, 52 CC0 drums and synths (kick3, kick6, played slower), CC0 | https://opengameart.org/content/52-cc0-drums-and-synths |
 | rat_squeak_1.ogg to _3 | a hoard rat picks what to eat and runs for it (26 Nov) | qubodup, Squeaky rat (attack, pain, death), CC0 | https://opengameart.org/content/squeaky-rat |
 | rat_eat_1.ogg to _3 | a hoard rat eats stock (26 Nov) | StarNinjas, 7 eating crunches (crunch 1, 3, 5, played a little higher), CC0 | https://opengameart.org/content/7-eating-crunches |
+| tesla_shot_1.ogg to _3 | the lightning tower's shot (26 Nov) | faxcorp, Electricity game sound pack (death_1 and groundhit), CC0 | https://opengameart.org/content/electricity-game-sound-pack |
+| zap_stone_1.ogg | the lightning tower zaps a catapult stone in the air (26 Nov) | Thimras, Battle at sea (cannon hit wall, no splash), CC0 | https://opengameart.org/content/battle-at-sea |
+| zap_meteor_1.ogg and _2 | the lightning tower zaps a meteor in the air (26 Nov) | made here from WuxiaScrub, Rain long thunder, CC0 (https://opengameart.org/content/rain-long-thunder), the game's tnt_boom_1 and _2 and hearthfire_crackle, and stones from numbers | made |
+| shock_buzz_1.ogg to _3 | buzz on a monster stunned by lightning (26 Nov) | _1 and _2 made from numbers; _3 BMacZero, Electricity sound effects (continuousspark), CC0 | https://opengameart.org/content/electricity-sound-effects-0 |

@@ -10365,14 +10365,26 @@ namespace Hollowtide.World
         IEnumerator CliffPickScene()
         {
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
-            var face = new Vector2(-15f, 12.5f);
-            // The world is built a moment after the scene starts (first run: every height read 0.0, "no cliff"): wait for the rock to be there.
-            yield return WaitFor(() => Ground.At(face.x + 0.5f, face.y) - Ground.At(face.x - 0.5f, face.y) > 1f, 20f);
-            float low = Mathf.Min(Ground.At(face.x - 0.5f, face.y), Ground.At(face.x - 1f, face.y)), high = Ground.At(face.x + 0.5f, face.y);
+            // The spot is found from the rules' own heights, not typed: (-15, 12.5) was read as the wall's last leg in cliffwall but its
+            // two sides read 0.0 here (26 Nov run). Scan the map every half metre for the nearest place to the fire where the ground steps
+            // up by more than 1 m across 1 m in x, flat on both sides for 2 m, so there is a foot to stand at and a top to look from.
+            var map = runner.Map;
+            Vector2 face = default; float low = 0f, high = 0f, best = float.MaxValue; int dirX = 0;
+            if (map != null && map.GridCell > 0f)
+                for (float x = map.GridOriginX + 3f; x < map.GridOriginX + map.GridWidth * map.GridCell - 3f; x += 0.5f)
+                    for (float y = map.GridOriginY + 3f; y < map.GridOriginY + map.GridHeight * map.GridCell - 3f; y += 0.5f)
+                        foreach (int sgn in new[] { 1, -1 })
+                        {
+                            float foot = Ground.At(x - sgn * 0.5f, y), top = Ground.At(x + sgn * 0.5f, y);
+                            if (top - foot < 1f) continue;
+                            if (Mathf.Abs(Ground.At(x - sgn * 2f, y) - foot) > 0.05f || Mathf.Abs(Ground.At(x + sgn * 2f, y) - top) > 0.05f) continue;
+                            float d = Vector2.Distance(new Vector2(x, y), new Vector2(Cur.HearthX, Cur.HearthY));
+                            if (d < best) { best = d; face = new Vector2(x, y); low = foot; high = top; dirX = sgn; }
+                        }
+            Check("cliff here", dirX != 0, dirX != 0 ? $"face at ({face.x:F1}, {face.y:F1}), rock to the {(dirX > 0 ? "east" : "west")}, ground {low:0.0} m at the foot, {high:0.0} m on top, {best:0} m from the fire" : "no cliff face found on this map");
+            if (dirX == 0) yield break;
             var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null; var cam = Camera.main;
             if (rig == null || cam == null) { Check("cliff pick", false, "SETUP FAILED: no camera rig"); yield break; }
-            Check("cliff here", high - low > 1f, $"ground {low:0.0} m at the foot, {high:0.0} m on top, beside ({face.x}, {face.y})");
-            if (high - low <= 1f) yield break;
             Pause();
             rig.Locked = false;
             var picks = new List<Vector2>();
@@ -10411,7 +10423,7 @@ namespace Hollowtide.World
             }
             Check("a green square never stands up", tilted == 0, $"{drawn} squares drawn, steepest {worst:F1} degrees at ({worstAt.x:F1}, {worstAt.y:F1}); {tilted} steeper than the steepest ramp");
             var dir = ShotDir("cliffpick");
-            yield return PhotoAround(dir, "1-the-cliff-foot", WorldKit.ToWorld(face.x - 1.5f, face.y), 14f);
+            yield return PhotoAround(dir, "1-the-cliff-foot", WorldKit.ToWorld(face.x - dirX * 1.5f, face.y), 14f);
         }
 
         // The valley's south ramp (x 19 to 25, from the plateau edge at y -40 down to about -49; 14 Nov evening, Yassine: "the enemies go

@@ -1,10 +1,13 @@
-# Pictures of the necromancer's meteor (docs/art/meteor/meteor.blend) for his review, drawn with glow (Eevee plus a
-# bloom in the compositor):
+# Pictures of the necromancer's meteor (docs/art/meteor/meteor.blend) and of where it lands (impact.blend) for his
+# review, drawn with glow (Eevee plus a bloom in the compositor):
 #   sides   the finished ball at full glow from four sides (front, his left, back, his right), close up
 #   stages  the meteor growing above the necromancer, four moments seen from the game's high camera:
 #           0.0 the stones tear loose from the ground, 0.35 they rise and swirl in, 0.7 they lock on and the core
 #           fades in, 1.0 the full burning ball. The glow at each moment is written under the picture (world drives it).
-# Run: blender -b -P docs/art/meteor/shoot_meteor.py -- sides|stages <out.png>
+#   crater  the crater from four sides (north, east, south, west), hot, on the scorch, from 35 degrees up
+#   debris  the five burning chunks in a row, from four sides
+#   landing the whole landing from the game's high camera: just after the blast, cooling, cold, and the scorch from above
+# Run: blender -b -P docs/art/meteor/shoot_meteor.py -- sides|stages|crater|debris|landing <out.png>
 import math
 import os
 import sys
@@ -19,13 +22,15 @@ CHAR = os.path.join(ROOT, "unity/Assets/Hollowtide/Resources/Characters")
 args = sys.argv[sys.argv.index("--") + 1:]
 mode, out = args[0], os.path.abspath(args[1])
 
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "meteor.blend"))
+IMPACT = mode in ("crater", "debris", "landing")   # where it lands: docs/art/meteor/impact.blend (build_impact.py)
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "impact.blend" if IMPACT else "meteor.blend"))
 scene = bpy.context.scene
-core = bpy.data.objects["core"]
-stones = sorted((o for o in bpy.data.objects if o.name.startswith("stone_")), key=lambda o: o.name)
-mat = bpy.data.materials["meteor"]
+mat = bpy.data.materials["meteor_impact" if IMPACT else "meteor"]
 bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-home = {s.name: (s.location.copy(), s.rotation_quaternion.copy()) for s in stones}
+if not IMPACT:
+    core = bpy.data.objects["core"]
+    stones = sorted((o for o in bpy.data.objects if o.name.startswith("stone_")), key=lambda o: o.name)
+    home = {s.name: (s.location.copy(), s.rotation_quaternion.copy()) for s in stones}
 
 # Look: Eevee, a dusk sky, one low sun for the rock's shape, bloom so the cracks glow.
 for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
@@ -210,4 +215,49 @@ elif mode == "stages":
         glow(gv)
         aim(cam, Vector((0, 0, 2.2)), Vector((0, -math.cos(math.radians(52)), math.sin(math.radians(52)))), 8)
         shots.append(render(temp(f"s{int(s * 100)}")))
+    sheet(shots, out)
+
+else:
+    # Daylight for the landing, so the earth and turf read as they do in the game; the fire light sits in the hole.
+    sun.data.energy, sun.data.color = 3.2, (1.0, 0.95, 0.88)
+    bg.inputs["Color"].default_value = (0.35, 0.42, 0.55, 1)
+    fire.location = (0, 0, 0.6)
+    obs = bpy.data.objects
+    debris = sorted((o for o in obs if o.name.startswith("debris_")), key=lambda o: o.name)
+    crater = [obs[n] for n in ("crater_rim", "crater_floor", "crater_heart", "scorch", "ground")]
+    four = (("north", (0, 1, 0.7)), ("east", (-1, 0, 0.7)), ("south", (0, -1, 0.7)), ("west", (1, 0, 0.7)))
+    shots = []
+    if mode == "crater":
+        for d in debris:
+            d.hide_render = True
+        glow(1.0)
+        fire.data.energy = 60
+        cam = camera(4.6)
+        for name, d in four:
+            aim(cam, Vector((0, 0, 0.15)), Vector(d), 12)
+            shots.append(render(temp(name)))
+    elif mode == "debris":
+        for o in crater:
+            o.hide_render = True
+        glow(1.0)
+        fire.data.energy = 0
+        for n, d in enumerate(debris):
+            d.location = (0.0, (n - 2) * 0.7, d.dimensions.z * 0.5)
+        cam = camera(3.8)
+        for name, d in four:
+            aim(cam, Vector((0, 0, 0.15)), Vector(d), 12)
+            shots.append(render(temp(name)))
+    elif mode == "landing":
+        cam = camera(None)
+        high = Vector((0, -math.cos(math.radians(52)), math.sin(math.radians(52))))
+        for name, g in (("hot", 1.0), ("cooling", 0.45), ("cold", 0.0)):
+            glow(g)
+            fire.data.energy = 120 * g
+            aim(cam, Vector((0, 0, 0)), high, 11)
+            shots.append(render(temp(name)))
+        for o in crater[:3] + debris:
+            o.hide_render = True
+        cam.data.type, cam.data.ortho_scale = "ORTHO", 7.0
+        aim(cam, Vector((0, 0, 0)), Vector((0, -0.001, 1)), 10)
+        shots.append(render(temp("scorch")))
     sheet(shots, out)

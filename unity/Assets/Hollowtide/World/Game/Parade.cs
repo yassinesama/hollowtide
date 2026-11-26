@@ -204,6 +204,7 @@ namespace Hollowtide.World
                 "beltlab" => BeltLabScene(),
                 "beltdrag" => BeltDragScene(),
                 "cliffwall" => CliffWallScene(),
+                "cliffpick" => CliffPickScene(),
                 "watchbuilds" => WatchBuilds(),
                 "perf" => PerfScene(),
                 "perfreplay" => PerfReplayScene(),
@@ -2097,7 +2098,11 @@ namespace Hollowtide.World
             int shownFull = wg.StockPiecesShown;
             yield return PhotoAround(dir, "3-wood-full", At(ids[0]), 6f);
             Check("pieces grow with the stock", shownEmpty == 0 && shownHalf > shownEmpty && shownFull > shownHalf, $"empty {shownEmpty}, half {shownHalf}, full {shownFull}");
-            Check("a full store shows every place and its sign", wg.StockPlacesTotal > 0 && shownFull == wg.StockPlacesTotal && wg.StockSignsShown == 1, $"full {shownFull} pieces of {wg.StockPlacesTotal} places, signs with a picture {wg.StockSignsShown}");
+            // 26 Nov: StockPlacesTotal adds the places of ALL three stores (36 = 3 x 12), but only the first is full here, the other two
+            // are empty until the stone fills below. The game was right (12 pieces = every place of the one full store); the check
+            // compared one store with three. The three stand side by side, same kind and step, so one store has a third of the places.
+            int placesOne = wg.StockPlacesTotal / 3;
+            Check("a full store shows every place and its sign", placesOne > 0 && wg.StockPlacesTotal % 3 == 0 && shownFull == placesOne && wg.StockSignsShown == 1, $"full {shownFull} pieces of {placesOne} places in the one full store ({wg.StockPlacesTotal} over three), signs with a picture {wg.StockSignsShown}");
             // stone and stone arrows, half full
             yield return Fill(ids[1], "stone", MostOf(ids[1]) / 2);
             yield return Fill(ids[2], "stone_arrow", MostOf(ids[2]) / 2);
@@ -10350,6 +10355,63 @@ namespace Hollowtide.World
             var cam = Camera.main; var rig = cam != null ? cam.GetComponent<CameraRig>() : null;
             if (rig != null) { rig.Locked = false; rig.Jump(WorldKit.ToWorld(-17f, 12.5f), 16f); yield return null; yield return null; Picture(cam, "cliff-wall.png"); }
             yield return host.StartCoroutine(RampChecks(cam, rig));
+        }
+
+        // 26 Nov (shot-gate-drag, his wall left a hole at a cliff from some camera angles): the ground pick on a cliff FACE must give the
+        // tile at the foot from every side. The valley's cliff beside the wall's last leg (x -15, y 12.5, high ground to the east):
+        // (1) the real camera is aimed at the face's middle from the four compass sides and its screen centre picked; all four picks
+        // must be the same foot tile; (2) a green line start square (WorldKit.GhostTile, 3.4 m) at every foot tile beside the rock
+        // is measured, and none that is drawn may stand tilted by more than a ramp allows. parade.sh runs this on the valley.
+        IEnumerator CliffPickScene()
+        {
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            var face = new Vector2(-15f, 12.5f);
+            // The world is built a moment after the scene starts (first run: every height read 0.0, "no cliff"): wait for the rock to be there.
+            yield return WaitFor(() => Ground.At(face.x + 0.5f, face.y) - Ground.At(face.x - 0.5f, face.y) > 1f, 20f);
+            float low = Mathf.Min(Ground.At(face.x - 0.5f, face.y), Ground.At(face.x - 1f, face.y)), high = Ground.At(face.x + 0.5f, face.y);
+            var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null; var cam = Camera.main;
+            if (rig == null || cam == null) { Check("cliff pick", false, "SETUP FAILED: no camera rig"); yield break; }
+            Check("cliff here", high - low > 1f, $"ground {low:0.0} m at the foot, {high:0.0} m on top, beside ({face.x}, {face.y})");
+            if (high - low <= 1f) yield break;
+            Pause();
+            rig.Locked = false;
+            var picks = new List<Vector2>();
+            foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+            {
+                rig.Yaw = yaw; rig.Jump(new Vector3(face.x, low + (high - low) * 0.5f, face.y), 14f);
+                for (int f = 0; f < 4; f++) { FrameCap.Stir(); yield return null; }
+                var ray = cam.ScreenPointToRay(new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f));
+                var hit = WorldKit.PickGround(ray);
+                if (hit.HasValue) picks.Add(hit.Value);
+                Debug.Log($"parade {scene}: yaw {yaw}: pick {(hit.HasValue ? $"({hit.Value.x:F2}, {hit.Value.y:F2}) ground {Ground.At(hit.Value.x, hit.Value.y):F2} m" : "none")}");
+            }
+            float ts = Hollowtide.Bridge.RenderSnapshot.TileSize;
+            Vector2Int Tile(Vector2 v) => new Vector2Int(Mathf.FloorToInt(v.x / ts), Mathf.FloorToInt(v.y / ts));
+            bool same = picks.Count == 4 && picks.TrueForAll(v => Tile(v) == Tile(picks[0]));
+            bool atFoot = picks.Count == 4 && picks.TrueForAll(v => Ground.At(v.x, v.y) < low + 0.3f);
+            Check("every side picks the same tile", same, string.Join("; ", picks.ConvertAll(v => $"({v.x:F2}, {v.y:F2}) tile {Tile(v)}")));
+            Check("the face picks the tile at its foot", atFoot, string.Join(", ", picks.ConvertAll(v => $"{Ground.At(v.x, v.y):F2} m")));
+            // The green square beside the rock: every tile centre in a 24 m square round the face.
+            int drawn = 0, tilted = 0; float worst = 0f; Vector2 worstAt = face;
+            for (float x = face.x - 12f; x <= face.x + 12f; x += ts) for (float y = face.y - 12f; y <= face.y + 12f; y += ts)
+            {
+                var c = new Vector2((Mathf.Floor(x / ts) + 0.5f) * ts, (Mathf.Floor(y / ts) + 0.5f) * ts);
+                var size = new Vector3(ts + 0.2f, 0.3f, ts + 0.2f);
+                float hh = size.x * 0.49f;
+                bool over = false;
+                foreach (var d in new[] { new Vector2(-hh, -hh), new Vector2(hh, -hh), new Vector2(hh, hh), new Vector2(-hh, hh) })
+                    foreach (var e in new[] { new Vector2(-hh, -hh), new Vector2(hh, -hh), new Vector2(hh, hh), new Vector2(-hh, hh) })
+                        if (d != e && Mathf.Abs(Ground.At(c.x + d.x, c.y + d.y) - Ground.At(c.x + e.x, c.y + e.y)) > 0.25f
+                            && Mathf.Abs(Ground.At(c.x + d.x, c.y + d.y) - Ground.At(c.x + e.x, c.y + e.y)) > (d - e).magnitude * 2f) over = true;
+                if (over) continue;   // Ghost.Tile leaves a piece that spans a step out
+                drawn++;
+                float tilt = Vector3.Angle(Vector3.up, WorldKit.GhostTile(Ground.At, c, 0f, size, 0.15f).GetColumn(1));
+                if (tilt > worst) { worst = tilt; worstAt = c; }
+                if (tilt > 64f) tilted++;   // a 2 in 1 ramp is 63.4 degrees
+            }
+            Check("a green square never stands up", tilted == 0, $"{drawn} squares drawn, steepest {worst:F1} degrees at ({worstAt.x:F1}, {worstAt.y:F1}); {tilted} steeper than the steepest ramp");
+            var dir = ShotDir("cliffpick");
+            yield return PhotoAround(dir, "1-the-cliff-foot", WorldKit.ToWorld(face.x - 1.5f, face.y), 14f);
         }
 
         // The valley's south ramp (x 19 to 25, from the plateau edge at y -40 down to about -49; 14 Nov evening, Yassine: "the enemies go

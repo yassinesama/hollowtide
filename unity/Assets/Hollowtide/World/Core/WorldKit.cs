@@ -294,6 +294,7 @@ namespace Hollowtide.World
         // Walks the ray from where it crosses the plateau height down to where it crosses 0, in 0.25 m steps, and stops
         // at the first point under the ground (Ground.At), then halves the last step a few times. Null when the ray
         // never comes down.
+        const float SteepestRise = 2f, FaceMargin = 0.05f;   // the steepest ramp the rules allow (2 up for 1 along), and the slack for a rounded height
         public static Vector2? PickGround(Ray ray)
         {
             if (ray.direction.y > -1e-4f) return null;
@@ -314,6 +315,15 @@ namespace Hollowtide.World
                         if (q.y <= Ground.At(q.x, q.z)) hi = mid; else lo = mid;
                     }
                     var hit = ray.GetPoint(hi);
+                    // 26 Nov (shot-gate-drag, his wall left a hole from some camera angles): a ray that comes down onto a cliff FACE
+                    // first goes under the ground on the raised side, so the pick landed on the top tile or, from another angle,
+                    // on the tile at the foot. Now the face always gives the foot: when the ground just beyond the pick is a step
+                    // above the ground just before it (no ramp rises more than SteepestRise metres per metre), the point just
+                    // before is returned, the low cell next to the rock, the same from every angle.
+                    var before = ray.GetPoint(lo);
+                    float rise = Ground.At(hit.x, hit.z) - Ground.At(before.x, before.z);
+                    float apart = new Vector2(hit.x - before.x, hit.z - before.z).magnitude;
+                    if (rise > apart * SteepestRise + FaceMargin) return new Vector2(before.x, before.z);
                     return new Vector2(hit.x, hit.z);
                 }
                 prev = t;

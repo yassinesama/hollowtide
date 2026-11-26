@@ -78,6 +78,7 @@ abbeyfirst      maps/abbey             proof  front  480
 meteor          maps/test-flat-arena   -      -      -   # 26 Nov (FTT-093): fixed spots picked from this map (the abbey has no open grass far from its base)
 unloaderlook    maps/test-flat-arena   -      -      -   # 26 Nov (FTT-119): one unloader and its steps on open ground
 belttierlook    maps/test-flat-arena   -      -      -   # 26 Nov (FTT-222): a belt run per step (wood, plank, stone, iron), four sides each
+beltselect      maps/test-flat-arena   -      -      -   # 26 Nov (FTT-221): a belt run clicked, selected with its card open, four sides
 cast            maps/test-flat-arena   proof  front  1200
 replayloop      maps/abbey             proof  front  720
 baselooks       maps/test-flat-arena   proof  front  300

@@ -134,6 +134,7 @@ namespace Hollowtide.World
                 "ghostground" => GhostGroundScene(),
                 "beltramp" => BeltRampScene(),
                 "belttierlook" => BeltTierLookScene(),
+                "beltselect" => BeltSelectScene(),
                 "pausequiet" => PauseQuietScene(),
                 "range" => RangeScene(),
                 "groundmatch" => GroundMatchScene(),
@@ -2049,6 +2050,59 @@ namespace Hollowtide.World
                 var at = WorldKit.ToWorld(hx + 8f, runStart[r].y) + Vector3.up * 0.3f;
                 yield return PhotoAround(dir, (r + 1) + "-" + (steps[r].Length == 0 ? "wood" : steps[r]), at, 9f);
             }
+        }
+
+        // ---------- the belt card (26 Nov, card FTT-221) ----------
+        // One straight belt run with a corner on open ground. A real mouse click (scripted input, as his hand) on a middle tile selects
+        // it; checks: the click picked a belt tile of that run and the card is open on it. Pictured with the card on screen, from four
+        // sides, the selected run at the middle.
+        IEnumerator BeltSelectScene()
+        {
+            // parade limit: 120
+            yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
+            Send(new DebugFireImmortal { on = true }, "fire immortal");
+            Send(new DebugWaveMultiplier { multiplier = 0f }, "no waves");
+            Send(new DebugRevealAll { on = true }, "reveal");
+            Send(new DebugBuildRadius { tiles = 40f }, "radius");
+            Send(new DebugSetPhase { phase = "Day" }, "day");
+            Send(new DebugSetCoreLevel { level = 3 }, "level 3");
+            foreach (var it in new[] { "wood", "plank", "stone", "block", "iron" }) Send(new DebugGive { item = it, count = 9000 }, it);
+            yield return new WaitForSeconds(0.5f);
+            var hud = Object.FindFirstObjectByType<HollowtideUI>();
+            var rig = WorldGame.Current.Rig;
+            if (hud == null || rig == null) { Check("camera and HUD", false, $"rig {rig != null}, hud {hud != null}"); yield break; }
+            CameraRig.NoInput = true; rig.Locked = false;
+            float hx = Mathf.Round(Cur.HearthX), hy = Mathf.Round(Cur.HearthY);
+            var a = RealSim.SnapTile(new Vector2(hx + 4f, hy - 10f));
+            var b = RealSim.SnapTile(new Vector2(hx + 12f, hy - 10f));
+            var c = RealSim.SnapTile(new Vector2(hx + 12f, hy - 8f));
+            string why = null;
+            ui.Send(new PlaceBelt { points = new List<Vector2> { a, b, c } }, r => why = r.ok ? "ok" : r.reason);
+            yield return WaitFor(() => why != null, 5f);
+            Check("the belt run is laid", why == "ok", why ?? "no answer");
+            if (why != "ok") yield break;
+            yield return new WaitForSeconds(3f);
+            var mid = new Vector2(hx + 8f, hy - 10f);
+            int TileAt(Vector2 p) { int best = -1; float d = 1.5f; for (int i = 0; i < Cur.BeltCount; i++) { float dd = (new Vector2(Cur.BeltPosX[i], Cur.BeltPosY[i]) - p).magnitude; if (dd < d) { d = dd; best = i; } } return best; }
+            int tile = TileAt(mid);
+            Check("a belt tile is found in the middle of the run", tile >= 0, "no tile near the middle");
+            if (tile < 0) yield break;
+            int tileId = Cur.BeltId[tile];
+            hud.Select(0);
+            rig.Yaw = 0f; rig.Jump(WorldKit.ToWorld(mid.x, mid.y, 0.3f), 9f);
+            for (int f = 0; f < 20; f++) { FrameCap.Stir(); yield return null; }
+            var sp = Camera.main.WorldToScreenPoint(WorldKit.ToWorld(mid.x, mid.y, 0.3f));
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftDown = true, leftHeld = true };
+            yield return null;
+            hud.ScriptedInput = new UiInput { mouse = new Vector2(sp.x, sp.y), leftUp = true };
+            yield return null;
+            hud.ScriptedInput = null;
+            for (int f = 0; f < 10; f++) { FrameCap.Stir(); yield return null; }
+            var selField = typeof(HollowtideUI).GetField("selection", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            int picked = selField?.GetValue(hud) is SelectionPanel sel ? sel.SelectedId : -1;   // test only: ui's own field, read not written
+            bool onRun = false; foreach (var bl in hud.Game.State.belts) if (bl.id == picked) onRun = true;
+            Check("a click on the belt selects a belt tile and opens its card", onRun, $"clicked ({mid.x:0.0}, {mid.y:0.0}), selected {picked}, tile under it {tileId}");
+            yield return PhotoAround(ShotDir("beltselect"), "selected-run-with-card", WorldKit.ToWorld(mid.x, mid.y, 0.3f), 9f);
         }
 
         // ---------- the unloader's look (26 Nov, card FTT-119) ----------

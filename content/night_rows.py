@@ -61,17 +61,17 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
          row("exploder", 11, 45), row("husk", 5, 45), row("shield_husk", 5, 20), row("bone_drakeling", 9, 50),
          row("bat", 7, 30), row("bat", 7, 70), row("carrion_kite", 5, 80), row("skeleton_catapult", 2, 80),
          {"enemy": "necromancer", "count": 1, "hpScale": 0.1}, {"enemy": "ember_drake", "count": 1, "hpScale": 1.0}], {}, None),
-    # 26 Nov (design, FTT-110 follow up, card night10-soften): night 10 jumped 2.38 times night 9 with two new kinds. The two cloggers
-    # leave night 10 (they first come on night 11, one new kind a night: the ram carriers stay on 10 with the colossus) and the four
-    # runner groups of nights 10, 11 and 12 are cut by one share each, the smallest that keeps count and monster life of every night
-    # at or under 1.6 times the night before (the check's rule): 0.38, 0.5 and 0.63. Night 9 is as it was. Archers, rams, flyers,
-    # catapults, bosses and the small runner group that follows the catapults are as they were. If a night feels flat in play, raise
-    # its runner groups back in steps, not the kinds.
-    # night 10: the two cloggers leave (they first come on night 11), the four runner groups x0.38
-    10: ([{"enemy": "runner", "count": 21, "groups": 1, "secondsApart": 0, "delaySeconds": 0},
-          {"enemy": "runner", "count": 30, "groups": 1, "secondsApart": 0, "delaySeconds": 25, "leaves": "with", "follows": "shield_husk"},
-          {"enemy": "runner", "count": 39, "groups": 1, "secondsApart": 0, "delaySeconds": 50, "leaves": "with", "follows": "skull_colossus"},
-          {"enemy": "runner", "count": 48, "groups": 1, "secondsApart": 0, "delaySeconds": 75, "leaves": "after", "follows": "skull_colossus"},
+    # 26 Nov (design, FTT-110 follow up). First night10-soften (ebe6d39a) cut the four runner groups of nights 10 to 12 to x0.38, x0.5
+    # and x0.63 so every night stayed within 1.6 times the one before; design reversed it the same night (the cut was too deep against his
+    # 25 Nov scale-up and his words that monsters die too fast): the runner groups are as he tuned them again. What stays: the two cloggers
+    # first come on night 11, not night 10, so night 10 has one new kind (the ram carriers). Night 10 is still 2.38 times night 9, the
+    # one check failure left, explained on FTT-110. The softened version is one revert of this commit away (counts and life per night on
+    # the card night10-question). Night 9 is as it was.
+    # night 10: the two cloggers leave (they first come on night 11), the runner groups are as he tuned them
+    10: ([{"enemy": "runner", "count": 54, "groups": 1, "secondsApart": 0, "delaySeconds": 0},
+          {"enemy": "runner", "count": 80, "groups": 1, "secondsApart": 0, "delaySeconds": 25, "leaves": "with", "follows": "shield_husk"},
+          {"enemy": "runner", "count": 102, "groups": 1, "secondsApart": 0, "delaySeconds": 50, "leaves": "with", "follows": "skull_colossus"},
+          {"enemy": "runner", "count": 127, "groups": 1, "secondsApart": 0, "delaySeconds": 75, "leaves": "after", "follows": "skull_colossus"},
           {"enemy": "bat", "count": 24, "groups": 2, "delaySeconds": 30, "secondsApart": 6},
           {"enemy": "shield_husk", "count": 8, "groups": 1, "delaySeconds": 55, "secondsApart": 0},
           {"enemy": "carrion_kite", "count": 12, "groups": 2, "delaySeconds": 80, "secondsApart": 6},
@@ -85,11 +85,11 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
           {"enemy": "shield_husk", "count": 4, "groups": 1, "secondsApart": 0, "delaySeconds": 40},
           {"follows": "shield_husk", "leaves": "with", "breakOffTiles": 12, "groups": 1, "secondsApart": 0, "enemy": "bone_drakeling", "count": 10},
           {"follows": "shield_husk", "leaves": "with", "breakOffTiles": 12, "groups": 1, "secondsApart": 0, "enemy": "ember_drake", "count": 2}], {}, None),
-    # night 11: the four runner groups x0.5
-    11: ([{"enemy": "runner", "count": 43, "groups": 1, "secondsApart": 0, "delaySeconds": 0},
-          {"enemy": "runner", "count": 63, "groups": 1, "secondsApart": 0, "delaySeconds": 25, "leaves": "with", "follows": "shield_husk"},
-          {"enemy": "runner", "count": 80, "groups": 1, "secondsApart": 0, "delaySeconds": 50, "leaves": "with", "follows": "ember_drake"},
-          {"enemy": "runner", "count": 100, "groups": 1, "secondsApart": 0, "delaySeconds": 75, "leaves": "after", "follows": "ember_drake"},
+    # night 11: the cloggers are first seen here, the runner groups are as he tuned them
+    11: ([{"enemy": "runner", "count": 86, "groups": 1, "secondsApart": 0, "delaySeconds": 0},
+          {"enemy": "runner", "count": 126, "groups": 1, "secondsApart": 0, "delaySeconds": 25, "leaves": "with", "follows": "shield_husk"},
+          {"enemy": "runner", "count": 160, "groups": 1, "secondsApart": 0, "delaySeconds": 50, "leaves": "with", "follows": "ember_drake"},
+          {"enemy": "runner", "count": 200, "groups": 1, "secondsApart": 0, "delaySeconds": 75, "leaves": "after", "follows": "ember_drake"},
           {"enemy": "bat", "count": 24, "groups": 2, "delaySeconds": 30, "secondsApart": 6},
           {"enemy": "shield_husk", "count": 8, "groups": 1, "delaySeconds": 55, "secondsApart": 0},
           {"enemy": "carrion_kite", "count": 12, "groups": 2, "delaySeconds": 80, "secondsApart": 6},
@@ -105,11 +105,11 @@ row("runner", 38, 0), dict(row("runner", 48, 30), follows="shield_husk", leaves=
           {"enemy": "shield_husk", "count": 4, "groups": 1, "secondsApart": 0, "delaySeconds": 40},
           {"follows": "shield_husk", "leaves": "with", "breakOffTiles": 12, "groups": 1, "secondsApart": 0, "enemy": "bone_drakeling", "count": 12},
           {"follows": "shield_husk", "leaves": "with", "breakOffTiles": 12, "groups": 1, "secondsApart": 0, "enemy": "ember_drake", "count": 2}], {}, None),
-    # night 12: the four runner groups x0.63
-    12: ([{"enemy": "runner", "count": 79, "groups": 1, "secondsApart": 0, "delaySeconds": 0},
-          {"enemy": "runner", "count": 116, "groups": 1, "secondsApart": 0, "delaySeconds": 25, "leaves": "with", "follows": "shield_husk"},
-          {"enemy": "runner", "count": 147, "groups": 1, "secondsApart": 0, "delaySeconds": 50, "leaves": "with", "follows": "rift_ox"},
-          {"enemy": "runner", "count": 183, "groups": 1, "secondsApart": 0, "delaySeconds": 75, "leaves": "after", "follows": "rift_ox"},
+    # night 12: the runner groups are as he tuned them
+    12: ([{"enemy": "runner", "count": 125, "groups": 1, "secondsApart": 0, "delaySeconds": 0},
+          {"enemy": "runner", "count": 184, "groups": 1, "secondsApart": 0, "delaySeconds": 25, "leaves": "with", "follows": "shield_husk"},
+          {"enemy": "runner", "count": 233, "groups": 1, "secondsApart": 0, "delaySeconds": 50, "leaves": "with", "follows": "rift_ox"},
+          {"enemy": "runner", "count": 291, "groups": 1, "secondsApart": 0, "delaySeconds": 75, "leaves": "after", "follows": "rift_ox"},
           {"enemy": "bat", "count": 24, "groups": 2, "delaySeconds": 30, "secondsApart": 6},
           {"enemy": "shield_husk", "count": 8, "groups": 1, "delaySeconds": 55, "secondsApart": 0},
           {"enemy": "carrion_kite", "count": 12, "groups": 2, "delaySeconds": 80, "secondsApart": 6},

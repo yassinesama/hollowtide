@@ -304,5 +304,61 @@ namespace Hollowtide.Sim.Tests.Game
             G.Run(sim, 20 * 10);
             Assert.True(ItemsOn(sim, T(7, 4), T(11, 4)) > 0, "the overflow went east once the front was full");
         }
+
+        /// <summary>
+        /// 26 Nov, FTT-098 (his words: "I had an overflow junction right next to a junction. The overflow junction never managed to send towards
+        /// the junction even tho it should have as priority. When I added a belt between them it worked normally"). An overflow junction turned
+        /// to face west, fed from the north, a side belt east; on its front a plain junction (touching, or one belt tile away) with a belt on
+        /// west, and (busy) a second belt into it from the south. Busy and touching was his case: both junctions fed, and the belt marks along
+        /// their row running both ways, they did not link (rules 126: the overflow's front decides). Four items into the overflow, one a second:
+        /// all four go out of its front, through the junction, none east.
+        /// </summary>
+        [Theory]
+        [InlineData(0, false)] [InlineData(1, false)] [InlineData(0, true)] [InlineData(1, true)]
+        public void An_overflow_junction_sends_its_front_into_a_junction_beside_it(int gap, bool busy)
+        {
+            var (west, east) = OverflowIntoJunction(gap, busy, World.RulesNow);
+            Assert.True(4 == west && 0 == east, $"gap {gap}, busy {busy}: {west} wood went west through the junction, {east} east");
+        }
+
+        /// <summary>Before rules 126 the touching pair, both fed, did not link: everything went out of the overflow's side.</summary>
+        [Fact]
+        public void Before_rules_126_a_busy_junction_beside_an_overflow_got_nothing() => Assert.Equal((0, 4), OverflowIntoJunction(0, true, World.RulesFrontJoins - 1));
+
+        /// <summary>The layout of the two tests above; the wood that went west through the junction and east out of the overflow's side.</summary>
+        static (int west, int east) OverflowIntoJunction(int gap, bool busy, int rules)
+        {
+            var map = G.Map();
+            map.Nodes.RemoveAll(n => n.Pos.x > -3 || n.Pos.y < 6);
+            var o = new SimOptions { IgnoreFog = true, StartLevel = 5, Rules = rules };
+            var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(G.Content(), o.MaxRing, o.Profile), 1, o);
+            foreach (var item in new[] { "wood", "stone", "plank", "block" }) sim.Apply(new DebugGive(item, 900));
+            const int X = 16;                                                                     // clear room west for the belt on
+            int jx = X - 1 - gap;
+            var ov = sim.Apply(new PlaceBuilding("belt_overflow", T(X, 4), 90));                // front west
+            Assert.True(ov.Ok, ov.ToString());
+            Junction(sim, T(jx, 4));
+            if (gap > 0) Belt(sim, T(X, 4), T(jx, 4));                                           // one tile, dragged from the overflow onto the junction
+            int input = Belt(sim, T(X, 9), T(X, 5));                                             // in from the north
+            Belt(sim, T(jx - 1, 4), T(jx - 12, 4));                                              // on out of the junction, west
+            Belt(sim, T(X + 1, 4), T(X + 5, 4));                                                        // the overflow's side way, east
+            int other = busy ? Belt(sim, T(jx, -2), T(jx, 3)) : -1;                              // a second way into the junction, from the south
+            G.Run(sim, 20 * 3);
+            int wood = sim.State.ItemIndex("wood"), stone = sim.State.ItemIndex("stone");
+            for (int i = 0; i < 4; i++)
+                for (int t = 0; t < 4; t++) { if (t == 0) Put(sim, input, wood); if (busy) Put(sim, other, stone); G.Run(sim, 5); }
+            G.Run(sim, 20 * 6);
+            int west = 0, east = 0;
+            var g = sim.World.Grid;
+            for (int x = jx - 12; x <= X + 5; x++)
+            {
+                int b = sim.World.BeltOn(g.CellOf(T(x, 4)));
+                if (b < 0) continue;
+                ref readonly var piece = ref sim.World.BeltPieces.Items[b];
+                for (int h = piece.Head, n = 0; h != -1 && n < piece.ItemCount; n++, h = sim.World.BeltItems.next[h])
+                    if (sim.World.BeltItems.item[h] == wood) { if (x < jx) west++; else if (x > X) east++; }
+            }
+            return (west, east);
+        }
     }
 }

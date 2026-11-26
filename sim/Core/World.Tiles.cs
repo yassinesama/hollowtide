@@ -228,6 +228,14 @@ namespace Hollowtide.Core
                     // 14 Nov evening (router review C5, his yes): a pair of touching routers passes one way only. The ways the belts mark decide
                     // when they agree; else a router fed from outside feeds one nothing outside feeds; else, along a line of routers the belts mark
                     // (neither fed from outside), the one placed first feeds the other. Two fed head on, or two with no belt near, do not link.
+                    // 26 Nov, rules 126 (FTT-098, his overflow junction facing a junction fed by its own belt: the belt marks ran both ways along
+                    // their line, both were fed, so they never linked and everything overflowed; a belt tile between them cured it): a front the
+                    // player turned (an overflow's, a gate's, a filter's yellow arrow, a switch's rest) decides first, as the way the items go.
+                    if (Rules >= RulesFrontJoins)
+                    {
+                        bool giverFaces = FrontOn(giver, toward), takerFaces = FrontOn(taker, takerSide);
+                        if (giverFaces != takerFaces) return !giverFaces;
+                    }
                     bool forward = (gp & (1 << toward)) != 0, back = (tp & (1 << takerSide)) != 0;
                     if (forward != back) return !forward;
                     bool giverFed = FedFromOutside(giver), takerFed = FedFromOutside(taker);
@@ -243,6 +251,13 @@ namespace Hollowtide.Core
                 return (gp & (1 << toward)) == 0 || (tp & (1 << takerSide)) != 0;
             }
             return GivesOn(taker, takerSide); // a maker with its sides set takes from it on its back, where it does not give
+        }
+
+        /// <summary>Does this junction have a front the player turned (overflow, gate, filter, switch) facing this side?</summary>
+        bool FrontOn(int slot, int side)
+        {
+            var k = Tables.Buildings[Buildings.items[slot].Kind];
+            return (k.Overflow || k.BeltGate || k.BeltFilter || k.Switch) && FilterSide(Buildings.items[slot]) == side;
         }
 
         /// <summary>

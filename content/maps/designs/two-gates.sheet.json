@@ -265,35 +265,40 @@
         "east": 0.72
       },
       "6": {
-        "east": 0.55,
-        "west": 1.0,
+        "east": 0.77,
+        "west": 0.7,
         "bossSide": "east"
       },
       "7": {
         "west": 0.72
       },
       "8": {
-        "west": 0.4,
-        "east": 0.83,
+        "west": 0.69,
+        "east": 0.7,
         "bossSide": "west"
       },
       "9": {
-        "east": 0.5
+        "east": 0.71
       },
       "10": {
-        "east": 0.46,
-        "west": 0.56,
+        "east": 0.59,
+        "west": 0.59,
         "bossSide": "east"
       },
       "11": {
-        "west": 0.4,
-        "east": 1.0,
-        "bossSide": "west"
+        "west": 0.56,
+        "east": 0.56,
+        "bossSides": {
+          "rift_mother": "west"
+        }
       },
       "12": {
-        "east": 0.1,
-        "west": 0.59,
-        "bossSide": "east"
+        "west": 0.5,
+        "east": 0.5,
+        "bossSides": {
+          "rift_ox": "west",
+          "skull_colossus": "east"
+        }
       }
     }
   }

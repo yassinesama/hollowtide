@@ -102,11 +102,11 @@ def _load(folder, name):
         return json.load(f)
 
 
-def base_dps(folder, enemy):
-    """Damage a second the whole reference base does to this monster when HALF_REACH of it reaches."""
+def base_dps(folder, enemy, base=None):
+    """Damage a second the whole reference base (or the tower counts of base, {tower: count}) does to this monster when HALF_REACH of it reaches."""
     buildings = _load(folder, "buildings.json")
     total = 0.0
-    for tower_name, count in BASE.items():
+    for tower_name, count in (base or BASE).items():
         tower = buildings[tower_name]
         feed = tower["feeds"][AMMO]
         step = next(t for t in tower["tiers"] if t["name"] == STEP)
@@ -117,12 +117,12 @@ def base_dps(folder, enemy):
     return total * HALF_REACH
 
 
-def seconds_to_kill(folder, name):
+def seconds_to_kill(folder, name, base=None):
     enemies = _load(folder, "enemies.json")
     limits = _load(folder, "limits.json")
     enemy = enemies[name]
     life = float(enemy["hp"]) * float(limits.get("enemyHpScale", 1))
-    return life / base_dps(folder, enemy)
+    return life / base_dps(folder, enemy, base)
 
 
 def problems(folder):

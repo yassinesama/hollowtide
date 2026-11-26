@@ -539,9 +539,11 @@ def split_night(src, shares, boss_side):
     wait for nobody). The boss rows go whole to boss_side; a row that follows a boss kind keeps following it on boss_side and loses its
     follows words on the other side (nothing there to keep pace with).
     Returns {"night", "byRift": {rift_<side>: rows}, "bosses": [...], "day": {"byRift": {...}}}."""
-    bosses = [b["enemy"] for b in src.get("bosses", [])]
+    bigger = max(shares, key=lambda k: (shares[k], k == "east"))
+    home = lambda enemy: boss_side if isinstance(boss_side, str) else boss_side.get(enemy, bigger)   # a dict names the side of each boss kind; the rest walk with the bigger share
+    bosses = {b["enemy"]: home(b["enemy"]) for b in src.get("bosses", [])}
     rows_of = lambda block: [r for rs in block.get("byRift", {}).values() for r in rs]
-    out = {"night": src["night"], "byRift": {}, "bosses": [dict(b, rift="rift_" + boss_side) for b in src.get("bosses", [])]}
+    out = {"night": src["night"], "byRift": {}, "bosses": [dict(b, rift="rift_" + home(b["enemy"])) for b in src.get("bosses", [])]}
     for key, block in (("byRift", src), ("day", src.get("day") or {})):
         rows = rows_of(block)
         led = {r["follows"] for r in rows if r.get("follows")}
@@ -556,7 +558,7 @@ def split_night(src, shares, boss_side):
                 row = dict(r, count=count, groups=max(1, min(int(r.get("groups", 1)), count)))   # never more groups than monsters
                 if row["groups"] == 1 and "secondsApart" in row:
                     row["secondsApart"] = 0   # the check: secondsApart means nothing with one group
-                if r.get("follows") in bosses and side != boss_side:
+                if r.get("follows") in bosses and side != bosses[r["follows"]]:
                     for word in ("follows", "leaves", "breakOffTiles"):   # no boss on this side to keep pace with: it goes at its own pace
                         row.pop(word, None)
                 per_side[side].append(row)
@@ -569,27 +571,30 @@ def split_night(src, shares, boss_side):
 
 
 def boss_side_of(sides):
-    """The side that carries a night's boss: the sheet's bossSide, else the larger share (east on a tie)."""
-    return sides.get("bossSide") or max((k for k in sides if k != "bossSide"), key=lambda k: (sides[k], k == "east"))
+    """The side that carries a night's boss: the sheet's bossSide, else the larger share (east on a tie). A night with two bosses on two
+    sides names them: "bossSides": {"rift_ox": "west", "skull_colossus": "east"} (a boss kind not named walks with the larger share)."""
+    if sides.get("bossSides"):
+        return dict(sides["bossSides"])
+    return sides.get("bossSide") or max((k for k in sides if k not in ("bossSide", "bossSides")), key=lambda k: (sides[k], k == "east"))
 
 
 def schedule_of(spec):
     """{night: {side: share}} and {night: boss side} from the sheet's calc block."""
     schedule = {int(n): sides for n, sides in spec["schedule"].items()}
     boss_side = {n: boss_side_of(sides) for n, sides in schedule.items()}
-    return {n: {k: v for k, v in sides.items() if k != "bossSide"} for n, sides in schedule.items()}, boss_side
+    return {n: {k: v for k, v in sides.items() if k not in ("bossSide", "bossSides")} for n, sides in schedule.items()}, boss_side
 
 
 def side_nights(wave_nights, schedule, side, boss_side):
     """The night rows one side of the map gets (what the calculator reads for that side): split_night's rows of that side only, the
-    boss rows only when the boss is that side's. A side not in the schedule for a night gets no row."""
+    boss rows only when the boss is that side's (the calculator measures the crowd; the bosses are printed apart, see calc). A side not in the schedule for a night gets no row."""
     out = []
     for n in sorted(schedule):
         if not schedule[n].get(side):
             continue
         night = split_night(wave_nights[n], schedule[n], boss_side[n])
         out.append({"night": n, "byRift": {"rift_" + side: night["byRift"].get("rift_" + side, [])},
-                    "bosses": night["bosses"] if boss_side[n] == side else []})
+                    "bosses": []})   # the crowd only: a boss is one body no split can balance, calc prints it apart
     return out
 
 
@@ -648,9 +653,32 @@ def calc(sheet):
                 continue
             nt = ET.Night(side_ctx, n, base, items)
             results[(n, side)] = {"pay": nt.pay, "kill": nt.kill[0], "deliver": nt.deliver_share(), "abbey": results_abbey[n]}
-    seen = set(schedule)
-    bosses = [line for line, (n, *_rest) in zip(boss_life.report(CONTENT, wave_file), boss_life.nights(CONTENT, wave_file)) if n in seen]
+    bosses = boss_lines(spec, wave_nights, wv, schedule, boss_side)
     return results, bosses
+
+
+def boss_lines(spec, wave_nights, wv, schedule, boss_side):
+    """One line per boss row of each night of the schedule: which side carries it, and how many seconds it lives under THAT side's towers
+    (the sheet's side base, its tower counts; the abbey's reference base gives 20 s to a lone boss, the two gates side base more, wanted)."""
+    import boss_life
+    strength = float(wv.get("nightlyStrength", 1.0))
+    enemies = boss_life._load(CONTENT, "enemies.json")
+    lines = []
+    for n in sorted(schedule):
+        for b in split_night(wave_nights[n], schedule[n], boss_side[n])["bosses"]:
+            enemy = enemies.get(b["enemy"])
+            if enemy is None or float((enemy.get("takes") or {}).get("towers", 1.0)) < 1.0:
+                continue
+            side = b["rift"].replace("rift_", "")
+            base = {k: v for k, v in _tower_counts(spec["base"][side]).items() if k in boss_life.BASE}
+            sec = boss_life.seconds_to_kill(CONTENT, b["enemy"], base) * float(b.get("hpScale", 1.0)) * strength ** (n - 1)
+            lines.append(f"boss: night {n} {b['enemy']} x{float(b.get('hpScale', 1.0)):g} comes from the {side} rift, lives {sec:.1f} s under the {side} side base")
+    return lines
+
+
+def _tower_counts(text):
+    import economy_time as ET
+    return {k: v for k, v in ET.parse_base(text).items() if isinstance(v, (int, float))}
 
 
 def abbey_numbers(spec, nights):
@@ -661,6 +689,9 @@ def abbey_numbers(spec, nights):
     a = ET.parser().parse_args(["--nights", f"1-{max(nights)}"])
     base_text = (spec.get("compare") or {}).get("base") or a.base
     _folder, _rows, ctx, _nights, items, _run = ET.prepare(a)
+    waves = ctx["rows"]["map"]["waves"]   # the crowd only, as the two gates sides are counted: the boss is printed apart
+    crowd = [dict(night, bosses=[], **({"boss": None} if "boss" in night else {})) for night in waves["nights"]]
+    ctx = dict(ctx, rows=dict(ctx["rows"], map=dict(ctx["rows"]["map"], waves=dict(waves, nights=crowd))))
     base = ET.parse_base(base_text)
     out = {}
     for n in nights:

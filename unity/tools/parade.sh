@@ -24,8 +24,8 @@ map_of() {
     beltlab|beltdrag|leaks) echo maps/test-belt-lab ;;
     edges) echo maps/valley ;;
     abbeyfirst) echo maps/abbey ;;
-    meteor) echo maps/test-flat-arena ;;
-    unloaderlook) echo maps/test-flat-arena ;;   # 26 Nov (FTT-119): one unloader and its steps on open ground   # 26 Nov (FTT-093): fixed spots picked from this map (the abbey has no open grass far from its base)
+    meteor) echo maps/test-flat-arena ;;   # 26 Nov (FTT-093): fixed spots picked from this map (the abbey has no open grass far from its base)
+    unloaderlook) echo maps/test-flat-arena ;;   # 26 Nov (FTT-119): one unloader and its steps on open ground
     cast) echo maps/test-flat-arena ;;
     replayloop) echo maps/abbey ;;
     baselooks) echo maps/test-flat-arena ;;

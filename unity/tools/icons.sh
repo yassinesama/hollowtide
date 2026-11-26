@@ -14,6 +14,12 @@ echo "$(date +%H:%M:%S) icons: refreshing Unity's copy of content/"
 "$UNITY" -batchmode -quit -projectPath "$PROJECT" -executeMethod Hollowtide.Bridge.Editor.ContentCopy.CopyFromMenu -logFile "$LOGS/icons-content.log"
 grep "content source\|content copied\|content folder not found" "$LOGS/icons-content.log"
 
+# 26 Nov (FTT-089): the icons find a model by name in ArtTable.asset, which only a build refilled. Two new plank models
+# (ballista_mast_plank, volley_tower_plank) were imported but missing from it, so their icons were the plain tower's picture.
+echo "$(date +%H:%M:%S) icons: refreshing the list of models (ArtTable)"
+"$UNITY" -batchmode -quit -projectPath "$PROJECT" -executeMethod Hollowtide.World.Editor.MainScene.FillArtTable -logFile "$LOGS/icons-arttable.log"
+grep "art table:" "$LOGS/icons-arttable.log"
+
 echo "$(date +%H:%M:%S) icons: drawing the icons"
 "$UNITY" -batchmode -quit -projectPath "$PROJECT" -executeMethod Hollowtide.World.Editor.IconRender.All -logFile "$LOGS/icons.log"
 grep "icons:" "$LOGS/icons.log"

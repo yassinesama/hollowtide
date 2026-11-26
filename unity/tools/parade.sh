@@ -92,6 +92,7 @@ map_of() {
     lake) echo maps/test-frozen-lake ;;
     buildcap) echo maps/first ;;   # 23 Nov: needs woods for four lumber camps; the flat arena has none
     bluearrow) echo maps/abbey ;;   # 23 Nov: sends blue archers (first does not) and has gatherable pines
+    rockheights) echo maps/abbey ;;   # 26 Nov (FTT-089): needs rock peaks; on the flat arena it found 0 and went red
     spots) echo "${PARADE_MAP:-maps/abbey}" ;;
     *) echo "" ;;
   esac

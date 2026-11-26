@@ -180,6 +180,19 @@ art_names = set(re.findall(r"^  - (\S+)$", read(ART_TABLE), re.M))
 # C# files with regular expressions). A posed kind is not in the table: its pose table's present block is its look.
 LOOKS = os.path.join(os.path.dirname(WORLD_GAME), "Resources", "World", "Looks.json")
 look_rows = json.load(open(LOOKS)).get("enemies", {}) if os.path.exists(LOOKS) else {}
+
+
+def look_base(kind):
+    """The kind whose row a "like" kind copies (LookTable.cs does the same: a row saying "like" is that kind's row, word by word)."""
+    for _ in range(8):
+        like = look_rows.get(kind, {}).get("like")
+        if not like:
+            break
+        kind = like
+    return kind
+
+
+look_rows = {k: ({**look_rows[look_base(k)], **{w: x for w, x in v.items() if w != "like"}} if v.get("like") and look_base(k) in look_rows else v) for k, v in look_rows.items()}
 POSES = os.path.join(os.path.dirname(WORLD_GAME), "Resources", "World", "Poses")
 posed_named = {f[:-5] for f in os.listdir(POSES) if f.endswith(".json") and "present" in json.load(open(os.path.join(POSES, f)))} if os.path.isdir(POSES) else set()
 crowd_named = {k for k, v in look_rows.items() if v.get("by") == "crowd"} | posed_named | {k for k, v in look_rows.items() if v.get("by") == "boss"}
@@ -197,7 +210,7 @@ for name, e in enemies.items():
     if not os.path.exists(os.path.join(ICONS, "Enemies", name + ".png")):
         (notes.append if owed else lambda t: fail("looks", t))(f"enemy {name} has no icon at UI/Resources/Icons/Enemies/{name}.png" + (f", owed: {owed}" if owed else ""))
     boss_glb = os.path.join(MODELS, "bosses", name + ".glb")
-    own = name in art_names or name in parts_named
+    own = name in art_names or name in parts_named or look_base(name) in art_names
     if not own and name not in crowd_named and owed:
         notes.append(f"enemy {name} has no model yet, owed: {owed}")
     elif not own and name not in crowd_named:
@@ -223,6 +236,9 @@ DOC_KEYS = {"what", "displayName", "plural", "_comment"}   # words for the scree
 
 def unread_keys(group, name, row):
     for k in row:
+        # A key starting with an underscore whose value is text is a note about the key beside it (hero.json), not a setting.
+        if k.startswith("_") and isinstance(row[k], str):
+            continue
         if k not in code_words and k not in DOC_KEYS:
             fail("keys", f"{group} {name}: key {k} is never read by the game code (a typo, or the sim lacks it)")
 
@@ -376,6 +392,9 @@ DECIDED_STEPS = {
     (None, 2): "night 2 is the first real test (valley and hold: 160 runners, Yassine 11 Nov, 480 since runners x3 on 14 Nov, 360 since a quarter fewer on 15 Nov, so the bow alone no longer carries it)",
     # 21 Nov (Yassine, night6-jump: "reduce so it grows slowly"): the abbey's decided steps of 19 Nov are gone; its nights
     # follow content/slow_nights.py and must pass the plain rule like every other map.
+    # 26 Nov (map, FTT-101 follow up): the abbey's nights 5 and 8 were raised or filled on purpose after the 21 Nov rule above.
+    ("abbey.json", 5): "his 25 Nov call after playing: 'from night 5 or 6 you can start scaling the game a little more'; FTT-066 raised nights 5 to 8, and night 5 brings the drakelings with the exploders (his 23 Nov nights 5 and 6 design, the breaches and flyers begin there)",
+    ("abbey.json", 8): "the sky night as he set it on 22 Nov (bats and kites together, with the rift mother and the ember drake), raised by FTT-066 after his 25 Nov 'scale a little more'",
     ("valley.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     ("mountain-hold.json", 3): "nights 3 and 4 as written 11 Nov (HOLD_EARLY, one new threat a night), kept 12 Nov",
     # 21 Nov: valley and hold are not the jam's map (the abbey is); their night 5 brings the water kinds together as written

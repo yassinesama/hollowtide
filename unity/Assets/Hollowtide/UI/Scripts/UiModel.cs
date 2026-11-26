@@ -717,6 +717,10 @@ namespace Hollowtide.UI
     // 3 west), and whether a belt already feeds it.
     public struct UiPort { public Vector2 tile; public int side; public bool taken; }
 
+    // Which half of a storehouse a ground point is on (FTT-169): In is the left half (red arrow, put in), Out the right (blue arrow, take out).
+    // None when the building paints no halves or the game cannot tell.
+    public enum UiStoreHalf { None, In, Out }
+
     public sealed class UiPerf
     {
         public float frameMs, frameP95Ms, frameWorstMs, fps, simStepMs, simWorstMs, behindTicks, monoHeapMb, rssMb, cpuPercent;
@@ -761,6 +765,8 @@ namespace Hollowtide.UI
         // The enemy card (11 Nov): one live enemy (false once it is gone), or a kind not on the map.
         bool TryEnemyCard(int enemyId, UiEnemyCard into) => false;
         bool TryEnemyKindCard(string kind, UiEnemyCard into) => false;
+        // The half of a storehouse a ground point is on (FTT-169, from the world's StoreHalfAt). None until the bridge answers.
+        UiStoreHalf StoreHalfAt(int buildingId, Vector2 ground) => UiStoreHalf.None;
         // Picking on the drawn bodies (world, 11 Nov): the seen enemy whose body is under or near the screen point
         // (pixels, origin bottom left), and whether the point is on the hero. False when the game cannot tell: the
         // UI then falls back to the ground spot under the mouse.

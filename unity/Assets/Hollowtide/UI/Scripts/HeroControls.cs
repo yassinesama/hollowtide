@@ -67,6 +67,53 @@ namespace Hollowtide.UI
 
         // A tower takes its feeds (or whatever its hopper holds); with no list, anything.
         static bool Takes(UiBuilding b, string item) => b.accepts.Count == 0 || b.accepts.Contains(item) || b.hopper.item == item;
+
+        // The storehouse halves (FTT-169). HalfAt is filled by the screen from the game; HalfArrow (0 none, 1 in, 2 out) and HalfItem are what
+        // the cursor draws this frame, set by World and cleared by the caller before each frame.
+        public System.Func<int, Vector2, UiStoreHalf> HalfAt = (_, __) => UiStoreHalf.None;
+        public int HalfArrow;
+        public string HalfItem;
+        readonly Dictionary<int, string> lastLoaded = new Dictionary<int, string>();
+
+        // What the right half would load: the item last loaded from this storehouse, else the pile's only item, else none (the menu asks).
+        string OutItem(UiState s, int storehouseId)
+        {
+            if (lastLoaded.TryGetValue(storehouseId, out var last) && s.Pile(last) > 0) return last;
+            string only = null;
+            foreach (var kv in s.pile) { if (kv.Value <= 0) continue; if (only != null) return null; only = kv.Key; }
+            return only;
+        }
+
+        // The first item on his back, null when he carries nothing.
+        static string Carried(UiHero h)
+        {
+            for (int c = 0; c < 2; c++) if (h.ItemAt(c) != null && h.CountAt(c) > 0) return h.ItemAt(c);
+            return null;
+        }
+
+        // The half under the pointer on a storehouse, and the cursor's arrow and item for it; outItem is what the right half would load.
+        UiStoreHalf HalfUnder(Picked hit, Vector2? ground, UiState s, out string outItem)
+        {
+            outItem = null;
+            if (hit.kind != Picked.Kind.Building || ground == null || !catalog.IsStore(hit.building.kind)) return UiStoreHalf.None;
+            var half = HalfAt(hit.id, ground.Value);
+            if (half == UiStoreHalf.In) { HalfArrow = 1; HalfItem = Carried(s.hero); }
+            else if (half == UiStoreHalf.Out) { HalfArrow = 2; outItem = OutItem(s, hit.id); HalfItem = outItem; }
+            return half;
+        }
+
+        // A right click on a half: the left puts in what he carries (or says he carries nothing), the right loads, or opens the picker.
+        void HalfClick(UiStoreHalf half, Picked hit, bool carrying, string outItem)
+        {
+            if (half == UiStoreHalf.In)
+            {
+                if (carrying) send(new HeroUnload { targetId = hit.id }, hit.pos);
+                else sayNo("You carry nothing to put in", hit.pos);
+            }
+            else if (outItem == null) OpenLoadMenu(hit.id, hit.pos);
+            else { lastLoaded[hit.id] = outItem; send(new HeroLoad { storehouseId = hit.id, item = outItem }, hit.pos); }
+        }
+
         public Vector2 MoveMarker { get; private set; }
         public float MoveMarkerAge { get; private set; } = 99f;
         // An order the UI sent for him (a group move, an attack-move): the same green marker.
@@ -201,7 +248,7 @@ namespace Hollowtide.UI
         public void CloseLoadMenu() => loadMenu.Close();
 
         public void OpenLoadMenu(int storehouseId, Vector2 pos) => loadMenu.Show(storehouseId, pos, "Load onto the hero",
-            item => send(new HeroLoad { storehouseId = storehouseId, item = item }, pos),
+            item => { lastLoaded[storehouseId] = item; send(new HeroLoad { storehouseId = storehouseId, item = item }, pos); },
             s => !s.hero.dead && s.buildings.Exists(b => b.id == storehouseId));
 
         // The Unloader's picker: the same menu, a tap picks what it gives, Clear picks nothing. No hero needed.
@@ -242,6 +289,9 @@ namespace Hollowtide.UI
                 }
             }
 
+            // The half of a storehouse under the pointer (FTT-169): left puts in (red), right takes out (blue).
+            var half = HalfUnder(hit, ground, s, out string outItem);
+
             // The hint for what a right click would do here.
             string hint = null;
             switch (hit.kind)
@@ -249,7 +299,9 @@ namespace Hollowtide.UI
                 case Picked.Kind.Node: hint = "Right click: gather " + Gives(hit.node); break;
                 case Picked.Kind.Hearthfire: hint = carrying ? "Right click: put " + load + " in your pile" : "The Hearthfire keeps your pile. Click it to level up"; break;
                 case Picked.Kind.Building:
-                    if (catalog.IsStore(hit.building.kind)) hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
+                    if (half == UiStoreHalf.In) hint = carrying ? "Right click: put " + load + " in the storehouse" : "This half puts in. You carry nothing";
+                    else if (half == UiStoreHalf.Out) hint = outItem != null ? "Right click: take " + catalog.ItemName(outItem) + " out" : "Right click: pick what to take out";
+                    else if (catalog.IsStore(hit.building.kind)) hint = carrying ? "Right click: put " + load + " in the storehouse" : "Right click: load from here";
                     else if (carrying && hit.building.hasHopper)
                     {
                         // Only the column the building takes goes in; say which.
@@ -286,6 +338,7 @@ namespace Hollowtide.UI
                     break;
                 }
                 case Picked.Kind.Building:
+                    if (half != UiStoreHalf.None) { HalfClick(half, hit, carrying, outItem); return true; }
                     if (carrying && catalog.IsStore(hit.building.kind)) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
                     if (carrying && hit.building.hasHopper && Load(hero, item => Takes(hit.building, item)) != null) { send(new HeroUnload { targetId = hit.id }, hit.pos); return true; }
                     if (catalog.IsStore(hit.building.kind)) { OpenLoadMenu(hit.id, hit.pos); return true; }

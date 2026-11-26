@@ -132,6 +132,7 @@ namespace Hollowtide.UI
             selection.OnDismiss = id => { var du = new DismissUnit(); du.ids.Add(id); Vector2? at = null; var st = Game.State; for (int i = 0; i < st.unitCount; i++) if (st.units[i].id == id) at = st.units[i].pos; Send(du, at); selection.Clear(); };
             // Any order that moves the hero drops a walk-then-do errand.
             hero = new HeroControls(safeRoot, canvas, Catalog, bar.Root.sizeDelta.y + 14f, (cmd, at) => { if (MovesHero(cmd)) errand = null; Send(cmd, at); }, SayNo);
+            hero.HalfAt = (id, at) => Game.StoreHalfAt(id, at);
             selection.Check = cmd => CheckMemo.TryCheck(Game, cmd, out var r) ? r : (UiResult?)null;
             selection.StuckWords = StuckWords;
         }

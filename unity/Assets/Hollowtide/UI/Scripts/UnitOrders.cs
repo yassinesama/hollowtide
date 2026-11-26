@@ -253,7 +253,8 @@ namespace Hollowtide.UI
                 : m.thing == GroupThing.Wall ? s.walls.Exists(w => w.id == m.id) || s.wallRuins.Exists(r => r.id == m.id)
                 : s.buildings.Exists(b => b.id == m.id));
             chips.Refresh(savedGroups, IsTouch);
-            sword.Show(input.overUi || IsTouch ? 0 : swordWanted, input.mouse, input.overUi || IsTouch ? null : materialWanted);
+            bool pointer = !(input.overUi || IsTouch);
+            sword.Show(pointer ? swordWanted : 0, input.mouse, pointer ? (materialWanted ?? hero.HalfItem) : null, pointer ? hero.HalfArrow : 0);
         }
 
         static bool UnitIsAlive(UiState s, int id)
@@ -341,9 +342,11 @@ namespace Hollowtide.UI
         }
 
         // item: the material under the pointer that the hero can collect (null none); a sword, when one is wanted, comes first.
-        public void Show(int kind, Vector2 mouse, string item = null)
+        // arrow (FTT-169): 0 none, 1 a red arrow down (put in), 2 a blue arrow up (take out), drawn beside the item or the pointer.
+        public void Show(int kind, Vector2 mouse, string item = null, int arrow = 0)
         {
-            if (kind != 0) item = null;
+            if (kind != 0) { item = null; arrow = 0; }
+            ShowArrow(arrow, mouse, item != null);
             if (item != showingItem)
             {
                 showingItem = item;
@@ -371,6 +374,54 @@ namespace Hollowtide.UI
             rt.pivot = kind == 1 ? new Vector2(0.05f, 0.95f) : new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = mouse / k;
             rt.SetAsLastSibling();
+        }
+
+        // The half arrow: one white up arrow sprite, tinted red or blue, turned over for "in".
+        static readonly Color InRed = new Color(0.9f, 0.2f, 0.2f, 1f), OutBlue = new Color(0.25f, 0.5f, 1f, 1f);
+        Image arrowImage;
+        void ShowArrow(int arrow, Vector2 mouse, bool withItem)
+        {
+            if (arrow == 0) { if (arrowImage != null) arrowImage.gameObject.SetActive(false); return; }
+            if (arrowImage == null)
+            {
+                arrowImage = UiKit.Image("HalfArrow", canvas.transform, Color.white);
+                arrowImage.raycastTarget = false;
+                arrowImage.sprite = MakeArrow();
+                var r = arrowImage.rectTransform;
+                r.anchorMin = r.anchorMax = Vector2.zero;
+                r.pivot = new Vector2(0.5f, 0.5f);
+                r.sizeDelta = new Vector2(Px, Px);
+            }
+            float k = canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+            arrowImage.gameObject.SetActive(true);
+            arrowImage.color = arrow == 1 ? InRed : OutBlue;
+            arrowImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, arrow == 1 ? 180f : 0f);
+            var off = withItem ? new Vector2(ItemPx * 0.95f, -ItemPx * 0.95f) : new Vector2(22f, -26f);   // beside the item's picture, or the pointer
+            arrowImage.rectTransform.anchoredPosition = mouse / k + off;
+            arrowImage.rectTransform.SetAsLastSibling();
+        }
+
+        static Sprite MakeArrow()
+        {
+            var tex = new Texture2D(Px, Px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[Px * Px];
+            var edge = new Color32(20, 16, 12, 255);
+            var white = new Color32(255, 255, 255, 255);
+            // An up arrow: a triangle head over a bar, a dark edge one pixel wide round it.
+            for (int y = 0; y < Px; y++)
+                for (int x = 0; x < Px; x++)
+                {
+                    int dx = Mathf.Abs(x - Px / 2);
+                    bool head = y >= 14 && y <= 28 && dx <= (28 - y);
+                    bool bar = y >= 3 && y < 14 && dx <= 3;
+                    bool inHead = y >= 15 && y <= 27 && dx <= (27 - y);
+                    bool inBar = y >= 4 && y < 15 && dx <= 2;
+                    if (inHead || inBar) px[y * Px + x] = white;
+                    else if (head || bar) px[y * Px + x] = edge;
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, Px, Px), new Vector2(0.5f, 0.5f), 100f);
         }
 
         static Sprite Make(bool twin)

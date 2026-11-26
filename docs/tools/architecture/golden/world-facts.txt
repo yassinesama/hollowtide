@@ -26,6 +26,9 @@ skeleton_catapult: typed nowhere
 runner_baby: typed nowhere
 heavy_runner: typed nowhere
 bone_archer_blue: typed nowhere
+wraith: typed nowhere
+hoard_rat: typed nowhere
+war_drummer: typed nowhere
 
 ## Building kinds typed by name, per code file
 arrow_tower: typed nowhere
@@ -723,6 +726,7 @@ Enemies/ember_drake.png
 Enemies/exploder.png
 Enemies/golem.png
 Enemies/heavy_runner.png
+Enemies/hoard_rat.png
 Enemies/husk.png
 Enemies/mire_eel.png
 Enemies/necromancer.png
@@ -734,11 +738,14 @@ Enemies/runner_baby.png
 Enemies/shield_husk.png
 Enemies/skeleton_catapult.png
 Enemies/skull_colossus.png
+Enemies/war_drummer.png
+Enemies/wraith.png
 Items/arrow.png
 Items/arrow_bundle.png
 Items/block.png
 Items/coal.png
 Items/copper.png
+Items/fire_arrow.png
 Items/iron.png
 Items/iron_arrow.png
 Items/iron_ore.png
@@ -749,6 +756,7 @@ Items/stick.png
 Items/stone.png
 Items/stone_arrow.png
 Items/stone_point.png
+Items/stun_arrow.png
 Items/wood.png
 Tech/big_pack.png
 Tech/big_rocks.png

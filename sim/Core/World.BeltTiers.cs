@@ -16,11 +16,11 @@ namespace Hollowtide.Core
         [SaveAdded(34)] public TowerTier[]? Tiers;
     }
 
-    // 26 Nov, rules 131 (his order of 25 Nov: "Can the belt also be upgraded? so they don't burn for example?", "Iron belt can counter the
-    // winter"; docs/why/BeltTiers.md, approved by shift-audit): a belt tile steps up its row's ladder like any building, one step at a time
+    // 26 Nov, rules 131 (his order of 25 Nov: "Can the belt also be upgraded? so they don't burn for example?", and a faster iron belt
+    // against the cold; docs/why/BeltTiers.md, approved by shift-audit): a belt tile steps up its row's ladder like any building, one step at a time
     // (StepVerdict, the walls' rule 41). A step sets the tile's speed (RateScale of the plain belt's), its life (Hp, or HpScale of the plain
-    // tile's, keeping the share it had) and how fast fire eats it (BurnScale, 0: it does not burn). Its items stay where they are; winter's
-    // slow applies on top of the tile's own speed (the mover reads BeltPiece.Speed). Every step is paid per tile and given back when it comes up.
+    // tile's, keeping the share it had) and how fast fire eats it (BurnScale, 0: it does not burn). Its items stay where they are; the slow of the
+    // cold (BeltSpeedScale) applies on top of the tile's own speed (the mover reads BeltPiece.Speed). Every step is paid per tile and given back when it comes up.
     public sealed partial class World
     {
         /// <summary>The ladder step a belt tile stands on, or null for a plain tile.</summary>

@@ -600,7 +600,7 @@ namespace Hollowtide.Core
         public float BurnDps;
         public float Hp, MaxHp;
         /// <summary>A frame: nothing comes onto it until it has risen.</summary>
-        public bool Rising; [SaveAdded(34)] public byte Tier;   // Tier: 26 Nov, rules 131, how many steps of the belt's ladder it has taken (0 plain; World.BeltTiers.cs)
+        public bool Rising; public byte Tier;   // Tier: 26 Nov, rules 131, how many steps of the belt's ladder it has taken (0 plain; World.BeltTiers.cs); a struct in an array takes no SaveAdded, older saves are refused
     }
 
     /// <summary>

@@ -231,6 +231,13 @@ namespace Hollowtide.Core
             for (int i = at; i < siteCount; i++) { sites[i] = sites[i + 1]; siteAt[sites[i].Id] = i; }
         }
 
+        /// <summary>
+        /// 26 Nov, rules 138 (his words: "once day, it should be instant like it was"): with work at its day pace again (WorkSlow 1), a repair
+        /// begun at night (a Mend site) or a ruin put back at night (a rebuilt frame) finishes this tick, the health still owed all at once.
+        /// A new building's own frame keeps its build time.
+        /// </summary>
+        bool DawnFinishes(in Site site) => Rules >= RulesDayMend && WorkSlow <= 1f && (site.Mend || (!site.Down && site.Ruin));
+
         /// <summary>Still what the clock was started for: not destroyed, and a thing coming down not turned into a ruin or back since.</summary>
         bool SiteStands(in Site site)
         {
@@ -253,6 +260,7 @@ namespace Hollowtide.Core
             {
                 var site = sites[i];
                 bool stands = SiteStands(site);
+                if (stands && DawnFinishes(site)) { if (site.Mend) AddHp(site.Id, site.Give * (site.TicksLeft - 1) / site.Ticks); site.TicksLeft = 1; }   // rules 138: by day a night repair or rebuild is done at once
                 if (stands && site.Mend) AddHp(site.Id, site.Give / site.Ticks);   // rules 101: a little every tick
                 if (stands && --site.TicksLeft > 0)
                 {

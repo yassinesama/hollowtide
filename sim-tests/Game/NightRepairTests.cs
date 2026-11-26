@@ -158,6 +158,34 @@ namespace Hollowtide.Sim.Tests.Game
             Assert.InRange(t / (float)Ticks, expect - 0.2f, expect + 0.2f);
         }
 
+        /// <summary>
+        /// 26 Nov, rules 138 (card repair-instant-at-day, his words: "I repair during the night and it carries the time during the day; once
+        /// day, it should be instant like it was"): a tower repair begun at night, the night over 2 s later. Its health after the first day ticks.
+        /// </summary>
+        float HpShareAfterDawn(int rules)
+        {
+            var y = Make(rules);
+            var w = y.sim.World;
+            y.Night();
+            w.Buildings.TryResolve(y.tower, out int bs);
+            float max = w.Buildings.items[bs].MaxHp;
+            w.Buildings.items[bs].Hp = max * 0.25f;
+            Assert.True(y.sim.Apply(new RepairBuilding(y.tower)).Ok);
+            y.Tick(Ticks * 2);
+            Assert.True(w.Buildings.items[bs].Hp < max * 0.9f, "still mending when the night ends");
+            Assert.True(y.sim.Apply(new DebugSetPhase("day")).Ok);
+            y.Tick(2);
+            output.WriteLine($"rules {rules}: {w.Buildings.items[bs].Hp / max:0.000} of its health two ticks into the day");
+            return w.Buildings.items[bs].Hp / max;
+        }
+
+        [Fact]
+        public void A_repair_still_running_when_the_night_ends_is_whole_at_once_by_day()
+        {
+            Assert.Equal(1f, HpShareAfterDawn(World.RulesNow), 3);
+            Assert.True(HpShareAfterDawn(World.RulesDayMend - 1) < 0.9f, "before rules 138 it went on mending through the day");
+        }
+
         [Fact]
         public void A_rebuild_is_whole_at_once_by_day_and_rises_slowly_at_night()
         {

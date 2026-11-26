@@ -215,7 +215,7 @@ namespace Hollowtide.World
         {
             int stone = (e.Type == EventTypes.BuildingDamaged || e.Type == EventTypes.BuildingDestroyed) && stoneIds.Contains(e.Id) ? 2 : 0;
             int detail = e.Type == EventTypes.ShotFired || e.Type == EventTypes.ProjectileLanded || e.Type == EventTypes.PhaseChanged || e.Type == EventTypes.HeroGathered
-                || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived || e.Type == (int)Hollowtide.Game.EventType.TowerUpgraded ? e.Kind
+                || e.Type == EventTypes.FireArrow || e.Type == EventTypes.ShieldBurnt || e.Type == EventTypes.BossSpecial || e.Type == EventTypes.TowerDry || e.Type == (int)Hollowtide.Game.EventType.BossComing || e.Type == (int)Hollowtide.Game.EventType.BossArrived || e.Type == (int)Hollowtide.Game.EventType.TowerUpgraded || e.Type == (int)Hollowtide.Game.EventType.ShotZapped ? e.Kind
                 : e.Type == EventTypes.Died ? (e.Other == 2 ? -2 : e.Kind)
                 : e.Type == EventTypes.Hit ? HitDetail(e.Id, e.Kind, s.HearthId)
                 : e.Type == EventTypes.WaveStarted ? (e.Kind >= 0 ? BossBase + e.Kind : -5)
@@ -615,6 +615,7 @@ namespace Hollowtide.World
                 string boss = Name(sim.EnemyNames, detail);
                 if (boss != null && shots.ContainsKey(name + "." + boss)) return name + "." + boss;
             }
+            else if (type == (int)Hollowtide.Game.EventType.ShotZapped) extra = Name(sim.ProjectileNames, detail);   // 26 Nov (FTT-271): ShotZapped.skullRock / ShotZapped.meteor, else the plain row
             else if (type == EventTypes.HeroGathered) extra = Name(sim.ItemNames, detail);
             // 10 Nov: FireArrow.<enemy>, ShieldBurnt.<enemy>, BossSpecial.<boss>, TowerDry.<tower kind>, each falling back to the bare name.
             else if (type == EventTypes.FireArrow || type == EventTypes.ShieldBurnt || type == EventTypes.BossSpecial) extra = Name(sim.EnemyNames, detail);

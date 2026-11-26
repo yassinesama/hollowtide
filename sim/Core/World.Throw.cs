@@ -142,12 +142,9 @@ namespace Hollowtide.Core
         {
             var hit = hurtAround ??= new List<int>(16);   // 23 Nov: one list kept, a night tick allocates nothing
             hit.Clear();
-            for (int b = 0; b < Buildings.High; b++)
-                if (Buildings.IsAlive(b) && !Buildings.items[b].Wrecked && b != goalSlot && RectGap(at, Buildings.items[b]) <= radius) hit.Add(Buildings.items[b].Id);
-            for (int w = 0; w < Walls.High; w++)
-                if (Walls.IsAlive(w) && Vec2.Dist(at, ClosestOnSegment(at, Walls.items[w].From, Walls.items[w].To)) <= radius) hit.Add(Walls.items[w].Id);
-            for (int u = 0; u < Units.High; u++)
-                if (Units.IsAlive(u) && Units.hp[u] > 0 && Vec2.Dist(at, new Vec2(Units.x[u], Units.y[u])) <= radius) hit.Add(Units.IdOf(u));
+            // Rules 124: what comes down from the sky reaches its own floor and lower, never up a cliff. Buildings first, then walls and units, as always.
+            foreach (var t in ThingsAround(at, radius, ReachWay.Fall, Around.Buildings)) if (t.Slot != goalSlot) hit.Add(Buildings.items[t.Slot].Id);
+            foreach (var t in ThingsAround(at, radius, ReachWay.Fall, Around.Walls | Around.Units)) hit.Add(t.Kind == Around.Walls ? Walls.items[t.Slot].Id : Units.IdOf(t.Slot));
             float dealt = 0f;
             foreach (int hid in hit) if (hid != except && ForceHit(hid, damage, false, events, by)) dealt += damage;
             return dealt;
@@ -159,7 +156,7 @@ namespace Hollowtide.Core
         /// 22 Nov, rules 99 (board hollowtide/necro-meteor, his meteor "of stones and fire"): an enemy whose shot has a splash (content
         /// "splashTiles") hurts what is round where it lands too, its own target aside (that one took the hit already).
         /// </summary>
-        void EnemySplash(int enemyId, EnemyKind k, Vec2 at, float damage, int target, EventBuffer events)
+        internal void EnemySplash(int enemyId, EnemyKind k, Vec2 at, float damage, int target, EventBuffer events)
         {
             if (Rules < RulesMeteor || k.Shot == null || k.Shot.Splash <= 0f) return;
             HurtAround(at, k.Shot.Splash, damage, target, events, enemyId);
@@ -175,31 +172,26 @@ namespace Hollowtide.Core
         void LightWoodAround(Vec2 at, float radius, int by, EventBuffer events)
         {
             float secs = Math.Max(0.1f, Tables.BurnSecondsWood);
-            for (int w = 0; w < Walls.High; w++)
-            {
-                if (!Walls.IsAlive(w)) continue;
-                ref Wall tw = ref Walls.items[w];
-                if (Tables.Walls[tw.Kind].Material != Materials.Wood || Vec2.Dist(at, ClosestOnSegment(at, tw.From, tw.To)) > radius) continue;
-                LightWall(by, ref tw, (tw.From + tw.To) * 0.5f, secs, WoodWallDps(0f, secs, tw), events);
-            }
-            for (int b = 0; b < Buildings.High; b++)
-            {
-                if (!Working(b) || b == goalSlot) continue;
-                ref Building tb = ref Buildings.items[b];
-                if (tb.Material == 0 && RectGap(at, tb) <= radius) LightBuilding(by, ref tb, secs, tb.MaxHp / secs, events);
-            }
-            for (int p = 0; p < BeltPieces.High; p++)
-            {
-                if (!BeltPieces.IsAlive(p)) continue;
-                ref BeltPiece q = ref BeltPieces.items[p];
-                if (Vec2.Dist(at, q.Pos) <= radius) LightBelt(by, ref q, secs, q.MaxHp / secs, events);
-            }
-            for (int r = 0; r < Traps.High; r++)
-            {
-                if (!Traps.IsAlive(r)) continue;
-                ref Trap tt = ref Traps.items[r];
-                if (Tables.Traps[tt.Kind].Material == Materials.Wood && Vec2.Dist(at, tt.Mid) <= radius) LightTrap(by, ref tt, secs, events);
-            }
+            foreach (var t in ThingsAround(at, radius, ReachWay.Fall, Around.Walls | Around.Buildings | Around.Belts | Around.Traps))   // rules 124: its own floor and lower
+                switch (t.Kind)
+                {
+                    case Around.Walls:
+                        ref Wall tw = ref Walls.items[t.Slot];
+                        if (Tables.Walls[tw.Kind].Material == Materials.Wood) LightWall(by, ref tw, (tw.From + tw.To) * 0.5f, secs, WoodWallDps(0f, secs, tw), events);
+                        break;
+                    case Around.Buildings:
+                        ref Building tb = ref Buildings.items[t.Slot];
+                        if (t.Slot != goalSlot && tb.Material == 0) LightBuilding(by, ref tb, secs, tb.MaxHp / secs, events);
+                        break;
+                    case Around.Belts:
+                        ref BeltPiece q = ref BeltPieces.items[t.Slot];
+                        if (Vec2.Dist(at, q.Pos) <= radius) LightBelt(by, ref q, secs, q.MaxHp / secs, events);   // a belt tile by its middle, as always
+                        break;
+                    case Around.Traps:
+                        ref Trap tt = ref Traps.items[t.Slot];
+                        if (Tables.Traps[tt.Kind].Material == Materials.Wood) LightTrap(by, ref tt, secs, events);
+                        break;
+                }
         }
 
         /// <summary>The nearest spot to want this kind can stand on: open ground, no building, wall or rock (a spiral out to 8 tiles); want when none.</summary>

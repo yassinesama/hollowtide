@@ -413,7 +413,7 @@ namespace Hollowtide.Core
             return amount;
         }
 
-        void ConeHit(ShotKind shot, float damage, Vec2 from, Vec2 toward, float range, bool hitsAir, EventBuffer events)
+        internal void ConeHit(ShotKind shot, float damage, Vec2 from, Vec2 toward, float range, bool hitsAir, EventBuffer events)
         {
             var aim = (toward - from).Normalized;
             float cosHalf = DetMath.Cos(shot.ConeDegrees * 0.5f * 3.14159265f / 180f);
@@ -428,7 +428,7 @@ namespace Hollowtide.Core
                 if (d2 > r2) continue;
                 float d = (float)Math.Sqrt(d2);
                 if (d > 0.01f && (dx * aim.x + dy * aim.y) / d < cosHalf) continue;
-                if (shot.Swing && !OurBlowReaches(from, s)) continue; // 11 Nov night: a blade stays on its floor
+                if ((shot.Swing || HeightAround) && !OurBlowReaches(from, s)) continue; // 11 Nov night: a blade stays on its floor; rules 124: a flame cone too
                 bool shielded = shot.Swing && Shielded(s, Tables.Enemies[Enemies.kind[s]], shot.DamageKind);
                 DamageEnemy(s, damage, shot, events);
                 if (shot.Swing && !shielded) Stagger(s, events);

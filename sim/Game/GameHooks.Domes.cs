@@ -106,7 +106,7 @@ namespace Hollowtide.Game
         int NearestDomeHolder(World w, in Building b, BuildingKind k, float range)
         {
             var e = w.Enemies;
-            int best = -1; float bestD = range * range, min2 = k.MinRange * k.MinRange;
+            int best = -1; float far = w.Rules >= World.RulesHeightReach ? w.HighestReach(b, range) : range, bestD = far * far, min2 = k.MinRange * k.MinRange;   // rules 124: the high ground's longer reach too
             for (int hs = 0; hs < e.High; hs++)   // every one holding a dome now (one that came this tick has not reached the domes list yet)
             {
                 if (!HoldsDome(w, hs) || e.hp[hs] - e.pending[hs] <= 0) continue;
@@ -114,7 +114,7 @@ namespace Hollowtide.Game
                 if (ek.Flies ? !k.HitsAir : !k.HitsGround) continue;
                 if (!w.CanHurt(b, e.kind[hs])) continue;
                 float dx = e.x[hs] - b.Pos.x, dy = e.y[hs] - b.Pos.y, d2 = dx * dx + dy * dy;
-                if (d2 < min2 || d2 > bestD) continue;
+                if (d2 < min2 || d2 > bestD || (w.Rules >= World.RulesHeightReach && !w.Reaches(b, hs, range))) continue;   // rules 124: its own pick's cliff and rock rule
                 best = hs; bestD = d2;
             }
             return best;

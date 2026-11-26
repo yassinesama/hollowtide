@@ -206,7 +206,7 @@ namespace Hollowtide.Core
         /// <summary>19 Nov night, rules 64: its blows on a construction times this, by the construction's material ("vsMaterial": {"wood", "stone", "iron"}); null 1.</summary>
         [SaveAdded(24)] public float[] VsMaterial;
         /// <summary>19 Nov night, rules 64: its flame sweeps this many degrees more across, side to side ("breathSweepDegrees"); 0 none.</summary>
-        [SaveAdded(24)] public float BreathSweepDegrees;
+        [SaveAdded(24)] public float BreathSweepDegrees; [SaveAdded(32)] public float BreathReachUpMetres;   // 26 Nov, rules 124: its flame reaches this many metres higher ground ("breathReachUpMetres", a tall breather); 0 its own floor only
         /// <summary>19 Nov night, rules 68 (Yassine via design: a siege engine throws a live small one): a live enemy of this kind within LoadReachTiles
         /// goes into its sling instead of its own shot ("throws": {"enemy", "loadReachTiles", "landDamage", "landRadiusTiles", "lifeLoss", "scatterTiles",
         /// "flightSeconds"}); -1 none. Landing costs the thrown one lifeLoss of its full life and deals landDamage around it.</summary>

@@ -12,6 +12,7 @@
 [0].BreathEverySeconds = 12
 [0].BreathHalfAngle = 30
 [0].BreathLength = 0
+[0].BreathReachUpMetres = 0
 [0].BreathStoneScale = 0.1
 [0].BreathSweepDegrees = 0
 [0].BreathUnitBurnPerSecond = 0
@@ -137,6 +138,7 @@
 [1].BreathEverySeconds = 12
 [1].BreathHalfAngle = 30
 [1].BreathLength = 0
+[1].BreathReachUpMetres = 0
 [1].BreathStoneScale = 0.1
 [1].BreathSweepDegrees = 0
 [1].BreathUnitBurnPerSecond = 0
@@ -262,6 +264,7 @@
 [2].BreathEverySeconds = 12
 [2].BreathHalfAngle = 30
 [2].BreathLength = 0
+[2].BreathReachUpMetres = 0
 [2].BreathStoneScale = 0.1
 [2].BreathSweepDegrees = 0
 [2].BreathUnitBurnPerSecond = 0
@@ -387,6 +390,7 @@
 [3].BreathEverySeconds = 12
 [3].BreathHalfAngle = 30
 [3].BreathLength = 0
+[3].BreathReachUpMetres = 0
 [3].BreathStoneScale = 0.1
 [3].BreathSweepDegrees = 0
 [3].BreathUnitBurnPerSecond = 0
@@ -512,6 +516,7 @@
 [4].BreathEverySeconds = 12
 [4].BreathHalfAngle = 30
 [4].BreathLength = 0
+[4].BreathReachUpMetres = 0
 [4].BreathStoneScale = 0.1
 [4].BreathSweepDegrees = 0
 [4].BreathUnitBurnPerSecond = 0
@@ -637,6 +642,7 @@
 [5].BreathEverySeconds = 12
 [5].BreathHalfAngle = 30
 [5].BreathLength = 0
+[5].BreathReachUpMetres = 0
 [5].BreathStoneScale = 0.1
 [5].BreathSweepDegrees = 0
 [5].BreathUnitBurnPerSecond = 0
@@ -762,6 +768,7 @@
 [6].BreathEverySeconds = 12
 [6].BreathHalfAngle = 30
 [6].BreathLength = 0
+[6].BreathReachUpMetres = 0
 [6].BreathStoneScale = 0.1
 [6].BreathSweepDegrees = 0
 [6].BreathUnitBurnPerSecond = 0
@@ -887,6 +894,7 @@
 [7].BreathEverySeconds = 6
 [7].BreathHalfAngle = 30
 [7].BreathLength = 8
+[7].BreathReachUpMetres = 0
 [7].BreathStoneScale = 0.1
 [7].BreathSweepDegrees = 90
 [7].BreathUnitBurnPerSecond = 10
@@ -1012,6 +1020,7 @@
 [8].BreathEverySeconds = 10
 [8].BreathHalfAngle = 30
 [8].BreathLength = 6
+[8].BreathReachUpMetres = 0
 [8].BreathStoneScale = 0.1
 [8].BreathSweepDegrees = 90
 [8].BreathUnitBurnPerSecond = 6
@@ -1137,6 +1146,7 @@
 [9].BreathEverySeconds = 12
 [9].BreathHalfAngle = 30
 [9].BreathLength = 0
+[9].BreathReachUpMetres = 0
 [9].BreathStoneScale = 0.1
 [9].BreathSweepDegrees = 0
 [9].BreathUnitBurnPerSecond = 0
@@ -1262,6 +1272,7 @@
 [10].BreathEverySeconds = 12
 [10].BreathHalfAngle = 30
 [10].BreathLength = 0
+[10].BreathReachUpMetres = 0
 [10].BreathStoneScale = 0.1
 [10].BreathSweepDegrees = 0
 [10].BreathUnitBurnPerSecond = 0
@@ -1392,6 +1403,7 @@
 [11].BreathEverySeconds = 6
 [11].BreathHalfAngle = 15
 [11].BreathLength = 3
+[11].BreathReachUpMetres = 0
 [11].BreathStoneScale = 0.1
 [11].BreathSweepDegrees = 0
 [11].BreathUnitBurnPerSecond = 0
@@ -1517,6 +1529,7 @@
 [12].BreathEverySeconds = 12
 [12].BreathHalfAngle = 30
 [12].BreathLength = 0
+[12].BreathReachUpMetres = 0
 [12].BreathStoneScale = 0.1
 [12].BreathSweepDegrees = 0
 [12].BreathUnitBurnPerSecond = 0
@@ -1642,6 +1655,7 @@
 [13].BreathEverySeconds = 12
 [13].BreathHalfAngle = 30
 [13].BreathLength = 0
+[13].BreathReachUpMetres = 0
 [13].BreathStoneScale = 0.1
 [13].BreathSweepDegrees = 0
 [13].BreathUnitBurnPerSecond = 0
@@ -1767,6 +1781,7 @@
 [14].BreathEverySeconds = 12
 [14].BreathHalfAngle = 30
 [14].BreathLength = 0
+[14].BreathReachUpMetres = 0
 [14].BreathStoneScale = 0.1
 [14].BreathSweepDegrees = 0
 [14].BreathUnitBurnPerSecond = 0
@@ -1892,6 +1907,7 @@
 [15].BreathEverySeconds = 12
 [15].BreathHalfAngle = 30
 [15].BreathLength = 0
+[15].BreathReachUpMetres = 0
 [15].BreathStoneScale = 0.1
 [15].BreathSweepDegrees = 0
 [15].BreathUnitBurnPerSecond = 0
@@ -2050,6 +2066,7 @@
 [16].BreathEverySeconds = 12
 [16].BreathHalfAngle = 30
 [16].BreathLength = 0
+[16].BreathReachUpMetres = 0
 [16].BreathStoneScale = 0.1
 [16].BreathSweepDegrees = 0
 [16].BreathUnitBurnPerSecond = 0
@@ -2178,6 +2195,7 @@
 [17].BreathEverySeconds = 12
 [17].BreathHalfAngle = 30
 [17].BreathLength = 0
+[17].BreathReachUpMetres = 0
 [17].BreathStoneScale = 0.1
 [17].BreathSweepDegrees = 0
 [17].BreathUnitBurnPerSecond = 0
@@ -2311,6 +2329,7 @@
 [18].BreathEverySeconds = 12
 [18].BreathHalfAngle = 30
 [18].BreathLength = 0
+[18].BreathReachUpMetres = 0
 [18].BreathStoneScale = 0.1
 [18].BreathSweepDegrees = 0
 [18].BreathUnitBurnPerSecond = 0
@@ -2436,6 +2455,7 @@
 [19].BreathEverySeconds = 12
 [19].BreathHalfAngle = 30
 [19].BreathLength = 0
+[19].BreathReachUpMetres = 0
 [19].BreathStoneScale = 0.1
 [19].BreathSweepDegrees = 0
 [19].BreathUnitBurnPerSecond = 0
@@ -2561,6 +2581,7 @@
 [20].BreathEverySeconds = 12
 [20].BreathHalfAngle = 30
 [20].BreathLength = 0
+[20].BreathReachUpMetres = 0
 [20].BreathStoneScale = 0.1
 [20].BreathSweepDegrees = 0
 [20].BreathUnitBurnPerSecond = 0

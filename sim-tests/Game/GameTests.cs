@@ -37,6 +37,18 @@ namespace Hollowtide.Sim.Tests.Game
             return c;
         }
 
+        /// <summary>
+        /// 26 Nov, rules 124: limits.json shotFlights holding these rows and, for every other shot a building of c fires, a flat row (0, 0): once
+        /// the block is there a tower shot without its row is a load error. For the flight tests that write the one row they test.
+        /// </summary>
+        public static Newtonsoft.Json.Linq.JObject Flights(ContentSet c, Newtonsoft.Json.Linq.JObject rows)
+        {
+            foreach (var v in c.Buildings.Descendants().OfType<Newtonsoft.Json.Linq.JProperty>())
+                if (v.Name == "projectile" && v.Value.Type == Newtonsoft.Json.Linq.JTokenType.String && rows[(string)v.Value] == null)
+                    rows[(string)v.Value] = new Newtonsoft.Json.Linq.JObject { ["arcPerMetre"] = 0, ["arcMaxMetres"] = 0 };
+            return rows;
+        }
+
         public static ContentSet Content()
         {
             var c = RealContent();

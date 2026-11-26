@@ -55,26 +55,21 @@ namespace Hollowtide.Core
             return true;
         }
 
-        void Blast(int s, EnemyKind k, EventBuffer events)
+        internal void Blast(int s, EnemyKind k, EventBuffer events)
         {
             var pos = new Vec2(Enemies.x[s], Enemies.y[s]);
             float reach = k.BlastRadius;
             float dmg = EnemyDamage(s, k.BlastDamage), wallDmg = EnemyDamage(s, k.BlastWallDamage);
-            if (wallDmg > 0)
-                for (int w = 0; w < Walls.High; w++)
-                    if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) Walls.items[w].Hp -= wallDmg;
-            if (dmg > 0)
-            {
-                for (int b = 0; b < Buildings.High; b++)
-                    if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], dmg, Enemies.kind[s]);
-                for (int p = 0; p < BeltPieces.High; p++)
-                    if (BeltPieces.IsAlive(p) && DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To) <= reach) BeltPieces.items[p].Hp -= dmg;
-                for (int p = 0; p < Splitters.High; p++)
-                    if (Splitters.IsAlive(p) && Vec2.Dist(pos, Splitters.items[p].Pos) <= reach) Splitters.items[p].Hp -= dmg;
-                var u = Units;
-                for (int i = 0; i < u.High; i++)
-                    if (u.IsAlive(i) && u.hp[i] > 0 && !u.invulnerable[i] && Vec2.Dist(pos, new Vec2(u.x[i], u.y[i])) <= reach) u.hp[i] -= EnemyDamage(s, k.BlastDamage, i);
-            }
+            var what = (wallDmg > 0 ? Around.Walls : 0) | (dmg > 0 ? Around.Buildings | Around.Belts | Around.Forks | Around.Units : 0);
+            foreach (var t in ThingsAround(pos, reach, ReachWay.Floor, what))   // rules 124: not up a cliff
+                switch (t.Kind)
+                {
+                    case Around.Walls: Walls.items[t.Slot].Hp -= wallDmg; break;
+                    case Around.Buildings: HurtBuilding(ref Buildings.items[t.Slot], dmg, Enemies.kind[s]); break;
+                    case Around.Belts: if (DistPointSegment(pos, BeltPieces.items[t.Slot].From, BeltPieces.items[t.Slot].To) <= reach) BeltPieces.items[t.Slot].Hp -= dmg; break;
+                    case Around.Forks: Splitters.items[t.Slot].Hp -= dmg; break;
+                    case Around.Units: if (!Units.invulnerable[t.Slot]) Units.hp[t.Slot] -= EnemyDamage(s, k.BlastDamage, t.Slot); break;
+                }
             (blown ??= new HashSet<int>()).Add(Enemies.IdOf(s));
             events.Add(CoreEvents.Exploded, Enemies.IdOf(s), Enemies.kind[s], 0, reach, pos);
         }

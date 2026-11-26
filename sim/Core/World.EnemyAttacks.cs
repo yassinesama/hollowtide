@@ -528,7 +528,7 @@ namespace Hollowtide.Core
                 if (Rules >= RulesArcherWalls && k.AttackRange > MeleeRange) events.Add(CoreEvents.EnemyShot, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, new Vec2(Enemies.x[s], Enemies.y[s]));   // its arrow, to be drawn
                 events.Add(CoreEvents.Hit, blockerId, (int)DamageKind.Physical, Enemies.IdOf(s), wallHit, mid);
                 events.Add(CoreEvents.EnemyStruck, Enemies.IdOf(s), Enemies.kind[s], blockerId, wallHit, mid);
-                EnemySplash(Enemies.IdOf(s), k, ClosestOnSegment(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId, events);   // rules 99
+                EnemySplash(Enemies.IdOf(s), k, WallFace(new Vec2(Enemies.x[s], Enemies.y[s]), w.From, w.To), wallHit, blockerId, events);   // rules 99; 124 its face toward the shooter
             }
             else if (Ids.Kind(blockerId) == Ids.KindUnit)
             {

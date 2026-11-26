@@ -278,7 +278,7 @@ namespace Hollowtide.Core
         }
 
         /// <summary>An archer with a fire arrow ready and the trap within its reach lets it fly at the trap: it burns BurnSeconds and is gone.</summary>
-        void CatchFireArrow(int slot, ref Trap t, EventBuffer events)
+        internal void CatchFireArrow(int slot, ref Trap t, EventBuffer events)
         {
             var mid = t.Mid;
             int n = enemyBuckets.Query(mid, FireArrowReach, queryBuffer);
@@ -286,7 +286,7 @@ namespace Hollowtide.Core
             {
                 int e = queryBuffer[i];
                 if (!StandingEnemy(e, out var ek) || ek.FireArrowEverySeconds <= 0 || Enemies.fireArrowIn[e] > 0 || Enemies.drawLeft[e] > 0) continue;
-                if (Vec2.Dist(new Vec2(Enemies.x[e], Enemies.y[e]), mid) > Math.Max(ek.AttackRange, 1f)) continue;
+                if (Vec2.Dist(new Vec2(Enemies.x[e], Enemies.y[e]), mid) > Math.Max(ek.AttackRange, 1f) || (HeightAround && !ShotClear(ek, new Vec2(Enemies.x[e], Enemies.y[e]), mid))) continue;   // rules 124: its arrow flies as at a building
                 var k = Tables.Traps[t.Kind];
                 t.BurnLeft = Math.Max(0.05f, k.BurnSeconds);
                 Enemies.fireArrowIn[e] = ek.FireArrowEverySeconds;

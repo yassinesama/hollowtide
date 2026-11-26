@@ -557,7 +557,7 @@ namespace Hollowtide.Core
                     bool hits = tb.Id == hitting;
                     if (!hits && (at.x - pos.x) * dir.x + (at.y - pos.y) * dir.y <= 0) continue;
                     if (!hits && !OnItsWay(s, k, pos, at)) continue;
-                    if (!hits && !Joined(pos, at)) continue;
+                    if (HeightAround ? !Reaches(pos, tb.Pos, ReachWay.Floor) : !hits && !Joined(pos, at)) continue;   // rules 124: by where it stands, even the one it hits
                     if (!RunClear(k, pos, at)) continue;
                     int rank = hits ? 1 : 2;
                     if (rank < bestRank || (rank == bestRank && dist < bestDist)) { bestId = tb.Id; bestRank = rank; bestDist = dist; bestAt = at; }
@@ -678,7 +678,7 @@ namespace Hollowtide.Core
             if (stuck) BeginRun(s, k, new Vec2(e.x[s], e.y[s]), events); // rock or water behind it: it runs from here
         }
 
-        void StepCharge(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        internal void StepCharge(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
             var e = Enemies;
             e.chargeLeft[s] -= SimTime.Dt;
@@ -693,8 +693,9 @@ namespace Hollowtide.Core
                 ThrowUnitsInLine(s, k, pos, pos, Facing(s), events);
                 if (!Walls.TryResolve(e.chargeWall[s], out int ws))
                 {
-                    // rules 76: a building takes the charge's full blow
+                    // rules 76: a building takes the charge's full blow; rules 124 (his ox that broke a tower up on a plateau): only one on its floor
                     int bid = e.chargeWall[s];
+                    if (HeightAround && Buildings.TryResolve(bid, out int cb) && !Reaches(pos, Buildings.items[cb].Pos, ReachWay.Floor)) { e.chargeLeft[s] = 0; e.abilityIn[s] = Math.Min(1f, k.ChargeRecoverySeconds); return; }
                     float hit = EnemyDamage(s, k.ChargeDamage);
                     ForceHit(bid, hit, false, events);
                     bool down = !Buildings.TryResolve(bid, out int bs2) || Buildings.items[bs2].Wrecked || Buildings.items[bs2].Hp <= 0;
@@ -737,7 +738,7 @@ namespace Hollowtide.Core
         /// sideways, away from the line, until it stands ChargeThrow metres clear of the body's edge. Rock, water, a cliff or a wall stops the
         /// flight early; with no room on its own side it goes to the other.
         /// </summary>
-        void ThrowUnitsInLine(int s, EnemyKind k, Vec2 from, Vec2 to, Vec2 dir, EventBuffer events)
+        internal void ThrowUnitsInLine(int s, EnemyKind k, Vec2 from, Vec2 to, Vec2 dir, EventBuffer events)
         {
             if (k.ChargeThrow <= 0) return;
             var u = Units;
@@ -749,6 +750,7 @@ namespace Hollowtide.Core
                 var at = new Vec2(u.x[i], u.y[i]);
                 if (DistPointSegment(at, from, to) > reach) continue;
                 var near = ClosestOnSegment(at, from, to);
+                if (HeightAround && !Reaches(near, at, ReachWay.Floor)) continue;   // rules 124: one above or below the floor it runs on, as its trample
                 float off = (at.x - near.x) * side.x + (at.y - near.y) * side.y;
                 float want = k.Radius + k.ChargeThrow - Math.Abs(off);
                 if (want <= 0) continue;
@@ -829,6 +831,8 @@ namespace Hollowtide.Core
         struct Flame
         {
             public int Id; public Vec2 Mouth, Dir; public float Len, CosHalf;
+            /// <summary>Rules 124: where the breather stands (the height question asks from there), how far round it to look, and how many metres up its flame still reaches (its row's breathReachUpMetres, his tall dragon).</summary>
+            public Vec2 Body; public float Round, Up;
             /// <summary>Rules 35: the flame ends on the first stone wall or gate on its line.</summary>
             public bool StoneStops;
             /// <summary>The kind's own burn (seconds, per second) and what stone takes at once.</summary>
@@ -848,9 +852,9 @@ namespace Hollowtide.Core
         /// The breath: a cone from its mouth along its facing. Wooden things in it catch fire (walls that burn, wood buildings, belt tiles);
         /// stone takes BreathStoneScale of the fire at once. False (and no breath) while nothing stands in the cone.
         /// </summary>
-        bool Breathe(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        internal bool Breathe(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
-            var f = new Flame { Dir = Facing(s), Len = k.BreathLength };
+            var f = new Flame { Dir = Facing(s), Len = k.BreathLength, Body = pos, Round = k.BreathLength + k.Radius + 0.5f, Up = k.BreathReachUpMetres };
             f.Mouth = pos + f.Dir * k.Radius;
             float half = (k.BreathHalfAngle + (Rules >= RulesMaterials ? k.BreathSweepDegrees * 0.5f : 0f)) * 3.14159265f / 180f;   // rules 64: a sweep widens the flame
             f.CosHalf = DetMath.Cos(half);
@@ -880,18 +884,20 @@ namespace Hollowtide.Core
         /// <summary>Something stands in the cone: a wall, a building, a belt tile, the core or a unit (the core and units call the breath too; it shows).</summary>
         bool FlameFindsSomething(in Flame f)
         {
-            for (int w = 0; w < Walls.High; w++)
-                if (Walls.IsAlive(w) && InFlame(f, (Walls.items[w].From + Walls.items[w].To) * 0.5f, 0.5f)) return true;
-            for (int b = 0; b < Buildings.High; b++)
-                if (Working(b) && b != goalSlot && InFlame(f, Buildings.items[b].Pos, Buildings.items[b].Half)) return true;
-            for (int p = 0; p < BeltPieces.High; p++)
-                if (BeltPieces.IsAlive(p) && InFlame(f, BeltPieces.items[p].Pos, 0.5f)) return true;
-            // Units burn when the kind says so; the core never does.
-            if (goalSlot >= 0 && InFlame(f, Buildings.items[goalSlot].Pos, Buildings.items[goalSlot].Half)) return true;
+            foreach (var t in InFlameReach(f, Around.Walls | Around.Buildings | Around.Belts))
+                if (t.Kind == Around.Walls ? InFlame(f, (Walls.items[t.Slot].From + Walls.items[t.Slot].To) * 0.5f, 0.5f)
+                    : t.Kind == Around.Buildings ? InFlame(f, Buildings.items[t.Slot].Pos, Buildings.items[t.Slot].Half) : InFlame(f, BeltPieces.items[t.Slot].Pos, 0.5f)) return true;
+            // Units burn when the kind says so; the core never does (it is among the buildings above).
             for (int u = 0; u < Units.High; u++)
-                if (Units.IsAlive(u) && InFlame(f, new Vec2(Units.x[u], Units.y[u]), 0.5f)) return true;
+                if (Units.IsAlive(u) && InFlame(f, new Vec2(Units.x[u], Units.y[u]), 0.5f) && FlameReaches(f, new Vec2(Units.x[u], Units.y[u]))) return true;
             return false;
         }
+
+        /// <summary>Rules 124: what round the breather its flame could reach, on its floor or up to its reach up (ThingsAround; the cone is asked after).</summary>
+        List<Thing> InFlameReach(in Flame f, Around what) => ThingsAround(f.Body, f.Round, ReachWay.Floor, what, f.Up);
+
+        /// <summary>Rules 124: the flame climbs to this spot (its floor, or up to its reach up); always before.</summary>
+        bool FlameReaches(in Flame f, Vec2 p) => !HeightAround || Reaches(f.Body, p, ReachWay.Floor, f.Up);
 
         /// <summary>A wooden wall piece catches (or keeps) fire for secs, set alight by by (CaughtFire, Kind 0). The dragon's flame and a burning splash (rules 103) both light through here.</summary>
         void LightWall(int by, ref Wall tw, Vec2 m, float secs, float dps, EventBuffer events)
@@ -934,9 +940,9 @@ namespace Hollowtide.Core
         List<int> FlameOnWalls(in Flame f, EventBuffer events)
         {
             List<int> litNow = f.WoodBurnsDown && Rules >= RulesFlameAlong && f.Sweeps ? (flameLit ??= new List<int>(16)) : null; litNow?.Clear();   // 23 Nov: one list kept (World.Throw.cs)
-            for (int w = 0; w < Walls.High; w++)
+            foreach (var t in InFlameReach(f, Around.Walls))
             {
-                if (!Walls.IsAlive(w)) continue;
+                int w = t.Slot;
                 ref Wall tw = ref Walls.items[w];
                 var m = (tw.From + tw.To) * 0.5f;
                 // Rules 64, a sweeping flame: along a wall it reaches every piece in front of it within its length, not only the cone.
@@ -988,10 +994,10 @@ namespace Hollowtide.Core
 
         void FlameOnBuildings(in Flame f, EventBuffer events)
         {
-            for (int b = 0; b < Buildings.High; b++)
+            foreach (var t in InFlameReach(f, Around.Buildings))
             {
-                if (!Working(b) || b == goalSlot) continue;
-                ref Building tb = ref Buildings.items[b];
+                if (t.Slot == goalSlot) continue;
+                ref Building tb = ref Buildings.items[t.Slot];
                 if (!InFlame(f, tb.Pos, tb.Half)) continue;
                 if (StoneHides(f, tb.Pos, 0)) continue;
                 if (tb.Material != 0) { HurtBuilding(ref tb, f.Stone); continue; }
@@ -1001,10 +1007,9 @@ namespace Hollowtide.Core
 
         void FlameOnBelts(in Flame f, EventBuffer events)
         {
-            for (int p = 0; p < BeltPieces.High; p++)
+            foreach (var t in InFlameReach(f, Around.Belts))
             {
-                if (!BeltPieces.IsAlive(p)) continue;
-                ref BeltPiece q = ref BeltPieces.items[p];
+                ref BeltPiece q = ref BeltPieces.items[t.Slot];
                 if (!InFlame(f, q.Pos, 0.5f)) continue;
                 if (StoneHides(f, q.Pos, 0)) continue;
                 LightBelt(f.Id, ref q, f.WoodBurnsDown ? f.WoodSecs : f.Secs, f.WoodBurnsDown ? Math.Max(f.Dps, q.MaxHp / f.WoodSecs) : f.Dps, events);
@@ -1014,10 +1019,9 @@ namespace Hollowtide.Core
         /// <summary>Rules 64: wooden traps in the flame catch fire too, and are gone when they have burnt.</summary>
         void FlameOnTraps(in Flame f, EventBuffer events)
         {
-            for (int r = 0; r < Traps.High; r++)
+            foreach (var t in InFlameReach(f, Around.Traps))
             {
-                if (!Traps.IsAlive(r)) continue;
-                ref Trap tt = ref Traps.items[r];
+                ref Trap tt = ref Traps.items[t.Slot];
                 if (Tables.Traps[tt.Kind].Material != Materials.Wood) continue;
                 // rules 67: a sweeping flame reaches every wooden trap in front of it within its length, as it does walls
                 bool sweptTrap = Rules >= RulesFlameAlong && f.Sweeps && Swept(f, tt.Mid);
@@ -1031,9 +1035,10 @@ namespace Hollowtide.Core
         void FlameOnUnits(in Flame f, float seconds, float perSecond, EventBuffer events)
         {
             var u = Units;
-            for (int i = 0; i < u.High; i++)
+            foreach (var t in InFlameReach(f, Around.Units))
             {
-                if (!u.IsAlive(i) || u.hp[i] <= 0 || u.invulnerable[i]) continue;
+                int i = t.Slot;
+                if (u.invulnerable[i]) continue;
                 var at = new Vec2(u.x[i], u.y[i]);
                 if (!InFlame(f, at, 0.5f)) continue;
                 if (StoneHides(f, at, 0)) continue;
@@ -1120,45 +1125,23 @@ namespace Hollowtide.Core
         /// The crush: once anything stands within SmashRadius of its centre, every unit there dies (SmashKillsUnits), every wall piece and
         /// building there (the goal too) takes SmashDamage. False while nothing is in reach.
         /// </summary>
-        bool Crush(int s, EnemyKind k, Vec2 pos, EventBuffer events)
+        internal bool Crush(int s, EnemyKind k, Vec2 pos, EventBuffer events)
         {
             float reach = k.SmashRadius;
-            bool any = false;
-            var u = Units;
-            for (int i = 0; i < u.High && !any; i++)
-                if (u.IsAlive(i) && u.hp[i] > 0 && Vec2.Dist(pos, new Vec2(u.x[i], u.y[i])) <= reach) any = true;
-            for (int w = 0; w < Walls.High && !any; w++)
-                if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) any = true;
-            for (int b = 0; b < Buildings.High && !any; b++)
-                if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) any = true;
-            for (int p = 0; p < BeltPieces.High && !any; p++)
-                if (BeltPieces.IsAlive(p) && DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To) <= reach) any = true;
-            for (int p = 0; p < Splitters.High && !any; p++)
-                if (Splitters.IsAlive(p) && Vec2.Dist(pos, Splitters.items[p].Pos) <= reach) any = true;
-            if (!any) return false;
-
+            var near = ThingsAround(pos, reach, ReachWay.Floor, Around.Structures | Around.Units);   // rules 124: not up a cliff
+            if (near.Count == 0) return false;
             int killed = 0;
-            if (k.SmashKillsUnits)
-                for (int i = 0; i < u.High; i++)
-                {
-                    if (!u.IsAlive(i) || u.hp[i] <= 0 || u.invulnerable[i]) continue;
-                    if (Vec2.Dist(pos, new Vec2(u.x[i], u.y[i])) > reach) continue;
-                    u.hp[i] = 0;
-                    killed++;
-                }
             float crush = EnemyDamage(s, k.SmashDamage);
-            if (crush > 0)
-            {
-                for (int w = 0; w < Walls.High; w++)
-                    if (Walls.IsAlive(w) && DistPointSegment(pos, Walls.items[w].From, Walls.items[w].To) <= reach) Walls.items[w].Hp -= crush;
-                for (int b = 0; b < Buildings.High; b++)
-                    if (Working(b) && RectGap(pos, Buildings.items[b]) <= reach) HurtBuilding(ref Buildings.items[b], crush, Enemies.kind[s]);
-                // Belts and forks under it too: a colossus with no bite would otherwise stand at a belt for ever (the sweep, 8 Nov).
-                for (int p = 0; p < BeltPieces.High; p++)
-                    if (BeltPieces.IsAlive(p) && DistPointSegment(pos, BeltPieces.items[p].From, BeltPieces.items[p].To) <= reach) BeltPieces.items[p].Hp -= crush;
-                for (int p = 0; p < Splitters.High; p++)
-                    if (Splitters.IsAlive(p) && Vec2.Dist(pos, Splitters.items[p].Pos) <= reach) Splitters.items[p].Hp -= crush;
-            }
+            foreach (var t in near)
+                switch (t.Kind)
+                {
+                    case Around.Units: if (k.SmashKillsUnits && !Units.invulnerable[t.Slot]) { Units.hp[t.Slot] = 0; killed++; } break;
+                    case Around.Walls: if (crush > 0) Walls.items[t.Slot].Hp -= crush; break;
+                    case Around.Buildings: if (crush > 0) HurtBuilding(ref Buildings.items[t.Slot], crush, Enemies.kind[s]); break;
+                    // Belts and forks under it too: a colossus with no bite would otherwise stand at a belt for ever (the sweep, 8 Nov).
+                    case Around.Belts: if (crush > 0 && DistPointSegment(pos, BeltPieces.items[t.Slot].From, BeltPieces.items[t.Slot].To) <= reach) BeltPieces.items[t.Slot].Hp -= crush; break;
+                    case Around.Forks: if (crush > 0) Splitters.items[t.Slot].Hp -= crush; break;
+                }
             events.Add(CoreEvents.GroundCrushed, Enemies.IdOf(s), killed, 0, reach, pos);
             return true;
         }

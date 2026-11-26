@@ -95,14 +95,17 @@ namespace Hollowtide.Sim.Tests.Game
         }
 
         /// <summary>A treeless game whose nights grow 1.2 a night, moon forms on, a blood moon on bloodNight; walls none; enemies off.</summary>
-        static Hollowtide.Game.Sim GrowingNights(int bloodNight)
+        static Hollowtide.Game.Sim GrowingNights(int bloodNight) => GrowingNights(bloodNight, out _, out _, out _);
+
+        static Hollowtide.Game.Sim GrowingNights(int bloodNight, out MapData map, out ContentSet content, out SimOptions o)
         {
-            var o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
+            o = new SimOptions { IgnoreFog = true, FireCannotGoOut = true, CrowdSpacingScale = 1f, StartLevel = 5 };
             var c = G.Content();
             if (G.RealContent().Limits?["enemyForms"] is Newtonsoft.Json.Linq.JObject forms) c.Limits!["enemyForms"] = forms.DeepClone();
             c.Waves!["nightlyStrength"] = 1.2f;
-            var map = G.Treeless();
+            map = G.Treeless();
             map.FullMoons = new int[0]; map.BloodMoons = new[] { bloodNight };
+            content = c;
             var sim = Hollowtide.Game.Sim.Create(map, GameContent.Build(c, o.MaxRing, o.Profile), 1, o);
             Assert.True(sim.Apply(new DebugHeroGodMode(true)).Ok);
             Assert.True(sim.Apply(new DebugWaveMultiplier(0f)).Ok);
@@ -154,6 +157,27 @@ namespace Hollowtide.Sim.Tests.Game
             float nextTick = Blow(sim, "runner", "palisade");
             output.WriteLine($"on the dawn tick {onDawnTick}, one tick later {nextTick}");
             Assert.Equal(nextTick, onDawnTick, 4);
+        }
+
+        /// <summary>
+        /// FTT wallblow-after-load (Codex, build 8): MoonComing is not saved, so a game loaded on a blood moon night read the plain moon's
+        /// blow until its next tick. Loaded (ResumeState) or copied (the planner's look ahead), it reads the blood moon's blow at once.
+        /// </summary>
+        [Fact]
+        public void Loaded_on_a_blood_moon_night_WallBlow_is_the_blood_moons_at_once()
+        {
+            var sim = GrowingNights(3, out var map, out var content, out var o);
+            while (sim.State.Clock.Day < 3) Assert.True(sim.Apply(new DebugSkipNight()).Ok);
+            Assert.True(sim.Apply(new DebugSetPhase("night")).Ok);
+            G.Run(sim, 2);
+            Assert.Equal(Phase.Night, sim.State.Clock.Phase);
+            float blow = Blow(sim, "runner", "palisade");
+            var loaded = Hollowtide.Game.Sim.ResumeState(map, content, sim.SaveState(), o);
+            var copy = sim.Copy();
+            float afterLoad = Blow(loaded, "runner", "palisade"), afterCopy = Blow(copy, "runner", "palisade");
+            output.WriteLine($"blood moon night 3: {blow}, loaded {afterLoad}, copied {afterCopy}");
+            Assert.Equal(blow, afterLoad, 4);
+            Assert.Equal(blow, afterCopy, 4);
         }
 
         [Theory]

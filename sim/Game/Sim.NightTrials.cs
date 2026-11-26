@@ -181,6 +181,7 @@ namespace Hollowtide.Game
             World.OnEnemyDied = OnEnemyDied;
             World.OnEnemySpawned = OnWaveSpawned;
             World.EnemyHpScale = Content.EnemyHpScale; World.EnemyDamageScale = Content.EnemyDamageScale; World.ArmorLeavesAtLeast = Content.ArmorLeavesAtLeast;   // 18 Nov: content's tuning knobs, fresh at start and resume
+            HandOverToWorld();   // wallblow-after-load: MoonComing and WallsShut are not saved; a loaded or copied game reads them at once, not a tick later
         }
 
         void OnWaveSpawned(int id, int tag)

@@ -1,7 +1,9 @@
 #nullable enable
 using System.IO;
+using System.Linq;
 using Hollowtide.Core;
 using Hollowtide.Game;
+using Newtonsoft.Json.Linq;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -24,14 +26,32 @@ namespace Hollowtide.Sim.Tests.Game
         /// 26 Nov, FTT-236 (fight's diagnosis): with the heavy runners in (map 338f3c3b) a slow bone archer walking in the cliff corner near
         /// (21, -26) was shoved back by the night 10 stream for 19 s: rules 97's back line made every shooter give way fully even while it only
         /// walked. From rules 133 a shooter gives way so only while it stands shooting. Before 133 the same night trips the stuck watch.
+        /// FTT-242 (pin-night10-test): that night is pinned, sim-tests/fixtures/night10-abbey-wave.json (abbey's night 10 as committed at
+        /// d61eb408, before map's FTT-213 rats), so a new live wave cannot move the case; the rest is the live content.
         /// </summary>
         [Fact]
         public void Before_rules_133_a_walking_archer_was_shoved_back_until_the_watch_tripped()
-            => Assert.Throws<System.InvalidOperationException>(() => NightTen(World.RulesNewMonsters - 1));
-
-        void NightTen(int rules)
         {
-            var map = MapData.FromFile(Path.Combine(Fixtures.LiveContentDir, "maps", "abbey.json"));
+            var tripped = Assert.Throws<System.InvalidOperationException>(() => NightTen(World.RulesNewMonsters - 1, PinnedNight()));
+            output.WriteLine(tripped.Message);
+            Assert.StartsWith("stuck watch:", tripped.Message);
+        }
+
+        /// <summary>The pinned night 10 wave (see above).</summary>
+        static JObject PinnedNight() => JObject.Parse(File.ReadAllText(Path.Combine(Fixtures.RepoRoot, "sim-tests", "fixtures", "night10-abbey-wave.json")));
+
+        void NightTen(int rules, JObject? night = null)
+        {
+            var text = File.ReadAllText(Path.Combine(Fixtures.LiveContentDir, "maps", "abbey.json"));
+            if (night != null)
+            {
+                var m = JObject.Parse(text);
+                var nights = (JArray)m["waves"]!["nights"]!;
+                var ten = nights.First(n => (int)n["night"]! == 10);
+                ten.Replace(night);
+                text = m.ToString();
+            }
+            var map = MapData.FromJson(text, "abbey.json");
             map.Key = "abbey.json";
             var sim = Hollowtide.Game.Sim.Create(map, ContentSet.FromDirectory(Fixtures.LiveContentDir), 1, new SimOptions { FireCannotGoOut = true, IgnoreFog = true, Rules = rules });
             Assert.True(sim.Apply(new DebugFireImmortal(true)).Ok);

@@ -1,0 +1,233 @@
+{
+ "night": 10,
+ "byRift": {
+  "rift_a": [],
+  "rift_b": [
+   {
+    "enemy": "runner",
+    "count": 32,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 0
+   },
+   {
+    "enemy": "heavy_runner",
+    "count": 22,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 0
+   },
+   {
+    "enemy": "runner",
+    "count": 48,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 25,
+    "follows": "shield_husk",
+    "leaves": "with"
+   },
+   {
+    "enemy": "heavy_runner",
+    "count": 32,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 25,
+    "follows": "shield_husk",
+    "leaves": "with"
+   },
+   {
+    "enemy": "runner",
+    "count": 61,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 50,
+    "follows": "skull_colossus",
+    "leaves": "with"
+   },
+   {
+    "enemy": "heavy_runner",
+    "count": 41,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 50,
+    "follows": "skull_colossus",
+    "leaves": "with"
+   },
+   {
+    "enemy": "runner",
+    "count": 76,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 75,
+    "follows": "skull_colossus",
+    "leaves": "after"
+   },
+   {
+    "enemy": "heavy_runner",
+    "count": 51,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 75,
+    "follows": "skull_colossus",
+    "leaves": "after"
+   },
+   {
+    "enemy": "bat",
+    "count": 24,
+    "groups": 2,
+    "secondsApart": 6,
+    "delaySeconds": 30
+   },
+   {
+    "enemy": "shield_husk",
+    "count": 8,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 55
+   },
+   {
+    "enemy": "carrion_kite",
+    "count": 12,
+    "groups": 2,
+    "secondsApart": 6,
+    "delaySeconds": 80
+   },
+   {
+    "enemy": "skeleton_catapult",
+    "count": 4,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 80
+   },
+   {
+    "enemy": "bone_archer",
+    "count": 30,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 55,
+    "follows": "shield_husk"
+   },
+   {
+    "enemy": "ram_carrier",
+    "count": 8,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 55,
+    "follows": "shield_husk"
+   },
+   {
+    "enemy": "runner",
+    "count": 4,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 80,
+    "follows": "skeleton_catapult"
+   },
+   {
+    "enemy": "exploder",
+    "count": 12,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 55,
+    "follows": "shield_husk"
+   },
+   {
+    "enemy": "bone_drakeling",
+    "count": 6,
+    "groups": 2,
+    "secondsApart": 6,
+    "delaySeconds": 30
+   },
+   {
+    "enemy": "shield_husk",
+    "count": 4,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 40
+   },
+   {
+    "enemy": "bone_drakeling",
+    "count": 10,
+    "groups": 1,
+    "secondsApart": 0,
+    "delaySeconds": 0,
+    "follows": "shield_husk",
+    "leaves": "with",
+    "breakOffTiles": 12
+   }
+  ]
+ },
+ "day": {
+  "byRift": {
+   "rift_a": [],
+   "rift_b": [
+    {
+     "enemy": "runner",
+     "count": 24,
+     "groups": 3,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "bat",
+     "count": 8,
+     "groups": 2,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "bone_archer",
+     "count": 5,
+     "groups": 2,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "carrion_kite",
+     "count": 2,
+     "groups": 2,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "exploder",
+     "count": 2,
+     "groups": 2,
+     "secondsApart": 0,
+     "delaySeconds": 0
+    },
+    {
+     "enemy": "bone_drakeling",
+     "count": 1,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 90
+    },
+    {
+     "enemy": "ram_carrier",
+     "count": 1,
+     "groups": 1,
+     "secondsApart": 0,
+     "delaySeconds": 90
+    }
+   ]
+  }
+ },
+ "bosses": [
+  {
+   "enemy": "skull_colossus",
+   "rift": "rift_b",
+   "hpScale": 1.0
+  },
+  {
+   "enemy": "ember_drake",
+   "rift": "rift_b",
+   "hpScale": 1.0
+  },
+  {
+   "enemy": "ember_drake",
+   "rift": "rift_b",
+   "hpScale": 1.0
+  }
+ ]
+}

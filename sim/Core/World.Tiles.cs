@@ -250,7 +250,7 @@ namespace Hollowtide.Core
                     && FedFromOutside(giver) && !FedFromOutside(taker)) return false;
                 return (gp & (1 << toward)) == 0 || (tp & (1 << takerSide)) != 0;
             }
-            return GivesOn(taker, takerSide); // a maker with its sides set takes from it on its back, where it does not give
+            return GivesOn(taker, takerSide) && !JunctionFeedsDoor(giver, taker, takerSide); // a maker with its sides set takes from it on its back, where it does not give; a store's door takes (rules 140)
         }
 
         /// <summary>Does this junction have a front the player turned (overflow, gate, filter, switch) facing this side?</summary>

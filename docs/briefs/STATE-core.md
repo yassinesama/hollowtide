@@ -64,6 +64,14 @@ A record (the learner's, in unity/build/web/records) is commands plus a header w
 - docs/why/Depot.md (the depot: the retired sawmill's pass through made a row word "passesThrough", one kind until empty, a tier's absolute "hopperMax" 60, 100, 150, 250) and docs/why/BeltTiers.md (the belt row takes the tiers ladder, BeltPiece a step byte, the walls' drag upgrade extended; per piece speed already exists). Both wait for shift-audit's yes, after the playable build. No code.
 - A1 answers (mine speed by node kind exists, what a tier scales, quarter prices per tile work) at the end of docs/briefs/BRIEF-next-build.md.
 
+## Landed 26 Nov: FTT-211 rules 133, the new monsters (b2447612, 925ec1fe, a6ec1ff1, synced)
+
+- Fields in sim/Core/EnemyKind.NewMonsters.cs (Tables.cs EnemyKind is partial now), read in sim/Game/Content.NewMonsters.cs, save generation 36. Tests: NewMonstersTests (each writes its row on a runner copy).
+- Wraith: "hurtOnlyBy" (damage kinds). World.Mult and DamageEnemy give 0 for any other kind, event PassedThrough 87; towers do not aim (CanHurt). Walking through walls is the old "ethereal".
+- Hoard rat: "targets": "stocks" (EnemyTarget.Stocks 9, World.StocksFirst in World.NewMonsters.cs: store stock, makers holding items, gatherers holding items, any maker, any gatherer), "eats" itemsPerBlow (World.Eats, called in AttackBuilding; a store's stock leaves the pile through StoreMove). Events StockEaten 88, RaidHeading 89 (from PickDestination, which now takes events).
+- War drummer: "drum" block, sim/Core/World.Drum.cs. Packs worked out once a tick (DrumsNow, [NotSaved] scratch, struct array: a class there needs a why note), read by WalkSpeed (DrumPace), EnemyDamage (DrumHit), MoveEnemy (Formation). Pack = in reach on the drummer's floor (Reaches Floor). DrumBeat 90.
+- Gotchas: old rules files must keep their line count (B16), so hooks are appended on existing lines. "drifting" trips VocabularyTests (rift). A flat DistSq radius check in a new function rises T5: go through Reaches. The frozen test content's storehouse has no storeMax: write it on the test row.
+
 ## Landed 26 Nov: FTT-234 belt step in the snapshot (d8715948, synced)
 
 - RenderSnapshot.BeltTier (byte per tile, same index as BeltId), filled in SnapshotFiller's every-tick belt loop beside BeltGrey, not in the shape-version block (a step changes no shape). BeltTierTests.The_snapshot_carries_each_tiles_step_every_fill. Goldens: only the new field.

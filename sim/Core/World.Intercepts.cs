@@ -8,7 +8,6 @@ namespace Hollowtide.Core
     /// 26 Nov, rules 134 (card lightning-rework, his orders on FTT-140): a tower whose kind lists enemy projectiles (BuildingKind.InterceptsProjectiles)
     /// zaps the nearest such shot in the air within its reach, apart from its reload: the shot is gone, it costs one charge of the ammo it
     /// would fire, and the tower then waits its kind's InterceptWaitSeconds before it can zap again (it still shoots enemies meanwhile).
-    /// Also here: a stun never holds a great enemy.
     /// </summary>
     public sealed partial class World
     {
@@ -48,13 +47,6 @@ namespace Hollowtide.Core
             if (InfiniteAmmo) return;
             if (b.Shots[ammo] > 0) b.Shots[ammo]--;
             else { b.Stock[ammo]--; b.StockTotal--; b.Shots[ammo] = k.FeedByItem[ammo].ShotsPerItem - 1; CountRate(ref b, 1, ammo, 1); }
-        }
-
-        /// <summary>Stuns this enemy for these seconds (the longest stun wins); from rules 134 a great enemy is never held.</summary>
-        void Stun(int s, float seconds)
-        {
-            if (Rules >= RulesLightning && Tables.Enemies[Enemies.kind[s]].Great) return;
-            Enemies.stunLeft[s] = Math.Max(Enemies.stunLeft[s], seconds);
         }
     }
 }

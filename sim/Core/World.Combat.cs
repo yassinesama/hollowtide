@@ -216,7 +216,7 @@ namespace Hollowtide.Core
             }
             if (e.slowLeft[s] > 0) { e.slowLeft[s] -= dt; fx |= (byte)Effects.Slowed; }
             if (e.freezeLeft[s] > 0) { e.freezeLeft[s] -= dt; fx |= (byte)Effects.Frozen; }
-            if (e.stunLeft[s] > 0) { e.stunLeft[s] -= dt; fx |= (byte)Effects.Stunned; }
+            if (e.stunLeft[s] > 0) { e.stunLeft[s] -= dt; fx |= (byte)Effects.Stunned; } fx |= ShockBit(s);   // rules 136
             e.effects[s] = fx;
             return (fx & (byte)(Effects.Frozen | Effects.Stunned)) != 0;
         }

@@ -52,7 +52,7 @@ namespace Hollowtide.Game
         public string Key;
         /// <summary>"clip": one file name or a list of them.</summary>
         public readonly List<string> Clips = new List<string>();
-        public float? Volume, PitchJitter, Pitch, DelaySeconds, DuckMusic, VolumeJitter, CooldownSeconds, FadeSeconds;
+        public float? Volume, PitchJitter, Pitch, DelaySeconds, DuckMusic, VolumeJitter, CooldownSeconds, FadeSeconds, FadeOutSeconds;   // FadeOutSeconds (26 Nov, "fadeOutSeconds"): how long a loop fades when it stops
         public int? MaxAtOnce;
         public string Season;
         /// <summary>"near": what the sound stays close to, in the sound table's own words (SoundNear), or the file's word as written when it has none of ours.</summary>
@@ -68,7 +68,7 @@ namespace Hollowtide.Game
             {
                 Key = key, Volume = (float?)o["volume"], PitchJitter = (float?)o["pitchJitter"], Pitch = (float?)o["pitch"],
                 DelaySeconds = (float?)o["delaySeconds"] ?? (float?)o["delay"], DuckMusic = (float?)o["duckMusic"], VolumeJitter = (float?)o["volumeJitter"],
-                CooldownSeconds = (float?)o["cooldownSeconds"], FadeSeconds = (float?)o["fadeSeconds"], MaxAtOnce = (int?)o["maxAtOnce"],
+                CooldownSeconds = (float?)o["cooldownSeconds"], FadeSeconds = (float?)o["fadeSeconds"], FadeOutSeconds = (float?)o["fadeOutSeconds"], MaxAtOnce = (int?)o["maxAtOnce"],
                 Season = (string)o["season"], Near = SoundNear.Of((string)o["near"]),
             };
             if (o["clip"] is JArray clips) foreach (var x in clips) r.Clips.Add((string)x);

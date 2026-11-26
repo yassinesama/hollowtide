@@ -628,7 +628,7 @@ namespace Hollowtide.Core
                         break;
                     }
                 case OnHit.Freeze: Enemies.freezeLeft[s] = Math.Max(Enemies.freezeLeft[s], sec); break;
-                case OnHit.Stun: Stun(s, sec); break;   // rules 134: never a great enemy
+                case OnHit.Stun: Stun(s, sec, shot); break;   // rules 134: never a great enemy; 136: lightning shocks (World.Shock.cs)
             }
             return amount;
         }

@@ -449,7 +449,7 @@ namespace Hollowtide.Bridge
     {
         public int High;                 // one past the highest slot in use
         public readonly bool[] Alive;
-        public readonly int[] Generation, Kind;
+        public readonly int[] Generation, Kind, ShockItem;   // ShockItem (rules 136, enemies): the ammo item of the lightning stun on it now (Tables.Items), -1 none; the Shocked bit of Effects says the same
         public readonly float[] X, Y, Facing, Hp01, MaxHp;
         public readonly byte[] State, Effects, Rule;
         // Enemies (8 Nov, second wave): what it attacks now (0 none), the item it carries off (-1 none: the
@@ -498,7 +498,7 @@ namespace Hollowtide.Bridge
         {
             Alive = new bool[cap]; Generation = new int[cap]; Kind = new int[cap];
             X = new float[cap]; Y = new float[cap]; Facing = new float[cap]; Hp01 = new float[cap]; MaxHp = new float[cap];
-            State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap];
+            State = new byte[cap]; Effects = new byte[cap]; Rule = new byte[cap]; ShockItem = new int[cap];
             Target = new int[cap]; Carry = new int[cap]; InWater = new bool[cap]; Home = new int[cap]; ShieldGone = new bool[cap]; ShelterOf = new int[cap]; PileRow = new int[cap]; Climbing = new bool[cap]; HomeRadius = new float[cap]; Gathering = new bool[cap]; Healing = new bool[cap]; Focus = new string[cap]; Idle = new byte[cap]; Standing = new bool[cap]; Form = new byte[cap]; Size = new float[cap]; Range = new float[cap]; Charge01 = new float[cap]; Blast = new float[cap]; AimId = new int[cap]; Chase = new int[cap]; MoveX = new float[cap]; MoveY = new float[cap]; HeadX = new float[cap]; HeadY = new float[cap];
         }
 

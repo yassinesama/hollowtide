@@ -26,6 +26,7 @@
 [0].FeedByItem[0].FullUpToFloor = 0
 [0].FeedByItem[0].FullUpToHp = 0
 [0].FeedByItem[0].Index = -1
+[0].FeedByItem[0].Item = 0
 [0].FeedByItem[0].PierceAir = 0
 [0].FeedByItem[0].PierceCount = 1
 [0].FeedByItem[0].PierceReach = 0
@@ -71,6 +72,7 @@
 [0].FeedByItem[9].FullUpToFloor = 0
 [0].FeedByItem[9].FullUpToHp = 0
 [0].FeedByItem[9].Index = -1
+[0].FeedByItem[9].Item = 9
 [0].FeedByItem[9].PierceAir = 0
 [0].FeedByItem[9].PierceCount = 1
 [0].FeedByItem[9].PierceReach = 0
@@ -109,6 +111,7 @@
 [0].FeedByItem[11].FullUpToFloor = 0
 [0].FeedByItem[11].FullUpToHp = 0
 [0].FeedByItem[11].Index = -1
+[0].FeedByItem[11].Item = 11
 [0].FeedByItem[11].PierceAir = 0
 [0].FeedByItem[11].PierceCount = 1
 [0].FeedByItem[11].PierceReach = 0
@@ -146,6 +149,7 @@
 [0].FeedByItem[12].FullUpToFloor = 0
 [0].FeedByItem[12].FullUpToHp = 0
 [0].FeedByItem[12].Index = -1
+[0].FeedByItem[12].Item = 12
 [0].FeedByItem[12].PierceAir = 0
 [0].FeedByItem[12].PierceCount = 1
 [0].FeedByItem[12].PierceReach = 0
@@ -185,6 +189,7 @@
 [0].FeedByItem[15].FullUpToFloor = 0
 [0].FeedByItem[15].FullUpToHp = 0
 [0].FeedByItem[15].Index = -1
+[0].FeedByItem[15].Item = 15
 [0].FeedByItem[15].PierceAir = 0
 [0].FeedByItem[15].PierceCount = 1
 [0].FeedByItem[15].PierceReach = 0
@@ -322,6 +327,7 @@
 [1].FeedByItem[4].FullUpToFloor = 0
 [1].FeedByItem[4].FullUpToHp = 0
 [1].FeedByItem[4].Index = -1
+[1].FeedByItem[4].Item = 4
 [1].FeedByItem[4].PierceAir = 0
 [1].FeedByItem[4].PierceCount = 1
 [1].FeedByItem[4].PierceReach = 0
@@ -359,6 +365,7 @@
 [1].FeedByItem[5].FullUpToFloor = 0
 [1].FeedByItem[5].FullUpToHp = 0
 [1].FeedByItem[5].Index = -1
+[1].FeedByItem[5].Item = 5
 [1].FeedByItem[5].PierceAir = 0
 [1].FeedByItem[5].PierceCount = 1
 [1].FeedByItem[5].PierceReach = 0
@@ -516,6 +523,7 @@
 [2].FeedByItem[1].FullUpToFloor = 4
 [2].FeedByItem[1].FullUpToHp = 60
 [2].FeedByItem[1].Index = -1
+[2].FeedByItem[1].Item = 1
 [2].FeedByItem[1].PierceAir = 0
 [2].FeedByItem[1].PierceCount = 1
 [2].FeedByItem[1].PierceReach = 0
@@ -675,6 +683,7 @@
 [3].FeedByItem[0].FullUpToFloor = 0
 [3].FeedByItem[0].FullUpToHp = 0
 [3].FeedByItem[0].Index = -1
+[3].FeedByItem[0].Item = 0
 [3].FeedByItem[0].PierceAir = 5
 [3].FeedByItem[0].PierceCount = 5
 [3].FeedByItem[0].PierceReach = 4
@@ -722,6 +731,7 @@
 [3].FeedByItem[11].FullUpToFloor = 0
 [3].FeedByItem[11].FullUpToHp = 0
 [3].FeedByItem[11].Index = -1
+[3].FeedByItem[11].Item = 11
 [3].FeedByItem[11].PierceAir = 5
 [3].FeedByItem[11].PierceCount = 5
 [3].FeedByItem[11].PierceReach = 4
@@ -759,6 +769,7 @@
 [3].FeedByItem[12].FullUpToFloor = 0
 [3].FeedByItem[12].FullUpToHp = 0
 [3].FeedByItem[12].Index = -1
+[3].FeedByItem[12].Item = 12
 [3].FeedByItem[12].PierceAir = 7
 [3].FeedByItem[12].PierceCount = 7
 [3].FeedByItem[12].PierceReach = 4
@@ -798,6 +809,7 @@
 [3].FeedByItem[15].FullUpToFloor = 0
 [3].FeedByItem[15].FullUpToHp = 0
 [3].FeedByItem[15].Index = -1
+[3].FeedByItem[15].Item = 15
 [3].FeedByItem[15].PierceAir = 5
 [3].FeedByItem[15].PierceCount = 5
 [3].FeedByItem[15].PierceReach = 4
@@ -946,6 +958,7 @@
 [4].FeedByItem[0].FullUpToFloor = 0
 [4].FeedByItem[0].FullUpToHp = 0
 [4].FeedByItem[0].Index = -1
+[4].FeedByItem[0].Item = 0
 [4].FeedByItem[0].PierceAir = 0
 [4].FeedByItem[0].PierceCount = 1
 [4].FeedByItem[0].PierceReach = 0
@@ -993,6 +1006,7 @@
 [4].FeedByItem[11].FullUpToFloor = 0
 [4].FeedByItem[11].FullUpToHp = 0
 [4].FeedByItem[11].Index = -1
+[4].FeedByItem[11].Item = 11
 [4].FeedByItem[11].PierceAir = 0
 [4].FeedByItem[11].PierceCount = 1
 [4].FeedByItem[11].PierceReach = 0
@@ -1030,6 +1044,7 @@
 [4].FeedByItem[12].FullUpToFloor = 0
 [4].FeedByItem[12].FullUpToHp = 0
 [4].FeedByItem[12].Index = -1
+[4].FeedByItem[12].Item = 12
 [4].FeedByItem[12].PierceAir = 0
 [4].FeedByItem[12].PierceCount = 1
 [4].FeedByItem[12].PierceReach = 0
@@ -1069,6 +1084,7 @@
 [4].FeedByItem[15].FullUpToFloor = 0
 [4].FeedByItem[15].FullUpToHp = 0
 [4].FeedByItem[15].Index = -1
+[4].FeedByItem[15].Item = 15
 [4].FeedByItem[15].PierceAir = 0
 [4].FeedByItem[15].PierceCount = 1
 [4].FeedByItem[15].PierceReach = 0

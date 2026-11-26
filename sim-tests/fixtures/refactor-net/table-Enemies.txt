@@ -2176,6 +2176,7 @@
 [15].Shot.FullUpToFloor = 0
 [15].Shot.FullUpToHp = 0
 [15].Shot.Index = -1
+[15].Shot.Item = -1
 [15].Shot.PierceAir = 0
 [15].Shot.PierceCount = 1
 [15].Shot.PierceReach = 0
@@ -2895,6 +2896,7 @@
 [20].Shot.FullUpToFloor = 0
 [20].Shot.FullUpToHp = 0
 [20].Shot.Index = -1
+[20].Shot.Item = -1
 [20].Shot.PierceAir = 0
 [20].Shot.PierceCount = 1
 [20].Shot.PierceReach = 0

@@ -34,6 +34,7 @@ Hollowtide.Core.Effects.Burning = 1
 Hollowtide.Core.Effects.Slowed = 2
 Hollowtide.Core.Effects.Frozen = 4
 Hollowtide.Core.Effects.Stunned = 8
+Hollowtide.Core.Effects.Shocked = 16
 Hollowtide.Core.EnemyState.Walking = 0
 Hollowtide.Core.EnemyState.Attacking = 1
 Hollowtide.Core.EnemyState.Dying = 2

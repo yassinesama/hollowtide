@@ -22,7 +22,7 @@ namespace Hollowtide.Core
 
     /// <summary>Status effects as bits, so an enemy can burn and be slowed at once.</summary>
     [Flags]
-    public enum Effects : byte { None = 0, Burning = 1, Slowed = 2, Frozen = 4, Stunned = 8 }
+    public enum Effects : byte { None = 0, Burning = 1, Slowed = 2, Frozen = 4, Stunned = 8, Shocked = 16 }   // Shocked (rules 136): a stun of lightning damage, beside Stunned; World.ShockItem says the ammo
 
     /// <summary>What a hit adds on top of its damage.</summary>
     public enum OnHit : byte { None, Burn, Slow, Freeze, Stun }
@@ -282,7 +282,7 @@ namespace Hollowtide.Core
         public ShotKind Shot;
     }
 
-    public class ShotKind
+    public partial class ShotKind
     {
         /// <summary>Its place in the World's shot list, set when the World registers it.</summary>
         public int Index = -1;

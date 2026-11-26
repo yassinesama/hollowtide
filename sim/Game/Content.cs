@@ -813,7 +813,7 @@ namespace Hollowtide.Game
                     if (item < 0) throw new ContentException($"{name} feeds on unknown item {f.Name}");
                     if (!itemAllowed[item]) continue;
                     bk.FeedByItem[item] = Feed(t, (JObject)f.Value, "buildings.json " + name + " feeds." + f.Name);
-                    bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], bk.Vs);   // rules 58: the feed's own, else the tower's
+                    bk.FeedByItem[item].Vs = Vs(t, ((JObject)f.Value)["vs"], bk.Vs); bk.FeedByItem[item].Item = item;   // rules 58: the feed's own, else the tower's; rules 136: the ammo it is
                 }
             // feedPriority from content, best first; without it, the feeds in the order they are written (the last is the best,
             // since content lists plain arrows, then iron, then fire).

@@ -131,6 +131,6 @@ Job: card belt-looks, BRIEF-next-build.md section D (plank, stone, iron look for
 
 ## Card FTT-274 runner-ladder (26 Nov evening, for map): the Raider without the helmet
 - Characters/Raider.fbx (Art/Feel/Resources/Characters, commit 47f95501): the heavy runner's armour minus every helm piece, the bare skull showing. Same rig and 95 takes as the runner, bones checked identical. Built by docs/art/enemies/build_heavy_runner.py with HEAVY_KIND=raider (fc14600f); without it the script still builds Heavy_Runner.fbx as before.
-- Scamp needs no model: the crowd draws a kind at its look row's "scale" (CrowdRenderer KindLook.Scale), not its content size, so scamp gets scale 0.8125 (0.65 / 0.8). Told map the two look rows to write.
+- Scamp needs no model: its look row is "like": "runner", and a "like" kind is drawn at the ratio of the content sizes (LookTable.SizeShare: 0.65 / 0.8 = 0.8125), so no "scale" on its row (it would shrink it twice; map, 91ea55a3). A kind with its own model row (raider, heavy runner) is drawn at share 1.
 - Pictures (not in git): docs/playtest/2026-11-26-runner-ladder (four sides, a crowd at the game camera, raider run, hit, death), on FTT-274.
 - Not done: raider.png is still the heavy runner's icon copy; a side build with ICONS=1 redraws it once the look row points at Characters/Raider.

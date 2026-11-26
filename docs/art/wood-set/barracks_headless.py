@@ -1,7 +1,7 @@
-# The barracks' two steps (card step-models), in Blender's background mode:
+# The barracks (card step-models; no upgrade step since FTT-275), in Blender's background mode:
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P docs/art/wood-set/barracks_headless.py
-# Writes barracks.glb and barracks_stone.glb into Art/Feel/wood-set, then the pictures: the old KayKit model beside the two new
-# steps (play camera, low, night), and the old model and each new step from four sides. BARRACKS_PICS_ONLY=1 skips the export.
+# Writes barracks.glb into Art/Feel/wood-set, then the pictures: the old KayKit model beside the new one
+# (play camera, low, night), and each from four sides. BARRACKS_PICS_ONLY=1 skips the export.
 import os
 import subprocess
 import tempfile
@@ -21,11 +21,11 @@ for f in ("build_wood_set.py", "soft_glow.py", "build_towers.py", "build_levels.
 palette, slats = oak.write_pictures(tempfile.mkdtemp(prefix="barracks_"))
 oak.material("oak", palette)
 oak.material("oak_tread", slats)
-FILES = {"wood": NAME, "stone": NAME + "_stone"}
+FILES = {"wood": NAME}
 
 
 def make(step):
-    obs = assemble(build_barracks(step), bpy.data.materials["oak"], {}, {})
+    obs = assemble(build_barracks(), bpy.data.materials["oak"], {}, {})
     print("STEP", step, "tris", tris(obs), sorted(o.name for o in obs))
     return obs
 
@@ -72,7 +72,7 @@ def stand(step, gx):
 
 
 os.makedirs(PICS_DIR, exist_ok=True)
-cols = ["today", "wood", "stone"]
+cols = ["today", "wood"]
 gap = 3.8
 xs = [((len(cols) - 1) / 2 - i) * gap for i in range(len(cols))]
 clear()
@@ -84,7 +84,7 @@ for name, pitch, night in (("play", PITCH_46, False), ("low", 22.0, False), ("ni
     camera(gap * 3.0, 0.9, pitch)
     p = PICS_DIR + "barracks_%s.png" % name
     shoot(p)
-    label(p, [({"today": "today (KayKit)", "wood": "new level 1", "stone": "new stone"}[s], (gx, 1.7, 0.0)) for s, gx in zip(cols, xs)])
+    label(p, [({"today": "today (KayKit)", "wood": "new"}[s], (gx, 1.7, 0.0)) for s, gx in zip(cols, xs)])
 mood(False)
 for step in cols:
     clear()

@@ -18,6 +18,10 @@ It writes the model with all of the runner's clips to
     unity/Assets/Hollowtide/Art/Feel/Resources/Characters/Heavy_Runner.fbx (and its .meta: legacy clips, as the runner's)
 then loads that file back, checks its bones move exactly as the runner's, and takes the pictures into
 docs/playtest/2026-11-26-heavy-runner/. HEAVY_PICTURES=0 skips the pictures.
+
+HEAVY_KIND=raider (26 Nov, card FTT-274 runner-ladder, his words: "half heavy, the full heavy with the helmet") builds the
+Raider from the same pieces with every helm piece left out, to Characters/Raider.fbx, and takes the ladder pictures (scamp,
+runner, raider, heavy runner side by side, each at its look row's scale) into docs/playtest/2026-11-26-runner-ladder/.
 """
 import math
 import os
@@ -33,8 +37,12 @@ REPO = "/Users/yassineboujida/workspace/game-jams/game-off-2026/hollowtide"
 HERE = REPO + "/docs/art/enemies/"
 CHARS = REPO + "/unity/Assets/Hollowtide/Resources/Characters/"
 OUT_DIR = REPO + "/unity/Assets/Hollowtide/Art/Feel/Resources/Characters/"
-OUT = OUT_DIR + "Heavy_Runner.fbx"
-PICS = REPO + "/docs/playtest/2026-11-26-heavy-runner/"
+RAIDER = os.environ.get("HEAVY_KIND", "heavy_runner") == "raider"
+NAME = "Raider" if RAIDER else "Heavy_Runner"   # the model's name, Characters/<NAME> in the look row
+OUT = OUT_DIR + NAME + ".fbx"
+HEAVY = OUT_DIR + "Heavy_Runner.fbx"
+PICS = REPO + ("/docs/playtest/2026-11-26-runner-ladder/" if RAIDER else "/docs/playtest/2026-11-26-heavy-runner/")
+SCAMP_SCALE = 0.8125   # the scamp's look row scale: content size 0.65 over the runner's 0.8
 CLIPS = ("Running_C", "1H_Melee_Attack_Chop", "Death_A")   # what the crowd plays for a runner: walk, hit, death
 
 # Cells of skeleton_texture.png (1024 px, 8 by 4 cells of 128 x 256), picked at a pixel well inside each cell.
@@ -152,6 +160,8 @@ def pieces(skull):
     out.append(("tabard", "hips", "red", box((0.0, 0.48, 0.38), (0.14, 0.28, 0.04), tilt=-6.0)))
     for s, bone in ((1, "lowerleg.l"), (-1, "lowerleg.r")):   # shin guards (the leg is about 0.12 across there)
         out.append(("greave", bone, "steel", tube((s * 0.171, 0.03), (0.1, 0.11), 0.12, 0.29, segs=12)))
+    if RAIDER:   # the half armoured runner: everything but the helm, the bare skull shows
+        out = [x for x in out if not x[0].startswith("helm")]
     return out
 
 
@@ -190,14 +200,14 @@ def dress(rig, body, head):
                 l[uv].uv = u
     for v in bm_all.verts:
         v.co = to_mesh @ v.co
-    me = bpy.data.meshes.new("Heavy_Runner_Armour")
+    me = bpy.data.meshes.new(NAME + "_Armour")
     bm_all.to_mesh(me)
     bm_all.free()
     if not me.uv_layers:
         raise SystemExit("armour lost its UVs")
     for p in me.polygons:
         p.use_smooth = False
-    ob = bpy.data.objects.new("Heavy_Runner_Armour", me)
+    ob = bpy.data.objects.new(NAME + "_Armour", me)
     bpy.context.scene.collection.objects.link(ob)
     for b, i in sorted(groups.items(), key=lambda kv: kv[1]):
         ob.vertex_groups.new(name=b)
@@ -217,7 +227,7 @@ def build_and_export():
     head = bpy.data.objects["Skeleton_Minion_Head"]
     for o in list(bpy.data.objects):
         if o.name.startswith("Skeleton_Minion_"):
-            o.name = o.name.replace("Skeleton_Minion_", "Heavy_Runner_")
+            o.name = o.name.replace("Skeleton_Minion_", NAME + "_")
     dress(rig, body, head)
     for a in bpy.data.actions:   # the import calls them Rig|<clip>; the runner's file names its takes <clip>
         a.name = a.name.split("|", 1)[-1]
@@ -288,7 +298,7 @@ def pictures():
     size, mat = ns["CROWD"], ns["skel_mat"]((1.0, 1.0, 1.0))
     side = 115.0
 
-    def body(path, clip, share, x, yaw, z=0.0):
+    def body(path, clip, share, x, yaw, z=0.0, scale=1.0):
         before, acts = set(bpy.data.objects), set(bpy.data.actions)
         bpy.ops.import_scene.fbx(filepath=path)
         new = [o for o in bpy.data.objects if o not in before]
@@ -309,7 +319,7 @@ def pictures():
         h = ns["holder_at"]("holder", 0.0, 0.0, 0.0)
         rig.parent = h
         rig.matrix_parent_inverse.identity()
-        h.scale = (size, size, size)
+        h.scale = (size * scale, size * scale, size * scale)
         h.location = ns["game_to_blender"]((x, 0.0, z))
         h.rotation_euler = (0.0, 0.0, -math.radians(yaw))
         return new + [h]
@@ -326,6 +336,9 @@ def pictures():
 
     plain, heavy = CHARS + "Skeleton_Minion.fbx", OUT
     rows, made = [], []
+    if RAIDER:
+        ladder(body, row, plain, ns["hide"])
+        return
     # 1. Side by side, close, from the front three quarters.
     made += body(plain, "Running_C", 0.3, -0.8, 200.0) + body(heavy, "Running_C", 0.3, 0.8, 200.0)
     rows.append(row("hr_1_pair.png", [("runner", -0.8), ("heavy runner", 0.8)], (0.0, 0.6, 0.0), 4.2, 30.0, (1800, 800)))
@@ -350,6 +363,40 @@ def pictures():
         rows.append(row("hr_%d_%s.png" % (3 + n, lab), items, (x0 + 2.6, 0.45, 0.0), 9.5, 12.0))
         ns["hide"](made)
     out = PICS + "heavy_runner.png"
+    subprocess.run(["python3", HERE + "../ballista/strip.py", "-v", out] + rows, check=True)
+    print("PICTURE", out)
+
+
+def ladder(body, row, plain, hide):
+    """The four runners of the ladder side by side (FTT-274), each at its look row's scale, from four sides; then a crowd of
+    all four at the game's camera; then the raider's run, hit and death."""
+    four = [("scamp", plain, SCAMP_SCALE), ("runner", plain, 1.0), ("raider", OUT, 1.0), ("heavy runner", HEAVY, 1.0)]
+    xs = [-2.4, -0.8, 0.8, 2.4]
+    rows = []
+    for yaw, side in ((200.0, "front"), (110.0, "east"), (20.0, "back"), (290.0, "west")):
+        made = []
+        for (n, path, scale), x in zip(four, xs):
+            made += body(path, "Running_C", 0.3, x, yaw, scale=scale)
+        rows.append(row("rl_1_%s.png" % side, [(n, x) for (n, _, _), x in zip(four, xs)], (0.0, 0.6, 0.0), 10.0, 22.0, (2000, 700)))
+        hide(made)
+    made = []
+    for i in range(12):
+        n, path, scale = four[i % 4]
+        made += body(path, "Running_C", (i * 0.17) % 1.0, 40.0 + (i % 6) * 1.0 + (0.4 if i >= 6 else 0.0), 180.0 + (i * 7) % 20,
+                     z=-1.0 if i >= 6 else 0.0, scale=scale)
+    rows.append(row("rl_2_crowd.png", [("scamp, runner, raider, heavy runner, mixed", 42.5)], (42.7, 0.3, -0.5), 18.0, 47.0, (1800, 900), game=True))
+    hide(made)
+    for n, (clip, shares, lab) in enumerate((("Running_C", (0.0, 0.2, 0.4, 0.6, 0.8), "run"),
+                                             ("1H_Melee_Attack_Chop", (0.0, 0.3, 0.45, 0.6, 0.85), "hit"),
+                                             ("Death_A", (0.0, 0.25, 0.5, 0.75, 1.0), "death"))):
+        made, items = [], []
+        x0 = 100.0 + 50.0 * n
+        for i, s in enumerate(shares):
+            made += body(OUT, clip, s, x0 + i * 1.3, 115.0)
+            items.append(("raider %s %d%%" % (lab, int(s * 100)), x0 + i * 1.3))
+        rows.append(row("rl_%d_%s.png" % (3 + n, lab), items, (x0 + 2.6, 0.45, 0.0), 9.5, 12.0))
+        hide(made)
+    out = PICS + "runner_ladder.png"
     subprocess.run(["python3", HERE + "../ballista/strip.py", "-v", out] + rows, check=True)
     print("PICTURE", out)
 

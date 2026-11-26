@@ -10367,10 +10367,11 @@ namespace Hollowtide.World
             yield return WaitFor(() => Cur != null && Cur.Tick > 5 && WorldGame.Current != null, 30f);
             // The spot is found from the rules' own heights, not typed: (-15, 12.5) was read as the wall's last leg in cliffwall but its
             // two sides read 0.0 here (26 Nov run). Scan the map every half metre for the nearest place to the fire where the ground steps
-            // up by more than 1 m across 1 m in x, flat on both sides for 2 m, so there is a foot to stand at and a top to look from.
+            // up by more than 1 m across 1 m in x, flat on both sides for 2 m and open ground 12 m out in front, so there is a foot to stand at and a top to look from.
             var map = runner.Map;
-            Vector2 face = default; float low = 0f, high = 0f, best = float.MaxValue; int dirX = 0;
-            if (map != null && map.GridCell > 0f)
+            Vector2 face = default; float low = 0f, high = 0f, best = float.MaxValue; int dirX = 0, openReach = 0;
+            foreach (int reach in new[] { 12, 8, 5 })   // open ground in front: the widest that exists on this map (a canyon floor may be narrow)
+            if (dirX == 0 && map != null && map.GridCell > 0f)
                 for (float x = map.GridOriginX + 3f; x < map.GridOriginX + map.GridWidth * map.GridCell - 3f; x += 0.5f)
                     for (float y = map.GridOriginY + 3f; y < map.GridOriginY + map.GridHeight * map.GridCell - 3f; y += 0.5f)
                         foreach (int sgn in new[] { 1, -1 })
@@ -10378,10 +10379,17 @@ namespace Hollowtide.World
                             float foot = Ground.At(x - sgn * 0.5f, y), top = Ground.At(x + sgn * 0.5f, y);
                             if (top - foot < 1f) continue;
                             if (Mathf.Abs(Ground.At(x - sgn * 2f, y) - foot) > 0.05f || Mathf.Abs(Ground.At(x + sgn * 2f, y) - top) > 0.05f) continue;
+                            // Open ground in front (26 Nov run: the nearest face stood in a notch, other rock blocked two of three views):
+                            // the foot side is flat `reach` m out (12, else 8, else 5) and a quarter of that either side, so every view along the face's normal is clear.
+                            bool open = true;
+                            for (int fx = 1; fx <= reach && open; fx++)
+                                for (int fy = -reach / 4; fy <= reach / 4 && open; fy++)
+                                    if (Mathf.Abs(Ground.At(x - sgn * (0.5f + fx), y + fy * 2f) - foot) > 0.05f) open = false;
+                            if (!open) continue;
                             float d = Vector2.Distance(new Vector2(x, y), new Vector2(Cur.HearthX, Cur.HearthY));
-                            if (d < best) { best = d; face = new Vector2(x, y); low = foot; high = top; dirX = sgn; }
+                            if (d < best) { best = d; face = new Vector2(x, y); low = foot; high = top; dirX = sgn; openReach = reach; }
                         }
-            Check("cliff here", dirX != 0, dirX != 0 ? $"face at ({face.x:F1}, {face.y:F1}), rock to the {(dirX > 0 ? "east" : "west")}, ground {low:0.0} m at the foot, {high:0.0} m on top, {best:0} m from the fire" : "no cliff face found on this map");
+            Check("cliff here", dirX != 0, dirX != 0 ? $"face at ({face.x:F1}, {face.y:F1}), rock to the {(dirX > 0 ? "east" : "west")}, ground {low:0.0} m at the foot, {high:0.0} m on top, {best:0} m from the fire, open ground {openReach} m" : "no cliff face found on this map");
             if (dirX == 0) yield break;
             var rig = WorldGame.Current != null ? WorldGame.Current.Rig : null; var cam = Camera.main;
             if (rig == null || cam == null) { Check("cliff pick", false, "SETUP FAILED: no camera rig"); yield break; }
